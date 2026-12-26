@@ -11,6 +11,10 @@ internal class StatusPreview(PreviewSeed seed) : UiPreview
 {
     protected PreviewSeed Seed => seed;
 
+    public sealed override string? Failure => this.TryIcon(out _)
+        ? null
+        : $"'{seed.Name}' names no status icon ({seed.Session.LocalStatusEffects.Count.ToString(CultureInfo.InvariantCulture)} shown)";
+
     public sealed override Vector2? Apply(in PreviewFrame frame) => this.TryIcon(out int index) ? this.OnIcon(index, frame) : null;
 
     /// <summary>Acts on the icon the scenario names.</summary>

@@ -1,7 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Items.Catalog;
-using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Hud.Character;
 
@@ -17,13 +15,9 @@ internal class InventoryPreview(PreviewSeed seed) : UiPreview
     {
         seed.Hud.State.Windows.Open(seed.Hud.PlayerWindow);
         seed.Hud.PlayerWindow.ActiveTab = PlayerModalTab.Inventory;
-        return this.TrySlot(out int slot) ? this.OnSlot(slot, frame) : null;
+        return NamedSlot.TryParse(seed, out int slot) ? this.OnSlot(slot, frame) : null;
     }
 
     /// <summary>Acts on the slot the scenario names.</summary>
     protected virtual Vector2? OnSlot(int slot, in PreviewFrame frame) => null;
-
-    protected bool TrySlot(out int slot) =>
-        int.TryParse(seed.Argument, NumberStyles.Integer, CultureInfo.InvariantCulture, out slot) &&
-        slot >= 0 && slot < PlayerInventoryLayout.TotalCapacity;
 }

@@ -2,7 +2,6 @@
 
 using Carbon.Items.Catalog;
 using System;
-using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Hud;
@@ -21,10 +20,11 @@ internal sealed class ItemBreakPreview(PreviewSeed seed) : UiPreview
     private long _nextToastMs;
     private long _nextShatterMs;
 
+    public override string? Failure => NamedSlot.Failure(seed);
+
     public override Vector2? Apply(in PreviewFrame frame)
     {
-        if (!int.TryParse(seed.Argument, NumberStyles.Integer, CultureInfo.InvariantCulture, out int slot) ||
-            slot < 0 || slot >= PlayerInventoryLayout.TotalCapacity)
+        if (!NamedSlot.TryParse(seed, out int slot))
         {
             return null;
         }

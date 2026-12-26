@@ -8,5 +8,7 @@ namespace Carbon.ScreenshotTool.Previews;
 /// <param name="seed">What the preview is made from.</param>
 internal sealed class InventoryTooltipPreview(PreviewSeed seed) : InventoryPreview(seed)
 {
+    public override string? Failure => NamedSlot.Failure(this.Seed);
+
     protected override Vector2? OnSlot(int slot, in PreviewFrame frame) => this.Seed.Hud.GetInventorySlotCenter(slot, frame.Width, frame.Height);
 }

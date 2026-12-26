@@ -12,6 +12,8 @@ namespace Carbon.ScreenshotTool.Previews;
 /// <param name="split">Whether it is the split dialog; else the question before destroying.</param>
 internal sealed class InventoryDialogPreview(PreviewSeed seed, bool split) : InventoryPreview(seed)
 {
+    public override string? Failure => NamedSlot.Failure(this.Seed);
+
     protected override Vector2? OnSlot(int slot, in PreviewFrame frame)
     {
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
