@@ -1,0 +1,55 @@
+!{ => JsonException: Expected depth to be zero at the end of the JSON payload. There is an open JSON object or array that should be closed. Path: $ | LineNumber: 0 | BytePositionInLine: 1.
+!null => JsonException: spawning.json is empty.
+safeZoneRadius = -1 => ArgumentException: Spawner safe zone, village margin and pack values must be non-negative; placement attempts must be positive.
+placementAttempts = 0 => ArgumentException: Spawner safe zone, village margin and pack values must be non-negative; placement attempts must be positive.
+playerBudget = -1 => ArgumentException: Spawner budget needs playerBudget >= 0, worldBudget >= 0, groupBudgetShare >= 0, groupBudgetMaxMultiplier >= 1, spawnRadius > firstFillMinDistance >= 0, fillHalfTicks > 0, refillPerMinute >= 0 and refillBurst >= 1.
+spawnRadius = 100 => ArgumentException: Spawner budget needs playerBudget >= 0, worldBudget >= 0, groupBudgetShare >= 0, groupBudgetMaxMultiplier >= 1, spawnRadius > firstFillMinDistance >= 0, fillHalfTicks > 0, refillPerMinute >= 0 and refillBurst >= 1.
+despawnMeanTicks = 0 => ArgumentException: Spawner despawn distances need 0 <= despawnNearDistance <= despawnFarDistance and despawnMeanTicks > 0.
+spawnRadius = 800 ;; firstFillMinDistance = 100 => ArgumentException: spawnRadius must be beyond the 832 a player is sent, or nothing could appear out of sight.
+despawnFarDistance = 1792 ;; despawnNearDistance = 100 ;; spawnRadius = 2000 => ArgumentException: despawnFarDistance must be at least spawnRadius, or monsters would leave as fast as they appear.
+packSpawnChance = 2 => ArgumentException: PackSpawnChance must lie in [0, 1].
+scanIntervalTicks = 0 => ArgumentException: Spawner scan interval must be positive.
+dayEliteChance = 2 => ArgumentException: Elite chances must lie in [0, 1].
+night.eliteChance = -1 => ArgumentException: Elite chances must lie in [0, 1].
+night.statMultiplier = 0.5 => ArgumentException: Night stat and density multipliers must be >= 1 (night is never weaker).
+bloodMoon.minDayNumber = 0 => ArgumentException: BloodMoon configuration values must be non-negative, probabilities in [0, 1], and multipliers >= 1.
+level.bands = [] => ArgumentException: Level curve needs at least one band starting at distance 0 and a positive max level.
+level.bands[0].endDistance = 0 => ArgumentException: Level band 'heartland' must have increasing distance and non-decreasing level >= 1.
+level.bands[1].startDistance = 1 => ArgumentException: Level band 'frontier' must start where 'heartland' ends (distance and level).
+statCurves.hp.perLevel = -1 => ArgumentException: Stat curve 'hp' must have perLevel >= 0, exponent > 0, maxMultiplier >= 1.
+statCurves.damage.exponent = 0 => ArgumentException: Stat curve 'damage' must have perLevel >= 0, exponent > 0, maxMultiplier >= 1.
+statCurves.armor.maxMultiplier = 0 => ArgumentException: Stat curve 'armor' must have perLevel >= 0, exponent > 0, maxMultiplier >= 1.
+statCurves.speed.perLevel = -1 => ArgumentException: Stat curve 'speed' must have perLevel >= 0, exponent > 0, maxMultiplier >= 1.
+ranks.distanceScale = 0 => ArgumentException: ranks.distanceScale must be positive.
+ranks.tiers[5] - => ArgumentException: ranks.tiers needs one tier per rank (6), found 5.
+ranks.tiers[0].rank = "Veteran" => ArgumentException: ranks.tiers[0] must be 'Normal', found 'Veteran'.
+ranks.tiers[0].healthMultiplier = 0 => ArgumentException: ranks.tiers 'Normal' needs positive multipliers, non-negative rolls and bonus, and 0 <= affixCount <= the affix count.
+ranks.eliteSpecies.fallback = "Boss" => ArgumentException: ranks.eliteSpecies needs a fallback rank below Boss.
+ranks.normal.fallback = "Boss" => ArgumentException: ranks.normal needs a fallback rank below Boss.
+ranks.eliteSpecies.chances[0].base = 1 => ArgumentException: ranks.eliteSpecies chance 'Mythic' must be below Boss with non-negative parts summing to at most 1.
+ranks.normal.chances[0].rank = "Boss" => ArgumentException: ranks.normal chance 'Boss' must be below Boss with non-negative parts summing to at most 1.
+ranks.affixes += {"id":"a"} ;; ranks.affixes += {"id":"b"} ;; ranks.affixes += {"id":"c"} ;; ranks.affixes += {"id":"d"} ;; ranks.affixes += {"id":"e"} ;; ranks.affixes += {"id":"f"} ;; ranks.affixes += {"id":"g"} ;; ranks.affixes += {"id":"h"} ;; ranks.affixes += {"id":"i"} => ArgumentException: ranks.affixes allows at most 8 affixes.
+ranks.affixes[0].id = "" => ArgumentException: ranks.affixes '' needs a unique id, positive multipliers, lifeStealFraction and procChance in [0, 1], a procEffectKey exactly when procChance > 0, and procLevel >= 1.
+ranks.affixes[1].id = @ranks.affixes[0].id => ArgumentException: ranks.affixes 'vampiric' needs a unique id, positive multipliers, lifeStealFraction and procChance in [0, 1], a procEffectKey exactly when procChance > 0, and procLevel >= 1.
+spawnTables[0].biome = 99 => ArgumentException: Spawn table #0 references unknown biome '99'.
+spawnTables[0].entries[0].monster = "" => ArgumentException: Spawn table 'BeachSand' entry #0 is invalid.
+spawnTables[0].entries[0].weight = -1 => ArgumentException: Spawn table 'BeachSand' entry #0 is invalid.
+waterSpawnTables[0].tier = 0 => ArgumentException: Water spawn table #0 must name a water tier (Shore..Abyss), not 'Dry'.
+waterSpawnTables[0].entries[0].nightWeight = -1 => ArgumentException: Water spawn table 'Shore' entry #0 is invalid.
+bossLairs.monster = "" => ArgumentException: bossLairs needs a monster, a lairChance in [0, 1], a positive activationRadius, respawnTicks and idleDespawnTicks.
+landBossLairs[0].lairChance = 2 => ArgumentException: landBossLairs[0] needs a monster, a lairChance in [0, 1], a positive activationRadius, respawnTicks and idleDespawnTicks.
+cavernBossLairs.respawnTicks = 0 => ArgumentException: cavernBossLairs needs a monster, a lairChance in [0, 1], a positive activationRadius, respawnTicks and idleDespawnTicks.
+dungeon.refillBurst = 0 => ArgumentException: Dungeon spawning overrides need a non-negative budget, margin and pack values, a positive fill time and burst.
+spawnTables[0] = null => NullReferenceException: Object reference not set to an instance of an object.
+spawnTables[0].entries[0] = null => NullReferenceException: Object reference not set to an instance of an object.
+waterSpawnTables[0] = null => NullReferenceException: Object reference not set to an instance of an object.
+waterSpawnTables[0].entries[0] = null => NullReferenceException: Object reference not set to an instance of an object.
+landBossLairs[0] = null => NullReferenceException: Object reference not set to an instance of an object.
+landBossLairs[0].biomes[0] = null => accepted
+bossLairs.biomes = [null] => accepted
+level.bands[0] = null => NullReferenceException: Object reference not set to an instance of an object.
+level.bands[1] = null => NullReferenceException: Object reference not set to an instance of an object.
+ranks.tiers[0] = null => NullReferenceException: Object reference not set to an instance of an object.
+ranks.affixes[0] = null => NullReferenceException: Object reference not set to an instance of an object.
+ranks.eliteSpecies.chances[0] = null => NullReferenceException: Object reference not set to an instance of an object.
+ranks.normal.chances[0] = null => NullReferenceException: Object reference not set to an instance of an object.

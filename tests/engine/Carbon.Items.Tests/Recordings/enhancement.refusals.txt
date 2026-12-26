@@ -1,0 +1,38 @@
+!{ => InvalidDataException: enhancement.json is malformed: Expected depth to be zero at the end of the JSON payload. There is an open JSON object or array that should be closed. Path: $ | LineNumber: 0 | BytePositionInLine: 1.
+!null => InvalidDataException: enhancement.json is empty.
+maxLevel = 0 => InvalidDataException: enhancement.json maxLevel must be 1..10.
+maxLevel = 11 => InvalidDataException: enhancement.json maxLevel must be 1..10.
+downgradeMinLevel = 0 => InvalidDataException: enhancement.json needs 1 <= downgradeMinLevel <= destroyMinLevel.
+destroyMinLevel = 1 => InvalidDataException: enhancement.json needs 1 <= downgradeMinLevel <= destroyMinLevel.
+announce.successMinLevel = -1 => InvalidDataException: enhancement.json announce.successMinLevel must be 0..maxLevel.
+announce.successMinLevel = 11 => InvalidDataException: enhancement.json announce.successMinLevel must be 0..maxLevel.
+levels[9] - => InvalidDataException: enhancement.json needs exactly one levels[] row per level 0..9.
+statBonusPercentByLevel = [0] => InvalidDataException: enhancement.json statBonusPercentByLevel needs 11 entries (levels 0..10) starting at 0.
+statBonusPercentByLevel[0] = 1 => InvalidDataException: enhancement.json statBonusPercentByLevel needs 11 entries (levels 0..10) starting at 0.
+durabilityBonusPercentByLevel = [0] => InvalidDataException: enhancement.json durabilityBonusPercentByLevel needs 11 entries (levels 0..10) starting at 0.
+statBonusPercentByLevel[2] = 0 => InvalidDataException: enhancement.json statBonusPercentByLevel must not be negative or fall with level.
+durabilityBonusPercentByLevel[1] = -1 => InvalidDataException: enhancement.json durabilityBonusPercentByLevel must not be negative or fall with level.
+tiers = [] => InvalidDataException: enhancement.json needs at least one tiers[] entry.
+tiers[0].tier = 2 => InvalidDataException: enhancement.json tiers[0] must have tier = 1.
+tiers[0].goldMultiplier = 0 => InvalidDataException: enhancement.json tier 1: goldMultiplier must be >= 1 and never fall with tier.
+tiers[1].goldMultiplier = 1 => InvalidDataException: enhancement.json tier 2: goldMultiplier must be >= 1 and never fall with tier.
+tiers[0].ingot = "nope" => InvalidDataException: enhancement.json tier 1: ingot 'nope' is not in items.json.
+tiers[0].catalyst = "nope" => InvalidDataException: enhancement.json tier 1: catalyst 'nope' is not in items.json.
+levels[1].from = 5 => InvalidDataException: enhancement.json levels[1] must have from = 1.
+levels[0].success = 999 => InvalidDataException: enhancement.json level 0: weights must be non-negative, success > 0, and sum to 1000.
+levels[0].success = 900 ;; levels[0].downgrade = 100 => InvalidDataException: enhancement.json level 0 is below downgradeMinLevel and must not downgrade.
+levels[0].success = 900 ;; levels[0].destroy = 100 => InvalidDataException: enhancement.json level 0 is below destroyMinLevel and must not destroy.
+levels[0].gold = -1 => InvalidDataException: enhancement.json level 0: gold, ingots and catalysts must not be negative.
+levels[0].ingots = -1 => InvalidDataException: enhancement.json level 0: gold, ingots and catalysts must not be negative.
+levels[0].materials = [{"item":"nope","qty":1}] => InvalidDataException: enhancement.json level 0: material 'nope' is unknown or has qty <= 0.
+levels[0].materials = [{"item":"wood_log","qty":0}] => InvalidDataException: enhancement.json level 0: material 'wood_log' is unknown or has qty <= 0.
+levels[0].materials = [{"item":"wood_log","qty":1},{"item":"wood_log","qty":1}] => InvalidDataException: enhancement.json level 0 lists material 'wood_log' twice.
+levels[0].materials = [{"item":"copper_ingot","qty":1}] => InvalidDataException: enhancement.json level 0 lists the tier material 'copper_ingot' as a shared material.
+levels[0].ingots = 0 ;; levels[0].materials = [] => InvalidDataException: enhancement.json level 0 spends no materials.
+protections[0].item = "nope" => InvalidDataException: enhancement.json protection 'nope' is not in items.json.
+protections[0].preventsDowngrade = false ;; protections[0].preventsDestroy = false => InvalidDataException: enhancement.json protection 'forge_ward_scroll' prevents nothing.
+protections[1].item = @protections[0].item => InvalidDataException: enhancement.json lists protection 'forge_ward_scroll' twice.
+tiers[0] = null => NullReferenceException: Object reference not set to an instance of an object.
+levels[0] = null => NullReferenceException: Object reference not set to an instance of an object.
+levels[0].materials = [null] => NullReferenceException: Object reference not set to an instance of an object.
+protections[0] = null => NullReferenceException: Object reference not set to an instance of an object.

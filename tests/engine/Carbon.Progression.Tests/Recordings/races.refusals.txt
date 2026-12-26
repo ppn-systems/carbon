@@ -1,0 +1,37 @@
+!{ => InvalidDataException: races.json is malformed: Expected depth to be zero at the end of the JSON payload. There is an open JSON object or array that should be closed. Path: $ | LineNumber: 0 | BytePositionInLine: 1.
+!null => InvalidDataException: races.json is empty.
+schemaVersion = 2 => InvalidDataException: races.json schemaVersion must be 1 (was 2).
+races = [] => InvalidDataException: races.json needs at least one race.
+races[0] = null => InvalidDataException: races.json races[0] is null.
+races[0].id = 0 => InvalidDataException: races.json races[0] id must be 1..65535 (0 means no race).
+races[0].code = "Human" => InvalidDataException: races.json races[0].code must match [a-z][a-z0-9_]{0,31} (was 'Human').
+races[0].nameKey = "" => InvalidDataException: races.json races[0].nameKey must be a localization key (dotted codes, at most 96 characters).
+races[0].nameKey = "race.Human" => InvalidDataException: races.json races[0].nameKey must be a localization key of dotted codes (was 'race.Human').
+races += @races[0] => InvalidDataException: races.json races[1] repeats race id 1.
+races += @races[0] ;; races[1].id = 2 => InvalidDataException: races.json races[1] repeats race code 'human'.
+races[0].bodies = [] => InvalidDataException: races.json races[0].bodies needs 1..8 body types.
+races[0].bodies[0] = null => InvalidDataException: races.json races[0].bodies[0] is null.
+races[0].bodies[0].code = "1" => InvalidDataException: races.json races[0].bodies[0].code must match [a-z][a-z0-9_]{0,31} (was '1').
+races[0].bodies[0].nameKey = "" => InvalidDataException: races.json races[0].bodies[0].nameKey must be a localization key (dotted codes, at most 96 characters).
+races[0].bodies[0].rig = "/a.cvg.json" => InvalidDataException: races.json races[0].bodies[0].rig must be a relative '/'-separated .cvg.json path under the art root (was '/a.cvg.json').
+races[0].bodies[1].id = @races[0].bodies[0].id => InvalidDataException: races.json races[0].bodies[1] repeats body id 0.
+races[0].bodies[1].code = @races[0].bodies[0].code => InvalidDataException: races.json races[0].bodies[1] repeats body code 'male'.
+races[0].options += @races[0].options[0] ;; races[0].options += @races[0].options[0] ;; races[0].options += @races[0].options[0] ;; races[0].options += @races[0].options[0] ;; races[0].options += @races[0].options[0] ;; races[0].options += @races[0].options[0] ;; races[0].options += @races[0].options[0] ;; races[0].options += @races[0].options[0] ;; races[0].options += @races[0].options[0] ;; races[0].options += @races[0].options[0] ;; races[0].options += @races[0].options[0] ;; races[0].options += @races[0].options[0] ;; races[0].options += @races[0].options[0] => InvalidDataException: races.json races[0].options allows at most 16 options.
+races[0].options[0] = null => InvalidDataException: races.json races[0].options[0] is null.
+races[0].options[0].code = "" => InvalidDataException: races.json races[0].options[0].code must match [a-z][a-z0-9_]{0,31} (was '').
+races[0].options[0].nameKey = "" => InvalidDataException: races.json races[0].options[0].nameKey must be a localization key (dotted codes, at most 96 characters).
+races[0].options[0].role = "A" => InvalidDataException: races.json races[0].options[0].role must match [a-z][a-z0-9_]{0,31} (was 'A').
+races[0].options[1].code = @races[0].options[0].code => InvalidDataException: races.json races[0].options[1] repeats option code 'hair_style'.
+races[0].options[0].choices = [] => InvalidDataException: races.json races[0].options[0].choices needs 1..256 choices.
+races[0].options[0].choices[0] = null => InvalidDataException: races.json races[0].options[0].choices[0] is null.
+races[0].options[0].choices[1] = null => InvalidDataException: races.json races[0].options[0].choices[1] is null.
+races[0].options[0].choices[0].nameKey = "" => InvalidDataException: races.json races[0].options[0].choices[0].nameKey must be a localization key (dotted codes, at most 96 characters).
+races[0].options[0].choices[1].colors = ["#000000"] => InvalidDataException: races.json races[0].options[0].choices[1] must name a 'part' and no 'colors', like the option's first choice.
+races[0].options[0].choices[1].part - => InvalidDataException: races.json races[0].options[0].choices[1] must name a 'part' and no 'colors', like the option's first choice.
+races[0].options[0].choices[1].part = "Bad" => InvalidDataException: races.json races[0].options[0].choices[1].part must match [a-z][a-z0-9_]{0,31} (was 'Bad').
+races[0].options[1].choices[0].colors = [] => InvalidDataException: races.json races[0].options[1].choices[0] must carry 1..4 'colors' and no 'part', like the option's first choice.
+races[0].options[1].choices[1].part = "x" => InvalidDataException: races.json races[0].options[1].choices[1] must carry 1..4 'colors' and no 'part', like the option's first choice.
+races[0].options[1].choices[0].colors[0] = "red" => InvalidDataException: races.json races[0].options[1].choices[0].colors[0] must be '#RRGGBB'.
+races[0].options[1].choices[0].colors[0] = null => InvalidDataException: races.json races[0].options[1].choices[0].colors[0] must be '#RRGGBB'.
+races[0].statModifiers = null => InvalidDataException: races.json is malformed: The property or field 'statModifiers' on type 'Carbon.Progression.Races.RaceDefinition' doesn't allow setting null values. Consider updating its nullability annotation. Path: $.races[0].statModifiers | LineNumber: 0 | BytePositionInLine: 1615.
+races[0].statModifiers.maxHealth = 100000 => InvalidDataException: races.json races[0].statModifiers must be finite and within ±10000.
