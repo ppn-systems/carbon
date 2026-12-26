@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Abstractions.Chat;
+using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Application.Achievements;
@@ -18,11 +19,15 @@ namespace Carbon.Application.World.Hosting;
 /// What the worlds of one server share, made before the first of them. A part that is built after the worlds, because it
 /// needs them, has a slot here; a slot nobody fills means the host runs without that part.
 /// </summary>
+/// <param name="towerStore">Where the progress of the tower's climbers is kept.</param>
 /// <param name="bounties">The bounty board of the worlds; <see langword="null"/> where no contract store runs.</param>
-public sealed class SharedWorldState(SharedBounties? bounties = null)
+public sealed class SharedWorldState(ITowerStore towerStore, SharedBounties? bounties = null)
 {
     /// <summary>Gets the bounty board of the worlds.</summary>
     public SharedBounties? Bounties { get; } = bounties;
+
+    /// <summary>Gets the tower progress of the server's climbers (ADR-095).</summary>
+    internal Tower.TowerLedger TowerLedger { get; } = new(towerStore);
 
     /// <summary>Gets the Codex cache, so that a zone transfer keeps the state at once (ADR-079).</summary>
     public CodexTransferCache CodexCache { get; } = new();

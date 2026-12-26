@@ -30,9 +30,6 @@ internal static class MonsterHurtPose
     /// <summary>Optional rig clip whose first key is the peak hurt pose, used instead of <see cref="WriteProceduralPose"/>.</summary>
     public const string ClipName = "hurt";
 
-    /// <summary>Gets the hit flash window, in seconds, that the session counts down after a hit.</summary>
-    public const float HitWindowSeconds = 0.16f;
-
     /// <summary>
     /// Samples the recoil for <paramref name="hitAge"/> seconds after a hit.
     /// Returns a zero offset and identity stretch outside <c>[0, Duration)</c>.
