@@ -2615,17 +2615,11 @@ Binh: Agree 0
   <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=1, MemberCount=3, AgreedMask=3, Member0=An, Member1=Binh, Member2=Chi
      at An=skyhaven[Fortified+Bodyguards] Binh=skyhaven[Fortified+Bodyguards] Chi=skyhaven[Fortified+Bodyguards]
 doors closed
-tick 30
-  -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=2, MaxTier=1, MemberCount=3, AgreedMask=3, Member0=An, Member1=Binh, Member2=Chi
-  -> Binh Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=2, MaxTier=1, SelfIndex=1, MemberCount=3, AgreedMask=3, Member0=An, Member1=Binh, Member2=Chi
-  -> Chi Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=2, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=3, Member0=An, Member1=Binh, Member2=Chi
-tick 60
-  -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=1, MaxTier=1, MemberCount=3, AgreedMask=3, Member0=An, Member1=Binh, Member2=Chi
-  -> Binh Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=1, MaxTier=1, SelfIndex=1, MemberCount=3, AgreedMask=3, Member0=An, Member1=Binh, Member2=Chi
-  -> Chi Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=1, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=3, Member0=An, Member1=Binh, Member2=Chi
-tick 90
+tick 1
+  -> An Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
+  .. An RiftCancelled 
+  -> Binh Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
+  .. Binh RiftCancelled 
   -> Chi Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
-tick 91
-  -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=120, MemberCount=2, Member0=An, Member1=Binh
-  -> Binh Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=120, SelfIndex=1, MemberCount=2, Member0=An, Member1=Binh
-     at An=rift[Fortified+Bodyguards] Binh=rift[Fortified+Bodyguards] Chi=skyhaven[Fortified+Bodyguards]
+  .. Chi RiftCancelled 
+     at An=skyhaven[Fortified+Bodyguards] Binh=skyhaven[Fortified+Bodyguards] Chi=skyhaven[Fortified+Bodyguards]

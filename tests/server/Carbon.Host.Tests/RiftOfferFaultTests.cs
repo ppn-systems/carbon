@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Items;
@@ -61,5 +62,23 @@ public sealed class RiftOfferFaultTests
 
         mine.Member0.Should().Be("Dung");
         agreed.Error.Should().Be(RiftError.None);
+    }
+
+    [Fact]
+    public async Task Offer_WithTwoWhoAgreed_DoesNotStartBehindClosedDoors()
+    {
+        using RiftWorldFixture f = new();
+        Hero[] party = f.Party("An", "Binh", "Chi");
+        await f.SendAsync(party[0], RiftAction.Open, 1);
+        await f.SendAsync(party[1], RiftAction.Agree);
+
+        f.Directory.Doors.IsClosed = true;
+        f.Step(1);
+        RiftStatusSnapshot told = f.LastStatus(party[0]);
+        f.StepSeconds(RiftWorldFixture.OfferSeconds + 1);
+
+        (told.Phase, told.EndReason).Should().Be((RiftPhase.Ended, RiftEndReason.Cancelled));
+        f.Notices.Lines.Count(line => line.Kind == SystemNoticeKind.RiftCancelled).Should().Be(3);
+        party.Should().OnlyContain(hero => f.WorldOf(hero) == f.Town);
     }
 }

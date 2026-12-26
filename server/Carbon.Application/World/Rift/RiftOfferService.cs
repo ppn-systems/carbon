@@ -442,6 +442,13 @@ internal sealed class RiftOfferService
                     continue;
                 }
 
+                // A closing server sends no party in; one already setting out goes on.
+                if (_doors.IsClosed)
+                {
+                    this.CancelRiftOfferLocked(offer, RiftEndReason.Cancelled);
+                    continue;
+                }
+
                 // A member who reconnected, left Skyhaven or left the party has to agree again.
                 foreach (RiftCandidate member in offer.Members)
                 {
