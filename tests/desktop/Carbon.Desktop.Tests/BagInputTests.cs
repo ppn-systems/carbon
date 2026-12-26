@@ -103,6 +103,20 @@ public sealed class BagInputTests : IAsyncDisposable
         this.Carried.Should().Be(-1);
     }
 
+    [Theory]
+    [InlineData(PlayerModalTab.Inventory)]
+    [InlineData(PlayerModalTab.Crafting)]
+    public void OpenOrToggle_ClosingOrLeavingTheBagWithAStackCarried_PutsItDown(PlayerModalTab tab)
+    {
+        _session[BackpackSlot] = new ItemSlot(_commonStackable, 5);
+        this.Press(SlotAt(BackpackSlot));
+
+        _ = _hud.PlayerWindow.OpenOrToggle(_session, tab);
+
+        this.Carried.Should().Be(-1);
+        _session.Commands.Should().BeEmpty();
+    }
+
     [Fact]
     public void Frame_ClickPickUpThenClickTarget_MovesOnSecondClick()
     {
