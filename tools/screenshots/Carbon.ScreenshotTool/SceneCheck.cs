@@ -47,11 +47,10 @@ internal static class SceneCheck
             return $"the '{options.CaptureModal}' window";
         }
 
-        return (options.OpenPanel, options.OpenTrader, options.OpenFurnace) switch
+        return (options.OpenTrader, options.OpenFurnace) switch
         {
-            ({ Length: > 0 }, _, _) when state.Windows.Current is not PlayerWindow => "the player panel",
-            (_, true, _) when session.Trading.ActiveTrader is null => "the trader window",
-            (_, _, true) when session.Smelting.Active is null => "the furnace window",
+            (true, _) when session.Trading.ActiveTrader is null => "the trader window",
+            (_, true) when session.Smelting.Active is null => "the furnace window",
             _ => MissingFromOthers(options, state, session, chatOffer),
         };
     }

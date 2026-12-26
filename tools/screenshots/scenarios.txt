@@ -140,8 +140,8 @@ gear_held_world    | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 CARBON_
 
 # --- character panel (ADR-021): a level-25 character with unspent points; the second pins the cursor on
 #     Power's "+" button (1280x720 layout) to show the green stat preview ---
-stats_panel       | CARBON_DEBUG_START_LEVEL=25 CARBON_DEBUG_START_HOUR=11 | CARBON_OPEN_PANEL=character CARBON_WEATHER=clear
-stats_panel_hover | CARBON_DEBUG_START_LEVEL=25 CARBON_DEBUG_START_HOUR=11 | CARBON_OPEN_PANEL=character CARBON_WEATHER=clear CARBON_CAPTURE_MOUSE=880,209
+stats_panel       | CARBON_DEBUG_START_LEVEL=25 CARBON_DEBUG_START_HOUR=11 | CARBON_CAPTURE_MODAL=character CARBON_WEATHER=clear
+stats_panel_hover | CARBON_DEBUG_START_LEVEL=25 CARBON_DEBUG_START_HOUR=11 | CARBON_CAPTURE_MODAL=character CARBON_WEATHER=clear CARBON_CAPTURE_MOUSE=880,209
 
 # --- inventory UI (CARBON_UI_PREVIEW, client-only): new characters start empty-handed (ADR-030), so give the bag a
 #     sword, axe, pickaxe, armour and a stack of logs to hover, split and destroy ---
@@ -483,7 +483,7 @@ trade_sale_warn    | CARBON_DEBUG_SPAWN_POI=RiverVillage:Smithy CARBON_DEBUG_STA
 
 # --- long numbers and stacked top cards (prompt 102) ---
 auction_prices     | CARBON_DEBUG_SPAWN_TILE=4,4 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 CARBON_DEBUG_STARTER_ITEMS=4x40,5x12 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=auction CARBON_AUCTION_PRICE=123456
-attr_upgrade       | CARBON_DEBUG_START_LEVEL=100 CARBON_DEBUG_START_HOUR=11 | CARBON_OPEN_PANEL=character CARBON_WEATHER=clear CARBON_UI_PREVIEW=attribute-upgrade
+attr_upgrade       | CARBON_DEBUG_START_LEVEL=100 CARBON_DEBUG_START_HOUR=11 | CARBON_CAPTURE_MODAL=character CARBON_WEATHER=clear CARBON_UI_PREVIEW=attribute-upgrade
 # The boat keeps the hero from drowning in the open sea while a slow machine is still loading.
 war_boss           | CARBON_WORLD_SEED=42 CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=1130,-5090 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_START_LEVEL=100 CARBON_DEBUG_STARTER_ITEMS=404 | CARBON_SEED=42 CARBON_WEATHER=clear CARBON_MACRO_VIEW=1 CARBON_UI_PREVIEW=war-card CARBON_AUTO_ATTACK=1000 CARBON_CAPTURE_SUBJECT=boss
 
