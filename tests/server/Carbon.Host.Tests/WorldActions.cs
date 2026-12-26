@@ -108,6 +108,8 @@ internal static class WorldActions
     {
         public IWorldTradeService Trade => world.Features.Trade;
 
+        public IWorldDuelService Duels => world.Features.Duels;
+
         public IWorldBountyService Bounties => world.Features.WorldBounties;
 
         public IWorldPlayerTradeService PlayerTrade => world.Features.PlayerTrade;
@@ -119,6 +121,8 @@ internal static class WorldActions
 
     extension(WorldDirectory worlds)
     {
+        public IWorldDuelService DuelsOf(ulong connectionId) => new WorldPorts(worlds).Duels.Resolve(connectionId);
+
         public IWorldPlayerTradeService PlayerTradeOf(ulong connectionId) => new WorldPorts(worlds).PlayerTrade.Resolve(connectionId);
 
         public IWorldStorageService StorageOf(ulong connectionId) => new WorldPorts(worlds).Storage.Resolve(connectionId);

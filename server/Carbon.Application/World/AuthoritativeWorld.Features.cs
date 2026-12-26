@@ -785,9 +785,6 @@ public sealed partial class AuthoritativeWorld :
 
     // Duels and bouts.
 
-    /// <inheritdoc/>
-    public IWorldDuelService Duels => _parts.Duels;
-
     internal DuelService DuelRules => _parts.Duels;
 
     /// <inheritdoc/>

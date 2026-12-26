@@ -11,9 +11,6 @@ namespace Carbon.Abstractions.World;
 /// </summary>
 public interface IWorldEntityCommandService
 {
-    /// <summary>Gets the duel requests (ADR-084).</summary>
-    IWorldDuelService Duels { get; }
-
     /// <summary>Enqueues a client movement input command for the next fixed simulation tick.</summary>
     void EnqueueMoveInput(ulong connectionId, uint clientTick, Vector2 direction, bool sprint, bool jump = false);
 

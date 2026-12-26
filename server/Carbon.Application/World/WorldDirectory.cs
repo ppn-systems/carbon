@@ -52,7 +52,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
     private readonly WorldSessions _sessions;
     private readonly Parties.PartyPulse _partyPulse;
     private readonly WorldTransfers _transfers;
-    private readonly WorldDirectoryDuelRouter _duelRouter;
     private readonly WorldFastTravelRouter _fastTravelRouter;
     private readonly Persistence.FlushTurns _flushes = new();
     private readonly WorldTickQueue _onTick = new();
@@ -165,7 +164,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         }
 
         _worldIds = ids;
-        _duelRouter = new WorldDirectoryDuelRouter(this);
         _loader = new WorldLoader(_worldList, this.Shared.Bounties);
         _shutdown = new WorldShutdown(_worldList, _onTick);
     }
@@ -316,9 +314,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
 
     /// <inheritdoc/>
     public ulong CurrentTick => this.DefaultWorld.CurrentTick;
-
-    /// <inheritdoc/>
-    public IWorldDuelService Duels => _duelRouter;
 
     /// <summary>Loads what every world starts with from the store.</summary>
     public Task InitializeAllFromStoreAsync(CancellationToken ct = default) => _loader.LoadAsync(ct);
@@ -852,12 +847,4 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
     /// <inheritdoc/>
     public void Handle(ulong connectionId, AchievementAction action, string titleId) =>
         this.Shared.Achievements.OrNull?.Handle(connectionId, action, titleId);
-
-    // A trade is between two players of one world: each request goes to the requester's world, which only finds the
-    // other player there (ADR-059).
-    private sealed class WorldDirectoryDuelRouter(WorldDirectory directory) : IWorldDuelService
-    {
-        public ValueTask<WorldMutationOutcome> SubmitDuelCommandAsync(ulong connectionId, Carbon.Contracts.Entities.DuelAction action, ulong targetNetworkId) =>
-            directory.ResolveForConnection(connectionId).Duels.SubmitDuelCommandAsync(connectionId, action, targetNetworkId);
-    }
 }

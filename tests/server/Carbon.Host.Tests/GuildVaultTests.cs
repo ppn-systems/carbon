@@ -493,7 +493,7 @@ public sealed class GuildVaultTests
 
     private static async Task<DuelResult> DuelAsync(GuildVaultFixture f, ulong connection, DuelAction action, ulong target)
     {
-        ValueTask<WorldMutationOutcome> submitted = f.World.Duels.SubmitDuelCommandAsync(connection, action, target);
+        ValueTask<WorldMutationOutcome> submitted = f.World.DuelsOf(connection).SubmitDuelCommandAsync(connection, action, target);
         f.Step(1);
         return (DuelResult)(await submitted.ConfigureAwait(true)).Revision;
     }
