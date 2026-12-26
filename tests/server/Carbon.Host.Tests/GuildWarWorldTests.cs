@@ -895,7 +895,7 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
 
         f.Directory.FailPendingCommands();
 
-        (await waiting.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(true)).Status.Should().Be(OpStatus.Conflict);
+        (await Eventually.CompletesAsync(waiting, "the queued world command is answered").ConfigureAwait(true)).Status.Should().Be(OpStatus.Conflict);
     }
 
     private static ItemSlot[] Bag(F f, ulong connection)

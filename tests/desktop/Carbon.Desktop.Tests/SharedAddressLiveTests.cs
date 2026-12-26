@@ -81,8 +81,7 @@ public sealed class SharedAddressLiveTests
         _ = await first.CheckProfileStatusAsync("127.0.0.1", host.Port, "player0").ConfigureAwait(true);
         MultiplayerSession second = host.NewClient();
 
-        AuthenticationOutcome outcome = await second.LoginAsync("127.0.0.1", host.Port, "player1", Password)
-            .WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(true);
+        AuthenticationOutcome outcome = await Eventually.CompletesAsync(second.LoginAsync("127.0.0.1", host.Port, "player1", Password), "the live server answers").ConfigureAwait(true);
 
         outcome.Status.Should().Be(AuthenticationStatus.ServerBusy);
         outcome.RetryAfter.Should().BePositive("the server says how long to wait");

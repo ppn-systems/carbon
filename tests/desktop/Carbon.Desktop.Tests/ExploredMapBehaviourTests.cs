@@ -95,10 +95,10 @@ public sealed class ExploredMapBehaviourTests : IDisposable
             map.PendingSave.Should().BeSameAs(first, "one save runs at a time");
         }
 
-        await first.WaitAsync(TimeSpan.FromSeconds(10));
+        await Eventually.CompletesAsync(first, "the first use of the map ends");
         map.TrySave();
         map.PendingSave.Should().NotBeSameAs(first);
-        await map.PendingSave!.WaitAsync(TimeSpan.FromSeconds(10));
+        await Eventually.CompletesAsync(map.PendingSave!, "the save of the explored map ends");
 
         this.Bound(_directory).Pins.All.Select(p => p.Name).Should().Equal("First", "Second");
     }

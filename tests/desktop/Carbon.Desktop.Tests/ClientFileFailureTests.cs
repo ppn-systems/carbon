@@ -203,7 +203,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         using WorldLoadingScene loading = new(flow, _worlds.Create("Realm", 7UL));
 
         loading.Enter(_context);
-        await loading.LaunchTask.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(true);
+        await Eventually.CompletesAsync(loading.LaunchTask, "the loading screen ends its work").ConfigureAwait(true);
         loading.Update(_context, 0.016);
 
         loading.ErrorMessage.Should().Be(GameText.Format("settings.mods_left_out_broken", new TextArg("pack", "junk.zip")));
@@ -235,7 +235,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         using WorldLoadingScene loading = new(flow, _worlds.Create("Realm", 7UL));
 
         loading.Enter(_context);
-        await loading.LaunchTask.WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(true);
+        await Eventually.CompletesAsync(loading.LaunchTask, "the loading screen ends its work").ConfigureAwait(true);
         loading.Update(_context, 0.016);
 
         loading.ErrorMessage.Should().Be(GameText.Format(

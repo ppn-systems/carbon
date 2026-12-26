@@ -9,6 +9,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
 using Carbon.Host.Lifecycle;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -19,8 +20,6 @@ namespace Carbon.Host.Tests;
 /// <summary>The last save of a server is tried again, and its loss is told (ADR-128).</summary>
 public sealed class ShutdownSaveTests
 {
-    private static readonly TimeSpan s_limit = TimeSpan.FromSeconds(30);
-
     [Fact]
     public void Defaults_AreFourTriesWithinFifteenSeconds()
     {
@@ -118,15 +117,15 @@ public sealed class ShutdownSaveTests
             finalSaveBudget: TimeSpan.FromSeconds(6));
         using CancellationTokenSource stop = new();
         Task<WorldTickStopReason> run = runner.RunAsync(stop.Token);
-        await socialHangs.Task.WaitAsync(s_limit).ConfigureAwait(true);
+        await Eventually.CompletesAsync(socialHangs.Task, "the social flush starts").ConfigureAwait(true);
 
         // Changed after the periodic flush saved the world and stuck: only the final save can write it.
-        WorldMutationOutcome move = await f.World.StorageOf(9912UL)
+        WorldMutationOutcome move = await Eventually.CompletesAsync(f.World.StorageOf(9912UL)
             .SubmitChestTransferAsync(9912UL, f.ChestX, f.ChestY, 0, false, 0, 4, (ushort)f.Log)
-            .AsTask().WaitAsync(s_limit).ConfigureAwait(true);
+            .AsTask(), "the save the shutdown waits for starts").ConfigureAwait(true);
         move.Status.Should().Be(OpStatus.Ok);
         await stop.CancelAsync().ConfigureAwait(true);
-        WorldTickStopReason outcome = await run.WaitAsync(s_limit).ConfigureAwait(true);
+        WorldTickStopReason outcome = await Eventually.CompletesAsync(run, "the world runner stops").ConfigureAwait(true);
 
         outcome.Should().Be(WorldTickStopReason.Stopped);
         f.World.CountUnsaved().Should().Be(new UnsavedWorldRows(0, 0));
@@ -143,7 +142,7 @@ public sealed class ShutdownSaveTests
             world, log, () => { }, flushEveryTicks: null, finalSaveBudget: budget, finalSaveDelay: TimeSpan.FromMilliseconds(1));
         using CancellationTokenSource stopped = new();
         await stopped.CancelAsync().ConfigureAwait(false);
-        return await runner.RunAsync(stopped.Token).WaitAsync(s_limit).ConfigureAwait(false);
+        return await Eventually.CompletesAsync(runner.RunAsync(stopped.Token), "the world runner stops").ConfigureAwait(false);
     }
 
     private sealed class ErrorLog : ILogger<WorldTickRunner>

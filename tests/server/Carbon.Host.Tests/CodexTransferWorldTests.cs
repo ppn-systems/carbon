@@ -41,7 +41,7 @@ public sealed class CodexTransferWorldTests
         _ = Player(left).Codex.RecordMonsterKill(1);
 
         Task older = left.FlushDirtyPersistenceAsync();
-        await codex.Held.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(true);
+        await Eventually.CompletesAsync(codex.Held, "the codex holds the transfer").ConfigureAwait(true);
         left.LeaveWorld(Hero).Should().BeTrue();
         entered.TryEnterWorld(Hero, hero).Status.Should().Be(OpStatus.Ok);
         await entered.WaitForCodexHydrationAsync().ConfigureAwait(true);

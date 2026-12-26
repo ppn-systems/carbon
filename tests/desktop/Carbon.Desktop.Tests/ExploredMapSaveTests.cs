@@ -48,7 +48,7 @@ public sealed class ExploredMapSaveTests : IDisposable
         }
 
         archive.PendingSave.Should().NotBeNull();
-        await archive.PendingSave!.WaitAsync(TimeSpan.FromSeconds(10));
+        await Eventually.CompletesAsync(archive.PendingSave!, "the save of the explored map ends");
 
         changedPixels.Should().NotEqual(before);
         ExploredMap saved = this.Load();
@@ -87,7 +87,7 @@ public sealed class ExploredMapSaveTests : IDisposable
         // The smallest of several saves: one of them may also grow a thread-pool queue.
         archive.Way.TrackPin(0);
         archive.TrySave();
-        await archive.PendingSave!.WaitAsync(TimeSpan.FromSeconds(10));
+        await Eventually.CompletesAsync(archive.PendingSave!, "the save of the explored map ends");
         AllocationResult? quietest = null;
         for (int i = 0; i < 5; i++)
         {
@@ -95,7 +95,7 @@ public sealed class ExploredMapSaveTests : IDisposable
             AllocationWindow window = AllocationProbe.Start();
             archive.TrySave();
             quietest = AllocationProbe.Quieter(quietest, window.Stop(1));
-            await archive.PendingSave!.WaitAsync(TimeSpan.FromSeconds(10));
+            await Eventually.CompletesAsync(archive.PendingSave!, "the save of the explored map ends");
         }
 
         quietest!.Value.Bytes.Should().BeLessThan(2048, "nine chunks are 46 KB; the frame only takes references to them");
@@ -134,7 +134,7 @@ public sealed class ExploredMapSaveTests : IDisposable
             archive.Chunks.Count.Should().Be(0, "the map of the new world is not read yet");
         }
 
-        await journey.WaitAsync(TimeSpan.FromSeconds(10));
+        await Eventually.CompletesAsync(journey, "the journey ends");
         archive.RecordAroundPlayer(_world, null, new Vector2(100_000f, 100_000f), 0f, exploreRadiusChunks: 1);
 
         archive.PendingLoad.Should().BeNull();

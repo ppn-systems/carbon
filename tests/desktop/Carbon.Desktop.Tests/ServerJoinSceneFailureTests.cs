@@ -63,7 +63,7 @@ public sealed partial class ServerJoinSceneTests
         scene.Update(_context, 0.016);
         await _session.DidNotReceive().LogoutAsync(Arg.Any<CancellationToken>()).ConfigureAwait(true);
         entering.SetResult((true, "entered"));
-        await _flow.Leaving.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(true);
+        await Eventually.CompletesAsync(_flow.Leaving, "the sign-out behind the screen that was left ends").ConfigureAwait(true);
 
         await _session.Received(1).LogoutAsync(Arg.Any<CancellationToken>()).ConfigureAwait(true);
         _changes.Should().ContainSingle().Which.Should().BeOfType<ServerSelectScene>();

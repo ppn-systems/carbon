@@ -32,7 +32,7 @@ internal sealed class TimerClock(DateTimeOffset start) : TimeProvider
     }
 
     /// <summary>Waits until something starts a delay on this clock.</summary>
-    public Task NextTimerAsync() => _armed.Reader.ReadAsync().AsTask().WaitAsync(Eventually.Limit);
+    public Task NextTimerAsync() => Eventually.CompletesAsync(_armed.Reader.ReadAsync().AsTask(), "a delay is started on the clock");
 
     public void Advance(TimeSpan by)
     {
