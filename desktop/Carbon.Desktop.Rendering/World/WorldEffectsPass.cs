@@ -75,6 +75,10 @@ internal sealed class WorldEffectsPass(CombatFeedbackTracker feedback, TownSky t
         BalloonSky air = new(
             frame.Time, frame.Sky.Night, frame.Sky.Rain, frame.Feel.ReduceMotion || frame.Plain, frame.Feel.ReduceFlashes);
         _balloons.Draw(batch, _structureEffects.GetSpan(StructureKind.AirshipBalloon), lights, tileSize, frame.View, in air, sight, art.Journeys.Flaring);
+        foreach (PointLight glow in art.Journeys.Glows)
+        {
+            lights.Add(glow);
+        }
     }
 
     // Cast effects hold their shape and only fade with Reduce Motion.

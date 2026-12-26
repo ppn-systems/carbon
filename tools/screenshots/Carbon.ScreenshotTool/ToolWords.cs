@@ -11,6 +11,9 @@ internal sealed class ToolWords
     /// <summary>Gets <c>CARBON_CAPTURE_TRAVEL</c>, the world to fly to.</summary>
     public string? Travel { get; init; }
 
+    /// <summary>Gets <c>CARBON_CAPTURE_JOURNEY</c>, the journey to prepare.</summary>
+    public string? Journey { get; init; }
+
     /// <summary>Gets <c>CARBON_CAPTURE_FLIGHT_FRAME</c>.</summary>
     public string? FlightFrame { get; init; }
 
@@ -60,6 +63,7 @@ internal sealed class ToolWords
         return new ToolWords
         {
             Travel = get("CARBON_CAPTURE_TRAVEL"),
+            Journey = get("CARBON_CAPTURE_JOURNEY"),
             FlightFrame = get("CARBON_CAPTURE_FLIGHT_FRAME"),
             ReduceMotion = get("CARBON_CAPTURE_REDUCE_MOTION") == "1",
             PreviewAge = get("CARBON_PREVIEW_AGE"),

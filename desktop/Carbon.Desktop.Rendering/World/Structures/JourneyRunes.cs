@@ -16,10 +16,10 @@ namespace Carbon.Desktop.Rendering.World.Structures;
 internal static class JourneyRunes
 {
     private const int Runes = 8;
-    private const int Motes = 12;
-    private const float Radius = 19f;
+    private const int Motes = 16;
+    private const float Radius = 27f;
     private const float RiseSeconds = 1f;
-    private const float RiseHeight = 30f;
+    private const float RiseHeight = 46f;
 
     private static readonly ColorRgba s_waystone = new(0x3F, 0xE0, 0xF5);
     private static readonly ColorRgba s_recall = new(0xC0, 0x7C, 0xFF);
@@ -56,8 +56,10 @@ internal static class JourneyRunes
         float rising = Math.Clamp((elapsed - (seconds - RiseSeconds)) / RiseSeconds, 0f, 1f);
         float ry = Radius * PixelGround.Flatten * 1.25f;
 
-        PixelGround.SteppedDisk(batch, foot, Radius, ry, hue.WithAlphaFactor(0.05f + (0.12f * progress)), hue.WithAlphaFactor(0.10f + (0.16f * progress)));
-        PixelGround.Ring(batch, foot, Radius, ry, hue.WithAlphaFactor(0.35f + (0.4f * progress)));
+        PixelGround.SteppedDisk(batch, foot, Radius, ry, hue.WithAlphaFactor(0.10f + (0.16f * progress)), hue.WithAlphaFactor(0.18f + (0.24f * progress)));
+        PixelGround.Ring(batch, foot, Radius + (px * 3f), ry + (px * 2f), s_dark.WithAlphaFactor(0.7f));
+        PixelGround.Ring(batch, foot, Radius + (px * 2f), ry + px, hue.WithAlphaFactor(0.55f + (0.45f * progress)));
+        PixelGround.Ring(batch, foot, Radius - (px * 4f), ry - (px * 3f), hue.WithAlphaFactor(0.3f + (0.4f * progress)));
 
         for (int i = 0; i < Runes; i++)
         {
@@ -67,7 +69,7 @@ internal static class JourneyRunes
             bool lit = share >= 1f;
             bool filling = share > 0f && !lit;
             float pulse = filling && !reduceFlashes ? 0.75f + (0.25f * MathF.Sin(time * 14f)) : 1f;
-            Sign(batch, at, px, s_signs[i], lit ? hue : filling ? hue.WithAlphaFactor((0.4f + (0.6f * share)) * pulse) : hue.WithAlphaFactor(0.28f), lit);
+            Sign(batch, at, px, s_signs[i], lit ? hue : filling ? hue.WithAlphaFactor((0.55f + (0.45f * share)) * pulse) : hue.WithAlphaFactor(0.45f), lit);
         }
 
         if (rising > 0f)
@@ -87,6 +89,11 @@ internal static class JourneyRunes
             {
                 batch.FillRectangle(new RectangleF(left + (cell % 3 * px), top + (cell / 3 * px), px, px), color);
             }
+        }
+
+        if (lit)
+        {
+            batch.FillRectangle(new RectangleF(left + px, top + px, px, px), ColorRgba.White);
         }
     }
 

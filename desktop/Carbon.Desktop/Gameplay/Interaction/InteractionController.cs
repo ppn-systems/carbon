@@ -75,6 +75,13 @@ internal sealed class InteractionController(IWorldSession session)
     public InteractionPrompt? BuildPrompt(Func<Vector2, Vector2> worldToScreen, RectangleF hero, Func<ulong, RectangleF>? textBox = null, RectangleF heroPlate = default)
     {
         ArgumentNullException.ThrowIfNull(worldToScreen);
+
+        // A journey being prepared has the cast bar where the prompt would stand (ADR-187 D5).
+        if (_session.Travel.Journey.Preparing)
+        {
+            return null;
+        }
+
         InteractionTarget target = this.Current;
         bool farm = target.Kind is InteractionKind.FarmPlant or InteractionKind.FarmWater or InteractionKind.FarmHarvest or InteractionKind.FarmClear;
 

@@ -80,7 +80,8 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
         Vector2 facing = action.IsActive
             ? action.AimDirection
             : (world.LocalFacingDirection.LengthSquared() > 1e-4f ? world.LocalFacingDirection : world.LastAttackDirection);
-        Direction8 dir8 = DirectionExtensions.FromVector(facing, Direction8.South);
+        // ADR-187 D5: a traveller preparing a journey turns to the viewer.
+        Direction8 dir8 = world.Travel.Journey.Preparing ? Direction8.South : DirectionExtensions.FromVector(facing, Direction8.South);
         bool downed = previewDowned || fallen;
         bool moving = ActorGait.IsDrawnWalking(velocity);
         bool carried = riding || footing.Aboard || wade.State != SwimState.Walking;

@@ -64,7 +64,9 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
         Vector2 footPos = footing.Foot;
         Vector2 jumpOffset = new(0f, -jumpHeight);
         Vector2 facing = ActorClipResolver.Facing(in remote);
-        Direction8 dir8 = DirectionExtensions.FromVector(facing, Direction8.South);
+        Direction8 dir8 = (remote.VisualEffects & ActorVisualEffectMask.Preparing) != 0
+            ? Direction8.South
+            : DirectionExtensions.FromVector(facing, Direction8.South);
         bool moving = ActorGait.IsDrawnWalking(remote.Velocity);
         bool attacking = remote.AttackAnimRemaining > 0f;
         float sessionFlash = remote.HitFlashRemaining > 0f ? Math.Clamp(remote.HitFlashRemaining / HurtWindow.Seconds, 0f, 0.8f) : 0f;

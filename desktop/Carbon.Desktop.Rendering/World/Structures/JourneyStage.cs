@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Travel;
+using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Travel;
@@ -27,12 +28,17 @@ internal sealed class JourneyStage
     private readonly Traveller[] _travellers = new Traveller[Travellers];
     private readonly (int X, int Y)[] _flaring = new (int, int)[4];
     private int _flares;
+    private readonly PointLight[] _glows = new PointLight[Travellers];
+    private int _lit;
 
     /// <summary>Gets the tiles of the balloons someone is about to board this frame.</summary>
     public ReadOnlySpan<(int X, int Y)> Flaring => _flaring.AsSpan(0, _flares);
 
+    /// <summary>Gets the light each ring of runes casts this frame, so it reads at night.</summary>
+    public ReadOnlySpan<PointLight> Glows => _glows.AsSpan(0, _lit);
+
     /// <summary>Forgets the frame before.</summary>
-    public void Begin() => _flares = 0;
+    public void Begin() => (_flares, _lit) = (0, 0);
 
     /// <summary>Draws the runes of the player's own journey, if one is being prepared.</summary>
     public void DrawOwn(GeometryBatch batch, IWorldReadModel world, Vector2 foot, float time, bool reduceMotion, bool reduceFlashes)
@@ -91,6 +97,12 @@ internal sealed class JourneyStage
         if (kind == JourneyKind.Balloon && _flares < _flaring.Length && Near(world, foot, StructureKind.AirshipBalloon, out (int X, int Y) balloon))
         {
             _flaring[_flares++] = balloon;
+        }
+
+        if (_lit < _glows.Length)
+        {
+            float progress = Math.Clamp(elapsed / MathF.Max(0.1f, seconds), 0f, 1f);
+            _glows[_lit++] = new PointLight(foot, 90f + (50f * progress), JourneyRunes.Hue(kind), 0.35f + (0.4f * progress));
         }
 
         JourneyRunes.Draw(batch, foot, kind, elapsed, seconds, time, reduceMotion, reduceFlashes);
