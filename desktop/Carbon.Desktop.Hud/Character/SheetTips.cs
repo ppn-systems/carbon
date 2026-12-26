@@ -32,6 +32,16 @@ internal sealed class SheetTips
             return default;
         }
 
+        SheetTipTarget target = this.Find(font, world, in layout, at);
+        return target.Kind == SheetTipKind.None ? default : target with { Anchor = Beside(in layout, target.Anchor) };
+    }
+
+    // A tip hangs beside the window, level with what it speaks of, so that it covers none of the values it explains.
+    private static RectangleF Beside(in CharacterSheetLayout layout, in RectangleF part) =>
+        new(layout.Window.Ox, part.Y, layout.Window.PanelW, part.Height);
+
+    private SheetTipTarget Find(BitmapFont font, IWorldReadModel world, in CharacterSheetLayout layout, Vector2 at)
+    {
         for (int i = 0; i < SheetValues.All.Length; i++)
         {
             RectangleF row = layout.ValueRow(i);

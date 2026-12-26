@@ -72,13 +72,13 @@ internal sealed class AttributeList
             UiButton.Draw(spriteBatch, skin, in plus, UiButtonKind.Primary, UiButton.Resolve(in plus, mouse, pointerDown, offer.CanBuy));
             if (offer.Max > 0U)
             {
-                RectangleF gauge = new(box.X + UiMetrics.Space2, box.Bottom - 4f, plus.X - box.X - (UiMetrics.Space2 * 2f), 2f);
+                RectangleF gauge = new(box.X + UiMetrics.Space2, box.Bottom - 3f, plus.X - box.X - (UiMetrics.Space2 * 2f), 2f);
                 UiGauge.Draw(spriteBatch, skin, in gauge, (float)offer.Points / offer.Max, s_gauge);
             }
 
             if (offer.Open)
             {
-                Vector2 sign = new(this.PriceLeft(font, row, offer.Cost, in layout) - 7f, box.Y + 12f);
+                Vector2 sign = new(this.PriceLeft(font, row, offer.Cost, in layout) - 7f, box.Y + 10f);
                 UiPixelGlyphs.Draw(spriteBatch, skin, UiPixelGlyph.Potential, sign, offer.Affordable ? UiPalette.TextWarm : UiPalette.TextMuted);
             }
         }
@@ -123,7 +123,7 @@ internal sealed class AttributeList
             {
                 string price = this.Price(row, offer.Cost);
                 ColorRgba color = offer.Affordable ? UiPalette.TextWarm : UiPalette.TextMuted;
-                _ = SheetText.DrawRight(spriteBatch, font, price, layout.Plus(row).X - PriceRight, box.Y + 5f, color);
+                _ = SheetText.DrawRight(spriteBatch, font, price, layout.Plus(row).X - PriceRight, box.Y + 3f, color);
                 nameRoom = this.Cross(font, row, offer.Cost, in layout).X - left - UiMetrics.Space1;
             }
 
@@ -131,7 +131,7 @@ internal sealed class AttributeList
                 (attribute, offer.Points, offer.Max, previewing, GameText.Current.Version),
                 static k => Header(StatText.NameOf(k.Attribute), k.Points, k.Max, k.Previewing));
             ColorRgba nameColor = !offer.Open && config is not null ? UiPalette.TextWarm : previewing ? UiPalette.SuccessText : UiPalette.TextPrimary;
-            SheetText.Draw(spriteBatch, font, name, left, box.Y + 5f, nameRoom, nameColor);
+            SheetText.Draw(spriteBatch, font, name, left, box.Y + 3f, nameRoom, nameColor);
             if (config is null)
             {
                 continue;
@@ -140,12 +140,12 @@ internal sealed class AttributeList
             if (!offer.Open)
             {
                 (string reason, ColorRgba color) = this.Reason(row, config, attribute, offer.Points, world.LocalPlayerPower);
-                SheetText.Draw(spriteBatch, font, reason, left, box.Y + 22f, width, color, UiMetrics.CaptionScale);
+                SheetText.Draw(spriteBatch, font, reason, left, box.Y + 20f, width, color, UiMetrics.CaptionScale);
             }
             else if (config.Attributes.Get(attribute) is { } block)
             {
                 string gain = _gains[row].Get((block, GameText.Current.Version), static k => StatText.Gain(k.Block));
-                SheetText.Draw(spriteBatch, font, gain, left, box.Y + 22f, width, UiPalette.TextMuted, UiMetrics.CaptionScale);
+                SheetText.Draw(spriteBatch, font, gain, left, box.Y + 20f, width, UiPalette.TextMuted, UiMetrics.CaptionScale);
             }
         }
     }
@@ -171,7 +171,7 @@ internal sealed class AttributeList
         MathF.Floor(layout.Plus(row).X - PriceRight - font.MeasureString(this.Price(row, cost), scale: UiMetrics.BodyScale).Width);
 
     private RectangleF Cross(BitmapFont font, int row, ulong cost, in CharacterSheetLayout layout) =>
-        new(this.PriceLeft(font, row, cost, in layout) - SignRoom - CrossSide, layout.AttributeRow(row).Y + 7f, CrossSide, CrossSide);
+        new(this.PriceLeft(font, row, cost, in layout) - SignRoom - CrossSide, layout.AttributeRow(row).Y + 6f, CrossSide, CrossSide);
 
     private (string Text, ColorRgba Color) Reason(int row, ProgressionConfig config, PrimaryAttributeId attribute, uint points, ulong power)
     {

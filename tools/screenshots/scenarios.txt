@@ -145,7 +145,7 @@ stats_panel_hover | CARBON_DEBUG_START_LEVEL=25 CARBON_DEBUG_START_HOUR=11 | CAR
 
 # --- the sheet (prompt 319): Potential to spend with the green preview on Health's plus, and the tip of armour ---
 sheet_potential    | CARBON_DEBUG_START_LEVEL=25 CARBON_DEBUG_START_HOUR=11 | CARBON_OPEN_PANEL=character CARBON_WEATHER=clear CARBON_UI_PREVIEW=sheet-potential CARBON_CAPTURE_MOUSE=880,209
-sheet_tip_armour   | CARBON_DEBUG_START_LEVEL=25 CARBON_DEBUG_START_HOUR=11 | CARBON_OPEN_PANEL=character CARBON_WEATHER=clear CARBON_CAPTURE_MOUSE=478,548
+sheet_tip_armour   | CARBON_DEBUG_START_LEVEL=25 CARBON_DEBUG_START_HOUR=11 | CARBON_OPEN_PANEL=character CARBON_WEATHER=clear CARBON_CAPTURE_MOUSE=478,517
 
 # --- inventory UI (CARBON_UI_PREVIEW, client-only): new characters start empty-handed (ADR-030), so give the bag a
 #     sword, axe, pickaxe, armour and a stack of logs to hover, split and destroy ---
