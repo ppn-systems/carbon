@@ -1,6 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using NSubstitute;
+using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Desktop.VectorArt;
 using System.IO;
 using System.Linq;
 using System.Numerics;
@@ -249,17 +252,19 @@ public sealed class WorldMapTests
     public void HudUiState_WorldMapModal_TracksActiveModalAndTextCapture()
     {
         HudUiState state = new();
-        state.HasActiveModal.Should().BeFalse();
+        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
+            Substitute.For<IVectorArtLibrary>(), state);
+        state.Windows.HasOpen.Should().BeFalse();
 
-        state.ShowWorldMapModal = true;
-        state.WorldMap.IsEditingPinName = true;
-        state.HasActiveModal.Should().BeTrue();
-        state.IsWorldMapInputCapturingText.Should().BeTrue();
+        state.Windows.Open(hud.WorldMapWindow);
+        hud.WorldMapWindow.Map.IsEditingPinName = true;
+        state.Windows.HasOpen.Should().BeTrue();
+        hud.WorldMapWindow.IsCapturingText.Should().BeTrue();
 
-        state.CloseAllModals();
-        state.ShowWorldMapModal.Should().BeFalse();
-        state.IsWorldMapInputCapturingText.Should().BeFalse();
-        state.HasActiveModal.Should().BeFalse();
+        state.Windows.CloseAll();
+        hud.WorldMapWindow.IsOpen.Should().BeFalse();
+        hud.WorldMapWindow.IsCapturingText.Should().BeFalse();
+        state.Windows.HasOpen.Should().BeFalse();
     }
 
     [Fact]

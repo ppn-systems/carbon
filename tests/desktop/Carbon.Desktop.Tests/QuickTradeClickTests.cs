@@ -43,7 +43,7 @@ public sealed class QuickTradeClickTests : IDisposable
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
             Substitute.For<IVectorArtLibrary>(), _state);
         _interaction = new PlayerTradeInteraction(_world, _hud, new DesktopOptions());
-        _state.PlayerTrade = View();
+        _hud.PlayerTradeWindow.Show(View());
     }
 
     public void Dispose()
@@ -65,7 +65,7 @@ public sealed class QuickTradeClickTests : IDisposable
     public void AClickAfterARefusal_BuildsOnWhatTheServerHolds()
     {
         this.ClickBag(0);
-        _state.PlayerTrade = View() with { Refusal = PlayerTradeResult.OfferChanged };
+        _hud.PlayerTradeWindow.Show(View() with { Refusal = PlayerTradeResult.OfferChanged });
         this.ClickBag(1);
 
         _sent.Should().Equal("0x1", "1x1");
@@ -75,7 +75,7 @@ public sealed class QuickTradeClickTests : IDisposable
     public void APushWithoutMyOffer_DoesNotDropWhatIsOnItsWay()
     {
         this.ClickBag(0);
-        _state.PlayerTrade = View() with { TheirGold = 5L };
+        _hud.PlayerTradeWindow.Show(View() with { TheirGold = 5L });
         this.ClickBag(1);
 
         _sent.Last().Should().Be("0x1 1x1");

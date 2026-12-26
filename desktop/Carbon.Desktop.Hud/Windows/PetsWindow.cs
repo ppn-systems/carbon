@@ -2,7 +2,6 @@
 
 using Carbon.Desktop.Abstractions.Session;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Pets;
@@ -17,7 +16,7 @@ public sealed class PetsWindow : HudWindow
 
     internal PetsWindow(HudSurface surface) => _surface = surface;
 
-    internal override HudModalKind Kind => HudModalKind.Pets;
+    internal override bool TakesPointerOnly => true;
 
     internal override int FocusPage => _widget.IsReleaseArmed ? 1 : 0;
 
@@ -35,7 +34,7 @@ public sealed class PetsWindow : HudWindow
     {
         if (!_widget.HandleClick(p.Mouse, p.World, p.Controller, p.ViewportWidth, p.ViewportHeight))
         {
-            _surface.State.ShowPetModal = false;
+            this.Registry.Close(this);
             return false;
         }
 
@@ -45,9 +44,9 @@ public sealed class PetsWindow : HudWindow
     /// <summary>Closes every window and opens the pet window.</summary>
     public void Open(IWorldReadModel world)
     {
-        _surface.State.CloseAllModals();
+        this.Registry.CloseAll();
         _widget.OnOpened(world);
-        _surface.State.ShowPetModal = true;
+        this.Registry.Open(this);
     }
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)

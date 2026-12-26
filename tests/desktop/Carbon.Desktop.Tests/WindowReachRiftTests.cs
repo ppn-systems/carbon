@@ -6,6 +6,9 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Hud;
+using Carbon.Desktop.VectorArt;
+using Carbon.Graphics.OpenGL.Abstractions;
+using System;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -13,10 +16,17 @@ using Xunit;
 namespace Carbon.Desktop.Tests;
 
 /// <summary>The rift window opens by itself only for an offer or a result that arrives while the world is shown (ADR-106).</summary>
-public sealed class WindowReachRiftTests
+public sealed class WindowReachRiftTests : IDisposable
 {
     private readonly IWorldSession _session = QuietWorld.For<IWorldSession>();
-    private readonly HudUiState _hud = new();
+    private readonly HudOverlayRenderer _hud = new(
+        Substitute.For<IGraphicsDevice>(), string.Empty, Substitute.For<IVectorArtLibrary>(), new HudUiState());
+
+    public void Dispose()
+    {
+        _hud.Dispose();
+        _session.DisposeAsync().AsTask().GetAwaiter().GetResult();
+    }
 
     [Fact]
     public void EnteringAWorldAgain_AfterEarlierPrompts_OpensNothing()
@@ -26,7 +36,7 @@ public sealed class WindowReachRiftTests
 
         reach.Update();
 
-        _hud.ShowRiftModal.Should().BeFalse();
+        _hud.RiftWindow.IsOpen.Should().BeFalse();
     }
 
     [Fact]
@@ -38,6 +48,6 @@ public sealed class WindowReachRiftTests
 
         reach.Update();
 
-        _hud.ShowRiftModal.Should().BeTrue();
+        _hud.RiftWindow.IsOpen.Should().BeTrue();
     }
 }

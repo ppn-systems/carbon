@@ -269,10 +269,10 @@ public sealed class UnderwaterViewTests
     [Fact]
     public void MainHud_DrawsTheUnderwaterVeilFirstAndTheOxygenBarWithTheHud()
     {
-        ReadOnlySpan<HudElement> main = HudComposition.MainHud;
+        Type[] main = HudLists.Of(c => c.MainHud);
 
-        main[0].Should().Be(HudElement.UnderwaterVeil, "the filter covers the world but not the HUD drawn after it");
-        main.ToArray().Should().Contain(HudElement.OxygenBar);
+        main[0].Should().Be<UnderwaterVeilElement>("the filter covers the world but not the HUD drawn after it");
+        main.Should().Contain(typeof(OxygenBarElement));
     }
 
     [Fact]

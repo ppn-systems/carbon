@@ -17,7 +17,7 @@ internal sealed class CreativeCatalogInput(
     HudUiState state,
     InventoryInputController inventory)
 {
-    private CreativeCatalogState Catalog => state.CreativeCatalog;
+    private CreativeCatalogState Catalog => hud.InventoryTab.Creative;
 
     /// <summary>Gives the catalog this frame's presses.</summary>
     /// <returns><see langword="true"/> when the frame is used up, so the bag under the catalog takes nothing of it.</returns>
@@ -190,7 +190,7 @@ internal sealed class CreativeCatalogInput(
         else if (!hud.Input.IsPointInActiveModal(mouse, width, height))
         {
             this.Catalog.ClearCarried();
-            state.ShowPlayerModal = false;
+            state.Windows.Close(hud.PlayerWindow);
         }
 
         return true;

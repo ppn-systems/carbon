@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Hud.Elements;
 using System;
 using System.Collections.Frozen;
 using System.Linq;
@@ -12,7 +13,6 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Achievements;
-using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Networking.Achievements;
@@ -135,7 +135,7 @@ public sealed class AchievementClientTests
     [Fact]
     public void MainHud_DrawsTheBanner_AndTheCodexHasFourTabs()
     {
-        HudComposition.MainHud.ToArray().Should().Contain(HudElement.AchievementBanner);
+        HudLists.Of(c => c.MainHud).Should().Contain(typeof(AchievementBannerElement));
         CodexModalLayout layout = CodexModalLayout.Compute(1280, 720);
         CodexAchievementsLayout tab = new(layout);
         layout.TabRect(CodexModalTab.Achievements).Right.Should().BeLessThanOrEqualTo(layout.Window.Right);

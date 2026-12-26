@@ -29,7 +29,7 @@ internal sealed class CharacterParts
     {
         built.Ground.CodexMetadata.Rebuild(built.Creature.CreatureCatalog, built.Dependencies.Economy);
         CodexTransferCache codexCache = built.Ground.Shared.CodexCache;
-        this.CodexSender = new CodexSender(built.Gate, built.Ground.OutboundSink, built.Ground.Outbound, built.Ground.CodexMetadata);
+        this.CodexSender = new CodexSender(built.Gate, built.Ground.Sinks.Codex, built.Ground.Outbound, built.Ground.CodexMetadata);
         this.AchievementRecorder = new Deeds.AchievementRecorder(built.Ground.Traits.IsRift, built.Ground.Shared.Achievements);
         this.Codex = new CodexDiscoveries(this.CodexSender, built.Ground.CodexMetadata, (state, deed, subject) => this.AchievementRecorder.OnAchievementDeedLocked(state, deed, subject));
         this.CodexLoader = new CodexLoader(built.Gate, built.Ground.Players, built.Dependencies.CodexStore, codexCache, this.Codex, this.CodexSender, built.Ground.Logger);
@@ -71,7 +71,7 @@ internal sealed class CharacterParts
         this.PlayerTrade = new PlayerTradeService(built.Ground.Players, built.Ground.Clock, this.TradeTable, tradePair, new PlayerTradeRequestRule(this.TradeTable, this.Blocks, tradePair, built.Dependencies.TickRate),
             new PlayerTradeWindow(this.TradeTable, built.Ground.Players, built.Ground.Clock, tradePair, swap, tradeAnnouncer), built.Ground.Invitations, tradeAnnouncer);
         this.BagLocks = new BagLocks(built.Ground.Players, this.TradeTable, this.Persistence);
-        this.Commerce = new EconomyService(built.Ground.Entropy, built.Dependencies.TickRate, built.Ground.Tables, built.Ground.Clock, built.Creature.GroundLoot, built.Ground.Outbound);
+        this.Commerce = new EconomyService(built.Ground.Entropy, built.Dependencies.TickRate, built.Ground.Tables, built.Ground.Clock, built.Creature.GroundLoot, built.Ground.Outbound, built.Ground.ChunkWorld.NavGrid);
         this.ProgressionService = new CharacterProgressionService(built.Ground.Simulation, built.Dependencies.Progression, built.Creature.CreatureCatalog, built.Ground.Tables,
             built.Ground.Clock, state => this.Changes!.MarkDirty(state, inventoryChanged: false), this.Commerce.QueueWalletSync, built.Ground.Entropy);
         this.EnchantHooks = new EnchantStrikeHooks(built.Ground.Simulation, this.StatusEffects, built.Ground.Entropy, built.Ground.Clock, networkId => Monsters.ArchetypeMaps.OfActor(built.Ground.ActorsByNetworkId, networkId));

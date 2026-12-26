@@ -140,9 +140,22 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
         this.CanTraverse(fromX, fromY, toX, toY, uint.MaxValue);
 
     /// <summary>
+    /// <see cref="CanTraverse(int, int, int, int, uint)"/> between the tiles of two world positions no further apart than
+    /// the next tile.
+    /// </summary>
+    /// <param name="from">Where the collider stands.</param>
+    /// <param name="to">Where it would step.</param>
+    /// <param name="terrainMask">The mover's collision mask.</param>
+    /// <returns><c>true</c> when the move is allowed.</returns>
+    public bool CanStep(Vector2 from, Vector2 to, uint terrainMask) =>
+        this.CanTraverse(this.TileAt(from.X), this.TileAt(from.Y), this.TileAt(to.X), this.TileAt(to.Y), terrainMask);
+
+    private int TileAt(float coordinate) => (int)MathF.Floor(coordinate / _world.TileSize);
+
+    /// <summary>
     /// Evaluates whether a collider with <paramref name="terrainMask"/> (see <see cref="TerrainMask"/>) may move
     /// between two tiles: a walker as before, a swimmer through deep water too, and a water creature only through the
-    /// depth tiers it lives in (ADR-032 D14). Height steps and cliffs apply to all of them.
+    /// depth tiers it lives in (ADR-032 D14). Height steps and cliffs apply to all of them, except onto or off a deck.
     /// </summary>
     /// <param name="fromX">Source tile X.</param>
     /// <param name="fromY">Source tile Y.</param>
@@ -179,7 +192,7 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
         byte fromHeight = this.GetHeightLevel(fromX, fromY);
         byte toHeight = this.GetHeightLevel(toX, toY);
 
-        if (fromHeight != toHeight)
+        if (fromHeight != toHeight && !this.CrossesADeck(fromX, fromY, toX, toY, terrainMask))
         {
             if (Math.Abs(fromHeight - toHeight) <= 1 && TerrainMask.IsJumping(terrainMask))
             {
@@ -200,6 +213,11 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
 
         return true;
     }
+
+    // A deck has no steps (ADR-049): whoever steps onto or off one compares no heights. A water creature swims beneath.
+    private bool CrossesADeck(int fromX, int fromY, int toX, int toY, uint terrainMask) =>
+        !TerrainMask.IsWaterBound(terrainMask) &&
+        (_world.IsBridgeAtWorld(fromX, fromY) || _world.IsBridgeAtWorld(toX, toY));
 
     /// <summary>
     /// Gets whether a collider with <paramref name="terrainMask"/> may stand on a tile: walkable ground, deep water for

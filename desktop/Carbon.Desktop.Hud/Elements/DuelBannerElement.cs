@@ -21,8 +21,6 @@ internal sealed class DuelBannerElement(HudSurface surface) : HudElementView, IT
 
     private DuelBoard Board => surface.State.DuelBoard;
 
-    internal override HudElement Element => HudElement.DuelBanner;
-
     /// <summary>Gets the banner's place in the top stack.</summary>
     public TopCard CardOf() => this.Board.IsShown && !surface.State.IsSingleplayer
         ? new TopCard(DuelBannerLayout.Width, DuelBannerLayout.Height + (this.Board.Ending != DuelResult.None ? DuelBannerLayout.EndingHeight : 0f))

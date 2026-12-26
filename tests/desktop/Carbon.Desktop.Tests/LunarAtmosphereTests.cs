@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Hud.Elements;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.PostProcessing;
@@ -120,7 +120,7 @@ public sealed class LunarAtmosphereTests
     [Fact]
     public void WorldEventBanner_ShowsOnBloodMoonWarningActiveAndDawnEnd()
     {
-        HudComposition.MainHud.ToArray().Should().Contain(HudElement.WorldEventBanner);
+        HudLists.Of(c => c.MainHud).Should().Contain(typeof(WorldEventBannerElement));
 
         WorldEventBannerWidget banner = new();
         banner.Update(NightEventKind.None, NightEventPhase.None, 0.1f);

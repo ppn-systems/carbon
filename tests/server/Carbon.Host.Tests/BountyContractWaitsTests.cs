@@ -278,7 +278,7 @@ public sealed class BountyContractWaitsTests
 
         public static async Task<Server> StartAsync(IBountyStore store, ulong bootSalt = 1UL)
         {
-            WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => (TestWorld.Dependencies(template, new NullOutboundSink()) with
+            WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => (TestWorld.Dependencies(template, new TestSinks()) with
             {
                 Entropy = new GameplayEntropy(TestGameplayEntropy.Key(1UL), bootSalt, TestWorld.TickRate),
             }).WithBounties(store));

@@ -31,6 +31,8 @@ public sealed class CharacterTab : HudPlayerTab
 
     internal override int FocusPage => (_respec.IsOpen ? 1 : 0) | (_attribute.Attribute is not null ? 2 : 0);
 
+    internal override PlayerModalTab Tab => PlayerModalTab.Character;
+
     internal override void Render(in HudWindowFrame f)
     {
         bool pointerDown = _surface.State.PointerDown;
@@ -88,17 +90,17 @@ public sealed class CharacterTab : HudPlayerTab
         }
         else if (!this.Contains(p.Mouse, p.ViewportWidth, p.ViewportHeight))
         {
-            _surface.State.CloseOrReturnFromPopupTab();
+            this.Window!.CloseOrReturnFromPopupTab();
         }
         else if (CharacterSheetModalWidget.TryHitTestCloseButton(p.Mouse, p.ViewportWidth, p.ViewportHeight))
         {
-            _surface.State.ReturnToInventoryOnClose = false;
-            _surface.State.ShowPlayerModal = false;
+            this.Window!.ReturnToInventoryOnClose = false;
+            this.Window!.Registry.Close(this.Window);
         }
         else if (CharacterSheetModalWidget.TryHitTestBackToInventoryButton(p.Mouse, p.ViewportWidth, p.ViewportHeight))
         {
-            _surface.State.ReturnToInventoryOnClose = false;
-            _surface.State.ActivePlayerTab = PlayerModalTab.Inventory;
+            this.Window!.ReturnToInventoryOnClose = false;
+            this.Window!.ActiveTab = PlayerModalTab.Inventory;
         }
         else if (CharacterSheetModalWidget.TryHitTestRespecButton(p.Mouse, p.ViewportWidth, p.ViewportHeight))
         {
@@ -124,9 +126,9 @@ public sealed class CharacterTab : HudPlayerTab
             return;
         }
 
-        AttributeCostConfig cost = progression.GetAttributeCost(attribute);
+        AttributeCostConfig cost = progression.AttributeSteps.GetAttributeCost(attribute);
         uint steps = p.World.GetAttributePoints(attribute);
-        uint remaining = progression.GetRemainingSteps(attribute, steps, p.World.LocalPlayerPower);
+        uint remaining = progression.AttributeSteps.GetRemainingSteps(attribute, steps, p.World.LocalPlayerPower);
         if (remaining >= 2U && p.World.LocalPlayerPotential >= cost.ComputeBatchCost(steps, 2))
         {
             this.OpenCharacterUpgradePopup(attribute);

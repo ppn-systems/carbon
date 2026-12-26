@@ -9,7 +9,7 @@ internal static class WorldFeaturesAssembly
     {
         Clock = built.Ground.Clock,
         Outbound = built.Ground.Outbound,
-        OutboundSink = built.Ground.OutboundSink,
+        Sinks = built.Ground.Sinks,
         Players = built.Ground.Players,
         Simulation = built.Ground.Simulation,
         Bounds = built.Tick.Bounds,
@@ -46,6 +46,7 @@ internal static class WorldFeaturesAssembly
         MapStudy = built.Treasure.MapStudy,
         Hunts = built.Treasure.HuntStep,
         Prizes = built.Treasure.PrizeDrop,
+        Prize = built.Treasure.Prize,
         BaseDefence = built.Defence.RaidRound,
         WorldBoss = built.Environment.WorldBoss,
         Projectiles = built.Hand.Projectiles,

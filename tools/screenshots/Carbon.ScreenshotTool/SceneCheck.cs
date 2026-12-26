@@ -9,6 +9,8 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Gameplay.Mail;
 using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Mail;
+using Carbon.Desktop.Hud.Windows;
 using Carbon.Items.Rift;
 
 namespace Carbon.ScreenshotTool;
@@ -46,7 +48,7 @@ internal static class SceneCheck
 
         return (options.OpenPanel, options.OpenTrader, options.OpenFurnace) switch
         {
-            ({ Length: > 0 }, _, _) when !state.ShowPlayerModal => "the player panel",
+            ({ Length: > 0 }, _, _) when state.Windows.Current is not PlayerWindow => "the player panel",
             (_, true, _) when session.Trading.ActiveTrader is null => "the trader window",
             (_, _, true) when session.Smelting.Active is null => "the furnace window",
             _ => MissingFromOthers(options, state, session, chatOffer),
@@ -56,13 +58,14 @@ internal static class SceneCheck
     // The scenes that need the server or another player to answer.
     private static string? MissingFromOthers(DesktopOptions options, HudUiState state, IWorldSession session, bool chatOffer)
     {
-        if (options.OpenRepair != RepairVenue.None && !state.Repair.IsOpen)
+        if (options.OpenRepair != RepairVenue.None && state.Windows.Current is not RepairWindow)
         {
             return "the repair window";
         }
 
         bool tradeShown = PlayerTradeInteraction.IsSceneShown(options.PlayerTradeAuto, state, session.PlayerTrade);
-        bool mailShown = MailInteraction.IsSceneShown(options.MailAuto, state.Mail, state.MailView);
+        MailWindow? mail = state.Windows.Current as MailWindow;
+        bool mailShown = MailInteraction.IsSceneShown(options.MailAuto, mail?.Content, mail?.View ?? new MailViewState());
         bool partyShown = options.PartyCapture switch
         {
             null => true,
@@ -93,24 +96,24 @@ internal static class SceneCheck
     // sealed_chest is a notice over the world.
     private static bool? IsModalOpen(string modal, HudUiState state) => modal switch
     {
-        "settings" or "options" or "controls" or "audio" or "mods" => state.ShowSettingsModal,
-        "map" => state.ShowWorldMapModal,
-        "pets" => state.ShowPetModal,
-        "quests" or "elder" => state.ShowQuestModal,
-        "inventory" or "character" or "skills" or "crafting" => state.ShowPlayerModal,
-        "creative" => state.ShowPlayerModal && state.IsCreativeMode,
-        "vault" or "vault_log" or "vault_donate" => state.GuildVault is not null,
-        "wheel" => state.ShowLuckyWheelModal,
-        "codex_compendium" or "codex_bestiary" or "codex_boss" or "codex_recipe" => state.ShowCodexModal,
-        "scroll_shop" => state.Trader is not null,
-        "bounty" => state.ShowBountyBoardModal,
-        "tower" => state.ShowTowerModal,
-        "waystone" => state.ShowWaystoneModal,
-        "map_pins" or "map_far" or "map_panned" => state.ShowWorldMapModal,
-        "gems" => state.ShowForgeModal,
-        "skill_master" => state.ShowSkillMasterModal,
+        "settings" or "options" or "controls" or "audio" or "mods" => state.Windows.Current is SettingsWindow,
+        "map" => state.Windows.Current is WorldMapWindow,
+        "pets" => state.Windows.Current is PetsWindow,
+        "quests" or "elder" => state.Windows.Current is QuestWindow,
+        "inventory" or "character" or "skills" or "crafting" => state.Windows.Current is PlayerWindow,
+        "creative" => state.Windows.Current is PlayerWindow && state.IsCreativeMode,
+        "vault" or "vault_log" or "vault_donate" => state.Windows.Current is GuildVaultWindow,
+        "wheel" => state.Windows.Current is LuckyWheelWindow,
+        "codex_compendium" or "codex_bestiary" or "codex_boss" or "codex_recipe" => state.Windows.Current is CodexWindow,
+        "scroll_shop" => state.Windows.Current is TradeWindow,
+        "bounty" => state.Windows.Current is BountyBoardWindow,
+        "tower" => state.Windows.Current is TowerWindow,
+        "waystone" => state.Windows.Current is WaystoneWindow,
+        "map_pins" or "map_far" or "map_panned" => state.Windows.Current is WorldMapWindow,
+        "gems" => state.Windows.Current is ForgeWindow,
+        "skill_master" => state.Windows.Current is SkillMasterWindow,
         "build" => state.BuildPalette.IsOpen,
-        "festival" => state.ShowFestivalModal,
+        "festival" => state.Windows.Current is FestivalWindow,
         "chest" or "chest_double" or "auction" or "auction_search" or "sale_warning" or "sealed_chest" => true,
         _ => null,
     };

@@ -142,13 +142,15 @@ public sealed class HudCardOverlapTests
         HudUiState state = new() { GuildWar = War() };
         HudOverlayRenderer.WarCardOf(state).Height.Should().BeGreaterThan(0f);
 
-        state.ShowForgeModal = true;
+        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
+            Substitute.For<IVectorArtLibrary>(), state);
+        hud.State.Windows.Open(hud.ForgeWindow);
         HudOverlayRenderer.WarCardOf(state).Height.Should().Be(0f);
 
         // The window is closed but still animating out.
-        state.ShowForgeModal = false;
-        state.ModalTransition.Step(true, 1f);
-        state.ModalTransition.Step(false, 0.001f);
+        hud.State.Windows.Close(hud.ForgeWindow);
+        hud.State.Windows.Transition.Step(true, 1f);
+        hud.State.Windows.Transition.Step(false, 0.001f);
         HudOverlayRenderer.WarCardOf(state).Height.Should().Be(0f);
     }
 

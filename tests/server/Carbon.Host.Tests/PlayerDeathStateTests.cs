@@ -163,7 +163,7 @@ public sealed class PlayerDeathStateTests
     [Fact]
     public void MonsterKill_Level20With5000Gold_DropsTheDebitAsGroundPilesAndReportsIt()
     {
-        DeathFixture f = DeathFixture.KillVictim(KillLootPickupTests.AlwaysGoldEconomy, power: Carbon.Progression.Config.ProgressionConfig.LoadShippedDefaults().GetStagePowerThreshold(20), gold: 5_000L);
+        DeathFixture f = DeathFixture.KillVictim(KillLootPickupTests.AlwaysGoldEconomy, power: Carbon.Progression.Config.ProgressionConfig.LoadShippedDefaults().StagePower.GetStagePowerThreshold(20), gold: 5_000L);
         f.World.StepFixedTick(); // the piles reach the victim's AoI on the next replication pass
 
         f.World.Wallets.TryGetWalletBalances(VictimConn, out long gold, out _).Should().BeTrue();
@@ -246,7 +246,7 @@ public sealed class PlayerDeathStateTests
     {
         DeathFixture f = DeathFixture.KillVictim(
             KillLootPickupTests.AlwaysGoldEconomy,
-            power: Carbon.Progression.Config.ProgressionConfig.LoadShippedDefaults().GetStagePowerThreshold(20),
+            power: Carbon.Progression.Config.ProgressionConfig.LoadShippedDefaults().StagePower.GetStagePowerThreshold(20),
             gold: 5_000L,
             quit: true);
 

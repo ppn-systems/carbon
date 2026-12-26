@@ -100,7 +100,7 @@ internal sealed class PlayerEntryService
         ulong startPower = Math.Max(100UL, character.Power);
         if (debugStartLevel > 1)
         {
-            startPower = Math.Max(startPower, _progression.Config.GetStagePowerThreshold(debugStartLevel));
+            startPower = Math.Max(startPower, _progression.Config.StagePower.GetStagePowerThreshold(debugStartLevel));
         }
 
         byte selectedSlot = character.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount ? character.SelectedHotbarSlot : (byte)0;

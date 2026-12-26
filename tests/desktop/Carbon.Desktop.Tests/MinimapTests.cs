@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Hud.Elements;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
@@ -8,7 +9,6 @@ using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.Land;
 using Carbon.Desktop.VectorArt;
@@ -374,7 +374,7 @@ public sealed class MinimapTests
 
     [Fact]
     public void HudComposition_MainHud_DrawsTheClockAndMinimap() =>
-        HudComposition.MainHud.ToArray().Should().Contain([HudElement.Clock, HudElement.Minimap]);
+        HudLists.Of(c => c.MainHud).Should().Contain([typeof(ClockElement), typeof(MinimapElement)]);
 
     [Theory]
     [InlineData(0, 0, "0, 0")]

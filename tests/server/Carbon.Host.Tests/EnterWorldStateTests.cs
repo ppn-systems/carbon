@@ -10,7 +10,6 @@ using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using FluentAssertions;
 using Xunit;
-using Carbon.Abstractions.World.Sinks;
 using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
@@ -79,7 +78,7 @@ public sealed class EnterWorldStateTests
         sink.WalletSyncs.Should().Contain((ConnectionId, 0L, 4L, 9UL));
     }
 
-    private static AuthoritativeWorld CreateWorld(IWorldOutboundSink? sink = null) =>
+    private static AuthoritativeWorld CreateWorld(TestSinks? sink = null) =>
         TestWorld.Create(sink ?? new RecordingOutboundSink(), d => d with
         {
             Entropy = TestGameplayEntropy.Create(1337UL),

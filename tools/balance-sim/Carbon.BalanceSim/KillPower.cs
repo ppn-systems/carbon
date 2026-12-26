@@ -18,7 +18,7 @@ internal sealed class KillPower(MonsterRanksConfig ranks, ProgressionConfig prog
     public ulong Of(in ScaledMonsterStats monster, MonsterRank rank, bool isNight, int heroStage)
     {
         float rankExperience = MonsterRankPolicy.GetExperienceMultiplier(ranks, rank);
-        ulong ranked = progression.ComputeRankedKillReward(monster.MaxHealth, monster.Level, rankExperience, isNight);
-        return progression.ScaleKillReward(ranked, monster.Level, heroStage);
+        ulong ranked = progression.KillReward.ComputeRankedKillReward(monster.MaxHealth, monster.Level, rankExperience, isNight);
+        return progression.KillReward.ScaleKillReward(ranked, monster.Level, heroStage);
     }
 }

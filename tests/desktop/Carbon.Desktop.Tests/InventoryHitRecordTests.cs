@@ -31,18 +31,18 @@ public sealed class InventoryHitRecordTests : BagRecordTestBase
             foreach (CreativeCatalogCategory category in Enum.GetValues<CreativeCatalogCategory>())
             {
                 this.Creative(true);
-                this.Stage.State.CreativeCatalog.ActiveCategory = category;
+                this.Stage.Hud.InventoryTab.Creative.ActiveCategory = category;
                 actual[$"creative {category} {width}"] = this.Answers(width, height);
             }
 
             this.Creative(true);
-            this.Stage.State.CreativeCatalog.ActiveCategory = CreativeCatalogCategory.All;
-            _ = this.Stage.State.CreativeCatalog.GetFilteredItems(this.Stage.Items.Rules.ItemCatalog);
-            this.Stage.State.CreativeCatalog.ScrollRow = 3;
+            this.Stage.Hud.InventoryTab.Creative.ActiveCategory = CreativeCatalogCategory.All;
+            _ = this.Stage.Hud.InventoryTab.Creative.GetFilteredItems(this.Stage.Items.Rules.ItemCatalog);
+            this.Stage.Hud.InventoryTab.Creative.ScrollRow = 3;
             actual[$"scrolled {width}"] = this.Answers(width, height);
-            this.Stage.State.CreativeCatalog.SearchInput.SetText("sword");
+            this.Stage.Hud.InventoryTab.Creative.SearchInput.SetText("sword");
             actual[$"searched {width}"] = this.Answers(width, height);
-            this.Stage.State.CreativeCatalog.SearchInput.Clear();
+            this.Stage.Hud.InventoryTab.Creative.SearchInput.Clear();
         }
 
         this.Stage.Hud.InventoryDialog.OpenSplit(10, in this.Stage.World.Inventory[10]).Should().BeTrue();

@@ -32,7 +32,7 @@ public sealed class PartyRewardSplitTests
         ulong paid = 0UL;
         for (int i = 0; i < 1_000; i++)
         {
-            paid += PartyRewardSplit.Pay(_config, PartyRewardSplit.ShareUnits(1UL, 3), 1, 1, ref carry);
+            paid += PartyRewardSplit.Pay(_config.KillReward, PartyRewardSplit.ShareUnits(1UL, 3), 1, 1, ref carry);
         }
 
         paid.Should().Be(400UL);
@@ -45,6 +45,6 @@ public sealed class PartyRewardSplitTests
         double far = 0d;
         double capped = 0d;
 
-        PartyRewardSplit.Pay(_config, units, 500, 3, ref far).Should().Be(PartyRewardSplit.Pay(_config, units, 13, 3, ref capped));
+        PartyRewardSplit.Pay(_config.KillReward, units, 500, 3, ref far).Should().Be(PartyRewardSplit.Pay(_config.KillReward, units, 13, 3, ref capped));
     }
 }

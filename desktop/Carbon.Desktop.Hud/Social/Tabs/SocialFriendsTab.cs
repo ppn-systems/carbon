@@ -306,7 +306,7 @@ internal sealed class SocialFriendsTab : ISocialPage
         if (chosen.Online && whisper.Contains(mouse))
         {
             frame.Chat.BeginWhisper(chosen.Name);
-            frame.State.Close();
+            frame.State.Dismiss();
         }
         else if (chosen.Online && party.Contains(mouse))
         {

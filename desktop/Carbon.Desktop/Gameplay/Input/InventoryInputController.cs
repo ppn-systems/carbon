@@ -61,7 +61,7 @@ internal sealed class InventoryInputController
             {
                 if (!_hud.IsPointInActiveModal(mouseScreen, viewportWidth, viewportHeight))
                 {
-                    _hud.ShowPlayerModal = false;
+                    _hud.ClosePlayerWindow();
                     return;
                 }
 
