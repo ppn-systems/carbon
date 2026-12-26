@@ -1,11 +1,11 @@
 check gameplay_secret CHECK (id = 1)
 check world_settings CHECK (id = 1)
-column accounts.created_at_utc INTEGER not null
+column accounts.created_at_ms INTEGER not null
 column accounts.id TEXT key 1
-column accounts.is_banned INTEGER not null default 0
+column accounts.is_banned INTEGER not null
 column accounts.normalized_username TEXT not null
 column accounts.password_verifier TEXT not null
-column accounts.role_id TEXT not null default 'player'
+column accounts.role_id TEXT not null
 column accounts.username TEXT not null
 column auction_claims.character_id TEXT not null
 column auction_claims.claimed_op TEXT
@@ -19,7 +19,7 @@ column auction_claims.instance_id INTEGER not null
 column auction_claims.item_id INTEGER not null
 column auction_claims.listing_id INTEGER not null key 1
 column auction_claims.quantity INTEGER not null
-column auction_claims.sockets INTEGER not null default 0
+column auction_claims.sockets INTEGER not null
 column auction_claims.upgrade_level INTEGER not null
 column auction_listings.category INTEGER not null
 column auction_listings.closed_op TEXT
@@ -37,13 +37,12 @@ column auction_listings.quantity INTEGER not null
 column auction_listings.seller_account TEXT not null
 column auction_listings.seller_id TEXT not null
 column auction_listings.seller_name TEXT not null
-column auction_listings.sockets INTEGER not null default 0
+column auction_listings.sockets INTEGER not null
 column auction_listings.state INTEGER not null
 column auction_listings.tier INTEGER not null
 column auction_listings.upgrade_level INTEGER not null
 column build_permissions.guest_id INTEGER not null key 2
 column build_permissions.owner_id INTEGER not null key 1
-column build_permissions.updated_at_utc INTEGER not null
 column character_achievements.character_id TEXT not null key 1
 column character_achievements.counters TEXT not null
 column character_achievements.earned TEXT not null
@@ -53,62 +52,59 @@ column character_bounties.day_number INTEGER not null key 2
 column character_bounties.progress INTEGER not null
 column character_bounties.slot_index INTEGER not null key 3
 column character_bounties.state INTEGER not null
-column character_bounties.updated_at_utc INTEGER not null
 column character_codex.character_id TEXT not null key 1
-column character_codex.discovered_biome_mask INTEGER not null default 0
+column character_codex.discovered_biome_mask INTEGER not null
 column character_codex.discovered_items_blob BLOB not null
 column character_codex.kills_blob BLOB not null
-column character_codex.updated_at_utc INTEGER not null
 column characters.account_id TEXT not null
-column characters.appearance BLOB not null default X''
-column characters.character_flags INTEGER not null default 1
-column characters.class_id INTEGER not null default 0
+column characters.appearance BLOB not null
+column characters.character_flags INTEGER not null
+column characters.class_id INTEGER not null
 column characters.current_health REAL not null
-column characters.current_mana REAL not null default 80.0
-column characters.current_stamina REAL not null default 100.0
-column characters.diamond_pity INTEGER not null default 0
-column characters.diamonds INTEGER not null default 0
-column characters.gold INTEGER not null default 0
-column characters.has_return_position INTEGER not null default 0
-column characters.home_world TEXT not null default ''
-column characters.home_x INTEGER not null default 0
-column characters.home_y INTEGER not null default 0
+column characters.current_mana REAL not null
+column characters.current_stamina REAL not null
+column characters.diamond_pity INTEGER not null
+column characters.diamonds INTEGER not null
+column characters.gold INTEGER not null
+column characters.has_return_position INTEGER not null
+column characters.home_world TEXT not null
+column characters.home_x INTEGER not null
+column characters.home_y INTEGER not null
 column characters.id TEXT key 1
 column characters.inventory_blob BLOB not null
-column characters.last_online_utc INTEGER not null default 0
+column characters.last_online_ms INTEGER not null
 column characters.max_health REAL not null
-column characters.max_mana REAL not null default 80.0
-column characters.max_stamina REAL not null default 100.0
+column characters.max_mana REAL not null
+column characters.max_stamina REAL not null
 column characters.name TEXT not null
-column characters.needs_food REAL not null default -1
-column characters.needs_malnutrition REAL not null default 0
-column characters.needs_rest REAL not null default -1
+column characters.needs_food REAL not null
+column characters.needs_malnutrition REAL not null
+column characters.needs_rest REAL not null
 column characters.pets BLOB
 column characters.position_x REAL not null
 column characters.position_y REAL not null
-column characters.potential INTEGER not null default 0
-column characters.power INTEGER not null default 100
-column characters.progression_blob BLOB not null default X''
-column characters.quest_accepted INTEGER not null default 0
-column characters.quest_hidden INTEGER not null default 0
-column characters.quest_id TEXT not null default ''
-column characters.quest_progress INTEGER not null default 0
-column characters.quests_done INTEGER not null default 0
-column characters.return_position_x REAL not null default 0
-column characters.return_position_y REAL not null default 0
-column characters.return_world_id TEXT not null default 'overworld'
-column characters.selected_hotbar_slot INTEGER not null default 0
-column characters.shrine_day INTEGER not null default 0
+column characters.potential INTEGER not null
+column characters.power INTEGER not null
+column characters.progression_blob BLOB not null
+column characters.quest_accepted INTEGER not null
+column characters.quest_hidden INTEGER not null
+column characters.quest_id TEXT not null
+column characters.quest_progress INTEGER not null
+column characters.quests_done INTEGER not null
+column characters.return_position_x REAL not null
+column characters.return_position_y REAL not null
+column characters.return_world_id TEXT not null
+column characters.selected_hotbar_slot INTEGER not null
+column characters.shrine_day INTEGER not null
 column characters.shrine_tiles TEXT
-column characters.status_effects TEXT not null default ''
-column characters.updated_at_utc INTEGER not null
-column characters.wallet_sequence INTEGER not null default 0
-column characters.world_id TEXT not null default 'skyhaven'
+column characters.status_effects TEXT not null
+column characters.updated_at_ms INTEGER not null
+column characters.wallet_sequence INTEGER not null
+column characters.world_id TEXT not null
 column chat_moderation.blocked_names TEXT not null
 column chat_moderation.character_id TEXT not null key 1
 column chat_moderation.mute_level INTEGER not null
-column chat_moderation.muted_until_utc INTEGER not null
-column chat_moderation.updated_at_utc INTEGER not null
+column chat_moderation.muted_until_ms INTEGER not null
 column farm_plots.crop INTEGER not null
 column farm_plots.grown_seconds INTEGER not null
 column farm_plots.owner_id INTEGER not null
@@ -119,20 +115,18 @@ column farm_plots.tile_y INTEGER not null key 3
 column farm_plots.watered_until INTEGER not null
 column farm_plots.world_id TEXT not null key 1
 column friends.character_id TEXT not null key 1
-column friends.created_at_utc INTEGER not null
 column friends.friend_id TEXT not null key 2
 column friends.friend_name TEXT not null
-column gameplay_secret.created_at_utc INTEGER not null
 column gameplay_secret.id INTEGER not null key 1
 column gameplay_secret.secret BLOB not null
 column guild_applications.character_id TEXT not null key 2
 column guild_applications.character_name TEXT not null
-column guild_applications.created_at_utc INTEGER not null
+column guild_applications.created_at_ms INTEGER not null
 column guild_applications.guild_id TEXT not null key 1
 column guild_members.character_id TEXT not null key 1
 column guild_members.character_name TEXT not null
 column guild_members.guild_id TEXT not null
-column guild_members.joined_at_utc INTEGER not null default 0
+column guild_members.joined_at_ms INTEGER not null
 column guild_members.rank INTEGER not null
 column guild_vault_log.amount INTEGER not null
 column guild_vault_log.at_ms INTEGER not null
@@ -152,7 +146,7 @@ column guild_vault_slots.instance_id INTEGER not null
 column guild_vault_slots.item_id INTEGER not null
 column guild_vault_slots.quantity INTEGER not null
 column guild_vault_slots.slot INTEGER not null key 2
-column guild_vault_slots.sockets INTEGER not null default 0
+column guild_vault_slots.sockets INTEGER not null
 column guild_vault_slots.upgrade_level INTEGER not null
 column guild_war_results.ended_at_ms INTEGER not null
 column guild_war_results.first_guild_id TEXT not null
@@ -162,38 +156,37 @@ column guild_war_results.second_guild_id TEXT not null
 column guild_war_results.second_renown INTEGER not null
 column guild_war_results.second_score INTEGER not null
 column guild_war_results.war_id TEXT not null key 1
-column guilds.created_at_utc INTEGER not null
+column guilds.created_at_ms INTEGER not null
 column guilds.donated_gold INTEGER not null default 0
 column guilds.guild_id TEXT not null key 1
 column guilds.name TEXT not null
 column guilds.name_key TEXT not null
-column guilds.notice TEXT not null default ''
+column guilds.notice TEXT not null
 column guilds.renown INTEGER not null default 0
 column guilds.tag TEXT not null
 column guilds.vault_level INTEGER not null default 1
 column mail_boxes.owner_id TEXT not null key 1
-column mail_boxes.received BIGINT not null
-column mail_operations.at_ms BIGINT not null
+column mail_operations.at_ms INTEGER not null
 column mail_operations.operation_id TEXT not null key 1
-column mail_send_days.day BIGINT not null key 2
+column mail_send_days.day INTEGER not null
 column mail_send_days.sender_id TEXT not null key 1
 column mail_send_days.sent INTEGER not null
 column mails.body TEXT not null
-column mails.expires_at_ms BIGINT not null
-column mails.gold BIGINT not null
+column mails.expires_at_ms INTEGER not null
+column mails.gold INTEGER not null
 column mails.has_contents INTEGER not null
 column mails.is_read INTEGER not null
 column mails.items BLOB not null
-column mails.mail_id BIGINT not null key 1
+column mails.mail_id INTEGER not null key 1
 column mails.recipient_id TEXT not null
 column mails.recipient_name TEXT not null
 column mails.returned INTEGER not null
 column mails.sender_id TEXT not null
 column mails.sender_name TEXT not null
-column mails.sent_at_ms BIGINT not null
+column mails.sent_at_ms INTEGER not null
 column remember_tokens.account_id TEXT not null
-column remember_tokens.created_at_utc INTEGER not null
-column remember_tokens.expires_at_utc INTEGER not null
+column remember_tokens.created_at_ms INTEGER not null
+column remember_tokens.expires_at_ms INTEGER not null
 column remember_tokens.token_hash BLOB not null key 1
 column rift_progress.best_tier INTEGER not null
 column rift_progress.character_id TEXT not null key 1
@@ -206,7 +199,6 @@ column tower_progress.week INTEGER not null
 column trader_stock.epoch INTEGER not null
 column trader_stock.sold BLOB not null
 column trader_stock.trader_key INTEGER not null key 1
-column trader_stock.updated_at_utc INTEGER not null
 column treasure_hunts.centre_x INTEGER not null
 column treasure_hunts.centre_y INTEGER not null
 column treasure_hunts.character_id TEXT not null key 1
@@ -219,9 +211,7 @@ column world_chunk_deltas.chunk_y INTEGER not null key 3
 column world_chunk_deltas.generator_version INTEGER not null
 column world_chunk_deltas.payload BLOB not null
 column world_chunk_deltas.revision INTEGER not null
-column world_chunk_deltas.updated_at_utc INTEGER not null
-column world_chunk_deltas.world_id TEXT not null default 'overworld' key 1
-column world_settings.created_at_utc INTEGER not null
+column world_chunk_deltas.world_id TEXT not null key 1
 column world_settings.frequency REAL not null
 column world_settings.id INTEGER not null key 1
 column world_settings.seed INTEGER not null
@@ -240,10 +230,8 @@ index auction_listings ix_auction_listings_seller unique=0 origin=c partial=0 (s
 index build_permissions (implicit) unique=1 origin=pk partial=0 (owner_id, guest_id)
 index character_achievements (implicit) unique=1 origin=pk partial=0 (character_id)
 index character_bounties (implicit) unique=1 origin=pk partial=0 (character_id, day_number, slot_index)
-index character_bounties ix_character_bounties_char_day unique=0 origin=c partial=0 (character_id, day_number) : CREATE INDEX ix_character_bounties_char_day ON character_bounties (character_id, day_number)
 index character_codex (implicit) unique=1 origin=pk partial=0 (character_id)
 index characters (implicit) unique=1 origin=pk partial=0 (id)
-index characters (implicit) unique=1 origin=u partial=0 (name)
 index characters ix_characters_account_id unique=0 origin=c partial=0 (account_id) : CREATE INDEX ix_characters_account_id ON characters(account_id)
 index characters ux_characters_lower_name unique=1 origin=c partial=0 (<expression>) : CREATE UNIQUE INDEX ux_characters_lower_name ON characters(LOWER(name))
 index chat_moderation (implicit) unique=1 origin=pk partial=0 (character_id)
@@ -263,8 +251,7 @@ index guilds (implicit) unique=1 origin=u partial=0 (name_key)
 index guilds (implicit) unique=1 origin=u partial=0 (tag)
 index mail_boxes (implicit) unique=1 origin=pk partial=0 (owner_id)
 index mail_operations (implicit) unique=1 origin=pk partial=0 (operation_id)
-index mail_send_days (implicit) unique=1 origin=pk partial=0 (sender_id, day)
-index mails (implicit) unique=1 origin=pk partial=0 (mail_id)
+index mail_send_days (implicit) unique=1 origin=pk partial=0 (sender_id)
 index mails ix_mails_expiry unique=0 origin=c partial=0 (expires_at_ms) : CREATE INDEX ix_mails_expiry ON mails (expires_at_ms)
 index mails ix_mails_inbox unique=0 origin=c partial=0 (recipient_id, sent_at_ms, mail_id) : CREATE INDEX ix_mails_inbox ON mails (recipient_id, sent_at_ms, mail_id)
 index remember_tokens (implicit) unique=1 origin=pk partial=0 (token_hash)

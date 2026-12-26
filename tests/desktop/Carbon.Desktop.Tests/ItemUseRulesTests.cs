@@ -39,8 +39,8 @@ public sealed class ItemUseRulesTests
         foods.Apply(ShippedConfig.Catalog("food", "needs")).Should().BeTrue();
         items.Apply(ShippedConfig.Catalog("items", "recipes", "enhancement", "repair")).Should().BeTrue();
         _world.Foods.Returns(foods);
-        _world.LocalPlayerEatProgress.Returns(-1f);
-        _world.LocalPlayerMaxFood.Returns(100f);
+        _world.Needs.EatProgress.Returns(-1f);
+        _world.Needs.MaxFood.Returns(100f);
         _world.LocalPlayerMaxHealth.Returns(100f);
         _world.LocalPlayerMaxMana.Returns(100f);
         _world.LocalPlayerMaxStamina.Returns(100f);
@@ -127,8 +127,8 @@ public sealed class ItemUseRulesTests
     public void Food_IsRefusedWhileEatingOrFromTheConfiguredFullness(float food, float eating, string? key)
     {
         this.Hold("bread");
-        _world.LocalPlayerFood.Returns(food);
-        _world.LocalPlayerEatProgress.Returns(eating);
+        _world.Needs.Food.Returns(food);
+        _world.Needs.EatProgress.Returns(eating);
 
         this.Refusal().Should().Be(key is null ? null : HudNotice.Warning(GameText.Get(key)));
     }

@@ -100,7 +100,7 @@ internal static class ItemCardDetails
         {
             float max = MathF.Max(1f, Carbon.Items.Enhancement.ItemEnhancementPolicy.GetEffectiveMaxDurability(
                 rules, def, Carbon.Items.Enhancement.ItemEnhancementPolicy.GetUpgradeLevel(in item)));
-            bool healthy = rules.Repair.GetDurabilityBand(item.Durability, max) == DurabilityBand.Healthy;
+            bool healthy = rules.Repair.Bands.Of(item.Durability, max) == DurabilityBand.Healthy;
             content.Stat(
                 GameText.Get("tooltip.stat.durability"),
                 $"{GameText.Numbers.Quantity((long)MathF.Round(item.Durability))} / {GameText.Numbers.Quantity((long)MathF.Round(max))}",

@@ -239,14 +239,14 @@ public sealed class ForgeEnhancerTests
         {
             ulong tick = 1_000UL + (n * 3UL);
             DeterministicRandom server = ForgeEnhancer.CreateRandom(serverKey, tick, Owner, n);
-            EnhancementOutcome actual = EnhancementTable.Roll(step, ref server);
+            EnhancementOutcome actual = step.Roll(ref server);
 
             DeterministicRandom legacy = LegacySeedStream(WorldSeed, tick, Owner, n);
-            legacyMatches += EnhancementTable.Roll(step, ref legacy) == actual ? 1 : 0;
+            legacyMatches += step.Roll(ref legacy) == actual ? 1 : 0;
             for (int g = 0; g < seedDerivedGuesses.Length; g++)
             {
                 DeterministicRandom guess = ForgeEnhancer.CreateRandom(seedDerivedGuesses[g], tick, Owner, n);
-                guessMatches[g] += EnhancementTable.Roll(step, ref guess) == actual ? 1 : 0;
+                guessMatches[g] += step.Roll(ref guess) == actual ? 1 : 0;
             }
         }
 
@@ -266,7 +266,7 @@ public sealed class ForgeEnhancerTests
         {
             DeterministicRandom first = ForgeEnhancer.CreateRandom(TestGameplayKeys.Key(42UL), 500UL + n, 7UL, n);
             DeterministicRandom replay = ForgeEnhancer.CreateRandom(TestGameplayKeys.Key(42UL), 500UL + n, 7UL, n);
-            EnhancementTable.Roll(step, ref first).Should().Be(EnhancementTable.Roll(step, ref replay), "the same secret and inputs replay the same roll");
+            step.Roll(ref first).Should().Be(step.Roll(ref replay), "the same secret and inputs replay the same roll");
         }
     }
 
@@ -304,7 +304,7 @@ public sealed class ForgeEnhancerTests
                 attempts++;
                 gold += step.Gold;
                 scrolls += guard ? 1 : 0;
-                switch (EnhancementTable.Roll(step, ref random, guard ? blessed : null))
+                switch (step.Roll(ref random, guard ? blessed : null))
                 {
                     case EnhancementOutcome.Success:
                         level++;

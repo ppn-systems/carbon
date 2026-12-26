@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Text.Json.Serialization;
+
 namespace Carbon.Creatures.Definitions;
 
 /// <summary>
@@ -8,15 +10,18 @@ namespace Carbon.Creatures.Definitions;
 /// </summary>
 public sealed class MonsterRareProcDefinition
 {
-    /// <summary>Gets or sets the spawn probability in (0, 1] for an individual spawn to carry this trait.</summary>
-    public float SpawnChance { get; set; }
+    /// <summary>Gets the spawn probability in (0, 1] for an individual spawn to carry this trait.</summary>
+    public float SpawnChance { get; init; }
 
-    /// <summary>Gets or sets the status effect key from <c>status_effects.json</c> applied on hit.</summary>
-    public string EffectKey { get; set; } = string.Empty;
+    /// <summary>Gets the status effect key from <c>status_effects.json</c> applied on hit.</summary>
+    [JsonInclude]
+    public string EffectKey { get; internal set; } = string.Empty;
 
-    /// <summary>Gets or sets the per-hit proc probability in (0, 1] when a carrying monster lands a hit.</summary>
-    public float HitChance { get; set; } = 0.5f;
+    /// <summary>Gets the per-hit proc probability in (0, 1] when a carrying monster lands a hit.</summary>
+    [JsonInclude]
+    public float HitChance { get; internal set; } = 0.5f;
 
-    /// <summary>Gets or sets the base effect level applied on proc.</summary>
-    public byte Level { get; set; } = 1;
+    /// <summary>Gets the base effect level applied on proc.</summary>
+    [JsonInclude]
+    public byte Level { get; internal set; } = 1;
 }

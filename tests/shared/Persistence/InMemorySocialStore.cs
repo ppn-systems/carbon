@@ -8,8 +8,8 @@ using Carbon.Abstractions.Social;
 
 namespace Carbon.Testing.Persistence;
 
-/// <summary>In-memory <see cref="ISocialStore"/> of the tests.</summary>
-public sealed class InMemorySocialStore : ISocialStore
+/// <summary>In-memory <see cref="ISocialStoreDouble"/> of the tests.</summary>
+public sealed class InMemorySocialStore : ISocialStoreDouble
 {
     private readonly Dictionary<Guid, Dictionary<Guid, FriendRecord>> _friends = [];
     private readonly Dictionary<Guid, GuildRecord> _guilds = [];

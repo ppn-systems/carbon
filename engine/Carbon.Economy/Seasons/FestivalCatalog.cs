@@ -4,10 +4,10 @@ using System;
 using System.Collections.Immutable;
 using System.IO;
 using System.Reflection;
-using System.Text.Json;
 using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
+using Carbon.Primitives.Validation;
 
 namespace Carbon.Economy.Seasons;
 
@@ -51,16 +51,7 @@ public sealed class FestivalCatalog
     public static FestivalCatalog LoadFromJson(string json, ItemCatalog items)
     {
         ArgumentNullException.ThrowIfNull(items);
-        FestivalDocument document;
-        try
-        {
-            document = JsonSerializer.Deserialize(json, SeasonJsonContext.Default.FestivalDocument)
-                ?? throw new InvalidDataException("festival.json is empty.");
-        }
-        catch (JsonException ex)
-        {
-            throw new InvalidDataException($"festival.json is malformed: {ex.Message}", ex);
-        }
+        FestivalDocument document = RuleDocumentReader.Read(json, SeasonJsonContext.Default.FestivalDocument, "festival.json");
 
         if (document.FireworkCooldownSeconds <= 0f)
         {

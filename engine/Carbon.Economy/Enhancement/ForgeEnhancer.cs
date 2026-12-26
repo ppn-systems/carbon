@@ -105,7 +105,7 @@ public static class ForgeEnhancer
         }
 
         byte previous = step.FromLevel;
-        EnhancementOutcome outcome = EnhancementTable.Roll(step, ref random, protection);
+        EnhancementOutcome outcome = step.Roll(ref random, protection);
         byte next = outcome switch
         {
             EnhancementOutcome.Success => (byte)(previous + 1),

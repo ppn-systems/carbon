@@ -17,20 +17,20 @@ internal sealed class WorkedPlot
     private readonly FarmPlotBook _book;
     private readonly PlotNews _news;
     private readonly HandBag _bag;
-    private readonly CharacterPersistenceService _persistence;
+    private readonly CharacterExchanges _exchanges;
     private readonly HarvestSavePace? _pace;
 
     /// <param name="book">The plots of the world.</param>
     /// <param name="news">What is told about a plot.</param>
     /// <param name="bag">What is told about the bag.</param>
-    /// <param name="persistence">The character saves of this world.</param>
+    /// <param name="exchanges">Who exchanged items and owes a save.</param>
     /// <param name="pace">The saves after a harvest, or null where plots are not stored.</param>
-    public WorkedPlot(FarmPlotBook book, PlotNews news, HandBag bag, CharacterPersistenceService persistence, HarvestSavePace? pace)
+    public WorkedPlot(FarmPlotBook book, PlotNews news, HandBag bag, CharacterExchanges exchanges, HarvestSavePace? pace)
     {
         _book = book;
         _news = news;
         _bag = bag;
-        _persistence = persistence;
+        _exchanges = exchanges;
         _pace = pace;
     }
 
@@ -41,7 +41,7 @@ internal sealed class WorkedPlot
         _book.Touch(plot, character);
         _news.Changed(plot);
         _bag.Stage(state, before);
-        _persistence.MarkExchanged(character);
+        _exchanges.MarkExchanged(character);
         if (harvested)
         {
             _pace?.Request(character);

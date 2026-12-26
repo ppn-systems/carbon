@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Text.Json.Serialization;
+
 namespace Carbon.Creatures.Definitions;
 
 /// <summary>
@@ -9,8 +11,10 @@ namespace Carbon.Creatures.Definitions;
 public sealed class BossEnrageConfig
 {
     /// <summary>Gets the move-speed multiplier while enraged.</summary>
-    public float SpeedMultiplier { get; set; } = 1.15f;
+    [JsonInclude]
+    public float SpeedMultiplier { get; internal set; } = 1.15f;
 
     /// <summary>Gets the damage multiplier while enraged.</summary>
-    public float DamageMultiplier { get; set; } = 1.18f;
+    [JsonInclude]
+    public float DamageMultiplier { get; internal set; } = 1.18f;
 }

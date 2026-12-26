@@ -96,9 +96,9 @@ public sealed class WorldFrameAllocationTests(ITestOutputHelper output) : IDispo
         if (sky != "rain")
         {
             // Under a clear noon sky the rain field is gone, so only what was left differs between these skies.
-            world.AuthoritativeWeather = WeatherKind.Clear;
-            world.AuthoritativeRainIntensity = 0f;
-            world.AuthoritativeTimeHour = 12f;
+            world.Weather = WeatherKind.Clear;
+            world.RainIntensity = 0f;
+            world.TimeHour = 12f;
             past = sky switch { "after rain" => new WeatherPast(200f, 20f), "snow" => new WeatherPast(240f, 0f), _ => null };
         }
 

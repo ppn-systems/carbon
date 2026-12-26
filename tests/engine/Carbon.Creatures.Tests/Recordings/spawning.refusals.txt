@@ -1,0 +1,75 @@
+!{ => InvalidDataException: spawning.json is malformed: Expected depth to be zero at the end of the JSON payload. There is an open JSON object or array that should be closed. Path: $ | LineNumber: 0 | BytePositionInLine: 1.
+!null => InvalidDataException: spawning.json is empty.
+safeZoneRadius = -1 => InvalidDataException: spawning.json: Spawner safe zone, village margin and pack values must be non-negative; placement attempts must be positive.
+placementAttempts = 0 => InvalidDataException: spawning.json: Spawner safe zone, village margin and pack values must be non-negative; placement attempts must be positive.
+playerBudget = -1 => InvalidDataException: spawning.json: Spawner budget needs playerBudget >= 0, worldBudget >= 0, groupBudgetShare >= 0, groupBudgetMaxMultiplier >= 1, spawnRadius > firstFillMinDistance >= 0, fillHalfTicks > 0, refillPerMinute >= 0 and refillBurst >= 1.
+spawnRadius = 100 => InvalidDataException: spawning.json: Spawner budget needs playerBudget >= 0, worldBudget >= 0, groupBudgetShare >= 0, groupBudgetMaxMultiplier >= 1, spawnRadius > firstFillMinDistance >= 0, fillHalfTicks > 0, refillPerMinute >= 0 and refillBurst >= 1.
+despawnMeanTicks = 0 => InvalidDataException: spawning.json: Spawner despawn distances need 0 <= despawnNearDistance <= despawnFarDistance and despawnMeanTicks > 0.
+spawnRadius = 800 ;; firstFillMinDistance = 100 => InvalidDataException: spawning.json: spawnRadius must be beyond the 832 a player is sent, or nothing could appear out of sight.
+despawnFarDistance = 1792 ;; despawnNearDistance = 100 ;; spawnRadius = 2000 => InvalidDataException: spawning.json: despawnFarDistance must be at least spawnRadius, or monsters would leave as fast as they appear.
+packSpawnChance = 2 => InvalidDataException: spawning.json: PackSpawnChance must lie in [0, 1].
+scanIntervalTicks = 0 => InvalidDataException: spawning.json: Spawner scan interval must be positive.
+dayEliteChance = 2 => InvalidDataException: spawning.json: Elite chances must lie in [0, 1].
+night.eliteChance = -1 => InvalidDataException: spawning.json: Elite chances must lie in [0, 1].
+night.statMultiplier = 0.5 => InvalidDataException: spawning.json: Night stat and density multipliers must be >= 1 (night is never weaker).
+bloodMoon.minDayNumber = 0 => InvalidDataException: spawning.json: BloodMoon configuration values must be non-negative, probabilities in [0, 1], and multipliers >= 1.
+level.bands = [] => InvalidDataException: spawning.json: Level curve needs at least one band starting at distance 0 and a positive max level.
+level.bands[0].endDistance = 0 => InvalidDataException: spawning.json: Level band 'heartland' must have increasing distance and non-decreasing level >= 1.
+level.bands[1].startDistance = 1 => InvalidDataException: spawning.json: Level band 'frontier' must start where 'heartland' ends (distance and level).
+statCurves.hp.perLevel = -1 => InvalidDataException: spawning.json: Stat curve 'hp' must have perLevel >= 0, exponent > 0, maxMultiplier >= 1.
+statCurves.damage.exponent = 0 => InvalidDataException: spawning.json: Stat curve 'damage' must have perLevel >= 0, exponent > 0, maxMultiplier >= 1.
+statCurves.armor.maxMultiplier = 0 => InvalidDataException: spawning.json: Stat curve 'armor' must have perLevel >= 0, exponent > 0, maxMultiplier >= 1.
+statCurves.speed.perLevel = -1 => InvalidDataException: spawning.json: Stat curve 'speed' must have perLevel >= 0, exponent > 0, maxMultiplier >= 1.
+ranks.distanceScale = 0 => InvalidDataException: spawning.json: ranks.distanceScale must be positive.
+ranks.tiers[5] - => InvalidDataException: spawning.json: ranks.tiers needs one tier per rank (6), found 5.
+ranks.tiers[0].rank = "Veteran" => InvalidDataException: spawning.json: ranks.tiers[0] must be 'Normal', found 'Veteran'.
+ranks.tiers[0].healthMultiplier = 0 => InvalidDataException: spawning.json: ranks.tiers 'Normal' needs positive multipliers, non-negative rolls and bonus, and 0 <= affixCount <= the affix count.
+ranks.eliteSpecies.fallback = "Boss" => InvalidDataException: spawning.json: ranks.eliteSpecies needs a fallback rank below Boss.
+ranks.normal.fallback = "Boss" => InvalidDataException: spawning.json: ranks.normal needs a fallback rank below Boss.
+ranks.eliteSpecies.chances[0].base = 1 => InvalidDataException: spawning.json: ranks.eliteSpecies chance 'Mythic' must be below Boss with non-negative parts summing to at most 1.
+ranks.normal.chances[0].rank = "Boss" => InvalidDataException: spawning.json: ranks.normal chance 'Boss' must be below Boss with non-negative parts summing to at most 1.
+ranks.affixes += {"id":"a"} ;; ranks.affixes += {"id":"b"} ;; ranks.affixes += {"id":"c"} ;; ranks.affixes += {"id":"d"} ;; ranks.affixes += {"id":"e"} ;; ranks.affixes += {"id":"f"} ;; ranks.affixes += {"id":"g"} ;; ranks.affixes += {"id":"h"} ;; ranks.affixes += {"id":"i"} => InvalidDataException: spawning.json: ranks.affixes allows at most 8 affixes.
+ranks.affixes[0].id = "" => InvalidDataException: spawning.json: ranks.affixes '' needs a unique id, positive multipliers, lifeStealFraction and procChance in [0, 1], a procEffectKey exactly when procChance > 0, and procLevel >= 1.
+ranks.affixes[1].id = @ranks.affixes[0].id => InvalidDataException: spawning.json: ranks.affixes 'vampiric' needs a unique id, positive multipliers, lifeStealFraction and procChance in [0, 1], a procEffectKey exactly when procChance > 0, and procLevel >= 1.
+spawnTables[0].biome = 99 => InvalidDataException: spawning.json: Spawn table #0 references unknown biome '99'.
+spawnTables[0].entries[0].monster = "" => InvalidDataException: spawning.json: Spawn table 'BeachSand' entry #0 is invalid.
+spawnTables[0].entries[0].weight = -1 => InvalidDataException: spawning.json: Spawn table 'BeachSand' entry #0 is invalid.
+waterSpawnTables[0].tier = 0 => InvalidDataException: spawning.json: Water spawn table #0 must name a water tier (Shore..Abyss), not 'Dry'.
+waterSpawnTables[0].entries[0].nightWeight = -1 => InvalidDataException: spawning.json: Water spawn table 'Shore' entry #0 is invalid.
+bossLairs.monster = "" => InvalidDataException: spawning.json: bossLairs needs a monster, a lairChance in [0, 1], a positive activationRadius, respawnTicks and idleDespawnTicks.
+landBossLairs[0].lairChance = 2 => InvalidDataException: spawning.json: landBossLairs[0] needs a monster, a lairChance in [0, 1], a positive activationRadius, respawnTicks and idleDespawnTicks.
+cavernBossLairs.respawnTicks = 0 => InvalidDataException: spawning.json: cavernBossLairs needs a monster, a lairChance in [0, 1], a positive activationRadius, respawnTicks and idleDespawnTicks.
+dungeon.refillBurst = 0 => InvalidDataException: spawning.json: Dungeon spawning overrides need a non-negative budget, margin and pack values, a positive fill time and burst.
+spawnTables[0] = null => InvalidDataException: spawning.json spawnTables[0] is null.
+spawnTables[0].entries[0] = null => InvalidDataException: spawning.json spawnTables[0].entries[0] is null.
+waterSpawnTables[0] = null => InvalidDataException: spawning.json waterSpawnTables[0] is null.
+waterSpawnTables[0].entries[0] = null => InvalidDataException: spawning.json waterSpawnTables[0].entries[0] is null.
+landBossLairs[0] = null => InvalidDataException: spawning.json landBossLairs[0] is null.
+landBossLairs[0].biomes[0] = null => InvalidDataException: spawning.json landBossLairs[0].biomes[0] is null.
+bossLairs.biomes = [null] => InvalidDataException: spawning.json bossLairs.biomes[0] is null.
+level.bands[0] = null => InvalidDataException: spawning.json level.bands[0] is null.
+level.bands[1] = null => InvalidDataException: spawning.json level.bands[1] is null.
+ranks.tiers[0] = null => InvalidDataException: spawning.json ranks.tiers[0] is null.
+ranks.affixes[0] = null => InvalidDataException: spawning.json ranks.affixes[0] is null.
+ranks.eliteSpecies.chances[0] = null => InvalidDataException: spawning.json ranks.eliteSpecies.chances[0] is null.
+ranks.normal.chances[0] = null => InvalidDataException: spawning.json ranks.normal.chances[0] is null.
+# A key left out keeps its default.
+placementAttempts - => accepted
+scanIntervalTicks - => accepted
+despawnMeanTicks - => accepted
+night - => accepted
+night.statMultiplier - ;; night.densityMultiplier - => accepted
+bloodMoon - => accepted
+bloodMoon.minDayNumber - ;; bloodMoon.statMultiplier - ;; bloodMoon.moveSpeedMultiplier - ;; bloodMoon.densityMultiplier - ;; bloodMoon.aggroMultiplierBonus - ;; bloodMoon.experienceMultiplier - => accepted
+level.maxLevel - => accepted
+statCurves - => accepted
+statCurves.hp.exponent - ;; statCurves.hp.maxMultiplier - => accepted
+ranks - => accepted
+ranks.distanceScale - => accepted
+ranks.tiers - => accepted
+ranks.eliteSpecies - => accepted
+ranks.normal - => accepted
+dungeon - => accepted
+dungeon.fillHalfTicks - ;; dungeon.refillBurst - => accepted
+bossLairs.activationRadius - ;; bossLairs.respawnTicks - ;; bossLairs.idleDespawnTicks - => InvalidDataException: spawning.json: bossLairs needs a monster, a lairChance in [0, 1], a positive activationRadius, respawnTicks and idleDespawnTicks.
+landBossLairs[0].activationRadius - ;; landBossLairs[0].respawnTicks - => InvalidDataException: spawning.json: landBossLairs[0] needs a monster, a lairChance in [0, 1], a positive activationRadius, respawnTicks and idleDespawnTicks.

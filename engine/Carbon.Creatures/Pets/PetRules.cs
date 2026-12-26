@@ -3,10 +3,10 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Text.Json;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Serialization;
+using Carbon.Primitives.Validation;
 
 namespace Carbon.Creatures.Pets;
 
@@ -69,18 +69,10 @@ public sealed class PetRules
     {
         ArgumentNullException.ThrowIfNull(json);
         ArgumentNullException.ThrowIfNull(monsters);
-        PetDocument? d;
-        try
-        {
-            d = JsonSerializer.Deserialize(json, CreaturesJsonContext.Default.PetDocument);
-        }
-        catch (JsonException ex)
-        {
-            throw new InvalidDataException($"{FileName} is malformed: {ex.Message}", ex);
-        }
+        PetDocument d = RuleDocumentReader.Read(json, CreaturesJsonContext.Default.PetDocument, FileName, $"{FileName}: version must be >= 1.");
 
-        Require(d is { Version: >= 1 }, "version must be >= 1");
-        Require(d!.TreatItem > 0U, "treatItem is required");
+        Require(d.Version >= 1, "version must be >= 1");
+        Require(d.TreatItem > 0U, "treatItem is required");
         Require(d.TameHealthFraction is > 0f and <= 1f && d.TameReachTiles is > 0f and <= 8f, "bad taming reach");
         Require(d.TameChance is > 0f and <= 1f && d.TameChancePerMiss is >= 0f and <= 1f, "bad taming chance");
         Require(d.MaxLevel is >= 1 and <= 200 && d.ExperiencePerLevel is >= 1 and <= 100_000 && d.KillExperience >= 0, "bad growth");

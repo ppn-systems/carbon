@@ -132,7 +132,7 @@ internal sealed class SocialAnswersWorld : IDisposable
     private async Task Build()
     {
         SocialParts social = new(
-            this.Rules, this.Log, _chat.Notices, new ChatProfanityMask(["fuck"]), this.Log, () => this.Cost, _chat.BlockLists, new EmptyWallet(), this.Time);
+            this.Rules, this.Log, _chat.Notices, new ChatProfanityMask(["fuck"]), this.Log.AsStores(), () => this.Cost, _chat.BlockLists, new EmptyWallet(), this.Time);
         social.Load(
             await this.Log.LoadGuildsAsync().ConfigureAwait(false),
             await this.Log.LoadGuildApplicationsAsync().ConfigureAwait(false));

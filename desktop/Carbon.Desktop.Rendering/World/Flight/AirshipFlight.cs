@@ -54,7 +54,7 @@ internal sealed class AirshipFlight : IDisposable
         return _light ??= new FlightLight(
             SkyPalette.For(request.Hour, request.Night, request.Rain),
             request.Hour,
-            request.World.AuthoritativeMoonPhase ?? MoonPhase.FullMoon,
+            request.World.Sky.MoonPhase ?? MoonPhase.FullMoon,
             LampRule.Lit(request.Night));
     }
 

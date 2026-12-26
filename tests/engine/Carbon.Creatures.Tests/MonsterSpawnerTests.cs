@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Numerics;
 using Carbon.AI.Components;
@@ -401,7 +402,7 @@ public sealed class MonsterSpawnerTests(ITestOutputHelper output)
     public void Update_NoBudget_PlacesNoWanderingMonster()
     {
         SpawningConfig config = CreatureTestData.LoadSpawning();
-        config.PlayerBudget = 0;
+        config = config with { PlayerBudget = 0 };
         SpawnRun run = new(config: config);
         _ = run.AddPlayer(Frontier);
 
@@ -512,18 +513,16 @@ public sealed class MonsterSpawnerTests(ITestOutputHelper output)
     public void Validate_DistancesThatCannotWork_AreRefused(float spawnRadius, float despawnFar, string message)
     {
         SpawningConfig config = CreatureTestData.LoadSpawning();
-        config.SpawnRadius = spawnRadius;
-        config.DespawnNearDistance = 1000f;
-        config.DespawnFarDistance = despawnFar;
+        config = config with { SpawnRadius = spawnRadius, DespawnNearDistance = 1000f, DespawnFarDistance = despawnFar };
 
-        config.Invoking(c => c.Validate()).Should().Throw<ArgumentException>().WithMessage(message);
+        config.Invoking(SpawningCompiler.Judge).Should().Throw<InvalidDataException>().WithMessage(message);
     }
 
     [Fact]
     public void Update_WorldTotal_IsSharedEvenly_HoweverLateAPlayerArrives()
     {
         SpawningConfig config = CreatureTestData.LoadSpawning();
-        config.WorldBudget = 90;
+        config = config with { WorldBudget = 90 };
         SpawnRun run = new(seed: 26UL, config: config);
         Vector2[] places = [Frontier, Frontier + new Vector2(10_000f, 0f), Frontier + new Vector2(0f, 10_000f)];
         _ = run.AddPlayer(places[0]);

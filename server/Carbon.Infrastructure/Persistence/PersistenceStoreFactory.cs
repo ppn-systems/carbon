@@ -2,8 +2,10 @@
 
 using System;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Social;
 using Carbon.Infrastructure.Persistence.Caching;
 using Carbon.Infrastructure.Persistence.Postgres;
+using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Npgsql;
@@ -29,17 +31,17 @@ public static class PersistenceStoreFactory
         {
             case DatabaseProvider.Postgres:
                 NpgsqlDataSource source = PostgresDataSourceFactory.Create(connectionString);
-                return Build(new PostgresDatabase(source), new PostgresSchema(source), source, sqliteFiles: null);
+                return Build(new PostgresDatabase(source), new DatabaseSchema(source), source, sqliteFiles: null);
             case DatabaseProvider.Sqlite:
                 SqliteConnectionFactory files = new(connectionString);
-                return Build(new SqliteDatabase(files), new SqliteSchema(files), files, files);
+                return Build(new SqliteDatabase(files), new DatabaseSchema(files), files, files);
             default:
                 throw new ArgumentOutOfRangeException(nameof(provider), provider, "Unsupported database provider.");
         }
     }
 
     private static PersistenceStores Build(
-        SqlDatabase database, IDatabaseSchema schema, IDisposable connections, SqliteConnectionFactory? sqliteFiles)
+        SqlDatabase database, DatabaseSchema schema, IDisposable connections, SqliteConnectionFactory? sqliteFiles)
     {
         PersistenceMemoryCache cache = new();
         CachedCharacterStore characters = new(new SqlCharacterStore(database), cache.Cache);
@@ -54,7 +56,7 @@ public static class PersistenceStoreFactory
             GameplaySecrets = new SqlGameplaySecretStore(database),
             RememberTokens = new CachedRememberTokenStore(new SqlRememberTokenStore(database), cache.Cache),
             ChatModeration = new SqlChatModerationStore(database),
-            Social = new SqlSocialStore(database),
+            Social = new SocialStores(new SqlFriendStore(database), new SqlGuildStore(database), new SqlGuildApplicationStore(database)),
             Bounties = new SqlBountyStore(database),
             Codex = new SqlCodexStore(database),
             TreasureHunts = new SqlTreasureHuntStore(database),

@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Text.Json.Serialization;
+
 namespace Carbon.Creatures.Definitions;
 
 /// <summary>
@@ -9,53 +11,60 @@ namespace Carbon.Creatures.Definitions;
 public sealed class MonsterBehaviorDefinition
 {
     /// <summary>Gets the combat positioning role.</summary>
-    public MonsterRole Role { get; set; } = MonsterRole.Melee;
+    [JsonInclude]
+    public MonsterRole Role { get; internal set; } = MonsterRole.Melee;
 
     /// <summary>
     /// Gets the distance ranged monsters and casters try to hold from the target; 0 = midpoint of
     /// <see cref="MonsterDefinition.RetreatRange"/> and <see cref="MonsterDefinition.EngageRange"/>.
     /// </summary>
-    public float PreferredRange { get; set; }
+    public float PreferredRange { get; init; }
 
     /// <summary>Gets the half width of the band around <see cref="PreferredRange"/> where the monster is content to strafe.</summary>
-    public float RangeTolerance { get; set; } = 24f;
+    [JsonInclude]
+    public float RangeTolerance { get; internal set; } = 24f;
 
     /// <summary>Gets the strafe speed as a fraction of move speed while holding range; 0 disables strafing.</summary>
-    public float StrafeSpeedFactor { get; set; }
+    public float StrafeSpeedFactor { get; init; }
 
     /// <summary>Gets the ticks between strafe direction flips.</summary>
-    public uint StrafeSwitchTicks { get; set; } = 45;
+    [JsonInclude]
+    public uint StrafeSwitchTicks { get; internal set; } = 45;
 
     /// <summary>Gets the melee surround ring radius (must be below <see cref="MonsterDefinition.EngageRange"/>); 0 disables.</summary>
-    public float SurroundRadius { get; set; }
+    public float SurroundRadius { get; init; }
 
     /// <summary>Gets the pack identifier; monsters with the same pack assist each other. Empty = solitary.</summary>
-    public string? Pack { get; set; }
+    public string? Pack { get; init; }
 
     /// <summary>Gets the radius in which pack allies answer a call for help.</summary>
-    public float AssistRadius { get; set; }
+    public float AssistRadius { get; init; }
 
     /// <summary>Gets the health fraction at or below which the monster flees once per engagement; 0 = never flees.</summary>
-    public float FleeHealthFraction { get; set; }
+    public float FleeHealthFraction { get; init; }
 
     /// <summary>Gets the flee duration in ticks.</summary>
-    public uint FleeTicks { get; set; }
+    public uint FleeTicks { get; init; }
 
     /// <summary>Gets the optional status effect key (e.g. <c>war_haste</c>) granted when fleeing at low HP.</summary>
-    public string? FleeStatusEffectKey { get; set; }
+    public string? FleeStatusEffectKey { get; init; }
 
     /// <summary>Gets the amplifier level applied with <see cref="FleeStatusEffectKey"/> (1..255).</summary>
-    public byte FleeStatusEffectLevel { get; set; } = 1;
+    [JsonInclude]
+    public byte FleeStatusEffectLevel { get; internal set; } = 1;
 
     /// <summary>Gets the consecutive chase ticks without reaching the target before giving up and leashing; 0 = never.</summary>
-    public uint GiveUpTicks { get; set; }
+    public uint GiveUpTicks { get; init; }
 
     /// <summary>Gets the threat-switch hysteresis factor (new leader must exceed the current target's threat by this factor).</summary>
-    public float ThreatSwitchMargin { get; set; } = 1.1f;
+    [JsonInclude]
+    public float ThreatSwitchMargin { get; internal set; } = 1.1f;
 
     /// <summary>Gets the aggro and assist radius multiplier at night.</summary>
-    public float NightAggroMultiplier { get; set; } = 1f;
+    [JsonInclude]
+    public float NightAggroMultiplier { get; internal set; } = 1f;
 
     /// <summary>Gets the leash radius multiplier at night.</summary>
-    public float NightLeashMultiplier { get; set; } = 1f;
+    [JsonInclude]
+    public float NightLeashMultiplier { get; internal set; } = 1f;
 }

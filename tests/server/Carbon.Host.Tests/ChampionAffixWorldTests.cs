@@ -47,16 +47,15 @@ public sealed class ChampionAffixWorldTests
 
     private static bool Fight(bool withAffix)
     {
-        CreatureContent creatures = CreatureContent.LoadDefault();
-        MonsterRanksConfig ranks = creatures.Spawning.Ranks;
-        ranks.Affixes = withAffix ? [new MonsterAffixConfig { Id = "marking", ProcEffectKey = "marked", ProcChance = 1f }] : [];
-        foreach (MonsterRankTierConfig tier in ranks.Tiers)
+        CreatureContent loaded = CreatureContent.LoadDefault();
+        MonsterRanksConfig shipped = loaded.Spawning.Ranks;
+        MonsterRanksConfig ranks = shipped with
         {
+            Affixes = withAffix ? [new MonsterAffixConfig { Id = "marking", ProcEffectKey = "marked", ProcChance = 1f }] : [],
             // Every rank carries the affix here, so the test does not depend on which rank the nearby monster rolled.
-            tier.AffixCount = withAffix ? 1 : 0;
-        }
-
-        ranks.Validate();
+            Tiers = [.. shipped.Tiers.Select(tier => tier with { AffixCount = withAffix ? 1 : 0 })],
+        };
+        CreatureContent creatures = loaded with { Spawning = loaded.Spawning with { Ranks = ranks } };
 
         RecordingOutboundSink sink = new();
         AuthoritativeWorld world = TestWorld.Create(sink, d => d with

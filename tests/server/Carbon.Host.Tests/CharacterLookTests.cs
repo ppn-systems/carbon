@@ -12,6 +12,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Economy;
+using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
@@ -58,7 +59,7 @@ public sealed class CharacterLookTests : IDisposable
     public CharacterLookTests()
     {
         _factory = new SqliteConnectionFactory($"Data Source={_dbPath}");
-        new SqliteSchema(_factory).EnsureAsync().GetAwaiter().GetResult();
+        new DatabaseSchema(_factory).EnsureAsync().GetAwaiter().GetResult();
         _characters = new SqlCharacterStore(new SqliteDatabase(_factory));
     }
 
@@ -119,7 +120,7 @@ public sealed class CharacterLookTests : IDisposable
     [Fact]
     public async Task ConfigOnlyRace_CreateStoreEnterAndReplicate_WorksWithoutCodeChanges()
     {
-        RaceCatalog races = RaceCatalog.LoadFromJson(TestRaceJson);
+        RaceCatalog races = RaceCompiler.LoadFromJson(TestRaceJson);
         using TestAccounts auth = this.CreateAuth(races);
         Guid accountKin = await RegisterAsync(auth, "kinfolk").ConfigureAwait(true);
         Guid accountPlain = await RegisterAsync(auth, "plainfolk").ConfigureAwait(true);
@@ -153,7 +154,7 @@ public sealed class CharacterLookTests : IDisposable
     [Fact]
     public async Task ApplyGameData_RaceModifierChanges_RecomputeConnectedPlayersStats()
     {
-        RaceCatalog races = RaceCatalog.LoadFromJson(TestRaceJson);
+        RaceCatalog races = RaceCompiler.LoadFromJson(TestRaceJson);
         RecordingOutboundSink sink = new();
         AuthoritativeWorld world = await this.CreateWorldAsync(sink, RaceCatalog.LoadShippedDefaults()).ConfigureAwait(true);
         CharacterRecord kin = Character(Guid.NewGuid(), "Reloaded", new CharacterLook(4242, 0, [0, 0]));
@@ -168,7 +169,7 @@ public sealed class CharacterLookTests : IDisposable
     [Fact]
     public async Task CreateCharacterAsync_SecondCharacterOnSameAccount_IsRejectedWithCharacterLimitReached()
     {
-        RaceCatalog races = RaceCatalog.LoadFromJson(TestRaceJson);
+        RaceCatalog races = RaceCompiler.LoadFromJson(TestRaceJson);
         using TestAccounts auth = this.CreateAuth(races);
         Guid account = await RegisterAsync(auth, "solo_owner").ConfigureAwait(true);
 
@@ -184,7 +185,7 @@ public sealed class CharacterLookTests : IDisposable
     [Fact]
     public async Task TryEnterWorld_WithANewLook_SavesItWithTheCharacterAndIgnoresAnInvalidOne()
     {
-        RaceCatalog races = RaceCatalog.LoadFromJson(TestRaceJson);
+        RaceCatalog races = RaceCompiler.LoadFromJson(TestRaceJson);
         using TestAccounts auth = this.CreateAuth(races);
         Guid account = await RegisterAsync(auth, "skin_owner").ConfigureAwait(true);
         CharacterCreateOutcome created = await auth.Characters.CreateCharacterAsync(account, "skinheroo", new CharacterLook(1, 0, [0]), 0f, 0f).ConfigureAwait(true);
