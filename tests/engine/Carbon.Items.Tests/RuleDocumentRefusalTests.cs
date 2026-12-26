@@ -19,7 +19,7 @@ public sealed class RuleDocumentRefusalTests
         RefusalRecording.Verify(
             Recordings + "repair.refusals.txt",
             ItemRules.ReadShippedDocument("repair.json"),
-            json => RepairTable.LoadFromJson(json, s_rules.ItemCatalog, s_rules.Enhancement));
+            json => RepairCompiler.LoadFromJson(json, s_rules.ItemCatalog, s_rules.Enhancement));
 
     [Fact]
     public void Enhancement_EachSpoiledCopy_IsRefusedAsRecorded() =>

@@ -30,7 +30,7 @@ notRepairable += "nope" => InvalidDataException: repair.json notRepairable item 
 notRepairable += @families[0].items[0] => InvalidDataException: repair.json lists item 'wood_axe' in notRepairable and elsewhere.
 notRepairable += @notRepairable[0] => InvalidDataException: repair.json lists item 'watering_can' in notRepairable and elsewhere.
 notRepairable = [] => InvalidDataException: repair.json has neither a family nor a notRepairable entry for 'watering_can', which has durability.
-families[0] = null => NullReferenceException: Object reference not set to an instance of an object.
-families[0].materials[0] = null => NullReferenceException: Object reference not set to an instance of an object.
-families[0].items[0] = null => ArgumentNullException: Value cannot be null. (Parameter 'code')
-notRepairable[0] = null => ArgumentNullException: Value cannot be null. (Parameter 'code')
+families[0] = null => InvalidDataException: repair.json families[0] is null.
+families[0].materials[0] = null => InvalidDataException: repair.json families[0].materials[0] is null.
+families[0].items[0] = null => InvalidDataException: repair.json families[0].items[0] is null.
+notRepairable[0] = null => InvalidDataException: repair.json notRepairable[0] is null.

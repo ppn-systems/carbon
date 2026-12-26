@@ -109,7 +109,7 @@ public sealed class ItemRules
             items,
             RecipeCatalog.LoadFromJson(ReadEmbedded("recipes.json"), items),
             enhancement,
-            RepairTable.LoadFromJson(ReadEmbedded("repair.json"), items, enhancement),
+            RepairCompiler.LoadFromJson(ReadEmbedded("repair.json"), items, enhancement),
             EnchantmentCompiler.LoadFromJson(ReadEmbedded("enchantments.json"), items),
             LuckyWheelTable.LoadFromJson(ReadEmbedded("lucky_wheel.json"), items),
             ItemSetCatalog.LoadFromJson(ReadEmbedded("item_sets.json"), items),
