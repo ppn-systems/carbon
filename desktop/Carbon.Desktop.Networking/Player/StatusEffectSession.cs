@@ -13,12 +13,12 @@ namespace Carbon.Desktop.Networking.Player;
 
 /// <summary>The local player's status effects (ADR-029 D9): the list the server sends, and the definitions of the synced config.</summary>
 /// <param name="effects">The effects on the player.</param>
-/// <param name="movement">Predicts the movement the effects change.</param>
+/// <param name="replay">The prediction, which a change of saddle replays.</param>
 /// <param name="worldGate">The world lock the frame reads under.</param>
-internal sealed class StatusEffectSession(StatusEffectState effects, MovementSession movement, Lock worldGate) : SessionFeature
+internal sealed class StatusEffectSession(StatusEffectState effects, CorrectionReplay replay, Lock worldGate) : SessionFeature
 {
     private readonly StatusEffectState _effects = effects ?? throw new ArgumentNullException(nameof(effects));
-    private readonly MovementSession _movement = movement ?? throw new ArgumentNullException(nameof(movement));
+    private readonly CorrectionReplay _replay = replay ?? throw new ArgumentNullException(nameof(replay));
     private readonly Lock _worldGate = worldGate ?? throw new ArgumentNullException(nameof(worldGate));
 
     /// <inheritdoc/>
@@ -29,7 +29,7 @@ internal sealed class StatusEffectSession(StatusEffectState effects, MovementSes
     public override void OnConfigApplied(ConfigCatalog catalog) => _effects.ApplyConfig(catalog);
 
     /// <summary>Takes the server's list; it sends the whole list, and only when it changes.</summary>
-    public void OnStatusEffectSync(StatusEffectSync packet) => _movement.ApplyStatusEffects(CombatPacketViews.ToLocalStatusEffects(packet));
+    public void OnStatusEffectSync(StatusEffectSync packet) => _replay.ApplyStatusEffects(CombatPacketViews.ToLocalStatusEffects(packet));
 
     /// <summary>Empties the effects shown, as before the server pushes another character's.</summary>
     public void Clear()

@@ -11,7 +11,7 @@ using Xunit;
 namespace Carbon.Desktop.Tests;
 
 /// <summary>The client refuses a shot for mana exactly where the server does.</summary>
-public sealed class ActionSessionManaTests
+public sealed class HeldItemRulesManaTests
 {
     [Fact]
     public void IsShortOfMana_TrainedCaster_IsAskedTheCostTheServerCharges()
@@ -23,8 +23,8 @@ public sealed class ActionSessionManaTests
         float cost = SkillMasteryPolicy.EvaluateRanged(staff, SkillBookCatalog.Embedded, trained).ShotManaCost(staff.AttackManaCost);
 
         cost.Should().BeLessThan(staff.AttackManaCost);
-        ActionSession.IsShortOfMana(staff, SkillBookCatalog.Embedded, trained, cost).Should().BeFalse();
-        ActionSession.IsShortOfMana(staff, SkillBookCatalog.Embedded, trained, cost - 0.1f).Should().BeTrue();
-        ActionSession.IsShortOfMana(staff, SkillBookCatalog.Embedded, untrained, cost).Should().BeTrue();
+        HeldItemRules.IsShortOfMana(staff, SkillBookCatalog.Embedded, trained, cost).Should().BeFalse();
+        HeldItemRules.IsShortOfMana(staff, SkillBookCatalog.Embedded, trained, cost - 0.1f).Should().BeTrue();
+        HeldItemRules.IsShortOfMana(staff, SkillBookCatalog.Embedded, untrained, cost).Should().BeTrue();
     }
 }

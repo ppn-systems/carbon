@@ -305,9 +305,9 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
 
     void global::Carbon.Desktop.Abstractions.World.IGameplayController.Update(global::System.Double dt, global::System.Numerics.Vector2 moveDir, global::System.Boolean sprint, global::System.Boolean jump) => this.Inner.Update(dt, moveDir, sprint, jump);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryTriggerPrimaryAction(global::System.Numerics.Vector2 aimWorldPosition, out (global::System.Int32, global::System.Int32) invalidatedChunk) => this.Inner.TryTriggerPrimaryAction(aimWorldPosition, out invalidatedChunk);
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryTriggerPrimaryAction(global::System.Numerics.Vector2 aimWorldPosition) => this.Inner.TryTriggerPrimaryAction(aimWorldPosition);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryHarvestNearbyProp(out (global::System.Int32, global::System.Int32) modifiedChunk) => this.Inner.TryHarvestNearbyProp(out modifiedChunk);
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryHarvestNearbyProp() => this.Inner.TryHarvestNearbyProp();
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IBuildingRequests.TryPlaceStructure(global::System.Int32 tileX, global::System.Int32 tileY, global::Carbon.Maps.Building.Structures.StructureKind structureType, global::Carbon.Maps.Building.Structures.StructureRotation rotation) => this.Inner.Building.TryPlaceStructure(tileX, tileY, structureType, rotation);
 
