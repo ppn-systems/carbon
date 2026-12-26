@@ -42,24 +42,6 @@ internal sealed class RewardDelivery(BagReplicator replicator, WorldTables table
         return true;
     }
 
-    /// <summary>
-    /// Puts what fits of each of <paramref name="stacks"/> into the bag, in their order, and writes what is left of each
-    /// into <paramref name="rest"/>: an empty slot where all of it went in.
-    /// </summary>
-    public void PutWhatFits(PlayerState state, ReadOnlySpan<ItemSlot> stacks, Span<ItemSlot> rest)
-    {
-        ArgumentNullException.ThrowIfNull(state);
-        Span<ItemSlot> buffer = stackalloc ItemSlot[BagSlots(state)];
-        InventoryDraft draft = InventoryDraft.Begin(state.Inventory, buffer, buffer.Length);
-        for (int i = 0; i < stacks.Length; i++)
-        {
-            int left = stacks[i].IsEmpty ? 0 : draft.Add(in stacks[i], tables.ItemRules.GetMaxStackSize(stacks[i].ItemId));
-            rest[i] = left > 0 ? stacks[i] with { Quantity = left } : ItemSlot.Empty;
-        }
-
-        draft.CommitTo(state.Inventory);
-    }
-
     /// <summary><see cref="TryPutAll"/>, and tells the player the slots that changed.</summary>
     public bool TryGiveAll(PlayerState state, ReadOnlySpan<ItemSlot> stacks)
     {
@@ -117,6 +99,23 @@ internal sealed class RewardDelivery(BagReplicator replicator, WorldTables table
     }
 
     private static int BagSlots(PlayerState state) => Math.Min(PlayerInventoryLayout.BagLimit, state.Inventory.Capacity);
+
+    /// <summary>
+    /// Puts what fits of each of <paramref name="stacks"/> into the bag, in their order, and writes what is left of each
+    /// into <paramref name="rest"/>: an empty slot where all of it went in.
+    /// </summary>
+    private void PutWhatFits(PlayerState state, ReadOnlySpan<ItemSlot> stacks, Span<ItemSlot> rest)
+    {
+        Span<ItemSlot> buffer = stackalloc ItemSlot[BagSlots(state)];
+        InventoryDraft draft = InventoryDraft.Begin(state.Inventory, buffer, buffer.Length);
+        for (int i = 0; i < stacks.Length; i++)
+        {
+            int left = stacks[i].IsEmpty ? 0 : draft.Add(in stacks[i], tables.ItemRules.GetMaxStackSize(stacks[i].ItemId));
+            rest[i] = left > 0 ? stacks[i] with { Quantity = left } : ItemSlot.Empty;
+        }
+
+        draft.CommitTo(state.Inventory);
+    }
 
     // Adds every stack to the draft; false at the first that does not fit.
     private bool Fill(in InventoryDraft draft, ReadOnlySpan<ItemSlot> stacks)

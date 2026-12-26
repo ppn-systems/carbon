@@ -63,7 +63,7 @@ public sealed partial class NumberWritingTests
         ["desktop/Carbon.Desktop.VectorArt/Items/EnhancementTierStyles.cs"] = "badge of an enhancement level, below a thousand",
         ["desktop/Carbon.Desktop/Diagnostics/FrameStatsSampler.cs"] = "a log line",
         ["desktop/Carbon.Desktop/Gameplay/Automation/RepairAutomation.cs"] = "environment variable and a log line",
-        ["desktop/Carbon.Desktop/Gameplay/Input/ForgeStation.cs"] = "environment variable and a log line",
+        ["desktop/Carbon.Desktop/Gameplay/Automation/ForgeAutomation.cs"] = "environment variable and a log line",
         ["desktop/Carbon.Desktop/Menu/Browsing/LocalWorldList.cs"] = "searches by world seed",
         ["desktop/Carbon.Desktop/Menu/Browsing/ServerEntry.cs"] = "a port in an address",
         ["desktop/Carbon.Desktop/Menu/Browsing/WorldDraft.cs"] = "a world seed",

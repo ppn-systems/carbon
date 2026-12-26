@@ -19,6 +19,9 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
+using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Hud.Windows;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -63,10 +66,12 @@ public sealed class FavoriteWiringTests : IAsyncDisposable
         _world.Chests = storage;
         using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
             Substitute.For<IVectorArtLibrary>(), _state);
-        InventoryInputController controller = new(_world);
-        controller.AttachHud(hud);
+        _ = hud.PlayerWindow.OpenOrToggle(_world, PlayerModalTab.Inventory);
+        PlayerModalLayout layout = InventoryModalLayout.Compute(1280, 720, showCreativeCatalog: false);
+        RectangleF stack = InventoryModalLayout.GetQuickStackButtonRect(in layout);
+        HudWindowInput click = new(new Vector2(stack.X + (stack.Width * 0.5f), stack.Y + (stack.Height * 0.5f)), 1280, 720, LeftPressed: true);
 
-        controller.RequestQuickStack();
+        hud.Input.DeliverInput(_world, in click);
 
         _ = storage.Received(1).TryQuickStack(1UL << PlayerInventoryLayout.HotbarCount);
     }

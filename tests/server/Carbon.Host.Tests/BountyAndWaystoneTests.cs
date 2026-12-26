@@ -9,7 +9,6 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World.Commerce;
-using Carbon.Application.Bounties;
 using Carbon.Application.World;
 using Carbon.Application.World.FastTravel;
 using Carbon.Application.World.StatusEffects;
@@ -27,6 +26,7 @@ using Carbon.Maps.Worlds;
 using FluentAssertions;
 using Xunit;
 using Carbon.Testing;
+using Carbon.Economy.Bounties;
 
 namespace Carbon.Host.Tests;
 
@@ -113,14 +113,14 @@ public sealed class BountyAndWaystoneTests
         (await board.ActAsync(BountyActionKind.Abandon, 0)).Status.Should().Be(OpStatus.Ok);
 
         // Consume remaining turns (turns 3..10) via accept + abandon; 11th accept must be rejected.
-        for (int turn = 3; turn <= BountyService.MaxDailyTurns; turn++)
+        for (int turn = 3; turn <= BountyDay.MaxTurns; turn++)
         {
-            byte slot = (byte)(turn % BountyService.DailySlotCount);
+            byte slot = (byte)(turn % BountyDay.SlotCount);
             (await board.ActAsync(BountyActionKind.Accept, slot)).Status.Should().Be(OpStatus.Ok);
             (await board.ActAsync(BountyActionKind.Abandon, slot)).Status.Should().Be(OpStatus.Ok);
         }
 
-        (await board.ActAsync(BountyActionKind.Query)).DailyTurnsUsed.Should().Be(BountyService.MaxDailyTurns);
+        (await board.ActAsync(BountyActionKind.Query)).DailyTurnsUsed.Should().Be(BountyDay.MaxTurns);
         (await board.ActAsync(BountyActionKind.Accept, 0)).Status.Should().Be(OpStatus.Conflict);
     }
 
@@ -276,6 +276,33 @@ public sealed class BountyAndWaystoneTests
         PaymentPicture picture = PaymentPicture.Take(board.Hero, board.Sink);
 
         OpStatus status = (await board.ActAsync(BountyActionKind.Claim, 0)).Status;
+        board.Step();
+
+        $"{status} {picture.Read()} ground {board.Loot.Count}".Should().Be(expected);
+    }
+
+    // The second contract of the board pays money and no ticket.
+    [Theory]
+    [InlineData("free", "Ok slots[] gold 138 diamonds 0 wallet 1 bag marked ground 0")]
+    [InlineData("cap", "Conflict slots[] gold 0 diamonds 0 wallet 0 bag unmarked ground 0")]
+    public async Task ClaimOfMoney_Table(string purse, string expected)
+    {
+        BountyBoardFixture board = new();
+        BountyContractEntry accepted = (await board.ActAsync(BountyActionKind.Accept, 1)).Entries[1];
+        for (int i = 0; i < accepted.RequiredCount; i++)
+        {
+            board.Kill(accepted.TargetId);
+        }
+
+        await board.ActAsync(BountyActionKind.Query);
+        if (purse == "cap")
+        {
+            PaymentPicture.FillPurse(board.Hero);
+        }
+
+        PaymentPicture picture = PaymentPicture.Take(board.Hero, board.Sink);
+
+        OpStatus status = (await board.ActAsync(BountyActionKind.Claim, 1)).Status;
         board.Step();
 
         $"{status} {picture.Read()} ground {board.Loot.Count}".Should().Be(expected);

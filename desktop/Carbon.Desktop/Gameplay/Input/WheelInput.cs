@@ -1,0 +1,39 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Numerics;
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Windows;
+
+namespace Carbon.Desktop.Gameplay.Input;
+
+/// <summary>Who a wheel turn belongs to: the window on top, else the chat panel, else the minimap, else the hotbar.</summary>
+internal sealed class WheelInput(IWorldSession session, HudOverlayRenderer hud)
+{
+    public void Handle(int notches, Vector2 mouse, int windowWidth, int windowHeight)
+    {
+        if (notches == 0)
+        {
+            return;
+        }
+
+        HudWindowInput over = new(mouse, windowWidth, windowHeight);
+        if (hud.Input.DeliverWheel(session, in over, notches))
+        {
+            // The window on top used the wheel.
+        }
+        else if (hud.ChatPanel.HandleChatScroll(notches, mouse, windowWidth, windowHeight))
+        {
+            // The wheel over the chat panel scrolls its history (ADR-058).
+        }
+        else if (hud.MinimapPanel.TryZoomMinimap(mouse, -notches, windowWidth))
+        {
+            // The wheel over the minimap zooms it instead of cycling the hotbar.
+        }
+        else if (!hud.State.Windows.HasOpen && !hud.State.BuildPalette.IsOpen)
+        {
+            int nextSlot = (((session.SelectedHotbarSlot + notches) % 9) + 9) % 9;
+            session.Bag.SelectHotbarSlot((byte)nextSlot);
+        }
+    }
+}

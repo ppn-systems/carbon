@@ -51,7 +51,7 @@ public sealed class HudOverlayUpdateTests : IDisposable
 
         _hud.Update(_world, 1280, 720, 0.016f);
 
-        _hud.Marks.IsFavorite(7).Should().BeTrue();
+        _hud.State.Marks.IsFavorite(7).Should().BeTrue();
     }
 
     [Theory]

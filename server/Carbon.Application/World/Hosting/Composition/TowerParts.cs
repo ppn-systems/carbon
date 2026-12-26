@@ -11,7 +11,7 @@ internal sealed class TowerParts
     public TowerParts(WorldBlueprint built, ArenaGrounds arenas)
     {
         TowerLedger ledger = built.Ground.Shared.TowerLedger;
-        TowerKeeperReach reach = new(built.Ground.Players, built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.Npcs, built.Ground.Tables);
+        TowerKeeperReach reach = new(built.Ground.LivingPlayers, built.Ground.NpcReach, built.Ground.Tables);
         TowerPayout payout = new(built.Ground.Tables, built.Ground.RewardDelivery, built.Character.Changes, built.Character.BagLocks);
         this.Keeper = new TowerKeeperService(built.Gate, reach, payout, ledger, built.Character.BagLocks, built.Ground.Time, built.Ground.Logger);
         if (!built.Ground.Traits.IsTower)

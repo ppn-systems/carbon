@@ -16,15 +16,15 @@ internal sealed class EnvironmentParts
 
         // ADR-111: the features that are classes of their own.
         this.LuckyWheel = new LuckyWheel.LuckyWheelQueue(new LuckyWheel.LuckyWheelSpin(
-            built.Ground.Players, built.Ground.Simulation, built.Character.BagLocks, built.Ground.Tables,
-            new LuckyWheel.FortuneTellerReach(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.Npcs),
+            built.Ground.LivingPlayers, built.Character.BagLocks, built.Ground.Tables,
+            new LuckyWheel.FortuneTellerReach(built.Ground.NpcReach),
             new LuckyWheel.LuckyWheelDraws(built.Ground.Entropy, built.Ground.Clock),
             new LuckyWheel.LuckyWheelAward(built.Ground.BagReplicator, built.Ground.RewardDelivery, built.Character.Changes)));
         this.WorldBoss = new WorldBoss.WorldBossService(
             built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Ground.ActorsByNetworkId, built.Creature.Creatures, built.Creature.CreatureCatalog, built.Character.StatusEffects,
             built.Character.ProgressionService, built.Dependencies.StructureCatalog, built.Ground.Tables, built.Ground.Entropy, built.Creature.GroundLoot, built.Ground.Outbound, built.Ground.RewardDelivery, built.Ground.Time, built.Ground.Logger,
             built.Dependencies.WorldKind, built.Ground.Traits.IsArena, built.Ground.Traits.IsWar, built.Dependencies.TileSize, built.Dependencies.TickRate, WorldLayers.Monster, WorldLayers.Player, built.Ground.Clock, built.Character.Changes, built.Character.BagLocks,
-            built.Character.PlayerDeeds, built.Character.Power, built.Ground.Notices, built.Character.Chat, built.Ground.Area, new WorldBoss.BossKindCredit(built.Character.Codex, built.Settlement.WorldBounties), built.Ground.Shared.BossClaims, built.Ground.Shared.EveryWorld);
+            built.Character.PlayerDeeds, built.Character.Power, built.Ground.Notices, built.Character.Chat, built.Ground.Area, new WorldBoss.BossKindCredit(built.Character.Codex, built.Settlement.BountyKills), built.Ground.Shared.BossClaims, built.Ground.Shared.EveryWorld);
         this.Weather = new Weather.WeatherService(
             built.Hand.WeatherRules, built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Ground.Environment, built.Character.StatusEffects, built.Character.Combat, built.Ground.ActorsByNetworkId, built.Ground.Entropy,
             built.Ground.Outbound, built.Ground.Time, built.Dependencies.WorldKind, built.Dependencies.TileSize, built.Dependencies.TickRate, WorldLayers.Player | WorldLayers.Monster, built.Ground.Clock, built.Ground.Area, this.WorldBoss, built.Treasure.TreasureGuards);

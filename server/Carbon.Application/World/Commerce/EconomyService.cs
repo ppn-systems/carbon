@@ -31,9 +31,6 @@ internal sealed class EconomyService
     /// <summary>Most item stacks one kill can drop.</summary>
     public const int MaxLootStacksPerKill = 16;
 
-    /// <summary>Squared reach to a trader NPC for trading.</summary>
-    public const float VendorRangeSq = 175f * 175f;
-
     // The fallen swam or walked: deep water is open to them, a cliff is not.
     private const uint SwimmerOnTheGround = uint.MaxValue & ~TerrainMask.DeepWater;
 

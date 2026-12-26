@@ -82,10 +82,9 @@ public sealed class WorldInteractionInputAllocationTests : IDisposable
         ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL));
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 2);
         RecordingWorldSession session = new() { World = world };
-        ManualClock clock = new();
-        WorldInteractionInput input = new(session, _hud, new InventoryInputController(session), new InteractionController(session),
+        WorldInteractionInput input = new(session, _hud, new InteractionController(session),
             new TraderSearch(session),
-            new WindowOpener(session, _hud, static () => false));
+            new WindowOpener(session, _hud));
         return (session, input);
     }
 

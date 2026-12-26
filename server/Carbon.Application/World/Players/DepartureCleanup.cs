@@ -14,7 +14,7 @@ internal sealed class DepartureCleanup(
     MapStudy maps,
     RunningHunts hunts,
     TreasurePrize prizes,
-    WorldBountyCoordinator bounties,
+    BountyArrivals bounties,
     CodexSaver codexSaver,
     PetSpawner pets)
 {
@@ -31,7 +31,7 @@ internal sealed class DepartureCleanup(
         }
 
         hunts.LeaveLocked(state.SourceCharacter.Id);
-        bounties.OnPlayerRemovedLocked(state.SourceCharacter.Id);
+        bounties.LeftLocked(state.SourceCharacter.Id);
         codexSaver.OnPlayerRemovedLocked(state);
         pets.RemoveLocked(state);
     }
