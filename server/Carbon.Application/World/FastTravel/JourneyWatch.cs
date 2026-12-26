@@ -31,7 +31,7 @@ internal sealed class JourneyWatch(
         {
             PlayerState state = pair.Value;
             if (state.Journey is { } journey && state.HasPendingAttack &&
-                !(journey.Plan.Kind == JourneyKind.Recall && departures.HoldsScroll(state)))
+                !(journey.Plan.Kind == JourneyKind.Recall && this.ReadsScrollAgain(state)))
             {
                 journey.Acted = true;
             }
@@ -71,6 +71,11 @@ internal sealed class JourneyWatch(
             }
         }
     }
+
+    // Only the press that reads the scroll in the hand once more passes: a skill's code and another slot's number are both
+    // something else than the selected slot.
+    private bool ReadsScrollAgain(PlayerState state) =>
+        state.PendingAttackAbility == state.Session.SelectedHotbarSlot && departures.HoldsScroll(state);
 
     // A blow in the last tick wins over the journey: the disturbance is asked before the time.
     private JourneyStop Disturbance(PlayerState state, PreparingJourney journey)

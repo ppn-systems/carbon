@@ -8,6 +8,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Application.World.FastTravel;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.Chat;
@@ -152,7 +153,8 @@ internal sealed class KeepingScene(TranscriptSink text, ManualClock clock, GameE
     private async Task HeldAsync(WorldDirectory directory, AuthoritativeWorld wild, ScriptStage stage, CharacterRecord bo)
     {
         wild.HoldSaves(bo.Id, hold: true);
-        text.Note("held", wild.IsBagLocked(Bo), wild.CheckTravel(Bo, Application.World.Hosting.WorldTransferPurpose.Waystone));
+        JourneyPlan stone = new(JourneyKind.Waystone, JourneyGoal.Home, 0UL, string.Empty, null);
+        text.Note("held", wild.IsBagLocked(Bo), wild.Features.Journeys.Begin(Bo, in stone), ScriptStage.State(wild, Bo).Journey is null);
         WorldProbe.Kill(wild, ScriptStage.State(wild, Bo));
         stage.Step(2);
         text.Note("held death", ScriptStage.State(wild, Bo).Wallet.Gold);

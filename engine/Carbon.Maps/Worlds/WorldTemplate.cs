@@ -33,7 +33,7 @@ public sealed record WorldTemplate(
     IReadOnlyList<WorldPortalLink> Portals)
 {
     /// <summary>Gets the times of the journeys by hand, the same for every world of a catalog (ADR-187).</summary>
-    public JourneyTimings Journeys { get; init; } = JourneyTimings.Shipped;
+    public required JourneyTimings Journeys { get; init; }
 
     /// <summary>
     /// Gets whether the world's changes are stored, and with them what it grows from (ADR-175 D1). The arenas and the war

@@ -154,7 +154,7 @@ public sealed class WorldTemplateCatalog
                 j.GetProperty("recallSeconds").GetSingle(),
                 j.GetProperty("balloonSeconds").GetSingle(),
                 j.GetProperty("breakDistance").GetSingle()).Validated()
-            : JourneyTimings.Shipped;
+            : throw new InvalidDataException("worlds.json must name the times of the journeys.");
 
     private static WorldTemplateCatalog ParseDocument(JsonDocument doc)
     {

@@ -21,14 +21,18 @@ internal sealed class JourneyPreparations(
     PreparingMarks marks)
 {
     /// <summary>Begins the journey of the connection's player, or tells them why not; takes the world lock.</summary>
-    public void Begin(ulong connectionId, in JourneyPlan plan)
+    /// <returns>False when the connection has no player here, who was then told nothing.</returns>
+    public bool Begin(ulong connectionId, in JourneyPlan plan)
     {
         lock (gate)
         {
-            if (players.TryGetByConnection(connectionId, out PlayerState? state))
+            if (!players.TryGetByConnection(connectionId, out PlayerState? state))
             {
-                this.BeginLocked(state, in plan);
+                return false;
             }
+
+            this.BeginLocked(state, in plan);
+            return true;
         }
     }
 
@@ -48,7 +52,8 @@ internal sealed class JourneyPreparations(
         }
 
         JourneyStop barrier = travel.Barrier(state, plan.Kind, out uint waitMilliseconds);
-        if (barrier == JourneyStop.None && !stillness.TryBegin(state, out _))
+        Quiet quiet = default;
+        if (barrier == JourneyStop.None && !stillness.TryBegin(state, out quiet))
         {
             barrier = JourneyStop.Unavailable;
         }
@@ -59,7 +64,6 @@ internal sealed class JourneyPreparations(
             return;
         }
 
-        _ = stillness.TryBegin(state, out Quiet quiet);
         state.Journey = new PreparingJourney(plan, timer.EndTick(plan.Kind), quiet);
         marks.Set(state.Entity, true);
         news.Begun(connectionId, in plan, timer.Milliseconds(plan.Kind));

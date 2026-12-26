@@ -9,6 +9,7 @@ using Carbon.Application.World;
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
 using Carbon.Contracts.Maps;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Structures;
@@ -127,6 +128,31 @@ public sealed class JourneyBreakerTests
 
         hero.Inventory.CountItem(Scroll).Should().Be(1);
         worlds.World.WorldId.Should().Be("overworld");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ReadingAScroll_ACastOrAnAttackFromAnotherSlot_BreaksTheReading(bool cast)
+    {
+        JourneyWorlds worlds = await JourneyWorlds.StartAsync().ConfigureAwait(true);
+        PlayerState hero = worlds.Hero;
+        hero.Inventory.SetSlot(0, new ItemSlot(Scroll, 1));
+        worlds.Directory.EnqueueAttackInput(JourneyWorlds.Conn, 0UL, Vector2.Zero, 0);
+        // Long enough for the reading's own lock to pass, so the next press is served in its tick.
+        Step(worlds, TestWorld.TickRate * 2);
+        hero.Journey.Should().NotBeNull();
+
+        // An empty hand in the other slot, so nothing but the press itself can break the reading.
+        const byte OtherSlot = 5;
+        hero.Inventory.SetSlot(OtherSlot, default);
+        byte ability = cast ? AbilityInputEncoding.EncodeSkill(1) : OtherSlot;
+        worlds.Directory.EnqueueAttackInput(JourneyWorlds.Conn, 0UL, worlds.Position + new Vector2(40f, 0f), ability);
+        Step(worlds, JourneySteps.LongestTicks);
+
+        worlds.World.WorldId.Should().Be("overworld");
+        worlds.Sink.Journeys[^1].Should().Be((JourneyWorlds.Conn, JourneyPhase.Broken, JourneyKind.Recall, JourneyStop.Acted, 0U));
+        hero.Inventory.CountItem(Scroll).Should().Be(1);
     }
 
     private static async Task<(int X, int Y)> BeginBalloonAsync(JourneyWorlds worlds)

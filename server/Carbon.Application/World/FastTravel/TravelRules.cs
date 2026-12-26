@@ -4,7 +4,6 @@ using Carbon.Application.World.Duels;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 
 namespace Carbon.Application.World.FastTravel;
@@ -53,21 +52,5 @@ internal sealed class TravelRules(
 
         waitMilliseconds = kind == JourneyKind.Balloon ? 0U : weariness.RemainingMilliseconds(state);
         return waitMilliseconds == 0U ? JourneyStop.None : JourneyStop.Weary;
-    }
-
-    /// <summary>Gets whether the player may set out by a recall scroll or a waystone now.</summary>
-    /// <returns>
-    /// <see cref="OpStatus.Ok"/>; <see cref="OpStatus.Conflict"/> while the record is held; <see cref="OpStatus.Forbidden"/>
-    /// for anything else in the way.
-    /// </returns>
-    public OpStatus Check(PlayerState state, WorldTransferPurpose purpose)
-    {
-        if (this.IsRecordHeld(state))
-        {
-            return OpStatus.Conflict;
-        }
-
-        JourneyKind kind = purpose == WorldTransferPurpose.Recall ? JourneyKind.Recall : JourneyKind.Waystone;
-        return this.Barrier(state, kind, out _) == JourneyStop.None ? OpStatus.Ok : OpStatus.Forbidden;
     }
 }

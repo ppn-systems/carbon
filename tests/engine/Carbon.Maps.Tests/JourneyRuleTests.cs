@@ -6,6 +6,7 @@ using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Maps.Travel;
+using Carbon.Maps.Worlds;
 using FluentAssertions;
 using Xunit;
 
@@ -46,12 +47,21 @@ public sealed class JourneyRuleTests
     }
 
     [Fact]
-    public void ShippedTimes_AreValid_AndAZeroIsNot()
+    public void ShippedTimes_AreThoseOfTheCatalog_AndAZeroIsRefused()
     {
-        JourneyTimings.Shipped.Validated().Should().Be(JourneyTimings.Shipped);
+        JourneyTimings shipped = WorldTemplateCatalog.LoadEmbedded().All[0].Journeys;
+        shipped.Should().Be(new JourneyTimings(5f, 5f, 2f, 4f));
 
-        Action zero = () => _ = (JourneyTimings.Shipped with { RecallSeconds = 0f }).Validated();
+        Action zero = () => _ = (shipped with { RecallSeconds = 0f }).Validated();
 
         zero.Should().Throw<InvalidDataException>();
+    }
+
+    [Fact]
+    public void Load_ACatalogWithoutTimes_IsRefused()
+    {
+        Action load = () => WorldTemplateCatalog.LoadFromJson("""{ "worlds": [] }""");
+
+        load.Should().Throw<InvalidDataException>().WithMessage("*journeys*");
     }
 }

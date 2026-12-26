@@ -8,7 +8,6 @@ using Carbon.Desktop.Abstractions.World.Travel;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Building.Structures;
-using Carbon.Maps.Travel;
 
 namespace Carbon.Desktop.Rendering.World.Structures;
 
@@ -21,6 +20,10 @@ internal sealed class JourneyStage
 {
     private const int Travellers = 32;
     private const ulong OwnKey = ulong.MaxValue;
+
+    // How fast another's ring fills is a picture only: the server alone decides when they leave.
+    private const float OtherRingFill = 5f;
+    private const float OtherBalloonFill = 2f;
 
     // A traveller not seen for this long has begun anew when seen again.
     private const float ForgetSeconds = 0.3f;
@@ -59,12 +62,7 @@ internal sealed class JourneyStage
         JourneyKind kind = Near(world, foot, StructureKind.AirshipBalloon, out _)
             ? JourneyKind.Balloon
             : Near(world, foot, StructureKind.Waystone, out _) ? JourneyKind.Waystone : JourneyKind.Recall;
-        float seconds = kind switch
-        {
-            JourneyKind.Balloon => JourneyTimings.Shipped.BalloonSeconds,
-            JourneyKind.Recall => JourneyTimings.Shipped.RecallSeconds,
-            JourneyKind.Waystone or _ => JourneyTimings.Shipped.WaystoneSeconds,
-        };
+        float seconds = kind == JourneyKind.Balloon ? OtherBalloonFill : OtherRingFill;
         this.Draw(batch, world, foot, networkId, 0U, kind, seconds, time, reduceMotion, reduceFlashes);
     }
 

@@ -53,8 +53,14 @@ public sealed record AuthoritativeWorldDependencies
     /// <summary>Gets the fixed simulation tick rate in Hz.</summary>
     public required ushort TickRate { get; init; }
 
-    /// <summary>Gets the times of the journeys by hand (ADR-187).</summary>
-    public JourneyTimings Journeys { get; init; } = JourneyTimings.Shipped;
+    private readonly JourneyTimings? _journeys;
+
+    /// <summary>Gets the times of the journeys by hand, from the world's template (ADR-187).</summary>
+    public JourneyTimings Journeys
+    {
+        get => _journeys ?? throw new InvalidOperationException("The world was given no times for its journeys.");
+        init => _journeys = value;
+    }
 
     /// <summary>Gets the chunk delta persistence store.</summary>
     public required IChunkDeltaStore ChunkDeltaStore { get; init; }

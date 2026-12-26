@@ -228,11 +228,10 @@ internal sealed class WorldFastTravelRouter : IWorldTravelService
         return (hub.WorldId, hub.Features.BalloonArrivals.AtDock());
     }
 
-    private WorldTransferOutcome Prepare(ulong connectionId, in JourneyPlan plan)
-    {
-        _resolveForConnection(connectionId).Features.Journeys.Begin(connectionId, in plan);
-        return WorldTransferOutcome.Preparing();
-    }
+    private WorldTransferOutcome Prepare(ulong connectionId, in JourneyPlan plan) =>
+        _resolveForConnection(connectionId).Features.Journeys.Begin(connectionId, in plan)
+            ? WorldTransferOutcome.Preparing()
+            : WorldTransferOutcome.Failed(OpStatus.NotFound);
 
     /// <summary>Renames the waystone used, or only lists its destinations (ADR-126 D6, D8).</summary>
     public async ValueTask<WaystoneListOutcome> SubmitWaystoneCommandAsync(
