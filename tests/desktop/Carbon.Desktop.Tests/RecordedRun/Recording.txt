@@ -953,7 +953,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=4.2 Power=100 ArrivalSeconds=5.933 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.2 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.2 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.2 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.2 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.2 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.2 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.2 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 == act 700 Swing 3
@@ -967,7 +967,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=4.2 Power=100 ArrivalSeconds=5.933 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.2 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.2 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.2 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.2 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.2 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.2 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.2 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 == 1 frames
@@ -981,7 +981,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=4.233 Power=100 ArrivalSeconds=5.967 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.233 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.233 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.233 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.233 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.233 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.233 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.233 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 == act 700 Till 0
@@ -995,7 +995,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=4.233 Power=100 ArrivalSeconds=5.967 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.233 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.233 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.233 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.233 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.233 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.233 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.233 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 == 2 frames
@@ -1009,7 +1009,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=4.3 Power=100 ArrivalSeconds=6.033 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.3 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.3 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.3 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.3 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.3 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.3 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.3 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 == ann walks off her act
@@ -1023,7 +1023,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=4.3 Power=100 ArrivalSeconds=6.033 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.3 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.3 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.3 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.3 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.3 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.3 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.3 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 == 2 frames
@@ -1037,7 +1037,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=4.367 Power=100 ArrivalSeconds=6.1 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.367 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.367 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.367 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.367 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.367 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.367 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.367 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 == ann stops
@@ -1051,7 +1051,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=4.367 Power=100 ArrivalSeconds=6.1 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.367 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.367 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.367 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.367 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.367 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.367 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.367 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 == act 4242 Eat 0
@@ -1065,7 +1065,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=4.367 Power=100 ArrivalSeconds=6.1 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.367 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.367 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.367 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.367 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.367 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.367 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.367 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 == cast 700 1
@@ -1079,7 +1079,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=4.367 Power=100 ArrivalSeconds=6.1 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.367 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.367 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.367 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.367 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.367 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.367 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.367 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 == 2 frames
@@ -1093,7 +1093,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=4.433 Power=100 ArrivalSeconds=6.167 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.433 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.433 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.433 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.433 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.433 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.433 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.433 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 == cast 700 2
@@ -1107,7 +1107,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=4.433 Power=100 ArrivalSeconds=6.167 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.433 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.433 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.433 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.433 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.433 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.433 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.433 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 == 2 frames
@@ -1121,7 +1121,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=4.5 Power=100 ArrivalSeconds=6.233 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.5 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.5 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.5 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.5 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.5 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.5 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.5 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 == cast 700 3
@@ -1135,7 +1135,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=4.5 Power=100 ArrivalSeconds=6.233 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.5 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.5 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.5 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.5 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.5 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.5 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.5 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 == 2 frames
@@ -1149,7 +1149,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=4.567 Power=100 ArrivalSeconds=6.3 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.567 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.567 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.567 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.567 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.567 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.567 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.567 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 == cast 700 5
@@ -1163,7 +1163,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=4.567 Power=100 ArrivalSeconds=6.3 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.567 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.567 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.567 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.567 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.567 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.567 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.567 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 == 2 frames
@@ -1177,7 +1177,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=4.633 Power=100 ArrivalSeconds=6.367 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.633 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.633 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.633 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.633 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.633 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.633 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.633 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 == cast 700 6
@@ -1191,7 +1191,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=4.633 Power=100 ArrivalSeconds=6.367 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.633 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.633 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.633 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.633 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.633 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.633 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.633 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 == 2 frames
@@ -1205,7 +1205,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=4.7 Power=100 ArrivalSeconds=6.433 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.7 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.7 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.7 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.7 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.7 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.7 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.7 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 == cast 700 8
@@ -1219,7 +1219,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=4.7 Power=100 ArrivalSeconds=6.433 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.7 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.7 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.7 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.7 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.7 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.7 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.7 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 vfx {ClipId=LightningStrikeLarge Position=(170 70) Scale=1.05 TintRgba=4294967295 Silent=True }
@@ -1234,7 +1234,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=4.767 Power=100 ArrivalSeconds=6.5 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.767 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.767 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.767 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.767 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.767 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.767 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.767 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 == cast 700 9
@@ -1248,7 +1248,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=4.767 Power=100 ArrivalSeconds=6.5 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.767 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.767 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.767 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.767 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.767 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.767 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.767 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 == 2 frames
@@ -1262,7 +1262,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=4.833 Power=100 ArrivalSeconds=6.567 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.833 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.833 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.833 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.833 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.833 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.833 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.833 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 == cast 701 211
@@ -1276,7 +1276,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=4.833 Power=100 ArrivalSeconds=6.567 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.833 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.833 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.833 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.833 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.833 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.833 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.833 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 == 1 frames
@@ -1290,7 +1290,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=4.867 Power=100 ArrivalSeconds=6.6 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.867 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.867 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.867 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.867 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.867 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.867 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.867 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 == cast 701 212
@@ -1304,7 +1304,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=4.867 Power=100 ArrivalSeconds=6.6 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.867 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.867 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.867 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.867 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.867 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.867 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.867 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 == 1 frames
@@ -1318,7 +1318,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=6.633 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.9 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.9 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 == cast 701 0
@@ -1332,7 +1332,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=6.633 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.9 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.9 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 == cast 9 1
@@ -1346,7 +1346,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=6.633 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.9 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.9 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 == cast 701 251
@@ -1360,7 +1360,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=6.633 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.9 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.9 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 firework 2 (5 0)
@@ -1375,7 +1375,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=5 Power=100 ArrivalSeconds=6.733 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 firework 2 (5 0)
@@ -1390,7 +1390,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=5 Power=100 ArrivalSeconds=6.733 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 vfx {ClipId=SymbolWarningSmall Position=(90 -56) Scale=0.95 TintRgba=4294967295 DurationOverrideSeconds=0.4 CasterEntityId=802 }
@@ -1407,7 +1407,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=5 Power=100 ArrivalSeconds=6.733 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 firework 2 (5 0)
@@ -1422,7 +1422,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=5.1 Power=100 ArrivalSeconds=6.833 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.1 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.1 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.1 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.1 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.1 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.1 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.1 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 firework 2 (5 0)
@@ -1437,7 +1437,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=5.1 Power=100 ArrivalSeconds=6.833 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.1 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.1 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.1 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.1 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.1 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.1 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.1 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 firework 2 (5 0)
@@ -1452,7 +1452,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=5.1 Power=100 ArrivalSeconds=6.833 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.1 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.1 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.1 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.1 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.1 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.1 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.1 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 firework 2 (5 0)
@@ -1467,7 +1467,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=5.2 Power=100 ArrivalSeconds=6.933 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.2 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.2 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.2 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.2 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.2 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.2 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.2 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 firework 2 (5 0)
@@ -1482,7 +1482,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=5.2 Power=100 ArrivalSeconds=6.933 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.2 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.2 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.2 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.2 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.2 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.2 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.2 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 vfx {ClipId=ChargeUpSmall Position=(30 50) Rotation=0.927 Scale=2.087 TintRgba=4294967295 }
@@ -1498,7 +1498,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=5.2 Power=100 ArrivalSeconds=6.933 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.2 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.2 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.2 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.2 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.2 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.2 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.2 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 vfx {ClipId=ChargeUpSmall Position=(69.2 17.6) Rotation=0.927 Scale=2.087 TintRgba=4294967295 }
@@ -1514,7 +1514,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=5.3 Power=100 ArrivalSeconds=7.033 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.3 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.3 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.3 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.3 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.3 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.3 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.3 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 firework 2 (5 0)
@@ -1529,7 +1529,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=5.3 Power=100 ArrivalSeconds=7.033 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.3 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.3 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.3 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.3 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.3 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.3 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.3 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 firework 2 (5 0)
@@ -1544,7 +1544,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=5.3 Power=100 ArrivalSeconds=7.033 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.3 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.3 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.3 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.3 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.3 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.3 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.3 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 firework 2 (5 0)
@@ -1559,7 +1559,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=5.4 Power=100 ArrivalSeconds=7.133 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.4 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.4 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.4 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.4 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.4 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.4 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.4 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 firework 2 (5 0)
@@ -1574,7 +1574,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=5.4 Power=100 ArrivalSeconds=7.133 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.4 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.4 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.4 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.4 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.4 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.4 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.4 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 firework 2 (5 0)
@@ -1589,7 +1589,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=5.4 Power=100 ArrivalSeconds=7.133 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.4 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.4 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.4 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.4 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.4 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.4 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.4 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 firework 2 (5 0)
@@ -1604,7 +1604,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=5.5 Power=100 ArrivalSeconds=7.233 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.5 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.5 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.5 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.5 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.5 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.5 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.5 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 firework 2 (5 0)
@@ -1619,7 +1619,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=5.5 Power=100 ArrivalSeconds=7.233 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.5 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.5 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.5 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.5 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.5 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.5 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.5 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 vfx {ClipId=SymbolWarningSmall Position=(120 -16) Scale=0.95 TintRgba=4294967295 DurationOverrideSeconds=0.4 CasterEntityId=803 }
@@ -1636,7 +1636,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=5.567 Power=100 ArrivalSeconds=7.3 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.567 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.567 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.567 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.567 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.567 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.567 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.567 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 firework 2 (5 0)
@@ -1651,7 +1651,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=5.567 Power=100 ArrivalSeconds=7.3 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.567 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.567 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.567 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.567 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.567 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.567 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.567 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 vfx {ClipId=ChargeUpSmall Position=(30 50) Rotation=0.927 Scale=2.087 TintRgba=4294967295 }
@@ -1667,7 +1667,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=7.567 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.833 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.833 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 firework 2 (5 0)
@@ -1682,7 +1682,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=7.567 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.833 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.833 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 firework 2 (5 0)
@@ -1697,7 +1697,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=7.567 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.833 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.833 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 impact {AttackerNetworkId=701 DefenderNetworkId=800 WorldPosition=(56 0) Damage=7 DefenderMaxHealth=50 }
@@ -1714,7 +1714,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=7.567 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.833 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.833 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 impact {AttackerNetworkId=9 DefenderNetworkId=801 WorldPosition=(70 20) Damage=9 DefenderMaxHealth=80 IsCritical=True IsLocalAttacker=True }
@@ -1731,7 +1731,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=7.633 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.9 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.9 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 firework 2 (5 0)
@@ -1746,7 +1746,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=7.633 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.9 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.9 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 number {WorldPosition=(70 20) Label=Miss TargetNetworkId=801 AttackerNetworkId=9 IsLocalAttacker=True }
@@ -1762,7 +1762,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=7.633 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.9 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.9 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 number {WorldPosition=(100 40) Amount=12 IsHeal=True TargetNetworkId=700 AttackerNetworkId=700 }
@@ -1778,7 +1778,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=7.633 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.9 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.9 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 impact {AttackerNetworkId=801 DefenderNetworkId=700 WorldPosition=(100 40) Damage=4 DefenderMaxHealth=150 }
@@ -1795,7 +1795,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=7.633 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.9 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.9 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 vfx {ClipId=StunnedStars Position=(100 18) Scale=0.95 TintRgba=4294967295 DurationOverrideSeconds=0.5 }
@@ -1813,7 +1813,7 @@ view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=7.633 }
 view {NetworkId=806 Kind=Monster Name= Position=(-90 -90) Radius=7 CurrentHealth=40 MaxHealth=40 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
-view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimRemaining=0.24 AttackAnimDuration=0.24 Level=3 ActiveActionKind=MonsterStrike Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.9 } }
+view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 -1) AttackAnimRemaining=0.24 AttackAnimDuration=0.24 Level=3 ActiveActionKind=MonsterStrike Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.9 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 impact {AttackerNetworkId=901 DefenderNetworkId=800 WorldPosition=(56 0) Damage=3 DefenderMaxHealth=50 }
