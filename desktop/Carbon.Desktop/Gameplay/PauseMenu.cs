@@ -68,7 +68,7 @@ internal sealed class PauseMenu(
                 applyZoomPreset(hud.Settings.Display.CameraZoomPreset);
                 break;
             case SettingsModalAction.LockedGameModeAttempt:
-                hud.PushNotification(GameText.Get("settings.gamemode_requires_cheats"), NoticeTone.Warning);
+                hud.Toasts.Push(GameText.Get("settings.gamemode_requires_cheats"), NoticeTone.Warning);
                 break;
             case SettingsModalAction.ToggleLocalGameMode:
                 world.ToggleGameMode();

@@ -11,7 +11,7 @@ internal sealed class SkillBarPress(IWorldSession session, HudOverlayRenderer hu
     public bool TryHandle(in WorldPress press)
     {
         if (!press.HudShown ||
-            !hud.SkillBar.TryHitTestSkill(session, press.Input.MouseScreenPosition, press.Width, press.Height, out ushort skillId))
+            !hud.Elements.SkillBar.TryHitTestSkill(session, press.Input.MouseScreenPosition, press.Width, press.Height, out ushort skillId))
         {
             return false;
         }

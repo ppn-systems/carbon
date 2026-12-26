@@ -12,7 +12,7 @@ internal sealed class StatusDetailsPreview(PreviewSeed seed) : StatusPreview(see
     {
         if (!this.Seed.Hud.Input.IsStatusEffectDetailsOpen)
         {
-            this.Seed.Hud.OpenStatusEffectDetails(this.Seed.Session.LocalStatusEffects[index].EffectId);
+            this.Seed.Hud.Elements.StatusStrip.OpenDetails(this.Seed.Session.LocalStatusEffects[index].EffectId);
         }
 
         return null;

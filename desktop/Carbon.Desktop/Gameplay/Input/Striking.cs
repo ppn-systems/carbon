@@ -68,7 +68,7 @@ internal sealed class Striking(IWorldSession session, HudOverlayRenderer hud, Po
         ItemSlot held = session.GetInventorySlot(session.SelectedHotbarSlot);
         if (ItemUseRules.Refusal(session, in held) is { } refusal)
         {
-            hud.PushNotification(refusal.Text, refusal.Tone);
+            hud.Toasts.Push(refusal.Text, refusal.Tone);
             return;
         }
 
