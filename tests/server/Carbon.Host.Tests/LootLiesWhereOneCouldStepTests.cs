@@ -127,7 +127,7 @@ public sealed class LootLiesWhereOneCouldStepTests
 
         public Scene()
         {
-            _ = _world.GetOrCreateChunk(0, 0).RemoveProps(static _ => true);
+            _ = _world.GetOrCreateChunk(0, 0).Props.RemoveAll(static _ => true);
             for (int y = Home - 3; y <= Home + 3; y++)
             {
                 for (int x = Home - 3; x <= Home + 3; x++)

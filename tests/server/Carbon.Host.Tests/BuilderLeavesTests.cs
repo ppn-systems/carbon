@@ -61,6 +61,24 @@ public sealed class BuilderLeavesTests
     }
 
     [Fact]
+    public async Task With_two_builders_the_bar_stays_when_one_goes_to_other_work()
+    {
+        (HouseWorld home, ulong builder, Guid owner, int x, int y) = await StartedAsync().ConfigureAwait(true);
+        (ulong second, Guid guest) = home.EnterWith(3, 4, creative: false, ("wood_hammer", 1));
+        home.Trust(owner, guest);
+        home.World.TryDemolishStructure(second, x, y).Status.Should().Be(OpStatus.Ok);
+        home.Place(owner, 5, 3, StructureKind.WoodWall);
+        (int otherX, int otherY) = home.Tile(5, 3);
+        int before = home.Sink.ConstructionChanges.Count;
+
+        home.World.TryDemolishStructure(builder, otherX, otherY).Status.Should().Be(OpStatus.Ok);
+        home.World.StepFixedTick();
+
+        home.Sink.ConstructionChanges.Skip(before).Should().NotContain(
+            c => c.TileX == x && c.TileY == y && c.Stage == (byte)ConstructionStage.Removed, "the second builder is still at it");
+    }
+
+    [Fact]
     public async Task A_take_down_begun_again_goes_on_from_where_it_was()
     {
         (HouseWorld home, ulong builder, Guid owner, int x, int y) = await StartedAsync().ConfigureAwait(true);
