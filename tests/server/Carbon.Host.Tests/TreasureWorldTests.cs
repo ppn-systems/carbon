@@ -189,8 +189,11 @@ public sealed class TreasureWorldTests
             .Should().NotBeEmpty().And.AllBeEquivalentTo(false);
     }
 
-    [Fact]
-    public async Task Lightning_LeavesAGuardOneHealth_SoTheFightIsNotTakenForLeft()
+    [Theory]
+    [InlineData(1.5f, 1f)]
+    [InlineData(1f, 1f)]
+    [InlineData(0.5f, 0.5f)]
+    public async Task Lightning_LeavesAGuardOneHealth_SoTheFightIsNotTakenForLeft(float before, float left)
     {
         WeatherRules storm = WeatherRules.LoadFromJson("""
             {
@@ -211,7 +214,7 @@ public sealed class TreasureWorldTests
 
         (ulong _, float x, float y, ulong _) = f.Sink.LightningWarnings[0];
         float max = f.World.Simulation.Entities.GetHealth(guards[0]).Max;
-        f.World.Simulation.Entities.SetHealth(guards[0], new HealthComponent(1.5f, max));
+        f.World.Simulation.Entities.SetHealth(guards[0], new HealthComponent(before, max));
         for (int i = 0; i < 45; i++)
         {
             // Held in the ring: a guard walks.
@@ -222,7 +225,7 @@ public sealed class TreasureWorldTests
         }
 
         f.World.Simulation.Entities.IsAlive(guards[0]).Should().BeTrue();
-        f.World.Simulation.Entities.GetHealth(guards[0]).Current.Should().Be(1f);
+        f.World.Simulation.Entities.GetHealth(guards[0]).Current.Should().Be(left);
         f.Hunt!.Guards.Should().BeEquivalentTo(guards);
     }
 

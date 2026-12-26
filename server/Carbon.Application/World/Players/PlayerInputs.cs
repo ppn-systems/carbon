@@ -3,14 +3,14 @@
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
 using Carbon.Application.World.Hosting;
-using Carbon.Application.World.Seasons;
+using Carbon.Application.World.Actions;
 using System.Numerics;
 using System.Threading;
 
 namespace Carbon.Application.World.Players;
 
 /// <summary>What a player steers with. Nothing here waits for the tick: the next one reads it.</summary>
-internal sealed class PlayerInputs(Lock gate, PlayerRegistry players, WorldTraits traits, SeasonService seasons, PlayerMoveInputs moves) : IWorldInputService
+internal sealed class PlayerInputs(Lock gate, PlayerRegistry players, WorldTraits traits, HeldItemKinds kinds, PlayerMoveInputs moves) : IWorldInputService
 {
     /// <inheritdoc/>
     public void EnqueueMoveInput(ulong connectionId, uint clientTick, Vector2 direction, bool sprint, bool jump = false)
@@ -36,7 +36,7 @@ internal sealed class PlayerInputs(Lock gate, PlayerRegistry players, WorldTrait
         lock (gate)
         {
             if (!players.TryGetByConnection(connectionId, out PlayerState? state) || state.IsDead ||
-                (safeZone && !seasons.IsHoldingFireworkLocked(state, abilitySlot)))
+                (safeZone && !this.IsHoldingFireworkLocked(state, abilitySlot)))
             {
                 return OpStatus.Forbidden;
             }
@@ -50,4 +50,8 @@ internal sealed class PlayerInputs(Lock gate, PlayerRegistry players, WorldTrait
             return OpStatus.Ok;
         }
     }
+
+    // ADR-109 D5: a town refuses every blow, but a firework is only for the eyes and the festival is held in one.
+    private bool IsHoldingFireworkLocked(PlayerState state, byte hotbarSlot) =>
+        hotbarSlot < 9 && hotbarSlot < state.Inventory.Capacity && kinds.IsFirework(state.Inventory.GetSlot(hotbarSlot));
 }
