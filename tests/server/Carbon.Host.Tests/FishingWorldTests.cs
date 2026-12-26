@@ -71,9 +71,9 @@ public sealed class FishingWorldTests
     }
 
     [Theory]
-    [InlineData(2, "slots[0:371x1 34:374x1] gold 0 diamonds 0 wallet 0 bag marked ground 0")]
-    [InlineData(1, "slots[0:371x1 35:374x1] gold 0 diamonds 0 wallet 0 bag marked ground 0")]
-    [InlineData(0, "slots[0:371x1] gold 0 diamonds 0 wallet 0 bag marked ground 1")]
+    [InlineData(2, "Ok slots[0:371x1 34:374x1] gold 0 diamonds 0 wallet 0 bag marked ground 0")]
+    [InlineData(1, "Ok slots[0:371x1 35:374x1] gold 0 diamonds 0 wallet 0 bag marked ground 0")]
+    [InlineData(0, "Ok slots[0:371x1] gold 0 diamonds 0 wallet 0 bag marked ground 1")]
     [InlineData(-1, "NotFound slots[] gold 0 diamonds 0 wallet 0 bag unmarked ground 0")]
     public void Reel_Table(int free, string expected)
     {
