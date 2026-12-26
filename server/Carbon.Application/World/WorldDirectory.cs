@@ -149,7 +149,7 @@ public sealed partial class WorldDirectory : IWorldSessionGateway, IWorldVisibil
         for (int i = 0; i < _worldList.Count; i++)
         {
             _worldList[i].Features.QuestBest.Source = this;
-            _worldList[i].Features.FastTravel.SetHomeRecallCallback(_fastTravelRouter.ExecuteHomeRecallAsync);
+            _worldList[i].Features.HomeRecalls.SetCallback(_fastTravelRouter.ExecuteHomeRecallAsync);
         }
         string[] ids = new string[_worldList.Count];
         for (int i = 0; i < _worldList.Count; i++)

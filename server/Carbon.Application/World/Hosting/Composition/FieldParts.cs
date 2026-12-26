@@ -64,8 +64,14 @@ internal sealed class FieldParts
             this.Fields?.Pace is { } harvests ? harvests.SaveBeforeHoldAsync : static _ => Task.CompletedTask,
             built.Character.LateSaves);
         this.Travel = new FastTravel.TravelRules(built.Character.SaveHolds, built.Ground.Clock, built.Dependencies.TickRate, built.Ground.Traits.IsWar);
-        this.FastTravel = new FastTravel.FastTravelService(
-            built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.TileSize, built.Dependencies.Frequency, built.Dependencies.NameMask, built.Ground.Flusher.MarkTileDirty, this.Travel, built.Environment.HomeBeds,
+        this.StationAccess = new FastTravel.StationAccess(built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.TileSize);
+        this.WaystoneNames = new FastTravel.WaystoneNames(
+            built.Gate, built.Ground.Players, built.Ground.ChunkWorld, this.StationAccess, built.Dependencies.NameMask, built.Ground.Flusher.MarkTileDirty);
+        this.TravelPlaces = new FastTravel.TravelPlaces(
+            built.Gate, built.Dependencies.WorldId, built.Ground.Players, built.Ground.ChunkWorld, built.Environment.HomeBeds, this.WaystoneNames,
+            new Players.WorldSurface(built.Dependencies.WorldSeed, built.Dependencies.TileSize, built.Dependencies.Frequency, built.Dependencies.TickRate));
+        this.HomeRecalls = new FastTravel.HomeRecalls(
+            built.Gate, this.Travel,
             recall => this.Settlement.Deliver(recall.CharacterId, recall.Scroll, bagSlot: -1, gold: 0L, default), built.Ground.Outbound, built.Ground.Logger);
         this.Auction = new Auction.AuctionWorldService(
             built.Ground.LivingPlayers, built.Character.SaveQueue, built.Character.Records, settlement, built.Ground.BagReplicator, built.Ground.Tables, built.Ground.NpcReach.IsNearAuctioneer,
@@ -95,7 +101,13 @@ internal sealed class FieldParts
 
     internal Auction.AuctionWorldService Auction { get; }
 
-    internal FastTravelService FastTravel { get; }
+    internal HomeRecalls HomeRecalls { get; }
+
+    internal StationAccess StationAccess { get; }
+
+    internal TravelPlaces TravelPlaces { get; }
+
+    internal WaystoneNames WaystoneNames { get; }
 
     internal FarmFields? Fields { get; }
 

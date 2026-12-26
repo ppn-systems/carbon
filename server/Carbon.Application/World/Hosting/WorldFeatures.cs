@@ -147,7 +147,9 @@ internal sealed class WorldFeatures
     public required LingerService Linger { get; init; }
     public required AoiReplicator Replication { get; init; }
     public required PowerAwardService Power { get; init; }
-    public required FastTravelService FastTravel { get; init; }
+    public required HomeRecalls HomeRecalls { get; init; }
+    public required TravelPlaces TravelPlaces { get; init; }
+    public required StationAccess StationAccess { get; init; }
     public required WorldLifecycleEventBuffer LifecycleEvents { get; init; }
     public required ArenaGrounds Arenas { get; init; }
     public required ArenaDispatch ArenaDispatch { get; init; }

@@ -112,6 +112,10 @@ internal static class WorldSeams
 
         internal Application.World.Persistence.CharacterSaveQueue SaveQueue => world.Features.SaveQueue;
 
+        internal Application.World.FastTravel.StationAccess StationAccess => world.Features.StationAccess;
+
+        internal Application.World.FastTravel.TravelPlaces TravelPlaces => world.Features.TravelPlaces;
+
         internal Application.World.Caverns.CavernCryptCoordinator Crypts => world.Features.Crypts;
 
         internal StructureCatalog StructureCatalog => world.Features.Construction.Catalog;
@@ -173,7 +177,7 @@ internal static class WorldSeams
     }
 
     internal static void SetHomeRecallCallback(this AuthoritativeWorld world, Func<ulong, Task<Carbon.Abstractions.World.WorldTransferOutcome>> callback) =>
-        world.Features.FastTravel.SetHomeRecallCallback(callback);
+        world.Features.HomeRecalls.SetCallback(callback);
 
     internal static bool IsBagFrozen(this AuthoritativeWorld world, ulong connectionId) => world.Features.BagLocks.IsBagFrozen(connectionId);
 
