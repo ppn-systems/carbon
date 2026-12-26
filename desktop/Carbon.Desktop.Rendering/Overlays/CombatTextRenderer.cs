@@ -63,8 +63,7 @@ internal static class CombatTextRenderer
                 text.Text,
                 pos,
                 new ColorRgba(text.Color.R, text.Color.G, text.Color.B, alpha),
-                // Eight outline copies overlap: they fade faster, or a fading number turns into a dark blot.
-                new ColorRgba(10, 12, 18, (byte)(alpha * alpha / 255)),
+                new ColorRgba(10, 12, 18, alpha),
                 1,
                 scale);
         }

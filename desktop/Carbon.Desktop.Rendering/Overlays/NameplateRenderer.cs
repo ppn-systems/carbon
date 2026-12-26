@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -59,7 +60,7 @@ internal sealed class NameplateRenderer
 
             float nameY = plate.TextBottom - title.LineHeight;
             float x = MathF.Floor(plate.CentreX - (plate.NameRowWidth * 0.5f));
-            ColorRgba outline = NameplateStyle.Outline(plate.Alpha);
+            ColorRgba outline = NameplateStyle.Fade(UiPalette.TextOutline, plate.Alpha);
             if (title.Level.Length > 0 && plate.Tier == NameplateTier.Full)
             {
                 spriteBatch.DrawOutlinedString(nameFont, title.Level, new Vector2(x, nameY), NameplateStyle.Fade(plate.LevelColor, plate.Alpha), outline, 1, 1f);
