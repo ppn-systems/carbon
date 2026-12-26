@@ -6,6 +6,7 @@ using Carbon.Application.World.Players;
 using Carbon.Creatures.Pets;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World.Pets;
 
@@ -45,7 +46,7 @@ internal sealed class PetFight
         PetCompanion companion = owner.Companion;
         Vector2 ownerPosition = _simulation.Entities.GetTransform(owner.Entity).Position;
         Entity target = pet.IsStarving ? Entity.Null : _pursuit.Choose(companion.Aim, rules, ownerPosition);
-        companion.Aim.Engage(target, _clock.CurrentTick + (ulong)(rules.Settings.BiteSeconds * _tickRate));
+        companion.Aim.Engage(target, _clock.CurrentTick + SimulationTicks.CutOff(rules.Settings.BiteSeconds, _tickRate));
         float distance = _movement.MoveLocked(companion, owner.Entity, target, _clock.CurrentTick);
         if (!target.IsValid)
         {

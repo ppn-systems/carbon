@@ -42,6 +42,7 @@ using Carbon.Survival.Config;
 using Carbon.Survival.Food;
 using Carbon.Survival.Stamina;
 using Microsoft.Extensions.Logging;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World;
 
@@ -803,7 +804,7 @@ public sealed class AuthoritativeWorld
                 // The clock is a pure function of the tick (WorldProgression), so the start hour is a tick offset.
                 float hoursAhead = (((hour - WorldProgression.DefaultStartHour) % 24f) + 24f) % 24f;
                 double seconds = hoursAhead / 24.0 * WorldProgression.DefaultDayLengthSeconds;
-                _parts.Clock.WindTo((ulong)Math.Round(seconds * this.TickRate));
+                _parts.Clock.WindTo((ulong)SimulationTicks.Nearest(seconds, this.TickRate));
             }
 
             int staged = (overrides.UseTreeStages ? _parts.PropRegrowth.StageTreesAroundLocked(spawnX, spawnY) : 0) +

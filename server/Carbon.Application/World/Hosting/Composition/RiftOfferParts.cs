@@ -9,7 +9,7 @@ namespace Carbon.Application.World.Hosting.Composition;
 /// <summary>
 /// Puts the offers of one rift world together, once the directory gives what comes from elsewhere (ADR-106).
 /// </summary>
-internal sealed class RiftOfferParts(WorldBlueprint built, RiftAdmission admission, RiftDraw draw, ArenaTicks ticks)
+internal sealed class RiftOfferParts(WorldBlueprint built, RiftAdmission admission, RiftDraw draw, WorldTicks ticks)
 {
     /// <param name="journeys">Says where a player is and takes them into the rift.</param>
     /// <param name="hub">The Rift Keeper and the players of Skyhaven.</param>

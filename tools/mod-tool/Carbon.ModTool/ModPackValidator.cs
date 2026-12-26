@@ -50,7 +50,7 @@ public static class ModPackValidator
             return new ModValidationReport([$"Mod directory '{fullRoot}' does not exist."], warnings, 0, 0, null);
         }
 
-        string manifestPath = Path.Combine(fullRoot, ModDiscovery.ManifestFileName);
+        string manifestPath = Path.Combine(fullRoot, ModPackFormat.ManifestFileName);
         ModManifest? manifest = TryLoadManifest(manifestPath, errors, warnings);
 
         int fileCount = 0;
@@ -87,7 +87,7 @@ public static class ModPackValidator
         }
 
         FileInfo archiveInfo = new(fullArchive);
-        if (archiveInfo.Length > ModDiscovery.MaxArchiveUncompressedBytes)
+        if (archiveInfo.Length > ModPackFormat.MaxArchiveUncompressedBytes)
         {
             errors.Add($"Archive size ({archiveInfo.Length} bytes) exceeds 32 MiB limit.");
         }
@@ -120,7 +120,7 @@ public static class ModPackValidator
                 fileCount++;
                 totalBytes += entry.Length;
 
-                if (string.Equals(rel, ModDiscovery.ManifestFileName, StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(rel, ModPackFormat.ManifestFileName, StringComparison.OrdinalIgnoreCase))
                 {
                     sawManifest = true;
                     using Stream manifestStream = entry.Open();
@@ -133,7 +133,7 @@ public static class ModPackValidator
 
             if (!sawManifest)
             {
-                errors.Add($"Archive '{Path.GetFileName(fullArchive)}' is missing '{ModDiscovery.ManifestFileName}'.");
+                errors.Add($"Archive '{Path.GetFileName(fullArchive)}' is missing '{ModPackFormat.ManifestFileName}'.");
             }
         }
         catch (InvalidDataException ex)
@@ -163,7 +163,7 @@ public static class ModPackValidator
     {
         if (!File.Exists(manifestPath))
         {
-            errors.Add($"Missing required '{ModDiscovery.ManifestFileName}'.");
+            errors.Add($"Missing required '{ModPackFormat.ManifestFileName}'.");
             return null;
         }
 
@@ -204,7 +204,7 @@ public static class ModPackValidator
             return;
         }
 
-        if (string.Equals(relPath, ModDiscovery.PackIconFileName, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(relPath, ModPackFormat.PackIconFileName, StringComparison.OrdinalIgnoreCase))
         {
             ValidatePackIcon(relPath, length, openStream, errors);
             return;
@@ -249,9 +249,9 @@ public static class ModPackValidator
             return;
         }
 
-        if (length > ModDiscovery.MaxPackIconBytes)
+        if (length > ModPackFormat.MaxPackIconBytes)
         {
-            errors.Add($"'{relPath}' ({length} bytes) exceeds max {ModDiscovery.MaxPackIconBytes} bytes (256 KiB).");
+            errors.Add($"'{relPath}' ({length} bytes) exceeds max {ModPackFormat.MaxPackIconBytes} bytes (256 KiB).");
             return;
         }
 
@@ -286,12 +286,12 @@ public static class ModPackValidator
 
     private static void CheckSizeAndEntryCaps(int fileCount, long totalBytes, List<string> errors)
     {
-        if (fileCount > ModDiscovery.MaxArchiveEntries)
+        if (fileCount > ModPackFormat.MaxArchiveEntries)
         {
-            errors.Add($"Pack contains {fileCount} files, exceeding max {ModDiscovery.MaxArchiveEntries} entries.");
+            errors.Add($"Pack contains {fileCount} files, exceeding max {ModPackFormat.MaxArchiveEntries} entries.");
         }
 
-        if (totalBytes > ModDiscovery.MaxArchiveUncompressedBytes)
+        if (totalBytes > ModPackFormat.MaxArchiveUncompressedBytes)
         {
             errors.Add($"Pack total uncompressed size ({totalBytes} bytes) exceeds 32 MiB cap.");
         }

@@ -9,6 +9,7 @@ using Carbon.Creatures.Components;
 using Carbon.Creatures.Pets;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World.Pets;
 
@@ -53,7 +54,7 @@ internal sealed class PetWounds
             return false;
         }
 
-        companion.Aim.Hurt(now + (ulong)(rules.Settings.BiteSeconds * _tickRate));
+        companion.Aim.Hurt(now + SimulationTicks.CutOff(rules.Settings.BiteSeconds, _tickRate));
         pet.TakeHit(stats.Damage, rules);
         _vitals.ShowHealthLocked(owner, rules, pet);
         if (!pet.TryKnockOut(_time.GetUtcNow().ToUnixTimeMilliseconds(), rules))

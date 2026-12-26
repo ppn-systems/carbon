@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Hosting;
 
 namespace Carbon.Application.World.War;
 
@@ -12,7 +13,7 @@ namespace Carbon.Application.World.War;
 /// <param name="ticks">The current tick.</param>
 /// <param name="won">Hears a fighter on the winning side (ADR-108).</param>
 internal sealed class GuildWarEnding(
-    WarBodies bodies, GuildWarTelling telling, GuildWarResults results, WarTicks ticks, Action<PlayerState> won)
+    WarBodies bodies, GuildWarTelling telling, GuildWarResults results, WorldTicks ticks, Action<PlayerState> won)
 {
     /// <summary>Ends a fought war: <paramref name="forfeitWinner"/> is the only side still there, or -1 to let the score decide.</summary>
     public void Finish(GuildWarMatch match, int forfeitWinner)

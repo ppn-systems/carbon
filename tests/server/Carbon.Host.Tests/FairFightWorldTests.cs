@@ -309,15 +309,7 @@ public sealed class FairFightWorldTests
         public Arena()
         {
             static string Read(string file) => File.ReadAllText(Path.Combine(s_configDir, file));
-            _economy = GameEconomy.Load(
-                Read("items.json"),
-                Read("recipes.json"),
-                Read("economy.json"),
-                Read("crafting_fees.json"),
-                Read("loot.json"),
-                Read("enhancement.json"),
-                Read("repair.json"),
-                treasureJson: Read("treasure.json"));
+            _economy = GameEconomy.Load(ShippedDocuments.With(("treasure.json", Read("treasure.json"))));
             this.World = TestWorld.Create(this.Sink, d => d with
             {
                 Economy = _economy,

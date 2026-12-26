@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using Carbon.Primitives.Validation;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Maps.Props.Growth;
 
@@ -51,7 +52,7 @@ public sealed class PropRegrowthRules
     /// <summary>Gets <see cref="BlockedRetrySeconds"/> in world ticks (at least 1).</summary>
     /// <param name="tickRate">World ticks per second.</param>
     /// <returns>Ticks.</returns>
-    public ulong BlockedRetryTicks(int tickRate) => Math.Max(1UL, (ulong)MathF.Round(this.BlockedRetrySeconds * Math.Max(1, tickRate)));
+    public ulong BlockedRetryTicks(int tickRate) => Math.Max(1UL, (ulong)SimulationTicks.Nearest(this.BlockedRetrySeconds, Math.Max(1, tickRate)));
 
     /// <summary>Gets the regrowth delay in seconds per prop type; a type that is not listed never comes back.</summary>
     internal IReadOnlyDictionary<MapPropKind, float> RegrowSeconds => _regrowSeconds;
@@ -71,7 +72,7 @@ public sealed class PropRegrowthRules
     public ulong DelayTicks(MapPropKind type, int tickRate)
     {
         float seconds = this.DelaySeconds(type);
-        return seconds > 0f ? Math.Max(1UL, (ulong)MathF.Round(seconds * Math.Max(1, tickRate))) : 0UL;
+        return seconds > 0f ? Math.Max(1UL, (ulong)SimulationTicks.Nearest(seconds, Math.Max(1, tickRate))) : 0UL;
     }
 
     /// <summary>Loads the copy of <c>props.json</c> embedded at build time (the server's default).</summary>

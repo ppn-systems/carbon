@@ -3,6 +3,7 @@
 using Carbon.Application.World.Pairs;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Entities;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World.Duels;
 
@@ -20,7 +21,7 @@ namespace Carbon.Application.World.Duels;
 internal sealed class DuelRequests(
     DuelTable duels, DuelPairCheck pair, DuelRing ring, DuelHold hold, DuelEnding ending, DuelAnnouncer announcer, ushort tickRate)
 {
-    private readonly RequestLimit _limit = new(RequestLimit.PerWindow, (ulong)RequestLimit.WindowSeconds * tickRate);
+    private readonly RequestLimit _limit = new(RequestLimit.PerWindow, SimulationTicks.Whole(RequestLimit.WindowSeconds, tickRate));
 
     /// <summary>Gets the number of characters whose challenges are still counted against the limit.</summary>
     public int ChallengerCount => _limit.Count;

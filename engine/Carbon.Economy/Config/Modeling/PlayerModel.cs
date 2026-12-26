@@ -21,4 +21,18 @@ public sealed record PlayerModel
 
     /// <summary>Gets the weapon, crafting and consumable stages by level.</summary>
     public IReadOnlyList<PlayerStage> Stages { get; set; } = [];
+
+    /// <summary>Gets the first stage covering <paramref name="level"/>, or <see langword="null"/> when none does.</summary>
+    public PlayerStage? StageFor(int level)
+    {
+        foreach (PlayerStage stage in this.Stages)
+        {
+            if (stage.MinLevel <= level && level <= stage.MaxLevel)
+            {
+                return stage;
+            }
+        }
+
+        return null;
+    }
 }

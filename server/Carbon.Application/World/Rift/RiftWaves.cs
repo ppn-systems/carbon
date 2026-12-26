@@ -7,11 +7,12 @@ using Carbon.Economy.Rift;
 using Carbon.Items.Rift;
 using Carbon.Maps.Rift;
 using Carbon.Primitives.Random;
+using Carbon.Application.World.Hosting;
 
 namespace Carbon.Application.World.Rift;
 
 /// <summary>The monsters of a zone: raised room by room and swept out. Call under the rift world's lock.</summary>
-internal sealed class RiftWaves(ArenaGrounds grounds, GameplayEntropy entropy, ArenaTicks ticks, RiftModifierEffects effects)
+internal sealed class RiftWaves(ArenaGrounds grounds, GameplayEntropy entropy, WorldTicks ticks, RiftModifierEffects effects)
 {
     private ulong _ordinal;
 
