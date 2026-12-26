@@ -6,7 +6,6 @@ using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Props;
 using Carbon.Desktop.Abstractions.Audio;
@@ -25,9 +24,6 @@ public sealed class WorldSoundDirector : IWorldSoundSink
 
     /// <summary>Distance (world pixels) at which a wounded boss counts as engaged.</summary>
     public const float BossEngageDistance = 640f;
-
-    /// <summary>How far music and ambience go down while the heart beats.</summary>
-    public const float HeartbeatDuckDecibels = -4f;
 
     private readonly GameAudio _audio;
     private WorldSoundFrame _previous;
@@ -52,11 +48,10 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     private readonly ResultsVoice _results;
     private readonly DoorVoice _doors;
     private readonly JourneyVoice _journey;
+    private readonly HeartbeatVoice _heart;
     private readonly ThunderQueue _thunder = new();
     private readonly CastVoice _cast = new();
     private BiomeBed _bed;
-    private bool _lowHealth;
-    private float _beatTimer;
 
     /// <summary>Initializes a new instance of the <see cref="WorldSoundDirector"/> class.</summary>
     /// <param name="audio">Audio service.</param>
@@ -69,6 +64,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         _results = new ResultsVoice(audio);
         _doors = new DoorVoice(audio);
         _journey = new JourneyVoice(audio);
+        _heart = new HeartbeatVoice(audio);
         _voices = new ActorVoices(audio);
         _bossVoice = new BossEntranceVoice(audio);
         _arrows = new ArrowVoice(audio);
@@ -110,7 +106,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         this.UpdateEdges(in frame);
         _cast.Update(_audio, frame.Line, _previous.Line.View.Phase, frame.Stance.Position, dt);
         this.UpdateThunder(in frame, dt);
-        this.UpdateHeartbeat(in frame, dt);
+        _heart.Update(frame.Health, frame.Results.Open, dt);
         _voices.Advance(dt);
         this.UpdateLoops(in frame);
         if (!frame.Around.Severed)
@@ -274,26 +270,6 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         {
             _thunder.Add(frame.Around.StrikePosition, Vector2.Distance(frame.Around.StrikePosition, frame.Stance.Position) / frame.Around.TileSize);
             _thunder.Update(_audio, 0f);
-        }
-    }
-
-    private void UpdateHeartbeat(in WorldSoundFrame frame, float dt)
-    {
-        _lowHealth = LowHealthWarning.IsActive(_lowHealth, frame.Health.Current, frame.Health.Maximum, frame.Health.Dead, frame.Results.Open);
-        if (!_lowHealth)
-        {
-            _beatTimer = 0f;
-            return;
-        }
-
-        // Held a few frames at a time, so it ends by itself when the director stops running.
-        _audio.Engine.HoldBedDuck(HeartbeatDuckDecibels, 0.25f);
-        float period = LowHealthWarning.PeriodSeconds(frame.Health.Current / frame.Health.Maximum);
-        _beatTimer = MathF.Min(_beatTimer - dt, period);
-        if (_beatTimer <= 0f)
-        {
-            _audio.Play(AudioCueIds.Heartbeat);
-            _beatTimer += period;
         }
     }
 
