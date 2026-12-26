@@ -29,7 +29,7 @@ internal readonly record struct PartColours(ColorRgba Main, ColorRgba Trim, Colo
         PartTone.Light => this.Light,
         PartTone.Trim => this.Trim,
         PartTone.Second => this.Second,
-        PartTone.Dark => RigSpace.Outline,
+        PartTone.Dark => RigInk.Outline,
         PartTone.Glow => s_glow,
         PartTone.Shade or _ => this.Shade,
     };

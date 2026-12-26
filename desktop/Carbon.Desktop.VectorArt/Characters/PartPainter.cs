@@ -49,7 +49,7 @@ internal readonly ref struct PartPainter
     public void Draw(ReadOnlySpan<RigPart> parts, in PartColours colours)
     {
         Span<Vector2> screen = stackalloc Vector2[RigPart.MaxPoints + 2];
-        ColorRgba ink = HitFlash.Apply(RigSpace.Outline, _hitFlash * 0.45f);
+        ColorRgba ink = HitFlash.Apply(RigInk.Outline, _hitFlash * 0.45f);
         float stroke = StrokeWidth * MathF.Abs(_at.ScaleX);
         for (int p = 0; p < parts.Length; p++)
         {

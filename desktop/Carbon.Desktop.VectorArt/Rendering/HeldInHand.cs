@@ -6,13 +6,12 @@ using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Batching.Geometry;
 
 namespace Carbon.Desktop.VectorArt.Rendering;
 
 /// <summary>
 /// What one draw of a rig holds, the same wherever in the layers it is painted: the item, the hand it is in and the state
-/// of the swing. The layers decide when; this hands it to <see cref="HeldItemRenderer"/>.
+/// of the swing. The layers decide when; <see cref="HeldItemRenderer"/> reads it.
 /// </summary>
 internal readonly record struct HeldInHand
 {
@@ -48,12 +47,4 @@ internal readonly record struct HeldInHand
     public float? TipAngle { get; init; }
 
     public int Bend { get; init; }
-
-    /// <summary>Draws the item in <paramref name="frontArm"/> and returns where its tip landed.</summary>
-    public Vector2? Draw(GeometryBatch batch, in BonePose frontArm)
-    {
-        ActionState action = this.Action;
-        VisualEquipmentLoadout equipment = this.Equipment;
-        return HeldItemRenderer.Draw(batch, this.Rig, this.Item!, this.FootPosition, this.Direction, this.UniformScale, this.MirrorX, in frontArm, in action, this.SwingTimer, this.RestWeight, equipment.WeaponUpgradeLevel, this.Stretch.X, this.Stretch.Y, equipment.WeaponEnchantLines, this.Time, this.Fist, this.ReduceFlashes, this.TipAngle, this.Bend);
-    }
 }

@@ -49,7 +49,7 @@ internal static class CapeRenderer
         bool profile = view == RigView.Side;
         bool shaded = EffectDetail.For(batch, 1f).Quality != GraphicsQuality.Low;
         float extra = springRadians * (LowerSwing - 1f);
-        ColorRgba ink = HitFlash.Apply(RigSpace.Outline, hitFlash * 0.45f);
+        ColorRgba ink = HitFlash.Apply(RigInk.Outline, hitFlash * 0.45f);
 
         // Profile capes trail behind the back; from the front and the back they spread from both shoulders.
         float wide = view == RigView.Back ? 1.1f : 1f;

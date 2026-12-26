@@ -167,7 +167,7 @@ internal static class RigOverlayPainter
         Vector2 P(float dx, float dy) => at.Place(anchor + new Vector2(dx, dy));
 
         ColorRgba fill = Fade(s_horn, alpha);
-        ColorRgba ink = Fade(RigSpace.Outline, alpha);
+        ColorRgba ink = Fade(RigInk.Outline, alpha);
         float stroke = MathF.Max(1f, MathF.Abs(sy) * 0.5f);
         Span<Vector2> horn = stackalloc Vector2[4];
         for (int side = -1; side <= 1; side += 2)
@@ -191,7 +191,7 @@ internal static class RigOverlayPainter
 
         ColorRgba fill = Fade(RigRankLook.MythicInk, alpha);
         ColorRgba light = Fade(s_shardLight, alpha);
-        ColorRgba ink = Fade(RigSpace.Outline, alpha);
+        ColorRgba ink = Fade(RigInk.Outline, alpha);
         float stroke = MathF.Max(1f, MathF.Abs(sy) * 0.5f);
         Span<Vector2> shard = stackalloc Vector2[4];
         for (int i = -1; i <= 1; i++)

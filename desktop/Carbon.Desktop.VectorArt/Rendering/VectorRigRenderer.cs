@@ -124,7 +124,7 @@ public static class VectorRigRenderer
         Vector2? tip = null;
         if (behindBody && equippedItem is not null)
         {
-            tip = held.Draw(batch, in bones[(int)VectorBoneId.ArmFront]);
+            tip = HeldItemRenderer.Draw(batch, in held, in bones[(int)VectorBoneId.ArmFront]);
         }
 
         bool hasCape = (isModularHuman || hasEquippedArmor) && equipment.ChestId != 0;
@@ -179,7 +179,7 @@ public static class VectorRigRenderer
 
             if (underHead && equippedItem is not null)
             {
-                tip = held.Draw(batch, in bones[(int)VectorBoneId.ArmFront]);
+                tip = HeldItemRenderer.Draw(batch, in held, in bones[(int)VectorBoneId.ArmFront]);
                 if (rest == HeldRestStyle.Rod)
                 {
                     // The long rod reaches past the shoulder: the head goes back over it.
@@ -214,7 +214,7 @@ public static class VectorRigRenderer
 
         if (!behindBody && !underHead && equippedItem is not null)
         {
-            tip = held.Draw(batch, in bones[(int)VectorBoneId.ArmFront]);
+            tip = HeldItemRenderer.Draw(batch, in held, in bones[(int)VectorBoneId.ArmFront]);
         }
 
         RigOverlayPainter.DrawInFront(batch, rig, bones, footPosition, sx, sy, isSide, isNorth, overlayTime, alpha, overlays);

@@ -48,7 +48,7 @@ internal static class FaceRenderer
         float pixel = OnePixel(batch);
 
         // #266: brows in a darkened hair colour, so light hair never merges with the eye whites.
-        ColorRgba browCol = HitFlash.Apply(Mix(hairMain, RigSpace.Outline, 0.55f), hitFlash);
+        ColorRgba browCol = HitFlash.Apply(Mix(hairMain, RigInk.Outline, 0.55f), hitFlash);
         if (isSouth)
         {
             Vector2 leftEye = head.Place(new Vector2(-2.5f, -26.0f));
@@ -104,7 +104,7 @@ internal static class FaceRenderer
     /// <returns>The number of shapes written.</returns>
     internal static int BuildEye(Span<EyeShape> shapes, Vector2 center, float rx, float ry, float lookX, ColorRgba iris, float hitFlash, float pixel)
     {
-        ColorRgba lashCol = HitFlash.Apply(RigSpace.Outline, hitFlash * 0.45f);
+        ColorRgba lashCol = HitFlash.Apply(RigInk.Outline, hitFlash * 0.45f);
         if (IsSmallEye(rx, ry, pixel))
         {
             int w = Math.Max(2, (int)MathF.Round(2f * rx / pixel));
@@ -115,7 +115,7 @@ internal static class FaceRenderer
             int pw = w >= 4 ? w - 2 : w - 1;
             float pupilLeft = w >= 4 ? left + pixel : (lookX >= 0f ? left + pixel : left);
             shapes[0] = EyeShape.Rect(new Vector2(left, top), new Vector2(w * pixel, h * pixel), HitFlash.Apply(new ColorRgba(248, 250, 252, 255), hitFlash));
-            shapes[1] = EyeShape.Rect(new Vector2(pupilLeft, top), new Vector2(pw * pixel, h * pixel), HitFlash.Apply(Mix(iris, RigSpace.Outline, 0.45f), hitFlash));
+            shapes[1] = EyeShape.Rect(new Vector2(pupilLeft, top), new Vector2(pw * pixel, h * pixel), HitFlash.Apply(Mix(iris, RigInk.Outline, 0.45f), hitFlash));
             if (pw < 2 || h < 3)
             {
                 return 2;
@@ -168,7 +168,7 @@ internal static class FaceRenderer
     // Shut and squinting eyes are a dark line two pixels wide; half-shut ones keep their lower half under a lid.
     private static void DrawLidded(GeometryBatch batch, Vector2 eye, float rx, float ry, float lookX, ColorRgba iris, float hitFlash, float pixel, EyeState state)
     {
-        ColorRgba lid = HitFlash.Apply(RigSpace.Outline, hitFlash * 0.45f);
+        ColorRgba lid = HitFlash.Apply(RigInk.Outline, hitFlash * 0.45f);
         float width = MathF.Max(2f, MathF.Round(2f * rx / pixel)) * pixel;
         float left = Snap(eye.X - (width * 0.5f), pixel);
         if (state is EyeState.Closed or EyeState.Squint)
