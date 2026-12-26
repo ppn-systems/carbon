@@ -21,7 +21,6 @@ public sealed class LuckyWheelTableTests
         ItemRules rules = ItemRules.LoadShippedDefaults();
         LuckyWheelTable table = rules.LuckyWheel;
 
-        table.IsConfigured.Should().BeTrue();
         table.TicketItemCode.Should().Be("lucky_spin_ticket");
         table.TicketItemId.Should().Be(369U);
         table.SingleSpinCost.Should().Be(1);

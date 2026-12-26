@@ -22,7 +22,7 @@ internal static class EnchantLineText
     public static string Name(EnchantDefinition def, byte rank)
     {
         ArgumentNullException.ThrowIfNull(def);
-        return string.Concat(GameText.Get(EnchantText.NameKey(def.Code)), " ", EnchantmentCatalog.RomanRank(rank));
+        return string.Concat(GameText.Get(EnchantText.NameKey(def.Code)), " ", EnchantText.RomanRank(rank));
     }
 
     /// <summary>Gets the line's effect on the item <paramref name="itemId"/>, e.g. <c>+6% damage</c>.</summary>

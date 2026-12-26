@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Maps.Data;
 using System.Collections.Generic;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Replication;
@@ -55,7 +56,7 @@ internal sealed class BurningFurnaces(
         _order.Add(key);
         if (furnace.IsSmelting)
         {
-            (int tileX, int tileY) = FurnaceTiles.Tile(key);
+            (int tileX, int tileY) = TileKey.Unpack(key);
             this.SetLit(tileX, tileY, lit: true);
         }
     }

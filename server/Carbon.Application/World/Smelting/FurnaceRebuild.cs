@@ -63,7 +63,7 @@ internal sealed class FurnaceRebuild(
 
         for (int i = 0; i < _stale.Count; i++)
         {
-            (int tileX, int tileY) = FurnaceTiles.Tile(_stale[i]);
+            (int tileX, int tileY) = TileKey.Unpack(_stale[i]);
             _burning.SetLit(tileX, tileY, lit: false);
         }
 
@@ -82,7 +82,7 @@ internal sealed class FurnaceRebuild(
         }
 
         delta.Contents.SetFurnace(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), in state);
-        long key = FurnaceTiles.Key(tileX, tileY);
+        long key = TileKey.Pack(tileX, tileY);
         _spill.Stock(key);
         if (FurnaceSmelter.CanProgress(state, _tables.ItemRules.RecipeCatalog.Smelting))
         {
@@ -93,5 +93,5 @@ internal sealed class FurnaceRebuild(
     }
 
     private static long KeyIn(ChunkDelta delta, int localIndex) =>
-        FurnaceTiles.Key((delta.ChunkX * Chunk2D.Size) + (localIndex % Chunk2D.Size), (delta.ChunkY * Chunk2D.Size) + (localIndex / Chunk2D.Size));
+        TileKey.Pack((delta.ChunkX * Chunk2D.Size) + (localIndex % Chunk2D.Size), (delta.ChunkY * Chunk2D.Size) + (localIndex / Chunk2D.Size));
 }

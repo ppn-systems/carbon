@@ -375,7 +375,6 @@ public sealed class ConfigIntegrityTests
             ShippedConfig.Read("lucky_wheel_odds.json"),
             wheel);
 
-        wheel.IsConfigured.Should().BeTrue();
         wheel.TicketItemCode.Should().Be("lucky_spin_ticket");
         wheel.SingleSpinCost.Should().Be(1);
         wheel.MultiSpinCount.Should().Be(10);

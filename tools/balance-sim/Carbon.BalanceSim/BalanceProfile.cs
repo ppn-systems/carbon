@@ -59,13 +59,6 @@ internal sealed record BalanceProfile
     public double MaxBossFightSeconds { get; init; } = 600d;
 
     /// <summary>
-    /// Gets the base seconds per weapon swing before attack speed: <c>max(10, tickRate / 2)</c> ticks at 30 Hz
-    /// (<c>PlayerActionService.GetAttackCooldownTicks</c>, server code the tool may not reference; pinned by
-    /// <c>BalanceSimMirrorTests</c> in the host tests).
-    /// </summary>
-    public double BaseSwingSeconds { get; init; } = 0.5d;
-
-    /// <summary>
     /// Gets the target Potential (TN) share across the 9 direct attributes (ADR-080):
     /// maxHealth, maxMana, attack, spellPower, defense, magicResist, maxStamina, critical, agility.
     /// </summary>
