@@ -225,7 +225,7 @@ internal static class PlayerTargetWidget
 
         ColorRgba black = UiPalette.TextOutline;
         RemoteEntityView focus = targets[0];
-        spriteBatch.DrawOutlinedString(font, focus.Name, new Vector2(X + Pad, top + NameY), UiPalette.TextWarm, black, 1, FitNameScale(font, focus.Name));
+        spriteBatch.DrawOutlinedString(font, focus.Name, new Vector2(X + Pad, top + NameY), UiPalette.TextWarm, black, FitNameScale(font, focus.Name));
         if (showRealmTitles)
         {
             Carbon.Progression.Config.PowerRealmTierConfig? realm = progression?.PowerRealms.Resolve(focus.Power);
@@ -233,12 +233,12 @@ internal static class PlayerTargetWidget
             string realmName = titleId.Length > 0 ? AchievementText.Title(titleId) : GameText.PowerRealmName(realm?.Code ?? "forsaken_stray");
             Span<char> scratch = stackalloc char[64];
             ReadOnlySpan<char> fitted = FitTitle(font, focus.Name, realmName, top, scratch, out Vector2 titleAt);
-            spriteBatch.DrawOutlinedString(font, fitted, titleAt, PowerRealmPalette.Accent(tier), black, 1, TitleScale);
+            spriteBatch.DrawOutlinedString(font, fitted, titleAt, PowerRealmPalette.Accent(tier), black, TitleScale);
         }
         for (int i = 1; i < targets.Length; i++)
         {
             RectangleF row = RowRect(i - 1, top);
-            spriteBatch.DrawOutlinedString(font, targets[i].Name, new Vector2(row.X + 8f, row.Y + 3f), UiPalette.TextPrimary, black, 1, 0.8f);
+            spriteBatch.DrawOutlinedString(font, targets[i].Name, new Vector2(row.X + 8f, row.Y + 3f), UiPalette.TextPrimary, black, 0.8f);
         }
 
         // The icons speak for themselves; hovering one names it.
@@ -262,7 +262,7 @@ internal static class PlayerTargetWidget
             TextMeasureOutcome size = font.MeasureString(label, TextLayoutOptions.Default);
             RectangleF card = new(icon.X, icon.Bottom + 4f, MathF.Ceiling(size.Width * 0.85f) + 14f, MathF.Ceiling(size.Height * 0.85f) + 8f);
             HudPlate.Draw(spriteBatch, skin, in card);
-            spriteBatch.DrawOutlinedString(font, label, new Vector2(card.X + 7f, card.Y + 4f), IsEnabled(enabledMask, i) ? UiPalette.TextWarm : UiPalette.TextMuted, black, 1, 0.85f);
+            spriteBatch.DrawOutlinedString(font, label, new Vector2(card.X + 7f, card.Y + 4f), IsEnabled(enabledMask, i) ? UiPalette.TextWarm : UiPalette.TextMuted, black, 0.85f);
         }
     }
 }

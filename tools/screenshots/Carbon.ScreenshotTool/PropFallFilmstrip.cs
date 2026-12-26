@@ -79,16 +79,16 @@ internal static class PropFallFilmstrip
 
         sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
         ColorRgba black = new(0, 0, 0, 255);
-        sprites.DrawOutlinedString(font, "LAST BLOW AT 0 MS, FROM THE LEFT", new Vector2(12f, 8f), new ColorRgba(250, 204, 21, 255), black, 1, 1.1f);
+        sprites.DrawOutlinedString(font, "LAST BLOW AT 0 MS, FROM THE LEFT", new Vector2(12f, 8f), new ColorRgba(250, 204, 21, 255), black, 1.1f);
         for (int col = 0; col < s_ages.Length; col++)
         {
             string label = string.Create(CultureInfo.InvariantCulture, $"{s_ages[col] * 1000f:0} ms");
-            sprites.DrawOutlinedString(font, label, new Vector2(LabelWidth + (col * ColWidth) + 8f, FirstRowY - 16f), new ColorRgba(125, 211, 252, 255), black, 1, 0.8f);
+            sprites.DrawOutlinedString(font, label, new Vector2(LabelWidth + (col * ColWidth) + 8f, FirstRowY - 16f), new ColorRgba(125, 211, 252, 255), black, 0.8f);
         }
 
         for (int row = 0; row < s_rows.Length; row++)
         {
-            sprites.DrawOutlinedString(font, s_rows[row].Label, new Vector2(8f, FirstRowY + (row * RowHeight) + 48f), new ColorRgba(241, 245, 249, 255), black, 1, 0.8f);
+            sprites.DrawOutlinedString(font, s_rows[row].Label, new Vector2(8f, FirstRowY + (row * RowHeight) + 48f), new ColorRgba(241, 245, 249, 255), black, 0.8f);
         }
 
         sprites.End();

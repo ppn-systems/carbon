@@ -328,7 +328,7 @@ public static class GearEffectsSheet
         string text = string.Create(CultureInfo.InvariantCulture, $"+{level}");
         float width = numeric.MeasureString(text).Width;
         Vector2 at = new(MathF.Floor(cell.Right - width - 4f), MathF.Floor(cell.Bottom - numeric.LineHeight - 2f));
-        sprites.DrawOutlinedString(numeric, text, at, EnhancementTierStyles.Get(level).Accent, UiPalette.TextOutline, 1, 1f);
+        sprites.DrawOutlinedString(numeric, text, at, EnhancementTierStyles.Get(level).Accent, UiPalette.TextOutline, 1f);
     }
 
     private static RectangleF LadderCell(int level, int row) => new(200f + (level * 96f), 52f + (row * 72f), Slot, Slot);

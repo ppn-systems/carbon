@@ -236,7 +236,7 @@ internal sealed class ChatLogPainter
         ReadOnlySpan<char> slice = row.Display.AsSpan(row.Start, row.Length);
         if (!row.HasName)
         {
-            spriteBatch.DrawOutlinedString(font, slice, position, color, outline, 1, ChatPanelWidget.TextScale);
+            spriteBatch.DrawOutlinedString(font, slice, position, color, outline, ChatPanelWidget.TextScale);
             return;
         }
 
@@ -246,10 +246,10 @@ internal sealed class ChatLogPainter
         ReadOnlySpan<char> name = slice[nameFrom..nameTo];
         ReadOnlySpan<char> after = slice[nameTo..];
         float x = position.X;
-        spriteBatch.DrawOutlinedString(font, before, new Vector2(x, position.Y), color, outline, 1, ChatPanelWidget.TextScale);
+        spriteBatch.DrawOutlinedString(font, before, new Vector2(x, position.Y), color, outline, ChatPanelWidget.TextScale);
         x += this.Measure(before);
-        spriteBatch.DrawOutlinedString(font, name, new Vector2(x, position.Y), Fade(ChatLineFormatter.NameColor, alpha), outline, 1, ChatPanelWidget.TextScale);
+        spriteBatch.DrawOutlinedString(font, name, new Vector2(x, position.Y), Fade(ChatLineFormatter.NameColor, alpha), outline, ChatPanelWidget.TextScale);
         x += this.Measure(name);
-        spriteBatch.DrawOutlinedString(font, after, new Vector2(x, position.Y), color, outline, 1, ChatPanelWidget.TextScale);
+        spriteBatch.DrawOutlinedString(font, after, new Vector2(x, position.Y), color, outline, ChatPanelWidget.TextScale);
     }
 }

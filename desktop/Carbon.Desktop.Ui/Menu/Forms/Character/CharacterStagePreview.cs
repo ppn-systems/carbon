@@ -158,7 +158,6 @@ internal sealed class CharacterStagePreview(bool enableMotion)
             new Vector2(MathF.Floor(stageCard.X + ((stageCard.Width - stSize.Width) * 0.5f)), stageCard.Y + 14f),
             UiPalette.TextPrimary,
             black,
-            1,
             1f);
 
         _turnLeftBtn.DrawText(spriteBatch, font);

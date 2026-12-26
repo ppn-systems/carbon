@@ -244,7 +244,7 @@ internal sealed class ProfilePage : IMenuPage
         _buttons.Randomize.DrawText(spriteBatch, font);
         _name.Field.DrawText(spriteBatch, font);
 
-        spriteBatch.DrawOutlinedString(font, GameText.Get("character.appearance"), new Vector2(_formCard.X + 20f, _formCard.Y + 102f), UiPalette.TextWarm, black, 1, 1f);
+        spriteBatch.DrawOutlinedString(font, GameText.Get("character.appearance"), new Vector2(_formCard.X + 20f, _formCard.Y + 102f), UiPalette.TextWarm, black, 1f);
         _controls.DrawTexts(spriteBatch, font);
 
         _buttons.Save.DrawText(spriteBatch, font);

@@ -170,7 +170,7 @@ internal static class ItemCell
         BitmapFont font = fonts.NumericCaption;
         if (key is not null)
         {
-            spriteBatch.DrawOutlinedString(font, key, new Vector2(cell.X + 5f, cell.Y + 4f), keyColor.A > 0 ? keyColor : UiPalette.KeyHintText, UiPalette.TextOutline, 1, 1f);
+            spriteBatch.DrawOutlinedString(font, key, new Vector2(cell.X + 5f, cell.Y + 4f), keyColor.A > 0 ? keyColor : UiPalette.KeyHintText, UiPalette.TextOutline, 1f);
         }
 
         if (state.Empty)
@@ -205,6 +205,6 @@ internal static class ItemCell
 
         float width = font.MeasureString(text[..length], TextLayoutOptions.Default, 1f).Width;
         Vector2 at = new(MathF.Floor(cell.Right - width - TextInset), MathF.Floor(cell.Bottom - TextAboveFoot - font.LineHeight + 2f));
-        spriteBatch.DrawOutlinedString(font, text[..length], at, color, UiPalette.TextOutline, 1, 1f);
+        spriteBatch.DrawOutlinedString(font, text[..length], at, color, UiPalette.TextOutline, 1f);
     }
 }

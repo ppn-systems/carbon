@@ -229,7 +229,7 @@ internal sealed class MonsterTargetWidget
             : _activeTarget.Name;
 
         UiText.DrawTruncatedOutlinedString(spriteBatch, titleFont, titleRaw, new Vector2(x + 70f, y + 13f), maxNameWidth, nameColor.WithAlphaFactor(opacity), black, titleScale);
-        spriteBatch.DrawOutlinedString(uiFont, safeSub, new Vector2(x + CardW - subSize.Width - 14f, y + 15f), UiPalette.TextMuted.WithAlphaFactor(opacity), black, 1, KindScale);
+        spriteBatch.DrawOutlinedString(uiFont, safeSub, new Vector2(x + CardW - subSize.Width - 14f, y + 15f), UiPalette.TextMuted.WithAlphaFactor(opacity), black, KindScale);
 
         int curHp = (int)MathF.Ceiling(_activeTarget.CurrentHealth);
         int maxHp = (int)MathF.Ceiling(MathF.Max(1f, _activeTarget.MaxHealth));

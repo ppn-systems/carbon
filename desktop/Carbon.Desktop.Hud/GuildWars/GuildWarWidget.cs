@@ -169,7 +169,7 @@ internal sealed class GuildWarWidget
         {
             string clock = MatchClock.Format(war.EndsAt - now);
             float width = font.MeasureString(clock, TextLayoutOptions.Default).Width * 0.9f;
-            spriteBatch.DrawOutlinedString(font, clock, new Vector2(r.Right - width - 10f, r.Y + 6f), UiPalette.TextPrimary, outline, 1, 0.9f);
+            spriteBatch.DrawOutlinedString(font, clock, new Vector2(r.Right - width - 10f, r.Y + 6f), UiPalette.TextPrimary, outline, 0.9f);
         }
 
         if (war.Phase is GuildWarPhase.Deploying or GuildWarPhase.Fighting or GuildWarPhase.Ended)
@@ -292,6 +292,6 @@ internal sealed class GuildWarWidget
     private static void DrawCentred(SpriteBatch spriteBatch, BitmapFont font, string text, float x, float y, ColorRgba color, float scale)
     {
         float width = font.MeasureString(text, TextLayoutOptions.Default).Width * scale;
-        spriteBatch.DrawOutlinedString(font, text, new Vector2(MathF.Floor(x - (width * 0.5f)), MathF.Floor(y)), color, UiPalette.TextOutline, 1, scale);
+        spriteBatch.DrawOutlinedString(font, text, new Vector2(MathF.Floor(x - (width * 0.5f)), MathF.Floor(y)), color, UiPalette.TextOutline, scale);
     }
 }

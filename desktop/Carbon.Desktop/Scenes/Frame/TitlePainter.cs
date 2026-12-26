@@ -43,6 +43,6 @@ internal sealed class TitlePainter(TitleSplash splash)
         float x = MathF.Floor((canvas.X - measured.Width) * 0.5f);
         float y = MathF.Floor(top + TitleWordmark.SubtitleOffset - ((measured.Height - font.LineHeight) * 0.5f));
         spriteBatch.DrawOutlinedString(
-            font, line, new Vector2(x, y), s_splashColor.WithAlphaFactor(arrival), UiPalette.TextOutline.WithAlphaFactor(arrival), 1, scale);
+            font, line, new Vector2(x, y), s_splashColor.WithAlphaFactor(arrival), UiPalette.TextOutline.WithAlphaFactor(arrival), scale);
     }
 }

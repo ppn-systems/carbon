@@ -92,34 +92,14 @@ public sealed class TrueTypeFontStackTests
     }
 
     [Fact]
-    public void Rasterize_PreFillsTransparentPixelsWithWhiteRgbToAvoidLinearFilterDarkHalos()
+    public void Rasterize_KeepsCoverageOnly_WithSolidAndEmptyTexels()
     {
         using BitmapFont font = TestFonts.BakeWithPixels(
             [new FontFaceSource("inter_medium.ttf", ReadFont("inter_medium.ttf"), 16f)],
-            out byte[] px,
+            out byte[] coverage,
             ranges: UnicodeGlyphRanges.Ascii);
 
-        px.Length.Should().BeGreaterThan(0);
-
-        bool sawTransparent = false;
-        bool sawOpaque = false;
-        for (int i = 0; i < px.Length; i += 4)
-        {
-            px[i].Should().Be(255, "every texel red channel must be 255 for clean linear filtering");
-            px[i + 1].Should().Be(255, "every texel green channel must be 255 for clean linear filtering");
-            px[i + 2].Should().Be(255, "every texel blue channel must be 255 for clean linear filtering");
-            if (px[i + 3] == 0)
-            {
-                sawTransparent = true;
-            }
-            else if (px[i + 3] == 255)
-            {
-                sawOpaque = true;
-            }
-        }
-
-        sawTransparent.Should().BeTrue();
-        sawOpaque.Should().BeTrue();
+        coverage.Should().Contain(static value => value == 0).And.Contain(static value => value == 255);
     }
 
     [Fact]
@@ -147,7 +127,7 @@ public sealed class TrueTypeFontStackTests
             {
                 for (int px = 0; px < gw; px++)
                 {
-                    byte a = pixels[((((gy + py) * atlasWidth) + gx + px) * 4) + 3];
+                    byte a = pixels[((gy + py) * atlasWidth) + gx + px];
                     if (a == 255)
                     {
                         opaque++;
@@ -167,7 +147,7 @@ public sealed class TrueTypeFontStackTests
         FontGlyph o = TestFonts.Glyph(font, 'O');
         int centerX = (int)o.Bounds.X + ((int)o.Bounds.Width / 2);
         int centerY = (int)o.Bounds.Y + ((int)o.Bounds.Height / 2);
-        byte centerAlpha = pixels[(((centerY * atlasWidth) + centerX) * 4) + 3];
+        byte centerAlpha = pixels[(centerY * atlasWidth) + centerX];
         centerAlpha.Should().Be(0, "the interior counter of 'O' must remain empty");
     }
 

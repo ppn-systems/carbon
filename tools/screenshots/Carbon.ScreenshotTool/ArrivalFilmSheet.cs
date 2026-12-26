@@ -227,5 +227,5 @@ internal static class ArrivalFilmSheet
     }
 
     private static void Label(SpriteBatch sprites, BitmapFont font, string text, Vector2 at, float scale) =>
-        sprites.DrawOutlinedString(font, text, at, new ColorRgba(241, 245, 249, 255), new ColorRgba(0, 0, 0, 255), 1, scale);
+        sprites.DrawOutlinedString(font, text, at, new ColorRgba(241, 245, 249, 255), new ColorRgba(0, 0, 0, 255), scale);
 }

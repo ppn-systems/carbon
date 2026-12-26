@@ -1,115 +1,115 @@
 == pictures servers en 1920
-short: draws=27 vertices=15024 F42F3514EEA5FC97
-scrolled: draws=27 vertices=16983 02F5F7D9E56CFCE4
-hover: draws=27 vertices=15024 6B28F9539C231BF4
-own focus 1: draws=27 vertices=15040 F5BE39DE560DDC25
-own focus 2: draws=27 vertices=15040 3B0C9B573F764CED
-own focus 3: draws=27 vertices=15040 24C8246E5EC95578
-own focus 4: draws=27 vertices=15040 585BB5D143457D5A
-own focus 5: draws=27 vertices=15040 171AC05F4EE80BF2
-own focus 6: draws=27 vertices=15040 85BC4B5E735359A7
-own focus 7: draws=27 vertices=15040 1D8E32A439C81A26
-own focus 8: draws=27 vertices=15040 04DC0E99FEB86821
-shipped focus 3: draws=27 vertices=15024 DCA02868D21B7458
-question: draws=27 vertices=15032 47D7287A40FE770D
-question delete focused: draws=27 vertices=17284 4A4F0B30690336BB
-direct 0: draws=27 vertices=10943 32E0EA0B3E873243
-direct 1: draws=27 vertices=10951 724F6312616A6E27
-direct 2: draws=27 vertices=10951 0A2B5EADD50CCEF9
-direct 3: draws=27 vertices=10955 96DE05E0E3B01092
-add 0: draws=27 vertices=11483 9608109124619DA6
-add 1: draws=27 vertices=11495 4D5A13A3669EA255
-add 2: draws=27 vertices=11491 221B54D84385B866
-add 3: draws=27 vertices=11491 BAC409BE8E0B2766
-edit 0: draws=27 vertices=10979 86C7FAB7E236DFCA
-edit 1: draws=27 vertices=10991 E7C4C02943AA5335
-edit 2: draws=27 vertices=10987 F805346FB6A346E2
-edit 3: draws=27 vertices=10987 D378E43C99E9A148
-add refused: draws=27 vertices=12211 3C78777604D5D7B5
+short: draws=27 vertices=10544 9A2FA301B294D9FF
+scrolled: draws=27 vertices=11551 A39C7AB1D145183A
+hover: draws=27 vertices=10544 09F4CC2970BE4792
+own focus 1: draws=27 vertices=10560 E7653EE20E5B1F13
+own focus 2: draws=27 vertices=10560 8AC105697F3BB067
+own focus 3: draws=27 vertices=10560 CBF8AA4FEAD580DB
+own focus 4: draws=27 vertices=10560 CD0DC3383E73A9FD
+own focus 5: draws=27 vertices=10560 27AE4419C0692843
+own focus 6: draws=27 vertices=10560 194C0D9579F7E203
+own focus 7: draws=27 vertices=10560 8D2F8660B5516429
+own focus 8: draws=27 vertices=10560 9F197B1982744CD0
+shipped focus 3: draws=27 vertices=10544 C4EB28E6CEEC8276
+question: draws=27 vertices=10552 A296D51D66D36336
+question delete focused: draws=27 vertices=11096 B8AA97243DA33386
+direct 0: draws=27 vertices=9375 43D5840172E5B44B
+direct 1: draws=27 vertices=9383 BDB119DED3986CE2
+direct 2: draws=27 vertices=9383 F8C6C6BF11396B20
+direct 3: draws=27 vertices=9387 5B0911398D3FEE81
+add 0: draws=27 vertices=9551 8FE02F4751D58A14
+add 1: draws=27 vertices=9563 739995EBC12033B9
+add 2: draws=27 vertices=9559 41D92DD4F548B519
+add 3: draws=27 vertices=9559 27766ABDAC3C36AF
+edit 0: draws=27 vertices=9439 28198EB921358465
+edit 1: draws=27 vertices=9451 EDF6FCCFBD7069FA
+edit 2: draws=27 vertices=9447 3147616B8C1ADB40
+edit 3: draws=27 vertices=9447 D25C53373DBB968F
+add refused: draws=27 vertices=9747 ADFDCC9E523C0BC7
 == pictures servers vi 1920
-short: draws=27 vertices=14664 C1E97410023CDA1C
-scrolled: draws=27 vertices=17127 2178385322166AD0
-hover: draws=27 vertices=14664 4FCD1B4E0DC8FE39
-own focus 1: draws=27 vertices=14680 AB02A75F338E7891
-own focus 2: draws=27 vertices=14680 6BA98392A5785193
-own focus 3: draws=27 vertices=14680 8A9B608FD00C454D
-own focus 4: draws=27 vertices=14680 D4CEDFF7B5B8D3F9
-own focus 5: draws=27 vertices=14680 6EE2554FE61D941C
-own focus 6: draws=27 vertices=14680 3AAF4C6CCE4F2EBD
-own focus 7: draws=27 vertices=14680 E9F41F560054FE4C
-own focus 8: draws=27 vertices=14680 44911CDE5FF65F68
-shipped focus 3: draws=27 vertices=14664 A35B295F5D7F3427
-question: draws=27 vertices=14672 DB1322D2661131B6
-question delete focused: draws=27 vertices=16672 43828BDDD77AE132
-direct 0: draws=27 vertices=10691 268C4F86B1F4E81E
-direct 1: draws=27 vertices=10699 3B578219DE0FE8A5
-direct 2: draws=27 vertices=10699 085F4B4F3AE45B84
-direct 3: draws=27 vertices=10703 05852F47CCEF1696
-add 0: draws=27 vertices=11303 F24F10ABCDAA2C4A
-add 1: draws=27 vertices=11315 39C2D13A6944C902
-add 2: draws=27 vertices=11311 41E44B5C4931D85A
-add 3: draws=27 vertices=11311 B7A48A6011BB9634
-edit 0: draws=27 vertices=10727 3908CB077CC9BCBE
-edit 1: draws=27 vertices=10739 35A8192A7FF38D11
-edit 2: draws=27 vertices=10735 83AEAB16AE7AEC68
-edit 3: draws=27 vertices=10735 DB290D619431915D
-add refused: draws=27 vertices=11995 C52FA1388F8EEE40
+short: draws=27 vertices=10464 AC9E1FBBEE88DF86
+scrolled: draws=27 vertices=11583 9A0085CDCA14C752
+hover: draws=27 vertices=10464 4EE597342293CE61
+own focus 1: draws=27 vertices=10480 596A3BFD974A9E31
+own focus 2: draws=27 vertices=10480 E7BCB27B06726703
+own focus 3: draws=27 vertices=10480 DAF80DE668169878
+own focus 4: draws=27 vertices=10480 FD466CEE518B2F07
+own focus 5: draws=27 vertices=10480 B26B8ADFF6CFCF92
+own focus 6: draws=27 vertices=10480 60A570C88F677405
+own focus 7: draws=27 vertices=10480 A229186A13B5A6DB
+own focus 8: draws=27 vertices=10480 09A75B5122471E0E
+shipped focus 3: draws=27 vertices=10464 5749847DECE694F0
+question: draws=27 vertices=10472 0EA7700AD0D444E6
+question delete focused: draws=27 vertices=10960 066BCF3B555CB129
+direct 0: draws=27 vertices=9319 324604D467708330
+direct 1: draws=27 vertices=9327 2CD7DEA9507D5273
+direct 2: draws=27 vertices=9327 4833BCC2913596D7
+direct 3: draws=27 vertices=9331 731C582E49D34163
+add 0: draws=27 vertices=9511 D96DD91CE8FF5C85
+add 1: draws=27 vertices=9523 1BF54A9DEA1F1BDE
+add 2: draws=27 vertices=9519 C366C6A3600A1E2B
+add 3: draws=27 vertices=9519 D613B0D4CD631AAA
+edit 0: draws=27 vertices=9383 ECEFD62E7C4D4D1A
+edit 1: draws=27 vertices=9395 7F25190A4CD735AA
+edit 2: draws=27 vertices=9391 56685736F2455985
+edit 3: draws=27 vertices=9391 FC3854EBAC64EFE7
+add refused: draws=27 vertices=9699 401D7E0CED6504D3
 == pictures servers en 1280
-short: draws=27 vertices=14968 A0B8E94825B4BEF1
-scrolled: draws=27 vertices=16927 767CBC3E925DB628
-hover: draws=27 vertices=14968 590ABA29CB71BEAB
-own focus 1: draws=27 vertices=14984 C33871ACC0F3FDB8
-own focus 2: draws=27 vertices=14984 A55B59A506270EB0
-own focus 3: draws=27 vertices=14984 6DD8C2B403AEA3D0
-own focus 4: draws=27 vertices=14984 7559894FB60C0623
-own focus 5: draws=27 vertices=14984 A4E0EE345F0A5631
-own focus 6: draws=27 vertices=14984 C3CED94E74FD7360
-own focus 7: draws=27 vertices=14984 43F5C519BA1CC34F
-own focus 8: draws=27 vertices=14984 64EA285A811D42DD
-shipped focus 3: draws=27 vertices=14968 24F2BF07D2E5F630
-question: draws=27 vertices=14976 CCD1E6194E992784
-question delete focused: draws=27 vertices=17228 D789A1EE0F6F11CC
-direct 0: draws=27 vertices=10887 8F1CC92EFE8433A2
-direct 1: draws=27 vertices=10895 9E964EAA4E4A31D2
-direct 2: draws=27 vertices=10895 0A32A4C89CB485EE
-direct 3: draws=27 vertices=10899 716B8C39D647369C
-add 0: draws=27 vertices=11427 CC91E7F949F9DF09
-add 1: draws=27 vertices=11439 477B051E97E27441
-add 2: draws=27 vertices=11435 4385FD3CD163404A
-add 3: draws=27 vertices=11435 739CF2AF4CABDCB5
-edit 0: draws=27 vertices=10923 3AE5066C57B7E54D
-edit 1: draws=27 vertices=10935 D0B46B1EA400AC5C
-edit 2: draws=27 vertices=10931 0F09BC03E1C4FC4F
-edit 3: draws=27 vertices=10931 68B9262CC1E98409
-add refused: draws=27 vertices=12155 4F7456C13BC40466
+short: draws=27 vertices=10488 01EF8001F0209866
+scrolled: draws=27 vertices=11495 41412A7654EC0762
+hover: draws=27 vertices=10488 7F6D18EB0A345CCE
+own focus 1: draws=27 vertices=10504 BF154F43522727F3
+own focus 2: draws=27 vertices=10504 3F5C6F2B2133AEB7
+own focus 3: draws=27 vertices=10504 E9E63CCFF99ADCE7
+own focus 4: draws=27 vertices=10504 287FAD80B69C9839
+own focus 5: draws=27 vertices=10504 4FFAE0BB2D4DBF23
+own focus 6: draws=27 vertices=10504 44A2AEC5A8252503
+own focus 7: draws=27 vertices=10504 14FE0B58F83A4861
+own focus 8: draws=27 vertices=10504 90BBCECA4958184E
+shipped focus 3: draws=27 vertices=10488 57A0FAFA32D9FA60
+question: draws=27 vertices=10496 83B266DF2453FE3A
+question delete focused: draws=27 vertices=11040 2C0EA264129EA717
+direct 0: draws=27 vertices=9319 6730D42C09EAB5C6
+direct 1: draws=27 vertices=9327 F7A4ED01462CB26B
+direct 2: draws=27 vertices=9327 04FDC4DE17948200
+direct 3: draws=27 vertices=9331 05BF6C655A3505B3
+add 0: draws=27 vertices=9495 376A857312493785
+add 1: draws=27 vertices=9507 97A3A000739A514B
+add 2: draws=27 vertices=9503 F5328996FD476935
+add 3: draws=27 vertices=9503 65099E189BAFDF91
+edit 0: draws=27 vertices=9383 7815936809C4A386
+edit 1: draws=27 vertices=9395 B0D830B0148B8D32
+edit 2: draws=27 vertices=9391 A7BCE1B5A669CD04
+edit 3: draws=27 vertices=9391 F73C49E598738FC9
+add refused: draws=27 vertices=9691 757F888F7B8E4564
 == pictures servers vi 1280
-short: draws=27 vertices=14608 39A9A6ACA691DE09
-scrolled: draws=27 vertices=17071 249BC7D1A82BF985
-hover: draws=27 vertices=14608 E28B3FF38FD4BD55
-own focus 1: draws=27 vertices=14624 BBD77C2DA06E3B43
-own focus 2: draws=27 vertices=14624 519D2CD40DDC0E84
-own focus 3: draws=27 vertices=14624 47FF82E0EFFDAB78
-own focus 4: draws=27 vertices=14624 4F8C12B37A518EBF
-own focus 5: draws=27 vertices=14624 A32935F2F54E7158
-own focus 6: draws=27 vertices=14624 23287E990F91CB88
-own focus 7: draws=27 vertices=14624 6B7E5F28B4AA4D37
-own focus 8: draws=27 vertices=14624 A83A98D3F6D23BDE
-shipped focus 3: draws=27 vertices=14608 53B2FAB5DEB7E6C3
-question: draws=27 vertices=14616 4AB0E2F5F9129CEF
-question delete focused: draws=27 vertices=16616 603014071137085D
-direct 0: draws=27 vertices=10635 EE8E543C97A52126
-direct 1: draws=27 vertices=10643 0E594CC35010F464
-direct 2: draws=27 vertices=10643 131C7EBCFC343EF7
-direct 3: draws=27 vertices=10647 EF48D2116DE509F6
-add 0: draws=27 vertices=11247 BF2237E6452C3066
-add 1: draws=27 vertices=11259 11BD91AB5CC86B2E
-add 2: draws=27 vertices=11255 6B16F32274D1D544
-add 3: draws=27 vertices=11255 25D539B14A554F01
-edit 0: draws=27 vertices=10671 92E2BCC3D5A90CA1
-edit 1: draws=27 vertices=10683 B9E0A833989EC747
-edit 2: draws=27 vertices=10679 EEF30E94B8D70B7E
-edit 3: draws=27 vertices=10679 25987A53FB8BCC02
-add refused: draws=27 vertices=11939 96D6E90A992DF87F
+short: draws=27 vertices=10408 C9171F2EBB8BCEDF
+scrolled: draws=27 vertices=11527 D2572A49AAE6B94E
+hover: draws=27 vertices=10408 D6866BD60176270D
+own focus 1: draws=27 vertices=10424 B9BF946C2EDE84C9
+own focus 2: draws=27 vertices=10424 6AD07590358DBB5E
+own focus 3: draws=27 vertices=10424 D64793E468859927
+own focus 4: draws=27 vertices=10424 B3C4AADAB0A4E75B
+own focus 5: draws=27 vertices=10424 17605298F22AB60D
+own focus 6: draws=27 vertices=10424 BE403D3A58148ECB
+own focus 7: draws=27 vertices=10424 1FB34B717B1917DD
+own focus 8: draws=27 vertices=10424 E9919E72B3D81514
+shipped focus 3: draws=27 vertices=10408 F7A963FFCACAD1BD
+question: draws=27 vertices=10416 6019CA58543575F9
+question delete focused: draws=27 vertices=10904 252E5382A885B977
+direct 0: draws=27 vertices=9263 787D359A45A5CE14
+direct 1: draws=27 vertices=9271 AF9F7921CAD34D93
+direct 2: draws=27 vertices=9271 19C1EB35C56E9F00
+direct 3: draws=27 vertices=9275 5A640ABEF4D5C100
+add 0: draws=27 vertices=9455 14AF097C3892F5D2
+add 1: draws=27 vertices=9467 F2C96BD0344A3249
+add 2: draws=27 vertices=9463 8025C7603482473A
+add 3: draws=27 vertices=9463 FEA11C56C10547EE
+edit 0: draws=27 vertices=9327 745FE312216C3E52
+edit 1: draws=27 vertices=9339 9E31D6D12DE4E10D
+edit 2: draws=27 vertices=9335 A8A40C80991B8433
+edit 3: draws=27 vertices=9335 B5DFD934748A1828
+add refused: draws=27 vertices=9643 6678B660EB22D192
 == server delete confirm by keys
 open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
 click:640,260: page=List focus=row2 question=- server=Mine status='' scene=- calls=-
@@ -660,169 +660,169 @@ click:365,665: page=Edit focus=name question=- world=World 0 listed=3 search='' 
 type:x: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0x' seed='' mode=Survival cheats=False status='' scene=- calls=-
 Enter: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0x' seed='' mode=Survival cheats=False status='The world could not be saved. Check the worlds folder.' scene=- calls=update[world_0,World 0x,False,Survival]
 == pictures worlds en 1280
-empty: draws=27 vertices=13075 B7C09DB88D43A555
-short: draws=27 vertices=13049 1051FEC239F8A343
-scrolled: draws=27 vertices=13881 D0DA6684F487B722
-hover: draws=27 vertices=13049 26C861734654A66E
-hover play: draws=27 vertices=13049 B94208684B8639C8
-focus 1: draws=27 vertices=13049 BF36218AF35134D1
-focus 2: draws=27 vertices=13049 95F20E6C2DE705E4
-focus 3: draws=27 vertices=13049 3717399359602FAF
-focus 4: draws=27 vertices=13049 0E5C6001D0B4B9D7
-focus 5: draws=27 vertices=13049 48E651B48700AC59
-focus 6: draws=27 vertices=13049 A7498F8D599927E4
-focus 7: draws=27 vertices=13053 69E28EB653296499
-focus 8: draws=27 vertices=13049 0675A718626C41B0
-search: draws=27 vertices=11913 F298BF06CDABD2B2
-question: draws=27 vertices=13041 1336F519619A58BF
-question delete focused: draws=27 vertices=15941 5A7A4229B95AB6EA
-create 0: draws=27 vertices=14780 16C1B7996A4C9FE4
-create 1: draws=27 vertices=14812 1E11C6DA1F088815
-create 2: draws=27 vertices=14808 A351837E75E0D43E
-create 3: draws=27 vertices=14808 68754640EFE35285
-create 4: draws=27 vertices=14808 E0A8531717F87879
-create 5: draws=27 vertices=14808 19D696C11F5AE13C
-recreate 0: draws=27 vertices=14428 B39900EFDD3D7D65
-recreate 1: draws=27 vertices=14460 DF3423D712C23339
-recreate 2: draws=27 vertices=14456 86BF9082084B7059
-recreate 3: draws=27 vertices=14456 E4DC0120C2C07FBD
-recreate 4: draws=27 vertices=14456 FD342B90B14C93D6
-recreate 5: draws=27 vertices=14456 92DFDFC6ED1E984C
-edit 0: draws=27 vertices=12908 CA4B124207DC9329
-edit 1: draws=27 vertices=12920 0E586E920453D3B6
-edit 2: draws=27 vertices=12920 D33EFDD763ABB336
-edit 3: draws=27 vertices=12920 07AD0A67620CD9A6
-edit 4: draws=27 vertices=12924 012AF0B84AEC7C23
-edit 5: draws=27 vertices=12920 79A265F9A5ED2E47
-edit cheats 0: draws=27 vertices=12916 B4C0BB9C8CD9D4A5
-edit cheats 1: draws=27 vertices=12944 092E279296780625
-edit cheats 2: draws=27 vertices=12944 F4FED8756BDF1E36
-edit cheats 3: draws=27 vertices=12944 D8B36D03B66305F3
-edit cheats 4: draws=27 vertices=12944 970CDA95C740891D
-edit cheats 5: draws=27 vertices=12948 1AC4935440CD1E01
+empty: draws=27 vertices=9883 88BF56460D895A98
+short: draws=27 vertices=10809 6135455B7997005D
+scrolled: draws=27 vertices=11641 87ACB5A0480C37EC
+hover: draws=27 vertices=10809 E8A7E31D14543787
+hover play: draws=27 vertices=10809 504DB773F2F034C6
+focus 1: draws=27 vertices=10809 7C683B5322AB90AB
+focus 2: draws=27 vertices=10809 76408F89C8FC6A50
+focus 3: draws=27 vertices=10809 AFBC0F30946B86AC
+focus 4: draws=27 vertices=10809 6F64C9FB5ACE0D7F
+focus 5: draws=27 vertices=10809 1428D39DD60F348F
+focus 6: draws=27 vertices=10809 22DE329AD407E334
+focus 7: draws=27 vertices=10813 17ED80250FFFA277
+focus 8: draws=27 vertices=10809 A54A87D14252B65F
+search: draws=27 vertices=9925 960493F877A7ED67
+question: draws=27 vertices=10801 86341818A63ACC30
+question delete focused: draws=27 vertices=11489 F6380AD7A9A4BB0A
+create 0: draws=27 vertices=10132 7D1B82ACAB915A31
+create 1: draws=27 vertices=10164 13DCCEE5BE7F2C8C
+create 2: draws=27 vertices=10160 E762F3707BA53F88
+create 3: draws=27 vertices=10160 F2B1A71FC3D85CDF
+create 4: draws=27 vertices=10160 3D4CC1F666AA494E
+create 5: draws=27 vertices=10160 7C491900A2ECA2B6
+recreate 0: draws=27 vertices=10060 433C3A9211B9B6B9
+recreate 1: draws=27 vertices=10092 30CC019FAAF16257
+recreate 2: draws=27 vertices=10088 1D30EFEC1F53851D
+recreate 3: draws=27 vertices=10088 3003795F2786D9A2
+recreate 4: draws=27 vertices=10088 AB8A0A2C200D84CD
+recreate 5: draws=27 vertices=10088 DE4B31F469181916
+edit 0: draws=27 vertices=9660 41F7A63BF5E2D772
+edit 1: draws=27 vertices=9672 9AEFCAB30F3BED42
+edit 2: draws=27 vertices=9672 BC67946A2F19335F
+edit 3: draws=27 vertices=9672 6979ED27BFD8328C
+edit 4: draws=27 vertices=9676 D17DAD495E10D8F5
+edit 5: draws=27 vertices=9672 179FD110D9BF3AD4
+edit cheats 0: draws=27 vertices=9668 D71224B3EE57221E
+edit cheats 1: draws=27 vertices=9696 DB72FD2F8D254054
+edit cheats 2: draws=27 vertices=9696 91B8ACCF6C957F10
+edit cheats 3: draws=27 vertices=9696 DE244D2813008F28
+edit cheats 4: draws=27 vertices=9696 AF6C668CFF20049B
+edit cheats 5: draws=27 vertices=9700 0D18548B13D1AFE5
 == pictures worlds vi 1280
-empty: draws=27 vertices=13111 14759F0EB4E577BA
-short: draws=27 vertices=12845 DA72176E2BDADB0F
-scrolled: draws=27 vertices=13709 12F73ACE10941321
-hover: draws=27 vertices=12845 3361177671D4C7D0
-hover play: draws=27 vertices=12845 66808A6D5A873ED7
-focus 1: draws=27 vertices=12845 00FD4B7E97AF7B05
-focus 2: draws=27 vertices=12845 57543785CFB4EFE6
-focus 3: draws=27 vertices=12845 0D8A55119F532948
-focus 4: draws=27 vertices=12845 06C89D8115C62113
-focus 5: draws=27 vertices=12845 91D564BEA10396FF
-focus 6: draws=27 vertices=12845 438B48F59813D4C7
-focus 7: draws=27 vertices=12849 5AD8A44EB57AD377
-focus 8: draws=27 vertices=12845 D8F50DF0890F0D55
-search: draws=27 vertices=11749 EE3D56FD8D4D8F03
-question: draws=27 vertices=12837 035360BD621675B8
-question delete focused: draws=27 vertices=15053 01A93C4E7504EBD1
-create 0: draws=27 vertices=14708 30291C7E3DF22504
-create 1: draws=27 vertices=14740 B11904B79E643E13
-create 2: draws=27 vertices=14736 ED9B6D209FCB60B5
-create 3: draws=27 vertices=14736 077EA9953F94CDFB
-create 4: draws=27 vertices=14736 4C3F0561F6554C5E
-create 5: draws=27 vertices=14736 22A8EE170D6A4464
-recreate 0: draws=27 vertices=14212 B72E5911EBFAC2D5
-recreate 1: draws=27 vertices=14244 AE5FAE286593FAB9
-recreate 2: draws=27 vertices=14240 CA8874B9D3DD9527
-recreate 3: draws=27 vertices=14240 A985E930401B6F51
-recreate 4: draws=27 vertices=14240 1C9579E6FD8B0CC8
-recreate 5: draws=27 vertices=14240 908F9BDF9D2455D6
-edit 0: draws=27 vertices=12836 D587473D992E032F
-edit 1: draws=27 vertices=12848 F6C0FA34F4FA263F
-edit 2: draws=27 vertices=12848 54A87CA4FC9C4A7A
-edit 3: draws=27 vertices=12848 FC03BAB88B786A60
-edit 4: draws=27 vertices=12852 D8FE6CFBA6C3EFEB
-edit 5: draws=27 vertices=12848 CB2168C8A42A860E
-edit cheats 0: draws=27 vertices=12844 4147B36FBE3B145F
-edit cheats 1: draws=27 vertices=12872 6E0AB123DB04F42A
-edit cheats 2: draws=27 vertices=12872 BFC0C4A6AEA0DF9B
-edit cheats 3: draws=27 vertices=12872 3DF668705D9E68B9
-edit cheats 4: draws=27 vertices=12872 9A745C429923DD92
-edit cheats 5: draws=27 vertices=12876 A25F2B7344F8C8A6
+empty: draws=27 vertices=9891 9274DE4219AB95DE
+short: draws=27 vertices=10801 27501EF5A7BE1202
+scrolled: draws=27 vertices=11665 A54E0327E9DAD56C
+hover: draws=27 vertices=10801 0C364B2CDBC520A1
+hover play: draws=27 vertices=10801 E6FB337D9A4CC400
+focus 1: draws=27 vertices=10801 8EF008517F42E873
+focus 2: draws=27 vertices=10801 7C2A1F2F4D3AABF4
+focus 3: draws=27 vertices=10801 23FCB51E170D241C
+focus 4: draws=27 vertices=10801 D00513EE6407951A
+focus 5: draws=27 vertices=10801 A976B1B0EBE8FFDF
+focus 6: draws=27 vertices=10801 FF53F017C7D0A17E
+focus 7: draws=27 vertices=10805 84E5862482170D26
+focus 8: draws=27 vertices=10801 61C2A1618E782EEA
+search: draws=27 vertices=9901 780F4EE5B0EF472D
+question: draws=27 vertices=10793 420C0D75B2D9A81F
+question delete focused: draws=27 vertices=11329 3E080BE0123997AA
+create 0: draws=27 vertices=10116 447C94BA88A45CAF
+create 1: draws=27 vertices=10148 1C9DFC424924E4EF
+create 2: draws=27 vertices=10144 A00E4BE4A9DCD9C0
+create 3: draws=27 vertices=10144 F85F7D1CFC097350
+create 4: draws=27 vertices=10144 63382DA601840DF8
+create 5: draws=27 vertices=10144 C4ED31DAC0C3A24B
+recreate 0: draws=27 vertices=10012 509653104CA3DCC7
+recreate 1: draws=27 vertices=10044 05AD4386742FA0B9
+recreate 2: draws=27 vertices=10040 3DB0A6738A9294D0
+recreate 3: draws=27 vertices=10040 CC12ECBFB9A060C4
+recreate 4: draws=27 vertices=10040 FBC1DACDD8ED7854
+recreate 5: draws=27 vertices=10040 23F970625C036876
+edit 0: draws=27 vertices=9644 90022FAA4AC7CA97
+edit 1: draws=27 vertices=9656 AABAA19C4EC9B6B9
+edit 2: draws=27 vertices=9656 1D9365F33C1BA5C4
+edit 3: draws=27 vertices=9656 F90643CFB75AF0F8
+edit 4: draws=27 vertices=9660 3064EE70209A8184
+edit 5: draws=27 vertices=9656 2FAC052CC5E8540B
+edit cheats 0: draws=27 vertices=9652 F3902AF5EDE73F1B
+edit cheats 1: draws=27 vertices=9680 426E1C7D4309C23C
+edit cheats 2: draws=27 vertices=9680 294DC8D98C5BD8FB
+edit cheats 3: draws=27 vertices=9680 0672139D823BB030
+edit cheats 4: draws=27 vertices=9680 1C59F5E6419EFEDC
+edit cheats 5: draws=27 vertices=9684 2C309DAD4D2D9251
 == pictures worlds vi 1920
-empty: draws=27 vertices=13167 5EC8E2CEF2FC8B8F
-short: draws=27 vertices=12901 BC8065122446A5F0
-scrolled: draws=27 vertices=13765 6B2298661034E48A
-hover: draws=27 vertices=12901 CFAEB306AEB1D10C
-hover play: draws=27 vertices=12901 78C22D2C31343B89
-focus 1: draws=27 vertices=12901 318CAF743E3EDF90
-focus 2: draws=27 vertices=12901 B4C539387A73053B
-focus 3: draws=27 vertices=12901 2290B02455A1BB5E
-focus 4: draws=27 vertices=12901 82D6F69BB834D90D
-focus 5: draws=27 vertices=12901 3AB66B4A9E31D6A1
-focus 6: draws=27 vertices=12901 AC8430AD0309ECE0
-focus 7: draws=27 vertices=12905 15A5D31F2044E177
-focus 8: draws=27 vertices=12901 0F1956F153F7FB41
-search: draws=27 vertices=11805 DC86EC9346DC236E
-question: draws=27 vertices=12893 01475D9CEE6FCF53
-question delete focused: draws=27 vertices=15109 D7121DA80646DB84
-create 0: draws=27 vertices=14764 D6A073902C62F07C
-create 1: draws=27 vertices=14796 9D95494FA140276A
-create 2: draws=27 vertices=14792 EF0CBF127F8DE5FA
-create 3: draws=27 vertices=14792 2EF0C7432F3F7AC5
-create 4: draws=27 vertices=14792 D40004A2D65189DC
-create 5: draws=27 vertices=14792 074266EF2646D978
-recreate 0: draws=27 vertices=14268 65BD9268536B8CCC
-recreate 1: draws=27 vertices=14300 1CAB02F3005AB233
-recreate 2: draws=27 vertices=14296 E08745E2C53282CD
-recreate 3: draws=27 vertices=14296 A6698E917BE12650
-recreate 4: draws=27 vertices=14296 E82B0A6D769C9706
-recreate 5: draws=27 vertices=14296 05DDE5C5EBBD5CEF
-edit 0: draws=27 vertices=12892 6F6DD55BBE3BF05D
-edit 1: draws=27 vertices=12904 9D1F1EDC78BD61E5
-edit 2: draws=27 vertices=12904 68B919F27D4B0728
-edit 3: draws=27 vertices=12904 AEA0C6627346D29F
-edit 4: draws=27 vertices=12908 35787E96B7B974B4
-edit 5: draws=27 vertices=12904 9D5F2401AB2E3E82
-edit cheats 0: draws=27 vertices=12900 B309ABAC03C47825
-edit cheats 1: draws=27 vertices=12928 D4F8A47BE98DE91D
-edit cheats 2: draws=27 vertices=12928 B3B076447BD8B39A
-edit cheats 3: draws=27 vertices=12928 FE18E084AC183BCB
-edit cheats 4: draws=27 vertices=12928 4754BF654150519E
-edit cheats 5: draws=27 vertices=12932 A725088B5CE4657C
+empty: draws=27 vertices=9947 5F2B83CEC7620DB1
+short: draws=27 vertices=10857 1076CE73B148C4F7
+scrolled: draws=27 vertices=11721 9B52BBB6EAAFE606
+hover: draws=27 vertices=10857 DEDC3CE33D36A5D4
+hover play: draws=27 vertices=10857 C0753090C8C48530
+focus 1: draws=27 vertices=10857 1171E34DFC3E72EF
+focus 2: draws=27 vertices=10857 70F65110FCD13873
+focus 3: draws=27 vertices=10857 DD59C4300651D3F5
+focus 4: draws=27 vertices=10857 1CE77E6A48D9935F
+focus 5: draws=27 vertices=10857 C6E5002E747FA960
+focus 6: draws=27 vertices=10857 7E0E0BE59349F63B
+focus 7: draws=27 vertices=10861 80DE896D9EA14591
+focus 8: draws=27 vertices=10857 E5ADE11A36F04F6E
+search: draws=27 vertices=9957 DAB9BC0E6388165D
+question: draws=27 vertices=10849 37566358B1AE9356
+question delete focused: draws=27 vertices=11385 25A31919726444CF
+create 0: draws=27 vertices=10172 452C2C6D5BE5E221
+create 1: draws=27 vertices=10204 727A73118651263F
+create 2: draws=27 vertices=10200 DAD0613B6922F687
+create 3: draws=27 vertices=10200 397E6880867FD79C
+create 4: draws=27 vertices=10200 BD711AD98849CCC2
+create 5: draws=27 vertices=10200 31F87F017E6D88B4
+recreate 0: draws=27 vertices=10068 38CE654C1B8DBEEB
+recreate 1: draws=27 vertices=10100 991D018830C4CD9A
+recreate 2: draws=27 vertices=10096 21E36796A1E68885
+recreate 3: draws=27 vertices=10096 F34C73264C5C1498
+recreate 4: draws=27 vertices=10096 5B1158927E205BB7
+recreate 5: draws=27 vertices=10096 4531CF4AC806A9B8
+edit 0: draws=27 vertices=9700 53C310D9AABB880D
+edit 1: draws=27 vertices=9712 B206FDEAC0E60564
+edit 2: draws=27 vertices=9712 331874DC0B64A7A8
+edit 3: draws=27 vertices=9712 4624CE13478336E4
+edit 4: draws=27 vertices=9716 E397CF41498987B3
+edit 5: draws=27 vertices=9712 D8FE917EEFA824EB
+edit cheats 0: draws=27 vertices=9708 F75D8DED7826B0D9
+edit cheats 1: draws=27 vertices=9736 68401C0B1B9AB4EC
+edit cheats 2: draws=27 vertices=9736 C1209485600EF7A1
+edit cheats 3: draws=27 vertices=9736 82CE95792645A371
+edit cheats 4: draws=27 vertices=9736 5E5352E7DFF224BB
+edit cheats 5: draws=27 vertices=9740 D5B464C516F9E461
 == pictures worlds en 1920
-empty: draws=27 vertices=13131 9CE238AFA2CCB982
-short: draws=27 vertices=13105 30D187A57BDC3C4B
-scrolled: draws=27 vertices=13937 8F4C49C20055CBE4
-hover: draws=27 vertices=13105 9F7118694581250E
-hover play: draws=27 vertices=13105 0AA657D5EA3306EE
-focus 1: draws=27 vertices=13105 0E45A4BB0F311CD3
-focus 2: draws=27 vertices=13105 24F8F56593814BF0
-focus 3: draws=27 vertices=13105 352FAAB00F414A92
-focus 4: draws=27 vertices=13105 4801980D5B8EE3FB
-focus 5: draws=27 vertices=13105 4EF8A3D9DEF555EE
-focus 6: draws=27 vertices=13105 F3933583179DF7C3
-focus 7: draws=27 vertices=13109 4A9931594C1BF059
-focus 8: draws=27 vertices=13105 1CA9ECDD4DA29EAE
-search: draws=27 vertices=11969 064BCE76856C66E2
-question: draws=27 vertices=13097 3116FB847CEC4F54
-question delete focused: draws=27 vertices=15997 88F4CD10ECC0A370
-create 0: draws=27 vertices=14836 E1ED7F47493E9949
-create 1: draws=27 vertices=14868 11C39D9408EE7E99
-create 2: draws=27 vertices=14864 F199F914863B894B
-create 3: draws=27 vertices=14864 9DA2600434D6BAC7
-create 4: draws=27 vertices=14864 7044C353FCCC7D8D
-create 5: draws=27 vertices=14864 3151E8502065B899
-recreate 0: draws=27 vertices=14484 BE2663E642785777
-recreate 1: draws=27 vertices=14516 D0ADD16D747CF145
-recreate 2: draws=27 vertices=14512 4EF689668F8557F3
-recreate 3: draws=27 vertices=14512 C8B129FAE2E5F97A
-recreate 4: draws=27 vertices=14512 859918919DA0EB52
-recreate 5: draws=27 vertices=14512 32D74EEBC8163E8D
-edit 0: draws=27 vertices=12964 5CC9E2E5DA6898FD
-edit 1: draws=27 vertices=12976 656B4D0EB1959D27
-edit 2: draws=27 vertices=12976 056AF173C0CF825E
-edit 3: draws=27 vertices=12976 F8AFE3726DB2164B
-edit 4: draws=27 vertices=12980 C9A4CA318B6372E9
-edit 5: draws=27 vertices=12976 D2C623E69C102681
-edit cheats 0: draws=27 vertices=12972 8952C13EB129615A
-edit cheats 1: draws=27 vertices=13000 80874D98D9B43B4E
-edit cheats 2: draws=27 vertices=13000 0B05B68A0F8E0887
-edit cheats 3: draws=27 vertices=13000 F0E4C44BEE582A5E
-edit cheats 4: draws=27 vertices=13000 BA2DE4790CBE7A06
-edit cheats 5: draws=27 vertices=13004 5EB355297D0F152D
+empty: draws=27 vertices=9939 DCE8FCC8BC062EDC
+short: draws=27 vertices=10865 ED09E9F78A5C1300
+scrolled: draws=27 vertices=11697 F4D6ADCA1E0F4C15
+hover: draws=27 vertices=10865 982FDD2E9D8E4599
+hover play: draws=27 vertices=10865 0AB53AEC9CB48496
+focus 1: draws=27 vertices=10865 7620FE2B603561FA
+focus 2: draws=27 vertices=10865 2B792344F3E7BDBA
+focus 3: draws=27 vertices=10865 64918642DB7B2E3A
+focus 4: draws=27 vertices=10865 7CE9A2E667B39036
+focus 5: draws=27 vertices=10865 93A25EDEA94972DE
+focus 6: draws=27 vertices=10865 EE4729E1DCC680EE
+focus 7: draws=27 vertices=10869 987B1256AB835075
+focus 8: draws=27 vertices=10865 2FEC0729DD28A281
+search: draws=27 vertices=9981 0E35DF95EFD44288
+question: draws=27 vertices=10857 5D3BDA2767BB8D55
+question delete focused: draws=27 vertices=11545 BC911294D83BDFCE
+create 0: draws=27 vertices=10188 E4CF82F5EB7AAF96
+create 1: draws=27 vertices=10220 00691A3ACA62B23C
+create 2: draws=27 vertices=10216 BB2E8702A53B0281
+create 3: draws=27 vertices=10216 A29E52474C0B2EB1
+create 4: draws=27 vertices=10216 D5546F2674114A6A
+create 5: draws=27 vertices=10216 5AACE9077393183F
+recreate 0: draws=27 vertices=10116 2895052EEF0E5EAC
+recreate 1: draws=27 vertices=10148 B5D9283C1D0CF3AF
+recreate 2: draws=27 vertices=10144 4C6F7B7C6734A4C0
+recreate 3: draws=27 vertices=10144 840A407AA1724C4E
+recreate 4: draws=27 vertices=10144 264F30206A445C09
+recreate 5: draws=27 vertices=10144 37A5822F20BFE419
+edit 0: draws=27 vertices=9716 14F473569BB99706
+edit 1: draws=27 vertices=9728 863E68EDF6062E47
+edit 2: draws=27 vertices=9728 22003DF08EC369F3
+edit 3: draws=27 vertices=9728 B81587B23DC6DED1
+edit 4: draws=27 vertices=9732 8A81E783D4D275BF
+edit 5: draws=27 vertices=9728 C9216CE73F0C2147
+edit cheats 0: draws=27 vertices=9724 141B6EE6B8C5AC24
+edit cheats 1: draws=27 vertices=9752 7FBE9DE151E833B9
+edit cheats 2: draws=27 vertices=9752 1CBEA4593E5136E1
+edit cheats 3: draws=27 vertices=9752 F89EE67CCBAA2CBB
+edit cheats 4: draws=27 vertices=9752 30CAF6EE69A3E9E9
+edit cheats 5: draws=27 vertices=9756 176CD60A578ED1AB
 == start last played not written
 failed=False error='' local=True notice='The world could not be saved. Check the worlds folder.' scene=- calls=host start[world_0];touch[world_0];login[127.0.0.1:59001,local,SECRET];characters;enter
 later scene=WorldGameplay
@@ -864,42 +864,42 @@ later scene=-
 failed=True error='Invalid username or password.' local=False notice='' scene=- calls=login[:0,,];host start[world_0];touch[world_0];login;host stop
 later scene=-
 == pictures loading vi 1280
-starting 1: draws=26 vertices=10154 2F0BF2093CFC9772
-starting 8: draws=26 vertices=10174 1CFD2077F00B4385
-starting 200: draws=26 vertices=10622 B6A1929D8FDA70CF
-authenticating 12: draws=26 vertices=10354 727E266A1AE5ED66
-entering 12: draws=26 vertices=10758 88265476C3F2F5C3
-finalizing 1: draws=26 vertices=9954 765A286FB0363D1B
-finalizing 200: draws=26 vertices=10094 EE4B22183479A50E
-failed one line: draws=27 vertices=10098 0B42597FE52DC784
-failed two lines: draws=27 vertices=14058 6210A72ED49A6965
+starting 1: draws=26 vertices=8894 F44748EDAFC72818
+starting 8: draws=26 vertices=8914 2B46604C5D3A733F
+starting 200: draws=26 vertices=9334 0F5D95CB92703C2E
+authenticating 12: draws=26 vertices=9234 64D49D0A54C182CC
+entering 12: draws=26 vertices=9470 8C1E9B759EC182FD
+finalizing 1: draws=26 vertices=8862 EC191D001B464556
+finalizing 200: draws=26 vertices=8946 7061383FCD8B4C5F
+failed one line: draws=27 vertices=8894 00AF2A2BB6496B1F
+failed two lines: draws=27 vertices=9774 C217CFED2038D3FF
 == pictures loading en 1920
-starting 1: draws=26 vertices=10030 F1ECEF3C92FC14B8
-starting 8: draws=26 vertices=10050 3440E093429AAF8E
-starting 200: draws=26 vertices=10498 2E839FB29CB09E84
-authenticating 12: draws=26 vertices=10446 146EB5953A58E5CF
-entering 12: draws=26 vertices=10634 15C1816208346F9D
-finalizing 1: draws=26 vertices=10046 F0DCFDAEB0DBEA6C
-finalizing 200: draws=26 vertices=10186 166CEDC2BD7E893E
-failed one line: draws=27 vertices=10046 152F64742997030E
-failed two lines: draws=27 vertices=14006 E38D5F63D7721449
+starting 1: draws=26 vertices=8910 80D101F3DBB3E8FC
+starting 8: draws=26 vertices=8930 FF3A3527C8A178B7
+starting 200: draws=26 vertices=9350 8344CA7721BE71F8
+authenticating 12: draws=26 vertices=9298 7D8659F397A95AEF
+entering 12: draws=26 vertices=9486 5E048313211C3615
+finalizing 1: draws=26 vertices=8926 540C1200224D3B3C
+finalizing 200: draws=26 vertices=9010 F9635C318ACD6DDD
+failed one line: draws=27 vertices=8926 BF5663E40EB327E9
+failed two lines: draws=27 vertices=9806 D241A7744FEDAD41
 == pictures loading en 1280
-starting 1: draws=26 vertices=9974 31EFB25338AC83EE
-starting 8: draws=26 vertices=9994 6BE987660A2E797C
-starting 200: draws=26 vertices=10442 90E83A82A551DA24
-authenticating 12: draws=26 vertices=10390 59911BFA002803FF
-entering 12: draws=26 vertices=10578 098C09F94B010DF5
-finalizing 1: draws=26 vertices=9990 DB130F6173CC59C1
-finalizing 200: draws=26 vertices=10130 615FE40C9D1E9E26
-failed one line: draws=27 vertices=9990 929C7B75666A694D
-failed two lines: draws=27 vertices=13950 86DEF416A08C7F96
+starting 1: draws=26 vertices=8854 776EAB5F69084233
+starting 8: draws=26 vertices=8874 B73B56B6C74E7B2B
+starting 200: draws=26 vertices=9294 E231E30C1315E533
+authenticating 12: draws=26 vertices=9242 ACA5EB3BF21A1226
+entering 12: draws=26 vertices=9430 F31992E252F27C29
+finalizing 1: draws=26 vertices=8870 21316F81D0FDD61E
+finalizing 200: draws=26 vertices=8954 0C61E2D0AAEA6D09
+failed one line: draws=27 vertices=8870 A23D3D8749C1BF3C
+failed two lines: draws=27 vertices=9750 655B618D4E5EF06D
 == pictures loading vi 1920
-starting 1: draws=26 vertices=10210 6ABE7A535B308A30
-starting 8: draws=26 vertices=10230 A85E7CC813AAAEEC
-starting 200: draws=26 vertices=10678 FDE4F56D4A3D8B25
-authenticating 12: draws=26 vertices=10410 8EDD2C791BDE31F4
-entering 12: draws=26 vertices=10814 A8D7B1C19E466FFF
-finalizing 1: draws=26 vertices=10010 317D175AA26F4B69
-finalizing 200: draws=26 vertices=10150 8006887EB575E010
-failed one line: draws=27 vertices=10154 FAD2095C7C23F342
-failed two lines: draws=27 vertices=14114 76A07813B4D2CC42
+starting 1: draws=26 vertices=8950 B7011E40CD6B58E8
+starting 8: draws=26 vertices=8970 CFFD6B3908861CDA
+starting 200: draws=26 vertices=9390 4D9353BA41FB16E1
+authenticating 12: draws=26 vertices=9290 A58DB6D3A55DBA4F
+entering 12: draws=26 vertices=9526 3D2F4EE6384D8628
+finalizing 1: draws=26 vertices=8918 D0CBC707A167A32D
+finalizing 200: draws=26 vertices=9002 A668784A012E07CE
+failed one line: draws=27 vertices=8950 9AD51BA69511A475
+failed two lines: draws=27 vertices=9830 05C3E066E9F517C2

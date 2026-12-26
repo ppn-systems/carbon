@@ -153,6 +153,17 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
     internal HudOverlayRenderer? HudRenderer => _hudRenderer;
 
+    /// <summary>Gets the renderer of the world (tests).</summary>
+    internal WorldSceneRenderer? WorldRenderer => _worldRenderer;
+
+    // What only one way of ending a frame does, between the session's news and the sounds.
+    private enum FrameEnd
+    {
+        Covered,
+        DeathScreen,
+        Living,
+    }
+
     // Whether the world and the HUD hear the player: not while the flight covers them.
     private bool Listens => _hudRenderer?.FlightCoversWorld != true;
 
@@ -346,8 +357,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         // A Controls row waiting for a key takes the whole frame; a death takes it back.
         if (listens && _session.Death.View is null && _hudRenderer.SettingsWindow.PollKeyCapture(context.Input, context.WindowWidth, context.WindowHeight))
         {
-            _session.Update(dt, Vector2.Zero, sprint: false);
-            this.PlaySounds(Vector2.Zero, sprint: false, dt);
+            this.EndFrame(context, dt, Vector2.Zero, sprint: false, FrameEnd.Covered);
             return;
         }
 
@@ -379,9 +389,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
                 _party?.Sync(_frameCount);
             }
 
-            _session.Update(dt, Vector2.Zero, sprint: false);
-            _hudRenderer.FollowDeath(_session);
-            this.PlaySounds(Vector2.Zero, sprint: false, dt);
+            this.EndFrame(context, dt, Vector2.Zero, sprint: false, FrameEnd.DeathScreen);
             return;
         }
 
@@ -447,8 +455,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
             // Another window's key switches to it from the pause menu too; the HUD stays as it is under a menu.
             _hotkeys!.RouteToggles(input with { ToggleHudPressed = false });
-            _session.Update(dt, Vector2.Zero, sprint: false);
-            this.PlaySounds(Vector2.Zero, sprint: false, dt);
+            this.EndFrame(context, dt, Vector2.Zero, sprint: false, FrameEnd.Covered);
             return;
         }
 
@@ -518,23 +525,41 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         bool sprint = !_hudState.IsCapturingText && input.Sprint;
         bool jump = _flight!.Jump(in input, (float)dt);
 
+        this.EndFrame(context, dt, move, sprint, FrameEnd.Living, jump);
+    }
+
+    // Every frame of the world ends here: the session moves, its changes and notices are taken, the sounds play.
+    private void EndFrame(SceneContext context, double dt, Vector2 move, bool sprint, FrameEnd end, bool jump = false)
+    {
         _session.Update(dt, move, sprint, jump);
-
         this.FlushSessionFeeds();
+        if (end == FrameEnd.DeathScreen)
+        {
+            _hudRenderer!.FollowDeath(_session);
+        }
+        else if (end == FrameEnd.Living)
+        {
+            this.FollowHero(context, (float)dt);
+        }
 
+        this.PlaySounds(move, sprint, dt);
+    }
+
+    // A living frame shows where the hero went: the telemetry, the explored map and the camera follow.
+    private void FollowHero(SceneContext context, float dt)
+    {
         Vector2 playerPos = _session.LocalPlayerInterpolatedPosition;
         float tileSize = _session.ChunkWorld.TileSize;
         int ptx = (int)MathF.Floor(playerPos.X / tileSize);
         int pty = (int)MathF.Floor(playerPos.Y / tileSize);
 
-        _telemetry.Update(context.Window, _session, _session, _worldRenderer.VectorArt, ptx, pty, _evictDistantMeshes);
-        _hudRenderer?.UpdateExploration(_session, (float)dt, _options.CaptureFrames > 0 || _options.AutoExit ? int.MaxValue : 4);
+        _telemetry.Update(context.Window, _session, _session, _worldRenderer!.VectorArt, ptx, pty, _evictDistantMeshes);
+        _hudRenderer!.UpdateExploration(_session, dt, _options.CaptureFrames > 0 || _options.AutoExit ? int.MaxValue : 4);
 
         bool inside = _worldRenderer.TryGetBuildingAt(playerPos, out RectangleF room);
-        float rateDt = _options.CaptureFrames > 0 ? 1f / 15f : (float)dt;
-        _cameraRig.Update(playerPos, inside, in room, rateDt);
+        float rateDt = _options.CaptureFrames > 0 ? 1f / 15f : dt;
+        _cameraRig!.Update(playerPos, inside, in room, rateDt);
         _bossLean.Apply(_camera!, playerPos, _session.RemoteEntities, tileSize, !inside && !_worldRenderer.Feel.ReduceMotion, rateDt);
-        this.PlaySounds(move, sprint, dt);
     }
 
     // Every frame that shows the world sounds it, under the death screen and the pause menu too.

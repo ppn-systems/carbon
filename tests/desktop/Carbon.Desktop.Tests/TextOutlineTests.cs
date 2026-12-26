@@ -16,7 +16,7 @@ using Xunit;
 
 namespace Carbon.Desktop.Tests;
 
-/// <summary>How many copies make a text outline: eight for a thin one, rings for a wide one.</summary>
+/// <summary>An outlined letter is its baked edge and its face (ADR-146), however large it is drawn.</summary>
 public sealed class TextOutlineTests : IDisposable
 {
     private readonly GraphicsDevice _device = new(HeadlessGl.Create());
@@ -31,19 +31,25 @@ public sealed class TextOutlineTests : IDisposable
     }
 
     [Theory]
-    [InlineData(1f, 9)]
-    [InlineData(3f, 25)]
-    [InlineData(4f, 49)]
-    public void DrawOutlinedString_StampsRings_NoFurtherApartThanOneAndAHalfUnits(float scale, int copies)
+    [InlineData(0.75f)]
+    [InlineData(0.875f)]
+    [InlineData(1f)]
+    [InlineData(1.25f)]
+    [InlineData(1.5f)]
+    [InlineData(2f)]
+    public void An_outlined_letter_is_two_quads(float uiScale)
     {
         LocaleInfo locale = GameText.Current.Locales.Single(info => info.Code == "en");
-        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(locale));
+        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(locale), uiScale);
 
-        _sprites.Begin();
-        _sprites.DrawOutlinedString(font, "I", Vector2.Zero, ColorRgba.White, ColorRgba.Black, 1, scale);
-        int count = BatchContents.SpriteCount(_sprites);
-        _sprites.End();
+        foreach (float scale in new[] { 0.75f, 1f, 1.3f, 1.8f, 3f, 4f })
+        {
+            _sprites.Begin();
+            _sprites.DrawOutlinedString(font, "I", Vector2.Zero, ColorRgba.White, ColorRgba.Black, scale);
+            int count = BatchContents.SpriteCount(_sprites);
+            _sprites.End();
 
-        count.Should().Be(copies, "the face is one of the quads and the outline the rest");
+            count.Should().Be(2, $"one quad is the edge and one the face, at text scale {scale}");
+        }
     }
 }

@@ -71,9 +71,6 @@ internal static class NameplateStyle
     /// <summary>Scales a colour's opacity.</summary>
     public static ColorRgba Fade(ColorRgba color, float alpha) => new(color.R, color.G, color.B, (byte)(color.A * alpha));
 
-    /// <summary>Gets the text outline at <paramref name="alpha"/>: it fades faster, or a fading word turns into a blot.</summary>
-    public static ColorRgba Outline(float alpha) => Fade(UiPalette.TextOutline, alpha * alpha);
-
     private static void CutRectangle(GeometryBatch batch, in RectangleF rect, float alpha)
     {
         float c = MathF.Min(QuadCorner, rect.Height * 0.5f);
