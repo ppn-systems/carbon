@@ -223,7 +223,7 @@ public sealed class TradeWindow : HudServerWindow<TraderView>
         return taken;
     }
 
-    internal override bool HandleWheel(in HudPointer p, int notches)
+    internal override bool HandleWheel(IWorldSession session, in HudWindowInput p, int notches)
     {
         if (this.Content is { } trader)
         {

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Gameplay.Input;
 using System;
 using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.Abstractions.Session;
@@ -34,5 +35,5 @@ internal sealed class PlayerTradeDriver
     }
 
     public void HandleWindowInput(in DesktopInputFrame input, int width, int height) =>
-        _hud.Input.DeliverInput(_session, StationFrames.Of(in input, width, height));
+        _hud.Input.DeliverInput(_session, WindowFrames.Of(in input, width, height));
 }

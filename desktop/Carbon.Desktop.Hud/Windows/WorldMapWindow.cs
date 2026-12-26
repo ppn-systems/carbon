@@ -51,8 +51,30 @@ public sealed class WorldMapWindow : HudWindow
 
     internal override TextFieldBuffer? TextField => this.Map.PinName;
 
-    internal override bool HandleWheel(in HudPointer p, int notches) =>
+    internal override bool HandleWheel(IWorldSession session, in HudWindowInput p, int notches) =>
         _widget.HandleWheel(notches, p.Mouse, this.Map, _exploration.Map.Pins, _exploration.Map.Way, p.ViewportWidth, p.ViewportHeight);
+
+    /// <summary>Enter commits a pin's name, the ping buttons tell the party a tile, and the rest is the map's own.</summary>
+    internal override void HandleInput(IWorldSession session, in HudWindowInput input)
+    {
+        if (this.IsCapturingText && input.Confirm)
+        {
+            this.ConfirmWorldMapPinName();
+        }
+
+        if (input.PingPressed &&
+            _widget.TryGetTile(input.Mouse, _exploration.Map.Pins, _exploration.Map.Way, this.Map, input.ViewportWidth, input.ViewportHeight, out int tileX, out int tileY))
+        {
+            _ = session.Parties.TryPing(tileX, tileY, input.PingKind);
+        }
+
+        if (!_widget.HandleInput(
+            input.Mouse, input.LeftPressed, input.LeftHeld, input.RightPressed, this.Map, _exploration.Map.Pins, _exploration.Map.Way, session, input.ViewportWidth,
+            input.ViewportHeight))
+        {
+            this.Registry.Close(this);
+        }
+    }
 
     /// <summary>Opens the expanded World Map modal centered on the local player.</summary>
     public void OpenWorldMapModal(IWorldReadModel world)
@@ -71,32 +93,6 @@ public sealed class WorldMapWindow : HudWindow
         }
 
         this.Registry.Open(this);
-    }
-
-    /// <summary>Processes mouse clicks and drag-panning inside the World Map modal.</summary>
-    public bool HandleWorldMapInput(
-        IWorldReadModel world,
-        Vector2 mousePos,
-        bool leftClickPressed,
-        bool leftMouseDown,
-        bool rightClickPressed,
-        int viewportWidth,
-        int viewportHeight)
-    {
-        ArgumentNullException.ThrowIfNull(world);
-        if (!_surface.State.IsVisible || !this.IsOpen || viewportWidth <= 0 || viewportHeight <= 0)
-        {
-            return false;
-        }
-
-        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        if (!_widget.HandleInput(mousePos, leftClickPressed, leftMouseDown, rightClickPressed, this.Map, _exploration.Map.Pins, _exploration.Map.Way, world, viewportWidth, viewportHeight))
-        {
-            this.Registry.Close(this);
-            return false;
-        }
-
-        return true;
     }
 
     /// <summary>Gets the tile under the cursor when it is over the open World Map's terrain.</summary>

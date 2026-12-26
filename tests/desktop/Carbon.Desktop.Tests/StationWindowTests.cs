@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Contracts.Entities;
 using System;
@@ -327,7 +328,7 @@ public sealed class StationWindowTests : IDisposable
 
     private void Sync(HudWindow window) => window.Sync(_session, 0.1f);
 
-    private void Deliver(DesktopInputFrame input, int width, int height) => _hud.Input.DeliverInput(_session, StationFrames.Of(in input, width, height));
+    private void Deliver(DesktopInputFrame input, int width, int height) => _hud.Input.DeliverInput(_session, WindowFrames.Of(in input, width, height));
 
     private static AuctionContents Auction() => new(new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 0, [], [], []);
 

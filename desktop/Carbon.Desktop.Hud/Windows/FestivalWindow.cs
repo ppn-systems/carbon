@@ -60,9 +60,9 @@ public sealed class FestivalWindow : HudWindow
 
     internal override bool Contains(Vector2 mouse, int width, int height) => FestivalWindowLayout.Panel(width, height, _rows).Contains(mouse);
 
-    internal override bool HandlePointer(in HudPointer p)
+    internal override bool HandlePointer(IWorldSession session, in HudWindowInput p)
     {
-        _rows = Offers(p.World.Season.Festivals, p.World.Season.View.Season);
+        _rows = Offers(session.Season.Festivals, session.Season.View.Season);
         RectangleF panel = FestivalWindowLayout.Panel(p.ViewportWidth, p.ViewportHeight, _rows);
         if (!panel.Contains(p.Mouse) || FestivalWindowLayout.Close(in panel).Contains(p.Mouse))
         {
@@ -70,10 +70,10 @@ public sealed class FestivalWindow : HudWindow
             return true;
         }
 
-        uint item = FestivalShopWidget.HitTest(p.World.Season.Festivals.Get(p.World.Season.View.Season), in panel, p.Mouse);
+        uint item = FestivalShopWidget.HitTest(session.Season.Festivals.Get(session.Season.View.Season), in panel, p.Mouse);
         if (item != 0U)
         {
-            _ = p.World.Season.TryExchange(this.KeeperNetworkId, (ushort)item, p.Shift ? BulkBuy : (ushort)1);
+            _ = session.Season.TryExchange(this.KeeperNetworkId, (ushort)item, p.Shift ? BulkBuy : (ushort)1);
         }
 
         return true;

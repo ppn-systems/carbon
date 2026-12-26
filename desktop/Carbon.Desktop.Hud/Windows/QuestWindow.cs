@@ -80,7 +80,7 @@ public sealed class QuestWindow : HudWindow
 
     internal override bool Contains(Vector2 mouse, int width, int height) => QuestWindowLayout.Contains(mouse, width, height);
 
-    internal override bool HandlePointer(in HudPointer p)
+    internal override bool HandlePointer(IWorldSession session, in HudWindowInput p)
     {
         RectangleF panel = QuestWindowLayout.Panel(p.ViewportWidth, p.ViewportHeight);
         if (!panel.Contains(p.Mouse) || QuestWindowLayout.Close(in panel).Contains(p.Mouse))
@@ -90,7 +90,7 @@ public sealed class QuestWindow : HudWindow
             return true;
         }
 
-        this.Sync(p.World, in panel);
+        this.Sync(session, in panel);
         RectangleF track = QuestWindowLayout.ScrollTrack(in panel);
         if (this.Log.ScrollBar.HandlePointer(in track, this.Log.Range, p.Mouse, pressed: true, down: true))
         {
@@ -104,7 +104,7 @@ public sealed class QuestWindow : HudWindow
         }
 
         // A finished quest is only read.
-        if (!this.ReadsCurrent(p.World))
+        if (!this.ReadsCurrent(session))
         {
             return true;
         }
@@ -112,33 +112,33 @@ public sealed class QuestWindow : HudWindow
         ulong npc = this.NpcNetworkId;
         if (QuestWindowLayout.Primary(in panel).Contains(p.Mouse))
         {
-            if (QuestOffer.CanAccept(p.World))
+            if (QuestOffer.CanAccept(session))
             {
-                _ = p.World.Quests.TrySend(QuestAction.Accept, npc, tracked: false);
+                _ = session.Quests.TrySend(QuestAction.Accept, npc, tracked: false);
             }
-            else if (QuestOffer.CanTurnIn(p.World, npc))
+            else if (QuestOffer.CanTurnIn(session, npc))
             {
-                _ = p.World.Quests.TrySend(QuestAction.TurnIn, npc, tracked: false);
+                _ = session.Quests.TrySend(QuestAction.TurnIn, npc, tracked: false);
             }
         }
         else if (QuestWindowLayout.Track(in panel).Contains(p.Mouse))
         {
-            _ = p.World.Quests.TrySend(QuestAction.Track, npc, !p.World.Quests.View.Tracked);
+            _ = session.Quests.TrySend(QuestAction.Track, npc, !session.Quests.View.Tracked);
         }
-        else if (QuestOffer.CanSkip(p.World) && QuestWindowLayout.Skip(in panel).Contains(p.Mouse) &&
-            _skip.Press(p.World.Quests.Catalog[p.World.Quests.View.Completed].Id, this.Now))
+        else if (QuestOffer.CanSkip(session) && QuestWindowLayout.Skip(in panel).Contains(p.Mouse) &&
+            _skip.Press(session.Quests.Catalog[session.Quests.View.Completed].Id, this.Now))
         {
             // The reward is gone for good, so the first press only asked.
-            _ = p.World.Quests.TrySend(QuestAction.Skip, npc, tracked: false);
+            _ = session.Quests.TrySend(QuestAction.Skip, npc, tracked: false);
         }
 
         return true;
     }
 
-    internal override bool HandleWheel(in HudPointer p, int notches)
+    internal override bool HandleWheel(IWorldSession session, in HudWindowInput p, int notches)
     {
         RectangleF panel = QuestWindowLayout.Panel(p.ViewportWidth, p.ViewportHeight);
-        this.Sync(p.World, in panel);
+        this.Sync(session, in panel);
         _ = this.Log.Range.Step(notches);
         return true;
     }

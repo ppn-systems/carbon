@@ -55,10 +55,10 @@ public sealed class RiftWindow : HudWindow
 
     internal override bool Contains(Vector2 mouse, int width, int height) => RiftWindowLayout.Contains(mouse, width, height);
 
-    internal override bool HandlePointer(in HudPointer p)
+    internal override bool HandlePointer(IWorldSession session, in HudWindowInput p)
     {
         RectangleF panel = RiftWindowLayout.Panel(p.ViewportWidth, p.ViewportHeight);
-        RiftView view = p.World.Rift.View;
+        RiftView view = session.Rift.View;
         int tier = RiftModalWidget.ChosenTier(in view, this.Tier);
         switch (RiftModalWidget.HitTest(in view, in panel, p.Mouse, this.Tier))
         {
@@ -72,13 +72,13 @@ public sealed class RiftWindow : HudWindow
                 this.Tier = tier + 1;
                 break;
             case RiftWindowAction.Open:
-                _ = p.World.Rift.TrySend(RiftAction.Open, this.NpcNetworkId, (byte)tier);
+                _ = session.Rift.TrySend(RiftAction.Open, this.NpcNetworkId, (byte)tier);
                 break;
             case RiftWindowAction.Agree:
-                _ = p.World.Rift.TrySend(RiftAction.Agree, 0UL, 0);
+                _ = session.Rift.TrySend(RiftAction.Agree, 0UL, 0);
                 break;
             case RiftWindowAction.Decline:
-                _ = p.World.Rift.TrySend(RiftAction.Decline, 0UL, 0);
+                _ = session.Rift.TrySend(RiftAction.Decline, 0UL, 0);
                 break;
             case RiftWindowAction.None:
             default:

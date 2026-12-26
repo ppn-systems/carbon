@@ -9,7 +9,7 @@ using Carbon.Desktop.Scenes;
 namespace Carbon.Desktop.Gameplay.Input;
 
 /// <summary>
-/// Gives a frame's input to the open window: the interaction that drives it, or the window itself for a pointer-only one.
+/// Gives a frame's input to the open window: the window itself, or the player modal's router.
 /// The order is the scene's input priority.
 /// </summary>
 internal sealed class OpenWindowInput(
@@ -27,41 +27,23 @@ internal sealed class OpenWindowInput(
             return false;
         }
 
+        HudWindowInput frame = WindowFrames.Of(in input, windowWidth, windowHeight);
         switch (hudState.Windows.Current)
         {
             case PlayerWindow:
                 modalRouter.HandlePlayerModalInput(in input, windowWidth, windowHeight);
-                break;
-            case ForgeWindow:
-                modalRouter.HandleWindowInput(in input, windowWidth, windowHeight);
-                break;
-            case TradeWindow or FurnaceWindow or ChestWindow or GuildVaultWindow or AuctionWindow or MailWindow or BountyBoardWindow or RepairWindow:
-                hudInput.DeliverInput(session, Frame(in input, windowWidth, windowHeight));
-                break;
-            case PlayerTradeWindow when !hudState.IsSingleplayer:
-                hudInput.DeliverInput(session, Frame(in input, windowWidth, windowHeight));
-                break;
-            case WorldMapWindow:
-                modalRouter.HandleWorldMapModalInput(in input, windowWidth, windowHeight);
-                break;
-            case SocialWindow when !hudState.IsSingleplayer:
-                modalRouter.HandleWindowInput(in input, windowWidth, windowHeight);
-                break;
+                return true;
+
+            // A window that only a server fills has no input of its own in a solo world.
+            case PlayerTradeWindow or SocialWindow when hudState.IsSingleplayer:
+                return false;
+            case ForgeWindow or TradeWindow or FurnaceWindow or ChestWindow or GuildVaultWindow or AuctionWindow or MailWindow or BountyBoardWindow or
+                RepairWindow or PlayerTradeWindow or WorldMapWindow or SocialWindow:
+                hudInput.DeliverInput(session, in frame);
+                return true;
             default:
                 // A pointer-only window has the click; with no window the input is the world's.
-                return hudInput.RouteWindowClick(session, session, session.Trading, session.Social, input.MouseScreenPosition, input.LeftClickPressed, windowWidth, windowHeight, input.ShiftHeld);
+                return hudInput.DeliverPointerOnly(session, in frame);
         }
-
-        return true;
     }
-
-    private static HudWindowInput Frame(in DesktopInputFrame input, int windowWidth, int windowHeight) => new(
-        input.MouseScreenPosition,
-        windowWidth,
-        windowHeight,
-        input.LeftClickPressed,
-        input.LeftMouseDown,
-        input.RightClickPressed,
-        input.ShiftHeld,
-        input.ScrollSlotDelta);
 }

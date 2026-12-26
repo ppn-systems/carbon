@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Windows;
 using System;
 using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.S2C;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Parties;
 using Carbon.Desktop.Gameplay.Input;
@@ -14,7 +14,6 @@ using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Networking.Parties;
-using Carbon.Desktop.Scenes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Maps.Generators;
@@ -162,11 +161,10 @@ public sealed class PartyPingClientTests : IDisposable
         _hud.WorldMapWindow.Map.Camera.Place(new Vector2(100f, -40f));
         Vector2 onTerrain = new(560f, 370f);
         _hud.WorldMapWindow.TryGetTileAt(onTerrain, Width, Height, out int x, out int y).Should().BeTrue();
-        WorldModalInputRouter router = new(
-            _session, _hud, _state, new InventoryInputController(_session), new DesktopOptions(), null!, static _ => { }, static _ => { });
         DesktopInputFrame click = Frame(onTerrain) with { MiddleClickPressed = true, PingKind = PartyPingKind.Danger };
+        HudWindowInput frame = WindowFrames.Of(in click, Width, Height);
 
-        router.HandleWorldMapModalInput(in click, Width, Height);
+        _hud.Input.DeliverInput(_session, in frame);
 
         _sent.Received(1).TryPing(x, y, PartyPingKind.Danger);
     }

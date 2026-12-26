@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Gameplay.Input;
 using Carbon.Testing;
 using System;
 using System.Numerics;
@@ -9,7 +11,6 @@ using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Social;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Seasons;
 using Carbon.Desktop.Abstractions.World.Smelting;
@@ -81,7 +82,7 @@ public sealed class GoodsWindowClickTests : IDisposable
         TradeModalLayout layout = TradeModalLayout.For(this.CanvasWidth, this.CanvasHeight, 1, 0);
 
         DesktopInputFrame press = this.Press(layout.Materials);
-        _hud.Input.DeliverInput(_session, StationFrames.Of(in press, Width, Height));
+        _hud.Input.DeliverInput(_session, WindowFrames.Of(in press, Width, Height));
 
         _hud.TradeWindow.Basket.Sale.Lines.Should().NotBeEmpty();
     }
@@ -161,9 +162,7 @@ public sealed class GoodsWindowClickTests : IDisposable
         System.Collections.Immutable.ImmutableArray<FestivalOffer> offers = FestivalCatalog.Embedded.Get(SeasonKind.Christmas)!.Offers;
         RectangleF panel = FestivalWindowLayout.Panel(this.CanvasWidth, this.CanvasHeight, Math.Min(offers.Length, FestivalWindowLayout.MaxRows));
         RectangleF row = FestivalWindowLayout.Row(in panel, 0);
-        IGameplayController controller = Substitute.For<IGameplayController>();
-
-        this.Click(controller, FestivalWindowLayout.Buy(in row));
+        this.Click(FestivalWindowLayout.Buy(in row));
 
         _session.SeasonExchanges.Should().Equal((7UL, (ushort)offers[0].ItemId, 1));
     }
@@ -175,19 +174,18 @@ public sealed class GoodsWindowClickTests : IDisposable
         _session.Inner.Items.Returns(items);
         _session.Inventory[0] = new ItemSlot(items.Rules.LuckyWheel.TicketItemId, 10);
         _hud.LuckyWheelWindow.Open(_session, 3UL);
-        IGameplayController controller = Substitute.For<IGameplayController>();
-
-        this.Click(controller, LuckyWheelLayout.For(this.CanvasWidth, this.CanvasHeight).SpinOne);
+        this.Click(LuckyWheelLayout.For(this.CanvasWidth, this.CanvasHeight).SpinOne);
 
         _ = _session.Inner.LuckyWheel.Received(1).TrySpin(3UL, 1);
     }
 
-    private void Deliver(DesktopInputFrame input) => _hud.Input.DeliverInput(_session, StationFrames.Of(in input, Width, Height));
+    private void Deliver(DesktopInputFrame input) => _hud.Input.DeliverInput(_session, WindowFrames.Of(in input, Width, Height));
 
-    private void Click(IGameplayController controller, RectangleF drawn) =>
-        _ = _hud.Input.RouteWindowClick(
-            _session, controller, Substitute.For<ITraderSession>(), Substitute.For<ISocialSession>(), this.OnScreen(drawn),
-            true, Width, Height);
+    private void Click(RectangleF drawn)
+    {
+        HudWindowInput press = new(this.OnScreen(drawn), Width, Height, LeftPressed: true);
+        _ = _hud.Input.DeliverPointerOnly(_session, in press);
+    }
 
     // Where the middle of a rectangle drawn on the canvas is on the screen.
     private Vector2 OnScreen(RectangleF drawn) => _hud.UiScale.ToWindow(drawn.Center);

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Windows;
 using System;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Input;
@@ -7,8 +8,6 @@ using Carbon.Desktop.Gameplay.Input;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Abstractions.World.Trading;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Tests.Fakes;
@@ -30,7 +29,7 @@ public sealed class SkillMasterWindowTests
     private const int Width = 1280;
     private const int Height = 720;
 
-    private readonly IWorldReadModel _world = QuietWorld.For<IWorldReadModel>();
+    private readonly IWorldSession _world = QuietWorld.For<IWorldSession>();
 
     public SkillMasterWindowTests()
     {
@@ -83,22 +82,24 @@ public sealed class SkillMasterWindowTests
         using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
             Substitute.For<IVectorArtLibrary>(), state);
         hud.SkillMasterWindow.Open(9UL);
-        IGameplayController controller = Substitute.For<IGameplayController>();
         ManualClock clock = new();
         hud.SkillMasterWindow.Time = clock;
         PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(Width, Height);
         RectangleF cancel = SkillMasterModalWidget.GetCancelButtonRect(in layout);
         RectangleF confirm = UiDialogLayout.For(Width, Height, hasCell: false, hasStepper: false).Confirm;
 
-        void Press(RectangleF button) => hud.Input.RouteWindowClick(
-            _world, controller, Substitute.For<ITraderSession>(), Substitute.For<Carbon.Desktop.Abstractions.Social.ISocialSession>(), new Vector2(button.X + 1f, button.Y + 1f), leftClickPressed: true, Width, Height);
+        void Press(RectangleF button)
+        {
+            HudWindowInput press = new(new Vector2(button.X + 1f, button.Y + 1f), Width, Height, LeftPressed: true);
+            _ = hud.Input.DeliverPointerOnly(_world, in press);
+        }
 
         Press(cancel);
-        controller.ReceivedCalls().Should().BeEmpty("the window asks first");
+        _world.DidNotReceiveWithAnyArgs().TrySkillTraining(default, default, default);
         clock.Advance(TimeSpan.FromSeconds(1.0));
         Press(confirm);
 
-        _ = controller.Received(1).TrySkillTraining(9UL, SkillCatalog.WhirlwindId, SkillTrainingOp.Cancel);
+        _ = _world.Received(1).TrySkillTraining(9UL, SkillCatalog.WhirlwindId, SkillTrainingOp.Cancel);
     }
 
     [Fact]
@@ -108,10 +109,10 @@ public sealed class SkillMasterWindowTests
         using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
             Substitute.For<IVectorArtLibrary>(), state);
         hud.SkillMasterWindow.Open(9UL);
-        IGameplayController controller = Substitute.For<IGameplayController>();
         PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(Width, Height);
         RectangleF cancel = SkillMasterModalWidget.GetCancelButtonRect(in layout);
-        _ = hud.Input.RouteWindowClick(_world, controller, Substitute.For<ITraderSession>(), Substitute.For<Carbon.Desktop.Abstractions.Social.ISocialSession>(), new Vector2(cancel.X + 1f, cancel.Y + 1f), leftClickPressed: true, Width, Height);
+        HudWindowInput press = new(new Vector2(cancel.X + 1f, cancel.Y + 1f), Width, Height, LeftPressed: true);
+        _ = hud.Input.DeliverPointerOnly(_world, in press);
         IWorldSession session = QuietWorld.For<IWorldSession>();
         GameplayHotkeyRouter router = new(
             session, hud, state, new InventoryInputController(session), static () => { });
