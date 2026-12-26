@@ -311,6 +311,7 @@ internal sealed class FallScene(TranscriptSink text, ManualClock clock, GameEcon
         Snap("map and token");
 
         // Pulses: one that kills after its caster left the world, one on a monster still standing.
+        // The blow leaves the first a sliver of health, so that only the pulse can kill it.
         Gather();
         (Entity burning, _) = Fake(prey, health: 1.02f);
         Hit(Ben, burning, 1f);
