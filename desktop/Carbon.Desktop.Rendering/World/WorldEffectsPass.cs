@@ -75,6 +75,7 @@ internal sealed class WorldEffectsPass(CombatFeedbackTracker feedback, TownSky t
         _shots.Advance(world, frame.View, frame.Dt);
         _shots.Draw(batch, lights, new ShotSettings(frame.Plain, frame.Feel.ReduceFlashes, frame.Feel.ReduceMotion));
         feedback.DrawDebrisParticles(batch);
+        feedback.DrawLeaves(batch, world);
         WorldActorRenderer.DrawActionTrails(batch, world, world, frame.Hero, frame.Feel.ReduceMotion, frame.Feel.ReduceFlashes);
         CavePortalLights.Collect(lights, _structureEffects.GetSpan(StructureKind.CaveEntrance), _structureEffects.GetSpan(StructureKind.CaveExit), tileSize, frame.View, collectLights);
         BalloonSky air = new(
