@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
@@ -213,6 +214,15 @@ public sealed class WorldCommandExecutorTests
 
         executor.Execute(unknown).Should().Be(new WorldMutationOutcome(OpStatus.Invalid, 0U));
         handlers.Calls.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Constructor_TwoHandlersNamingOneKind_Throws()
+    {
+        RecordingHandlers handlers = new();
+        TargetWorldCommands commands = new(handlers);
+
+        FluentActions.Invoking(() => new WorldCommandExecutor(handlers, NobodyActs(), commands, commands)).Should().Throw<InvalidOperationException>();
     }
 
     private sealed class RecordingHandlers : IWorldCommandTarget, ICommandGates
