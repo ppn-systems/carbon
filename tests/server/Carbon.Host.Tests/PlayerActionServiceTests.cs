@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World;
 using Carbon.Application.World.Hosting;
 using System.Collections.Generic;
 using System.Linq;
@@ -11,7 +12,6 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Acts;
 using Carbon.Application.World.Combat;
-using Carbon.Application.World.Construction;
 using Carbon.Application.World.Inventory;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Needs;
@@ -32,7 +32,6 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Progression.Characters;
-using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Building;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
@@ -829,7 +828,7 @@ public sealed class PlayerActionServiceTests
             WorldTables tables = TestTables.Of(this.Rules, skills: skills);
             GroundLootService loot = new GroundLootRig(this.Simulation, tables, _ids, this.Clock).Drops;
             HashSet<long> dirty = [];
-            ConstructionService construction = new(chunks, StructureCatalog.LoadEmbedded(), (_, _) => false, this.Simulation, 32f, tables, this.Outbound, dirty, (_, _) => (0, 0), (_, _) => { });
+            BuildingRig building = new(chunks, this.Simulation, tables, 32f, this.Outbound, dirty);
             CombatService combat = new(this.Simulation, chunks, MonsterLayer, this.Outbound, (_, output) => output.Clear(), _ => { }, this.Clock);
             this.Projectiles = new ProjectileService(this.Simulation, chunks, MonsterLayer, _ids);
             NeedsService needs = new(this.Simulation, new BuildingGrid(TestStructures.Shipped), 32f, tables, new NeedsConfig(), null, TestGameplayEntropy.Create(1UL));
@@ -844,11 +843,11 @@ public sealed class PlayerActionServiceTests
                 new PropHarvestReward(_ => { }, _ => { }, (_, _) => { }),
                 new PropYieldOnGround(tables, TestGameplayEntropy.Create(1UL), this.Clock, loot, 32f, _ => 1f));
             PropSwing swing = new(
-                this.Simulation, swingTarget, strikes, propNotice, new BagReplicator(this.Outbound), new StructureBlowService(construction, tables, this.Outbound));
+                this.Simulation, swingTarget, strikes, propNotice, new BagReplicator(this.Outbound), building.Blows);
             this.Stamina = new StaminaService(this.Simulation, StaminaTestConfig.Create(itemSwingCosts), this.Outbound);
             this.Wear = new EquipmentWearService(tables, this.Outbound, new BagReplicator(this.Outbound), this.Host, this.Host);
             this.Actions = new PlayerActionService(this.Simulation, 30, MonsterLayer, 1U, tables, this.Clock, new BagReplicator(this.Outbound), combat, this.Projectiles, swingTarget, swing, inventory, needs, this.Stamina, new ConsumableEffects(this.Simulation, combat), this.Host, TestGameplayEntropy.Create(1UL), this.Wear, this.Host,
-                new PlayerActs(new PlayerRegistry(), this.Simulation, this.Outbound, this.Clock, 32f, 30, static (_, _) => { }));
+                new PlayerActs(new PlayerRegistry(), this.Simulation, this.Outbound, this.Clock, 32f, 30, new Onlookers(new SpatialAoiTracker(), this.Outbound)));
 
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Tester", 900UL, 0, 0);
             CharacterRecord character = new(

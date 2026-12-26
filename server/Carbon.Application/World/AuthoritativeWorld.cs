@@ -400,7 +400,7 @@ public sealed class AuthoritativeWorld :
             // ADR-053: furnaces that were smelting when the world was saved carry on.
             _parts.FurnaceRebuild.RebuildLocked();
             _parts.Chests.RebuildLocked();
-            _parts.Doors.CloseAutoOpenedLocked();
+            _parts.Doorways.CloseAutoOpenedLocked();
 
             // Last: who is watered takes the plots, the sprinklers built again and the rights, which WorldLoader loaded before this.
             _parts.Fields?.Import.RestoreSprinklers();
@@ -750,7 +750,7 @@ public sealed class AuthoritativeWorld :
         }
 
         _parts.LuckyWheel.FailPending();
-        _parts.Tower.FailPendingTowerPayments();
+        _parts.TowerKeeper.FailPendingTowerPayments();
         _parts.Chat.FailNearbyLookups();
         _parts.Admin.FailPending();
     }
@@ -945,8 +945,8 @@ public sealed class AuthoritativeWorld :
         }
     }
 
-    /// <inheritdoc cref="Construction.BuildingService.LoadBuildPermissions"/>
-    public void LoadBuildPermissions(IReadOnlyList<(ulong OwnerId, ulong GuestId)> grants) => _parts.Building.LoadBuildPermissions(grants);
+    /// <inheritdoc cref="Construction.BuildRightsRequests.Load"/>
+    public void LoadBuildPermissions(IReadOnlyList<(ulong OwnerId, ulong GuestId)> grants) => _parts.BuildRightsRequests.Load(grants);
 
     /// <inheritdoc/>
     public ValueTask PrepareAuctionAsync(AuctionTicket ticket)

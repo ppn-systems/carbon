@@ -83,20 +83,19 @@ internal sealed class CharacterParts
         this.Chat = new WorldChat.WorldChatService(built.Ground.Players, built.Ground.Simulation, built.Ground.Outbound, built.Ground.BagReplicator, this.ProgressionService, built.Ground.Clock, this.BagLocks);
         this.Updates = new PlayerUpdateReplicator(built.Ground.Outbound, built.Ground.Area, statsSnapshots, this.Chat, built.Ground.Tables);
         this.Power = new Progression.PowerAwardService(built.Ground.Simulation, this.ProgressionService, this.Updates);
-        this.TowerBests = new Tower.TowerBests(built.Gate, built.Dependencies.TowerStore, built.Ground.Logger);
         // Only the rift world clears rifts, and it cannot without the progress it pays by.
         this.RiftLedger = built.Ground.Traits.IsRift || built.Dependencies.RiftStore is not null
             ? new Rift.RiftLedger(built.Dependencies.RiftStore ?? throw new ArgumentNullException(nameof(built), "A rift world needs a rift store."))
             : null;
         QuestRules quests = QuestRules.Compile(
             built.Dependencies.Quests, built.Creature.CreatureCatalog, built.Ground.Tables.ItemRules.ItemCatalog, built.Ground.Npcs);
-        this.StoredBests = new Quests.StoredBests(this.TowerBests, this.RiftLedger, built.Ground.Logger);
+        this.StoredBests = new Quests.StoredBests(built.Ground.Shared.TowerLedger, this.RiftLedger, built.Ground.Logger);
         QuestJournal questJournal = new(built.Ground.Outbound, this.Persistence, this.Chat, quests);
         this.QuestGoals = new Quests.QuestGoals(quests, questJournal, this.ProgressionService, built.Ground.Traits.IsRift);
         // What is built above reads it only inside lambdas, so it waits for the goals it reads again.
         this.Changes = new Persistence.CharacterChanges(this.Persistence, this.Codex, this.QuestGoals);
         this.QuestBest = new Quests.QuestStoredBest(built.Gate, built.Ground.Players, quests, this.QuestGoals, this.StoredBests);
-        QuestAcceptance questAcceptance = new(quests, questJournal, this.QuestGoals, new Quests.QuestHeadStart(built.Ground.ChunkWorld, built.Creature.Construction), this.QuestBest);
+        QuestAcceptance questAcceptance = new(quests, questJournal, this.QuestGoals, new Quests.QuestHeadStart(built.Ground.ChunkWorld, built.Ground.ChunkWorld.Construction), this.QuestBest);
         this.QuestEntry = new Quests.QuestEntry(quests, questJournal, questAcceptance, this.QuestBest);
         QuestReward questReward = new(quests, built.Ground.Tables, built.Ground.RewardDelivery, this.Power, this.Updates, this.Chat);
         QuestHandIn questHandIn = new(quests, questReward, questJournal, this.Changes, built.Ground.ActorsByNetworkId, built.Ground.Simulation);
@@ -184,8 +183,6 @@ internal sealed class CharacterParts
     internal StatusEffectService StatusEffects { get; }
 
     internal Quests.StoredBests StoredBests { get; }
-
-    internal Tower.TowerBests TowerBests { get; }
 
     internal PlayerTradeTable TradeTable { get; }
 
