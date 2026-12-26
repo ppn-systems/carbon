@@ -220,7 +220,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         this.ChestWindow = windows.Register(new ChestWindow(_surface, _toasts.Feed, time));
         this.GuildVaultWindow = windows.Register(new GuildVaultWindow(_surface, _toasts.Feed, time));
         this.AuctionWindow = windows.Register(new AuctionWindow(_surface, _toasts.Feed, time));
-        this.MailWindow = windows.Register(new MailWindow(_surface));
+        this.MailWindow = windows.Register(new MailWindow(_surface, _toasts.Feed, time));
         this.PlayerTradeWindow = windows.Register(new PlayerTradeWindow(_surface));
         this.ForgeWindow = windows.Register(new ForgeWindow(_surface));
         this.SocialWindow = windows.Register(new SocialWindow(_surface, _playerTarget));

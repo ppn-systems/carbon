@@ -15,7 +15,6 @@ using Carbon.Desktop.Abstractions.World.Seasons;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Trading;
-using Carbon.Desktop.Gameplay.Mail;
 using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Hud;
@@ -151,8 +150,7 @@ public sealed class GoodsWindowClickTests : IDisposable
         _hud.MailWindow.Show(new MailContents(0, 1, [new MailEntry(3UL, true, false, "Ann", "hi", 50L, 60, [])], 20L, 30L, 2, 100_000L));
         _hud.MailWindow.View.Selected = 3UL;
 
-        new MailInteraction(_session, _hud).HandleWindowInput(
-            this.Press(MailLayout.For(this.CanvasWidth, this.CanvasHeight).Claim), Width, Height);
+        this.Deliver(this.Press(MailLayout.For(this.CanvasWidth, this.CanvasHeight).Claim));
 
         _ = _session.Inner.Mail.Received(1).TryClaim(3UL);
     }

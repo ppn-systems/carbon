@@ -1,21 +1,27 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Ui.Controls;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Mail;
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Mail;
+using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
-namespace Carbon.Desktop.Gameplay.Mail;
+namespace Carbon.Desktop.Gameplay.Automation;
 
-// Screenshot automation (CARBON_MAIL): real requests only.
-internal sealed partial class MailInteraction
+/// <summary>The screenshot tool's <c>CARBON_MAIL</c> modes: real requests only.</summary>
+/// <param name="session">World session.</param>
+/// <param name="window">The mail window.</param>
+/// <param name="options">Desktop options.</param>
+internal sealed class MailAutomation(IWorldSession session, MailWindow window, DesktopOptions options)
 {
     private bool _autoDone;
     private int _autoNextFrame = 60;
@@ -23,7 +29,7 @@ internal sealed partial class MailInteraction
 
     /// <summary>Gets whether a screenshot should wait for what the <c>CARBON_MAIL</c> mode shows.</summary>
     /// <param name="frame">The scene's frame count.</param>
-    public bool IsCaptureWaiting(int frame) => options?.MailAuto is "inbox" or "write" or "claim" && frame < 2400 && _autoSettled < 30;
+    public bool IsCaptureWaiting(int frame) => options.MailAuto is "inbox" or "write" or "claim" && frame < 2400 && _autoSettled < 30;
 
     /// <summary>
     /// Gets whether what <paramref name="mode"/> names is in the mail <paramref name="window"/>: the window (<c>write</c>),
@@ -40,16 +46,16 @@ internal sealed partial class MailInteraction
     /// <param name="frame">The scene's frame count.</param>
     public void Automate(int frame)
     {
-        string? mode = options?.MailAuto;
-        if (mode is null || !_session.IsReady)
+        string? mode = options.MailAuto;
+        if (mode is null || !session.IsReady)
         {
             return;
         }
 
-        MailContents? active = _session.Mail.Active;
+        MailContents? active = session.Mail.Active;
         if (_autoDone)
         {
-            _autoSettled = IsSceneShown(mode, active, this.View) ? _autoSettled + 1 : 0;
+            _autoSettled = IsSceneShown(mode, active, window.View) ? _autoSettled + 1 : 0;
             return;
         }
 
@@ -65,15 +71,15 @@ internal sealed partial class MailInteraction
         }
 
         // The inbox modes wait for the letter before they open the window.
-        if (mode is "inbox" or "claim" && _session.Mail.Unread == 0 && active is null)
+        if (mode is "inbox" or "claim" && session.Mail.Unread == 0 && active is null)
         {
-            _ = _session.Mail.TryPoll();
+            _ = session.Mail.TryPoll();
             return;
         }
 
         if (active is null)
         {
-            _ = _session.Mail.TryOpen();
+            _ = session.Mail.TryOpen();
             return;
         }
 
@@ -81,40 +87,40 @@ internal sealed partial class MailInteraction
         {
             case "send":
                 this.Fill(name);
-                this.Post();
+                window.Post(session);
                 _autoDone = true;
                 break;
             case "write":
                 this.Fill(name);
-                this.View.Tab = MailTab.Write;
-                this.View.ConfirmSend = true;
+                window.View.Tab = MailTab.Write;
+                window.View.ConfirmSend = true;
                 _autoDone = true;
                 break;
             case "inbox" or "claim" when active.Letters.Count > 0:
-                this.View.Selected = active.Letters[0].Id;
-                _ = mode == "claim" ? _session.Mail.TryClaim(this.View.Selected) : _session.Mail.TryRead(this.View.Selected);
+                window.View.Selected = active.Letters[0].Id;
+                _ = mode == "claim" ? session.Mail.TryClaim(window.View.Selected) : session.Mail.TryRead(window.View.Selected);
                 _autoDone = true;
                 break;
             default:
                 break;
         }
 
-        this.View.Touch();
+        window.View.Touch();
     }
 
     // Two bag stacks, some gold and a Vietnamese message.
     private void Fill(string recipient)
     {
-        this.View.ClearLetter();
-        Type(this.View.Recipient, recipient);
-        Type(this.View.Message, GameText.Get("mail.sample"));
-        Type(this.View.Gold, "500");
+        window.View.ClearLetter();
+        Type(window.View.Recipient, recipient);
+        Type(window.View.Message, GameText.Get("mail.sample"));
+        Type(window.View.Gold, "500");
         for (int i = 0, attached = 0; i < PlayerInventoryLayout.BagLimit && attached < 2; i++)
         {
-            ItemSlot item = BagSlots.Read(_session, i);
+            ItemSlot item = BagSlots.Read(session, i);
             if (!item.IsEmpty)
             {
-                this.View.Toggle(i, in item);
+                window.View.Toggle(i, in item);
                 attached++;
             }
         }
@@ -136,8 +142,8 @@ internal sealed partial class MailInteraction
     {
         name = string.Empty;
         float best = float.MaxValue;
-        Vector2 me = _session.LocalPlayerInterpolatedPosition;
-        IReadOnlyList<RemoteEntityView> remotes = _session.RemoteEntities;
+        Vector2 me = session.LocalPlayerInterpolatedPosition;
+        IReadOnlyList<RemoteEntityView> remotes = session.RemoteEntities;
         for (int i = 0; i < remotes.Count; i++)
         {
             float d = Vector2.DistanceSquared(me, remotes[i].Position);

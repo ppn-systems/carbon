@@ -17,7 +17,6 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Diagnostics;
-using Carbon.Desktop.Gameplay.Mail;
 using Carbon.Desktop.Gameplay.Bounties;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Gameplay.Interaction;
@@ -87,7 +86,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private TradeInteraction? _trade;
     private FurnaceAutomation? _furnaceAutomation;
     private NearbyStorage? _nearbyStorage;
-    private MailInteraction? _mail;
+    private MailAutomation? _mailAutomation;
     private BountyBoardInteraction? _bountyBoard;
     private PlayerTradeInteraction? _playerTrade;
     private readonly TreasureInteraction _treasure = new();
@@ -196,7 +195,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _repair = new RepairInteraction(_session, _hudState.Windows, _hudRenderer.RepairWindow, _options, _flow.Ui);
         _furnaceAutomation = new FurnaceAutomation(_session, _options);
         _nearbyStorage = new NearbyStorage(_session, _hudRenderer);
-        _mail = new MailInteraction(_session, _hudRenderer, _options);
+        _mailAutomation = new MailAutomation(_session, _hudRenderer.MailWindow, _options);
         _bountyBoard = new BountyBoardInteraction(_session, _hudRenderer);
         _playerTrade = new PlayerTradeInteraction(_session, _hudRenderer, _options);
         if (_sound is not null)
@@ -228,7 +227,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _flow,
             this.ApplyZoomPreset,
             task => _pendingLogoutTask = task);
-        _windowInput = new OpenWindowInput(_session, _hudRenderer.Input, _hudState, _modalRouter, _trade, _repair, _mail, _bountyBoard, _playerTrade);
+        _windowInput = new OpenWindowInput(_session, _hudRenderer.Input, _hudState, _modalRouter, _trade, _repair, _bountyBoard, _playerTrade);
         _hotbarKeys = new HotbarKeys(_session, _hudRenderer.InventoryTab, _hudState, _inventoryInput);
         _windowReach = new WindowReach(_session, _hudRenderer, _options);
         _chatInput = new ChatInput(_session, _hudRenderer.ChatPanel, _hudRenderer.SocialWindow, _hudState, _duels, _guildWars, _party);
@@ -413,8 +412,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
         _hudState.TreasureConfirmingGiveUp = _treasure.IsConfirmingGiveUp(_hudState.FrameTime);
         _bountyBoard?.Sync();
-        _mail?.Sync((float)dt);
-        _mail?.Automate(_frameCount);
+        _hudRenderer.MailWindow.Sync(_session, (float)dt);
+        _mailAutomation?.Automate(_frameCount);
         if (!_hudState.IsSingleplayer)
         {
             _playerTrade?.Sync(_frameCount);
@@ -628,7 +627,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
                 _furnaceAutomation?.IsCaptureWaiting(_frameCount) == true || _playerTrade?.IsCaptureWaiting(_frameCount) == true ||
                 _duels?.IsCaptureWaiting(_frameCount) == true || _guildWars?.IsCaptureWaiting(_frameCount) == true ||
                 _party?.IsCaptureWaiting(_frameCount) == true || _riftAutomation?.IsCaptureWaiting(_frameCount) == true ||
-                _mail?.IsCaptureWaiting(_frameCount) == true;
+                _mailAutomation?.IsCaptureWaiting(_frameCount) == true;
             _worldCapture.AfterFrame(
                 context,
                 _frameCount,

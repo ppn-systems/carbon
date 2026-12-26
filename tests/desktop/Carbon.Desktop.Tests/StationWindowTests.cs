@@ -11,7 +11,6 @@ using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Gameplay.Bounties;
-using Carbon.Desktop.Gameplay.Mail;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Bounties;
@@ -206,7 +205,7 @@ public sealed class StationWindowTests : IDisposable
     {
         _session.Inner.Mail.Active.Returns(Mail());
 
-        new MailInteraction(_session, _hud).Sync(0.1f);
+        this.Sync(_hud.MailWindow);
 
         _session.Inner.Mail.Received(1).Close();
         _hud.MailWindow.IsOpen.Should().BeFalse();

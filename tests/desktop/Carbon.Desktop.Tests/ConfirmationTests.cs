@@ -9,7 +9,6 @@ using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Abstractions.World.Treasure;
-using Carbon.Desktop.Gameplay.Mail;
 using Carbon.Desktop.Gameplay.Treasure;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Auction;
@@ -110,13 +109,12 @@ public sealed class ConfirmationTests : IDisposable
     [Fact]
     public void MailSend_DoubleClick_DoesNotSend_AndAChangedLetterAsksAgain()
     {
-        MailInteraction mail = new(_session, _hud, time: _clock);
         _hud.MailWindow.Show(new MailContents(0, 0, [], 20L, 30L, 2, 100_000L));
         _hud.MailWindow.View.Tab = MailTab.Write;
         _hud.MailWindow.View.Recipient.SetText("Ann");
         _hud.MailWindow.View.Gold.SetText("10");
         MailLayout layout = MailLayout.For(Width, Height);
-        void Click() => mail.HandleWindowInput(At(layout.Send), Width, Height);
+        void Click() => this.Deliver(At(layout.Send));
 
         this.DoubleClick(Click);
         _hud.MailWindow.View.Gold.SetText("1000");
@@ -132,19 +130,18 @@ public sealed class ConfirmationTests : IDisposable
     [Fact]
     public void MailClaim_ASecondPressAfterTheAnswer_DeletesNothing()
     {
-        MailInteraction mail = new(_session, _hud, time: _clock);
         _hud.MailWindow.Show(Letter(gold: 50L));
         _hud.MailWindow.View.Selected = 3UL;
         MailLayout layout = MailLayout.For(Width, Height);
         DesktopInputFrame press = At(layout.Claim);
 
-        mail.HandleWindowInput(press, Width, Height);
+        this.Deliver(press);
         _hud.MailWindow.Show(Letter(gold: 0L));
-        mail.HandleWindowInput(press, Width, Height);
+        this.Deliver(press);
 
         _ = _session.Inner.Mail.Received(1).TryClaim(3UL);
         _ = _session.Inner.Mail.DidNotReceiveWithAnyArgs().TryDelete(default);
-        mail.HandleWindowInput(At(layout.Delete), Width, Height);
+        this.Deliver(At(layout.Delete));
         _ = _session.Inner.Mail.Received(1).TryDelete(3UL);
     }
 

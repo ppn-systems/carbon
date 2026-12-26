@@ -9,7 +9,7 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
-using Carbon.Desktop.Gameplay.Mail;
+using Carbon.Desktop.Gameplay.Automation;
 using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Mail;
@@ -139,7 +139,7 @@ public sealed class CaptureSceneTests
     [InlineData("inbox")]
     [InlineData("claim")]
     public void MailSceneShown_WindowWithNoOpenLetter_IsNot(string mode) =>
-        MailInteraction.IsSceneShown(mode, new MailContents(0, 0, [], 0, 0, 0, 0), new MailViewState()).Should().BeFalse();
+        MailAutomation.IsSceneShown(mode, new MailContents(0, 0, [], 0, 0, 0, 0), new MailViewState()).Should().BeFalse();
 
     private static string? Missing(DesktopOptions options) =>
         SceneCheck.Missing(options, new HudUiState(), QuietWorld.For<IWorldSession>(), chatOffer: false);
