@@ -26,10 +26,18 @@ public sealed partial class CharacterSheetWordsTests : IDisposable
 
     public void Dispose() => GameText.Current = _previous;
 
+    // A localizer of its own: switching the shared one would outlive the test.
+    private static void Speak(string code)
+    {
+        Localizer localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory()!));
+        _ = localizer.SetLanguage(code);
+        GameText.Current = localizer;
+    }
+
     [Fact]
     public void ATipOfArmour_SaysTheRuleOfTheConfig()
     {
-        _ = GameText.Initialize("en");
+        Speak("en");
         DerivedCharacterStats stats = default(DerivedCharacterStats) with { Defense = 120f };
         SheetValue armour = SheetValues.All.Single(static v => v.LabelKey == "stat.def");
 
@@ -69,7 +77,7 @@ public sealed partial class CharacterSheetWordsTests : IDisposable
     [InlineData("vi")]
     public void EveryLabelOfTheSheet_Fits(string code)
     {
-        _ = GameText.Initialize(code);
+        Speak(code);
         using BitmapFont font = PriceLineFitTests.Bake(code);
         ProgressionConfig config = ProgressionConfig.LoadShippedDefaults();
         CharacterSheetLayout layout = CharacterSheetLayout.For(1280, 720);
