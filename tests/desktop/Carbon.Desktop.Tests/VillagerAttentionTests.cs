@@ -19,9 +19,9 @@ public sealed class VillagerAttentionTests
     private static readonly Vector2 s_south = new(0f, 1f);
     private static readonly Vector2 s_east = new(1f, 0f);
     private static readonly Vector2 s_west = new(-1f, 0f);
-    private static readonly Vector2 s_near = s_home + new Vector2(-(StationReach.NpcPx - 1f), 0f);
-    private static readonly Vector2 s_slack = s_home + new Vector2(-(StationReach.NpcPx + VillagerAttention.SlackPx - 1f), 0f);
-    private static readonly Vector2 s_far = s_home + new Vector2(-(StationReach.NpcPx + VillagerAttention.SlackPx + 1f), 0f);
+    private static readonly Vector2 s_near = s_home + new Vector2(-(InteractionReach.TalkPx - 1f), 0f);
+    private static readonly Vector2 s_slack = s_home + new Vector2(-(InteractionReach.TalkPx + VillagerAttention.SlackPx - 1f), 0f);
+    private static readonly Vector2 s_far = s_home + new Vector2(-(InteractionReach.TalkPx + VillagerAttention.SlackPx + 1f), 0f);
     private static readonly Vector2 s_nowhere = new(-5000f, -5000f);
 
     [Fact]

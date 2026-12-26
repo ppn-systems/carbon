@@ -92,7 +92,7 @@ public sealed class MerchantRecordedRunTests
         "NotEnoughGold: Not enough gold for the cart | Not enough diamonds for the cart",
         "BagFull: Your bag cannot hold the cart | Your bag cannot hold the cart",
         "WalletFull: Your purse cannot hold that much gold | Your purse cannot hold that much gold",
-        "far: Too far from the trader",
+        "far: You can't reach that from here.",
     ];
 
     private readonly ManualClock _clock = new();

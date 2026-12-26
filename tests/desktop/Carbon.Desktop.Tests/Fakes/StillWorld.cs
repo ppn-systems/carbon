@@ -248,7 +248,7 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
 
     public global::Carbon.Configuration.Modding.Assets.ModAssetSyncProgress ModAssetSyncProgress => global::Carbon.Configuration.Modding.Assets.ModAssetSyncProgress.Idle;
 
-    public bool IsNearForgeStation(float maxDistance = StationReach.NpcPx) => false;
+    public bool IsNearForgeStation(float maxDistance = InteractionReach.TalkPx) => false;
     public void DrainHudNotifications(List<HudNotice> destination) => destination.Clear();
 
     public float BuildReachTiles => 6f;

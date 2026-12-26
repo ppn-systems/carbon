@@ -262,7 +262,7 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
     public global::Carbon.Configuration.Modding.Assets.ModAssetSyncProgress ModAssetSyncProgress => global::Carbon.Configuration.Modding.Assets.ModAssetSyncProgress.Idle;
 
-    public bool IsNearForgeStation(float maxDistance = StationReach.NpcPx) => Unused<bool>();
+    public bool IsNearForgeStation(float maxDistance = InteractionReach.TalkPx) => Unused<bool>();
     public void DrainCombatEvents(List<CombatFeedbackEvent> destination) => Unused<bool>();
     public void DrainPropImpactEvents(List<PropImpactEvent> destination) => Unused<bool>();
     public void DrainDirtyChunks(List<(int ChunkX, int ChunkY)> destination) => Unused<bool>();
