@@ -77,6 +77,4 @@ public interface IWorldEntityCommandService
     ValueTask<WorldMutationOutcome> SubmitCharacterRespecAsync(ulong connectionId) =>
         ValueTask.FromResult(new WorldMutationOutcome(OpStatus.Invalid, 0));
 
-    /// <summary>Summons, dismisses, feeds or releases a pet on the world tick (ADR-104).</summary>
-    ValueTask<WorldMutationOutcome> SubmitPetCommandAsync(ulong connectionId, Carbon.Contracts.Entities.PetAction action, byte slot, byte bagSlot);
 }

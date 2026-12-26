@@ -82,5 +82,4 @@ internal interface IWorldCommandTarget
 
     OpStatus TryPray(ulong connectionId, int tileX, int tileY);
 
-    OpStatus TryPetCommand(ulong connectionId, Carbon.Contracts.Entities.PetAction action, byte slot, byte bagSlot);
 }

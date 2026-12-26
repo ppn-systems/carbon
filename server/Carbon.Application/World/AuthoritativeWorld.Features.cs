@@ -26,7 +26,6 @@ using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Parties;
-using Carbon.Application.World.Pets;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Quests;
 using Carbon.Application.World.Rift;
@@ -587,14 +586,6 @@ public sealed partial class AuthoritativeWorld :
     }
 
     // Pets.
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitPetCommandAsync(ulong connectionId, PetAction action, byte slot, byte bagSlot) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.PetCommand, connectionId, (ushort)action, slot, bagSlot);
-
-    /// <inheritdoc cref="PetStable.TryCommand"/>
-    public OpStatus TryPetCommand(ulong connectionId, PetAction action, byte slot, byte bagSlot) =>
-        _parts.PetStable.TryCommand(connectionId, action, slot, bagSlot);
 
     // Prop regrowth.
 

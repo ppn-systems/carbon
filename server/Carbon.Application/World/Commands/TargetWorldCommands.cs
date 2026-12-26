@@ -55,7 +55,6 @@ internal sealed class TargetWorldCommands(IWorldCommandTarget target) : IWorldCo
         WorldCommandKind.FarmWater,
         WorldCommandKind.FarmHarvest,
         WorldCommandKind.FarmClear,
-        WorldCommandKind.PetCommand,
     ];
 
     /// <inheritdoc/>
@@ -117,11 +116,11 @@ internal sealed class TargetWorldCommands(IWorldCommandTarget target) : IWorldCo
         WorldCommandKind.FarmWater => this.Farm(command, FarmActionKind.Water),
         WorldCommandKind.FarmHarvest => this.Farm(command, FarmActionKind.Harvest),
         WorldCommandKind.FarmClear => this.Farm(command, FarmActionKind.Clear),
-        WorldCommandKind.PetCommand => new(target.TryPetCommand(command.ConnectionId, (PetAction)command.Arg0, (byte)command.Arg1, (byte)command.Arg2), 0),
         WorldCommandKind.ShrinePray => new(target.TryPray(command.ConnectionId, command.TileX, command.TileY), 0),
         WorldCommandKind.HarvestProp => target.TryHarvestProp(command.ConnectionId, command.TileX, command.TileY),
 
         // Run by the request class of their feature, or queued on a feature's own queue.
+        WorldCommandKind.PetCommand or
         WorldCommandKind.SeasonExchange or WorldCommandKind.SeasonSwitch or
         WorldCommandKind.QuestAccept or WorldCommandKind.QuestTurnIn or WorldCommandKind.QuestTrack or WorldCommandKind.QuestSkip or
         WorldCommandKind.TreasureDig or

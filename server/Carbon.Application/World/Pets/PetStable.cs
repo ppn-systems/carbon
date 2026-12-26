@@ -7,20 +7,26 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures.Pets;
 using Carbon.Items.Containers;
+using System;
+using System.Threading.Tasks;
+using Carbon.Abstractions.World;
+using Carbon.Application.World.Commands;
 
 namespace Carbon.Application.World.Pets;
 
 /// <summary>What an owner asks of the stable: summon, dismiss, release and feed (ADR-104 D2, D5).</summary>
-internal sealed class PetStable
+internal sealed class PetStable : IWorldPetService, IWorldCommandHandler
 {
+    private readonly WorldCommandQueue _commands;
     private readonly Lock _gate;
     private readonly PlayerRegistry _players;
     private readonly PetRules? _rules;
     private readonly PetBag _bag;
     private readonly ICharacterChanges _changes;
 
-    public PetStable(Lock gate, PlayerRegistry players, PetRules? rules, PetBag bag, ICharacterChanges changes)
+    public PetStable(Lock gate, PlayerRegistry players, PetRules? rules, PetBag bag, ICharacterChanges changes, WorldCommandQueue commands)
     {
+        _commands = commands;
         _gate = gate;
         _players = players;
         _rules = rules;
@@ -95,4 +101,16 @@ internal sealed class PetStable
         _changes.MarkDirty(state, inventoryChanged: true);
         return PetResult.Fed;
     }
+
+
+    /// <inheritdoc/>
+    public ReadOnlySpan<WorldCommandKind> Kinds => [WorldCommandKind.PetCommand];
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitPetCommandAsync(ulong connectionId, PetAction action, byte slot, byte bagSlot) =>
+        _commands.SubmitAsync(WorldCommandKind.PetCommand, connectionId, (ushort)action, slot, bagSlot);
+
+    /// <inheritdoc/>
+    public WorldMutationOutcome Run(in WorldCommand command) =>
+        new(this.TryCommand(command.ConnectionId, (PetAction)command.Arg0, (byte)command.Arg1, (byte)command.Arg2), 0);
 }

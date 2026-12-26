@@ -18,7 +18,8 @@ internal sealed class RequestParts
             this.FishingRequests,
             built.Treasure.TreasureRequests,
             built.Character.QuestRequests,
-            this.SeasonRequests);
+            this.SeasonRequests,
+            built.Pet.PetStable);
     }
 
     internal WorldCommandExecutor CommandExecutor { get; }

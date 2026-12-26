@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 
 namespace Carbon.Host.Tests;
@@ -63,4 +64,11 @@ internal static class WorldActions
 
     public static OpStatus TrySeasonExchange(this AuthoritativeWorld world, ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity) =>
         world.Features.Seasons.TryExchange(connectionId, keeperNetworkId, itemId, quantity);
+
+
+    public static ValueTask<WorldMutationOutcome> SubmitPetCommandAsync(this AuthoritativeWorld world, ulong connectionId, PetAction action, byte slot, byte bagSlot) =>
+        world.Features.PetStable.SubmitPetCommandAsync(connectionId, action, slot, bagSlot);
+
+    public static OpStatus TryPetCommand(this AuthoritativeWorld world, ulong connectionId, PetAction action, byte slot, byte bagSlot) =>
+        world.Features.PetStable.TryCommand(connectionId, action, slot, bagSlot);
 }

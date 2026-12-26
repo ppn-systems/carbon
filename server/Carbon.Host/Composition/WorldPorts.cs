@@ -18,6 +18,8 @@ internal sealed class WorldPorts(WorldDirectory worlds)
 
     public IConnectionPort<IWorldSeasonService> Seasons { get; } = Port<IWorldSeasonService>(worlds, static world => world.SeasonRequests);
 
+    public IConnectionPort<IWorldPetService> Pets { get; } = Port<IWorldPetService>(worlds, static world => world.PetStable);
+
     private static ConnectionPort<TPort> Port<TPort>(WorldDirectory worlds, Func<WorldFeatures, TPort> select)
         where TPort : class => new(worlds.Sessions, select);
 }

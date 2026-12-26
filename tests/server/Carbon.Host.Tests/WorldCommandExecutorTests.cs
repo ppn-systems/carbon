@@ -316,9 +316,6 @@ public sealed class WorldCommandExecutorTests
 
         public OpStatus TryPray(ulong connectionId, int tileX, int tileY) => this.Slot($"Pray {connectionId} {tileX} {tileY}");
 
-        public OpStatus TryPetCommand(ulong connectionId, PetAction action, byte slot, byte bagSlot) =>
-            this.Slot($"PetCommand {connectionId} {action} {slot} {bagSlot}");
-
         private WorldMutationOutcome Tile(string call)
         {
             this.Calls.Add(call);
