@@ -19,9 +19,11 @@ namespace Carbon.Desktop.Tests;
 public sealed class RemoteCastTests
 {
     [Theory]
-    [InlineData(TestSkillIds.ThunderstrikeId, ActionAnimationKind.LightningStrike, 90f)]
-    [InlineData(TestSkillIds.IronAegisId, ActionAnimationKind.GuardAegis, 0f)]
-    public async Task SkillCastBroadcast_ShowsTheSkillsLengthAndImpact(ushort skillId, ActionAnimationKind kind, float impact)
+    [InlineData(TestSkillIds.ThunderstrikeId, ActionAnimationKind.LightningStrike, 90f, false)]
+    [InlineData(TestSkillIds.IronAegisId, ActionAnimationKind.GuardAegis, 0f, false)]
+    // A passive is read from its scroll: the pose is seen and nothing is heard.
+    [InlineData((ushort)10, ActionAnimationKind.SelfAura, 0f, true)]
+    public async Task SkillCastBroadcast_ShowsTheSkillsLengthAndImpact(ushort skillId, ActionAnimationKind kind, float impact, bool silent)
     {
         MultiplayerSession session = new(new DesktopOptions());
         session.ReplicatedWorld.Simulation = new WorldSimulation(tickRate: 30);
@@ -45,6 +47,7 @@ public sealed class RemoteCastTests
         view.ActiveActionKind.Should().Be(kind);
         view.AttackAnimDuration.Should().Be(ActionDurations.Seconds(kind));
         view.ImpactDistance.Should().BeApproximately(impact, 0.01f);
+        view.SilentAct.Should().Be(silent);
         await session.DisposeAsync().ConfigureAwait(true);
     }
 }

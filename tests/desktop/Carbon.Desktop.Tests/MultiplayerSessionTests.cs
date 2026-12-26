@@ -13,7 +13,6 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
-using Carbon.Application.Identity;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
@@ -55,6 +54,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Hosting;
 using Xunit;
+using Carbon.Host.Tests;
 
 namespace Carbon.Desktop.Tests;
 
@@ -160,7 +160,7 @@ public sealed class MultiplayerSessionTests
             SqlCharacterStore characters = new(new SqliteDatabase(dbFactory));
             SqlChunkDeltaStore chunkDeltas = new(new SqliteDatabase(dbFactory));
             Pbkdf2PasswordHasher hasher = new();
-            using AuthService authService = new(accounts, characters, hasher);
+            using TestAccounts authService = new(accounts, characters, hasher);
             SessionTransportRegistry transportRegistry = new();
             WorldSinks outboundSink = global::Carbon.Host.Program.CreateWorldSinks(new StreamSender(transportRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
 
@@ -189,7 +189,7 @@ public sealed class MultiplayerSessionTests
 
             NetworkApplication app = Startup.Build(
                 listeners,
-                authService,
+                authService.Services,
                 worlds,
                 transportRegistry,
                 NullLogger.Instance,

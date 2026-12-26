@@ -15,7 +15,6 @@ using System.Net.Sockets;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Application.Identity;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
@@ -45,6 +44,7 @@ using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 using Xunit;
+using Carbon.Host.Tests;
 
 namespace Carbon.Desktop.Tests;
 
@@ -258,12 +258,12 @@ public sealed class RequestRejectionTests
     {
         private readonly string _root;
         private readonly SqliteConnectionFactory _database;
-        private readonly AuthService _auth;
+        private readonly TestAccounts _auth;
         private readonly NetworkApplication _app;
         private readonly CancellationTokenSource _stop = new();
         private readonly Task _ticking;
 
-        private LiveHost(string root, SqliteConnectionFactory database, AuthService auth, NetworkApplication app, AuthoritativeWorld world, ushort tcpPort)
+        private LiveHost(string root, SqliteConnectionFactory database, TestAccounts auth, NetworkApplication app, AuthoritativeWorld world, ushort tcpPort)
         {
             _root = root;
             _database = database;
@@ -282,7 +282,7 @@ public sealed class RequestRejectionTests
             SqliteConnectionFactory database = new($"Data Source={Path.Combine(root, "world.db")}");
             await new SqliteSchema(database).EnsureAsync().ConfigureAwait(false);
             SqlCharacterStore characters = new(new SqliteDatabase(database));
-            AuthService auth = new(new SqlAccountStore(new SqliteDatabase(database)), characters, new Pbkdf2PasswordHasher());
+            TestAccounts auth = new(new SqlAccountStore(new SqliteDatabase(database)), characters, new Pbkdf2PasswordHasher());
             SessionTransportRegistry registry = new();
             WorldSinks sink = global::Carbon.Host.Program.CreateWorldSinks(new StreamSender(registry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
             ushort tcpPort = FreeTcpPort();
@@ -299,7 +299,7 @@ public sealed class RequestRejectionTests
             });
             AuthoritativeWorld world = worlds.DefaultWorld;
             await world.InitializeFromStoreAsync().ConfigureAwait(false);
-            NetworkApplication app = Startup.Build(listeners, auth, worlds, registry, NullLogger.Instance);
+            NetworkApplication app = Startup.Build(listeners, auth.Services, worlds, registry, NullLogger.Instance);
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(false);
             return new LiveHost(root, database, auth, app, world, tcpPort);
         }

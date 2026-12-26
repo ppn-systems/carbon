@@ -18,24 +18,25 @@ internal sealed class CastVoice
 
     /// <summary>Plays what this frame brings.</summary>
     /// <param name="audio">Audio service.</param>
-    /// <param name="frame">This frame's world state.</param>
+    /// <param name="line">The line this frame.</param>
     /// <param name="before">The phase of the cast a frame ago.</param>
+    /// <param name="hero">Where the hero stands.</param>
     /// <param name="dt">Frame seconds.</param>
-    public void Update(GameAudio audio, in WorldSoundFrame frame, FishingPhase before, float dt)
+    public void Update(GameAudio audio, in WaterLine line, FishingPhase before, Vector2 hero, float dt)
     {
-        FishingPhase now = frame.Fishing.Phase;
+        FishingPhase now = line.View.Phase;
         if (now == FishingPhase.Bite && before != FishingPhase.Bite)
         {
-            audio.PlayAt(AudioCueIds.Splash, frame.FloatPosition);
+            audio.PlayAt(AudioCueIds.Splash, line.Bobber);
         }
 
         if (now == FishingPhase.Missed && before == FishingPhase.Bite)
         {
-            audio.PlayAt(AudioCueIds.FishingSnap, frame.PlayerPosition);
+            audio.PlayAt(AudioCueIds.FishingSnap, hero);
         }
 
-        Await(audio, ref _landsIn, now == FishingPhase.Waiting, before != now, frame.FloatLandsAfter, dt, AudioCueIds.FishingLand, frame.FloatPosition);
-        Await(audio, ref _breaksIn, now == FishingPhase.Caught, before != now, frame.FishBreaksAfter, dt, AudioCueIds.FishingLift, frame.FloatPosition);
+        Await(audio, ref _landsIn, now == FishingPhase.Waiting, before != now, line.LandsAfter, dt, AudioCueIds.FishingLand, line.Bobber);
+        Await(audio, ref _breaksIn, now == FishingPhase.Caught, before != now, line.BreaksAfter, dt, AudioCueIds.FishingLift, line.Bobber);
     }
 
     // Plays a cue at its place so many seconds after its phase began, unless the phase ends first.

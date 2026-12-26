@@ -28,7 +28,7 @@ public static class OwnerAccountList
 
     /// <summary>Gets whether a player could register <paramref name="name"/>.</summary>
     public static bool IsRegistrable(string name) =>
-        AuthService.IsValidIdentifier(name, CharacterNameRules.MinLength, AuthService.MaxUsernameLength);
+        AccountNameRules.IsValid(name);
 
     /// <summary>Gets whether the desktop client's name field, which takes a character name, can hold <paramref name="name"/>.</summary>
     public static bool DesktopCanSignIn(string name)

@@ -506,6 +506,10 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
         _collision.Resolve(ref position, radius, terrainMask, out pushNormal);
 
     /// <inheritdoc/>
-    public bool Raycast(in Ray2D ray, out RaycastHit2D hit) =>
-        _ray.Cast(in ray, out hit);
+    public bool RaycastSight(in Ray2D ray, out RaycastHit2D hit) =>
+        _ray.Cast(in ray, new SightBarrier(this, in ray), out hit);
+
+    /// <inheritdoc/>
+    public bool RaycastWay(in Ray2D ray, uint terrainMask, out RaycastHit2D hit) =>
+        _ray.Cast(in ray, new WayBarrier(this, terrainMask), out hit);
 }

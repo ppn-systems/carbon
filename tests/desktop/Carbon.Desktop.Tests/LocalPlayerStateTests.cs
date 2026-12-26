@@ -95,6 +95,21 @@ public sealed class LocalPlayerStateTests
         local.Diamonds.Should().Be(8);
     }
 
+    [Fact]
+    public void ForgetWalletNumberAndNeeds_KeepsThePurseAndTakesTheNextMessage()
+    {
+        LocalPlayerState local = new();
+        using WalletSync before = new() { Sequence = 9, Gold = 999, Diamonds = 3 };
+        using WalletSync afresh = new() { Sequence = 1, Gold = 1_000, Diamonds = 3 };
+        _ = local.ApplyWalletSync(before);
+
+        local.ForgetWalletNumberAndNeeds();
+
+        (local.Gold, local.Diamonds, local.HasWalletSync).Should().Be((999L, 3L, false));
+        local.ApplyWalletSync(afresh).Should().BeTrue("the new link counts afresh");
+        local.Gold.Should().Be(1_000);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

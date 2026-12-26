@@ -3,6 +3,8 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Identity;
+using Carbon.Abstractions.Session;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Identity.C2S;
 using Carbon.Contracts.Identity.S2C;
@@ -15,9 +17,22 @@ using Nalix.Codec.Pooling;
 
 namespace Carbon.Handlers.Identity;
 
-/// <summary>Password change and sign-out of the other devices (ADR-127).</summary>
-public sealed partial class IdentityHandlers
+/// <summary>Packet handlers for password change and sign-out of the other devices (ADR-127).</summary>
+[PacketHandler("Carbon.Identity.Passwords")]
+public sealed class PasswordHandlers
 {
+    private readonly ISessionTransportRegistry _transports;
+    private readonly IPasswordChangeService? _passwords;
+
+    /// <summary>Initializes a new instance of the <see cref="PasswordHandlers"/> class.</summary>
+    /// <param name="transports">Session transport registry.</param>
+    /// <param name="passwords">Changes passwords; where the host has none, a change answers Unavailable.</param>
+    public PasswordHandlers(ISessionTransportRegistry transports, IPasswordChangeService? passwords)
+    {
+        _transports = transports ?? throw new ArgumentNullException(nameof(transports));
+        _passwords = passwords;
+    }
+
     /// <summary>Opcode <c>0x010B</c>. Changes the password, or only signs every other device out.</summary>
     [PacketOpcode(IdentityOpCode.PasswordChange)]
     [PacketPermission(PermissionLevel.USER)]

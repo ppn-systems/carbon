@@ -10,7 +10,6 @@ using System.Net;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Application.Identity;
 using Carbon.Application.World;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Config;
@@ -31,6 +30,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Hosting;
 using Xunit;
 using Carbon.Testing;
+using Carbon.Host.Tests;
 
 namespace Carbon.Desktop.Tests;
 
@@ -62,7 +62,7 @@ public sealed class ConfigSyncLiveTests
             await new SqliteSchema(dbFactory).EnsureAsync().ConfigureAwait(true);
             SqlAccountStore accounts = new(new SqliteDatabase(dbFactory));
             SqlCharacterStore characters = new(new SqliteDatabase(dbFactory));
-            using AuthService authService = new(accounts, characters, new Pbkdf2PasswordHasher());
+            using TestAccounts authService = new(accounts, characters, new Pbkdf2PasswordHasher());
             SessionTransportRegistry transportRegistry = new();
             WorldSinks outboundSink = global::Carbon.Host.Program.CreateWorldSinks(new StreamSender(transportRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
             HostRuntimeOptions file = new();
@@ -80,7 +80,7 @@ public sealed class ConfigSyncLiveTests
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
             GameConfigStore config = GameConfigStore.Load(configDir);
-            NetworkApplication app = Startup.Build(listeners, authService, worlds, transportRegistry, NullLogger.Instance, config);
+            NetworkApplication app = Startup.Build(listeners, authService.Services, worlds, transportRegistry, NullLogger.Instance, config);
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
 
             DesktopOptions optionsA = new() { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, ConfigCacheDirectory = cacheDir };
