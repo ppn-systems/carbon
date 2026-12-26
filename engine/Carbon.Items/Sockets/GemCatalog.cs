@@ -5,12 +5,12 @@ using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
-using System.Text.Json;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Serialization;
 using Carbon.Items.Sockets.Config;
+using Carbon.Primitives.Validation;
 
 namespace Carbon.Items.Sockets;
 
@@ -134,20 +134,7 @@ public sealed class GemCatalog
     {
         ArgumentNullException.ThrowIfNull(json);
         ArgumentNullException.ThrowIfNull(items);
-        GemDocument? document;
-        try
-        {
-            document = JsonSerializer.Deserialize(json, ItemsJsonContext.Default.GemDocument);
-        }
-        catch (JsonException ex)
-        {
-            throw new InvalidDataException($"gems.json is malformed: {ex.Message}", ex);
-        }
-
-        if (document is null)
-        {
-            throw Fail("is empty.");
-        }
+        GemDocument document = RuleDocumentReader.Read(json, ItemsJsonContext.Default.GemDocument, "gems.json", "gems.json: is empty.");
 
         if (document.InsertGoldPerTier < 0L || document.InsertGoldPerTier > 1_000_000L ||
             document.RemoveCostMultiplier is < 1 or > 100 || document.CombineCount is < 2 or > 99)

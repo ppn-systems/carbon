@@ -4,7 +4,6 @@ using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.IO;
-using System.Text.Json;
 using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -12,6 +11,7 @@ using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enhancement;
 using Carbon.Items.Serialization;
+using Carbon.Primitives.Validation;
 
 namespace Carbon.Items.Repair;
 
@@ -143,17 +143,9 @@ public sealed class RepairTable
         ArgumentNullException.ThrowIfNull(json);
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(enhancement);
-        RepairDocument? document;
-        try
-        {
-            document = JsonSerializer.Deserialize(json, ItemsJsonContext.Default.RepairDocument);
-        }
-        catch (JsonException ex)
-        {
-            throw new InvalidDataException($"repair.json is malformed: {ex.Message}", ex);
-        }
+        RepairDocument document = RuleDocumentReader.Read(json, ItemsJsonContext.Default.RepairDocument, "repair.json");
 
-        return Compile(document ?? throw new InvalidDataException("repair.json is empty."), items, enhancement);
+        return Compile(document, items, enhancement);
     }
 
     /// <summary>Validates and compiles <paramref name="document"/>.</summary>

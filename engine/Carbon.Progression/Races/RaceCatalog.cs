@@ -4,8 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Text.Json;
 using Carbon.Contracts.Identity;
+using Carbon.Primitives.Validation;
 using Carbon.Progression.Characters;
 using Carbon.Progression.Serialization;
 
@@ -49,16 +49,7 @@ public sealed class RaceCatalog
     public static RaceCatalog LoadFromJson(string json)
     {
         ArgumentNullException.ThrowIfNull(json);
-        RaceCatalog catalog;
-        try
-        {
-            catalog = JsonSerializer.Deserialize(json, ProgressionJsonContext.Default.RaceCatalog)
-                ?? throw new InvalidDataException("races.json is empty.");
-        }
-        catch (JsonException ex)
-        {
-            throw new InvalidDataException($"races.json is malformed: {ex.Message}", ex);
-        }
+        RaceCatalog catalog = RuleDocumentReader.Read(json, ProgressionJsonContext.Default.RaceCatalog, "races.json");
 
         catalog.Validate();
         return catalog;

@@ -4,13 +4,13 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
-using System.Text.Json;
 using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
 using Carbon.Items.Serialization;
 using Carbon.Primitives.Random;
+using Carbon.Primitives.Validation;
 
 namespace Carbon.Items.Enhancement;
 
@@ -93,17 +93,9 @@ public sealed class EnhancementTable
     {
         ArgumentNullException.ThrowIfNull(json);
         ArgumentNullException.ThrowIfNull(items);
-        EnhancementDocument? document;
-        try
-        {
-            document = JsonSerializer.Deserialize(json, ItemsJsonContext.Default.EnhancementDocument);
-        }
-        catch (JsonException ex)
-        {
-            throw new InvalidDataException($"enhancement.json is malformed: {ex.Message}", ex);
-        }
+        EnhancementDocument document = RuleDocumentReader.Read(json, ItemsJsonContext.Default.EnhancementDocument, "enhancement.json");
 
-        return Compile(document ?? throw new InvalidDataException("enhancement.json is empty."), items);
+        return Compile(document, items);
     }
 
     /// <summary>Validates and compiles <paramref name="document"/>.</summary>

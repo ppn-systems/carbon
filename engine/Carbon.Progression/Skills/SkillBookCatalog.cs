@@ -4,8 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
-using System.Text.Json;
 using Carbon.Data.Registry;
+using Carbon.Primitives.Validation;
 using Carbon.Progression.Serialization;
 
 namespace Carbon.Progression.Skills;
@@ -37,16 +37,7 @@ public static class SkillBookCatalog
     public static DefinitionRegistry<ushort, SkillDefinition> LoadFromJson(string json)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(json);
-        SkillCatalogDocument doc;
-        try
-        {
-            doc = JsonSerializer.Deserialize(json, ProgressionJsonContext.Default.SkillCatalogDocument)
-                ?? throw new InvalidDataException("skills.json deserialized to null.");
-        }
-        catch (JsonException ex)
-        {
-            throw new InvalidDataException($"skills.json is malformed: {ex.Message}", ex);
-        }
+        SkillCatalogDocument doc = RuleDocumentReader.Read(json, ProgressionJsonContext.Default.SkillCatalogDocument, "skills.json", "skills.json deserialized to null.");
 
         if (doc.Skills.Count == 0)
         {
