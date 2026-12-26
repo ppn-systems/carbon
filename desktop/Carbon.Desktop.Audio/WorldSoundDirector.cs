@@ -37,6 +37,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     private readonly ThunderQueue _thunder = new();
     private readonly CastVoice _cast = new();
     private readonly MusicVoice _music;
+    private readonly BlowVoice _blows;
 
     /// <summary>Initializes a new instance of the <see cref="WorldSoundDirector"/> class.</summary>
     /// <param name="audio">Audio service.</param>
@@ -56,6 +57,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         _voices = new ActorVoices(audio);
         _boss = new BossVoice(audio);
         _music = new MusicVoice(audio);
+        _blows = new BlowVoice(audio, _voices, _boss);
         _arrows = new ArrowVoice(audio);
         _statuses = new StatusVoice(audio);
     }
@@ -124,37 +126,9 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     /// <inheritdoc />
     public void OnStrikeContact(in StrikeImpactEvent hit)
     {
-        if (hit.IsLocalVictim)
+        if (_blows.Landed(in hit))
         {
             _music.Fought();
-            _audio.Play(AudioCueIds.PlayerHurt);
-            return;
-        }
-
-        if (hit.IsLocalAttacker)
-        {
-            _music.Fought();
-            _audio.PlayAt(hit.IsCritical ? AudioCueIds.Crit : AudioCueIds.Hit, hit.WorldPosition);
-        }
-
-        DefenderVoice defender = _voices.Hit(hit.DefenderNetworkId, hit.WorldPosition, hit.IsKilled);
-        if (defender == DefenderVoice.Player)
-        {
-            _audio.PlayAt(AudioCueIds.OtherPlayerHurt, hit.WorldPosition);
-        }
-        else if (defender == DefenderVoice.Unknown && !hit.IsLocalAttacker)
-        {
-            _audio.PlayAt(AudioCueIds.MonsterHurt, hit.WorldPosition);
-        }
-
-        if (!hit.IsKilled)
-        {
-            return;
-        }
-
-        if (!_boss.Dies(hit.DefenderNetworkId, hit.WorldPosition) && defender == DefenderVoice.Unknown)
-        {
-            _audio.PlayAt(AudioCueIds.MonsterDeath, hit.WorldPosition);
         }
     }
 
