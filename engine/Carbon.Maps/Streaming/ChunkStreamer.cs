@@ -30,6 +30,9 @@ internal sealed class ChunkStreamer
 
     // The latest centre and eviction radius of every named stream (one per player on the server), under the lock.
     private readonly Dictionary<ulong, (int X, int Y, int Radius)> _keepers = new();
+
+    // The stream last found keeping each resident chunk; only a shortcut, always checked, under the lock.
+    private readonly Dictionary<long, ulong> _keeperHints = new(ChunkKeyComparer.Instance);
     private Chunk2D[] _activeSnapshot = [];
     private bool _snapshotStale;
     private int _residencyRevision;
@@ -212,6 +215,7 @@ internal sealed class ChunkStreamer
                 {
                     _pool.Enqueue(evicted);
                     changed = true;
+                    _ = _keeperHints.Remove(key);
                     this.Evicted?.Invoke(key);
                 }
             }
@@ -244,7 +248,8 @@ internal sealed class ChunkStreamer
     // it is checked against its latest centre like any other, so a stale hint only costs the full search.
     private bool IsKeptLocked(Chunk2D chunk)
     {
-        if (_keepers.TryGetValue(chunk.KeeperHint, out (int X, int Y, int Radius) last) && Keeps(last, chunk))
+        long key = chunk.Key;
+        if (_keeperHints.TryGetValue(key, out ulong hint) && _keepers.TryGetValue(hint, out (int X, int Y, int Radius) last) && Keeps(last, chunk))
         {
             return true;
         }
@@ -253,7 +258,7 @@ internal sealed class ChunkStreamer
         {
             if (Keeps(keeper, chunk))
             {
-                chunk.KeeperHint = stream;
+                _keeperHints[key] = stream;
                 return true;
             }
         }

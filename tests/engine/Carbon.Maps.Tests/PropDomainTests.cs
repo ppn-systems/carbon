@@ -88,7 +88,7 @@ public sealed class PropDomainTests
             isSolid: true,
             colorPrimary: 0x166534FF,
             colorSecondary: 0x78350FFF);
-        chunk.AddProp(testTree);
+        chunk.Props.Add(testTree);
 
         // 1. Entity walking under canopy at (200, 180) -> 20px from trunk (outside collision radius 8 + 7 = 15)
         Vector2 canopyPos = new(200f, 180f);

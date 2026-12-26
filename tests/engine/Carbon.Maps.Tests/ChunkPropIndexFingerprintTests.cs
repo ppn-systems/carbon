@@ -41,17 +41,17 @@ public sealed class ChunkPropIndexFingerprintTests
         int choice = rng.NextInt(0, 100);
         if (choice < 55 || chunk.Props.Count == 0)
         {
-            chunk.AddProp(Draw(ref rng));
+            chunk.Props.Add(Draw(ref rng));
         }
         else if (choice < 85)
         {
             int index = rng.NextInt(0, chunk.Props.Count);
-            chunk.SetProp(index, Change(chunk.Props[index], ref rng));
+            chunk.Props.Set(index, Change(chunk.Props[index], ref rng));
         }
         else if (choice < 98)
         {
             int column = rng.NextInt(0, 8);
-            _ = chunk.RemoveProps(p => (p.LocalTileX & 7) == column);
+            _ = chunk.Props.RemoveAll(p => (p.LocalTileX & 7) == column);
         }
         else
         {
@@ -91,11 +91,11 @@ public sealed class ChunkPropIndexFingerprintTests
         {
             for (int x = -1; x <= Chunk2D.Size; x++)
             {
-                _ = text.Append(culture, $"{chunk.FindPropIndexAt(x, y)}{(chunk.HasSolidPropAt(x, y) ? 's' : '.')}{(chunk.HasActivePropAt(x, y) ? 'a' : '.')}");
+                _ = text.Append(culture, $"{chunk.Props.FindIndexAt(x, y)}{(chunk.Props.HasSolidAt(x, y) ? 's' : '.')}{(chunk.Props.HasActiveAt(x, y) ? 'a' : '.')}");
             }
         }
 
-        foreach (PropCircle circle in chunk.SolidCircles)
+        foreach (PropCircle circle in chunk.Props.SolidCircles)
         {
             _ = text.Append(culture, $" {BitConverter.SingleToInt32Bits(circle.Center.X)}:{BitConverter.SingleToInt32Bits(circle.Center.Y)}:{circle.Radius}");
         }

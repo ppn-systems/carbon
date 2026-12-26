@@ -117,7 +117,7 @@ internal sealed class CavernPocketPlan
         int end = _chunkOffsets[bucket + 1];
         for (int i = start; i < end; i++)
         {
-            chunk.AddProp(_props[i]);
+            chunk.Props.Add(_props[i]);
         }
     }
 

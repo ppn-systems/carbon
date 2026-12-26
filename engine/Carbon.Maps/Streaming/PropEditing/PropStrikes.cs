@@ -38,7 +38,7 @@ internal sealed class PropStrikes
         {
             // TS-6: looked up under the lock, which eviction and recycling also take, so it is the chunk of (cx, cy).
             Chunk2D chunk = _streamer.GetOrCreate(cx, cy);
-            int index = chunk.FindPropIndexAt(lx, ly);
+            int index = chunk.Props.FindIndexAt(lx, ly);
             if (index < 0)
             {
                 updated = default;
@@ -53,7 +53,7 @@ internal sealed class PropStrikes
             }
 
             updated = current with { Destructibility = current.Destructibility.ApplyDamage(damage) };
-            chunk.SetProp(index, updated);
+            chunk.Props.Set(index, updated);
             ChunkDelta delta = _deltas.GetOrAdd(cx, cy);
             TreeGrowth growth = delta.Props.GrowthAt(ChunkDelta.ToLocalIndex(lx, ly));
             ulong at = respawnAtTick;

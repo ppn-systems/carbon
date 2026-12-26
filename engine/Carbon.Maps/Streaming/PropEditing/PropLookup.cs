@@ -29,7 +29,7 @@ internal sealed class PropLookup
         {
             // TS-6: looked up under the lock, which eviction and recycling also take, so it is the chunk of (cx, cy).
             Chunk2D chunk = _streamer.GetOrCreate(cx, cy);
-            int index = chunk.FindPropIndexAt(lx, ly);
+            int index = chunk.Props.FindIndexAt(lx, ly);
             if (index < 0)
             {
                 prop = default;
@@ -59,7 +59,7 @@ internal sealed class PropLookup
                 return false;
             }
 
-            int idx = chunk.FindPropIndexAt(lx, ly);
+            int idx = chunk.Props.FindIndexAt(lx, ly);
             if (idx < 0)
             {
                 prop = default;
@@ -91,7 +91,7 @@ internal sealed class PropLookup
             return false;
         }
 
-        return chunk.HasSolidPropAt(at.LocalX, at.LocalY);
+        return chunk.Props.HasSolidAt(at.LocalX, at.LocalY);
     }
 
     public bool HasActivePropAt(int worldTileX, int worldTileY)
@@ -102,6 +102,6 @@ internal sealed class PropLookup
             return false;
         }
 
-        return chunk.HasActivePropAt(at.LocalX, at.LocalY);
+        return chunk.Props.HasActiveAt(at.LocalX, at.LocalY);
     }
 }

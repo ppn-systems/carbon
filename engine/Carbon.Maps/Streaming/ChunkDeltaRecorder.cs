@@ -36,10 +36,10 @@ internal sealed class ChunkDeltaRecorder
                 delta.Buildings.SetStructure(lx, ly, in structure);
                 if (_streamer.TryGet(cx, cy, out Chunk2D? chunk) && chunk is not null)
                 {
-                    int propIdx = chunk.FindPropIndexAt(lx, ly);
+                    int propIdx = chunk.Props.FindIndexAt(lx, ly);
                     if (propIdx >= 0 && chunk.Props[propIdx].Destructibility.IsDestructible && !chunk.Props[propIdx].Destructibility.IsDestroyed)
                     {
-                        chunk.SetProp(propIdx, chunk.Props[propIdx] with { Destructibility = chunk.Props[propIdx].Destructibility.ApplyDamage(float.MaxValue) });
+                        chunk.Props.Set(propIdx, chunk.Props[propIdx] with { Destructibility = chunk.Props[propIdx].Destructibility.ApplyDamage(float.MaxValue) });
                     }
                 }
             }
