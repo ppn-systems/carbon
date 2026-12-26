@@ -6,11 +6,11 @@ using Carbon.Maps.Building.Placement;
 namespace Carbon.Application.World.Construction;
 
 /// <summary>A tick of a builder's work on mending a piece. Call under the world lock.</summary>
-internal sealed class RepairJob(ConstructionEngine building, BuildOrders orders, PieceChanges changes)
+internal sealed class RepairJob(StructureMaintenance upkeep, BuildOrders orders, PieceChanges changes)
 {
     public bool Advance(BuildJob job, in BuildActor actor, float work)
     {
-        BuildMutationOutcome result = building.Upkeep.ApplyRepairWork(actor, job.TileX, job.TileY, work);
+        BuildMutationOutcome result = upkeep.ApplyRepairWork(actor, job.TileX, job.TileY, work);
         if (result.IsSuccess)
         {
             changes.Changed(in result);

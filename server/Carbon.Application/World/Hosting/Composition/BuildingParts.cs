@@ -29,15 +29,15 @@ internal sealed class BuildingParts
         PlacementGates gates = new(built.Settlement.Defence, this.Engine.Catalog, built.Field.PlotGate);
 
         this.Creative = new CreativeBuilding(this.Engine, gates, built.Settlement.Defence, orders, changes);
-        OrderPlacement orderPlacement = new(this.Engine, gates, orders, feed, changes);
+        OrderPlacement orderPlacement = new(this.Engine.Sites, this.Engine.Ledger, gates, orders, feed, changes);
         PlayerMaterialSource materials = new(
             built.Ground.Tables, built.Ground.Simulation, built.Creature.GroundLoot, built.Ground.BagReplicator, built.Character.Changes, built.Station.Chests, built.Character.BagLocks);
-        FrameJob frames = new(this.Engine, built.Settlement.Defence, new SiteSupply(this.Engine, tools, drops, changes), orders, pauses, feed, changes);
-        JobWork jobs = new(frames, new TakeDownJob(this.Engine, buildings, orders, feed, changes), new RepairJob(this.Engine, orders, changes));
+        FrameJob frames = new(this.Engine, built.Settlement.Defence, new SiteSupply(this.Engine.Sites, tools, drops, changes), orders, pauses, feed, changes);
+        JobWork jobs = new(frames, new TakeDownJob(this.Engine.Upkeep, buildings, orders, feed, changes), new RepairJob(this.Engine.Upkeep, orders, changes));
         this.Jobs = new BuildJobSteps(built.Ground.Players, actors, built.Hand.Stamina, materials, jobs, this.Engine.Catalog);
 
-        this.Strikes = new StructureStrikes(this.Engine, new RaidGroundStrikes(built.Settlement.Defence, buildings, this.Engine.Raids), drops, changes);
-        this.Restoration = new RuinRestoration(this.Engine, changes);
+        this.Strikes = new StructureStrikes(this.Engine.Rights, this.Engine.Authority, new RaidGroundStrikes(built.Settlement.Defence, buildings, this.Engine.Raids), drops, changes);
+        this.Restoration = new RuinRestoration(this.Engine.Raids, this.Engine.Catalog, changes);
         this.PropSwing = new PropSwing(
             built.Ground.Simulation, built.Hand.SwingTarget, built.Hand.PropStrikes, built.Hand.PropNotice, built.Ground.BagReplicator,
             new StructureBlowService(actors, this.Strikes, buildings, built.Ground.Tables, built.Ground.Outbound));
@@ -59,10 +59,11 @@ internal sealed class BuildingParts
         this.Saplings = new SaplingPlanting(built.Hand.PropRegrowth, arrivalGround, built.Ground.Traits.IsBuildingForbidden);
         BuilderLookup builders = new(built.Ground.Players, actors, built.Hand.Reach);
         Placing placing = new(new ReservedGround(built.Environment.WorldBoss, arrivalGround), this.Creative, orderPlacement, materials);
-        this.Placements = new PlacementRequests(built.Gate, builders, tools, placing, this.Saplings, pauses, built.Ground.ChunkWorld);
+        this.Placements = new PlacementRequests(built.Gate, builders, built.Hand.Reach, tools, placing, pauses, built.Ground.ChunkWorld);
+        this.HandPlacement = new HandPlacement(actors, built.Hand.Reach, this.Saplings, placing, pauses);
         UpkeepOrders upkeep = new(this.Engine, buildings, built.Settlement.Defence, orders, feed, changes, built.Dependencies.TickRate);
         this.Structures = new StructureRequests(
-            built.Gate, builders, upkeep, this.Creative, new NoRoofMarks(this.Engine, buildings, changes), materials, built.Ground.ChunkWorld);
+            built.Gate, builders, upkeep, this.Creative, new NoRoofMarks(this.Engine.Rights, buildings, changes), materials, built.Ground.ChunkWorld);
         this.DoorRequests = new DoorRequests(built.Gate, built.Hand.Reach, this.Doorways);
     }
 
@@ -75,6 +76,8 @@ internal sealed class BuildingParts
     internal Doorways Doorways { get; }
 
     internal ConstructionEngine Engine { get; }
+
+    internal HandPlacement HandPlacement { get; }
 
     internal BuildJobSteps Jobs { get; }
 

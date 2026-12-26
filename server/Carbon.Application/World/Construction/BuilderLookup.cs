@@ -11,12 +11,6 @@ namespace Carbon.Application.World.Construction;
 /// <summary>The living player behind a building request, and why there is none. Call under the world lock.</summary>
 internal sealed class BuilderLookup(PlayerRegistry players, BuildActors actors, TileReach reach)
 {
-    /// <summary>Gets what a builder reaches and sees.</summary>
-    public TileReach Reach => reach;
-
-    /// <summary>Gets the actor of a player the tick already holds.</summary>
-    public bool TryCreateActor(PlayerState state, out BuildActor actor) => actors.TryCreateForOrder(state, out actor);
-
     /// <summary>Gets the living player of a connection who may order building.</summary>
     public bool TryResolve(ulong connectionId, [NotNullWhen(true)] out PlayerState? state, out BuildActor actor)
     {

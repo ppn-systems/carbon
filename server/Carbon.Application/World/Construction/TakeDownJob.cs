@@ -9,7 +9,7 @@ namespace Carbon.Application.World.Construction;
 
 /// <summary>A tick of a builder's work on taking a piece down. Call under the world lock.</summary>
 internal sealed class TakeDownJob(
-    ConstructionEngine building,
+    StructureMaintenance upkeep,
     BuildingGrid buildings,
     BuildOrders orders,
     ConstructionFeed feed,
@@ -20,7 +20,7 @@ internal sealed class TakeDownJob(
         int x = job.TileX;
         int y = job.TileY;
         StructureKind type = buildings.TryGetStructure(x, y, out StructureTile tile) ? tile.Type : StructureKind.None;
-        BuildMutationOutcome result = building.Upkeep.ApplyDeconstructionWork(actor, x, y, work, materials);
+        BuildMutationOutcome result = upkeep.ApplyDeconstructionWork(actor, x, y, work, materials);
         if (result.IsSuccess && result.Stage == ConstructionStage.Removed)
         {
             changes.Gone(in result, (type, 1f));

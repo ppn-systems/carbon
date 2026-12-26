@@ -69,7 +69,7 @@ internal sealed class Doorways(ChunkWorld2D chunkWorld, AutoDoors automatic, Pie
         {
             if (chunkWorld.Buildings.SetDoorState(x, y, DoorState.Closed, out _))
             {
-                changes.SiteSettled(x, y);
+                changes.DoorClosedAtStart(x, y);
             }
         }
     }

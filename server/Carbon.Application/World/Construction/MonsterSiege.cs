@@ -3,7 +3,6 @@
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Actors;
-using Carbon.Application.World.Combat;
 using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Entities;
 using Carbon.Simulation.ECS;
@@ -16,13 +15,11 @@ internal sealed class MonsterSiege(
     WorldSimulation simulation,
     Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
     IWorldClock clock,
+    TrapField field,
     TrapBites traps,
     SiegeBreaking breaking,
-    MonsterDeathService deaths,
     ushort tickRate)
 {
-    private readonly List<ulong> _killedByTrap = new(4);
-
     /// <summary>Hurts monsters on traps, and lets chasing monsters break what stands in their way.</summary>
     public void Step()
     {
@@ -32,13 +29,12 @@ internal sealed class MonsterSiege(
         }
 
         bool checkSiegeThisTick = (clock.CurrentTick % tickRate) == 0UL;
-        bool hasTraps = traps.HasTraps;
+        bool hasTraps = field.HasTraps;
         if (!checkSiegeThisTick && !hasTraps)
         {
             return;
         }
 
-        _killedByTrap.Clear();
         foreach (KeyValuePair<ulong, NpcActorProfile> kvp in actorsByNetworkId)
         {
             NpcActorProfile monster = kvp.Value;
@@ -53,7 +49,6 @@ internal sealed class MonsterSiege(
             Vector2 position = simulation.Entities.GetTransform(entity).Position;
             if (hasTraps && traps.Bite(kvp.Key, monster, entity, position))
             {
-                _killedByTrap.Add(kvp.Key);
                 continue;
             }
 
@@ -63,13 +58,6 @@ internal sealed class MonsterSiege(
             }
         }
 
-        // Not in the loop above: a death takes its actor out of the table.
-        for (int i = 0; i < _killedByTrap.Count; i++)
-        {
-            if (simulation.TryGetEntityByNetworkId(_killedByTrap[i], out Entity dead))
-            {
-                deaths.Die(dead);
-            }
-        }
+        traps.BuryLocked();
     }
 }

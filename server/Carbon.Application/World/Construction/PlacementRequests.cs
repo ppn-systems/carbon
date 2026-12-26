@@ -4,23 +4,20 @@ using System;
 using System.Threading;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Props;
 using Carbon.Contracts.Common;
-using Carbon.Items.Definitions;
-using Carbon.Items.Harvesting;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Application.World.Construction;
 
-/// <summary>The three ways a player places pieces: one order, a drag of many and a kit from the hand.</summary>
+/// <summary>A player asks to place pieces: one order or a drag of many.</summary>
 internal sealed class PlacementRequests(
     Lock gate,
     BuilderLookup builders,
+    TileReach reach,
     BuildTools tools,
     Placing placing,
-    SaplingPlanting saplings,
     BuildPauses pauses,
     ChunkWorld2D chunkWorld)
 {
@@ -54,7 +51,7 @@ internal sealed class PlacementRequests(
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0);
             }
 
-            if (inHand ? !builders.Reach.IsWithinRange(state.Entity, tileX, tileY) : !builders.Reach.IsInSight(state.Entity, tileX, tileY))
+            if (inHand ? !reach.IsWithinRange(state.Entity, tileX, tileY) : !reach.IsInSight(state.Entity, tileX, tileY))
             {
                 return new WorldMutationOutcome(OpStatus.OutOfRange, 0);
             }
@@ -100,7 +97,7 @@ internal sealed class PlacementRequests(
                 {
                     result = BuildMutationOutcome.Fail(BuildOutcomeCode.PermissionDenied);
                 }
-                else if (!builders.Reach.IsInSight(state.Entity, x, y))
+                else if (!reach.IsInSight(state.Entity, x, y))
                 {
                     result = BuildMutationOutcome.Fail(BuildOutcomeCode.OutOfReach);
                 }
@@ -138,38 +135,5 @@ internal sealed class PlacementRequests(
 
             return new WorldMutationOutcome(OpStatus.Ok, lastRevision);
         }
-    }
-
-    /// <summary>
-    /// A placeable kit in the active hotbar slot selects a blueprint: the primary action places it on the aimed tile.
-    /// The kit is not consumed; the blueprint's materials are (see <c>docs/building.md</c>).
-    /// Returns whether anything was put down. Call on the tick, under the world lock.
-    /// </summary>
-    public bool PlaceFromHand(PlayerState state, ItemArchetype archetype)
-    {
-        if (!builders.TryCreateActor(state, out BuildActor actor))
-        {
-            return false;
-        }
-
-        StructureKind type = (StructureKind)archetype.PlaceableStructureType;
-        (int x, int y) = builders.Reach.TileAt(state.PendingAttackAim);
-        if (string.Equals(archetype.Code, PropYield.SaplingCode, StringComparison.Ordinal))
-        {
-            return saplings.PlantSapling(state, x, y) == OpStatus.Ok;
-        }
-
-        if (type == StructureKind.None || !builders.Reach.IsWithinRange(state.Entity, x, y))
-        {
-            return false;
-        }
-
-        BuildMutationOutcome placed = placing.Place(state, actor, x, y, type, StructureRotation.North, out bool heldBack);
-        if (heldBack)
-        {
-            pauses.Refuse(state.Session.ConnectionId, placed.Code);
-        }
-
-        return placed.IsSuccess;
     }
 }

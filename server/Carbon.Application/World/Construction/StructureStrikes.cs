@@ -7,7 +7,9 @@ using Carbon.Maps.Building.Placement;
 namespace Carbon.Application.World.Construction;
 
 /// <summary>Blows of players and monsters on completed pieces. Call under the world lock.</summary>
-internal sealed class StructureStrikes(ConstructionEngine building, RaidGroundStrikes ground, MaterialDrops drops, PieceChanges changes)
+internal sealed class StructureStrikes(
+    StructureRights rights,
+    BuildAuthority authority, RaidGroundStrikes ground, MaterialDrops drops, PieceChanges changes)
 {
     /// <summary>
     /// Damages a structure by a player's tool strike and drops a fraction of its materials when it is destroyed. A piece
@@ -17,7 +19,7 @@ internal sealed class StructureStrikes(ConstructionEngine building, RaidGroundSt
     /// <returns><see cref="BuildOutcomeCode.PermissionDenied"/> or <see cref="BuildOutcomeCode.ProtectedSettlement"/> when refused.</returns>
     public BuildOutcomeCode ByPlayer(in BuildActor actor, int tileX, int tileY, float damage, bool dropRefund = true)
     {
-        BuildOutcomeCode right = building.Rights.JudgeBlow(actor, tileX, tileY);
+        BuildOutcomeCode right = rights.JudgeBlow(actor, tileX, tileY);
         if (right != BuildOutcomeCode.Ok || damage <= 0f)
         {
             return right;
@@ -39,7 +41,7 @@ internal sealed class StructureStrikes(ConstructionEngine building, RaidGroundSt
     /// </summary>
     public BuildOutcomeCode ByMonster(int tileX, int tileY, float damage)
     {
-        if (building.Authority.IsFactionProtected(tileX, tileY))
+        if (authority.IsFactionProtected(tileX, tileY))
         {
             return BuildOutcomeCode.ProtectedSettlement;
         }

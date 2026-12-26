@@ -95,6 +95,9 @@ internal sealed class PieceChanges(
     /// <summary>What lies on a site changed; no tile and no plot changed with it.</summary>
     public void SiteSettled(int anchorX, int anchorY) => feed.MarkTileDirty(anchorX, anchorY);
 
+    /// <summary>A door that stood open when the world was saved is closed at the start, before anyone is told of tiles.</summary>
+    public void DoorClosedAtStart(int tileX, int tileY) => feed.MarkTileDirty(tileX, tileY);
+
     /// <summary>A door opened or closed.</summary>
     public void DoorMoved(int tileX, int tileY)
     {

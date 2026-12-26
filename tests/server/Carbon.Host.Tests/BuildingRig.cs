@@ -66,12 +66,12 @@ internal sealed class BuildingRig
         PlacementGates gates = new(grounds, catalog, static (_, _, _, _) => BuildOutcomeCode.Ok);
         MaterialDrops drops = new(loot.Drops, tables, tileSize);
         this.Creative = new CreativeBuilding(this.Engine, gates, grounds, orders, changes);
-        this.Orders = new OrderPlacement(this.Engine, gates, orders, feed, changes);
-        this.Strikes = new StructureStrikes(this.Engine, new RaidGroundStrikes(grounds, chunks.Buildings, this.Engine.Raids), drops, changes);
+        this.Orders = new OrderPlacement(this.Engine.Sites, this.Engine.Ledger, gates, orders, feed, changes);
+        this.Strikes = new StructureStrikes(this.Engine.Rights, this.Engine.Authority, new RaidGroundStrikes(grounds, chunks.Buildings, this.Engine.Raids), drops, changes);
         FrameJob frames = new(
-            this.Engine, grounds, new SiteSupply(this.Engine, new BuildTools(this.Engine, tables), drops, changes), orders, new BuildPauses(this.Outbound), feed, changes);
+            this.Engine, grounds, new SiteSupply(this.Engine.Sites, new BuildTools(this.Engine, tables), drops, changes), orders, new BuildPauses(this.Outbound), feed, changes);
         this.Blows = new StructureBlowService(this.Actors, this.Strikes, chunks.Buildings, tables, this.Outbound);
-        this.Jobs = new JobWork(frames, new TakeDownJob(this.Engine, chunks.Buildings, orders, feed, changes), new RepairJob(this.Engine, orders, changes));
+        this.Jobs = new JobWork(frames, new TakeDownJob(this.Engine.Upkeep, chunks.Buildings, orders, feed, changes), new RepairJob(this.Engine.Upkeep, orders, changes));
     }
 
     public BuildActors Actors { get; }

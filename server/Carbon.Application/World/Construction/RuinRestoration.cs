@@ -4,16 +4,17 @@ using Carbon.Maps.Building;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Defence;
 using Carbon.Maps.Building.Placement;
+using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Application.World.Construction;
 
 /// <summary>Builds a structure broken in a battle again and tells the world (ADR-096 D4). Call under the world lock.</summary>
-internal sealed class RuinRestoration(ConstructionEngine building, PieceChanges changes)
+internal sealed class RuinRestoration(RaidDamage raids, StructureCatalog catalog, PieceChanges changes)
 {
     /// <summary>Rebuilds the ruin; who follows footprints hears of it only with <paramref name="followPlots"/>.</summary>
     public bool Restore(DefenceRuin ruin, bool followPlots)
     {
-        if (!building.Raids.TryRestoreRuin(ruin, building.Catalog.Rules.Defence.RestoreDurabilityFraction))
+        if (!raids.TryRestoreRuin(ruin, catalog.Rules.Defence.RestoreDurabilityFraction))
         {
             return false;
         }

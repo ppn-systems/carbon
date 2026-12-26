@@ -31,13 +31,8 @@ internal sealed class FrameJob(
             return false;
         }
 
-        BuildActor equipped = actor;
-        if (building.Ledger.TryGetSiteAt(x, y, out _, out _, out ConstructionSite site))
-        {
-            equipped = supply.Equipped(in actor, site);
-        }
-
-        supply.Settle(in actor, x, y);
+        _ = building.Ledger.TryGetSiteAt(x, y, out _, out _, out ConstructionSite site);
+        BuildActor equipped = supply.Supply(in actor, site, x, y);
         if (site is { Stage: ConstructionStage.Blueprint })
         {
             BuildMutationOutcome delivered = building.Sites.DeliverMaterials(actor, materials, x, y);

@@ -8,11 +8,11 @@ using Carbon.Maps.Building.Structures;
 namespace Carbon.Application.World.Construction;
 
 /// <summary>Marks or clears an open-sky no-roof zone after the ownership check (ADR-046). Call under the world lock.</summary>
-internal sealed class NoRoofMarks(ConstructionEngine building, BuildingGrid buildings, PieceChanges changes)
+internal sealed class NoRoofMarks(StructureRights rights, BuildingGrid buildings, PieceChanges changes)
 {
     public BuildOutcomeCode Set(in BuildActor actor, int tileX, int tileY, bool noRoof)
     {
-        BuildOutcomeCode right = building.Rights.JudgeRoofMark(actor, tileX, tileY);
+        BuildOutcomeCode right = rights.JudgeRoofMark(actor, tileX, tileY);
         if (right != BuildOutcomeCode.Ok)
         {
             return right;
