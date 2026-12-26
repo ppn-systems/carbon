@@ -14,16 +14,10 @@ using Carbon.Abstractions.World.Commerce;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Abstractions.World;
-using Carbon.Application.World.Actions;
-using Carbon.Application.World.Admin;
-using Carbon.Application.World.Arenas;
-using Carbon.Application.World.Boats;
 using Carbon.Application.World.Bounties;
-using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Creative;
 using Carbon.Application.World.Death;
-using Carbon.Application.World.Deeds;
 using Carbon.Application.World.Defence;
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.Farming;
@@ -31,22 +25,16 @@ using Carbon.Application.World.FastTravel;
 using Carbon.Application.World.Fishing;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Loot;
-using Carbon.Application.World.LuckyWheel;
-using Carbon.Application.World.Mounts;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Parties;
 using Carbon.Application.World.Pets;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Props;
 using Carbon.Application.World.Quests;
 using Carbon.Application.World.Rift;
-using Carbon.Application.World.StatusEffects;
 using Carbon.Application.World.Tower;
 using Carbon.Application.World.Treasure;
 using Carbon.Application.World.War;
-using Carbon.Application.World.Weather;
 using Carbon.Application.World.WorldBoss;
-using Carbon.Application.World.WorldChat;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
@@ -58,8 +46,6 @@ using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Networking;
-using Carbon.Maps.Weather;
-using Carbon.Progression.Quests;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS;
 using Carbon.Economy.Loot;
@@ -75,171 +61,29 @@ public sealed partial class AuthoritativeWorld :
     INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector,
     IAuctionWorld, IMailWorld, IGuildVaultWorld
 {
-    private readonly FastTravelService _fastTravel;
-    private readonly TravelRules _travel;
-
-    private readonly LuckyWheelQueue _luckyWheel;
-
-    private readonly WeatherService _weather;
-
-    private readonly FishingLines _fishingLines;
-    private readonly FishingCast _cast;
-    private readonly FishingReel _reel;
-
-    private readonly TreasureGuards _treasureGuards;
-    private readonly RunningHunts _hunts;
-    private readonly HuntFlush _huntFlush;
-    private readonly HuntLoads _huntLoads;
-    private readonly MapStudy _mapStudy;
-    private readonly MapUse _mapUse;
-    private readonly TreasureRequests _treasureRequests;
-    private readonly HuntStep _huntStep;
-    private readonly PrizeDrop _prizeDrop;
-    private readonly MapSources _mapSources;
-
-    private readonly ArenaGrounds _arenas;
-
-    private readonly TowerService _tower;
-
-    private readonly RiftService _rift;
-
-    private readonly Persistence.WorldSaveService _saves;
-
-    private readonly Combat.MonsterRewardService _rewards;
-    private readonly Combat.MonsterDeathService _deaths;
-
-    private readonly Construction.MonsterSiegeService _siege;
-
-    private readonly Monsters.MonsterSpawnService _monsterSpawns;
-
-    private readonly Combat.PlayerDamageService _damage;
-    private readonly Players.PlayerProtection _protection;
-    private readonly Players.LingerService _linger;
-
-    private readonly Combat.SkillStatusService _skillStatuses;
-
-    private readonly Combat.ProjectileImpactService _projectileImpacts;
-
-    private readonly Progression.PowerAwardService _power;
-    private readonly EquipmentWearService _wear;
-    private readonly Persistence.CharacterChanges _changes;
-
-    private readonly Actors.NpcReach _npcReach;
-
-    private readonly Construction.TileOccupancy _occupancy;
-
-    private readonly Combat.AbilityCooldowns _cooldowns;
-    private readonly Combat.CooldownLedger _cooldownLedger;
-
-    private readonly Construction.TileReach _reach;
-
-    private readonly Construction.BuildingService _building;
-
-    private readonly Props.PropHarvestCommandService _harvest;
-
-    private readonly Replication.ChunkDeltaServer _chunkDeltas;
-
-    private readonly Inventory.ForgeEnhancementService _enhancement;
-
-    private readonly Inventory.InventoryCommandService _bag;
-
-    private readonly Commerce.PlayerWalletService _wallets;
-
-    private readonly Sockets.SocketService _sockets;
-
-    private readonly Enchanting.EnchantingService _enchanting;
-
-    private readonly PetStep _petStep;
-    private readonly PetSpawner _petSpawner;
-    private readonly PetStable _petStable;
-    private readonly TameClaims _tameClaims;
-    private readonly PetAttention _petAttention;
-    private readonly PetGrowth _petGrowth;
-    private readonly PetTaming _petTaming;
-    private readonly PetIdentities _petIdentities;
-
-    private readonly PropRegrowthService _propRegrowth;
-
-    private readonly WarfieldService _warfield;
-    private readonly WarReadiness _warReadiness;
-
-    private readonly WorldBossService _worldBoss;
-    private readonly Hosting.ArrivalGround? _arrivalGround;
-    private readonly Rift.RiftPayouts _riftPayouts;
-
-    private readonly FarmFields? _fields;
-    private readonly Persistence.OwedCharacters _owed;
-
-    private readonly WarHorn _warHorn;
-    private readonly RaidRound _raidRound;
-    private readonly RaidRecovery _raidRecovery;
-    private readonly RaidMonsters _raidMonsters;
-
-    /// <summary>What breaks and comes back. Construction, farming and replication read it too.</summary>
-    private readonly DefenceGrounds _defence;
-
-    private readonly AchievementRecorder _achievementRecorder;
-
-    private readonly QuestRequests _questRequests;
-    private readonly QuestGoals _questGoals;
-    private readonly QuestStoredBest _questBest;
-    private readonly QuestEntry _questEntry;
-
-    private readonly WorldChatService _chat;
-
-    private readonly PartyShare _partyShare;
-
-    private readonly PartyRewards _partyRewards;
-
-    private readonly BoatService _boats;
-
-    private readonly MountService _mounts;
-
-    private readonly SurvivalService _survival;
-
-    private readonly PlayerDeathService _death;
-
-    private readonly StatusPulseService _statusPulses;
-
-    private readonly BoutService _bouts;
-
-    private readonly CreativeModes _creativeModes;
-
-    private readonly CreativeHand _creativeHand;
-
-    private readonly CreativeFlight _creativeFlight;
-
-    private readonly WorldAdminService _admin;
-
     private string[]? _worldIds;
-
-    /// <summary>The queue of hunt writes. The world flushes it with its other saves.</summary>
-    private readonly TreasureHuntLedger _treasureLedger;
-
-    /// <summary>The weather rules of this world, or null when its weather never changes. Farming reads them too.</summary>
-    private readonly WeatherRules? _weatherRules;
 
     // The classes that do the work, for tests that drive one directly.
 
-    internal Combat.PlayerDamageService Damage => _damage;
+    internal Combat.PlayerDamageService Damage => _parts.Damage;
 
-    internal Combat.CombatService Combat => _combat;
+    internal Combat.CombatService Combat => _parts.Combat;
 
-    internal Combat.MonsterRewardService Rewards => _rewards;
+    internal Combat.MonsterRewardService Rewards => _parts.Rewards;
 
-    internal Combat.MonsterDeathService Deaths => _deaths;
+    internal Combat.MonsterDeathService Deaths => _parts.Deaths;
 
-    internal WorldBossService WorldBoss => _worldBoss;
+    internal WorldBossService WorldBoss => _parts.WorldBoss;
 
-    internal Commerce.PlayerWalletService Wallets => _wallets;
+    internal Commerce.PlayerWalletService Wallets => _parts.Wallets;
 
-    internal Replication.ChunkDeltaServer ChunkDeltas => _chunkDeltas;
+    internal Replication.ChunkDeltaServer ChunkDeltas => _parts.ChunkDeltas;
 
-    internal Construction.BuildingService Building => _building;
+    internal Construction.BuildingService Building => _parts.Building;
 
-    internal RunningHunts Hunts => _hunts;
+    internal RunningHunts Hunts => _parts.RunningHunts;
 
-    internal MapSources MapSources => _mapSources;
+    internal MapSources MapSources => _parts.MapSources;
 
     /// <summary>Tests: waits for the hunt loads and site searches that are still running.</summary>
     internal async Task WaitForTreasureWorkAsync()
@@ -247,91 +91,91 @@ public sealed partial class AuthoritativeWorld :
         Task[] work;
         lock (_gate)
         {
-            work = [.. _hunts.PendingLoads, .. _mapStudy.PendingSearches];
+            work = [.. _parts.RunningHunts.PendingLoads, .. _parts.MapStudy.PendingSearches];
         }
 
         await Task.WhenAll(work).ConfigureAwait(false);
     }
 
-    internal GroundLootService GroundLoot => _groundLoot;
+    internal GroundLootService GroundLoot => _parts.GroundLoot;
 
     /// <summary>Gets what lies on the ground.</summary>
-    internal GroundLootBook LyingLoot => _lyingLoot;
+    internal GroundLootBook LyingLoot => _parts.LyingLoot;
 
-    internal DefenceGrounds Defence => _defence;
+    internal DefenceGrounds Defence => _parts.Defence;
 
-    internal CreativeModes CreativeModes => _creativeModes;
+    internal CreativeModes CreativeModes => _parts.CreativeModes;
 
-    internal WorldBountyCoordinator BountyCoordinator => _worldBounties;
+    internal WorldBountyCoordinator BountyCoordinator => _parts.WorldBounties;
 
     // Tower and the arenas it shares with the rifts.
 
     /// <summary>Gets whether this world is the challenge tower.</summary>
-    public bool IsTowerWorld => _traits.IsTower;
+    public bool IsTowerWorld => _parts.Traits.IsTower;
 
-    internal void SetTowerReturnCallback(Func<ulong, Task> callback) => _arenas.SetReturnCallback(callback);
+    internal void SetTowerReturnCallback(Func<ulong, Task> callback) => _parts.Arenas.SetReturnCallback(callback);
 
-    internal TowerService Towers => _tower;
+    internal TowerService Towers => _parts.Tower;
 
-    internal TowerBests TowerBests => _towerBests;
+    internal TowerBests TowerBests => _parts.TowerBests;
 
-    internal bool HasTowerRun(Guid characterId) => _tower.HasTowerRun(characterId);
+    internal bool HasTowerRun(Guid characterId) => _parts.Tower.HasTowerRun(characterId);
 
     // Rifts.
 
     /// <summary>Gets whether this world holds the party rifts.</summary>
-    public bool IsRiftWorld => _traits.IsRift;
+    public bool IsRiftWorld => _parts.Traits.IsRift;
 
-    internal RiftService Rifts => _rift;
+    internal RiftService Rifts => _parts.Rift;
 
-    internal RiftLedger? RiftLedger => _rift.RiftLedger;
+    internal RiftLedger? RiftLedger => _parts.Rift.RiftLedger;
 
     /// <summary>Gets or sets how many rooms of a run empty themselves (<c>CARBON_DEBUG_RIFT_CLEAR</c>, screenshot tool).</summary>
     internal byte DebugRiftClearRooms
     {
-        get => _rift.DebugRiftClearRooms;
-        set => _rift.DebugRiftClearRooms = value;
+        get => _parts.Rift.DebugRiftClearRooms;
+        set => _parts.Rift.DebugRiftClearRooms = value;
     }
 
-    internal void BeginRift(int zone, long partyId, IReadOnlyList<Guid> arrived) => _rift.BeginRift(zone, partyId, arrived);
+    internal void BeginRift(int zone, long partyId, IReadOnlyList<Guid> arrived) => _parts.Rift.BeginRift(zone, partyId, arrived);
 
-    internal bool HasRiftMember(Guid characterId) => _rift.HasRiftMember(characterId);
+    internal bool HasRiftMember(Guid characterId) => _parts.Rift.HasRiftMember(characterId);
 
     // Seasons.
 
-    internal Seasons.SeasonService Seasons => _seasons;
+    internal Seasons.SeasonService Seasons => _parts.Seasons;
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitSeasonExchangeAsync(ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity) =>
-        _commands.SubmitEntityCommandAsync(WorldCommandKind.SeasonExchange, connectionId, keeperNetworkId, itemId, quantity);
+        _parts.Commands.SubmitEntityCommandAsync(WorldCommandKind.SeasonExchange, connectionId, keeperNetworkId, itemId, quantity);
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitSeasonSwitchAsync(ulong connectionId, SeasonKind? season) =>
-        _commands.SubmitAsync(
+        _parts.Commands.SubmitAsync(
             WorldCommandKind.SeasonSwitch, connectionId, arg0: season is { } forced ? (ushort)forced : Application.World.Seasons.SeasonService.FollowsCalendar);
 
     /// <inheritdoc cref="Application.World.Seasons.SeasonService.TrySwitch"/>
-    public OpStatus TrySeasonSwitch(ushort season) => _seasons.TrySwitch(season);
+    public OpStatus TrySeasonSwitch(ushort season) => _parts.Seasons.TrySwitch(season);
 
     /// <inheritdoc cref="Application.World.Seasons.SeasonService.TryExchange"/>
     public OpStatus TrySeasonExchange(ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity) =>
-        _seasons.TryExchange(connectionId, keeperNetworkId, itemId, quantity);
+        _parts.Seasons.TryExchange(connectionId, keeperNetworkId, itemId, quantity);
 
     // Treasure maps.
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitTreasureActionAsync(ulong connectionId, TreasureAction action) =>
-        _commands.SubmitAsync(WorldCommandKind.TreasureDig, connectionId, arg0: (ushort)action);
+        _parts.Commands.SubmitAsync(WorldCommandKind.TreasureDig, connectionId, arg0: (ushort)action);
 
     /// <inheritdoc cref="TreasureRequests.TryTreasureAction"/>
-    public OpStatus TryTreasureAction(ulong connectionId, TreasureAction action) => _treasureRequests.TryTreasureAction(connectionId, action);
+    public OpStatus TryTreasureAction(ulong connectionId, TreasureAction action) => _parts.TreasureRequests.TryTreasureAction(connectionId, action);
 
     /// <summary>Tests: the item of every stack on the ground.</summary>
     internal IEnumerable<uint> GroundLootItemIds
     {
         get
         {
-            foreach (GroundDrop entry in _lyingLoot.Entries)
+            foreach (GroundDrop entry in _parts.LyingLoot.Entries)
             {
                 yield return entry.Item.ItemId;
             }
@@ -339,26 +183,26 @@ public sealed partial class AuthoritativeWorld :
     }
 
     /// <summary>Tests: the holds and trade marks that decide what a flush saves.</summary>
-    internal Persistence.CharacterPersistenceService Persistence => _persistence;
+    internal Persistence.CharacterPersistenceService Persistence => _parts.Persistence;
 
     /// <summary>The crypt chest seeder, so a test can fill a chest without building a cavern.</summary>
-    internal Caverns.CavernCryptCoordinator Crypts => _crypts;
+    internal Caverns.CavernCryptCoordinator Crypts => _parts.Crypts;
 
     // Fishing.
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitFishingCastAsync(ulong connectionId, int tileX, int tileY) =>
-        _commands.SubmitAsync(WorldCommandKind.FishingCast, connectionId, tileX: tileX, tileY: tileY);
+        _parts.Commands.SubmitAsync(WorldCommandKind.FishingCast, connectionId, tileX: tileX, tileY: tileY);
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitFishingReelAsync(ulong connectionId) =>
-        _commands.SubmitAsync(WorldCommandKind.FishingReel, connectionId, tileX: 0, tileY: 0);
+        _parts.Commands.SubmitAsync(WorldCommandKind.FishingReel, connectionId, tileX: 0, tileY: 0);
 
     /// <inheritdoc cref="FishingCast.TryFishingCast"/>
-    public OpStatus TryFishingCast(ulong connectionId, int tileX, int tileY) => _cast.TryFishingCast(connectionId, tileX, tileY);
+    public OpStatus TryFishingCast(ulong connectionId, int tileX, int tileY) => _parts.Cast.TryFishingCast(connectionId, tileX, tileY);
 
     /// <inheritdoc cref="FishingReel.TryFishingReel"/>
-    public OpStatus TryFishingReel(ulong connectionId) => _reel.TryFishingReel(connectionId);
+    public OpStatus TryFishingReel(ulong connectionId) => _parts.Reel.TryFishingReel(connectionId);
 
     // Weather.
 
@@ -369,18 +213,18 @@ public sealed partial class AuthoritativeWorld :
         {
             lock (_gate)
             {
-                return _environment.Weather;
+                return _parts.Environment.Weather;
             }
         }
     }
 
-    internal float DetectionScaleAt(Vector2 position) => _weather.DetectionScaleAt(position);
+    internal float DetectionScaleAt(Vector2 position) => _parts.Weather.DetectionScaleAt(position);
 
     // Lucky wheel.
 
     /// <inheritdoc/>
     public ValueTask<LuckyWheelSpinReceipt> SubmitLuckyWheelSpinAsync(ulong connectionId, ulong npcNetworkId, byte spinCount) =>
-        _luckyWheel.SubmitAsync(connectionId, npcNetworkId, spinCount);
+        _parts.LuckyWheel.SubmitAsync(connectionId, npcNetworkId, spinCount);
 
     // Fast travel.
 
@@ -389,30 +233,30 @@ public sealed partial class AuthoritativeWorld :
 
     /// <summary>Gets the world spawn tile coordinate.</summary>
     public (int TileX, int TileY) SpawnTile => (
-        (int)MathF.Floor(_chunkWorld.SpawnWorldPosition.X / this.TileSize),
-        (int)MathF.Floor(_chunkWorld.SpawnWorldPosition.Y / this.TileSize));
+        (int)MathF.Floor(_parts.ChunkWorld.SpawnWorldPosition.X / this.TileSize),
+        (int)MathF.Floor(_parts.ChunkWorld.SpawnWorldPosition.Y / this.TileSize));
 
-    internal void SetHomeRecallCallback(Func<ulong, Task<WorldTransferOutcome>> callback) => _fastTravel.SetHomeRecallCallback(callback);
-
-    /// <inheritdoc/>
-    public bool TryFindOwnedBed(ulong ownerId, out int tileX, out int tileY) => _fastTravel.TryFindOwnedBed(ownerId, out tileX, out tileY);
+    internal void SetHomeRecallCallback(Func<ulong, Task<WorldTransferOutcome>> callback) => _parts.FastTravel.SetHomeRecallCallback(callback);
 
     /// <inheritdoc/>
-    public bool IsHomeBed(ulong ownerId, int tileX, int tileY) => _fastTravel.IsHomeBed(ownerId, tileX, tileY);
+    public bool TryFindOwnedBed(ulong ownerId, out int tileX, out int tileY) => _parts.FastTravel.TryFindOwnedBed(ownerId, out tileX, out tileY);
+
+    /// <inheritdoc/>
+    public bool IsHomeBed(ulong ownerId, int tileX, int tileY) => _parts.FastTravel.IsHomeBed(ownerId, tileX, tileY);
 
     /// <inheritdoc cref="FastTravelService.TryFindArrivalBeside"/>
     internal bool TryFindArrivalBeside(int tileX, int tileY, out Vector2 position) =>
-        _fastTravel.TryFindArrivalBeside(tileX, tileY, out position);
+        _parts.FastTravel.TryFindArrivalBeside(tileX, tileY, out position);
 
     /// <inheritdoc/>
-    public void CollectWaystones(ulong ownerId, List<(int TileX, int TileY)> results) => _fastTravel.CollectWaystones(ownerId, results);
+    public void CollectWaystones(ulong ownerId, List<(int TileX, int TileY)> results) => _parts.FastTravel.CollectWaystones(ownerId, results);
 
     /// <summary>Gets the structure owner id for the player bound to <paramref name="connectionId"/>.</summary>
     public bool TryGetOwnerId(ulong connectionId, out ulong ownerId) =>
-        _fastTravel.TryGetOwnerId(connectionId, out ownerId);
+        _parts.FastTravel.TryGetOwnerId(connectionId, out ownerId);
 
     /// <inheritdoc cref="FastTravelService.HomeOf"/>
-    public CharacterHome HomeOf(ulong connectionId) => _fastTravel.HomeOf(connectionId);
+    public CharacterHome HomeOf(ulong connectionId) => _parts.FastTravel.HomeOf(connectionId);
 
     /// <inheritdoc cref="FastTravelService.TryValidateStructureAccess"/>
     public bool TryValidateStructureAccess(
@@ -421,17 +265,17 @@ public sealed partial class AuthoritativeWorld :
         int tileY,
         StructureKind expectedKind,
         out ulong ownerId) =>
-        _fastTravel.TryValidateStructureAccess(connectionId, tileX, tileY, expectedKind, out ownerId);
+        _parts.FastTravel.TryValidateStructureAccess(connectionId, tileX, tileY, expectedKind, out ownerId);
 
     /// <inheritdoc/>
-    public string WaystoneNameAt(int tileX, int tileY) => _fastTravel.WaystoneNameAt(tileX, tileY);
+    public string WaystoneNameAt(int tileX, int tileY) => _parts.FastTravel.WaystoneNameAt(tileX, tileY);
 
     /// <inheritdoc/>
-    public byte BiomeAt(int tileX, int tileY) => _fastTravel.BiomeAt(tileX, tileY);
+    public byte BiomeAt(int tileX, int tileY) => _parts.FastTravel.BiomeAt(tileX, tileY);
 
     /// <summary>Queues the rename of a waystone for the next tick.</summary>
     internal ValueTask<WorldMutationOutcome> SubmitWaystoneRenameAsync(ulong connectionId, int tileX, int tileY, string name) =>
-        _commands.SubmitTargetedAsync(
+        _parts.Commands.SubmitTargetedAsync(
             WorldCommandKind.WaystoneRename, connectionId, (uint)tileX | ((ulong)(uint)tileY << 32), name);
 
     /// <inheritdoc/>
@@ -439,7 +283,7 @@ public sealed partial class AuthoritativeWorld :
     {
         lock (_gate)
         {
-            return _fastTravel.RenameLocked(connectionId, tileX, tileY, name);
+            return _parts.FastTravel.RenameLocked(connectionId, tileX, tileY, name);
         }
     }
 
@@ -448,8 +292,8 @@ public sealed partial class AuthoritativeWorld :
     {
         lock (_gate)
         {
-            return _players.TryGetByConnection(connectionId, out PlayerState? state)
-                ? _travel.Check(state, purpose)
+            return _parts.Players.TryGetByConnection(connectionId, out PlayerState? state)
+                ? _parts.Travel.Check(state, purpose)
                 : OpStatus.NotFound;
         }
     }
@@ -458,14 +302,14 @@ public sealed partial class AuthoritativeWorld :
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitShrinePrayAsync(ulong connectionId, int tileX, int tileY) =>
-        _commands.SubmitAsync(WorldCommandKind.ShrinePray, connectionId, tileX, tileY);
+        _parts.Commands.SubmitAsync(WorldCommandKind.ShrinePray, connectionId, tileX, tileY);
 
     /// <inheritdoc/>
     public OpStatus TryPray(ulong connectionId, int tileX, int tileY)
     {
         lock (_gate)
         {
-            return _shrines.TryPrayLocked(connectionId, tileX, tileY);
+            return _parts.Shrines.TryPrayLocked(connectionId, tileX, tileY);
         }
     }
 
@@ -480,155 +324,155 @@ public sealed partial class AuthoritativeWorld :
         bool isCritical,
         float knockbackSpeed,
         bool weaponStrike = false) =>
-        _combat.ApplyMonsterHits(attacker, attackerPos, aimDir, _combatHitScratch.AsSpan(0, hitCount), damage, isCritical, knockbackSpeed, weaponStrike);
+        _parts.Combat.ApplyMonsterHits(attacker, attackerPos, aimDir, _parts.CombatHitScratch.AsSpan(0, hitCount), damage, isCritical, knockbackSpeed, weaponStrike);
 
     // Enchanting (ADR-052).
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitEnchantItemAsync(ulong connectionId, ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex) =>
-        _commands.SubmitAsync(WorldCommandKind.EnchantItem, connectionId, slotIndex, expectedItemId, (byte)action | (lineIndex << 8), scrollItemId);
+        _parts.Commands.SubmitAsync(WorldCommandKind.EnchantItem, connectionId, slotIndex, expectedItemId, (byte)action | (lineIndex << 8), scrollItemId);
 
     /// <inheritdoc cref="Enchanting.EnchantingService.TryEnchantItem"/>
     public WorldMutationOutcome TryEnchantItem(ulong connectionId, ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex) =>
-        _enchanting.TryEnchantItem(connectionId, slotIndex, expectedItemId, action, scrollItemId, lineIndex);
+        _parts.Enchanting.TryEnchantItem(connectionId, slotIndex, expectedItemId, action, scrollItemId, lineIndex);
 
     // Sockets (ADR-093).
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitSocketItemAsync(ulong connectionId, SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex) =>
-        _commands.SubmitAsync(WorldCommandKind.SocketItem, connectionId, slotIndex, gemSlotIndex, (byte)action | (socketIndex << 8));
+        _parts.Commands.SubmitAsync(WorldCommandKind.SocketItem, connectionId, slotIndex, gemSlotIndex, (byte)action | (socketIndex << 8));
 
     /// <inheritdoc cref="Sockets.SocketService.TrySocketItem"/>
     public WorldMutationOutcome TrySocketItem(ulong connectionId, SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex) =>
-        _sockets.TrySocketItem(connectionId, action, slotIndex, socketIndex, gemSlotIndex);
+        _parts.Sockets.TrySocketItem(connectionId, action, slotIndex, socketIndex, gemSlotIndex);
 
     // Economy.
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitRepairItemAsync(ulong connectionId, ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue) =>
-        _commands.SubmitAsync(WorldCommandKind.RepairItem, connectionId, slotIndex, expectedItemId, steps, (ushort)venue);
+        _parts.Commands.SubmitAsync(WorldCommandKind.RepairItem, connectionId, slotIndex, expectedItemId, steps, (ushort)venue);
 
     /// <inheritdoc cref="Commerce.PlayerWalletService.TryRepairItem"/>
     public WorldMutationOutcome TryRepairItem(ulong connectionId, ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue) =>
-        _wallets.TryRepairItem(connectionId, slotIndex, expectedItemId, steps, venue);
+        _parts.Wallets.TryRepairItem(connectionId, slotIndex, expectedItemId, steps, venue);
 
     // Inventory and loot.
 
     /// <inheritdoc cref="Inventory.InventoryCommandService.TryGetInventorySnapshot"/>
     public bool TryGetInventorySnapshot(ulong connectionId, List<(ushort SlotIndex, ItemSlot Slot)> output) =>
-        _bag.TryGetInventorySnapshot(connectionId, output);
+        _parts.Bag.TryGetInventorySnapshot(connectionId, output);
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitSelectHotbarSlotAsync(ulong connectionId, byte slotIndex) =>
-        _commands.SubmitAsync(WorldCommandKind.SelectHotbarSlot, connectionId, slotIndex);
+        _parts.Commands.SubmitAsync(WorldCommandKind.SelectHotbarSlot, connectionId, slotIndex);
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitCraftRecipeAsync(ulong connectionId, ushort recipeId, ushort quantity) =>
-        _commands.SubmitAsync(WorldCommandKind.CraftRecipe, connectionId, recipeId, quantity);
+        _parts.Commands.SubmitAsync(WorldCommandKind.CraftRecipe, connectionId, recipeId, quantity);
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitMoveInventorySlotAsync(ulong connectionId, ushort fromSlot, ushort toSlot, ushort expectedItemId) =>
-        _commands.SubmitAsync(WorldCommandKind.MoveInventorySlot, connectionId, fromSlot, toSlot, arg3: expectedItemId);
+        _parts.Commands.SubmitAsync(WorldCommandKind.MoveInventorySlot, connectionId, fromSlot, toSlot, arg3: expectedItemId);
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitSplitInventorySlotAsync(ulong connectionId, ushort fromSlot, ushort toSlot, ushort quantity, ushort expectedItemId) =>
-        _commands.SubmitAsync(WorldCommandKind.SplitInventorySlot, connectionId, fromSlot, toSlot, quantity, expectedItemId);
+        _parts.Commands.SubmitAsync(WorldCommandKind.SplitInventorySlot, connectionId, fromSlot, toSlot, quantity, expectedItemId);
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitSortInventoryAsync(ulong connectionId) =>
-        _commands.SubmitAsync(WorldCommandKind.SortInventory, connectionId, arg0: 0);
+        _parts.Commands.SubmitAsync(WorldCommandKind.SortInventory, connectionId, arg0: 0);
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitDestroyInventoryItemAsync(ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId) =>
-        _commands.SubmitAsync(WorldCommandKind.DestroyInventoryItem, connectionId, slotIndex, arg2: quantity, arg3: expectedItemId);
+        _parts.Commands.SubmitAsync(WorldCommandKind.DestroyInventoryItem, connectionId, slotIndex, arg2: quantity, arg3: expectedItemId);
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitUpgradeInventoryItemAsync(ulong connectionId, ushort slotIndex, ushort protectionItemId = 0) =>
-        _commands.SubmitAsync(WorldCommandKind.UpgradeInventoryItem, connectionId, slotIndex, protectionItemId);
+        _parts.Commands.SubmitAsync(WorldCommandKind.UpgradeInventoryItem, connectionId, slotIndex, protectionItemId);
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitDropInventoryItemAsync(ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId) =>
-        _commands.SubmitAsync(WorldCommandKind.DropInventoryItem, connectionId, slotIndex, arg2: quantity, arg3: expectedItemId);
+        _parts.Commands.SubmitAsync(WorldCommandKind.DropInventoryItem, connectionId, slotIndex, arg2: quantity, arg3: expectedItemId);
 
     /// <inheritdoc cref="Inventory.InventoryCommandService.TrySelectHotbarSlot"/>
-    public OpStatus TrySelectHotbarSlot(ulong connectionId, byte slotIndex) => _bag.TrySelectHotbarSlot(connectionId, slotIndex);
+    public OpStatus TrySelectHotbarSlot(ulong connectionId, byte slotIndex) => _parts.Bag.TrySelectHotbarSlot(connectionId, slotIndex);
 
     /// <inheritdoc cref="Inventory.InventoryCommandService.TryCraftRecipe"/>
-    public OpStatus TryCraftRecipe(ulong connectionId, ushort recipeId, ushort quantity) => _bag.TryCraftRecipe(connectionId, recipeId, quantity);
+    public OpStatus TryCraftRecipe(ulong connectionId, ushort recipeId, ushort quantity) => _parts.Bag.TryCraftRecipe(connectionId, recipeId, quantity);
 
     /// <inheritdoc cref="Inventory.InventoryCommandService.TryMoveInventorySlot"/>
     public OpStatus TryMoveInventorySlot(ulong connectionId, ushort fromSlot, ushort toSlot, ushort expectedItemId = 0) =>
-        _bag.TryMoveInventorySlot(connectionId, fromSlot, toSlot, expectedItemId);
+        _parts.Bag.TryMoveInventorySlot(connectionId, fromSlot, toSlot, expectedItemId);
 
     /// <inheritdoc cref="Inventory.InventoryCommandService.TrySplitInventorySlot"/>
     public OpStatus TrySplitInventorySlot(ulong connectionId, ushort fromSlot, ushort toSlot, ushort quantity, ushort expectedItemId = 0) =>
-        _bag.TrySplitInventorySlot(connectionId, fromSlot, toSlot, quantity, expectedItemId);
+        _parts.Bag.TrySplitInventorySlot(connectionId, fromSlot, toSlot, quantity, expectedItemId);
 
     /// <inheritdoc cref="Inventory.InventoryCommandService.TrySortInventory"/>
-    public OpStatus TrySortInventory(ulong connectionId) => _bag.TrySortInventory(connectionId);
+    public OpStatus TrySortInventory(ulong connectionId) => _parts.Bag.TrySortInventory(connectionId);
 
     /// <inheritdoc cref="Inventory.InventoryCommandService.TryDestroyInventoryItem"/>
     public OpStatus TryDestroyInventoryItem(ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId = 0) =>
-        _bag.TryDestroyInventoryItem(connectionId, slotIndex, quantity, expectedItemId);
+        _parts.Bag.TryDestroyInventoryItem(connectionId, slotIndex, quantity, expectedItemId);
 
     /// <inheritdoc cref="Inventory.InventoryCommandService.TryDropInventoryItem"/>
     public OpStatus TryDropInventoryItem(ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId = 0) =>
-        _bag.TryDropInventoryItem(connectionId, slotIndex, quantity, expectedItemId);
+        _parts.Bag.TryDropInventoryItem(connectionId, slotIndex, quantity, expectedItemId);
 
     /// <inheritdoc cref="Inventory.InventoryCommandService.EnqueuePickupLoot"/>
-    public OpStatus EnqueuePickupLoot(ulong connectionId, ulong lootNetworkId) => _bag.EnqueuePickupLoot(connectionId, lootNetworkId);
+    public OpStatus EnqueuePickupLoot(ulong connectionId, ulong lootNetworkId) => _parts.Bag.EnqueuePickupLoot(connectionId, lootNetworkId);
 
     /// <inheritdoc cref="Inventory.ForgeEnhancementService.TryEnhanceInventoryItem"/>
     public WorldMutationOutcome TryEnhanceInventoryItem(ulong connectionId, ushort slotIndex, ushort protectionItemId, uint deterministicRollSeed = 0U) =>
-        _enhancement.TryEnhanceInventoryItem(connectionId, slotIndex, protectionItemId, deterministicRollSeed);
+        _parts.Enhancement.TryEnhanceInventoryItem(connectionId, slotIndex, protectionItemId, deterministicRollSeed);
 
     // A reward the bag had no room for stays its owner's while it lies there.
     // Building, harvesting and chunk changes.
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitHarvestPropAsync(ulong connectionId, int tileX, int tileY) =>
-        _commands.SubmitAsync(WorldCommandKind.HarvestProp, connectionId, tileX, tileY);
+        _parts.Commands.SubmitAsync(WorldCommandKind.HarvestProp, connectionId, tileX, tileY);
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitPlaceStructureAsync(ulong connectionId, int tileX, int tileY, StructureKind structureType, StructureRotation rotation = StructureRotation.North) =>
-        _commands.SubmitAsync(WorldCommandKind.PlaceStructure, connectionId, tileX, tileY, structureType, rotation);
+        _parts.Commands.SubmitAsync(WorldCommandKind.PlaceStructure, connectionId, tileX, tileY, structureType, rotation);
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitPlaceStructureBatchAsync(ulong connectionId, (int X, int Y)[] tiles, StructureKind structureType, StructureRotation rotation = StructureRotation.North)
     {
         ArgumentNullException.ThrowIfNull(tiles);
-        return _commands.SubmitStructureBatchAsync(WorldCommandKind.PlaceStructureBatch, connectionId, structureType, rotation, tiles);
+        return _parts.Commands.SubmitStructureBatchAsync(WorldCommandKind.PlaceStructureBatch, connectionId, structureType, rotation, tiles);
     }
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitDemolishStructureAsync(ulong connectionId, int tileX, int tileY) =>
-        _commands.SubmitAsync(WorldCommandKind.DemolishStructure, connectionId, tileX, tileY);
+        _parts.Commands.SubmitAsync(WorldCommandKind.DemolishStructure, connectionId, tileX, tileY);
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitRepairStructureAsync(ulong connectionId, int tileX, int tileY) =>
-        _commands.SubmitAsync(WorldCommandKind.RepairStructure, connectionId, tileX, tileY);
+        _parts.Commands.SubmitAsync(WorldCommandKind.RepairStructure, connectionId, tileX, tileY);
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitUninstallStructureAsync(ulong connectionId, int tileX, int tileY) =>
-        _commands.SubmitAsync(WorldCommandKind.UninstallStructure, connectionId, tileX, tileY);
+        _parts.Commands.SubmitAsync(WorldCommandKind.UninstallStructure, connectionId, tileX, tileY);
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitToggleDoorAsync(ulong connectionId, int tileX, int tileY) =>
-        _commands.SubmitAsync(WorldCommandKind.ToggleDoor, connectionId, tileX, tileY);
+        _parts.Commands.SubmitAsync(WorldCommandKind.ToggleDoor, connectionId, tileX, tileY);
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitToggleNoRoofAsync(ulong connectionId, int tileX, int tileY, bool noRoof) =>
-        _commands.SubmitTileFlagAsync(WorldCommandKind.ToggleNoRoof, connectionId, tileX, tileY, noRoof);
+        _parts.Commands.SubmitTileFlagAsync(WorldCommandKind.ToggleNoRoof, connectionId, tileX, tileY, noRoof);
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitBuildPermissionUpdateAsync(ulong connectionId, string targetCharacterName, bool allow)
     {
         ArgumentNullException.ThrowIfNull(targetCharacterName);
-        return _commands.SubmitPayloadFlagAsync(WorldCommandKind.UpdateBuildPermission, connectionId, targetCharacterName, allow);
+        return _parts.Commands.SubmitPayloadFlagAsync(WorldCommandKind.UpdateBuildPermission, connectionId, targetCharacterName, allow);
     }
 
     /// <inheritdoc cref="Props.PropHarvestCommandService.TryHarvestProp"/>
-    public WorldMutationOutcome TryHarvestProp(ulong connectionId, int tileX, int tileY) => _harvest.TryHarvestProp(connectionId, tileX, tileY);
+    public WorldMutationOutcome TryHarvestProp(ulong connectionId, int tileX, int tileY) => _parts.Harvest.TryHarvestProp(connectionId, tileX, tileY);
 
     /// <inheritdoc cref="Construction.BuildingService.TryPlaceStructure"/>
     public WorldMutationOutcome TryPlaceStructure(
@@ -638,7 +482,7 @@ public sealed partial class AuthoritativeWorld :
         StructureKind structureType,
         StructureRotation rotation = StructureRotation.North,
         bool requireBuildTool = false) =>
-        _building.TryPlaceStructure(connectionId, tileX, tileY, structureType, rotation, requireBuildTool);
+        _parts.Building.TryPlaceStructure(connectionId, tileX, tileY, structureType, rotation, requireBuildTool);
 
     /// <inheritdoc cref="Construction.BuildingService.TryPlaceStructureBatch"/>
     public WorldMutationOutcome TryPlaceStructureBatch(
@@ -647,38 +491,38 @@ public sealed partial class AuthoritativeWorld :
         StructureKind structureType,
         StructureRotation rotation = StructureRotation.North,
         bool requireBuildTool = false) =>
-        _building.TryPlaceStructureBatch(connectionId, tiles, structureType, rotation, requireBuildTool);
+        _parts.Building.TryPlaceStructureBatch(connectionId, tiles, structureType, rotation, requireBuildTool);
 
     /// <inheritdoc cref="Construction.BuildingService.TryDemolishStructure"/>
     public WorldMutationOutcome TryDemolishStructure(ulong connectionId, int tileX, int tileY) =>
-        _building.TryDemolishStructure(connectionId, tileX, tileY);
+        _parts.Building.TryDemolishStructure(connectionId, tileX, tileY);
 
     /// <inheritdoc cref="Construction.BuildingService.TryRepairStructure"/>
     public WorldMutationOutcome TryRepairStructure(ulong connectionId, int tileX, int tileY) =>
-        _building.TryRepairStructure(connectionId, tileX, tileY);
+        _parts.Building.TryRepairStructure(connectionId, tileX, tileY);
 
     /// <inheritdoc cref="Construction.BuildingService.TryUninstallStructure"/>
     public WorldMutationOutcome TryUninstallStructure(ulong connectionId, int tileX, int tileY) =>
-        _building.TryUninstallStructure(connectionId, tileX, tileY);
+        _parts.Building.TryUninstallStructure(connectionId, tileX, tileY);
 
     /// <inheritdoc cref="Construction.BuildingService.TryToggleDoor"/>
-    public WorldMutationOutcome TryToggleDoor(ulong connectionId, int tileX, int tileY) => _building.TryToggleDoor(connectionId, tileX, tileY);
+    public WorldMutationOutcome TryToggleDoor(ulong connectionId, int tileX, int tileY) => _parts.Building.TryToggleDoor(connectionId, tileX, tileY);
 
     /// <inheritdoc cref="Construction.BuildingService.TryToggleNoRoof"/>
     public WorldMutationOutcome TryToggleNoRoof(ulong connectionId, int tileX, int tileY, bool noRoof) =>
-        _building.TryToggleNoRoof(connectionId, tileX, tileY, noRoof);
+        _parts.Building.TryToggleNoRoof(connectionId, tileX, tileY, noRoof);
 
     /// <inheritdoc cref="Construction.BuildingService.TryUpdateBuildPermission"/>
     public OpStatus TryUpdateBuildPermission(ulong connectionId, string targetCharacterName, bool allow)
     {
-        OpStatus status = _building.TryUpdateBuildPermission(connectionId, targetCharacterName, allow);
+        OpStatus status = _parts.Building.TryUpdateBuildPermission(connectionId, targetCharacterName, allow);
         this.RefreshSprinklers(status);
         return status;
     }
 
     internal OpStatus TryShareWithCharacter(ulong connectionId, Guid guestCharacterId, bool allow)
     {
-        OpStatus status = _building.TryShareWithCharacter(connectionId, guestCharacterId, allow);
+        OpStatus status = _parts.Building.TryShareWithCharacter(connectionId, guestCharacterId, allow);
         this.RefreshSprinklers(status);
         return status;
     }
@@ -693,53 +537,53 @@ public sealed partial class AuthoritativeWorld :
 
         lock (_gate)
         {
-            _fields?.Shelter.RefreshSprinklers();
+            _parts.Fields?.Shelter.RefreshSprinklers();
         }
     }
 
-    internal bool TryFindCharacter(string name, out Guid characterId) => _building.TryFindCharacter(name, out characterId);
+    internal bool TryFindCharacter(string name, out Guid characterId) => _parts.Building.TryFindCharacter(name, out characterId);
 
     /// <inheritdoc cref="Replication.ChunkDeltaServer.TryPopulateChunkDeltaPacket"/>
     public bool TryPopulateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, MapChunkDelta target, bool isEndOfStream = true, ChunkDeltaColumns? columns = null) =>
-        _chunkDeltas.TryPopulateChunkDeltaPacket(connectionId, chunkX, chunkY, knownRevision, target, isEndOfStream, columns);
+        _parts.ChunkDeltas.TryPopulateChunkDeltaPacket(connectionId, chunkX, chunkY, knownRevision, target, isEndOfStream, columns);
 
     /// <summary>Gets the structure definitions used by the server.</summary>
-    internal StructureCatalog StructureCatalog => _construction.Catalog;
+    internal StructureCatalog StructureCatalog => _parts.Construction.Catalog;
 
     /// <inheritdoc cref="Construction.BuildingService.LoadBuildPermissions"/>
-    public void LoadBuildPermissions(IReadOnlyList<(ulong OwnerId, ulong GuestId)> grants) => _building.LoadBuildPermissions(grants);
+    public void LoadBuildPermissions(IReadOnlyList<(ulong OwnerId, ulong GuestId)> grants) => _parts.Building.LoadBuildPermissions(grants);
 
     // The auction house (ADR-086): the rules live in AuctionWorldService.
 
     /// <summary>Gets the auction house terms of the active economy.</summary>
-    public AuctionConfig AuctionTerms => _tables.Economy?.Config.Auction ?? new AuctionConfig();
+    public AuctionConfig AuctionTerms => _parts.Tables.Economy?.Config.Auction ?? new AuctionConfig();
 
     /// <inheritdoc/>
     public ValueTask PrepareAuctionAsync(AuctionTicket ticket)
     {
         ArgumentNullException.ThrowIfNull(ticket);
         ticket.Origin = this;
-        return _auction.PrepareAsync(ticket);
+        return _parts.Auction.PrepareAsync(ticket);
     }
 
     /// <inheritdoc/>
-    public ValueTask CompleteAuctionAsync(AuctionTicket ticket, bool committed) => _auction.Commits.CompleteAsync(ticket, committed);
+    public ValueTask CompleteAuctionAsync(AuctionTicket ticket, bool committed) => _parts.Auction.Commits.CompleteAsync(ticket, committed);
 
     // Mail (ADR-110): the rules live in MailWorldService.
 
     /// <summary>Gets the mail terms of the active economy.</summary>
-    public MailConfig MailTerms => _tables.Economy?.Config.Mail ?? new MailConfig();
+    public MailConfig MailTerms => _parts.Tables.Economy?.Config.Mail ?? new MailConfig();
 
     /// <inheritdoc/>
     public ValueTask PrepareMailAsync(MailTicket ticket)
     {
         ArgumentNullException.ThrowIfNull(ticket);
         ticket.Origin = this;
-        return _mail.PrepareAsync(ticket);
+        return _parts.Mail.PrepareAsync(ticket);
     }
 
     /// <inheritdoc/>
-    public ValueTask CompleteMailAsync(MailTicket ticket, bool committed) => _mail.Commits.CompleteAsync(ticket, committed);
+    public ValueTask CompleteMailAsync(MailTicket ticket, bool committed) => _parts.Mail.Commits.CompleteAsync(ticket, committed);
 
     // The guild vault (ADR-085): the rules live in GuildVaultWorldService.
 
@@ -748,16 +592,16 @@ public sealed partial class AuthoritativeWorld :
     {
         System.ArgumentNullException.ThrowIfNull(ticket);
         ticket.Origin = this;
-        return _guildVault.PrepareAsync(ticket);
+        return _parts.GuildVault.PrepareAsync(ticket);
     }
 
     /// <inheritdoc/>
-    public ValueTask CompleteVaultAsync(GuildVaultTicket ticket, bool committed) => _guildVault.Commits.CompleteAsync(ticket, committed);
+    public ValueTask CompleteVaultAsync(GuildVaultTicket ticket, bool committed) => _parts.GuildVault.Commits.CompleteAsync(ticket, committed);
 
     // Saving.
 
     /// <inheritdoc/>
-    public Task FlushDirtyPersistenceAsync(CancellationToken ct = default) => _saves.FlushAsync(ct);
+    public Task FlushDirtyPersistenceAsync(CancellationToken ct = default) => _parts.Saves.FlushAsync(ct);
 
     /// <inheritdoc/>
     public UnsavedWorldRows CountUnsaved()
@@ -772,9 +616,9 @@ public sealed partial class AuthoritativeWorld :
     {
         lock (_gate)
         {
-            _persistence.AddUnsaved(_players.Values, characters);
-            characters.UnionWith(_owed.Ids);
-            return _flusher.CountUnsavedChunksLocked();
+            _parts.Persistence.AddUnsaved(_parts.Players.Values, characters);
+            characters.UnionWith(_parts.Owed.Ids);
+            return _parts.Flusher.CountUnsavedChunksLocked();
         }
     }
 
@@ -782,37 +626,40 @@ public sealed partial class AuthoritativeWorld :
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitPetCommandAsync(ulong connectionId, PetAction action, byte slot, byte bagSlot) =>
-        _commands.SubmitAsync(WorldCommandKind.PetCommand, connectionId, (ushort)action, slot, bagSlot);
+        _parts.Commands.SubmitAsync(WorldCommandKind.PetCommand, connectionId, (ushort)action, slot, bagSlot);
 
     /// <inheritdoc cref="PetStable.TryCommand"/>
     public OpStatus TryPetCommand(ulong connectionId, PetAction action, byte slot, byte bagSlot) =>
-        _petStable.TryCommand(connectionId, action, slot, bagSlot);
+        _parts.PetStable.TryCommand(connectionId, action, slot, bagSlot);
 
     // Prop regrowth.
 
     /// <inheritdoc cref="Props.SaplingPlanting.TryPlantSapling"/>
-    internal OpStatus TryPlantSapling(ulong connectionId, int tileX, int tileY) => _saplings.TryPlantSapling(connectionId, tileX, tileY);
+    internal OpStatus TryPlantSapling(ulong connectionId, int tileX, int tileY) => _parts.Saplings.TryPlantSapling(connectionId, tileX, tileY);
 
     // Guild war.
 
     /// <summary>Gets whether this world is the guild war battlefield.</summary>
-    public bool IsWarWorld => _traits.IsWar;
+    public bool IsWarWorld => _parts.Traits.IsWar;
 
-    internal GuildWarService? War => _warfield.War;
+    /// <summary>Gets whether this world is caverns.</summary>
+    internal bool IsCavern => _parts.Traits.IsCavern;
+
+    internal GuildWarService? War => _parts.Warfield.War;
 
     /// <inheritdoc cref="WarfieldService.OpenGuildWarsAsync"/>
     internal Task OpenGuildWarsAsync(IGuildWarRoster roster, IGuildWarStore store, WarRecruits recruits, GuildWarMover mover) =>
-        _warfield.OpenGuildWarsAsync(roster, store, recruits, mover);
+        _parts.Warfield.OpenGuildWarsAsync(roster, store, recruits, mover);
 
     /// <inheritdoc cref="WarfieldService.ExpectWarFighter"/>
-    internal void ExpectWarFighter(CharacterRecord home, uint matchId) => _warfield.ExpectWarFighter(home, matchId);
+    internal void ExpectWarFighter(CharacterRecord home, uint matchId) => _parts.Warfield.ExpectWarFighter(home, matchId);
 
-    internal WarfieldService Warfield => _warfield;
+    internal WarfieldService Warfield => _parts.Warfield;
 
-    internal WarReadiness WarReadiness => _warReadiness;
+    internal WarReadiness WarReadiness => _parts.WarReadiness;
 
     /// <inheritdoc cref="War.WarReadiness.IsFreeForWar"/>
-    internal bool IsFreeForWar(ulong connectionId) => _warReadiness.IsFreeForWar(connectionId);
+    internal bool IsFreeForWar(ulong connectionId) => _parts.WarReadiness.IsFreeForWar(connectionId);
 
     // World boss.
 
@@ -821,26 +668,26 @@ public sealed partial class AuthoritativeWorld :
     {
         lock (_gate)
         {
-            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) || !_worldBoss.WorldBossEntity.IsValid ||
-                !_simulation.TryGetNetworkIdentity(_worldBoss.WorldBossEntity, out NetworkIdentity boss))
+            if (!_parts.Players.TryGetByConnection(connectionId, out PlayerState? state) || !_parts.WorldBoss.WorldBossEntity.IsValid ||
+                !_parts.Simulation.TryGetNetworkIdentity(_parts.WorldBoss.WorldBossEntity, out NetworkIdentity boss))
             {
                 return;
             }
 
-            Entity target = _worldBoss.WorldBossEntity;
-            if (_statusEffects.TryGetBuffer(target, out Carbon.Combat.Statuses.StatusEffectBuffer struck))
+            Entity target = _parts.WorldBoss.WorldBossEntity;
+            if (_parts.StatusEffects.TryGetBuffer(target, out Carbon.Combat.Statuses.StatusEffectBuffer struck))
             {
                 struck.LastBlow = damage;
             }
 
-            HealthComponent hp = _simulation.Entities.GetHealth(target);
+            HealthComponent hp = _parts.Simulation.Entities.GetHealth(target);
             float left = MathF.Max(0f, hp.Current - damage);
-            _simulation.Entities.SetHealth(target, new HealthComponent(left, hp.Max));
-            _deaths.NoteHurt(state, boss.NetworkId);
-            _rewards.OnDamaged(state, boss.NetworkId, hp.Current - left, left <= 0f);
+            _parts.Simulation.Entities.SetHealth(target, new HealthComponent(left, hp.Max));
+            _parts.Deaths.NoteHurt(state, boss.NetworkId);
+            _parts.Rewards.OnDamaged(state, boss.NetworkId, hp.Current - left, left <= 0f);
             if (left <= 0f)
             {
-                _deaths.Die(target);
+                _parts.Deaths.Die(target);
             }
         }
     }
@@ -850,11 +697,11 @@ public sealed partial class AuthoritativeWorld :
     {
         lock (_gate)
         {
-            if (_players.TryGetByConnection(connectionId, out PlayerState? state))
+            if (_parts.Players.TryGetByConnection(connectionId, out PlayerState? state))
             {
-                _combatHitScratch[0] = _worldBoss.WorldBossEntity;
+                _parts.CombatHitScratch[0] = _parts.WorldBoss.WorldBossEntity;
                 _ = this.ApplyMonsterHitsFromScratchLocked(
-                    state, _simulation.Entities.GetTransform(_worldBoss.WorldBossEntity).Position, Vector2.UnitX, 1, damage, false, 0f);
+                    state, _parts.Simulation.Entities.GetTransform(_parts.WorldBoss.WorldBossEntity).Position, Vector2.UnitX, 1, damage, false, 0f);
             }
         }
     }
@@ -863,7 +710,7 @@ public sealed partial class AuthoritativeWorld :
     {
         lock (_gate)
         {
-            foreach (KeyValuePair<ulong, PlayerState> pair in _players)
+            foreach (KeyValuePair<ulong, PlayerState> pair in _parts.Players)
             {
                 into.Add(pair.Key);
             }
@@ -879,13 +726,13 @@ public sealed partial class AuthoritativeWorld :
         {
             lock (_gate)
             {
-                return _owed.Any;
+                return _parts.Owed.Any;
             }
         }
     }
 
     /// <summary>Gets the save started by the latest harvest.</summary>
-    internal Task HarvestSave => _fields?.Pace?.HarvestSave ?? Task.CompletedTask;
+    internal Task HarvestSave => _parts.Fields?.Pace?.HarvestSave ?? Task.CompletedTask;
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitFarmActionAsync(ulong connectionId, FarmActionKind action, int tileX, int tileY)
@@ -893,7 +740,7 @@ public sealed partial class AuthoritativeWorld :
         Commands.WorldCommandKind kind = FarmHand.CommandOf(action);
         return kind == default
             ? ValueTask.FromResult(new WorldMutationOutcome(OpStatus.Invalid, 0))
-            : _commands.SubmitAsync(kind, connectionId, tileX: tileX, tileY: tileY);
+            : _parts.Commands.SubmitAsync(kind, connectionId, tileX: tileX, tileY: tileY);
     }
 
     /// <summary>
@@ -901,13 +748,13 @@ public sealed partial class AuthoritativeWorld :
     /// handlers use <see cref="SubmitFarmActionAsync"/>. A refused request changes nothing.
     /// </summary>
     public OpStatus TryFarmAction(ulong connectionId, FarmActionKind action, int tileX, int tileY) =>
-        _fields?.Hand.Act(connectionId, action, tileX, tileY) ?? OpStatus.Forbidden;
+        _parts.Fields?.Hand.Act(connectionId, action, tileX, tileY) ?? OpStatus.Forbidden;
 
     /// <inheritdoc/>
     public bool TryPopulateFarmPlotSync(ulong connectionId, int chunkX, int chunkY, int start, FarmPlotSync packet)
     {
         ArgumentNullException.ThrowIfNull(packet);
-        return _fields?.Chunks.TryPopulate(connectionId, chunkX, chunkY, start, packet) ?? false;
+        return _parts.Fields?.Chunks.TryPopulate(connectionId, chunkX, chunkY, start, packet) ?? false;
     }
 
     // Base defence.
@@ -919,11 +766,11 @@ public sealed partial class AuthoritativeWorld :
         {
             if (hold)
             {
-                _persistence.Hold(characterId);
+                _parts.Persistence.Hold(characterId);
             }
             else
             {
-                _persistence.Unhold(characterId);
+                _parts.Persistence.Unhold(characterId);
             }
         }
     }
@@ -934,7 +781,7 @@ public sealed partial class AuthoritativeWorld :
         lock (_gate)
         {
             BuildActor actor = new(StructureOwners.OwnerIdOf(characterId), tileX, tileY, byte.MaxValue);
-            return _construction.PlaceCreativeInstant(in actor, tileX, tileY, type, rotation).Code;
+            return _parts.Construction.PlaceCreativeInstant(in actor, tileX, tileY, type, rotation).Code;
         }
     }
 
@@ -943,22 +790,22 @@ public sealed partial class AuthoritativeWorld :
     {
         lock (_gate)
         {
-            if (!_players.TryGetByConnection(connectionId, out PlayerState? player))
+            if (!_parts.Players.TryGetByConnection(connectionId, out PlayerState? player))
             {
                 return;
             }
 
-            foreach (DefenceBattle battle in _defence.Battles)
+            foreach (DefenceBattle battle in _parts.Defence.Battles)
             {
                 foreach (Entity monster in battle.Monsters)
                 {
-                    if (!_simulation.Entities.IsAlive(monster) || !_simulation.TryGetNetworkIdentity(monster, out NetworkIdentity identity))
+                    if (!_parts.Simulation.Entities.IsAlive(monster) || !_parts.Simulation.TryGetNetworkIdentity(monster, out NetworkIdentity identity))
                     {
                         continue;
                     }
 
-                    _deaths.NoteHurt(player, identity.NetworkId);
-                    _deaths.Die(monster);
+                    _parts.Deaths.NoteHurt(player, identity.NetworkId);
+                    _parts.Deaths.Die(monster);
                 }
             }
         }
@@ -968,33 +815,33 @@ public sealed partial class AuthoritativeWorld :
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitQuestAcceptAsync(ulong connectionId) =>
-        _commands.SubmitAsync(WorldCommandKind.QuestAccept, connectionId, arg0: 0);
+        _parts.Commands.SubmitAsync(WorldCommandKind.QuestAccept, connectionId, arg0: 0);
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitQuestTurnInAsync(ulong connectionId, ulong npcNetworkId) =>
-        _commands.SubmitEntityCommandAsync(WorldCommandKind.QuestTurnIn, connectionId, npcNetworkId, 0);
+        _parts.Commands.SubmitEntityCommandAsync(WorldCommandKind.QuestTurnIn, connectionId, npcNetworkId, 0);
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitQuestTrackAsync(ulong connectionId, bool tracked) =>
-        _commands.SubmitAsync(WorldCommandKind.QuestTrack, connectionId, arg0: tracked ? (ushort)1 : (ushort)0);
+        _parts.Commands.SubmitAsync(WorldCommandKind.QuestTrack, connectionId, arg0: tracked ? (ushort)1 : (ushort)0);
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitQuestSkipAsync(ulong connectionId) =>
-        _commands.SubmitAsync(WorldCommandKind.QuestSkip, connectionId, arg0: 0);
+        _parts.Commands.SubmitAsync(WorldCommandKind.QuestSkip, connectionId, arg0: 0);
 
     /// <inheritdoc cref="QuestRequests.TrySkip"/>
-    public OpStatus TrySkipQuest(ulong connectionId) => _questRequests.TrySkip(connectionId);
+    public OpStatus TrySkipQuest(ulong connectionId) => _parts.QuestRequests.TrySkip(connectionId);
 
     /// <summary>Gets the last read of a stored tower or rift best that a quest started (tests wait on it).</summary>
-    internal Task QuestBestRead => _questBest.LastRead;
+    internal Task QuestBestRead => _parts.QuestBest.LastRead;
 
     /// <summary>Gets the bests this world holds itself.</summary>
-    internal IStoredBests OwnBests => _storedBests;
+    internal IStoredBests OwnBests => _parts.StoredBests;
 
     /// <summary>Sets where quests read the best floor and tier; a world alone asks itself.</summary>
     internal IStoredBests StoredBests
     {
-        set => _questBest.Source = value;
+        set => _parts.QuestBest.Source = value;
     }
 
     /// <inheritdoc cref="WorldBountyCoordinator.TryActLocked"/>
@@ -1002,89 +849,70 @@ public sealed partial class AuthoritativeWorld :
     {
         lock (_gate)
         {
-            return _worldBounties.TryActLocked(connectionId, action, slotIndex, tileX, tileY, dayNumber);
+            return _parts.WorldBounties.TryActLocked(connectionId, action, slotIndex, tileX, tileY, dayNumber);
         }
     }
 
     /// <inheritdoc cref="QuestRequests.TryAccept"/>
-    public OpStatus TryAcceptQuest(ulong connectionId) => _questRequests.TryAccept(connectionId);
+    public OpStatus TryAcceptQuest(ulong connectionId) => _parts.QuestRequests.TryAccept(connectionId);
 
     /// <inheritdoc cref="QuestRequests.TryTurnIn"/>
-    public OpStatus TryTurnInQuest(ulong connectionId, ulong npcNetworkId) => _questRequests.TryTurnIn(connectionId, npcNetworkId);
+    public OpStatus TryTurnInQuest(ulong connectionId, ulong npcNetworkId) => _parts.QuestRequests.TryTurnIn(connectionId, npcNetworkId);
 
     /// <inheritdoc cref="QuestRequests.TryTrack"/>
-    public OpStatus TryTrackQuest(ulong connectionId, bool tracked) => _questRequests.TryTrack(connectionId, tracked);
-
-    // Construction reports no builder: the finished structure's owner is the player who did it.
-    private void OnStructureCompletedLocked(int tileX, int tileY, StructureKind kind)
-    {
-        _chests.OnStructureCompletedLocked(tileX, tileY, kind);
-        if (_building.CurrentBuilder is { } builder)
-        {
-            _achievementRecorder.OnAchievementDeedLocked(builder, AchievementDeed.StructureBuilt, (uint)kind);
-        }
-
-        foreach (KeyValuePair<ulong, PlayerState> player in _players)
-        {
-            if (_construction.IsOwnedBy(tileX, tileY, StructureOwners.OwnerIdOf(player.Value.SourceCharacter.Id)))
-            {
-                _questGoals.OnPlayerDeedLocked(player.Value, PlayerDeed.Build, (uint)kind);
-                return;
-            }
-        }
-    }
+    public OpStatus TryTrackQuest(ulong connectionId, bool tracked) => _parts.QuestRequests.TryTrack(connectionId, tracked);
 
     // Chat.
 
     /// <summary>Gets the gold it costs to found a guild (<c>economy.json → guild.createGold</c>, ADR-060).</summary>
-    public long GuildCreateGold => _tables.Economy?.Config.Guild.CreateGold ?? new Carbon.Economy.Config.GuildConfig().CreateGold;
+    public long GuildCreateGold => _parts.Tables.Economy?.Config.Guild.CreateGold ?? new Carbon.Economy.Config.GuildConfig().CreateGold;
 
     /// <summary>Gets the guild tunables (<c>economy.json → guild</c>).</summary>
-    public Carbon.Economy.Config.GuildConfig GuildConfig => _tables.Economy?.Config.Guild ?? new Carbon.Economy.Config.GuildConfig();
+    public Carbon.Economy.Config.GuildConfig GuildConfig => _parts.Tables.Economy?.Config.Guild ?? new Carbon.Economy.Config.GuildConfig();
 
     /// <inheritdoc/>
     public ValueTask<bool> CollectNearbyPlayersAsync(ulong connectionId, float radius, List<ulong> output) =>
-        _chat.CollectNearbyPlayersAsync(connectionId, radius, output);
+        _parts.Chat.CollectNearbyPlayersAsync(connectionId, radius, output);
 
     /// <inheritdoc/>
-    public ValueTask<bool> TryChargeDiamondsAsync(ulong connectionId, long diamonds) => _chat.TryChargeDiamondsAsync(connectionId, diamonds);
+    public ValueTask<bool> TryChargeDiamondsAsync(ulong connectionId, long diamonds) => _parts.Chat.TryChargeDiamondsAsync(connectionId, diamonds);
 
     /// <inheritdoc/>
-    public ValueTask<bool> TryChargeGoldAsync(ulong connectionId, long gold) => _chat.TryChargeGoldAsync(connectionId, gold);
+    public ValueTask<bool> TryChargeGoldAsync(ulong connectionId, long gold) => _parts.Chat.TryChargeGoldAsync(connectionId, gold);
 
     /// <inheritdoc cref="PartyRewards.TryReadPartyVitals"/>
-    internal bool TryReadPartyVitals(ulong connectionId, out PartyVitalsSnapshot vitals) => _partyRewards.TryReadPartyVitals(connectionId, out vitals);
+    internal bool TryReadPartyVitals(ulong connectionId, out PartyVitalsSnapshot vitals) => _parts.PartyRewards.TryReadPartyVitals(connectionId, out vitals);
 
     // Survival.
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitSetRestingAsync(ulong connectionId, bool rest) =>
-        _commands.SubmitAsync(WorldCommandKind.SetResting, connectionId, rest ? (ushort)1 : (ushort)0);
+        _parts.Commands.SubmitAsync(WorldCommandKind.SetResting, connectionId, rest ? (ushort)1 : (ushort)0);
 
     /// <inheritdoc cref="SurvivalService.TrySetResting"/>
-    public OpStatus TrySetResting(ulong connectionId, bool rest) => _survival.TrySetResting(connectionId, rest);
+    public OpStatus TrySetResting(ulong connectionId, bool rest) => _parts.Survival.TrySetResting(connectionId, rest);
 
     // Death and respawn.
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitRespawnAsync(ulong connectionId, RespawnMode mode = RespawnMode.Sanctuary) =>
-        _commands.SubmitAsync(WorldCommandKind.Respawn, connectionId, (ushort)mode);
+        _parts.Commands.SubmitAsync(WorldCommandKind.Respawn, connectionId, (ushort)mode);
 
     /// <inheritdoc cref="PlayerDeathService.TryRespawn"/>
-    public OpStatus TryRespawn(ulong connectionId, RespawnMode mode = RespawnMode.Sanctuary) => _death.TryRespawn(connectionId, mode);
+    public OpStatus TryRespawn(ulong connectionId, RespawnMode mode = RespawnMode.Sanctuary) => _parts.Death.TryRespawn(connectionId, mode);
 
     /// <inheritdoc cref="PlayerDeathService.IsPlayerDead"/>
-    public bool IsPlayerDead(ulong connectionId) => _death.IsPlayerDead(connectionId);
+    public bool IsPlayerDead(ulong connectionId) => _parts.Death.IsPlayerDead(connectionId);
 
     // Duels and bouts.
 
     /// <inheritdoc/>
-    public IWorldDuelService Duels => _duels;
+    public IWorldDuelService Duels => _parts.Duels;
 
-    internal DuelService DuelRules => _duels;
+    internal DuelService DuelRules => _parts.Duels;
 
     /// <inheritdoc/>
-    public bool IsDueling(ulong connectionId) => _players.TryGetByConnection(connectionId, out PlayerState? state) && state.Bout is not null;
+    public bool IsDueling(ulong connectionId) => _parts.Players.TryGetByConnection(connectionId, out PlayerState? state) && state.Bout is not null;
 
     // Water (ADR-032 D10–D12): the read side for tests and tools. The rules live in OxygenService.
 
@@ -1095,7 +923,7 @@ public sealed partial class AuthoritativeWorld :
         {
             lock (_gate)
             {
-                return _chunkWorld.WaterRules;
+                return _parts.ChunkWorld.WaterRules;
             }
         }
     }
@@ -1109,9 +937,9 @@ public sealed partial class AuthoritativeWorld :
     {
         lock (_gate)
         {
-            if (_players.TryGetByConnection(connectionId, out PlayerState? state))
+            if (_parts.Players.TryGetByConnection(connectionId, out PlayerState? state))
             {
-                oxygenSeconds = _oxygen.OxygenOf(state);
+                oxygenSeconds = _parts.Oxygen.OxygenOf(state);
                 swimState = state.SwimState;
                 return true;
             }
@@ -1131,7 +959,7 @@ public sealed partial class AuthoritativeWorld :
         ushort quantity,
         ushort targetSlot,
         CreativeInventoryOp operation) =>
-        _commands.SubmitAsync(
+        _parts.Commands.SubmitAsync(
             WorldCommandKind.CreativeSpawnItem,
             connectionId,
             arg0: itemId,
@@ -1141,7 +969,7 @@ public sealed partial class AuthoritativeWorld :
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitCreativeFlightAsync(ulong connectionId, bool isFlying) =>
-        _commands.SubmitAsync(
+        _parts.Commands.SubmitAsync(
             WorldCommandKind.CreativeFlight,
             connectionId,
             arg0: isFlying ? (ushort)1 : (ushort)0,
@@ -1151,7 +979,7 @@ public sealed partial class AuthoritativeWorld :
 
     /// <inheritdoc/>
     public OpStatus EnforceSingleplayerGameModePolicy(bool allowCheats, GameMode defaultMode, GameMode? requestedMode = null) =>
-        _creativeModes.EnforceSingleplayerPolicy(allowCheats, defaultMode, requestedMode);
+        _parts.CreativeModes.EnforceSingleplayerPolicy(allowCheats, defaultMode, requestedMode);
 
     /// <inheritdoc cref="CreativeHand.TryDo"/>
     public OpStatus TryCreativeSpawnItem(
@@ -1160,23 +988,23 @@ public sealed partial class AuthoritativeWorld :
         ushort quantity,
         ushort targetSlot,
         CreativeInventoryOp operation) =>
-        _creativeHand.TryDo(connectionId, itemId, quantity, targetSlot, operation);
+        _parts.CreativeHand.TryDo(connectionId, itemId, quantity, targetSlot, operation);
 
     /// <inheritdoc cref="CreativeFlight.TrySet"/>
-    public OpStatus TrySetCreativeFlight(ulong connectionId, bool isFlying) => _creativeFlight.TrySet(connectionId, isFlying);
+    public OpStatus TrySetCreativeFlight(ulong connectionId, bool isFlying) => _parts.CreativeFlight.TrySet(connectionId, isFlying);
 
     internal bool IsInCreativeOrGodMode(ulong connectionId)
     {
         lock (_gate)
         {
-            return _players.TryGetByConnection(connectionId, out PlayerState? state) && (state.IsCreative || state.IsGodMode);
+            return _parts.Players.TryGetByConnection(connectionId, out PlayerState? state) && (state.IsCreative || state.IsGodMode);
         }
     }
 
     // Admin commands.
 
     /// <summary>Gets the world outbound sink so <see cref="WorldDirectory"/> can dispatch admin transfer packets outside locks.</summary>
-    internal IWorldOutboundSink OutboundSink => _outboundSink;
+    internal IWorldOutboundSink OutboundSink => _parts.OutboundSink;
 
     /// <inheritdoc/>
     public IReadOnlyList<string> WorldIds => _worldIds ??= [this.WorldId];
@@ -1185,16 +1013,16 @@ public sealed partial class AuthoritativeWorld :
     public ulong GetWorldSeed(ulong connectionId = 0UL) => this.WorldSeed;
 
     /// <inheritdoc/>
-    public WorldEnvironmentSnapshot GetEnvironmentSnapshot(string? worldId = null) => _admin.GetEnvironmentSnapshot();
+    public WorldEnvironmentSnapshot GetEnvironmentSnapshot(string? worldId = null) => _parts.Admin.GetEnvironmentSnapshot();
 
     /// <inheritdoc/>
     public bool TryGetPlayerContext(ulong connectionId, out string worldId, out int playerLevel) =>
-        _admin.TryGetPlayerContext(connectionId, out worldId, out playerLevel);
+        _parts.Admin.TryGetPlayerContext(connectionId, out worldId, out playerLevel);
 
     /// <inheritdoc/>
     public ValueTask<WorldAdminOutcome> SubmitAdminActionAsync(
         WorldAdminRequest request,
         string? worldId = null,
         CancellationToken ct = default) =>
-        _admin.SubmitAdminActionAsync(request, worldId, ct);
+        _parts.Admin.SubmitAdminActionAsync(request, worldId, ct);
 }

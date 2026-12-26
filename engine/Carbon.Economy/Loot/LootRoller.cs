@@ -80,8 +80,9 @@ public static class LootRoller
                     continue;
                 }
 
-                int pick = random.NextInt(0, totalWeight) - table.NothingWeight;
-                if (pick < 0)
+                // Nothing is the first entry of the walk.
+                WeightedPick pick = WeightedPick.Draw(totalWeight, ref random);
+                if (pick.Takes(table.NothingWeight))
                 {
                     continue;
                 }
@@ -89,13 +90,7 @@ public static class LootRoller
                 for (int i = 0; i < weighted.Length; i++)
                 {
                     LootEntry entry = weighted[i];
-                    if (!entry.AllowsLevel(level))
-                    {
-                        continue;
-                    }
-
-                    pick -= entry.Weight;
-                    if (pick < 0)
+                    if (entry.AllowsLevel(level) && pick.Takes(entry.Weight))
                     {
                         truncated |= !Emit(output, ref count, entry.ItemId, RollQuantity(entry, ref random));
                         break;

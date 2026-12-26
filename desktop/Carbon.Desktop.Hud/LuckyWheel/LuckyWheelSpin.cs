@@ -160,7 +160,7 @@ internal sealed class LuckyWheelSpin
 
         _observedSerial = serial;
         LuckyWheelOutcomeView outcome = world.LuckyWheel.LastResult;
-        if (!outcome.Succeeded || !table.IsConfigured || table.Wedges.Length == 0)
+        if (!outcome.Succeeded)
         {
             _isSpinning = false;
             _showShowcase = false;
@@ -246,12 +246,6 @@ internal sealed class LuckyWheelSpin
             return;
         }
 
-        if (!table.IsConfigured || table.Wedges.Length == 0)
-        {
-            _isSpinning = false;
-            return;
-        }
-
         _spinElapsed += dt;
         float t = Math.Clamp(_spinElapsed / _spinDuration, 0f, 1f);
         // Quintic ease-out: brisk casino launch followed by suspenseful rim-crawling deceleration.
@@ -282,16 +276,13 @@ internal sealed class LuckyWheelSpin
         _audioSpinLanded = true;
 
         bool jackpot = false;
-        if (table.IsConfigured)
+        for (int i = 0; i < _activeWedgeCount; i++)
         {
-            for (int i = 0; i < _activeWedgeCount; i++)
+            int idx = _activeWedges[i];
+            if ((uint)idx < (uint)table.Wedges.Length && (table.Wedges[idx].IsJackpot || table.Wedges[idx].Rarity >= ItemRarity.Epic))
             {
-                int idx = _activeWedges[i];
-                if ((uint)idx < (uint)table.Wedges.Length && (table.Wedges[idx].IsJackpot || table.Wedges[idx].Rarity >= ItemRarity.Epic))
-                {
-                    jackpot = true;
-                    break;
-                }
+                jackpot = true;
+                break;
             }
         }
 

@@ -87,14 +87,12 @@ public sealed class Chunk2D
     /// <summary>
     /// Packs 2D chunk grid coordinates into a unique 64-bit long integer.
     /// </summary>
-    public static long PackKey(int chunkX, int chunkY) =>
-        ((long)chunkX << 32) | (uint)chunkY;
+    public static long PackKey(int chunkX, int chunkY) => TileKey.Pack(chunkX, chunkY);
 
     /// <summary>
     /// Unpacks a 64-bit packed chunk key back into (chunkX, chunkY) coordinates.
     /// </summary>
-    public static (int X, int Y) UnpackKey(long key) =>
-        ((int)(key >> 32), (int)(key & 0xFFFFFFFF));
+    public static (int X, int Y) UnpackKey(long key) => TileKey.Unpack(key);
 
     /// <summary>
     /// Initializes a new instance of the <see cref="Chunk2D"/> class.

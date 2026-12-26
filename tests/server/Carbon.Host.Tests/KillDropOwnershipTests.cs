@@ -3,9 +3,7 @@
 using System;
 using System.Linq;
 using System.Numerics;
-using System.Reflection;
 using System.Threading.Tasks;
-using Carbon.Application.World;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Persistence;
 using Carbon.Contracts.Common;
@@ -104,8 +102,7 @@ public sealed class KillDropOwnershipTests
             f.Hero.Inventory.SetSlot(slot, new ItemSlot(sword, 1, InstanceId: (ulong)slot + 1UL, Durability: 10f));
         }
 
-        HeldCharacterSettlement settlement = (HeldCharacterSettlement)typeof(AuthoritativeWorld)
-            .GetField("_settlement", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(f.World)!;
+        HeldCharacterSettlement settlement = WorldProbe.Parts(f.World).Settlement;
         if (offline)
         {
             f.World.LeaveWorld(PetWorldFixture.Conn).Should().BeTrue();

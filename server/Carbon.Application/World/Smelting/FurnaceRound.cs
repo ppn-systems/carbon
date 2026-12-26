@@ -57,7 +57,7 @@ internal sealed class FurnaceRound(
         SmeltingTable table = _tables.ItemRules.RecipeCatalog.Smelting;
         for (int i = _burning.Count - 1; i >= 0; i--)
         {
-            (int tileX, int tileY) = FurnaceTiles.Tile(_burning[i]);
+            (int tileX, int tileY) = TileKey.Unpack(_burning[i]);
             if (!_tiles.TryGet(tileX, tileY, out ChunkDelta? delta, out FurnaceState furnace))
             {
                 _burning.RemoveAt(i);

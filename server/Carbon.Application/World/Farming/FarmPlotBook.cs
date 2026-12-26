@@ -30,7 +30,7 @@ internal sealed class FarmPlotBook
 
     public bool HasChanges => _dirty.Count > 0 || _removed.Count > 0;
 
-    public bool TryGet(int tileX, int tileY, out FarmPlot plot) => _plots.TryGetValue(Key(tileX, tileY), out plot!);
+    public bool TryGet(int tileX, int tileY, out FarmPlot plot) => _plots.TryGetValue(TileKey.Pack(tileX, tileY), out plot!);
 
     public int CountOf(ulong ownerId) => _owned.GetValueOrDefault(ownerId);
 
@@ -40,7 +40,7 @@ internal sealed class FarmPlotBook
     /// <summary>Adds a plot; <paramref name="saved"/> marks one just read from the store.</summary>
     public void Add(FarmPlot plot, bool saved = false)
     {
-        long key = Key(plot.TileX, plot.TileY);
+        long key = TileKey.Pack(plot.TileX, plot.TileY);
         _plots.Add(key, plot);
         long chunk = ChunkKey(plot);
         if (!_chunks.TryGetValue(chunk, out List<FarmPlot>? list))
@@ -59,7 +59,7 @@ internal sealed class FarmPlotBook
 
     public void Remove(FarmPlot plot)
     {
-        long key = Key(plot.TileX, plot.TileY);
+        long key = TileKey.Pack(plot.TileX, plot.TileY);
         if (!_plots.Remove(key))
         {
             return;
@@ -87,10 +87,10 @@ internal sealed class FarmPlotBook
         _ = _removed.Add(key);
     }
 
-    public void MarkDirty(FarmPlot plot) => _ = _dirty.Add(Key(plot.TileX, plot.TileY));
+    public void MarkDirty(FarmPlot plot) => _ = _dirty.Add(TileKey.Pack(plot.TileX, plot.TileY));
 
     /// <summary>Notes that the unsaved state of the plot moved items in or out of a character's bag.</summary>
-    public void Touch(FarmPlot plot, Guid characterId) => this.TouchKey(Key(plot.TileX, plot.TileY), characterId);
+    public void Touch(FarmPlot plot, Guid characterId) => this.TouchKey(TileKey.Pack(plot.TileX, plot.TileY), characterId);
 
     /// <summary>
     /// Takes out of <paramref name="batch"/>, for the next save, the plots changed by a character whose bag is not in it.
@@ -100,7 +100,7 @@ internal sealed class FarmPlotBook
         ArgumentNullException.ThrowIfNull(batch);
         _ = batch.Plots.RemoveAll(record =>
         {
-            long key = Key(record.TileX, record.TileY);
+            long key = TileKey.Pack(record.TileX, record.TileY);
             if (!batch.Touched.TryGetValue(key, out HashSet<Guid>? touched) || !touched.Overlaps(characters))
             {
                 return false;
@@ -138,7 +138,7 @@ internal sealed class FarmPlotBook
         List<(int TileX, int TileY)> removed = new(_removed.Count);
         foreach (long key in _removed)
         {
-            removed.Add(((int)(key >> 32), (int)(uint)key));
+            removed.Add(TileKey.Unpack(key));
         }
 
         _dirty.Clear();
@@ -154,12 +154,12 @@ internal sealed class FarmPlotBook
         ArgumentNullException.ThrowIfNull(batch);
         foreach (FarmPlotRecord record in batch.Plots)
         {
-            this.RequeueTile(Key(record.TileX, record.TileY));
+            this.RequeueTile(TileKey.Pack(record.TileX, record.TileY));
         }
 
         foreach ((int x, int y) in batch.Removed)
         {
-            this.RequeueTile(Key(x, y));
+            this.RequeueTile(TileKey.Pack(x, y));
         }
 
         foreach ((long key, HashSet<Guid> characters) in batch.Touched)
@@ -183,7 +183,6 @@ internal sealed class FarmPlotBook
 
     private void RequeueTile(long key) => _ = (_plots.ContainsKey(key) ? _dirty : _removed).Add(key);
 
-    private static long Key(int tileX, int tileY) => ((long)tileX << 32) | (uint)tileY;
 
     private static long ChunkKey(FarmPlot plot) => Chunk2D.PackKey(Chunk2D.ToChunkCoord(plot.TileX), Chunk2D.ToChunkCoord(plot.TileY));
 }

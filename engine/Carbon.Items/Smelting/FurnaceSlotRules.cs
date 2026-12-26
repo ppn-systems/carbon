@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Contracts.Items;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Furnaces;
 
@@ -11,7 +12,7 @@ namespace Carbon.Items.Smelting;
 /// What may go into which slot of a furnace, and how stacks go in and come out (ADR-053). Ore goes on top, fuel below and
 /// nothing is put into the output. Pure and allocation-free; the server applies it and the client asks it.
 /// </summary>
-public static class FurnaceSlots
+public static class FurnaceSlotRules
 {
     /// <summary>Gets the slot an item belongs in: a smeltable one in the input, else a fuel in the fuel slot.</summary>
     /// <param name="itemId">The item id.</param>
@@ -56,12 +57,11 @@ public static class FurnaceSlots
     /// <param name="heldCount">How many are in the slot.</param>
     /// <param name="itemId">The item offered.</param>
     /// <param name="maxStack">The stack size of the item offered.</param>
-    /// <returns>Whether it fits, and if not why.</returns>
-    public static FurnaceFit Fit(ushort heldId, ushort heldCount, ushort itemId, int maxStack) =>
-        heldCount == 0 ? FurnaceFit.Fits
-        : heldId != itemId ? FurnaceFit.Taken
-        : heldCount >= Math.Min(maxStack, ushort.MaxValue) ? FurnaceFit.Full
-        : FurnaceFit.Fits;
+    /// <returns><see cref="FurnaceSlotCheck.Ok"/>, <see cref="FurnaceSlotCheck.OtherItem"/> or <see cref="FurnaceSlotCheck.Full"/>.</returns>
+    public static FurnaceSlotCheck Room(ushort heldId, ushort heldCount, ushort itemId, int maxStack) =>
+        heldCount != 0 && heldId != itemId ? FurnaceSlotCheck.OtherItem
+        : Units(heldId, heldCount, itemId, maxStack) == 0 ? FurnaceSlotCheck.Full
+        : FurnaceSlotCheck.Ok;
 
     /// <summary>
     /// Puts as many of the offered units into the slot as it takes. What goes into an empty input starts its own smelt: any
@@ -73,24 +73,34 @@ public static class FurnaceSlots
     /// <param name="offered">How many are offered.</param>
     /// <param name="maxStack">The stack size of the item.</param>
     /// <param name="table">The furnace recipes and fuels.</param>
-    /// <returns>How many went in; 0 when the slot does not take them, and then nothing changed.</returns>
-    public static int Put(ref FurnaceState furnace, FurnaceSlot slot, ushort itemId, int offered, int maxStack, SmeltingTable table)
+    /// <param name="moved">How many went in; 0 when the slot does not take them, and then nothing changed.</param>
+    /// <returns>Whether the slot took them, and if not why.</returns>
+    public static FurnaceSlotCheck Put(
+        ref FurnaceState furnace, FurnaceSlot slot, ushort itemId, int offered, int maxStack, SmeltingTable table, out int moved)
     {
+        moved = 0;
         if (!Accepts(slot, itemId, table))
         {
-            return 0;
+            return slot switch
+            {
+                FurnaceSlot.Input => FurnaceSlotCheck.NotSmeltable,
+                FurnaceSlot.Fuel => FurnaceSlotCheck.NotFuel,
+                FurnaceSlot.Output => FurnaceSlotCheck.OutputOnly,
+                _ => FurnaceSlotCheck.OutputOnly,
+            };
         }
 
         (ushort heldId, ushort heldCount) = Held(in furnace, slot);
-        if (Fit(heldId, heldCount, itemId, maxStack) != FurnaceFit.Fits)
+        FurnaceSlotCheck check = Room(heldId, heldCount, itemId, maxStack);
+        if (check != FurnaceSlotCheck.Ok)
         {
-            return 0;
+            return check;
         }
 
-        int moved = Math.Min(offered, Math.Min(maxStack, ushort.MaxValue) - heldCount);
-        if (moved <= 0)
+        moved = Math.Max(0, Math.Min(offered, Units(heldId, heldCount, itemId, maxStack)));
+        if (moved == 0)
         {
-            return 0;
+            return FurnaceSlotCheck.Ok;
         }
 
         Set(ref furnace, slot, itemId, (ushort)(heldCount + moved));
@@ -100,7 +110,30 @@ public static class FurnaceSlots
             furnace.ProgressTicks = 0;
         }
 
-        return moved;
+        return FurnaceSlotCheck.Ok;
+    }
+
+    /// <summary>Moves a slot's stack into the bag, as much of it as fits.</summary>
+    /// <param name="furnace">The furnace contents, updated in place.</param>
+    /// <param name="slot">The furnace slot.</param>
+    /// <param name="bag">The bag, changed in place.</param>
+    /// <param name="quantity">Units to take; 0 takes the whole stack.</param>
+    /// <param name="maxStack">The stack size of the item in the slot.</param>
+    /// <returns><see cref="FurnaceSlotCheck.BagFull"/> when nothing fits, and then nothing changed.</returns>
+    public static FurnaceSlotCheck TakeIntoBag(
+        ref FurnaceState furnace, FurnaceSlot slot, InventoryContainer bag, int quantity, int maxStack)
+    {
+        (ushort itemId, ushort count) = Held(in furnace, slot);
+        int wanted = quantity == 0 ? count : Math.Min(quantity, count);
+        ItemSlot incoming = new(itemId, wanted);
+        int moved = wanted - PlayerInventoryLayout.TryAddBagItem(bag, in incoming, maxStack);
+        if (moved <= 0)
+        {
+            return FurnaceSlotCheck.BagFull;
+        }
+
+        Take(ref furnace, slot, moved);
+        return FurnaceSlotCheck.Ok;
     }
 
     /// <summary>Removes units from a slot; a slot left with none forgets its item.</summary>
@@ -123,6 +156,10 @@ public static class FurnaceSlots
         furnace = default;
         return contents;
     }
+
+    // A furnace slot holds plain units, and no more than its counter counts.
+    private static int Units(ushort heldId, ushort heldCount, ushort itemId, int maxStack) =>
+        StackTransfer.Room(new ItemSlot(heldId, heldCount), new ItemSlot(itemId, 1), Math.Min(maxStack, ushort.MaxValue));
 
     private static ItemSlot Stack(in FurnaceState furnace, FurnaceSlot slot)
     {

@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Building.Structures;
@@ -23,13 +24,17 @@ internal sealed class StationFires
 
     private readonly VisibleStructureEffectIndex _index = new(StationLights.Kinds);
 
-    /// <summary>Draws the fires in view and adds the lights that reach it.</summary>
+    /// <summary>
+    /// Draws the fires in view and adds the lights that reach it. A fire under a roof lights no further than the roof is
+    /// open (<paramref name="roofs"/>).
+    /// </summary>
     public void Draw(
         GeometryBatch batch,
         ChunkWorld2D chunkWorld,
         List<PointLight> lights,
         in RectangleF view,
-        in FireScene scene)
+        in FireScene scene,
+        RoofOpacity? roofs = null)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(chunkWorld);
@@ -50,7 +55,8 @@ internal sealed class StationFires
                 float seed = AmbientAnimator.Hash01(1847u, (tx * 7919) + ty);
                 if (scene.CollectLights)
                 {
-                    StationLights.Shine(lights, in light, corner + (light.Offset * scale), scene.Time, seed, scene.SteadyLight, in view);
+                    float open = roofs is null ? 1f : 1f - roofs.OfTile(tx, ty);
+                    StationLights.Shine(lights, in light, corner + (light.Offset * scale), scene.Time, seed, scene.SteadyLight, in view, open);
                 }
 
                 if (InView(corner, tileSize, in view))

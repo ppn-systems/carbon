@@ -16,10 +16,5 @@ public enum ColliderKind : byte
     /// <summary>
     /// Circular boundary collider.
     /// </summary>
-    Circle = 1,
-
-    /// <summary>
-    /// Axis-Aligned Bounding Box (AABB) collider.
-    /// </summary>
-    Aabb = 2
+    Circle = 1
 }

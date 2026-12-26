@@ -70,7 +70,7 @@ public class WorldTickBenchmarks
             Vector2 position = chunks.SpawnWorldPosition + (new Vector2(i % columns, i / columns) * spacing);
             chunks.UpdateAroundPosition(position, chunkRadius: 2, evictionRadius: 8, stream: (ulong)i + 1UL);
             Entity player = _world.SpawnNetworkEntity((ulong)i + 1UL, position, PlayerRadius);
-            _world.Entities.SetCollider(player, SwimmingColliders.AsSwimmer(new Collider2D(ColliderKind.Circle, PlayerRadius, default, false, PlayerLayer, uint.MaxValue)));
+            _world.Entities.SetCollider(player, SwimmingColliders.AsSwimmer(new Collider2D(ColliderKind.Circle, PlayerRadius, false, PlayerLayer, uint.MaxValue)));
             _world.Entities.SetVelocity(player, new Velocity2D(0f, 0f, 5f));
             _world.Entities.SetHealth(player, new HealthComponent(100f, 100f));
             _world.Entities.SetComponent(player, default(SpawnAnchorComponent));

@@ -23,6 +23,13 @@ description: >-
 - Developer tooling: `tools/`, with a README.
 - No new top-level folder, and no project in a placeholder folder, without an ADR.
 
+## A new world feature
+
+- A class in `World/<Feature>` that takes in its constructor only what it calls.
+- One line that builds it in its area under `World/Hosting/Composition`, one property in `WorldFeatures`, and one step in `WorldTickOrder` if it ticks.
+- The finished parts and the composition's areas are never handed to a feature: they would become a place to look services up.
+- The world itself builds nothing and lends itself to no feature (ADR-130).
+
 ## Persistence
 
 - SQLite and PostgreSQL change together, with every store, decorator and double.

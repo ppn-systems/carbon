@@ -206,33 +206,6 @@ public sealed class WorldSimulationTests
     }
 
     [Fact]
-    public void EntityCollision_AabbAndCircleColliders_SeparateOverlappingEntities()
-    {
-        WorldSimulation world = new(tickRate: 20, cellSize: 64f);
-        Entity boxEntity = world.SpawnEntity(new Vector2(0f, 0f));
-        world.Entities.SetCollider(boxEntity, new Collider2D(ColliderKind.Aabb, Box: Aabb2D.FromCenterSize(Vector2.Zero, new Vector2(20f, 20f))));
-
-        Entity circleEntity = world.SpawnEntity(new Vector2(14f, 0f), radius: 6f);
-
-        _ = world.Update(0.05);
-
-        float boxRight = world.Entities.GetTransform(boxEntity).Position.X + 10f;
-        float circleLeft = world.Entities.GetTransform(circleEntity).Position.X - 6f;
-        circleLeft.Should().BeGreaterThanOrEqualTo(boxRight - 0.01f);
-
-        // Two AABB colliders overlapping
-        Entity boxA = world.SpawnEntity(new Vector2(200f, 0f));
-        Entity boxB = world.SpawnEntity(new Vector2(214f, 0f));
-        Aabb2D localBox = Aabb2D.FromCenterSize(Vector2.Zero, new Vector2(20f, 20f));
-        world.Entities.SetCollider(boxA, new Collider2D(ColliderKind.Aabb, Box: localBox));
-        world.Entities.SetCollider(boxB, new Collider2D(ColliderKind.Aabb, Box: localBox));
-
-        _ = world.Update(0.05);
-        float gap = world.Entities.GetTransform(boxB).Position.X - world.Entities.GetTransform(boxA).Position.X;
-        gap.Should().BeGreaterThanOrEqualTo(19.99f);
-    }
-
-    [Fact]
     public void GetInterpolatedPosition_BetweenFixedTicks_InterpolatesAndTeleportSnaps()
     {
         WorldSimulation world = new(tickRate: 20); // 50ms per tick
@@ -335,13 +308,7 @@ public sealed class WorldSimulationTests
     {
         public float GetMoveSpeedMultiplier(Vector2 worldPosition) => multiplier;
 
-        public bool ResolveCircleCollision(ref Vector2 position, float radius, out Vector2 pushNormal)
-        {
-            pushNormal = Vector2.Zero;
-            return false;
-        }
-
-        public bool ResolveAabbCollision(ref Vector2 position, in Aabb2D localBox, out Vector2 pushNormal)
+        public bool ResolveCircleCollision(ref Vector2 position, float radius, uint terrainMask, out Vector2 pushNormal)
         {
             pushNormal = Vector2.Zero;
             return false;
@@ -391,7 +358,7 @@ public sealed class WorldSimulationTests
     }
 
     [Fact]
-    public void GetInterpolatedTransform_AndMovementAabb_AndLargeEntityCount_WorkCorrectly()
+    public void GetInterpolatedTransform_AndMovementAgainstWalls_AndLargeEntityCount_WorkCorrectly()
     {
         TileObstacleGrid obstacles = new(width: 8, height: 8, tileSize: 32f);
         obstacles.SetSolid(2, 1, true); // [64..96, 32..64]
@@ -400,9 +367,8 @@ public sealed class WorldSimulationTests
             WorldPhysics = obstacles
         };
 
-        Entity aabbMover = world.SpawnEntity(new Vector2(54f, 48f), radius: 8f);
-        world.Entities.SetCollider(aabbMover, new Collider2D(ColliderKind.Aabb, Box: Aabb2D.FromCenterSize(Vector2.Zero, new Vector2(16f, 16f))));
-        world.Entities.SetVelocity(aabbMover, new Velocity2D(200f, 0f));
+        Entity mover = world.SpawnEntity(new Vector2(54f, 48f), radius: 8f);
+        world.Entities.SetVelocity(mover, new Velocity2D(200f, 0f));
 
         // Wrap shortest arc from +170deg to -170deg across PI boundary
         Entity rotEntity = world.SpawnEntity(Vector2.Zero, radius: 1f);
@@ -414,9 +380,9 @@ public sealed class WorldSimulationTests
         Transform2D mid = world.History.GetInterpolatedTransform(rotEntity, alpha: 0.5f);
         MathF.Abs(MathF.Abs(mid.Rotation) - MathF.PI).Should().BeLessThan(0.05f);
 
-        // Advance one tick so AABB mover collides cleanly with tile [64..96] -> Max.X <= 64 => X <= 56
+        // Advance one tick so the mover collides cleanly with tile [64..96] -> its edge <= 64 => X <= 56
         _ = world.Update(0.05);
-        world.Entities.GetTransform(aabbMover).Position.X.Should().BeLessThanOrEqualTo(56.01f);
+        world.Entities.GetTransform(mover).Position.X.Should().BeLessThanOrEqualTo(56.01f);
 
         // Spawn > 256 entities to trigger ArrayPool<int>.Shared fallback in EntityCollisionSystem without overflow
         for (int i = 0; i < 270; i++)

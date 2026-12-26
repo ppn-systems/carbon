@@ -66,7 +66,7 @@ public sealed class ArmourSetBalanceTests(ITestOutputHelper output)
     // Mean kill and survival time of the tier's kit against every land monster at the tier's stage.
     private static (double Kill, double Life) Measure(BalanceContent content, BalanceProfile profile, GearLadder ladder, int tier, int level, byte forge)
     {
-        CombatModel combat = new(content, profile);
+        CombatModel combat = new(content);
         CharacterLoadout hero = new BuildSearch(content, profile, combat, ladder).Dress(tier, level, forge, enchant: false);
         DerivedCharacterStats stats = combat.Stats(hero);
         double kill = 0d;

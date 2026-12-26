@@ -43,7 +43,9 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     private readonly PropRegrowth _regrowth;
     private readonly ChunkWorldWaterQueries _waterQueries;
     private readonly TileWalkabilityGrid _navGrid;
+    private readonly CliffSurface _surface;
     private readonly WorldCollision _collision;
+    private readonly WorldRaycast _ray;
     private readonly Lazy<(int X, int Y)> _spawn;
 
     /// <summary>
@@ -164,7 +166,9 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
             LazyThreadSafetyMode.ExecutionAndPublication);
 
         _navGrid = new TileWalkabilityGrid(this);
-        _collision = new WorldCollision(this);
+        _surface = new CliffSurface(this);
+        _collision = new WorldCollision(this, _surface);
+        _ray = new WorldRaycast(this);
     }
 
     /// <summary>
@@ -437,17 +441,6 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
         _propLookup.HasActivePropAt(worldTileX, worldTileY);
 
     /// <summary>
-    /// Performs zero-allocation continuous spatial collision resolution for an entity against terrain,
-    /// natural props, points of interest and constructed buildings.
-    /// </summary>
-    /// <param name="position">Entity position in world coordinates, modified in-place to slide around obstacles.</param>
-    /// <param name="radius">Entity collision radius.</param>
-    /// <param name="pushNormal">Combined surface push normal if a collision occurred; otherwise Vector2.Zero.</param>
-    /// <returns>True if a collision was resolved; otherwise false.</returns>
-    public bool ResolveEntityCollision(ref Vector2 position, float radius, out Vector2 pushNormal) =>
-        _collision.Resolve(ref position, radius, out pushNormal);
-
-    /// <summary>
     /// Checks whether a player-built wooden bridge spans <paramref name="worldTileX"/>, <paramref name="worldTileY"/> without generating chunks.
     /// </summary>
     public bool IsBridgeAtWorld(int worldTileX, int worldTileY) =>
@@ -506,21 +499,13 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// triangles as belonging to the lower adjacent terrain height.
     /// </summary>
     public byte SampleSurfaceHeightLevel(Vector2 worldPosition) =>
-        _collision.SampleSurfaceHeightLevel(worldPosition);
-
-    /// <inheritdoc/>
-    public bool ResolveCircleCollision(ref Vector2 position, float radius, out Vector2 pushNormal) =>
-        this.ResolveEntityCollision(ref position, radius, out pushNormal);
+        _surface.HeightLevelAt(worldPosition);
 
     /// <inheritdoc/>
     public bool ResolveCircleCollision(ref Vector2 position, float radius, uint terrainMask, out Vector2 pushNormal) =>
         _collision.Resolve(ref position, radius, terrainMask, out pushNormal);
 
     /// <inheritdoc/>
-    public bool ResolveAabbCollision(ref Vector2 position, in Aabb2D localBox, out Vector2 pushNormal) =>
-        _collision.ResolveAabb(ref position, in localBox, out pushNormal);
-
-    /// <inheritdoc/>
     public bool Raycast(in Ray2D ray, out RaycastHit2D hit) =>
-        _collision.Raycast(in ray, out hit);
+        _ray.Cast(in ray, out hit);
 }

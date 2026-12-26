@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.StatusEffects;
+using Carbon.Combat.Attacks;
 using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Items.Catalog;
@@ -25,9 +26,6 @@ namespace Carbon.Application.World.Combat;
 /// </summary>
 internal sealed class EnchantStrikeHooks
 {
-    /// <summary>Health fraction below which the executioner line applies.</summary>
-    public const float ExecuteHealthFraction = 0.25f;
-
     /// <summary>Status effect a bleed rune applies.</summary>
     public const string BleedEffectKey = "bleeding";
 
@@ -69,9 +67,13 @@ internal sealed class EnchantStrikeHooks
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(archetypeByMonsterId);
         Dictionary<ushort, EnchantEffect> map = [];
-        AddFamily(map, rules.Enchantments, "beast", EnchantEffect.BeastBanePercent, archetypeByMonsterId);
-        AddFamily(map, rules.Enchantments, "undead", EnchantEffect.UndeadBanePercent, archetypeByMonsterId);
-        AddFamily(map, rules.Enchantments, "elemental", EnchantEffect.ElementalBanePercent, archetypeByMonsterId);
+        foreach (EnchantEffect effect in Enum.GetValues<EnchantEffect>())
+        {
+            if (EnchantmentCatalog.GetBaneFamily(effect) is { } family)
+            {
+                AddFamily(map, rules.Enchantments, family, effect, archetypeByMonsterId);
+            }
+        }
         _baneByArchetype = map;
     }
 
@@ -90,24 +92,11 @@ internal sealed class EnchantStrikeHooks
     public float ScaleDamage(PlayerState attacker, Entity target, ulong targetNetworkId, float damage)
     {
         ref readonly EnchantProfile profile = ref attacker.Enchants;
-        float percent = 0f;
         EnchantEffect bane = this.GetBaneEffect(_resolveArchetype(targetNetworkId));
-        if (bane != EnchantEffect.None)
-        {
-            percent += profile[bane];
-        }
-
+        float banePercent = bane == EnchantEffect.None ? 0f : profile[bane];
         float execute = profile[EnchantEffect.ExecuteDamagePercent];
-        if (execute > 0f && _simulation.Entities.HasHealth(target))
-        {
-            HealthComponent hp = _simulation.Entities.GetHealth(target);
-            if (hp.Max > 0f && hp.Current < hp.Max * ExecuteHealthFraction)
-            {
-                percent += execute;
-            }
-        }
-
-        return percent > 0f ? damage * (1f + (percent * 0.01f)) : damage;
+        HealthComponent hp = execute > 0f && _simulation.Entities.HasHealth(target) ? _simulation.Entities.GetHealth(target) : default;
+        return WeaponEnchantDamage.Scale(damage, banePercent, execute, hp.Current, hp.Max);
     }
 
     /// <summary>Applies life thirst, mana siphon and bleed rune after a weapon hit took <paramref name="dealt"/> health.</summary>
