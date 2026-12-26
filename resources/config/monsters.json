@@ -70,7 +70,7 @@
       "behavior": { "role": "Melee", "surroundRadius": 20, "pack": "golem", "assistRadius": 150, "giveUpTicks": 300, "threatSwitchMargin": 1.25, "nightAggroMultiplier": 1.3, "nightLeashMultiplier": 1.2 },
       "preferredBiomes": [ "DuneDesert", "RedMesa", "Cavern", "VolcanicAshland" ],
       "attacks": [
-        { "kind": "Spell", "requiredRank": 1, "minRange": 0, "maxRange": 60, "windupTicks": 24, "travelTicks": 6, "activeTicks": 1, "recoveryTicks": 18, "cooldownTicks": 135, "damageMultiplier": 1.5, "areaRadius": 48, "shape": "Circle", "visualVfxId": 41, "procEffectKey": "stunned" },
+        { "kind": "Melee", "requiredRank": 1, "minRange": 0, "maxRange": 52, "windupTicks": 24, "travelTicks": 6, "activeTicks": 1, "recoveryTicks": 18, "cooldownTicks": 135, "damageMultiplier": 1.58, "areaRadius": 60, "halfAngleDegrees": 180, "visualVfxId": 41, "procEffectKey": "stunned" },
         { "kind": "Melee", "minRange": 0, "maxRange": 30, "windupTicks": 18, "travelTicks": 3, "activeTicks": 4, "recoveryTicks": 20, "cooldownTicks": 48, "damageMultiplier": 1.2, "areaRadius": 34, "halfAngleDegrees": 80, "lungeDistance": 10, "visualVfxId": 5 }
       ]
     },
@@ -188,7 +188,7 @@
       "preferredBiomes": [ "MistySwamp", "TropicalJungle", "Savanna" ],
       "attacks": [
         { "kind": "Spell", "requiredRank": 2, "maxHpFraction": 0.65, "minRange": 0, "maxRange": 120, "windupTicks": 24, "travelTicks": 8, "activeTicks": 1, "recoveryTicks": 16, "cooldownTicks": 240, "damageMultiplier": 1.45, "areaRadius": 58, "shape": "Circle", "visualVfxId": 25, "summonMonsterId": "orc_shaman", "summonCount": 1, "procEffectKey": "bleeding" },
-        { "kind": "Spell", "minRange": 0, "maxRange": 65, "windupTicks": 20, "travelTicks": 6, "activeTicks": 1, "recoveryTicks": 14, "cooldownTicks": 110, "damageMultiplier": 1.5, "areaRadius": 48, "shape": "Circle", "visualVfxId": 5, "procEffectKey": "stunned" },
+        { "kind": "Melee", "minRange": 0, "maxRange": 56, "windupTicks": 20, "travelTicks": 6, "activeTicks": 1, "recoveryTicks": 14, "cooldownTicks": 110, "damageMultiplier": 1.55, "areaRadius": 64, "halfAngleDegrees": 180, "visualVfxId": 41, "procEffectKey": "stunned" },
         { "kind": "Leap", "minRange": 60, "maxRange": 150, "windupTicks": 16, "travelTicks": 12, "activeTicks": 2, "recoveryTicks": 22, "cooldownTicks": 120, "damageMultiplier": 1.3, "areaRadius": 36, "visualVfxId": 41 },
         { "kind": "Melee", "minRange": 0, "maxRange": 30, "windupTicks": 16, "travelTicks": 4, "activeTicks": 5, "recoveryTicks": 16, "cooldownTicks": 42, "areaRadius": 32, "halfAngleDegrees": 75, "lungeDistance": 20, "visualVfxId": 3 }
       ]
@@ -546,21 +546,21 @@
       "attacks": [
         {
           "requiredRank": 2,
-          "kind": "Spell",
+          "kind": "Melee",
           "minRange": 0,
-          "maxRange": 72,
+          "maxRange": 66,
           "windupTicks": 30,
           "travelTicks": 6,
           "activeTicks": 1,
           "recoveryTicks": 18,
           "cooldownTicks": 240,
           "damageMultiplier": 1.9,
-          "areaRadius": 67,
-          "shape": "Circle",
+          "areaRadius": 76,
+          "halfAngleDegrees": 180,
           "visualVfxId": 41,
           "procEffectKey": "slowed"
         },
-        { "kind": "Spell", "minRange": 0, "maxRange": 72, "windupTicks": 26, "travelTicks": 6, "activeTicks": 1, "recoveryTicks": 18, "cooldownTicks": 150, "damageMultiplier": 1.5, "areaRadius": 52, "shape": "Circle", "visualVfxId": 41, "procEffectKey": "slowed" },
+        { "kind": "Melee", "minRange": 0, "maxRange": 56, "windupTicks": 26, "travelTicks": 6, "activeTicks": 1, "recoveryTicks": 18, "cooldownTicks": 150, "damageMultiplier": 1.5, "areaRadius": 64, "halfAngleDegrees": 180, "visualVfxId": 41, "procEffectKey": "slowed" },
         { "kind": "Melee", "minRange": 0, "maxRange": 32, "windupTicks": 16, "travelTicks": 3, "activeTicks": 4, "recoveryTicks": 18, "cooldownTicks": 44, "damageMultiplier": 1.15, "areaRadius": 34, "halfAngleDegrees": 85, "lungeDistance": 8, "visualVfxId": 5 }
       ]
     },
@@ -1328,33 +1328,33 @@
       "attacks": [
         {
           "requiredRank": 2,
-          "kind": "Spell",
+          "kind": "Melee",
           "minRange": 0,
-          "maxRange": 80,
+          "maxRange": 68,
           "windupTicks": 30,
           "travelTicks": 8,
           "activeTicks": 1,
           "recoveryTicks": 16,
           "cooldownTicks": 220,
-          "damageMultiplier": 1.9,
-          "areaRadius": 64,
-          "shape": "Circle",
-          "visualVfxId": 17,
+          "damageMultiplier": 1.99,
+          "areaRadius": 78,
+          "halfAngleDegrees": 180,
+          "visualVfxId": 41,
           "procEffectKey": "stunned"
         },
         {
-          "kind": "Spell",
+          "kind": "Melee",
           "minRange": 0,
-          "maxRange": 70,
+          "maxRange": 58,
           "windupTicks": 26,
           "travelTicks": 8,
           "activeTicks": 1,
           "recoveryTicks": 16,
           "cooldownTicks": 140,
-          "damageMultiplier": 1.5,
-          "areaRadius": 50,
-          "shape": "Circle",
-          "visualVfxId": 17,
+          "damageMultiplier": 1.58,
+          "areaRadius": 66,
+          "halfAngleDegrees": 180,
+          "visualVfxId": 41,
           "procEffectKey": "slowed"
         },
         {
@@ -1812,18 +1812,18 @@
           "visualVfxId": 33
         },
         {
-          "kind": "Spell",
+          "kind": "Melee",
           "minRange": 0,
-          "maxRange": 90,
+          "maxRange": 84,
           "windupTicks": 36,
           "travelTicks": 8,
           "activeTicks": 1,
           "recoveryTicks": 24,
           "cooldownTicks": 240,
-          "damageMultiplier": 2.4,
+          "damageMultiplier": 2.48,
           "areaRadius": 96,
-          "shape": "Circle",
-          "visualVfxId": 42,
+          "halfAngleDegrees": 180,
+          "visualVfxId": 41,
           "maxHpFraction": 0.45
         }
       ]
@@ -2181,7 +2181,7 @@
         {
           "kind": "Melee",
           "minRange": 0,
-          "maxRange": 76,
+          "maxRange": 64,
           "windupTicks": 22,
           "travelTicks": 4,
           "activeTicks": 4,
@@ -2190,8 +2190,7 @@
           "damageMultiplier": 2.1,
           "areaRadius": 68,
           "halfAngleDegrees": 180,
-          "shape": "Circle",
-          "visualVfxId": 28,
+          "visualVfxId": 41,
           "procEffectKey": "bleeding",
           "procChance": 0.45
         },

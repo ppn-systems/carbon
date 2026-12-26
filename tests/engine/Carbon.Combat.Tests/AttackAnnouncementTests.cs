@@ -88,7 +88,7 @@ public sealed class AttackAnnouncementTests
     [MemberData(nameof(Unfollowing))]
     public void An_attack_that_never_follows_is_announced_once(AttackKind kind, float halfAngle, AttackAreaShape shape)
     {
-        AttackProfile profile = s_swing with { Kind = kind, HalfAngleRadians = halfAngle, Shape = shape };
+        AttackProfile profile = s_swing with { Kind = kind, HalfAngleRadians = halfAngle, Shape = shape, AreaRadius = 100f };
         Fight fight = new(profile, hero: new Vector2(40f, 0f), velocity: new Vector2(0f, 180f));
 
         fight.Run(23);
@@ -98,6 +98,31 @@ public sealed class AttackAnnouncementTests
         AttackPhaseChangedEvent strike = fight.Words.Find(w => w.Phase == AttackPhase.Active);
         strike.Direction.Should().Be(start.Direction);
         strike.TargetPosition.Should().Be(start.TargetPosition);
+    }
+
+    [Theory]
+    [InlineData(60f, 0f)]
+    [InlineData(-60f, 0f)]
+    [InlineData(0f, 60f)]
+    public void A_slam_strikes_all_round_and_reaches_whoever_started_it(float x, float y)
+    {
+        AttackProfile slam = s_swing with { MaxRange = 60f, AreaRadius = 60f, HalfAngleRadians = MathF.PI };
+        Fight fight = new(slam, hero: new Vector2(x, y), velocity: Vector2.Zero);
+
+        fight.Run(23);
+
+        slam.StrikesAllRound.Should().BeTrue();
+        fight.Hits.Should().ContainSingle();
+    }
+
+    [Fact]
+    public void A_slam_that_reaches_less_far_than_it_starts_from_is_refused()
+    {
+        AttackProfile slam = s_swing with { MaxRange = 70f, AreaRadius = 60f, HalfAngleRadians = MathF.PI };
+
+        Action build = () => _ = new AttackSystem([slam], new Fight(s_swing, new Vector2(40f, 0f), Vector2.Zero));
+
+        build.Should().Throw<ArgumentException>().WithMessage("*slam must reach*");
     }
 
     // One attack at a hero who runs on, in a world of its own.
@@ -117,6 +142,7 @@ public sealed class AttackAnnouncementTests
             Entity attacker = _world.SpawnEntity(Vector2.Zero, radius: 8f);
             _world.Entities.SetVelocity(attacker, new Velocity2D(Vector2.Zero));
             Entity target = _world.SpawnEntity(hero, radius: 7f);
+            _world.Entities.SetCollider(target, Collider2D.CreateCircle(7f) with { Layer = 2 });
             _world.Entities.SetVelocity(target, new Velocity2D(velocity));
             AttackOrder order = new(0, target, 10f, 2u, Accuracy: 1f);
             _attacks.TryBeginAttack(_world, attacker, in order, new FixedTickArgs(0, Dt, 0d)).Should().BeTrue();
@@ -126,6 +152,8 @@ public sealed class AttackAnnouncementTests
         public List<AttackPhaseChangedEvent> Words { get; } = [];
 
         public List<ProjectileLaunchRequest> Launches { get; } = [];
+
+        public List<Entity> Hits { get; } = [];
 
         public int LaunchTick { get; private set; }
 
@@ -141,7 +169,11 @@ public sealed class AttackAnnouncementTests
             }
         }
 
-        public bool ApplyHit(WorldSimulation world, Entity attacker, Entity victim, Vector2 origin, float damage) => true;
+        public bool ApplyHit(WorldSimulation world, Entity attacker, Entity victim, Vector2 origin, float damage)
+        {
+            this.Hits.Add(victim);
+            return true;
+        }
 
         public Entity LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request)
         {

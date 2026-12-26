@@ -173,6 +173,12 @@ public readonly record struct AttackProfile
                     throw new ArgumentException("Melee attack requires positive areaRadius and halfAngleRadians.");
                 }
 
+                // A slam is chosen from any distance up to its reach, so it must get that far.
+                if (this.StrikesAllRound && this.AreaRadius < this.MaxRange)
+                {
+                    throw new ArgumentException($"A slam must reach as far as the distance it starts from ({this.MaxRange}), not {this.AreaRadius}.");
+                }
+
                 if (this.LungeDistance > 0f && this.TravelTicks == 0)
                 {
                     throw new ArgumentException("Melee attack with positive lungeDistance requires positive travelTicks.");

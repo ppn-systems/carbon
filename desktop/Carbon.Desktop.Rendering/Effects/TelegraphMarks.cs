@@ -18,7 +18,7 @@ internal static class TelegraphMarks
     private const float GapCells = 3f;
 
     private const int Cracks = 6;
-    private const float CrackReach = 0.8f;     // of the slam's radius, when the fill is full
+    private const float CrackShare = 0.8f;     // of the slam's radius, when the fill is full
     private const float FirstCrackAngle = 0.35f;
 
     private const int RuneArm = 6;             // art pixels from the middle of the rune to a point
@@ -62,7 +62,7 @@ internal static class TelegraphMarks
 
             // Uneven lengths, so that it reads as broken ground and not as a wheel.
             float share = (crack % 3) switch { 0 => 1f, 1 => 0.82f, _ => 0.92f };
-            int steps = (int)(radius * CrackReach * share * fill / px);
+            int steps = (int)(radius * CrackShare * share * fill / px);
             for (int i = 1; i <= steps; i++)
             {
                 int bend = Zigzag[((i / 3) + (crack * 3)) % Zigzag.Length];
