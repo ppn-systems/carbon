@@ -5,17 +5,17 @@ using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.Minimap.Land;
 
-/// <summary>The colours of ground nobody has explored, shared by the composed pictures and the plate under them.</summary>
+/// <summary>The colours of ground nobody has explored, shared by the composed pictures and the sheet under them.</summary>
 internal static class MapColors
 {
-    /// <summary>The plate of unexplored ground.</summary>
+    /// <summary>The glass of the status strip and of the minimap.</summary>
     public static readonly ColorRgba Plate = UiPalette.CardSolid with { A = 255 };
 
-    /// <summary>The body of a cloud on the plate.</summary>
-    public static readonly ColorRgba Cloud = new(19, 27, 43, 255);
+    /// <summary>The unpainted paper of the World Map, where nothing is explored.</summary>
+    public static readonly ColorRgba Paper = new(47, 42, 38, 255);
 
-    /// <summary>The top and left of a cloud.</summary>
-    public static readonly ColorRgba CloudLit = new(28, 39, 64, 255);
+    /// <summary>The grain of the paper.</summary>
+    public static readonly ColorRgba Grain = new(55, 49, 43, 255);
 
     /// <summary>The line where explored land ends.</summary>
     public static readonly ColorRgba Rim = new(42, 52, 72, 255);
