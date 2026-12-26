@@ -42,7 +42,7 @@ internal sealed class NearbyChests
         : a.TileY.CompareTo(b.TileY);
 
     private readonly IChestAccess _access;
-    private readonly PlayerRegistry _players;
+    private readonly LivingPlayers _living;
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly float _tileSize;
@@ -57,7 +57,7 @@ internal sealed class NearbyChests
     /// <summary>Initializes a new instance of the <see cref="NearbyChests"/> class.</summary>
     public NearbyChests(
         IChestAccess access,
-        PlayerRegistry players,
+        LivingPlayers living,
         WorldSimulation simulation,
         ChunkWorld2D chunkWorld,
         float tileSize,
@@ -67,7 +67,7 @@ internal sealed class NearbyChests
         Func<ulong, bool> isBagFrozen)
     {
         _access = access;
-        _players = players;
+        _living = living;
         _simulation = simulation;
         _chunkWorld = chunkWorld;
         _tileSize = tileSize;
@@ -252,8 +252,7 @@ internal sealed class NearbyChests
     public OpStatus QuickStackLocked(ulong connectionId, ulong excludedSlots, out int moved)
     {
         moved = 0;
-        if (!_players.TryGetByConnection(connectionId, out PlayerState? state) || state.IsDead ||
-            !_simulation.Entities.HasTransform(state.Entity) || _isBagFrozen(connectionId))
+        if (!_living.TryGet(connectionId, out PlayerState? state, out _) || _isBagFrozen(connectionId))
         {
             return OpStatus.Forbidden;
         }

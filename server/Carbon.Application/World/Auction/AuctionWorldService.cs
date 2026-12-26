@@ -30,7 +30,7 @@ internal sealed class AuctionWorldService
     private readonly HeldCommitQueue<AuctionTicket> _queue;
     private readonly HeldCharacterSettlement _settlement;
     private readonly BagReplicator _replicator;
-    private readonly PlayerRegistry _players;
+    private readonly LivingPlayers _living;
     private readonly WorldSimulation _simulation;
     private readonly CharacterPersistenceService _persistence;
     private readonly WorldTables _tables;
@@ -41,7 +41,7 @@ internal sealed class AuctionWorldService
     private readonly IWorldClock _clock;
 
     public AuctionWorldService(
-        PlayerRegistry players,
+        LivingPlayers living,
         WorldSimulation simulation,
         CharacterPersistenceService persistence,
         HeldCharacterSettlement settlement,
@@ -53,7 +53,7 @@ internal sealed class AuctionWorldService
         Func<ulong, bool> isBagLocked,
         IWorldClock clock)
     {
-        _players = players;
+        _living = living;
         _simulation = simulation;
         _persistence = persistence;
         _settlement = settlement;
@@ -108,8 +108,7 @@ internal sealed class AuctionWorldService
 
     private AuctionResultCode PrepareLocked(AuctionTicket ticket)
     {
-        if (!_players.TryGetByConnection(ticket.ConnectionId, out PlayerState? state) || state.IsDead ||
-            !_simulation.Entities.HasTransform(state.Entity))
+        if (!_living.TryGet(ticket.ConnectionId, out PlayerState? state, out _))
         {
             return AuctionResultCode.Unavailable;
         }

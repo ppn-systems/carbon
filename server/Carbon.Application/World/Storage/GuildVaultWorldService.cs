@@ -36,6 +36,7 @@ internal sealed class GuildVaultWorldService
     private readonly HeldCharacterSettlement _settlement;
     private readonly BagReplicator _replicator;
     private readonly PlayerRegistry _players;
+    private readonly LivingPlayers _living;
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly CharacterPersistenceService _persistence;
@@ -51,7 +52,7 @@ internal sealed class GuildVaultWorldService
 
     public GuildVaultWorldService(
         string worldId,
-        PlayerRegistry players,
+        PlayerRegistry players, LivingPlayers living,
         WorldSimulation simulation,
         ChunkWorld2D chunkWorld,
         float tileSize,
@@ -65,6 +66,7 @@ internal sealed class GuildVaultWorldService
     {
         _hasChest = HasChest(worldId);
         _players = players;
+        _living = living;
         _simulation = simulation;
         _chunkWorld = chunkWorld;
         _tileSize = tileSize;
@@ -143,8 +145,7 @@ internal sealed class GuildVaultWorldService
 
     private GuildVaultResult PrepareLocked(GuildVaultTicket ticket)
     {
-        if (!_players.TryGetByConnection(ticket.ConnectionId, out PlayerState? state) || state.IsDead ||
-            state.SourceCharacter.Id != ticket.CharacterId || !_simulation.Entities.HasTransform(state.Entity))
+        if (!_living.TryGet(ticket.ConnectionId, out PlayerState? state, out _) || state.SourceCharacter.Id != ticket.CharacterId)
         {
             return GuildVaultResult.Unavailable;
         }

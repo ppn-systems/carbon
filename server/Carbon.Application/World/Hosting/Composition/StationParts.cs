@@ -20,13 +20,13 @@ internal sealed class StationParts
         TraderBook traderBook = new(built.Ground.Entropy.TraderStockKey);
         TraderStockMessage traderStockMessage = new(traderBook, built.Ground.Outbound, built.Ground.Time);
         TraderCounter traderCounter = new(
-            new TraderReach(built.Ground.Players, built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.Tables, built.Ground.Time, StageOf),
+            new TraderReach(built.Ground.LivingPlayers, built.Ground.ActorsByNetworkId, built.Ground.NpcReach, built.Ground.Tables, built.Ground.Time, StageOf),
             traderBook, traderStockMessage, built.Ground.BagReplicator, built.Ground.Clock, built.Ground.Time, s => built.Character.Changes.MarkDirty(s));
         this.Trade = new TradeService(traderCounter, built.Character.BagLocks.IsBagLocked);
         this.TraderSales = new TraderSalesLedger(traderBook, built.Dependencies.TraderStock);
         ushort furnaceTickRate = built.Dependencies.TickRate == 0 ? (ushort)30 : built.Dependencies.TickRate;
         FurnaceTiles furnaceTiles = new(built.Ground.ChunkWorld);
-        FurnaceReach furnaceReach = new(built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Creature.Construction.Permissions, furnaceTiles, built.Dependencies.TileSize);
+        FurnaceReach furnaceReach = new(built.Ground.LivingPlayers, built.Ground.Simulation, built.Ground.ChunkWorld, built.Creature.Construction.Permissions, furnaceTiles, built.Dependencies.TileSize);
         this.BurningFurnaces = new BurningFurnaces(built.Ground.ChunkWorld, built.Ground.Area, built.Ground.Outbound, built.Ground.Flusher);
         this.FurnaceWatchers = new FurnaceWatchers(furnaceReach, furnaceTiles, built.Ground.Players, this.BurningFurnaces, built.Ground.Tables, built.Ground.Outbound, furnaceTickRate);
         FurnaceChanges furnaceChanges = new(this.FurnaceWatchers, built.Ground.Flusher);
@@ -42,6 +42,7 @@ internal sealed class StationParts
         };
         this.Chests = new ChestService(
             built.Ground.Players,
+            built.Ground.LivingPlayers,
             built.Ground.Simulation,
             built.Ground.ChunkWorld,
             built.Creature.Construction.Permissions,

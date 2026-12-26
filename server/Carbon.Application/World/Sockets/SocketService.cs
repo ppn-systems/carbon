@@ -24,7 +24,7 @@ namespace Carbon.Application.World.Sockets;
 internal sealed class SocketService
 {
     private readonly Lock _gate;
-    private readonly PlayerRegistry _players;
+    private readonly LivingPlayers _living;
     private readonly WorldSimulation _simulation;
     private readonly InventoryService _inventory;
     private readonly PlayerUpdateReplicator _updates;
@@ -37,7 +37,7 @@ internal sealed class SocketService
     /// <summary>Initializes a new instance of the <see cref="SocketService"/> class.</summary>
     public SocketService(
         Lock gate,
-        PlayerRegistry players,
+        LivingPlayers living,
         WorldSimulation simulation,
         InventoryService inventory,
         PlayerUpdateReplicator updates,
@@ -48,7 +48,7 @@ internal sealed class SocketService
         WorldChatService notices)
     {
         _gate = gate;
-        _players = players;
+        _living = living;
         _simulation = simulation;
         _inventory = inventory;
         _updates = updates;
@@ -70,9 +70,7 @@ internal sealed class SocketService
 
         lock (_gate)
         {
-            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                state.IsDead ||
-                !_simulation.Entities.HasTransform(state.Entity))
+            if (!_living.TryGet(connectionId, out PlayerState? state, out _))
             {
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0U);
             }

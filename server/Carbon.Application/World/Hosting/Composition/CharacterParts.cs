@@ -99,7 +99,7 @@ internal sealed class CharacterParts
         QuestAcceptance questAcceptance = new(quests, questJournal, this.QuestGoals, new Quests.QuestHeadStart(built.Ground.ChunkWorld, built.Creature.Construction), this.QuestBest);
         this.QuestEntry = new Quests.QuestEntry(quests, questJournal, questAcceptance, this.QuestBest);
         QuestReward questReward = new(quests, built.Ground.Tables, built.Ground.RewardDelivery, this.Power, this.Updates, this.Chat);
-        QuestHandIn questHandIn = new(quests, questReward, questJournal, this.Changes, built.Ground.ActorsByNetworkId, built.Ground.Simulation);
+        QuestHandIn questHandIn = new(quests, questReward, questJournal, this.Changes, built.Ground.NpcReach);
         this.QuestRequests = new Quests.QuestRequests(built.Gate, built.Ground.Players, this.BagLocks, quests, questAcceptance, questHandIn, questJournal, built.Ground.Commands);
 
         this.PlayerDeeds = new Deeds.PlayerDeeds(this.AchievementRecorder, this.QuestGoals);

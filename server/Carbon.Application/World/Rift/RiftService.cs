@@ -52,9 +52,10 @@ internal sealed class RiftService
     private ulong _riftWaveOrdinal;
     private readonly Lock _gate;
     private readonly PlayerRegistry _players;
+    private readonly LivingPlayers _living;
     private readonly WorldSimulation _simulation;
+    private readonly NpcReach _people;
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
-    private readonly NpcCatalog _npcs;
     private readonly StatusEffectService _statusEffects;
     private readonly WorldTables _tables;
     private readonly GameplayEntropy _entropy;
@@ -76,10 +77,9 @@ internal sealed class RiftService
 
     public RiftService(
         Lock gate,
-        PlayerRegistry players,
-        WorldSimulation simulation,
+        PlayerRegistry players, LivingPlayers living,
+        WorldSimulation simulation, NpcReach people,
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
-        NpcCatalog npcs,
         StatusEffectService statusEffects,
         WorldTables tables,
         GameplayEntropy entropy,
@@ -109,9 +109,10 @@ internal sealed class RiftService
         _payouts = payouts;
         _gate = gate;
         _players = players;
+        _living = living;
         _simulation = simulation;
+        _people = people;
         _actorsByNetworkId = actorsByNetworkId;
-        _npcs = npcs;
         _statusEffects = statusEffects;
         _tables = tables;
         _entropy = entropy;
@@ -166,20 +167,14 @@ internal sealed class RiftService
     {
         lock (_gate)
         {
-            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                state.IsDead ||
-                !_simulation.Entities.HasTransform(state.Entity) ||
-                !_actorsByNetworkId.TryGetValue(npcNetworkId, out NpcActorProfile npc) ||
-                npc.Kind != EntityKind.Npc ||
-                (_npcs.GetSpec(npc.ArchetypeId).Capabilities & NpcCapabilities.Rift) == 0 ||
-                !_simulation.TryGetEntityByNetworkId(npcNetworkId, out Entity keeper) ||
-                !_simulation.Entities.HasTransform(keeper))
+            if (!_living.TryGet(connectionId, out PlayerState? state, out _) ||
+                !_people.TryGetPerson(npcNetworkId, NpcCapabilities.Rift, out _) ||
+                !_people.TryGetBody(npcNetworkId, out Entity keeper))
             {
                 return RiftError.InvalidRequest;
             }
 
-            float distance = Vector2.DistanceSquared(_simulation.Entities.GetTransform(state.Entity).Position, _simulation.Entities.GetTransform(keeper).Position);
-            return distance > Commerce.EconomyService.VendorRangeSq ? RiftError.OutOfRange : RiftError.None;
+            return _people.IsBeside(state.Entity, keeper) ? RiftError.None : RiftError.OutOfRange;
         }
     }
 

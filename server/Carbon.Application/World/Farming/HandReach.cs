@@ -12,7 +12,7 @@ namespace Carbon.Application.World.Farming;
 /// <summary>Who may put a hand to a tile now. Call under the world lock.</summary>
 internal sealed class HandReach
 {
-    private readonly PlayerRegistry _players;
+    private readonly LivingPlayers _living;
     private readonly WorldSimulation _simulation;
     private readonly BagLocks _bags;
     private readonly PlayerVehicles _vehicles;
@@ -20,9 +20,9 @@ internal sealed class HandReach
     private readonly float _tileSize;
 
     public HandReach(
-        PlayerRegistry players, WorldSimulation simulation, BagLocks bags, PlayerVehicles vehicles, ConstructionService construction, float tileSize)
+        LivingPlayers living, WorldSimulation simulation, BagLocks bags, PlayerVehicles vehicles, ConstructionService construction, float tileSize)
     {
-        _players = players;
+        _living = living;
         _simulation = simulation;
         _bags = bags;
         _vehicles = vehicles;
@@ -32,8 +32,7 @@ internal sealed class HandReach
 
     public OpStatus Check(ulong connectionId, int tileX, int tileY, out PlayerState state)
     {
-        if (!_players.TryGetByConnection(connectionId, out state!) ||
-            state.IsDead || _bags.IsBagLocked(connectionId) || !_simulation.Entities.HasTransform(state.Entity))
+        if (!_living.TryGet(connectionId, out state!, out _) || _bags.IsBagLocked(connectionId))
         {
             return OpStatus.Forbidden;
         }

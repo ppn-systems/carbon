@@ -18,14 +18,13 @@ namespace Carbon.Application.World.Smelting;
 /// owned one is decided by <see cref="StructureAccess"/> as for a chest (ADR-053). Call under the world lock.
 /// </summary>
 internal sealed class FurnaceReach(
-    PlayerRegistry players,
+    LivingPlayers living,
     WorldSimulation simulation,
     ChunkWorld2D chunkWorld,
     IBuildPermissions permissions,
     FurnaceTiles tiles,
     float tileSize)
 {
-    private readonly PlayerRegistry _players = players ?? throw new ArgumentNullException(nameof(players));
     private readonly WorldSimulation _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
     private readonly ChunkWorld2D _chunkWorld = chunkWorld ?? throw new ArgumentNullException(nameof(chunkWorld));
     private readonly IBuildPermissions _permissions = permissions ?? throw new ArgumentNullException(nameof(permissions));
@@ -44,7 +43,7 @@ internal sealed class FurnaceReach(
     {
         delta = null;
         furnace = default;
-        if (!_players.TryGetByConnection(connectionId, out state) || state.IsDead || !_simulation.Entities.HasTransform(state.Entity))
+        if (!living.TryGet(connectionId, out state, out _))
         {
             return OpStatus.Forbidden;
         }
