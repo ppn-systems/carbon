@@ -27,7 +27,7 @@ public sealed class WellFedRegenWorldTests
     [Fact]
     public void StepFixedTick_WoundedWellFedHero_RegeneratesTheWellFedFactorMoreThanAHungryOne()
     {
-        AuthoritativeWorld world = TestWorld.Create(new NullOutboundSink(), d => d with { Creatures = TestCreatures.WithoutWanderers() });
+        AuthoritativeWorld world = TestWorld.Create(new TestSinks(), d => d with { Creatures = TestCreatures.WithoutWanderers() });
         PlayerState fed = Enter(world, Fed, "Fed", foodFraction: 1f);
         PlayerState hungry = Enter(world, Hungry, "Hungry", foodFraction: 0.2f);
 

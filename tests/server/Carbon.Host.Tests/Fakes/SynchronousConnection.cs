@@ -17,7 +17,7 @@ namespace Carbon.Host.Tests.Fakes;
 /// <summary>
 /// A stream connection whose sends complete synchronously (or, created with <c>holdSends</c>, stay pending until the
 /// test completes, fails or cancels them) and are only counted: lets the tick allocation guard run the
-/// real <c>WorldOutboundSink</c> (audit round 3, ALLOC-1) without a socket. Written by hand rather than with NSubstitute,
+/// real sinks (audit round 3, ALLOC-1) without a socket. Written by hand rather than with NSubstitute,
 /// whose interception allocates on every call and would be measured too. Members the send path does not use throw, so a
 /// change in what it uses shows up as a logged send failure rather than silently.
 /// <para>
@@ -49,6 +49,9 @@ internal sealed class SynchronousConnection(ulong connectionId, bool holdSends =
 
     /// <summary>Gets the number of bytes sent.</summary>
     public long Bytes { get; private set; }
+
+    /// <summary>Gets the list that receives a copy of every frame sent, or <see langword="null"/> to only count them.</summary>
+    public List<byte[]>? Captured { get; init; }
 
     public ulong ConnectionId { get; } = connectionId;
 
@@ -114,6 +117,7 @@ internal sealed class SynchronousConnection(ulong connectionId, bool holdSends =
     public ValueTask SendAsync(ReadOnlyMemory<byte> message, CancellationToken cancellationToken)
     {
         this.Count(message.Length);
+        this.Captured?.Add(message.ToArray());
         if (!holdSends)
         {
             return ValueTask.CompletedTask;

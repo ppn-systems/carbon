@@ -11,7 +11,6 @@ using Carbon.Application.World.Players;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Host.Tests;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
@@ -47,7 +46,7 @@ public sealed class BoatVoyageTests
     [InlineData(404U)]
     public async Task AVoyageThatStartsTurnsChangesSlotAndLands_IsPredictedExactly(uint boat)
     {
-        AuthoritativeWorld server = TestWorld.Create(new NullOutboundSink(), d => d with
+        AuthoritativeWorld server = TestWorld.Create(new TestSinks(), d => d with
         {
             WorldSeed = Seed,
             TileSize = Tile,

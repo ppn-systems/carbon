@@ -185,7 +185,7 @@ public sealed class BountyJourneyTests
         public static async Task<Journey> StartAsync()
         {
             Journey j = new();
-            WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => (TestWorld.Dependencies(template, new NullOutboundSink()) with
+            WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => (TestWorld.Dependencies(template, new TestSinks()) with
             {
                 Entropy = TestGameplayEntropy.Create(1UL),
             }).WithBounties(j.Store));

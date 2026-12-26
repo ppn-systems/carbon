@@ -8,7 +8,6 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
-using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World;
 using Carbon.Application.World.Defence;
@@ -43,13 +42,13 @@ internal sealed class DefenceWorldFixture : IDisposable
 
     private static readonly string s_configDir = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
 
-    private readonly IWorldOutboundSink? _quietSink;
+    private readonly TestSinks? _quietSink;
     private readonly TestDatabase _database;
     private readonly PersistenceStores _stores;
     private readonly bool _ownsDatabase;
     private readonly Dictionary<ulong, CharacterRecord> _records = [];
 
-    private DefenceWorldFixture(TestDatabase database, bool ownsDatabase, PersistenceStores stores, GameEconomy economy, WorldKind kind, IWorldOutboundSink? sink)
+    private DefenceWorldFixture(TestDatabase database, bool ownsDatabase, PersistenceStores stores, GameEconomy economy, WorldKind kind, TestSinks? sink)
     {
         _database = database;
         _ownsDatabase = ownsDatabase;
@@ -81,7 +80,7 @@ internal sealed class DefenceWorldFixture : IDisposable
 
     public DefenceBattle Battle => this.World.Defence.Battles.Single();
 
-    public static async Task<DefenceWorldFixture> CreateAsync(WorldKind kind = WorldKind.Overworld, IWorldOutboundSink? sink = null, TestDatabase? database = null)
+    public static async Task<DefenceWorldFixture> CreateAsync(WorldKind kind = WorldKind.Overworld, TestSinks? sink = null, TestDatabase? database = null)
     {
         bool ownsDatabase = database is null;
         database ??= TestDatabase.Create(DatabaseProvider.Sqlite);

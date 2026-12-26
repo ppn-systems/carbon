@@ -1,0 +1,355 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using Carbon.Abstractions.Achievements;
+using Carbon.Abstractions.Auction;
+using Carbon.Abstractions.Chat;
+using Carbon.Abstractions.Commands;
+using Carbon.Abstractions.Mail;
+using Carbon.Abstractions.Social;
+using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Codex;
+using Carbon.Abstractions.World.Commerce;
+using Carbon.Abstractions.World.Sinks;
+using Carbon.Abstractions.World.Snapshots;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
+using Carbon.Contracts.Items;
+using Carbon.Contracts.Maps;
+using Carbon.Contracts.Social;
+using Carbon.Host.Networking;
+using Carbon.Host.Networking.Sinks;
+using Carbon.Host.Tests.Fakes;
+using Carbon.Items.Containers;
+using Carbon.Items.Enchanting;
+using Carbon.Items.Sockets;
+using Carbon.Maps.Building.Furnaces;
+using Carbon.Maps.Building.Storage;
+using Carbon.Progression.Quests;
+using FluentAssertions;
+using Microsoft.Extensions.Logging.Abstractions;
+using Xunit;
+
+namespace Carbon.Host.Tests;
+
+/// <summary>
+/// The bytes of every server packet as the sinks write it, against the stored text in <c>OutboundSinkBytes.txt</c>:
+/// one line for each send, named by its packet. A change of a column, a default or a packet shows as a changed line.
+/// </summary>
+public sealed partial class OutboundSinkBytesTests
+{
+    private const ulong Connection = 7UL;
+    private const long Now = 1_800_000_000_000L;
+
+    private static readonly Guid s_viewer = new("11111111-2222-3333-4444-555555555555");
+    private static readonly Guid s_other = new("66666666-7777-8888-9999-aaaaaaaaaaaa");
+
+    private static readonly ushort[] s_offered = [1, 2];
+    private static readonly int[] s_prices = [10, 20];
+    private static readonly ushort[] s_stocked = [3, 4];
+    private static readonly ushort[] s_remaining = [5, 6];
+    private static readonly ushort[] s_bought = [7];
+    private static readonly int[] s_boughtPrices = [30];
+
+    [Fact]
+    public void EveryServerPacket_ThroughItsSink_WritesTheStoredBytes()
+    {
+        string[] actual = [.. SendEverything().Select(send => $"{send.Packet}: {send.Hex}")];
+
+        string[] stored = File.ReadAllLines(Path.Combine(RepositoryLayout(), "tests", "server", "Carbon.Host.Tests", "OutboundSinkBytes.txt"));
+
+        actual.Should().Equal(stored, "packets and their bytes stay identical");
+    }
+
+    [Fact]
+    public void EveryServerPacket_LeasedByASink_HasAStoredLine()
+    {
+        HashSet<string> leased = [.. Directory
+            .GetFiles(Path.Combine(RepositoryLayout(), "server", "Carbon.Host", "Networking"), "*.cs", SearchOption.AllDirectories)
+            .SelectMany(file => LeasedType().Matches(File.ReadAllText(file)).Select(match => match.Groups[1].Value))];
+
+        SendEverything().Select(send => send.Packet).Should().Contain(leased, "a packet without a line is not pinned");
+    }
+
+    private static List<(string Packet, string Hex)> SendEverything()
+    {
+        SynchronousConnectionHub hub = new();
+        List<byte[]> frames = [];
+        SynchronousConnection connection = new(Connection) { Captured = frames };
+        hub.RegisterConnection(connection);
+        SessionTransportRegistry registry = new();
+        registry.AttachHub(hub);
+        List<(string Packet, string Hex)> sends = [];
+
+        void Pin(string packet, Action send)
+        {
+            frames.Clear();
+            send();
+            frames.Should().NotBeEmpty($"{packet} is sent to the connection");
+            sends.Add((packet, string.Join(' ', frames.Select(Convert.ToHexString))));
+        }
+
+        SendWorld(new StreamSender(registry, NullLogger<StreamSender>.Instance), Pin);
+        hub.Dispose();
+        return sends;
+    }
+
+    private static void SendWorld(StreamSender sender, Action<string, Action> pin)
+    {
+        WorldSinks sinks = Program.CreateWorldSinks(sender, NullLogger.Instance);
+        ulong[] to = [Connection];
+        SendEntities(sinks.Entities, pin);
+        SendCombat(sinks.Combat, sinks.Statuses, pin, to);
+        SendMutations(sinks.Mutations, pin, to);
+        SendPlayerState(sinks.Players, pin);
+        SendItemWindows(
+            sinks.Commerce, sinks.Furnaces, sinks.Chests, sinks.Trades,
+            new AuctionOutboundSink(sender), new MailOutboundSink(sender), pin, to);
+        SendEncounters(sinks.Duels, sinks.Pets, sinks.GuildWars, sinks.WorldBoss, sinks.Codex, pin);
+        SendSocial(new AchievementOutboundSink(sender), sinks.Chat, new PartyOutboundSink(sender), new SocialOutboundSink(sender), pin, to);
+        SendCommands(sinks.Commands, new CommandAnswerPort(sender), sinks.Environment, pin);
+    }
+
+    private static void SendEntities(IEntityReplicationSink sink, Action<string, Action> pin)
+    {
+        ArmorVfxSnapshot fx = new(1, 2, 3, 4, 5, 6, 7, 8);
+        pin("EntitySpawn", () => sink.SendEntitySpawn(Connection, new EntitySpawnSnapshot(
+            101UL, (EntityKind)1, 5, "walker", 1.5f, 2.5f, 3.5f, 4.5f, 0.5f, 60f, 100f, 11, 12, 13, 14, 15, 9, 3, 2,
+            (LootCurrency)1, 44UL, 500U, default, 2, 3, fx, 4, 999UL)));
+        pin("EntityDespawn", () => sink.SendEntityDespawn(Connection, 101UL));
+        pin("EntityDeltaBatch", () => sink.SendEntityDeltaBatch(
+            Connection, 30UL, 4U, 10f, 20f, [new(1UL, 1f, 2f, 3f, 4f, 50f, 0.5f, 3), new(2UL, 5f, 6f, 7f, 8f, 60f)]));
+        pin("EntityEquipmentChanged", () => sink.SendEntityEquipmentChanged([Connection], 102UL, 1, 2, 3, 4, 5, 6, 700UL, 120f, 2, fx));
+    }
+
+    private static void SendCombat(ICombatEventSink combat, IStatusEffectSink statuses, Action<string, Action> pin, ulong[] to)
+    {
+        pin("CombatHit", () => combat.SendCombatHit(to, 1UL, 2UL, 12.5f, 40f, true, false, 3, 2));
+        pin("SkillCastBroadcast", () => combat.SendSkillCastBroadcast(to, 1UL, 2, 0.5f, -0.5f, 3));
+        pin("PlayerActed", () => combat.SendPlayerActed(to, 1UL, (PlayerAct)1, 8, 0.25f, 0.75f));
+        pin("EntityAttackPhase", () => combat.SendEntityAttackPhase(to, new AttackPhaseSnapshot(
+            9UL, (AttackKind)1, (AttackPhase)1, (AttackAreaShape)1, 1f, 2f, 3f, 4f, 5f, 0.5f, 20, 0.5f, 2)));
+        pin("StatusEffectSync", () => statuses.SendStatusEffects(Connection, [new(1, 2, 300U, 400U, 1.5f, 1, 7, 3), new(4, 1, 5U, 6U, 2f, 2, 9)]));
+    }
+
+    private static void SendMutations(IWorldMutationSink sink, Action<string, Action> pin, ulong[] to)
+    {
+        pin("MapPropChanged", () => sink.SendPropChanged(to, 3, 4, 12f, true, 2));
+        pin("MapStructureChanged", () => sink.SendStructureChanged(to, 3, 4, 5, 1, true, true));
+        pin("MutationResult", () => sink.SendBuildRefusal(Connection, (OpStatus)2));
+        pin("FarmPlotSync", () => sink.SendFarmPlot(to, new FarmPlotSnapshot(3, 4, 2, 1, 100, 50)));
+        pin("MapConstructionChanged", () => sink.SendConstructionChanged(to, 3, 4, 5, 1, 2, 3, 0.5f, true));
+    }
+
+    private static void SendPlayerState(IPlayerStateSink sink, Action<string, Action> pin)
+    {
+        pin("InventorySlotChanged", () => sink.SendInventorySlotChanged(Connection, 3, 7U, 4, 55f, 2, 30f, 0x0102UL, 2, 5));
+        pin("ItemDurabilityAlert", () => sink.SendItemDurabilityAlert(Connection, (DurabilityAlertKind)1, 7U, 2));
+        pin("PlayerStatsSync", () => sink.SendPlayerStatsSync(
+            Connection,
+            new PlayerStatsSnapshot(
+                1UL, 2UL, 3f, 4f, 5f, 6f, 7f, 8f, 9f, default, default, new byte[] { 1, 2, 3 },
+                new PlayerNeedsSnapshot(10f, 11f, 1, 12f, 13f, true, 0.5f, 14f, 15f, 2, (RestMode)1),
+                new ushort[] { 4, 5 }, 6, 2, Now),
+            [new CooldownEntry(1, 2.5f), new CooldownEntry(3, 4.5f)]));
+        pin("StaminaStatusSync", () => sink.SendStaminaStatus(Connection, true, 3U));
+        pin("MutationResult", () => sink.SendActionRefused(Connection, 42, (OpStatus)3));
+        pin("PlayerDeath", () => sink.SendPlayerDeath(Connection, new PlayerDeathSnapshot((DeathCause)1, 4, 5UL, 60L, 70, 8)));
+        pin("PlayerOxygenSync", () => sink.SendPlayerOxygen(Connection, new PlayerOxygenSnapshot(1, 2, 300U, 400U)));
+        pin("FishingStatus", () => sink.SendFishingStatus(Connection, (FishingPhase)1, 3, 4, 9U));
+        pin("QuestStatus", () => sink.SendQuestStatus(Connection, new CharacterQuest(2, true, 5L, false)));
+        pin("TowerStatus", () => sink.SendTowerStatus(Connection, new TowerStatusSnapshot(
+            (OpStatus)1, (TowerError)1, true, (TowerPhase)1, (TowerEndReason)1, 3, 4, 50, 6, 7, [1, 2], [3, 4], [5, 6])));
+        pin("RiftStatus", () => sink.SendRiftStatus(Connection, new RiftStatusSnapshot
+        {
+            Status = (OpStatus)1,
+            Error = (RiftError)1,
+            IsReply = true,
+            Phase = (RiftPhase)1,
+            EndReason = (RiftEndReason)1,
+            Tier = 2,
+            Level = 3,
+            FirstModifier = (RiftModifier)1,
+            SecondModifier = (RiftModifier)2,
+            Room = 4,
+            MonstersLeft = 5,
+            SecondsLeft = 60,
+            BestTier = 7,
+            MaxTier = 8,
+            RewardsToday = 9,
+            Gold = 10,
+            Shards = 11,
+            Scrolls = 12,
+            ItemsMailed = true,
+            SelfIndex = 1,
+            MemberCount = 2,
+            AgreedMask = 3,
+            DownMask = 1,
+            AwayMask = 2,
+            RespawnSeconds = 5,
+            Member0 = "a",
+            Member1 = "b",
+            Member2 = "c",
+            Member3 = "d",
+            Member4 = "e",
+        }));
+        pin("DefenceStatus", () => sink.SendDefenceStatus(Connection, new DefenceSnapshot((DefencePhase)1, 3, 4, 2, 5, 6, 70f, 80)));
+        pin("LightningWarning", () => sink.SendLightningWarning(Connection, 3f, 4f, 90UL));
+        pin("SeasonStatus", () => sink.SendSeasonStatus(Connection, (SeasonKind)1, 1234L));
+        pin("TreasureStatus", () => sink.SendTreasureStatus(Connection, (TreasureEvent)1, 2, 3, 4, 5));
+        pin("ShrineStatus", () => sink.SendShrineStatus(Connection, (ShrinePhase)1, 2, [3, 4], [5, 6]));
+    }
+
+    private static void SendItemWindows(
+        ICommerceOutboundSink commerce,
+        IFurnaceOutboundSink furnaces,
+        IChestOutboundSink chests,
+        IPlayerTradeOutboundSink trades,
+        IAuctionOutboundSink auction,
+        IMailOutboundSink mail,
+        Action<string, Action> pin,
+        ulong[] to)
+    {
+        pin("WalletSync", () => commerce.SendWalletSync(Connection, 1L, 2L, 3UL));
+        pin("TraderStock", () => commerce.SendTraderStock(Connection, new TraderStockSnapshot(
+            5UL, (TraderKind)1, 2L, 60, s_offered, s_prices, s_stocked, s_remaining, s_bought, s_boughtPrices, true, 2)));
+        pin("EnhancementAnnouncement", () => commerce.SendEnhancementAnnouncement(to, "tester", 7, (EnhancementOutcome)1, 5));
+        pin("FurnaceStatus", () => furnaces.SendFurnaceStatus(Connection, new FurnaceStatusSnapshot(
+            (OpStatus)1, 3, 4,
+            new FurnaceState
+            {
+                InputItemId = 1,
+                InputCount = 2,
+                FuelItemId = 3,
+                FuelCount = 4,
+                OutputItemId = 5,
+                OutputCount = 6,
+                FuelCharge = 7,
+                FuelChargeMax = 8,
+            },
+            1.5f, 3f, true)));
+
+        ChestState primary = new();
+        primary.SetSlot(1, new StoredItemSlot(7, 3, 99UL, 55f, 2, 30f, 0x0102UL, 2, 5));
+        ChestState secondary = new();
+        secondary.SetSlot(0, new StoredItemSlot(8, 1));
+        pin("ChestStatus", () => chests.SendChestStatus(Connection, new ChestStatusSnapshot((OpStatus)1, 3, 4, 0, primary, secondary)));
+        pin("ChestStatus", () => chests.SendChestStatus(Connection, new ChestStatusSnapshot((OpStatus)1, 3, 4, 40, null)));
+        pin("QuickStackResult", () => chests.SendQuickStack(Connection, 12));
+        pin("NearbyStorage", () => chests.SendNearbyStorage(Connection, [1, 2], [3, 4]));
+
+        ItemSlot item = new(7U, 70000, 99UL, 55f, 2, 30f, new ItemEnchantments(0x0102UL, 2), new ItemSockets(5));
+        ItemSlot plain = new(8U, 1);
+        pin("PlayerTradeInvite", () => trades.SendPlayerTradeInvite(Connection, new PlayerTradeInviteSnapshot(5UL, "asker", 30)));
+        pin("PlayerTradeStatus", () => trades.SendPlayerTradeStatus(Connection, new PlayerTradeStatusSnapshot(
+            1U, (PlayerTradePhase)1, (PlayerTradeResult)1, 5UL, "partner", 2U, 300, 3, 40L, 50L, 1,
+            [new PlayerTradeLine(3, item), new PlayerTradeLine(4, plain)])));
+
+        AuctionListingRecord mine = new(1L, Guid.Empty, s_viewer, "me", item, 1, 2, 500L, Now + 90_000L);
+        AuctionListingRecord theirs = new(2L, Guid.Empty, s_other, "them", plain, 1, 2, 600L, Now - 1L);
+        pin("AuctionPage", () => auction.SendAuctionPage(Connection, 2, new AuctionSearchResult(9, [mine, theirs]), s_viewer, Now));
+        pin("AuctionOwnStatus", () => auction.SendAuctionOwnStatus(Connection, new AuctionOwnView(
+            2, 5, 1L, 2L, 900L, 10, [mine], [new AuctionClaimRecord(3L, 70L, item)], Now)));
+        pin("AuctionResult", () => auction.SendAuctionResult(Connection, (AuctionRequestKind)1, (AuctionResultCode)1, 4L));
+        pin("MailPage", () => mail.SendMailPage(
+            Connection,
+            1,
+            new MailInbox(70000, 3,
+            [
+                new MailRecord(1L, s_other, "them", s_viewer, "me", "hello", 25L, [item, plain], Now + 60_000L, true, true),
+                new MailRecord(2L, s_other, "them", s_viewer, "me", "bare", 0L, [], Now),
+            ]),
+            new MailPostageTerms(1L, 2L, 3, 4L),
+            Now));
+        pin("MailNotice", () => mail.SendMailNotice(Connection, (MailRequestKind)1, (MailResultCode)1, 5L, 70000));
+    }
+
+    private static void SendEncounters(
+        IDuelOutboundSink duels,
+        IPetOutboundSink pets,
+        IGuildWarOutboundSink wars,
+        IWorldBossOutboundSink bosses,
+        ICodexOutboundSink codex,
+        Action<string, Action> pin)
+    {
+        pin("DuelStatus", () => duels.SendDuelStatus(Connection, new DuelStatusSnapshot(
+            (DuelPhase)1, (DuelResult)1, true, 5UL, 1f, 2f, 3f, 40U, 50U)));
+
+        PetSlotList slots = default;
+        slots[0] = new PetSlotSnapshot(1, (PetTrait)1, 2, 3U, 4U, 5, 6, 7U);
+        slots[1] = new PetSlotSnapshot(8, (PetTrait)1, 9, 10U, 11U, 12, 13, 14U);
+        pin("PetStatus", () => pets.SendPetStatus(Connection, new PetStatusSnapshot(
+            (PetResult)1, (PetPresence)1, 1, 5UL, true, 2f, 3f, 2, slots)));
+        pin("GuildWarStatus", () => wars.SendGuildWarStatus(Connection, new GuildWarStatusSnapshot(
+            (GuildWarPhase)1, (GuildWarResult)1, "rivals", "RVL", true, true, 1, 2, 3, 4, 5, 6,
+            (GuildWarFlagOwner)1, (GuildWarFlagOwner)2, (GuildWarFlagOwner)1, 70U, 80U, 9)));
+        pin("WorldBossStatus", () => bosses.SendWorldBossStatus(Connection, new WorldBossStatusSnapshot(
+            (WorldBossPhase)1, 2, 3f, 4f, 50U, 600, 70, 8, 9, true, 100L, 11, 12)));
+        pin("CodexStatusSync", () => codex.SendCodexStatus(Connection, new WorldCodexOutcome(3U, [1, 2], [3U, 4U], [5], [6], [7])));
+        pin("CodexProgressSync", () => codex.SendCodexProgress(Connection, (CodexProgressKind)1, 2, 3U, [4, 5]));
+    }
+
+    private static void SendSocial(
+        IAchievementOutboundSink achievements,
+        IChatOutboundSink chat,
+        IPartyOutboundSink party,
+        ISocialOutboundSink social,
+        Action<string, Action> pin,
+        ulong[] to)
+    {
+        pin("AchievementStatus", () => achievements.SendAchievementStatus(Connection, true, (AchievementResult)1, "title", [1U, 2U], ["a"]));
+        pin("PlayerTitleSync", () => achievements.SendPlayerTitles(to, true, ["me"], ["title"]));
+        pin("ChatMessage", () => chat.SendChatMessage(to, (ChatChannel)1, 5UL, "sender", "text", 6UL, true));
+        pin("SystemNotice", () => chat.SendSystemNotice(to, (SystemNoticeKind)1, ["x", "y"], 7U, 8UL));
+        pin("ChatSettings", () => chat.SendChatSettings(Connection, 25));
+        pin("BlockedList", () => chat.SendBlockedList(Connection, ["foe"]));
+        pin("PartyPingShown", () => party.SendPartyPing(to, "pinger", 3, 4, (PartyPingKind)1));
+        pin("PartyStatus", () => party.SendPartyStatus(Connection, new PartyStatusView(["a", "b"], [true, false], 0, 1)));
+        pin("PartyVitals", () => party.SendPartyVitals(to, 1, new PartyVitalsSnapshot(2, 3, 4, 5, 6UL, 7, 8, "overworld", true)));
+        pin("FriendList", () => social.SendFriendList(Connection, new FriendListView(["f"], [1], [2UL], [3], [4L])));
+        pin("FriendPresence", () => social.SendFriendPresence(to, "f", true, 9UL, 2, 3L));
+        pin("GuildInfo", () => social.SendGuildInfo(Connection, new GuildInfoView(
+            "guild", "GLD", (GuildRank)1, ["m"], [1], [1], 100U, [2UL], [3], [4L], 5L, "notice", 6, 7UL)));
+        pin("GuildTagSync", () => social.SendGuildTags(to, true, ["m"], ["GLD"]));
+        pin("GuildDirectorySync", () => social.SendGuildDirectory(Connection, new GuildDirectoryView(
+            1, 2, 3, (GuildDirectorySort)1, [1], ["n"], ["t"], ["l"], [4], [5], [6], [7UL], [8UL], [9L], ["note"], ["AAA"], [10U])));
+        pin("GuildApplicationsSync", () => social.SendGuildApplications(to, new GuildApplicationsView(["ap"], [1UL], [2], [1], [3L])));
+        pin("GuildVaultStatus", () => social.SendGuildVaultStatus(Connection, new GuildVaultView(
+            (GuildVaultResult)1, (GuildVaultAction)1, 2, 30, 40L, 50L, 60L, 7,
+            [new GuildVaultSlotRecord(3, new ItemSlot(7U, 4, 99UL, 55f, 2, 30f, new ItemEnchantments(0x0102UL, 2), new ItemSockets(5)))])));
+        pin("GuildVaultLog", () => social.SendGuildVaultLog(Connection, [new GuildVaultLogEntry(s_viewer, "who", (GuildVaultLogKind)1, 7, 8L, Now)]));
+    }
+
+    private static void SendCommands(
+        ICommandOutboundSink commands,
+        ICommandAnswerPort answers,
+        IWorldEnvironmentSink environment,
+        Action<string, Action> pin)
+    {
+        pin("CommandTreeSync", () => commands.SendCommandTree(Connection, ["a", "b"]));
+        pin("CommandFeedback", () => commands.SendCommandFeedback(Connection, (CommandFeedbackCode)1, true, ["x"], 5UL));
+        pin("CommandFeedback", () => answers.AnswerAsync(Connection, 9, (CommandFeedbackCode)1, false, ["y"], 6UL).AsTask().IsCompletedSuccessfully.Should().BeTrue());
+        pin("WorldEnvironmentSync", () => environment.SendWorldEnvironment(Connection, new WorldEnvironmentSnapshot(
+            1L, true, 2f, (WeatherKind)1, 0.5f, 3UL, (NightEventKind)1, (NightEventPhase)1, 2, true)));
+        pin("WorldZoneTransfer", () => environment.SendWorldZoneTransfer(Connection, new WorldTransferOutcome(
+            (OpStatus)1, "overworld", (WorldKind)1, "procedural", 2UL, 32f, 0.02f, 3f, 4f, 5UL, 6UL)));
+    }
+
+    private static string RepositoryLayout()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Carbon.slnx")))
+        {
+            directory = directory.Parent;
+        }
+
+        return directory?.FullName ?? throw new InvalidOperationException("Carbon.slnx not found above the test output.");
+    }
+
+    [GeneratedRegex(@"PacketFactory<(\w+)>\.Acquire\(\)", RegexOptions.CultureInvariant)]
+    private static partial Regex LeasedType();
+}

@@ -2,27 +2,31 @@
 
 using System;
 using System.Threading.Tasks;
+using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Maps.S2C;
-using Microsoft.Extensions.Logging;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.Host.Networking;
+namespace Carbon.Host.Networking.Sinks;
 
-// World boss (ADR-102): one status a second to each Overworld player while a turn shows.
-internal sealed partial class WorldOutboundSink
+/// <summary>The world boss (ADR-102): one status a second while a turn shows.</summary>
+internal sealed class WorldBossOutboundSink : IWorldBossOutboundSink
 {
+    private readonly StreamSender _sender;
+
+    public WorldBossOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
+
     /// <inheritdoc/>
     public void SendWorldBossStatus(ulong connectionId, in WorldBossStatusSnapshot status)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchWorldBossStatusAsync(conn, status, _logger);
+            _ = DispatchWorldBossStatusAsync(conn, status, _sender);
         }
     }
 
-    private static async Task DispatchWorldBossStatusAsync(IConnection connection, WorldBossStatusSnapshot status, ILogger logger)
+    private static async Task DispatchWorldBossStatusAsync(IConnection connection, WorldBossStatusSnapshot status, StreamSender sender)
     {
         try
         {
@@ -41,11 +45,11 @@ internal sealed partial class WorldOutboundSink
             pkt.Gold = status.Gold;
             pkt.Items = status.Items;
             pkt.NoBuildTiles = status.NoBuildTiles;
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(WorldBossStatus), ex);
+            sender.Report(nameof(WorldBossStatus), ex);
         }
     }
 }

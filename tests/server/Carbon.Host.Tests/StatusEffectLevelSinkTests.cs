@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Host.Networking.Sinks;
 using Carbon.Contracts.Entities.S2C;
-using Carbon.Host.Networking;
 using FluentAssertions;
 using Xunit;
 using Carbon.Abstractions.World.Snapshots;
@@ -21,7 +21,7 @@ public sealed class StatusEffectLevelSinkTests
             new(5, 1, 0U, 0U, 1f, 3, 0),
         ];
 
-        WorldOutboundSink.PopulateStatusEffectSync(pkt, entries);
+        StatusEffectSink.PopulateStatusEffectSync(pkt, entries);
 
         pkt.Levels.ToArray().Should().Equal([3, 1], "a derived effect is level I");
         pkt.EffectIds.ToArray().Should().Equal([1, 5]);
@@ -33,10 +33,10 @@ public sealed class StatusEffectLevelSinkTests
     {
         using CombatHit pkt = new();
 
-        WorldOutboundSink.PopulateCombatHit(pkt, 1UL, 2UL, 2.5f, 90f, false, false, statusEffectId: 3, statusEffectLevel: 2);
+        CombatEventSink.PopulateCombatHit(pkt, 1UL, 2UL, 2.5f, 90f, false, false, statusEffectId: 3, statusEffectLevel: 2);
         (pkt.StatusEffectId, pkt.StatusEffectLevel).Should().Be((3, 2));
 
-        WorldOutboundSink.PopulateCombatHit(pkt, 1UL, 2UL, 5f, 85f, false, false, statusEffectId: 0, statusEffectLevel: 0);
+        CombatEventSink.PopulateCombatHit(pkt, 1UL, 2UL, 5f, 85f, false, false, statusEffectId: 0, statusEffectLevel: 0);
         (pkt.StatusEffectId, pkt.StatusEffectLevel).Should().Be((0, 0), "a direct hit carries no level");
     }
 }

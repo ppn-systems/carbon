@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Host.Networking.Sinks;
 using System;
-using Carbon.Host.Networking;
 using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Framework.Memory.Objects;
@@ -116,9 +116,9 @@ public sealed class StatusEffectColumnPoolTests(ITestOutputHelper output)
         columns.CopyFrom(Entries(3));
 
         using StatusEffectSync packet = new();
-        WorldOutboundSink.PopulateStatusEffectSync(packet, columns);
+        StatusEffectSink.PopulateStatusEffectSync(packet, columns);
 
-        WorldOutboundSink.ClearStatusEffectColumns(packet);
+        StatusEffectSink.ClearStatusEffectColumns(packet);
 
         packet.EffectIds.IsEmpty.Should().BeTrue();
         packet.Levels.IsEmpty.Should().BeTrue();
@@ -144,8 +144,8 @@ public sealed class StatusEffectColumnPoolTests(ITestOutputHelper output)
         {
             StatusEffectColumns columns = pool.Get();
             columns.CopyFrom(entries);
-            WorldOutboundSink.PopulateStatusEffectSync(packet, columns);
-            WorldOutboundSink.ClearStatusEffectColumns(packet);
+            StatusEffectSink.PopulateStatusEffectSync(packet, columns);
+            StatusEffectSink.ClearStatusEffectColumns(packet);
             pool.Return(columns);
         }
     }
