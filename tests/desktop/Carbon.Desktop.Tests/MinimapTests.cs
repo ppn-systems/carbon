@@ -230,7 +230,7 @@ public sealed class MinimapTests
                     world.PeekTileAtWorld(wx - 2, wy).HeightLevel,
                     world.PeekTileAtWorld(wx, wy + 1).HeightLevel,
                     world.PeekTileAtWorld(wx + 1, wy).HeightLevel);
-                ColorRgba expected = LedgeShading.Shade(MinimapPalette.GetTileColor(in tile, null), tile.HeightLevel, in heights, wx, wy);
+                ColorRgba expected = LedgeShading.Shade(MinimapPalette.GetTileColor(in tile, null), tile.HeightLevel, in heights, IsWater(tile), wx, wy);
                 Pixel(baked, lx, ly).Should().Be(expected, $"tile ({lx},{ly})");
                 checkedTiles++;
             }
@@ -294,7 +294,7 @@ public sealed class MinimapTests
                                 world.PeekTileAtWorld(wx - 2, wy).HeightLevel,
                                 chunk.GetTile(lx, ly + 1).HeightLevel,
                                 chunk.GetTile(lx + 1, ly).HeightLevel);
-                            ColorRgba plain = LedgeShading.Shade(MinimapPalette.GetTileColor(in tile, null), tile.HeightLevel, in heights, wx, wy);
+                            ColorRgba plain = LedgeShading.Shade(MinimapPalette.GetTileColor(in tile, null), tile.HeightLevel, in heights, water: false, wx, wy);
                             (pixel.R + pixel.G + pixel.B).Should().BeLessThan(plain.R + plain.G + plain.B, $"shore tile ({wx},{wy}) is shaded");
                             shore++;
                         }
