@@ -183,7 +183,7 @@ public sealed class MailTests
         // Whatever the leaver is still owed in memory is what they come back with.
         f.World.TryEnterWorld(Ann, ann).Status.Should().Be(OpStatus.Ok);
         f.Step(4);
-        f.World.ResolveForConnection(Ann).Wallets.TryGetWalletBalances(Ann, out long gold, out _).Should().BeTrue();
+        f.World.ResolveForConnection(Ann).TryGetPurse(Ann, out long gold, out _).Should().BeTrue();
         gold.Should().Be(Start);
     }
 

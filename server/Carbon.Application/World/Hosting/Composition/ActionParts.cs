@@ -61,7 +61,7 @@ internal sealed class ActionParts
             built.Ground.Simulation);
         this.Actions = new PrimaryAction(
             new BodyState(built.Ground.Simulation, built.Hand.Vehicles),
-            new HandSlot(built.Character.Inventory, built.Hand.Gear, built.Character.Changes),
+            new HandSlot(built.Hand.Gear, built.Character.Changes),
             new HeldItemKinds(built.Character.Needs, built.Ground.Tables),
             consumables,
             built.Hand.Cadence,

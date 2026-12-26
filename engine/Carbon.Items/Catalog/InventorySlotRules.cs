@@ -45,6 +45,22 @@ public static class InventorySlotRules
         return false;
     }
 
+    /// <summary>
+    /// Gets whether <paramref name="slot"/> still holds the item the client saw (ADR-020 D2): true when it saw none
+    /// (<c>0</c>), when the slot is outside the bag, which the rule that runs then refuses, and when the slot is empty.
+    /// </summary>
+    public static bool StillHolds(InventoryContainer inventory, ushort slot, ushort expectedItemId)
+    {
+        ArgumentNullException.ThrowIfNull(inventory);
+        if (expectedItemId == 0 || slot >= inventory.Capacity)
+        {
+            return true;
+        }
+
+        ItemSlot held = inventory.GetSlot(slot);
+        return held.IsEmpty || held.ItemId == expectedItemId;
+    }
+
     /// <summary>Moves, swaps, merges or equips a slot, enforcing armor slot constraints.</summary>
     public static OpStatus Move(
         ItemRules rules,

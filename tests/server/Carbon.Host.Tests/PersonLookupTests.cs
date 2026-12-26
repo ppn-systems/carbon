@@ -281,7 +281,7 @@ public sealed class PersonLookupTests
         Fixture f = new();
         ushort recipe = (ushort)Fixture.Economy.ItemRules.Recipes.All[0].Id;
 
-        f.World.Features.Bag.TryCraftRecipe(f.Arrange(who), recipe, 1).ToString().Should().Be(expected);
+        f.World.TryCraftRecipe(f.Arrange(who), recipe, 1).ToString().Should().Be(expected);
     }
 
     [Fact]

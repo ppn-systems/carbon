@@ -52,17 +52,7 @@ internal sealed class CharacterParts
         this.SaveQueue = new CharacterSaveQueue(this.Records, this.SaveHolds, this.Exchanges, built.Ground.Simulation, built.Ground.CharacterWrites, built.Ground.Time);
         this.Owed = new Persistence.OwedCharacters(built.Dependencies.FarmPlots is null ? null : built.Ground.FarmBook, this.SaveHolds, this.SaveQueue, built.Ground.Players, built.Ground.Flusher);
         this.LateSaves = new();
-        this.Inventory = new InventoryService(
-            built.Ground.Simulation,
-            built.Ground.ChunkWorld.Buildings,
-            built.Dependencies.TileSize,
-            built.Ground.Entropy,
-            built.Ground.Tables,
-            built.Ground.Clock,
-            built.Ground.NpcReach.HasCapableNpcNear,
-            built.Creature.GroundLoot,
-            state => this.Changes!.MarkDirty(state, inventoryChanged: true),
-            built.Dependencies.TickRate);
+        this.Venues = new CraftingVenueQuery(built.Ground.ChunkWorld.Buildings, built.Dependencies.TileSize, built.Ground.NpcReach.HasCapableNpcNear);
         this.Proximity = new(built.Ground.Simulation, built.Dependencies.TileSize, built.Dependencies.TickRate);
         this.Blocks = new(() => built.Ground.Shared.BlockList.OrNull);
         this.TradeTable = new PlayerTradeTable(built.Dependencies.TickRate);
@@ -143,7 +133,7 @@ internal sealed class CharacterParts
 
     internal Props.HarvestAftermath HarvestAftermath { get; }
 
-    internal InventoryService Inventory { get; }
+    internal CraftingVenueQuery Venues { get; }
 
     internal Hosting.Late<Combat.MonsterDeathService> LateDeaths { get; }
 

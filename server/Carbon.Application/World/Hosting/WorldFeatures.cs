@@ -190,7 +190,6 @@ internal sealed class WorldFeatures
 
     public required HeldCharacterSettlement Settlement { get; init; }
     public required MonsterAggro Aggro { get; init; }
-    public required Inventory.InventoryCommandService Bag { get; init; }
     public required BagLocks BagLocks { get; init; }
     public IBuildPermissionStore? BuildPermissionStore { get; init; }
     public required BurningFurnaces BurningFurnaces { get; init; }
@@ -246,8 +245,14 @@ internal sealed class WorldFeatures
     public required DefenceGrounds Defence { get; init; }
     public required PlayerDepartureService Departure { get; init; }
     public required Duels.DuelTable DuelTable { get; init; }
-    public required Enchanting.EnchantingService Enchanting { get; init; }
-    public required Inventory.ForgeEnhancementService Enhancement { get; init; }
+    public required Inventory.HotbarSelection HotbarSelection { get; init; }
+    public required Inventory.SlotArrangement SlotArrangement { get; init; }
+    public required Inventory.ItemDrop ItemDrop { get; init; }
+    public required Inventory.CraftWork CraftWork { get; init; }
+    public required Inventory.EnhanceWork EnhanceWork { get; init; }
+    public required Inventory.RepairWork RepairWork { get; init; }
+    public required Enchanting.EnchantWork EnchantWork { get; init; }
+    public required Sockets.SocketWork SocketWork { get; init; }
     public required WorldEnvironmentState Environment { get; init; }
     public FarmFields? Fields { get; init; }
     public required WorldPersistenceFlusher Flusher { get; init; }
@@ -283,7 +288,6 @@ internal sealed class WorldFeatures
     public required Persistence.WorldSaveService Saves { get; init; }
     public required Hosting.SharedWorldState Shared { get; init; }
     public required ShutdownDoors ShutdownDoors { get; init; }
-    public required Sockets.SocketService Sockets { get; init; }
     public required StaminaService Stamina { get; init; }
     public required StatusEffectService StatusEffects { get; init; }
     public required Quests.StoredBests StoredBests { get; init; }
@@ -294,7 +298,6 @@ internal sealed class WorldFeatures
     public required PlayerTransferExit TransferExit { get; init; }
     public required TravelRules Travel { get; init; }
     public required TreasureRequests TreasureRequests { get; init; }
-    public required Commerce.PlayerWalletService Wallets { get; init; }
     public required WarReadiness WarReadiness { get; init; }
     public required BountyProgressBook? BountyBook { get; init; }
     public required BountyKillCounter BountyKills { get; init; }

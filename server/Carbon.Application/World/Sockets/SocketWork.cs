@@ -1,0 +1,81 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Globalization;
+using System.Numerics;
+using Carbon.Abstractions.World;
+using Carbon.Application.World.Commands;
+using Carbon.Application.World.Deeds;
+using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Inventory;
+using Carbon.Application.World.Players;
+using Carbon.Application.World.WorldChat;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Social;
+using Carbon.Economy.Gems;
+using Carbon.Primitives.Random;
+using Carbon.Progression.Quests;
+
+namespace Carbon.Application.World.Sockets;
+
+/// <summary>
+/// One socket action at a forge (ADR-093, ADR-099). Only a cut rolls, from the server's secret entropy and its own count
+/// of cuts (ADR-026). The frame does not show the look: a socket changes nothing others see.
+/// </summary>
+internal sealed class SocketWork(
+    BagWorkRunner runner, CraftingVenueQuery venues, WorldTables tables, IWorldClock clock, IGameplayEntropy entropy,
+    PlayerDeeds deeds, WorldChatService notices)
+    : IBagWork, IWorldCommandHandler
+{
+    private ulong _cuts;
+
+    /// <inheritdoc/>
+    public ReadOnlySpan<WorldCommandKind> Kinds => [WorldCommandKind.SocketItem];
+
+    /// <inheritdoc/>
+    public WorldMutationOutcome Run(in WorldCommand command) => runner.Run(this, in command);
+
+    /// <summary>A refusal is <see cref="OpStatus.Conflict"/> (or <see cref="OpStatus.OutOfRange"/> without a forge).</summary>
+    /// <inheritdoc/>
+    public WorkDone DoLocked(PlayerState state, Vector2 position, in WorldCommand command)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        SocketAction action = (SocketAction)(command.Arg2 & 0xFF);
+        if (!venues.IsNearForgeStation(position))
+        {
+            return WorkDone.Refuse(OpStatus.OutOfRange);
+        }
+
+        ulong tick = clock.CurrentTick;
+        DeterministicRandom random = GemWorkshop.CreateRandom(entropy.KeyAt(tick), tick, state.Session.PlayerNetworkId, ++_cuts);
+        SocketAttempt attempt = GemWorkshop.TryApply(
+            tables.ItemRules, state.Wallet, state.Inventory, action, command.Arg0, (byte)((command.Arg2 >> 8) & 0xFF), command.Arg1, ref random, tick);
+        if (!attempt.IsOk)
+        {
+            return WorkDone.Refuse(attempt.Error == SocketError.OutOfRange ? OpStatus.OutOfRange : OpStatus.Conflict);
+        }
+
+        return new WorkDone(
+            new WorldMutationOutcome(OpStatus.Ok, attempt.ResultItemId),
+            new BagChange(Recomputes: true, SendsStats: true, PurseChanged: attempt.GoldSpent > 0L));
+    }
+
+    /// <inheritdoc/>
+    public void MarkedLocked(PlayerState state, in WorldCommand command, in WorkDone done)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        SocketAction action = (SocketAction)(command.Arg2 & 0xFF);
+        uint result = done.Outcome.Revision;
+        if (action == SocketAction.Insert)
+        {
+            deeds.RecordDeed(state, AchievementDeed.GemSocketed, result);
+            deeds.RecordQuestDeed(state, PlayerDeed.Socket, 0U);
+        }
+
+        // The cut is the only random result, so the player is told which gem came out.
+        if (action == SocketAction.Cut)
+        {
+            notices.QueueSystemNoticeLocked(command.ConnectionId, SystemNoticeKind.GemCut, [result.ToString(CultureInfo.InvariantCulture)]);
+        }
+    }
+}
