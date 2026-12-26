@@ -106,7 +106,15 @@ internal static class WorldSeams
 
         internal Application.World.Seasons.SeasonService Seasons => world.Features.Seasons;
 
-        internal Application.World.Persistence.CharacterPersistenceService Persistence => world.Features.Persistence;
+        internal Application.World.Persistence.CharacterExchanges Exchanges => world.Features.Exchanges;
+
+        internal Application.World.Persistence.CharacterSaveHolds SaveHolds => world.Features.SaveHolds;
+
+        internal Application.World.Persistence.CharacterSaveQueue SaveQueue => world.Features.SaveQueue;
+
+        internal Application.World.FastTravel.StationAccess StationAccess => world.Features.StationAccess;
+
+        internal Application.World.FastTravel.TravelPlaces TravelPlaces => world.Features.TravelPlaces;
 
         internal Application.World.Caverns.CavernCryptCoordinator Crypts => world.Features.Crypts;
 
@@ -169,7 +177,7 @@ internal static class WorldSeams
     }
 
     internal static void SetHomeRecallCallback(this AuthoritativeWorld world, Func<ulong, Task<Carbon.Abstractions.World.WorldTransferOutcome>> callback) =>
-        world.Features.FastTravel.SetHomeRecallCallback(callback);
+        world.Features.HomeRecalls.SetCallback(callback);
 
     internal static bool IsBagFrozen(this AuthoritativeWorld world, ulong connectionId) => world.Features.BagLocks.IsBagFrozen(connectionId);
 
@@ -272,11 +280,11 @@ internal static class WorldSeams
         {
             if (hold)
             {
-                world.Features.Persistence.Hold(characterId);
+                world.Features.SaveHolds.Hold(characterId);
             }
             else
             {
-                world.Features.Persistence.Unhold(characterId);
+                world.Features.SaveHolds.Release(characterId);
             }
         }
     }

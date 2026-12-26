@@ -10,6 +10,7 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
+using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
@@ -34,7 +35,7 @@ public sealed class ClasslessStartTests : IDisposable
     public ClasslessStartTests()
     {
         _factory = new SqliteConnectionFactory($"Data Source={_dbPath}");
-        new SqliteSchema(_factory).EnsureAsync().GetAwaiter().GetResult();
+        new DatabaseSchema(_factory).EnsureAsync().GetAwaiter().GetResult();
         _characters = new SqlCharacterStore(new SqliteDatabase(_factory));
         _auth = new TestAccounts(new SqlAccountStore(new SqliteDatabase(_factory)), _characters, new Pbkdf2PasswordHasher());
     }

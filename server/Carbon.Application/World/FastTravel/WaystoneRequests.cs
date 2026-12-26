@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 namespace Carbon.Application.World.FastTravel;
 
 /// <summary>Renaming the waystone a player stands at (ADR-126), queued for the tick.</summary>
-internal sealed class WaystoneRequests(Lock gate, FastTravelService travel, WorldCommandQueue commands) : IWorldCommandHandler
+internal sealed class WaystoneRequests(Lock gate, WaystoneNames names, WorldCommandQueue commands) : IWorldCommandHandler
 {
     /// <inheritdoc/>
     public ReadOnlySpan<WorldCommandKind> Kinds => [WorldCommandKind.WaystoneRename];
@@ -24,7 +24,7 @@ internal sealed class WaystoneRequests(Lock gate, FastTravelService travel, Worl
     {
         lock (gate)
         {
-            return travel.RenameLocked(connectionId, tileX, tileY, name);
+            return names.RenameLocked(connectionId, tileX, tileY, name);
         }
     }
 

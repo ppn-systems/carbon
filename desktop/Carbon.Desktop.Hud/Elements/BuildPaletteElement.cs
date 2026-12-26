@@ -24,7 +24,7 @@ public sealed class BuildPaletteElement : HudElementView
     {
         if (_surface.State.IsBuildPaletteShown)
         {
-            _palette.DrawSkin(spriteBatch, f.Skin, f.World, f.World, _surface.State.BuildPalette, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, f.AnimTime, _surface.State.Windows.Transition.ReduceMotion);
+            _palette.DrawSkin(spriteBatch, f.Skin, f.World, f.World, _surface.State.BuildPalette, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, f.World.IsLocalPlayerCreative, f.AnimTime, _surface.State.Windows.Transition.ReduceMotion);
         }
     }
 

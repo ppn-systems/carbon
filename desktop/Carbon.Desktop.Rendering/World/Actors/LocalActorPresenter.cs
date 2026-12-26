@@ -90,7 +90,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
         }
 
         bool acting = !downed && action.IsActive && ActPicture.IsAct(action.Kind);
-        bool eating = !downed && world.LocalPlayerEatProgress >= 0f;
+        bool eating = !downed && world.Needs.EatProgress >= 0f;
         bool consuming = !downed && action.IsActive && action.Kind is ActionAnimationKind.ConsumeItem or ActionAnimationKind.Drink;
         string clip = downed ? DownedClip : ActorClipResolver.ResolveCharacterClip(rig, action, world.AttackSwingTimer, moving);
         ItemSlot activeItem = world.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount
@@ -337,7 +337,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
 
         if (eating || consuming)
         {
-            ActorFeedbackRenderer.DrawEatFeedback(batch, stand + jumpOffset, dir8, world.LocalPlayerEatProgress, animTime);
+            ActorFeedbackRenderer.DrawEatFeedback(batch, stand + jumpOffset, dir8, world.Needs.EatProgress, animTime);
         }
 
         BoatPresenter.DrawFront(batch, in boat, world.ChunkWorld);

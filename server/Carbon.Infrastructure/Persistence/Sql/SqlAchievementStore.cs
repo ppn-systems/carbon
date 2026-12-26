@@ -1,8 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Data.Common;
-using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
@@ -28,42 +26,23 @@ public sealed class SqlAchievementStore : IAchievementStore
     public SqlAchievementStore(SqlDatabase database) => _database = database ?? throw new ArgumentNullException(nameof(database));
 
     /// <inheritdoc/>
-    public async Task<CharacterAchievementRecord?> LoadAsync(Guid characterId, CancellationToken ct = default)
-    {
-        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = conn.CreateCommand();
-        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
-        cmd.CommandText = LoadSql;
-        this.Add(cmd, "@character", _database.IdValue(characterId));
-        DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
-        return await reader.ReadAsync(ct).ConfigureAwait(false)
-            ? new CharacterAchievementRecord(characterId, reader.GetString(0), reader.GetString(1), reader.GetString(2))
-            : null;
-    }
+    public Task<CharacterAchievementRecord?> LoadAsync(Guid characterId, CancellationToken ct = default) =>
+        _database.FirstAsync<CharacterAchievementRecord>(
+            LoadSql,
+            reader => new CharacterAchievementRecord(characterId, reader.GetString(0), reader.GetString(1), reader.GetString(2)),
+            ct,
+            ("@character", _database.IdValue(characterId)));
 
     /// <inheritdoc/>
-    public async Task UpsertAsync(CharacterAchievementRecord record, CancellationToken ct = default)
+    public Task UpsertAsync(CharacterAchievementRecord record, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(record);
-        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = conn.CreateCommand();
-        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
-        cmd.CommandText = UpsertSql;
-        this.Add(cmd, "@character", _database.IdValue(record.CharacterId));
-        this.Add(cmd, "@counters", record.Counters);
-        this.Add(cmd, "@earned", record.Earned);
-        this.Add(cmd, "@title", record.TitleId);
-        _ = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
-    }
-
-    private void Add(DbCommand cmd, string name, object value)
-    {
-        DbParameter parameter = cmd.CreateParameter();
-        parameter.ParameterName = name;
-        parameter.Value = value;
-        _ = cmd.Parameters.Add(parameter);
+        return _database.ExecuteAsync(
+            UpsertSql,
+            ct,
+            ("@character", _database.IdValue(record.CharacterId)),
+            ("@counters", record.Counters),
+            ("@earned", record.Earned),
+            ("@title", record.TitleId));
     }
 }

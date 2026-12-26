@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Threading;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
@@ -16,7 +17,7 @@ public sealed class LocalPlayerStateTests
     [Fact]
     public void Reset_ClearsVitalsNeedsCooldownsAndWallet()
     {
-        LocalPlayerState local = new();
+        LocalPlayerState local = new(new Lock());
         using PlayerStatsSync sync = new()
         {
             Power = 7_500UL,
@@ -65,7 +66,7 @@ public sealed class LocalPlayerStateTests
     [InlineData(0.5f, 1.2f, 1.2f)]
     public void ApplyStatsSync_PotionWaitFromTheServer_ShowsTheLongerOfItAndTheClientsOwn(float own, float pushed, float shown)
     {
-        LocalPlayerState local = new();
+        LocalPlayerState local = new(new Lock());
         if (own > 0f)
         {
             local.Waits.Cooldowns[ItemUseRules.PotionWaitId] = own;
@@ -85,7 +86,7 @@ public sealed class LocalPlayerStateTests
     [Fact]
     public void ApplyWalletSync_IgnoresOutOfOrderPackets()
     {
-        LocalPlayerState local = new();
+        LocalPlayerState local = new(new Lock());
         using WalletSync newer = new() { Sequence = 5, Gold = 300, Diamonds = 8 };
         using WalletSync stale = new() { Sequence = 4, Gold = 100, Diamonds = 1 };
 
@@ -98,7 +99,7 @@ public sealed class LocalPlayerStateTests
     [Fact]
     public void ForgetWalletNumberAndNeeds_KeepsThePurseAndTakesTheNextMessage()
     {
-        LocalPlayerState local = new();
+        LocalPlayerState local = new(new Lock());
         using WalletSync before = new() { Sequence = 9, Gold = 999, Diamonds = 3 };
         using WalletSync afresh = new() { Sequence = 1, Gold = 1_000, Diamonds = 3 };
         _ = local.Purse.Take(before);
@@ -116,7 +117,7 @@ public sealed class LocalPlayerStateTests
     [InlineData(false)]
     public void ApplyEnterWorld_EntryPushesInEitherOrder_KeepsWalletAndNeeds(bool pushesArriveFirst)
     {
-        LocalPlayerState local = new();
+        LocalPlayerState local = new(new Lock());
         using WalletSync before = new() { Sequence = 9, Gold = 999 };
         using WalletSync wallet = new() { Sequence = 3, Gold = 321, Diamonds = 4 };
         using PlayerStatsSync needs = new() { Food = 25f, MaxFood = 100f, HungerState = 2 };
@@ -146,7 +147,7 @@ public sealed class LocalPlayerStateTests
     [Fact]
     public void TickCooldowns_DecrementsAndRemovesExpiredSkills()
     {
-        LocalPlayerState local = new();
+        LocalPlayerState local = new(new Lock());
         local.Waits.Cooldowns[1] = 1.5f;
         local.Waits.Cooldowns[2] = 0.25f;
 
@@ -159,7 +160,7 @@ public sealed class LocalPlayerStateTests
     [Fact]
     public void ApplyStatsSync_ExtractsSharedActionLockSeparateFromSkillCooldownsAndDecaysIt()
     {
-        LocalPlayerState local = new();
+        LocalPlayerState local = new(new Lock());
         using PlayerStatsSync sync = new()
         {
             Power = 5_000UL,

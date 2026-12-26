@@ -149,7 +149,7 @@ public sealed class HudFramePainter
             FlightRequest flight = new(resources.Device, _surface.Art, world, spriteBatch, resources.UiSkin, hudFont, screenProj, (windowWidth, windowHeight), (viewportWidth, viewportHeight))
             {
                 Time = _stepper.AnimTime,
-                Hour = world.AuthoritativeTimeHour ?? behind.TimeOfDayHour,
+                Hour = world.Sky.TimeHour ?? behind.TimeOfDayHour,
                 Night = behind.NightFactor,
                 Rain = behind.RainIntensity,
                 Settings = new FlightSettings(_surface.Settings.Display.ReduceMotion, _surface.Settings.Display.ReduceFlashes, _surface.QualityInUse == GraphicsQuality.Low),

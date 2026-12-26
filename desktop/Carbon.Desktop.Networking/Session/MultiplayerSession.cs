@@ -22,7 +22,6 @@ using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
-using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -127,7 +126,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private readonly TowerSession _tower;
     private readonly RiftSession _rift;
     private readonly TravelSession _travel;
-    private readonly LocalPlayerState _local = new();
+    private readonly LocalPlayerState _local;
     private readonly ActionSession _actions;
     private readonly GrowthSession _growth;
     private readonly EnvironmentSession _sky;
@@ -266,6 +265,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             _disposeCts.Token);
         _onConnectionLost = this.OnConnectionLost;
         _gameData = new GameConfigSession(options, _connection, catalog => _features!.OnConfigApplied(catalog));
+        _local = new LocalPlayerState(_world.Gate);
         _feedback = new SessionFeedback(_world.Gate);
         _refusals = new RefusalNotices(_feedback.Notify, static () => Environment.TickCount64);
         _avatar = new LocalAvatar(_world);
@@ -541,40 +541,13 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     public long LocalPlayerDiamonds => _local.Purse.Diamonds;
 
     /// <inheritdoc/>
-    public float LocalPlayerFood => _local.Needs.Food;
-
-    /// <inheritdoc/>
-    public float LocalPlayerMaxFood => _local.Needs.MaxFood;
-
-    /// <inheritdoc/>
-    public byte LocalPlayerHungerState => _local.Needs.HungerState;
-
-    /// <inheritdoc/>
-    public bool LocalPlayerFoodPoisoned => _local.Needs.FoodPoisoned;
-
-    /// <inheritdoc/>
-    public float LocalPlayerEatProgress => _local.Needs.EatProgress;
-
-    /// <inheritdoc/>
-    public float LocalPlayerRest => _local.Needs.Rest;
-
-    /// <inheritdoc/>
-    public float LocalPlayerMaxRest => _local.Needs.MaxRest;
-
-    /// <inheritdoc/>
-    public byte LocalPlayerRestState => _local.Needs.RestState;
-
-    /// <inheritdoc/>
-    public RestMode LocalPlayerRestMode => _local.Needs.RestMode;
+    public INeedsView Needs => _local.Needs;
 
     /// <inheritdoc/>
     public HeroArchetypeClass LocalPlayerClass => _local.Growth.Class;
 
     /// <inheritdoc/>
     public CharacterTraits LocalCharacterTraits => _local.Growth.Traits;
-
-    /// <inheritdoc/>
-    public bool IsCreativeBuildMode => _local.Growth.IsCreative;
 
     /// <inheritdoc/>
     public CharacterSkillMask LocalUnlockedSkillMask
@@ -589,37 +562,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     }
 
     /// <inheritdoc/>
-    public float GetSkillCooldown(ushort skillId)
-    {
-        lock (_world.Gate)
-        {
-            return _local.Waits.Cooldowns.TryGetValue(skillId, out float cd) ? cd : 0f;
-        }
-    }
-
-    /// <inheritdoc/>
-    public float SkillActionLockRemaining
-    {
-        get
-        {
-            lock (_world.Gate)
-            {
-                return _local.Waits.LockRemaining;
-            }
-        }
-    }
-
-    /// <inheritdoc/>
-    public float SkillActionLockDuration
-    {
-        get
-        {
-            lock (_world.Gate)
-            {
-                return _local.Waits.LockDuration;
-            }
-        }
-    }
+    public ISkillWaitsView Waits => _local.Waits;
 
     /// <inheritdoc/>
     public ushort LocalTrainingSkillId
@@ -820,28 +763,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     public string GeneratorKind => _world.GeneratorKind;
 
     /// <inheritdoc/>
-    public float? AuthoritativeTimeHour => _sky.AuthoritativeTimeHour;
-
-    /// <inheritdoc/>
-    public bool? AuthoritativeIsNight => _sky.AuthoritativeIsNight;
-
-    /// <inheritdoc/>
-    public WeatherKind? AuthoritativeWeather => _sky.AuthoritativeWeather;
-
-    /// <inheritdoc/>
-    public float? AuthoritativeRainIntensity => _sky.AuthoritativeRainIntensity;
-
-    /// <inheritdoc/>
-    public int? AuthoritativeDayNumber => _sky.AuthoritativeDayNumber;
-
-    /// <inheritdoc/>
-    public MoonPhase? AuthoritativeMoonPhase => _sky.AuthoritativeMoonPhase;
-
-    /// <inheritdoc/>
-    public NightEventKind AuthoritativeNightEvent => _sky.AuthoritativeNightEvent;
-
-    /// <inheritdoc/>
-    public NightEventPhase AuthoritativeNightEventPhase => _sky.AuthoritativeNightEventPhase;
+    public ISkyView Sky => _sky;
 
     /// <inheritdoc/>
     public NpcCapabilities GetNpcCapabilities(ushort archetypeId) => _gameData.Npcs.Current.GetSpec(archetypeId).Capabilities;

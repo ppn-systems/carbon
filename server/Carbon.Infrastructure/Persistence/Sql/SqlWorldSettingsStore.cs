@@ -1,8 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Data.Common;
-using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
@@ -13,8 +11,8 @@ namespace Carbon.Infrastructure.Persistence.Sql;
 public sealed class SqlWorldSettingsStore : IWorldSettingsStore
 {
     private const string InsertIfAbsentSql = """
-        INSERT INTO world_settings (id, seed, frequency, tile_size, created_at_utc)
-        VALUES (1, @seed, @frequency, @tile, @created)
+        INSERT INTO world_settings (id, seed, frequency, tile_size)
+        VALUES (1, @seed, @frequency, @tile)
         ON CONFLICT (id) DO NOTHING;
         """;
 
@@ -34,18 +32,12 @@ public sealed class SqlWorldSettingsStore : IWorldSettingsStore
             InsertIfAbsentSql,
             ct,
             ("@seed", unchecked((long)candidate.Seed)),
-            ("@frequency", (double)candidate.Frequency),
-            ("@tile", (double)candidate.TileSize),
-            ("@created", _database.TimeValue(DateTimeOffset.UtcNow))).ConfigureAwait(false);
+            ("@frequency", candidate.Frequency),
+            ("@tile", candidate.TileSize)).ConfigureAwait(false);
 
-        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = SqlStatements.Command(conn, null, SelectSql);
-        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
-        DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
-        return await reader.ReadAsync(ct).ConfigureAwait(false)
-            ? new WorldSettingsRecord(unchecked((ulong)reader.GetInt64(0)), (float)reader.GetDouble(1), (float)reader.GetDouble(2))
-            : throw new InvalidOperationException("world_settings has no row after insert.");
+        return await _database.FirstAsync<WorldSettingsRecord>(
+            SelectSql, static reader => new WorldSettingsRecord(unchecked((ulong)reader.Number(0)), reader.GetFloat(1), reader.GetFloat(2)), ct)
+            .ConfigureAwait(false)
+            ?? throw new InvalidOperationException("world_settings has no row after insert.");
     }
 }

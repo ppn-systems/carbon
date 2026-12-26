@@ -30,7 +30,7 @@ public sealed class RecallScrollWorldTests
     public async Task ReadWhileTheRecordIsHeld_TheScrollStaysInTheBag()
     {
         (WorldDirectory directory, AuthoritativeWorld world, PlayerState hero, RecordingOutboundSink sink) = await EnterAsync().ConfigureAwait(true);
-        WorldProbe.Parts(world).Persistence.Hold(hero.SourceCharacter.Id);
+        WorldProbe.Parts(world).SaveHolds.Hold(hero.SourceCharacter.Id);
 
         Read(directory, sink);
 

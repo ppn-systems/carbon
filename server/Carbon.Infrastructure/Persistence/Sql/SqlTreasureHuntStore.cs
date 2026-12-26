@@ -1,8 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Data.Common;
-using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
@@ -40,25 +38,19 @@ public sealed class SqlTreasureHuntStore : ITreasureHuntStore
     public SqlTreasureHuntStore(SqlDatabase database) => _database = database ?? throw new ArgumentNullException(nameof(database));
 
     /// <inheritdoc/>
-    public async Task<TreasureHuntRecord?> LoadAsync(Guid characterId, CancellationToken ct = default)
-    {
-        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = SqlStatements.Command(conn, null, LoadSql, ("@charId", _database.IdValue(characterId)));
-        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
-        DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
-        return await reader.ReadAsync(ct).ConfigureAwait(false)
-            ? new TreasureHuntRecord(
+    public Task<TreasureHuntRecord?> LoadAsync(Guid characterId, CancellationToken ct = default) =>
+        _database.FirstAsync<TreasureHuntRecord>(
+            LoadSql,
+            reader => new TreasureHuntRecord(
                 characterId,
-                (byte)reader.GetInt32(0),
+                (byte)reader.Number(0),
                 reader.GetString(1),
-                reader.GetInt32(2),
-                reader.GetInt32(3),
-                reader.GetInt32(4),
-                reader.GetInt32(5))
-            : null;
-    }
+                (int)reader.Number(2),
+                (int)reader.Number(3),
+                (int)reader.Number(4),
+                (int)reader.Number(5)),
+            ct,
+            ("@charId", _database.IdValue(characterId)));
 
     /// <inheritdoc/>
     public Task UpsertAsync(TreasureHuntRecord record, CancellationToken ct = default)

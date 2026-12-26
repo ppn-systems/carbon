@@ -90,7 +90,7 @@ public sealed class ChunkDeltaBootTests
     }
 
     private static ChunkDeltaRecord Persisted(int chunkX, byte[] payload) =>
-        new(chunkX, 0, 1U, 0, payload, DateTimeOffset.UnixEpoch);
+        new(chunkX, 0, 1U, 0, payload);
 
     private sealed class CapturingLogger : ILogger
     {
