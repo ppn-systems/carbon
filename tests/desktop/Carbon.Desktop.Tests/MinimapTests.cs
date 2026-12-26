@@ -116,7 +116,7 @@ public sealed class MinimapTests
 
         new MinimapTerrainCache().Prepare(world, null, (0, 0, 0, 0), sink, 1).Should().Be(1);
 
-        world.TryGetChunk(0, 0, out Chunk2D? chunk).Should().BeTrue();
+        world.Chunks.TryGet(0, 0, out Chunk2D? chunk).Should().BeTrue();
         byte[] ground = new byte[ChunkPicture.PixelByteCount];
         byte[] biomes = new byte[Chunk2D.Size * Chunk2D.Size];
         ChunkBaker.Bake(chunk!, world, null, ground, biomes);
@@ -206,7 +206,7 @@ public sealed class MinimapTests
     public void Prepare_BakedPixels_InlandTilesUseThePaletteWithLedgesAcrossChunkEdges()
     {
         ChunkWorld2D world = StreamedWorld(out (int X, int Y) centre);
-        world.TryGetChunk(centre.X, centre.Y, out Chunk2D? chunk).Should().BeTrue();
+        world.Chunks.TryGet(centre.X, centre.Y, out Chunk2D? chunk).Should().BeTrue();
         byte[] baked = new byte[Chunk2D.Size * Chunk2D.Size * 4];
         ChunkBaker.Bake(chunk!, world, null, baked);
 
@@ -266,7 +266,7 @@ public sealed class MinimapTests
         {
             for (int cx = Chunk2D.ToChunkCoord(village.TileX) - 2; cx <= Chunk2D.ToChunkCoord(village.TileX) + 2; cx++)
             {
-                world.TryGetChunk(cx, cy, out Chunk2D? chunk).Should().BeTrue();
+                world.Chunks.TryGet(cx, cy, out Chunk2D? chunk).Should().BeTrue();
                 ChunkBaker.Bake(chunk!, world, null, pixels);
                 for (int ly = 1; ly < Chunk2D.Size - 1; ly++)
                 {

@@ -49,7 +49,7 @@ public sealed class ConcurrencyTests
                 _ = world.TryDamagePropAt(x, y, 1_000_000f, byte.MaxValue, respawnAtTick: 0UL, out _);
             }
 
-            _ = world.GetTileAtWorld(sx + i, sy + (i % 5));
+            _ = world.Chunks.LoadTile(sx + i, sy + (i % 5));
             _ = world.Ground.PeekTile(sx - i, sy - i);
             world.UpdateAroundPosition(world.SpawnWorldPosition, 2, 4);
         });
@@ -65,7 +65,7 @@ public sealed class ConcurrencyTests
     private static List<(int X, int Y)> DestructibleProps(ChunkWorld2D world, int count)
     {
         (int sx, int sy) = world.SpawnTile;
-        Chunk2D chunk = world.GetOrCreateChunk(Chunk2D.ToChunkCoord(sx), Chunk2D.ToChunkCoord(sy));
+        Chunk2D chunk = world.Chunks.GetOrCreate(Chunk2D.ToChunkCoord(sx), Chunk2D.ToChunkCoord(sy));
         List<(int X, int Y)> found =
         [
             .. chunk.Props

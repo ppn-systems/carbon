@@ -262,7 +262,7 @@ public sealed class PropRegrowthTests
             {
                 (int X, int Y)? tree = null;
                 (int X, int Y)? stone = null;
-                foreach (MapProp prop in world.GetOrCreateChunk(cx, cy).Props)
+                foreach (MapProp prop in world.Chunks.GetOrCreate(cx, cy).Props)
                 {
                     (int X, int Y) tile = ((cx * Chunk2D.Size) + prop.LocalTileX, (cy * Chunk2D.Size) + prop.LocalTileY);
                     if (MapProp.IsTree(prop.Type))
@@ -294,7 +294,7 @@ public sealed class PropRegrowthTests
         {
             for (int cx = -3; cx <= 3; cx++)
             {
-                Chunk2D chunk = world.GetOrCreateChunk(cx, cy);
+                Chunk2D chunk = world.Chunks.GetOrCreate(cx, cy);
                 foreach (MapProp prop in chunk.Props)
                 {
                     if (prop.Destructibility.IsDestructible && !prop.Destructibility.IsDestroyed && match(prop))

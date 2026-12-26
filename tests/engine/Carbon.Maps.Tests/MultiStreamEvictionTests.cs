@@ -29,9 +29,9 @@ public sealed class MultiStreamEvictionTests
         ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL), TileSize);
         Step(world, 1UL, 0, 0);
         Step(world, 2UL, Apart, 0);
-        world.TryGetChunk(Apart, 0, out Chunk2D? nearTwo).Should().BeTrue();
-        world.TryGetChunk(0, 0, out Chunk2D? nearOne).Should().BeTrue();
-        int resident = world.LoadedChunkCount;
+        world.Chunks.TryGet(Apart, 0, out Chunk2D? nearTwo).Should().BeTrue();
+        world.Chunks.TryGet(0, 0, out Chunk2D? nearOne).Should().BeTrue();
+        int resident = world.Chunks.ActiveCount;
 
         for (int i = 0; i < 4; i++)
         {
@@ -39,11 +39,11 @@ public sealed class MultiStreamEvictionTests
             Step(world, 2UL, Apart, 0);
         }
 
-        world.TryGetChunk(Apart, 0, out Chunk2D? nearTwoAfter).Should().BeTrue();
-        world.TryGetChunk(0, 0, out Chunk2D? nearOneAfter).Should().BeTrue();
+        world.Chunks.TryGet(Apart, 0, out Chunk2D? nearTwoAfter).Should().BeTrue();
+        world.Chunks.TryGet(0, 0, out Chunk2D? nearOneAfter).Should().BeTrue();
         nearTwoAfter.Should().BeSameAs(nearTwo, "player 1's steps never evicted it, so it was never rebuilt");
         nearOneAfter.Should().BeSameAs(nearOne);
-        world.LoadedChunkCount.Should().Be(resident, "both players' chunks stay; nothing else was loaded");
+        world.Chunks.ActiveCount.Should().Be(resident, "both players' chunks stay; nothing else was loaded");
     }
 
     [Fact]
@@ -56,8 +56,8 @@ public sealed class MultiStreamEvictionTests
         world.ReleaseStream(2UL);
         Step(world, 1UL, 0, 0);
 
-        world.TryGetChunk(Apart, 0, out _).Should().BeFalse("no player keeps it any more");
-        world.TryGetChunk(0, 0, out _).Should().BeTrue();
+        world.Chunks.TryGet(Apart, 0, out _).Should().BeFalse("no player keeps it any more");
+        world.Chunks.TryGet(0, 0, out _).Should().BeTrue();
     }
 
     [Fact]
@@ -67,7 +67,7 @@ public sealed class MultiStreamEvictionTests
         ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL), TileSize);
         long kept = Chunk2D.PackKey(Apart, 0);
         int evictions = 0;
-        world.ChunkEvicted += key => evictions += key == kept ? 1 : 0;
+        world.Chunks.Evicted += key => evictions += key == kept ? 1 : 0;
         Step(world, 1UL, 0, 0);
         Step(world, 2UL, Apart, 0);
 
@@ -88,8 +88,8 @@ public sealed class MultiStreamEvictionTests
         Step(world, 0UL, 0, 0);
         Step(world, 1UL, Apart, 0);
 
-        world.TryGetChunk(0, 0, out _).Should().BeFalse();
-        world.TryGetChunk(Apart, 0, out _).Should().BeTrue();
+        world.Chunks.TryGet(0, 0, out _).Should().BeFalse();
+        world.Chunks.TryGet(Apart, 0, out _).Should().BeTrue();
     }
 
     [Fact]
@@ -98,7 +98,7 @@ public sealed class MultiStreamEvictionTests
         ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL), TileSize);
         Step(world, 1UL, 0, 0);
         Step(world, 2UL, Apart, 0);
-        Chunk2D chunk = world.GetOrCreateChunk(Apart, 0);
+        Chunk2D chunk = world.Chunks.GetOrCreate(Apart, 0);
         MapProp target = chunk.Props.First(p => p.Destructibility.IsDestructible && !p.Destructibility.IsDestroyed);
         int wx = (Apart * Chunk2D.Size) + target.LocalTileX;
         int wy = target.LocalTileY;

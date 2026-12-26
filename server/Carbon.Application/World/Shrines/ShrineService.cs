@@ -203,7 +203,7 @@ internal sealed class ShrineService
             return;
         }
 
-        string key = ShrineBlessings.ForBiome(_chunkWorld.GetTileAtWorld(prayer.TileX, prayer.TileY).Biome);
+        string key = ShrineBlessings.ForBiome(_chunkWorld.Chunks.LoadTile(prayer.TileX, prayer.TileY).Biome);
         if (!_statusEffects.Catalog.TryGetByKey(key, out StatusEffectDefinition blessing))
         {
             this.QueueStatusLocked(state, ShrinePhase.Interrupted, 0);

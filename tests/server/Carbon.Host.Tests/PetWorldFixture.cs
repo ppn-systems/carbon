@@ -212,7 +212,7 @@ internal sealed class PetWorldFixture
                 float angle = step / 64f * MathF.Tau;
                 int x = originX + (int)(MathF.Cos(angle) * radius);
                 int y = originY + (int)(MathF.Sin(angle) * radius);
-                if (this.World.Chunks.GetTileAtWorld(x, y).Biome == BiomeKind.DeepOcean)
+                if (this.World.Chunks.Chunks.LoadTile(x, y).Biome == BiomeKind.DeepOcean)
                 {
                     this.MoveHero(new Vector2((x + 0.5f) * 32f, (y + 0.5f) * 32f));
                     return;

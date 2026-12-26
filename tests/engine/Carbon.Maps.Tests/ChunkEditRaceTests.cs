@@ -30,7 +30,7 @@ public sealed class ChunkEditRaceTests
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL), TileSize);
         (int cx, int cy) = SpawnChunk(world);
-        MapProp target = world.GetOrCreateChunk(cx, cy).Props.First(p => p.Destructibility.IsDestructible && !p.Destructibility.IsDestroyed);
+        MapProp target = world.Chunks.GetOrCreate(cx, cy).Props.First(p => p.Destructibility.IsDestructible && !p.Destructibility.IsDestroyed);
         int wx = (cx * Chunk2D.Size) + target.LocalTileX;
         int wy = (cy * Chunk2D.Size) + target.LocalTileY;
         bool damaged = false;
@@ -119,7 +119,7 @@ public sealed class ChunkEditRaceTests
         {
             for (int cx = -3; cx <= 3; cx++)
             {
-                Chunk2D chunk = scout.GetOrCreateChunk(cx, cy);
+                Chunk2D chunk = scout.Chunks.GetOrCreate(cx, cy);
                 for (int ly = 0; ly < Chunk2D.Size; ly++)
                 {
                     for (int lx = 0; lx < Chunk2D.Size; lx++)
@@ -144,7 +144,7 @@ public sealed class ChunkEditRaceTests
     private static ChunkWorld2D WorldWithOnly(int worldTileX, int worldTileY)
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL), TileSize);
-        _ = world.GetOrCreateChunk(Chunk2D.ToChunkCoord(worldTileX), Chunk2D.ToChunkCoord(worldTileY));
+        _ = world.Chunks.GetOrCreate(Chunk2D.ToChunkCoord(worldTileX), Chunk2D.ToChunkCoord(worldTileY));
         return world;
     }
 
@@ -155,8 +155,8 @@ public sealed class ChunkEditRaceTests
     // edited chunk and recycles its instance for the chunk FarChunks east, and only then lets the edit run.
     private static void RaceAgainstRecycling(ChunkWorld2D world, int cx, int cy, Action edit)
     {
-        world.TryGetChunk(cx, cy, out _).Should().BeTrue("the edited chunk is resident");
-        world.PooledChunkCount.Should().Be(0, "so the next chunk built reuses exactly the evicted instance");
+        world.Chunks.TryGet(cx, cy, out _).Should().BeTrue("the edited chunk is resident");
+        world.Chunks.PooledCount.Should().Be(0, "so the next chunk built reuses exactly the evicted instance");
         Thread editor = new(() => edit()) { IsBackground = true };
         lock (world.Gate)
         {
@@ -167,8 +167,8 @@ public sealed class ChunkEditRaceTests
             float chunkWorld = Chunk2D.Size * TileSize;
             Vector2 away = new((cx - FarChunks + 0.5f) * chunkWorld, (cy + 0.5f) * chunkWorld);
             world.UpdateAroundPosition(away, chunkRadius: 0, evictionRadius: 0); // loads one new chunk, then evicts the rest
-            world.TryGetChunk(cx, cy, out _).Should().BeFalse("the edited chunk was evicted");
-            _ = world.GetOrCreateChunk(cx + FarChunks, cy); // rebuilds the evicted instance for other coordinates
+            world.Chunks.TryGet(cx, cy, out _).Should().BeFalse("the edited chunk was evicted");
+            _ = world.Chunks.GetOrCreate(cx + FarChunks, cy); // rebuilds the evicted instance for other coordinates
         }
 
         editor.Join(TimeSpan.FromSeconds(30)).Should().BeTrue();

@@ -71,7 +71,7 @@ public sealed class PropEditRecordedRunTests
             {
                 for (int chunkX = middleX - 1; chunkX <= middleX + 1; chunkX++)
                 {
-                    Chunk2D chunk = world.GetOrCreateChunk(chunkX, chunkY);
+                    Chunk2D chunk = world.Chunks.GetOrCreate(chunkX, chunkY);
                     int taken = 0;
                     foreach (MapProp prop in chunk.Props)
                     {
@@ -165,7 +165,7 @@ public sealed class PropEditRecordedRunTests
                     {
                         // Far away and back: the chunks are recycled and built again from the changes.
                         _world.UpdateAroundPosition(new Vector2(4000f * TileSize, 4000f * TileSize), chunkRadius: 0, evictionRadius: 1);
-                        this.Note(_world.LoadedChunkCount);
+                        this.Note(_world.Chunks.ActiveCount);
                     }
 
                     break;

@@ -123,7 +123,7 @@ public sealed class HarvestLineOfSightTests
         {
             for (int dx = -2; dx <= 2; dx++)
             {
-                MapTile tile = mirror.GetTileAtWorld(x + dx, y + dy);
+                MapTile tile = mirror.Chunks.LoadTile(x + dx, y + dy);
                 if ((dx != 0 || dy != 0) &&
                     (tile.IsSolid || tile.Biome is BiomeKind.ShallowWater or BiomeKind.DeepOcean || mirror.HasActivePropAt(x + dx, y + dy)))
                 {
@@ -170,7 +170,7 @@ public sealed class HarvestLineOfSightTests
                     bool clear = true;
                     for (int step = 1; step <= 3; step++)
                     {
-                        MapTile tile = mirror.GetTileAtWorld(x + step, y);
+                        MapTile tile = mirror.Chunks.LoadTile(x + step, y);
                         if (tile.IsSolid || tile.Biome is BiomeKind.ShallowWater or BiomeKind.DeepOcean || mirror.HasActivePropAt(x + step, y))
                         {
                             clear = false;

@@ -55,7 +55,7 @@ internal sealed class WorldSoundProbe
         HudWindow? window = hud.Windows.Current;
         FishingView line = session.Fishing.View;
         (uint strikes, Vector2 struck) = session.Lightning.Landed();
-        BiomeKind ground = world.GetTileAtWorld(ptx, pty).Biome;
+        BiomeKind ground = world.Chunks.LoadTile(ptx, pty).Biome;
         return new WorldSoundFrame
         {
             Listener = listener,

@@ -60,8 +60,8 @@ public sealed class ChunkStreamingAllocationTests(ITestOutputHelper output)
         {
             walker.Step();
 
-            ReadOnlySpan<Chunk2D> active = world.ActiveChunks;
-            active.Length.Should().Be(world.LoadedChunkCount, $"step {step}: the snapshot lists every resident chunk, and only those");
+            ReadOnlySpan<Chunk2D> active = world.Chunks.Active;
+            active.Length.Should().Be(world.Chunks.ActiveCount, $"step {step}: the snapshot lists every resident chunk, and only those");
             for (int dy = -2; dy <= 2; dy++)
             {
                 for (int dx = -2; dx <= 2; dx++)
@@ -83,12 +83,12 @@ public sealed class ChunkStreamingAllocationTests(ITestOutputHelper output)
         for (int step = 0; step < StripChunks * 2; step++)
         {
             HashSet<long> before = ResidentKeys(world);
-            int buildsBefore = world.SnapshotBuilds;
+            int buildsBefore = world.Chunks.SnapshotBuilds;
             walker.Step();
 
             bool changed = !before.SetEquals(ResidentKeys(world));
             changedSteps += changed ? 1 : 0;
-            world.SnapshotBuilds.Should().Be(buildsBefore + (changed ? 1 : 0),
+            world.Chunks.SnapshotBuilds.Should().Be(buildsBefore + (changed ? 1 : 0),
                 $"step {step}: one snapshot when chunks load or are evicted, none otherwise, never one per loaded chunk");
         }
 
@@ -98,7 +98,7 @@ public sealed class ChunkStreamingAllocationTests(ITestOutputHelper output)
     private static HashSet<long> ResidentKeys(ChunkWorld2D world)
     {
         HashSet<long> keys = [];
-        foreach (Chunk2D chunk in world.ActiveChunks)
+        foreach (Chunk2D chunk in world.Chunks.Active)
         {
             _ = keys.Add(chunk.Key);
         }
@@ -115,9 +115,9 @@ public sealed class ChunkStreamingAllocationTests(ITestOutputHelper output)
         walker.Pass();
         walker.Pass();
 
-        world.SnapshotBuilds.Should().Be(0);
-        world.ActiveChunks.Length.Should().Be(world.LoadedChunkCount, "the first read builds it");
-        world.SnapshotBuilds.Should().Be(1);
+        world.Chunks.SnapshotBuilds.Should().Be(0);
+        world.Chunks.Active.Length.Should().Be(world.Chunks.ActiveCount, "the first read builds it");
+        world.Chunks.SnapshotBuilds.Should().Be(1);
     }
 
     [Fact]
@@ -126,7 +126,7 @@ public sealed class ChunkStreamingAllocationTests(ITestOutputHelper output)
         ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL), tileSize: 32f);
         Walker walker = new(world);
         List<(int Y, int X)> evicted = [];
-        world.ChunkEvicted += key => evicted.Add(((int)key, (int)(key >> 32)));
+        world.Chunks.Evicted += key => evicted.Add(((int)key, (int)(key >> 32)));
         walker.Pass();
         walker.Pass();
 
@@ -152,7 +152,7 @@ public sealed class ChunkStreamingAllocationTests(ITestOutputHelper output)
         int changedSteps = 0;
         for (int step = 0; step < StripChunks; step++)
         {
-            ReadOnlySpan<Chunk2D> held = world.ActiveChunks;
+            ReadOnlySpan<Chunk2D> held = world.Chunks.Active;
             Chunk2D[] copy = held.ToArray();
             HashSet<long> before = ResidentKeys(world);
             walker.Step();
@@ -164,7 +164,7 @@ public sealed class ChunkStreamingAllocationTests(ITestOutputHelper output)
                 held[i].Should().BeSameAs(copy[i], $"step {step}: the held snapshot is never written");
             }
 
-            Unsafe.AreSame(ref MemoryMarshal.GetReference(held), ref MemoryMarshal.GetReference(world.ActiveChunks))
+            Unsafe.AreSame(ref MemoryMarshal.GetReference(held), ref MemoryMarshal.GetReference(world.Chunks.Active))
                 .Should().Be(!changed, $"step {step}: a changed resident set is published as a new array, an unchanged one is not rebuilt");
             changedSteps += changed ? 1 : 0;
         }

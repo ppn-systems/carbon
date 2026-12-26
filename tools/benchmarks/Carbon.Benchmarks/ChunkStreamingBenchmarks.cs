@@ -49,7 +49,7 @@ public class ChunkStreamingBenchmarks
         int along = _step++ % (StripChunks * 2);
         int offset = along < StripChunks ? along : (StripChunks * 2) - along;
         _world.UpdateAroundPosition(new Vector2((offset + 0.5f) * ChunkUnits, -40.5f * ChunkUnits), chunkRadius: 3, evictionRadius: 8, stream: Others + 1UL);
-        return _world.LoadedChunkCount;
+        return _world.Chunks.ActiveCount;
     }
 
     private sealed class BlankWorldGenerator : IWorldGenerator

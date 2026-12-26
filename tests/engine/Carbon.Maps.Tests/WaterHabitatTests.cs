@@ -99,7 +99,7 @@ public sealed class WaterHabitatTests
     public void ForTerrainMask_Pathfinder_RoutesACreatureAroundLandInsideItsWater()
     {
         ChunkWorld2D world = CreateLake();
-        Chunk2D chunk = world.GetOrCreateChunk(0, 0);
+        Chunk2D chunk = world.Chunks.GetOrCreate(0, 0);
         chunk.SetTile(7, Row, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, IsSolid: false, Variant: 0)); // a sand bar
         ITileWalkabilityGrid crabGrid = world.NavGrid.ForTerrainMask(s_crab);
         GridPathfinder pathfinder = new();
@@ -136,7 +136,7 @@ public sealed class WaterHabitatTests
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(99UL), tileSize: Tile);
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
-        Chunk2D chunk = world.GetOrCreateChunk(0, 0);
+        Chunk2D chunk = world.Chunks.GetOrCreate(0, 0);
         _ = chunk.Props.RemoveAll(static _ => true);
         for (int y = 2; y <= 14; y++)
         {

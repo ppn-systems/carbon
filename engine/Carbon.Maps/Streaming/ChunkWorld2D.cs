@@ -32,7 +32,6 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     private readonly Lock _gate = new();
     private readonly HashSet<long> _toldByAuthority = [];
     private readonly ChunkDeltaStore _deltas = new();
-    private readonly ChunkStreamer _streamer;
     private readonly ChunkDeltaRecorder _deltaBridge;
     private readonly BuildingGrid _buildings;
     private readonly SiteBook _siteBook;
@@ -50,6 +49,9 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     private readonly WorldCollision _collision;
     private readonly WorldRaycast _ray;
     private readonly Lazy<(int X, int Y)> _spawn;
+
+    /// <summary>Gets the chunks: which are resident, and the loading of one.</summary>
+    public ChunkStreamer Chunks { get; }
 
     /// <summary>Gets the ground, tile by tile; reading it loads nothing.</summary>
     public TileGround Ground { get; }
@@ -110,36 +112,9 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// </summary>
     public (int X, int Y) SpawnTile => _spawn.Value;
 
-    /// <summary>
-    /// Gets a zero-allocation read-only span of currently resident active chunks.
-    /// </summary>
-    public ReadOnlySpan<Chunk2D> ActiveChunks => _streamer.Active;
 
-    /// <summary>
-    /// Gets the count of currently resident active chunks in memory.
-    /// </summary>
-    public int LoadedChunkCount => _streamer.ActiveCount;
 
-    /// <summary>Gets a number that changes when a chunk of <see cref="ActiveChunks"/> is loaded or evicted.</summary>
-    public int ResidencyRevision => _streamer.ResidencyRevision;
 
-    /// <summary>Gets the number of resident snapshots the streamer has built (tests: one per streaming step).</summary>
-    internal int SnapshotBuilds => _streamer.SnapshotBuilds;
-
-    /// <summary>
-    /// Gets the count of idle recycled chunks currently held in the object pool.
-    /// </summary>
-    public int PooledChunkCount => _streamer.PooledCount;
-
-    /// <summary>
-    /// Raised with a chunk's packed key (<see cref="Chunk2D.PackKey"/>) when <see cref="UpdateAroundPosition"/> evicts it,
-    /// on the streaming thread and under the chunk lock, so per-chunk caches can end with the chunk (ALLOC-7).
-    /// </summary>
-    public event Action<long>? ChunkEvicted
-    {
-        add => _streamer.Evicted += value;
-        remove => _streamer.Evicted -= value;
-    }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ChunkWorld2D"/> class.
@@ -153,19 +128,19 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
         _generator = generator ?? throw new ArgumentNullException(nameof(generator));
         _tileSize = tileSize ?? generator.Settings.TileSize;
         _frequency = frequency ?? generator.Settings.Frequency;
-        _streamer = new ChunkStreamer(generator, _deltas, _gate, _frequency, _tileSize);
-        _deltaBridge = new ChunkDeltaRecorder(_gate, _deltas, _streamer);
+        this.Chunks = new ChunkStreamer(generator, _deltas, _gate, _frequency, _tileSize);
+        _deltaBridge = new ChunkDeltaRecorder(_gate, _deltas, this.Chunks);
         _buildings = new BuildingGrid(
             generator.Structures,
             new PieceListeners(_deltaBridge.OnStructureChanged, _deltaBridge.OnStructureConnectivityUpdated, _deltaBridge.OnNoRoofChanged));
         _siteBook = new SiteBook(_deltaBridge.OnConstructionSiteChanged);
         _records = new RecordBook(_deltaBridge.OnStructureRecordChanged, _buildings.Bridges.NoteBeneath);
         _buildingImport = new ChunkBuildingImport(_buildings, _siteBook, _records);
-        _propLookup = new PropLookup(_gate, _streamer);
-        _propStrikes = new PropStrikes(_gate, _deltas, _streamer);
-        _propStates = new PropStateReceiver(_gate, _deltas, _streamer, _tileSize);
-        _trees = new TreeTending(_gate, _deltas, _streamer, _buildings, _siteBook, _tileSize);
-        _regrowth = new PropRegrowth(_gate, _deltas, _streamer, _buildings, _siteBook);
+        _propLookup = new PropLookup(_gate, this.Chunks);
+        _propStrikes = new PropStrikes(_gate, _deltas, this.Chunks);
+        _propStates = new PropStateReceiver(_gate, _deltas, this.Chunks, _tileSize);
+        _trees = new TreeTending(_gate, _deltas, this.Chunks, _buildings, _siteBook, _tileSize);
+        _regrowth = new PropRegrowth(_gate, _deltas, this.Chunks, _buildings, _siteBook);
 
         IWorldGenerator genRef = _generator;
         float freqCopy = _frequency;
@@ -175,22 +150,14 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
                 : SpawnLocator.Locate((ProceduralWorldGenerator)genRef, freqCopy),
             LazyThreadSafetyMode.ExecutionAndPublication);
 
-        this.Ground = new TileGround(_streamer, generator, _frequency, _tileSize);
+        this.Ground = new TileGround(this.Chunks, generator, _frequency, _tileSize);
         _surface = new CliffSurface(this.Ground);
         _navGrid = new TileWalkabilityGrid(this.Ground, _buildings, _propLookup, _surface);
         _waterQueries = new ChunkWorldWaterQueries(this.Ground, _buildings);
-        _collision = new WorldCollision(this.Ground, _buildings, _navGrid, _surface, _streamer);
-        _ray = new WorldRaycast(_streamer, _tileSize);
+        _collision = new WorldCollision(this.Ground, _buildings, _navGrid, _surface, this.Chunks);
+        _ray = new WorldRaycast(this.Chunks, _tileSize);
         _rayTerrain = new RayTerrain(this.Ground, _buildings, _propLookup, _surface, _navGrid);
     }
-
-    /// <summary>
-    /// Retrieves an existing chunk or generates one using object pooling to eliminate GC pressure.
-    /// </summary>
-    /// <param name="chunkX">Chunk X coordinate.</param>
-    /// <param name="chunkY">Chunk Y coordinate.</param>
-    /// <returns>Populated <see cref="Chunk2D"/>.</returns>
-    public Chunk2D GetOrCreateChunk(int chunkX, int chunkY) => _streamer.GetOrCreate(chunkX, chunkY);
 
     /// <summary>
     /// Gets a zero-allocation read-only span of recorded changes of every chunk that has been edited, loaded or not.
@@ -252,7 +219,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
         {
             _deltas.Set(delta);
             _buildingImport.Apply(delta.ChunkX, delta.ChunkY, delta.Buildings);
-            _streamer.RebuildIfResident(delta.ChunkX, delta.ChunkY);
+            this.Chunks.RebuildIfResident(delta.ChunkX, delta.ChunkY);
         }
 
         return true;
@@ -381,17 +348,11 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     public bool HasGrowingTreeAt(int worldTileX, int worldTileY) =>
         _propLookup.HasGrowingTreeAt(worldTileX, worldTileY);
 
-    /// <summary>
-    /// Attempts to retrieve a loaded chunk without generating it if absent.
-    /// </summary>
-    public bool TryGetChunk(int chunkX, int chunkY, out Chunk2D? chunk) =>
-        _streamer.TryGet(chunkX, chunkY, out chunk);
-
     /// <summary>Releases what <paramref name="stream"/> kept cached or resident (a player left the world).</summary>
     /// <param name="stream">The stream passed to <see cref="UpdateAroundPosition"/>.</param>
     public void ReleaseStream(ulong stream)
     {
-        _streamer.Release(stream);
+        this.Chunks.Release(stream);
         _generator.ReleaseStream(stream);
     }
 
@@ -422,18 +383,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
 
         // 1. Load the chunks in range; recycle those far away (their edits stay in the delta store).
         // A chunk another stream (player) still keeps is not evicted by this one.
-        _streamer.Stream(centerChunkX, centerChunkY, chunkRadius, evictionRadius, stream);
-    }
-
-    /// <summary>
-    /// Evaluates the terrain tile at an arbitrary world tile coordinate.
-    /// </summary>
-    public MapTile GetTileAtWorld(int worldTileX, int worldTileY)
-    {
-        (int cx, int cy, int lx, int ly) = ChunkTile.Of(worldTileX, worldTileY);
-
-        Chunk2D chunk = this.GetOrCreateChunk(cx, cy);
-        return chunk.GetTile(lx, ly);
+        this.Chunks.Stream(centerChunkX, centerChunkY, chunkRadius, evictionRadius, stream);
     }
 
     /// <summary>

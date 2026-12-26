@@ -35,7 +35,7 @@ internal sealed class VillagePopulation
 
         // ALLOC-7: a chunk's entry ends with the chunk. When it streams in again, PopulateAround revisits it; the site sets
         // still hold every site populated or built, so nothing is spawned or built twice.
-        _chunkWorld.ChunkEvicted += this.OnChunkEvicted;
+        _chunkWorld.Chunks.Evicted += this.OnChunkEvicted;
     }
 
     /// <summary>Gets the number of resident chunks already populated.</summary>
@@ -55,7 +55,7 @@ internal sealed class VillagePopulation
                 int cy = centerCy + dy;
                 long key = Chunk2D.PackKey(cx, cy);
                 // Only a resident chunk is recorded: its eviction removes it again (ALLOC-7).
-                if (!_chunkWorld.TryGetChunk(cx, cy, out Chunk2D? chunk) || chunk is null || !_populatedChunks.Add(key))
+                if (!_chunkWorld.Chunks.TryGet(cx, cy, out Chunk2D? chunk) || chunk is null || !_populatedChunks.Add(key))
                 {
                     continue;
                 }

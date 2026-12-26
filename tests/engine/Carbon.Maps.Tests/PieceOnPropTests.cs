@@ -36,7 +36,7 @@ public sealed class PieceOnPropTests
             restored.ImportDelta(ChunkDelta.Deserialize(delta.Serialize(currentTick: 0), currentTick: 0, TestStructures.Shipped));
         }
 
-        _ = restored.GetOrCreateChunk(chunkX, chunkY);
+        _ = restored.Chunks.GetOrCreate(chunkX, chunkY);
         restored.TryGetPropAt(tileX, tileY, out MapProp loaded).Should().BeTrue();
         loaded.Destructibility.IsDestroyed.Should().BeTrue();
     }
@@ -45,7 +45,7 @@ public sealed class PieceOnPropTests
     {
         for (int chunkX = 0; ; chunkX++)
         {
-            foreach (MapProp prop in world.GetOrCreateChunk(chunkX, 0).Props.Where(p => p.Destructibility.IsDestructible && !p.Destructibility.IsDestroyed))
+            foreach (MapProp prop in world.Chunks.GetOrCreate(chunkX, 0).Props.Where(p => p.Destructibility.IsDestructible && !p.Destructibility.IsDestroyed))
             {
                 return (chunkX, 0, prop);
             }

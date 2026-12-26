@@ -23,7 +23,7 @@ public sealed class TileWalkabilityGridTests
 
         // Load chunks around origin
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
-        Chunk2D chunk = world.GetOrCreateChunk(0, 0);
+        Chunk2D chunk = world.Chunks.GetOrCreate(0, 0);
 
         // Only the painted terrain is under test: generated trees or rocks on these tiles would block them.
         _ = chunk.Props.RemoveAll(static _ => true);
@@ -60,7 +60,7 @@ public sealed class TileWalkabilityGridTests
         ChunkWorld2D world = new(generator, tileSize: 32f);
 
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
-        Chunk2D chunk = world.GetOrCreateChunk(0, 0);
+        Chunk2D chunk = world.Chunks.GetOrCreate(0, 0);
 
         chunk.SetTile(5, 5, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
 
@@ -156,7 +156,7 @@ public sealed class TileWalkabilityGridTests
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL), tileSize: 32f);
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
-        Chunk2D chunk = world.GetOrCreateChunk(0, 0);
+        Chunk2D chunk = world.Chunks.GetOrCreate(0, 0);
         (int x, int y) = Enumerable.Range(1, Chunk2D.Size - 2)
             .SelectMany(ty => Enumerable.Range(0, Chunk2D.Size).Select(tx => (tx, ty)))
             .First(tile => !world.HasSolidPropAt(tile.tx, tile.ty) && !world.HasSolidPropAt(tile.tx, tile.ty - 1));
@@ -183,7 +183,7 @@ public sealed class TileWalkabilityGridTests
         ProceduralWorldGenerator generator = new(1337UL);
         ChunkWorld2D world = new(generator, tileSize: 32f);
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
-        Chunk2D chunk = world.GetOrCreateChunk(0, 0);
+        Chunk2D chunk = world.Chunks.GetOrCreate(0, 0);
 
         const int x = 4;
         const int y = 6;

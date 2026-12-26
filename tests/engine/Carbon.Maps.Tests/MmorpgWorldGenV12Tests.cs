@@ -127,7 +127,7 @@ public sealed class MmorpgWorldGenV12Tests
         {
             for (int cx = -1; cx <= 1 && !hasProp; cx++)
             {
-                Chunk2D chunk = world.GetOrCreateChunk(cx, cy);
+                Chunk2D chunk = world.Chunks.GetOrCreate(cx, cy);
                 for (int i = 0; i < chunk.Props.Count; i++)
                 {
                     MapProp candidate = chunk.Props[i];
@@ -159,7 +159,7 @@ public sealed class MmorpgWorldGenV12Tests
         Assert.Equal(0, world.ProcessPropRespawns(119UL, s_regrowth, 30, null, null, null));
         Assert.Equal(1, world.ProcessPropRespawns(120UL, s_regrowth, 30, null, null, null));
 
-        Chunk2D rebuilt = world.GetOrCreateChunk(targetChunkX, targetChunkY);
+        Chunk2D rebuilt = world.Chunks.GetOrCreate(targetChunkX, targetChunkY);
         int idx = rebuilt.Props.FindIndexAt(targetLocalX, targetLocalY);
         Assert.True(idx >= 0);
         Assert.False(rebuilt.Props[idx].Destructibility.IsDestroyed);
@@ -189,7 +189,7 @@ public sealed class MmorpgWorldGenV12Tests
         ChunkWorld2D world = new(new ProceduralWorldGenerator(99UL), tileSize: 32f);
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
 
-        Chunk2D chunk = world.GetOrCreateChunk(0, 0);
+        Chunk2D chunk = world.Chunks.GetOrCreate(0, 0);
         _ = chunk.Props.RemoveAll(static p => p.LocalTileX == 10 && p.LocalTileY == 10);
         chunk.SetTile(10, 10, new MapTile(BiomeKind.ShallowWater, 0.10f, 0.5f, 0.5f, false, 0));
         StructureTile bridge = TestStructures.Blueprint(StructureKind.WoodBridge);

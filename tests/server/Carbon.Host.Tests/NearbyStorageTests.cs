@@ -595,7 +595,7 @@ public sealed class NearbyStorageTests
         {
             int chunkX = Chunk2D.ToChunkCoord(this.X + dx);
             int chunkY = Chunk2D.ToChunkCoord(this.Y + dy);
-            _ = this.World.Chunks.GetOrCreateChunk(chunkX, chunkY);
+            _ = this.World.Chunks.Chunks.GetOrCreate(chunkX, chunkY);
             this.World.Chunks.TryGetDelta(chunkX, chunkY, out ChunkDelta? delta).Should().BeTrue();
             return delta!;
         }

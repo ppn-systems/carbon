@@ -70,7 +70,7 @@ public sealed class PropDomainTests
 
         // Load chunks around origin
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
-        Data.Chunk2D chunk = world.GetOrCreateChunk(0, 0);
+        Data.Chunk2D chunk = world.Chunks.GetOrCreate(0, 0);
 
         // Place a custom test tree at (200, 200)
         MapProp testTree = MapProp.Create(

@@ -57,8 +57,8 @@ public sealed partial class DeltaSyncAndDeterminismTests
         }
 
         Assert.True(client.Buildings.TryGetStructure(sx + 3, sy, out _));
-        Chunk2D a = server.GetOrCreateChunk(Chunk2D.ToChunkCoord(px), Chunk2D.ToChunkCoord(py));
-        Chunk2D b = client.GetOrCreateChunk(Chunk2D.ToChunkCoord(px), Chunk2D.ToChunkCoord(py));
+        Chunk2D a = server.Chunks.GetOrCreate(Chunk2D.ToChunkCoord(px), Chunk2D.ToChunkCoord(py));
+        Chunk2D b = client.Chunks.GetOrCreate(Chunk2D.ToChunkCoord(px), Chunk2D.ToChunkCoord(py));
         Assert.Equal(a.Props, b.Props);
     }
 
@@ -183,7 +183,7 @@ public sealed partial class DeltaSyncAndDeterminismTests
         {
             for (int cx = -3; cx <= 3; cx++)
             {
-                Chunk2D chunk = world.GetOrCreateChunk(cx, cy);
+                Chunk2D chunk = world.Chunks.GetOrCreate(cx, cy);
                 foreach (MapProp prop in chunk.Props)
                 {
                     if (prop.Destructibility.IsDestructible)

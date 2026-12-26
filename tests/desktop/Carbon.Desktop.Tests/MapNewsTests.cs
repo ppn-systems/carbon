@@ -462,7 +462,7 @@ public sealed class MapNewsTests
     private ChunkDelta ServerDelta(Action<ChunkWorld2D> change)
     {
         ChunkWorld2D server = new(new ProceduralWorldGenerator(1337UL));
-        _ = server.GetOrCreateChunk(0, 0);
+        _ = server.Chunks.GetOrCreate(0, 0);
         if (_world.TryGetDelta(0, 0, out ChunkDelta? held) && held is not null)
         {
             _ = server.ImportDelta(ChunkDelta.Deserialize(held.Serialize(0UL), 0UL, StructureCatalog.LoadEmbedded()));
@@ -482,7 +482,7 @@ public sealed class MapNewsTests
             for (int cx = -1; cx <= 1; cx++)
             {
                 ChunkMeshBuilder builder = new();
-                baker.Bake(builder, _world.GetOrCreateChunk(cx, cy), _world, art: null);
+                baker.Bake(builder, _world.Chunks.GetOrCreate(cx, cy), _world, art: null);
                 meshes[(cx, cy)] = builder.Vertices.ToArray();
             }
         }

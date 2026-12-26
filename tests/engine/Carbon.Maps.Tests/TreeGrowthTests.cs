@@ -105,7 +105,7 @@ public sealed class TreeGrowthTests
 
         ChunkWorld2D world = new(new ProceduralWorldGenerator(Seed));
         world.ImportDelta(ChunkDelta.Deserialize(delta!.Serialize(currentTick: 0UL), currentTick: 0UL, TestStructures.Shipped));
-        Assert.False(world.TryGetChunk(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out _), "the chunk is not loaded");
+        Assert.False(world.Chunks.TryGet(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out _), "the chunk is not loaded");
         Assert.Equal(1, Grow(world, s_rules.Trees.StageTicks(TreeGrowthStage.Stump, TickRate)));
 
         Assert.Equal(TreeGrowthStage.Sapling, StageAt(world, x, y));
@@ -240,7 +240,7 @@ public sealed class TreeGrowthTests
         {
             for (int cx = -3; cx <= 3; cx++)
             {
-                foreach (MapProp prop in world.GetOrCreateChunk(cx, cy).Props)
+                foreach (MapProp prop in world.Chunks.GetOrCreate(cx, cy).Props)
                 {
                     if (MapProp.IsTree(prop.Type))
                     {

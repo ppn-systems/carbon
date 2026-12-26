@@ -153,7 +153,7 @@ internal sealed class ExploredChunks
                 }
 
                 // A bake reads the neighbours' edge tiles, and the outer ring streams in over several frames.
-                if (!world.TryGetChunk(cx, cy, out Chunk2D? chunk) || chunk is null || ChunkSides.LoadedAround(world, cx, cy) != LoadedSides.All)
+                if (!world.Chunks.TryGet(cx, cy, out Chunk2D? chunk) || chunk is null || ChunkSides.LoadedAround(world, cx, cy) != LoadedSides.All)
                 {
                     allCompleted = false;
                     continue;

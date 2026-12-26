@@ -42,7 +42,7 @@ public sealed class WeatherFaultTests
     {
         (ChunkWorld2D world, int x, int y) = Shore();
         ChunkMeshBuilder builder = new();
-        world.TryGetChunk(Floor(x), Floor(y), out Chunk2D? chunk).Should().BeTrue();
+        world.Chunks.TryGet(Floor(x), Floor(y), out Chunk2D? chunk).Should().BeTrue();
 
         new ChunkGeometryBaker().Bake(builder, chunk!, world, VectorArtLibrary.LoadOrDefault()!);
 
@@ -60,7 +60,7 @@ public sealed class WeatherFaultTests
         (ChunkWorld2D world, int x, int y) = Shore();
         world.Buildings.ForcePlaceStructure(x, y, StructureKind.WoodBridge);
         world.IsBridgeAtWorld(x, y).Should().BeTrue();
-        world.TryGetChunk(Floor(x), Floor(y), out Chunk2D? chunk).Should().BeTrue();
+        world.Chunks.TryGet(Floor(x), Floor(y), out Chunk2D? chunk).Should().BeTrue();
         ChunkSky sky = new();
 
         sky.Ask(chunk!, world);
@@ -73,7 +73,7 @@ public sealed class WeatherFaultTests
     {
         (ChunkWorld2D world, int x, int y) = Land();
         world.Buildings.ForcePlaceStructure(x, y, StructureKind.RoofPillar);
-        world.TryGetChunk(Floor(x), Floor(y), out Chunk2D? chunk).Should().BeTrue();
+        world.Chunks.TryGet(Floor(x), Floor(y), out Chunk2D? chunk).Should().BeTrue();
         ChunkSky sky = new();
 
         sky.Ask(chunk!, world);

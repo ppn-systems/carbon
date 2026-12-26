@@ -135,7 +135,7 @@ public sealed class PlantingTests
         ChunkWorld2D server = new(new ProceduralWorldGenerator(Seed));
         ChunkWorld2D client = new(new ProceduralWorldGenerator(Seed));
         (int x, int y, _) = FindOpenGround(server);
-        _ = client.GetOrCreateChunk(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y));
+        _ = client.Chunks.GetOrCreate(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y));
 
         Assert.Equal(PlantOutcome.Planted, server.TryPlantTree(x, y, s_rules, 0UL, TickRate, out MapProp sapling));
         Assert.True(client.TrySetPropStateAt(
@@ -160,7 +160,7 @@ public sealed class PlantingTests
         (int x, int y) = FindTile(world, (tile, prop) =>
             prop is null && !tile.IsSolid && tile.Biome is not (BiomeKind.ShallowWater or BiomeKind.DeepOcean) &&
             BiomePropTables.TryGetPlantedTree(tile.Biome, out _));
-        return (x, y, world.GetTileAtWorld(x, y).Biome);
+        return (x, y, world.Chunks.LoadTile(x, y).Biome);
     }
 
     private static (int X, int Y) FindTile(ChunkWorld2D world, Func<MapTile, MapProp?, bool> match)
@@ -169,7 +169,7 @@ public sealed class PlantingTests
         {
             for (int cx = -3; cx <= 3; cx++)
             {
-                Chunk2D chunk = world.GetOrCreateChunk(cx, cy);
+                Chunk2D chunk = world.Chunks.GetOrCreate(cx, cy);
                 for (int ly = 0; ly < Chunk2D.Size; ly++)
                 {
                     for (int lx = 0; lx < Chunk2D.Size; lx++)

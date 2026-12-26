@@ -16,7 +16,7 @@ internal static class TerrainMeshPass
         terrain.Prepare(frame.Chunks, frame.View.Rect);
         System.Numerics.Matrix4x4 viewProj = frame.ViewProj;
         terrain.Begin(in viewProj);
-        foreach (Chunk2D chunk in frame.Chunks.ActiveChunks)
+        foreach (Chunk2D chunk in frame.Chunks.Chunks.Active)
         {
             terrain.RenderChunk(chunk);
         }

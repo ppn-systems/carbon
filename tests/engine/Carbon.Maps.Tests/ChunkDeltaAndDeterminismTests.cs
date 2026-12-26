@@ -31,7 +31,7 @@ public sealed class ChunkDeltaAndDeterminismTests
         Assert.False(world.HasSolidPropAt(tx, ty));
 
         world.UpdateAroundPosition(s_farAway, chunkRadius: 0, evictionRadius: 0);
-        _ = world.GetOrCreateChunk(Chunk2D.ToChunkCoord(tx), Chunk2D.ToChunkCoord(ty));
+        _ = world.Chunks.GetOrCreate(Chunk2D.ToChunkCoord(tx), Chunk2D.ToChunkCoord(ty));
 
         Assert.False(world.HasSolidPropAt(tx, ty));
     }
@@ -40,7 +40,7 @@ public sealed class ChunkDeltaAndDeterminismTests
     public void ImportDelta_ResidentChunk_AppliesImmediately()
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(42UL));
-        _ = world.GetOrCreateChunk(0, 0);
+        _ = world.Chunks.GetOrCreate(0, 0);
         ChunkDelta delta = new(0, 0);
         StructureTile wall = TestStructures.Blueprint(StructureKind.WoodWall);
         delta.Buildings.SetStructure(3, 4, in wall);
@@ -59,7 +59,7 @@ public sealed class ChunkDeltaAndDeterminismTests
 
         MapTile peeked = world.Ground.PeekTile(5000, -7000);
 
-        Assert.Equal(0, world.LoadedChunkCount);
+        Assert.Equal(0, world.Chunks.ActiveCount);
         Assert.Equal(generator.SampleTile(5000, -7000), peeked);
     }
 
@@ -71,7 +71,7 @@ public sealed class ChunkDeltaAndDeterminismTests
 
         _ = world.ResolveCircleCollision(ref position, radius: 8f, uint.MaxValue, out _);
 
-        Assert.Equal(0, world.LoadedChunkCount);
+        Assert.Equal(0, world.Chunks.ActiveCount);
     }
 
     [Fact]
@@ -80,14 +80,14 @@ public sealed class ChunkDeltaAndDeterminismTests
         ChunkWorld2D world = new(new ProceduralWorldGenerator(42UL));
         Chunk2D[] results = new Chunk2D[16];
 
-        Parallel.For(0, results.Length, i => results[i] = world.GetOrCreateChunk(3, -2));
+        Parallel.For(0, results.Length, i => results[i] = world.Chunks.GetOrCreate(3, -2));
 
         for (int i = 1; i < results.Length; i++)
         {
             Assert.Same(results[0], results[i]);
         }
 
-        Assert.Equal(1, world.LoadedChunkCount);
+        Assert.Equal(1, world.Chunks.ActiveCount);
     }
 
     [Fact]
@@ -268,7 +268,7 @@ public sealed class ChunkDeltaAndDeterminismTests
         {
             for (int cx = -4; cx <= 4; cx++)
             {
-                Chunk2D chunk = world.GetOrCreateChunk(cx, cy);
+                Chunk2D chunk = world.Chunks.GetOrCreate(cx, cy);
                 for (int i = 0; i < chunk.Props.Count; i++)
                 {
                     MapProp p = chunk.Props[i];

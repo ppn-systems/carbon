@@ -374,7 +374,7 @@ public sealed class MultiplayerSessionTests
 
                             int tx = ptx + dx;
                             int ty = pty + dy;
-                            MapTile tile = clientA.ChunkWorld.GetTileAtWorld(tx, ty);
+                            MapTile tile = clientA.ChunkWorld.Chunks.LoadTile(tx, ty);
                             if (tile.Biome is not BiomeKind.DeepOcean and not BiomeKind.ShallowWater &&
                                 !clientA.ChunkWorld.HasActivePropAt(tx, ty) &&
                                 !clientA.ChunkWorld.Buildings.TryGetStructure(tx, ty, out _))
@@ -557,7 +557,7 @@ public sealed class MultiplayerSessionTests
                 art.Should().NotBeNull();
                 ChunkGeometryBaker baker = new();
                 ChunkMeshBuilder builder = new();
-                baker.Bake(builder, overworld.GetOrCreateChunk(portalCx, portalCy), overworld, art);
+                baker.Bake(builder, overworld.Chunks.GetOrCreate(portalCx, portalCy), overworld, art);
                 builder.VertexCount.Should().BeGreaterThan(0);
 
                 // Verify subterranean CaveExit materializes and bakes cleanly in "caverns".
@@ -577,7 +577,7 @@ public sealed class MultiplayerSessionTests
                 exitRecord.FloorBeneath.Should().Be(StructureKind.None);
 
                 ChunkMeshBuilder cavernBuilder = new();
-                baker.Bake(cavernBuilder, caverns.GetOrCreateChunk(portalCx, portalCy), caverns, art);
+                baker.Bake(cavernBuilder, caverns.Chunks.GetOrCreate(portalCx, portalCy), caverns, art);
                 cavernBuilder.VertexCount.Should().BeGreaterThan(0);
             }
         }

@@ -25,7 +25,7 @@ internal sealed class VillagerPlacer
     /// <summary>Gets whether a villager can stand on a tile.</summary>
     public bool IsStandable(int tileX, int tileY)
     {
-        MapTile tile = _chunkWorld.GetTileAtWorld(tileX, tileY);
+        MapTile tile = _chunkWorld.Chunks.LoadTile(tileX, tileY);
         return tile.IsDryGround &&
             !_chunkWorld.HasSolidPropAt(tileX, tileY) &&
             !_chunkWorld.Buildings.IsSolidAt(tileX, tileY);

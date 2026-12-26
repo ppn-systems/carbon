@@ -120,7 +120,7 @@ internal sealed class MoonPools
     private static bool IsDeepShade(ChunkWorld2D world, Vector2 at)
     {
         int crowns = 0;
-        foreach (Chunk2D chunk in world.ActiveChunks)
+        foreach (Chunk2D chunk in world.Chunks.Active)
         {
             chunk.GetBounds(world.TileSize, out float minX, out float minY, out float maxX, out float maxY);
             if (at.X < minX - ShadeSpan || at.X > maxX + ShadeSpan || at.Y < minY - ShadeSpan || at.Y > maxY + ShadeSpan)

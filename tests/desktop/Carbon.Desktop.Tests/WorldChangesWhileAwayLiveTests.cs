@@ -341,7 +341,7 @@ public sealed class WorldChangesWhileAwayLiveTests
             int chunkX = Chunk2D.ToChunkCoord(_x);
             int chunkY = Chunk2D.ToChunkCoord(_y);
             this.Client.ChunkWorld.TryGetDelta(chunkX, chunkY, out ChunkDelta? delta).Should().BeTrue();
-            this.Client.ChunkWorld.TryGetChunk(chunkX, chunkY, out Chunk2D? chunk).Should().BeTrue();
+            this.Client.ChunkWorld.Chunks.TryGet(chunkX, chunkY, out Chunk2D? chunk).Should().BeTrue();
             return (delta!, chunk!);
         }
 

@@ -55,7 +55,7 @@ public sealed class OwnPlaceMarkTests : IDisposable
         this.Tell(WaystoneDestinationKind.Waystone, _world.WorldId, 40, 0);
         this.Marks(MapMarkKind.Waystone).Should().Be(1, "nobody has seen the tile since");
 
-        _ = _world.ChunkWorld.GetOrCreateChunk(1, 0);
+        _ = _world.ChunkWorld.Chunks.GetOrCreate(1, 0);
         this.Answer(1, 0);
         this.Marks(MapMarkKind.Waystone).Should().Be(0, "the server has told of the tile and no waystone stands on it");
 
@@ -69,7 +69,7 @@ public sealed class OwnPlaceMarkTests : IDisposable
     {
         // The client makes ground farther out than it asks the server about: what the seed makes holds no waystone.
         this.Tell(WaystoneDestinationKind.Waystone, _world.WorldId, 3 * 32, 0);
-        _ = _world.ChunkWorld.GetOrCreateChunk(3, 0);
+        _ = _world.ChunkWorld.Chunks.GetOrCreate(3, 0);
 
         this.Marks(MapMarkKind.Waystone, radiusTiles: 200f).Should().Be(1);
 

@@ -364,7 +364,7 @@ public sealed class WorldCollisionRecordedRunTests
             for (int i = 0; i < sites.Count; i += 3)
             {
                 Vector2 site = sites[i];
-                if (!world.TryGetChunk(Chunk2D.ToChunkCoord((int)MathF.Floor(site.X / TileSize)), Chunk2D.ToChunkCoord((int)MathF.Floor(site.Y / TileSize)), out Chunk2D? chunk) ||
+                if (!world.Chunks.TryGet(Chunk2D.ToChunkCoord((int)MathF.Floor(site.X / TileSize)), Chunk2D.ToChunkCoord((int)MathF.Floor(site.Y / TileSize)), out Chunk2D? chunk) ||
                     chunk is null || chunk.Props.SolidCircles.Length == 0)
                 {
                     continue;

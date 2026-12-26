@@ -163,7 +163,7 @@ public sealed class TreePlantingWorldTests
                     int y = cy + dy;
                     MapProp? prop = mirror.TryGetPropAt(x, y, out MapProp p) ? p : null;
                     if (!mirror.Buildings.TryGetStructure(x, y, out _) &&
-                        match(mirror.GetTileAtWorld(x, y), prop))
+                        match(mirror.Chunks.LoadTile(x, y), prop))
                     {
                         return (x, y);
                     }

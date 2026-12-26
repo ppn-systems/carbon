@@ -62,7 +62,7 @@ internal sealed class AimPass(LoadedArt art)
 
         if (isPlaceable)
         {
-            MapTile tile = chunks.GetTileAtWorld(tileX, tileY);
+            MapTile tile = chunks.Chunks.LoadTile(tileX, tileY);
             bool occupied = chunks.HasSolidPropAt(tileX, tileY) ||
                 chunks.HasGrowingTreeAt(tileX, tileY) ||
                 chunks.Buildings.TryGetStructure(tileX, tileY, out _) ||
