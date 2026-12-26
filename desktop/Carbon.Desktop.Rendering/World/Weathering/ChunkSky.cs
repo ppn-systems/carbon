@@ -18,8 +18,8 @@ namespace Carbon.Desktop.Rendering.World.Weathering;
 internal sealed class ChunkSky
 {
     private const int Size = Chunk2D.Size;
-    private const int Reach = RoomDetector.DefaultMaxRoofSpan;
-    private const int Around = Size + (2 * Reach);
+    private const int Margin = RoomDetector.DefaultMaxRoofSpan;
+    private const int Around = Size + (2 * Margin);
 
     private readonly SkyReach[] _reach = new SkyReach[Size * Size];
     private readonly bool[] _seen = new bool[Size * Size];
@@ -79,7 +79,7 @@ internal sealed class ChunkSky
         {
             for (int x = 0; x < Around; x++)
             {
-                bool support = buildings.Roofs.SupportsRoofAt(baseX + x - Reach, baseY + y - Reach);
+                bool support = buildings.Roofs.SupportsRoofAt(baseX + x - Margin, baseY + y - Margin);
                 _supports[(y * Around) + x] = support;
                 any |= support;
             }
@@ -145,9 +145,9 @@ internal sealed class ChunkSky
 
     private bool HasSupport(int lx, int ly)
     {
-        for (int y = ly; y <= ly + (2 * Reach); y++)
+        for (int y = ly; y <= ly + (2 * Margin); y++)
         {
-            for (int x = lx; x <= lx + (2 * Reach); x++)
+            for (int x = lx; x <= lx + (2 * Margin); x++)
             {
                 if (_supports[(y * Around) + x])
                 {
