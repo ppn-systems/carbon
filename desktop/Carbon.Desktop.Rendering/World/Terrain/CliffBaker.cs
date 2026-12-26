@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.World.Terrain.Cliffs;
+using Carbon.Desktop.Rendering.World.Terrain.Shores;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
@@ -67,7 +68,7 @@ internal sealed class CliffBaker
         float tileSize,
         IVectorArtLibrary? art)
     {
-        this.CornerFromWest(builder, lx, ly, wtx, wty, x, y, in tile, tileSize, art);
+        this.CornerFromWest(builder, lx, ly, x, y, in tile, tileSize, art);
         if (tile.HeightLevel == 0)
         {
             return;
@@ -98,7 +99,7 @@ internal sealed class CliffBaker
         // (The mirrored corner lies in the eastern tile, which is baked later: that tile draws it, BakeCornerFromWest.)
         if (south && !isWater && !west && CliffShape.HasStraightSide(_around, lx - 1, ly + 1, height, across: 1))
         {
-            CliffSidePainter.Corner(_around, builder, lx - 1, ly + 1, wtx - 1, wty + 1, x, y + s, isEast: true, art);
+            CliffSidePainter.Corner(_around, builder, lx - 1, ly + 1, x, y + s, isEast: true, art);
         }
 
         // Outer corners on a diagonal edge are chamfered: one slanted face replaces the south face and the
@@ -120,8 +121,17 @@ internal sealed class CliffBaker
         // 2. North face: top edge drop shadow down onto the northern tile.
         if ((mask & CliffFaceMask.North) != 0)
         {
-            builder.AddRectangle(new RectangleF(x, y, s, 2.5f), isWater ? WaterfallPainter.Deep : rock.Seam);
-            builder.AddRectangle(new RectangleF(x, y - 6f, s, 6f), s_dropShade);
+            if (isWater)
+            {
+                builder.AddRectangle(new RectangleF(x, y, s, 2.5f), WaterfallPainter.Deep);
+                builder.AddRectangle(new RectangleF(x, y - 6f, s, 6f), s_dropShade);
+            }
+            else
+            {
+                builder.AddRectangle(new RectangleF(x, y - ArtPixels.Size, s, ArtPixels.Size), rock.Seam);
+                builder.AddRectangle(new RectangleF(x, y - (4f * ArtPixels.Size), s, 3f * ArtPixels.Size), s_dropShade);
+                CliffLipPainter.North(builder, x, y, s, wty, ground);
+            }
         }
 
         // 3. East and west sides, seen from above; under a south face they stop where it starts.
@@ -134,7 +144,7 @@ internal sealed class CliffBaker
             }
             else
             {
-                CliffSidePainter.Side(builder, wtx, wty * 32, x + s, y, sideHeight, isEast: true, rock);
+                CliffSidePainter.Side(builder, wtx, x + s, y, sideHeight, isEast: true, rock, ground);
             }
         }
 
@@ -146,13 +156,27 @@ internal sealed class CliffBaker
             }
             else
             {
-                CliffSidePainter.Side(builder, wtx, wty * 32, x, y, sideHeight, isEast: false, rock);
+                CliffSidePainter.Side(builder, wtx, x, y, sideHeight, isEast: false, rock, ground);
+            }
+        }
+
+        // 4. Where a side meets the south face, one corner stone holds them together.
+        if (south && !isWater)
+        {
+            if (east)
+            {
+                CliffSidePainter.CornerStone(builder, x + s, y + s - FaceHeight, FaceHeight, isEast: true, in rock);
+            }
+
+            if (west)
+            {
+                CliffSidePainter.CornerStone(builder, x, y + s - FaceHeight, FaceHeight, isEast: false, in rock);
             }
         }
     }
 
     // The corner of a side of the western neighbour that lies in this tile, which is baked later than that one.
-    private void CornerFromWest(ChunkMeshBuilder builder, int lx, int ly, int wtx, int wty, float x, float y, in MapTile tile, float s, IVectorArtLibrary? art)
+    private void CornerFromWest(ChunkMeshBuilder builder, int lx, int ly, float x, float y, in MapTile tile, float s, IVectorArtLibrary? art)
     {
         ref readonly MapTile westTile = ref _around.TileAt(lx - 1, ly);
         byte height = westTile.HeightLevel;
@@ -162,6 +186,6 @@ internal sealed class CliffBaker
             return;
         }
 
-        CliffSidePainter.Corner(_around, builder, lx, ly + 1, wtx, wty + 1, x, y + s, isEast: false, art);
+        CliffSidePainter.Corner(_around, builder, lx, ly + 1, x, y + s, isEast: false, art);
     }
 }

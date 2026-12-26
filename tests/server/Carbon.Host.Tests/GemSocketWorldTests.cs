@@ -50,7 +50,9 @@ public sealed class GemSocketWorldTests
         f.World.Players.TryGetByConnection(Player, out PlayerState? jeweller).Should().BeTrue();
         jeweller!.Quest = QuestWorldFixture.QuestAt("mastery_gem");
 
-        f.World.TrySocketItem(Player, SocketAction.Insert, SwordSlot, 1, GemSlot).Status.Should().Be(OpStatus.Ok);
+        ValueTask<WorldMutationOutcome> inserted = f.World.SubmitSocketItemAsync(Player, SocketAction.Insert, SwordSlot, 1, GemSlot);
+        f.World.StepFixedTick();
+        (await inserted.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
 
         jeweller.Quest.Progress.Should().Be(1L, "the socket quest counts it");
         f.Bag()[SwordSlot].Sockets[1].Should().Be(Gem.Of(GemKind.Ruby, 1));
@@ -61,7 +63,9 @@ public sealed class GemSocketWorldTests
         CharacterRecord stored = (await f.Characters.FindByIdAsync(smith.Id).ConfigureAwait(true))!;
         stored.Gold.Should().Be(10_000 - 250, "a tier 5 insert costs 250 gold");
 
-        f.World.TrySocketItem(Player, SocketAction.Remove, SwordSlot, 1, 0).Status.Should().Be(OpStatus.Ok);
+        ValueTask<WorldMutationOutcome> removed = f.World.SubmitSocketItemAsync(Player, SocketAction.Remove, SwordSlot, 1, 0);
+        f.World.StepFixedTick();
+        (await removed.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
 
         f.Bag()[SwordSlot].Sockets.IsEmpty.Should().BeTrue();
         f.Bag().Values.Should().ContainSingle(s => s.ItemId == Ruby).Which.Quantity.Should().Be(1);

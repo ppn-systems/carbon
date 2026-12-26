@@ -4,7 +4,6 @@ using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Gameplay.Storage;
 using Carbon.Desktop.Hud.Storage;
 using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Tests.Fakes;

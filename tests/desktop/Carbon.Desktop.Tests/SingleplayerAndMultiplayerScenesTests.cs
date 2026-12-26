@@ -13,7 +13,6 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Gameplay.Input;
-using Carbon.Desktop.Gameplay.Repair;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Ui.Menu.Widgets;
@@ -466,8 +465,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
             state,
             _flow.Ui);
         InventoryInputController inv = new(_session);
-        RepairInteraction repair = new(_session, state.Windows, hud.RepairWindow, _flow.Options, _flow.Ui);
-        GameplayHotkeyRouter router = new(_session, hud, state, inv, repair, static () => { });
+        GameplayHotkeyRouter router = new(_session, hud, state, inv, static () => { });
 
         DesktopInputFrame frame = new() { ToggleSocialPressed = true };
         router.RouteToggles(in frame);

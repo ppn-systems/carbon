@@ -107,7 +107,7 @@ internal sealed class PlacementGhostRenderer
             }
             else
             {
-                FootprintArt.Draw(batch, art, type, tx, ty, width, height, tileSize, previewAlpha);
+                FootprintArt.Draw(batch, art, type, rotation, definition?.Category ?? StructureCategory.None, tx, ty, tileSize, previewAlpha);
             }
 
             RectangleF area = new(tx * tileSize, ty * tileSize, width * tileSize, height * tileSize);

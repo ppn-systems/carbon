@@ -299,7 +299,7 @@ internal sealed class WorldSessions
 
     /// <summary>Reads the vitals of the player on <paramref name="connectionId"/> from the world that holds it.</summary>
     public bool TryReadPartyVitals(ulong connectionId, out PartyVitalsSnapshot vitals) =>
-        this.WorldOf(connectionId).TryReadPartyVitals(connectionId, out vitals);
+        this.WorldOf(connectionId).Features.PartyRewards.TryReadPartyVitals(connectionId, out vitals);
 
     /// <summary>Tells a line to the players of every world (ADR-102 D1).</summary>
     public void NotifyEveryWorld(SystemNoticeKind kind, string[] args)

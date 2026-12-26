@@ -70,7 +70,7 @@ internal sealed class PillarLampRenderer
         for (int i = 0; i < _layout.Lanterns.Count; i++)
         {
             (int tx, int ty) = _layout.Lanterns[i];
-            Vector2 at = GlassOf((tx, ty), tileSize);
+            Vector2 at = StallLampLayout.GlassOf(tx, ty, tileSize);
             if (at.X < view.X - tileSize || at.X > view.X + view.Width + tileSize ||
                 at.Y < view.Y - tileSize || at.Y > view.Y + view.Height + tileSize)
             {
@@ -112,7 +112,7 @@ internal sealed class PillarLampRenderer
         _near.Clear();
         for (int i = 0; i < _layout.Lanterns.Count; i++)
         {
-            _near.Add((Vector2.DistanceSquared(GlassOf(_layout.Lanterns[i], tileSize), centre), i));
+            _near.Add((Vector2.DistanceSquared(StallLampLayout.GlassOf(_layout.Lanterns[i].Tx, _layout.Lanterns[i].Ty, tileSize), centre), i));
         }
 
         CollectionsMarshal.AsSpan(_near).Sort();
@@ -120,7 +120,7 @@ internal sealed class PillarLampRenderer
         for (int n = 0; n < Math.Min(MostLit, _near.Count); n++)
         {
             int i = _near[n].Lantern;
-            Vector2 at = GlassOf(_layout.Lanterns[i], tileSize);
+            Vector2 at = StallLampLayout.GlassOf(_layout.Lanterns[i].Tx, _layout.Lanterns[i].Ty, tileSize);
             int before = lights.Count;
             StationLights.Shine(lights, in lamp, at, scene.Time, AmbientAnimator.Hash01(2003u, i), scene.SteadyLight, in view, share);
             if (lights.Count > before)
@@ -129,7 +129,4 @@ internal sealed class PillarLampRenderer
             }
         }
     }
-
-    private static Vector2 GlassOf((int Tx, int Ty) pillar, float tileSize) =>
-        new((pillar.Tx + 0.5f) * tileSize, (pillar.Ty + 0.25f) * tileSize);
 }

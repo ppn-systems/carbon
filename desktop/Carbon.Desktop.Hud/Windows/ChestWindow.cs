@@ -1,24 +1,36 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.Session;
+using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Storage;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>The storage chest window (ADR-072).</summary>
-public sealed class ChestWindow : HudViewWindow<ChestView>
+public sealed class ChestWindow : HudServerWindow<ChestView>
 {
     private readonly HudSurface _surface;
     private readonly ItemCardPopup _card = new();
     private readonly ChestModalWidget _widget = new();
 
-    internal ChestWindow(HudSurface surface) => _surface = surface;
+    private readonly ToastFeedWidget _toasts;
+    private readonly ChestGestures _gestures;
+
+    internal ChestWindow(HudSurface surface, ToastFeedWidget toasts, TimeProvider time)
+    {
+        _surface = surface;
+        _toasts = toasts;
+        _gestures = new ChestGestures(this, toasts, time);
+    }
 
     /// <summary>Gets or sets the bag slot being dragged in the window, or -1.</summary>
     public int DragBagSlot { get; set; } = -1;
@@ -32,6 +44,39 @@ public sealed class ChestWindow : HudViewWindow<ChestView>
     {
         this.DragBagSlot = -1;
         this.DragChestSlot = -1;
+    }
+
+    internal override ChestView? Active(IWorldSession session) => session.Storage.Active;
+
+    internal override void Dismiss(IWorldSession session) => session.Storage.Close();
+
+    internal override bool IsInReach(IWorldSession session, ChestView view) =>
+        StationWindowReach.CanStillReach(session, view.TileX, view.TileY);
+
+    internal override void Followed(IWorldSession session, ChestView? active)
+    {
+        if (active is null)
+        {
+            _gestures.Reset();
+            _gestures.Bulk.Stop();
+        }
+        else if (_gestures.Bulk.Kind != ChestBulkKind.None)
+        {
+            Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+            session.CopyInventorySlots(bag);
+            if (_gestures.Bulk.Step(active, bag, session.Storage, session.Items.Rules, _surface.State.Marks.Favorites) is { } reason)
+            {
+                _toasts.Push(GameText.Get(reason), NoticeTone.Warning);
+            }
+        }
+    }
+
+    internal override void HandleInput(IWorldSession session, in HudWindowInput input)
+    {
+        if (this.Content is ChestView chest)
+        {
+            _gestures.Handle(session, chest, in input);
+        }
     }
 
     internal override void Render(in HudWindowFrame f)

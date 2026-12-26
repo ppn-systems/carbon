@@ -20,15 +20,18 @@ internal static class FootprintArt
 {
     private static readonly ColorRgba s_textOutline = new(10, 12, 18, 255);
 
-    /// <summary>Draws the art of a structure on every tile of its footprint.</summary>
+    /// <summary>
+    /// Draws a piece of art once, at its anchor, in the facing <paramref name="rotation"/> gives it: the same drawing as the
+    /// baked tile.
+    /// </summary>
     public static void Draw(
         GeometryBatch batch,
         IVectorArtLibrary? art,
         StructureKind type,
+        StructureRotation rotation,
+        StructureCategory category,
         int anchorX,
         int anchorY,
-        int width,
-        int height,
         float tileSize,
         byte alpha)
     {
@@ -37,20 +40,26 @@ internal static class FootprintArt
             return;
         }
 
-        BonePose pose = BonePose.Identity;
+        StructureDrawing drawing = StructureDrawing.Of(structArt, rotation, category, open: false);
+        BonePose pose = TurnedPose(in drawing);
         float scale = tileSize / 32f;
-        for (int dy = 0; dy < height; dy++)
+        Vector2 origin = new(anchorX * tileSize, anchorY * tileSize);
+        for (int i = 0; i < drawing.Shapes.Length; i++)
         {
-            for (int dx = 0; dx < width; dx++)
-            {
-                Vector2 origin = new((anchorX + dx) * tileSize, (anchorY + dy) * tileSize);
-                CompiledVectorShape[] shapes = structArt.Shapes;
-                for (int i = 0; i < shapes.Length; i++)
-                {
-                    RigShapePainter.DrawShapeAt(batch, in shapes[i], in pose, origin, scale, scale, hitFlash: 0f, alpha: alpha);
-                }
-            }
+            RigShapePainter.DrawShapeAt(batch, in drawing.Shapes[i], in pose, origin, scale, scale, hitFlash: 0f, alpha: alpha);
         }
+    }
+
+    // The footprint turn of the baked tile, as a pose.
+    private static BonePose TurnedPose(in StructureDrawing drawing)
+    {
+        // Where the turned art's own origin lands is the push the pose needs after rotating about it.
+        Vector2 push = new FootprintTurn(drawing.TilesWide * 32f, drawing.TilesHigh * 32f, drawing.Turns).Apply(Vector2.Zero);
+        BonePose pose = BonePose.Identity;
+        pose.RotRad = drawing.Turns * (MathF.PI / 2f);
+        pose.Dx = push.X;
+        pose.Dy = push.Y;
+        return pose;
     }
 
     /// <summary>Draws the outline of a rectangle in dashes.</summary>

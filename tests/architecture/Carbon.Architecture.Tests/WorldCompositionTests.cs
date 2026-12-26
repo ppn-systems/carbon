@@ -56,11 +56,7 @@ public sealed class WorldCompositionTests
     ];
 
     /// <summary>Remove a name when its file goes. A new feature is a class in its folder, not a new name here.</summary>
-    private static readonly string[] s_partialFiles =
-    [
-        "AuthoritativeWorld.cs",
-        "AuthoritativeWorld.Features.cs",
-    ];
+    private static readonly string[] s_partialFiles = [];
 
     /// <summary>
     /// The router moves a player between worlds, so it looks worlds up. It is not a feature of one world.
@@ -72,10 +68,10 @@ public sealed class WorldCompositionTests
     /// Interfaces <c>AuthoritativeWorld</c> implements, those it inherits through another one of <c>server/</c>
     /// included. May only shrink (ADR-130 D4).
     /// </summary>
-    private const int WorldInterfaces = 16;
+    private const int WorldInterfaces = 11;
 
     /// <summary>Times a constructor or a <c>Compose…</c> method of <c>AuthoritativeWorld</c> passes <c>this</c> on. May only shrink (ADR-130 D4).</summary>
-    private const int WorldPassesItself = 1;
+    private const int WorldPassesItself = 0;
 
     /// <summary>
     /// Cycles of one world's construction that are closed with <c>Late&lt;T&gt;</c>. May only shrink (ADR-130 D2). Part 3 of
