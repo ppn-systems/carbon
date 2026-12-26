@@ -11,9 +11,9 @@ namespace Carbon.Host.Tests;
 internal static class ForgeWorldTestExtensions
 {
     /// <summary>Runs one unprotected attempt: <see cref="OpStatus.Ok"/> on a success, <see cref="OpStatus.EnhancementFailed"/> on a failed roll.</summary>
-    public static OpStatus TryUpgradeInventoryItem(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, uint deterministicRollSeed = 0U)
+    public static OpStatus TryUpgradeInventoryItem(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex)
     {
-        WorldMutationOutcome outcome = world.TryEnhanceInventoryItem(connectionId, slotIndex, protectionItemId: 0, deterministicRollSeed);
+        WorldMutationOutcome outcome = world.TryEnhanceInventoryItem(connectionId, slotIndex, protectionItemId: 0);
         return outcome.Status != OpStatus.Ok || ForgeEnhancementReceipt.Unpack(outcome.Revision).Outcome == EnhancementOutcome.Success
             ? outcome.Status
             : OpStatus.EnhancementFailed;
