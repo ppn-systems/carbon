@@ -72,26 +72,9 @@ internal sealed class ProjectileImpactService : IProjectileHitHandler
                 knockbackSpeed: 85f,
                 weaponStrike: projectile.IsWeaponShot);
 
-            if (damaged &&
-                !string.IsNullOrEmpty(projectile.ProcEffectKey) &&
-                _simulation.Entities.IsAlive(monster) &&
-                _statusEffects.Catalog.TryGetByKey(projectile.ProcEffectKey, out StatusEffectDefinition procDef))
+            if (damaged && _simulation.Entities.IsAlive(monster))
             {
-                DeterministicRandom rng = _entropy.KeyAt(_clock.CurrentTick).CreateRandom(
-                    GameplayDomain.StatusProc,
-                    _clock.CurrentTick,
-                    projectile.OwnerNetworkId,
-                    ((ulong)(uint)projectile.Entity.Id << 32) | (uint)monster.Id);
-                if (rng.NextFloat() < projectile.ProcChance)
-                {
-                    _ = _statusEffects.Apply(
-                        monster,
-                        procDef,
-                        ownerState.Entity,
-                        StatusSource.Skill,
-                        projectile.VisualArchetype,
-                        level: projectile.ProcLevel);
-                }
+                this.Afflict(in projectile, monster, ownerState.Entity);
             }
         }
     }
@@ -147,18 +130,9 @@ internal sealed class ProjectileImpactService : IProjectileHitHandler
             knockbackSpeed: 85f,
             projectile.IsWeaponShot,
             projectile.DamageKind);
-        if (damaged && ReferenceEquals(shooter.Bout, fighter) && !string.IsNullOrEmpty(projectile.ProcEffectKey) &&
-            _statusEffects.Catalog.TryGetByKey(projectile.ProcEffectKey, out StatusEffectDefinition procDef))
+        if (damaged && ReferenceEquals(shooter.Bout, fighter))
         {
-            DeterministicRandom rng = _entropy.KeyAt(_clock.CurrentTick).CreateRandom(
-                GameplayDomain.StatusProc,
-                _clock.CurrentTick,
-                projectile.OwnerNetworkId,
-                ((ulong)(uint)projectile.Entity.Id << 32) | (uint)target.Id);
-            if (rng.NextFloat() < projectile.ProcChance)
-            {
-                _ = _statusEffects.Apply(target, procDef, shooter.Entity, StatusSource.Skill, projectile.VisualArchetype, level: projectile.ProcLevel);
-            }
+            this.Afflict(in projectile, target, shooter.Entity);
         }
 
         return true;
@@ -199,6 +173,26 @@ internal sealed class ProjectileImpactService : IProjectileHitHandler
         }
 
         return true;
+    }
+
+    // Rolls what the shot may inflict on a body it wounded, the same way for a monster and for an opponent.
+    private void Afflict(in ProjectileState projectile, Entity target, Entity caster)
+    {
+        if (projectile.Affliction is not { } affliction ||
+            !_statusEffects.Catalog.TryGetByKey(affliction.EffectKey, out StatusEffectDefinition definition))
+        {
+            return;
+        }
+
+        DeterministicRandom rng = _entropy.KeyAt(_clock.CurrentTick).CreateRandom(
+            GameplayDomain.StatusProc,
+            _clock.CurrentTick,
+            projectile.OwnerNetworkId,
+            ((ulong)(uint)projectile.Entity.Id << 32) | (uint)target.Id);
+        if (rng.NextFloat() < affliction.Chance)
+        {
+            _ = _statusEffects.Apply(target, definition, caster, StatusSource.Skill, affliction.SkillId, level: affliction.Level);
+        }
     }
 
     // Whether the body lies on the path and earlier along it than the best so far, which it then becomes.
