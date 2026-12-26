@@ -55,7 +55,7 @@ public sealed class FarmPlotStore
         {
             for (int i = 0; i < count; i++)
             {
-                long key = Key(packet.TileXs[i], packet.TileYs[i]);
+                long key = TileKey.Pack(packet.TileXs[i], packet.TileYs[i]);
                 if ((packet.PlotFlags[i] & FarmPlotSync.FlagRemoved) != 0)
                 {
                     _ = _plots.Remove(key);
@@ -133,7 +133,7 @@ public sealed class FarmPlotStore
     {
         lock (_gate)
         {
-            if (this.Rules is not { } rules || !_plots.TryGetValue(Key(tileX, tileY), out Entry? entry))
+            if (this.Rules is not { } rules || !_plots.TryGetValue(TileKey.Pack(tileX, tileY), out Entry? entry))
             {
                 view = default;
                 return false;
@@ -170,8 +170,6 @@ public sealed class FarmPlotStore
     }
 
     private static int Minutes(double seconds) => (int)Math.Ceiling(seconds / 60.0);
-
-    private static long Key(int tileX, int tileY) => ((long)tileX << 32) | (uint)tileY;
 
     private sealed class Entry
     {

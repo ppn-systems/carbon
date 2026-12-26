@@ -2,14 +2,28 @@
 
 using System;
 using System.Threading;
-using Carbon.Abstractions.Achievements;
 using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Social;
-using Carbon.Abstractions.World;
+using Carbon.Application.World;
+using Carbon.Handlers.Fishing;
+using Carbon.Handlers.Duels;
+using Carbon.Handlers.Bounties;
+using Carbon.Handlers.PlayerTrade;
+using Carbon.Handlers.Storage;
+using Carbon.Handlers.Smelting;
+using Carbon.Handlers.Traders;
+using Carbon.Handlers.LuckyWheel;
+using Carbon.Handlers.Harvest;
+using Carbon.Handlers.Shrines;
+using Carbon.Handlers.Farming;
+using Carbon.Handlers.Pets;
+using Carbon.Handlers.Seasons;
+using Carbon.Handlers.Quests;
+using Carbon.Handlers.Treasure;
 using Carbon.Handlers.Commands;
 using Carbon.Handlers.Configuration;
 using Carbon.Handlers.Entities;
@@ -41,7 +55,8 @@ internal static class HostStartupBindings
         INetworkApplicationBuilder builder,
         bool loopbackOnly,
         IAuthService authService,
-        IAuthoritativeWorld world,
+        WorldDirectory world,
+        WorldPorts ports,
         SessionTransportRegistry transportRegistry,
         GameConfigStore configStore,
         ILogger logger,
@@ -61,9 +76,24 @@ internal static class HostStartupBindings
         builder = builder
             .MapHandlers(() => new IdentityHandlers(authService, world, transportRegistry, configStore, singleplayerLoopbackOnly: loopbackOnly, roleTracker: roleTracker, commandDispatcher: commandDispatcher, visibility: world, passwords: passwords, sessionSuperseded: new SupersededSessionCloser(transportRegistry, logger).Dismiss))
             .MapHandlers(() => new ConfigHandlers(configStore))
-            .MapHandlers(() => new MapHandlers(world, transportRegistry, world, visibility: world))
+            .MapHandlers(() => new MapHandlers(world, transportRegistry, ports.Farming, world, visibility: world))
             .MapHandlers(() => new EntityHandlers(world, transportRegistry))
             .MapHandlers(() => new ItemHandlers(world, transportRegistry))
+            .MapHandlers(() => new FishingHandlers(ports.Fishing, transportRegistry))
+            .MapHandlers(() => new DuelHandlers(ports.Duels, transportRegistry))
+            .MapHandlers(() => new BountyHandlers(ports.Bounties, transportRegistry))
+            .MapHandlers(() => new PlayerTradeHandlers(ports.PlayerTrade, transportRegistry))
+            .MapHandlers(() => new ChestHandlers(ports.Storage, transportRegistry))
+            .MapHandlers(() => new FurnaceHandlers(ports.Smelting, transportRegistry))
+            .MapHandlers(() => new TraderHandlers(ports.Trade, transportRegistry))
+            .MapHandlers(() => new LuckyWheelHandlers(ports.LuckyWheel, transportRegistry))
+            .MapHandlers(() => new HarvestHandlers(ports.Harvest, transportRegistry))
+            .MapHandlers(() => new ShrineHandlers(ports.Shrines, transportRegistry))
+            .MapHandlers(() => new FarmHandlers(ports.Farming, transportRegistry))
+            .MapHandlers(() => new PetHandlers(ports.Pets, transportRegistry))
+            .MapHandlers(() => new SeasonHandlers(ports.Seasons, transportRegistry))
+            .MapHandlers(() => new QuestHandlers(ports.Quests, transportRegistry))
+            .MapHandlers(() => new TreasureHandlers(ports.Treasure, transportRegistry))
             .ConfigureDispatchOptions(o =>
             {
                 _ = o.WithMiddleware(new PermissionMiddleware())
@@ -84,11 +114,8 @@ internal static class HostStartupBindings
 
         if (social is not null)
         {
-            builder = builder.MapHandlers(() => new SocialHandlers(social, transportRegistry, world as IWorldGuildWarService));
-            if (world is IAchievementService achievements)
-            {
-                builder = builder.MapHandlers(() => new AchievementHandlers(achievements, transportRegistry));
-            }
+            builder = builder.MapHandlers(() => new SocialHandlers(social, transportRegistry, world));
+            builder = builder.MapHandlers(() => new AchievementHandlers(world, transportRegistry));
         }
 
         if (mail is not null)

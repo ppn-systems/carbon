@@ -26,7 +26,8 @@ description: >-
 ## A new world feature
 
 - A class in `World/<Feature>` that takes in its constructor only what it calls.
-- One line that builds it in its area under `World/Hosting/Composition`, one property in `WorldFeatures`, and one step in `WorldTickOrder` if it ticks.
+- In its area under `World/Hosting/Composition` one line that builds it and one property; one property in `WorldFeatures`, one line in `WorldFeaturesAssembly`, and one step in `WorldTickOrder` if it ticks.
+- What nothing outside its area reads is a local there, not a property.
 - The finished parts and the composition's areas are never handed to a feature: they would become a place to look services up.
 - The world itself builds nothing and lends itself to no feature (ADR-130).
 

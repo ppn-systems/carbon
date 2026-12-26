@@ -38,7 +38,7 @@ public static class BuiltInCommandCatalog
         commands.AddRange(new NavigationCommands(deps.Roster, deps.World, deps.ZoneTransfer ?? deps.World as Carbon.Abstractions.World.IWorldZoneTransferService, deps.World.TileSize).CreateCommands(binder));
         commands.AddRange(new InventoryCommands(deps.Roster, deps.World).CreateCommands(binder));
         commands.AddRange(new CombatCommands(deps.Roster, deps.World).CreateCommands(binder));
-        commands.AddRange(new EnvironmentCommands(deps.Authorization, deps.World, deps.World).CreateCommands(binder));
+        commands.AddRange(new EnvironmentCommands(deps.Authorization, deps.World).CreateCommands(binder));
         commands.AddRange(new ModInspectionCommands(deps.ModCatalog).CreateCommands(binder));
 
         if (deps.ChatEvidence is { } evidence && deps.Notices is { } notices)

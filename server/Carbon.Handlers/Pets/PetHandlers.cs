@@ -3,6 +3,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
@@ -11,10 +12,22 @@ using Carbon.Handlers.Internal;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 
-namespace Carbon.Handlers.Entities;
+namespace Carbon.Handlers.Pets;
 
-public sealed partial class EntityHandlers
+/// <summary>Pet packets (ADR-104).</summary>
+[PacketHandler("Carbon.Pets")]
+public sealed class PetHandlers
 {
+    private readonly IConnectionPort<IWorldPetService> _pets;
+    private readonly ISessionTransportRegistry _transports;
+
+    /// <summary>Initializes a new instance of the <see cref="PetHandlers"/> class.</summary>
+    public PetHandlers(IConnectionPort<IWorldPetService> pets, ISessionTransportRegistry transports)
+    {
+        _pets = pets ?? throw new ArgumentNullException(nameof(pets));
+        _transports = transports ?? throw new ArgumentNullException(nameof(transports));
+    }
+
     /// <summary>Opcode <c>0x120C</c>. Summons, dismisses, feeds or releases a pet (ADR-104).</summary>
     [PacketOpcode(EntityOpCode.PetCommand)]
     [PacketPermission(PermissionLevel.USER)]
@@ -36,7 +49,7 @@ public sealed partial class EntityHandlers
             return;
         }
 
-        WorldMutationOutcome outcome = await _world.SubmitPetCommandAsync(connectionId, action, slot, bagSlot).ConfigureAwait(false);
+        WorldMutationOutcome outcome = await _pets.Resolve(connectionId).SubmitPetCommandAsync(connectionId, action, slot, bagSlot).ConfigureAwait(false);
 
         // A refusal of the pet rules already went out as a PetStatus; only a queue failure would go unanswered.
         if (outcome.Status != OpStatus.Ok)

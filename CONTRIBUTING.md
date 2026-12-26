@@ -173,10 +173,11 @@ Pull requests to `master` are validated by the CI workflow (`.github/workflows/c
 
 | Job | Description |
 | :--- | :--- |
-| **Build once** | Every solution in `Release` with `TreatWarningsAsErrors` |
+| **Build once** | The layer and test solutions in `Release` with `TreatWarningsAsErrors`, without analyzers, for the test jobs |
+| **Analyze** | `Carbon.slnx` and the architecture tests in `Release` with the analyzers |
 | **Test suites** | Contracts, engine, graphics, server configuration and architecture, one after another; the job names each suite that failed |
-| **Test desktop** | The desktop suite |
-| **Test server** | The server suite in two shards |
+| **Test desktop** | The desktop suite in several processes, then two live clients |
+| **Test server** | The server suite in two jobs of several processes |
 | **Test PostgreSQL stores** | The PostgreSQL cases of the store tests |
 | **Debug build and drawn frame** | A Debug server and one rendered frame |
 | **Build the server image** | `deploy/Dockerfile.host`, started with `--verify-boot` |
