@@ -1,0 +1,312 @@
+CARBON_FOCUS_TILE '12,-7' -> focusTile=12,-7
+CARBON_FOCUS_TILE ' 12 , -7 ' -> focusTile=12,-7
+CARBON_FOCUS_TILE '1.5,2' -> -
+CARBON_FOCUS_TILE '12' -> -
+CARBON_FOCUS_TILE '1,2,3' -> -
+CARBON_FOCUS_TILE 'a,b' -> -
+CARBON_FOCUS_TILE '' -> -
+CARBON_FOCUS_TILE '   ' -> -
+CARBON_FOCUS_BIOME 'RedMesa' -> focusBiome=RedMesa
+CARBON_FOCUS_BIOME 'redmesa' -> focusBiome=RedMesa
+CARBON_FOCUS_BIOME ' RedMesa ' -> focusBiome=RedMesa
+CARBON_FOCUS_BIOME '0' -> focusBiome=DeepOcean
+CARBON_FOCUS_BIOME '999' -> -
+CARBON_FOCUS_BIOME 'Moon' -> -
+CARBON_FOCUS_BIOME '' -> -
+CARBON_FOCUS_BIOME '   ' -> -
+CARBON_MACRO_VIEW '1' -> macroView=True
+CARBON_MACRO_VIEW '0' -> -
+CARBON_MACRO_VIEW 'true' -> -
+CARBON_MACRO_VIEW ' 1 ' -> -
+CARBON_MACRO_VIEW '' -> -
+CARBON_MACRO_VIEW '   ' -> -
+CARBON_TIME_OF_DAY '0' -> startHour=0
+CARBON_TIME_OF_DAY '17.5' -> startHour=17.5
+CARBON_TIME_OF_DAY ' 6 ' -> startHour=6
+CARBON_TIME_OF_DAY '24' -> startHour=24
+CARBON_TIME_OF_DAY '99' -> startHour=99
+CARBON_TIME_OF_DAY '-3' -> startHour=-3
+CARBON_TIME_OF_DAY 'noon' -> -
+CARBON_TIME_OF_DAY '' -> -
+CARBON_TIME_OF_DAY '   ' -> -
+CARBON_DAY_LENGTH '120' -> dayLength=120
+CARBON_DAY_LENGTH ' 30 ' -> dayLength=30
+CARBON_DAY_LENGTH '0' -> dayLength=0
+CARBON_DAY_LENGTH '-5' -> dayLength=-5
+CARBON_DAY_LENGTH 'long' -> -
+CARBON_DAY_LENGTH '' -> -
+CARBON_DAY_LENGTH '   ' -> -
+CARBON_WEATHER 'rain' -> rain=True
+CARBON_WEATHER 'clear' -> rain=False
+CARBON_WEATHER 'Rain' -> -
+CARBON_WEATHER ' rain ' -> -
+CARBON_WEATHER 'fog' -> -
+CARBON_WEATHER '' -> -
+CARBON_WEATHER '   ' -> -
+CARBON_WEATHER_PAST '1,2' -> weatherPast=WeatherPast { RainSeconds = 1, SinceSeconds = 2 }
+CARBON_WEATHER_PAST '-1.5,2e3' -> weatherPast=WeatherPast { RainSeconds = -1.5, SinceSeconds = 2000 }
+CARBON_WEATHER_PAST ' 1 , 2 ' -> weatherPast=WeatherPast { RainSeconds = 1, SinceSeconds = 2 }
+CARBON_WEATHER_PAST '1' -> -
+CARBON_WEATHER_PAST '1,2,3' -> -
+CARBON_WEATHER_PAST 'a,b' -> -
+CARBON_WEATHER_PAST '1;2' -> -
+CARBON_WEATHER_PAST '' -> -
+CARBON_WEATHER_PAST '   ' -> -
+CARBON_TIME_SCALE '5' -> timeScale=5
+CARBON_TIME_SCALE ' 2 ' -> timeScale=2
+CARBON_TIME_SCALE '0.1' -> timeScale=0.1
+CARBON_TIME_SCALE '0' -> timeScale=0.1
+CARBON_TIME_SCALE '-4' -> timeScale=0.1
+CARBON_TIME_SCALE '1000' -> timeScale=1000
+CARBON_TIME_SCALE '5000' -> timeScale=1000
+CARBON_TIME_SCALE 'fast' -> -
+CARBON_TIME_SCALE '' -> -
+CARBON_TIME_SCALE '   ' -> -
+CARBON_SCREENSHOT_PATH '/tmp/a b' -> screenshotPath='/tmp/a b'
+CARBON_SCREENSHOT_PATH '  relative/dir  ' -> screenshotPath='  relative/dir  '
+CARBON_SCREENSHOT_PATH '' -> -
+CARBON_SCREENSHOT_PATH '   ' -> screenshotPath='   '
+CARBON_CAPTURE_FRAMES '30' -> captureFrames=30
+CARBON_CAPTURE_FRAMES ' 7 ' -> captureFrames=7
+CARBON_CAPTURE_FRAMES '0' -> -
+CARBON_CAPTURE_FRAMES '-1' -> -
+CARBON_CAPTURE_FRAMES '240' -> captureFrames=240
+CARBON_CAPTURE_FRAMES '241' -> captureFrames=240
+CARBON_CAPTURE_FRAMES '2.5' -> -
+CARBON_CAPTURE_FRAMES 'many' -> -
+CARBON_CAPTURE_FRAMES '' -> -
+CARBON_CAPTURE_FRAMES '   ' -> -
+CARBON_FRAME_STATS '360' -> frameStats=360
+CARBON_FRAME_STATS '0' -> -
+CARBON_FRAME_STATS '-1' -> -
+CARBON_FRAME_STATS '100000' -> frameStats=100000
+CARBON_FRAME_STATS '100001' -> frameStats=100000
+CARBON_FRAME_STATS 'all' -> -
+CARBON_FRAME_STATS '' -> -
+CARBON_FRAME_STATS '   ' -> -
+CARBON_GRAPHICS_QUALITY 'low' -> quality='low'
+CARBON_GRAPHICS_QUALITY '  High  ' -> quality='High'
+CARBON_GRAPHICS_QUALITY 'ultra' -> quality='ultra'
+CARBON_GRAPHICS_QUALITY '' -> -
+CARBON_GRAPHICS_QUALITY '   ' -> quality=''
+CARBON_WINDOW_SIZE '1920x1080' -> windowSize=(1920, 1080)
+CARBON_WINDOW_SIZE ' 2560X1440 ' -> windowSize=(2560, 1440)
+CARBON_WINDOW_SIZE '320x200' -> windowSize=(320, 200)
+CARBON_WINDOW_SIZE '319x200' -> -
+CARBON_WINDOW_SIZE '320x199' -> -
+CARBON_WINDOW_SIZE '7680x4320' -> windowSize=(7680, 4320)
+CARBON_WINDOW_SIZE '7681x4320' -> -
+CARBON_WINDOW_SIZE '7680x4321' -> -
+CARBON_WINDOW_SIZE '1920' -> -
+CARBON_WINDOW_SIZE 'wide' -> -
+CARBON_WINDOW_SIZE '' -> -
+CARBON_WINDOW_SIZE '   ' -> -
+CARBON_MENU_MOTION '1' -> -
+CARBON_MENU_MOTION '0' -> menuMotion=False
+CARBON_MENU_MOTION 'true' -> -
+CARBON_MENU_MOTION ' 1 ' -> -
+CARBON_MENU_MOTION '' -> -
+CARBON_MENU_MOTION '   ' -> -
+CARBON_AUTO_EXIT '1' -> autoExit=True
+CARBON_AUTO_EXIT '0' -> -
+CARBON_AUTO_EXIT 'true' -> -
+CARBON_AUTO_EXIT ' 1 ' -> -
+CARBON_AUTO_EXIT '' -> -
+CARBON_AUTO_EXIT '   ' -> -
+CARBON_OPEN_TRADER '1' -> openTrader=True
+CARBON_OPEN_TRADER '0' -> -
+CARBON_OPEN_TRADER 'true' -> -
+CARBON_OPEN_TRADER ' 1 ' -> -
+CARBON_OPEN_TRADER '' -> -
+CARBON_OPEN_TRADER '   ' -> -
+CARBON_TRADE_PREVIEW 'basket' -> tradePreview=True
+CARBON_TRADE_PREVIEW 'Basket' -> -
+CARBON_TRADE_PREVIEW ' basket ' -> -
+CARBON_TRADE_PREVIEW '1' -> -
+CARBON_TRADE_PREVIEW '' -> -
+CARBON_OPEN_FURNACE '1' -> openFurnace=True
+CARBON_OPEN_FURNACE '0' -> -
+CARBON_OPEN_FURNACE 'true' -> -
+CARBON_OPEN_FURNACE ' 1 ' -> -
+CARBON_OPEN_FURNACE '' -> -
+CARBON_OPEN_FURNACE '   ' -> -
+CARBON_PLAYER_TRADE 'Invite' -> playerTrade='invite'
+CARBON_PLAYER_TRADE '  Accept:Tag  ' -> playerTrade='accept:tag'
+CARBON_PLAYER_TRADE '' -> -
+CARBON_PLAYER_TRADE '   ' -> playerTrade=''
+CARBON_MAIL 'Invite' -> mail='invite'
+CARBON_MAIL '  Accept:Tag  ' -> mail='accept:tag'
+CARBON_MAIL '' -> -
+CARBON_MAIL '   ' -> mail=''
+CARBON_DUEL 'Invite' -> duel='invite'
+CARBON_DUEL '  Accept:Tag  ' -> duel='accept:tag'
+CARBON_DUEL '' -> -
+CARBON_DUEL '   ' -> duel=''
+CARBON_WAR 'Invite' -> war='invite'
+CARBON_WAR '  Accept:Tag  ' -> war='accept:tag'
+CARBON_WAR '' -> -
+CARBON_WAR '   ' -> war=''
+CARBON_PARTY 'Invite' -> party='Invite'
+CARBON_PARTY '  Accept:Tag  ' -> party='Accept:Tag'
+CARBON_PARTY '' -> -
+CARBON_PARTY '   ' -> party=''
+CARBON_PARTY_SHOT 'Invite' -> partyShot='invite'
+CARBON_PARTY_SHOT '  Accept:Tag  ' -> partyShot='accept:tag'
+CARBON_PARTY_SHOT '' -> -
+CARBON_PARTY_SHOT '   ' -> partyShot=''
+CARBON_RIFT 'Invite' -> rift='invite'
+CARBON_RIFT '  Accept:Tag  ' -> rift='accept:tag'
+CARBON_RIFT '' -> -
+CARBON_RIFT '   ' -> rift=''
+CARBON_RIFT_SHOT 'Invite' -> riftShot='invite'
+CARBON_RIFT_SHOT '  Accept:Tag  ' -> riftShot='accept:tag'
+CARBON_RIFT_SHOT '' -> -
+CARBON_RIFT_SHOT '   ' -> riftShot=''
+CARBON_WAR_SHOT 'Invite' -> warShot='invite'
+CARBON_WAR_SHOT '  Accept:Tag  ' -> warShot='accept:tag'
+CARBON_WAR_SHOT '' -> -
+CARBON_WAR_SHOT '   ' -> warShot=''
+CARBON_OPEN_REPAIR 'blacksmith' -> openRepair=Blacksmith
+CARBON_OPEN_REPAIR 'station' -> openRepair=Station
+CARBON_OPEN_REPAIR 'Station' -> -
+CARBON_OPEN_REPAIR ' station ' -> -
+CARBON_OPEN_REPAIR 'anvil' -> -
+CARBON_OPEN_REPAIR '' -> -
+CARBON_OPEN_REPAIR '   ' -> -
+CARBON_REPAIR_PREVIEW 'Invite' -> repairPreview='Invite'
+CARBON_REPAIR_PREVIEW '  Accept:Tag  ' -> repairPreview='Accept:Tag'
+CARBON_REPAIR_PREVIEW '' -> -
+CARBON_REPAIR_PREVIEW '   ' -> repairPreview=''
+CARBON_AUTO_WALK '1,0.5' -> autoWalk=(1, 0.5)
+CARBON_AUTO_WALK '1,0.5,3' -> autoWalk=(1, 0.5); autoWalkSeconds=3
+CARBON_AUTO_WALK '1,0.5,0' -> autoWalk=(1, 0.5); autoWalkSeconds=0
+CARBON_AUTO_WALK '1,0.5,-2' -> autoWalk=(1, 0.5); autoWalkSeconds=-2
+CARBON_AUTO_WALK '1,0.5,x' -> -
+CARBON_AUTO_WALK '1' -> -
+CARBON_AUTO_WALK 'a,b' -> -
+CARBON_AUTO_WALK ' 1 , 0 , 2 ' -> autoWalk=(1, 0); autoWalkSeconds=2
+CARBON_AUTO_WALK '' -> -
+CARBON_AUTO_WALK '   ' -> -
+CARBON_AUTO_ATTACK '0.55' -> autoAttack=0.55
+CARBON_AUTO_ATTACK ' 2 ' -> autoAttack=2
+CARBON_AUTO_ATTACK '60' -> autoAttack=60
+CARBON_AUTO_ATTACK '500' -> autoAttack=60
+CARBON_AUTO_ATTACK '-1' -> -
+CARBON_AUTO_ATTACK 'fast' -> -
+CARBON_AUTO_ATTACK '' -> -
+CARBON_AUTO_ATTACK '   ' -> -
+CARBON_CAPTURE_MOUSE '1,2' -> captureMouse=(1, 2)
+CARBON_CAPTURE_MOUSE '-1.5,2e3' -> captureMouse=(-1.5, 2000)
+CARBON_CAPTURE_MOUSE ' 1 , 2 ' -> captureMouse=(1, 2)
+CARBON_CAPTURE_MOUSE '1' -> -
+CARBON_CAPTURE_MOUSE '1,2,3' -> -
+CARBON_CAPTURE_MOUSE 'a,b' -> -
+CARBON_CAPTURE_MOUSE '1;2' -> -
+CARBON_CAPTURE_MOUSE '' -> -
+CARBON_CAPTURE_MOUSE '   ' -> -
+CARBON_CAPTURE_MODAL 'Invite' -> captureModal='invite'
+CARBON_CAPTURE_MODAL '  Accept:Tag  ' -> captureModal='accept:tag'
+CARBON_CAPTURE_MODAL '' -> -
+CARBON_CAPTURE_MODAL '   ' -> -
+CARBON_CAPTURE_SUBJECT 'Invite' -> captureSubject='invite'
+CARBON_CAPTURE_SUBJECT '  Accept:Tag  ' -> captureSubject='accept:tag'
+CARBON_CAPTURE_SUBJECT '' -> -
+CARBON_CAPTURE_SUBJECT '   ' -> -
+CARBON_CAPTURE_SCENE 'Invite' -> captureScene='invite'
+CARBON_CAPTURE_SCENE '  Accept:Tag  ' -> captureScene='accept:tag'
+CARBON_CAPTURE_SCENE '' -> -
+CARBON_CAPTURE_SCENE '   ' -> -
+CARBON_FORGE_PREVIEW 'Invite' -> forgePreview='Invite'
+CARBON_FORGE_PREVIEW '  Accept:Tag  ' -> forgePreview='Accept:Tag'
+CARBON_FORGE_PREVIEW '' -> -
+CARBON_FORGE_PREVIEW '   ' -> forgePreview=''
+CARBON_ENCHANT_PREVIEW 'Invite' -> enchantPreview='Invite'
+CARBON_ENCHANT_PREVIEW '  Accept:Tag  ' -> enchantPreview='Accept:Tag'
+CARBON_ENCHANT_PREVIEW '' -> -
+CARBON_ENCHANT_PREVIEW '   ' -> enchantPreview=''
+CARBON_UI_PREVIEW 'Invite' -> uiPreview='Invite'
+CARBON_UI_PREVIEW '  Accept:Tag  ' -> uiPreview='Accept:Tag'
+CARBON_UI_PREVIEW '' -> -
+CARBON_UI_PREVIEW '   ' -> uiPreview=''
+CARBON_SERVER_HOST 'play.example' -> serverHost='play.example'
+CARBON_SERVER_HOST '  10.0.0.2  ' -> serverHost='10.0.0.2'
+CARBON_SERVER_HOST '' -> -
+CARBON_SERVER_HOST '   ' -> serverHost=''
+CARBON_TCP_PORT '1' -> serverPort=1
+CARBON_TCP_PORT ' 80 ' -> serverPort=80
+CARBON_TCP_PORT '65535' -> serverPort=65535
+CARBON_TCP_PORT '65536' -> -
+CARBON_TCP_PORT '0' -> -
+CARBON_TCP_PORT '-1' -> -
+CARBON_TCP_PORT 'port' -> -
+CARBON_TCP_PORT '' -> -
+CARBON_TCP_PORT '   ' -> -
+CARBON_SERVER_PORT '9000' -> serverPort=9000
+CARBON_SERVER_PORT '0' -> -
+CARBON_SERVER_PORT 'port' -> -
+CARBON_SERVER_PORT '' -> -
+CARBON_TCP_PORT=1111;CARBON_SERVER_PORT=2222 '' -> serverPort=1111
+CARBON_TCP_PORT=;CARBON_SERVER_PORT=2222 '' -> -
+CARBON_SERVER_URL 'tcp://play.example:700' -> serverHost='play.example'; serverPort=700
+CARBON_SERVER_URL '  tcp://play.example:700  ' -> serverHost='play.example'; serverPort=700
+CARBON_SERVER_URL 'tcp://play.example' -> serverHost='play.example'
+CARBON_SERVER_URL 'http://play.example' -> serverHost='play.example'; serverPort=80
+CARBON_SERVER_URL 'play.example:700' -> -
+CARBON_SERVER_URL 'file:///x' -> -
+CARBON_SERVER_URL '' -> -
+CARBON_SERVER_URL '   ' -> -
+CARBON_SERVER_HOST=a.example;CARBON_TCP_PORT=5;CARBON_SERVER_URL=tcp://b.example '' -> serverHost='b.example'; serverPort=5
+CARBON_AUTO_LOGIN '1' -> autoLogin=True
+CARBON_AUTO_LOGIN '0' -> -
+CARBON_AUTO_LOGIN 'true' -> -
+CARBON_AUTO_LOGIN ' 1 ' -> -
+CARBON_AUTO_LOGIN '' -> -
+CARBON_AUTO_LOGIN '   ' -> -
+CARBON_SERVER_PUBLIC_KEY 'Invite' -> serverKey='Invite'
+CARBON_SERVER_PUBLIC_KEY '  Accept:Tag  ' -> serverKey='Accept:Tag'
+CARBON_SERVER_PUBLIC_KEY '' -> -
+CARBON_SERVER_PUBLIC_KEY '   ' -> serverKey=''
+CARBON_USERNAME 'Invite' -> username='Invite'
+CARBON_USERNAME '  Accept:Tag  ' -> username='Accept:Tag'
+CARBON_USERNAME '' -> -
+CARBON_USERNAME '   ' -> username=''
+CARBON_PASSWORD 'Invite' -> password='Invite'
+CARBON_PASSWORD '  Accept:Tag  ' -> password='  Accept:Tag  '
+CARBON_PASSWORD '' -> -
+CARBON_PASSWORD '   ' -> password='   '
+CARBON_CHARACTER 'Invite' -> character='Invite'
+CARBON_CHARACTER '  Accept:Tag  ' -> character='Accept:Tag'
+CARBON_CHARACTER '' -> -
+CARBON_CHARACTER '   ' -> character=''
+CARBON_CHARACTER_BODY 'Invite' -> characterBody='Invite'
+CARBON_CHARACTER_BODY '  Accept:Tag  ' -> characterBody='Accept:Tag'
+CARBON_CHARACTER_BODY '' -> -
+CARBON_CHARACTER_BODY '   ' -> characterBody=''
+CARBON_CONFIG_CACHE '/tmp/a b' -> configCache='/tmp/a b'
+CARBON_CONFIG_CACHE '  relative/dir  ' -> configCache='relative/dir'
+CARBON_CONFIG_CACHE '' -> -
+CARBON_CONFIG_CACHE '   ' -> configCache=''
+CARBON_SERVER_PACK_CACHE '/tmp/a b' -> packCache='/tmp/a b'
+CARBON_SERVER_PACK_CACHE '  relative/dir  ' -> packCache='relative/dir'
+CARBON_SERVER_PACK_CACHE '' -> -
+CARBON_SERVER_PACK_CACHE '   ' -> packCache=''
+CARBON_ACCOUNT_FILE '/tmp/a b' -> accountFile='/tmp/a b'
+CARBON_ACCOUNT_FILE '  relative/dir  ' -> accountFile='relative/dir'
+CARBON_ACCOUNT_FILE '' -> -
+CARBON_ACCOUNT_FILE '   ' -> accountFile=''
+CARBON_WORLDS_DIR '/tmp/a b' -> worlds='/tmp/a b'
+CARBON_WORLDS_DIR '  relative/dir  ' -> worlds='relative/dir'
+CARBON_WORLDS_DIR '' -> -
+CARBON_WORLDS_DIR '   ' -> worlds=''
+CARBON_USER_SERVERS_FILE '/tmp/a b' -> userServers='/tmp/a b'
+CARBON_USER_SERVERS_FILE '  relative/dir  ' -> userServers='relative/dir'
+CARBON_USER_SERVERS_FILE '' -> -
+CARBON_USER_SERVERS_FILE '   ' -> userServers=''
+CARBON_HOST_BINARY '/tmp/a b' -> hostBinary='/tmp/a b'
+CARBON_HOST_BINARY '  relative/dir  ' -> hostBinary='relative/dir'
+CARBON_HOST_BINARY '' -> -
+CARBON_HOST_BINARY '   ' -> hostBinary=''
+CARBON_MODS_DIR '/tmp/a b' -> mods='/tmp/a b'
+CARBON_MODS_DIR '  relative/dir  ' -> mods='relative/dir'
+CARBON_MODS_DIR '' -> -
+CARBON_MODS_DIR '   ' -> mods=''
