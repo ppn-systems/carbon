@@ -357,7 +357,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         if (listens && _session.Death.View is null && _hudRenderer.SettingsWindow.PollKeyCapture(context.Input, context.WindowWidth, context.WindowHeight))
         {
             _session.Update(dt, Vector2.Zero, sprint: false);
-            this.PlaySounds(Vector2.Zero, sprint: false, dt);
+            this.PlaySounds(dt);
             return;
         }
 
@@ -390,7 +390,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
             _session.Update(dt, Vector2.Zero, sprint: false);
             _hudRenderer.FollowDeath(_session);
-            this.PlaySounds(Vector2.Zero, sprint: false, dt);
+            this.PlaySounds(dt);
             return;
         }
 
@@ -454,7 +454,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             // Another window's key switches to it from the pause menu too; the HUD stays as it is under a menu.
             _hotkeys!.RouteToggles(input with { ToggleHudPressed = false });
             _session.Update(dt, Vector2.Zero, sprint: false);
-            this.PlaySounds(Vector2.Zero, sprint: false, dt);
+            this.PlaySounds(dt);
             return;
         }
 
@@ -540,15 +540,15 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         float rateDt = _options.CaptureFrames > 0 ? 1f / 15f : (float)dt;
         _cameraRig.Update(playerPos, inside, in room, rateDt);
         _bossLean.Apply(_camera!, playerPos, _session.RemoteEntities, tileSize, !inside && !_worldRenderer.Feel.ReduceMotion, rateDt);
-        this.PlaySounds(move, sprint, dt);
+        this.PlaySounds(dt);
     }
 
     // Every frame that shows the world sounds it, under the death screen and the pause menu too.
-    private void PlaySounds(Vector2 move, bool sprint, double dt)
+    private void PlaySounds(double dt)
     {
         if (_sound is not null)
         {
-            WorldSoundFrame soundFrame = _soundProbe.Read(_session, _hudState, _camera.Position, move, sprint, _worldRenderer!.NightFactor > 0.5f, _worldRenderer.RainIntensity, _worldRenderer.Feel.ReduceMotion);
+            WorldSoundFrame soundFrame = _soundProbe.Read(_session, _hudState, _camera.Position, _worldRenderer!.NightFactor > 0.5f, _worldRenderer.RainIntensity, _worldRenderer.Feel.ReduceMotion);
             _sound.Update(in soundFrame, _session.RemoteEntities, (float)dt);
         }
     }

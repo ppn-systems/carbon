@@ -35,7 +35,7 @@ public sealed class ConsumedSoundTests
             _ = hero.Client.TryTriggerPrimaryAction(hero.Client.LocalPlayerInterpolatedPosition + new Vector2(32f, 0f), out _);
             hero.Client.CurrentAction.EquippedItemId.Should().Be(item!.Id, "the use is played");
 
-            WorldSoundFrame frame = new WorldSoundProbe().Read(hero.Client, new HudUiState(), Vector2.Zero, Vector2.Zero, false, false, 0f);
+            WorldSoundFrame frame = new WorldSoundProbe().Read(hero.Client, new HudUiState(), Vector2.Zero, false, 0f);
 
             frame.Stance.Consumed.Should().Be(expected);
         }

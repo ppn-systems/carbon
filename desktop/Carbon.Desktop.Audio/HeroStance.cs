@@ -11,8 +11,6 @@ namespace Carbon.Desktop.Audio;
 
 /// <summary>How the hero stands and moves and what their hands do.</summary>
 /// <param name="Position">Drawn position in world pixels.</param>
-/// <param name="Moving">Whether the movement key is down.</param>
-/// <param name="Sprinting">Whether the sprint key is down.</param>
 /// <param name="JumpHeight">Jump height (0 = grounded).</param>
 /// <param name="Swim">Water state.</param>
 /// <param name="Biome">Biome under the hero.</param>
@@ -20,14 +18,14 @@ namespace Carbon.Desktop.Audio;
 /// <param name="Action">The local action.</param>
 /// <param name="Consumed">What the consumable in use sounds like.</param>
 /// <param name="Effects">The replicated status visuals on the hero (ADR-067).</param>
+/// <param name="Aboard">Whether the hero stands on a boat.</param>
 public readonly record struct HeroStance(
     Vector2 Position,
-    bool Moving,
-    bool Sprinting,
     float JumpHeight,
     SwimState Swim,
     BiomeKind Biome,
     StructureKind Floor,
     ActionState Action,
     ConsumedSound Consumed,
-    ActorVisualEffectMask Effects);
+    ActorVisualEffectMask Effects,
+    bool Aboard = false);

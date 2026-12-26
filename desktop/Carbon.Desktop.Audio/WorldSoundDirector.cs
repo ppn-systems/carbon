@@ -78,7 +78,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         _previous = _primed ? _previous : frame;
         _primed = true;
 
-        _movement.Update(frame.Stance, _previous.Stance, frame.Health.Dead, dt);
+        _movement.Update(frame.Stance, _previous.Stance, frame.Around.TileSize, frame.Health.Dead, dt);
         this.UpdateEdges(in frame);
         _cast.Update(_audio, frame.Line, _previous.Line.View.Phase, frame.Stance.Position, dt);
         _thunder.Follow(_audio, frame.Around, _previous.Around, frame.Stance.Position, dt);

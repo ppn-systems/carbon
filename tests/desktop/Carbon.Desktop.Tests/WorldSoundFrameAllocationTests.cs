@@ -64,14 +64,14 @@ public sealed class WorldSoundFrameAllocationTests
 
                 AllocationResult window = AllocationProbe.Measure(400, warmupIterations: 400, i =>
                 {
-                    WorldSoundFrame frame = probe.Read(session, hud, Vector2.Zero, Vector2.UnitX, sprint: false, night: false, rain: 0f);
+                    WorldSoundFrame frame = probe.Read(session, hud, Vector2.Zero, night: false, rain: 0f);
                     // The session has no link here, and nobody is heard while the link is down.
                     frame.Around = frame.Around with { Severed = false };
                     director.Update(in frame, crowds[i / 30 % 2], 0.05f);
                     audio.Update(0.05f);
                 });
                 int before = backend.VoicesStarted;
-                director.Update(probe.Read(session, hud, Vector2.Zero, Vector2.Zero, sprint: false, night: false, rain: 0f), [], 0.05f);
+                director.Update(probe.Read(session, hud, Vector2.Zero, night: false, rain: 0f), [], 0.05f);
 
                 before.Should().BeGreaterThan(100, "cues start while the frames are counted");
                 window.Bytes.Should().Be(0, $"the sound of the world is read and played every frame ({window})");

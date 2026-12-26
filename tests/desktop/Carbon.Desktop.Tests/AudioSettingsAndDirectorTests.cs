@@ -298,8 +298,7 @@ public sealed class AudioSettingsAndDirectorTests
         using GameAudio audio = SilentAudio();
         WorldSoundDirector director = new(audio);
         WorldSoundFrame frame = Frame(WorldKind.Overworld, BiomeKind.LushPlains);
-        frame.Stance = frame.Stance with { Moving = true };
-        frame.Around = frame.Around with { Fires = new NearbyFires(null, Vector2.Zero) };
+        frame.Around = frame.Around with { Fires = new NearbyFires(null, Vector2.Zero), TileSize = 32f };
         List<RemoteEntityView> remotes = [new(5, EntityKind.Projectile, "arrow", Vector2.One, Vector2.Zero, 2f, 1f, 1f)];
         director.Update(frame, remotes, 0.016f);
 

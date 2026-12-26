@@ -12,18 +12,17 @@
   play step_grass 0.10 0.00
   play step_grass 0.10 0.00
   play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
 ## held, the key down
-  play step_grass 0.10 0.00
-  play step_grass 0.10 0.00
-  play step_grass 0.10 0.00
-  play step_grass 0.10 0.00
 ## exhausted, the sprint key down
   play step_grass 0.10 0.00
   play step_grass 0.10 0.00
   play step_grass 0.10 0.00
   play step_grass 0.10 0.00
-  play step_grass 0.10 0.00
 ## on an animal
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
   play step_grass 0.10 0.00
   play step_grass 0.10 0.00
   play step_grass 0.10 0.00
@@ -42,45 +41,33 @@
   play move_swim 0.13 0.00
   play move_swim 0.13 0.00
   play step_grass 0.10 0.00
-  play step_grass 0.10 0.00
 ## jump into water
   play move_jump 0.15 0.00
   play move_splash 0.20 0.00
 ## aboard a boat at sea
-  play step_water 0.10 0.00
-  play step_water 0.10 0.00
-  play step_water 0.10 0.00
 ## floor WoodFloor
-  play step_wood 0.10 0.00
   play step_wood 0.10 0.00
 ## floor PlankDeck
   play step_wood 0.10 0.00
-  play step_wood 0.10 0.00
 ## floor WoodBridge
-  play step_wood 0.10 0.00
   play step_wood 0.10 0.00
 ## floor StoneFloor
   play step_stone 0.10 0.00
-  play step_stone 0.10 0.00
 ## biome DeepOcean
-  play step_water 0.10 0.00
   play step_water 0.10 0.00
   ambience amb_beach
   music music_temperate_night
   music music_temperate_day
 ## biome ShallowWater
   play step_water 0.10 0.00
-  play step_water 0.10 0.00
   music music_temperate_night
   music music_temperate_day
 ## biome BeachSand
-  play step_sand 0.10 0.00
   play step_sand 0.10 0.00
   music music_arid_day
   music music_arid_night
   music music_arid_day
 ## biome LushPlains
-  play step_grass 0.10 0.00
   play step_grass 0.10 0.00
   music music_temperate_day
   ambience amb_plains_day
@@ -90,7 +77,6 @@
   ambience amb_plains_day
 ## biome AncientForest
   play step_grass 0.10 0.00
-  play step_grass 0.10 0.00
   ambience amb_forest_day
   music music_temperate_night
   ambience amb_forest_night
@@ -98,12 +84,10 @@
   ambience amb_forest_day
 ## biome MistySwamp
   play step_water 0.10 0.00
-  play step_water 0.10 0.00
   ambience amb_swamp
   music music_temperate_night
   music music_temperate_day
 ## biome DuneDesert
-  play step_sand 0.10 0.00
   play step_sand 0.10 0.00
   music music_arid_day
   ambience amb_desert
@@ -111,11 +95,9 @@
   music music_arid_day
 ## biome RedMesa
   play step_sand 0.10 0.00
-  play step_sand 0.10 0.00
   music music_arid_night
   music music_arid_day
 ## biome TropicalJungle
-  play step_grass 0.10 0.00
   play step_grass 0.10 0.00
   music music_temperate_day
   ambience amb_jungle
@@ -123,25 +105,21 @@
   music music_temperate_day
 ## biome FrozenTundra
   play step_snow 0.10 0.00
-  play step_snow 0.10 0.00
   music music_cold_day
   ambience amb_snow
   music music_cold_night
   music music_cold_day
 ## biome VolcanicAshland
   play step_stone 0.10 0.00
-  play step_stone 0.10 0.00
   music music_volcanic
   ambience amb_volcanic
 ## biome AlpinePeaks
-  play step_stone 0.10 0.00
   play step_stone 0.10 0.00
   music music_cold_day
   ambience amb_snow
   music music_cold_night
   music music_cold_day
 ## biome Savanna
-  play step_grass 0.10 0.00
   play step_grass 0.10 0.00
   music music_temperate_day
   ambience amb_plains_day
@@ -151,7 +129,6 @@
   ambience amb_plains_day
 ## biome BlossomWoods
   play step_grass 0.10 0.00
-  play step_grass 0.10 0.00
   ambience amb_forest_day
   music music_temperate_night
   ambience amb_forest_night
@@ -159,11 +136,9 @@
   ambience amb_forest_day
 ## biome SkyAbyss
   play step_stone 0.10 0.00
-  play step_stone 0.10 0.00
   music music_volcanic
   ambience amb_sky
 ## biome Cavern
-  play step_stone 0.10 0.00
   play step_stone 0.10 0.00
   ambience amb_volcanic
   music music_temperate_day

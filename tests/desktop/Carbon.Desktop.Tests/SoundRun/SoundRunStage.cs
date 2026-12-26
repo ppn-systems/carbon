@@ -126,15 +126,14 @@ internal sealed class SoundRunStage
         Listener = this.Position,
         Stance = new HeroStance(
             this.Position,
-            this.Moving,
-            this.Sprinting,
             this.JumpHeight,
             this.Swim,
             this.Biome,
             this.Floor,
             this.Action,
             this.Consumed,
-            this.Effects),
+            this.Effects,
+            this.Aboard),
         Health = new HeroHealth(this.Health, this.MaxHealth, this.Dead),
         Purse = new HeroPurse(this.Gold, this.Diamonds, this.Bag, this.Level),
         Results = new WindowResults(

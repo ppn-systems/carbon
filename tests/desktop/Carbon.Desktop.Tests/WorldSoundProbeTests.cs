@@ -234,7 +234,7 @@ public sealed class WorldSoundProbeTests : IDisposable
     private void Set(int tileX, int tileY, DoorState state) =>
         _world.Buildings.SetDoorState(tileX, tileY, state, out _).Should().BeTrue();
 
-    private WorldSoundFrame Read() => _probe.Read(_session, _hud, _hero, Vector2.Zero, sprint: false, night: false, rain: 0f);
+    private WorldSoundFrame Read() => _probe.Read(_session, _hud, _hero, night: false, rain: 0f);
 
     private void Look()
     {

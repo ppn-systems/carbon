@@ -10,6 +10,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Rendering.World.Boats;
 using Carbon.Desktop.Rendering.World.Fishing;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -34,13 +35,11 @@ internal sealed class WorldSoundProbe
     /// <param name="session">The world session.</param>
     /// <param name="hud">HUD window state.</param>
     /// <param name="listener">Camera centre.</param>
-    /// <param name="move">Movement input this frame.</param>
-    /// <param name="sprint">Sprint input.</param>
     /// <param name="night">Whether it is night.</param>
     /// <param name="rain">Rain intensity.</param>
     /// <param name="still">Whether motion is reduced, so that a cast has no flight to wait for.</param>
     /// <returns>The snapshot.</returns>
-    public WorldSoundFrame Read(IWorldSession session, HudUiState hud, Vector2 listener, Vector2 move, bool sprint, bool night, float rain, bool still = false)
+    public WorldSoundFrame Read(IWorldSession session, HudUiState hud, Vector2 listener, bool night, float rain, bool still = false)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(hud);
@@ -59,15 +58,14 @@ internal sealed class WorldSoundProbe
             Listener = listener,
             Stance = new HeroStance(
                 player,
-                move != Vector2.Zero,
-                sprint,
                 session.LocalPlayerJumpHeight,
                 session.LocalWater.SwimState,
                 world.GetTileAtWorld(ptx, pty).Biome,
                 FloorAt(buildings, ptx, pty),
                 session.CurrentAction,
                 SoundOf(session, session.CurrentAction.EquippedItemId),
-                EffectsOn(session)),
+                EffectsOn(session),
+                BoatAboard.IsLocal(session)),
             Health = new HeroHealth(session.LocalPlayerHealth, session.LocalPlayerMaxHealth, session.Death.View is not null),
             Purse = new HeroPurse(
                 session.LocalPlayerGold,
