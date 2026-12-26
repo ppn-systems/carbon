@@ -43,6 +43,8 @@ public sealed class SettingsWindow : HudWindow
 
     internal override void TypeChar(char ch) => this.AccountForm.AppendChar(ch);
 
+    internal override void StepText(float dt) => this.AccountForm.Tick(dt);
+
     internal override void PressTextKey(EditingKeyPress press)
     {
         if (press.Key == EditingKey.Backspace)

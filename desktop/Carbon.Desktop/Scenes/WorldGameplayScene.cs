@@ -361,7 +361,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             return;
         }
 
-        _accountPassword!.Update(in input, (float)dt);
+        _accountPassword!.Update(in input);
         bool wasSettingsOpen = _hudRenderer.SettingsWindow.IsOpen;
         _hotkeys!.RouteEscape(in input);
         _modChoices!.SaveOnLeave();
