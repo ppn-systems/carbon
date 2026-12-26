@@ -42,4 +42,21 @@ public sealed class LanguagePageTests : IDisposable
 
         stage.Place(screen).Should().Contain("focus=list:vi").And.Contain("saved='vi'");
     }
+
+    [Theory]
+    [InlineData("Up")]
+    [InlineData("Down")]
+    public void An_arrow_goes_to_the_list_when_the_search_leaves_one_language(string key)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        _ = GameText.Initialize("en");
+        using MenuRecordStage stage = new(1280, 720, 1, 1);
+        MenuScene screen = stage.Language();
+
+        stage.Send(screen, "click:640,73");
+        stage.Send(screen, "type:English");
+        stage.Send(screen, key);
+
+        stage.Place(screen).Should().Contain("listed=[en]").And.Contain("focus=list:en");
+    }
 }

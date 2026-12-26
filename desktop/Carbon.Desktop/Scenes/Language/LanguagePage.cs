@@ -209,14 +209,14 @@ internal sealed class LanguagePage : IMenuPage
     private void Arrows(in MenuFrame frame)
     {
         int count = _selection.Listed.Count;
-        int step = frame.Keys.IsKeyPressed(Key.Down) ? 1 : frame.Keys.IsKeyPressed(Key.Up) ? count - 1 : 0;
-        if (count == 0 || step == 0)
+        bool down = frame.Keys.IsKeyPressed(Key.Down);
+        if (count == 0 || (!down && !frame.Keys.IsKeyPressed(Key.Up)))
         {
             return;
         }
 
         this.FocusOn(Stop.List);
-        _selection.Marked = (_selection.Marked + step) % count;
+        _selection.Marked = (_selection.Marked + (down ? 1 : count - 1)) % count;
         _list.Reveal(_selection.Marked);
     }
 

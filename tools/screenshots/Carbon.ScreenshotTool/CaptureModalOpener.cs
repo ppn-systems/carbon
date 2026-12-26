@@ -1,12 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
-using Carbon.Desktop.VectorArt;
-using Carbon.Configuration.Modding;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Menu.ModPacks;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Contracts.Entities;
 using Carbon.Items.Definitions;
@@ -116,9 +114,7 @@ internal static class CaptureModalOpener
         if (string.Equals(modal, "mods", StringComparison.Ordinal) && modsDirectory is { Length: > 0 } mods)
         {
             CaptureListSamples.Packs(mods);
-            List<ModLeftOut> leftOut = [];
-            DiscoveredModEntry[] packs = ModDiscovery.DiscoverAll(mods, leftOut: leftOut, check: ClientModPacks.Check);
-            hud.SettingsWindow.Widget.Mods.Choice.Load(new ModPackScan(packs, leftOut, [], IsConnected: true));
+            hud.SettingsWindow.Widget.Mods.Choice.Load(ModChoiceStore.Scan(mods, serverMods: [], isConnected: true));
         }
 
         hud.OpenSettings(

@@ -11,7 +11,7 @@ internal readonly record struct TitleArrival(bool IsEntrance, float Elapsed)
     private const int LastPart = 3;
 
     /// <summary>Gets whether every part has arrived.</summary>
-    public bool IsComplete => !this.IsEntrance || this.Elapsed >= TitleEntrance.PartSeconds + (LastPart * TitleEntrance.StaggerSeconds);
+    public bool IsComplete => !this.IsEntrance || TitleEntrance.HasArrived(this.Elapsed, LastPart);
 
     /// <summary>Gets how far the name has arrived, 0 to 1.</summary>
     public float Name => this.Of(0);

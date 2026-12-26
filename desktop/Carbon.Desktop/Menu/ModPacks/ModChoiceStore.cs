@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Carbon.Configuration.Modding;
+using Carbon.Configuration.Modding.Assets;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Settings;
@@ -55,10 +56,14 @@ internal sealed class ModChoiceStore(DesktopOptions options, IWorldSession sessi
         return true;
     }
 
-    private ModPackScan Scan()
+    /// <summary>Reads the packs of <paramref name="modsDirectory"/>, those this client cannot use left out.</summary>
+    internal static ModPackScan Scan(string? modsDirectory, IReadOnlyList<ServerModSummary> serverMods, bool isConnected)
     {
         List<ModLeftOut> leftOut = [];
-        DiscoveredModEntry[] packs = ModDiscovery.DiscoverAll(options.ResolveEffectiveModsDirectory(), leftOut: leftOut, check: ClientModPacks.Check);
-        return new ModPackScan(packs, leftOut, session.ServerModAssets?.ServerMods ?? [], session.IsConnected);
+        DiscoveredModEntry[] packs = ModDiscovery.DiscoverAll(modsDirectory, leftOut: leftOut, check: ClientModPacks.Check);
+        return new ModPackScan(packs, leftOut, serverMods, isConnected);
     }
+
+    private ModPackScan Scan() =>
+        Scan(options.ResolveEffectiveModsDirectory(), session.ServerModAssets?.ServerMods ?? [], session.IsConnected);
 }
