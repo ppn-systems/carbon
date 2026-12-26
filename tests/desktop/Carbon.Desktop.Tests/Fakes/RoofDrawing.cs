@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Building;
@@ -21,7 +22,7 @@ internal static class RoofDrawing
         Houses houses, GeometryBatch batch, BuildingGrid grid, float maxX, float maxY, float time, float night, in SunShadow.State sun)
     {
         List<HouseLayer> layers = s_layers ??= new List<HouseLayer>(128);
-        houses.Renderer.CollectLayers(layers, 0f, 0f, maxX, maxY);
+        houses.Renderer.CollectLayers(layers, new ViewBounds(0f, 0f, maxX, maxY));
         layers.Sort(s_byFoot);
         for (int i = 0; i < layers.Count; i++)
         {

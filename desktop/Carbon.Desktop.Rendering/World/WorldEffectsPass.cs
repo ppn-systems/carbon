@@ -19,7 +19,6 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
-using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.World;
 
@@ -78,10 +77,7 @@ internal sealed class WorldEffectsPass
         TownSky townSky,
         bool steadyFlames,
         HeroSight sight,
-        float minX,
-        float minY,
-        float maxX,
-        float maxY)
+        in ViewBounds view)
     {
         float tileSize = chunkWorld.TileSize;
         Vector2 playerPos = world.LocalPlayerInterpolatedPosition;
@@ -94,13 +90,13 @@ internal sealed class WorldEffectsPass
         }
 
         // Ambient particles of the biome under the camera (BiomeParticles): none in town hubs or while submerged.
-        this.DrawBiomeParticles(batch, world, chunkWorld, cameraRig, quality, in sky, lights, houses, frameDt, animTime, minX, minY, maxX, maxY);
+        this.DrawBiomeParticles(batch, world, chunkWorld, cameraRig, quality, in sky, lights, houses, frameDt, animTime, in view);
 
         _moments.DrawAir(batch);
         feedback.DrawDebrisParticles(batch);
         WorldActorRenderer.DrawActionTrails(batch, world, world, playerPos, this.ReduceMotion, this.ReduceFlashes);
-        CavePortalLights.Collect(lights, _structureEffects.GetSpan(StructureKind.CaveEntrance), _structureEffects.GetSpan(StructureKind.CaveExit), tileSize, minX, maxX, minY, maxY, collectLights);
-        _balloons.Draw(batch, _structureEffects.GetSpan(StructureKind.AirshipBalloon), lights, tileSize, minX, maxX, minY, maxY, animTime, sky.Night, sky.Rain, this.ReduceMotion || quality == GraphicsQuality.Low, steadyFlames, sight);
+        CavePortalLights.Collect(lights, _structureEffects.GetSpan(StructureKind.CaveEntrance), _structureEffects.GetSpan(StructureKind.CaveExit), tileSize, in view, collectLights);
+        _balloons.Draw(batch, _structureEffects.GetSpan(StructureKind.AirshipBalloon), lights, tileSize, in view, animTime, sky.Night, sky.Rain, this.ReduceMotion || quality == GraphicsQuality.Low, steadyFlames, sight);
     }
 
     private void DrawBiomeParticles(
@@ -114,10 +110,7 @@ internal sealed class WorldEffectsPass
         HousesInView? houses,
         float frameDt,
         float animTime,
-        float minX,
-        float minY,
-        float maxX,
-        float maxY)
+        in ViewBounds view)
     {
         WaterView water = world.LocalWater;
         float outdoorOpacity = 1f - Math.Clamp(cameraRig.InteriorBlend, 0f, 1f);
@@ -140,7 +133,7 @@ internal sealed class WorldEffectsPass
         }
 
         ParticleScene scene = new(
-            animTime, new RectangleF(minX, minY, maxX - minX, maxY - minY), quality, sky.Night, sky.Rain, outdoorOpacity,
+            animTime, view.Rect, quality, sky.Night, sky.Rain, outdoorOpacity,
             this.ReduceMotion, sky.ReduceFlashes);
         _biomeParticles.Draw(batch, in scene, lights, chunkWorld.Buildings, tileSize, houses);
     }

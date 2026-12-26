@@ -3,22 +3,23 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Graphics.Batching.Common;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Desktop.Tests.Fakes;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.OpenGL.Device;
+using Carbon.Maps.Biomes;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Testing;
 using FluentAssertions;
-using Carbon.Maps.Biomes;
-using Carbon.Maps.Data;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -105,7 +106,7 @@ public sealed class VillageLookTests : IDisposable
         }
 
         Houses houses = new(Tile, snowed ? new Frozen() : new ProceduralWorldGenerator(1337UL));
-        houses.Survey.Refresh(grid, 0f, 0f, 40f * Tile, 40f * Tile);
+        houses.Survey.Refresh(grid, new ViewBounds(0f, 0f, 40f * Tile, 40f * Tile));
         using GeometryBatch batch = new(this._device);
         SunShadow.State sun = SunShadow.At(10f, 0f);
         AllocationResult allocated = default;
@@ -143,10 +144,10 @@ public sealed class VillageLookTests : IDisposable
         List<PointLight> day = [];
         List<PointLight> night = [];
 
-        houses.Lights.Collect(day, 0f, 0f, 40f * Tile, 30f * Tile, 0f, night: 0.3f, steady: true);
+        houses.Lights.Collect(day, new ViewBounds(0f, 0f, 40f * Tile, 30f * Tile), 0f, night: 0.3f, steady: true);
         houses.Place.Follow(grid, new Vector2(centre.X, 25f * Tile), 0f);
         houses.Opacity.Follow(new RectangleF(centre.X - 11f, (25f * Tile) - 29f, 22f, 36f), 0f, reduceMotion: true);
-        houses.Lights.Collect(night, 0f, 0f, 40f * Tile, 30f * Tile, 0f, night: 0.4f, steady: true);
+        houses.Lights.Collect(night, new ViewBounds(0f, 0f, 40f * Tile, 30f * Tile), 0f, night: 0.4f, steady: true);
 
         day.Should().ContainSingle(l => Vector2.Distance(l.Position, centre) < 1f, "by day the room glows from its centre");
         night.Should().NotContain(l => Vector2.Distance(l.Position, centre) < 1f);
@@ -201,7 +202,7 @@ public sealed class VillageLookTests : IDisposable
         }
 
         Houses houses = new(Tile, new ProceduralWorldGenerator(1337UL));
-        houses.Survey.Refresh(grid, 0f, 0f, 120f * Tile, 60f * Tile);
+        houses.Survey.Refresh(grid, new ViewBounds(0f, 0f, 120f * Tile, 60f * Tile));
         List<PointLight> lights = [];
         int windows = 0;
         int dark = 0;
@@ -227,7 +228,7 @@ public sealed class VillageLookTests : IDisposable
         Walls(grid, 10, 10, 7, 5, doorColumn: 3);
         Walls(grid, 16, 10, 7, 5, doorColumn: 3);
         Houses houses = new(Tile, new ProceduralWorldGenerator(1337UL));
-        houses.Survey.Refresh(grid, 0f, 0f, 40f * Tile, 30f * Tile);
+        houses.Survey.Refresh(grid, new ViewBounds(0f, 0f, 40f * Tile, 30f * Tile));
 
         HashSet<int> columns = [];
         foreach (HouseFrontLayout.Span span in houses.Fronts.AllSpans)
@@ -255,7 +256,7 @@ public sealed class VillageLookTests : IDisposable
         }
 
         Houses houses = new(Tile, new ProceduralWorldGenerator(1337UL));
-        houses.Survey.Refresh(grid, 0f, 0f, 40f * Tile, 40f * Tile);
+        houses.Survey.Refresh(grid, new ViewBounds(0f, 0f, 40f * Tile, 40f * Tile));
         return (houses, grid);
     }
 

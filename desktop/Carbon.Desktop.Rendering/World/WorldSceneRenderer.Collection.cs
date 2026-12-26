@@ -9,7 +9,13 @@ using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.Overlays;
+using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Props;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs;
+using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Items.Catalog;
@@ -22,11 +28,6 @@ using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
-using Carbon.Desktop.Rendering.Overlays;
-using Carbon.Desktop.Rendering.World.Actors;
-using Carbon.Desktop.Rendering.World.Props;
-using Carbon.Desktop.Rendering.World.Terrain.Roofs;
-using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.Desktop.Rendering.World;
 
@@ -38,10 +39,7 @@ public sealed partial class WorldSceneRenderer
     private void CollectVisibleObjects(
         ChunkWorld2D chunkWorld,
         float tileSize,
-        float minX,
-        float maxX,
-        float minY,
-        float maxY,
+        in ViewBounds view,
         Vector2 playerPos,
         bool hasAimTile,
         int aimTileX,
@@ -58,8 +56,7 @@ public sealed partial class WorldSceneRenderer
 
         foreach (Chunk2D chunk in chunkWorld.ActiveChunks)
         {
-            chunk.GetBounds(tileSize, out float cMinX, out float cMinY, out float cMaxX, out float cMaxY);
-            if (cMaxX < minX || cMinX > maxX || cMaxY < minY || cMinY > maxY)
+            if (!view.Shows(chunk, tileSize))
             {
                 continue;
             }
@@ -70,8 +67,7 @@ public sealed partial class WorldSceneRenderer
             for (int i = 0; i < chunk.Props.Count; i++)
             {
                 MapProp prop = chunk.Props[i];
-                if (prop.WorldPositionX + 96f < minX || prop.WorldPositionX - 96f > maxX ||
-                    prop.WorldPositionY + 96f < minY || prop.WorldPositionY - 96f > maxY)
+                if (!view.Reaches(prop.WorldPosition, 96f))
                 {
                     continue;
                 }
@@ -202,7 +198,7 @@ public sealed partial class WorldSceneRenderer
         return look with { ScaleY = PropStrikeMotion.BushScaleY(age) };
     }
 
-    private void CollectActors(IWorldReadModel world, float minX, float maxX, float minY, float maxY, Vector2 viewCenter)
+    private void CollectActors(IWorldReadModel world, in ViewBounds view, Vector2 viewCenter)
     {
         _actorFeetCount = 0;
         WorldSimulation sim = world.Simulation;
@@ -240,8 +236,7 @@ public sealed partial class WorldSceneRenderer
         for (int i = 0; i < remotes.Count; i++)
         {
             RemoteEntityView remote = remotes[i];
-            if (remote.Position.X + 64f >= minX && remote.Position.X - 64f <= maxX &&
-                remote.Position.Y + 64f >= minY && remote.Position.Y - 64f <= maxY &&
+            if (view.Reaches(remote.Position, 64f) &&
                 !(remote.Kind == EntityKind.LootDrop && _loot.IsHeld(remote.NetworkId)))
             {
                 int remIdx = _groundRemotes.Count;
@@ -354,16 +349,16 @@ public sealed partial class WorldSceneRenderer
         return swayX + _trample.Smooth(FoliageTrampleCache.TileKey(tileX, tileY), target);
     }
 
-    private static void DrawDebugSolids(GeometryBatch batch, ChunkWorld2D chunkWorld, float tileSize, float minX, float minY, float maxX, float maxY)
+    private static void DrawDebugSolids(GeometryBatch batch, ChunkWorld2D chunkWorld, float tileSize, in ViewBounds view)
     {
         foreach (Chunk2D chunk in chunkWorld.ActiveChunks)
         {
-            chunk.GetBounds(tileSize, out float cMinX, out float cMinY, out float cMaxX, out float cMaxY);
-            if (cMaxX < minX || cMinX > maxX || cMaxY < minY || cMinY > maxY)
+            if (!view.Shows(chunk, tileSize))
             {
                 continue;
             }
 
+            chunk.GetBounds(tileSize, out float cMinX, out float cMinY, out _, out _);
             for (int ly = 0; ly < Chunk2D.Size; ly++)
             {
                 float tileWorldY = cMinY + (ly * tileSize);

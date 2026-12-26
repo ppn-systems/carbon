@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Geometry;
@@ -48,7 +49,7 @@ internal sealed class WorldLightingPass(IGraphicsDevice device, SceneSky scene, 
         return _post;
     }
 
-    public void Draw(GeometryBatch geometry, in PostPassPlan plan, WorldPostPipeline? post, SpriteBatch? spriteBatch, in Matrix4x4 viewProj, Vector2 playerPos, in PlayerLightProfile playerLightProfile, float minX, float minY, float maxX, float maxY, int viewportWidth, int viewportHeight, int pixelScale, in BiomeMood mood, in SkyFrame sky)
+    public void Draw(GeometryBatch geometry, in PostPassPlan plan, WorldPostPipeline? post, SpriteBatch? spriteBatch, in Matrix4x4 viewProj, Vector2 playerPos, in PlayerLightProfile playerLightProfile, in ViewBounds view, int viewportWidth, int viewportHeight, int pixelScale, in BiomeMood mood, in SkyFrame sky)
     {
         // Pass 5: Day/night lighting, weather overlay & interior dimming.
         // Under water without a light map the lamp's bright middle would veil its own carrier.
@@ -86,7 +87,7 @@ internal sealed class WorldLightingPass(IGraphicsDevice device, SceneSky scene, 
         else
         {
             geometry.Begin(viewProj, AmbientWash.Multiply);
-            AmbientWash.Draw(geometry, scene.SceneAmbient, minX, minY, maxX, maxY);
+            AmbientWash.Draw(geometry, scene.SceneAmbient, in view);
             geometry.End();
 
             if (spriteBatch is not null && _lampTexture is not null && _ringTexture is not null)

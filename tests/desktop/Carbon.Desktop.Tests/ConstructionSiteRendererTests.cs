@@ -56,7 +56,7 @@ public sealed class ConstructionSiteRendererTests : IDisposable
     {
         ConstructionSiteRenderer sites = Sites(Site(ConstructionStage.Frame, 0.25f));
 
-        IReadOnlyList<VertexColor> drawn = _geometry.Draw(batch => sites.DrawMarkers(batch, null, Tile, 0f, 0f, 640f, 640f, animTime: 0f));
+        IReadOnlyList<VertexColor> drawn = _geometry.Draw(batch => sites.DrawMarkers(batch, null, Tile, new ViewBounds(0f, 0f, 640f, 640f), animTime: 0f));
 
         // Two tiles from (4, 5): the bar is 3 in from each side and 7 above the site.
         Bounds(drawn, s_barBack).Should().Be((131f, 153f, 189f, 157f));
@@ -79,12 +79,12 @@ public sealed class ConstructionSiteRendererTests : IDisposable
         }
 
         Houses houses = new(Tile, new ProceduralWorldGenerator(1337UL));
-        houses.Survey.Refresh(grid, 0f, 0f, 640f, 640f);
+        houses.Survey.Refresh(grid, new ViewBounds(0f, 0f, 640f, 640f));
         houses.Opacity.Follow(new RectangleF(600f, 600f, 22f, 36f), 0f, reduceMotion: true);
         ConstructionSiteRenderer sites = Sites(Site(ConstructionStage.Frame, 0.25f));
 
         IReadOnlyList<VertexColor> drawn = _geometry.Draw(batch =>
-            sites.DrawMarkers(batch, null, Tile, 0f, 0f, 640f, 640f, animTime: 0f, houses.Cover));
+            sites.DrawMarkers(batch, null, Tile, new ViewBounds(0f, 0f, 640f, 640f), animTime: 0f, houses.Cover));
 
         drawn.Should().BeEmpty();
     }

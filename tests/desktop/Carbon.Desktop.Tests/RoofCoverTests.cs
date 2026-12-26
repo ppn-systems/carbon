@@ -4,13 +4,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Carbon.Contracts.Entities;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Vertices;
-using Carbon.Contracts.Entities;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
@@ -37,7 +38,7 @@ public sealed class RoofCoverTests
         (Houses houses, BuildingGrid grid) = House((13, 20));
         Step(houses, grid, Centre(16, 25));
         List<HouseLayer> layers = [];
-        houses.Renderer.CollectLayers(layers, 0f, 0f, 40f * Tile, 40f * Tile);
+        houses.Renderer.CollectLayers(layers, new ViewBounds(0f, 0f, 40f * Tile, 40f * Tile));
         Vector2 at = Centre(x, y);
 
         float sortY = houses.Cover.SortY(at, at.Y + 7f);
@@ -73,7 +74,7 @@ public sealed class RoofCoverTests
         Step(houses, grid, Centre(16, 25));
         List<PointLight> lights = [];
 
-        houses.Lights.Collect(lights, 0f, 0f, 40f * Tile, 40f * Tile, 0f, night: 0f, steady: true);
+        houses.Lights.Collect(lights, new ViewBounds(0f, 0f, 40f * Tile, 40f * Tile), 0f, night: 0f, steady: true);
 
         lights.Should().ContainSingle(l => l.Radius == 44f)
             .Which.Position.Should().Be(Centre(doorX, doorY) + (new Vector2(dx, dy) * Tile * 1.6f));
@@ -103,15 +104,15 @@ public sealed class RoofCoverTests
         BuildingGrid grid = new ChunkWorld2D(new ProceduralWorldGenerator(1337UL)).Buildings;
         Walls(grid, [(10, 10), (28, 10), (28, 28), (15, 28), (15, 24), (10, 24)], (19, 28));
         Houses houses = new(Tile, new ProceduralWorldGenerator(1337UL));
-        houses.Survey.Refresh(grid, 0f, 0f, 60f * Tile, 40f * Tile);
+        houses.Survey.Refresh(grid, new ViewBounds(0f, 0f, 60f * Tile, 40f * Tile));
         Step(houses, grid, Centre(40, 40));
         List<HouseLayer> layers = [];
-        houses.Renderer.CollectLayers(layers, 0f, 0f, 60f * Tile, 40f * Tile);
+        houses.Renderer.CollectLayers(layers, new ViewBounds(0f, 0f, 60f * Tile, 40f * Tile));
         using GeometryCapture capture = new();
 
         int Drawn(IEnumerable<HouseLayer> order) => capture.Draw(batch =>
         {
-            houses.Renderer.CollectLayers([], 0f, 0f, 60f * Tile, 40f * Tile);
+            houses.Renderer.CollectLayers([], new ViewBounds(0f, 0f, 60f * Tile, 40f * Tile));
             foreach (HouseLayer layer in order)
             {
                 houses.Renderer.DrawLayer(batch, grid, in layer, 0f, 1f, SunShadow.At(10f, 0f));
@@ -130,7 +131,7 @@ public sealed class RoofCoverTests
         BuildingGrid grid = new ChunkWorld2D(new ProceduralWorldGenerator(1337UL)).Buildings;
         Walls(grid, [(10, 10), (15, 10), (15, 15), (21, 15), (21, 20), (10, 20)], door);
         Houses houses = new(Tile, new ProceduralWorldGenerator(1337UL));
-        houses.Survey.Refresh(grid, 0f, 0f, 40f * Tile, 40f * Tile);
+        houses.Survey.Refresh(grid, new ViewBounds(0f, 0f, 40f * Tile, 40f * Tile));
         return (houses, grid);
     }
 
