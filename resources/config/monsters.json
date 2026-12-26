@@ -46,7 +46,7 @@
       "rareProc": { "spawnChance": 0.25, "effectKey": "slimed", "hitChance": 0.5 },
       "preferredBiomes": [ "BeachSand", "LushPlains", "AncientForest", "MistySwamp", "TropicalJungle", "Savanna", "BlossomWoods", "DuneDesert", "RedMesa", "FrozenTundra", "AlpinePeaks", "VolcanicAshland", "Cavern" ],
       "attacks": [
-        { "kind": "Spell", "requiredRank": 2, "maxHpFraction": 0.65, "minRange": 0, "maxRange": 140, "windupTicks": 24, "travelTicks": 8, "activeTicks": 1, "recoveryTicks": 16, "cooldownTicks": 330, "damageMultiplier": 1.3, "areaRadius": 56, "shape": "Circle", "visualVfxId": 22, "selfHealFraction": 0.05, "summonMonsterId": "wild_slime", "summonCount": 2, "procEffectKey": "slowed" },
+        { "kind": "Spell", "requiredRank": 2, "maxHpFraction": 0.65, "minRange": 0, "maxRange": 140, "windupTicks": 24, "travelTicks": 8, "activeTicks": 1, "recoveryTicks": 16, "cooldownTicks": 330, "damageMultiplier": 1.3, "areaRadius": 56, "shape": "Circle", "visualVfxId": 35, "selfHealFraction": 0.05, "summonMonsterId": "wild_slime", "summonCount": 2, "procEffectKey": "slowed" },
         { "kind": "Spell", "minRange": 0, "maxRange": 90, "windupTicks": 22, "travelTicks": 8, "activeTicks": 1, "recoveryTicks": 14, "cooldownTicks": 110, "damageMultiplier": 1.5, "areaRadius": 62, "shape": "Circle", "visualVfxId": 35, "procEffectKey": "poisoned" },
         { "kind": "Leap", "minRange": 50, "maxRange": 160, "windupTicks": 18, "travelTicks": 14, "activeTicks": 2, "recoveryTicks": 20, "cooldownTicks": 90, "damageMultiplier": 1.6, "areaRadius": 48, "visualVfxId": 31 },
         { "kind": "Melee", "minRange": 0, "maxRange": 34, "windupTicks": 12, "travelTicks": 4, "activeTicks": 4, "recoveryTicks": 14, "cooldownTicks": 36, "areaRadius": 34, "halfAngleDegrees": 70, "lungeDistance": 12 }
@@ -187,7 +187,7 @@
       "behavior": { "role": "Melee", "surroundRadius": 24, "pack": "orc", "assistRadius": 260, "giveUpTicks": 300, "threatSwitchMargin": 1.2, "nightAggroMultiplier": 1.3, "nightLeashMultiplier": 1.15 },
       "preferredBiomes": [ "MistySwamp", "TropicalJungle", "Savanna" ],
       "attacks": [
-        { "kind": "Spell", "requiredRank": 2, "maxHpFraction": 0.65, "minRange": 0, "maxRange": 120, "windupTicks": 24, "travelTicks": 8, "activeTicks": 1, "recoveryTicks": 16, "cooldownTicks": 240, "damageMultiplier": 1.45, "areaRadius": 58, "shape": "Circle", "visualVfxId": 25, "summonMonsterId": "orc_shaman", "summonCount": 1, "procEffectKey": "bleeding" },
+        { "kind": "Spell", "requiredRank": 2, "maxHpFraction": 0.65, "minRange": 0, "maxRange": 120, "windupTicks": 24, "travelTicks": 8, "activeTicks": 1, "recoveryTicks": 16, "cooldownTicks": 240, "damageMultiplier": 1.45, "areaRadius": 58, "shape": "Circle", "visualVfxId": 41, "summonMonsterId": "orc_shaman", "summonCount": 1, "procEffectKey": "bleeding" },
         { "kind": "Melee", "minRange": 0, "maxRange": 56, "windupTicks": 20, "travelTicks": 6, "activeTicks": 1, "recoveryTicks": 14, "cooldownTicks": 110, "damageMultiplier": 1.55, "areaRadius": 64, "halfAngleDegrees": 180, "visualVfxId": 41, "procEffectKey": "stunned" },
         { "kind": "Leap", "minRange": 60, "maxRange": 150, "windupTicks": 16, "travelTicks": 12, "activeTicks": 2, "recoveryTicks": 22, "cooldownTicks": 120, "damageMultiplier": 1.3, "areaRadius": 36, "visualVfxId": 41 },
         { "kind": "Melee", "minRange": 0, "maxRange": 30, "windupTicks": 16, "travelTicks": 4, "activeTicks": 5, "recoveryTicks": 16, "cooldownTicks": 42, "areaRadius": 32, "halfAngleDegrees": 75, "lungeDistance": 20, "visualVfxId": 3 }
@@ -234,7 +234,7 @@
       "behavior": { "role": "Melee", "surroundRadius": 22, "pack": "slime", "assistRadius": 220, "giveUpTicks": 280, "threatSwitchMargin": 1.2, "nightAggroMultiplier": 1.35, "nightLeashMultiplier": 1.25 },
       "preferredBiomes": [ "AncientForest", "MistySwamp", "TropicalJungle", "Savanna", "DuneDesert", "RedMesa", "FrozenTundra", "AlpinePeaks", "VolcanicAshland" ],
       "attacks": [
-        { "kind": "Spell", "maxHpFraction": 0.85, "minRange": 0, "maxRange": 96, "windupTicks": 20, "travelTicks": 6, "activeTicks": 1, "recoveryTicks": 14, "cooldownTicks": 240, "damageMultiplier": 1.35, "areaRadius": 54, "shape": "Circle", "visualVfxId": 22, "selfHealFraction": 0.06, "procEffectKey": "frostbite" },
+        { "kind": "Spell", "maxHpFraction": 0.85, "minRange": 0, "maxRange": 96, "windupTicks": 20, "travelTicks": 6, "activeTicks": 1, "recoveryTicks": 14, "cooldownTicks": 240, "damageMultiplier": 1.35, "areaRadius": 54, "shape": "Circle", "visualVfxId": 38, "selfHealFraction": 0.06, "procEffectKey": "frostbite" },
         { "kind": "Melee", "minRange": 0, "maxRange": 28, "windupTicks": 12, "travelTicks": 3, "activeTicks": 4, "recoveryTicks": 14, "cooldownTicks": 36, "areaRadius": 30, "halfAngleDegrees": 70, "lungeDistance": 12, "visualVfxId": 3 }
       ]
     },
@@ -405,9 +405,9 @@
       "behavior": { "role": "Melee", "giveUpTicks": 600, "threatSwitchMargin": 1.3 },
       "preferredBiomes": [ "FrozenTundra", "AlpinePeaks" ],
       "attacks": [
-        { "kind": "Spell", "maxHpFraction": 0.45, "minRange": 0, "maxRange": 240, "windupTicks": 38, "travelTicks": 10, "activeTicks": 1, "recoveryTicks": 24, "cooldownTicks": 390, "damageMultiplier": 2.0, "areaRadius": 88, "shape": "Circle", "visualVfxId": 40, "selfHealFraction": 0.05, "summonMonsterId": "frost_wolf", "summonCount": 2, "procEffectKey": "frostbite" },
-        { "kind": "Projectile", "maxHpFraction": 0.75, "minRange": 60, "maxRange": 230, "windupTicks": 24, "activeTicks": 1, "recoveryTicks": 16, "cooldownTicks": 140, "damageMultiplier": 1.15, "projectileSpeed": 330, "projectileRadius": 6, "projectileVisual": 21, "projectileCount": 4, "spreadDegrees": 36, "visualVfxId": 18 },
-        { "kind": "Spell", "minRange": 30, "maxRange": 220, "windupTicks": 32, "travelTicks": 10, "activeTicks": 1, "recoveryTicks": 22, "cooldownTicks": 140, "damageMultiplier": 2.1, "areaRadius": 76, "shape": "Circle", "visualVfxId": 39, "procEffectKey": "frostbite" },
+        { "kind": "Spell", "maxHpFraction": 0.45, "minRange": 0, "maxRange": 240, "windupTicks": 38, "travelTicks": 10, "activeTicks": 1, "recoveryTicks": 24, "cooldownTicks": 390, "damageMultiplier": 2.0, "areaRadius": 88, "shape": "Circle", "visualVfxId": 38, "selfHealFraction": 0.05, "summonMonsterId": "frost_wolf", "summonCount": 2, "procEffectKey": "frostbite" },
+        { "kind": "Projectile", "maxHpFraction": 0.75, "minRange": 60, "maxRange": 230, "windupTicks": 24, "activeTicks": 1, "recoveryTicks": 16, "cooldownTicks": 140, "damageMultiplier": 1.15, "projectileSpeed": 330, "projectileRadius": 6, "projectileVisual": 21, "projectileCount": 4, "spreadDegrees": 36, "visualVfxId": 38 },
+        { "kind": "Spell", "minRange": 30, "maxRange": 220, "windupTicks": 32, "travelTicks": 10, "activeTicks": 1, "recoveryTicks": 22, "cooldownTicks": 140, "damageMultiplier": 2.1, "areaRadius": 76, "shape": "Circle", "visualVfxId": 38, "procEffectKey": "frostbite" },
         { "kind": "Leap", "minRange": 85, "maxRange": 200, "windupTicks": 24, "travelTicks": 12, "activeTicks": 2, "recoveryTicks": 24, "cooldownTicks": 165, "damageMultiplier": 1.9, "areaRadius": 54, "visualVfxId": 31, "procEffectKey": "slowed" },
         { "kind": "Melee", "minRange": 0, "maxRange": 48, "windupTicks": 20, "travelTicks": 4, "activeTicks": 5, "recoveryTicks": 18, "cooldownTicks": 58, "damageMultiplier": 1.5, "areaRadius": 60, "halfAngleDegrees": 120, "lungeDistance": 14, "visualVfxId": 5 }
       ]
@@ -433,7 +433,7 @@
       "preferredBiomes": [ "AncientForest", "BlossomWoods" ],
       "attacks": [
         { "kind": "Spell", "minRange": 0, "maxRange": 90, "windupTicks": 36, "travelTicks": 10, "activeTicks": 1, "recoveryTicks": 24, "cooldownTicks": 150, "damageMultiplier": 2.2, "areaRadius": 86, "shape": "Circle", "visualVfxId": 31, "procEffectKey": "slowed" },
-        { "kind": "Projectile", "maxHpFraction": 0.75, "minRange": 60, "maxRange": 230, "windupTicks": 24, "activeTicks": 1, "recoveryTicks": 16, "cooldownTicks": 140, "damageMultiplier": 1.1, "projectileSpeed": 320, "projectileRadius": 6, "projectileVisual": 22, "projectileCount": 5, "spreadDegrees": 50, "visualVfxId": 27, "procEffectKey": "bleeding" },
+        { "kind": "Projectile", "maxHpFraction": 0.75, "minRange": 60, "maxRange": 230, "windupTicks": 24, "activeTicks": 1, "recoveryTicks": 16, "cooldownTicks": 140, "damageMultiplier": 1.1, "projectileSpeed": 320, "projectileRadius": 6, "projectileVisual": 22, "projectileCount": 5, "spreadDegrees": 50, "visualVfxId": 31, "procEffectKey": "bleeding" },
         { "kind": "Leap", "minRange": 80, "maxRange": 190, "windupTicks": 26, "travelTicks": 14, "activeTicks": 2, "recoveryTicks": 26, "cooldownTicks": 165, "damageMultiplier": 2.0, "areaRadius": 56, "visualVfxId": 41, "procEffectKey": "stunned" },
         { "kind": "Melee", "minRange": 0, "maxRange": 50, "windupTicks": 20, "travelTicks": 4, "activeTicks": 5, "recoveryTicks": 18, "cooldownTicks": 56, "damageMultiplier": 1.5, "areaRadius": 62, "halfAngleDegrees": 120, "lungeDistance": 12, "visualVfxId": 5 }
       ]
@@ -1021,7 +1021,7 @@
           "cooldownTicks": 160,
           "damageMultiplier": 1.85,
           "areaRadius": 34,
-          "visualVfxId": 35
+          "visualVfxId": 31
         },
         {
           "kind": "Leap",
@@ -1182,7 +1182,7 @@
           "damageMultiplier": 1.9,
           "areaRadius": 60,
           "shape": "Circle",
-          "visualVfxId": 43,
+          "visualVfxId": 31,
           "procEffectKey": "stunned"
         },
         {
@@ -1197,7 +1197,7 @@
           "damageMultiplier": 1.4,
           "areaRadius": 110,
           "shape": "Cone",
-          "visualVfxId": 36,
+          "visualVfxId": 31,
           "halfAngleDegrees": 30,
           "procEffectKey": "stunned",
           "procChance": 0.3
@@ -1257,7 +1257,7 @@
           "cooldownTicks": 200,
           "damageMultiplier": 1.9,
           "areaRadius": 48,
-          "visualVfxId": 35,
+          "visualVfxId": 31,
           "procEffectKey": "stunned"
         },
         {
@@ -1271,7 +1271,7 @@
           "cooldownTicks": 140,
           "damageMultiplier": 1.8,
           "areaRadius": 40,
-          "visualVfxId": 35
+          "visualVfxId": 31
         },
         {
           "kind": "Melee",
@@ -1420,7 +1420,7 @@
           "damageMultiplier": 1.4,
           "areaRadius": 120,
           "shape": "Cone",
-          "visualVfxId": 37,
+          "visualVfxId": 39,
           "halfAngleDegrees": 28,
           "procEffectKey": "slowed",
           "procChance": 0.5
@@ -1521,7 +1521,7 @@
           "maxHpFraction": 1.0,
           "projectileCount": 6,
           "spreadDegrees": 50,
-          "visualVfxId": 45,
+          "visualVfxId": 33,
           "procEffectKey": "poisoned"
         },
         {
@@ -1552,7 +1552,7 @@
           "cooldownTicks": 150,
           "damageMultiplier": 2.2,
           "areaRadius": 60,
-          "visualVfxId": 35,
+          "visualVfxId": 31,
           "maxHpFraction": 0.7,
           "procEffectKey": "stunned"
         },
@@ -1586,7 +1586,7 @@
           "halfAngleDegrees": 50,
           "lungeDistance": 0,
           "damageMultiplier": 1.4,
-          "visualVfxId": 33
+          "visualVfxId": 2
         }
       ]
     },
@@ -1637,7 +1637,7 @@
           "damageMultiplier": 2.0,
           "areaRadius": 160,
           "shape": "Cone",
-          "visualVfxId": 37,
+          "visualVfxId": 39,
           "halfAngleDegrees": 26,
           "procEffectKey": "slowed"
         },
@@ -1654,7 +1654,7 @@
           "halfAngleDegrees": 70,
           "lungeDistance": 0,
           "damageMultiplier": 1.4,
-          "visualVfxId": 33,
+          "visualVfxId": 3,
           "procEffectKey": "bleeding"
         },
         {
@@ -1669,7 +1669,7 @@
           "damageMultiplier": 1.2,
           "areaRadius": 70,
           "shape": "Circle",
-          "visualVfxId": 37,
+          "visualVfxId": 39,
           "maxHpFraction": 0.6,
           "summonMonsterId": "tide_reaver",
           "summonCount": 2
@@ -1702,7 +1702,7 @@
           "cooldownTicks": 160,
           "damageMultiplier": 2.0,
           "areaRadius": 64,
-          "visualVfxId": 35
+          "visualVfxId": 20
         }
       ]
     },
@@ -1752,7 +1752,7 @@
           "damageMultiplier": 1.3,
           "areaRadius": 80,
           "shape": "Circle",
-          "visualVfxId": 25,
+          "visualVfxId": 41,
           "minHpFraction": 0.4,
           "maxHpFraction": 0.75,
           "summonMonsterId": "gnoll_raider",
@@ -1771,7 +1771,7 @@
           "damageMultiplier": 1.5,
           "areaRadius": 90,
           "shape": "Circle",
-          "visualVfxId": 25,
+          "visualVfxId": 41,
           "maxHpFraction": 0.4,
           "summonMonsterId": "gnoll_trapper",
           "summonCount": 2
@@ -1787,7 +1787,7 @@
           "cooldownTicks": 140,
           "damageMultiplier": 2.0,
           "areaRadius": 56,
-          "visualVfxId": 35,
+          "visualVfxId": 41,
           "procEffectKey": "stunned"
         },
         {
@@ -1803,7 +1803,7 @@
           "halfAngleDegrees": 60,
           "lungeDistance": 10,
           "damageMultiplier": 1.5,
-          "visualVfxId": 33
+          "visualVfxId": 3
         },
         {
           "kind": "Melee",
@@ -2114,7 +2114,7 @@
           "damageMultiplier": 1.25,
           "areaRadius": 38,
           "shape": "Circle",
-          "visualVfxId": 27,
+          "visualVfxId": 32,
           "procEffectKey": "blindness",
           "procChance": 0.4
         },
@@ -2197,7 +2197,7 @@
           "damageMultiplier": 1.45,
           "areaRadius": 64,
           "shape": "Circle",
-          "visualVfxId": 27,
+          "visualVfxId": 32,
           "procEffectKey": "weakness",
           "procChance": 0.65
         },
