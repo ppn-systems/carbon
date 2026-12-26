@@ -2,16 +2,14 @@
 
 using System;
 using Carbon.Application.World.Hosting;
-using Carbon.Application.World.Inventory;
 using Carbon.Application.World.Players;
 using Carbon.Items.Containers;
 
 namespace Carbon.Application.World.Actions;
 
 /// <summary>The hotbar slot in a player's hand: what it holds, and changing it. Called only under the world lock.</summary>
-internal sealed class HandSlot(InventoryService inventory, IWornGear gear, ICharacterChanges characters)
+internal sealed class HandSlot(IWornGear gear, ICharacterChanges characters)
 {
-    private readonly InventoryService _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
     private readonly IWornGear _gear = gear ?? throw new ArgumentNullException(nameof(gear));
     private readonly ICharacterChanges _characters = characters ?? throw new ArgumentNullException(nameof(characters));
 
@@ -28,9 +26,7 @@ internal sealed class HandSlot(InventoryService inventory, IWornGear gear, IChar
             return;
         }
 
-        byte tier = _inventory.ResolveHarvestTier(state.Inventory, state.PendingAttackAbility);
-        state.Session = state.Session with { SelectedHotbarSlot = state.PendingAttackAbility, SelectedHarvestTier = tier };
-        _gear.RecomputeDerivedStats(state);
+        _gear.RecomputeDerivedStats(state, state.PendingAttackAbility);
         _gear.BroadcastEquipment(state);
         state.IsStatsDirty = true;
         _characters.MarkDirty(state, inventoryChanged: false);

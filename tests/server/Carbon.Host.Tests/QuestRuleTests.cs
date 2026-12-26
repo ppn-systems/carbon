@@ -425,7 +425,7 @@ public sealed class QuestRuleTests
                 f.Give("iron_ingot", 30);
                 f.Give("copper_ingot", 30);
                 f.Give("wood_plank", 30);
-                f.World.TryEnhanceInventoryItem(Conn, 0, 0, 1U).Status.Should().Be(OpStatus.Ok);
+                f.World.TryEnhanceInventoryItem(Conn, 0, 0).Status.Should().Be(OpStatus.Ok);
                 break;
             case QuestGoalKind.Reach:
                 f.WalkInto(BiomeKind.AncientForest);

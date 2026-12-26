@@ -15,7 +15,7 @@ namespace Carbon.Application.World.Players;
 /// Call under the world lock.
 /// </summary>
 internal sealed class PlayerRecovery(
-    EnchantingService enchanting,
+    SelfMendingGear mending,
     WorldSimulation simulation,
     PlayerRest rest,
     NeedsActivityReport activity,
@@ -27,7 +27,7 @@ internal sealed class PlayerRecovery(
     public void StepLocked(PlayerState state, float dt, bool isSprinting)
     {
         state.RegenerateMana(dt);
-        enchanting.MendEnchantedGearLocked(state, dt);
+        mending.MendEnchantedGearLocked(state, dt);
         if ((state.IsGodMode || state.IsCreative) && !state.IsDead)
         {
             this.Refill(state);

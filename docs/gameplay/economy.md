@@ -80,7 +80,7 @@ A piece is at most 5 % stronger than the best crafted one of its tier and kind, 
 
 ## 4. Crafting & Smelting (`Carbon.Items.Crafting`)
 
-Instant server-side craft on the world tick (`InventoryService.Craft` → `CraftingCheckout.TryCraft`):
+Instant server-side craft on the world tick (`BagCraft.CraftLocked` → `CraftingCheckout.TryCraft`):
 - **Stations**: `none` (hand), `workbench`, `forge` (anvil / blacksmith), `stove` (or campfire), `alchemy` (Alchemy Bench / Shrine Keeper; the client names the station after the bench and adds the keeper only where a brew is blocked). Reach: 5 tiles.
 - **No player level lock ([ADR-080](../adr/ADR-080-power-potential-progression-and-timed-skill-mastery.md))**: Any player with the station, materials, and fee can craft and equip any tier; `unlockLevel` / `requiredLevel` serve solely as tier-band metadata.
 - **Multi-output**: `outputs[0]` primary + optional byproducts.
