@@ -20,11 +20,13 @@ namespace Carbon.Application.World.Actions;
 internal sealed class EquipmentWearService(
     WorldTables tables,
     OutboundTickBuffer outbound,
+    BagReplicator replicator,
     ICharacterChanges characters,
     IWornGear gear)
 {
     private readonly WorldTables _tables = tables ?? throw new ArgumentNullException(nameof(tables));
     private readonly OutboundTickBuffer _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
+    private readonly BagReplicator _replicator = replicator ?? throw new ArgumentNullException(nameof(replicator));
     private readonly ICharacterChanges _characters = characters ?? throw new ArgumentNullException(nameof(characters));
     private readonly IWornGear _gear = gear ?? throw new ArgumentNullException(nameof(gear));
 
@@ -95,7 +97,7 @@ internal sealed class EquipmentWearService(
             anyChanged = true;
             ItemSlot updated = wear.Slot;
             victim.Inventory.SetSlot(sIdx, in updated);
-            _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(victim.Session.ConnectionId, (ushort)sIdx, updated));
+            _replicator.StageSlot(victim, (ushort)sIdx);
             this.QueueWearAlert(victim, in slot, in wear);
             anyBroke |= wear.Broke;
         }

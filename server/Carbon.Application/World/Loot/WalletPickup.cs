@@ -5,7 +5,6 @@ using System.Numerics;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Loot;
 
@@ -18,14 +17,14 @@ namespace Carbon.Application.World.Loot;
 internal sealed class WalletPickup
 {
     private readonly GroundLootBook _book;
-    private readonly OutboundTickBuffer _outbound;
+    private readonly BagReplicator _replicator;
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _changes;
     private readonly Func<PlayerState, Vector2, long, long> _shareGold;
 
     /// <summary>Initializes a new instance of the <see cref="WalletPickup"/> class.</summary>
     /// <param name="book">What lies on the ground.</param>
-    /// <param name="outbound">Takes the new balance.</param>
+    /// <param name="replicator">Tells the player what changed.</param>
     /// <param name="clock">The world clock.</param>
     /// <param name="changes">Told of the changed wallet.</param>
     /// <param name="shareGold">
@@ -33,13 +32,13 @@ internal sealed class WalletPickup
     /// </param>
     public WalletPickup(
         GroundLootBook book,
-        OutboundTickBuffer outbound,
+        BagReplicator replicator,
         IWorldClock clock,
         ICharacterChanges changes,
         Func<PlayerState, Vector2, long, long> shareGold)
     {
         _book = book ?? throw new ArgumentNullException(nameof(book));
-        _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
+        _replicator = replicator;
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _changes = changes ?? throw new ArgumentNullException(nameof(changes));
         _shareGold = shareGold ?? throw new ArgumentNullException(nameof(shareGold));
@@ -58,7 +57,7 @@ internal sealed class WalletPickup
             return false;
         }
 
-        _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(state.Session.ConnectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
+        _replicator.StageWallet(state);
         _changes.MarkDirty(state, inventoryChanged: true); // the new balance is saved with the character (ADR-012 D2)
         _book.Take(in located, 0);
         return true;

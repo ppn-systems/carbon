@@ -85,13 +85,13 @@ public sealed class GridPathfinderTests
         Ray2D ray = new(new Vector2((sx + 0.5f) * 32f, (sy + 0.5f) * 32f), Vector2.UnitX, maxDistance: 128f);
 
         // Closed door blocks the ray at x = (sx + 2) * 32
-        Assert.True(world.Raycast(in ray, out RaycastHit2D closedHit));
+        Assert.True(world.RaycastWay(in ray, uint.MaxValue, out RaycastHit2D closedHit));
         Assert.Equal((sx + 2) * 32f, closedHit.Point.X, 0.05f);
         Assert.Equal(-1f, closedHit.Normal.X, 0.05f);
 
         // Open door lets the ray pass past x = (sx + 2) * 32
         Assert.True(world.Buildings.SetDoorState(sx + 2, sy, DoorState.Open, out _));
-        if (world.Raycast(in ray, out RaycastHit2D openHit))
+        if (world.RaycastWay(in ray, uint.MaxValue, out RaycastHit2D openHit))
         {
             Assert.True(openHit.Distance > closedHit.Distance + 1f);
         }

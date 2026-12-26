@@ -21,7 +21,7 @@ internal sealed class StationParts
         TraderStockMessage traderStockMessage = new(traderBook, built.Ground.Outbound, built.Ground.Time);
         TraderCounter traderCounter = new(
             new TraderReach(built.Ground.Players, built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.Tables, built.Ground.Time, StageOf),
-            traderBook, traderStockMessage, built.Ground.Outbound, built.Ground.Clock, built.Ground.Time, s => built.Character.Changes.MarkDirty(s));
+            traderBook, traderStockMessage, built.Ground.BagReplicator, built.Ground.Clock, built.Ground.Time, s => built.Character.Changes.MarkDirty(s));
         this.Trade = new TradeService(traderCounter, built.Character.BagLocks.IsBagLocked);
         this.TraderSales = new TraderSalesLedger(traderBook, built.Dependencies.TraderStock);
         ushort furnaceTickRate = built.Dependencies.TickRate == 0 ? (ushort)30 : built.Dependencies.TickRate;
@@ -33,7 +33,7 @@ internal sealed class StationParts
         this.FurnaceSpill = new(furnaceTiles, built.Ground.ChunkWorld, built.Creature.GroundLoot, built.Dependencies.TileSize, built.Ground.Flusher);
         this.FurnaceRebuild = new FurnaceRebuild(built.Ground.ChunkWorld, this.BurningFurnaces, this.FurnaceSpill, built.Ground.Tables, built.Ground.Flusher);
         this.FurnaceHand = new FurnaceHand(
-            furnaceReach, this.FurnaceSpill, this.BurningFurnaces, furnaceChanges, built.Ground.Tables, built.Ground.Outbound, built.Character.BagExchanges.WithChunkLocked);
+            furnaceReach, this.FurnaceSpill, this.BurningFurnaces, furnaceChanges, built.Ground.Tables, built.Ground.BagReplicator, built.Character.BagExchanges.WithChunkLocked);
         this.FurnaceRound = new FurnaceRound(
             furnaceTiles, this.BurningFurnaces, furnaceChanges, this.FurnaceSpill, this.FurnaceWatchers, built.Ground.Tables, furnaceTickRate);
         this.Furnaces = new FurnaceService(this.FurnaceHand, this.FurnaceWatchers, built.Character.BagLocks)
@@ -49,6 +49,7 @@ internal sealed class StationParts
             built.Dependencies.TickRate,
             built.Ground.Tables,
             built.Ground.Outbound,
+            built.Ground.BagReplicator,
             built.Creature.GroundLoot,
             built.Ground.Flusher.MarkTileDirty,
             built.Character.BagExchanges.WithChunkLocked,

@@ -7,7 +7,6 @@ using System.Threading;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -33,7 +32,7 @@ internal sealed class PropRegrowthService
     private readonly float _tileSize;
     private readonly ushort _tickRate;
     private readonly WorldTables _tables;
-    private readonly OutboundTickBuffer _outbound;
+    private readonly BagReplicator _replicator;
     private readonly Action<int, int> _markTileDirty;
     private readonly PropChangeNotice _notice;
     private readonly Func<Entity, int, int, bool> _isWithinInteractRange;
@@ -52,7 +51,7 @@ internal sealed class PropRegrowthService
         float tileSize,
         ushort tickRate,
         WorldTables tables,
-        OutboundTickBuffer outbound,
+        BagReplicator replicator,
         Action<int, int> markTileDirty,
         PropChangeNotice notice,
         Func<Entity, int, int, bool> isWithinInteractRange,
@@ -67,7 +66,7 @@ internal sealed class PropRegrowthService
         _tileSize = tileSize;
         _tickRate = tickRate;
         _tables = tables;
-        _outbound = outbound;
+        _replicator = replicator;
         _markTileDirty = markTileDirty;
         _notice = notice;
         _isWithinInteractRange = isWithinInteractRange;
@@ -222,8 +221,8 @@ internal sealed class PropRegrowthService
             return result == PlantOutcome.Occupied ? OpStatus.Conflict : OpStatus.Invalid;
         }
 
-        _ = state.Inventory.TryConsumeOne(slotIndex, out ItemSlot left);
-        _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, slotIndex, left));
+        _ = state.Inventory.TryConsumeOne(slotIndex, out _);
+        _replicator.StageSlot(state, slotIndex);
         _changes.MarkDirty(state, inventoryChanged: true);
         _changes.MarkExchanged(state);
         _markTileDirty(tileX, tileY);

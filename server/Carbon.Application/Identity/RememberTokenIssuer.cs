@@ -17,7 +17,7 @@ namespace Carbon.Application.Identity;
 /// Remember-me tokens (ADR-037): issues a random token per device, keeps only its Keccak-256 digest, signs in with it until it
 /// expires, and revokes it.
 /// </summary>
-internal sealed class RememberTokenIssuer
+public sealed class RememberTokenIssuer : IRememberTokens
 {
     /// <summary>Remember-me tokens one account may hold, one per remembered device; the oldest is dropped (ADR-037).</summary>
     public const int MaxRememberTokensPerAccount = 10;
@@ -28,16 +28,29 @@ internal sealed class RememberTokenIssuer
     private readonly IRememberTokenStore _tokens;
     private readonly IAccountStore _accounts;
     private readonly TimeProvider _time;
+    private readonly SingleplayerAuthOptions _singleplayer;
 
-    public RememberTokenIssuer(IRememberTokenStore tokens, IAccountStore accounts, TimeProvider time)
+    /// <summary>Initializes a new instance of the <see cref="RememberTokenIssuer"/> class.</summary>
+    /// <param name="tokens">Where the token digests are kept.</param>
+    /// <param name="accounts">The account a token signs in, read fresh.</param>
+    /// <param name="time">The clock a token expires on.</param>
+    /// <param name="singleplayer">A singleplayer world issues no token (ADR-064).</param>
+    public RememberTokenIssuer(IRememberTokenStore tokens, IAccountStore accounts, TimeProvider time, SingleplayerAuthOptions singleplayer)
     {
         _tokens = tokens ?? throw new ArgumentNullException(nameof(tokens));
         _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
         _time = time ?? throw new ArgumentNullException(nameof(time));
+        _singleplayer = singleplayer ?? throw new ArgumentNullException(nameof(singleplayer));
     }
 
-    public async Task<RememberTokenIssue> IssueAsync(Guid accountId, CancellationToken ct)
+    /// <inheritdoc/>
+    public async Task<RememberTokenIssue> IssueAsync(Guid accountId, CancellationToken ct = default)
     {
+        if (_singleplayer.Enabled)
+        {
+            return new RememberTokenIssue(Bytes32.Zero, default);
+        }
+
         if (accountId == Guid.Empty)
         {
             throw new ArgumentException("A remember-me token needs a signed-in account.", nameof(accountId));
@@ -54,6 +67,7 @@ internal sealed class RememberTokenIssuer
         return new RememberTokenIssue(token, expires);
     }
 
+    /// <summary>Signs in the account of a token that is stored and has not expired.</summary>
     public async Task<AuthOutcome> LoginAsync(Bytes32 token, CancellationToken ct)
     {
         if (token.IsZero)
@@ -90,7 +104,8 @@ internal sealed class RememberTokenIssuer
         return SignInOutcome.For(account);
     }
 
-    public async Task RevokeAsync(Bytes32 token, CancellationToken ct)
+    /// <inheritdoc/>
+    public async Task RevokeAsync(Bytes32 token, CancellationToken ct = default)
     {
         if (token.IsZero)
         {
@@ -99,9 +114,6 @@ internal sealed class RememberTokenIssuer
 
         _ = await _tokens.DeleteAsync(HashToken(token), ct).ConfigureAwait(false);
     }
-
-    public async Task RevokeAccountAsync(Guid accountId, CancellationToken ct) =>
-        _ = await _tokens.RevokeAccountAsync(accountId, ct).ConfigureAwait(false);
 
     /// <summary>Keccak-256 of the token: the only form of a remember-me token the server keeps.</summary>
     private static Bytes32 HashToken(Bytes32 token) => Keccak256.HashDataToFixed(token.AsSpan());

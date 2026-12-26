@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
-using Carbon.Application.Identity;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Infrastructure.Persistence;
@@ -36,7 +35,7 @@ public sealed class PasswordRenewalTests
     {
         using PasswordCost cost = new(Old);
         using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
-        Bytes32 token = (await server.Auth.IssueRememberTokenAsync(server.Account).ConfigureAwait(true)).Token;
+        Bytes32 token = (await server.Auth.RememberTokens.IssueAsync(server.Account).ConfigureAwait(true)).Token;
         cost.Set(Raised);
 
         (await server.SignInAsync().ConfigureAwait(true)).Should().Be(AuthStatus.Ok);
@@ -149,7 +148,7 @@ public sealed class PasswordRenewalTests
             this.Database = database;
             _stores = stores;
             this.Store = new RenewalStore(database.Accounts);
-            this.Auth = new AuthService(
+            this.Auth = new TestAccounts(
                 this.Store,
                 database.Characters,
                 this.Hasher,
@@ -165,7 +164,7 @@ public sealed class PasswordRenewalTests
 
         public MailFixture.LogLines Log { get; } = new();
 
-        public AuthService Auth { get; }
+        public TestAccounts Auth { get; }
 
         public Guid Account { get; private set; }
 
@@ -173,17 +172,17 @@ public sealed class PasswordRenewalTests
         {
             TestDatabase database = TestDatabase.Create(provider);
             Server server = new(database, await database.OpenWithSchemaAsync().ConfigureAwait(true));
-            AuthOutcome registered = await server.Auth.RegisterAsync(Username, Password, WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
+            AuthOutcome registered = await server.Auth.Registration.RegisterAsync(Username, Password, WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
             registered.Status.Should().Be(AuthStatus.Ok);
             server.Account = registered.AccountId;
             return server;
         }
 
         public async Task<AuthStatus> SignInAsync(string password = Password) =>
-            (await this.Auth.LoginAsync(Username, password, WireProtocol.Version, clientAddress: null).ConfigureAwait(true)).Status;
+            (await this.Auth.SignIn.LoginAsync(Username, password, WireProtocol.Version, clientAddress: null).ConfigureAwait(true)).Status;
 
         public async Task<AuthStatus> SignInWithAsync(Bytes32 token) =>
-            (await this.Auth.LoginWithRememberTokenAsync(token, WireProtocol.Version).ConfigureAwait(true)).Status;
+            (await this.Auth.SignIn.LoginWithRememberTokenAsync(token, WireProtocol.Version).ConfigureAwait(true)).Status;
 
         public async Task<int> StoredRoundsAsync()
         {

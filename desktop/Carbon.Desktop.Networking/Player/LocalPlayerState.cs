@@ -143,6 +143,15 @@ internal sealed class LocalPlayerState
     {
         _ = Interlocked.Exchange(ref _gold, 0L);
         _ = Interlocked.Exchange(ref _diamonds, 0L);
+        this.ForgetWalletNumberAndNeeds();
+    }
+
+    /// <summary>
+    /// What a reconnect of the same character forgets: the number of the last wallet message, since the new link counts
+    /// afresh, and the needs. The purse stays as it was until the server tells it again.
+    /// </summary>
+    public void ForgetWalletNumberAndNeeds()
+    {
         this.WalletSequence = 0UL;
         this.HasWalletSync = false;
         this.Food = 100f;

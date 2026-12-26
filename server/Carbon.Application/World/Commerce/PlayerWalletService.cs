@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
 using Carbon.Abstractions.World;
@@ -10,25 +9,23 @@ using Carbon.Application.World.Inventory;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Items.Containers;
 using Carbon.Simulation.World;
 using Carbon.Economy.Repair;
+using System;
 
 namespace Carbon.Application.World.Commerce;
 
 /// <summary>What a player has in their wallet, and what they spend of it to repair their gear (ADR-028).</summary>
 internal sealed class PlayerWalletService
 {
-    private readonly List<(ushort SlotIndex, ItemSlot Slot)> _slotScratch = new(8);
-
     private readonly Lock _gate;
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
     private readonly InventoryService _inventory;
     private readonly PlayerUpdateReplicator _updates;
-    private readonly OutboundTickBuffer _outbound;
+    private readonly BagReplicator _replicator;
     private readonly CharacterProgressionService _progression;
     private readonly ICharacterChanges _changes;
 
@@ -39,7 +36,7 @@ internal sealed class PlayerWalletService
         WorldSimulation simulation,
         InventoryService inventory,
         PlayerUpdateReplicator updates,
-        OutboundTickBuffer outbound,
+        BagReplicator replicator,
         CharacterProgressionService progression,
         ICharacterChanges changes)
     {
@@ -48,7 +45,7 @@ internal sealed class PlayerWalletService
         _simulation = simulation;
         _inventory = inventory;
         _updates = updates;
-        _outbound = outbound;
+        _replicator = replicator;
         _progression = progression;
         _changes = changes;
     }
@@ -97,7 +94,9 @@ internal sealed class PlayerWalletService
             }
 
             Vector2 playerPos = _simulation.Entities.GetTransform(state.Entity).Position;
-            attempt = _inventory.Repair(state, slotIndex, expectedItemId, steps, venue, playerPos, _slotScratch);
+            Span<ItemSlot> before = stackalloc ItemSlot[state.Inventory.Capacity];
+            state.Inventory.Slots.CopyTo(before);
+            attempt = _inventory.Repair(state, slotIndex, expectedItemId, steps, venue, playerPos);
             if (!attempt.IsOk)
             {
                 OpStatus refused = attempt.Error == RepairError.OutOfRange ? OpStatus.OutOfRange : OpStatus.Conflict;
@@ -107,11 +106,11 @@ internal sealed class PlayerWalletService
             _progression.RecomputeDerivedStats(state);
             _changes.MarkDirty(state, inventoryChanged: true);
 
-            _updates.StageSlots(connectionId, _slotScratch);
+            _ = _replicator.Stage(state, before);
             _updates.StageStats(state, leveledUp: false);
             if (attempt.GoldSpent > 0L)
             {
-                _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(connectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
+                _replicator.StageWallet(state);
             }
         }
 

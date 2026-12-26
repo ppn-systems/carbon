@@ -5,7 +5,6 @@ using System.Numerics;
 using Carbon.Application.World.Construction;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Items.Catalog.Tools;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Structures;
@@ -24,7 +23,7 @@ internal sealed class PropSwing
     private readonly PropSwingTarget _target;
     private readonly PropStrikeService _strikes;
     private readonly PropChangeNotice _notice;
-    private readonly OutboundTickBuffer _outbound;
+    private readonly BagReplicator _replicator;
     private readonly StructureBlowService _structureBlows;
 
     /// <summary>Initializes a new instance of the <see cref="PropSwing"/> class.</summary>
@@ -32,21 +31,21 @@ internal sealed class PropSwing
     /// <param name="target">What a swing can meet.</param>
     /// <param name="strikes">Strikes a prop.</param>
     /// <param name="notice">Tells a prop's change.</param>
-    /// <param name="outbound">Takes the worn slot.</param>
+    /// <param name="replicator">Tells the worn slot.</param>
     /// <param name="structureBlows">Damages structures.</param>
     public PropSwing(
         WorldSimulation simulation,
         PropSwingTarget target,
         PropStrikeService strikes,
         PropChangeNotice notice,
-        OutboundTickBuffer outbound,
+        BagReplicator replicator,
         StructureBlowService structureBlows)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _target = target ?? throw new ArgumentNullException(nameof(target));
         _strikes = strikes ?? throw new ArgumentNullException(nameof(strikes));
         _notice = notice ?? throw new ArgumentNullException(nameof(notice));
-        _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
+        _replicator = replicator;
         _structureBlows = structureBlows ?? throw new ArgumentNullException(nameof(structureBlows));
     }
 
@@ -116,9 +115,9 @@ internal sealed class PropSwing
         }
 
         PropStrikeOutcome strike = _strikes.Strike(state, wx, wy, in existing, in heldSlot, out ItemSlot? toolWear);
-        if (toolWear is ItemSlot worn)
+        if (toolWear is not null)
         {
-            _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, state.Session.SelectedHotbarSlot, worn));
+            _replicator.StageSlot(state, state.Session.SelectedHotbarSlot);
         }
 
         if (!strike.Damaged)

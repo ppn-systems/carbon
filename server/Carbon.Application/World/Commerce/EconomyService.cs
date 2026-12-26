@@ -7,7 +7,6 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Parties;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Replication;
 using Carbon.Economy.Config;
 using Carbon.Economy.Currency;
@@ -44,7 +43,7 @@ internal sealed class EconomyService
     private readonly WorldTables _tables;
     private readonly IWorldClock _clock;
     private readonly GroundLootService _groundLoot;
-    private readonly OutboundTickBuffer _outbound;
+    private readonly BagReplicator _replicator;
     private readonly TileWalkabilityGrid _ground;
 
     /// <summary>Initializes a new instance of the <see cref="EconomyService"/> class.</summary>
@@ -54,7 +53,7 @@ internal sealed class EconomyService
         WorldTables tables,
         IWorldClock clock,
         GroundLootService groundLoot,
-        OutboundTickBuffer outbound,
+        BagReplicator replicator,
         TileWalkabilityGrid ground)
     {
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
@@ -62,7 +61,7 @@ internal sealed class EconomyService
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));
-        _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
+        _replicator = replicator;
         _ground = ground ?? throw new ArgumentNullException(nameof(ground));
     }
 
@@ -234,15 +233,8 @@ internal sealed class EconomyService
             _groundLoot.SpawnCurrency(lies, CurrencyKind.Gold, piles[i], in claim, CurrencyReason.DeathDrop);
         }
 
-        this.QueueWalletSync(victim);
+        _replicator.StageWallet(victim);
         return loss;
-    }
-
-    /// <summary>Queues the player's wallet balances for its client.</summary>
-    public void QueueWalletSync(PlayerState state)
-    {
-        ArgumentNullException.ThrowIfNull(state);
-        _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(state.Session.ConnectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
     }
 
     /// <summary>Builds the claim of a kill at <paramref name="tick"/>: owner protection and ground lifetime from config.</summary>

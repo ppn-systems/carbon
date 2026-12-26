@@ -14,20 +14,25 @@ namespace Carbon.Application.Identity;
 /// Hashes a password again once a sign-in showed that its stored cost is below today's setting (ADR-131). It runs beside
 /// the sign-in, which does not wait for it, once at a time for an account.
 /// </summary>
-internal sealed class PasswordRenewal
+public sealed class PasswordRenewal
 {
     private readonly IAccountStore _accounts;
     private readonly IPasswordHasher _hasher;
     private readonly PasswordHashGate _hashGate;
-    private readonly ILogger? _logger;
+    private readonly ILogger _logger;
     private readonly ConcurrentDictionary<Guid, byte> _running = new();
 
-    public PasswordRenewal(IAccountStore accounts, IPasswordHasher hasher, PasswordHashGate hashGate, ILogger? logger)
+    /// <summary>Initializes a new instance of the <see cref="PasswordRenewal"/> class.</summary>
+    /// <param name="accounts">The account store.</param>
+    /// <param name="hasher">The password hasher.</param>
+    /// <param name="hashGate">The gate every password hash runs behind.</param>
+    /// <param name="logger">Log of a password that could not be hashed again (ADR-131).</param>
+    public PasswordRenewal(IAccountStore accounts, IPasswordHasher hasher, PasswordHashGate hashGate, ILogger logger)
     {
         _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
         _hasher = hasher ?? throw new ArgumentNullException(nameof(hasher));
         _hashGate = hashGate ?? throw new ArgumentNullException(nameof(hashGate));
-        _logger = logger;
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     /// <summary>Starts the renewal and returns at once; the request it came from may end before it does.</summary>
@@ -52,7 +57,7 @@ internal sealed class PasswordRenewal
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             // The old value still opens the account, so the next sign-in tries again.
-            _logger?.LogError(ex, "[Account] password_renewal_failed AccountId={AccountId}", accountId);
+            _logger.LogError(ex, "[Account] password_renewal_failed AccountId={AccountId}", accountId);
         }
         finally
         {

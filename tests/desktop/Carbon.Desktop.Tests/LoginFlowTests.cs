@@ -13,7 +13,6 @@ using System.Threading.Tasks;
 using Carbon.Infrastructure.Persistence.Sql;
 using Nalix.Codec.Security.Primitives;
 using Nalix.Environment.Random;
-using Carbon.Application.Identity;
 using Carbon.Application.World;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
@@ -39,6 +38,7 @@ using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Configuration.Ini;
 using Carbon.Testing;
 using Carbon.Desktop.Tests.Fakes;
+using Carbon.Host.Tests;
 
 namespace Carbon.Desktop.Tests;
 
@@ -250,7 +250,7 @@ public sealed class LoginFlowTests : IDisposable
             using SqliteConnectionFactory dbFactory = new($"Data Source={dbPath}");
             await new SqliteSchema(dbFactory).EnsureAsync().ConfigureAwait(true);
             SqlCharacterStore characters = new(new SqliteDatabase(dbFactory));
-            using AuthService authService = new(
+            using TestAccounts authService = new(
                 new SqlAccountStore(new SqliteDatabase(dbFactory)),
                 characters,
                 new Pbkdf2PasswordHasher(),
@@ -271,7 +271,7 @@ public sealed class LoginFlowTests : IDisposable
             });
             AuthoritativeWorld world = worlds.DefaultWorld;
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
-            NetworkApplication app = Startup.Build(listeners, authService, worlds, transportRegistry, NullLogger.Instance);
+            NetworkApplication app = Startup.Build(listeners, authService.Services, worlds, transportRegistry, NullLogger.Instance);
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
 
             DesktopOptions options = new() { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, AccountFile = this.AccountFile };

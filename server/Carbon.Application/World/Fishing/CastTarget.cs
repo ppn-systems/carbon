@@ -28,41 +28,11 @@ internal sealed class CastTarget(ChunkWorld2D chunkWorld, CombatService combat, 
             return OpStatus.Invalid;
         }
 
-        return this.HasSightLocked(from, target) ? OpStatus.Ok : OpStatus.OutOfRange;
+        // A cast is judged by sight alone (ADR-144): water hides nothing, a wall, a cliff or a tree on an islet does.
+        return combat.HasLineOfSight(from, target) ? OpStatus.Ok : OpStatus.OutOfRange;
     }
 
     /// <summary>The biome under the fisher's feet, which decides what can bite.</summary>
     public BiomeKind BiomeUnder(Vector2 position) =>
         chunkWorld.GetTileAtWorld((int)MathF.Floor(position.X / tileSize), (int)MathF.Floor(position.Y / tileSize)).Biome;
-
-    // Walls, cliffs and trees between the fisher and the water's edge block a cast, with the one line-of-sight rule combat
-    // uses. Past the edge only a building or solid land does: deep water blocks movement, not a thrown line.
-    private bool HasSightLocked(Vector2 from, Vector2 to)
-    {
-        float distance = Vector2.Distance(from, to);
-        int steps = (int)MathF.Ceiling(distance / (tileSize * 0.25f));
-        bool overWater = false;
-        for (int i = 0; i <= steps; i++)
-        {
-            Vector2 point = Vector2.Lerp(from, to, steps == 0 ? 1f : (float)i / steps);
-            int x = (int)MathF.Floor(point.X / tileSize);
-            int y = (int)MathF.Floor(point.Y / tileSize);
-            bool water = WaterWading.IsWater(chunkWorld.GetTileAtWorld(x, y).Biome);
-            if (!overWater && water)
-            {
-                overWater = true;
-                if (!combat.HasLineOfSight(from, point))
-                {
-                    return false;
-                }
-            }
-
-            if (overWater && (chunkWorld.Buildings.IsSolidAt(x, y) || (!water && chunkWorld.GetTileAtWorld(x, y).IsSolid)))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
 }

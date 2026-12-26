@@ -2,52 +2,61 @@
 
 using System;
 using System.Numerics;
+using Carbon.AI.Systems;
 using Carbon.Physics.Obstacles;
 using Carbon.Physics.Shapes;
 using Carbon.Simulation.World;
 
 namespace Carbon.AI.Steering;
 
-/// <summary>
-/// What closes a way for a body. A walker is stopped by what stops the terrain ray. To that ray deep water is solid, so
-/// a water creature asks the world's collision instead: land, water it does not live in, cliffs, props and structures
-/// push its body back.
-/// </summary>
+/// <summary>What closes a way for a body: what stops it when it moves (ADR-144).</summary>
 internal static class WayClearance
 {
-    // A swimmer is tried at places no farther apart than this, which no obstacle slips between.
-    private const float SampleSpacing = 8f;
-
-    // A body resting against a shore is not stopped by it on its way along it.
-    private const float Skin = 0.25f;
-
     public static bool IsOpen(WorldSimulation world, in SteeredBody body, Vector2 direction, float distance)
     {
-        IWorldPhysics2D? physics = world.WorldPhysics;
-        bool walled = TerrainMask.IsWaterBound(body.TerrainMask)
-            ? physics is not null && IsPushedBack(physics, in body, direction, distance)
-            : physics?.Raycast(new Ray2D(body.Position, direction, distance), out _) == true;
-        if (walled)
+        if (!IsOpen(world, body.TerrainMask, new Ray2D(body.Position, direction, distance)))
         {
             return false;
         }
+
+        IWorldPhysics2D? physics = world.WorldPhysics;
 
         return body.GroundReach <= 0f || physics is null || body.TerrainMask == uint.MaxValue ||
             physics.GetMoveSpeedMultiplier(body.Position + (direction * body.GroundReach), body.TerrainMask) > 0f;
     }
 
-    private static bool IsPushedBack(IWorldPhysics2D physics, in SteeredBody body, Vector2 direction, float distance)
+    /// <summary>Gets whether nothing stops a body with <paramref name="terrainMask"/> on the straight line between.</summary>
+    public static bool HasStraightWay(WorldSimulation world, uint terrainMask, Vector2 from, Vector2 to)
     {
-        int steps = Math.Max(1, (int)MathF.Ceiling(distance / SampleSpacing));
-        for (int step = 1; step <= steps; step++)
+        Vector2 delta = to - from;
+        float dist = delta.Length();
+        if (dist <= 1e-3f)
         {
-            Vector2 at = body.Position + (direction * (distance * step / steps));
-            if (physics.ResolveCircleCollision(ref at, body.Radius - Skin, body.TerrainMask, out _))
-            {
-                return true;
-            }
+            return true;
         }
 
-        return false;
+        return IsOpen(world, terrainMask, new Ray2D(from, delta / dist, dist));
     }
+
+    /// <summary>Gets whether the straight way is wide enough for the body: its middle and both shoulders.</summary>
+    public static bool HasNavigationClearance(WorldSimulation world, in AiActorTerrain terrain, Vector2 from, Vector2 to, float entityRadius)
+    {
+        Vector2 delta = to - from;
+        float dist = delta.Length();
+        if (dist <= 1e-3f)
+        {
+            return true;
+        }
+
+        Vector2 dir = delta / dist;
+        float shoulder = MathF.Min(MathF.Max(entityRadius * 0.85f, 3f), 9f);
+        Vector2 perp = new(-dir.Y * shoulder, dir.X * shoulder);
+        return IsOpen(world, terrain.Mask, new Ray2D(from, dir, dist)) &&
+            IsOpen(world, terrain.Mask, new Ray2D(from + perp, dir, dist)) &&
+            IsOpen(world, terrain.Mask, new Ray2D(from - perp, dir, dist));
+    }
+
+    // A way is planned on foot: a body that happens to be mid-jump as it looks does not take a step for open ground.
+    private static bool IsOpen(WorldSimulation world, uint terrainMask, Ray2D way) =>
+        world.WorldPhysics?.RaycastWay(in way, terrainMask | TerrainMask.Grounded, out _) != true;
 }

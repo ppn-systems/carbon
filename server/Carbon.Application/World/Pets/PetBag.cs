@@ -2,8 +2,6 @@
 
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
-using Carbon.Items.Containers;
 
 namespace Carbon.Application.World.Pets;
 
@@ -11,12 +9,12 @@ namespace Carbon.Application.World.Pets;
 internal sealed class PetBag
 {
     private readonly BagLocks _bags;
-    private readonly OutboundTickBuffer _outbound;
+    private readonly BagReplicator _replicator;
 
-    public PetBag(BagLocks bags, OutboundTickBuffer outbound)
+    public PetBag(BagLocks bags, BagReplicator replicator)
     {
         _bags = bags;
-        _outbound = outbound;
+        _replicator = replicator;
     }
 
     public bool IsLocked(PlayerState owner) => _bags.IsBagLocked(owner.Session.ConnectionId);
@@ -24,12 +22,12 @@ internal sealed class PetBag
     /// <summary>Takes one item out of <paramref name="bagSlot"/> and tells the owner what is left there.</summary>
     public bool TryTakeOne(PlayerState owner, int bagSlot)
     {
-        if (!owner.Inventory.TryConsumeOne(bagSlot, out ItemSlot left))
+        if (!owner.Inventory.TryConsumeOne(bagSlot, out _))
         {
             return false;
         }
 
-        _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(owner.Session.ConnectionId, (byte)bagSlot, left));
+        _replicator.StageSlot(owner, (byte)bagSlot);
         return true;
     }
 }

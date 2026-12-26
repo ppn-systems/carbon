@@ -31,13 +31,11 @@ public sealed class DebugForgeKitTests
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
-            using AuthService auth = new(new SqlAccountStore(new SqliteDatabase(factory)), new SqlCharacterStore(new SqliteDatabase(factory)), new Pbkdf2PasswordHasher())
-            {
-                DebugKit = new DebugStarterKit { ForgeKit = enabled },
-            };
-            AuthOutcome account = await auth.RegisterAsync("smith", "secret-pass", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
+            using TestAccounts auth = new(new SqlAccountStore(new SqliteDatabase(factory)), new SqlCharacterStore(new SqliteDatabase(factory)), new Pbkdf2PasswordHasher(),
+                debugKit: new DebugStarterKit { ForgeKit = enabled });
+            AuthOutcome account = await auth.Registration.RegisterAsync("smith", "secret-pass", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
 
-            CharacterCreateOutcome created = await auth.CreateCharacterAsync(account.AccountId, "smith", TestLooks.Human, 0f, 0f).ConfigureAwait(true);
+            CharacterCreateOutcome created = await auth.Characters.CreateCharacterAsync(account.AccountId, "smith", TestLooks.Human, 0f, 0f).ConfigureAwait(true);
 
             created.Succeeded.Should().BeTrue();
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);

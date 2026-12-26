@@ -8,7 +8,6 @@ using Carbon.Application.World.Codex;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Events;
 using Carbon.Combat.Statuses;
@@ -52,7 +51,7 @@ internal sealed class SurvivalService
     private readonly NeedsService _needs;
     private readonly WorldTables _tables;
     private readonly StatusEffectService _statusEffects;
-    private readonly OutboundTickBuffer _outbound;
+    private readonly BagReplicator _replicator;
     private readonly CodexDiscoveries _codex;
     private readonly ConsumableEffects _consumables;
     private readonly RoomComfort _comfort;
@@ -75,7 +74,7 @@ internal sealed class SurvivalService
         NeedsService needs,
         WorldTables tables,
         StatusEffectService statusEffects,
-        OutboundTickBuffer outbound,
+        BagReplicator replicator,
         CodexDiscoveries codex,
         ConsumableEffects consumables,
         RoomComfort comfort,
@@ -97,7 +96,7 @@ internal sealed class SurvivalService
         _needs = needs;
         _tables = tables;
         _statusEffects = statusEffects;
-        _outbound = outbound;
+        _replicator = replicator;
         _codex = codex;
         _consumables = consumables;
         _comfort = comfort;
@@ -198,8 +197,7 @@ internal sealed class SurvivalService
             _needs.AdvanceSpoilage(state.Inventory, elapsedSeconds, _spoiledSlotsScratch);
             for (int i = 0; i < _spoiledSlotsScratch.Count; i++)
             {
-                (ushort slotIndex, ItemSlot slot) = _spoiledSlotsScratch[i];
-                _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, slotIndex, slot));
+                _replicator.StageSlot(state, _spoiledSlotsScratch[i].SlotIndex);
             }
 
             if (_spoiledSlotsScratch.Count > 0)
@@ -326,8 +324,8 @@ internal sealed class SurvivalService
             _ = _consumables.Apply(state, def, restoreScale);
         }
 
-        _ = state.Inventory.TryConsumeOne(slotIndex, out ItemSlot updated);
-        _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, (ushort)slotIndex, updated));
+        _ = state.Inventory.TryConsumeOne(slotIndex, out _);
+        _replicator.StageSlot(state, (ushort)slotIndex);
         _characters.MarkDirty(state, inventoryChanged: true);
     }
 

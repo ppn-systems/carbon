@@ -182,7 +182,6 @@ public sealed class DeathGoldDropTests
                 this.Clock,
                 (_, _, _) => false,
                 this.GroundLoot,
-                this.Outbound,
                 _ => { });
             this.Pickup = new GroundLootPickupService(
                 this.Simulation,
@@ -190,9 +189,9 @@ public sealed class DeathGoldDropTests
                 loot.Walkover,
                 this.Clock,
                 static (_, _) => true,
-                new BagPickup(tables, loot.Book, this.Outbound, new RecordingCharacterChanges(), static _ => false, static (_, _) => { }),
-                new WalletPickup(loot.Book, this.Outbound, this.Clock, new RecordingCharacterChanges(), static (_, _, amount) => amount));
-            this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), TickRate, tables, this.Clock, this.GroundLoot, this.Outbound, this.World.NavGrid);
+                new BagPickup(tables, loot.Book, new BagReplicator(this.Outbound), new RecordingCharacterChanges(), static _ => false, static (_, _) => { }),
+                new WalletPickup(loot.Book, new BagReplicator(this.Outbound), this.Clock, new RecordingCharacterChanges(), static (_, _, amount) => amount));
+            this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), TickRate, tables, this.Clock, this.GroundLoot, new BagReplicator(this.Outbound), this.World.NavGrid);
             this.Victim = this.CreatePlayer(1UL, 900UL, "Victim");
             this.Bystander = this.CreatePlayer(2UL, 901UL, "Bystander");
         }
