@@ -45,7 +45,7 @@ public sealed class WorldDirectory : IWorldSessionGateway, IWorldVisibilityServi
         ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(dependencyFactory);
 
-        _set = WorldSet.Build(catalog, dependencyFactory);
+        _set = WorldSet.Build(catalog, template => dependencyFactory(template) with { Journeys = template.Journeys });
         List<ArenaReturn> arenaReturns = [];
         _sessions = new WorldSessions(_set.All, _set.ById, _set.DefaultWorldId, this.Shared, _set.Doors, arenaReturns);
         _partyPulse = new Parties.PartyPulse(this.Shared.PartyHeartbeat, _sessions.TryReadPartyVitals);
@@ -61,7 +61,7 @@ public sealed class WorldDirectory : IWorldSessionGateway, IWorldVisibilityServi
         for (int i = 0; i < _set.All.Count; i++)
         {
             _set.All[i].Features.QuestBest.Source = _arenas;
-            _set.All[i].Features.HomeRecalls.SetCallback(_fastTravelRouter.ExecuteHomeRecallAsync);
+            _set.All[i].Features.JourneyDepartures.SetCallback(_fastTravelRouter.DepartAsync);
         }
 
         _loader = new WorldLoader(_set.All, this.Shared.Bounties);

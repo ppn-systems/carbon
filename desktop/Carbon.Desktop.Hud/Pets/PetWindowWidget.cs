@@ -13,8 +13,6 @@ using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
-using Carbon.Desktop.VectorArt.Rendering;
-using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -23,6 +21,7 @@ using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Desktop.VectorArt.Interface;
 
 namespace Carbon.Desktop.Hud.Pets;
 
@@ -208,7 +207,7 @@ internal sealed class PetWindowWidget
             return;
         }
 
-        VectorRigRenderer.DrawPortraitRig(geometry, rig, center, size, Direction8.South, "idle", animTime, palette: CharacterPalette.Default, art: art);
+        InterfaceArt.Portrait(geometry, rig, center, size, art, animTime, palette: CharacterPalette.Default);
     }
 
     private static void Text(SpriteBatch spriteBatch, BitmapFont font, string text, float x, float y, float width, ColorRgba color, float scale = UiMetrics.CaptionScale) =>

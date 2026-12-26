@@ -11,12 +11,11 @@ using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt.Animation;
-using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Progression.Quests;
 using Carbon.Graphics.Fonts.Layout;
-using Carbon.Graphics.Animation.Directions;
+using Carbon.Desktop.VectorArt.Interface;
 
 namespace Carbon.Desktop.Hud.Quests;
 
@@ -83,8 +82,7 @@ internal sealed class QuestLetter
         }
 
         RectangleF portrait = QuestWindowLayout.Portrait(in panel);
-        VectorRigRenderer.DrawPortraitRig(
-            f.Geometry, _bust.Of(rig), portrait.Center + new Vector2(0f, 2f), QuestWindowLayout.PortraitSide, Direction8.South, "idle", f.AnimTime, art: art);
+        InterfaceArt.Portrait(f.Geometry, _bust.Of(rig), portrait.Center + new Vector2(0f, 2f), QuestWindowLayout.PortraitSide, art, f.AnimTime);
     }
 
     public void DrawText(in HudWindowFrame f, QuestDefinition quest, bool current, ulong npcNetworkId, in RectangleF panel, bool pointerDown, bool askingToSkip)

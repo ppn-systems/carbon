@@ -42,6 +42,27 @@ internal sealed class TraderSalesLedger
         return changed;
     }
 
+    /// <summary>
+    /// Saves taken sales outside the world lock and, if the store fails, marks them changed again under
+    /// <paramref name="gate"/>, the world lock.
+    /// </summary>
+    public async Task SaveOrPutBackAsync(List<TraderSalesRecord> changed, Lock gate, CancellationToken ct)
+    {
+        try
+        {
+            await this.SaveAsync(changed, ct).ConfigureAwait(false);
+        }
+        catch
+        {
+            lock (gate)
+            {
+                this.PutBackLocked(changed);
+            }
+
+            throw;
+        }
+    }
+
     /// <summary>Saves taken sales outside the world lock; on failure pass them to <see cref="PutBackLocked"/>.</summary>
     public Task SaveAsync(List<TraderSalesRecord> changed, CancellationToken ct = default)
     {

@@ -61,6 +61,11 @@ public sealed class TravelHandlers
             .SubmitPortalInteractAsync(connectionId, targetWorldId, req.PortalTileX, req.PortalTileY)
             .ConfigureAwait(false);
 
+        if (outcome.Told)
+        {
+            return;
+        }
+
         if (outcome.Status != OpStatus.Ok)
         {
             await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.PortalInteract, ct).ConfigureAwait(false);

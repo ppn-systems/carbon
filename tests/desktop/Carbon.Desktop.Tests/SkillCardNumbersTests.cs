@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Character.Skills;
 using System;
 using System.Linq;
 using Carbon.Desktop.Abstractions.Localization;
@@ -39,16 +40,16 @@ public sealed class SkillCardNumbersTests
 
         for (byte rank = 1; rank <= skill.MaxRank; rank++)
         {
-            int shown = SkillTooltipBuilder.MasteryBonusPercent(skill, rank);
+            int shown = SkillFacts.MasteryBonusPercent(skill, rank);
             shown.Should().Be(ServerBonusPercent(economy.ItemRules, held, skillId, rank), "rank {0}", rank);
 
-            _ = tooltip.Update(skill, rank, 200f, 100f, s_progression);
-            tooltip.Lines.Select(l => l.Text).Should().Contain(
-                GameText.Format("hud.skills.tip_damage", new TextArg("dmg", 100 + shown)));
+            _ = tooltip.Update(skill, rank, 200f, 100f, SkillNeeds.Of(skill, rank, s_progression));
+            string line = tooltip.Lines.Select(l => l.Text).First(l => l.StartsWith(GameText.Get("hud.skills.fact_damage"), StringComparison.Ordinal));
+            line.Should().Contain($"+{shown}%");
             if (rank < skill.MaxRank)
             {
                 int next = ServerBonusPercent(economy.ItemRules, held, skillId, (byte)(rank + 1));
-                tooltip.Lines.Should().Contain(l => l.Text.EndsWith($": +{next}%", StringComparison.Ordinal), "the next rank at rank {0}", rank);
+                line.Should().EndWith($"+{next}%", "the next rank at rank {0}", rank);
             }
         }
     }
@@ -62,14 +63,15 @@ public sealed class SkillCardNumbersTests
         SkillDefinition skill = SkillBookCatalog.Embedded.All.ToArray().Single(s => s.Code == "whirlwind");
         SkillTooltipBuilder tooltip = new();
 
-        _ = tooltip.Update(skill, rank, 200f, 100f, s_progression);
+        _ = tooltip.Update(skill, rank, 200f, 100f, SkillNeeds.Of(skill, rank, s_progression));
 
         SkillSpec spec = skill.EvaluateRank(rank);
-        tooltip.Lines.Select(l => l.Text).Should().Contain(GameText.Format(
-            "hud.skills.tip_proc",
+        string effect = GameText.Format(
+            "hud.skills.val_effect",
             new TextArg("effect", GameText.Get("status_effects.bleeding.name")),
             new TextArg("chance", percent),
-            new TextArg("level", spec.ProcLevel)));
+            new TextArg("level", spec.ProcLevel));
+        tooltip.Lines.Select(l => l.Text).Should().Contain(l => l.Contains(effect, StringComparison.Ordinal));
     }
 
     private static int ServerBonusPercent(ItemRules rules, in ItemSlot held, ushort skillId, byte rank)

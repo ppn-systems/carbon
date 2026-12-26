@@ -3,9 +3,9 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
+using Carbon.Application.World.Acts;
 using Carbon.Application.World.Construction;
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.Hosting;
@@ -20,7 +20,6 @@ using Carbon.Contracts.Maps;
 using Carbon.Maps.Building;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
-using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Shrines;
 
@@ -30,12 +29,9 @@ namespace Carbon.Application.World.Shrines;
 /// </summary>
 internal sealed class ShrineService
 {
-    /// <summary>How far (world units) a player may drift before the prayer breaks.</summary>
-    private const float DriftTolerance = 4f;
     private const long SecondsPerDay = 86_400L;
 
     private readonly PlayerRegistry _players;
-    private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly TileReach _reach;
     private readonly StatusEffectService _statusEffects;
@@ -43,7 +39,7 @@ internal sealed class ShrineService
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _changes;
     private readonly TimeProvider _time;
-    private readonly Func<PlayerState, bool> _isRiding;
+    private readonly StillnessCheck _stillness;
     private readonly ushort _tickRate;
 
     /// <summary>The UTC day the last step ran on.</summary>
@@ -51,7 +47,6 @@ internal sealed class ShrineService
 
     public ShrineService(
         PlayerRegistry players,
-        WorldSimulation simulation,
         ChunkWorld2D chunkWorld,
         TileReach reach,
         StatusEffectService statusEffects,
@@ -59,11 +54,10 @@ internal sealed class ShrineService
         IWorldClock clock,
         ICharacterChanges changes,
         TimeProvider time,
-        Func<PlayerState, bool> isRiding,
+        StillnessCheck stillness,
         ushort tickRate)
     {
         _players = players;
-        _simulation = simulation;
         _chunkWorld = chunkWorld;
         _reach = reach;
         _statusEffects = statusEffects;
@@ -71,7 +65,7 @@ internal sealed class ShrineService
         _clock = clock;
         _changes = changes;
         _time = time;
-        _isRiding = isRiding;
+        _stillness = stillness;
         _tickRate = tickRate;
         _day = this.Today;
     }
@@ -89,7 +83,7 @@ internal sealed class ShrineService
         }
 
         // No praying in a duel, from the countdown on: its end puts the effects back, and the blessing would be lost.
-        if (state.Bout is DuelFighter || _isRiding(state) || !_simulation.Entities.HasHealth(state.Entity))
+        if (state.Bout is DuelFighter || _stillness.IsRiding(state) || !_stillness.TryBegin(state, out Quiet quiet))
         {
             return OpStatus.Forbidden;
         }
@@ -101,12 +95,7 @@ internal sealed class ShrineService
         }
 
         ulong duration = (ulong)MathF.Ceiling(_statusEffects.Catalog.ShrinePrayerSeconds * _tickRate);
-        state.Prayer = new ShrinePrayer(
-            tileX,
-            tileY,
-            _clock.CurrentTick + duration,
-            _simulation.Entities.GetTransform(state.Entity).Position,
-            _simulation.Entities.GetHealth(state.Entity).Current);
+        state.Prayer = new ShrinePrayer(tileX, tileY, _clock.CurrentTick + duration, quiet);
         this.QueueStatusLocked(state, ShrinePhase.Praying, 0);
         return OpStatus.Ok;
     }
@@ -124,7 +113,8 @@ internal sealed class ShrineService
                 continue;
             }
 
-            if (this.IsBroken(state, in prayer))
+            Quiet quiet = prayer.Quiet;
+            if (_stillness.Disturbance(state, ref quiet) != JourneyStop.None)
             {
                 state.Prayer = null;
                 this.QueueStatusLocked(state, ShrinePhase.Interrupted, 0);
@@ -136,8 +126,7 @@ internal sealed class ShrineService
             }
             else
             {
-                // A heal must not hide a later, smaller hit: the next step compares with the health of this one.
-                state.Prayer = prayer with { Health = _simulation.Entities.GetHealth(state.Entity).Current };
+                state.Prayer = prayer with { Quiet = quiet };
             }
         }
     }
@@ -163,14 +152,6 @@ internal sealed class ShrineService
             }
         }
     }
-
-    private bool IsBroken(PlayerState state, in ShrinePrayer prayer) =>
-        state.IsDead ||
-        state.Bout is DuelFighter || // an accepted duel ends the prayer; the shrine stays unused
-        !_simulation.Entities.HasTransform(state.Entity) ||
-        !_simulation.Entities.HasHealth(state.Entity) ||
-        _simulation.Entities.GetHealth(state.Entity).Current < prayer.Health ||
-        Vector2.DistanceSquared(_simulation.Entities.GetTransform(state.Entity).Position, prayer.Origin) > DriftTolerance * DriftTolerance;
 
     private OpStatus CheckShrine(PlayerState state, int tileX, int tileY)
     {

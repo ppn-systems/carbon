@@ -76,6 +76,7 @@ public sealed class HudFramePainter
         Matrix4x4 screenProj = ScreenProjection.TopLeft(windowWidth / resources.UiScale.Scale, windowHeight / resources.UiScale.Scale);
         resources.UiSkin.PixelScale = resources.UiScale.Scale;
         resources.UiSkin.Requests.SoftShadows = _surface.QualityInUse != GraphicsQuality.Low;
+        resources.GeometryBatch.ArtPixelSize = InterfaceArtPixels.For(_surface.Settings.Display, _surface.QualityInUse, windowWidth, windowHeight);
         GameFontSet hudFonts = resources.ActiveHudFontSet;
         BitmapFont hudFont = hudFonts.Ui;
         Vector2? bgMouse = state.Windows.HasOpen ? null : mouseScreenPos;

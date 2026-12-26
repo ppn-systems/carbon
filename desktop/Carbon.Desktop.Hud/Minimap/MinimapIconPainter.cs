@@ -5,9 +5,9 @@ using System.Numerics;
 using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
+using Carbon.Desktop.VectorArt.Interface;
 
 namespace Carbon.Desktop.Hud.Minimap;
 
@@ -86,7 +86,7 @@ internal sealed class MinimapIconPainter
         _ = art?.TryGetUiIcon(id, out sign);
         if (sign is not null)
         {
-            VectorRigRenderer.DrawItemIcon(batch, sign, position, size);
+            InterfaceArt.Icon(batch, sign, position, size);
         }
         else
         {

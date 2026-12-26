@@ -5,11 +5,14 @@ namespace Carbon.Application.World.Hosting;
 /// <summary>Why a player moves between worlds; it decides what the journey is allowed to do.</summary>
 internal enum WorldTransferPurpose
 {
-    /// <summary>A balloon or a cave the player stands at.</summary>
+    /// <summary>A cave or another exit the player stands at, answered by a reply.</summary>
     Portal,
 
-    /// <summary>A waystone the player stands at, answered by a reply.</summary>
+    /// <summary>A waystone the player stands at, after its preparation (ADR-187).</summary>
     Waystone,
+
+    /// <summary>A balloon the player stands at, after its preparation (ADR-187).</summary>
+    Balloon,
 
     /// <summary>A recall to safety the server announces: the scroll, or the sanctuary after a death.</summary>
     Recall,

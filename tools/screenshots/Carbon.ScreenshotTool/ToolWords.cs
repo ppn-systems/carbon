@@ -30,6 +30,8 @@ internal sealed class ToolWords
 
     /// <summary>Gets <c>CARBON_CAPTURE_SETTLE</c>, the frames the shot waits after it is due, for what eases in.</summary>
     public int Settle { get; init; }
+    /// <summary>Gets <c>CARBON_CAPTURE_JOURNEY</c>, the journey to prepare.</summary>
+    public string? Journey { get; init; }
 
     /// <summary>Gets <c>CARBON_CAPTURE_FLIGHT_FRAME</c>.</summary>
     public string? FlightFrame { get; init; }
@@ -88,6 +90,7 @@ internal sealed class ToolWords
             Travel = get("CARBON_CAPTURE_TRAVEL"),
             Tower = get("CARBON_CAPTURE_TOWER"),
             Settle = int.TryParse(get("CARBON_CAPTURE_SETTLE"), CultureInfo.InvariantCulture, out int settle) ? settle : 0,
+            Journey = get("CARBON_CAPTURE_JOURNEY"),
             FlightFrame = get("CARBON_CAPTURE_FLIGHT_FRAME"),
             ReduceMotion = get("CARBON_CAPTURE_REDUCE_MOTION") == "1",
             PreviewAge = get("CARBON_PREVIEW_AGE"),

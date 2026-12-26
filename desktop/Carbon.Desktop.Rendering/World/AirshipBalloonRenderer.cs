@@ -44,7 +44,7 @@ internal sealed class AirshipBalloonRenderer
 
     public void Draw(
         GeometryBatch batch, ReadOnlySpan<(int Tx, int Ty)> balloons, List<PointLight> lights, float tileSize, in ViewBounds view,
-        in BalloonSky sky, HeroSight sight)
+        in BalloonSky sky, HeroSight sight, ReadOnlySpan<(int Tx, int Ty)> flaring = default)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(lights);
@@ -65,12 +65,14 @@ internal sealed class AirshipBalloonRenderer
             if (tx >= minTx && tx <= maxTx && ty >= minTy && ty <= maxTy)
             {
                 ulong key = (2UL << 62) | ((ulong)(uint)tx << 31) | (uint)ty;
-                this.DrawMoored(batch, lights, new Vector2((tx + 0.5f) * tileSize, (ty + 0.5f) * tileSize), art, in sky, sight, key);
+                this.DrawMoored(
+                    batch, lights, new Vector2((tx + 0.5f) * tileSize, (ty + 0.5f) * tileSize), art, in sky, sight, key, flaring.Contains((tx, ty)));
             }
         }
     }
 
-    private void DrawMoored(GeometryBatch batch, List<PointLight> lights, Vector2 anchor, float art, in BalloonSky sky, HeroSight sight, ulong key)
+    private void DrawMoored(
+        GeometryBatch batch, List<PointLight> lights, Vector2 anchor, float art, in BalloonSky sky, HeroSight sight, ulong key, bool flare)
     {
         (float time, float night, float rain, bool still, bool steady) = sky;
         if (!ReferenceEquals(_batch, batch))
@@ -87,7 +89,8 @@ internal sealed class AirshipBalloonRenderer
 
         DockedBalloonMotion motion = DockedBalloonMotion.At(time, anchor, rain, still);
         int foot = -Hover - motion.Bob;
-        bool burning = BurnerRhythm.Burns(time, rising: false, steady) && !still;
+        // Someone about to board: the burner stands high and stays lit (ADR-187 D5).
+        bool burning = flare || (BurnerRhythm.Burns(time, rising: false, steady) && !still);
         BalloonPose pose = new(motion.Lean, burning, still ? 0 : (int)(time * 7f) % 3, LampRule.Lit(night));
 
         RectangleF drawn = new(ground.X - (HalfSpread * cell), ground.Y + ((foot + BalloonShape.CrownRow) * cell), 2 * HalfSpread * cell, -BalloonShape.CrownRow * cell);
@@ -101,11 +104,12 @@ internal sealed class AirshipBalloonRenderer
         // The flame stands out of sight while the envelope is see-through.
         if (opacity == byte.MaxValue)
         {
-            BurnerFlame.Draw(batch, mouth, cell, time, burning, still);
+            BurnerFlame.Draw(batch, mouth, flare ? cell * 1.5f : cell, time, burning, still);
         }
 
         BalloonPainter.PaintFront(canvas, 0, foot, in pose);
         BalloonMooring.PaintFront(canvas, foot);
-        lights.Add(new PointLight(mouth, 105f + (15f * night), s_burnerLight, (0.42f + (0.16f * night)) * (burning ? 1f : 0.72f)));
+        float reach = flare ? 1.35f : 1f;
+        lights.Add(new PointLight(mouth, (105f + (15f * night)) * reach, s_burnerLight, (0.42f + (0.16f * night)) * reach * (burning ? 1f : 0.72f)));
     }
 }

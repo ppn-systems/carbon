@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
+using Carbon.Contracts.Common;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.World;
 using Carbon.Application.Parties;
@@ -92,6 +93,9 @@ public sealed class WorldJourneyRiftFaultTests
         public string WorldIdOf(ulong connectionId) => fixture.Directory.ResolveForConnection(connectionId).WorldId;
 
         public ValueTask<WorldTransferOutcome> TravelAsync(WorldJourney journey, CancellationToken ct = default) =>
+            throw new NotSupportedException();
+
+        public OpStatus CheckBalloon(ulong connectionId, string targetWorldId, int tileX, int tileY) =>
             throw new NotSupportedException();
     }
 

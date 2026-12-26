@@ -13,6 +13,9 @@ public interface ITravelSession
     /// <summary>Gets the shrines used today.</summary>
     ShrineView Shrines { get; }
 
+    /// <summary>Gets the player's own journey being prepared.</summary>
+    JourneyView Journey { get; }
+
     /// <summary>Sends a waystone command for the tile.</summary>
     bool TrySendWaystoneCommand(WaystoneCommandKind kind, int tileX, int tileY, string name);
 
