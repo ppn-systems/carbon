@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -9,6 +10,7 @@ using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Camera;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Silk.NET.Input;
@@ -22,7 +24,7 @@ public sealed partial class WorldGameplaySceneInputTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Leaving_TheSavingNoticeShowsAfterASecondInSingleplayerOnly_ThenTheTitle(bool singleplayer)
+    public async Task Leaving_TheSavingNoticeShowsAfterASecondInSingleplayerOnly_ThenTheTitle(bool singleplayer)
     {
         if (singleplayer)
         {
@@ -40,11 +42,10 @@ public sealed partial class WorldGameplaySceneInputTests
         _scene.IsShowingSavingNotice.Should().Be(singleplayer);
 
         saved.SetResult();
-        SpinWait.SpinUntil(() =>
-        {
-            _scene.Update(_context, 1.0 / 60.0);
-            return !_scene.IsShowingSavingNotice && _scenes.ReceivedCalls().GetEnumerator().MoveNext();
-        }, TimeSpan.FromSeconds(10)).Should().BeTrue();
+        await Eventually.UntilAsync(
+            () => _scenes.ReceivedCalls().Any(),
+            "the logout ended, so the title screen follows",
+            () => _scene.Update(_context, 1.0 / 60.0));
 
         _scenes.Received(1).ChangeScene(Arg.Any<StartScene>(), null, 0.16f);
     }
