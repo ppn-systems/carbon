@@ -9,6 +9,7 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
@@ -266,7 +267,7 @@ public sealed class TickQueuedWorldCommandTests
         {
             string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-tick-commands-{Guid.NewGuid():N}.db");
             SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(false);
+            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(false);
 
             SqlAccountStore accounts = new(new SqliteDatabase(factory));
             SqlCharacterStore characters = new(new SqliteDatabase(factory));

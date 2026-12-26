@@ -11,6 +11,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
@@ -195,7 +196,7 @@ public sealed class SurvivalBootstrapWorldTests
     /// <summary>Creates a fresh character the way the CharacterCreate handler does (at the world spawn) and enters it.</summary>
     private static async Task<(AuthoritativeWorld World, RecordingOutboundSink Sink, (int X, int Y) SpawnTile)> EnterFreshCharacterAsync(SqliteConnectionFactory factory)
     {
-        await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
+        await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
         SqlAccountStore accounts = new(new SqliteDatabase(factory));
         SqlCharacterStore characters = new(new SqliteDatabase(factory));
         RecordingOutboundSink sink = new();

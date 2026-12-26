@@ -19,6 +19,7 @@ using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Configuration;
+using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
@@ -58,7 +59,7 @@ public sealed class ConfigSyncLiveTests
         try
         {
             using SqliteConnectionFactory dbFactory = new($"Data Source={dbPath}");
-            await new SqliteSchema(dbFactory).EnsureAsync().ConfigureAwait(true);
+            await new DatabaseSchema(dbFactory).EnsureAsync().ConfigureAwait(true);
             SqlAccountStore accounts = new(new SqliteDatabase(dbFactory));
             SqlCharacterStore characters = new(new SqliteDatabase(dbFactory));
             using TestAccounts authService = new(accounts, characters, new Pbkdf2PasswordHasher());

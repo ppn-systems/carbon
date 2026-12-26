@@ -12,6 +12,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Economy;
+using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
@@ -58,7 +59,7 @@ public sealed class CharacterLookTests : IDisposable
     public CharacterLookTests()
     {
         _factory = new SqliteConnectionFactory($"Data Source={_dbPath}");
-        new SqliteSchema(_factory).EnsureAsync().GetAwaiter().GetResult();
+        new DatabaseSchema(_factory).EnsureAsync().GetAwaiter().GetResult();
         _characters = new SqlCharacterStore(new SqliteDatabase(_factory));
     }
 

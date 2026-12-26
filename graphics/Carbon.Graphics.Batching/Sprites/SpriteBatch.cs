@@ -9,6 +9,7 @@ using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.OpenGL.Buffers;
 using Carbon.Graphics.OpenGL.States;
 using Silk.NET.OpenGL;
+using GlShader = Carbon.Graphics.OpenGL.Shaders.Shader;
 using VertexArray = Carbon.Graphics.OpenGL.Buffers.VertexArray;
 
 namespace Carbon.Graphics.Batching.Sprites;
@@ -29,7 +30,7 @@ public sealed class SpriteBatch : IDisposable
     private readonly VertexBuffer<Vertex2D> _vbo;
     private readonly IndexBuffer _ebo;
     private readonly VertexArray _vao;
-    private readonly IShader _shader;
+    private readonly GlShader _shader;
     private readonly int _viewProjLocation;
 
     private readonly SpriteBatchItem[] _items = new SpriteBatchItem[MaxBatchItems];
@@ -41,8 +42,6 @@ public sealed class SpriteBatch : IDisposable
     private DepthSortMode _sortMode;
     private BlendState _blendState;
     private Matrix4x4 _transformMatrix;
-    private Matrix4x4 _lastViewProj;
-    private bool _hasViewProj;
     private bool _disposed;
 
     /// <summary>Gets the sprites queued and not yet flushed, in the order they were drawn.</summary>
@@ -60,10 +59,7 @@ public sealed class SpriteBatch : IDisposable
         _shader = BuiltinShaders.CreateSpriteShader(device.Gl, _stateCache);
         _viewProjLocation = _shader.GetUniformLocation("uViewProjection");
         int textureLocation = _shader.GetUniformLocation("uTexture");
-        if (textureLocation != -1)
-        {
-            _shader.SetUniform(textureLocation, 0);
-        }
+        _shader.SetUniform(textureLocation, 0);
 
         // Unbind any active VAO before allocating GPU buffers so GL_ELEMENT_ARRAY_BUFFER state cannot leak.
         _stateCache.BindVertexArray(0);
@@ -239,12 +235,7 @@ public sealed class SpriteBatch : IDisposable
         }
 
         _shader.Bind();
-        if (_viewProjLocation != -1 && (!_hasViewProj || _lastViewProj != _transformMatrix))
-        {
-            _shader.SetUniform(_viewProjLocation, in _transformMatrix);
-            _lastViewProj = _transformMatrix;
-            _hasViewProj = true;
-        }
+        _shader.SetUniform(_viewProjLocation, in _transformMatrix);
 
         _stateCache.SetBlendState(in _blendState);
         _vao.Bind();

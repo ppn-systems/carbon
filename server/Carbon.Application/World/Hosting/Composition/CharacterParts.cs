@@ -32,7 +32,7 @@ internal sealed class CharacterParts
         this.AchievementRecorder = new Deeds.AchievementRecorder(built.Ground.Traits.IsRift, built.Ground.Shared.Achievements);
         this.Codex = new CodexDiscoveries(this.CodexSender, built.Ground.CodexMetadata, (state, deed, subject) => this.AchievementRecorder.OnAchievementDeedLocked(state, deed, subject));
         this.CodexLoader = new CodexLoader(built.Gate, built.Ground.Players, built.Dependencies.CodexStore, codexCache, this.Codex, this.CodexSender, built.Ground.Logger);
-        this.CodexSaver = new CodexSaver(built.Gate, built.Ground.Players, built.Dependencies.CodexStore, codexCache, this.CodexLoader, built.Ground.Logger, built.Ground.Time);
+        this.CodexSaver = new CodexSaver(built.Gate, built.Ground.Players, built.Dependencies.CodexStore, codexCache, this.CodexLoader, built.Ground.Logger);
         this.Needs = new NeedsService(
             built.Ground.Simulation,
             built.Ground.ChunkWorld.Buildings,
