@@ -1,7 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Common;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.World.Weathering;
 
 namespace Carbon.Desktop.Rendering.Atmospherics;
 
@@ -11,14 +13,18 @@ namespace Carbon.Desktop.Rendering.Atmospherics;
 /// </summary>
 internal sealed class WorldSky
 {
+    private readonly bool _forcedRain;
     private WorldKind _kind = WorldKind.Overworld;
 
     /// <summary>Initializes a new instance of the <see cref="WorldSky"/> class.</summary>
     /// <param name="startHour">Hour of day at start (0..24).</param>
     /// <param name="dayLengthSeconds">Real seconds per in-game day.</param>
     /// <param name="forcedRain">Force rain on (true) or off (false), or follow the server's weather (null).</param>
-    public WorldSky(float startHour, float dayLengthSeconds, bool? forcedRain)
+    /// <param name="past">A weather the ground has had before the first frame, for captures.</param>
+    public WorldSky(float startHour, float dayLengthSeconds, bool? forcedRain, WeatherPast? past = null)
     {
+        _forcedRain = forcedRain is not null;
+        this.Memory = new WeatherMemory(past);
         this.Clock = new DayClock(startHour, dayLengthSeconds);
         this.Report = new SkyReport(forcedRain);
         this.Ground = new GroundSky(this.Wilds);
@@ -30,6 +36,9 @@ internal sealed class WorldSky
 
     /// <summary>Gets what the server said last.</summary>
     public SkyReport Report { get; }
+
+    /// <summary>Gets what the weather has left on the ground.</summary>
+    public WeatherMemory Memory { get; }
 
     /// <summary>Gets the thunderstorm.</summary>
     public Thunderstorm Storm { get; } = new();
@@ -79,6 +88,10 @@ internal sealed class WorldSky
         {
             this.Update(frameDt * timeScale);
         }
+
+        // A word is a message of the server, or a forced weather; before one the ground keeps what it has.
+        bool word = said.Weather is not null || _forcedRain;
+        this.Memory.Advance(_kind, word ? this.Report.Rain : null, frameDt, said.Hour ?? this.Clock.Hour);
     }
 
     /// <summary>Advances the day, asks the rule for the light and eases toward it.</summary>
@@ -134,7 +147,8 @@ internal sealed class WorldSky
             rich,
             feel.ReduceFlashes,
             feel.ReduceMotion,
-            this.Precipitation.FlockShare);
+            this.Precipitation.FlockShare,
+            this.Memory.Now);
     }
 
     // What moves on frame time.

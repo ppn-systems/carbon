@@ -140,7 +140,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _overlays = new WorldEntityOverlayRenderer(_loot);
         _ground = new GroundPass(_loot);
         _actors = new WorldActorRenderer(_art, _loot);
-        _sky = new WorldSky(options.StartHour, options.DayLengthSeconds, options.WeatherRainOverride);
+        _sky = new WorldSky(options.StartHour, options.DayLengthSeconds, options.WeatherRainOverride, options.WeatherPast);
         _qualityOverride = options.GraphicsQualityOverride;
         _lighting = new WorldLightingPass(device, _sky.Scene, _sky.Clock, _sky.Wilds, _lights);
         _impact.Targets = _impactTargets;
