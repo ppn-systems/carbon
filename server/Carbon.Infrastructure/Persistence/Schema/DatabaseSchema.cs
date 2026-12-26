@@ -74,17 +74,15 @@ public sealed class DatabaseSchema
             return;
         }
 
-        await SqlStatements.ExecuteAsync(conn, tx, SchemaText.For(_dialect), ct).ConfigureAwait(false);
-        await SqlStatements.ExecuteAsync(conn, tx, MarkSql, ct, ("@version", Version)).ConfigureAwait(false);
+        _ = await SqlStatements.ExecuteAsync(conn, tx, SchemaText.For(_dialect), ct).ConfigureAwait(false);
+        _ = await SqlStatements.ExecuteAsync(conn, tx, MarkSql, ct, ("@version", Version)).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 
     private static async Task<long?> NumberAsync(DbConnection conn, DbTransaction? transaction, string sql, CancellationToken ct)
     {
-        DbCommand command = SqlStatements.Command(conn, transaction, sql);
-        await using ConfiguredAsyncDisposable scope = command.ConfigureAwait(false);
-        object? value = await command.ExecuteScalarAsync(ct).ConfigureAwait(false);
-        return value is null or DBNull ? null : Convert.ToInt64(value, CultureInfo.InvariantCulture);
+        object? value = await SqlStatements.ValueAsync(conn, transaction, sql, ct).ConfigureAwait(false);
+        return value is null ? null : Convert.ToInt64(value, CultureInfo.InvariantCulture);
     }
 
     /// <summary>Whether the database has this build's schema; <see langword="false"/> when it is empty.</summary>

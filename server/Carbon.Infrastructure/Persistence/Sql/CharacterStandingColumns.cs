@@ -2,7 +2,6 @@
 
 using System;
 using System.Data.Common;
-using System.Globalization;
 using Carbon.Social;
 
 namespace Carbon.Infrastructure.Persistence.Sql;
@@ -14,10 +13,10 @@ internal static class CharacterStandingColumns
     public static (ulong Power, byte ClassId) Read(DbDataReader reader, int power, int classId) =>
         (reader.IsDBNull(power)
             ? CharacterPower.Floor
-            : (ulong)Math.Max((long)CharacterPower.Floor, Convert.ToInt64(reader.GetValue(power), CultureInfo.InvariantCulture)),
+            : (ulong)Math.Max((long)CharacterPower.Floor, reader.Number(power)),
         reader.IsDBNull(classId)
             ? (byte)255
-            : (byte)Math.Clamp(Convert.ToInt32(reader.GetValue(classId), CultureInfo.InvariantCulture), 0, 255));
+            : (byte)Math.Clamp(reader.Number(classId), 0, 255));
 
     /// <summary>Reads power, class and when the character was last online, in Unix seconds (0 when never).</summary>
     public static (ulong Power, byte ClassId, long LastOnlineUnixSeconds) Read(DbDataReader reader, int power, int classId, int lastOnline)
@@ -25,7 +24,7 @@ internal static class CharacterStandingColumns
         (ulong held, byte of) = Read(reader, power, classId);
         long seenMs = reader.IsDBNull(lastOnline)
             ? 0L
-            : Math.Max(0L, Convert.ToInt64(reader.GetValue(lastOnline), CultureInfo.InvariantCulture));
+            : Math.Max(0L, reader.Number(lastOnline));
         return (held, of, seenMs / 1000L);
     }
 }

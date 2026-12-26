@@ -1,8 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Data.Common;
-using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
@@ -37,14 +35,9 @@ public sealed class SqlWorldSettingsStore : IWorldSettingsStore
             ("@frequency", candidate.Frequency),
             ("@tile", candidate.TileSize)).ConfigureAwait(false);
 
-        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = SqlStatements.Command(conn, null, SelectSql);
-        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
-        DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
-        return await reader.ReadAsync(ct).ConfigureAwait(false)
-            ? new WorldSettingsRecord(unchecked((ulong)reader.GetInt64(0)), reader.GetFloat(1), reader.GetFloat(2))
-            : throw new InvalidOperationException("world_settings has no row after insert.");
+        return await _database.FirstAsync<WorldSettingsRecord>(
+            SelectSql, static reader => new WorldSettingsRecord(unchecked((ulong)reader.Number(0)), reader.GetFloat(1), reader.GetFloat(2)), ct)
+            .ConfigureAwait(false)
+            ?? throw new InvalidOperationException("world_settings has no row after insert.");
     }
 }

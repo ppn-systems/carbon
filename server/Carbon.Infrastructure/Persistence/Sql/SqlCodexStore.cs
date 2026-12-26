@@ -1,8 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Data.Common;
-using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
@@ -37,25 +35,16 @@ public sealed class SqlCodexStore : ICodexStore
     public SqlCodexStore(SqlDatabase database) => _database = database ?? throw new ArgumentNullException(nameof(database));
 
     /// <inheritdoc/>
-    public async Task<CharacterCodexRecord?> LoadAsync(Guid characterId, CancellationToken ct = default)
-    {
-        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = SqlStatements.Command(conn, null, LoadSql, ("@charId", _database.IdValue(characterId)));
-        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
-        DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
-        if (!await reader.ReadAsync(ct).ConfigureAwait(false))
-        {
-            return null;
-        }
-
-        byte[] killsBlob = await reader.IsDBNullAsync(0, ct).ConfigureAwait(false) ? [] : (byte[])reader.GetValue(0);
-        uint biomeMask = unchecked((uint)reader.GetInt64(1));
-        byte[] itemsBlob = await reader.IsDBNullAsync(2, ct).ConfigureAwait(false) ? [] : (byte[])reader.GetValue(2);
-
-        return new CharacterCodexRecord(characterId, killsBlob, biomeMask, itemsBlob);
-    }
+    public Task<CharacterCodexRecord?> LoadAsync(Guid characterId, CancellationToken ct = default) =>
+        _database.FirstAsync<CharacterCodexRecord>(
+            LoadSql,
+            reader => new CharacterCodexRecord(
+                characterId,
+                reader.IsDBNull(0) ? [] : (byte[])reader.GetValue(0),
+                unchecked((uint)reader.Number(1)),
+                reader.IsDBNull(2) ? [] : (byte[])reader.GetValue(2)),
+            ct,
+            ("@charId", _database.IdValue(characterId)));
 
     /// <inheritdoc/>
     public Task UpsertAsync(CharacterCodexRecord record, CancellationToken ct = default)

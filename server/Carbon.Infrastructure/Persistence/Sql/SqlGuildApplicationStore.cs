@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Data.Common;
-using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
@@ -39,61 +38,34 @@ public sealed class SqlGuildApplicationStore : IGuildApplicationStore
     public SqlGuildApplicationStore(SqlDatabase database) => _database = database ?? throw new ArgumentNullException(nameof(database));
 
     /// <inheritdoc/>
-    public async Task<IReadOnlyList<GuildApplicationRecord>> LoadGuildApplicationsAsync(CancellationToken ct = default)
-    {
-        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = SqlStatements.Command(conn, null, ApplicationsLoadSql);
-        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
-        DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
-        List<GuildApplicationRecord> apps = [];
-        while (await reader.ReadAsync(ct).ConfigureAwait(false))
-        {
-            DateTimeOffset created = DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(3));
-            (ulong power, byte classId) = CharacterStandingColumns.Read(reader, 4, 5);
-            apps.Add(new GuildApplicationRecord(SqlStatements.ReadId(reader, 0), SqlStatements.ReadId(reader, 1), reader.GetString(2), created, power, classId));
-        }
-
-        return apps;
-    }
+    public async Task<IReadOnlyList<GuildApplicationRecord>> LoadGuildApplicationsAsync(CancellationToken ct = default) =>
+        await _database.RowsAsync(ApplicationsLoadSql, ReadApplication, ct).ConfigureAwait(false);
 
     /// <inheritdoc/>
-    public async Task UpsertGuildApplicationAsync(GuildApplicationRecord application, CancellationToken ct = default)
+    public Task UpsertGuildApplicationAsync(GuildApplicationRecord application, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(application);
-        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        await SqlStatements.ExecuteAsync(
-            conn,
-            null,
+        return _database.ExecuteAsync(
             ApplicationUpsertSql,
             ct,
             ("@guild", _database.IdValue(application.GuildId)),
             ("@character", _database.IdValue(application.CharacterId)),
             ("@name", application.CharacterName),
-            ("@created", application.CreatedUtc.ToUnixTimeMilliseconds())).ConfigureAwait(false);
+            ("@created", application.CreatedUtc.ToUnixTimeMilliseconds()));
     }
 
     /// <inheritdoc/>
-    public async Task DeleteGuildApplicationAsync(Guid guildId, Guid characterId, CancellationToken ct = default)
-    {
-        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        await SqlStatements.ExecuteAsync(
-            conn,
-            null,
-            ApplicationDeleteSql,
-            ct,
-            ("@guild", _database.IdValue(guildId)),
-            ("@character", _database.IdValue(characterId))).ConfigureAwait(false);
-    }
+    public Task DeleteGuildApplicationAsync(Guid guildId, Guid characterId, CancellationToken ct = default) =>
+        _database.ExecuteAsync(ApplicationDeleteSql, ct, ("@guild", _database.IdValue(guildId)), ("@character", _database.IdValue(characterId)));
 
     /// <inheritdoc/>
-    public async Task DeleteGuildApplicationsForCharacterAsync(Guid characterId, CancellationToken ct = default)
+    public Task DeleteGuildApplicationsForCharacterAsync(Guid characterId, CancellationToken ct = default) =>
+        _database.ExecuteAsync(ApplicationsDeleteByCharacterSql, ct, ("@character", _database.IdValue(characterId)));
+
+    private static GuildApplicationRecord ReadApplication(DbDataReader reader)
     {
-        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        await SqlStatements.ExecuteAsync(conn, null, ApplicationsDeleteByCharacterSql, ct, ("@character", _database.IdValue(characterId))).ConfigureAwait(false);
+        (ulong power, byte classId) = CharacterStandingColumns.Read(reader, 4, 5);
+        return new GuildApplicationRecord(
+            reader.ReadId(0), reader.ReadId(1), reader.GetString(2), DateTimeOffset.FromUnixTimeMilliseconds(reader.Number(3)), power, classId);
     }
 }

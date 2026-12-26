@@ -2,8 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Data.Common;
-using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
@@ -30,23 +28,9 @@ public sealed class SqlBuildPermissionStore : IBuildPermissionStore
     public SqlBuildPermissionStore(SqlDatabase database) => _database = database ?? throw new ArgumentNullException(nameof(database));
 
     /// <inheritdoc/>
-    public async Task<IReadOnlyList<(ulong OwnerId, ulong GuestId)>> LoadAllAsync(CancellationToken ct = default)
-    {
-        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = SqlStatements.Command(conn, null, LoadAllSql);
-        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
-        DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
-
-        List<(ulong OwnerId, ulong GuestId)> results = [];
-        while (await reader.ReadAsync(ct).ConfigureAwait(false))
-        {
-            results.Add((unchecked((ulong)reader.GetInt64(0)), unchecked((ulong)reader.GetInt64(1))));
-        }
-
-        return results;
-    }
+    public async Task<IReadOnlyList<(ulong OwnerId, ulong GuestId)>> LoadAllAsync(CancellationToken ct = default) =>
+        await _database.RowsAsync(LoadAllSql, static reader => (unchecked((ulong)reader.Number(0)), unchecked((ulong)reader.Number(1))), ct)
+            .ConfigureAwait(false);
 
     /// <inheritdoc/>
     public Task GrantAsync(ulong ownerId, ulong guestId, CancellationToken ct = default) =>

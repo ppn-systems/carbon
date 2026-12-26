@@ -1,8 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Data.Common;
-using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
@@ -35,25 +33,19 @@ public sealed class SqlChatModerationStore : IChatModerationStore
     public SqlChatModerationStore(SqlDatabase database) => _database = database ?? throw new ArgumentNullException(nameof(database));
 
     /// <inheritdoc/>
-    public async Task<ChatModerationRecord?> LoadAsync(Guid characterId, CancellationToken ct = default)
-    {
-        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = SqlStatements.Command(conn, null, LoadSql, ("@id", _database.IdValue(characterId)));
-        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
-        DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
-        if (!await reader.ReadAsync(ct).ConfigureAwait(false))
-        {
-            return null;
-        }
-
-        // One name per line.
-        string[] names = reader.GetString(0).Split('\n', StringSplitOptions.RemoveEmptyEntries);
-        long mutedMs = reader.GetInt64(1);
-        DateTimeOffset muted = mutedMs <= 0 ? DateTimeOffset.MinValue : DateTimeOffset.FromUnixTimeMilliseconds(mutedMs);
-        return new ChatModerationRecord(characterId, names, muted, (byte)reader.GetInt32(2));
-    }
+    public Task<ChatModerationRecord?> LoadAsync(Guid characterId, CancellationToken ct = default) =>
+        _database.FirstAsync<ChatModerationRecord>(
+            LoadSql,
+            reader =>
+            {
+                // One name per line.
+                string[] names = reader.GetString(0).Split('\n', StringSplitOptions.RemoveEmptyEntries);
+                long mutedMs = reader.Number(1);
+                DateTimeOffset muted = mutedMs <= 0 ? DateTimeOffset.MinValue : DateTimeOffset.FromUnixTimeMilliseconds(mutedMs);
+                return new ChatModerationRecord(characterId, names, muted, (byte)reader.Number(2));
+            },
+            ct,
+            ("@id", _database.IdValue(characterId)));
 
     /// <inheritdoc/>
     public Task SaveAsync(ChatModerationRecord record, CancellationToken ct = default)

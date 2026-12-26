@@ -34,30 +34,8 @@ public sealed class SqlChunkDeltaStore : IChunkDeltaStore
     public SqlChunkDeltaStore(SqlDatabase database) => _database = database ?? throw new ArgumentNullException(nameof(database));
 
     /// <inheritdoc/>
-    public async Task<IReadOnlyList<ChunkDeltaRecord>> LoadAllAsync(CancellationToken ct = default)
-    {
-        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = SqlStatements.Command(conn, null, LoadAllSql);
-        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
-        DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
-
-        List<ChunkDeltaRecord> results = [];
-        while (await reader.ReadAsync(ct).ConfigureAwait(false))
-        {
-            byte[] payload = await reader.GetFieldValueAsync<byte[]>(4, ct).ConfigureAwait(false);
-            results.Add(new ChunkDeltaRecord(
-                reader.GetInt32(0),
-                reader.GetInt32(1),
-                (uint)reader.GetInt64(2),
-                (ushort)reader.GetInt32(3),
-                payload,
-                reader.GetString(5)));
-        }
-
-        return results;
-    }
+    public async Task<IReadOnlyList<ChunkDeltaRecord>> LoadAllAsync(CancellationToken ct = default) =>
+        await _database.RowsAsync(LoadAllSql, ReadDelta, ct).ConfigureAwait(false);
 
     /// <inheritdoc/>
     public async Task SaveBatchAsync(IReadOnlyList<ChunkDeltaRecord> deltas, CancellationToken ct = default)
@@ -68,6 +46,17 @@ public sealed class SqlChunkDeltaStore : IChunkDeltaStore
             return;
         }
 
+        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
+        DbTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
+        _ = await _database.ExecuteRowsAsync(conn, tx, UpsertSql, Rows(deltas), ct).ConfigureAwait(false);
+        await tx.CommitAsync(ct).ConfigureAwait(false);
+    }
+
+    /// <summary>The parameters of <see cref="UpsertSql"/> for each delta; a farm commit writes its chunks with them too.</summary>
+    internal static (string Name, object Value)[][] Rows(IReadOnlyList<ChunkDeltaRecord> deltas)
+    {
         (string Name, object Value)[][] rows = new (string, object)[deltas.Count][];
         for (int i = 0; i < deltas.Count; i++)
         {
@@ -83,11 +72,14 @@ public sealed class SqlChunkDeltaStore : IChunkDeltaStore
             ];
         }
 
-        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
-        _ = await _database.ExecuteRowsAsync(conn, tx, UpsertSql, rows, ct).ConfigureAwait(false);
-        await tx.CommitAsync(ct).ConfigureAwait(false);
+        return rows;
     }
+
+    private static ChunkDeltaRecord ReadDelta(DbDataReader reader) => new(
+        (int)reader.Number(0),
+        (int)reader.Number(1),
+        (uint)reader.Number(2),
+        (ushort)reader.Number(3),
+        reader.GetFieldValue<byte[]>(4),
+        reader.GetString(5));
 }

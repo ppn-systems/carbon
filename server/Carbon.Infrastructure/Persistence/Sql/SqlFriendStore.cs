@@ -35,23 +35,8 @@ public sealed class SqlFriendStore : IFriendStore
     public SqlFriendStore(SqlDatabase database) => _database = database ?? throw new ArgumentNullException(nameof(database));
 
     /// <inheritdoc/>
-    public async Task<IReadOnlyList<FriendRecord>> LoadFriendsAsync(Guid characterId, CancellationToken ct = default)
-    {
-        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = SqlStatements.Command(conn, null, FriendsLoadSql, ("@id", _database.IdValue(characterId)));
-        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
-        DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
-        List<FriendRecord> friends = [];
-        while (await reader.ReadAsync(ct).ConfigureAwait(false))
-        {
-            (ulong power, byte classId, long lastOnlineSec) = CharacterStandingColumns.Read(reader, 2, 3, 4);
-            friends.Add(new FriendRecord(SqlStatements.ReadId(reader, 0), reader.GetString(1), power, classId, lastOnlineSec));
-        }
-
-        return friends;
-    }
+    public async Task<IReadOnlyList<FriendRecord>> LoadFriendsAsync(Guid characterId, CancellationToken ct = default) =>
+        await _database.RowsAsync(FriendsLoadSql, ReadFriend, ct, ("@id", _database.IdValue(characterId))).ConfigureAwait(false);
 
     /// <inheritdoc/>
     public async Task AddFriendshipAsync(FriendRecord a, FriendRecord b, CancellationToken ct = default)
@@ -62,16 +47,18 @@ public sealed class SqlFriendStore : IFriendStore
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
-        await SqlStatements.ExecuteAsync(conn, tx, FriendInsertSql, ct, ("@id", _database.IdValue(a.FriendId)), ("@friend", _database.IdValue(b.FriendId)), ("@name", b.FriendName)).ConfigureAwait(false);
-        await SqlStatements.ExecuteAsync(conn, tx, FriendInsertSql, ct, ("@id", _database.IdValue(b.FriendId)), ("@friend", _database.IdValue(a.FriendId)), ("@name", a.FriendName)).ConfigureAwait(false);
+        _ = await SqlStatements.ExecuteAsync(conn, tx, FriendInsertSql, ct, ("@id", _database.IdValue(a.FriendId)), ("@friend", _database.IdValue(b.FriendId)), ("@name", b.FriendName)).ConfigureAwait(false);
+        _ = await SqlStatements.ExecuteAsync(conn, tx, FriendInsertSql, ct, ("@id", _database.IdValue(b.FriendId)), ("@friend", _database.IdValue(a.FriendId)), ("@name", a.FriendName)).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
-    public async Task RemoveFriendshipAsync(Guid a, Guid b, CancellationToken ct = default)
+    public Task RemoveFriendshipAsync(Guid a, Guid b, CancellationToken ct = default) =>
+        _database.ExecuteAsync(FriendDeleteSql, ct, ("@a", _database.IdValue(a)), ("@b", _database.IdValue(b)));
+
+    private static FriendRecord ReadFriend(DbDataReader reader)
     {
-        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        await SqlStatements.ExecuteAsync(conn, null, FriendDeleteSql, ct, ("@a", _database.IdValue(a)), ("@b", _database.IdValue(b))).ConfigureAwait(false);
+        (ulong power, byte classId, long lastOnlineSec) = CharacterStandingColumns.Read(reader, 2, 3, 4);
+        return new FriendRecord(reader.ReadId(0), reader.GetString(1), power, classId, lastOnlineSec);
     }
 }

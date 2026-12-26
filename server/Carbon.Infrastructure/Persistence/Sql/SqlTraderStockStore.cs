@@ -29,24 +29,11 @@ public sealed class SqlTraderStockStore : ITraderStockStore
     public SqlTraderStockStore(SqlDatabase database) => _database = database ?? throw new ArgumentNullException(nameof(database));
 
     /// <inheritdoc/>
-    public async Task<IReadOnlyList<TraderStockRecord>> LoadAllAsync(CancellationToken ct = default)
-    {
-        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = SqlStatements.Command(conn, null, LoadAllSql);
-        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
-        DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
-
-        List<TraderStockRecord> results = [];
-        while (await reader.ReadAsync(ct).ConfigureAwait(false))
-        {
-            byte[] sold = await reader.GetFieldValueAsync<byte[]>(2, ct).ConfigureAwait(false);
-            results.Add(new TraderStockRecord(reader.GetInt64(0), reader.GetInt64(1), sold));
-        }
-
-        return results;
-    }
+    public async Task<IReadOnlyList<TraderStockRecord>> LoadAllAsync(CancellationToken ct = default) =>
+        await _database.RowsAsync(
+            LoadAllSql,
+            static reader => new TraderStockRecord(reader.Number(0), reader.Number(1), reader.GetFieldValue<byte[]>(2)),
+            ct).ConfigureAwait(false);
 
     /// <inheritdoc/>
     public async Task SaveBatchAsync(IReadOnlyList<TraderStockRecord> sales, CancellationToken ct = default)

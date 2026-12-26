@@ -1,8 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Data.Common;
-using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
@@ -40,18 +38,12 @@ public sealed class SqlRiftStore : IRiftStore
     }
 
     /// <inheritdoc/>
-    public async Task<RiftProgressRecord> LoadAsync(Guid characterId, CancellationToken ct = default)
-    {
-        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = SqlStatements.Command(conn, null, LoadSql, ("@charId", _database.IdValue(characterId)));
-        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
-        DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
-        return await reader.ReadAsync(ct).ConfigureAwait(false)
-            ? new RiftProgressRecord(reader.GetInt32(0), reader.GetInt32(1), reader.GetInt32(2))
-            : default;
-    }
+    public Task<RiftProgressRecord> LoadAsync(Guid characterId, CancellationToken ct = default) =>
+        _database.FirstAsync<RiftProgressRecord>(
+            LoadSql,
+            static reader => new RiftProgressRecord((int)reader.Number(0), (int)reader.Number(1), (int)reader.Number(2)),
+            ct,
+            ("@charId", _database.IdValue(characterId)));
 
     /// <inheritdoc/>
     public Task SaveAsync(Guid characterId, RiftProgressRecord progress, CancellationToken ct = default) =>

@@ -50,11 +50,7 @@ public sealed class SqlCharacterStore : ICharacterStore
             return false;
         }
 
-        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = SqlStatements.Command(conn, null, ExistsByNameSql, ("@name", name));
-        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
-        return await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false) is not null and not DBNull;
+        return await _database.ValueAsync(ExistsByNameSql, ct, ("@name", name)).ConfigureAwait(false) is not null;
     }
 
     /// <inheritdoc/>
@@ -84,21 +80,6 @@ public sealed class SqlCharacterStore : ICharacterStore
     }
 
     private async Task<IReadOnlyList<CharacterRecord>> ReadAsync(
-        string sql, CancellationToken ct, params (string Name, object Value)[] parameters)
-    {
-        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = SqlStatements.Command(conn, null, sql, parameters);
-        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
-        DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
-
-        List<CharacterRecord> results = [];
-        while (await reader.ReadAsync(ct).ConfigureAwait(false))
-        {
-            results.Add(CharacterColumns.Read(reader));
-        }
-
-        return results;
-    }
+        string sql, CancellationToken ct, params (string Name, object Value)[] parameters) =>
+        await _database.RowsAsync(sql, CharacterColumns.Read, ct, parameters).ConfigureAwait(false);
 }

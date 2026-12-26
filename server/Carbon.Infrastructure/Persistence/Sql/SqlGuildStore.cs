@@ -52,39 +52,41 @@ public sealed class SqlGuildStore : IGuildStore
         DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         Dictionary<Guid, List<GuildMember>> members = [];
-        DbCommand memberCmd = SqlStatements.Command(conn, null, MembersLoadSql);
-        await using (ConfiguredAsyncDisposable memberScope = memberCmd.ConfigureAwait(false))
-        {
-            DbDataReader reader = await memberCmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
-            while (await reader.ReadAsync(ct).ConfigureAwait(false))
+        await SqlStatements.ReadAsync(
+            conn,
+            null,
+            MembersLoadSql,
+            reader =>
             {
-                Guid guildId = SqlStatements.ReadId(reader, 0);
+                Guid guildId = reader.ReadId(0);
                 if (!members.TryGetValue(guildId, out List<GuildMember>? list))
                 {
                     list = [];
                     members[guildId] = list;
                 }
 
-                (ulong power, byte classId, long lastOnlineSec) = CharacterStandingColumns.Read(reader, 4, 5, 6);
-                list.Add(new GuildMember(SqlStatements.ReadId(reader, 1), reader.GetString(2), (GuildRank)reader.GetInt32(3), power, classId, lastOnlineSec, Convert.ToInt64(reader.GetValue(7), System.Globalization.CultureInfo.InvariantCulture) / 1000L));
-            }
-        }
+                list.Add(ReadMember(reader));
+                return true;
+            },
+            ct).ConfigureAwait(false);
 
-        List<GuildRecord> guilds = [];
-        DbCommand guildCmd = SqlStatements.Command(conn, null, GuildsLoadSql);
-        await using ConfiguredAsyncDisposable guildScope = guildCmd.ConfigureAwait(false);
-        DbDataReader guildReader = await guildCmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable guildReaderScope = guildReader.ConfigureAwait(false);
-        while (await guildReader.ReadAsync(ct).ConfigureAwait(false))
-        {
-            Guid id = SqlStatements.ReadId(guildReader, 0);
-            DateTimeOffset created = DateTimeOffset.FromUnixTimeMilliseconds(guildReader.GetInt64(3));
-            string notice = await guildReader.IsDBNullAsync(4, ct).ConfigureAwait(false) ? string.Empty : guildReader.GetString(4);
-            guilds.Add(new GuildRecord(id, guildReader.GetString(1), guildReader.GetString(2), created, members.TryGetValue(id, out List<GuildMember>? list) ? list : [], notice, Convert.ToInt32(guildReader.GetValue(5), System.Globalization.CultureInfo.InvariantCulture)));
-        }
-
-        return guilds;
+        return await SqlStatements.RowsAsync(
+            conn,
+            null,
+            GuildsLoadSql,
+            reader =>
+            {
+                Guid id = reader.ReadId(0);
+                return new GuildRecord(
+                    id,
+                    reader.GetString(1),
+                    reader.GetString(2),
+                    DateTimeOffset.FromUnixTimeMilliseconds(reader.Number(3)),
+                    members.TryGetValue(id, out List<GuildMember>? list) ? list : [],
+                    reader.IsDBNull(4) ? string.Empty : reader.GetString(4),
+                    (int)reader.Number(5));
+            },
+            ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
@@ -96,14 +98,23 @@ public sealed class SqlGuildStore : IGuildStore
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
-        await SqlStatements.ExecuteAsync(conn, tx, GuildUpsertSql, ct, ("@id", id), ("@name", guild.Name), ("@key", guild.Name.ToLowerInvariant()), ("@tag", guild.Tag), ("@created", guild.CreatedUtc.ToUnixTimeMilliseconds()), ("@notice", guild.Notice ?? string.Empty)).ConfigureAwait(false);
-        await SqlStatements.ExecuteAsync(conn, tx, MembersDeleteSql, ct, ("@id", id)).ConfigureAwait(false);
-        for (int i = 0; i < guild.Members.Count; i++)
+        _ = await SqlStatements.ExecuteAsync(conn, tx, GuildUpsertSql, ct, ("@id", id), ("@name", guild.Name), ("@key", guild.Name.ToLowerInvariant()), ("@tag", guild.Tag), ("@created", guild.CreatedUtc.ToUnixTimeMilliseconds()), ("@notice", guild.Notice ?? string.Empty)).ConfigureAwait(false);
+        _ = await SqlStatements.ExecuteAsync(conn, tx, MembersDeleteSql, ct, ("@id", id)).ConfigureAwait(false);
+        (string Name, object Value)[][] rows = new (string, object)[guild.Members.Count][];
+        for (int i = 0; i < rows.Length; i++)
         {
             GuildMember m = guild.Members[i];
-            await SqlStatements.ExecuteAsync(conn, tx, MemberInsertSql, ct, ("@character", _database.IdValue(m.CharacterId)), ("@id", id), ("@name", m.Name), ("@rank", (int)m.Rank), ("@joined", m.JoinedUnixSeconds * 1000L)).ConfigureAwait(false);
+            rows[i] =
+            [
+                ("@character", _database.IdValue(m.CharacterId)),
+                ("@id", id),
+                ("@name", m.Name),
+                ("@rank", (int)m.Rank),
+                ("@joined", m.JoinedUnixSeconds * 1000L),
+            ];
         }
 
+        _ = await _database.ExecuteRowsAsync(conn, tx, MemberInsertSql, rows, ct).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 
@@ -115,11 +126,17 @@ public sealed class SqlGuildStore : IGuildStore
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
-        await SqlStatements.ExecuteAsync(conn, tx, MembersDeleteSql, ct, ("@id", id)).ConfigureAwait(false);
-        await SqlStatements.ExecuteAsync(conn, tx, SqlGuildApplicationStore.DeleteByGuildSql, ct, ("@guild", id)).ConfigureAwait(false);
-        await SqlStatements.ExecuteAsync(conn, tx, SqlGuildVaultStore.DeleteSlotsOfGuildSql, ct, ("@id", id)).ConfigureAwait(false);
-        await SqlStatements.ExecuteAsync(conn, tx, SqlGuildVaultStore.DeleteLogOfGuildSql, ct, ("@id", id)).ConfigureAwait(false);
-        await SqlStatements.ExecuteAsync(conn, tx, GuildDeleteSql, ct, ("@id", id)).ConfigureAwait(false);
+        _ = await SqlStatements.ExecuteAsync(conn, tx, MembersDeleteSql, ct, ("@id", id)).ConfigureAwait(false);
+        _ = await SqlStatements.ExecuteAsync(conn, tx, SqlGuildApplicationStore.DeleteByGuildSql, ct, ("@guild", id)).ConfigureAwait(false);
+        _ = await SqlStatements.ExecuteAsync(conn, tx, SqlGuildVaultStore.DeleteSlotsOfGuildSql, ct, ("@id", id)).ConfigureAwait(false);
+        _ = await SqlStatements.ExecuteAsync(conn, tx, SqlGuildVaultStore.DeleteLogOfGuildSql, ct, ("@id", id)).ConfigureAwait(false);
+        _ = await SqlStatements.ExecuteAsync(conn, tx, GuildDeleteSql, ct, ("@id", id)).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);
+    }
+
+    private static GuildMember ReadMember(DbDataReader reader)
+    {
+        (ulong power, byte classId, long lastOnlineSec) = CharacterStandingColumns.Read(reader, 4, 5, 6);
+        return new GuildMember(reader.ReadId(1), reader.GetString(2), (GuildRank)reader.Number(3), power, classId, lastOnlineSec, reader.Number(7) / 1000L);
     }
 }

@@ -2,8 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Data.Common;
-using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
@@ -54,30 +52,19 @@ public sealed class SqlBountyStore : IBountyStore
         int today,
         CancellationToken ct = default)
     {
-        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = SqlStatements.Command(
-            conn,
-            null,
+        return await _database.RowsAsync(
             LoadSql,
+            reader => new BountyProgressRecord(
+                characterId,
+                (int)reader.Number(0),
+                (byte)reader.Number(1),
+                (BountySlotState)reader.Number(2),
+                (ushort)Math.Clamp(reader.Number(3), 0, ushort.MaxValue)),
+            ct,
             ("@charId", _database.IdValue(characterId)),
             ("@day", today),
             ("@held1", (int)BountySlotStates.Holding[0]),
-            ("@held2", (int)BountySlotStates.Holding[1]));
-        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
-        DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
-        List<BountyProgressRecord> rows = [];
-        while (await reader.ReadAsync(ct).ConfigureAwait(false))
-        {
-            int dayNumber = reader.GetInt32(0);
-            byte slotIndex = (byte)reader.GetInt32(1);
-            BountySlotState state = (BountySlotState)reader.GetInt32(2);
-            ushort progress = (ushort)Math.Clamp(reader.GetInt32(3), 0, ushort.MaxValue);
-            rows.Add(new BountyProgressRecord(characterId, dayNumber, slotIndex, state, progress));
-        }
-
-        return rows;
+            ("@held2", (int)BountySlotStates.Holding[1])).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>

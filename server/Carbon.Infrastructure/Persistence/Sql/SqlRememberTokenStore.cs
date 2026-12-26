@@ -52,7 +52,7 @@ public sealed class SqlRememberTokenStore : IRememberTokenStore
         // The new row and the drop of the oldest are one change.
         DbTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
-        await SqlStatements.ExecuteAsync(
+        _ = await SqlStatements.ExecuteAsync(
             conn,
             tx,
             _insertSql,
@@ -66,18 +66,12 @@ public sealed class SqlRememberTokenStore : IRememberTokenStore
     }
 
     /// <inheritdoc/>
-    public async Task<RememberTokenRecord?> FindAsync(Bytes32 tokenHash, CancellationToken ct = default)
-    {
-        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = SqlStatements.Command(conn, null, FindSql, ("@hash", tokenHash.ToByteArray()));
-        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
-        DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
-        return await reader.ReadAsync(ct).ConfigureAwait(false)
-            ? new RememberTokenRecord(tokenHash, SqlStatements.ReadId(reader, 0), DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(1)))
-            : null;
-    }
+    public Task<RememberTokenRecord?> FindAsync(Bytes32 tokenHash, CancellationToken ct = default) =>
+        _database.FirstAsync<RememberTokenRecord>(
+            FindSql,
+            reader => new RememberTokenRecord(tokenHash, reader.ReadId(0), DateTimeOffset.FromUnixTimeMilliseconds(reader.Number(1))),
+            ct,
+            ("@hash", tokenHash.ToByteArray()));
 
     /// <inheritdoc />
     public async Task<bool> IsStoredAsync(Bytes32 tokenHash, CancellationToken ct = default) =>
