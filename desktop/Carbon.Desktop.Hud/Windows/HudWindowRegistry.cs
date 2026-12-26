@@ -111,6 +111,19 @@ public sealed class HudWindowRegistry
         }
     }
 
+    /// <summary>
+    /// Lets go of what the server holds open for any window (<see cref="HudWindow.LetGo"/>): views that came after their
+    /// window closed too.
+    /// </summary>
+    public void LetGoAll(IWorldSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        for (int i = 0; i < _windows.Count; i++)
+        {
+            _windows[i].LetGo(session);
+        }
+    }
+
     /// <summary>Closes every window.</summary>
     public void CloseAll()
     {
