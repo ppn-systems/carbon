@@ -52,7 +52,7 @@ internal static class BoatWakePainter
 
     private static void Cluster(GeometryBatch batch, float px, ChunkWorld2D world, Vector2 at, Vector2 heading, float outward, int cells, ColorRgba colour)
     {
-        if (world.GetWaterDepthAt(at) <= 0f)
+        if (world.Water.GetWaterDepthAt(at) <= 0f)
         {
             return;
         }

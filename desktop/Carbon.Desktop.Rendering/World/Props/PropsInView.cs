@@ -57,7 +57,7 @@ internal sealed class PropsInView(LoadedArt art, PropImpactPresenter impacts)
         _damaged.Clear();
         _lights.Clear();
 
-        foreach (Chunk2D chunk in frame.Chunks.ActiveChunks)
+        foreach (Chunk2D chunk in frame.Chunks.Chunks.Active)
         {
             if (!frame.View.Shows(chunk, frame.TileSize))
             {

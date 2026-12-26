@@ -78,12 +78,12 @@ public sealed class WorldFeatureStageTests
 
                     int wx = sx + dx;
                     int wy = sy + dy;
-                    if (!world.TryGetPropAt(wx, wy, out MapProp prop) || prop.IsSolid || prop.Destructibility.IsDestroyed)
+                    if (!world.Props.TryGetPropAt(wx, wy, out MapProp prop) || prop.IsSolid || prop.Destructibility.IsDestroyed)
                     {
                         continue;
                     }
 
-                    MapTile tile = world.PeekTileAtWorld(wx, wy);
+                    MapTile tile = world.Ground.PeekTile(wx, wy);
                     if (!tile.IsSolid &&
                         tile.Biome is not (BiomeKind.ShallowWater or BiomeKind.DeepOcean))
                     {
@@ -98,7 +98,7 @@ public sealed class WorldFeatureStageTests
         Assert.True(found, "seeded world has a non-solid prop on buildable ground");
         Assert.Equal(BuildOutcomeCode.BlockedByNaturalObstacle, service.Placement.Validate(propX, propY, StructureKind.WoodWall, StructureRotation.North));
 
-        Assert.True(world.TryDamagePropAt(propX, propY, float.MaxValue, byte.MaxValue, respawnAtTick: 0UL, out MapProp cleared));
+        Assert.True(world.PropEdits.Strikes.TryDamagePropAt(propX, propY, float.MaxValue, byte.MaxValue, respawnAtTick: 0UL, out MapProp cleared));
         Assert.True(cleared.Destructibility.IsDestroyed);
         Assert.Equal(BuildOutcomeCode.Ok, service.Placement.Validate(propX, propY, StructureKind.WoodWall, StructureRotation.North));
     }

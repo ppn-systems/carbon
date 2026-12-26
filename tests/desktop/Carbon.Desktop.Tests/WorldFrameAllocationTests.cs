@@ -166,7 +166,7 @@ public sealed class WorldFrameAllocationTests(ITestOutputHelper output) : IDispo
             for (int ty = -ring * 16; ty <= ring * 16; ty += 16)
             {
                 land.UpdateAroundPosition(new Vector2(tx * 32f, ty * 32f), chunkRadius: 1, evictionRadius: 2);
-                if (SnowLand.Is(land.PeekTileAtWorld(tx, ty).Biome) && SnowLand.Is(land.PeekTileAtWorld(tx + 8, ty + 8).Biome))
+                if (SnowLand.Is(land.Ground.PeekTile(tx, ty).Biome) && SnowLand.Is(land.Ground.PeekTile(tx + 8, ty + 8).Biome))
                 {
                     return new StillWorld(tx, ty);
                 }

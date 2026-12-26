@@ -94,13 +94,13 @@ public sealed class StructureBakerTests
     public void ChunkGeometryBaker_DoorOrFurnitureOverFloorBeneath_BakesFloorUnderlay()
     {
         ChunkWorld2D plainWorld = CreateWorldWithChunk0();
-        Chunk2D plainChunk = plainWorld.GetOrCreateChunk(0, 0);
+        Chunk2D plainChunk = plainWorld.Chunks.GetOrCreate(0, 0);
         BuildViaService(plainWorld, 5, 5, StructureKind.WoodChest);
         ChunkMeshBuilder plainBuilder = new();
         new ChunkGeometryBaker().Bake(plainBuilder, plainChunk, plainWorld, art: null);
 
         ChunkWorld2D flooredWorld = CreateWorldWithChunk0();
-        Chunk2D flooredChunk = flooredWorld.GetOrCreateChunk(0, 0);
+        Chunk2D flooredChunk = flooredWorld.Chunks.GetOrCreate(0, 0);
         BuildViaService(flooredWorld, 5, 5, StructureKind.WoodFloor);
         BuildViaService(flooredWorld, 5, 5, StructureKind.WoodChest);
         flooredWorld.Records.TryGetRecord(5, 5, out StructureRecord rec).Should().BeTrue();
@@ -218,7 +218,7 @@ public sealed class StructureBakerTests
         SkyhavenLayout.MaterializeSkyhaven(world, generator.Structures);
 
         // North Jade Lake bridge spans (0, -20..-16) on top of ShallowWater
-        Chunk2D chunk = world.GetOrCreateChunk(Chunk2D.ToChunkCoord(0), Chunk2D.ToChunkCoord(-18));
+        Chunk2D chunk = world.Chunks.GetOrCreate(Chunk2D.ToChunkCoord(0), Chunk2D.ToChunkCoord(-18));
         ChunkGeometryBaker baker = new();
         baker.Bake(new ChunkMeshBuilder(), chunk, world, art: null);
 
@@ -239,7 +239,7 @@ public sealed class StructureBakerTests
         VectorArtLibrary art = VectorArtLibrary.LoadFromDirectory(artRoot!);
 
         ChunkWorld2D world = CreateWorldWithChunk0();
-        Chunk2D chunk = world.GetOrCreateChunk(0, 0);
+        Chunk2D chunk = world.Chunks.GetOrCreate(0, 0);
 
         // Horizontal 2x1 WoodBed (East) over WoodFloor at (5,5) and (6,5) -> pillow falls in second tile (6,5)
         BuildViaService(world, 5, 5, StructureKind.WoodFloor);
@@ -318,7 +318,7 @@ public sealed class StructureBakerTests
     private static ChunkWorld2D CreateWorldWithChunk0()
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL));
-        _ = world.GetOrCreateChunk(0, 0);
+        _ = world.Chunks.GetOrCreate(0, 0);
         return world;
     }
 

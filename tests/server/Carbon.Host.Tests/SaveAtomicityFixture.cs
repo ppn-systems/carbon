@@ -300,7 +300,7 @@ internal sealed class SaveAtomicityFixture : IDisposable
 
     private ChunkDelta ChestDelta(AuthoritativeWorld town)
     {
-        _ = town.Chunks.GetOrCreateChunk(Chunk2D.ToChunkCoord(this.ChestX), Chunk2D.ToChunkCoord(this.ChestY));
+        _ = town.Chunks.Chunks.GetOrCreate(Chunk2D.ToChunkCoord(this.ChestX), Chunk2D.ToChunkCoord(this.ChestY));
         town.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(this.ChestX), Chunk2D.ToChunkCoord(this.ChestY), out ChunkDelta? delta).Should().BeTrue();
         return delta!;
     }

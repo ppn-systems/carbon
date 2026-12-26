@@ -47,8 +47,8 @@ public sealed class WaterWadingTests
     {
         ChunkWorld2D world = CreateLakeWorld();
 
-        Assert.Equal(0f, world.GetWaterDepth(Centre(LandEdgeX, 8)));
-        Assert.Equal(1.0f, world.GetMoveSpeedMultiplier(Centre(LandEdgeX, 8)));
+        Assert.Equal(0f, world.Water.GetWaterDepth(Centre(LandEdgeX, 8)));
+        Assert.Equal(1.0f, world.Physics.GetMoveSpeedMultiplier(Centre(LandEdgeX, 8)));
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public sealed class WaterWadingTests
         float previous = 0f;
         for (float x = (LandEdgeX + 1) * Tile; x < DeepStartX * Tile; x += 2f)
         {
-            float depth = world.GetWaterDepth(new Vector2(x, 8.5f * Tile));
+            float depth = world.Water.GetWaterDepth(new Vector2(x, 8.5f * Tile));
             Assert.True(depth >= previous - 0.0001f, $"depth dropped at x={x}: {previous} -> {depth}");
             Assert.InRange(depth, 0f, 1f);
             previous = depth;
@@ -73,7 +73,7 @@ public sealed class WaterWadingTests
     {
         ChunkWorld2D world = CreateLakeWorld();
 
-        Assert.Equal(1f, world.GetWaterDepth(new Vector2((DeepStartX * Tile) - 1f, 8.5f * Tile)), 3);
+        Assert.Equal(1f, world.Water.GetWaterDepth(new Vector2((DeepStartX * Tile) - 1f, 8.5f * Tile)), 3);
     }
 
     [Fact]
@@ -82,8 +82,8 @@ public sealed class WaterWadingTests
         // Deep water stays solid to walkers; swimmers pass through it (SwimmingTests). Its speed is the diving speed.
         ChunkWorld2D world = CreateLakeWorld();
 
-        Assert.True(world.PeekTileAtWorld(DeepStartX, 8).IsSolid);
-        Assert.Equal(0f, world.GetWaterDepth(Centre(DeepStartX, 8)));
+        Assert.True(world.Ground.PeekTile(DeepStartX, 8).IsSolid);
+        Assert.Equal(0f, world.Water.GetWaterDepth(Centre(DeepStartX, 8)));
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public sealed class WaterWadingTests
         ChunkWorld2D b = CreateLakeWorld();
         Vector2 p = new(7.3f * Tile, 8.1f * Tile);
 
-        Assert.Equal(a.GetMoveSpeedMultiplier(p), b.GetMoveSpeedMultiplier(p));
+        Assert.Equal(a.Physics.GetMoveSpeedMultiplier(p), b.Physics.GetMoveSpeedMultiplier(p));
     }
 
     private static Vector2 Centre(int tx, int ty) => new((tx + 0.5f) * Tile, (ty + 0.5f) * Tile);
@@ -102,7 +102,7 @@ public sealed class WaterWadingTests
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(99UL), tileSize: Tile);
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
-        Chunk2D chunk = world.GetOrCreateChunk(0, 0);
+        Chunk2D chunk = world.Chunks.GetOrCreate(0, 0);
 
         for (int y = 2; y <= 14; y++)
         {
@@ -113,7 +113,7 @@ public sealed class WaterWadingTests
                     ? BiomeKind.LushPlains
                     : x >= DeepStartX ? BiomeKind.DeepOcean : BiomeKind.ShallowWater;
                 chunk.SetTile(x, y, new MapTile(biome, 0.3f, 0.5f, 0.5f, IsSolid: biome == BiomeKind.DeepOcean, Variant: 0));
-                Assert.False(world.IsBridgeAtWorld(x, y), $"test lake overlaps a bridge at ({x}, {y})");
+                Assert.False(world.Buildings.Bridges.IsBridgeAt(x, y), $"test lake overlaps a bridge at ({x}, {y})");
             }
         }
 

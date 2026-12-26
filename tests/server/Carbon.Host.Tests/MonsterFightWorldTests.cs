@@ -318,7 +318,7 @@ public sealed class MonsterFightWorldTests
                 {
                     int chunkX = (int)MathF.Floor(x / (float)Chunk2D.Size);
                     int chunkY = (int)MathF.Floor(y / (float)Chunk2D.Size);
-                    Chunk2D chunk = this.World.Chunks.GetOrCreateChunk(chunkX, chunkY);
+                    Chunk2D chunk = this.World.Chunks.Chunks.GetOrCreate(chunkX, chunkY);
                     _ = chunk.Props.RemoveAll(static _ => true);
                     chunk.SetTile(x - (chunkX * Chunk2D.Size), y - (chunkY * Chunk2D.Size), tile);
                 }

@@ -65,5 +65,5 @@ internal static class FallBaker
     }
 
     private static bool IsWater(ChunkWorld2D world, in RimTile rim) =>
-        world.PeekTileAtWorld(rim.X, rim.Y).Biome == BiomeKind.ShallowWater;
+        world.Ground.PeekTile(rim.X, rim.Y).Biome == BiomeKind.ShallowWater;
 }

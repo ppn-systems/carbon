@@ -42,7 +42,7 @@ public sealed class WeatherFaultTests
     {
         (ChunkWorld2D world, int x, int y) = Shore();
         ChunkMeshBuilder builder = new();
-        world.TryGetChunk(Floor(x), Floor(y), out Chunk2D? chunk).Should().BeTrue();
+        world.Chunks.TryGet(Floor(x), Floor(y), out Chunk2D? chunk).Should().BeTrue();
 
         new ChunkGeometryBaker().Bake(builder, chunk!, world, VectorArtLibrary.LoadOrDefault()!);
 
@@ -59,8 +59,8 @@ public sealed class WeatherFaultTests
     {
         (ChunkWorld2D world, int x, int y) = Shore();
         world.Buildings.ForcePlaceStructure(x, y, StructureKind.WoodBridge);
-        world.IsBridgeAtWorld(x, y).Should().BeTrue();
-        world.TryGetChunk(Floor(x), Floor(y), out Chunk2D? chunk).Should().BeTrue();
+        world.Buildings.Bridges.IsBridgeAt(x, y).Should().BeTrue();
+        world.Chunks.TryGet(Floor(x), Floor(y), out Chunk2D? chunk).Should().BeTrue();
         ChunkSky sky = new();
 
         sky.Ask(chunk!, world);
@@ -73,7 +73,7 @@ public sealed class WeatherFaultTests
     {
         (ChunkWorld2D world, int x, int y) = Land();
         world.Buildings.ForcePlaceStructure(x, y, StructureKind.RoofPillar);
-        world.TryGetChunk(Floor(x), Floor(y), out Chunk2D? chunk).Should().BeTrue();
+        world.Chunks.TryGet(Floor(x), Floor(y), out Chunk2D? chunk).Should().BeTrue();
         ChunkSky sky = new();
 
         sky.Ask(chunk!, world);
@@ -180,8 +180,8 @@ public sealed class WeatherFaultTests
                 world.UpdateAroundPosition(new Vector2(tx * Tile, ty * Tile), chunkRadius: 1, evictionRadius: 2);
                 for (int i = 0; i < 16; i++)
                 {
-                    BiomeKind here = world.PeekTileAtWorld(tx + i, ty).Biome;
-                    BiomeKind east = world.PeekTileAtWorld(tx + i + 1, ty).Biome;
+                    BiomeKind here = world.Ground.PeekTile(tx + i, ty).Biome;
+                    BiomeKind east = world.Ground.PeekTile(tx + i + 1, ty).Biome;
                     bool wet = WaterWading.IsWater(here);
                     bool dryEast = !WaterWading.IsWater(east) && east != BiomeKind.Cavern;
                     if (water ? wet && dryEast : here == BiomeKind.LushPlains && east == BiomeKind.LushPlains)

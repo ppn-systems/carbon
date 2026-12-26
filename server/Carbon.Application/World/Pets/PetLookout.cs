@@ -79,7 +79,7 @@ internal sealed class PetLookout
             for (int dx = -PetHabits.ProspectTiles; dx <= PetHabits.ProspectTiles; dx++)
             {
                 int distanceSq = (dx * dx) + (dy * dy);
-                if (distanceSq < bestSq && _chunkWorld.TryPeekPropAt(centerX + dx, centerY + dy, out MapProp prop) && IsOre(prop.Type))
+                if (distanceSq < bestSq && _chunkWorld.Props.TryPeekPropAt(centerX + dx, centerY + dy, out MapProp prop) && IsOre(prop.Type))
                 {
                     bestSq = distanceSq;
                     best = new Vector2((centerX + dx + 0.5f) * _tileSize, (centerY + dy + 0.5f) * _tileSize);

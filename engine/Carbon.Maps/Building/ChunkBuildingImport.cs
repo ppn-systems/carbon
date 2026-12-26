@@ -10,7 +10,8 @@ namespace Carbon.Maps.Building;
 
 /// <summary>
 /// Makes what stands in a chunk what a delta says: the pieces, the marks that keep tiles open to the sky, the sites and
-/// the records. Nobody is told, so nothing is written back into the delta. The caller holds the world lock.
+/// the records. No change is announced, so nothing is written back into the delta; only the floors beneath are told, through the
+/// <see cref="RecordBook"/>, to the decks. The caller holds the world lock.
 /// </summary>
 internal sealed class ChunkBuildingImport(BuildingGrid grid, SiteBook sites, RecordBook records)
 {

@@ -103,5 +103,5 @@ internal static class SurfaceLightPainter
 
     // Water under both ends of a run.
     private static bool IsOpen(ChunkWorld2D world, Vector2 at, float length) =>
-        world.GetWaterDepthAt(at) > WaterDepth.MinDepth && world.GetWaterDepthAt(at + new Vector2(length, 0f)) > WaterDepth.MinDepth;
+        world.Water.GetWaterDepthAt(at) > WaterDepth.MinDepth && world.Water.GetWaterDepthAt(at + new Vector2(length, 0f)) > WaterDepth.MinDepth;
 }

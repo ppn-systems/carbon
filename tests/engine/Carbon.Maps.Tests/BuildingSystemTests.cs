@@ -169,7 +169,7 @@ public sealed class BuildingSystemTests
 
         // Player with radius 10 approaching wall from the left at (120, 144) (collides with box at x=128)
         Vector2 playerPos = new(125f, 144f);
-        bool collided = world.ResolveCircleCollision(ref playerPos, radius: 10f, uint.MaxValue, out Vector2 pushNormal);
+        bool collided = world.Physics.ResolveCircleCollision(ref playerPos, radius: 10f, uint.MaxValue, out Vector2 pushNormal);
 
         Assert.True(collided);
         // Player should be pushed out to the left (X <= 118f)
@@ -224,11 +224,11 @@ public sealed class BuildingSystemTests
         Assert.True(world.Buildings.SetDoorState(4, 5, DoorState.Open, out _));
 
         Vector2 againstWall = new(124f, 144f);
-        Assert.True(world.ResolveCircleCollision(ref againstWall, 8f, uint.MaxValue, out Vector2 wallNormal));
+        Assert.True(world.Physics.ResolveCircleCollision(ref againstWall, 8f, uint.MaxValue, out Vector2 wallNormal));
         Assert.True(againstWall.X <= 120.01f);
         Assert.True(wallNormal.X < -0.5f);
 
         Vector2 throughDoor = new(144f, 176f);
-        Assert.False(world.ResolveCircleCollision(ref throughDoor, 8f, uint.MaxValue, out _));
+        Assert.False(world.Physics.ResolveCircleCollision(ref throughDoor, 8f, uint.MaxValue, out _));
     }
 }

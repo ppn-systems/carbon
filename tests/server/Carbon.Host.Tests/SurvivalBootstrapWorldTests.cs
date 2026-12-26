@@ -248,7 +248,7 @@ public sealed class SurvivalBootstrapWorldTests
         {
             for (int dx = -radius; dx <= radius; dx++)
             {
-                if (world.TryGetPropAt(center.X + dx, center.Y + dy, out MapProp prop) && prop.Type == type)
+                if (world.Props.TryGetPropAt(center.X + dx, center.Y + dy, out MapProp prop) && prop.Type == type)
                 {
                     found.Add((center.X + dx, center.Y + dy));
                 }
@@ -299,7 +299,7 @@ public sealed class SurvivalBootstrapWorldTests
         {
             (int nx, int ny) = (tile.X + dx, tile.Y + dy);
             if (navWorld.NavGrid.IsWalkable(nx, ny) &&
-                (!navWorld.TryGetPropAt(nx, ny, out MapProp prop) || !prop.HasCollision))
+                (!navWorld.Props.TryGetPropAt(nx, ny, out MapProp prop) || !prop.HasCollision))
             {
                 return (nx, ny);
             }

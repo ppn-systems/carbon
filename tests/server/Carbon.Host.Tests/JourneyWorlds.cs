@@ -188,7 +188,7 @@ internal sealed class JourneyWorlds
         {
             for (int dx = -2; dx <= 2; dx++)
             {
-                _ = world.Chunks.GetTileAtWorld(x + dx, y + dy);
+                _ = world.Chunks.Chunks.LoadTile(x + dx, y + dy);
                 if (!world.Chunks.NavGrid.IsWalkable(x + dx, y + dy))
                 {
                     return false;

@@ -44,7 +44,7 @@ public sealed class PropHarvestServiceTests
         PropStrikeOutcome last = default;
         for (int i = 0; i < 200 && !last.Prop.Destructibility.IsDestroyed; i++)
         {
-            _ = h.Chunks.TryGetPropAt(tx, ty, out MapProp current);
+            _ = h.Chunks.Props.TryGetPropAt(tx, ty, out MapProp current);
             last = h.Strikes.Strike(h.Player, tx, ty, in current, in strongestTool, out _);
             last.Damaged.Should().BeTrue("the strongest tool always damages a destructible prop");
         }
@@ -98,7 +98,7 @@ public sealed class PropHarvestServiceTests
         PropStrikeOutcome last = default;
         for (int i = 0; i < 200 && !last.Prop.Destructibility.IsDestroyed; i++)
         {
-            _ = h.Chunks.TryGetPropAt(tx, ty, out MapProp current);
+            _ = h.Chunks.Props.TryGetPropAt(tx, ty, out MapProp current);
             last = h.Strikes.Strike(h.Player, tx, ty, in current, in tool, out _);
         }
 
@@ -125,7 +125,7 @@ public sealed class PropHarvestServiceTests
         PropStrikeOutcome baseOutcome = default;
         while (baseStrikes < 200 && !baseOutcome.Prop.Destructibility.IsDestroyed)
         {
-            _ = hBase.Chunks.TryGetPropAt(tx, ty, out MapProp current);
+            _ = hBase.Chunks.Props.TryGetPropAt(tx, ty, out MapProp current);
             baseOutcome = hBase.Strikes.Strike(hBase.Player, tx, ty, in current, in axe, out _);
             baseStrikes++;
         }
@@ -134,7 +134,7 @@ public sealed class PropHarvestServiceTests
         PropStrikeOutcome masterOutcome = default;
         while (masterStrikes < 200 && !masterOutcome.Prop.Destructibility.IsDestroyed)
         {
-            _ = hMaster.Chunks.TryGetPropAt(tx, ty, out MapProp current);
+            _ = hMaster.Chunks.Props.TryGetPropAt(tx, ty, out MapProp current);
             masterOutcome = hMaster.Strikes.Strike(hMaster.Player, tx, ty, in current, in axe, out _);
             masterStrikes++;
         }
@@ -169,7 +169,7 @@ public sealed class PropHarvestServiceTests
         PropStrikeOutcome last = default;
         for (int i = 0; i < 200 && last.Prop.GrowthStage != TreeGrowthStage.Stump; i++)
         {
-            _ = h.Chunks.TryGetPropAt(tx, ty, out MapProp current);
+            _ = h.Chunks.Props.TryGetPropAt(tx, ty, out MapProp current);
             last = h.Strikes.Strike(h.Player, tx, ty, in current, in axe, out _);
         }
 
@@ -266,7 +266,7 @@ public sealed class PropHarvestServiceTests
                     for (int dx = -r; dx <= r; dx++)
                     {
                         if (Math.Max(Math.Abs(dx), Math.Abs(dy)) == r &&
-                            this.Chunks.TryGetPropAt(dx, dy, out MapProp prop) &&
+                            this.Chunks.Props.TryGetPropAt(dx, dy, out MapProp prop) &&
                             prop.Destructibility.IsDestructible &&
                             !prop.Destructibility.IsDestroyed &&
                             prop.Destructibility.HarvestTier >= minimumTier &&

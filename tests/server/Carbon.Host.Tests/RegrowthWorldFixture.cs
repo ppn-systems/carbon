@@ -142,7 +142,7 @@ internal sealed class RegrowthWorldFixture : IDisposable
                     int y = sy + dy;
                     if (Math.Max(Math.Abs(dx), Math.Abs(dy)) == r &&
                         SpawnClearingStage.IsInClearing((sx, sy), x, y) != outsideClearing &&
-                        mirror.TryGetPropAt(x, y, out MapProp prop) && prop.Destructibility.IsDestructible && match(prop))
+                        mirror.Props.TryGetPropAt(x, y, out MapProp prop) && prop.Destructibility.IsDestructible && match(prop))
                     {
                         return (x, y);
                     }

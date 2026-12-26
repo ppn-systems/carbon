@@ -48,7 +48,7 @@ public class WorldTickBenchmarks
     public void Setup()
     {
         ChunkWorld2D chunks = new(new ProceduralWorldGenerator(12345UL));
-        _world = new WorldSimulation(TickRate, TileSize) { WorldPhysics = chunks };
+        _world = new WorldSimulation(TickRate, TileSize) { WorldPhysics = chunks.Physics };
         CreatureContent content = CreatureContent.LoadDefault();
         CreatureSystems creatures = CreatureSystems.Register(
             _world,
