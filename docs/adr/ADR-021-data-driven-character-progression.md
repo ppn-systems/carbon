@@ -3,7 +3,7 @@
 - **Date**: 2026-11-27
 - **Status**: Superseded in part by [ADR-080](ADR-080-power-potential-progression-and-timed-skill-mastery.md) (Level 1–100 XP curve, 6 level-allocated attributes, and `0x1204` point allocation replaced by uncapped `SM`/`TN`, 9 direct attributes, and 12 Power Realms; D3–D5 mitigation, evasion, and deterministic `CombatRoll` formulas remain active in `engine/Carbon.Progression`)
 - **Scope**: `resources/config/progression.json`, `engine/Carbon.Progression`, `contracts/Carbon.Contracts.Entities`, `server/Carbon.Application/World`, `desktop/`, `tests/`
-- **Design**: [`docs/progression.md`](../progression.md)
+- **Design**: [`docs/gameplay/progression.md`](../gameplay/progression.md)
 
 ## Context
 

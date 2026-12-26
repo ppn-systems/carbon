@@ -2,7 +2,7 @@
 
 - **Date**: 2026-12-01
 - **Status**: Accepted
-- **Scope**: `graphics/Carbon.Graphics.Audio/`, `desktop/Carbon.Desktop.Audio/`, `desktop/Carbon.Desktop/Gameplay/Audio/`, `resources/audio/`, `tools/audio/`, Settings modal (Audio page), `docs/audio.md`. Server, contracts and engine are untouched.
+- **Scope**: `graphics/Carbon.Graphics.Audio/`, `desktop/Carbon.Desktop.Audio/`, `desktop/Carbon.Desktop/Gameplay/Audio/`, `resources/audio/`, `tools/audio/`, Settings modal (Audio page), `docs/technical/audio.md`. Server, contracts and engine are untouched.
 
 ## Context
 

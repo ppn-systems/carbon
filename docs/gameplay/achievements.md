@@ -1,0 +1,26 @@
+# Achievements and titles
+
+Forty-six achievements in six groups (combat, exploration, crafting, life, social, challenge) and seventeen titles ([ADR-108](../adr/ADR-108-achievements-and-titles.md), [ADR-120](../adr/ADR-120-lasting-rift-rewards.md)). The list, goals, titles and which ones are rare are in [`resources/config/achievements.json`](../../resources/config/achievements.json). Achievements give no gold or stats.
+
+## Playing
+
+- The codex (`[J]`) has an **Achievements** tab: how many are earned per group, progress of each one, and the button that shows a title beside your name. A title can only be chosen once its achievement is earned.
+- The title replaces the realm line above the character and shows on the target panel, the character sheet and the friends list. A name too long to share its line moves the title under it on the target panel, and is the part cut on the character sheet. The "show realm titles" setting hides it for the viewer.
+- Earning one shows a banner that takes no input, and a chat line. A rare one is also told to the guild.
+
+## Counting
+
+- The server counts where the event succeeds: kills, codex discoveries, power stage, tower floor, treasure, crafting, finished construction jobs, enhancement, socketing, fishing, harvesting, bounty claims, friends, guild membership, trades, guild war wins, duels and base defences.
+- Creative Mode counts nothing.
+- A character made before achievements is filled in once from what was already stored (codex kills, bosses, species, biomes and items, highest tower floor), plus its power stage, friends and guild, without banners. Guild war wins are not filled in, because stored results do not name the fighters.
+- Progress is kept in memory for all worlds and written with the periodic flush to `character_achievements`, so it survives leaving before a save.
+
+## Code
+
+| Part | Where |
+| :--- | :--- |
+| Catalog | `engine/Carbon.Progression/Achievements/` |
+| Counting, titles, saving | `server/Carbon.Application/Achievements/` |
+| World hook (`OnAchievementDeedLocked`) | `server/Carbon.Application/World/Deeds/AchievementRecorder.cs` |
+| Packets | `AchievementCommand`, `AchievementStatus`, `PlayerTitleSync` in `contracts/Carbon.Contracts.Social/` |
+| Client | `desktop/Carbon.Desktop.Hud/Codex/CodexAchievementsPage.cs`, `Banners/AchievementBannerWidget.cs` |

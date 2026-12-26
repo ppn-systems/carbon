@@ -40,4 +40,4 @@ On the Low preset the light and shade strips are not drawn; the shapes stay.
 
 1. Add `.cvg.json` under `resources/art/characters/` (`animationsFrom`, `torsoWidthScale`, `weaponGrip`), register in `catalog.cvg.json`.
 2. Append body/options to `resources/config/races.json` (append-only ids) and add localization keys to `en.ini` / `vi.ini`.
-3. Verify via `tools/screenshots/filmstrip.sh` (`hero_bodies.png`, `hero_styles.png`, `hero_armour.png`) and `tools/screenshots/capture.sh <out> '^body_'`.
+3. Verify via `tools/screenshots/filmstrip.sh` (the `hero_bodies`, `hero_styles`, `hero_armour` sheets) and `tools/screenshots/capture.sh <out> '^body_'`.
