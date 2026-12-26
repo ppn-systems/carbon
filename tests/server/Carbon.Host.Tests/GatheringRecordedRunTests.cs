@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
-using System.Reflection;
 using System.Threading.Tasks;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.StatusEffects;
@@ -147,7 +146,7 @@ public sealed class GatheringRecordedRunTests
     }
 
     private static StatusEffectService Status(GatheringRun run) =>
-        (StatusEffectService)run.World.GetType().GetField("_statusEffects", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(run.World)!;
+        WorldProbe.Parts(run.World).StatusEffects;
 
     private static string Creative()
     {
