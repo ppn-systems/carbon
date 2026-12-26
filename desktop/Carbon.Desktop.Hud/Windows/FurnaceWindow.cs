@@ -13,13 +13,19 @@ using Carbon.Items.Containers;
 namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>The furnace window (ADR-053).</summary>
-public sealed class FurnaceWindow : HudViewWindow<FurnaceView>
+public sealed class FurnaceWindow : HudServerWindow<FurnaceView>
 {
     private readonly HudSurface _surface;
     private readonly FurnaceModalWidget _widget = new();
     private readonly ItemCardPopup _card = new();
 
-    internal FurnaceWindow(HudSurface surface) => _surface = surface;
+    private readonly FurnaceGestures _gestures;
+
+    internal FurnaceWindow(HudSurface surface, ToastFeedWidget toasts)
+    {
+        _surface = surface;
+        _gestures = new FurnaceGestures(this, toasts);
+    }
 
     /// <summary>Gets or sets the bag slot being dragged in the window, or -1.</summary>
     public int DragSlot { get; set; } = -1;
@@ -27,6 +33,29 @@ public sealed class FurnaceWindow : HudViewWindow<FurnaceView>
     internal override bool IsCarryingStack => this.DragSlot >= 0;
 
     internal override void OnClosed() => this.DragSlot = -1;
+
+    internal override FurnaceView? Active(IWorldSession session) => session.Smelting.Active;
+
+    internal override void Dismiss(IWorldSession session) => session.Smelting.Close();
+
+    internal override bool IsInReach(IWorldSession session, FurnaceView view) =>
+        StationWindowReach.CanStillReach(session, view.TileX, view.TileY);
+
+    internal override void Followed(IWorldSession session, FurnaceView? active)
+    {
+        if (active is null)
+        {
+            _gestures.Reset();
+        }
+    }
+
+    internal override void HandleInput(IWorldSession session, in HudWindowInput input)
+    {
+        if (this.Content is FurnaceView furnace)
+        {
+            _gestures.Handle(session, furnace, in input);
+        }
+    }
 
     internal override void Render(in HudWindowFrame f)
     {

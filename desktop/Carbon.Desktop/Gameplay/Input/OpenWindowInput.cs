@@ -1,13 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Gameplay.Auction;
-using Carbon.Desktop.Gameplay.Bounties;
-using Carbon.Desktop.Gameplay.Mail;
 using Carbon.Desktop.Gameplay.PlayerTrade;
-using Carbon.Desktop.Gameplay.Repair;
-using Carbon.Desktop.Gameplay.Smelting;
-using Carbon.Desktop.Gameplay.Storage;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Windows;
@@ -26,13 +20,6 @@ internal sealed class OpenWindowInput(
     HudUiState hudState,
     WorldModalInputRouter modalRouter,
     TradeInteraction trade,
-    RepairInteraction repair,
-    FurnaceInteraction furnace,
-    ChestInteraction chest,
-    GuildVaultInteraction guildVault,
-    AuctionInteraction auction,
-    MailInteraction mail,
-    BountyBoardInteraction bountyBoard,
     PlayerTradeInteraction playerTrade)
 {
     /// <summary>Returns <see langword="false"/> when no window is open, so the input is the world's.</summary>
@@ -55,26 +42,8 @@ internal sealed class OpenWindowInput(
             case TradeWindow:
                 trade.HandleWindowInput(input, windowWidth, windowHeight);
                 break;
-            case RepairWindow:
-                repair.HandleWindowInput(input, windowWidth, windowHeight);
-                break;
-            case FurnaceWindow:
-                furnace.HandleWindowInput(input, windowWidth, windowHeight);
-                break;
-            case ChestWindow:
-                chest.HandleWindowInput(input, windowWidth, windowHeight);
-                break;
-            case GuildVaultWindow:
-                guildVault.HandleWindowInput(input, windowWidth, windowHeight);
-                break;
-            case AuctionWindow:
-                auction.HandleWindowInput(in input, windowWidth, windowHeight);
-                break;
-            case MailWindow:
-                mail.HandleWindowInput(in input, windowWidth, windowHeight);
-                break;
-            case BountyBoardWindow:
-                bountyBoard.HandleWindowInput(in input, windowWidth, windowHeight);
+            case FurnaceWindow or ChestWindow or GuildVaultWindow or AuctionWindow or MailWindow or BountyBoardWindow or RepairWindow:
+                hudInput.DeliverInput(session, Frame(in input, windowWidth, windowHeight));
                 break;
             case PlayerTradeWindow when !hudState.IsSingleplayer:
                 playerTrade.HandleWindowInput(in input, windowWidth, windowHeight);
@@ -92,4 +61,14 @@ internal sealed class OpenWindowInput(
 
         return true;
     }
+
+    private static HudWindowInput Frame(in DesktopInputFrame input, int windowWidth, int windowHeight) => new(
+        input.MouseScreenPosition,
+        windowWidth,
+        windowHeight,
+        input.LeftClickPressed,
+        input.LeftMouseDown,
+        input.RightClickPressed,
+        input.ShiftHeld,
+        input.ScrollSlotDelta);
 }

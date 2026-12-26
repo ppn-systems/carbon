@@ -10,8 +10,8 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Storage;
-using Carbon.Desktop.Gameplay.Smelting;
-using Carbon.Desktop.Gameplay.Storage;
+using Carbon.Desktop.Hud.Smelting;
+using Carbon.Desktop.Hud.Storage;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;
@@ -100,7 +100,7 @@ public sealed class StackRoomTableTests
 
         LootRoom.Fits([slot], max, in loot).Should().Be(drop, name);
         TakesAll(slot, offered).Should().Be(bulk, name);
-        (FurnaceInteraction.TakeRefusal([slot], (ushort)item, max) is null).Should().Be(furnaceTake, name);
+        (FurnaceGestures.TakeRefusal([slot], (ushort)item, max) is null).Should().Be(furnaceTake, name);
         CatchFits(slot, (ushort)item).Should().Be(caught, name);
         PickupIsQuiet(slot, loot).Should().Be(notice, name);
 
