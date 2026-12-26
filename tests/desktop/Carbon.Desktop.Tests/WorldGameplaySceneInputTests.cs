@@ -127,7 +127,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     {
         Files = files ?? PlayerFiles.InMemory(),
         Session = _fake,
-        Options = new DesktopOptions { ModsDirectory = _modsDirectory, MapsDirectory = string.Empty },
+        Options = new DesktopOptions { Paths = new() { ModsDirectory = _modsDirectory, MapsDirectory = string.Empty } },
         Camera = _camera,
         Accounts = Substitute.For<IRememberedAccountStore>(),
         Servers = ServerDirectory.FromIni(null, "127.0.0.1", 7777),

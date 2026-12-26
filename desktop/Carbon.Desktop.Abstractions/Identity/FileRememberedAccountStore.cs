@@ -25,7 +25,7 @@ public sealed class FileRememberedAccountStore : IRememberedAccountStore
     private readonly TextWriter _diagnostics;
 
     /// <summary>Initializes a new instance of the <see cref="FileRememberedAccountStore"/> class.</summary>
-    /// <param name="path">File path (see <see cref="DesktopOptions.AccountFile"/>).</param>
+    /// <param name="path">File path (see <see cref="Configuration.Launch.PathOptions.AccountFile"/>).</param>
     /// <param name="diagnostics">Told what could not be read; the error console when <see langword="null"/>.</param>
     public FileRememberedAccountStore(string path, TextWriter? diagnostics = null)
     {

@@ -40,17 +40,17 @@ internal static class DesktopApplication
     public static async Task<int> RunAsync(DesktopOptions options, ICaptureSession? capture = null)
     {
         ArgumentNullException.ThrowIfNull(options);
-        ModAssetRoots modAssets = ClientModPacks.Discover(options.ResolveEffectiveModsDirectory());
+        ModAssetRoots modAssets = ClientModPacks.Discover(options.Paths.ResolveEffectiveModsDirectory());
         PlayerFiles files = PlayerFiles.OfPlayer();
-        _ = GameText.Initialize(files.Settings.Settings.General.Language, modAssets.Localization, options.Language);
+        _ = GameText.Initialize(files.Settings.Settings.General.Language, modAssets.Localization, options.View.Language);
         GameText.UseKeys(files.Settings.Settings.Keys.Bindings);
 
         using ObjectPoolManager packetPool = new();
         ObjectPoolManager.Configure(packetPool);
         PacketRegistry.Configure(ObjectPoolManager.Shared);
         // The session reads the game config, which needs neither the window nor OpenGL: build it while the window opens.
-        Task<MultiplayerSession> connecting = Task.Run(() => new MultiplayerSession(options));
-        LocalWorld localWorld = new(options);
+        Task<MultiplayerSession> connecting = Task.Run(() => new MultiplayerSession(options.Server, options.Paths));
+        LocalWorld localWorld = new(options.Paths);
 
         try
         {
@@ -73,7 +73,7 @@ internal static class DesktopApplication
             Title = GameText.Get("hud.window.app_title"),
             IsResizable = true,
         };
-        WindowPreferenceBinding windowPreferences = new(options.WindowSize);
+        WindowPreferenceBinding windowPreferences = new(options.View.WindowSize);
         windowPreferences.Configure(settings);
         TryApplyWindowIcon(settings);
 
@@ -99,15 +99,15 @@ internal static class DesktopApplication
                 menuFlow.GraphicsChip = w.Device.Capabilities?.Renderer;
                 menuFlow.Capture = capture;
                 sceneDirector.ChangeScene(
-                    options.AutoLogin || capture?.SkipSplash == true
+                    options.Server.AutoLogin || capture?.SkipSplash == true
                         ? new StartScene(menuFlow)
                         : new BootSplashScene(menuFlow));
 
                 Console.WriteLine("=== CARBON ONLINE DESKTOP ===");
-                Console.WriteLine($"Target Server: {options.ServerHost}:{options.ServerTcpPort} (TCP + Authenticated UDP)");
+                Console.WriteLine($"Target Server: {options.Server.ServerHost}:{options.Server.ServerTcpPort} (TCP + Authenticated UDP)");
             };
 
-            FrameStatsSampler? frameStats = options.FrameStatsFrames > 0
+            FrameStatsSampler? frameStats = options.Automation.FrameStatsFrames > 0
                 ? new FrameStatsSampler(() => window.Device?.DrawCallCount ?? 0L, () => window.Device?.VertexCount ?? 0L, Console.Out)
                 : null;
 
@@ -165,11 +165,11 @@ internal static class DesktopApplication
         PlayerFiles files)
     {
         UiSettings settings = files.Settings.Settings;
-        IRememberedAccountStore accounts = new FileRememberedAccountStore(options.AccountFile);
-        ServerDirectory servers = ServerDirectory.Load(options, new FileUserServerStore(options.UserServersFile));
+        IRememberedAccountStore accounts = new FileRememberedAccountStore(options.Paths.AccountFile);
+        ServerDirectory servers = ServerDirectory.Load(options.Server, new FileUserServerStore(options.Paths.UserServersFile));
         UiScaleState ui = new(() => settings.Display.UiScaleChoice);
         MenuNotice notice = new();
-        PlayTarget target = new(options, servers);
+        PlayTarget target = new(options.Server, servers);
         return new MenuFlow(
             session,
             options,
@@ -177,7 +177,7 @@ internal static class DesktopApplication
             accounts,
             servers,
             new TcpServerProbe(),
-            new FileLocalWorldStore(options.WorldsDirectory),
+            new FileLocalWorldStore(options.Paths.WorldsDirectory),
             localWorld,
             ui,
             audio,
@@ -185,7 +185,7 @@ internal static class DesktopApplication
             notice,
             new TitleSplash(Random.Shared.Next(TitleSplash.Keys.Count)),
             target,
-            new EffectiveModAssets(session, options, modAssets, ui, audio, settings),
+            new EffectiveModAssets(session, options.Paths, modAssets, ui, audio, settings),
             new RememberedSignIns(session, accounts, target, notice),
             new HeroWorldEntry(session, files.Heroes));
     }

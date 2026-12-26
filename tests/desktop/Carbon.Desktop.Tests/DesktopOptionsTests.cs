@@ -21,8 +21,8 @@ public sealed class DesktopOptionsTests
 
         DesktopOptions options = DesktopOptions.FromEnvironment(k => env.GetValueOrDefault(k));
 
-        options.FocusBiome.Should().Be(BiomeKind.RedMesa);
-        options.AutoWalk.Should().Be((1f, 0.5f));
+        options.View.FocusBiome.Should().Be(BiomeKind.RedMesa);
+        options.Automation.AutoWalk.Should().Be((1f, 0.5f));
     }
 
     [Theory]
@@ -32,8 +32,8 @@ public sealed class DesktopOptionsTests
     {
         DesktopOptions options = DesktopOptions.FromEnvironment(k => k == "CARBON_AUTO_WALK" ? raw : null);
 
-        options.AutoWalk.Should().Be((1f, 0.5f));
-        options.AutoWalkSeconds.Should().Be(seconds);
+        options.Automation.AutoWalk.Should().Be((1f, 0.5f));
+        options.Automation.AutoWalkSeconds.Should().Be(seconds);
     }
 
     [Theory]
@@ -45,7 +45,7 @@ public sealed class DesktopOptionsTests
     {
         DesktopOptions options = DesktopOptions.FromEnvironment(k => k == "CARBON_LANG" ? raw : null);
 
-        options.Language.Should().Be(language);
+        options.View.Language.Should().Be(language);
     }
 
     [Theory]
@@ -55,7 +55,7 @@ public sealed class DesktopOptionsTests
     {
         DesktopOptions options = DesktopOptions.FromEnvironment(k => k == "CARBON_WINDOW_SIZE" ? raw : null);
 
-        options.WindowSize.Should().Be((width, height));
+        options.View.WindowSize.Should().Be((width, height));
     }
 
     [Theory]
@@ -67,7 +67,7 @@ public sealed class DesktopOptionsTests
     {
         DesktopOptions options = DesktopOptions.FromEnvironment(k => k == "CARBON_WINDOW_SIZE" ? raw : null);
 
-        options.WindowSize.Should().BeNull();
+        options.View.WindowSize.Should().BeNull();
     }
 
     [Fact]
@@ -75,8 +75,8 @@ public sealed class DesktopOptionsTests
     {
         DesktopOptions options = DesktopOptions.FromEnvironment(k => k == "CARBON_FOCUS_BIOME" ? "Moon" : null);
 
-        options.FocusBiome.Should().BeNull();
-        options.AutoWalk.Should().BeNull();
+        options.View.FocusBiome.Should().BeNull();
+        options.Automation.AutoWalk.Should().BeNull();
     }
 
     [Theory]
@@ -89,6 +89,6 @@ public sealed class DesktopOptionsTests
     {
         DesktopOptions options = DesktopOptions.FromEnvironment(k => k == "CARBON_AUTO_ATTACK" ? value : null);
 
-        options.AutoAttackSeconds.Should().BeApproximately(expected, 1e-4f, "CARBON_AUTO_ATTACK is seconds between swings, 0 = off");
+        options.Automation.AutoAttackSeconds.Should().BeApproximately(expected, 1e-4f, "CARBON_AUTO_ATTACK is seconds between swings, 0 = off");
     }
 }

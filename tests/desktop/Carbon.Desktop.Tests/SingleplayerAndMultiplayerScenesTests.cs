@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -86,18 +87,13 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
         _servers = ServerDirectory.FromIni(shipped, "127.0.0.1", 57207, userStore.Load(), userStore);
         _worlds = new FileLocalWorldStore(Path.Combine(_dir, "worlds"));
 
-        DesktopOptions options = new()
-        {
-            WorldsDirectory = _worlds.RootDirectory,
-            UserServersFile = Path.Combine(_dir, "user_servers.ini"),
-            AccountFile = Path.Combine(_dir, "account.ini"),
-        };
+        DesktopOptions options = new() { Paths = new() { WorldsDirectory = _worlds.RootDirectory, UserServersFile = Path.Combine(_dir, "user_servers.ini"), AccountFile = Path.Combine(_dir, "account.ini") } };
         _flow = new MenuFlowBuilder
         {
             Session = _session,
             Options = options,
             Camera = new Camera2D(1280f, 720f),
-            Accounts = new FileRememberedAccountStore(options.AccountFile),
+            Accounts = new FileRememberedAccountStore(options.Paths.AccountFile),
             Servers = _servers,
             Probe = _probe,
             Worlds = _worlds,
@@ -592,7 +588,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
     [Fact]
     public async Task LocalWorld_DisposeAsync_IsIdempotentAndClearsIsRunning()
     {
-        using Carbon.Desktop.Networking.Singleplayer.LocalWorld host = new(new DesktopOptions());
+        using Carbon.Desktop.Networking.Singleplayer.LocalWorld host = new(new PathOptions());
         await host.DisposeAsync().ConfigureAwait(true);
         await host.DisposeAsync().ConfigureAwait(true);
 
@@ -604,7 +600,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
     [Fact]
     public void LocalWorld_SyncDispose_IsIdempotent()
     {
-        using Carbon.Desktop.Networking.Singleplayer.LocalWorld host = new(new DesktopOptions());
+        using Carbon.Desktop.Networking.Singleplayer.LocalWorld host = new(new PathOptions());
         host.Dispose();
         host.Dispose();
 

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
@@ -11,7 +11,7 @@ using Carbon.Desktop.Input;
 namespace Carbon.Desktop.Gameplay.Input;
 
 /// <summary>The jump key, whose double press toggles flight in creative mode.</summary>
-internal sealed class CreativeFlight(IWorldSession session, Action<string, NoticeTone> notify, HudUiState hudState, DesktopOptions options)
+internal sealed class CreativeFlight(IWorldSession session, Action<string, NoticeTone> notify, HudUiState hudState, AutomationOptions options)
 {
     private float _sinceLastPress = 999f;
 

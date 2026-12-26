@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -10,7 +11,6 @@ using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
@@ -34,7 +34,7 @@ public sealed class ClientPredictionParityTests
     [Fact]
     public async Task ComputePredictedMovementAndMana_UsesSyncedProgressionAndAllocations()
     {
-        MultiplayerSession session = new(new DesktopOptions());
+        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
         await using ConfiguredAsyncDisposable sessionScope = session.ConfigureAwait(false);
 
         Movement(session).ComputePredictedMovementAndMana(out float baselineMove, out float baselineMana);
@@ -57,7 +57,7 @@ public sealed class ClientPredictionParityTests
     [Fact]
     public async Task GetLocalStatusMoveScale_AppliesSlowAndStunFromSyncedEffects()
     {
-        MultiplayerSession session = new(new DesktopOptions());
+        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
         await using ConfiguredAsyncDisposable sessionScope = session.ConfigureAwait(false);
 
         string json = await File.ReadAllTextAsync(RepositoryPaths.ConfigFile("status_effects.json")).ConfigureAwait(true);
@@ -106,7 +106,7 @@ public sealed class ClientPredictionParityTests
     [Fact]
     public async Task MultiplayerSession_UpdateAt60Hz_PreservesPendingJumpAcrossZeroTickFrames()
     {
-        MultiplayerSession session = new(new DesktopOptions());
+        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
         await using ConfiguredAsyncDisposable sessionScope = session.ConfigureAwait(false);
 
         WorldSimulation sim = new(tickRate: 30);

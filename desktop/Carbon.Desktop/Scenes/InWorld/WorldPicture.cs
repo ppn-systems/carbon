@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Numerics;
 using Carbon.Graphics.Batching.Common;
@@ -22,7 +23,7 @@ namespace Carbon.Desktop.Scenes.InWorld;
 internal sealed class WorldPicture
 {
     private readonly IWorldSession _session;
-    private readonly DesktopOptions _options;
+    private readonly AutomationOptions _options;
     private readonly WorldSceneRenderer _world;
     private readonly HudOverlayRenderer _hud;
     private readonly CameraRig2D _rig;
@@ -34,7 +35,7 @@ internal sealed class WorldPicture
 
     public WorldPicture(
         IWorldSession session,
-        DesktopOptions options,
+        AutomationOptions options,
         WorldSceneRenderer world,
         HudOverlayRenderer hud,
         CameraRig2D rig,
@@ -107,7 +108,7 @@ internal sealed class WorldPicture
         _world.Render(
             _session,
             _rig,
-            new FrameStep(context.WindowWidth, context.WindowHeight, frameDt, _options.TimeScale),
+            new FrameStep(context.WindowWidth, context.WindowHeight, frameDt, _world.TimeScale),
             spriteBatch,
             new AimInput(mouseWorld, _hud.State.BuildPalette),
             this.WorldText(context, display));

@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using Carbon.Desktop.Abstractions.Audio;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Gameplay.Duels;
 using Carbon.Desktop.Gameplay.GuildWars;
@@ -19,7 +19,7 @@ internal sealed class PlayerFeatures
     private readonly IWorldSession _session;
     private readonly HudOverlayRenderer _hud;
 
-    public PlayerFeatures(IWorldSession session, HudOverlayRenderer hud, DesktopOptions options, Action<PlayerTradeSfxCue> tradeCue)
+    public PlayerFeatures(IWorldSession session, HudOverlayRenderer hud, AutomationOptions options, Action<PlayerTradeSfxCue> tradeCue)
     {
         _session = session;
         _hud = hud;

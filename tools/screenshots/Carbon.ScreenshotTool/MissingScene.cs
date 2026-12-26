@@ -2,7 +2,6 @@
 
 using System;
 using System.IO;
-using Carbon.Desktop.Abstractions.Configuration;
 
 namespace Carbon.ScreenshotTool;
 
@@ -12,12 +11,12 @@ namespace Carbon.ScreenshotTool;
 /// </summary>
 internal static class MissingScene
 {
-    /// <summary>Reports that the scenario of <paramref name="options"/> did not reach its scene.</summary>
-    /// <param name="options">Desktop options.</param>
+    /// <summary>Reports that the scenario of <paramref name="words"/> did not reach its scene.</summary>
+    /// <param name="words">The tool's own words.</param>
     /// <param name="reason">What is missing.</param>
-    public static void Report(DesktopOptions options, string reason)
+    public static void Report(ToolWords words, string reason)
     {
-        ArgumentNullException.ThrowIfNull(options);
-        Console.WriteLine($"[Scene] MISSING {Path.GetFileNameWithoutExtension(options.ScreenshotPath)}: {reason}");
+        ArgumentNullException.ThrowIfNull(words);
+        Console.WriteLine($"[Scene] MISSING {Path.GetFileNameWithoutExtension(words.ScreenshotPath)}: {reason}");
     }
 }

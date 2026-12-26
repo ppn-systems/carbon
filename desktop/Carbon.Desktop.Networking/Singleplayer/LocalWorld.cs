@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -8,7 +9,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Singleplayer;
 
 namespace Carbon.Desktop.Networking.Singleplayer;
@@ -27,15 +27,15 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
     /// </summary>
     internal static readonly TimeSpan HostStopBudget = TimeSpan.FromSeconds(40);
 
-    private readonly DesktopOptions _options;
+    private readonly PathOptions _options;
     private readonly Lock _stdinLock = new();
     [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "_run's process is atomically exchanged and disposed in StopAsync and Dispose.")]
     private LocalHostRun? _run;
     private int _disposed;
 
     /// <summary>Initializes a new instance of the <see cref="LocalWorld"/> class.</summary>
-    /// <param name="options">Client options providing optional host binary path overrides.</param>
-    public LocalWorld(DesktopOptions options) =>
+    /// <param name="options">Where the host binary and the mods are.</param>
+    public LocalWorld(PathOptions options) =>
         _options = options ?? throw new ArgumentNullException(nameof(options));
 
     /// <summary>Gets how long a stopping host is waited for before it is killed.</summary>

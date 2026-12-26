@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.Networking.Replication;
@@ -28,7 +28,7 @@ public sealed class SecondWordTests : IAsyncDisposable
     private readonly GraphicsDevice _device = new(HeadlessGl.Create());
     private readonly SpriteVfxLibrary _library;
     private readonly SpriteVfxLayer _layer = new();
-    private readonly MultiplayerSession _session = new(new DesktopOptions());
+    private readonly MultiplayerSession _session = new(new ServerOptions(), new PathOptions());
     private readonly VoiceStage _stage = new();
     private readonly ActorVoices _voices;
 

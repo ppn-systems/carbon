@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Diagnostics;
 using System.Collections.Generic;
@@ -9,7 +10,6 @@ using Carbon.Testing;
 using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Common;
 using Carbon.Application.World;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Economy;
 using Carbon.Items.Catalog;
@@ -220,7 +220,7 @@ internal sealed class LiveWorld : IAsyncDisposable
     }
 
     private MultiplayerSession NewClient(string name, ushort port) =>
-        new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = port, CharacterName = name }, _clientClock);
+        new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = port, CharacterName = name }, new PathOptions(), _clientClock);
 
     private async Task FrameAsync()
     {

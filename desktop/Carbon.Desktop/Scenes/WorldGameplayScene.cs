@@ -93,7 +93,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         Camera2D camera = flow.Camera;
         _session = session;
         _options = options;
-        _screenshots = new ScreenshotKeeper(new PictureFolder(options.PicturesFolder));
+        _screenshots = new ScreenshotKeeper(new PictureFolder(options.Paths.PicturesFolder));
         _interaction = new InteractionController(_session);
         _camera = camera;
         _exit = new WorldExit(flow);
@@ -132,9 +132,9 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         base.Load(context);
 
         _ = _flow.Mods.PollModAssetRefresh();
-        _cameraRig = new CameraRig2D(_camera, _options.MacroView);
+        _cameraRig = new CameraRig2D(_camera, _options.View.MacroView);
         _cameraRig.Resize(context.WindowWidth, context.WindowHeight);
-        _worldRenderer = new WorldSceneRenderer(context.Device, _options, _flow.Mods.VectorArt.Value, _flow.Mods.Roots);
+        _worldRenderer = new WorldSceneRenderer(context.Device, _options.View, _flow.Mods.VectorArt.Value, _flow.Mods.Roots);
         _appliedModAssetsVersion = _flow.Mods.ModAssetsVersion;
         _hudState = new HudUiState
         {
@@ -142,7 +142,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             LocalCheatsEnabled = _flow.Target.IsSingleplayer && _flow.Target.ActiveLocalWorld?.AllowCheats == true,
             LocalCheatsUsed = _flow.Target.IsSingleplayer && (_flow.Target.ActiveLocalWorld?.CheatsUsed == true || _flow.Target.ActiveLocalWorld?.AllowCheats == true),
         };
-        _hudRenderer = new HudOverlayRenderer(context.Device, _options.MapsDirectory, _worldRenderer.VectorArt, _hudState, _flow.Ui, _flow.Files);
+        _hudRenderer = new HudOverlayRenderer(context.Device, _options.Paths.MapsDirectory, _worldRenderer.VectorArt, _hudState, _flow.Ui, _flow.Files);
         _hudRenderer.Map.Place = _flow.Target.PlayPlace;
         _hudRenderer.Surface.Window = _flow.Window;
         if (_flow.Audio is not null)
@@ -151,34 +151,34 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _hudRenderer.SettingsWindow.Widget.Audio.Devices = _flow.Audio.OutputDevices;
         }
 
-        _players = new PlayerFeatures(_session, _hudRenderer, _options, cue => _sound?.Director.OnPlayerTradeCue(cue));
+        _players = new PlayerFeatures(_session, _hudRenderer, _options.Automation, cue => _sound?.Director.OnPlayerTradeCue(cue));
         _arenaGround = new ArenaGroundFeed(_session, _hudState);
         _sound?.Hear(_hudRenderer, _players.Duels);
 
-        _worldCapture = _flow.Capture?.CreateWorldCapture(_session, _hudRenderer, _options);
+        _worldCapture = _flow.Capture?.CreateWorldCapture(_session, _hudRenderer);
         _hotkeys = new GameplayHotkeyRouter(_session, _hudRenderer, _hudState);
         TraderSearch traders = new(_session);
-        _sync = new WindowSync(_session, _hudRenderer, _players, _treasure, traders, _options);
+        _sync = new WindowSync(_session, _hudRenderer, _players, _treasure, traders, _options.Automation);
         _worldInput = new WorldInteractionInput(_session, _hudRenderer, _interaction, traders,
             new WindowOpener(_session, _hudRenderer));
         LocalWorldSettings localWorld = new(_session, _hudRenderer, _flow);
         _pauseMenu = new PauseMenu(_session, _hudRenderer, _flow, localWorld, this.ApplyZoomPreset, _exit.Begin);
-        _modChoices = new ModChoiceOnLeave(_hudRenderer, new ModChoiceStore(_options, _session, _flow.Mods.ReloadLocalModAssets));
+        _modChoices = new ModChoiceOnLeave(_hudRenderer, new ModChoiceStore(_options.Paths, _session, _flow.Mods.ReloadLocalModAssets));
         _wheel = new WheelInput(_session, _hudRenderer);
         _hotbarKeys = new HotbarKeys(_session, _hudRenderer.InventoryTab, _hudState);
         _chatInput = new ChatInput(_session, _hudRenderer.Elements.Chat, _hudRenderer.SocialWindow, _hudState, _players.Duels, _players.GuildWars, _players.Party);
         _accountPassword = new AccountPasswordInteraction(_hudRenderer, _flow);
         _pointer = new PointerOverHud(_session, _hudRenderer);
         _hudButtons = new HudButtonPresses(_session, _hudRenderer, _treasure, _players.Party, _players.GuildWars, _players.Duels, _players.TradeRequests, _players.TargetFrame);
-        _flight = new CreativeFlight(_session, _hudRenderer.Toasts.Push, _hudState, _options);
-        _follow = new HeroFollow(_session, _options, _cameraRig, _worldRenderer, _hudRenderer.Map);
+        _flight = new CreativeFlight(_session, _hudRenderer.Toasts.Push, _hudState, _options.Automation);
+        _follow = new HeroFollow(_session, _options.Automation, _cameraRig, _worldRenderer, _hudRenderer.Map);
         _feeds = new SessionFeeds(_session, _flow.Notice, _screenshots, _worldRenderer, _hudRenderer.Map, _hudRenderer.Toasts, _sound?.Director);
-        _picture = new WorldPicture(_session, _options, _worldRenderer, _hudRenderer, _cameraRig, _interaction, _arenaGround);
+        _picture = new WorldPicture(_session, _options.Automation, _worldRenderer, _hudRenderer, _cameraRig, _interaction, _arenaGround);
         this.ApplyZoomPreset(_hudRenderer.Settings.Display.CameraZoomPreset);
 
         _worldRenderer.EnsureWorldBound(_session);
 
-        _cameraRig.SnapTo(CameraStart.Of(_options, _session.ChunkWorld, _session.LocalPlayerInterpolatedPosition));
+        _cameraRig.SnapTo(CameraStart.Of(_options.View, _session.ChunkWorld, _session.LocalPlayerInterpolatedPosition));
     }
 
     /// <inheritdoc/>
@@ -335,7 +335,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _worldInput!.TrackMoveDirection(input.MoveDirection);
 
         // A capture opens a window away from its station or character (CARBON_CAPTURE_MODAL), so nothing puts it away.
-        if (_options.CaptureModal.Length == 0)
+        if (_options.Automation.CaptureModal.Length == 0)
         {
             _hudState.Windows.CloseOutOfReach(_session);
         }
@@ -376,14 +376,14 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _cameraRig.AdjustZoom(input.ZoomMultiplier.Value);
         }
 
-        if (listens && _options.AutoAttackSeconds > 0f)
+        if (listens && _options.Automation.AutoAttackSeconds > 0f)
         {
-            _autoAttack.Update((float)dt, _options.AutoAttackSeconds, _session, _session);
+            _autoAttack.Update((float)dt, _options.Automation.AutoAttackSeconds, _session, _session);
         }
 
         Vector2 move = !listens || _hudState.IsCapturingText
             ? Vector2.Zero
-            : (_options.AutoWalk is (float awx, float awy) ? this.AutoWalk(awx, awy, (float)dt) : input.MoveDirection);
+            : (_options.Automation.AutoWalk is (float awx, float awy) ? this.AutoWalk(awx, awy, (float)dt) : input.MoveDirection);
         if (_worldCapture is not null)
         {
             move = _worldCapture.SteerMovement(move, _session.RemoteEntities, _session.LocalPlayerInterpolatedPosition);
@@ -485,7 +485,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private void ApplyZoomPreset(int preset)
     {
         // The macro view has its own zoom.
-        if (!_options.MacroView)
+        if (!_options.View.MacroView)
         {
             _cameraRig?.SetZoom(ZoomPreset.ZoomOf(preset));
         }
@@ -510,6 +510,6 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private Vector2 AutoWalk(float x, float y, float seconds)
     {
         _autoWalked += seconds;
-        return _autoWalked <= _options.AutoWalkSeconds ? new Vector2(x, y) : Vector2.Zero;
+        return _autoWalked <= _options.Automation.AutoWalkSeconds ? new Vector2(x, y) : Vector2.Zero;
     }
 }

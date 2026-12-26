@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
@@ -99,7 +100,7 @@ public sealed class ServerDirectory
 
     /// <summary>Loads the shipped list merged with <paramref name="userStore"/> for <paramref name="options"/>.</summary>
     [SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "Public DIP interface boundary allowing non-file IUserServerStore implementations.")]
-    public static ServerDirectory Load(DesktopOptions options, IUserServerStore? userStore)
+    public static ServerDirectory Load(ServerOptions options, IUserServerStore? userStore)
     {
         ArgumentNullException.ThrowIfNull(options);
         IReadOnlyList<GameServer> userServers = userStore?.Load() ?? [];

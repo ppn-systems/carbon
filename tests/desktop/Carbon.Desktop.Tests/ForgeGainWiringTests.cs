@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.S2C;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Networking.Crafting;
 using Carbon.Desktop.Networking.Player;
@@ -27,7 +27,7 @@ public sealed class ForgeGainWiringTests
     [InlineData(false)]
     public async Task LevelRise_IsCalledForgedOnlyAfterTheReply(bool replied)
     {
-        MultiplayerSession client = new(new DesktopOptions());
+        MultiplayerSession client = new(new ServerOptions(), new PathOptions());
         await using ConfiguredAsyncDisposable scope = client.ConfigureAwait(false);
         InventorySession inventory = (InventorySession)typeof(MultiplayerSession).GetField("_inventory", Private)!.GetValue(client)!;
         ForgeResults forge = (ForgeResults)typeof(MultiplayerSession).GetField("_forgeResults", Private)!.GetValue(client)!;

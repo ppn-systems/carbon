@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -8,7 +9,6 @@ using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Session;
@@ -244,5 +244,5 @@ public sealed class SyncedStructureCatalogTests : IDisposable
         return root.ToJsonString();
     }
 
-    private MultiplayerSession NewSession() => new(new DesktopOptions { ConfigCacheDirectory = _cacheDirectory });
+    private MultiplayerSession NewSession() => new(new ServerOptions(), new PathOptions { ConfigCacheDirectory = _cacheDirectory });
 }

@@ -19,11 +19,12 @@ public static class Program
         if (args is { Length: >= 2 } && string.Equals(args[0], "--showcase", StringComparison.OrdinalIgnoreCase))
         {
             string saved = new UiSettingsStore(UiSettingsStore.PlayerPath).Settings.General.Language;
-            _ = GameText.Initialize(saved, DesktopOptions.FromEnvironment().Language);
+            _ = GameText.Initialize(saved, DesktopOptions.FromEnvironment().View.Language);
             return Task.FromResult(ArtShowcaseRunner.Run(args[1]));
         }
 
         DesktopOptions options = DesktopOptions.FromEnvironment();
-        return DesktopApplication.RunAsync(options, new DesktopCaptureSession(options));
+        ToolWords words = ToolWords.Read(Environment.GetEnvironmentVariable);
+        return DesktopApplication.RunAsync(options, new DesktopCaptureSession(options.Paths, options.Automation, words));
     }
 }

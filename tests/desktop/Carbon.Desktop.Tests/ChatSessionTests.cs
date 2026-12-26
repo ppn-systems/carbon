@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Networking.Chat;
 using Carbon.Desktop.Networking.Session;
 using FluentAssertions;
@@ -19,7 +19,7 @@ public sealed class ChatSessionTests
     [Fact]
     public async Task LeavingTheWorld_DropsAQueuedWhisper_SoTheNextCharacterNeverSeesIt()
     {
-        MultiplayerSession session = new(new DesktopOptions());
+        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
         await using ConfiguredAsyncDisposable disposal = session.ConfigureAwait(false);
         ChatSession chat = (ChatSession)session.Chat;
         using (ChatMessage whisper = new() { Channel = ChatChannel.Whisper, SenderName = "Ann", Text = "for you only" })
@@ -37,7 +37,7 @@ public sealed class ChatSessionTests
     [Fact]
     public async Task TheNextEntry_GetsItsFeeAndCommandsAfterTheReset()
     {
-        MultiplayerSession session = new(new DesktopOptions());
+        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
         await using ConfiguredAsyncDisposable disposal = session.ConfigureAwait(false);
         ChatSession chat = (ChatSession)session.Chat;
         using ChatSettings settings = new() { WorldFeeDiamonds = 2 };

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.IO;
 using System.Linq;
@@ -13,7 +14,6 @@ using Carbon.Contracts.Identity.S2C;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Contracts.Maps.S2C;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Networking.Configuration;
@@ -47,7 +47,7 @@ public sealed class WorldPartingTests : IAsyncDisposable
 
     public WorldPartingTests()
     {
-        _session = new MultiplayerSession(new DesktopOptions { ConfigCacheDirectory = _cache }, new ManualClock());
+        _session = new MultiplayerSession(new ServerOptions(), new PathOptions { ConfigCacheDirectory = _cache }, new ManualClock());
         _features = new JoinRunFeatures(_session);
     }
 
@@ -169,7 +169,7 @@ public sealed class WorldPartingTests : IAsyncDisposable
     {
         using GL gl = HeadlessGl.Create();
         using GraphicsDevice device = new(gl);
-        using WorldSceneRenderer renderer = new(device, new DesktopOptions(), VectorArtLibrary.LoadOrDefault());
+        using WorldSceneRenderer renderer = new(device, new ViewOptions(), VectorArtLibrary.LoadOrDefault());
         renderer.EnsureWorldBound(new StillWorld());
         CombatFeedbackTracker tracker = Field<CombatFeedbackTracker>(renderer);
         tracker.Texts.Add(new CombatFeedbackEvent(Vector2.Zero, 4f, IsCritical: false, IsHeal: false), default);

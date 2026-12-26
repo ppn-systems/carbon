@@ -91,7 +91,7 @@ public sealed class CoveredScreenTests : IDisposable
         {
             Files = PlayerFiles.InMemory(),
             Session = _fake,
-            Options = new DesktopOptions { MapsDirectory = string.Empty },
+            Options = new DesktopOptions { Paths = new() { MapsDirectory = string.Empty } },
             Camera = new Camera2D(Width, Height),
             Accounts = Substitute.For<IRememberedAccountStore>(),
             Servers = ServerDirectory.FromIni(null, "127.0.0.1", 7777),
