@@ -14,6 +14,7 @@ using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
+using Carbon.Economy.Bounties;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
@@ -67,7 +68,7 @@ public sealed class BountyJourneyTests
 
         j.Store.Failing = false;
         await j.Home.BountyBook.FlushDirtyAsync().ConfigureAwait(true);
-        (await j.SavedSlotAsync().ConfigureAwait(true)).State.Should().Be(BountySlotState.Available);
+        (await j.SavedBoardAsync().ConfigureAwait(true)).Held.Should().BeNull();
     }
 
     [Fact]
@@ -258,8 +259,8 @@ public sealed class BountyJourneyTests
             return from.FlushTransferredPlayerAsync(snapshot);
         }
 
-        public async Task<BountyProgressRecord> SavedSlotAsync() =>
-            (await this.Store.LoadBoardAsync(_heroId, 1).ConfigureAwait(true)).Single(r => r.SlotIndex == _slot);
+        public async Task<BountyBoardState> SavedBoardAsync() =>
+            (await this.Store.LoadBoardAsync(_heroId).ConfigureAwait(true))!.Value;
 
         private static PlayerState Player(AuthoritativeWorld world)
         {
@@ -306,7 +307,7 @@ public sealed class BountyJourneyTests
             held?.SetResult();
         }
 
-        public async Task<IReadOnlyList<BountyProgressRecord>> LoadBoardAsync(Guid characterId, int today, CancellationToken ct = default)
+        public async Task<BountyBoardState?> LoadBoardAsync(Guid characterId, CancellationToken ct = default)
         {
             if (_heldLoads is { } held)
             {
@@ -315,10 +316,10 @@ public sealed class BountyJourneyTests
 
             return this.LoadFailing
                 ? throw new IOException("the store is down")
-                : await _inner.LoadBoardAsync(characterId, today, ct).ConfigureAwait(true);
+                : await _inner.LoadBoardAsync(characterId, ct).ConfigureAwait(true);
         }
 
-        public async Task UpsertAsync(BountyProgressRecord record, CancellationToken ct = default)
+        public async Task SaveBoardsAsync(IReadOnlyList<BountyBoardRecord> boards, CancellationToken ct = default)
         {
             if (_held is { } held)
             {
@@ -330,9 +331,9 @@ public sealed class BountyJourneyTests
                 throw new IOException("the store is down");
             }
 
-            await _inner.UpsertAsync(record, ct).ConfigureAwait(true);
+            await _inner.SaveBoardsAsync(boards, ct).ConfigureAwait(true);
         }
 
-        public Task DeleteBeforeDayAsync(int minDayNumber, CancellationToken ct = default) => _inner.DeleteBeforeDayAsync(minDayNumber, ct);
+        public Task ForgetBoardsWithoutContractAsync(CancellationToken ct = default) => _inner.ForgetBoardsWithoutContractAsync(ct);
     }
 }

@@ -1,8 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using Carbon.Contracts.Items;
 using Carbon.Economy.Bounties;
 using FluentAssertions;
@@ -17,18 +15,11 @@ public sealed class BountyDayTests
 
     private readonly Dealer _dealer = new();
 
-    private BountyDay Loaded(int today = 1, params BountyRow[] rows)
+    private BountyDay Loaded(int today = 1, BountyBoardState? stored = null)
     {
         BountyDay day = new();
-        day.Load(s_hero, rows, today, _dealer);
+        day.Load(s_hero, stored, today, _dealer);
         return day;
-    }
-
-    private static List<BountyRow> Changes(BountyDay day)
-    {
-        List<BountyRow> rows = [];
-        day.TakeChanges(rows);
-        return rows;
     }
 
     [Fact]
@@ -75,15 +66,48 @@ public sealed class BountyDayTests
     }
 
     [Fact]
-    public void Changes_ListTheStampAndHeldContractBeforeTheSlot_AndTheTurnsLast()
+    public void State_IsTheDayTheStampTheTurnsAndTheHeldContract()
     {
         BountyDay day = this.Loaded();
+        day.HasChanges.Should().BeFalse("a new board is as good as none");
         day.Accept(s_hero, 3, _dealer).Should().BeTrue();
+        day.CountKill(Dealer.Target).Should().Be(BountyKill.Counted);
 
-        Changes(day).Select(r => r.SlotIndex).Should().Equal(
-            BountyBoardRows.RollStamp, BountyBoardRows.HeldTarget, BountyBoardRows.HeldCount, 3, BountyBoardRows.TurnsUsed);
+        day.HasChanges.Should().BeTrue();
+        day.TakeState().Should().Be(new BountyBoardState(1, 7, 1, new BountyHeldContract(3, Dealer.Target, 2, 1)));
         day.HasChanges.Should().BeFalse();
-        Changes(day).Should().BeEmpty();
+        day.KeepUnsaved();
+        day.HasChanges.Should().BeTrue();
+        day.GiveUp(3).Should().BeTrue();
+        day.TakeState().Should().Be(new BountyBoardState(1, 7, 1, null));
+    }
+
+    // stored day, held, today -> day shown, turns, moved on later
+    [Theory]
+    [InlineData(4, true, 9, 4, 2)]
+    [InlineData(9, true, 4, 9, 2)]
+    [InlineData(4, false, 4, 4, 2)]
+    [InlineData(4, false, 9, 9, 0)]
+    [InlineData(9, false, 4, 4, 0)]
+    public void Load_TakesTheStoredBoard_OnlyWhileItStandsOnToday(int stored, bool held, int today, int shown, int turns)
+    {
+        BountyDay day = this.Loaded(today, new BountyBoardState(stored, 3, 2, held ? new BountyHeldContract(1, 77, 6, 1) : null));
+
+        (day.Number, (int)day.TurnsUsed, day.HoldsContract).Should().Be((shown, turns, held));
+        day.HasChanges.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(1, BountySlotState.Accepted)]
+    [InlineData(6, BountySlotState.Completed)]
+    public void Load_KeepsTheAcceptedTargetCountAndProgress_AndFinishedIsProgressThatReachedTheCount(int progress, BountySlotState state)
+    {
+        BountyDay day = this.Loaded(stored: new BountyBoardState(1, 3, 1, new BountyHeldContract(1, 77, 6, (ushort)progress)));
+
+        (day.Contract(1).TargetId, day.Contract(1).RequiredCount).Should().Be((77, 6));
+        day.StateOf(1).Should().Be(state);
+        day.StateOf(0).Should().Be(BountySlotState.Available);
+        day.CountKill(77).Should().Be(state == BountySlotState.Completed ? BountyKill.None : BountyKill.Counted);
     }
 
     [Theory]
@@ -99,43 +123,27 @@ public sealed class BountyDayTests
             day.GiveUp(0).Should().BeTrue();
         }
 
-        List<BountyRow> handedOver = [];
+        _ = day.TakeState();
 
-        day.MoveTo(s_hero, today, _dealer, handedOver).Should().Be(moved);
+        day.MoveTo(s_hero, today, _dealer).Should().Be(moved);
 
         day.Number.Should().Be(moved ? today : 1);
         day.TurnsUsed.Should().Be(moved ? (byte)0 : (byte)1);
-        handedOver.Any(r => r.SlotIndex == BountyBoardRows.TurnsUsed && r.DayNumber == 1 && r.Progress == 1).Should().Be(moved);
+        day.HasChanges.Should().BeFalse("a day without a contract needs no row");
     }
 
     [Fact]
-    public void MoveTo_FromABoardAheadOfToday_HandsOverZeroTurnsAndNoStamp()
+    public void MoveTo_FromABoardAheadOfToday_HasToBeSaved()
     {
         BountyDay day = this.Loaded(today: 5);
         day.Accept(s_hero, 0, _dealer).Should().BeTrue();
         day.GiveUp(0).Should().BeTrue();
-        List<BountyRow> handedOver = [];
+        _ = day.TakeState();
 
-        day.MoveTo(s_hero, 2, _dealer, handedOver).Should().BeTrue();
+        day.MoveTo(s_hero, 2, _dealer).Should().BeTrue();
 
-        handedOver.Should().Contain(new BountyRow(5, BountyBoardRows.TurnsUsed, BountySlotState.Available, 0));
-        handedOver.Should().Contain(new BountyRow(5, BountyBoardRows.RollStamp, BountySlotState.Available, 0));
-    }
-
-    [Fact]
-    public void Load_KeepsTheAcceptedTargetAndCount_AndCountsTurnsTheSlotsShow()
-    {
-        BountyDay day = this.Loaded(
-            today: 9,
-            new BountyRow(4, 1, BountySlotState.Accepted, 1),
-            new BountyRow(4, BountyBoardRows.HeldTarget, BountySlotState.Available, 77),
-            new BountyRow(4, BountyBoardRows.HeldCount, BountySlotState.Available, 6));
-
-        day.Number.Should().Be(4);
-        day.TurnsUsed.Should().Be(1);
-        day.StandsOn(9).Should().BeTrue();
-        (day.Contract(1).TargetId, day.Contract(1).RequiredCount).Should().Be((77, 6));
-        day.CountKill(77).Should().Be(BountyKill.Counted);
+        day.HasChanges.Should().BeTrue("the stored day 5 comes round again");
+        day.TakeState().Should().Be(new BountyBoardState(2, 7, 0, null));
     }
 
     [Fact]

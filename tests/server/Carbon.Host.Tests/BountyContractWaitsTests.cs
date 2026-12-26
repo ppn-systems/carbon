@@ -21,6 +21,7 @@ using Carbon.Items.Serialization;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Worlds;
 using Carbon.Testing;
+using Carbon.Economy.Bounties;
 using FluentAssertions;
 using Xunit;
 
@@ -237,20 +238,20 @@ public sealed class BountyContractWaitsTests
 
         public TaskCompletionSource HoldNextWrite() => _next = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public Task<IReadOnlyList<BountyProgressRecord>> LoadBoardAsync(Guid characterId, int today, CancellationToken ct = default) =>
-            _inner.LoadBoardAsync(characterId, today, ct);
+        public Task<BountyBoardState?> LoadBoardAsync(Guid characterId, CancellationToken ct = default) =>
+            _inner.LoadBoardAsync(characterId, ct);
 
-        public async Task UpsertAsync(BountyProgressRecord record, CancellationToken ct = default)
+        public async Task SaveBoardsAsync(IReadOnlyList<BountyBoardRecord> boards, CancellationToken ct = default)
         {
             if (Interlocked.Exchange(ref _next, null) is { } held)
             {
                 await held.Task.WaitAsync(TimeSpan.FromSeconds(10), ct).ConfigureAwait(true);
             }
 
-            await _inner.UpsertAsync(record, ct).ConfigureAwait(true);
+            await _inner.SaveBoardsAsync(boards, ct).ConfigureAwait(true);
         }
 
-        public Task DeleteBeforeDayAsync(int minDayNumber, CancellationToken ct = default) => _inner.DeleteBeforeDayAsync(minDayNumber, ct);
+        public Task ForgetBoardsWithoutContractAsync(CancellationToken ct = default) => _inner.ForgetBoardsWithoutContractAsync(ct);
     }
 
     // One run of a server: every world of the catalog over a bounty store that may outlive it.

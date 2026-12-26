@@ -13,47 +13,25 @@ namespace Carbon.Testing.Persistence;
 /// <summary>In-memory <see cref="IBountyStore"/> of the tests.</summary>
 public sealed class InMemoryBountyStore : IBountyStore
 {
-    private readonly Dictionary<(Guid CharacterId, int DayNumber, byte SlotIndex), BountyProgressRecord> _rows = new();
+    private readonly Dictionary<Guid, BountyBoardState> _boards = new();
     private readonly Lock _gate = new();
 
     /// <summary>Gets or sets whether every write of progress fails, as with a database that is down.</summary>
     public bool Down { get; set; }
 
     /// <inheritdoc/>
-    public Task<IReadOnlyList<BountyProgressRecord>> LoadBoardAsync(
-        Guid characterId,
-        int today,
-        CancellationToken ct = default)
+    public Task<BountyBoardState?> LoadBoardAsync(Guid characterId, CancellationToken ct = default)
     {
         lock (_gate)
         {
-            int? held = null;
-            foreach (BountyProgressRecord row in _rows.Values)
-            {
-                if (row.CharacterId == characterId && BountySlotStates.Holds(row.State) && !(row.DayNumber <= held))
-                {
-                    held = row.DayNumber;
-                }
-            }
-
-            List<BountyProgressRecord> result = [];
-            foreach (BountyProgressRecord row in _rows.Values)
-            {
-                if (row.CharacterId == characterId && row.DayNumber == (held ?? today))
-                {
-                    result.Add(row);
-                }
-            }
-
-            result.Sort(static (a, b) => a.SlotIndex.CompareTo(b.SlotIndex));
-            return Task.FromResult<IReadOnlyList<BountyProgressRecord>>(result);
+            return Task.FromResult<BountyBoardState?>(_boards.TryGetValue(characterId, out BountyBoardState board) ? board : null);
         }
     }
 
     /// <inheritdoc/>
-    public Task UpsertAsync(BountyProgressRecord record, CancellationToken ct = default)
+    public Task SaveBoardsAsync(IReadOnlyList<BountyBoardRecord> boards, CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(record);
+        ArgumentNullException.ThrowIfNull(boards);
         if (this.Down)
         {
             return Task.FromException(new IOException("the store is down"));
@@ -61,38 +39,32 @@ public sealed class InMemoryBountyStore : IBountyStore
 
         lock (_gate)
         {
-            _rows[(record.CharacterId, record.DayNumber, record.SlotIndex)] = record;
+            for (int i = 0; i < boards.Count; i++)
+            {
+                _boards[boards[i].CharacterId] = boards[i].Board;
+            }
         }
 
         return Task.CompletedTask;
     }
 
     /// <inheritdoc/>
-    public Task DeleteBeforeDayAsync(int minDayNumber, CancellationToken ct = default)
+    public Task ForgetBoardsWithoutContractAsync(CancellationToken ct = default)
     {
         lock (_gate)
         {
-            HashSet<(Guid, int)> held = [];
-            foreach (BountyProgressRecord row in _rows.Values)
+            List<Guid> empty = [];
+            foreach (KeyValuePair<Guid, BountyBoardState> board in _boards)
             {
-                if (BountySlotStates.Holds(row.State))
+                if (board.Value.Held is null)
                 {
-                    _ = held.Add((row.CharacterId, row.DayNumber));
+                    empty.Add(board.Key);
                 }
             }
 
-            List<(Guid, int, byte)> toRemove = [];
-            foreach ((Guid CharacterId, int DayNumber, byte SlotIndex) key in _rows.Keys)
+            for (int i = 0; i < empty.Count; i++)
             {
-                if (key.DayNumber < minDayNumber && !held.Contains((key.CharacterId, key.DayNumber)))
-                {
-                    toRemove.Add(key);
-                }
-            }
-
-            for (int i = 0; i < toRemove.Count; i++)
-            {
-                _ = _rows.Remove(toRemove[i]);
+                _ = _boards.Remove(empty[i]);
             }
         }
 
