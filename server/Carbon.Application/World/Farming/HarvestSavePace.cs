@@ -2,42 +2,21 @@
 
 using System;
 using System.Collections.Generic;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Persistence;
-using Carbon.Application.World.Treasure;
-using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.World.Farming;
 
 /// <summary>
 /// When a harvest is saved. A harvested crop is in the bag before its plot is saved, so both are saved together: at once,
-/// and then at most once a second however fast players reap. A save not yet collected takes the later harvests with it.
+/// and then at most once a second however fast players reap.
 /// </summary>
-internal sealed class HarvestSavePace
+internal sealed class HarvestSavePace(Late<SaveSoon> saves, IWorldClock clock, ushort tickRate)
 {
-    private readonly Lock _gate;
-    private readonly TreasureHuntLedger _treasureLedger;
-    private readonly Late<WorldSaveService> _saves;
-    private readonly IWorldClock _clock;
-    private readonly ushort _tickRate;
-    private readonly ILogger _logger;
     private readonly HashSet<Guid> _unsavedHarvesters = [];
-    private bool _queued;
     private bool _due;
     private ulong _nextTick;
-
-    public HarvestSavePace(
-        Lock gate, TreasureHuntLedger treasureLedger, Late<WorldSaveService> saves, IWorldClock clock, ushort tickRate, ILogger logger)
-    {
-        _gate = gate;
-        _treasureLedger = treasureLedger;
-        _saves = saves;
-        _clock = clock;
-        _tickRate = tickRate;
-        _logger = logger;
-    }
 
     /// <summary>Gets the save started by the latest harvest.</summary>
     public Task HarvestSave { get; private set; } = Task.CompletedTask;
@@ -53,7 +32,7 @@ internal sealed class HarvestSavePace
     /// <summary>Starts the harvest save that is due. Call under the world lock.</summary>
     public void Step()
     {
-        if (_due && _clock.CurrentTick >= _nextTick)
+        if (_due && clock.CurrentTick >= _nextTick)
         {
             this.Start();
         }
@@ -77,39 +56,13 @@ internal sealed class HarvestSavePace
     {
         _due = false;
         _unsavedHarvesters.Clear();
-        if (!_queued)
-        {
-            _queued = true;
-            _nextTick = _clock.CurrentTick + _tickRate;
-            this.HarvestSave = Task.Run(this.SaveAsync);
-        }
-    }
+        Task save = saves.Value.AskAsync();
 
-    private async Task SaveAsync()
-    {
-        try
+        // A new one, not the one an earlier harvest still waits in: the next waits a second.
+        if (!ReferenceEquals(save, this.HarvestSave))
         {
-            await _treasureLedger.EnterAsync(CancellationToken.None).ConfigureAwait(false);
-            try
-            {
-                lock (_gate)
-                {
-                    _queued = false;
-                }
-
-                if (await _saves.Value.SaveRowsGatedAsync(CancellationToken.None).ConfigureAwait(false) is { } failures)
-                {
-                    _logger.LogWarning(new AggregateException(failures), "Saving a harvest failed; the next flush retries.");
-                }
-            }
-            finally
-            {
-                _treasureLedger.Exit();
-            }
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            _logger.LogWarning(ex, "Saving a harvest failed; the next flush retries.");
+            _nextTick = clock.CurrentTick + tickRate;
+            this.HarvestSave = save;
         }
     }
 }
