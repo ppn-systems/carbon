@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using Carbon.Configuration.Modding.Assets;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -33,13 +34,15 @@ internal sealed class EffectiveModAssets : IDisposable
     /// <param name="ui">Whose fonts are built again after a change.</param>
     /// <param name="audio">Whose overlays are loaded again after a change; <see langword="null"/> without sound.</param>
     /// <param name="settings">The player's settings, for the sound.</param>
+    /// <param name="compileArt">Compiles the vector art; <see cref="VectorArtLibrary"/> when <see langword="null"/>.</param>
     public EffectiveModAssets(
         IWorldSession session,
         DesktopOptions options,
         ModAssetRoots localPacks,
         UiScaleState ui,
         GameAudio? audio,
-        UiSettings settings)
+        UiSettings settings,
+        Func<IReadOnlyList<string>?, IVectorArtLibrary?>? compileArt = null)
     {
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _options = options ?? throw new ArgumentNullException(nameof(options));
@@ -49,7 +52,7 @@ internal sealed class EffectiveModAssets : IDisposable
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _serverModAssets = session.ServerModAssets ?? SyncedServerModAssets.Empty;
         this.Roots = ModAssetRoots.Compose(_serverModAssets, _localModAssets);
-        this.VectorArt = new SharedVectorArt(this.Roots.Art);
+        this.VectorArt = new SharedVectorArt(this.Roots.Art, compileArt);
         _ = this.VectorArt.WarmAsync();
         session.ServerModAssetsChanged += this.OnServerModAssetsChanged;
     }
