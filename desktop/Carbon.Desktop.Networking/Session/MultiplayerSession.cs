@@ -327,9 +327,11 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             _world, _avatar, _local, _gameData.Items, _bag, _statusEffects, _feedback,
             () => _death.View is not null,
             () => _duels.Current is { Phase: DuelPhase.Countdown or DuelPhase.Fighting });
+        CorrectionReplay replay = new(_world, _avatar, _local, _correction, _statusEffects, _locomotion);
         _movement = new MovementSession(
-            _world, _avatar, _local, _action, _correction, _statusEffects, _locomotion, _bag, _gameData, _commands,
-            () => _connection.IsConnected);
+            _world, _avatar, _action, replay,
+            new PaceForecast(_local, _statusEffects, _locomotion, _bag, _gameData),
+            new MovementInput(_commands, () => _connection.IsConnected));
         _pictures = new FramePictures(_world, _clock, _avatar);
         RemoteEntitySession remotes = new(_world, _avatar, _local, _clock, _correction, _pictures, new SpawnedFigures(_gameData.EntityNames, _gameData.Npcs));
         _remoteFrames = new RemoteFrameSession(_world, _avatar, _action);
@@ -374,7 +376,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _tower = new TowerSession(() => outbox.Ready, reason => _feedback.Notify(TowerSession.NoticeFor(reason)));
         _rift = new RiftSession(() => outbox.Ready);
         _travel = new TravelSession(() => outbox.Ready, () => _world.Id, _feedback.Notify, ActAtTile);
-        StatusEffectSession statusEffects = new(_statusEffects, _movement, _world.Gate);
+        StatusEffectSession statusEffects = new(_statusEffects, replay, _world.Gate);
         _partings = new SessionPartings(_world.Gate);
         _arrival = new WorldArrival(_world, _avatar, _local, _clock, _zone, _movement, _bag);
         _journey = new WorldJourney(_world, _avatar, _clock, _zone, _partings);
