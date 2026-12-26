@@ -166,7 +166,7 @@ public sealed class SessionSubscriptionTests : IAsyncDisposable
         ["SkillCastBroadcast"] = "OtherActsSession",
         ["StaminaStatusSync"] = "LocomotionSession",
         ["StatusEffectSync"] = "StatusEffectSession",
-        ["SystemNotice"] = "ChatSession, AchievementSession, BountySession, SignInSession",
+        ["SystemNotice"] = "ChatSession, AchievementSession, BountySession, EnteredElsewhereSession",
         ["TowerStatus"] = "TowerSession",
         ["TraderStock"] = "TraderSession",
         ["TreasureStatus"] = "TreasureSession",

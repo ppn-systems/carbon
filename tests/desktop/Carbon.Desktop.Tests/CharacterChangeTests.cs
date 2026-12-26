@@ -248,6 +248,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
     {
         ["BuildingSession"] = "markers and rooms of the world",
         ["ConstructionSession"] = "markers of the world",
+        ["EnteredElsewhereSession"] = "stops the reconnect",
         ["GameConfigSession"] = "the server's config",
         ["GrowthSession"] = "sends requests",
         ["LocalStatsSession"] = "writes the local player state, which is reset as a whole",
@@ -259,7 +260,6 @@ public sealed class CharacterChangeTests : IAsyncDisposable
         ["OtherActsSession"] = "what the others do",
         ["CombatHitSession"] = "shows blows",
         ["RepairSession"] = "the last answer, read only when its serial moves",
-        ["SignInSession"] = "the account and its roster",
         ["StationSession"] = "reads the world",
         ["WorldEntrySession"] = "enters worlds",
         ["ZoneWorldSession"] = "the world itself",

@@ -92,7 +92,10 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private readonly SessionFeedback _feedback;
     private readonly RefusalNotices _refusals;
     private readonly LocalAvatar _avatar;
-    private readonly SignInSession _signIn;
+    private readonly SignInAttempt _signInAttempt;
+    private readonly ProfileNameCheck _nameCheck;
+    private readonly RememberTokens _tokens;
+    private readonly CharacterRoster _roster;
     private readonly ServerClock _clock = new();
     private readonly TraderSession _trading;
     private readonly DeathSession _death;
@@ -256,7 +259,10 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _feedback = new SessionFeedback(_world.Gate);
         _refusals = new RefusalNotices(_feedback.Notify, static () => Environment.TickCount64);
         _avatar = new LocalAvatar(_world);
-        _signIn = new SignInSession(_connection, this.ClearWorldState, look => _local.Look = look);
+        _signInAttempt = new SignInAttempt(_connection, this.ClearWorldState);
+        _nameCheck = new ProfileNameCheck(_connection, this.ClearWorldState);
+        _tokens = new RememberTokens(_connection, this.ClearWorldState);
+        _roster = new CharacterRoster(_connection, look => _local.Look = look);
         PacketOutbox outbox = new(() => _connection.Tcp, () => this.IsReady);
         _trading = new TraderSession(outbox, text => { _feedback.Notify(HudNotice.Info(text)); });
         TcpSession? Tcp() => _connection.Tcp;
@@ -342,7 +348,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _travel = new TravelSession(() => outbox.Ready, () => _world.Id, _feedback.Notify, ActAtTile);
         StatusEffectSession statusEffects = new(_statusEffects, _movement, _world.Gate);
         _entry = new WorldEntrySession(
-            _world, _avatar, _local, _clock, _connection, _signIn, _gameData, _zone, _movement, _correction, _inventory, _locomotion,
+            _world, _avatar, _local, _clock, _connection, _roster, _gameData, _zone, _movement, _correction, _inventory, _locomotion,
             _action, statusEffects, _forge, _luckyWheel, _feedback, _sky, _achievements, _bounties, _chest, _tower, options.CharacterName,
             () => _features!.OnZoneLeft());
         HeroRejoin hero = new(() => _avatar.IsReady && _avatar.CharacterId != Guid.Empty, _entry.RejoinAsync);
@@ -350,10 +356,11 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _lightning = new LightningSession(TimeProvider.System, _clock);
 
         // Every feature once. Where two take the same packet the earlier one is called first: chat, achievements,
-        // bounties and then the sign-in all take SystemNotice. The config and mod assets come before everything.
+        // bounties and then the entry elsewhere all take SystemNotice. The config and mod assets come before everything.
         _features = new SessionFeatures(
-            _gameData, _refusals, remotes, _remoteFrames, otherActs, blows, _inventory, _stats, statusEffects, _locomotion, _actions, _forge, _luckyWheel, _zone, _building, _entry, _sky,
-            _chat, _achievements, _bounties, _signIn, _social, _mail, _auction, _trading, _furnace, _chest, _codex, _playerTrade, _duels,
+            _gameData, _refusals, remotes, _remoteFrames, otherActs, blows, _inventory, _stats, statusEffects, _locomotion, _actions, _forge,
+            _luckyWheel, _zone, _building, _entry, _sky,
+            _chat, _achievements, _bounties, new EnteredElsewhereSession(_connection), _social, _mail, _auction, _trading, _furnace, _chest, _codex, _playerTrade, _duels,
             _guildWars, _party, _pets, _death, _fishing, _farming, _quests, _treasure, _worldBoss, _season, _tower, _rift, _travel,
             _defence, _lightning);
     }
