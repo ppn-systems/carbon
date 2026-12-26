@@ -10,8 +10,8 @@ using Carbon.Maps.Hydrology;
 namespace Carbon.ScreenshotTool;
 
 /// <summary>
-/// The screenshot tool's subject check (<c>CARBON_CAPTURE_SUBJECT=monster|boss|arrival|arrival_boss|petfight|swim|dive|fallen|companion</c>): holds
-/// the automatic capture until a monster or another player is on screen, the player swims or dives, or the player lies
+/// The screenshot tool's subject check (<c>CARBON_CAPTURE_SUBJECT=monster|boss|arrival|arrival_boss|windup|petfight|swim|dive|fallen|companion</c>): holds
+/// the automatic capture until a monster (or one far into the wind-up of an attack) or another player is on screen, the player swims or dives, or the player lies
 /// fallen in a rift, for at most
 /// <see cref="MaxWaitFrames"/> frames (<see cref="MaxFallWaitFrames"/> for a fall), then logs
 /// a <c>[Subject]</c> line when the subject was framed, or sets <see cref="Failure"/>: a scenario that no longer frames
@@ -46,6 +46,9 @@ internal sealed class CaptureSubject(string subject)
     /// <summary>World distance to the nearest monster at which the player stops walking toward it (under five tiles, inside the framed middle of the screen).</summary>
     private const float SteerStopDistance = 150f;
 
+    /// <summary>How far into its wind-up a monster has locked its aim, whatever way it strikes (ADR-158).</summary>
+    private const float LockedWindup = 0.8f;
+
     private readonly string _subject = subject ?? string.Empty;
     private bool _reported;
 
@@ -77,6 +80,7 @@ internal sealed class CaptureSubject(string subject)
             "boss" => CountMonstersOnScreen(world, worldToScreen, width, height, bossOnly: true),
             "arrival" => CountArrivalsOnScreen(world, worldToScreen, width, height, bossOnly: false),
             "arrival_boss" => CountArrivalsOnScreen(world, worldToScreen, width, height, bossOnly: true),
+            "windup" => CountWindupsOnScreen(world, worldToScreen, width, height),
             "petfight" => CountPetFightsOnScreen(world, worldToScreen, width, height),
             "companion" => CountPlayersOnScreen(world, worldToScreen, width, height),
             "swim" => water.SwimState == SwimState.Swimming ? 1 : 0,
@@ -103,7 +107,7 @@ internal sealed class CaptureSubject(string subject)
             {
                 this.Failure = framed == 0
                     ? $"{_subject} after {frame} frames (player {water.SwimState})"
-                    : $"unknown subject '{_subject}' (use monster, boss, arrival, arrival_boss, petfight, swim, dive, fallen or companion)";
+                    : $"unknown subject '{_subject}' (use monster, boss, arrival, arrival_boss, windup, petfight, swim, dive, fallen or companion)";
             }
 
             return false;
@@ -131,7 +135,7 @@ internal sealed class CaptureSubject(string subject)
     public Vector2 Steer(Vector2 move, IReadOnlyList<RemoteEntityView> world, Vector2 player)
     {
         ArgumentNullException.ThrowIfNull(world);
-        if (_reported || _subject is not ("monster" or "petfight"))
+        if (_reported || _subject is not ("monster" or "windup" or "petfight"))
         {
             return move;
         }
@@ -168,6 +172,23 @@ internal sealed class CaptureSubject(string subject)
 
             Vector2 screen = worldToScreen(world[i].Position);
             if (screen.X >= width * SideMargin && screen.X <= width * (1f - SideMargin) &&
+                screen.Y >= height * TopMargin && screen.Y <= height * (1f - BottomMargin))
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    private static int CountWindupsOnScreen(IReadOnlyList<RemoteEntityView> world, Func<Vector2, Vector2> worldToScreen, int width, int height)
+    {
+        int count = 0;
+        for (int i = 0; i < world.Count; i++)
+        {
+            Vector2 screen = worldToScreen(world[i].Position);
+            if (world[i].Kind == EntityKind.Monster && world[i].Attack is { Phase: AttackPhase.Windup, PhaseProgress: >= LockedWindup } &&
+                screen.X >= width * SideMargin && screen.X <= width * (1f - SideMargin) &&
                 screen.Y >= height * TopMargin && screen.Y <= height * (1f - BottomMargin))
             {
                 count++;
