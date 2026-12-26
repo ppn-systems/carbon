@@ -19,7 +19,7 @@ internal sealed class FishingLines(
     WorldTables tables,
     BagLocks bags,
     IWorldClock clock,
-    FishingStatuses statuses,
+    LineNews news,
     ushort tickRate)
 {
     /// <summary>Whether this player can fish at all, and where they stand.</summary>
@@ -42,7 +42,7 @@ internal sealed class FishingLines(
         line.BiteTick = clock.CurrentTick + waitTicks;
         line.Still = new StandingStill(simulation.Entities.GetTransform(state.Entity).Position, simulation.Entities.GetHealth(state.Entity).Current);
         state.Fishing = line;
-        statuses.QueueLocked(state.Session.ConnectionId, FishingPhase.Waiting, line.TileX, line.TileY);
+        news.ThrownLocked(state, in line);
     }
 
     /// <summary>Breaks casts, signals bites and expires windows. Runs once per tick; allocates nothing.</summary>
@@ -68,7 +68,7 @@ internal sealed class FishingLines(
             {
                 line.Phase = FishingPhase.Bite;
                 line.BiteTick = clock.CurrentTick;
-                statuses.QueueLocked(pair.Key, FishingPhase.Bite, line.TileX, line.TileY);
+                news.BitLocked(state, in line);
             }
             else if (line.Phase == FishingPhase.Bite && tables.Economy!.Fishing!.EndsBite(clock.CurrentTick - line.BiteTick, tickRate))
             {
@@ -78,8 +78,8 @@ internal sealed class FishingLines(
     }
 
     /// <summary>
-    /// Whether something broke the running cast: moving, changing the held item, being hit, dying, trading or a duel
-    /// (ADR-084). Leaving the world drops the whole player state, so it needs no check here.
+    /// Whether something broke the running cast: moving, changing the held item, being hit, dying, trading, a duel
+    /// (ADR-084) or quitting in a fight (ADR-124). Leaving the world otherwise drops the whole player state.
     /// </summary>
     public bool IsBrokenLocked(PlayerState state)
     {
@@ -102,13 +102,13 @@ internal sealed class FishingLines(
             return;
         }
 
-        int tileX = state.Fishing.TileX;
-        int tileY = state.Fishing.TileY;
+        FishingLine line = state.Fishing;
         state.Fishing = default;
-        statuses.QueueLocked(state.Session.ConnectionId, result, tileX, tileY, itemId);
+        news.EndedLocked(state, in line, result, itemId);
     }
 
     private bool CanHoldLineLocked(PlayerState state) =>
-        !state.IsDead && !bags.IsBagLocked(state.Session.ConnectionId) &&
+        // ADR-153 D6: a line needs somebody there to hold it.
+        !state.IsDead && !state.IsLingering && !bags.IsBagLocked(state.Session.ConnectionId) &&
         simulation.Entities.HasTransform(state.Entity) && simulation.Entities.HasHealth(state.Entity);
 }

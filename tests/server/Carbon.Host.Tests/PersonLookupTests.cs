@@ -60,7 +60,7 @@ public sealed class PersonLookupTests
         Fixture f = new();
         ulong keeper = f.Person(WorldActorCatalog.TowerKeeper);
 
-        f.World.Features.Tower.ValidateTowerKeeper(f.Arrange(who), keeper, out _).ToString().Should().Be(expected);
+        f.World.Features.TowerKeeper.ValidateTowerKeeper(f.Arrange(who), keeper, out _).ToString().Should().Be(expected);
     }
 
     [Theory]
@@ -314,7 +314,6 @@ public sealed class PersonLookupTests
                 WorldId = town ? "skyhaven" : d.WorldId,
                 WorldKind = town ? WorldKind.TownHub : d.WorldKind,
                 GeneratorKind = town ? "skyhaven" : d.GeneratorKind,
-                TowerStore = new InMemoryTowerStore(),
                 Farming = FarmingRules.LoadFromJson(File.ReadAllText(Path.Combine(config, "farming.json"))),
                 FarmingOdds = FarmingRules.LoadOdds(File.ReadAllText(Path.Combine(config, "farming_odds.json"))),
                 Entropy = TestGameplayEntropy.Create(199UL),

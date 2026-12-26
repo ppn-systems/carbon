@@ -26,7 +26,17 @@ A catch goes to the bag. With a full bag it drops at the fisher's feet, claimed 
 - **A catch:** the shadow, sized by the fish's rarity, is drawn in; the fish breaks out of the water and arcs to the angler, who holds it above their head for 1.4 s under a plate with its name and rarity. Walking or casting again ends this at once.
 - **No fish:** a reel before the bite brings the line back with a bare hook; a reel too late snaps the line, the rod springs straight and the float drifts off and sinks; a cancelled cast is wound in quietly. The notices say which it was.
 - Under `ReduceMotion` there is no arc, nibble, tremble or drop, and float, line, mark, shadow and held fish stand still. `ReduceFlashes` leaves out a rare catch's glints. `Low` draws the rod, line, float, mark, held fish and plate only.
-- Only one's own line is known to the client and drawn. Apart from the nibble, nothing on screen says more than the server has.
+- Apart from the nibble, nothing on screen says more than the server has.
+
+## What others see
+
+Decided by [ADR-153](adr/ADR-153-others-see-a-cast.md). Whoever has an angler in view sees their cast drawn like their own: the throw, the float and line, the nibbles, the catch leaping and held up, the hook coming back bare, the line snapping or being wound in.
+
+- The server sends them `AnglerSeen` when the line is thrown and when it ends: two messages for a cast. One who arrives while a line is out is told that it lies there.
+- **They are not told of the bite.** A bite is the angler's to answer within `reelWindowSeconds`; told to others, a second client beside them could answer it, or call it out. So a catch and a fish that got away begin, for them, with half a second of the bite as it ends.
+- The fish is named only once it is landed.
+- The mark over the float, the catch's name plate, every sound and every notice are the angler's alone.
+- An angler outside the view is drawn while the float of their line is in it. A name over the head moves up so as not to cover a held fish.
 
 A rod's art lists in `shapes` what the hand holds and in `iconShapes` what only the icon shows (the coiled line and float). The code is in `desktop/Carbon.Desktop.Rendering/World/Fishing/`; `tools/screenshots/filmstrip.sh` draws `fishing.png` and `fishing_ends.png`.
 

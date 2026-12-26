@@ -23,6 +23,9 @@ internal static class FishingCatchPainter
     /// <summary>How far above the fisher's feet the held fish's middle is.</summary>
     public const float HeldHeight = 42f;
 
+    /// <summary>How far above a fisher's position a held fish reaches.</summary>
+    public const float HeldTop = HeldHeight + (HeldSize / 2f);
+
     private const float LeapSize = 18f;
     private const float Arc = 40f;
     private const float SettleSeconds = 0.18f;

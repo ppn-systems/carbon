@@ -34,7 +34,6 @@ internal sealed class LingerDetach(
         state.HasPendingAttack = false;
         state.PendingPickupLootId = 0UL;
         state.Build.Clear();
-        state.Fishing = default;
         _ = EatActionSystem.CancelEat(simulation, state.Entity, MealInterruptReason.Cancelled);
         state.EatingSlot = -1;
         if (simulation.Entities.HasVelocity(state.Entity))

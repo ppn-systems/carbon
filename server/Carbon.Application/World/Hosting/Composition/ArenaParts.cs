@@ -4,7 +4,6 @@ using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Parties;
 using Carbon.Application.World.Rift;
-using Carbon.Application.World.Tower;
 using Carbon.Application.World.War;
 
 namespace Carbon.Application.World.Hosting.Composition;
@@ -17,9 +16,7 @@ internal sealed class ArenaParts
 
         this.Arenas = new Arenas.ArenaGrounds(
             built.Ground.ActorsByNetworkId, built.Ground.Simulation, built.Creature.Creatures, built.Creature.CreatureCatalog, built.Dependencies.TileSize, WorldLayers.Monster, WorldLayers.Player, built.Defence.MonsterSpawns);
-        this.Tower = new Tower.TowerService(
-            built.Gate, built.Ground.Players, built.Ground.LivingPlayers, built.Ground.Simulation, built.Ground.NpcReach, built.Ground.ActorsByNetworkId, built.Character.StatusEffects, built.Ground.Tables, built.Ground.Entropy, built.Ground.Outbound, built.Ground.RewardDelivery,
-            built.Ground.Time, built.Ground.Logger, built.Dependencies.TowerStore, built.Character.TowerBests, built.Ground.Traits.IsTower, built.Dependencies.TileSize, built.Dependencies.TickRate, this.Arenas, built.Ground.Clock, built.Character.Changes, built.Character.BagLocks, built.Character.PlayerDeeds);
+        this.Tower = new TowerParts(built, this.Arenas);
         this.RiftPayouts = built.Ground.Shared.RiftPayouts;
         this.Rift = new Rift.RiftService(
             built.Gate, built.Ground.Players, built.Ground.LivingPlayers, built.Ground.Simulation, built.Ground.NpcReach, built.Ground.ActorsByNetworkId, built.Character.StatusEffects, built.Ground.Tables, built.Ground.Entropy, built.Ground.Outbound, built.Ground.RewardDelivery, built.Ground.Time, built.Ground.Logger,
@@ -58,7 +55,7 @@ internal sealed class ArenaParts
 
     internal Rift.RiftPayouts RiftPayouts { get; }
 
-    internal TowerService Tower { get; }
+    internal TowerParts Tower { get; }
 
     internal WarReadiness WarReadiness { get; }
 
