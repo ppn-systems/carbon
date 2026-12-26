@@ -377,6 +377,12 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                     heldTipAngle: body.TipAngle,
                     heldTip: _rodTip,
                     heldBend: body.Pose.Bend);
+                if (remote.Kind == EntityKind.Monster && !arriving)
+                {
+                    // What a strike sends from the hands lies over its maker (ADR-158).
+                    StrikeBurstRenderer.DrawHands(batch, figureFoot, drawnHeight * spawnScale, remote.Attack, rig.TryGetAnimation("attack_bow", out _), feel.ReduceMotion);
+                }
+
                 Vector2 rodTip = _rodTip.Position ?? (remote.Position + new Vector2(0f, -20f));
                 if (tinted)
                 {

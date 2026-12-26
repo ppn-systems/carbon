@@ -4,6 +4,7 @@ using Carbon.Graphics.Batching;
 using Carbon.Contracts.Entities;
 using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Graphics.Batching.Common;
@@ -13,7 +14,7 @@ namespace Carbon.ScreenshotTool.Sheets;
 
 /// <summary>
 /// The shipped impact sprite (visualVfxId) on the Active and Recovery columns of a timeline, placed where the client spawns it:
-/// at the locked target for Spell/Leap, just ahead of the attacker otherwise.
+/// at the locked target for a spell or leap, at the feet for a slam, just ahead of the attacker otherwise.
 /// </summary>
 internal static class AttackImpacts
 {
@@ -45,11 +46,12 @@ internal static class AttackImpacts
                 }
 
                 Vector2 foot = new(AttackTimeline.ColumnX(col), AttackTimeline.FootY(row));
-                Vector2 at = attack.Kind switch
+                Vector2 at = attack.Way switch
                 {
-                    AttackKind.Spell or AttackKind.Leap => foot + new Vector2(MathF.Min(46f, radius + 10f), 0f),
-                    AttackKind.Projectile => foot + new Vector2(22f, -AttackTimeline.RigHeight * 0.5f),
-                    AttackKind.Melee or _ => foot + new Vector2(26f, -AttackTimeline.RigHeight * 0.35f),
+                    BlowWay.Spell or BlowWay.Leap => foot + new Vector2(MathF.Min(46f, radius + 10f), 0f),
+                    BlowWay.Shot => foot + new Vector2(22f, -AttackTimeline.RigHeight * 0.5f),
+                    BlowWay.Slam => foot,
+                    BlowWay.Swing or _ => foot + new Vector2(26f, -AttackTimeline.RigHeight * 0.35f),
                 };
                 float life = phase == AttackPhase.Recovery ? 0.75f : 0.15f + (progress * 0.35f);
                 RectangleF src = clip.Frames[Math.Clamp((int)(life * clip.Frames.Length), 0, clip.Frames.Length - 1)];

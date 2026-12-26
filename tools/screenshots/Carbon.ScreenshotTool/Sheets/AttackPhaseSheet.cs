@@ -103,9 +103,18 @@ internal sealed class AttackPhaseSheet(string[] ids, string title, string file, 
                 surface.Geometry.FillCircle(foot, 9f, new ColorRgba(0, 0, 0, 90), 14);
             }
 
+            if (!ink)
+            {
+                StrikeBurstRenderer.DrawGround(surface.Geometry, foot, view, reduceMotion: false);
+            }
+
             VectorRigRenderer.DrawEntityRig(surface.Geometry, rig, foot, Direction8.East, clip,
                 MonsterAttackAnimator.ToClipTime(phase, progress, in marks), isNormalized: true,
                 targetHeightOverride: AttackTimeline.RigHeight, hitFlash: ink ? 1f : 0f);
+            if (!ink)
+            {
+                StrikeBurstRenderer.DrawHands(surface.Geometry, foot, AttackTimeline.RigHeight, view, rig.TryGetAnimation("attack_bow", out _), reduceMotion: false);
+            }
         }
     }
 
