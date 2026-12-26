@@ -3,6 +3,8 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Session;
+using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
@@ -12,11 +14,25 @@ using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.Handlers.Items;
+namespace Carbon.Handlers.Bounties;
 
-// Daily bounty board (ADR-077). Handles query, accept, claim, and abandon requests and pushes BountyStatusSync.
-public sealed partial class ItemHandlers
+/// <summary>Daily bounty board (ADR-077).</summary>
+/// <remarks>
+/// Handles query, accept, claim, and abandon requests and pushes BountyStatusSync.
+/// </remarks>
+[PacketHandler("Carbon.Bounties")]
+public sealed class BountyHandlers
 {
+    private readonly IConnectionPort<IWorldBountyService> _bounties;
+    private readonly ISessionTransportRegistry _transports;
+
+    /// <summary>Initializes a new instance of the <see cref="BountyHandlers"/> class.</summary>
+    public BountyHandlers(IConnectionPort<IWorldBountyService> bounties, ISessionTransportRegistry transports)
+    {
+        _bounties = bounties ?? throw new ArgumentNullException(nameof(bounties));
+        _transports = transports ?? throw new ArgumentNullException(nameof(transports));
+    }
+
     /// <summary>Opcode <c>0x40E0</c>. Queries, accepts, claims, or abandons a daily bounty contract (ADR-077).</summary>
     [PacketOpcode(ItemOpCode.BountyAction)]
     [PacketPermission(PermissionLevel.USER)]
@@ -33,8 +49,7 @@ public sealed partial class ItemHandlers
         int tileX = context.Packet.TileX;
         int tileY = context.Packet.TileY;
 
-        WorldBountyOutcome outcome = await _world.Bounties
-            .SubmitBountyActionAsync(connectionId, action, slotIndex, tileX, tileY, ct)
+        WorldBountyOutcome outcome = await _bounties.Resolve(connectionId).SubmitBountyActionAsync(connectionId, action, slotIndex, tileX, tileY, ct)
             .ConfigureAwait(false);
 
         await SendBountyStatusAsync(sender, outcome.Status, outcome.DayNumber, outcome.Entries, outcome.DailyTurnsUsed, outcome.MaxDailyTurns, ct).ConfigureAwait(false);

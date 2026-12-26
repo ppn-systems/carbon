@@ -6,6 +6,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Handlers.Traders;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
@@ -13,7 +14,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
-using Carbon.Handlers.Items;
 using Carbon.Host.Tests.Fakes;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -164,13 +164,13 @@ public sealed class SecurityAntiCheatTests
         PacketRegistry.Configure(pool);
         try
         {
-            IWorldInventoryService world = Substitute.For<IWorldInventoryService>();
             IWorldTradeService trade = Substitute.For<IWorldTradeService>();
-            _ = world.Trade.Returns(trade);
+            IConnectionPort<IWorldTradeService> traders = Substitute.For<IConnectionPort<IWorldTradeService>>();
+            _ = traders.Resolve(Arg.Any<ulong>()).Returns(trade);
             ISessionTransportRegistry transports = Substitute.For<ISessionTransportRegistry>();
             _ = transports.ResolveLogicalConnectionId(Arg.Any<IConnection>()).Returns(Conn);
 
-            ItemHandlers handlers = new(world, transports);
+            TraderHandlers handlers = new(traders, transports);
             using SynchronousConnection conn = new(Conn);
 
             List<TraderBatchResult> replies = [];

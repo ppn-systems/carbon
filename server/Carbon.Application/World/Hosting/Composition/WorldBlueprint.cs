@@ -53,4 +53,6 @@ internal sealed class WorldBlueprint
     public EntryParts Entry { get; set; } = null!;
 
     public TickParts Tick { get; set; } = null!;
+
+    public RequestParts Request { get; set; } = null!;
 }
