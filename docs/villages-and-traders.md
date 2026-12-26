@@ -17,6 +17,14 @@ Generated tile-built settlements, deterministic restocking traders, and village 
 - **Standing about**: a villager rests 5 to 12 seconds at each waypoint (`PatrolPause`; a monster on watch keeps its 20 ticks). It chooses a resting place that holds nothing but floor and has no station or furniture just north of it, so it hides no fire or stall (`ITileWalkabilityGrid.IsClearToStandOn`). While it stands, the client decides whom it looks at (`VillagerAttention`): the hero near enough to talk, else another standing villager within 80 px for 4 to 6 seconds, else south. Nothing of it goes over the wire.
 - **Work and lamps**: each of the fifteen has a lamp and a loop of its own trade. After dark the guard carries its lantern in the hand (`afterDark` in its rig).
 
+### Names and signs ([ADR-152](adr/ADR-152-a-village-has-a-name.md))
+
+- **What a village is**: `PointOfInterestKinds.IsVillage` says which points of interest are villages.
+- **Name**: `VillageNaming` gives a number from 0 to 47 from the public seed and the tile of the centre; `[village_name]` holds 48 names for each land, so every language shows the same line. Two villages with one number are more than 2,000 tiles apart. The client works it out; nothing is sent or stored.
+- **Where it is said**: the World Map, a banner on entering (3 seconds, not again within 5 minutes), the sign, the wandering trader's notices, waystone destinations, quest goals, the bounty board and the frame of a guard or trader. A village nobody has seen has no name.
+- **Signs**: `village_sign` (`StructureKind.VillageSign`, 61) stands beside the outer end of each main street, at least 12 tiles from the centre, off every path, paving and plot. The village owns it; no player builds or removes it. The name shows over it within 3 tiles when nothing interactable is nearer.
+- **Your own places**: after a waystone was used, the World Map shows the waystones and the home bed of the last list that lie in this world. One whose tile is loaded and holds no such structure is not shown.
+
 ## 2. Traders & Blacksmith
 
 - **Profiles (`resources/config/traders.json`)**: Server-only, hot-reloaded. Defines `Merchant` (stall, regional goods), `General trader` (store, basics/consumables), and `Blacksmith` (smithy + sanctuary, weapons/armor/tools).
@@ -52,4 +60,4 @@ Generated tile-built settlements, deterministic restocking traders, and village 
 
 ## 4. Verification
 
-Tested by `VillageGenerationTests`, `LandmarkCollisionTests`, `VillageStructureKitTests`, `VillageStreetTests`, `VillagePopulationTests`, `VillagerRestsTests`, `VillagerAttentionTests`, `VillagerArtTests`, `SettlementCastTests`, `RoofRendererTests`, `TraderTests`, `WanderingTraderTests`, `WanderingTraderClientTests`, and `TraderWorldTests`.
+Tested by `VillageGenerationTests`, `LandmarkCollisionTests`, `VillageStructureKitTests`, `VillageStreetTests`, `VillagePopulationTests`, `VillagerRestsTests`, `VillagerAttentionTests`, `VillagerArtTests`, `SettlementCastTests`, `VillageNamingTests`, `VillageNamesTests`, `VillagePlacementPinTests`, `VillageSignTests`, `VillageArrivalTests`, `NearbyVillageSignTests`, `VillageTellingTests`, `OwnPlaceMarkTests`, `RoofRendererTests`, `TraderTests`, `WanderingTraderTests`, `WanderingTraderClientTests`, and `TraderWorldTests`.
