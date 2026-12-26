@@ -91,8 +91,8 @@ public sealed class MapAllocationTests : IDisposable
         _archive.Chunks.Count.Should().BeGreaterThan(0);
         WorldMapUiState state = new() { ShowLegend = true };
         WorldMapLayout layout = WorldMapLayout.Compute(Width, Height);
-        state.CenterOnTile(0f, 0f);
-        state.RadiusTiles = radiusTiles;
+        state.Camera.Place(Vector2.Zero);
+        state.Camera.SetRadius(radiusTiles);
         using WorldMapModalWidget map = new(_device);
         MapLook look = new(2f, Still: false);
 

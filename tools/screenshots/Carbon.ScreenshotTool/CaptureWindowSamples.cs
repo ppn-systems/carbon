@@ -74,7 +74,7 @@ internal static class CaptureWindowSamples
                 return true;
             case "map_far":
                 hud.Input.OpenWorldMapModal(world);
-                state.WorldMap.RadiusTiles = WorldMapUiState.MaxRadiusTiles;
+                state.WorldMap.Camera.SetRadius(WorldMapCamera.MaxRadiusTiles);
                 return true;
             case "map_legend":
                 hud.Input.OpenWorldMapModal(world);
@@ -201,7 +201,7 @@ internal static class CaptureWindowSamples
     {
         hud.Input.OpenWorldMapModal(world);
         WorldMapUiState map = hud.State.WorldMap;
-        map.CenterOnTile(map.CenterTileX + 150f, map.CenterTileY + 60f);
+        map.Camera.Place(map.Camera.Centre + new Vector2(150f, 60f));
     }
 
     // The map with a few pins, one of them chosen, so the side panel shows.

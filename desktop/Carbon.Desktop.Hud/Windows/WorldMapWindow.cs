@@ -47,7 +47,7 @@ public sealed class WorldMapWindow : HudWindow
     internal override TextFieldBuffer? TextField => _surface.State.WorldMap.PinName;
 
     internal override bool HandleWheel(in HudPointer p, int notches) =>
-        WorldMapModalWidget.HandleWheel(notches, p.Mouse, _surface.State.WorldMap, _exploration.Map.Pins, _exploration.Map.Way, p.ViewportWidth, p.ViewportHeight);
+        _widget.HandleWheel(notches, p.Mouse, _surface.State.WorldMap, _exploration.Map.Pins, _exploration.Map.Way, p.ViewportWidth, p.ViewportHeight);
 
     /// <summary>Opens the expanded World Map modal centered on the local player.</summary>
     public void OpenWorldMapModal(IWorldReadModel world)
@@ -62,7 +62,7 @@ public sealed class WorldMapWindow : HudWindow
             _exploration.Map.RecordAroundPlayer(world.ChunkWorld, _surface.Art, world.LocalPlayerInterpolatedPosition, 0f);
             float tileSize = MathF.Max(1f, world.ChunkWorld.TileSize);
             Vector2 pt = world.LocalPlayerInterpolatedPosition / tileSize;
-            _surface.State.WorldMap.CenterOnTile(pt.X, pt.Y);
+            _surface.State.WorldMap.Camera.Place(pt);
         }
 
         _surface.State.ShowWorldMapModal = true;
@@ -105,7 +105,7 @@ public sealed class WorldMapWindow : HudWindow
         }
 
         (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        return WorldMapModalWidget.TryGetTile(mousePos, _exploration.Map.Pins, _exploration.Map.Way, _surface.State.WorldMap, viewportWidth, viewportHeight, out tileX, out tileY);
+        return _widget.TryGetTile(mousePos, _exploration.Map.Pins, _exploration.Map.Way, _surface.State.WorldMap, viewportWidth, viewportHeight, out tileX, out tileY);
     }
 
     /// <summary>Commits the active World Map pin name draft and leaves text focus.</summary>

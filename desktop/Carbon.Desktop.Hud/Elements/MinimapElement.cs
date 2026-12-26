@@ -95,7 +95,7 @@ public sealed class MinimapElement : HudElementView
             _worldMap.OpenWorldMapModal(world);
             if (target.OtherWorldId is null)
             {
-                _surface.State.WorldMap.CenterOnTile(target.TileX, target.TileY);
+                _surface.State.WorldMap.Camera.Place(new Vector2(target.TileX, target.TileY));
             }
             return true;
         }

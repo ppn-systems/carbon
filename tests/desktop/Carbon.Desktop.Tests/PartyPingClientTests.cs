@@ -145,7 +145,7 @@ public sealed class PartyPingClientTests : IDisposable
     public void TheWorldMap_GivesTheTileUnderTheCursor_OnlyOverItsTerrain()
     {
         _state.ShowWorldMapModal = true;
-        _state.WorldMap.CenterOnTile(100f, -40f);
+        _state.WorldMap.Camera.Place(new Vector2(100f, -40f));
 
         _hud.WorldMapWindow.TryGetTileAt(new Vector2(0f, 0f), Width, Height, out _, out _).Should().BeFalse();
         bool centre = _hud.WorldMapWindow.TryGetTileAt(new Vector2(560f, 370f), Width, Height, out int x, out int y);
@@ -159,7 +159,7 @@ public sealed class PartyPingClientTests : IDisposable
     public void AMiddleClickOnTheWorldMap_PingsTheTileThere()
     {
         _state.ShowWorldMapModal = true;
-        _state.WorldMap.CenterOnTile(100f, -40f);
+        _state.WorldMap.Camera.Place(new Vector2(100f, -40f));
         Vector2 onTerrain = new(560f, 370f);
         _hud.WorldMapWindow.TryGetTileAt(onTerrain, Width, Height, out int x, out int y).Should().BeTrue();
         WorldModalInputRouter router = new(

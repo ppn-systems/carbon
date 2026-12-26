@@ -159,7 +159,7 @@ public sealed class WindowWheelTests : IDisposable
                 return (middle, () => _state.Codex.BestiaryScroll.First);
             default:
                 _state.ShowWorldMapModal = true;
-                return (Centre(WorldMapLayout.Compute(Width, Height).MapViewport), () => _state.WorldMap.RadiusTiles);
+                return (Centre(WorldMapLayout.Compute(Width, Height).MapViewport), () => _state.WorldMap.Camera.Radius);
         }
     }
 
