@@ -1,0 +1,105 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Application.World.Commands;
+using Carbon.Application.World.Farming;
+using Carbon.Application.World.FastTravel;
+using Carbon.Application.World.Persistence;
+using Carbon.Application.World.Storage;
+using Carbon.Contracts.Common;
+using System.Threading.Tasks;
+
+namespace Carbon.Application.World.Hosting.Composition;
+
+/// <summary>Makes farming, travel, auction, mail and the guild vault of one world.</summary>
+internal sealed class FieldParts
+{
+    public FieldParts(WorldBlueprint built)
+    {
+        // Farming (ADR-103): a world without fields has no parts of it, and still answers a build.
+        Farming.OwnerNotices ownerNotices = new(built.Ground.Players, built.Character.Chat);
+        Farming.NoFarmland noFarmland = new(ownerNotices);
+        if (built.Dependencies.WorldKind == WorldKind.Overworld && built.Dependencies.Farming is { } farmRules && built.Dependencies.FarmingOdds is { } farmOdds)
+        {
+            Farming.FieldClimate climate = new(farmRules, built.Hand.WeatherRules, built.Ground.Entropy, built.Ground.Time);
+            Farming.SprinklerCoverage sprinklers = new(built.Ground.ChunkWorld, built.Creature.Construction, built.Settlement.Defence, farmRules);
+            Farming.PlotNews plotNews = new(climate, built.Ground.Outbound, built.Ground.Area.AppendTileRecipients);
+            Farming.PlotFootings footings = new(built.Ground.ChunkWorld, built.Ground.FarmBook, sprinklers, built.Settlement.Defence, climate, plotNews);
+            Farming.PlotShelter shelter = new(built.Ground.ChunkWorld, built.Ground.FarmBook, sprinklers, climate, plotNews);
+            Farming.BuiltPlots builtPlots = new(built.Ground.FarmBook, sprinklers, footings, shelter);
+            Farming.HandBag handBag = new(built.Ground.Outbound, built.Character.Changes);
+            Farming.HarvestSavePace? pace = built.Dependencies.FarmPlots is null ? null : new(built.Gate, built.Station.TreasureLedger, built.Character.LateSaves, built.Ground.Clock, built.Dependencies.TickRate, built.Ground.Logger);
+            Farming.PlotReaping reaping = new(
+                climate, new Farming.HarvestRoll(farmOdds, built.Ground.Entropy, built.Ground.Clock), built.Ground.Tables, built.Character.Codex, built.Character.PlayerDeeds, built.Creature.Construction);
+            Farming.PlotWork work = new(
+                built.Creature.Construction, new Farming.PlotTending(climate), reaping, new Farming.WorkedPlot(built.Ground.FarmBook, plotNews, handBag, built.Character.Persistence, pace));
+            Farming.FarmHand hand = new(
+                built.Gate,
+                new Farming.HandReach(built.Ground.Players, built.Ground.Simulation, built.Character.BagLocks, built.Hand.Vehicles, built.Creature.Construction, built.Dependencies.TileSize),
+                new Farming.HeldItems(built.Ground.Tables),
+                new Farming.FieldPlots(built.Ground.ChunkWorld, builtPlots, built.Ground.FarmBook),
+                work,
+                new Farming.WateringCanFill(farmRules, built.Ground.ChunkWorld, built.Ground.Tables, handBag));
+            this.Fields = new Farming.FarmFields(
+                hand,
+                builtPlots,
+                shelter,
+                new(built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.FarmBook, climate, plotNews, built.Dependencies.TileSize),
+                new(built.Dependencies.FarmPlots, built.Ground.ChunkWorld, built.Ground.FarmBook, sprinklers, footings, builtPlots, climate),
+                pace,
+                new(built.Ground.ChunkWorld, footings, built.Ground.FarmBook, climate));
+            built.Creature.Construction.PlotGate = new Farming.PlotPermission(
+                farmRules, built.Ground.ChunkWorld, built.Ground.FarmBook, sprinklers, ownerNotices, noFarmland).Check;
+            built.Creature.Construction.FootprintChanged = builtPlots.Follow;
+        }
+        else
+        {
+            built.Creature.Construction.PlotGate = (ownerId, _, _, _) => noFarmland.Refuse(ownerId);
+        }
+
+        HeldCharacterSettlement settlement = this.Settlement = new(
+            built.Ground.Players, built.Ground.Simulation, built.Character.Persistence, built.Ground.CharacterWrites, built.Ground.Outbound, built.Creature.GroundLoot, built.Ground.Tables,
+            s => built.Character.Changes.MarkDirty(s, inventoryChanged: true), built.Ground.Clock,
+            this.Fields?.Pace is { } harvests ? harvests.SaveBeforeHoldAsync : static _ => Task.CompletedTask,
+            built.Character.LateSaves);
+        this.Travel = new FastTravel.TravelRules(built.Character.Persistence, built.Ground.Clock, built.Dependencies.TickRate, built.Ground.Traits.IsWar);
+        this.FastTravel = new FastTravel.FastTravelService(
+            built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.TileSize, built.Dependencies.Frequency, built.Dependencies.NameMask, built.Ground.Flusher.MarkTileDirty, this.Travel, built.Environment.HomeBeds,
+            recall => this.Settlement.Deliver(recall.CharacterId, recall.Scroll, bagSlot: -1, gold: 0L, default), built.Ground.Outbound, built.Ground.Logger);
+        this.Auction = new Auction.AuctionWorldService(
+            built.Ground.Players, built.Ground.Simulation, built.Character.Persistence, settlement, built.Ground.Tables, built.Ground.NpcReach.IsNearAuctioneer,
+            built.Character.Needs, s => built.Character.Changes.MarkDirty(s, inventoryChanged: true), built.Character.BagLocks.IsBagLocked, built.Ground.Clock);
+        this.Mail = new Mail.MailWorldService(
+            built.Ground.Players, built.Ground.Simulation, built.Character.Persistence, settlement, built.Ground.Tables, built.Ground.ChunkWorld,
+            built.Character.Needs, s => built.Character.Changes.MarkDirty(s, inventoryChanged: true), built.Character.BagLocks.IsBagLocked, built.Ground.Clock);
+        this.GuildVault = new GuildVaultWorldService(
+            built.Dependencies.WorldId,
+            built.Ground.Players,
+            built.Ground.Simulation,
+            built.Ground.ChunkWorld,
+            built.Dependencies.TileSize,
+            built.Character.Persistence,
+            settlement,
+            built.Ground.Tables,
+            s => built.Character.Changes.MarkDirty(s, inventoryChanged: true),
+            built.Character.BagLocks.IsBagLocked,
+            built.Ground.Clock)
+        {
+            Opened = connectionId => built.Hand.Acts.TellOpening(
+                WorldCommandKind.GuildVaultOpen, connectionId, GuildVaultWorldService.ChestTile.X, GuildVaultWorldService.ChestTile.Y),
+        };
+    }
+
+    internal Auction.AuctionWorldService Auction { get; }
+
+    internal FastTravelService FastTravel { get; }
+
+    internal FarmFields? Fields { get; }
+
+    internal GuildVaultWorldService GuildVault { get; }
+
+    internal Mail.MailWorldService Mail { get; }
+
+    internal HeldCharacterSettlement Settlement { get; }
+
+    internal TravelRules Travel { get; }
+}

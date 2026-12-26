@@ -2,12 +2,10 @@
 
 using System;
 using System.Numerics;
-using System.Reflection;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
-using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
@@ -32,7 +30,7 @@ public sealed class RecallScrollWorldTests
     public async Task ReadWhileTheRecordIsHeld_TheScrollStaysInTheBag()
     {
         (WorldDirectory directory, AuthoritativeWorld world, PlayerState hero, RecordingOutboundSink sink) = await EnterAsync().ConfigureAwait(true);
-        ((CharacterPersistenceService)Field(world, "_persistence")).Hold(hero.SourceCharacter.Id);
+        WorldProbe.Parts(world).Persistence.Hold(hero.SourceCharacter.Id);
 
         Read(directory, sink);
 
@@ -106,9 +104,6 @@ public sealed class RecallScrollWorldTests
         directory.StepFixedTick();
         directory.StepFixedTick();
     }
-
-    private static object Field(AuthoritativeWorld world, string name) =>
-        typeof(AuthoritativeWorld).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(world)!;
 
     private static async Task<(WorldDirectory Directory, AuthoritativeWorld World, PlayerState Hero, RecordingOutboundSink Sink)> EnterAsync()
     {

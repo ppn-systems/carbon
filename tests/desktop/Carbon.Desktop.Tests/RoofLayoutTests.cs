@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
@@ -78,8 +77,8 @@ public sealed class RoofLayoutTests
         houses.InView.RoomCount.Should().Be(2);
         using GeometryCapture capture = new();
 
-        Action draw = () => capture.Draw(batch => houses.Renderer.Draw(
-            batch, grid, new Vector2(-4000f, -4000f), 0f, 0f, 48f * Tile, 30f * Tile, 1f, 0f, SunShadow.At(10f, 0f)));
+        Action draw = () => capture.Draw(batch => RoofDrawing.DrawAll(
+            houses, batch, grid, 48f * Tile, 30f * Tile, 1f, 0f, SunShadow.At(10f, 0f)));
 
         draw.Should().NotThrow();
     }
