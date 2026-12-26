@@ -40,6 +40,8 @@ internal sealed class HudTopStack
 
     public float Achievement { get; private set; } = TopMargin;
 
+    public float Village { get; private set; } = TopMargin;
+
     /// <summary>Gets where the duel's banner starts.</summary>
     public float Duel { get; private set; } = TopMargin;
 
@@ -74,8 +76,8 @@ internal sealed class HudTopStack
 
     private void PlaceBanners(in TopCards cards, float lowest, float frameDt)
     {
-        ReadOnlySpan<TopCard> banners = [cards.LevelUp, cards.WorldEvent, cards.Achievement];
-        Span<bool> present = stackalloc bool[3];
+        ReadOnlySpan<TopCard> banners = [cards.LevelUp, cards.WorldEvent, cards.Achievement, cards.Village];
+        Span<bool> present = stackalloc bool[4];
         for (int i = 0; i < banners.Length; i++)
         {
             present[i] = banners[i].Height > 0f;
@@ -85,9 +87,9 @@ internal sealed class HudTopStack
             }
         }
 
-        Span<TopBanner> order = stackalloc TopBanner[3];
+        Span<TopBanner> order = stackalloc TopBanner[4];
         int count = _banners.Order(present, order);
-        Span<float> tops = [TopMargin, TopMargin, TopMargin];
+        Span<float> tops = [TopMargin, TopMargin, TopMargin, TopMargin];
         for (int i = 0; i < count; i++)
         {
             TopBanner banner = order[i];
@@ -106,6 +108,7 @@ internal sealed class HudTopStack
         this.LevelUp = tops[(int)TopBanner.LevelUp];
         this.WorldEvent = tops[(int)TopBanner.WorldEvent];
         this.Achievement = tops[(int)TopBanner.Achievement];
+        this.Village = tops[(int)TopBanner.Village];
     }
 
     private float Place(TopCard card, float own)
