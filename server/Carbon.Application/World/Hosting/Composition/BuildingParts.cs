@@ -24,7 +24,7 @@ internal sealed class BuildingParts
         BuildActors actors = new(built.Ground.Simulation, built.Ground.Tables, tileSize, built.Ground.Traits.IsBuildingForbidden);
         BuildTools tools = new(this.Engine, built.Ground.Tables);
         MaterialDrops drops = new(built.Creature.GroundLoot, built.Ground.Tables, tileSize);
-        BuildOrders orders = new(this.Engine, feed);
+        BuildOrders orders = this.Orders = new BuildOrders(this.Engine, buildings, feed, built.Ground.Players);
         BuildPauses pauses = new(built.Ground.Outbound);
         PlacementGates gates = new(built.Settlement.Defence, this.Engine.Catalog, built.Field.PlotGate);
 
@@ -34,7 +34,7 @@ internal sealed class BuildingParts
             built.Ground.Tables, built.Ground.Simulation, built.Creature.GroundLoot, built.Ground.BagReplicator, built.Character.Changes, built.Station.Chests, built.Character.BagLocks);
         FrameJob frames = new(this.Engine, built.Settlement.Defence, new SiteSupply(this.Engine.Sites, tools, drops, changes), orders, pauses, feed, changes);
         JobWork jobs = new(frames, new TakeDownJob(this.Engine.Upkeep, buildings, orders, feed, changes), new RepairJob(this.Engine.Upkeep, orders, changes));
-        this.Jobs = new BuildJobSteps(built.Ground.Players, actors, built.Hand.Stamina, materials, jobs, this.Engine.Catalog);
+        this.Jobs = new BuildJobSteps(built.Ground.Players, actors, built.Hand.Stamina, materials, jobs, orders, this.Engine.Catalog);
 
         this.Strikes = new StructureStrikes(this.Engine.Rights, this.Engine.Authority, new RaidGroundStrikes(built.Settlement.Defence, buildings, this.Engine.Raids), drops, changes);
         this.Restoration = new RuinRestoration(this.Engine.Raids, this.Engine.Catalog, changes);
@@ -80,6 +80,8 @@ internal sealed class BuildingParts
     internal HandPlacement HandPlacement { get; }
 
     internal BuildJobSteps Jobs { get; }
+
+    internal BuildOrders Orders { get; }
 
     internal PlacementRequests Placements { get; }
 

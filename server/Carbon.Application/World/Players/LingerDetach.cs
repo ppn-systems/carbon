@@ -33,7 +33,6 @@ internal sealed class LingerDetach(
         state.IsPendingJump = false;
         state.HasPendingAttack = false;
         state.PendingPickupLootId = 0UL;
-        state.Build.Clear();
         _ = EatActionSystem.CancelEat(simulation, state.Entity, MealInterruptReason.Cancelled);
         state.EatingSlot = -1;
         if (simulation.Entities.HasVelocity(state.Entity))
@@ -42,7 +41,7 @@ internal sealed class LingerDetach(
             simulation.MarkDirty(state.Entity, EntityDirtyMask.Velocity);
         }
 
-        release.ReleaseLocked(connectionId);
+        release.ReleaseLocked(state, connectionId);
         chunkWorld.UpdateAroundPosition(
             simulation.Entities.GetTransform(state.Entity).Position,
             chunkRadius: AuthoritativeWorld.StreamChunkRadius,

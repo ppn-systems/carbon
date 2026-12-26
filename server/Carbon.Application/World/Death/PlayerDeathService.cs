@@ -222,7 +222,6 @@ internal sealed class PlayerDeathService
         victim.PendingPickupLootId = 0UL;
         _ = EatActionSystem.CancelEat(_simulation, victim.Entity, MealInterruptReason.Died);
         victim.EatingSlot = -1;
-        victim.Build.Clear();
         _survival.WakeLocked(victim);
         _aggro.Drop(victim.Entity, deathPos);
         _statusEffects.Clear(victim.Entity); // ADR-029: death clears every status effect

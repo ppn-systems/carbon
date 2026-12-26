@@ -61,7 +61,7 @@ internal sealed class BuildingRig
         PieceChanges changes = new(feed, chests, furnaces, completion, plots: null);
 
         this.Actors = new BuildActors(simulation, tables, tileSize, isForbidden: false);
-        BuildOrders orders = new(this.Engine, feed);
+        BuildOrders orders = new(this.Engine, chunks.Buildings, feed, players);
         DefenceGrounds grounds = new(chunks, permissions, static (_, _) => { }, catalog.Rules.Defence);
         PlacementGates gates = new(grounds, catalog, static (_, _, _, _) => BuildOutcomeCode.Ok);
         MaterialDrops drops = new(loot.Drops, tables, tileSize);
