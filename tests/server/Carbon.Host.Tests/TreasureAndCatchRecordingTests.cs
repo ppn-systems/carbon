@@ -44,7 +44,7 @@ public sealed partial class TreasureAndCatchRecordingTests
                 s.BuildRoom();
             }
 
-            text.Append(CultureInfo.InvariantCulture, $"# rain, roofed={s.World.Chunks.Buildings.IsRoofedAt(s.StandX, s.StandY)}\n");
+            text.Append(CultureInfo.InvariantCulture, $"# rain, roofed={s.World.Chunks.Buildings.Roofs.IsRoofedAt(s.StandX, s.StandY)}\n");
             for (int round = 0; round < 3; round++)
             {
                 s.Note($"cast {s.Cast()}");

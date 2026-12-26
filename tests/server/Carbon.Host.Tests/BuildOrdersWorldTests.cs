@@ -195,7 +195,7 @@ public sealed class BuildOrdersWorldTests
 
         home.World.TryToggleNoRoof(stranger, x, y, noRoof: true).Status.Should().Be(OpStatus.Forbidden);
 
-        home.World.Chunks.Buildings.IsNoRoofAt(x, y).Should().BeFalse();
+        home.World.Chunks.Buildings.Roofs.IsNoRoofAt(x, y).Should().BeFalse();
     }
 
     private static void Order(HouseWorld home, ulong connection, int dx, int dy, StructureKind type)

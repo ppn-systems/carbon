@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
@@ -9,31 +8,46 @@ using Carbon.Maps.Building.Structures;
 namespace Carbon.Maps.Building;
 
 /// <summary>
-/// Deconstruction, repair, minifying (uninstall), damage, and floor restoration for completed structures.
+/// What players do to a completed piece: taking it down, repairing it and packing it up. Not thread-safe: call under
+/// the world lock.
 /// </summary>
-internal sealed class StructureMaintenance
+public sealed class StructureMaintenance
 {
     private readonly BuildingGrid _grid;
-    private readonly ConstructionLedger _ledger;
     private readonly StructureCatalog _catalog;
     private readonly BuildAuthority _authority;
-    private readonly PlacementValidator _validator;
-    private readonly Dictionary<(int X, int Y), float> _deconstructProgress = new();
+    private readonly StructureRights _rights;
+    private readonly PlacedPieces _pieces;
+    private readonly TakeDownWork _takeDown;
 
-    public StructureMaintenance(
+    internal StructureMaintenance(
         BuildingGrid grid,
-        ConstructionLedger ledger,
         StructureCatalog catalog,
         BuildAuthority authority,
-        PlacementValidator validator)
+        StructureRights rights,
+        PlacedPieces pieces,
+        TakeDownWork takeDown)
     {
         _grid = grid;
-        _ledger = ledger;
         _catalog = catalog;
         _authority = authority;
-        _validator = validator;
+        _rights = rights;
+        _pieces = pieces;
+        _takeDown = takeDown;
     }
 
+    /// <summary>
+    /// Adds deconstruction work to a completed structure. Once the required work
+    /// (<see cref="BuildingRules.DeconstructWorkFraction"/> of the build work) is reached the whole footprint is
+    /// removed, wall autotiling and room/roof detection are refreshed, a covered floor is restored and
+    /// <see cref="BuildingRules.DeconstructRefundFraction"/> of each material is refunded.
+    /// </summary>
+    /// <param name="actor">Server-resolved acting player.</param>
+    /// <param name="worldTileX">Any footprint tile X.</param>
+    /// <param name="worldTileY">Any footprint tile Y.</param>
+    /// <param name="workPoints">Work added this tick (positive).</param>
+    /// <param name="refundSink">Receives the refunded materials.</param>
+    /// <returns>The result; <see cref="ConstructionStage.Removed"/> once deconstructed.</returns>
     public BuildMutationOutcome ApplyDeconstructionWork(
         in BuildActor actor,
         int worldTileX,
@@ -55,11 +69,9 @@ internal sealed class StructureMaintenance
         float required = resolved.Definition is null
             ? 0f
             : resolved.Definition.WorkAmount * _catalog.Rules.DeconstructWorkFraction;
-        (int X, int Y) key = (resolved.AnchorX, resolved.AnchorY);
-        float done = (_deconstructProgress.TryGetValue(key, out float previous) ? previous : 0f) + workPoints;
+        float done = _takeDown.Add(resolved.Footprint.AnchorX, resolved.Footprint.AnchorY, workPoints);
         if (done < required)
         {
-            _deconstructProgress[key] = done;
             return resolved.Outcome(BuildOutcomeCode.Ok, ConstructionStage.Complete, done / required);
         }
 
@@ -67,6 +79,10 @@ internal sealed class StructureMaintenance
         return resolved.Outcome(BuildOutcomeCode.Ok, ConstructionStage.Removed, 1f);
     }
 
+    /// <summary>
+    /// Repairs a damaged structure over time without dismantling it (ADR-046). Returns <see cref="BuildMutationOutcome.Progress"/>
+    /// equal to the updated hit point fraction (1.0 when completely repaired).
+    /// </summary>
     public BuildMutationOutcome ApplyRepairWork(in BuildActor actor, int worldTileX, int worldTileY, float workPoints)
     {
         if (!(workPoints > 0f))
@@ -79,7 +95,7 @@ internal sealed class StructureMaintenance
             return failure;
         }
 
-        if (!_grid.TryGetStructure(resolved.AnchorX, resolved.AnchorY, out StructureTile anchorTile) || !anchorTile.Destructibility.IsDestructible)
+        if (!_grid.TryGetStructure(resolved.Footprint.AnchorX, resolved.Footprint.AnchorY, out StructureTile anchorTile) || !anchorTile.Destructibility.IsDestructible)
         {
             return resolved.Outcome(BuildOutcomeCode.InvalidArgument, ConstructionStage.Complete, 1f);
         }
@@ -92,14 +108,11 @@ internal sealed class StructureMaintenance
         float workCost = resolved.Definition is not null && resolved.Definition.WorkAmount > 0f ? resolved.Definition.WorkAmount : 20f;
         float healAmount = MathF.Max(1f, anchorTile.MaxDurability * (workPoints / MathF.Max(1f, workCost * 0.5f)));
         StructureTile updatedAnchor = anchorTile;
-        for (int dy = 0; dy < resolved.Height; dy++)
+        foreach ((int x, int y) in resolved.Footprint)
         {
-            for (int dx = 0; dx < resolved.Width; dx++)
+            if (_grid.RepairStructure(x, y, healAmount, out StructureTile updated) && resolved.IsAnchor(x, y))
             {
-                if (_grid.RepairStructure(resolved.AnchorX + dx, resolved.AnchorY + dy, healAmount, out StructureTile updated) && dx == 0 && dy == 0)
-                {
-                    updatedAnchor = updated;
-                }
+                updatedAnchor = updated;
             }
         }
 
@@ -109,6 +122,11 @@ internal sealed class StructureMaintenance
         return resolved.Outcome(BuildOutcomeCode.Ok, ConstructionStage.Complete, fraction);
     }
 
+    /// <summary>
+    /// Uninstalls a <see cref="StructureDefinition.Minifiable"/> structure in place, restoring any covered floor,
+    /// refunding 100% of its material cost to <paramref name="refundSink"/>, and outputting the uninstalled
+    /// <see cref="StructureKind"/> so the server can ensure its kit item is returned (ADR-046).
+    /// </summary>
     public BuildMutationOutcome TryUninstallStructure(
         in BuildActor actor,
         int worldTileX,
@@ -132,40 +150,6 @@ internal sealed class StructureMaintenance
         return resolved.Outcome(BuildOutcomeCode.Ok, ConstructionStage.Removed, 1f);
     }
 
-    public BuildMutationOutcome ApplyDamage(int worldTileX, int worldTileY, float damage, IMaterialSink? dropSink)
-    {
-        if (!(damage > 0f))
-        {
-            return BuildMutationOutcome.Fail(BuildOutcomeCode.InvalidArgument);
-        }
-
-        if (!_validator.TryResolveStructure(worldTileX, worldTileY, out ResolvedStructure resolved))
-        {
-            return BuildMutationOutcome.Fail(BuildOutcomeCode.NotFound);
-        }
-
-        StructureTile anchorTile = StructureTile.Empty;
-        for (int dy = 0; dy < resolved.Height; dy++)
-        {
-            for (int dx = 0; dx < resolved.Width; dx++)
-            {
-                if (_grid.ApplyDamage(resolved.AnchorX + dx, resolved.AnchorY + dy, damage, out StructureTile updated) && dx == 0 && dy == 0)
-                {
-                    anchorTile = updated;
-                }
-            }
-        }
-
-        if (!anchorTile.IsDestroyed)
-        {
-            float remaining = anchorTile.MaxDurability > 0f ? anchorTile.CurrentDurability / anchorTile.MaxDurability : 0f;
-            return resolved.Outcome(BuildOutcomeCode.Ok, ConstructionStage.Complete, remaining);
-        }
-
-        this.RemoveStructure(resolved, dropSink, _catalog.Rules.DestroyedDropFraction);
-        return resolved.Outcome(BuildOutcomeCode.Ok, ConstructionStage.Removed, 0f);
-    }
-
     private bool TryAuthorizeActorMutation(
         in BuildActor actor,
         int worldTileX,
@@ -174,20 +158,20 @@ internal sealed class StructureMaintenance
         out ResolvedStructure resolved,
         out BuildMutationOutcome failure)
     {
-        if (!_validator.TryResolveStructure(worldTileX, worldTileY, out resolved))
+        if (!_rights.TryResolve(worldTileX, worldTileY, out resolved))
         {
             failure = BuildMutationOutcome.Fail(BuildOutcomeCode.NotFound);
             return false;
         }
 
-        BuildOutcomeCode right = _authority.Judge(actor, resolved.Record.OwnerId, resolved.AnchorX, resolved.AnchorY, resolved.Width, resolved.Height);
+        BuildOutcomeCode right = _authority.Judge(actor, resolved.Record.OwnerId, resolved.Footprint);
         if (right != BuildOutcomeCode.Ok)
         {
             failure = resolved.Outcome(right, ConstructionStage.Complete, progressOnDeny);
             return false;
         }
 
-        if (!PlacementValidator.IsWithinReach(actor, resolved.AnchorX, resolved.AnchorY, resolved.Width, resolved.Height, _catalog.Rules.BuilderReachTiles))
+        if (resolved.Footprint.DistanceTo(actor.TileX, actor.TileY) > _catalog.Rules.BuilderReachTiles)
         {
             failure = resolved.Outcome(BuildOutcomeCode.OutOfReach, ConstructionStage.Complete, progressOnDeny);
             return false;
@@ -199,38 +183,10 @@ internal sealed class StructureMaintenance
 
     private void RemoveStructure(in ResolvedStructure resolved, IMaterialSink? sink, float refundFraction)
     {
-        _ = _deconstructProgress.Remove((resolved.AnchorX, resolved.AnchorY));
-        for (int dy = 0; dy < resolved.Height; dy++)
+        _pieces.Remove(in resolved);
+        if (sink is not null && resolved.Definition is not null)
         {
-            for (int dx = 0; dx < resolved.Width; dx++)
-            {
-                int tx = resolved.AnchorX + dx;
-                int ty = resolved.AnchorY + dy;
-                StructureKind floorBeneath = _ledger.TryGetRecord(tx, ty, out StructureRecord record) ? record.FloorBeneath : StructureKind.None;
-                ulong floorOwner = record.FloorOwnerId;
-                _ = _grid.TryDemolishStructure(tx, ty);
-                _ledger.RemoveRecord(tx, ty);
-                if (floorBeneath != StructureKind.None && _catalog.TryGet(floorBeneath, out StructureDefinition floor))
-                {
-                    StructureTile floorTile = floor.CreateTile();
-                    _grid.PlaceStructure(tx, ty, in floorTile);
-                    _ledger.SetRecord(tx, ty, new StructureRecord(floorOwner, 0, 0, StructureRotation.North, StructureKind.None));
-                }
-            }
-        }
-
-        if (sink is null || resolved.Definition is null)
-        {
-            return;
-        }
-
-        foreach (MaterialCost cost in resolved.Definition.Cost)
-        {
-            int quantity = cost.Refund(refundFraction);
-            if (quantity > 0)
-            {
-                sink.Add(cost.ItemId, quantity);
-            }
+            PlacedPieces.Refund(resolved.Definition, sink, refundFraction);
         }
     }
 }

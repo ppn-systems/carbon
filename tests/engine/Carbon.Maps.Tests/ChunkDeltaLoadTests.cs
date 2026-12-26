@@ -33,7 +33,7 @@ public sealed class ChunkDeltaLoadTests
     public void ApplyChunk_AnEmptyRow_StillRemovesWhatTheChunkHeld()
     {
         ConstructionLedger ledger = new();
-        ledger.ImportSite(33, 34, StructureKind.WoodWall, StructureRotation.North, 1, 1, ConstructionStage.Blueprint, 0f);
+        ledger.ImportSite(StructureKind.WoodWall, StructureRotation.North, Footprint.Tile(33, 34), ConstructionStage.Blueprint, 0f);
         ledger.SetRecord(40, 40, new StructureRecord(7UL, 0, 0, StructureRotation.North, StructureKind.WoodWall));
 
         ledger.ApplyChunk(0, 0, new System.Collections.Generic.Dictionary<int, ConstructionSite>(), new System.Collections.Generic.Dictionary<int, StructureRecord>());

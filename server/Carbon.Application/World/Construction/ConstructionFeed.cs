@@ -32,13 +32,14 @@ internal sealed class ConstructionFeed(
     /// <summary>Marks every chunk of a changed footprint for the next save and says that it changed.</summary>
     public void MarkFootprintDirty(in BuildMutationOutcome result, bool follow = true)
     {
-        int width = Math.Max(1, result.Width);
-        int height = Math.Max(1, result.Height);
-        int lastChunkX = Chunk2D.ToChunkCoord(result.AnchorX + width - 1);
-        int lastChunkY = Chunk2D.ToChunkCoord(result.AnchorY + height - 1);
-        for (int chunkY = Chunk2D.ToChunkCoord(result.AnchorY); chunkY <= lastChunkY; chunkY++)
+        Footprint footprint = result.Footprint;
+        int width = Math.Max(1, footprint.Width);
+        int height = Math.Max(1, footprint.Height);
+        int lastChunkX = Chunk2D.ToChunkCoord(footprint.AnchorX + width - 1);
+        int lastChunkY = Chunk2D.ToChunkCoord(footprint.AnchorY + height - 1);
+        for (int chunkY = Chunk2D.ToChunkCoord(result.Footprint.AnchorY); chunkY <= lastChunkY; chunkY++)
         {
-            for (int chunkX = Chunk2D.ToChunkCoord(result.AnchorX); chunkX <= lastChunkX; chunkX++)
+            for (int chunkX = Chunk2D.ToChunkCoord(result.Footprint.AnchorX); chunkX <= lastChunkX; chunkX++)
             {
                 _ = dirtyChunks.Add(Chunk2D.PackKey(chunkX, chunkY));
             }
@@ -46,7 +47,7 @@ internal sealed class ConstructionFeed(
 
         if (follow)
         {
-            footprintChanged(result.AnchorX, result.AnchorY, result.Width, result.Height);
+            footprintChanged(footprint.AnchorX, footprint.AnchorY, footprint.Width, footprint.Height);
         }
     }
 
@@ -63,12 +64,9 @@ internal sealed class ConstructionFeed(
     /// <summary>Sends the state of every tile of a footprint.</summary>
     public void StructureChanges(in BuildMutationOutcome result, bool isDamaged = false)
     {
-        for (int dy = 0; dy < result.Height; dy++)
+        foreach ((int x, int y) in result.Footprint)
         {
-            for (int dx = 0; dx < result.Width; dx++)
-            {
-                this.Tile(result.AnchorX + dx, result.AnchorY + dy, isDamaged);
-            }
+            this.Tile(x, y, isDamaged);
         }
     }
 
@@ -90,7 +88,7 @@ internal sealed class ConstructionFeed(
 
         job.LastPushedBucket = bucket;
         job.LastPushedStage = site.Stage;
-        this.Change(ax, ay, site.Type, site.Rotation, site.Stage, site.Width, site.Height, progress, isDeconstruction: false);
+        this.Change(ax, ay, site.Type, site.Rotation, site.Stage, site.Footprint.Width, site.Footprint.Height, progress, isDeconstruction: false);
     }
 
     /// <summary>Pushes the stage and progress of a site nobody works on.</summary>
@@ -100,7 +98,7 @@ internal sealed class ConstructionFeed(
             building.Catalog.TryGet(site.Type, out StructureDefinition definition))
         {
             float progress = definition.WorkAmount > 0f ? site.WorkDone / definition.WorkAmount : 0f;
-            this.Change(ax, ay, site.Type, site.Rotation, site.Stage, site.Width, site.Height, progress, isDeconstruction: false);
+            this.Change(ax, ay, site.Type, site.Rotation, site.Stage, site.Footprint.Width, site.Footprint.Height, progress, isDeconstruction: false);
         }
     }
 
@@ -115,10 +113,10 @@ internal sealed class ConstructionFeed(
 
         job.LastPushedBucket = bucket;
         job.LastPushedStage = ConstructionStage.Complete;
-        StructureRotation rotation = building.Ledger.TryGetRecord(result.AnchorX, result.AnchorY, out StructureRecord record)
+        StructureRotation rotation = building.Ledger.TryGetRecord(result.Footprint.AnchorX, result.Footprint.AnchorY, out StructureRecord record)
             ? record.Rotation
             : StructureRotation.North;
-        this.Change(result.AnchorX, result.AnchorY, type, rotation, ConstructionStage.Complete, result.Width, result.Height, result.Progress, isDeconstruction: true);
+        this.Change(result.Footprint.AnchorX, result.Footprint.AnchorY, type, rotation, ConstructionStage.Complete, result.Footprint.Width, result.Footprint.Height, result.Progress, isDeconstruction: true);
     }
 
     /// <summary>Pushes one construction change to the players near its anchor.</summary>
