@@ -133,8 +133,7 @@ public sealed class CavernWorldGenerator : IWorldGenerator, ICavernPocketSites
             return tile;
         }
 
-        byte variant = CavernTileVariant.Of(this.Seed, worldX, worldY);
-        return s_solidBedrock with { Variant = variant };
+        return Bedrock(this.Seed, worldX, worldY);
     }
 
     /// <inheritdoc/>
@@ -164,8 +163,7 @@ public sealed class CavernWorldGenerator : IWorldGenerator, ICavernPocketSites
                 for (int lx = 0; lx < Chunk2D.Size; lx++)
                 {
                     int wx = baseTileX + lx;
-                    byte variant = CavernTileVariant.Of(this.Seed, wx, wy);
-                    chunk.SetTile(lx, ly, s_solidBedrock with { Variant = variant });
+                    chunk.SetTile(lx, ly, Bedrock(this.Seed, wx, wy));
                 }
             }
 
@@ -184,14 +182,17 @@ public sealed class CavernWorldGenerator : IWorldGenerator, ICavernPocketSites
                 }
                 else
                 {
-                    byte variant = CavernTileVariant.Of(this.Seed, wx, wy);
-                    chunk.SetTile(lx, ly, s_solidBedrock with { Variant = variant });
+                    chunk.SetTile(lx, ly, Bedrock(this.Seed, wx, wy));
                 }
             }
         }
 
         pocket.CopyPropsForChunk(chunk, chunkX, chunkY);
     }
+
+    /// <summary>The solid rock around everything under the ground.</summary>
+    internal static MapTile Bedrock(ulong seed, int worldX, int worldY) =>
+        s_solidBedrock with { Variant = CavernTileVariant.Of(seed, worldX, worldY) };
 
     private CavernPocketPlan? TryGetPocket(int cellX, int cellY)
     {
