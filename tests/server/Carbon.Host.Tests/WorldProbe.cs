@@ -11,7 +11,6 @@ using System.Threading.Tasks;
 using Carbon.Application.World;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Arenas;
-using Carbon.Application.World.Monsters;
 using Carbon.Creatures;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Hosting;
@@ -49,13 +48,11 @@ internal static class WorldProbe
 
     public static ArenaGrounds Arenas(AuthoritativeWorld world) => Parts(world).Arenas;
 
-    public static MonsterSpawnService MonsterSpawns(AuthoritativeWorld world) => Parts(world).MonsterSpawns;
-
     /// <summary>The step that gives the monsters spawned since its last run their identity, gear and worth.</summary>
-    public static void BindSpawned(AuthoritativeWorld world) => Parts(world).MonsterSpawns.BindSpawned();
+    public static void BindSpawned(AuthoritativeWorld world) => Parts(world).MonsterBirths.BindSpawned();
 
     /// <summary>The step that answers what attacks did besides hitting: summons and rallies.</summary>
-    public static void ProcessAttackUtilities(AuthoritativeWorld world) => Parts(world).MonsterSpawns.ProcessAttackUtilities();
+    public static void ProcessAttackUtilities(AuthoritativeWorld world) => Parts(world).MonsterCries.ProcessAttackUtilities();
 
     public static DefenceGrounds DefenceGrounds(AuthoritativeWorld world) => Parts(world).Defence;
 

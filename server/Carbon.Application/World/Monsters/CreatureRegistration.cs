@@ -1,0 +1,57 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.AI.Systems;
+using Carbon.Combat.Attacks;
+using Carbon.Creatures;
+using Carbon.Creatures.Spawning;
+using Carbon.Maps.Streaming;
+using Carbon.Primitives.Random;
+using Carbon.Simulation.World;
+
+namespace Carbon.Application.World.Monsters;
+
+/// <summary>Registers the creature systems of a world: where monsters are born and how they think and attack (ADR-013).</summary>
+internal static class CreatureRegistration
+{
+    /// <summary>Registers the creature systems that spawn monsters and run their attacks.</summary>
+    public static CreatureSystems Register(
+        WorldSimulation simulation,
+        CreatureContent content,
+        ChunkWorld2D chunkWorld,
+        IGameplayEntropy entropy,
+        float tileSize,
+        uint monsterLayer,
+        uint playerLayer,
+        IAttackEffects effects,
+        Func<Carbon.Combat.Statuses.Config.StatusEffectCatalog> statusCatalogProvider)
+    {
+        if (content.Spawning.MonsterLayer != monsterLayer || content.Spawning.TargetLayerMask != playerLayer)
+        {
+            throw new ArgumentException(
+                $"spawning.json monsterLayer/targetLayerMask must be {monsterLayer}/{playerLayer} to match the server collision layers.",
+                nameof(content));
+        }
+
+        return CreatureSystems.Register(
+            simulation,
+            content.Catalog,
+            content.Spawning,
+            new ChunkWorldSpawnSurface(
+                chunkWorld,
+                content.Spawning.VillageSafeMarginTiles,
+                content.Spawning.Dungeon?.ExitSafeMarginTiles ?? 8),
+            chunkWorld.SpawnWorldPosition,
+            entropy,
+            effects,
+            body => new AiBehaviorSystem(body, chunkWorld.NavGrid, tileSize, monsterLayer),
+            content.Spawning.BossLairs is { } lairs && chunkWorld.Generator is not Carbon.Maps.Caverns.ICavernPocketSites
+                ? new ChunkWorldLairSource(chunkWorld, lairs.LairChance)
+                : null,
+            landLairFactory: lairCfg => new LandBossLairSource(chunkWorld, lairCfg),
+            statusCatalogProvider: statusCatalogProvider,
+            cavernLairs: chunkWorld.Generator is Carbon.Maps.Caverns.ICavernPocketSites sites
+                ? new CavernBossLairSource(sites, tileSize)
+                : null);
+    }
+}
