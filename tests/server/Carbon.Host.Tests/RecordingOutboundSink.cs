@@ -224,7 +224,14 @@ internal sealed class RecordingOutboundSink : TestSinks
     public List<(ulong ConnectionId, TowerStatusSnapshot Status)> TowerStatuses { get; } = [];
 
     public List<(ulong ConnectionId, RiftStatusSnapshot Status)> RiftStatuses { get; } = [];
-    public override void SendRiftStatus(ulong connectionId, in RiftStatusSnapshot status) => this.RiftStatuses.Add((connectionId, status));
+    /// <summary>Gets or sets who else hears of each rift state as it goes out, for a transcript.</summary>
+    public Action<ulong, RiftStatusSnapshot>? RiftStatusSent { get; set; }
+
+    public override void SendRiftStatus(ulong connectionId, in RiftStatusSnapshot status)
+    {
+        this.RiftStatuses.Add((connectionId, status));
+        this.RiftStatusSent?.Invoke(connectionId, status);
+    }
     public override void SendTowerStatus(ulong connectionId, in TowerStatusSnapshot status) =>
         this.TowerStatuses.Add((connectionId, status));
     public List<(ulong ConnectionId, DefenceSnapshot Status)> DefenceStatuses { get; } = [];
