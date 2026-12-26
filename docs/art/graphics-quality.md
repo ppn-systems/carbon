@@ -32,5 +32,5 @@ Vector-only 2.5D rendering pipeline targeting integrated GPUs and Mesa llvmpipe 
 4. **Draw calls hold**: Move geometry into existing batches; do not raise per-frame draw counts.
 5. **Zero steady-state allocation**: Reuse offscreen targets per viewport size, spans, and cached uniforms.
 6. **Presets via `PostPassPlan`**: `Low` (no offscreen passes), `Medium` (+ light map, grading, vignette), `High` (+ bloom).
-7. **Default by GPU (`GraphicsQualityPolicy.DefaultFor`)**: Software → `Low`, integrated → `Medium`, discrete → `High` (`settings.ini` and `CARBON_GRAPHICS_QUALITY` override).
+7. **Default by GPU (`GraphicsQualityPolicy.DefaultFor`)**: Software → `Low`, integrated → `Medium`, discrete → `High` (`settings.ini` and `CARBON_GRAPHICS_QUALITY` override). A new install starts on auto; the settings row goes Auto, Low, Medium, High.
 8. **Measure**: Visual PRs include 1280×720 captures (`day`, `dusk`, `night`, `rain`, `water`, `village`, `village_night`, `abyss`) and `CARBON_FRAME_STATS=360` before/after rows. The budget is draw calls, vertices and bytes per frame, which [`frame-budgets.json`](../../tools/screenshots/frame-budgets.json) holds for the scenes CI measures ([how to read them](../performance.md#client-frame-budgets)). Milliseconds only compare two builds on one machine, each run three times.
