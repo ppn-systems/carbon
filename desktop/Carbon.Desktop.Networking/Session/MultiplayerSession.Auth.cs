@@ -15,23 +15,23 @@ public sealed partial class MultiplayerSession
 {
     /// <inheritdoc/>
     public Task<ProfileStatusOutcome> CheckProfileStatusAsync(string host, ushort tcpPort, string profileName, CancellationToken ct = default) =>
-        _signIn.CheckProfileStatusAsync(host, tcpPort, profileName, ct);
+        _nameCheck.RunAsync(host, tcpPort, profileName, ct);
 
     /// <inheritdoc/>
     public Task<AuthenticationOutcome> LoginAsync(string host, ushort tcpPort, string username, string password, CancellationToken ct = default) =>
-        _signIn.LoginAsync(host, tcpPort, username, password, ct);
+        _signInAttempt.RunAsync(host, tcpPort, new PasswordSignIn(username, password), ct);
 
     /// <inheritdoc/>
     public Task<AuthenticationOutcome> RegisterAsync(string host, ushort tcpPort, string username, string password, CancellationToken ct = default) =>
-        _signIn.RegisterAsync(host, tcpPort, username, password, ct);
+        _signInAttempt.RunAsync(host, tcpPort, new NewAccountSignIn(username, password), ct);
 
     /// <inheritdoc/>
     public Task<AuthenticationOutcome> LoginWithTokenAsync(string host, ushort tcpPort, Bytes32 token, CancellationToken ct = default) =>
-        _signIn.LoginWithTokenAsync(host, tcpPort, token, ct);
+        _signInAttempt.RunAsync(host, tcpPort, new TokenSignIn(token), ct);
 
     /// <inheritdoc/>
     public Task<RememberTokenGrant?> RequestRememberTokenAsync(CancellationToken ct = default) =>
-        _signIn.RequestRememberTokenAsync(ct);
+        _tokens.RequestRememberTokenAsync(ct);
 
     /// <inheritdoc/>
     public Task<PasswordChangeOutcome> ChangePasswordAsync(
@@ -39,19 +39,19 @@ public sealed partial class MultiplayerSession
         string newPassword,
         string? rememberedUsername,
         CancellationToken ct = default) =>
-        _signIn.ChangePasswordAsync(currentPassword, newPassword, rememberedUsername, ct);
+        _tokens.ChangePasswordAsync(currentPassword, newPassword, rememberedUsername, ct);
 
     /// <inheritdoc/>
     public Task RevokeRememberTokenAsync(string host, ushort tcpPort, Bytes32 token, CancellationToken ct = default) =>
-        _signIn.RevokeRememberTokenAsync(host, tcpPort, token, ct);
+        _tokens.RevokeRememberTokenAsync(host, tcpPort, token, ct);
 
     /// <inheritdoc/>
     public Task<IReadOnlyList<CharacterRosterEntry>> ListCharactersAsync(CancellationToken ct = default) =>
-        _signIn.ListCharactersAsync(ct);
+        _roster.ListCharactersAsync(ct);
 
     /// <inheritdoc/>
     public Task<CharacterCreationOutcome> CreateCharacterAsync(string characterName, CharacterLook look, CancellationToken ct = default) =>
-        _signIn.CreateCharacterAsync(characterName, look, ct);
+        _roster.CreateCharacterAsync(characterName, look, ct);
 
     /// <inheritdoc/>
     public Task<(bool Succeeded, string Message)> EnterWorldAsync(Guid characterId, CharacterLook? look = null, CancellationToken ct = default) =>
@@ -105,7 +105,7 @@ public sealed partial class MultiplayerSession
         {
             // The starter look is the creator's default from the server's races.json (ADR-042).
             _ = _gameData.Races.Apply(await this.WaitForGameConfigAsync(ct).ConfigureAwait(false));
-            CharacterLook starterLook = SignInSession.StarterLook(_gameData.Races.Current, _options.CharacterBodyCode);
+            CharacterLook starterLook = CharacterRoster.StarterLook(_gameData.Races.Current, _options.CharacterBodyCode);
             CharacterCreationOutcome created = await this.CreateCharacterAsync(_options.CharacterName, starterLook, ct: ct).ConfigureAwait(false);
             if (!created.Succeeded)
             {
