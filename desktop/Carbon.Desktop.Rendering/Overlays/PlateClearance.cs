@@ -11,9 +11,6 @@ namespace Carbon.Desktop.Rendering.Overlays;
 /// <summary>What no plate may cover in one frame.</summary>
 internal static class PlateClearance
 {
-    // How much of the hero, from the hat down, no plate may cover.
-    private const float HeadAndChest = 0.66f;
-
     // The head of the target in world units, from the top of its art down, and half its width.
     private const float TargetHeadHeight = 16f;
     private const float TargetHeadHalfWidth = 11f;
@@ -32,8 +29,7 @@ internal static class PlateClearance
         bool alive = world.LocalPlayerHealth > 0f;
         if (alive)
         {
-            RectangleF hero = HeroOutline.LocalBox(world, frame.Art);
-            reserve.Add(frame.OnScreen(hero with { Height = hero.Height * HeadAndChest }));
+            reserve.Add(frame.OnScreen(HeroOutline.LocalBox(world, frame.Art)));
         }
 
         if (frame.HeroBadge.Width > 0f)

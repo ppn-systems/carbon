@@ -20,8 +20,8 @@ using Carbon.Items.Definitions;
 namespace Carbon.Desktop.Rendering.Overlays;
 
 /// <summary>
-/// Names over loot lying near the player, in the colour of its rarity: outlined text over a soft quad, placed by
-/// <see cref="LootLabelStack"/>.
+/// Names over loot lying near the player, in the colour of its rarity: outlined text over a soft quad, gathered into heaps
+/// by <see cref="LootLabelStack"/> and placed among the plates.
 /// </summary>
 internal sealed class LootLabelRenderer(LootDropTracker loot)
 {
@@ -31,6 +31,7 @@ internal sealed class LootLabelRenderer(LootDropTracker loot)
     private static readonly string[] s_more = BuildMore();
 
     private readonly LootLabelStack _stack = new();
+    private readonly LootLabelSeating _seating = new();
 
     // The drops named this frame, as Layout saw them: the draw calls do not read the world's list again, which may
     // have lost or reordered entries since.
@@ -50,7 +51,7 @@ internal sealed class LootLabelRenderer(LootDropTracker loot)
         {
             if (_named[i].NetworkId == networkId)
             {
-                return _stack.HighestLineOf(i) - _lineHeight;
+                return _stack.HighestLineOf(i) - _lineHeight; // infinite without a place
             }
         }
 
@@ -60,10 +61,11 @@ internal sealed class LootLabelRenderer(LootDropTracker loot)
     /// <summary>Gets the lines of this frame.</summary>
     public ReadOnlySpan<LootLine> Lines => _stack.Lines;
 
-    /// <summary>Places the names of this frame; call it before the draw calls.</summary>
-    public void Layout(in OverlayFrame frame)
+    /// <summary>Gathers the names of this frame and asks <paramref name="placement"/> for their places.</summary>
+    public void Ask(in OverlayFrame frame, NameplatePlacement placement, NameplateMemories memories)
     {
-        _stack.Clear(frame.Scale);
+        _lineHeight = frame.Scale.Span(MathF.Max(frame.Fonts.Ui.Metrics.LineHeight, frame.Fonts.Arcane.Metrics.LineHeight));
+        _stack.Clear(frame.Scale, _lineHeight);
         _scale = frame.Scale;
         int named = 0;
         Span<char> buffer = stackalloc char[128];
@@ -88,14 +90,26 @@ internal sealed class LootLabelRenderer(LootDropTracker loot)
 
         _stack.Solve();
         _count = named;
-        _lineHeight = frame.Scale.Span(MathF.Max(fontSet.Ui.Metrics.LineHeight, fontSet.Arcane.Metrics.LineHeight));
+        RectangleF body = world.LocalPlayerHealth > 0f ? frame.OnScreen(HeroOutline.LocalBox(world, frame.Art)) : default;
+        // Grown by the air a place keeps and a pixel of rounding, so that "below their feet" is free of their art.
+        body = body.Width > 0f ? body with { Height = body.Height + frame.Scale.Round(PlateRoom.Air) + 1f } : body;
+        _seating.Ask(_stack, _named, (world.LocalPlayerInterpolatedPosition, body), placement, memories);
     }
+
+    /// <summary>Takes the names to their places once <paramref name="placement"/> is solved; call it before the draw calls.</summary>
+    public void Settle(NameplatePlacement placement, NameplateMemories memories, float dt, bool reduceMotion) =>
+        _seating.Settle(_stack, _named, placement, memories, dt, reduceMotion);
 
     public void DrawGeometry(GeometryBatch batch, GameFontSet fonts, IWorldReadModel world)
     {
         Span<char> buffer = stackalloc char[128];
         foreach (ref readonly LootLine line in _stack.Lines)
         {
+            if (!line.Shown)
+            {
+                continue;
+            }
+
             ReadOnlySpan<char> label = this.TextOf(in line, world, fonts, buffer, out BitmapFont labelFont, out _);
             RectangleF quad = QuadOf(new Vector2(line.CentreX, line.Bottom), label, labelFont, _scale);
             NameplateStyle.DrawSoftQuad(batch, in quad, 1f, _scale);
@@ -107,6 +121,11 @@ internal sealed class LootLabelRenderer(LootDropTracker loot)
         Span<char> buffer = stackalloc char[128];
         foreach (ref readonly LootLine line in _stack.Lines)
         {
+            if (!line.Shown)
+            {
+                continue;
+            }
+
             ReadOnlySpan<char> label = this.TextOf(in line, world, fonts, buffer, out BitmapFont labelFont, out ColorRgba color);
             TextMeasureOutcome size = labelFont.MeasureString(label, TextLayoutOptions.Default, 1f);
             Vector2 pos = _scale.Units(line.CentreX - (size.Width * _scale.Pixels * 0.5f), line.Bottom - _scale.Span(size.Height));

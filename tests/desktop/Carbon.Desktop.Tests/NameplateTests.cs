@@ -18,7 +18,7 @@ public sealed class NameplateTests
     public void Solve_ACrowd_NeverShowsTwoOverlappingPlates()
     {
         NameplatePlacement placement = new();
-        for (int i = 0; i < 90; i++)
+        for (int i = 0; i < 150; i++)
         {
             // Deterministic scatter inside a space far too small for all of them.
             RectangleF rect = new(i * 37 % 160, i * 53 % 90, 60f + (i % 3 * 10f), 18f);
@@ -27,7 +27,7 @@ public sealed class NameplateTests
 
         Solve(placement);
 
-        placement.Count.Should().Be(NameplatePlacement.Capacity).And.Be(64);
+        placement.Count.Should().Be(NameplatePlacement.Capacity).And.Be(128);
         int shown = 0;
         for (int a = 0; a < placement.Count; a++)
         {
@@ -63,8 +63,8 @@ public sealed class NameplateTests
         Solve(placement);
 
         placement.RectOf(slots[0]).Should().Be(rect);
-        placement.RectOf(slots[1]).Y.Should().Be(80f, "one row up");
-        placement.RectOf(slots[2]).Y.Should().Be(60f, "two rows up");
+        placement.RectOf(slots[1]).Y.Should().Be(76f, "one row up, with its air");
+        placement.RectOf(slots[2]).Y.Should().Be(52f, "two rows up");
         placement.RectOf(slots[3]).Y.Should().Be(134f, "beside its own place it would hit the first, so below the feet");
         placement.IsShown(slots[4]).Should().BeFalse("no place is left");
     }
@@ -81,7 +81,7 @@ public sealed class NameplateTests
 
         RectangleF extra = new(-500f, 0f, 50f, 20f);
         placement.Add(in extra, 30f, PlatePriority.Near, 1000f, PlateSeat.None).Should().Be(-1, "it is farther than every plate held");
-        placement.Add(in extra, 30f, PlatePriority.Target, 1000f, PlateSeat.None).Should().Be(63, "it takes the slot of the farthest one");
+        placement.Add(in extra, 30f, PlatePriority.Target, 1000f, PlateSeat.None).Should().Be(127, "it takes the slot of the farthest one");
     }
 
     [Fact]
@@ -89,6 +89,7 @@ public sealed class NameplateTests
     {
         NameplatePlacement placement = new();
         NameplateMemories memories = new();
+        LootLabelStack heaps = new();
 
         AllocationResult window = AllocationProbe.Measure(600, warmupIterations: 600, frame =>
         {
@@ -96,10 +97,19 @@ public sealed class NameplateTests
             placement.Clear(OverlayScale.One);
             OverlayReserve reserve = default;
             reserve.Add(new RectangleF(60f, 30f, 24f, 30f));
+            heaps.Clear(OverlayScale.One);
             for (int i = 0; i < 80; i++)
             {
                 RectangleF rect = new(i * 37 % 160, i * 53 % 90, 60f, 18f);
-                _ = placement.Add(in rect, rect.Y + 40f, PlatePriority.Near, i, memories.SeatOf((ulong)i));
+                _ = placement.Add(in rect, rect.Y + 40f, PlatePriority.Near, i, memories.SeatOf((ulong)i), owner: (ulong)i);
+                placement.AddFace((ulong)i, rect with { Width = 22f });
+                heaps.Add(i, new Vector2(i * 31 % 400, i % 3), new Vector2(i * 31 % 400, 60f), 60f, i % 4);
+            }
+
+            heaps.Solve();
+            for (int h = 0; h < heaps.Heaps.Length; h++)
+            {
+                _ = placement.Add(heaps.Heaps[h].Block, heaps.Heaps[h].Feet, PlatePriority.Loot, h, PlateSeat.None);
             }
 
             placement.Solve(in reserve, 0.016f);
@@ -112,6 +122,11 @@ public sealed class NameplateTests
                 }
 
                 _ = memories.Step((ulong)i, wanted: true, placement.IsShown(i), 0.016f);
+            }
+
+            for (int h = 0; h < heaps.Heaps.Length; h++)
+            {
+                heaps.Settle(h, new Vector2(1f, 0f), shown: h % 2 == 0);
             }
         });
 

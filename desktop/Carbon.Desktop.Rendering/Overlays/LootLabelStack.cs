@@ -9,7 +9,8 @@ namespace Carbon.Desktop.Rendering.Overlays;
 /// <summary>
 /// Where the names of drops stand. Drops that lie close together are one heap: its names stack upwards from above the
 /// highest of its icons, the rarest nearest to it, at most <see cref="MostNames"/> and then one line that counts the rest.
-/// A heap whose names would cross those of a heap south of it moves up. Fixed arrays; nothing allocates.
+/// Each heap is one block (<see cref="LootHeap"/>), which <see cref="NameplatePlacement"/> places among the plates.
+/// Fixed arrays; nothing allocates.
 /// </summary>
 internal sealed class LootLabelStack
 {
@@ -28,30 +29,39 @@ internal sealed class LootLabelStack
     // World units within which a drop belongs to the heap of another.
     private const float HeapSpan = 22f;
 
-    // How often a heap may move up to clear another one.
-    private const int MaxLifts = 10;
+    // Units from the top of an icon to the foot of the drop.
+    private const float IconHeight = 16f;
 
     private readonly Drop[] _drops = new Drop[Capacity];
-    private readonly RectangleF[] _blocks = new RectangleF[Capacity];
+    private readonly LootHeap[] _heaps = new LootHeap[Capacity];
     private readonly int[] _order = new int[Capacity];
     private readonly bool[] _heaped = new bool[Capacity];
     private readonly float[] _highest = new float[Capacity];
+    private readonly int[] _heapOf = new int[Capacity];
     private readonly LootLine[] _lines = new LootLine[Capacity];
     private int _drop;
     private int _line;
+    private int _heap;
     private float _step = LineStep;
     private float _gap = IconGap;
+    private float _lineHeight = LineStep;
+    private float _iconHeight = IconHeight;
 
-    /// <summary>Gets the lines of the last <see cref="Solve"/>.</summary>
+    /// <summary>Gets the lines of the last <see cref="Solve"/>; those of a heap without a place are not shown.</summary>
     public ReadOnlySpan<LootLine> Lines => _lines.AsSpan(0, _line);
 
     /// <summary>Starts a new frame.</summary>
-    public void Clear(OverlayScale scale)
+    public void Clear(OverlayScale scale, float lineHeight = LineStep)
     {
-        _drop = _line = 0;
+        _drop = _line = _heap = 0;
         _step = scale.Round(LineStep);
         _gap = scale.Round(IconGap);
+        _iconHeight = scale.Round(IconHeight);
+        _lineHeight = lineHeight;
     }
+
+    /// <summary>Gets the heaps of the last <see cref="Solve"/>.</summary>
+    public ReadOnlySpan<LootHeap> Heaps => _heaps.AsSpan(0, _heap);
 
     /// <summary>
     /// Asks for a name: <paramref name="source"/> is handed back with its line, <paramref name="world"/> says which heap it
@@ -68,14 +78,14 @@ internal sealed class LootLabelStack
 
     /// <summary>
     /// Gets the screen y at which the highest line of the heap holding the drop asked as number <paramref name="index"/>
-    /// ends, after <see cref="Solve"/>.
+    /// ends, after <see cref="Settle"/>; positive infinity for a heap without a place.
     /// </summary>
     public float HighestLineOf(int index) => _highest[index];
 
-    /// <summary>Places every name of the frame.</summary>
+    /// <summary>Gathers the drops of the frame into heaps and writes the lines of each.</summary>
     public void Solve()
     {
-        // South first: a heap makes room only for those in front of it.
+        // South first, so that the order of the heaps does not depend on the order of the drops.
         for (int i = 0; i < _drop; i++)
         {
             _heaped[i] = false;
@@ -89,7 +99,6 @@ internal sealed class LootLabelStack
             _order[at] = i;
         }
 
-        int blocks = 0;
         Span<int> members = stackalloc int[Capacity];
         for (int n = 0; n < _drop; n++)
         {
@@ -100,8 +109,32 @@ internal sealed class LootLabelStack
             }
 
             int count = this.Gather(seed, n, members);
-            _blocks[blocks] = this.Stack(members[..count], blocks);
-            blocks++;
+            _heaps[_heap] = this.Stack(members[..count]);
+            _heap++;
+        }
+    }
+
+    /// <summary>
+    /// Takes the lines of heap <paramref name="heap"/> <paramref name="offset"/> from where they were written, or takes
+    /// them off when it has no place.
+    /// </summary>
+    public void Settle(int heap, Vector2 offset, bool shown)
+    {
+        LootHeap settled = _heaps[heap];
+        float highest = float.PositiveInfinity;
+        for (int k = settled.FirstLine; k < settled.FirstLine + settled.Lines; k++)
+        {
+            LootLine line = _lines[k];
+            _lines[k] = line with { CentreX = line.CentreX + offset.X, Bottom = line.Bottom + offset.Y, Shown = shown };
+            highest = shown ? MathF.Min(highest, _lines[k].Bottom) : highest;
+        }
+
+        for (int i = 0; i < _drop; i++)
+        {
+            if (_heapOf[i] == heap)
+            {
+                _highest[i] = highest;
+            }
         }
     }
 
@@ -132,16 +165,19 @@ internal sealed class LootLabelStack
         return count;
     }
 
-    // Writes the lines of a heap and returns the room they take.
-    private RectangleF Stack(ReadOnlySpan<int> members, int placed)
+    // Writes the lines of a heap over its icons.
+    private LootHeap Stack(ReadOnlySpan<int> members)
     {
         float centre = 0f;
-        float bottom = float.MaxValue;
+        float top = float.MaxValue;
+        float low = float.MinValue;
         float width = 0f;
         foreach (int i in members)
         {
             centre += _drops[i].Icon.X;
-            bottom = MathF.Min(bottom, _drops[i].Icon.Y - _gap);
+            top = MathF.Min(top, _drops[i].Icon.Y);
+            low = MathF.Max(low, _drops[i].Icon.Y);
+            _heapOf[i] = _heap;
         }
 
         int names = Math.Min(members.Length, MostNames);
@@ -150,15 +186,9 @@ internal sealed class LootLabelStack
             width = MathF.Max(width, _drops[members[k]].Width);
         }
 
-        int rows = names + (members.Length > names ? 1 : 0);
+        int first = _line;
         centre = MathF.Floor(centre / members.Length);
-        RectangleF block = new(centre - (width * 0.5f), MathF.Floor(bottom) - (rows * _step), width, rows * _step);
-        for (int lift = 0; lift < MaxLifts && this.Crosses(in block, placed); lift++)
-        {
-            block = block with { Y = block.Y - _step };
-        }
-
-        float floor = block.Y + block.Height;
+        float floor = MathF.Floor(top - _gap);
         for (int k = 0; k < names; k++)
         {
             _lines[_line++] = new LootLine(_drops[members[k]].Source, 0, centre, floor - (k * _step));
@@ -169,26 +199,9 @@ internal sealed class LootLabelStack
             _lines[_line++] = new LootLine(-1, members.Length - names, centre, floor - (names * _step));
         }
 
-        float highest = floor - ((rows - 1) * _step);
-        foreach (int i in members)
-        {
-            _highest[i] = highest;
-        }
-
-        return block;
-    }
-
-    private bool Crosses(in RectangleF block, int placed)
-    {
-        for (int i = 0; i < placed; i++)
-        {
-            if (block.Overlaps(_blocks[i]))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        float height = ((_line - first - 1) * _step) + _lineHeight;
+        RectangleF block = new(MathF.Floor(centre - (width * 0.5f)), floor - height, width, height);
+        return new LootHeap(_drops[members[0]].Source, block, low + _iconHeight, first, _line - first);
     }
 
     private readonly record struct Drop(int Source, Vector2 World, Vector2 Icon, float Width, int Rank);

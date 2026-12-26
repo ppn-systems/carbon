@@ -11,14 +11,10 @@ using Carbon.Graphics.Fonts.Rendering;
 namespace Carbon.Desktop.Rendering.Overlays;
 
 /// <summary>Paints the plates <see cref="NameplateLayout"/> placed: shapes in one call, text in the other.</summary>
-internal sealed class NameplateRenderer
+internal static class NameplateRenderer
 {
-    /// <summary>Gets the placing of the plates; lay out before the draw calls.</summary>
-    public NameplateLayout Placed { get; } = new();
-
-    public void DrawGeometry(GeometryBatch batch, float animTime, bool reduceFlashes)
+    public static void DrawGeometry(GeometryBatch batch, ReadOnlySpan<NameplatePlate> plates, float animTime, bool reduceFlashes)
     {
-        ReadOnlySpan<NameplatePlate> plates = this.Placed.Plates;
         for (int i = 0; i < plates.Length; i++)
         {
             ref readonly NameplatePlate plate = ref plates[i];
@@ -48,9 +44,8 @@ internal sealed class NameplateRenderer
         }
     }
 
-    public void DrawText(SpriteBatch spriteBatch)
+    public static void DrawText(SpriteBatch spriteBatch, ReadOnlySpan<NameplatePlate> plates)
     {
-        ReadOnlySpan<NameplatePlate> plates = this.Placed.Plates;
         for (int i = 0; i < plates.Length; i++)
         {
             ref readonly NameplatePlate plate = ref plates[i];

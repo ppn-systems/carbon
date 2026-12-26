@@ -56,7 +56,7 @@ public sealed class NothingOnTheHeroTests
         world.Entities.Add(Monster(1UL, hero + new Vector2(2f, 4f)));
         world.Entities.Add(Monster(2UL, hero + new Vector2(-14f, 2f)));
 
-        NameplateLayout layout = LayOut(world, out CameraRig2D camera, frames: 40);
+        OverlayLayout layout = LayOut(world, out CameraRig2D camera, frames: 40);
 
         RectangleF box = HeroOutline.LocalBox(world, HeroArt.Library);
         Vector2 top = camera.Camera.WorldToScreen(new Vector2(box.X, box.Y));
@@ -83,7 +83,7 @@ public sealed class NothingOnTheHeroTests
         placement.Solve(in reserve, Frame);
 
         placement.RectOf(target).Should().Be(own, "the far target takes its own place before a near plate");
-        placement.RectOf(near).Y.Should().Be(80f);
+        placement.RectOf(near).Y.Should().Be(76f);
     }
 
     [Fact]
@@ -150,7 +150,7 @@ public sealed class NothingOnTheHeroTests
         world.Hold(404);
         world.LocalFacingDirection = new Vector2(faceX, faceY);
 
-        NameplateLayout layout = LayOut(world, out CameraRig2D camera, frames: 3);
+        OverlayLayout layout = LayOut(world, out CameraRig2D camera, frames: 3);
 
         _ = HeroArt.Library.TryGetRide(404, out CompiledRideArt? boat);
         RectangleF sail = SailOutline.World(boat!, water, DirectionExtensions.FromVector(world.LocalFacingDirection, Direction8.South));
@@ -191,10 +191,10 @@ public sealed class NothingOnTheHeroTests
         }
 
         using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), 1f);
-        NameplateLayout layout = LayOut(world, out CameraRig2D camera, frames: 40);
+        OverlayLayout layout = LayOut(world, out CameraRig2D camera, frames: 40);
         using GameFontSet fonts = new(font);
-        LootLabelRenderer labels = new(new LootDropTracker());
-        labels.Layout(TestOverlay.Frame(world, new CombatFeedbackTracker(), camera, fonts));
+        OverlayLayout labels = new(new LootLabelRenderer(new LootDropTracker()));
+        labels.Layout(TestOverlay.Frame(world, new CombatFeedbackTracker(), camera, fonts) with { Art = HeroArt.Library });
         float textTop = drop ? labels.TextTopOf(6UL) : layout.TextTopOf(6UL);
         textTop.Should().NotBe(float.PositiveInfinity);
         Vector2 screen = camera.Camera.WorldToScreen(in at);
@@ -333,7 +333,8 @@ public sealed class NothingOnTheHeroTests
         using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), 1f);
         using GameFontSet fonts = new(font);
         LootLabelRenderer renderer = new(new LootDropTracker());
-        renderer.Layout(TestOverlay.Frame(world, new CombatFeedbackTracker(), new CameraRig2D(new Camera2D(1280, 720), false), fonts));
+        new OverlayLayout(renderer).Layout(
+            TestOverlay.Frame(world, new CombatFeedbackTracker(), new CameraRig2D(new Camera2D(1280, 720), false), fonts) with { Art = HeroArt.Library });
         renderer.Lines.Length.Should().Be(1);
 
         world.Entities.Clear(); // picked up between the layout and the draw calls
@@ -371,8 +372,15 @@ public sealed class NothingOnTheHeroTests
         stack.Add(1, new Vector2(140f, 100f), new Vector2(250f, 300f), 90f, 0);
 
         stack.Solve();
+        NameplatePlacement placement = new();
+        int south = placement.Add(stack.Heaps[0].Block, stack.Heaps[0].Feet, PlatePriority.Loot, 1f, PlateSeat.None);
+        int north = placement.Add(stack.Heaps[1].Block, stack.Heaps[1].Feet, PlatePriority.Loot, 2f, PlateSeat.None);
+        OverlayReserve reserve = default;
+        placement.Solve(in reserve, Frame);
 
-        MathF.Abs(stack.Lines[0].Bottom - stack.Lines[1].Bottom).Should().BeGreaterThanOrEqualTo(LootLabelStack.LineStep);
+        placement.IsShown(south).Should().BeTrue();
+        placement.IsShown(north).Should().BeTrue();
+        placement.RectOf(south).Overlaps(placement.RectOf(north)).Should().BeFalse();
     }
 
     [Theory]
@@ -445,14 +453,14 @@ public sealed class NothingOnTheHeroTests
     private static RemoteEntityView Monster(ulong id, Vector2 position) =>
         new(id, EntityKind.Monster, "Slime", position, Vector2.Zero, 7f, 5f, 10f, Level: 2);
 
-    private static NameplateLayout LayOut(StillWorld world, out CameraRig2D camera, int frames)
+    private static OverlayLayout LayOut(StillWorld world, out CameraRig2D camera, int frames)
     {
         CombatFeedbackTracker feedback = new();
         camera = new(new Camera2D(1280, 720), false);
         camera.SnapTo(world.LocalPlayerInterpolatedPosition);
         using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), 1f);
         using GameFontSet fonts = new(font);
-        NameplateLayout layout = new();
+        OverlayLayout layout = new(new LootLabelRenderer(new LootDropTracker()));
         for (int frame = 1; frame <= frames; frame++)
         {
             layout.Layout(TestOverlay.Frame(world, feedback, camera, fonts, frame * Frame) with { Art = HeroArt.Library, RealmTitles = true });

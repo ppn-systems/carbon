@@ -19,8 +19,7 @@ namespace Carbon.Desktop.Rendering.Overlays;
 /// </summary>
 internal sealed class WorldEntityOverlayRenderer(LootDropTracker loot, LoadedArt art, CombatFeedbackTracker feedback)
 {
-    private readonly NameplateRenderer _plates = new();
-    private readonly LootLabelRenderer _lootLabels = new(loot);
+    private readonly OverlayLayout _layout = new(new LootLabelRenderer(loot));
 
     /// <summary>Gets what this frame hands to the overlays.</summary>
     public OverlayFrame FrameOf(
@@ -56,10 +55,9 @@ internal sealed class WorldEntityOverlayRenderer(LootDropTracker loot, LoadedArt
     public void DrawGeometry(GeometryBatch batch, in OverlayFrame frame, ReadOnlySpan<DamagedPropOverlayMarker> damagedProps)
     {
         PropBarRenderer.DrawGeometry(batch, in frame, damagedProps);
-        _plates.Placed.Layout(in frame);
-        _plates.DrawGeometry(batch, frame.Time, frame.Feel.ReduceFlashes);
-        _lootLabels.Layout(in frame);
-        _lootLabels.DrawGeometry(batch, frame.Fonts, frame.World);
+        _layout.Layout(in frame);
+        NameplateRenderer.DrawGeometry(batch, _layout.Plates, frame.Time, frame.Feel.ReduceFlashes);
+        _layout.Loot.DrawGeometry(batch, frame.Fonts, frame.World);
         if (frame.CombatNumbers)
         {
             CombatTextRenderer.DrawGeometry(batch, in frame);
@@ -70,16 +68,16 @@ internal sealed class WorldEntityOverlayRenderer(LootDropTracker loot, LoadedArt
     /// Gets the screen y of the top of the text over the entity <paramref name="networkId"/>, plate or loot name, as last
     /// drawn; positive infinity when there is none.
     /// </summary>
-    public float TextTopOf(ulong networkId) => MathF.Min(_plates.Placed.TextTopOf(networkId), _lootLabels.TextTopOf(networkId));
+    public float TextTopOf(ulong networkId) => _layout.TextTopOf(networkId);
 
     /// <summary>Gets the box of the hero's own plate on screen, as last drawn; empty when there is none.</summary>
-    public RectangleF HeroPlateBox => _plates.Placed.HeroPlateBox;
+    public RectangleF HeroPlateBox => _layout.HeroPlateBox;
 
     /// <summary>Writes the text of what <see cref="DrawGeometry"/> laid out.</summary>
     public void DrawText(SpriteBatch spriteBatch, in OverlayFrame frame)
     {
-        _plates.DrawText(spriteBatch);
-        _lootLabels.DrawText(spriteBatch, frame.Fonts, frame.World);
+        NameplateRenderer.DrawText(spriteBatch, _layout.Plates);
+        _layout.Loot.DrawText(spriteBatch, frame.Fonts, frame.World);
         if (frame.CombatNumbers)
         {
             CombatTextRenderer.DrawText(spriteBatch, in frame);

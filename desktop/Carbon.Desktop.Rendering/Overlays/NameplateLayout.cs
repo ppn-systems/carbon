@@ -14,9 +14,9 @@ namespace Carbon.Desktop.Rendering.Overlays;
 
 /// <summary>
 /// The frame of the plates over monsters, villagers, players, pets and the own character: who has one, and where each goes
-/// so that none overlap. <see cref="NameplateRenderer"/> paints the result.
+/// so that none overlap. <see cref="OverlayLayout"/> solves the places and <see cref="NameplateRenderer"/> paints the result.
 /// </summary>
-internal sealed class NameplateLayout
+internal sealed class NameplateLayout(NameplatePlacement placement, NameplateMemories memories)
 {
     private const float NameplateRadiusSq = 380f * 380f;
     private const float VillagerRadiusSq = 160f * 160f;
@@ -25,15 +25,15 @@ internal sealed class NameplateLayout
     // Screen pixels a plate keeps from the sail beside its owner.
     private const float SailGap = 6f;
 
-    private readonly NameplatePlacement _placement = new();
-    private readonly NameplateMemories _memories = new();
+    private readonly NameplatePlacement _placement = placement;
+    private readonly NameplateMemories _memories = memories;
     private readonly PlateWriter _writer = new();
     private readonly NameplatePlate[] _plates = new NameplatePlate[NameplatePlacement.Capacity];
     private RectangleF _targetHead;
-    private float _lastTime;
+    private int _count;
 
-    /// <summary>Gets the plates of the last <see cref="Layout"/>; one with no alpha is not drawn.</summary>
-    public ReadOnlySpan<NameplatePlate> Plates => _plates.AsSpan(0, _placement.Count);
+    /// <summary>Gets the plates of the last <see cref="Ask"/>; one with no alpha is not drawn.</summary>
+    public ReadOnlySpan<NameplatePlate> Plates => _plates.AsSpan(0, _count);
 
     /// <summary>
     /// Gets the screen y of the top of the plate of <paramref name="id"/>, as last placed; positive infinity when it has
@@ -48,14 +48,14 @@ internal sealed class NameplateLayout
     /// <summary>Gets the box of the hero's own plate on screen, as last placed; empty when it has none.</summary>
     public RectangleF HeroPlateBox => this.BoxOf(LocalPlateId);
 
-    /// <summary>Chooses, sizes and places every plate of this frame.</summary>
-    public void Layout(in OverlayFrame frame)
+    /// <summary>Gets the head of the target as <see cref="Ask"/> saw it; empty without a target.</summary>
+    public RectangleF TargetHead => _targetHead;
+
+    /// <summary>Chooses and sizes every plate of this frame and asks for its place.</summary>
+    public void Ask(in OverlayFrame frame, float dt)
     {
-        float dt = Math.Clamp(frame.Time - _lastTime, 0f, 0.1f);
-        _lastTime = frame.Time;
-        _placement.Clear(frame.Scale);
-        _memories.BeginFrame();
         _targetHead = default;
+        _count = 0;
 
         IWorldReadModel world = frame.World;
         ulong target = frame.Feedback.TryResolveTargetEntity(world, world, frame.Feedback.AimedWorldPosition, out RemoteEntityView current, out _)
@@ -64,6 +64,7 @@ internal sealed class NameplateLayout
         ulong hovered = CombatFeedbackTracker.TryResolveHovered(world, frame.Feedback.AimedWorldPosition, out RemoteEntityView aimed)
             ? aimed.NetworkId
             : 0UL;
+        ulong primary = target != 0UL ? target : hovered;
 
         IReadOnlyList<RemoteEntityView> remotes = world.RemoteEntities;
         for (int i = 0; i < remotes.Count; i++)
@@ -74,22 +75,18 @@ internal sealed class NameplateLayout
                 continue;
             }
 
-            this.Consider(in r, in frame, target, hovered, dt);
+            this.Consider(in r, in frame, primary, r.NetworkId == target || r.NetworkId == hovered, dt);
         }
 
         if (frame.RealmTitles && world.LocalPlayerHealth > 0f && !string.IsNullOrWhiteSpace(world.ActiveCharacterName))
         {
             this.LayoutHero(in frame);
         }
-
-        OverlayReserve reserve = PlateClearance.Of(in frame, in _targetHead);
-        _placement.Solve(in reserve, dt);
-        this.Settle(dt, frame.Feel.ReduceMotion);
     }
 
     private RectangleF BoxOf(ulong id)
     {
-        for (int i = 0; i < _placement.Count; i++)
+        for (int i = 0; i < _count; i++)
         {
             if (_plates[i].Id == id && _placement.IsShown(i))
             {
@@ -101,11 +98,11 @@ internal sealed class NameplateLayout
     }
 
     // Asks for a place for one actor, if it has a plate at all.
-    private void Consider(in RemoteEntityView r, in OverlayFrame frame, ulong target, ulong hovered, float dt)
+    private void Consider(in RemoteEntityView r, in OverlayFrame frame, ulong primary, bool isTarget, float dt)
     {
         IWorldReadModel world = frame.World;
         float distSq = Vector2.DistanceSquared(world.LocalPlayerInterpolatedPosition, r.Position);
-        bool isTarget = r.NetworkId == target || r.NetworkId == hovered;
+        this.ShowFace(in r, in frame);
         float radiusSq = r.Kind == EntityKind.Npc ? VillagerRadiusSq : NameplateRadiusSq;
         // A newcomer gets its plate once it is there (ADR-134).
         bool wanted = (distSq <= radiusSq || isTarget) && PlateNight.Shows(in r, distSq, frame.Darkness, frame.LightSpan) &&
@@ -123,7 +120,7 @@ internal sealed class NameplateLayout
             return;
         }
 
-        if (isTarget && r.NetworkId == (target != 0UL ? target : hovered))
+        if (r.NetworkId == primary)
         {
             _targetHead = PlateClearance.HeadUnder(in frame, crownWorld);
         }
@@ -152,8 +149,18 @@ internal sealed class NameplateLayout
         }
 
         Vector2 feet = new(r.Position.X, r.Position.Y + (r.Radius > 0f ? r.Radius : HeroOutline.FootOffset));
-        PlatePriority priority = !wanted ? PlatePriority.Leaving : isTarget ? PlatePriority.Target : PlatePriority.Near;
-        this.Place(in plate, frame.Camera.Camera.WorldToScreen(in feet).Y, priority, distSq, mustShow: isTarget);
+        // A hovered actor beside a locked target yields to it.
+        PlatePriority priority = !wanted ? PlatePriority.Leaving : r.NetworkId == primary ? PlatePriority.Target : PlatePriority.Near;
+        this.Place(in plate, frame.Camera.Camera.WorldToScreen(in feet).Y, priority, distSq, mustShow: r.NetworkId == primary);
+    }
+
+    // Notes the face of whoever other plates should not lie on: another player, a villager, an elite monster or above.
+    private void ShowFace(in RemoteEntityView r, in OverlayFrame frame)
+    {
+        if (r.Kind is EntityKind.Player or EntityKind.Npc || (r.Kind == EntityKind.Monster && r.Rank >= MonsterRank.Elite))
+        {
+            _placement.AddFace(r.NetworkId, PlateClearance.HeadUnder(in frame, FigureCrown.Over(in r, frame.Art, frame.World)));
+        }
     }
 
     private void LayoutHero(in OverlayFrame frame)
@@ -184,10 +191,10 @@ internal sealed class NameplateLayout
         this.Place(in plate, frame.Camera.Camera.WorldToScreen(in feet).Y, PlatePriority.Near, 0f, mustShow: true);
     }
 
-    // Takes each plate to the place it was given and steps its fade.
-    private void Settle(float dt, bool reduceMotion)
+    /// <summary>Takes each plate to the place it was given and steps its fade, once the placing is solved.</summary>
+    public void Settle(float dt, bool reduceMotion)
     {
-        for (int i = 0; i < _placement.Count; i++)
+        for (int i = 0; i < _count; i++)
         {
             ref NameplatePlate plate = ref _plates[i];
             bool shown = _placement.IsShown(i);
@@ -230,9 +237,10 @@ internal sealed class NameplateLayout
         }
 
         RectangleF rect = new(MathF.Floor(centre - (width * 0.5f)), plate.Bottom - height, width, height);
-        int slot = _placement.Add(in rect, feetY, priority, distSq, _memories.SeatOf(plate.Id), mustShow);
+        int slot = _placement.Add(in rect, feetY, priority, distSq, _memories.SeatOf(plate.Id), mustShow, plate.Id);
         if (slot >= 0)
         {
+            _count = Math.Max(_count, slot + 1);
             _plates[slot] = plate;
             _plates[slot].CentreX = centre;
             _plates[slot].Own = new Vector2(rect.X, rect.Y);

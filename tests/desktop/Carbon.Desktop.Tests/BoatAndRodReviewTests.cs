@@ -274,7 +274,7 @@ public sealed class BoatAndRodReviewTests
         camera.SnapTo(world.LocalPlayerInterpolatedPosition);
         using Carbon.Graphics.Fonts.Rendering.BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(Carbon.Desktop.Abstractions.Localization.GameText.Current.Locales[0]), 1f);
         using GameFontSet fonts = new(font);
-        NameplateLayout layout = new();
+        OverlayLayout layout = new(new LootLabelRenderer(new LootDropTracker()));
         for (int frame = 1; frame <= 3; frame++)
         {
             layout.Layout(TestOverlay.Frame(world, feedback, camera, fonts, frame * 0.1f) with { Art = HeroArt.Library, RealmTitles = true });

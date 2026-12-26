@@ -11,6 +11,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Overlays;
+using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
@@ -96,7 +97,7 @@ public sealed class NameplateLayoutTests
         feedback.Update(world, world, 0.016f, 0f, pointer);
         CameraRig2D camera = new(new Camera2D(1280, 720), false);
         camera.SnapTo(Vector2.Zero);
-        NameplateLayout layout = new();
+        OverlayLayout layout = new(new LootLabelRenderer(new LootDropTracker()));
 
         // A second frame, past the 150 ms fade.
         for (int frame = 1; frame <= 3; frame++)
