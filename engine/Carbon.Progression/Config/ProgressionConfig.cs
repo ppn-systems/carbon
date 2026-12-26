@@ -176,6 +176,17 @@ public sealed class ProgressionConfig
         {
             throw new InvalidDataException("progression.json experience.kill.levelDifference is out of range.");
         }
+
+        FarStagesConfig far = kill.FarStages ?? throw new InvalidDataException("progression.json experience.kill.farStages is missing.");
+        if (far.FromStage < 1)
+        {
+            throw new InvalidDataException("progression.json experience.kill.farStages.fromStage must be at least 1.");
+        }
+
+        if (!(far.GrowthPerStage >= 0f && far.GrowthPerStage <= 1f))
+        {
+            throw new InvalidDataException("progression.json experience.kill.farStages.growthPerStage must be in [0, 1].");
+        }
     }
 
     private void ValidateStats()

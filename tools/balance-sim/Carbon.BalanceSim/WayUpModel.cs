@@ -89,7 +89,10 @@ internal static class WayUpModel
         }
     }
 
-    private static double Median(IEnumerable<double> values)
+    /// <summary>Gets the median of the values.</summary>
+    /// <param name="values">Values, at least one.</param>
+    /// <returns>The median.</returns>
+    public static double Median(IEnumerable<double> values)
     {
         double[] sorted = [.. values.Order()];
         int half = sorted.Length / 2;

@@ -7,6 +7,7 @@ using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
 using Carbon.Items.Enhancement;
 using Carbon.Progression.Characters;
+using Carbon.Progression.Config;
 
 namespace Carbon.BalanceSim;
 
@@ -24,8 +25,16 @@ internal sealed class EndgamePace(BalanceContent content, BalanceProfile profile
     /// <param name="fromPower">Power at the start.</param>
     /// <param name="toPower">Power to reach.</param>
     /// <returns>Play hours.</returns>
-    public double Hours(ulong fromPower, ulong toPower)
+    public double Hours(ulong fromPower, ulong toPower) => this.Hours(fromPower, toPower, content.Progression.Experience.Kill.FarStages.GrowthPerStage);
+
+    /// <summary>Gets the same hours as if the far stages grew by <paramref name="growthPerStage"/>.</summary>
+    /// <param name="fromPower">Power at the start.</param>
+    /// <param name="toPower">Power to reach.</param>
+    /// <param name="growthPerStage">Growth to try.</param>
+    /// <returns>Play hours.</returns>
+    public double Hours(ulong fromPower, ulong toPower, double growthPerStage)
     {
+        FarStagesConfig far = content.Progression.Experience.Kill.FarStages;
         PowerStageCurve curve = content.Progression.StagePower;
         double hours = 0d;
         ulong power = fromPower;
@@ -33,7 +42,8 @@ internal sealed class EndgamePace(BalanceContent content, BalanceProfile profile
         {
             int stage = curve.GetEquivalentStage(power);
             ulong next = Math.Min(toPower, Math.Max(power + 1UL, curve.GetStagePowerThreshold(stage + 1)));
-            hours += (next - power) / this.PowerPerHour(stage);
+            double grown = Math.Pow((1d + growthPerStage) / (1d + far.GrowthPerStage), Math.Max(0, stage - far.FromStage));
+            hours += (next - power) / (this.PowerPerHour(stage) * grown);
             power = next;
         }
 

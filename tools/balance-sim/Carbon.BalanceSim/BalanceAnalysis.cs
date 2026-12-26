@@ -90,6 +90,7 @@ internal static class BalanceAnalysis
         return new BalanceReportData(run, realms, upgrades, builds, ladderRows, combat, outliers, materials, violations, tower)
         {
             Stages = stages,
+            BestFarStageGrowth = GrowthFit.Best(targets, content.Progression, pace, [run, .. otherRuns]).GrowthPerStage,
             Defence = DefenceRewardModel.Measure(content.Economy, run),
             WorldBoss = worldBoss,
             SeasonShops = seasons,

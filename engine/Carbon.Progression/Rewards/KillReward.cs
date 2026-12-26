@@ -109,7 +109,10 @@ public sealed class KillReward
         return scaled;
     }
 
-    /// <summary>Gets the kill experience multiplier for a <paramref name="monsterLevel"/> kill by a <paramref name="playerLevel"/> player.</summary>
+    /// <summary>
+    /// Gets the kill experience multiplier for a <paramref name="monsterLevel"/> kill by a <paramref name="playerLevel"/> player:
+    /// the stage difference, times the growth of the far stages.
+    /// </summary>
     /// <param name="monsterLevel">Monster level.</param>
     /// <param name="playerLevel">Player level.</param>
     /// <returns>The multiplier.</returns>
@@ -117,13 +120,24 @@ public sealed class KillReward
     {
         LevelDifferenceConfig diff = _kill.LevelDifference;
         int delta = monsterLevel - playerLevel;
+        float difference;
         if (delta >= 0)
         {
-            return MathF.Min(diff.MaxMultiplier, 1f + (delta * diff.BonusPerLevel));
+            difference = MathF.Min(diff.MaxMultiplier, 1f + (delta * diff.BonusPerLevel));
+        }
+        else
+        {
+            int below = -delta - diff.GraceLevels;
+            difference = below <= 0 ? 1f : MathF.Max(diff.MinMultiplier, 1f - (below * diff.PenaltyPerLevel));
         }
 
-        int below = -delta - diff.GraceLevels;
-        return below <= 0 ? 1f : MathF.Max(diff.MinMultiplier, 1f - (below * diff.PenaltyPerLevel));
+        return difference * this.FarStageGrowth(Math.Min(monsterLevel, playerLevel));
+    }
+
+    private float FarStageGrowth(int stage)
+    {
+        FarStagesConfig far = _kill.FarStages;
+        return stage <= far.FromStage ? 1f : MathF.Pow(1f + far.GrowthPerStage, stage - far.FromStage);
     }
 
     /// <summary>Computes the base SM/TN reward a monster pays, before the stage-difference multiplier (uncapped when MaxXp == 0, ADR-080).</summary>
