@@ -139,6 +139,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private readonly RemoteFrameSession _remoteFrames;
     private readonly FramePictures _pictures;
     private readonly ZoneWorldSession _zone;
+    private readonly MapNews _mapNews;
     private readonly ChunkDeltaFetch _chunkFetch;
     private readonly ChunkSurroundings _surroundings;
     private readonly ConstructionSession _construction;
@@ -353,8 +354,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _chunkFetch = new ChunkDeltaFetch(_world, ring, _connection, _gameData.Structures, _farming.Plots, _disposeCts.Token);
         _surroundings = new ChunkSurroundings(_world, ring, _avatar, _construction, _chunkFetch);
         _zone = new ZoneWorldSession(
-            _world, _avatar, _clock, new ZoneGenerators(_gameData.Structures), _gameData.Items, _bag, _locomotion, _construction, _feedback,
-            _chunkFetch, _surroundings);
+            _world, _avatar, _clock, new ZoneGenerators(_gameData.Structures), _locomotion, _construction, _surroundings);
+        _mapNews = new MapNews(_world, _avatar, _chunkFetch, _bag, _gameData.Items, _feedback);
         _comfort = new RoomComfort(_world, _avatar, _gameData.Structures);
         PlacementChecks placementChecks = new(
             _world, _gameData.Structures, _gameData.Items, _bag, _local.Growth, _construction, () => _worldBoss.View);
@@ -394,7 +395,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         // bounties and then the entry elsewhere all take SystemNotice. The config and mod assets come before everything.
         _features = new SessionFeatures(
             _gameData, _refusals, remotes, _remoteFrames, otherActs, blows, _inventory, _stats, statusEffects, _locomotion, _forge,
-            _luckyWheel, _zone, _construction, _journey, _sky,
+            _luckyWheel, _mapNews, _construction, _journey, _sky,
             _chat, _achievements, _bounties, new EnteredElsewhereSession(_connection), _social, _mail, _auction, _trading, _furnace, _chest, _codex, _playerTrade, _duels,
             _guildWars, _party, _pets, _death, _fishing, _farming, _quests, _treasure, _worldBoss, _season, _tower, _rift, _travel,
             _defence, _lightning);
@@ -488,6 +489,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
 
     /// <summary>Gets the way into a world (tests).</summary>
     internal WorldEntry Entry => _entry;
+
+    /// <summary>Gets the zone the player is in (tests).</summary>
+    internal ZoneWorldSession Zone => _zone;
 
     /// <summary>Gets what asks for the chunks (tests).</summary>
     internal ChunkDeltaFetch ChunkFetch => _chunkFetch;

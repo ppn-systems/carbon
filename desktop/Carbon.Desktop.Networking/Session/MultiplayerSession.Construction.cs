@@ -39,7 +39,7 @@ public sealed partial class MultiplayerSession
         _construction.OnChunkDeltaImportedLocked(delta);
     }
 
-    void IWorldInboxSink.ApplyMapPropChanged(in WorldInboxEvent evt) => _zone.ApplyMapPropChanged(in evt);
+    void IWorldInboxSink.ApplyMapPropChanged(in WorldInboxEvent evt) => _mapNews.ApplyMapPropChanged(in evt);
 
-    void IWorldInboxSink.ApplyMapStructureChanged(in WorldInboxEvent evt) => _zone.ApplyMapStructureChanged(in evt);
+    void IWorldInboxSink.ApplyMapStructureChanged(in WorldInboxEvent evt) => _mapNews.ApplyMapStructureChanged(in evt);
 }
