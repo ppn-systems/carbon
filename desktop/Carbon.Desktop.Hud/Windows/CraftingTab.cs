@@ -1,6 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.VectorArt.Items;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Crafting;
@@ -46,8 +49,10 @@ public sealed class CraftingTab : HudPlayerTab
         _widget.DrawSkin(f.SpriteBatch, f.Skin, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse, pointerDown, f.AnimTime, f.ReduceMotion);
         f.SpriteBatch.End();
 
+        DisplaySettings display = _surface.Settings.Display;
+        ThingStageStyle style = new(f.Quality, ForgeSheen.QualityFor(display, _surface.QualityInUse), f.ReduceMotion, display.ReduceFlashes);
         f.Geometry.Begin(f.ScreenProj);
-        _widget.DrawGeometry(f.Geometry, f.World, f.Art, f.ViewportWidth, f.ViewportHeight, f.AnimTime, f.Quality);
+        _widget.DrawGeometry(f.Geometry, f.World, f.Art, f.ViewportWidth, f.ViewportHeight, f.AnimTime, style);
         f.Geometry.End();
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);

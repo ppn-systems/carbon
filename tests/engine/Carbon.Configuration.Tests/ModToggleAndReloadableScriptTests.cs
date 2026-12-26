@@ -50,6 +50,25 @@ public sealed class ModToggleAndReloadableScriptTests : IDisposable
         all[2].IsEnabled.Should().BeFalse();
     }
 
+    [Fact]
+    public void Discovery_APackOffByItsManifestButNamedInTheOrder_IsOn()
+    {
+        this.WriteMod("mod_off", "Off Pack", loadOrder: 10);
+        string manifest = Path.Combine(_root, "mod_off", ModDiscovery.ManifestFileName);
+        File.WriteAllText(manifest, """{"id":"mod_off","name":"Off Pack","version":"1.0.0","enabled":false}""");
+        ModDiscovery.Discover(_root).Should().BeEmpty("nobody chose it");
+
+        ModToggleStore.Save(_root, new ModToggleDocument { LoadOrder = ["mod_off"] });
+
+        ModDiscovery.Discover(_root).Should().ContainSingle().Which.Manifest.Id.Should().Be("mod_off");
+        ModDiscovery.DiscoverAll(_root).Should().ContainSingle().Which.IsEnabled.Should().BeTrue();
+
+        ModToggleStore.Save(_root, new ModToggleDocument { LoadOrder = ["mod_off"], DisabledMods = ["mod_off"] });
+
+        ModDiscovery.Discover(_root).Should().BeEmpty("a pack in both lists stays off");
+        ModDiscovery.DiscoverAll(_root).Should().ContainSingle().Which.IsEnabled.Should().BeFalse();
+    }
+
     [Theory]
     [InlineData("""{"version":1,"rules":null}""")]
     [InlineData("""{"version":1,"rules":[null]}""")]

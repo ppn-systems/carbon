@@ -43,3 +43,7 @@ However, three gaps prevented a Vanilla-Minecraft-grade multiplayer experience w
 ## Note (prompt 229)
 
 The transactional `/reload` of D3 and the file watcher share one answer: taken, or refused with the file and the reason. A script that no longer compiles refuses the whole reload.
+
+## Note (2026-12-26, prompt 329)
+
+Whoever chose a pack has it. A pack is on when `mods.json` does not disable it and either its manifest leaves it on or `loadOrder` names it, so a pack that ships with `"enabled": false` loads once a player, or a server admin, has named it in the order. The file keeps its form; `ModToggleDocument.IsOn` is the one place that says it.

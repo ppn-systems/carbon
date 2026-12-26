@@ -33,6 +33,7 @@ public sealed class HudInput
     private int _focusIndex = -1;
     private int _focusLayer;
     private RectangleF _focusRect;
+    private bool _focusFixed;
     private Vector2? _pointerAtFocus;
     private bool _pointerTookOver;
 
@@ -76,6 +77,7 @@ public sealed class HudInput
             ? (backwards ? count - 1 : 0)
             : (_focusIndex + (backwards ? count - 1 : 1)) % count;
         _focusRect = _focusTargets[_focusIndex];
+        _focusFixed = _focusTargets.IsFixed(_focusIndex);
         _pointerAtFocus = null;
         _pointerTookOver = false;
     }
@@ -111,18 +113,43 @@ public sealed class HudInput
 
     /// <summary>
     /// Drops the focus when another layer is on top or the control under the ring is no longer the one focused, so Enter
-    /// never presses what the ring is not on.
+    /// never presses what the ring is not on. A fixed button keeps it when only its place in the list changed.
     /// </summary>
     public void ValidateFocus(IWorldSession world, int windowWidth, int windowHeight)
     {
         ArgumentNullException.ThrowIfNull(world);
-        if (_focusIndex >= 0 &&
-            (_focusLayer != this.FocusLayer() ||
-             _focusIndex >= this.CollectFocusTargets(world, windowWidth, windowHeight) ||
-             !_focusTargets[_focusIndex].Equals(_focusRect)))
+        if (_focusIndex < 0)
+        {
+            return;
+        }
+
+        if (_focusLayer != this.FocusLayer())
         {
             _focusIndex = -1;
+            return;
         }
+
+        int count = this.CollectFocusTargets(world, windowWidth, windowHeight);
+        _focusIndex = this.Find(_focusRect, _focusIndex, count);
+    }
+
+    // Where the focused control stands now, -1 when it is gone. A list's cell at another index may hold another thing.
+    private int Find(RectangleF rect, int was, int count)
+    {
+        if (was < count && _focusTargets[was].Equals(rect))
+        {
+            return was;
+        }
+
+        for (int i = 0; _focusFixed && i < count; i++)
+        {
+            if (_focusTargets.IsFixed(i) && _focusTargets[i].Equals(rect))
+            {
+                return i;
+            }
+        }
+
+        return -1;
     }
 
     /// <summary>Returns the window-pixel centre of the focused control, where Enter clicks.</summary>

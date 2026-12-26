@@ -90,6 +90,18 @@ public sealed class ProfileSceneTests : IDisposable
     }
 
     [Fact]
+    public void The_line_under_the_name_stands_clear_of_the_look_heading()
+    {
+        using ProfileScene scene = new(_flow, races: TestRaces.Synced().Current);
+        scene.Enter(_context);
+        scene.Update(_context, 0.016);
+
+        // The line starts 4 below the field and is 20 high; the page keeps 8 between blocks.
+        (scene.Page.HeadingTop - scene.Page.NameField.Bounds.Bottom).Should().BeGreaterThanOrEqualTo(4f + 20f + 8f);
+        (scene.Page.OptionBounds(0).Y - scene.Page.HeadingTop).Should().BeGreaterThanOrEqualTo(22f);
+    }
+
+    [Fact]
     public void ProfileScene_SavePersistsNameAndSkin_AndCancelLeavesSettingsUntouched()
     {
         using ProfileScene scene = new(_flow, races: TestRaces.Synced().Current);

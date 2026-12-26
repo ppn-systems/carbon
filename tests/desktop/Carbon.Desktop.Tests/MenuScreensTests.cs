@@ -131,29 +131,32 @@ public sealed class MenuScreensTests : IDisposable
     }
 
     [Fact]
-    public void StartMenuModel_FocusWalksTheButtonsAndWraps()
+    public void StartSceneKeys_WalkTheButtonsAndWrap()
     {
-        StartMenuModel model = new();
-        model.Focus.Should().Be(StartMenuAction.Singleplayer, "Singleplayer starts focused");
-        StartMenuAction[] seen = new StartMenuAction[7];
+        using StartScene start = new(_flow);
+        start.Enter(_context);
+        start.Focus.Should().Be(StartMenuAction.Singleplayer, "Singleplayer starts focused");
+        StartMenuAction Walk(Key key)
+        {
+            this.Press(key);
+            start.Update(_context, 0.016);
+            return start.Focus;
+        }
+
+        StartMenuAction[] seen = new StartMenuAction[6];
         for (int i = 0; i < seen.Length; i++)
         {
-            seen[i] = model.Focus;
-            model.MoveFocus(reverse: false);
+            seen[i] = Walk(Key.Down);
         }
 
         seen.Should().Equal(
-            StartMenuAction.Singleplayer,
             StartMenuAction.Multiplayer,
             StartMenuAction.Language,
             StartMenuAction.Options,
             StartMenuAction.Quit,
             StartMenuAction.Profile,
             StartMenuAction.Singleplayer);
-        model.MoveFocus(reverse: true);
-        model.Focus.Should().Be(StartMenuAction.Singleplayer, "Up steps back one button");
-        model.MoveFocus(reverse: true);
-        model.Focus.Should().Be(StartMenuAction.Profile, "Up from the first button wraps to Profile");
+        Walk(Key.Up).Should().Be(StartMenuAction.Profile, "Up from the first button wraps to Profile");
     }
 
     [Fact]

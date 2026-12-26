@@ -14,7 +14,7 @@ namespace Carbon.Desktop.Hud.Windows;
 internal sealed class HudFocusTargets
 {
     private readonly List<RectangleF> _rects = new(96);
-    private readonly List<(SettingsPageView? Page, int Stop)> _sliders = new(96);
+    private readonly List<(SettingsPageView? Page, int Stop, bool Fixed)> _sliders = new(96);
 
     public int Count => _rects.Count;
 
@@ -26,26 +26,34 @@ internal sealed class HudFocusTargets
         _sliders.Clear();
     }
 
-    public void Add(in RectangleF rect) => this.Add(in rect, null, 0);
+    public void Add(in RectangleF rect) => this.Add(in rect, null, 0, isFixed: false);
+
+    /// <summary>
+    /// Adds a button that is always at its place and nothing else ever is: it keeps the focus when stops before it come
+    /// or go.
+    /// </summary>
+    public void AddFixed(in RectangleF rect) => this.Add(in rect, null, 0, isFixed: true);
 
     /// <summary>Adds slider <paramref name="stop"/> of <paramref name="page"/>.</summary>
-    public void AddSlider(in RectangleF rect, SettingsPageView page, int stop) => this.Add(in rect, page, stop);
+    public void AddSlider(in RectangleF rect, SettingsPageView page, int stop) => this.Add(in rect, page, stop, isFixed: false);
+
+    public bool IsFixed(int index) => _sliders[index].Fixed;
 
     public bool IsSlider(int index) => _sliders[index].Page is not null;
 
     /// <summary>Gives <paramref name="key"/> to the slider at <paramref name="index"/>; other stops take none.</summary>
     public void TakeKey(int index, EditingKey key)
     {
-        (SettingsPageView? page, int stop) = _sliders[index];
+        (SettingsPageView? page, int stop, _) = _sliders[index];
         _ = page?.TakeKey(stop, key);
     }
 
-    private void Add(in RectangleF rect, SettingsPageView? page, int stop)
+    private void Add(in RectangleF rect, SettingsPageView? page, int stop, bool isFixed)
     {
         if (rect.Width > 0f && rect.Height > 0f)
         {
             _rects.Add(rect);
-            _sliders.Add((page, stop));
+            _sliders.Add((page, stop, isFixed));
         }
     }
 }
