@@ -183,4 +183,11 @@ internal sealed class WindowRecordStage : IDisposable
 
     private static CompiledVectorShape Box(VectorBoneId bone, ColorRgba color, float half) =>
         new(VectorShapeKind.Rect, bone, VectorFacingFilter.Any, Vector2.Zero, new Vector2(half * 2f, half), 0f, 0f, color, false, default, 0f, null);
+
+    /// <summary>Gets a window-pixel point and size as the windows take them: on the canvas of the UI scale.</summary>
+    public (Vector2 Point, int Width, int Height) OnCanvas(Vector2 point, int width, int height)
+    {
+        _ui.Resize(width, height);
+        return (_ui.ToCanvas(point), _ui.CanvasWidth, _ui.CanvasHeight);
+    }
 }

@@ -28,6 +28,7 @@ using Carbon.Graphics.Scenes.Abstractions;
 using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.ScreenshotTool;
+using Carbon.ScreenshotTool.Drivers;
 using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
@@ -196,14 +197,14 @@ public sealed class QuietFrameAllocationTests
     {
         IWorldSession session = QuietWorld.For<IWorldSession>();
         session.IsReady.Returns(true);
-        VoyageCaptureDriver rest = new(session, "rest:1,0");
-        VoyageCaptureDriver turn = new(session, "turn");
+        VoyageCaptureDriver rest = new(Capture(session, "CARBON_CAPTURE_VOYAGE", "rest:1,0"));
+        VoyageCaptureDriver turn = new(Capture(session, "CARBON_CAPTURE_VOYAGE", "turn"));
         rest.Update(40);
         turn.Update(40);
 
         // Both ask the session the same, so what one costs above the other is its own.
-        long resting = Quietest(() => _ = rest.Steer(Vector2.Zero));
-        long turning = Quietest(() => _ = turn.Steer(Vector2.Zero));
+        long resting = Quietest(() => _ = rest.Steer(Vector2.Zero, [], Vector2.Zero));
+        long turning = Quietest(() => _ = turn.Steer(Vector2.Zero, [], Vector2.Zero));
 
         resting.Should().BeLessThanOrEqualTo(turning);
     }
@@ -211,15 +212,18 @@ public sealed class QuietFrameAllocationTests
     [Fact]
     public void FishingDriver_AScenarioThatDoesNotFish_SteersForNothing()
     {
-        FishingCaptureDriver driver = new(QuietWorld.For<IWorldSession>(), plan: null);
+        FishingCaptureDriver driver = new(Capture(QuietWorld.For<IWorldSession>(), "CARBON_CAPTURE_FISHING", plan: null));
         Vector2 steered = Vector2.Zero;
 
         // Every scene CI measures steers through this driver on every frame.
-        AllocationResult result = AllocationProbe.Measure(10, warmupIterations: 1, _ => steered = driver.Steer(Vector2.UnitX));
+        AllocationResult result = AllocationProbe.Measure(10, warmupIterations: 1, _ => steered = driver.Steer(Vector2.UnitX, [], Vector2.Zero));
 
         result.Bytes.Should().Be(0L, result.ToString());
         steered.Should().Be(Vector2.UnitX);
     }
+
+    private static CaptureSetup Capture(IWorldSession session, string word, string? plan) =>
+        new(session, Hud: null!, new DesktopOptions(), ToolWords.Read(name => name == word ? plan : null));
 
     // The least a call of several windows costs: a send that went asynchronous does not count.
     private static long Quietest(Action call)

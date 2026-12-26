@@ -113,8 +113,18 @@ public sealed class SocialWindow : HudWindow
         _playerTarget.UpdateActions(social);
     }
 
-    /// <summary>Handles Escape inside the Social modal (closes confirm dialog or blurs focused field first).</summary>
-    public bool HandleSocialEscape() => this.IsOpen && _widget.HandleEscapePressed();
+    internal override bool ServesSoloWorld => false;
+
+    // The confirm question or the focused field goes first; the window closes itself after them (ADR-066).
+    internal override bool TryEscapeBeforeDetails()
+    {
+        if (!_widget.HandleEscapePressed())
+        {
+            this.Registry.Close(this);
+        }
+
+        return true;
+    }
 
     internal override TextFieldBuffer? TextField => this.State.FocusedInput;
 

@@ -184,7 +184,7 @@ public sealed class WorldMapWindowTests : IDisposable
     {
         MapPinEntry pin = this.Explored.Pins.Add(3f, 3f, MapPinIconKind.Home, "Camp")!;
         this.Map.SelectPin(pin, focusNameEditor: true, startBlankDraft: true);
-        TextFieldBuffer field = _hud.Input.TextField!;
+        TextFieldBuffer field = _hud.WorldMapWindow.Map.PinName;
 
         foreach (char letter in "d\bđuo\b\bươ\b\bường")
         {

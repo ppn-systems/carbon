@@ -28,12 +28,11 @@ internal sealed class AccountPasswordInteraction(SettingsWindow window, Func<str
     }
 
     /// <summary>Runs once per frame: the keys of the form, a new request and the answer of the last one.</summary>
-    public void Update(in DesktopInputFrame input, float dt)
+    public void Update(in DesktopInputFrame input)
     {
         SettingsAccountForm form = window.AccountForm;
         if (window.IsCapturingText)
         {
-            form.Tick(dt);
             if (input.ChatTabPressed)
             {
                 form.CycleFocus(input.ShiftHeld);

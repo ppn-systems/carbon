@@ -20,14 +20,14 @@ internal sealed class ConsumableEffects
 {
     private readonly WorldSimulation _simulation;
     private readonly CombatService _combat;
-    private readonly StatusEffectService? _statusEffects;
+    private readonly StatusEffectService _statusEffects;
 
     /// <summary>Initializes a new instance of the <see cref="ConsumableEffects"/> class.</summary>
-    public ConsumableEffects(WorldSimulation simulation, CombatService combat, StatusEffectService? statusEffects = null)
+    public ConsumableEffects(WorldSimulation simulation, CombatService combat, StatusEffectService statusEffects)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _combat = combat ?? throw new ArgumentNullException(nameof(combat));
-        _statusEffects = statusEffects;
+        _statusEffects = statusEffects ?? throw new ArgumentNullException(nameof(statusEffects));
     }
 
     /// <summary>
@@ -39,24 +39,21 @@ internal sealed class ConsumableEffects
         bool restored = this.Restore(state, def, restoreScale);
         bool hasStatusGrant = !string.IsNullOrEmpty(def.GrantsStatusEffect);
         bool hasCleanses = def.CleansesStatusEffects.Count > 0;
-        if (_statusEffects is not null)
+        for (int i = 0; i < def.CleansesStatusEffects.Count; i++)
         {
-            for (int i = 0; i < def.CleansesStatusEffects.Count; i++)
-            {
-                _ = _statusEffects.RemoveByKey(state.Entity, def.CleansesStatusEffects[i]);
-            }
+            _ = _statusEffects.RemoveByKey(state.Entity, def.CleansesStatusEffects[i]);
+        }
 
-            if (hasStatusGrant)
-            {
-                byte level = (byte)Math.Clamp(def.GrantsStatusLevel, 1, byte.MaxValue);
-                _ = _statusEffects.Apply(
-                    state.Entity,
-                    def.GrantsStatusEffect!,
-                    StatusSource.Food,
-                    (ushort)def.Id,
-                    def.GrantsStatusDurationSeconds,
-                    level);
-            }
+        if (hasStatusGrant)
+        {
+            byte level = (byte)Math.Clamp(def.GrantsStatusLevel, 1, byte.MaxValue);
+            _ = _statusEffects.Apply(
+                state.Entity,
+                def.GrantsStatusEffect!,
+                StatusSource.Food,
+                (ushort)def.Id,
+                def.GrantsStatusDurationSeconds,
+                level);
         }
 
         return restored || hasStatusGrant || hasCleanses;

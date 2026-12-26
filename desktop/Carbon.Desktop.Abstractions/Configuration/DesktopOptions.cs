@@ -61,9 +61,6 @@ public sealed class DesktopOptions
     /// <summary>Gets or sets a value indicating whether the runner closes automatically after capture.</summary>
     public bool AutoExit { get; init; }
 
-    /// <summary>Gets or sets a player panel tab to open once in the world (<c>CARBON_OPEN_PANEL=character</c>), for screenshots.</summary>
-    public string? OpenPanel { get; init; }
-
     /// <summary>Gets or sets a fixed mouse position in window pixels (<c>CARBON_CAPTURE_MOUSE=x,y</c>), for screenshots of hover states.</summary>
     public (float X, float Y)? CaptureMouse { get; init; }
 
@@ -324,7 +321,6 @@ public sealed class DesktopOptions
     {
         Func<string, string?> get = readEnv ?? Environment.GetEnvironmentVariable;
 
-
         int? focusX = null;
         int? focusY = null;
         if (get("CARBON_FOCUS_TILE") is { Length: > 0 } focus &&
@@ -372,13 +368,11 @@ public sealed class DesktopOptions
             ? Math.Clamp(parsedFrames, 0, 240)
             : 0;
 
-
         (string? walk, float walkSeconds) = SplitWalk(get("CARBON_AUTO_WALK"));
 
         int frameStatsFrames = int.TryParse(get("CARBON_FRAME_STATS"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsedStats)
             ? Math.Clamp(parsedStats, 0, 100_000)
             : 0;
-
 
         string serverHost = get("CARBON_SERVER_HOST") is { Length: > 0 } host ? host.Trim() : "127.0.0.1";
         ushort serverTcpPort = ushort.TryParse(get("CARBON_TCP_PORT") ?? get("CARBON_SERVER_PORT"), NumberStyles.Integer, CultureInfo.InvariantCulture, out ushort parsedPort) && parsedPort > 0
@@ -450,7 +444,6 @@ public sealed class DesktopOptions
             AutoAttackSeconds = float.TryParse(get("CARBON_AUTO_ATTACK"), NumberStyles.Float, CultureInfo.InvariantCulture, out float autoAttack)
                 ? Math.Clamp(autoAttack, 0f, 60f)
                 : 0f,
-            OpenPanel = get("CARBON_OPEN_PANEL") is { Length: > 0 } panel ? panel.Trim() : null,
             CaptureMouse = ParsePoint(get("CARBON_CAPTURE_MOUSE")),
             CaptureModal = get("CARBON_CAPTURE_MODAL") is { Length: > 0 } modal ? modal.Trim().ToLowerInvariant() : string.Empty,
             CaptureSubject = get("CARBON_CAPTURE_SUBJECT") is { Length: > 0 } captureSubject ? captureSubject.Trim().ToLowerInvariant() : string.Empty,
