@@ -72,7 +72,7 @@ public static class InventoryBinaryCodec
     /// <summary>
     /// Attempts to deserialize <paramref name="data"/> into <paramref name="target"/>.
     /// Accepts only the current format (v2, ADR-093); any other payload is refused, and the caller treats the record as
-    /// having no inventory (<c>CharacterPersistenceService.LoadInventory</c> grants the starter loadout). Non-finite or negative
+    /// having no inventory (<c>StoredCharacter.LoadInventory</c> grants the starter loadout). Non-finite or negative
     /// durability loads as <c>0</c>, and a repeated slot index keeps its first entry.
     /// </summary>
     /// <param name="data">Raw persisted inventory bytes.</param>

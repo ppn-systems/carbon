@@ -46,8 +46,11 @@ internal sealed class CharacterParts
         built.Creature.LateStatuses.Set(this.StatusEffects);
         this.NeedsStatuses = new NeedsStatusEffects(built.Ground.Simulation, this.StatusEffects);
         this.MonsterHits = new MonsterHitStatuses(this.StatusEffects, built.Creature.CreatureCatalog, built.Ground.Entropy);
-        this.Persistence = new CharacterPersistenceService(built.Ground.Simulation, this.Needs, this.StatusEffects, savedStatuses, built.Ground.Time, built.Ground.CharacterWrites);
-        this.Owed = new Persistence.OwedCharacters(built.Dependencies.FarmPlots is null ? null : built.Ground.FarmBook, this.Persistence, built.Ground.Players, built.Ground.Flusher);
+        this.SaveHolds = new CharacterSaveHolds(built.Ground.CharacterWrites);
+        this.Exchanges = new CharacterExchanges();
+        this.Records = new CharacterRecords(built.Ground.Simulation, this.Needs, this.StatusEffects, savedStatuses, built.Ground.Time, built.Ground.CharacterWrites);
+        this.SaveQueue = new CharacterSaveQueue(this.Records, this.SaveHolds, this.Exchanges, built.Ground.Simulation, built.Ground.CharacterWrites, built.Ground.Time);
+        this.Owed = new Persistence.OwedCharacters(built.Dependencies.FarmPlots is null ? null : built.Ground.FarmBook, this.SaveHolds, this.SaveQueue, built.Ground.Players, built.Ground.Flusher);
         this.LateSaves = new();
         this.Inventory = new InventoryService(
             built.Ground.Simulation,
@@ -64,8 +67,8 @@ internal sealed class CharacterParts
         this.Blocks = new(() => built.Ground.Shared.BlockList.OrNull);
         this.TradeTable = new PlayerTradeTable(built.Dependencies.TickRate);
         this.DuelTable = new Duels.DuelTable(built.Dependencies.TickRate);
-        TradePairCheck tradePair = new(this.Proximity, this.Persistence, built.Ground.Players);
-        this.BagLocks = new BagLocks(built.Ground.Players, this.TradeTable, this.Persistence);
+        TradePairCheck tradePair = new(this.Proximity, this.SaveHolds, built.Ground.Players);
+        this.BagLocks = new BagLocks(built.Ground.Players, this.TradeTable, this.SaveHolds);
         this.Commerce = new EconomyService(built.Ground.Entropy, built.Dependencies.TickRate, built.Ground.Tables, built.Ground.Clock, built.Creature.GroundLoot, built.Ground.BagReplicator, built.Ground.ChunkWorld.NavGrid);
         this.ProgressionService = new CharacterProgressionService(built.Ground.Simulation, built.Dependencies.Progression, built.Creature.CreatureCatalog, built.Ground.Tables,
             built.Ground.Clock, state => this.Changes!.MarkDirty(state, inventoryChanged: false), built.Ground.BagReplicator.StageWallet, built.Ground.Entropy);
@@ -86,10 +89,10 @@ internal sealed class CharacterParts
         QuestRules quests = QuestRules.Compile(
             built.Dependencies.Quests, built.Creature.CreatureCatalog, built.Ground.Tables.ItemRules.ItemCatalog, built.Ground.Npcs);
         this.StoredBests = new Quests.StoredBests(built.Ground.Shared.TowerLedger, this.RiftLedger, built.Ground.Logger);
-        QuestJournal questJournal = new(built.Ground.Outbound, this.Persistence, this.Chat, quests);
+        QuestJournal questJournal = new(built.Ground.Outbound, this.Chat, quests);
         this.QuestGoals = new Quests.QuestGoals(quests, questJournal, this.ProgressionService, built.Ground.Traits.IsRift);
         // What is built above reads it only inside lambdas, so it waits for the goals it reads again.
-        this.Changes = new Persistence.CharacterChanges(this.Persistence, this.Codex, this.QuestGoals);
+        this.Changes = new Persistence.CharacterChanges(this.Exchanges, this.Codex, this.QuestGoals);
         this.QuestBest = new Quests.QuestStoredBest(built.Gate, built.Ground.Players, quests, this.QuestGoals, this.StoredBests);
         QuestAcceptance questAcceptance = new(quests, questJournal, this.QuestGoals, new Quests.QuestHeadStart(built.Ground.ChunkWorld, built.Ground.ChunkWorld.Construction), this.QuestBest);
         this.QuestEntry = new Quests.QuestEntry(quests, questJournal, questAcceptance, this.QuestBest);
@@ -98,13 +101,13 @@ internal sealed class CharacterParts
         this.QuestRequests = new Quests.QuestRequests(built.Gate, built.Ground.Players, this.BagLocks, quests, questAcceptance, questHandIn, questJournal, built.Ground.Commands);
 
         this.PlayerDeeds = new Deeds.PlayerDeeds(this.AchievementRecorder, this.QuestGoals);
-        PlayerTrade.TradeAftermath tradeAftermath = new(this.ProgressionService, this.Changes, this.Persistence, this.Updates, this.AchievementRecorder, built.Ground.Simulation);
+        PlayerTrade.TradeAftermath tradeAftermath = new(this.ProgressionService, this.Changes, this.Exchanges, this.Updates, this.AchievementRecorder, built.Ground.Simulation);
         PlayerTradeAnnouncer tradeAnnouncer = new(built.Ground.Players, built.Ground.Outbound, built.Ground.Clock, built.Dependencies.TickRate);
         PlayerTradeSwap swap = new(built.Ground.Tables, built.Ground.BagReplicator, tradeAftermath.OnTradedLocked, built.Ground.Logger);
         this.PlayerTrade = new PlayerTradeService(built.Ground.Players, built.Ground.Clock, this.TradeTable, tradePair, new PlayerTradeRequestRule(this.TradeTable, this.DuelTable, this.Blocks, tradePair, built.Dependencies.TickRate),
             new PlayerTradeWindow(this.TradeTable, built.Ground.Players, built.Ground.Clock, tradePair, swap, tradeAnnouncer), built.Ground.Invitations, tradeAnnouncer);
-        this.HarvestAftermath = new Props.HarvestAftermath(this.Persistence, this.AchievementRecorder, this.Power, this.Changes);
-        this.BagExchanges = new Players.BagExchanges(this.Changes, this.Persistence);
+        this.HarvestAftermath = new Props.HarvestAftermath(this.Exchanges, this.AchievementRecorder, this.Power, this.Changes);
+        this.BagExchanges = new Players.BagExchanges(this.Changes, this.Exchanges);
     }
 
     internal AchievementRecorder AchievementRecorder { get; }
@@ -154,7 +157,13 @@ internal sealed class CharacterParts
 
     internal Persistence.OwedCharacters Owed { get; }
 
-    internal CharacterPersistenceService Persistence { get; }
+    internal CharacterExchanges Exchanges { get; }
+
+    internal CharacterRecords Records { get; }
+
+    internal CharacterSaveHolds SaveHolds { get; }
+
+    internal CharacterSaveQueue SaveQueue { get; }
 
     internal Deeds.PlayerDeeds PlayerDeeds { get; }
 

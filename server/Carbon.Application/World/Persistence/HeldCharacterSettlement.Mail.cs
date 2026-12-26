@@ -20,7 +20,7 @@ internal sealed partial class HeldCharacterSettlement
             _ = StackTransfer.PutInBag(bag, in stacks[i], StackTransfer.AnySlot, _tables.ItemRules.GetMaxStackSize((ushort)stacks[i].ItemId));
         }
 
-        CharacterRecord record = _persistence.BuildRecord(state, serializeInventory: true);
+        CharacterRecord record = this.BuildRecord(state);
         for (int i = 0; i < before.Length; i++)
         {
             bag.SetSlot(i, before[i]);
