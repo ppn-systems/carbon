@@ -1,0 +1,61 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Threading.Tasks;
+using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.S2C;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Networking.Replication;
+using Carbon.Desktop.Networking.Session;
+using Carbon.Simulation.World;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>Whoever stands up where they were killed is seen standing by the others.</summary>
+public sealed class RevivedFigureTests
+{
+    private const ulong Other = 700UL;
+
+    [Fact]
+    public async Task ADeltaNewerThanTheDeath_ShowsThemStanding_AnOlderOneDoesNot()
+    {
+        MultiplayerSession session = new(new DesktopOptions());
+        session.ReplicatedWorld.Simulation = new WorldSimulation(tickRate: 30);
+        RemoteEntitySession remotes = session.Feature<RemoteEntitySession>();
+        using EntitySpawn spawn = new()
+        {
+            NetworkId = Other,
+            Kind = EntityKind.Player,
+            Name = "other",
+            Radius = 8f,
+            CurrentHealth = 30f,
+            MaxHealth = 30f,
+        };
+        remotes.OnEntitySpawn(spawn);
+        using EntityDeltaBatch before = Delta(tick: 60UL, health: 30f);
+        remotes.OnEntityDeltaBatch(before);
+        using CombatHit kill = new() { AttackerNetworkId = 5UL, DefenderNetworkId = Other, Damage = 30f, IsKilled = true };
+        session.Feature<CombatHitSession>().OnCombatHit(kill);
+
+        using EntityDeltaBatch late = Delta(tick: 59UL, health: 12f);
+        remotes.OnEntityDeltaBatch(late);
+        session.RemoteEntities.Should().ContainSingle().Which.CurrentHealth.Should().Be(0f, "the health is older than the death");
+
+        using EntityDeltaBatch revived = Delta(tick: 64UL, health: 15f);
+        remotes.OnEntityDeltaBatch(revived);
+        session.RemoteEntities.Should().ContainSingle().Which.CurrentHealth.Should().Be(15f);
+        await session.DisposeAsync().ConfigureAwait(true);
+    }
+
+    private static EntityDeltaBatch Delta(ulong tick, float health) => new()
+    {
+        ServerTick = tick,
+        NetworkIds = new[] { Other },
+        PositionsX = new[] { 0f },
+        PositionsY = new[] { 0f },
+        VelocitiesX = new[] { 0f },
+        VelocitiesY = new[] { 0f },
+        CurrentHealths = new[] { health },
+    };
+}

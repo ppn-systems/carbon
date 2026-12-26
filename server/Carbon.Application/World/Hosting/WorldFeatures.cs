@@ -166,6 +166,13 @@ internal sealed class WorldFeatures
     public IBuildPermissionStore? BuildPermissionStore { get; init; }
     public required BurningFurnaces BurningFurnaces { get; init; }
     public required FishingCast Cast { get; init; }
+    public required SeasonRequests SeasonRequests { get; init; }
+
+    public required FarmRequests FarmRequests { get; init; }
+
+    public required ShrineRequests ShrineRequests { get; init; }
+
+    public required FishingRequests FishingRequests { get; init; }
     public required Persistence.CharacterChanges Changes { get; init; }
     public required CharacterWriteLedger CharacterWrites { get; init; }
     public required IChunkDeltaStore ChunkDeltaStore { get; init; }

@@ -434,7 +434,7 @@ public sealed class OperatorCommandTests
 
         public async Task<DuelResult> DuelCommandAsync(ulong from, DuelAction action, ulong other)
         {
-            Task<WorldMutationOutcome> pending = this.Fixture.Directory.Duels
+            Task<WorldMutationOutcome> pending = this.Fixture.Directory.DuelsOf(from)
                 .SubmitDuelCommandAsync(from, action, this.Fixture.Player(other).Session.PlayerNetworkId).AsTask();
             this.Step(1);
             return (DuelResult)(await pending.ConfigureAwait(true)).Revision;

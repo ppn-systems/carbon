@@ -100,7 +100,8 @@ internal sealed class ChestBulkTransfer(TimeProvider time)
         }
 
         ItemSlot item = take ? chest.Slots[slot] : bag[slot];
-        if (take ? !HasRoom(bag[..PlayerInventoryLayout.BagLimit], in item, rules) : !HasRoom(chest.Slots, in item, rules))
+        ReadOnlySpan<ItemSlot> target = take ? bag[..PlayerInventoryLayout.BagLimit] : chest.Slots;
+        if (!StackTransfer.HasRoom(target, in item, rules.GetMaxStackSize(item.ItemId)))
         {
             this.Stop();
             return take ? "chest.error.bag_full" : "chest.error.full";
@@ -121,22 +122,6 @@ internal sealed class ChestBulkTransfer(TimeProvider time)
         _sentAt = _time.GetTimestamp();
         _hasSent = true;
         return null;
-    }
-
-    /// <summary>Gets whether <paramref name="target"/> has a free slot or a stack that takes more of <paramref name="incoming"/>.</summary>
-    public static bool HasRoom(ReadOnlySpan<ItemSlot> target, in ItemSlot incoming, ItemRules rules)
-    {
-        int maxStack = rules.GetMaxStackSize(incoming.ItemId);
-        for (int i = 0; i < target.Length; i++)
-        {
-            ItemSlot slot = target[i];
-            if (slot.IsEmpty || (incoming.IsStackable && slot.IsStackable && slot.ItemId == incoming.ItemId && slot.Quantity < maxStack))
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private static int NextInChest(ChestView chest)

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Desktop.Abstractions.Identity;
@@ -10,6 +11,7 @@ using Carbon.Desktop.Audio;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Networking.Servers;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Camera;
 using NSubstitute;
 
@@ -41,6 +43,9 @@ internal sealed class MenuFlowBuilder
 
     public GameAudio? Audio { get; init; }
 
+    /// <summary>Gets what compiles the vector art; the program's own when not set.</summary>
+    public Func<IReadOnlyList<string>?, IVectorArtLibrary?>? CompileArt { get; init; }
+
     public Func<float?> ReadUiScaleChoice { get; init; } = static () => null;
 
     /// <summary>Gets the player's files; in memory unless the test keeps them on disk.</summary>
@@ -56,7 +61,7 @@ internal sealed class MenuFlowBuilder
         try
         {
             ui = new UiScaleState(this.ReadUiScaleChoice);
-            mods = new EffectiveModAssets(this.Session, this.Options, this.ModAssets, ui, this.Audio, this.Files.Settings.Settings);
+            mods = new EffectiveModAssets(this.Session, this.Options, this.ModAssets, ui, this.Audio, this.Files.Settings.Settings, this.CompileArt);
             MenuNotice notice = new();
             PlayTarget target = new(this.Options, this.Servers);
             MenuFlow flow = new(

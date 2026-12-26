@@ -39,7 +39,7 @@ internal sealed class ActionSession : SessionFeature
     private readonly InventorySession _inventory;
     private readonly LocomotionSession _locomotion;
     private readonly StatusEffectState _statusEffects;
-    private readonly RemoteEntitySession _remotes;
+    private readonly TargetLock _target;
     private readonly LocalActionState _action;
     private readonly OwnActs _acts;
     private readonly FishingSession _fishing;
@@ -59,7 +59,7 @@ internal sealed class ActionSession : SessionFeature
         InventorySession inventory,
         LocomotionSession locomotion,
         StatusEffectState statusEffects,
-        RemoteEntitySession remotes,
+        TargetLock target,
         LocalActionState action,
         OwnActs acts,
         FishingSession fishing,
@@ -77,7 +77,7 @@ internal sealed class ActionSession : SessionFeature
         _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
         _locomotion = locomotion ?? throw new ArgumentNullException(nameof(locomotion));
         _statusEffects = statusEffects ?? throw new ArgumentNullException(nameof(statusEffects));
-        _remotes = remotes ?? throw new ArgumentNullException(nameof(remotes));
+        _target = target ?? throw new ArgumentNullException(nameof(target));
         _action = action ?? throw new ArgumentNullException(nameof(action));
         _acts = acts ?? throw new ArgumentNullException(nameof(acts));
         _fishing = fishing ?? throw new ArgumentNullException(nameof(fishing));
@@ -123,7 +123,7 @@ internal sealed class ActionSession : SessionFeature
                 archetype = null;
             }
 
-            targetNetId = _remotes.LockedTargetNetworkId;
+            targetNetId = _target.NetworkId;
             onActionLock = _local.SkillActionLockRemaining > 0.02f;
             mana = _local.Mana;
         }
@@ -324,7 +324,7 @@ internal sealed class ActionSession : SessionFeature
         lock (_world.Gate)
         {
             heldItemId = _inventory.Container.GetSlot(_inventory.SelectedSlot).ItemId;
-            targetNetId = _remotes.LockedTargetNetworkId;
+            targetNetId = _target.NetworkId;
         }
 
         _acts.Pose(

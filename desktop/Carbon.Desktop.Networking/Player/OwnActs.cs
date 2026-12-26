@@ -119,15 +119,6 @@ internal sealed class OwnActs
     public void Pose(ActionAnimationKind kind, uint heldItemId, Vector2 toward, float impactDistance = 0f, bool onTile = false, bool mends = false)
     {
         Vector2 aim = toward.LengthSquared() > 1e-4f ? Vector2.Normalize(toward) : _action.Facing;
-        _action.AimDirection = aim;
-        _action.Facing = aim;
-
-        byte comboStep = _action.NextComboStep(kind);
-        float seconds = ActionDurations.Seconds(kind, comboStep);
-        _action.Action = new ActionState(kind, seconds, seconds, aim, heldItemId, comboStep, impactDistance, onTile, mends);
-        if (HeroAttackTiming.IsSwing(kind, comboStep))
-        {
-            _action.SwingTimer = seconds;
-        }
+        _action.Begin(kind, aim, heldItemId, impactDistance, onTile, mends);
     }
 }

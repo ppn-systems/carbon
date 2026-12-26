@@ -205,7 +205,7 @@ public sealed class ConstructionPhase2BuildTests
             _ = transports.ResolveLogicalConnectionId(conn).Returns(42UL);
             IPacketSender sender = Substitute.For<IPacketSender>();
 
-            MapHandlers handlers = new(world, transports);
+            MapHandlers handlers = new(world, transports, Substitute.For<IConnectionPort<IWorldFarmingService>>());
 
             IPacketContext<MapStructureRepair> repairCtx = Substitute.For<IPacketContext<MapStructureRepair>>();
             using MapStructureRepair repairPkt = new() { TileX = 3, TileY = 4 };

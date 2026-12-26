@@ -8,7 +8,6 @@ using System.Threading;
 using System;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.World.Commerce;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Hosting.Composition;
 using Carbon.Application.World.Actors;
@@ -147,23 +146,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
     }
 
-    /// <summary>Gets trading with village traders (ADR-025).</summary>
-    public IWorldTradeService Trade => _parts.Trade;
-
-    /// <inheritdoc/>
-    public IWorldSmeltingService Smelting => _parts.Furnaces;
-
-    /// <inheritdoc/>
-    public IWorldStorageService Storage => _parts.Chests;
-
     /// <summary>Gets the chest service itself, for tests that seed and inspect chests.</summary>
     internal ChestService Chests => _parts.Chests;
-
-    /// <inheritdoc/>
-    public IWorldPlayerTradeService PlayerTrade => _parts.PlayerTrade;
-
-    /// <inheritdoc/>
-    public IWorldBountyService Bounties => _parts.WorldBounties;
 
     internal Task WaitForCodexHydrationAsync() => _parts.CodexLoader.WaitForPendingHydrationsAsync();
 
@@ -334,6 +318,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     /// <summary>Gets where the build and door rights are kept, where they are kept at all.</summary>
     internal IBuildPermissionStore? BuildPermissionStore => _parts.BuildPermissionStore;
 
+    /// <summary>Gets the finished parts, for the ports of this world.</summary>
+    internal Hosting.WorldFeatures Features => _parts;
+
     /// <summary>Hydrates persisted chunk deltas and trader state from storage into the world before accepting players.</summary>
     public async Task InitializeFromStoreAsync(CancellationToken ct = default) =>
         await this.InitializeFromStoreAsync(await _parts.ChunkDeltaStore.LoadAllAsync(ct).ConfigureAwait(false), ct).ConfigureAwait(false);
@@ -410,7 +397,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _parts.Chests.RebuildLocked();
             _parts.Doors.CloseAutoOpenedLocked();
 
-            // Last: who is watered takes the plots, the sprinklers built again and the rights, which the host loaded before this.
+            // Last: who is watered takes the plots, the sprinklers built again and the rights, which WorldLoader loaded before this.
             _parts.Fields?.Import.RestoreSprinklers();
         }
     }

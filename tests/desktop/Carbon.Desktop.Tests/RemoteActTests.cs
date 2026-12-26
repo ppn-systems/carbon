@@ -2,7 +2,6 @@
 
 using System.Linq;
 using System.Numerics;
-using System.Reflection;
 using System.Threading.Tasks;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
@@ -77,7 +76,7 @@ public sealed class RemoteActTests
         MultiplayerSession session = Arrange();
         using PlayerActed packet = new() { NetworkId = Other + 1UL, Act = PlayerAct.Kneel };
 
-        Remotes(session).OnPlayerActed(packet);
+        session.Feature<OtherActsSession>().OnPlayerActed(packet);
 
         session.RemoteEntities.Should().ContainSingle().Which.ActiveActionKind.Should().Be(ActionAnimationKind.None);
         await session.DisposeAsync().ConfigureAwait(true);
@@ -105,9 +104,6 @@ public sealed class RemoteActTests
     private static void Act(MultiplayerSession session, PlayerAct act, ushort itemId)
     {
         using PlayerActed packet = new() { NetworkId = Other, Act = act, ItemId = itemId, AimX = 190f, AimY = 100f };
-        Remotes(session).OnPlayerActed(packet);
+        session.Feature<OtherActsSession>().OnPlayerActed(packet);
     }
-
-    private static RemoteEntitySession Remotes(MultiplayerSession session) =>
-        (RemoteEntitySession)typeof(MultiplayerSession).GetField("_remotes", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
 }
