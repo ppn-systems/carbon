@@ -127,11 +127,7 @@ internal sealed class FishingCaptureDriver(IWorldSession session, string? plan)
         Vector2 player = session.LocalPlayerInterpolatedPosition;
         if (!_found)
         {
-            bool shallow = _plan.EndsWith(",shallow", StringComparison.Ordinal);
-            Func<ChunkWorld2D, Vector2, bool> shore = shallow ? ShoreSearch.IsShallowFacingEast : ShoreSearch.IsShoreFacingEast;
-            _found = ShoreSearch.TryFind(session.ChunkWorld, player, (world, at) => shore(world, at) && !_tried.Contains(at) && this.IsQuiet(at), out _stand)
-                || ShoreSearch.TryFind(session.ChunkWorld, player, (world, at) => shore(world, at) && !_tried.Contains(at), out _stand);
-            _sought = _frame;
+            this.Seek(player);
         }
 
         _arrived |= _found && Vector2.DistanceSquared(_stand, player) < 36f;
@@ -142,6 +138,17 @@ internal sealed class FishingCaptureDriver(IWorldSession session, string? plan)
             _found = false;
         }
         return _found && !_arrived ? Vector2.Normalize(_stand - player) : Vector2.Zero;
+    }
+
+    // A method of its own: its search captures, and a capture is allocated on every call of the method that holds it,
+    // which Steer is, every frame of every scenario.
+    private void Seek(Vector2 player)
+    {
+        bool shallow = _plan.EndsWith(",shallow", StringComparison.Ordinal);
+        Func<ChunkWorld2D, Vector2, bool> shore = shallow ? ShoreSearch.IsShallowFacingEast : ShoreSearch.IsShoreFacingEast;
+        _found = ShoreSearch.TryFind(session.ChunkWorld, player, (world, at) => shore(world, at) && !_tried.Contains(at) && this.IsQuiet(at), out _stand)
+            || ShoreSearch.TryFind(session.ChunkWorld, player, (world, at) => shore(world, at) && !_tried.Contains(at), out _stand);
+        _sought = _frame;
     }
 
     private bool IsQuiet(Vector2 at)
