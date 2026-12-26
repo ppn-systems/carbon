@@ -44,7 +44,7 @@ internal sealed class AirshipBalloonRenderer
 
     public void Draw(
         GeometryBatch batch, ReadOnlySpan<(int Tx, int Ty)> balloons, List<PointLight> lights, float tileSize, in ViewBounds view,
-        in BalloonSky sky, HeroSight sight, ReadOnlySpan<(int Tx, int Ty)> flaring)
+        in BalloonSky sky, HeroSight sight, ReadOnlySpan<(int Tx, int Ty)> flaring = default)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(lights);

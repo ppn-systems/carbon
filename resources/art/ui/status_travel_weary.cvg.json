@@ -29,6 +29,28 @@
           0
         ],
         [
+          0.8,
+          5.5
+        ],
+        [
+          -5,
+          5.5
+        ]
+      ],
+      "color": "#9A6B42",
+      "outlineColor": "#2B1A12",
+      "outlineThickness": 0.9,
+      "bone": "root",
+      "facing": "any"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          0.8,
+          0
+        ],
+        [
           4.5,
           1.5
         ],
@@ -41,7 +63,7 @@
           5.5
         ],
         [
-          -5,
+          0.8,
           5.5
         ]
       ],
@@ -191,16 +213,34 @@
           -4.8
         ],
         [
+          4.5,
+          -4.8
+        ]
+      ],
+      "color": "#DCEBFF",
+      "outlineColor": "#1E2A44",
+      "outlineThickness": 0.9,
+      "bone": "root",
+      "facing": "any"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          4.5,
+          -4.8
+        ],
+        [
+          5.7,
+          -4.8
+        ],
+        [
           7.6,
           -2
         ],
         [
           2.6,
           -2
-        ],
-        [
-          4.5,
-          -4.8
         ]
       ],
       "color": "#DCEBFF",
