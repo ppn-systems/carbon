@@ -37,7 +37,7 @@ internal sealed class RiftOfferService
     private readonly IWorldJourneys _journeys;
     private readonly RiftService _rift;
     private readonly RiftService _hub;
-    private readonly IWorldOutboundSink _outbound;
+    private readonly IPlayerStateSink _outbound;
     private readonly Func<ISystemNoticeService?> _notices;
     private readonly string _riftWorldId;
     private readonly string _hubWorldId;
@@ -65,7 +65,7 @@ internal sealed class RiftOfferService
         IWorldJourneys journeys,
         RiftService rift,
         RiftService hub,
-        IWorldOutboundSink outbound,
+        IPlayerStateSink outbound,
         Func<ISystemNoticeService?> notices,
         string riftWorldId,
         string hubWorldId,

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Host.Networking.Sinks;
 using Carbon.Contracts.Entities.S2C;
-using Carbon.Host.Networking;
 using FluentAssertions;
 using Xunit;
 using Carbon.Abstractions.World.Snapshots;
@@ -26,7 +26,7 @@ public sealed class ArmorFxPacketFillTests
     {
         using EntityEquipmentChanged pkt = new();
 
-        WorldOutboundSink.FillArmorFx(pkt, in s_distinct);
+        EntityReplicationSink.FillArmorFx(pkt, in s_distinct);
 
         (pkt.HeadUpgradeLevel, pkt.ChestUpgradeLevel, pkt.LegsUpgradeLevel, pkt.FeetUpgradeLevel).Should().Be((1, 2, 3, 4));
         (pkt.HeadEnchantGlow, pkt.ChestEnchantGlow, pkt.LegsEnchantGlow, pkt.FeetEnchantGlow).Should().Be((0x11, 0x22, 0x33, 0x44));
@@ -37,7 +37,7 @@ public sealed class ArmorFxPacketFillTests
     {
         using EntitySpawn pkt = new();
 
-        WorldOutboundSink.FillArmorFx(pkt, in s_distinct);
+        EntityReplicationSink.FillArmorFx(pkt, in s_distinct);
 
         (pkt.HeadUpgradeLevel, pkt.ChestUpgradeLevel, pkt.LegsUpgradeLevel, pkt.FeetUpgradeLevel).Should().Be((1, 2, 3, 4));
         (pkt.HeadEnchantGlow, pkt.ChestEnchantGlow, pkt.LegsEnchantGlow, pkt.FeetEnchantGlow).Should().Be((0x11, 0x22, 0x33, 0x44));

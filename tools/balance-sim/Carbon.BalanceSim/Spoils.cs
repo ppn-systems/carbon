@@ -28,7 +28,7 @@ internal sealed class Spoils(BalanceContent content, CharacterState state, Train
     public void Take(MonsterDefinition def, in ScaledMonsterStats monster, MonsterRank rank, bool isNight, int partyDivisor = 1)
     {
         // ADR-080: uncapped SM + TN reward from the monster's finite ExperiencePool, proportional to damage share in a party.
-        int attackerStage = _progression.GetEquivalentStage(state.Hero.Power);
+        int attackerStage = _progression.StagePower.GetEquivalentStage(state.Hero.Power);
         ulong share = killPower.Of(in monster, rank, isNight, attackerStage) / (ulong)Math.Max(1, partyDivisor);
         ulong reward = Math.Max(1UL, share);
         state.Hero.Power = state.Hero.Power <= ulong.MaxValue - reward ? state.Hero.Power + reward : ulong.MaxValue;

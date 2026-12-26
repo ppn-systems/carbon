@@ -135,13 +135,13 @@ public sealed class LunarAndBloodMoonTests
         AuthoritativeWorld world = harness.World;
         ulong connId = harness.Connections[0];
         RecordingOutboundSink sink =
-            (RecordingOutboundSink)world.OutboundSink;
+            (RecordingOutboundSink)world.Sinks.Commands;
 
         ManualClock clock = new(new DateTimeOffset(2026, 12, 8, 12, 0, 0, TimeSpan.Zero));
         RoleCatalog roles = RoleCatalog.CreateDefault();
         RoleCommandAuthorization auth = new(roles);
         ConnectionRoleTracker tracker = new(auth);
-        ChatParts chat = new(new ChatRules(), world.OutboundSink, null, () => world.CurrentTick);
+        ChatParts chat = new(new ChatRules(), world.Sinks.Chat, null, () => world.CurrentTick);
         Guid accountId = Guid.NewGuid();
         CompiledRole ownerRole = tracker.RegisterSession(connId, accountId, "owner", "owner");
         _ = world.Players.TryGetByConnection(connId, out PlayerState? pState);
@@ -151,7 +151,7 @@ public sealed class LunarAndBloodMoonTests
             World = world,
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,
-            OutboundSink = world.OutboundSink,
+            OutboundSink = world.Sinks.Commands,
             Authorization = auth,
             RoleTracker = tracker,
             Accounts = NSubstitute.Substitute.For<IAccountStore>(),

@@ -11,8 +11,6 @@ using Carbon.Economy;
 using Carbon.Host.Configuration;
 using Carbon.Infrastructure.Config;
 using Carbon.Testing;
-using NSubstitute;
-using Carbon.Abstractions.World.Sinks;
 
 namespace Carbon.Host.Tests;
 
@@ -44,7 +42,7 @@ internal sealed class ReloadFixture : IDisposable
         this.Config = GameConfigStore.Load(
             _configDir, Program.ServerOnlyDocuments, Path.Combine(_root, "mods"), operatorDocuments: Program.OperatorDocuments);
         ServerGameConfig data = ServerGameConfig.Load(this.Config.Catalog);
-        this.World = TestWorld.Create(Substitute.For<IWorldOutboundSink>(), d => d with
+        this.World = TestWorld.Create(new TestSinks(), d => d with
         {
             NeedsConfig = data.Needs,
             FoodCatalog = data.Food,

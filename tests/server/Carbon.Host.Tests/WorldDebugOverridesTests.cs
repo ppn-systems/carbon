@@ -23,7 +23,6 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Worlds;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 using Carbon.Testing;
 
@@ -293,10 +292,10 @@ public sealed class WorldDebugOverridesTests
     private static CharacterRecord CreateHero() =>
         new(Guid.NewGuid(), Guid.NewGuid(), "Shot", 1, default, 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UnixEpoch, WorldId: "skyhaven");
 
-    private static WorldDirectory CreateDirectory() => new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, Substitute.For<Carbon.Abstractions.World.Sinks.IWorldOutboundSink>()) with
+    private static WorldDirectory CreateDirectory() => new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new TestSinks()) with
     {
         Logger = Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance,
     });
 
-    private static AuthoritativeWorld CreateWorld() => TestWorld.Create(Substitute.For<Carbon.Abstractions.World.Sinks.IWorldOutboundSink>());
+    private static AuthoritativeWorld CreateWorld() => TestWorld.Create(new TestSinks());
 }

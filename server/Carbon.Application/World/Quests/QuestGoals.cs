@@ -48,7 +48,7 @@ internal sealed class QuestGoals(
         QuestGoalSource source = QuestGoalRules.SourceOf(rules.Catalog[index].Kind);
         if (source == QuestGoalSource.Level)
         {
-            this.AdvanceLocked(state, progression.Config.GetEquivalentStage(state.Power));
+            this.AdvanceLocked(state, progression.Config.StagePower.GetEquivalentStage(state.Power));
         }
         else if (source == QuestGoalSource.Items)
         {

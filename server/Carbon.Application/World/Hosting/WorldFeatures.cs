@@ -76,7 +76,7 @@ internal sealed class WorldFeatures
 {
     public required WorldTickClock Clock { get; init; }
     public required OutboundTickBuffer Outbound { get; init; }
-    public required IWorldOutboundSink OutboundSink { get; init; }
+    public required WorldSinks Sinks { get; init; }
     public required PlayerRegistry Players { get; init; }
     public required WorldSimulation Simulation { get; init; }
     public required WorldBounds Bounds { get; init; }
@@ -113,6 +113,7 @@ internal sealed class WorldFeatures
     public required MapStudy MapStudy { get; init; }
     public required HuntStep Hunts { get; init; }
     public required PrizeDrop Prizes { get; init; }
+    public required TreasurePrize Prize { get; init; }
     public required RaidRound BaseDefence { get; init; }
     public required WorldBossService WorldBoss { get; init; }
     public required ProjectileService Projectiles { get; init; }

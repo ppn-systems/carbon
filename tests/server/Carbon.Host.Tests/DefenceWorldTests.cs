@@ -65,7 +65,7 @@ public sealed class DefenceWorldTests
 
         DefenceBattle battle = f.Battle;
         battle.Monsters.Should().HaveCount(6);
-        battle.Level.Should().Be(f.World.Progression.GetEquivalentStage(5_000UL)).And.BeGreaterThan(f.World.Progression.GetEquivalentStage(100UL));
+        battle.Level.Should().Be(f.World.Progression.StagePower.GetEquivalentStage(5_000UL)).And.BeGreaterThan(f.World.Progression.StagePower.GetEquivalentStage(100UL));
         Vector2 post = new((f.Post.X + 0.5f) * TileSize, (f.Post.Y + 0.5f) * TileSize);
         foreach (Vector2 spawned in f.MonsterPositions())
         {
@@ -537,7 +537,7 @@ public sealed class DefenceWorldTests
     [Fact]
     public async Task RunningBattle_TicksWithoutAllocatingInSteadyState()
     {
-        using DefenceWorldFixture f = await CreateAsync(sink: new NullOutboundSink()).ConfigureAwait(true);
+        using DefenceWorldFixture f = await CreateAsync(sink: new TestSinks()).ConfigureAwait(true);
         Guid owner = await f.EnterWithPostAsync().ConfigureAwait(true);
         await f.EnterDistantGuardAsync(owner).ConfigureAwait(true);
         f.Blow();

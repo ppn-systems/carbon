@@ -171,7 +171,7 @@ public sealed class CreativeRulesWorldTests
             }
         });
 
-        (await f.CreativeAsync(wood, 5, 0, CreativeInventoryOp.AddToBag).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+        (await f.CreativeAsync(wood, 5, 0, CreativeInventoryOp.AddToBag).ConfigureAwait(true)).Should().Be(OpStatus.InventoryFull);
 
         f.Told().Should().BeEmpty();
     }

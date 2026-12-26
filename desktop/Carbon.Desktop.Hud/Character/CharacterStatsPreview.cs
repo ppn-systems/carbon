@@ -104,7 +104,7 @@ internal sealed class CharacterStatsPreview
 
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         inventory.CopyInventorySlots(slots);
-        int stage = config?.GetEquivalentStage(combat.LocalPlayerPower) ?? 1;
+        int stage = config?.StagePower.GetEquivalentStage(combat.LocalPlayerPower) ?? 1;
         // The race's numbers, a mod's race among them, as the server's own config lists them (ADR-042).
         StatBlock? race = world.Races.Current?.FindRace(world.LocalPlayerRaceId)?.StatModifiers;
         return this.Update(config, inventory.Items.Rules, stage, combat.LocalPlayerPotential, points, slots, inventory.SelectedHotbarSlot, hovered, combat.LocalPlayerPower, race);
@@ -143,9 +143,9 @@ internal sealed class CharacterStatsPreview
         if (hovered is PrimaryAttributeId attr &&
             config.Attributes.Get(attr) is not null)
         {
-            AttributeCostConfig costCurve = config.GetAttributeCost(attr);
+            AttributeCostConfig costCurve = config.AttributeSteps.GetAttributeCost(attr);
             uint curSteps = _current.GetAttribute(attr);
-            if (config.GetRemainingSteps(attr, curSteps, power) > 0U &&
+            if (config.AttributeSteps.GetRemainingSteps(attr, curSteps, power) > 0U &&
                 potential >= costCurve.ComputeBatchCost(curSteps, 1))
             {
                 _current.CopyTo(_preview);
@@ -236,7 +236,7 @@ internal sealed class CharacterStatsPreview
             8 => Pct(stats.CritDamage),
             9 => Percent(stats.AttackSpeedMultiplier),
             10 => Percent(stats.MoveSpeedMultiplier),
-            11 => c is null ? Whole(stats.Evasion) : Pct(c.GetEvasionChance(in stats, lv)),
+            11 => c is null ? Whole(stats.Evasion) : Pct(c.Mitigation.GetEvasionChance(in stats, lv)),
             12 => GameText.Numbers.Fraction(stats.HealthRegenPerSecond, 1) + "/s",
             13 => GameText.Numbers.Fraction(stats.ManaRegenPerSecond, 1) + "/s",
             _ => string.Empty,

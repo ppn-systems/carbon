@@ -164,7 +164,7 @@ internal sealed class PlayerDamageService
         }
 
         DamageKind kind = blow?.Kind ?? DamageKind.Physical;
-        int attackerLevel = blow?.Level ?? _progression.Config.GetEquivalentStage(victim.Power);
+        int attackerLevel = blow?.Level ?? _progression.Config.StagePower.GetEquivalentStage(victim.Power);
         float monsterDamage = _progression.ResolveIncomingDamage(victim, rawDamage, kind, attackerLevel, out bool avoided);
         if (avoided)
         {

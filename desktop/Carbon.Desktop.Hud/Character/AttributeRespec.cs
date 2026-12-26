@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Progression.Characters;
 using System;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
@@ -35,18 +36,14 @@ internal static class AttributeRespec
             return 0UL;
         }
 
-        UInt128 total = 0;
+        Span<uint> steps = stackalloc uint[CharacterProgressionState.MaxAttributeSlots];
         for (int i = 0; i < CharacterStatsPreview.Attributes.Length; i++)
         {
-            PrimaryAttributeId attr = CharacterStatsPreview.Attributes[i];
-            uint steps = world.GetAttributePoints(attr);
-            if (steps > 0U && cfg.Attributes.Get(attr) is not null)
-            {
-                total += cfg.GetAttributeCost(attr).ComputeBatchCost(0U, steps);
-            }
+            PrimaryAttributeId attribute = CharacterStatsPreview.Attributes[i];
+            steps[(int)attribute] = world.GetAttributePoints(attribute);
         }
 
-        return total >= ulong.MaxValue ? ulong.MaxValue : (ulong)total;
+        return cfg.AttributeSteps.ComputeTotalSpentPotential(steps);
     }
 
     public static int CountBackpackElixirs(IWorldReadModel world)

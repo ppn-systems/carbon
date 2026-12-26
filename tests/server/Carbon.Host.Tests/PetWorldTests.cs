@@ -130,7 +130,7 @@ public sealed class PetWorldTests
     public void Bite_OfATopLevelPet_StaysUnderATenthOfTheOwnersStrike(int stage)
     {
         PetWorldFixture f = new();
-        f.Hero.Power = f.World.Progression.GetStagePowerThreshold(stage);
+        f.Hero.Power = f.World.Progression.StagePower.GetStagePowerThreshold(stage);
         f.RecomputeHero();
         _ = f.GivePet(level: 30);
         Entity target = f.SpawnMonster("rock_golem", health: 1f, maxHealth: 10_000_000f);
