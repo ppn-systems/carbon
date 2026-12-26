@@ -7,6 +7,8 @@
         <IsAotCompatible>false</IsAotCompatible>
         <IsTrimmable>false</IsTrimmable>
         <IsPackable>false</IsPackable>
+        <!-- HeadlessGl: a Silk GL with no driver behind it, so a frame's triangles can be queued and timed. -->
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     </PropertyGroup>
 
     <ItemGroup>
@@ -22,5 +24,10 @@
         <ProjectReference Include="..\..\..\engine\Carbon.Physics\Carbon.Physics.csproj" />
         <ProjectReference Include="..\..\..\engine\Carbon.Primitives\Carbon.Primitives.csproj" />
         <ProjectReference Include="..\..\..\engine\Carbon.Simulation\Carbon.Simulation.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\desktop\Carbon.Desktop.VectorArt\Carbon.Desktop.VectorArt.csproj" />
+        <Compile Include="..\..\..\tests\shared\HeadlessGl.cs" Link="shared\HeadlessGl.cs" />
     </ItemGroup>
 </Project>
