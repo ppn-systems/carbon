@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Gameplay.Rifts;
@@ -14,7 +14,7 @@ namespace Carbon.Desktop.Gameplay.Automation;
 /// The previews the screenshot tool asks of the world scene by environment variable: each feature's own class stages its
 /// windows, and a capture waits for all of them.
 /// </summary>
-internal sealed class SceneAutomation(IWorldSession session, HudOverlayRenderer hud, TraderSearch traders, DesktopOptions options)
+internal sealed class SceneAutomation(IWorldSession session, HudOverlayRenderer hud, TraderSearch traders, AutomationOptions options)
 {
     private readonly ForgeAutomation _forge = new(hud.State.Windows, hud.ForgeWindow, options);
     private readonly TradeAutomation _trade = new(session, hud.TradeWindow, traders, options);

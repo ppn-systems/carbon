@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -11,7 +12,6 @@ using Carbon.Application.World;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.Connection;
@@ -154,7 +154,7 @@ public sealed partial class WorldEntryAnswerTests
     }
 
     private static MultiplayerSession Client(ushort port) =>
-        new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = port, CharacterName = "hero" });
+        new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = port, CharacterName = "hero" }, new PathOptions());
 
     private static async Task<Guid> SignUpAsync(MultiplayerSession client, ushort port, string name)
     {

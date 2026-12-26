@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
@@ -7,7 +8,6 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.S2C;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
@@ -60,7 +60,7 @@ public sealed class SeenCastTests
     [Fact]
     public async Task ASpawnSentAgain_KeepsTheLine()
     {
-        MultiplayerSession session = new(new DesktopOptions());
+        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
         session.ReplicatedWorld.Simulation = new WorldSimulation(tickRate: 30);
         RemoteEntitySession remotes = session.Feature<RemoteEntitySession>();
         using EntitySpawn spawn = new()
@@ -88,7 +88,7 @@ public sealed class SeenCastTests
     [Fact]
     public async Task ACatchWalkedOffWith_DoesNotComeBackWhenTheyStop()
     {
-        MultiplayerSession session = new(new DesktopOptions());
+        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
         session.ReplicatedWorld.Simulation = new WorldSimulation(tickRate: 30);
         RemoteEntitySession remotes = session.Feature<RemoteEntitySession>();
         using EntitySpawn spawn = new() { NetworkId = Angler, Kind = EntityKind.Player, Name = "other", Radius = 8f, CurrentHealth = 10f, MaxHealth = 10f };

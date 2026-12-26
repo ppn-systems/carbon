@@ -18,7 +18,7 @@ internal static class DriverList
         EquipArmorDriver equip = new(setup);
         List<CaptureDriver> drivers =
         [
-            new CaptureSubject(setup.Options.CaptureSubject),
+            new CaptureSubject(setup.Words.CaptureSubject),
             new ReducedMotionDriver(setup),
             new EnchantCaptureDriver(setup),
             equip,

@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Identity.C2S;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Networking.Connection;
 using Carbon.Desktop.Networking.Identity;
@@ -32,9 +32,9 @@ public sealed class PooledSecretTests
         LiveHero hero = await LiveHero.EnterAsync(_ => { }).ConfigureAwait(true);
         await using ConfiguredAsyncDisposable lifetime = hero.ConfigureAwait(true);
         ushort port = hero.Client.Connection.SignIn.Port;
-        MultiplayerSession stranger = new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = port });
+        MultiplayerSession stranger = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = port }, new PathOptions());
         await using ConfiguredAsyncDisposable scope = stranger.ConfigureAwait(true);
-        MultiplayerSession remembered = new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = port });
+        MultiplayerSession remembered = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = port }, new PathOptions());
         await using ConfiguredAsyncDisposable other = remembered.ConfigureAwait(true);
         SecretWatchingPool pool = new();
         PacketRegistry.Configure(pool);

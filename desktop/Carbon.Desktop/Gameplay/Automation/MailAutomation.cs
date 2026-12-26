@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Session;
@@ -20,8 +20,8 @@ namespace Carbon.Desktop.Gameplay.Automation;
 /// <summary>The screenshot tool's <c>CARBON_MAIL</c> modes: real requests only.</summary>
 /// <param name="session">World session.</param>
 /// <param name="window">The mail window.</param>
-/// <param name="options">Desktop options.</param>
-internal sealed class MailAutomation(IWorldSession session, MailWindow window, DesktopOptions options)
+/// <param name="options">What the client does by itself.</param>
+internal sealed class MailAutomation(IWorldSession session, MailWindow window, AutomationOptions options)
 {
     private bool _autoDone;
     private int _autoNextFrame = 60;

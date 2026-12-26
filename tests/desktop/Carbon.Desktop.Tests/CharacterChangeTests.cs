@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -17,7 +18,6 @@ using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.S2C;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Networking.Configuration;
@@ -377,7 +377,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
     [Fact]
     public async Task PartingList_EveryLine_ForgetsAtExactlyItsPartings()
     {
-        MultiplayerSession client = new(new DesktopOptions { ConfigCacheDirectory = _cache });
+        MultiplayerSession client = new(new ServerOptions(), new PathOptions { ConfigCacheDirectory = _cache });
         await using (client.ConfigureAwait(true))
         {
             client.PartingList.Lines.Should().Equal(s_lines);
@@ -390,7 +390,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
     {
         Holding holding = s_holdings[session];
         bool cleared = happened == ClearedBy.WorldLeft || IsCleared(session, happened);
-        MultiplayerSession client = new(new DesktopOptions { ConfigCacheDirectory = _cache });
+        MultiplayerSession client = new(new ServerOptions(), new PathOptions { ConfigCacheDirectory = _cache });
         await using (client.ConfigureAwait(true))
         {
             client.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));

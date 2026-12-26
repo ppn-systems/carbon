@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Networking.Session;
 using FluentAssertions;
 using Nalix.SDK.Options;
@@ -26,7 +26,7 @@ public sealed class SessionSubscriptionTests : IAsyncDisposable
     private readonly string _cache = Path.Combine(Path.GetTempPath(), $"carbon-subscriptions-{Guid.NewGuid():N}");
     private readonly MultiplayerSession _client;
 
-    public SessionSubscriptionTests() => _client = new MultiplayerSession(new DesktopOptions { ConfigCacheDirectory = _cache });
+    public SessionSubscriptionTests() => _client = new MultiplayerSession(new ServerOptions(), new PathOptions { ConfigCacheDirectory = _cache });
 
     public async ValueTask DisposeAsync()
     {

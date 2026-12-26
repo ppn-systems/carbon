@@ -2,12 +2,26 @@
 
 using System;
 using System.Globalization;
+using System.IO;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 
 namespace Carbon.ScreenshotTool;
 
 /// <summary>The scenario words that only this tool reads: the one place they are read. The client's own words are <c>DesktopOptions</c>.</summary>
 internal sealed class ToolWords
 {
+    /// <summary>Gets where the picture is saved (<c>CARBON_SCREENSHOT_PATH</c>).</summary>
+    public string ScreenshotPath { get; init; } = Path.Combine(Environment.CurrentDirectory, "screenshots", "world_capture.bmp");
+
+    /// <summary>Gets <c>CARBON_CAPTURE_SCENE</c>, the menu screen asked for.</summary>
+    public string CaptureScene { get; init; } = string.Empty;
+
+    /// <summary>Gets <c>CARBON_CAPTURE_SUBJECT</c>, what the hero walks to.</summary>
+    public string CaptureSubject { get; init; } = string.Empty;
+
+    /// <summary>Gets a fixed mouse position in window pixels (<c>CARBON_CAPTURE_MOUSE=x,y</c>), for pictures of hover states.</summary>
+    public (float X, float Y)? CaptureMouse { get; init; }
+
     /// <summary>Gets <c>CARBON_CAPTURE_TRAVEL</c>, the world to fly to.</summary>
     public string? Travel { get; init; }
 
@@ -60,8 +74,14 @@ internal sealed class ToolWords
     public static ToolWords Read(Func<string, string?> get)
     {
         ArgumentNullException.ThrowIfNull(get);
+        EnvironmentWords words = new(get);
+        ToolWords shipped = new();
         return new ToolWords
         {
+            ScreenshotPath = words.Raw("CARBON_SCREENSHOT_PATH") ?? shipped.ScreenshotPath,
+            CaptureScene = words.Word("CARBON_CAPTURE_SCENE") ?? string.Empty,
+            CaptureSubject = words.Word("CARBON_CAPTURE_SUBJECT") ?? string.Empty,
+            CaptureMouse = words.Point("CARBON_CAPTURE_MOUSE"),
             Travel = get("CARBON_CAPTURE_TRAVEL"),
             Journey = get("CARBON_CAPTURE_JOURNEY"),
             FlightFrame = get("CARBON_CAPTURE_FLIGHT_FRAME"),

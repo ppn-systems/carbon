@@ -12,7 +12,7 @@ namespace Carbon.ScreenshotTool.Drivers;
 /// <param name="setup">What the drivers are built from.</param>
 internal sealed class FestivalShopDriver(CaptureSetup setup) : CaptureDriver
 {
-    private readonly bool _asked = setup.Options.CaptureModal == "festival";
+    private readonly bool _asked = setup.Automation.CaptureModal == "festival";
 
     public override bool OpensItsOwnWindow => _asked;
 

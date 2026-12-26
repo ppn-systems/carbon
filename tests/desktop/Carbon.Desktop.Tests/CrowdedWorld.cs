@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -7,7 +8,6 @@ using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
@@ -33,7 +33,7 @@ internal sealed class CrowdedWorld : IDisposable
 
     public CrowdedWorld()
     {
-        this.Session = new MultiplayerSession(new DesktopOptions { ConfigCacheDirectory = _cacheDir });
+        this.Session = new MultiplayerSession(new ServerOptions(), new PathOptions { ConfigCacheDirectory = _cacheDir });
         this.Session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
         ((IWorldInboxSink)this.Session).ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
             playerNetworkId: 9UL,

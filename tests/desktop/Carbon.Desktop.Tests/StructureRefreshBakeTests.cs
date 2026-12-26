@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Simulation.Clock;
 using System;
@@ -12,7 +13,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Application.World;
 using Carbon.Contracts.Identity;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Host.Networking;
@@ -67,12 +67,7 @@ public sealed class StructureRefreshBakeTests
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             NetworkApplication app = new TestHostNetwork(listeners, auth.Services, worlds, registry) { Config = GameConfigStore.Load(Carbon.Economy.GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!) }.Build();
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
-            MultiplayerSession client = new(new DesktopOptions
-            {
-                ServerHost = "127.0.0.1",
-                ServerTcpPort = tcpPort,
-                ConfigCacheDirectory = Path.Combine(root, "cache"),
-            });
+            MultiplayerSession client = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort }, new PathOptions { ConfigCacheDirectory = Path.Combine(root, "cache") });
             try
             {
                 (await client.RegisterAsync("127.0.0.1", tcpPort, "baker", "password123").ConfigureAwait(true)).Succeeded.Should().BeTrue();

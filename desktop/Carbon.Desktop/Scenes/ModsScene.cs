@@ -21,7 +21,7 @@ internal sealed class ModsScene : MenuPageScene
     {
         ArgumentNullException.ThrowIfNull(flow);
         _page = new ModsPage(
-            flow.Options,
+            flow.Options.Paths,
             flow.Session,
             flow.Mods,
             flow.Audio,

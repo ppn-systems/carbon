@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -85,17 +86,18 @@ public sealed class WorldSceneRenderer : IDisposable
     /// <see cref="Render"/>, so construction needs no GL context.
     /// </summary>
     /// <param name="device">Graphics device the world renders with.</param>
-    /// <param name="options">Client rendering/atmosphere options.</param>
+    /// <param name="view">The start of the world and the forced quality.</param>
     /// <param name="artRepository">Optional injected declarative vector-art repository (DIP).</param>
     /// <param name="modAssets">Optional pre-discovered client mod asset directories from composition root (DIP).</param>
     public WorldSceneRenderer(
-        IGraphicsDevice device, DesktopOptions options, IVectorArtLibrary? artRepository = null, ModAssetRoots? modAssets = null)
+        IGraphicsDevice device, ViewOptions view, IVectorArtLibrary? artRepository = null, ModAssetRoots? modAssets = null)
     {
         _device = device ?? throw new ArgumentNullException(nameof(device));
-        ArgumentNullException.ThrowIfNull(options);
-        ModAssetRoots mods = modAssets ?? ClientModPacks.Discover(options.ResolveEffectiveModsDirectory());
-        _preset = new WorldPreset(options.GraphicsQualityOverride);
-        _sky = new WorldSky(options.StartHour, options.DayLengthSeconds, options.WeatherRainOverride, options.WeatherPast);
+        ArgumentNullException.ThrowIfNull(view);
+        ModAssetRoots mods = modAssets ?? ClientModPacks.Discover(new PathOptions().ResolveEffectiveModsDirectory());
+        this.TimeScale = view.TimeScale;
+        _preset = new WorldPreset(view.GraphicsQualityOverride);
+        _sky = new WorldSky(view.StartHour, view.DayLengthSeconds, view.WeatherRainOverride, view.WeatherPast);
         _art = new LoadedArt(artRepository ?? VectorArtLibrary.LoadOrDefault(overlayDirectories: mods.Art), _loot);
         _propImpacts = new PropImpactPresenter(_feedback, _impact, _art.Library, _loot);
         _vfx = new SpriteVfxPass(device);
@@ -131,6 +133,9 @@ public sealed class WorldSceneRenderer : IDisposable
         get => _preset.Choice;
         set => _preset.Choice = value;
     }
+
+    /// <summary>Gets how fast the sky of this run moves.</summary>
+    public float TimeScale { get; }
 
     /// <summary>Gets the graphics quality preset in effect.</summary>
     public GraphicsQuality Quality => _preset.Quality;

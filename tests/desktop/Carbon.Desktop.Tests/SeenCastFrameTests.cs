@@ -142,7 +142,7 @@ public sealed class SeenCastFrameTests(ITestOutputHelper output) : IDisposable
             _world = world;
             this.Device = new GraphicsDevice(_gl);
             DesktopOptions options = new();
-            _renderer = new WorldSceneRenderer(this.Device, options, VectorArtLibrary.LoadOrDefault())
+            _renderer = new WorldSceneRenderer(this.Device, options.View, VectorArtLibrary.LoadOrDefault())
             {
                 QualityChoice = quality,
                 Feel = new ImpactFeelOptions(ReduceFlashes: reduced, ReduceMotion: reduced),

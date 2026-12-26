@@ -16,7 +16,7 @@ Previously, `LoginScene` combined Sign-In and Create-Account tabs with a raw `ho
   - `StartScene`: shows Continue (`TokenSignInRequest`; forgets token on `InvalidCredentials`), Log out, and Server when remembered; otherwise Login, Register, and Server.
   - `LoginScene`: username, masked password, Remember me checkbox, Login, Back (Tab order + Enter/Space).
   - `RegisterScene`: username (`3..24` `[A-Za-z0-9_]`), password (`6..128`), confirm password, Register, Back.
-  - `ServerSelectScene`: friendly names from `resources/client/servers.ini` (custom address box gated by `CARBON_DEV_SERVERS=1`).
+  - `ServerSelectScene`: friendly names from `resources/client/servers.ini`.
   - `CARBON_AUTO_LOGIN=1`, `CARBON_CAPTURE_SCENE`, and `CARBON_UI_PREVIEW=signed-in` remain supported.
 
 ## Wire & Persistence
