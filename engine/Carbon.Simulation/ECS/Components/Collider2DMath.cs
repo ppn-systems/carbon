@@ -19,9 +19,7 @@ public static class Collider2DMath
     /// <param name="worldPosition">Entity world position.</param>
     /// <returns>World-space <see cref="Aabb2D"/> bounds.</returns>
     public static Aabb2D GetWorldAabb(in Collider2D collider, Vector2 worldPosition) =>
-        collider.Kind == ColliderKind.Circle
-            ? Aabb2D.FromCenterSize(worldPosition, new Vector2(collider.Radius * 2f, collider.Radius * 2f))
-            : collider.Box.Offset(worldPosition);
+        Aabb2D.FromCenterSize(worldPosition, new Vector2(collider.Radius * 2f, collider.Radius * 2f));
 
     /// <summary>Gets whether two bodies push each other apart: both solid, and each one's mask holds the other's layer.</summary>
     public static bool Collide(in Collider2D first, in Collider2D second) =>
@@ -34,21 +32,13 @@ public static class Collider2DMath
     public static bool IsSeenBy(in Collider2D collider, uint layerMask, bool includeTriggers) =>
         collider.Kind != ColliderKind.None && (includeTriggers || !collider.IsTrigger) && (collider.Layer & layerMask) != 0U;
 
-    /// <summary>Moves a body out of world geometry by its shape: a circle as its terrain mask sees it, a box by its extent.</summary>
+    /// <summary>Moves a body out of world geometry as its terrain mask sees it.</summary>
     /// <param name="collider">The collider component.</param>
     /// <param name="worldPhysics">The world geometry.</param>
     /// <param name="position">The body's position, moved in place.</param>
     /// <param name="pushNormal">The direction it was pushed, or zero.</param>
     /// <returns><see langword="true"/> if it was pushed.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static bool ResolveAgainst(in Collider2D collider, IWorldPhysics2D worldPhysics, ref Vector2 position, out Vector2 pushNormal)
-    {
-        if (collider.Kind == ColliderKind.Circle)
-        {
-            return worldPhysics.ResolveCircleCollision(ref position, collider.Radius, collider.Mask, out pushNormal);
-        }
-
-        Aabb2D box = collider.Box;
-        return worldPhysics.ResolveAabbCollision(ref position, in box, out pushNormal);
-    }
+    internal static bool ResolveAgainst(in Collider2D collider, IWorldPhysics2D worldPhysics, ref Vector2 position, out Vector2 pushNormal) =>
+        worldPhysics.ResolveCircleCollision(ref position, collider.Radius, collider.Mask, out pushNormal);
 }

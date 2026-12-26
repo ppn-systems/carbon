@@ -23,6 +23,8 @@ ADR-111 D2 keeps its list of what stays in the world: the lock, the tick order, 
 
 2026-12-25 (prompt 165, part 2): what the worlds share is one required `SharedWorldState`, in place of the shared defaults of D5. A part the host builds after the worlds is a `Late<T>` slot in it. The directory has no setter or `Attach…` method for them.
 
+2026-12-25 (prompt 165, part 3): a world is built outside itself, area by area, in `World/Hosting/Composition`, and receives `WorldFeatures`. The areas read the earlier ones through one blueprint that only the composition sees, not through long constructor lists. `WorldFeatures` and `WorldComposition` are as long as the list of features, and a guard keeps both out of everything else.
+
 ## Alternatives considered
 
 - **Keep one interface per need.** Rejected: the world stays the implementation of all of them.

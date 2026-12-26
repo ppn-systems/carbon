@@ -1,0 +1,74 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Application.World.Defence;
+using Carbon.Maps.Building.Defence;
+
+namespace Carbon.Application.World.Hosting.Composition;
+
+/// <summary>Makes duels, raids and monster spawns of one world.</summary>
+internal sealed class DefenceParts
+{
+    public DefenceParts(WorldBlueprint built)
+    {
+        Duels.DuelTable duels = this.DuelTable = new Duels.DuelTable(built.Dependencies.TickRate);
+        Duels.DuelPairCheck duelPair = new(built.Character.Proximity, !built.Ground.Traits.IsTown && !built.Ground.Traits.IsArena,
+            connectionId => built.Character.TradeTable.TryGet(connectionId, out _) || built.Field.GuildVault.IsBusy(connectionId), built.Character.Blocks);
+        Duels.DuelRing ring = new(built.Ground.Simulation, built.Character.Proximity, built.Dependencies.TileSize);
+        this.LateDuelBouts = new();
+        Duels.DuelHold hold = new(built.Ground.Simulation, built.Character.StatusEffects, this.LateDuelBouts);
+        Duels.DuelAnnouncer duelAnnouncer = new(built.Ground.Players, built.Ground.Outbound, built.Ground.Clock, built.Dependencies.TileSize, built.Dependencies.TickRate);
+        Duels.DuelEnding ending = new(duels, hold, duelAnnouncer, built.Character.AchievementRecorder);
+        this.Duels = new Duels.DuelService(built.Ground.Players, built.Ground.Clock, duels, new Duels.DuelRequests(duels, duelPair, ring, hold, ending, duelAnnouncer, built.Dependencies.TickRate),
+            ending, ring, built.Ground.Invitations, duelAnnouncer)
+        {
+            Doors = built.Ground.ShutdownDoors,
+        };
+        DefenceRules raidRules = built.Creature.Construction.Catalog.Rules.Defence;
+        this.RaidDefenders = new(built.Ground.Players, built.Ground.Simulation, built.Settlement.Defence, built.Creature.Construction.Permissions, raidRules, built.Dependencies.TileSize);
+        Defence.GuardPosts posts = new(built.Ground.ChunkWorld);
+        Defence.RaidMarks raidMarks = new(built.Ground.ChunkWorld, built.Ground.Flusher, built.Settlement.Defence, raidRules, built.Ground.Clock, built.Dependencies.TickRate);
+        Defence.RaidStatus raidStatus = new(built.Ground.Outbound, built.Ground.Players, this.RaidDefenders, posts);
+        Defence.OwedHorns owedHorns = new(raidMarks, built.Ground.Players, built.Character.BagLocks, built.Character.Changes, built.Ground.Outbound, built.Ground.Tables, raidStatus);
+        Defence.RaidWaves raidWaves = new(built.Ground.Simulation, built.Ground.ChunkWorld, built.Creature.Creatures, built.Creature.CreatureCatalog, built.Ground.Entropy, built.Ground.Clock, built.Dependencies.TileSize);
+        this.RaidMonsters = new Defence.RaidMonsters(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Settlement.Defence);
+        Defence.RaidSiege raidSiege = new(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.ChunkWorld, built.Creature.Construction, built.Settlement.Defence, built.Dependencies.TileSize);
+        Defence.RaidRuins raidRuins = new(built.Settlement.Defence, built.Creature.Construction, built.Station.FurnaceRebuild, built.Field.Fields?.Built);
+        Defence.RaidReward raidReward = new(built.Ground.Players, this.RaidDefenders, built.Character.PlayerDeeds, built.Character.Commerce, built.Dependencies.TileSize);
+        Defence.RaidEnd raidEnd = new(this.RaidMonsters, built.Settlement.Defence, raidRuins, raidMarks, raidStatus, raidReward);
+        this.RaidRecovery = new Defence.RaidRecovery(built.Ground.ChunkWorld, built.Settlement.Defence, raidRuins, raidMarks, owedHorns);
+        Defence.HornGround hornGround = new(
+            built.Ground.Simulation, built.Ground.ChunkWorld, posts, built.Creature.Construction, built.Dependencies.WorldKind, built.Creature.CreatureContent.Spawning.VillageSafeMarginTiles, built.Dependencies.TileSize);
+        Defence.PlotClaims plotClaims = new(built.Settlement.Defence, raidMarks, raidRules);
+        Defence.RaidMuster raidMuster = new(built.Settlement.Defence, raidMarks, built.Character.Changes, this.RaidDefenders, built.Character.ProgressionService, raidWaves, raidStatus);
+        this.WarHorn = new Defence.WarHorn(hornGround, plotClaims, built.Character.BagLocks, owedHorns, raidMuster, raidStatus)
+        {
+            Doors = built.Ground.ShutdownDoors,
+        };
+        Defence.RaidStep raidStep = new(this.RaidMonsters, this.RaidDefenders, raidWaves, raidSiege, raidEnd, raidStatus, posts);
+        this.RaidRound = new Defence.RaidRound(built.Settlement.Defence, posts, owedHorns, raidStep, built.Ground.Clock, built.Dependencies.TickRate);
+        this.SpawnedRules = new Monsters.SpawnedMonsterRules(this.RaidMonsters, built.Treasure.TreasureGuards, built.Character.Chat);
+        this.MonsterSpawns = new Monsters.MonsterSpawnService(
+            built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Creature.Creatures, built.Creature.CreatureCatalog, built.Ground.ChunkWorld, built.Character.StatusEffects, built.Character.ProgressionService, built.Ground.Entropy,
+            built.Ground.Outbound, built.Ground.Area, built.Ground.Tables, built.Ground.Ids, built.Ground.Clock, built.Environment.WorldBoss, this.SpawnedRules, built.Ground.Traits.IsArena, built.Dependencies.TileSize, WorldLayers.Monster, WorldLayers.Player);
+    }
+
+    internal Duels.DuelTable DuelTable { get; }
+
+    internal Duels.DuelService Duels { get; }
+
+    internal Hosting.Late<Bouts.BoutService> LateDuelBouts { get; }
+
+    internal Monsters.MonsterSpawnService MonsterSpawns { get; }
+
+    internal Defence.RaidDefenders RaidDefenders { get; }
+
+    internal RaidMonsters RaidMonsters { get; }
+
+    internal RaidRecovery RaidRecovery { get; }
+
+    internal RaidRound RaidRound { get; }
+
+    internal Monsters.SpawnedMonsterRules SpawnedRules { get; }
+
+    internal WarHorn WarHorn { get; }
+}

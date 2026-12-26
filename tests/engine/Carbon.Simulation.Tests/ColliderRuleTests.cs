@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Physics.Shapes;
 using Carbon.Simulation.ECS.Components;
 using FluentAssertions;
 using Xunit;
@@ -13,7 +12,6 @@ public sealed class ColliderRuleTests
 {
     [Theory]
     [InlineData(ColliderKind.Circle, false, uint.MaxValue, true, false, true)]
-    [InlineData(ColliderKind.Aabb, false, uint.MaxValue, true, false, true)]
     [InlineData(ColliderKind.Circle, false, 0U, true, true, false)]
     [InlineData(ColliderKind.Circle, true, uint.MaxValue, false, false, false)]
     [InlineData(ColliderKind.None, false, uint.MaxValue, false, false, false)]
@@ -59,20 +57,15 @@ public sealed class ColliderRuleTests
         Collider2DMath.IsSeenBy(in collider, asked, triggers).Should().Be(expected);
     }
 
-    [Theory]
-    [InlineData(ColliderKind.Circle)]
-    [InlineData(ColliderKind.Aabb)]
-    public void ResolveAgainst_ByShape_PushesTheBodyAsTheWorldPushesThatShape(ColliderKind kind)
+    [Fact]
+    public void ResolveAgainst_ACircle_PushesTheBodyAsTheWorldPushesIt()
     {
         Testing.TileObstacleGrid walls = new(10, 10, 32f);
         walls.SetSolid(1, 1, true); // X and Y 32 to 64
-        Aabb2D box = new(new Vector2(-2f, -2f), new Vector2(2f, 10f));
-        Collider2D collider = new(kind, Radius: 6f, Box: box);
+        Collider2D collider = new(ColliderKind.Circle, Radius: 6f);
         Vector2 start = new(48f, 28f);
         Vector2 expected = start;
-        _ = kind == ColliderKind.Circle
-            ? walls.ResolveCircle(ref expected, 6f, out _)
-            : walls.ResolveAabb(ref expected, in box, out _);
+        _ = walls.ResolveCircle(ref expected, 6f, out _);
         Vector2 position = start;
 
         bool pushed = Collider2DMath.ResolveAgainst(in collider, walls, ref position, out _);

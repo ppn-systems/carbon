@@ -1,4 +1,4 @@
-// Copyright (c) 2026 PPN Systems. All rights reserved.
+﻿// Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
 using System.Collections.Generic;
@@ -21,8 +21,32 @@ public sealed class WorldCompositionTests
 {
     private const string WorldFolder = "server/Carbon.Application/World";
 
-    /// <summary>The slots of what worlds share are filled by the host, so they close no cycle of one world.</summary>
+    /// <summary>The slots of what worlds share are filled from outside, so they close no cycle of one world.</summary>
     private const string SharedSlots = "/Hosting/SharedWorldState.cs";
+
+    /// <summary>
+    /// The slots that may stand there. The host fills each of them, but <c>EveryWorld</c>, which the directory fills.
+    /// A slot that only one world's construction needs is a cycle and is counted, not listed here.
+    /// </summary>
+    private static readonly string[] s_sharedSlots =
+    [
+        "AchievementStorage", "Achievements", "BlockList", "EveryWorld", "LifecycleObserver", "Notices", "Parties",
+        "PartyHeartbeat", "PartyRoster", "Presence", "SystemMail",
+    ];
+
+    /// <summary>
+    /// Who may name the finished parts of a world or the areas that make them: the parts themselves, the composition, the
+    /// tick order and the world with its ports. Anybody else would look services up there (ADR-111 D3).
+    /// </summary>
+    private static readonly string[] s_compositionTypes = ["WorldBlueprint", "WorldFeatures"];
+
+    private static readonly string[] s_compositionReaders =
+    [
+        WorldFolder + "/AuthoritativeWorld.cs",
+        WorldFolder + "/Hosting/Composition/",
+        WorldFolder + "/Hosting/WorldFeatures.cs",
+        WorldFolder + "/Hosting/WorldTickOrder.cs",
+    ];
 
     /// <summary>Remove a name when its file goes. A new feature is a class in its folder, not a new name here.</summary>
     private static readonly string[] s_partialFiles =
@@ -80,10 +104,20 @@ public sealed class WorldCompositionTests
         SourceFiles(WorldFolder)
             .Where(file => !RepositoryLayout.Relative(file).EndsWith(SharedSlots, StringComparison.Ordinal))
             .SelectMany(File.ReadAllLines)
-            .Count(line => line.Contains("Late<", StringComparison.Ordinal) && line.EndsWith("= new();", StringComparison.Ordinal))
+            .Count(line => line.Contains("Late<", StringComparison.Ordinal) &&
+                (line.EndsWith("= new();", StringComparison.Ordinal) || line.EndsWith("{ get; }", StringComparison.Ordinal)))
             .Should().Be(
             WorldLateCycles,
             "a feature takes what it needs when it is built, and only a cycle waits for it (ADR-130 D2)");
+
+    [Fact]
+    public void SharedSlots_ShouldBeTheListedOnes() =>
+        CSharpSyntaxTree.ParseText(File.ReadAllText(SourceFiles(WorldFolder)
+                .Single(file => RepositoryLayout.Relative(file).EndsWith(SharedSlots, StringComparison.Ordinal))))
+            .GetRoot().DescendantNodes().OfType<PropertyDeclarationSyntax>()
+            .Where(property => property.Type is GenericNameSyntax { Identifier.ValueText: "Late" })
+            .Select(property => property.Identifier.ValueText)
+            .Should().BeEquivalentTo(s_sharedSlots, "a late slot there is not counted as a cycle, so each is named");
 
     [Fact]
     public void AuthoritativeWorld_Constructor_ShouldPassItselfOnLessAndLess() =>
@@ -164,6 +198,22 @@ public sealed class WorldCompositionTests
             "take the services you need, or a narrow interface from World/Hosting (ADR-111 D3)");
     }
 
+    [Fact]
+    public void FinishedParts_ShouldBeNamedOnlyByTheComposition() =>
+        Violations.ShouldBeEmpty(
+            SourceFiles("server")
+                .Where(file => NamesCompositionTypes(File.ReadAllText(file)))
+                .Select(RepositoryLayout.Relative)
+                .Where(file => !s_compositionReaders.Any(reader => file.StartsWith(reader, StringComparison.Ordinal))),
+            "a feature takes in its constructor what it calls; the finished parts are no place to look services up (ADR-111 D3)");
+
+    [Theory]
+    [InlineData("class Feature(WorldFeatures parts) { }", true)]
+    [InlineData("class Feature { void Use(object o) => ((Hosting.Composition.WorldBlueprint)o).ToString(); }", true)]
+    [InlineData("/// <see cref=\"WorldFeatures\"/>\nclass Feature { string Name = \"WorldFeatures\"; }", false)]
+    public void CompositionTypeRule_SeesTheTypeAndNotTheWord(string source, bool expected) =>
+        NamesCompositionTypes(source).Should().Be(expected);
+
     [Theory]
     [InlineData("class Feature(AuthoritativeWorld world) { }", "world")]
     [InlineData("class Feature { public Feature(WorldDirectory directory) { } }", "directory")]
@@ -183,6 +233,11 @@ public sealed class WorldCompositionTests
         DeclaresPartialWorld("public sealed partial class AuthoritativeWorld { }").Should().BeTrue();
         DeclaresPartialWorld("internal sealed class AuthoritativeWorldDependencies { }").Should().BeFalse();
     }
+
+    private static bool NamesCompositionTypes(string source) =>
+        CSharpSyntaxTree.ParseText(source).GetRoot().DescendantNodes()
+            .OfType<SimpleNameSyntax>()
+            .Any(name => s_compositionTypes.Contains(name.Identifier.ValueText, StringComparer.Ordinal));
 
     private static IEnumerable<ClassDeclarationSyntax> WorldDeclarations(string source) =>
         CSharpSyntaxTree.ParseText(source).GetRoot().DescendantNodes()

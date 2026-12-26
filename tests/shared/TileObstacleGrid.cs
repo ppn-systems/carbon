@@ -4,7 +4,6 @@ using System;
 using System.Numerics;
 using Carbon.Physics.Obstacles;
 using Carbon.Physics.Raycast;
-using Carbon.Physics.Separation;
 using Carbon.Physics.Shapes;
 
 namespace Carbon.Testing;
@@ -84,55 +83,8 @@ internal sealed class TileObstacleGrid : IWorldPhysics2D
     public float GetMoveSpeedMultiplier(Vector2 worldPosition) => 1f;
 
     /// <inheritdoc/>
-    public bool ResolveCircleCollision(ref Vector2 position, float radius, out Vector2 pushNormal) =>
+    public bool ResolveCircleCollision(ref Vector2 position, float radius, uint terrainMask, out Vector2 pushNormal) =>
         this.ResolveCircle(ref position, radius, out pushNormal);
-
-    /// <inheritdoc/>
-    public bool ResolveAabbCollision(ref Vector2 position, in Aabb2D localBox, out Vector2 pushNormal) =>
-        this.ResolveAabb(ref position, in localBox, out pushNormal);
-
-    /// <summary>
-    /// Resolves AABB entity collision against adjacent solid obstacle tiles, pushing out along the minimum penetration axis.
-    /// </summary>
-    /// <param name="position">Entity world origin position.</param>
-    /// <param name="localBox">Entity local-space bounding box relative to <paramref name="position"/>.</param>
-    /// <param name="pushNormal">Output normalized pushout direction.</param>
-    /// <returns><see langword="true"/> if any obstacle collision was resolved; otherwise, <see langword="false"/>.</returns>
-    public bool ResolveAabb(ref Vector2 position, in Aabb2D localBox, out Vector2 pushNormal)
-    {
-        Aabb2D worldBox = localBox.Offset(position);
-        int minX = (int)MathF.Floor(worldBox.Min.X * _invTileSize);
-        int maxX = (int)MathF.Floor(worldBox.Max.X * _invTileSize);
-        int minY = (int)MathF.Floor(worldBox.Min.Y * _invTileSize);
-        int maxY = (int)MathF.Floor(worldBox.Max.Y * _invTileSize);
-
-        bool resolvedAny = false;
-        pushNormal = Vector2.Zero;
-
-        for (int ty = minY; ty <= maxY; ty++)
-        {
-            for (int tx = minX; tx <= maxX; tx++)
-            {
-                if (!this.IsSolid(tx, ty))
-                {
-                    continue;
-                }
-
-                Aabb2D tileBox = this.TileToAabb(tx, ty);
-                if (EntitySeparation.ResolveStaticAabb(ref position, in localBox, in tileBox, ref pushNormal))
-                {
-                    resolvedAny = true;
-                }
-            }
-        }
-
-        if (resolvedAny && pushNormal.LengthSquared() > 1e-6f)
-        {
-            pushNormal = Vector2.Normalize(pushNormal);
-        }
-
-        return resolvedAny;
-    }
 
     /// <summary>
     /// Resolves circular entity collision against adjacent solid obstacle tiles, outputting the composite push direction.

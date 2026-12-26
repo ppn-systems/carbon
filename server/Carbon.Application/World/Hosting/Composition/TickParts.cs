@@ -1,0 +1,60 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Application.World.Actions;
+using Carbon.Application.World.Actors;
+using Carbon.Application.World.Caverns;
+using Carbon.Application.World.Loot;
+using Carbon.Application.World.Players;
+using Carbon.Contracts.Common;
+
+namespace Carbon.Application.World.Hosting.Composition;
+
+/// <summary>Makes what only the tick runs of one world.</summary>
+internal sealed class TickParts
+{
+    public TickParts(WorldBlueprint built)
+    {
+        this.Bounds = new(built.Ground.Players, built.Ground.Simulation, built.Dependencies.TileSize);
+        this.LunarEvents = new(
+            built.Ground.Environment, built.Ground.Clock, built.Dependencies.TickRate, built.Dependencies.WorldKind == WorldKind.Overworld, built.Creature.Creatures, built.Ground.Entropy,
+            new Weather.EnvironmentBroadcast(built.Ground.Players, built.Ground.Outbound));
+        this.PlayerAttacks = new(built.Ground.Players, built.Character.StatusEffects, built.Action.Actions);
+        this.RiftPayoutStep = new(built.Ground.Traits, built.Arena.RiftPayouts, built.Ground.Players, built.Character.BagLocks, built.Character.Changes, built.Character.Chat, built.Ground.Outbound);
+        this.ArenaDispatch = new(built.Arena.Arenas, built.Character.TowerBests, built.Arena.Rift);
+        this.Despawns = new(built.Ground.Simulation, built.Creature.LyingLoot, built.Ground.ActorsByNetworkId, built.Hand.Projectiles);
+        this.MonsterWatch = new(built.Creature.Creatures, built.Settlement.Replication, built.Dependencies.TileSize, built.Ground.Players, built.Ground.Simulation);
+        HealthRegeneration regeneration = new(built.Ground.Simulation, built.Ground.Clock, built.Dependencies.TickRate, built.Character.Needs, built.Character.StatusEffects, built.Character.NeedsStatuses);
+        this.Observation = new(
+            built.Ground.Players, built.Ground.Simulation,
+            new PlayerExploration(built.Ground.Traits, built.Ground.ChunkWorld, built.Character.Codex, built.Character.QuestGoals, built.Settlement.Population, built.Dependencies.TileSize),
+            new PlayerReport(built.Ground.Clock, built.Settlement.Replication, built.Character.Updates, built.Conflict.StatusPulses, built.Hand.Oxygen, built.Hand.Stamina, built.Hand.Gear),
+            regeneration, built.Arena.LootPickup,
+            new Progression.SkillTrainingPulse(built.Character.ProgressionService, built.Ground.Time, built.Ground.Clock, built.Dependencies.TickRate));
+        CavernHazardStep cavernHazards = new(
+            built.Ground.Traits, built.Ground.Clock, built.Dependencies.TileSize, built.Ground.ChunkWorld, built.Ground.Simulation,
+            new CavernHazardStrike(built.Defence.Duels, built.Ground.Simulation, built.Environment.Survival, built.Character.StatusEffects, built.Character.Combat, built.Conflict.Death, built.Ground.Clock));
+        this.Preparation = new(
+            built.Ground.Players, built.Hand.Protection, built.Hand.Gear,
+            new PlayerMovementStep(built.Ground.Simulation, built.Character.StatusEffects, built.Environment.Survival, built.Hand.Boats, built.Hand.Mounts, built.Hand.Stamina, built.Character.Needs),
+            new PlayerRecovery(built.Command.Enchanting, built.Ground.Simulation, built.Environment.Survival),
+            cavernHazards, new QueuedPickupStep(built.Arena.LootPickup, built.Hand.Acts, built.Ground.Simulation));
+    }
+
+    internal Arenas.ArenaDispatch ArenaDispatch { get; }
+
+    internal WorldBounds Bounds { get; }
+
+    internal DespawnStep Despawns { get; }
+
+    internal Weather.LunarEventStep LunarEvents { get; }
+
+    internal Monsters.MonsterWatch MonsterWatch { get; }
+
+    internal PlayerObservationStep Observation { get; }
+
+    internal PlayerAttackStep PlayerAttacks { get; }
+
+    internal PlayerPreparationStep Preparation { get; }
+
+    internal Rift.RiftPayoutStep RiftPayoutStep { get; }
+}

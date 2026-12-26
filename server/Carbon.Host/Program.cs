@@ -229,11 +229,6 @@ public static class Program
             Time = TimeProvider.System,
             PropRegrowth = gameData.Props,
         });
-        foreach (AuthoritativeWorld instance in world.Worlds)
-        {
-            instance.LoadBuildPermissions(await stores.BuildPermissions.LoadAllAsync().ConfigureAwait(false));
-        }
-
         // ADR-058: chat routes outside the world lock; the world answers Nearby lookups on its tick and feeds the roster.
         ChatEvidenceLog chatEvidence = new();
         ChatParts chat = new(

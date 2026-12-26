@@ -20,7 +20,7 @@ internal sealed class AchievementRecorder
         _ledger = ledger;
     }
 
-    /// <summary>Gets or sets the achievement ledger shared by every world; <see langword="null"/> turns it off.</summary>
+    /// <summary>Gets the achievement ledger shared by every world; <see langword="null"/> turns it off.</summary>
     public AchievementLedger? Ledger => _ledger.OrNull;
 
     /// <summary>Remembers who plays in Creative Mode, so their deeds do not count. Call under the world lock.</summary>
