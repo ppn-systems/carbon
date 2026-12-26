@@ -2,7 +2,6 @@
 
 using System.Collections.Generic;
 using System.Linq;
-using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Desktop.Tests.Fakes;
@@ -95,7 +94,7 @@ public sealed class RoofSnowTests
 
         Houses houses = new(Tile, ground);
         houses.Survey.Refresh(grid, 0f, 0f, 30f * Tile, 30f * Tile);
-        houses.Renderer.Draw(batch, grid, new Vector2(-4000f, -4000f), 0f, 0f, 30f * Tile, 30f * Tile, 1f, 0f, SunShadow.At(10f, 0f));
+        RoofDrawing.DrawAll(houses, batch, grid, 30f * Tile, 30f * Tile, 1f, 0f, SunShadow.At(10f, 0f));
     }
 
     private sealed class Ground(BiomeKind biome) : ITileSource

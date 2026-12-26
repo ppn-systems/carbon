@@ -99,7 +99,7 @@ internal sealed class CreativeSwitch(
     {
         Collider2D current = simulation.Entities.HasCollider(state.Entity)
             ? simulation.Entities.GetCollider(state.Entity)
-            : new Collider2D(ColliderKind.Circle, entityRadius, default, false, playerLayer, uint.MaxValue);
+            : new Collider2D(ColliderKind.Circle, entityRadius, false, playerLayer, uint.MaxValue);
         simulation.Entities.SetCollider(state.Entity, CreativeBody.ColliderFor(current, flying));
 
         JumpComponent jump = simulation.Entities.TryGetComponent(state.Entity, out JumpComponent existing) ? existing : default;

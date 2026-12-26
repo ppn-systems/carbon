@@ -22,6 +22,10 @@ players standing together with and without pets.
 **Hot paths in isolation:** `tools/benchmarks` ([its README](../tools/benchmarks/README.md)). `WorldTickBenchmarks`
 runs the engine tick of a populated world, without replication and the other server systems.
 
+`WorldCollisionBenchmarks` times a push and a ray, in the open and among the walls of a village. A ray in the open runs
+at one of two speeds (about 365 or 430 ns where this was seen), fixed for a process by how the JIT lays it out, so
+compare with `--launchCount 3` or more and read the medians.
+
 **Client frame** (CPU time and draw calls for eight scenes):
 
 ```bash

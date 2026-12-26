@@ -80,11 +80,8 @@ internal sealed class FightGround : IWorldPhysics2D, ITileWalkabilityGrid
         return _mud[(y * _size) + x] ? 0.5f : 1f;
     }
 
-    public bool ResolveCircleCollision(ref Vector2 position, float radius, out Vector2 pushNormal) =>
+    public bool ResolveCircleCollision(ref Vector2 position, float radius, uint terrainMask, out Vector2 pushNormal) =>
         _walls.ResolveCircle(ref position, radius, out pushNormal);
-
-    public bool ResolveAabbCollision(ref Vector2 position, in Aabb2D localBox, out Vector2 pushNormal) =>
-        _walls.ResolveAabb(ref position, in localBox, out pushNormal);
 
     public bool Raycast(in Ray2D ray, out RaycastHit2D hit) => _walls.Raycast(in ray, out hit);
 

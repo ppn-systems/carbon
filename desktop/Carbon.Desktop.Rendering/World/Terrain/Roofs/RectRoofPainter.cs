@@ -8,7 +8,7 @@ namespace Carbon.Desktop.Rendering.World.Terrain.Roofs;
 /// <summary>
 /// The roof of a rectangular room: a gable or a flat roof with its eave edge and outline, then what pokes through it.
 /// </summary>
-internal sealed class RectRoofPainter(float tileSize, SideEntrancePainter entrance)
+internal sealed class RectRoofPainter(float tileSize, RoofArea area, SideEntrancePainter entrance)
 {
     private const int EdgeQuads = 10; // edge, outline and ridge
 
@@ -16,17 +16,17 @@ internal sealed class RectRoofPainter(float tileSize, SideEntrancePainter entran
     public void Draw(GeometryBatch batch, in RoofRoom room, float time, float alpha, int budget, bool joints, bool snowed)
     {
         RoofPalette p = RoofPalette.For(room.Style).Faded(alpha);
-        float left = (room.MinX * tileSize) - RoofGeometry.Eave;
-        float right = ((room.MaxX + 1) * tileSize) + RoofGeometry.Eave;
-        float top = (room.MinY * tileSize) - RoofGeometry.Lift - RoofGeometry.Eave;
-        float bottom = ((room.MaxY + 1) * tileSize) - HouseFrontLayout.Height;
-        float w = right - left;
-        float h = bottom - top;
+        RectangleF roof = area.RectOf(in room);
+        float left = roof.X;
+        float right = roof.X + roof.Width;
+        float top = roof.Y;
+        float bottom = roof.Y + roof.Height;
+        float w = roof.Width;
+        float h = roof.Height;
         bool hasChimney = room.StoveX != int.MinValue;
         bool hasEntrance = room.DoorX != int.MinValue && room.DoorY != room.MaxY;
         budget -= EdgeQuads + (hasChimney ? ChimneyPainter.Quads : 0) + (hasEntrance ? SideEntrancePainter.Quads : 0);
 
-        RectangleF roof = new(left, top, w, h);
         if (room.Style == RoofStyle.FlatClay)
         {
             FlatRoofPainter.Draw(batch, in p, roof, alpha, snowed);

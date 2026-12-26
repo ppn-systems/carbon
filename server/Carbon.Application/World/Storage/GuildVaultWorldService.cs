@@ -217,7 +217,7 @@ internal sealed class GuildVaultWorldService
 
                     ticket.Moved = GuildVaultRules.Take(ticket.Vault, ticket.VaultSlot, ticket.Quantity);
                     ItemSlot moved = ticket.Moved;
-                    if (GuildVaultRules.PutInBag(Copy(bag), in moved, ticket.BagSlot, rules.GetMaxStackSize((ushort)moved.ItemId)) > 0)
+                    if (StackTransfer.PutInBag(Copy(bag), in moved, ticket.BagSlot, rules.GetMaxStackSize((ushort)moved.ItemId)) > 0)
                     {
                         return GuildVaultResult.BagFull;
                     }

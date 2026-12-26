@@ -26,6 +26,9 @@ internal static class HeroOutline
     /// <summary>Half the width of a person's body with arms and cape, in world units.</summary>
     public const float HalfWidth = 11f;
 
+    /// <summary>The height a person is taken to be where their own art is not asked.</summary>
+    public const float PersonHeight = 45f;
+
     // The height of a character whose art is missing.
     private const float FallbackHeight = 36f;
 
@@ -95,6 +98,10 @@ internal static class HeroOutline
         float height = LocalHeight(world, art);
         return new RectangleF(feet.X - HalfWidth, feet.Y - height, HalfWidth * 2f, height);
     }
+
+    /// <summary>Gets the box of a person at <paramref name="position"/>, from the feet up to <paramref name="height"/>.</summary>
+    public static RectangleF BoxAt(Vector2 position, float height) =>
+        new(position.X - HalfWidth, position.Y + FootOffset - height, HalfWidth * 2f, height);
 
     internal static uint HeldItemId(IWorldReadModel world) =>
         world.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount ? world.GetInventorySlot(world.SelectedHotbarSlot).ItemId : 0U;

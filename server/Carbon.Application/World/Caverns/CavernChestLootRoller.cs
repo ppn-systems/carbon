@@ -98,7 +98,7 @@ internal static class CavernChestLootRoller
         }
 
         GameplayKey key = entropy.KeyAt(tick);
-        DeterministicRandom rng = key.CreateRandom(GameplayDomain.ChestLoot, (ulong)Chunk2D.PackKey(tileX, tileY), (ulong)filledAtUnixMs);
+        DeterministicRandom rng = key.CreateRandom(GameplayDomain.ChestLoot, (ulong)TileKey.Pack(tileX, tileY), (ulong)filledAtUnixMs);
 
         int desiredCount = Math.Min(destination.Length, rng.NextInt(4, 7));
         int written = 0;

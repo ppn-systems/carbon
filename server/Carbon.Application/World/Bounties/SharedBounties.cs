@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.Bounties;
 using Carbon.Application.World.Entropy;
@@ -40,6 +42,12 @@ public sealed class SharedBounties
         ArgumentNullException.ThrowIfNull(snapshot);
         this.Service.UpdatePolicy(this.PolicyFor(snapshot.Economy?.Items));
     }
+
+    /// <summary>
+    /// Forgets the boards of earlier runs (boot). The day counter starts again with each run (ADR-077), so their rows would
+    /// come back when its day numbers come round: none is kept but a board that holds a contract, which waits for its hunter.
+    /// </summary>
+    public Task ForgetEarlierRunsAsync(CancellationToken ct) => this.Service.Store.DeleteBeforeDayAsync(int.MaxValue, ct);
 
     private BountyBoardPolicy PolicyFor(ItemCatalog? items) =>
         BountyBoardPolicy.FromCatalogs(_creatures.Catalog, items, _creatures.Spawning);

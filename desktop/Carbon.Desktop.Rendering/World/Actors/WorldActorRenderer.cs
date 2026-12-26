@@ -22,6 +22,8 @@ using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS;
 
+using Carbon.Desktop.Rendering.World.Terrain.Roofs;
+
 namespace Carbon.Desktop.Rendering.World.Actors;
 
 /// <summary>
@@ -77,7 +79,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
     public void DrawJumpDust(GeometryBatch batch) => _jumpDust.Draw(batch);
 
     /// <summary>Draws the chips, clods and drops of the acts, over the figures.</summary>
-    public void DrawActCells(GeometryBatch batch) => _acts.Draw(batch);
+    public void DrawActCells(GeometryBatch batch, RoofCover? cover) => _acts.Draw(batch, cover);
 
     /// <summary>The monsters that are dying.</summary>
     public DyingMonsterPresenter Dying => _dyingMonsters ??= new DyingMonsterPresenter(art, _animStates, _jumpDust);

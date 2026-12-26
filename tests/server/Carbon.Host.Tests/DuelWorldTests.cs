@@ -747,7 +747,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
         {
             Entity monster = this.World.Simulation.SpawnNetworkEntity(555_555UL, this.Position(ConnA) + new Vector2(tilesEast * 32f, 0f), 10f);
             this.World.Simulation.Entities.SetHealth(monster, new HealthComponent(500f, 500f));
-            this.World.Simulation.Entities.SetCollider(monster, new Collider2D(ColliderKind.Circle, 10f, default, false, 2U, uint.MaxValue));
+            this.World.Simulation.Entities.SetCollider(monster, new Collider2D(ColliderKind.Circle, 10f, false, 2U, uint.MaxValue));
             return monster;
         }
 

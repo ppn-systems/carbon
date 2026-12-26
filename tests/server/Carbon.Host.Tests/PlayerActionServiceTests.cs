@@ -343,7 +343,7 @@ public sealed class PlayerActionServiceTests
     {
         Harness h = new();
         Entity mob = h.Simulation.SpawnNetworkEntity(500UL, new Vector2(5f, 0f), 8f);
-        h.Simulation.Entities.SetCollider(mob, new Collider2D(ColliderKind.Circle, 8f, default, false, MonsterLayer, 0U));
+        h.Simulation.Entities.SetCollider(mob, new Collider2D(ColliderKind.Circle, 8f, false, MonsterLayer, 0U));
         h.Simulation.Entities.SetHealth(mob, new HealthComponent(1000f, 1000f));
         h.Player.PendingAttackAim = new Vector2(50f, 0f);
 
@@ -907,7 +907,7 @@ public sealed class PlayerActionServiceTests
         public Entity SpawnMonster(float health)
         {
             Entity mob = this.Simulation.SpawnNetworkEntity(_ids.Next(), new Vector2(5f, 0f), 8f);
-            this.Simulation.Entities.SetCollider(mob, new Collider2D(ColliderKind.Circle, 8f, default, false, MonsterLayer, 0U));
+            this.Simulation.Entities.SetCollider(mob, new Collider2D(ColliderKind.Circle, 8f, false, MonsterLayer, 0U));
             this.Simulation.Entities.SetHealth(mob, new HealthComponent(health, health));
             this.Player.PendingAttackAim = new Vector2(50f, 0f);
             return mob;

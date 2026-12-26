@@ -7,6 +7,7 @@ using System.Linq;
 using System.Numerics;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Streaming;
 using Carbon.Primitives.Random;
 using Carbon.Testing;
 using FluentAssertions;
@@ -113,7 +114,7 @@ public sealed class BuildingGridTests
                     break;
                 default:
                     Vector2 position = new((x * 32) + _random.NextInt(0, 32), (y * 32) + _random.NextInt(0, 32));
-                    bool hit = _grid.ResolveCollision(ref position, 10f, 32f, out Vector2 normal);
+                    bool hit = new BuildingCollision(_grid, 32f).Push(ref position, 10f, out Vector2 normal);
                     this.Write("push", hit, position.X, position.Y, normal.X, normal.Y);
                     break;
             }

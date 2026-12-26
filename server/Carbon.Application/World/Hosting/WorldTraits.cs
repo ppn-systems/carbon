@@ -30,11 +30,18 @@ internal sealed class WorldTraits(WorldKind kind, string generatorKind)
     /// <summary>The party rifts.</summary>
     public bool IsRift => this.Grows(WorldGeneratorFactory.RiftKind);
 
+    /// <summary>Caverns, under the ground of another world.</summary>
+    public bool IsCavern => GrowsCaverns(this.GeneratorKind);
+
     /// <summary>A world of closed arenas: nothing there pays, drops or is built (ADR-095, ADR-106).</summary>
     public bool IsArena => this.IsTower || this.IsRift;
 
     /// <summary>ADR-095: safe zones and arenas are bare; nothing is built, planted or harvested there.</summary>
     public bool IsBuildingForbidden => this.IsSafeZone || this.IsArena;
+
+    /// <summary>Whether a terrain generator makes caverns; for a world that is not built yet.</summary>
+    public static bool GrowsCaverns(string generatorKind) =>
+        string.Equals(generatorKind, WorldGeneratorFactory.CavernKind, StringComparison.OrdinalIgnoreCase);
 
     private bool Grows(string generator) => string.Equals(this.GeneratorKind, generator, StringComparison.OrdinalIgnoreCase);
 }

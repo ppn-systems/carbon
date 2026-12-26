@@ -376,31 +376,111 @@ public sealed class FireLightTests
 
             StallLampLayout lamps = Hang(world, WorldKind.TownHub);
 
-            lamps.Lanterns.Should().HaveCount(2, "only the front pillars carry a lantern");
+            lamps.Lanterns.Should().HaveCount(4, "every lamp of a square burns at night");
             lamps.Lamps.Should().ContainSingle();
             Vector2.Distance(lamps.Lamps[0], trader).Should().BeLessThanOrEqualTo(68f);
+
+            // Where each lantern has its own light, the nearest one still reaches the trader from its glass.
+            lamps.Lanterns.Min(pillar => Vector2.Distance(new Vector2((pillar.Tx + 0.5f) * TileSize, (pillar.Ty + 0.25f) * TileSize), trader))
+                .Should().BeLessThan(StationLights.StallLamp.Radius);
         }
     }
 
     [Fact]
-    public void StallLamp_ShinesTheColourAndFlickerOfTheOneTable()
+    public void Each_lantern_has_its_light_at_its_glass()
     {
         ChunkWorld2D world = Loaded();
         world.Buildings.ForcePlaceStructure(5, 5, StructureKind.RoofPillar);
+        world.Buildings.ForcePlaceStructure(9, 5, StructureKind.RoofPillar);
         PillarLampRenderer lamps = new();
         using GeometryCapture capture = new();
         List<PointLight> lights = [];
         FireScene scene = new(1.3f, 1.5f, 0f, true, false, false, true);
         RectangleF view = new(-1000f, -1000f, 2000f, 2000f);
 
-        _ = capture.Draw(b => lamps.Draw(b, world, WorldKind.TownHub, lights, in view, in scene, 1f));
+        _ = capture.Draw(b => lamps.Draw(b, world, WorldKind.TownHub, lights, in view, in scene, 1f, rich: true));
 
-        StationLights.TryGet(StructureKind.Campfire, out StationLight fire).Should().BeTrue();
-        StationLights.StallLamp.Color.Should().Be(fire.Color);
-        List<PointLight> expected = [];
         StationLight lamp = StationLights.StallLamp;
-        StationLights.Shine(expected, in lamp, lamps.Layout.Lamps[0], 1.3f, AmbientAnimator.Hash01(2003u, 0), steady: false, in view);
-        lights.Should().Equal(expected);
+        lamp.Color.Should().Be(new ColorRgba(0xFF, 0xB7, 0x66));
+        lamp.Radius.Should().Be(112f);
+        List<PointLight> expected = [];
+        for (int i = 0; i < 2; i++)
+        {
+            (int tx, int ty) = lamps.Layout.Lanterns[i];
+            Vector2 glass = new((tx + 0.5f) * TileSize, (ty + 0.25f) * TileSize);
+            StationLights.Shine(expected, in lamp, glass, 1.3f, AmbientAnimator.Hash01(2003u, i), steady: false, in view);
+        }
+
+        lights.Should().BeEquivalentTo(expected);
+        lamps.Glass.Shining.Length.Should().Be(2);
+
+        // By day, and before dusk is over, nothing is lit and no glass shines.
+        lights.Clear();
+        _ = capture.Draw(b => lamps.Draw(b, world, WorldKind.TownHub, lights, in view, in scene, 0.35f, rich: true));
+        lights.Should().BeEmpty();
+        lamps.Glass.Shining.Length.Should().Be(0);
+
+        // A plain picture has one light for the pair and no second pass.
+        _ = capture.Draw(b => lamps.Draw(b, world, WorldKind.TownHub, lights, in view, in scene, 1f, rich: false));
+        lights.Should().ContainSingle();
+        lamps.Glass.Shining.Length.Should().Be(0);
+    }
+
+    [Fact]
+    public void Glass_OfTheLastWorld_DoesNotShineInADungeon()
+    {
+        WorldSky sky = new(22f, 1440f, forcedRain: null);
+        using GeometryCapture capture = new();
+        sky.Ground.LanternGlass.Add(new Vector2(16f, 16f));
+        StillWorld world = new() { WorldKind = WorldKind.Dungeon };
+        List<PointLight> lights = [];
+        SkyFrame frame = sky.Frame(rich: true);
+
+        _ = capture.Draw(b => sky.Ground.Draw(b, world, world.ChunkWorld, TileSize, lights, in frame, 0f, 0f, 640f, 360f));
+
+        sky.Ground.LanternGlass.Shining.Length.Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void Lanterns_WithReducedFlashes_HoldTheirLightSteady(bool steady, bool same)
+    {
+        ChunkWorld2D world = Loaded();
+        world.Buildings.ForcePlaceStructure(5, 5, StructureKind.RoofPillar);
+        PillarLampRenderer lamps = new();
+        using GeometryCapture capture = new();
+        List<PointLight> first = [];
+        List<PointLight> later = [];
+        RectangleF view = new(-1000f, -1000f, 2000f, 2000f);
+        FireScene now = new(1.3f, 1.5f, 0f, true, false, steady, true);
+        FireScene then = now with { Time = 2.1f };
+
+        _ = capture.Draw(b => lamps.Draw(b, world, WorldKind.TownHub, first, in view, in now, 1f, rich: true));
+        _ = capture.Draw(b => lamps.Draw(b, world, WorldKind.TownHub, later, in view, in then, 1f, rich: true));
+
+        first.SequenceEqual(later).Should().Be(same);
+    }
+
+    [Fact]
+    public void Lanterns_OfACrowdedView_LightAtMostTwentyFour()
+    {
+        ChunkWorld2D world = Loaded();
+        for (int i = 0; i < 30; i++)
+        {
+            world.Buildings.ForcePlaceStructure(i % 15 * 2, i / 15 * 8, StructureKind.RoofPillar);
+        }
+
+        PillarLampRenderer lamps = new();
+        using GeometryCapture capture = new();
+        List<PointLight> lights = [];
+        FireScene scene = new(1.3f, 1.5f, 0f, true, false, false, true);
+        RectangleF view = new(-1000f, -1000f, 2000f, 2000f);
+
+        _ = capture.Draw(b => lamps.Draw(b, world, WorldKind.TownHub, lights, in view, in scene, 1f, rich: true));
+
+        lamps.Layout.Lanterns.Count.Should().Be(30);
+        lights.Should().HaveCount(PillarLampRenderer.MostLit);
     }
 
     [Fact]
