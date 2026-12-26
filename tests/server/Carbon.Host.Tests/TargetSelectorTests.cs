@@ -138,7 +138,7 @@ public sealed class TargetSelectorTests
 
             CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
             {
-                World = world,
+                World = OneWorldDesk.For(world),
                 Loop = world,
                 Sessions = world,
                 Roster = chat.Roster,

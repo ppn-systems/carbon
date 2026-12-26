@@ -489,18 +489,18 @@ public sealed partial class WorldMessageStreamTests
             Step(TickRate);
             this.Sink.Note($"switch {town.TrySeasonSwitch((ushort)Carbon.Contracts.Common.SeasonKind.None)}");
             Step(2 * TickRate);
-            ValueTask<WorldMutationOutcome> back = town.SubmitSeasonSwitchAsync(Hero, null);
+            ValueTask<WorldMutationOutcome> back = town.Features.SeasonRequests.SubmitSeasonSwitchAsync(Hero, null);
             Step(1);
             this.Sink.Note("queued switch", await back.ConfigureAwait(true));
             Step(2 * TickRate);
 
             // Fast travel: the endpoint queries, then a recall scroll used away from town.
-            this.Sink.Note("owner", town.TryGetOwnerId(Hero, out ulong owner), owner);
-            this.Sink.Note("bed", town.TryFindOwnedBed(owner, out int bedX, out int bedY), bedX, bedY);
+            this.Sink.Note("owner", town.Features.FastTravel.TryGetOwnerId(Hero, out ulong owner), owner);
+            this.Sink.Note("bed", town.Features.FastTravel.TryFindOwnedBed(owner, out int bedX, out int bedY), bedX, bedY);
             List<(int TileX, int TileY)> stones = [];
-            town.CollectWaystones(owner, stones);
+            town.Features.FastTravel.CollectWaystones(owner, stones);
             this.Sink.Note("waystones", stones.Count, town.SpawnTile.TileX, town.SpawnTile.TileY);
-            this.Sink.Note("access", town.TryValidateStructureAccess(Hero, 0, 0, StructureKind.Waystone, out ulong again), again);
+            this.Sink.Note("access", town.Features.FastTravel.TryValidateStructureAccess(Hero, 0, 0, StructureKind.Waystone, out ulong again), again);
 
             // A town takes no recall scroll: it is used from the overworld.
             const ulong Walker = 12UL;

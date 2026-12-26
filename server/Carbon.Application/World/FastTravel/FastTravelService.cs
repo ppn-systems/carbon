@@ -28,8 +28,11 @@ namespace Carbon.Application.World.FastTravel;
 /// Fast travel in one world: the owned beds and waystones a traveller may use, the reach checks against them, and the
 /// home recalls queued on the tick and started after it.
 /// </summary>
-internal sealed class FastTravelService
+internal sealed class FastTravelService : IWaystoneWorldEndpoint
 {
+    /// <summary>Gets the id of the world whose waystones and beds these are.</summary>
+    public required string Id { get; init; }
+
     private List<PendingRecall> _pendingHomeRecalls = [];
     private List<PendingRecall> _dispatchHomeRecalls = [];
     private Func<ulong, System.Threading.Tasks.Task<WorldTransferOutcome>>? _onHomeRecallRequested;

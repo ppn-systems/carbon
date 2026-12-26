@@ -549,7 +549,7 @@ public sealed class TowerWorldTests
         TowerWorldFixture.Climber hero = f.Join();
         await f.EnterAsync(hero);
 
-        (await f.Directory.SubmitAdminWorldTransferAsync(hero.Connection, "skyhaven")).Status.Should().Be(OpStatus.Ok);
+        (await f.Directory.Operator.SubmitAdminWorldTransferAsync(hero.Connection, "skyhaven")).Status.Should().Be(OpStatus.Ok);
         f.Step(1);
 
         f.WorldOf(hero).Should().BeSameAs(f.Town);

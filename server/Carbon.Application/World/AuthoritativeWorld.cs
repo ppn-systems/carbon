@@ -1,11 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Economy.Config;
-using Carbon.Abstractions.World.Admin;
-using Carbon.Abstractions.World.Commerce;
-using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Death;
-using Carbon.Application.World.FastTravel;
 using Carbon.Application.World.Hosting;
 using System.Collections.Generic;
 using System.Globalization;
@@ -55,9 +50,7 @@ namespace Carbon.Application.World;
 /// AI monsters/NPCs, melee &amp; skill combat, inventory/crafting persistence, procedural chunk deltas,
 /// Spatial AoI replication, and zero-allocation tick dispatches.
 /// </summary>
-public sealed class AuthoritativeWorld :
-    IWorldSessionGateway, IWorldVisibilityService, IWorldAdminService, IWorldSimulationLoop,
-    IWaystoneWorldEndpoint, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector
+public sealed class AuthoritativeWorld : IWorldSessionGateway, IWorldSimulationLoop
 {
     /// <summary>Chunks streamed around each player, on each axis (the client requests the same ring).</summary>
     internal const int StreamChunkRadius = 2;
@@ -887,56 +880,16 @@ public sealed class AuthoritativeWorld :
     /// <summary>Gets the lock the world's state changes under.</summary>
     internal Lock Gate => _gate;
 
-    private string[]? _worldIds;
-
     /// <summary>Gets whether this world is the challenge tower.</summary>
     public bool IsTowerWorld => _parts.Traits.IsTower;
 
     /// <summary>Gets whether this world holds the party rifts.</summary>
     public bool IsRiftWorld => _parts.Traits.IsRift;
 
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitSeasonSwitchAsync(ulong connectionId, SeasonKind? season) =>
-        _parts.SeasonRequests.SubmitSeasonSwitchAsync(connectionId, season);
-
-    /// <inheritdoc/>
-    string IWaystoneWorldEndpoint.Id => this.WorldId;
-
     /// <summary>Gets the world spawn tile coordinate.</summary>
     public (int TileX, int TileY) SpawnTile => (
         (int)MathF.Floor(_parts.ChunkWorld.SpawnWorldPosition.X / this.TileSize),
         (int)MathF.Floor(_parts.ChunkWorld.SpawnWorldPosition.Y / this.TileSize));
-
-    /// <inheritdoc/>
-    public bool TryFindOwnedBed(ulong ownerId, out int tileX, out int tileY) => _parts.FastTravel.TryFindOwnedBed(ownerId, out tileX, out tileY);
-
-    /// <inheritdoc/>
-    public bool IsHomeBed(ulong ownerId, int tileX, int tileY) => _parts.FastTravel.IsHomeBed(ownerId, tileX, tileY);
-
-    /// <inheritdoc/>
-    public void CollectWaystones(ulong ownerId, List<(int TileX, int TileY)> results) => _parts.FastTravel.CollectWaystones(ownerId, results);
-
-    /// <summary>Gets the structure owner id for the player bound to <paramref name="connectionId"/>.</summary>
-    public bool TryGetOwnerId(ulong connectionId, out ulong ownerId) =>
-        _parts.FastTravel.TryGetOwnerId(connectionId, out ownerId);
-
-    /// <inheritdoc cref="FastTravelService.HomeOf"/>
-    public CharacterHome HomeOf(ulong connectionId) => _parts.FastTravel.HomeOf(connectionId);
-
-    /// <inheritdoc cref="FastTravelService.TryValidateStructureAccess"/>
-    public bool TryValidateStructureAccess(
-        ulong connectionId,
-        int tileX,
-        int tileY,
-        StructureKind expectedKind,
-        out ulong ownerId) =>
-        _parts.FastTravel.TryValidateStructureAccess(connectionId, tileX, tileY, expectedKind, out ownerId);
-
-    /// <inheritdoc/>
-    public string WaystoneNameAt(int tileX, int tileY) => _parts.FastTravel.WaystoneNameAt(tileX, tileY);
-
-    /// <inheritdoc/>
-    public byte BiomeAt(int tileX, int tileY) => _parts.FastTravel.BiomeAt(tileX, tileY);
 
     /// <summary>Asks <see cref="FastTravel.TravelRules"/> for the connection's player.</summary>
     internal OpStatus CheckTravel(ulong connectionId, WorldTransferPurpose purpose)
@@ -1003,60 +956,6 @@ public sealed class AuthoritativeWorld :
         }
     }
 
-    /// <summary>Gets the gold it costs to found a guild (<c>economy.json → guild.createGold</c>, ADR-060).</summary>
-    public long GuildCreateGold => _parts.Tables.Economy?.Config.Guild.CreateGold ?? new Carbon.Economy.Config.GuildConfig().CreateGold;
-
-    /// <summary>Gets the guild tunables (<c>economy.json → guild</c>).</summary>
-    public Carbon.Economy.Config.GuildConfig GuildConfig => _parts.Tables.Economy?.Config.Guild ?? new Carbon.Economy.Config.GuildConfig();
-
-    /// <inheritdoc/>
-    public ValueTask<bool> CollectNearbyPlayersAsync(ulong connectionId, float radius, List<ulong> output) =>
-        _parts.Chat.CollectNearbyPlayersAsync(connectionId, radius, output);
-
-    /// <inheritdoc/>
-    public ValueTask<bool> TryChargeDiamondsAsync(ulong connectionId, long diamonds) => _parts.Chat.TryChargeDiamondsAsync(connectionId, diamonds);
-
-    /// <inheritdoc/>
-    public ValueTask<bool> TryChargeGoldAsync(ulong connectionId, long gold) => _parts.Chat.TryChargeGoldAsync(connectionId, gold);
-
     /// <inheritdoc cref="PlayerDeathService.IsPlayerDead"/>
     public bool IsPlayerDead(ulong connectionId) => _parts.Death.IsPlayerDead(connectionId);
-
-    /// <inheritdoc/>
-    public OpStatus EnforceSingleplayerGameModePolicy(bool allowCheats, GameMode defaultMode, GameMode? requestedMode = null) =>
-        _parts.CreativeModes.EnforceSingleplayerPolicy(allowCheats, defaultMode, requestedMode);
-
-    internal bool IsInCreativeOrGodMode(ulong connectionId)
-    {
-        lock (_gate)
-        {
-            return _parts.Players.TryGetByConnection(connectionId, out PlayerState? state) && (state.IsCreative || state.IsGodMode);
-        }
-    }
-
-    /// <inheritdoc/>
-    public IReadOnlyList<string> WorldIds => _worldIds ??= [this.WorldId];
-
-    /// <inheritdoc/>
-    public ulong GetWorldSeed(ulong connectionId = 0UL) => this.WorldSeed;
-
-    /// <inheritdoc/>
-    public WorldEnvironmentSnapshot GetEnvironmentSnapshot(string? worldId = null) => _parts.Admin.GetEnvironmentSnapshot();
-
-    /// <inheritdoc/>
-    public bool TryGetPlayerContext(ulong connectionId, out string worldId, out int playerLevel) =>
-        _parts.Admin.TryGetPlayerContext(connectionId, out worldId, out playerLevel);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldAdminOutcome> SubmitAdminActionAsync(
-        WorldAdminRequest request,
-        string? worldId = null,
-        CancellationToken ct = default) =>
-        _parts.Admin.SubmitAdminActionAsync(request, worldId, ct);
-
-    /// <summary>Gets the auction house terms of the active economy.</summary>
-    public AuctionConfig AuctionTerms => _parts.Tables.Economy?.Config.Auction ?? new AuctionConfig();
-
-    /// <summary>Gets the mail terms of the active economy.</summary>
-    public MailConfig MailTerms => _parts.Tables.Economy?.Config.Mail ?? new MailConfig();
 }

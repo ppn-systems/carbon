@@ -43,17 +43,17 @@ public sealed class CreativeModeServerTests
         world.Players.TryGetByConnection(connId, out PlayerState? player).Should().BeTrue();
         player!.IsCreative.Should().BeFalse();
 
-        OpStatus denied = world.EnforceSingleplayerGameModePolicy(allowCheats: false, GameMode.Survival, GameMode.Creative);
+        OpStatus denied = world.Features.CreativeModes.EnforceSingleplayerPolicy(allowCheats: false, GameMode.Survival, GameMode.Creative);
         denied.Should().Be(OpStatus.Forbidden);
         player.IsCreative.Should().BeFalse();
 
         // Allowing cheats unlocks switching to Creative and back, and disabling cheats later revokes Creative + flight.
-        world.EnforceSingleplayerGameModePolicy(allowCheats: true, GameMode.Survival, GameMode.Creative).Should().Be(OpStatus.Ok);
+        world.Features.CreativeModes.EnforceSingleplayerPolicy(allowCheats: true, GameMode.Survival, GameMode.Creative).Should().Be(OpStatus.Ok);
         player.IsCreative.Should().BeTrue();
         world.TrySetCreativeFlight(connId, true).Should().Be(OpStatus.Ok);
         player.IsCreativeFlying.Should().BeTrue();
 
-        world.EnforceSingleplayerGameModePolicy(allowCheats: false, GameMode.Survival).Should().Be(OpStatus.Ok);
+        world.Features.CreativeModes.EnforceSingleplayerPolicy(allowCheats: false, GameMode.Survival, null).Should().Be(OpStatus.Ok);
         player.IsCreative.Should().BeFalse();
         player.IsCreativeFlying.Should().BeFalse();
     }
@@ -83,7 +83,7 @@ public sealed class CreativeModeServerTests
         CompiledRole gmRole = tracker.RegisterSession(connId + 1UL, Guid.NewGuid(), "GMTest", "gm");
         CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
-            World = world,
+            World = OneWorldDesk.For(world),
             Loop = world,
             Sessions = world,
             Roster = chat.Roster,
@@ -120,7 +120,7 @@ public sealed class CreativeModeServerTests
         using TickAllocationHarness harness = TickAllocationHarness.Create(players: 1);
         AuthoritativeWorld world = harness.World;
         ulong connId = harness.Connections[0];
-        world.EnforceSingleplayerGameModePolicy(allowCheats: true, GameMode.Creative, GameMode.Creative).Should().Be(OpStatus.Ok);
+        world.Features.CreativeModes.EnforceSingleplayerPolicy(allowCheats: true, GameMode.Creative, GameMode.Creative).Should().Be(OpStatus.Ok);
 
         world.Players.TryGetByConnection(connId, out PlayerState? player).Should().BeTrue();
         player!.IsCreative.Should().BeTrue();
@@ -169,7 +169,7 @@ public sealed class CreativeModeServerTests
         using TickAllocationHarness harness = TickAllocationHarness.Create(players: 1);
         AuthoritativeWorld world = harness.World;
         ulong connId = harness.Connections[0];
-        world.EnforceSingleplayerGameModePolicy(allowCheats: true, GameMode.Creative, GameMode.Creative).Should().Be(OpStatus.Ok);
+        world.Features.CreativeModes.EnforceSingleplayerPolicy(allowCheats: true, GameMode.Creative, GameMode.Creative).Should().Be(OpStatus.Ok);
         world.Players.TryGetByConnection(connId, out PlayerState? player).Should().BeTrue();
 
         int ptx = (int)MathF.Floor(world.DefaultSpawnWorldPosition.X / world.TileSize);

@@ -131,10 +131,10 @@ public sealed class CommandExecutionTests
 
         CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
-            World = directory,
+            World = directory.Operator,
             Loop = directory,
             Sessions = directory,
-            ZoneTransfer = directory,
+            ZoneTransfer = directory.Operator,
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,
             OutboundSink = sink,
@@ -193,7 +193,7 @@ public sealed class CommandExecutionTests
         ownerCaller = new CommandCaller(connId, accountId, playerState!.SourceCharacter.Name, ownerRole);
         return BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
-            World = world,
+            World = OneWorldDesk.For(world),
             Loop = world,
             Sessions = world,
             Roster = chat.Roster,

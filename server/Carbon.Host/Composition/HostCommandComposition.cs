@@ -28,10 +28,10 @@ internal static class HostCommandComposition
         ServerLifecyclePort lifecycle = new(new ConfigReloader(game.Config, logger), session.Stop);
         CommandDispatcher commandDispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
-            World = game.World,
+            World = game.World.Operator,
             Loop = game.World,
             Sessions = game.World,
-            ZoneTransfer = game.World,
+            ZoneTransfer = game.World.Operator,
             Roster = game.Chat.Roster,
             ChatModeration = game.Chat.Moderator,
             ChatEvidence = game.Evidence,
@@ -55,7 +55,7 @@ internal static class HostCommandComposition
         });
 
         SingleplayerControlChannel? controlChannel = session.Singleplayer is { } local
-            ? new SingleplayerControlChannel(accounts.Roles, commandDispatcher, logger, game.World, local.GameMode)
+            ? new SingleplayerControlChannel(accounts.Roles, commandDispatcher, logger, game.World.Operator, local.GameMode)
             : null;
         ParentProcessWatchdog parentWatchdog = new(
             session.ParentPid,

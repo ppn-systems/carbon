@@ -11,15 +11,14 @@ using Xunit;
 namespace Carbon.Architecture.Tests;
 
 /// <summary>
-/// ADR-111: <c>WorldDirectory</c> builds, ticks, saves and stops the worlds. What else crosses worlds is a class of its
-/// own, so the list of its partial files may only shrink.
+/// ADR-111: <c>WorldDirectory</c> holds the worlds and ticks them. What else crosses worlds is a class of its own, so
+/// the list of its partial files may only shrink.
 /// </summary>
 public sealed class WorldDirectoryPartsTests
 {
     /// <summary>Remove a name when its file goes. A new feature is a class in its folder, not a new name here.</summary>
     private static readonly string[] s_partialFiles =
     [
-        "WorldDirectory.Quests.cs",
         "WorldDirectory.cs",
     ];
 

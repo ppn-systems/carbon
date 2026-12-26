@@ -66,7 +66,10 @@ internal sealed class FieldParts
         this.Travel = new FastTravel.TravelRules(built.Character.Persistence, built.Ground.Clock, built.Dependencies.TickRate, built.Ground.Traits.IsWar);
         this.FastTravel = new FastTravel.FastTravelService(
             built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.TileSize, built.Dependencies.Frequency, built.Dependencies.NameMask, built.Ground.Flusher.MarkTileDirty, this.Travel, built.Environment.HomeBeds,
-            recall => this.Settlement.Deliver(recall.CharacterId, recall.Scroll, bagSlot: -1, gold: 0L, default), built.Ground.Outbound, built.Ground.Logger);
+            recall => this.Settlement.Deliver(recall.CharacterId, recall.Scroll, bagSlot: -1, gold: 0L, default), built.Ground.Outbound, built.Ground.Logger)
+        {
+            Id = built.Dependencies.WorldId,
+        };
         this.Auction = new Auction.AuctionWorldService(
             built.Ground.LivingPlayers, built.Character.Persistence, settlement, built.Ground.BagReplicator, built.Ground.Tables, built.Ground.NpcReach.IsNearAuctioneer,
             built.Character.Needs, s => built.Character.Changes.MarkDirty(s, inventoryChanged: true), built.Character.BagLocks.IsBagLocked, built.Ground.Clock);

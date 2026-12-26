@@ -148,7 +148,7 @@ public sealed class LunarAndBloodMoonTests
         CommandCaller owner = new(connId, accountId, pState!.SourceCharacter.Name, ownerRole);
         CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
-            World = world,
+            World = OneWorldDesk.For(world),
             Loop = world,
             Sessions = world,
             Roster = chat.Roster,
@@ -190,8 +190,8 @@ public sealed class LunarAndBloodMoonTests
         startBlood.Code.Should().Be(CommandFeedbackCode.NightEventUpdated);
         startBlood.Args[0].Should().Be(CommandFeedbackTokens.BloodMoon);
         startBlood.Args[1].Should().Be(CommandFeedbackTokens.Active);
-        world.GetEnvironmentSnapshot().ActiveNightEvent.Should().Be(NightEventKind.BloodMoon);
-        world.GetEnvironmentSnapshot().NightEventPhase.Should().Be(NightEventPhase.Active);
+        world.Features.Admin.GetEnvironmentSnapshot().ActiveNightEvent.Should().Be(NightEventKind.BloodMoon);
+        world.Features.Admin.GetEnvironmentSnapshot().NightEventPhase.Should().Be(NightEventPhase.Active);
         sink.EnvironmentSyncs.Should().Contain(e =>
             e.ConnectionId == connId &&
             e.Environment.ActiveNightEvent == NightEventKind.BloodMoon &&
@@ -199,11 +199,11 @@ public sealed class LunarAndBloodMoonTests
 
         CommandOutcome clearBlood = await RunCommandAsync("/event clear").ConfigureAwait(true);
         clearBlood.IsError.Should().BeFalse();
-        world.GetEnvironmentSnapshot().ActiveNightEvent.Should().Be(NightEventKind.None);
+        world.Features.Admin.GetEnvironmentSnapshot().ActiveNightEvent.Should().Be(NightEventKind.None);
 
         CommandOutcome autoMoon = await RunCommandAsync("/moon auto").ConfigureAwait(true);
         autoMoon.IsError.Should().BeFalse();
         autoMoon.Args[1].Should().Be(CommandFeedbackTokens.Auto);
-        world.GetEnvironmentSnapshot().MoonPhaseOverride.Should().Be(WorldEnvironmentSync.AutoMoonPhase);
+        world.Features.Admin.GetEnvironmentSnapshot().MoonPhaseOverride.Should().Be(WorldEnvironmentSync.AutoMoonPhase);
     }
 }

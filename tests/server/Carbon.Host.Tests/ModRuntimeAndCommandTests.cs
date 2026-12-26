@@ -117,7 +117,7 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
         ulong connId = harness.Connections[0];
 
         ChatParts chat = new(new ChatRules(), world.Sinks.Chat, null, () => world.CurrentTick);
-        WorldScriptContext bridge = new(world, chat.Notices, null, () => world.CurrentTick, NullLogger.Instance);
+        WorldScriptContext bridge = new(OneWorldDesk.For(world), chat.Notices, null, () => world.CurrentTick, NullLogger.Instance);
         world.Shared.Notices.Set(chat.Notices);
         world.Shared.BlockList.Set(chat.BlockLists);
 
@@ -130,7 +130,7 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
 
         CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
-            World = world,
+            World = OneWorldDesk.For(world),
             Loop = world,
             Sessions = world,
             Roster = chat.Roster,

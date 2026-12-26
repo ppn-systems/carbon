@@ -18,6 +18,7 @@ using Carbon.Infrastructure.Config;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -75,11 +76,11 @@ public sealed class ModAssetSyncAndReloadTests : IDisposable
         CompiledRole playerRole = tracker.RegisterSession(connId, accId, "alice", roles.DefaultRoleId);
 
         ReloadableScriptRuntime reloadableScripts = new(ScriptRuntime.LoadFromMods(store.LoadedMods));
-        WorldScriptContext context = new(world, chat.Notices, null, () => world.CurrentTick, NullLogger.Instance);
+        WorldScriptContext context = new(OneWorldDesk.For(world), chat.Notices, null, () => world.CurrentTick, NullLogger.Instance);
         ModScriptRolls rolls = new(TestGameplayEntropy.Create(77UL));
         CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
-            World = world,
+            World = OneWorldDesk.For(world),
             Loop = world,
             Sessions = world,
             Roster = chat.Roster,
@@ -103,7 +104,7 @@ public sealed class ModAssetSyncAndReloadTests : IDisposable
                 compiled,
                 context,
                 rolls,
-                world,
+                OneWorldDesk.For(world),
                 chat.Roster,
                 world.TickRate).CreateCommands();
             return () =>

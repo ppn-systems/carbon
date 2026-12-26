@@ -110,7 +110,8 @@ internal static class WorldProbe
 
     public static Func<PlayerState, float> MountSpeed(AuthoritativeWorld world) => Parts(world).Mounts.MountSpeedLocked;
 
-    public static Action RiftOfferStep(WorldDirectory directory) => Field<RiftOfferSteps>(directory, "_riftOfferSteps").Step;
+    public static Action RiftOfferStep(WorldDirectory directory) =>
+        Field<RiftOfferSteps>(Field<object>(directory, "_arenas"), "_riftOfferSteps").Step;
 
     public static Action RiftStep(AuthoritativeWorld world)
     {

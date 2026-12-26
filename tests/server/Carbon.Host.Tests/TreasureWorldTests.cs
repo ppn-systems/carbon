@@ -201,7 +201,7 @@ public sealed class TreasureWorldTests
             """);
         Fixture f = new(weather: storm);
         await f.RaiseGuardsAsync().ConfigureAwait(true);
-        _ = f.World.SubmitAdminActionAsync(new WorldAdminRequest(WorldAdminActionKind.SetWeather, Conn, Weather: WeatherKind.Thunder)).AsTask();
+        _ = f.World.Features.Admin.SubmitAdminActionAsync(new WorldAdminRequest(WorldAdminActionKind.SetWeather, Conn, Weather: WeatherKind.Thunder)).AsTask();
         Entity[] guards = [.. f.Hunt!.Guards];
         for (int i = 0; i < 5 * TickRate && f.Sink.LightningWarnings.Count == 0; i++)
         {

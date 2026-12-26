@@ -178,7 +178,7 @@ public sealed class WaystoneTravelWorldTests
 
         public async Task KillAsync()
         {
-            ValueTask<WorldAdminOutcome> kill = this.World.SubmitAdminActionAsync(
+            ValueTask<WorldAdminOutcome> kill = this.World.Features.Admin.SubmitAdminActionAsync(
                 new WorldAdminRequest(WorldAdminActionKind.KillTarget, ActorConnectionId: Conn, TargetConnectionId: Conn));
             _directory.StepFixedTick();
             (await kill.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);

@@ -25,13 +25,13 @@ internal static class SocialStep
             chat.Notices,
             worlds.NameMask,
             stores.Stores.Social,
-            () => world.DefaultWorld.GuildCreateGold,
+            () => world.DefaultWorld.Features.Tables.Guild.CreateGold,
             blocks: chat.BlockLists,
-            gold: world,
+            gold: world.SendersChat,
             logger: logger,
             vault: stores.Stores.GuildVault,
             vaultWorld: world.VaultSteps,
-            vaultConfig: () => world.DefaultWorld.GuildConfig,
+            vaultConfig: () => world.DefaultWorld.Features.Tables.Guild,
             characters: stores.Stores.Characters);
         bool ready = false;
         try

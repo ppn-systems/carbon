@@ -95,7 +95,7 @@ public sealed class WorldDirectoryFaultTests
         fields.Chunks.LayTile(x + 1, y, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
         // Handed on while a plot of theirs is not stored, they are owed by the world they left.
         fields.PlaceOwnedStructure(borin.Id, x + 1, y, StructureKind.FarmPlot, StructureRotation.North).Should().Be(BuildOutcomeCode.Ok);
-        (await directory.SubmitAdminWorldTransferAsync(Friend, "skyhaven")).Status.Should().Be(OpStatus.Ok);
+        (await directory.Operator.SubmitAdminWorldTransferAsync(Friend, "skyhaven")).Status.Should().Be(OpStatus.Ok);
         directory.Worlds[0].MarkPlayerDirtyForTransfer(Friend);
         down = false;
 

@@ -43,7 +43,7 @@ public sealed class NearbyChatWorldTests
             world.StepFixedTick();
 
             List<ulong> near = [];
-            ValueTask<bool> pending = world.CollectNearbyPlayersAsync(1UL, 640f, near);
+            ValueTask<bool> pending = world.Features.Chat.CollectNearbyPlayersAsync(1UL, 640f, near);
             pending.IsCompleted.Should().BeFalse("the lookup runs on the world tick, never on the network thread");
             world.StepFixedTick();
 
@@ -51,13 +51,13 @@ public sealed class NearbyChatWorldTests
             near.Should().BeEquivalentTo([1UL, 2UL]);
 
             List<ulong> wide = [];
-            ValueTask<bool> widePending = world.CollectNearbyPlayersAsync(1UL, 2000f, wide);
+            ValueTask<bool> widePending = world.Features.Chat.CollectNearbyPlayersAsync(1UL, 2000f, wide);
             world.StepFixedTick();
             (await widePending.ConfigureAwait(true)).Should().BeTrue();
             wide.Should().BeEquivalentTo([1UL, 2UL, 3UL]);
 
             List<ulong> none = [];
-            ValueTask<bool> unknown = world.CollectNearbyPlayersAsync(99UL, 640f, none);
+            ValueTask<bool> unknown = world.Features.Chat.CollectNearbyPlayersAsync(99UL, 640f, none);
             world.StepFixedTick();
             (await unknown.ConfigureAwait(true)).Should().BeFalse();
             none.Should().BeEmpty();
@@ -90,7 +90,7 @@ public sealed class NearbyChatWorldTests
             Enter(world, 1UL, "Speaker", world.DefaultSpawnWorldPosition);
 
             List<ulong> near = [];
-            ValueTask<bool> pending = world.CollectNearbyPlayersAsync(1UL, 640f, near);
+            ValueTask<bool> pending = world.Features.Chat.CollectNearbyPlayersAsync(1UL, 640f, near);
             world.FailPendingCommands();
 
             (await pending.ConfigureAwait(true)).Should().BeFalse();
@@ -127,12 +127,12 @@ public sealed class NearbyChatWorldTests
             world.StepFixedTick();
             sink.WalletSyncs.Clear();
 
-            ValueTask<bool> first = world.TryChargeDiamondsAsync(1UL, 2);
+            ValueTask<bool> first = world.Features.Chat.TryChargeDiamondsAsync(1UL, 2);
             first.IsCompleted.Should().BeFalse("the debit runs on the world tick");
             world.StepFixedTick();
             (await first.ConfigureAwait(true)).Should().BeTrue();
 
-            ValueTask<bool> second = world.TryChargeDiamondsAsync(1UL, 2);
+            ValueTask<bool> second = world.Features.Chat.TryChargeDiamondsAsync(1UL, 2);
             world.StepFixedTick();
             (await second.ConfigureAwait(true)).Should().BeFalse("1 diamond left cannot pay 2");
 

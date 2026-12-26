@@ -56,7 +56,7 @@ public sealed class ModRuleRightsTests
         CommandCaller player = new(connection, account, "Alice", tracker.RegisterSession(connection, account, "alice", roles.DefaultRoleId));
         CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
-            World = world,
+            World = OneWorldDesk.For(world),
             Loop = world,
             Sessions = world,
             Roster = chat.Roster,

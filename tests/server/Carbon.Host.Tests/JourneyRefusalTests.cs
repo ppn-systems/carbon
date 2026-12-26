@@ -53,7 +53,7 @@ public sealed class JourneyRefusalTests
             WorldId: "skyhaven");
         directory.TryEnterWorld(42UL, traveler).Status.Should().Be(OpStatus.Ok);
 
-        WorldTransferOutcome outcome = await directory.SubmitAdminWorldTransferAsync(42UL, worldId).ConfigureAwait(true);
+        WorldTransferOutcome outcome = await directory.Operator.SubmitAdminWorldTransferAsync(42UL, worldId).ConfigureAwait(true);
 
         outcome.Status.Should().Be(OpStatus.Invalid);
         outcome.Refusal.Should().Be(refusal);
