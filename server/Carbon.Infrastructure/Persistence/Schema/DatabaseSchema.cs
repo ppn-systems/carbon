@@ -19,7 +19,7 @@ namespace Carbon.Infrastructure.Persistence.Schema;
 public sealed class DatabaseSchema
 {
     /// <summary>The version a database of this build carries.</summary>
-    public const int Version = 10;
+    public const int Version = 11;
 
     private const string MarkSql = "INSERT INTO schema_version (version) VALUES (@version);";
 

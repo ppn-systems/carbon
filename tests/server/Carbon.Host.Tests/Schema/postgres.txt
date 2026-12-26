@@ -39,17 +39,20 @@ column auction_listings.sockets int4 not null
 column auction_listings.state int4 not null
 column auction_listings.tier int4 not null
 column auction_listings.upgrade_level int4 not null
+column bounty_boards.character_id uuid not null
+column bounty_boards.day_number int4 not null
+column bounty_boards.progress int4
+column bounty_boards.required_count int4
+column bounty_boards.slot_index int4
+column bounty_boards.stamp int4 not null
+column bounty_boards.target_id int4
+column bounty_boards.turns_used int4 not null
 column build_permissions.guest_id int8 not null
 column build_permissions.owner_id int8 not null
 column character_achievements.character_id uuid not null
 column character_achievements.counters text not null
 column character_achievements.earned text not null
 column character_achievements.title_id text not null
-column character_bounties.character_id uuid not null
-column character_bounties.day_number int4 not null
-column character_bounties.progress int4 not null
-column character_bounties.slot_index int4 not null
-column character_bounties.state int4 not null
 column character_codex.character_id uuid not null
 column character_codex.discovered_biome_mask int8 not null
 column character_codex.discovered_items_blob bytea not null
@@ -218,9 +221,9 @@ constraint accounts accounts_normalized_username_key UNIQUE (normalized_username
 constraint accounts accounts_pkey PRIMARY KEY (id)
 constraint auction_claims auction_claims_pkey PRIMARY KEY (listing_id)
 constraint auction_listings auction_listings_pkey PRIMARY KEY (listing_id)
+constraint bounty_boards bounty_boards_pkey PRIMARY KEY (character_id)
 constraint build_permissions build_permissions_pkey PRIMARY KEY (owner_id, guest_id)
 constraint character_achievements character_achievements_pkey PRIMARY KEY (character_id)
-constraint character_bounties character_bounties_pkey PRIMARY KEY (character_id, day_number, slot_index)
 constraint character_codex character_codex_pkey PRIMARY KEY (character_id)
 constraint characters characters_account_id_fkey FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE
 constraint characters characters_pkey PRIMARY KEY (id)
@@ -269,9 +272,9 @@ index CREATE UNIQUE INDEX accounts_normalized_username_key ON public.accounts US
 index CREATE UNIQUE INDEX accounts_pkey ON public.accounts USING btree (id)
 index CREATE UNIQUE INDEX auction_claims_pkey ON public.auction_claims USING btree (listing_id)
 index CREATE UNIQUE INDEX auction_listings_pkey ON public.auction_listings USING btree (listing_id)
+index CREATE UNIQUE INDEX bounty_boards_pkey ON public.bounty_boards USING btree (character_id)
 index CREATE UNIQUE INDEX build_permissions_pkey ON public.build_permissions USING btree (owner_id, guest_id)
 index CREATE UNIQUE INDEX character_achievements_pkey ON public.character_achievements USING btree (character_id)
-index CREATE UNIQUE INDEX character_bounties_pkey ON public.character_bounties USING btree (character_id, day_number, slot_index)
 index CREATE UNIQUE INDEX character_codex_pkey ON public.character_codex USING btree (character_id)
 index CREATE UNIQUE INDEX characters_pkey ON public.characters USING btree (id)
 index CREATE UNIQUE INDEX chat_moderation_pkey ON public.chat_moderation USING btree (character_id)

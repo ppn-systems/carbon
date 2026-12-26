@@ -1,11 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
+using System.Globalization;
 using System.Numerics;
-using System.Threading;
+using System.IO;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Commerce;
@@ -14,6 +12,7 @@ using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
+using Carbon.Economy.Bounties;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
@@ -25,8 +24,8 @@ using Xunit;
 namespace Carbon.Host.Tests;
 
 /// <summary>
-/// What each way into a new day leaves behind, with and without rows that are not stored yet. Recorded before the board
-/// was parted (prompt 206).
+/// What each way into a new day leaves behind, with and without a board that is not stored yet. Recorded before the
+/// board was parted (prompt 206); the stored side is the one row of the board since prompt 328.
 /// </summary>
 public sealed class BountyDayStartTests
 {
@@ -40,19 +39,19 @@ public sealed class BountyDayStartTests
         Entry,
     }
 
-    // "day shown, turns used; rows of day 1 the store has once it can be written again".
+    // "day shown, turns used; the day, turns and held slot the store has once it can be written again".
     [Theory]
-    [InlineData(Start.BoardOpened, false, "2,0;0:0:0 255:0:1")]
-    [InlineData(Start.BoardOpened, true, "2,0;0:0:0 255:0:1")]
-    [InlineData(Start.ContractEnded, false, "2,0;0:0:0 255:0:1")]
-    [InlineData(Start.ContractEnded, true, "2,0;0:0:0 255:0:1")]
-    [InlineData(Start.Kill, false, "2,0;0:0:0 255:0:1")]
-    [InlineData(Start.Kill, true, "2,0;0:0:0 255:0:1")]
-    [InlineData(Start.Entry, false, "2,0;0:0:0 255:0:1")]
-    [InlineData(Start.Entry, true, "2,0;0:0:0 255:0:1")]
+    [InlineData(Start.BoardOpened, false, "2,0;1,1,-")]
+    [InlineData(Start.BoardOpened, true, "2,0;2,0,-")]
+    [InlineData(Start.ContractEnded, false, "2,0;2,0,-")]
+    [InlineData(Start.ContractEnded, true, "2,0;2,0,-")]
+    [InlineData(Start.Kill, false, "2,0;1,1,-")]
+    [InlineData(Start.Kill, true, "2,0;2,0,-")]
+    [InlineData(Start.Entry, false, "2,0;1,1,-")]
+    [InlineData(Start.Entry, true, "2,0;2,0,-")]
     public async Task NewDay(Start start, bool unsaved, string recorded)
     {
-        SwitchableStore store = new();
+        InMemoryBountyStore store = new();
         Hero hero = new(store);
         byte slot = 0;
         WorldBountyOutcome accepted = await hero.ActAsync(BountyActionKind.Accept, slot).ConfigureAwait(true);
@@ -97,30 +96,9 @@ public sealed class BountyDayStartTests
         store.Down = false;
         await hero.FlushAsync().ConfigureAwait(true);
 
-        $"{board.DayNumber},{board.DailyTurnsUsed};{await store.DayOneAsync(hero.Id).ConfigureAwait(true)}".Should().Be(recorded);
-    }
-
-    // A store that can be switched off for writing.
-    private sealed class SwitchableStore : IBountyStore
-    {
-        private readonly InMemoryBountyStore _inner = new();
-
-        public bool Down { get; set; }
-
-        public Task<IReadOnlyList<BountyProgressRecord>> LoadBoardAsync(Guid characterId, int today, CancellationToken ct = default) =>
-            _inner.LoadBoardAsync(characterId, today, ct);
-
-        public Task UpsertAsync(BountyProgressRecord record, CancellationToken ct = default) =>
-            this.Down ? Task.FromException(new IOException("the store is down")) : _inner.UpsertAsync(record, ct);
-
-        public Task DeleteBeforeDayAsync(int minDayNumber, CancellationToken ct = default) => _inner.DeleteBeforeDayAsync(minDayNumber, ct);
-
-        // "slot:state:progress" of the rows of day 1, without the stamp and the held rows.
-        public async Task<string> DayOneAsync(Guid characterId)
-        {
-            IReadOnlyList<BountyProgressRecord> rows = await _inner.LoadBoardAsync(characterId, 1).ConfigureAwait(true);
-            return string.Join(' ', rows.Where(r => r.SlotIndex is < 8 or 255).Select(r => $"{r.SlotIndex}:{(int)r.State}:{(r.SlotIndex < 8 && r.State == BountySlotState.Available ? 0 : r.Progress > 1 ? 9 : r.Progress)}"));
-        }
+        BountyBoardState stored = (await store.LoadBoardAsync(hero.Id).ConfigureAwait(true))!.Value;
+        string held = stored.Held is { } contract ? contract.SlotIndex.ToString(CultureInfo.InvariantCulture) : "-";
+        $"{board.DayNumber},{board.DailyTurnsUsed};{stored.DayNumber},{stored.TurnsUsed},{held}".Should().Be(recorded);
     }
 
     private sealed class Hero
@@ -166,7 +144,7 @@ public sealed class BountyDayStartTests
         {
             try
             {
-                await this.World.BountyBook.FlushDirtyAsync().ConfigureAwait(true);
+                await this.World.BountyBook.Writer.FlushAsync().ConfigureAwait(true);
             }
             catch (IOException)
             {
@@ -177,7 +155,7 @@ public sealed class BountyDayStartTests
         {
             this.World.TrySnapshotAndLeaveForTransfer(Connection, out CharacterRecord? snapshot, out _, out _).Should().BeTrue();
             this.World.TryEnterWorld(Connection, snapshot!).Status.Should().Be(OpStatus.Ok);
-            await this.World.BountyBook.WaitForPendingHydrationsAsync().ConfigureAwait(true);
+            await this.World.BountyBook.Loader.WaitForPendingAsync().ConfigureAwait(true);
         }
     }
 }
