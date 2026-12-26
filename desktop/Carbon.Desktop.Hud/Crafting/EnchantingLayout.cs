@@ -3,25 +3,25 @@
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
+using static Carbon.Desktop.Hud.Crafting.ForgeAnvilLayout;
 
 namespace Carbon.Desktop.Hud.Crafting;
 
-/// <summary>The rectangles of the enchant tab under its stage: the lines of the item and the scrolls.</summary>
+/// <summary>The rectangles of the enchant tab: the scrolls at the foot of the notes and, under the stage, the item's lines.</summary>
 internal static class EnchantingLayout
 {
     /// <summary>Number of scroll choices.</summary>
     internal const int ChoiceCount = 5;
 
-    private const float LineY = 242f;
-    private const float LineHeight = 36f;
-    private const float LinePitch = 38f;
-    private const float ChoiceY = 402f;
+    private const float ChoiceTop = StageH - ItemCell.Small;
+    private const float LineHeight = 34f;
+    private const float LinePitch = 36f;
 
     /// <summary>Gets line row <paramref name="index"/>.</summary>
     internal static RectangleF LineRect(float ox, float oy, int index) =>
-        new(ox + ForgeAnvilLayout.ColumnX, oy + LineY + (index * LinePitch), ForgeAnvilLayout.ColumnW, LineHeight);
+        new(ox + ColumnX, oy + UnderStageY + UiMetrics.Space2 + (index * LinePitch), ColumnW, LineHeight);
 
     /// <summary>Gets scroll choice cell <paramref name="index"/>.</summary>
     internal static RectangleF ChoiceRect(float ox, float oy, int index) =>
-        new(ox + ForgeAnvilLayout.ColumnX + (index * (ItemCell.Medium + UiMetrics.Space2)), oy + ChoiceY, ItemCell.Medium, ItemCell.Medium);
+        new(ox + InfoX + (index * (ItemCell.Small + ItemCell.Gap)), GetStageRect(ox, oy).Y + ChoiceTop, ItemCell.Small, ItemCell.Small);
 }

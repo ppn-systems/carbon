@@ -87,10 +87,10 @@ public sealed class ForgeChoiceTests : IDisposable
     {
         _ = _forge.ResolveTargetSlot(_world);
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
-        for (int row = 0; row < ForgeAnvilLayout.MaxVisibleGearRows; row++)
+        for (int row = 0; row < (ForgeAnvilLayout.GearRows * ForgeAnvilLayout.GearColumns); row++)
         {
-            RectangleF rect = ListRows.Of(ForgeAnvilLayout.GetListBounds(ox, oy), row);
-            _ = _forge.TrySelectGearAt(new Vector2(rect.X + 5f, rect.Y + 5f), _world, Width, Height);
+            RectangleF rect = ForgeAnvilLayout.GetGearCellRect(ox, oy, row);
+            _ = _forge.Click(new Vector2(rect.X + 5f, rect.Y + 5f), _world, Width, Height);
             if (_forge.ResolveTargetSlot(_world) == slot)
             {
                 return;

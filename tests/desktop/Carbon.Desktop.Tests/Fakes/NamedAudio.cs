@@ -37,6 +37,9 @@ internal sealed class NamedAudio : IAudioBackend, IAudioAssetSource
     /// <summary>Gets the file of every voice started, without folders or extension.</summary>
     public List<string> Started { get; } = [];
 
+    /// <summary>Gets the gain of every voice started.</summary>
+    public List<float> Gains { get; } = [];
+
     public List<float> Pitches { get; } = [];
 
     /// <summary>Gets the stereo position of every voice started (negative is left).</summary>
@@ -91,6 +94,7 @@ internal sealed class NamedAudio : IAudioBackend, IAudioAssetSource
     {
         _playing[voice] = true;
         this.Started.Add(_clips[clip]);
+        this.Gains.Add(gain);
         this.Pitches.Add(pitch);
         this.Pans.Add(pan);
     }

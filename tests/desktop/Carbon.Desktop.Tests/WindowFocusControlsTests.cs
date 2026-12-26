@@ -19,6 +19,7 @@ using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Items.Catalog;
+using Carbon.Items.Sockets;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Enhancement;
@@ -69,7 +70,7 @@ public sealed class WindowFocusControlsTests : IDisposable
         List<RectangleF> always =
         [
             .. Tabs(ox, oy),
-            ListRows.Of(ForgeAnvilLayout.GetListBounds(ox, oy), 0),
+            ForgeAnvilLayout.GetGearCellRect(ox, oy, 0),
             EnchantingLayout.LineRect(ox, oy, 0),
             EnchantingLayout.LineRect(ox, oy, 1),
             .. Enumerable.Range(0, EnchantingLayout.ChoiceCount).Select(i => EnchantingLayout.ChoiceRect(ox, oy, i)),
@@ -80,6 +81,7 @@ public sealed class WindowFocusControlsTests : IDisposable
 
         _world.Inventory[10] = new ItemSlot(_items.Rules.Enchantments.GetScrollItemId(ScrollGrade.Minor), 1);
         this.ForgeControls().Should().BeEquivalentTo(always.Append(ForgeAnvilLayout.GetForgeButtonRect(ox, oy)));
+        this.ForgeControls().Should().ContainInOrder([EnchantingLayout.ChoiceRect(ox, oy, 0), EnchantingLayout.LineRect(ox, oy, 0)], "the scrolls stand above the lines");
     }
 
     [Fact]
@@ -96,13 +98,32 @@ public sealed class WindowFocusControlsTests : IDisposable
         List<RectangleF> expected =
         [
             .. Tabs(ox, oy),
-            ListRows.Of(ForgeAnvilLayout.GetListBounds(ox, oy), 0),
+            ForgeAnvilLayout.GetGearCellRect(ox, oy, 0),
             EnhanceLayout.GetProtectionRect(ox, oy, -1, table.Protections.Length),
             EnhanceLayout.GetProtectionRect(ox, oy, choice, table.Protections.Length),
             ForgeAnvilLayout.GetCloseButtonRect(ox, oy),
         ];
 
         this.ForgeControls().Should().BeEquivalentTo(expected, "the materials are missing, so the forge button is off");
+    }
+
+    [Fact]
+    public void GemTab_OffersItsSocketsItsGemsAndTheActionOnlyWhenItCanBeTaken()
+    {
+        uint piece = (uint)Enumerable.Range(1, 2000).First(i => _items.Rules.Gems.GetSocketCount((uint)i) == 1);
+        _world.Inventory[0] = new ItemSlot(piece, 1);
+        this.OpenForge(tab: 2);
+        (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
+        List<RectangleF> always =
+        [
+            .. Tabs(ox, oy),
+            ForgeAnvilLayout.GetGearCellRect(ox, oy, 0),
+            SocketLayout.SocketRect(ox, oy, 0, 1),
+            .. Enumerable.Range(1, Gem.MaxCode).Select(code => SocketLayout.GemRect(ox, oy, new Gem((byte)code))),
+            ForgeAnvilLayout.GetCloseButtonRect(ox, oy),
+        ];
+
+        this.ForgeControls().Should().BeEquivalentTo(always, "no gem is chosen, so the action button is off");
     }
 
     [Fact]
@@ -113,13 +134,13 @@ public sealed class WindowFocusControlsTests : IDisposable
 
         this.ForgeControls().Should().BeEquivalentTo([.. Tabs(ox, oy), ForgeAnvilLayout.GetCloseButtonRect(ox, oy)], "an empty forge draws no row");
 
-        for (int i = 0; i <= ForgeAnvilLayout.MaxVisibleGearRows; i++)
+        for (int i = 0; i <= ForgeAnvilLayout.GearRows * ForgeAnvilLayout.GearColumns; i++)
         {
             _world.Inventory[i] = new ItemSlot(StarterGameCatalog.IronSword, 1);
         }
 
-        this.ForgeControls().Should().Contain(ListRows.Of(ForgeAnvilLayout.GetListBounds(ox, oy), ForgeAnvilLayout.MaxVisibleGearRows - 1))
-            .And.NotContain(ListRows.Of(ForgeAnvilLayout.GetListBounds(ox, oy), ForgeAnvilLayout.MaxVisibleGearRows), "a hidden row cannot take the focus");
+        this.ForgeControls().Should().Contain(ForgeAnvilLayout.GetGearCellRect(ox, oy, (ForgeAnvilLayout.GearRows * ForgeAnvilLayout.GearColumns) - 1))
+            .And.NotContain(ForgeAnvilLayout.GetGearCellRect(ox, oy, ForgeAnvilLayout.GearRows * ForgeAnvilLayout.GearColumns), "a hidden row cannot take the focus");
     }
 
     [Fact]

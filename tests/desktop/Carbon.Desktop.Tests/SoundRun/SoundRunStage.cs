@@ -149,7 +149,7 @@ internal sealed class SoundRunStage
             this.WorldId,
             this.WorldKind,
             this.Night,
-            this.Rain,
+            new Rainfall(this.Rain, RainPlace.OpenSky),
             TileSize,
             new NearbyFires(this.Furnace, this.Campfire),
             this.Doors,

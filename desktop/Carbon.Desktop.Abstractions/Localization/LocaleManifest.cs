@@ -20,6 +20,7 @@ namespace Carbon.Desktop.Abstractions.Localization;
 /// name = Tiếng Việt
 /// group = .
 /// decimal = ,
+/// date = dd/MM/yyyy
 /// fonts = vt323.ttf@20
 /// </code>
 /// <c>fonts</c> is a comma-separated, primary-first list of <c>file@pixelSize</c> under <c>resources/fonts</c>.
@@ -69,6 +70,7 @@ public sealed class LocaleManifest
             LocaleInfo locale = new() { Code = section[LocaleSectionPrefix.Length..] };
             char? group = null;
             char? decimalMark = null;
+            string date = string.Empty;
             foreach (IniEntry entry in document.InSection(section))
             {
                 switch (entry.Key)
@@ -78,6 +80,9 @@ public sealed class LocaleManifest
                         break;
                     case "decimal":
                         decimalMark = ParseMark(entry, sourceName);
+                        break;
+                    case "date":
+                        date = entry.Value;
                         break;
                     case "name":
                         locale.NativeName = entry.Value;
@@ -98,7 +103,7 @@ public sealed class LocaleManifest
                     case "fonts.wordmark":
                         throw new IniFormatException(sourceName, entry.Line, $"[{section}] cannot name '{entry.Key}': the game's name has one face in every language, set '{WordmarkKey}' in [{GeneralSection}]");
                     default:
-                        throw new IniFormatException(sourceName, entry.Line, $"unknown locale setting '{entry.Key}' (expected name, group, decimal, fonts, fonts.display, fonts.arcane, fonts.numeric)");
+                        throw new IniFormatException(sourceName, entry.Line, $"unknown locale setting '{entry.Key}' (expected name, group, decimal, date, fonts, fonts.display, fonts.arcane, fonts.numeric)");
                 }
             }
 
@@ -111,6 +116,13 @@ public sealed class LocaleManifest
             {
                 throw new IniFormatException(sourceName, 0, $"[{section}] needs 'group' and 'decimal'");
             }
+
+            if (date.Length == 0)
+            {
+                throw new IniFormatException(sourceName, 0, $"[{section}] needs 'date'");
+            }
+
+            locale.DateFormat = date;
 
             try
             {

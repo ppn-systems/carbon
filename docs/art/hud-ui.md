@@ -119,10 +119,18 @@ The two things another player can put on the screen, on `HudPlate`:
 Crafting, the forge with its enchant and gem tabs, repair, the character sheet, the two skill windows and the build palette are put together from the shared parts. What they add to the rules above:
 
 1. **One thing once**: a price, a requirement or a value is written in one place. A skill's requirement stands at the right of its name (skills) or on the card's last row (Skill Master).
-2. **Why not**: a disabled action says why next to it, and a shortfall is written in the danger colour beside what the player has. The character sheet writes a price the Potential cannot pay muted, with the cross of rule 11, never in red.
+2. **Why not**: a disabled action says why next to it, and that is the one place in red. A shortfall on the forge or the character sheet (a material, a price the Potential cannot pay) is a muted number beside what the player has, with the cross of rule 11; crafting and repair still write it in the danger colour.
 3. **Cards of a skill** keep the summary to two lines; hovering shows all of it.
 4. **Spending** asks with `UiConfirmDialog`: Tab reaches Cancel first, and Enter spends only while the action button has the focus.
 5. **Build palette**: cards are 96 units high and nothing is written over the picture. The corner number is the hammer tier still needed, a gold dot means materials are short. Categories with more than eight pieces have a pager, and the wheel turns the same pages.
+
+**The forge** has one thing to look at: the piece, large on a stage in a light of its rarity's colour (the anvil keeps its smithy). Then come the chance, the price and the button. What one owns is a grid of square cells, four across.
+
+- A thing that comes to the stage or changes swells and its light flares (`ThingStage`).
+- Enhance: beside the stage the name, the change, the chance of success and one line per other outcome that can happen. A bar in four parts under the stage repeats the odds without words. The price is on the button.
+- From the press until the outcome has played, the window shows the piece as it was, so the answer is not told before the last blow. A broken piece leaves nothing chosen.
+- Enchant: the scrolls are cells and the lines stand under the stage. Gems: the sockets are cells on the stage, the gems five across under it, and combining shows what goes in, the missing as empty outlines, and what comes out.
+- Reduce Motion swells, drops, glides and sinks nothing; light fades. Reduce Flashes dims the flash, and Low quality draws no light.
 
 ## The character sheet
 

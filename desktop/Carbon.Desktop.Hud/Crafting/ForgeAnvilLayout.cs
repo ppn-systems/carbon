@@ -10,15 +10,16 @@ using Carbon.Graphics.Batching.Common;
 namespace Carbon.Desktop.Hud.Crafting;
 
 /// <summary>
-/// The rectangles of the forge window that its tabs share: the tabs under the header, the gear list on the left and the
-/// work card on the right with its stage, its notes beside the stage and the one action button.
+/// The rectangles of the forge window that its tabs share: the tabs under the header, the grid of pieces on the left and
+/// the work card on the right with its stage, its notes beside the stage and the one action button.
 /// </summary>
 internal static class ForgeAnvilLayout
 {
     internal const float PanelW = 720f;
     internal const float PanelH = 520f;
-    internal const int MaxVisibleGearRows = 7;
     internal const int TabCount = 3;
+    internal const int GearColumns = 4;
+    internal const int GearRows = 8;
 
     /// <summary>Upgrade materials the enhance tab has rows for.</summary>
     internal const int MaxMaterialRows = 3;
@@ -31,13 +32,19 @@ internal static class ForgeAnvilLayout
     internal const float InfoX = ColumnX + StageW + UiMetrics.Space3;
     internal const float InfoWidth = ColumnX + ColumnW - InfoX;
 
+    internal const float StageW = 240f;
+    internal const float StageH = 210f;
+
+    /// <summary>Where the part of a tab under its stage starts, from the window's top.</summary>
+    internal const float UnderStageY = ContentTop + UiMetrics.Space2 + StageH + UiMetrics.Space2;
+
     private const float ContentTop = UiMetrics.WindowContentTop + UiTabStrip.Height + UiMetrics.Space2;
     private const float ContentHeight = PanelH - UiMetrics.WindowInset - ContentTop;
-    private const float ListCardW = 300f;
+    private const float ListCardW = 208f;
     private const float WorkCardX = UiMetrics.WindowInset + ListCardW + UiMetrics.WindowCardGap;
     private const float WorkCardW = PanelW - UiMetrics.WindowInset - WorkCardX;
-    private const float StageW = 160f;
-    private const float StageH = 140f;
+    private const float GearPitch = ItemCell.Medium + ItemCell.Gap;
+    private const float GridInset = 6f;
     private const float ButtonW = 200f;
     private const float ButtonH = 32f;
 
@@ -55,33 +62,46 @@ internal static class ForgeAnvilLayout
 
     internal static RectangleF GetListCardRect(float ox, float oy) => new(ox + UiMetrics.WindowInset, oy + ContentTop, ListCardW, ContentHeight);
 
-    internal static RectangleF GetListBounds(float ox, float oy)
+    /// <summary>The grid of cells, whole rows only.</summary>
+    internal static RectangleF GetGridRect(float ox, float oy)
     {
         RectangleF card = GetListCardRect(ox, oy);
         return new RectangleF(
-            card.X + UiMetrics.Space1,
+            card.X + GridInset,
             card.Y + UiMetrics.Space2,
-            card.Width - UiScrollBar.Width - (UiMetrics.Space1 * 3f),
-            ((MaxVisibleGearRows - 1) * ItemRow.Pitch) + ItemRow.Height);
+            (GearColumns * GearPitch) - ItemCell.Gap,
+            (GearRows * GearPitch) - ItemCell.Gap);
+    }
+
+    /// <summary>The cell <paramref name="index"/> of the grid, counting the shown ones from the top left.</summary>
+    internal static RectangleF GetGearCellRect(float ox, float oy, int index)
+    {
+        RectangleF grid = GetGridRect(ox, oy);
+        return new RectangleF(
+            grid.X + (index % GearColumns * GearPitch), grid.Y + (index / GearColumns * GearPitch), ItemCell.Medium, ItemCell.Medium);
     }
 
     internal static RectangleF GetScrollTrackRect(float ox, float oy)
     {
-        RectangleF bounds = GetListBounds(ox, oy);
-        return new RectangleF(bounds.Right + UiMetrics.Space1, bounds.Y, UiScrollBar.Width, bounds.Height);
+        RectangleF grid = GetGridRect(ox, oy);
+        return new RectangleF(grid.Right + UiMetrics.Space1, grid.Y, UiScrollBar.Width, grid.Height);
     }
 
-    /// <summary>The line under the list that says how many items it holds.</summary>
+    /// <summary>The line under the grid that says how many items it holds.</summary>
     internal static RectangleF GetListCountRect(float ox, float oy)
     {
         RectangleF card = GetListCardRect(ox, oy);
-        float top = GetListBounds(ox, oy).Bottom;
+        float top = GetGridRect(ox, oy).Bottom;
         return new RectangleF(card.X, top, card.Width, card.Bottom - top);
     }
 
     internal static RectangleF GetDetailCardRect(float ox, float oy) => new(ox + WorkCardX, oy + ContentTop, WorkCardW, ContentHeight);
 
     internal static RectangleF GetStageRect(float ox, float oy) => new(ox + ColumnX, oy + ContentTop + UiMetrics.Space2, StageW, StageH);
+
+    /// <summary>The notes beside the stage, from <paramref name="top"/> units under its top.</summary>
+    internal static RectangleF GetNoteRect(float ox, float oy, float top, float height) =>
+        new(ox + InfoX, GetStageRect(ox, oy).Y + top, InfoWidth, height);
 
     /// <summary>The one action button of whichever tab is shown.</summary>
     internal static RectangleF GetForgeButtonRect(float ox, float oy)

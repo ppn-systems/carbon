@@ -502,7 +502,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
         DisplaySettings.NextCameraZoomPreset(0).Should().Be(1);
         DisplaySettings.NextCameraZoomPreset(2).Should().Be(0);
         SettingsOptionLabels.ZoomLabelKey(99).Should().Be("settings.zoom.close");
-        DisplaySettings.NextGraphicsQuality(GraphicsQuality.High).Should().Be(GraphicsQuality.Low);
+        DisplaySettings.NextGraphicsQualityChoice(GraphicsQuality.High).Should().BeNull();
         SettingsOptionLabels.GraphicsQualityLabelKey(GraphicsQuality.Medium).Should().Be("settings.quality.medium");
     }
 
@@ -563,7 +563,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
     {
         string path = Path.Combine(_dir, "settings.ini");
         UiSettings initial = _flow.Files.Settings.Settings;
-        initial.Display.GraphicsQuality.Should().Be(GraphicsQuality.High);
+        initial.Display.GraphicsQuality.Should().BeNull();
 
         using MenuSettingsScene scene = new(_flow);
         scene.Enter(_context);

@@ -245,21 +245,12 @@ public sealed partial class AuctionService : IAuctionService
     }
 
     /// <summary>Commits, and finds out what happened when the answer is lost.</summary>
-    private async Task<AuctionResultCode> CommitAsync(AuctionCommit commit)
-    {
-        try
-        {
-            return await _store.CommitAsync(commit).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            LogFailure(_logger, commit.Kind, ex);
-        }
-
-        bool committed = await LostAnswerCommit.ResolveAsync(
-            () => _store.IsCommittedAsync(commit.OperationId), ex => LogFailure(_logger, commit.Kind, ex), _time).ConfigureAwait(false);
-        return committed ? AuctionResultCode.Ok : AuctionResultCode.StorageFailed;
-    }
+    private Task<AuctionResultCode> CommitAsync(AuctionCommit commit) => LostAnswerCommit.CommitAsync(
+        () => _store.CommitAsync(commit),
+        () => _store.IsCommittedAsync(commit.OperationId),
+        static found => found ? AuctionResultCode.Ok : AuctionResultCode.StorageFailed,
+        ex => LogFailure(_logger, commit.Kind, ex),
+        _time);
 
     private async Task SendOwnAsync(ulong connectionId, Guid characterId)
     {

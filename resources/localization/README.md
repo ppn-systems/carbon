@@ -13,6 +13,7 @@ Player-facing text for the desktop client ([ADR-023](../../docs/adr/ADR-023-clie
 - Derived names use stable ids: `item.<code>.name`, `item.<code>.hint`, `monster.<id>.name`, `biome.<biome>`, `structure.<structure>` and `skill.<code>.name` / `.summary`. Read them with `GameText.ItemName`, `MonsterName`, `BiomeName` and `StructureName`. `SyncedItemCatalog.GetDisplayName` already returns localized item names.
 - `locales.ini` lists the selectable languages and each one's font stack (`fonts = file@pixelSize, ...`). Every character in a locale file must exist in its fonts.
 - It also gives each language its number marks, both required and different: `group` (thousands) and `decimal`. `en` writes `12,345.5`, `vi` `12.345,5`.
+- Each language also needs `date`, the format of a written day: `yyyy-MM-dd` in `en`, `dd/MM/yyyy` in `vi`.
 - Running text spells a unit (`giây`, `giáp`, `máu`, `kim cương`). Only the small label under a status icon abbreviates.
 - CI (`LocalizationTests`, `LocalizationLiteralTests`) enforces all of the above.
 

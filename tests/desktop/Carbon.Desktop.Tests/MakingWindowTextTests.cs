@@ -15,6 +15,7 @@ using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Crafting;
+using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Sockets;
 using Carbon.Testing;
@@ -61,6 +62,39 @@ public sealed class MakingWindowTextTests
                     FitsTwoLines(font, line, room, UiMetrics.BodyScale).Should().BeTrue(line);
                 }
             }
+        }
+    });
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("vi")]
+    public void EveryForgeWord_FitsItsRoom(string code) => In(code, (font, items) =>
+    {
+        float notes = ForgeAnvilLayout.InfoWidth;
+        float reason = ForgeAnvilLayout.GetReasonRect(0f, 0f).Width;
+        foreach (ItemArchetype item in items.Rules.Items.All.ToArray())
+        {
+            string name = GameText.Format("inventory.enhanced_name", new TextArg("name", items.GetDisplayName(item.Id)), new TextArg("level", 12));
+            FitsTwoLines(font, name, notes, UiMetrics.BodyScale).Should().BeTrue(name);
+        }
+
+        foreach (string key in (string[])["forge.no_gear", "forge.socket.none"])
+        {
+            FitsTwoLines(font, GameText.Get(key), notes, UiMetrics.BodyScale).Should().BeTrue(key);
+        }
+
+        foreach (string key in (string[])["forge.chance.no_change", "forge.chance.downgrade", "forge.chance.destroy"])
+        {
+            string line = GameText.Get(key) + "  " + GameText.Numbers.Percent(99.9d, 1);
+            Width(font, line, UiMetrics.BodyScale).Should().BeLessThanOrEqualTo(notes, line);
+        }
+
+        Width(font, GameText.Get("forge.broken"), UiMetrics.TitleScale).Should().BeLessThanOrEqualTo(notes);
+        foreach (string key in (string[])[
+            "enchanting.cap_reached", "enchanting.no_scroll", "enchanting.pick_line", "enchanting.pool_empty", "forge.missing_materials", "forge.no_scroll",
+            "forge.not_enough_gold", "forge.socket.need_gems", "forge.socket.pick_gem", "forge.station_missing"])
+        {
+            FitsTwoLines(font, GameText.Get(key), reason, UiMetrics.BodyScale).Should().BeTrue(GameText.Get(key));
         }
     });
 

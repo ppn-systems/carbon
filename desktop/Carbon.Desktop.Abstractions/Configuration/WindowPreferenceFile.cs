@@ -23,6 +23,6 @@ public sealed class WindowPreferenceFile(string path)
     public void Save(WindowPreferences window)
     {
         ArgumentNullException.ThrowIfNull(window);
-        UiSettingsStore.Open(path, diagnostics: null).Save(new WindowFileGroup { Value = window });
+        _ = UiSettingsStore.Open(path, diagnostics: null).Save(new WindowFileGroup { Value = window });
     }
 }

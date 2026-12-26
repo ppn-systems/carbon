@@ -1,79 +1,84 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Enhancement;
 
 namespace Carbon.Desktop.Hud.Crafting;
 
 /// <summary>
-/// The odds of one attempt: one bar with a part for each outcome, and under it each outcome's word and percent.
+/// The odds of one attempt as one bar with a part for each outcome. Its parts glide to new odds; with Reduce Motion they
+/// are there at once.
 /// </summary>
 internal sealed class ForgeOddsBar
 {
-    private static readonly string[] s_words = ["forge.chance.success", "forge.chance.no_change", "forge.chance.downgrade", "forge.chance.destroy"];
+    private const float Frequency = 18f;
+
     private static readonly ColorRgba[] s_colors = [ForgeOutcomeStyle.Success, ForgeOutcomeStyle.NoChange, ForgeOutcomeStyle.Downgrade, ForgeOutcomeStyle.Destroy];
 
-    private readonly CachedLabel<(int Permille, int Version)>[] _percents = CachedLabel<(int Permille, int Version)>.Rows(4);
+    // Where each of the first three parts ends; the last ends with the bar.
+    private readonly UiSpring[] _ends = new UiSpring[ForgeOdds.Outcomes - 1];
+    private bool _shown;
 
     /// <summary>Gets the part of <paramref name="bar"/> outcome <paramref name="index"/> fills; the parts add to the whole bar.</summary>
-    internal static RectangleF PartRect(in RectangleF bar, in (int Success, int NoChange, int Downgrade, int Destroy) odds, int index)
+    internal static RectangleF PartRect(in RectangleF bar, ForgeOdds odds, int index)
     {
         int before = 0;
         for (int i = 0; i < index; i++)
         {
-            before += Weight(in odds, i);
+            before += odds[i];
         }
 
-        float from = MathF.Round(bar.Width * before / EnhancementStep.WeightTotal);
-        float to = MathF.Round(bar.Width * (before + Weight(in odds, index)) / EnhancementStep.WeightTotal);
-        return new RectangleF(bar.X + from, bar.Y, to - from, bar.Height);
+        return Part(in bar, before, before + odds[index]);
     }
 
-    public static void Draw(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF bar, in (int Success, int NoChange, int Downgrade, int Destroy) odds)
+    /// <summary>Gets where part <paramref name="index"/> of the first three ends now, in thousandths.</summary>
+    internal float End(int index) => _ends[index].Value;
+
+    /// <summary>Carries the parts towards <paramref name="odds"/>.</summary>
+    public void Step(ForgeOdds odds, float dt, bool reduceMotion)
+    {
+        int end = 0;
+        for (int i = 0; i < _ends.Length; i++)
+        {
+            end += odds[i];
+            if (!_shown)
+            {
+                _ends[i] = new UiSpring(end);
+            }
+
+            _ = _ends[i].Step(end, dt, reduceMotion, Frequency, 1f);
+        }
+
+        _shown = true;
+    }
+
+    /// <summary>The next odds are shown where they are, not carried from the last.</summary>
+    public void Forget() => _shown = false;
+
+    public void Draw(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF bar, ForgeOdds odds)
     {
         ArgumentNullException.ThrowIfNull(skin);
-        for (int i = 0; i < s_colors.Length; i++)
+        float before = 0f;
+        for (int i = 0; i < ForgeOdds.Outcomes; i++)
         {
-            RectangleF part = PartRect(in bar, in odds, i);
+            float end = !_shown ? before + odds[i] : i < _ends.Length ? _ends[i].Value : EnhancementStep.WeightTotal;
+            RectangleF part = Part(in bar, before, end);
             if (part.Width > 0f)
             {
                 skin.DrawFill(spriteBatch, in part, s_colors[i]);
             }
+
+            before = end;
         }
     }
 
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, float ox, float oy, in (int Success, int NoChange, int Downgrade, int Destroy) odds)
+    private static RectangleF Part(in RectangleF bar, float from, float to)
     {
-        for (int i = 0; i < s_words.Length; i++)
-        {
-            int permille = Weight(in odds, i);
-            RectangleF cell = EnhanceLayout.GetOddsLabelRect(ox, oy, i);
-            RectangleF word = new(cell.X, cell.Y, cell.Width, cell.Height * 0.5f);
-            RectangleF share = new(cell.X, word.Bottom, cell.Width, cell.Height * 0.5f);
-            UiText.DrawCenteredTruncatedText(
-                spriteBatch, font, GameText.Get(s_words[i]), in word, word.Width - 2f, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
-            UiText.DrawCenteredTruncatedText(
-                spriteBatch,
-                font,
-                _percents[i].Get((Permille: permille, GameText.Current.Version), static p => GameText.Numbers.Percent(p.Permille / 10d, 1)),
-                in share,
-                share.Width - 2f,
-                permille > 0 ? s_colors[i] : UiPalette.TextMuted,
-                UiPalette.TextOutline,
-                UiMetrics.CaptionScale);
-        }
+        float left = MathF.Round(bar.Width * from / EnhancementStep.WeightTotal);
+        float right = MathF.Round(bar.Width * to / EnhancementStep.WeightTotal);
+        return new RectangleF(bar.X + left, bar.Y, MathF.Max(0f, right - left), bar.Height);
     }
-
-    private static int Weight(in (int Success, int NoChange, int Downgrade, int Destroy) odds, int index) => index switch
-    {
-        0 => odds.Success,
-        1 => odds.NoChange,
-        2 => odds.Downgrade,
-        _ => odds.Destroy,
-    };
 }

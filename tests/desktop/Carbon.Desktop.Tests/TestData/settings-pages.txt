@@ -148,7 +148,7 @@ click [216,578,250,40] page=Controls scenes=0 saved: window:
 click [510,578,260,40] page=Hub scenes=0 saved: window:
 == menu hub
 tile [310,132,320,44] Zoom: Close
-tile [650,132,320,44] Graphics: High
+tile [650,132,320,44] Graphics: Auto
 tile [310,210,320,44] Display & Interface...
 tile [650,210,320,44] Music & Sounds...
 tile [310,268,320,44] Controls...
@@ -156,15 +156,15 @@ tile [650,268,320,44] Language...
 tile [310,326,320,44] UI Scale: Auto
 tile [650,326,320,44] Pixel Art: On
 tile [310,384,660,44] Mods & Resource Packs...
-click [310,132,320,44] page=Hub scenes=0 saved:zoom=0 window: tiles:Zoom: Wide|Graphics: High|Display & Interface...|Music & Sounds...|Controls...|Language...|UI Scale: Auto|Pixel Art: On|Mods & Resource Packs...
+click [310,132,320,44] page=Hub scenes=0 saved:zoom=0 window: tiles:Zoom: Wide|Graphics: Auto|Display & Interface...|Music & Sounds...|Controls...|Language...|UI Scale: Auto|Pixel Art: On|Mods & Resource Packs...
 click [650,132,320,44] page=Hub scenes=0 saved:quality=Low window: tiles:Zoom: Close|Graphics: Low|Display & Interface...|Music & Sounds...|Controls...|Language...|UI Scale: Auto|Pixel Art: On|Mods & Resource Packs...
 click [310,210,320,44] page=Options scenes=0 saved: window: tiles:
 click [650,210,320,44] page=Audio scenes=0 saved: window: tiles:
 click [310,268,320,44] page=Controls scenes=0 saved: window: tiles:
-click [650,268,320,44] page=Hub scenes=1 saved: window: tiles:Zoom: Close|Graphics: High|Display & Interface...|Music & Sounds...|Controls...|Language...|UI Scale: Auto|Pixel Art: On|Mods & Resource Packs...
-click [310,326,320,44] page=Hub scenes=0 saved:ui_scale=1 window: tiles:Zoom: Close|Graphics: High|Display & Interface...|Music & Sounds...|Controls...|Language...|UI Scale: 1×|Pixel Art: On|Mods & Resource Packs...
-click [650,326,320,44] page=Hub scenes=0 saved:pixel_art=False window: tiles:Zoom: Close|Graphics: High|Display & Interface...|Music & Sounds...|Controls...|Language...|UI Scale: Auto|Pixel Art: Off|Mods & Resource Packs...
-click [310,384,660,44] page=Hub scenes=1 saved: window: tiles:Zoom: Close|Graphics: High|Display & Interface...|Music & Sounds...|Controls...|Language...|UI Scale: Auto|Pixel Art: On|Mods & Resource Packs...
+click [650,268,320,44] page=Hub scenes=1 saved: window: tiles:Zoom: Close|Graphics: Auto|Display & Interface...|Music & Sounds...|Controls...|Language...|UI Scale: Auto|Pixel Art: On|Mods & Resource Packs...
+click [310,326,320,44] page=Hub scenes=0 saved:ui_scale=1 window: tiles:Zoom: Close|Graphics: Auto|Display & Interface...|Music & Sounds...|Controls...|Language...|UI Scale: 1×|Pixel Art: On|Mods & Resource Packs...
+click [650,326,320,44] page=Hub scenes=0 saved:pixel_art=False window: tiles:Zoom: Close|Graphics: Auto|Display & Interface...|Music & Sounds...|Controls...|Language...|UI Scale: Auto|Pixel Art: Off|Mods & Resource Packs...
+click [310,384,660,44] page=Hub scenes=1 saved: window: tiles:Zoom: Close|Graphics: Auto|Display & Interface...|Music & Sounds...|Controls...|Language...|UI Scale: Auto|Pixel Art: On|Mods & Resource Packs...
 == world Mods solo=True run=False
 stops 
 skin 28 DC94E2D89400A84B
@@ -182,7 +182,7 @@ text 268 948AFB69383C92A0
 stops [326,191,310,36] [644,191,310,36] [326,231,310,36] [644,231,310,36] [326,271,310,36] [644,271,310,36] [326,311,310,36] [644,311,310,36] [326,351,310,36] [644,351,310,36] [326,391,310,36] [644,391,310,36] [326,431,310,36] [644,431,310,36] [326,471,310,36] [510,519,260,40]
 skin 106 CEB4CA58FF044171
 shapes 0 E3B0C44298FC1C14
-text 360 F304756F0D98A3D2
+text 360 E807A068DE428DE1
   339,204 Minimap
   656,204 Combat Numbers
   338,244 Screen Shake
@@ -190,7 +190,7 @@ text 360 F304756F0D98A3D2
   339,284 Reduce Motion
   905,284 Close
   656,284 Zoom
-  594,324 High
+  593,324 Auto
   338,324 Graphics
   911,324 Auto
   657,324 UI Scale
@@ -226,7 +226,7 @@ click [510,519,260,40] page=Hub scenes=0 saved: window:
 stops [326,171,310,36] [644,171,310,36] [326,211,310,36] [644,211,310,36] [326,251,310,36] [644,251,310,36] [326,291,310,36] [644,291,310,36] [326,331,310,36] [644,331,310,36] [326,371,310,36] [644,371,310,36] [326,411,310,36] [644,411,310,36] [326,451,310,36] [326,491,310,36] [644,491,310,36] [510,539,260,40] [932,131,30,30]
 skin 133 A520B2BE86CA3EA7
 shapes 8 D0C0371805099EA3
-text 428 7F1DE0636E3D48A8
+text 428 600166EC91138222
   326,140 Options
   339,184 Minimap
   656,184 Combat Numbers
@@ -235,7 +235,7 @@ text 428 7F1DE0636E3D48A8
   339,264 Reduce Motion
   905,264 Close
   656,264 Zoom
-  594,304 High
+  593,304 Auto
   338,304 Graphics
   911,304 Auto
   657,304 UI Scale
@@ -272,7 +272,7 @@ click [326,451,310,36] SettingChanged page=Options  now: saved: window:FrameCap=
 click [326,491,310,36] SettingChanged page=Options cheats now: saved: window:
 skin 133 A520B2BE86CA3EA7
 shapes 8 D0C0371805099EA3
-text 740 A1E93AA294AFD22A
+text 740 AD3B8D5619F7120B
   326,140 Options
   339,184 Minimap
   656,184 Combat Numbers
@@ -281,7 +281,7 @@ text 740 A1E93AA294AFD22A
   339,264 Reduce Motion
   905,264 Close
   656,264 Zoom
-  594,304 High
+  593,304 Auto
   338,304 Graphics
   911,304 Auto
   657,304 UI Scale
@@ -357,7 +357,7 @@ text 268 948AFB69383C92A0
 stops [326,191,310,36] [644,191,310,36] [326,231,310,36] [644,231,310,36] [326,271,310,36] [644,271,310,36] [326,311,310,36] [644,311,310,36] [326,351,310,36] [644,351,310,36] [326,391,310,36] [644,391,310,36] [326,431,310,36] [644,431,310,36] [326,471,310,36] [510,519,260,40] [932,151,30,30]
 skin 126 119E66EFB7E8F4DA
 shapes 8 280891B4DD24E7ED
-text 374 F1E51A87CE91A06E
+text 374 BAC2437F26E5E8ED
   326,160 Options
   339,204 Minimap
   656,204 Combat Numbers
@@ -366,7 +366,7 @@ text 374 F1E51A87CE91A06E
   339,284 Reduce Motion
   905,284 Close
   656,284 Zoom
-  594,324 High
+  593,324 Auto
   338,324 Graphics
   911,324 Auto
   657,324 UI Scale
