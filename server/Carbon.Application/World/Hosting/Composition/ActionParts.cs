@@ -4,7 +4,7 @@ using Carbon.Application.World.Actions;
 
 namespace Carbon.Application.World.Hosting.Composition;
 
-/// <summary>Makes damage, actions and sieges of one world.</summary>
+/// <summary>Makes damage, actions, lightning and sieges of one world.</summary>
 internal sealed class ActionParts
 {
     public ActionParts(WorldBlueprint built)
