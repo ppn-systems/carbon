@@ -106,7 +106,7 @@ internal static class MenuCaptureScenes
         {
             // No server has sent its catalog yet, so the profile screen reads the shipped one.
             RaceCatalog races = flow.Session.Races.Current ?? RaceCatalog.LoadShippedDefaults();
-            flow.Files.Heroes.Profile.Look = SignInSession.StarterLook(races, body);
+            flow.Files.Heroes.Profile.Look = CharacterRoster.StarterLook(races, body);
         }
 
         return new ProfileScene(flow);
