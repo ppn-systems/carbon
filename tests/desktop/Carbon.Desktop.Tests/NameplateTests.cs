@@ -171,6 +171,17 @@ public sealed class NameplateTests
     }
 
     [Theory]
+    [InlineData(100f, true, true)]
+    [InlineData(100f, false, false)]
+    [InlineData(400f, true, false)]
+    public void The_table_offers_the_forge_of_a_smith_in_reach_whose_name_shows(float distance, bool smith, bool forge)
+    {
+        PlateSubject subject = new(EntityKind.Npc, MonsterRank.Normal, distance * distance, false, false, false, IsSmithInReach: smith);
+
+        PlateRule.For(in subject).Forge.Should().Be(forge);
+    }
+
+    [Theory]
     [InlineData(false, true)]
     [InlineData(true, false)]
     public void The_table_shows_the_hero_at_rest_only(bool inFight, bool shown) => PlateRule.ShowsHero(inFight).Should().Be(shown);

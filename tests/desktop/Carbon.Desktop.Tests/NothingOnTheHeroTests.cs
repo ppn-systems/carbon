@@ -122,7 +122,7 @@ public sealed class NothingOnTheHeroTests
         CameraRig2D camera = new(new Camera2D(1280, 720), false);
         camera.SnapTo(hero);
         CombatFeedbackTracker feedback = new();
-        OverlayLayout layout = new(new LootLabelRenderer(new LootDropTracker()));
+        OverlayLayout layout = new(new LootLabelLayout(new LootDropTracker()));
         float time = 0f;
         float Alpha(float seconds)
         {
@@ -137,10 +137,136 @@ public sealed class NothingOnTheHeroTests
         }
 
         Alpha(1f).Should().Be(1f, "at rest the hero has their name");
-        world.Combat(new CombatFeedbackEvent(hero, 4f, false, false, TargetNetworkId: 7UL));
+        world.Combat(new CombatFeedbackEvent(hero, 4f, false, false, TargetNetworkId: 7UL, AttackerNetworkId: 9UL));
+        Alpha(0.5f).Should().Be(1f, "somebody else's blow is not the hero's fight");
+        world.Combat(new CombatFeedbackEvent(hero, 4f, false, false, TargetNetworkId: 7UL, IsLocalAttacker: true));
         Alpha(0.5f).Should().Be(0f, "a blow was given to a monster");
+        layout.HeroPlateBox.Width.Should().Be(0f, "a plate that is gone takes no room");
         Alpha(5f).Should().Be(0f, "six seconds have not passed");
         Alpha(1f).Should().Be(1f, "the fight is over");
+        world.Combat(new CombatFeedbackEvent(hero, 4f, false, false, IsLocalVictim: true, AttackerNetworkId: 7UL));
+        Alpha(0.5f).Should().Be(0f, "a monster struck the hero");
+        feedback.Forget();
+        Alpha(0.5f).Should().Be(1f, "a fight stays with the world it was fought in");
+    }
+
+    [Theory]
+    [InlineData(1.95f)]
+    [InlineData(1.55f)]
+    public void The_heros_and_the_targets_names_keep_their_own_place_at_ui_scale_two(float zoom)
+    {
+        StillWorld world = new();
+        Vector2 hero = new(40f * 32f, 40f * 32f);
+        world.StandHero(hero);
+        world.Entities.Clear();
+        Vector2 foe = hero + new Vector2(160f, 0f);
+        world.Entities.Add(Monster(7UL, foe));
+        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), 2f);
+        using GameFontSet fonts = new(font);
+        CameraRig2D camera = new(new Camera2D(1280, 720), false);
+        camera.SnapTo(hero);
+        camera.Camera.Zoom = zoom;
+        CombatFeedbackTracker feedback = new();
+        feedback.Update(world, world, 0.1f, 0f, foe);
+        OverlayLayout layout = new(new LootLabelLayout(new LootDropTracker()));
+        OverlayFrame frame = TestOverlay.Frame(world, feedback, camera, fonts) with
+        {
+            Art = HeroArt.Library,
+            RealmTitles = true,
+            Scale = new OverlayScale(2f),
+        };
+
+        layout.Layout(in frame);
+
+        float heroX = camera.Camera.WorldToScreen(hero).X;
+        float foeX = camera.Camera.WorldToScreen(foe).X;
+        RectangleF own = layout.HeroPlateBox;
+        RectangleF target = layout.Names.PlateBoxOf(7UL);
+        (own.X + (own.Width * 0.5f)).Should().BeApproximately(heroX, 1.5f, $"the hero's name {own} is over their head");
+        (target.X + (target.Width * 0.5f)).Should().BeApproximately(foeX, 1.5f, $"the target's name {target} is over its head");
+        RectangleF body = frame.OnScreen(HeroOutline.LocalBox(world, HeroArt.Library));
+        (own.Y + own.Height).Should().BeInRange(body.Y - 10f, body.Y - 8f, $"the hero's name {own} sits just over {body}");
+        RectangleF head = layout.Names.TargetHead;
+        (target.Y + target.Height).Should().BeInRange(head.Y - 10f, head.Y - 8f, $"the target's name {target} sits just over {head}");
+    }
+
+    [Fact]
+    public void A_name_that_is_let_go_fades_with_what_it_said()
+    {
+        StillWorld world = new();
+        Vector2 hero = new(40f * 32f, 40f * 32f);
+        world.StandHero(hero);
+        world.Entities.Clear();
+        Vector2 foe = hero + new Vector2(120f, 0f);
+        world.Entities.Add(Monster(7UL, foe) with { CurrentHealth = 10f });
+        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), 1f);
+        using GameFontSet fonts = new(font);
+        CameraRig2D camera = new(new Camera2D(1280, 720), false);
+        camera.SnapTo(hero);
+        CombatFeedbackTracker feedback = new();
+        OverlayLayout layout = new(new LootLabelLayout(new LootDropTracker()));
+        float time = 0f;
+        void Frame(Vector2? pointer, float seconds)
+        {
+            time += seconds;
+            feedback.Update(world, world, seconds, time, pointer);
+            layout.Layout(TestOverlay.Frame(world, feedback, camera, fonts, time) with { Art = HeroArt.Library });
+        }
+
+        for (int i = 0; i < 4; i++)
+        {
+            Frame(foe, 0.1f);
+        }
+
+        // The engaged target is held a while after the pointer leaves it.
+        for (int i = 0; i < 70; i++)
+        {
+            Frame(null, 0.1f);
+            if (layout.Plates.ToArray().Any(static p => p.Id == 7UL && p.Alpha < 1f))
+            {
+                break;
+            }
+        }
+
+        NameplatePlate fading = layout.Plates.ToArray().Single(static p => p.Id == 7UL);
+        fading.Alpha.Should().BeInRange(0.01f, 0.99f);
+        fading.Shows.Name.Should().BeTrue();
+        fading.BarWidth.Should().BeGreaterThan(0f);
+    }
+
+    [Theory]
+    [InlineData(1f)]
+    [InlineData(2f)]
+    public void A_critical_number_stands_over_the_plate_not_across_it(float zoom)
+    {
+        StillWorld world = new();
+        Vector2 hero = new(40f * 32f, 40f * 32f);
+        world.StandHero(hero);
+        world.Entities.Clear();
+        Vector2 foe = hero + new Vector2(120f, 0f);
+        world.Entities.Add(Monster(7UL, foe));
+        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), 1f);
+        using GameFontSet fonts = new(font);
+        CameraRig2D camera = new(new Camera2D(1280, 720), false);
+        camera.SnapTo(hero);
+        camera.Camera.Zoom = zoom;
+        CombatFeedbackTracker feedback = new();
+        feedback.Update(world, world, 0.1f, 0f, foe);
+        OverlayLayout layout = new(new LootLabelLayout(new LootDropTracker()));
+        OverlayFrame frame = TestOverlay.Frame(world, feedback, camera, fonts) with { Art = HeroArt.Library };
+        layout.Layout(in frame);
+        CombatFeedbackEvent blow = new(foe, 41f, IsCritical: true, IsHeal: false, TargetNetworkId: 7UL);
+        feedback.Texts.Add(in blow, ColorRgba.White);
+        NumberStarts.Place(in frame, layout.Names);
+        RectangleF plate = layout.Names.PlateBoxOf(7UL);
+
+        for (int step = 0; step < 4; step++)
+        {
+            RectangleF number = CombatTextRenderer.BoxOf(
+                in feedback.Texts.FromOldest(CombatTextFeed.Capacity - 1), font, camera, OverlayScale.One, reduceMotion: false);
+            number.Overlaps(in plate).Should().BeFalse($"step {step}: {number} on {plate}");
+            feedback.Texts.Update(0.05f);
+        }
     }
 
     [Fact]
@@ -265,7 +391,7 @@ public sealed class NothingOnTheHeroTests
         using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), 1f);
         OverlayLayout layout = LayOut(world, out CameraRig2D camera, frames: 40);
         using GameFontSet fonts = new(font);
-        OverlayLayout labels = new(new LootLabelRenderer(new LootDropTracker()));
+        OverlayLayout labels = new(new LootLabelLayout(new LootDropTracker()));
         labels.Layout(TestOverlay.Frame(world, new CombatFeedbackTracker(), camera, fonts) with { Art = HeroArt.Library });
         RectangleF text = drop ? labels.TextBoxOf(6UL) : layout.TextBoxOf(6UL);
         text.Width.Should().BeGreaterThan(0f);
@@ -445,17 +571,17 @@ public sealed class NothingOnTheHeroTests
         using SpriteBatch sprites = new(device);
         using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), 1f);
         using GameFontSet fonts = new(font);
-        LootLabelRenderer renderer = new(new LootDropTracker());
-        new OverlayLayout(renderer).Layout(
+        LootLabelLayout names = new(new LootDropTracker());
+        new OverlayLayout(names).Layout(
             TestOverlay.Frame(world, new CombatFeedbackTracker(), new CameraRig2D(new Camera2D(1280, 720), false), fonts) with { Art = HeroArt.Library });
-        renderer.Lines.Length.Should().Be(1);
+        names.Lines.Length.Should().Be(1);
 
         world.Entities.Clear(); // picked up between the layout and the draw calls
 
         geometry.Begin();
         sprites.Begin();
-        renderer.DrawGeometry(geometry, fonts, world);
-        renderer.DrawText(sprites, fonts, world);
+        LootLabelRenderer.DrawGeometry(geometry, names, fonts, world);
+        LootLabelRenderer.DrawText(sprites, names, fonts, world);
         sprites.End();
         geometry.End();
     }
@@ -573,7 +699,7 @@ public sealed class NothingOnTheHeroTests
         camera.SnapTo(world.LocalPlayerInterpolatedPosition);
         using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), 1f);
         using GameFontSet fonts = new(font);
-        OverlayLayout layout = new(new LootLabelRenderer(new LootDropTracker()));
+        OverlayLayout layout = new(new LootLabelLayout(new LootDropTracker()));
         for (int frame = 1; frame <= frames; frame++)
         {
             layout.Layout(TestOverlay.Frame(world, feedback, camera, fonts, frame * Frame) with { Art = HeroArt.Library, RealmTitles = true });

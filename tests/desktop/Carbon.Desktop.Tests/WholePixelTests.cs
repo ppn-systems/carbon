@@ -49,7 +49,7 @@ public sealed class WholePixelTests
         camera.SnapTo(new Vector2(0.37f, 0.61f));
         using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(Locale()), ui);
         using GameFontSet fonts = new(font);
-        OverlayLayout layout = new(new LootLabelRenderer(new LootDropTracker()));
+        OverlayLayout layout = new(new LootLabelLayout(new LootDropTracker()));
 
         for (int frame = 1; frame <= 3; frame++)
         {

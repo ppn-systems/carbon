@@ -55,7 +55,7 @@ public sealed class NameplateLayoutTests
     }
 
     [Fact]
-    public void TextQuad_OfABossName_IsMeasuredInTheDisplayFontItIsDrawnIn()
+    public void RowQuad_OfABossName_IsMeasuredInTheDisplayFontItIsDrawnIn()
     {
         using BitmapFont ui = Bake(1f);
         using BitmapFont display = Bake(2f);
@@ -66,7 +66,7 @@ public sealed class NameplateLayoutTests
         float level = display.MeasureString(plate.Title!.Lead, TextLayoutOptions.Default, 1f).Width;
         float name = display.MeasureString(plate.Title.Name, TextLayoutOptions.Default, 1f).Width;
         plate.NameFont.Should().BeSameAs(display);
-        plate.TextQuad.Width.Should().Be(MathF.Ceiling(level + NameplatePlate.LeadGap + name + (NameplatePlate.QuadPad * 2f)));
+        plate.RowQuad(titleRow: false).Width.Should().Be(MathF.Ceiling(level + NameplatePlate.LeadGap + name + (NameplatePlate.QuadPad * 2f)));
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public sealed class NameplateLayoutTests
 
         using GameFontSet fonts = new(ui, ui, arcane, ui);
 
-        BitmapFont drawnIn = LootLabelRenderer.FontOf(in drop, fonts);
+        BitmapFont drawnIn = LootLabelText.FontOf(in drop, fonts);
         RectangleF quad = LootLabelRenderer.QuadOf(Vector2.Zero, "+3 Iron Sword", drawnIn, OverlayScale.One);
 
         drawnIn.Should().BeSameAs(arcane);
@@ -97,7 +97,7 @@ public sealed class NameplateLayoutTests
         feedback.Update(world, world, 0.016f, 0f, pointer);
         CameraRig2D camera = new(new Camera2D(1280, 720), false);
         camera.SnapTo(Vector2.Zero);
-        OverlayLayout layout = new(new LootLabelRenderer(new LootDropTracker()));
+        OverlayLayout layout = new(new LootLabelLayout(new LootDropTracker()));
 
         // A second frame, past the 150 ms fade.
         for (int frame = 1; frame <= 3; frame++)

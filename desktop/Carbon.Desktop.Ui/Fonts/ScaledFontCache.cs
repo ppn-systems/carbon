@@ -11,30 +11,28 @@ namespace Carbon.Desktop.Ui.Fonts;
 /// </summary>
 public sealed class ScaledFontCache : IDisposable
 {
-    private readonly Func<float, GameFontSet> _bake;
-    private GameFontSet? _fontSet;
+    private readonly ScaleCache<GameFontSet> _sets;
 
     /// <summary>Initializes a new instance of the <see cref="ScaledFontCache"/> class using a single shared UI font.</summary>
     /// <param name="bake">Bakes the UI font for a UI scale (screen pixels per layout unit).</param>
     public ScaledFontCache(Func<float, BitmapFont> bake)
     {
         ArgumentNullException.ThrowIfNull(bake);
-        _bake = scale => new GameFontSet(bake(scale));
+        _sets = new ScaleCache<GameFontSet>(scale => new GameFontSet(bake(scale)));
     }
 
     /// <summary>Initializes a new instance of the <see cref="ScaledFontCache"/> class with role-specific fonts.</summary>
     /// <param name="bakeSet">Bakes all semantic font roles for a UI scale (screen pixels per layout unit).</param>
-    public ScaledFontCache(Func<float, GameFontSet> bakeSet) =>
-        _bake = bakeSet ?? throw new ArgumentNullException(nameof(bakeSet));
+    public ScaledFontCache(Func<float, GameFontSet> bakeSet) => _sets = new ScaleCache<GameFontSet>(bakeSet);
 
     /// <summary>Gets the UI font baked last, or <see langword="null"/> before the first <see cref="Get(float)"/>.</summary>
-    public BitmapFont? Font => _fontSet?.Ui;
+    public BitmapFont? Font => _sets.Current?.Ui;
 
     /// <summary>Gets the scale the current font was baked for.</summary>
-    public float Scale { get; private set; }
+    public float Scale => _sets.Scale;
 
     /// <summary>Gets how many times a font set has been baked.</summary>
-    public int BakeCount { get; private set; }
+    public int BakeCount => _sets.BakeCount;
 
     /// <summary>Returns the default UI font for <paramref name="scale"/>, baking only when the scale differs from the last.</summary>
     /// <param name="scale">Screen pixels per layout unit.</param>
@@ -45,32 +43,11 @@ public sealed class ScaledFontCache : IDisposable
     public BitmapFont Get(GameFontRole role, float scale) => this.GetSet(scale).Resolve(role);
 
     /// <summary>Returns all role fonts for <paramref name="scale"/>, baking only when the scale differs from the last.</summary>
-    public GameFontSet GetSet(float scale)
-    {
-        if (_fontSet is { } current && scale == this.Scale)
-        {
-            return current;
-        }
-
-        GameFontSet baked = _bake(scale);
-        _fontSet?.Dispose();
-        _fontSet = baked;
-        this.Scale = scale;
-        this.BakeCount++;
-        return baked;
-    }
+    public GameFontSet GetSet(float scale) => _sets.Get(scale);
 
     /// <summary>Drops the current fonts so the next <see cref="Get(float)"/> bakes afresh (the language changed).</summary>
-    public void Invalidate()
-    {
-        _fontSet?.Dispose();
-        _fontSet = null;
-    }
+    public void Invalidate() => _sets.Invalidate();
 
     /// <inheritdoc/>
-    public void Dispose()
-    {
-        _fontSet?.Dispose();
-        _fontSet = null;
-    }
+    public void Dispose() => _sets.Dispose();
 }

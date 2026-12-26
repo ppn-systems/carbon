@@ -18,7 +18,7 @@ internal sealed class PlacedOverlays
 {
     public const float Frame = 1f / 60f;
 
-    private readonly OverlayLayout _layout = new(new LootLabelRenderer(new LootDropTracker()));
+    private readonly OverlayLayout _layout = new(new LootLabelLayout(new LootDropTracker()));
     private readonly CombatFeedbackTracker _feedback = new();
     private readonly StillWorld _world;
     private readonly GameFontSet _fonts;
@@ -56,7 +56,10 @@ internal sealed class PlacedOverlays
                 continue;
             }
 
-            RectangleF text = plate.TextQuad;
+            RectangleF name = plate.RowQuad(titleRow: false);
+            RectangleF title = plate.RowQuad(titleRow: true);
+            RectangleF text = title.Width <= 0f ? name : new RectangleF(
+                MathF.Min(name.X, title.X), title.Y, MathF.Max(name.Width, title.Width), name.Y + name.Height - title.Y);
             float bottom = MathF.Max(text.Y + text.Height, plate.Bottom);
             boxes[plate.Id] = new RectangleF(text.X, text.Y, text.Width, bottom - text.Y);
         }

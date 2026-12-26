@@ -19,7 +19,7 @@ namespace Carbon.Desktop.Rendering.Overlays;
 /// </summary>
 internal sealed class WorldEntityOverlayRenderer(LootDropTracker loot, LoadedArt art, CombatFeedbackTracker feedback)
 {
-    private readonly OverlayLayout _layout = new(new LootLabelRenderer(loot));
+    private readonly OverlayLayout _layout = new(new LootLabelLayout(loot));
 
     /// <summary>Gets what this frame hands to the overlays.</summary>
     public OverlayFrame FrameOf(
@@ -57,7 +57,7 @@ internal sealed class WorldEntityOverlayRenderer(LootDropTracker loot, LoadedArt
         PropBarRenderer.DrawGeometry(batch, in frame, damagedProps);
         _layout.Layout(in frame);
         NameplateRenderer.DrawGeometry(batch, _layout.Plates);
-        _layout.Loot.DrawGeometry(batch, frame.Fonts, frame.World);
+        LootLabelRenderer.DrawGeometry(batch, _layout.Loot, frame.Fonts, frame.World);
         if (frame.CombatNumbers)
         {
             NumberStarts.Place(in frame, _layout.Names);
@@ -66,8 +66,7 @@ internal sealed class WorldEntityOverlayRenderer(LootDropTracker loot, LoadedArt
     }
 
     /// <summary>
-    /// Gets the screen y of the top of the text over the entity <paramref name="networkId"/>, plate or loot name, as last
-    /// drawn; positive infinity when there is none.
+    /// Gets the box on screen of the text over an entity, its plate or loot name, as last placed; empty without one.
     /// </summary>
     public RectangleF TextBoxOf(ulong networkId) => _layout.TextBoxOf(networkId);
 
@@ -78,7 +77,7 @@ internal sealed class WorldEntityOverlayRenderer(LootDropTracker loot, LoadedArt
     public void DrawText(SpriteBatch spriteBatch, in OverlayFrame frame)
     {
         NameplateRenderer.DrawText(spriteBatch, _layout.Plates);
-        _layout.Loot.DrawText(spriteBatch, frame.Fonts, frame.World);
+        LootLabelRenderer.DrawText(spriteBatch, _layout.Loot, frame.Fonts, frame.World);
         if (frame.CombatNumbers)
         {
             CombatTextRenderer.DrawText(spriteBatch, in frame);

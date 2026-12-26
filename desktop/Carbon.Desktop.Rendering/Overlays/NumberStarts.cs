@@ -46,6 +46,8 @@ internal static class NumberStarts
                 float over = plate.Width > 0f
                     ? MathF.Min(top.Y, frame.Camera.Camera.ScreenToWorld(new Vector2(plate.X, plate.Y)).Y)
                     : top.Y;
+                // Half a line up: the number and its star are centred, and stand on the plate, not across it.
+                over -= CombatTextMotion.LineOf(CombatNumberSize.Large) * 0.5f * frame.Scale.Pixels / frame.Camera.Camera.Zoom;
                 feed.Place(i, new Vector2(top.X, over), NumberStand.Over);
                 continue;
             }

@@ -8,7 +8,7 @@ using Carbon.Desktop.Abstractions.World;
 
 namespace Carbon.Desktop.Rendering.Feedback;
 
-/// <summary>Whether the hero fights: how long ago a blow went to or came from a monster.</summary>
+/// <summary>Whether the hero fights: how long ago the hero gave a monster a blow or took one from it.</summary>
 internal sealed class FightMemory
 {
     /// <summary>Seconds after the last blow during which the fight goes on.</summary>
@@ -19,8 +19,12 @@ internal sealed class FightMemory
     /// <summary>Lets <paramref name="dt"/> seconds pass.</summary>
     public void Step(float dt) => _left = MathF.Max(0f, _left - dt);
 
+    /// <summary>Forgets the fight, as when the world is left.</summary>
+    public void Forget() => _left = 0f;
+
     /// <summary>
-    /// Notes an event: a blow on the hero, or one on a monster of <paramref name="actors"/>. Heals, words and the pulses of
+    /// Notes an event: a blow of the hero's on a monster of <paramref name="actors"/>, or one of such a monster's on the
+    /// hero. Other people's blows are not the hero's fight. Heals, words and the pulses of
     /// status effects are no blows.
     /// </summary>
     public void Note(in CombatFeedbackEvent ev, IReadOnlyList<RemoteEntityView> actors)
@@ -30,7 +34,8 @@ internal sealed class FightMemory
             return;
         }
 
-        if (ev.IsLocalVictim || IsMonster(ev.TargetNetworkId, actors))
+        if ((ev.IsLocalAttacker && IsMonster(ev.TargetNetworkId, actors)) ||
+            (ev.IsLocalVictim && IsMonster(ev.AttackerNetworkId, actors)))
         {
             _left = Seconds;
         }

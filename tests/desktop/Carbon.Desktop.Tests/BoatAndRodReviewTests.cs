@@ -269,12 +269,13 @@ public sealed class BoatAndRodReviewTests
 
     private static NameplatePlate OwnPlateOf(StillWorld world, out CameraRig2D camera)
     {
+        world.Entities.Clear(); // at rest: in a fight the hero has no plate
         CombatFeedbackTracker feedback = new();
         camera = new(new Camera2D(1280, 720), false);
         camera.SnapTo(world.LocalPlayerInterpolatedPosition);
         using Carbon.Graphics.Fonts.Rendering.BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(Carbon.Desktop.Abstractions.Localization.GameText.Current.Locales[0]), 1f);
         using GameFontSet fonts = new(font);
-        OverlayLayout layout = new(new LootLabelRenderer(new LootDropTracker()));
+        OverlayLayout layout = new(new LootLabelLayout(new LootDropTracker()));
         for (int frame = 1; frame <= 3; frame++)
         {
             layout.Layout(TestOverlay.Frame(world, feedback, camera, fonts, frame * 0.1f) with { Art = HeroArt.Library, RealmTitles = true });

@@ -22,7 +22,7 @@ internal sealed class HudResourceSet : IDisposable
     private readonly bool _ownsUi;
 
     private GeometryBatch _geometryBatch = null!;
-    private NumberFontCache _numbers = null!;
+    private ScaleCache<NumberFontSet> _numbers = null!;
     private Texture2D _whitePixel = null!;
     private NineSliceUiSkin _uiSkin = null!;
     private int _fontLanguageVersion;
@@ -107,7 +107,7 @@ internal sealed class HudResourceSet : IDisposable
         _fontLanguageVersion = GameText.Current.Version;
         _whitePixel = GameFontLoader.LoadWhitePixel(_device);
         IGraphicsDevice device = _device;
-        _numbers = new NumberFontCache(scale => GameFontLoader.LoadNumberFonts(device, locale: null, scale));
+        _numbers = new ScaleCache<NumberFontSet>(scale => GameFontLoader.LoadNumberFonts(device, locale: null, scale));
         _ui.EnsureFonts(() => new ScaledFontCache(scale => GameFontLoader.LoadFontSet(device, locale: null, scale)));
         _uiSkin = NineSliceUiSkin.Load(_device);
         _gpuReady = true;

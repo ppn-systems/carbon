@@ -43,14 +43,18 @@ internal static class NameplateStyle
 
     /// <summary>
     /// Fills the dim quad that keeps outlined text readable over any ground: cut corners, and a faint rim around a
-    /// stronger middle so it has no hard edge.
+    /// stronger middle so it has no hard edge. A side shared with the quad of another row has no rim, which would darken
+    /// the seam twice.
     /// </summary>
-    public static void DrawSoftQuad(GeometryBatch batch, in RectangleF rect, float alpha, OverlayScale scale)
+    public static void DrawSoftQuad(
+        GeometryBatch batch, in RectangleF rect, float alpha, OverlayScale scale, bool rimAbove = true, bool rimBelow = true)
     {
         float side = scale.Line(2f);
         float edge = scale.Line(1f);
         float corner = scale.Round(QuadCorner);
-        RectangleF rim = new(rect.X - side, rect.Y - edge, rect.Width + (side * 2f), rect.Height + (edge * 2f));
+        float above = rimAbove ? edge : 0f;
+        float below = rimBelow ? edge : 0f;
+        RectangleF rim = new(rect.X - side, rect.Y - above, rect.Width + (side * 2f), rect.Height + above + below);
         CutRectangle(batch, in rim, corner, QuadAlpha * 0.35f * alpha);
         CutRectangle(batch, in rect, corner, QuadAlpha * 0.7f * alpha);
     }

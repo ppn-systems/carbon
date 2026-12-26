@@ -7,6 +7,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Boats;
+using Carbon.Desktop.Rendering.World.Festivals;
 using Carbon.Desktop.Rendering.World.Fishing;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
@@ -26,8 +27,13 @@ internal static class FigureCrown
     // The radius of a figure that was sent none.
     private const float DefaultRadius = 7f;
 
-    /// <summary>Gets the height the figure is drawn with: its rig's, at its rank and pet scale.</summary>
-    public static float Height(in RemoteEntityView remote, IVectorArtLibrary? art, IWorldReadModel world)
+    /// <summary>
+    /// Gets the height the figure is drawn with: its rig's, at its rank and pet scale, and the hat of a festival on it.
+    /// </summary>
+    public static float Height(in RemoteEntityView remote, IVectorArtLibrary? art, IWorldReadModel world) =>
+        FestivalHat.Top(RigHeight(in remote, art, world), FestivalHat.WornBy(world, in remote));
+
+    private static float RigHeight(in RemoteEntityView remote, IVectorArtLibrary? art, IWorldReadModel world)
     {
         if (art is not null)
         {

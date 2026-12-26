@@ -12,5 +12,6 @@ namespace Carbon.Desktop.Rendering.Overlays;
 /// <param name="IsHurt">Whether it has lost health.</param>
 /// <param name="AttackedLately">Whether it attacked a moment ago.</param>
 /// <param name="IsGoal">Whether it is the villager the accepted quest goes to.</param>
+/// <param name="IsSmithInReach">Whether it is a smith whose forge the hero can open from here.</param>
 internal readonly record struct PlateSubject(
-    EntityKind Kind, MonsterRank Rank, float DistanceSq, bool IsTarget, bool IsHurt, bool AttackedLately, bool IsGoal = false);
+    EntityKind Kind, MonsterRank Rank, float DistanceSq, bool IsTarget, bool IsHurt, bool AttackedLately, bool IsGoal = false, bool IsSmithInReach = false);

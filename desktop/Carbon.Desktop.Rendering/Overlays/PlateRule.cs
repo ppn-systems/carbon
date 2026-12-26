@@ -36,7 +36,7 @@ internal static class PlateRule
                 subject.IsHurt || subject.IsTarget ? PlateBar.Named : PlateBar.None, Name: true, TitleRow: close),
             EntityKind.Pet => new PlateContent(
                 subject.IsHurt || subject.IsTarget ? PlateBar.Named : PlateBar.None, Name: close, Face: PlateFace.Caption),
-            EntityKind.Npc => new PlateContent(Name: close, Goal: subject.IsGoal),
+            EntityKind.Npc => new PlateContent(Name: close, Goal: subject.IsGoal, Forge: close && subject.IsSmithInReach),
             EntityKind.Projectile or EntityKind.LootDrop or _ => default,
         };
     }

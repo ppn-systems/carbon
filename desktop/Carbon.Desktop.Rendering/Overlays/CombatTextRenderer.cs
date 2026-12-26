@@ -97,9 +97,9 @@ internal static class CombatTextRenderer
         float height = size.Height * scale.Pixels;
         Vector2 centre = CentreOf(in text, cameraRig, scale, reduceMotion, width);
         float top = centre.Y - (height * 0.5f);
-        if (text.Lift < 0f)
+        if (text.Lift < 0f || text.Stand == NumberStand.Over)
         {
-            // A number over another pops upwards only: it keeps the foot it settles with.
+            // A number over another, or over a plate, pops upwards only: it keeps the foot it settles with.
             float settled = font.MeasureString(text.Text, TextLayoutOptions.Default, 1f).Height * scale.Pixels;
             top = centre.Y + (settled * 0.5f) - height;
         }

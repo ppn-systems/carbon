@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.World.Boats;
@@ -18,6 +19,13 @@ internal static class PlateClearance
     /// <summary>Gets the box on screen of the head under <paramref name="crown"/>, the point over a figure.</summary>
     public static RectangleF HeadUnder(in OverlayFrame frame, Vector2 crown) => frame.OnScreen(new RectangleF(
         crown.X - TargetHeadHalfWidth, crown.Y + FigureCrown.Clearance, TargetHeadHalfWidth * 2f, TargetHeadHeight));
+
+    /// <summary>
+    /// Gets where the foot of a plate over <paramref name="head"/> stands: <paramref name="bottom"/>, or higher where the
+    /// air a plate keeps (<see cref="PlateRoom.Air"/>) would otherwise make its own place count as taken.
+    /// </summary>
+    public static float Above(float bottom, in RectangleF head, OverlayScale scale) =>
+        head.Width > 0f ? MathF.Min(bottom, MathF.Floor(head.Y) - scale.Round(PlateRoom.Air)) : bottom;
 
     /// <summary>
     /// Gets what is kept clear: the hero, the badge over them, the head of the target and the sail of the hero's boat.

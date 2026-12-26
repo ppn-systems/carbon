@@ -9,6 +9,8 @@ using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Boats;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Maps.Building;
+using Carbon.Progression.Actors;
 
 namespace Carbon.Desktop.Rendering.Overlays;
 
@@ -92,21 +94,20 @@ internal sealed class NameplateLayout(NameplatePlacement placement, NameplateMem
         this.ShowFace(in r, in frame);
         bool attacking = r.Kind == EntityKind.Monster && _memories.Attacking(r.NetworkId, r.AttackAnimRemaining > 0f, dt);
         bool goal = r.Kind == EntityKind.Npc && world.Quests.IsGoalNpc(r.ArchetypeId);
-        PlateSubject subject = new(r.Kind, r.Rank, distSq, isTarget, PlateRule.IsHurt(in r), attacking, goal);
+        bool smith = r.Kind == EntityKind.Npc && distSq <= (StationReach.NpcPx * StationReach.NpcPx) &&
+            (world.GetNpcCapabilities(r.ArchetypeId) & NpcCapabilities.ForgeArtisan) != 0;
+        PlateSubject subject = new(r.Kind, r.Rank, distSq, isTarget, PlateRule.IsHurt(in r), attacking, goal, smith);
         PlateContent shows = PlateRule.For(in subject);
         // A newcomer gets its plate once it is there (ADR-134).
         bool wanted = !shows.IsNothing && PlateNight.Shows(in r, distSq, frame.Darkness, frame.LightSpan) &&
             !(r.Kind == EntityKind.Monster && ArrivalBeats.IsArriving(r.Rank, r.ArrivalSeconds));
-        if (!wanted)
-        {
-            // It fades with what it said within reach.
-            shows = PlateRule.For(subject with { DistanceSq = 0f });
-        }
-
-        if (!wanted && (shows.IsNothing || _memories.AlphaOf(r.NetworkId) <= 0f))
+        if (!wanted && _memories.AlphaOf(r.NetworkId) <= 0f)
         {
             return;
         }
+
+        // It fades with what it said last.
+        shows = _memories.Said(r.NetworkId, in shows, wanted);
 
         Vector2 crownWorld = FigureCrown.Over(in r, frame.Art, world);
         crownWorld.Y = MathF.Min(crownWorld.Y, FigureCrown.AboveCatch(world, frame.Art, in r, frame.Feel.ReduceMotion));
@@ -116,9 +117,11 @@ internal sealed class NameplateLayout(NameplatePlacement placement, NameplateMem
             return;
         }
 
+        float bottom = MathF.Floor(head.Y);
         if (r.NetworkId == primary)
         {
             _targetHead = PlateClearance.HeadUnder(in frame, crownWorld);
+            bottom = PlateClearance.Above(bottom, in _targetHead, frame.Scale);
         }
 
         NameplatePlate plate = new()
@@ -128,10 +131,10 @@ internal sealed class NameplateLayout(NameplatePlacement placement, NameplateMem
             Wanted = wanted,
             Scale = frame.Scale,
             CentreX = MathF.Floor(head.X),
-            Bottom = MathF.Floor(head.Y),
+            Bottom = bottom,
             Attacking = r.AttackAnimRemaining > 0f,
         };
-        _writer.Write(ref plate, in r, in frame, distSq);
+        _writer.Write(ref plate, in r, in frame);
         if (BoatAboard.Is(world, in r))
         {
             plate.Sail = PlateClearance.Sail(in frame, r.EquippedWeaponId, ActorClipResolver.Facing(in r), r.Position);
@@ -169,13 +172,21 @@ internal sealed class NameplateLayout(NameplatePlacement placement, NameplateMem
             return;
         }
 
+        bool wanted = PlateRule.ShowsHero(frame.InFight);
+        if (!wanted && _memories.AlphaOf(LocalPlateId) <= 0f)
+        {
+            // Gone, it takes no room: numbers and the prompt stand where it was.
+            return;
+        }
+
+        RectangleF body = frame.OnScreen(HeroOutline.LocalBox(world, frame.Art));
         NameplatePlate plate = new()
         {
             Id = LocalPlateId,
             Shows = new PlateContent(Name: true, TitleRow: true),
-            Wanted = PlateRule.ShowsHero(frame.InFight),
+            Wanted = wanted,
             CentreX = MathF.Floor(head.X),
-            Bottom = MathF.Floor(head.Y),
+            Bottom = PlateClearance.Above(MathF.Floor(head.Y), in body, frame.Scale),
         };
         _writer.WriteHero(ref plate, in frame);
         if (BoatAboard.IsLocal(world))

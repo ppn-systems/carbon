@@ -85,7 +85,7 @@ One table (`PlateRule`) says what stands over a head; the night (ADR-068) and th
 | Villager | the quest's goal sign, when they are the goal | name | name |
 | The hero | title and name at rest | | |
 
-In a fight nothing stands over the hero: a monster is locked, or a blow was given to or taken from one in the last 6 s (`FightMemory`); the pointer over a monster is no fight. The level is grey, white, orange or red by the monster's strength against the hero, and a guild's tag is muted. Within a smith's reach the title row says which key opens the forge. Each row has a soft shade only as wide as itself.
+In a fight nothing stands over the hero: a monster is locked, or the hero gave one a blow or took one from it in the last 6 s (`FightMemory`); other people's blows and the pointer over a monster are no fight. The level is grey, white, orange or red by the monster's strength against the hero, and a guild's tag is muted. Within a smith's reach the title row says which key opens the forge. Each row has a soft shade only as wide as itself.
 
 One painter (`BarPainter`) draws health, the wear of trees and rocks and building: rim, track, a fill lit on top and closed by a shade below, and what was just lost in brass until it runs out. Heights are 8 (the target's, with quarter marks), 5 and 4 units. A monster is `HpFill` at any health, players and pets `#60A880`, building ember and taking down `#BC4C52`. The rim of an attacker is `#BC4C52` for as long as the blow lasts. A site's bar stands under its label, over the night.
 

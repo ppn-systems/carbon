@@ -295,8 +295,7 @@ public sealed class WorldSceneRenderer : IDisposable
     }
 
     /// <summary>
-    /// Gets the screen y of the top of the text the last frame drew over the entity <paramref name="networkId"/>; positive
-    /// infinity when there was none.
+    /// Gets the box on screen of the text over an entity, its plate or loot name, as last placed; empty without one.
     /// </summary>
     public RectangleF TextBoxOf(ulong networkId) => _overlays.TextBoxOf(networkId);
 

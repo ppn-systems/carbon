@@ -82,21 +82,4 @@ internal struct NameplatePlate
         float top = this.TextBottom - this.LineHeight - (titleRow ? height : 0f);
         return new RectangleF(MathF.Floor(this.CentreX - (width * 0.5f) - pad), top, width + (pad * 2f), height);
     }
-
-    /// <summary>Gets the box of the soft quads behind the text, measured with the fonts the text is drawn in.</summary>
-    public readonly RectangleF TextQuad
-    {
-        get
-        {
-            if (this.Title is null)
-            {
-                return default;
-            }
-
-            float width = this.TextWidth;
-            float height = this.LineHeight + this.RealmHeight;
-            float pad = this.Scale.Round(QuadPad);
-            return new RectangleF(MathF.Floor(this.CentreX - (width * 0.5f) - pad), this.TextBottom - height, width + (pad * 2f), height);
-        }
-    }
 }

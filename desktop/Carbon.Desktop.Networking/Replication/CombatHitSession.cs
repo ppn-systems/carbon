@@ -141,7 +141,9 @@ internal sealed class CombatHitSession : SessionFeature
                 pkt.StatusEffectId,
                 pkt.DefenderNetworkId == _avatar.NetworkId,
                 pkt.StatusEffectLevel,
-                TargetNetworkId: pkt.DefenderNetworkId));
+                TargetNetworkId: pkt.DefenderNetworkId,
+                AttackerNetworkId: pkt.AttackerNetworkId,
+                IsLocalAttacker: pkt.AttackerNetworkId == _avatar.NetworkId));
         }
 
         if (pkt.IsKilled && pkt.AttackerNetworkId == _avatar.NetworkId)

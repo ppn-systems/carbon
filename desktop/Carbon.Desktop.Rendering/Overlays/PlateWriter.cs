@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Maps.Building;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
@@ -9,7 +8,6 @@ using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Progression.Actors;
 using Carbon.Progression.Config;
 
 namespace Carbon.Desktop.Rendering.Overlays;
@@ -20,7 +18,7 @@ internal sealed class PlateWriter
     private readonly NameplateTitleCache _titles = new();
 
     /// <summary>Writes the plate of another actor; <see cref="NameplatePlate.Shows"/> is set.</summary>
-    public void Write(ref NameplatePlate plate, in RemoteEntityView actor, in OverlayFrame frame, float distanceSq)
+    public void Write(ref NameplatePlate plate, in RemoteEntityView actor, in OverlayFrame frame)
     {
         IWorldReadModel world = frame.World;
         plate.Accent = AccentOf(in actor, frame.Art);
@@ -53,8 +51,6 @@ internal sealed class PlateWriter
         ProgressionConfig? progression = world.Progression?.Current;
         bool isPlayer = actor.Kind == EntityKind.Player;
         PowerRealmTierConfig? realm = isPlayer ? progression?.PowerRealms.Resolve(actor.Power) : null;
-        bool nearForge = actor.Kind == EntityKind.Npc && distanceSq <= (StationReach.NpcPx * StationReach.NpcPx) &&
-            (world.GetNpcCapabilities(actor.ArchetypeId) & NpcCapabilities.ForgeArtisan) != 0;
         NameplateTitleKey key = new(
             actor.Kind,
             actor.Name,
@@ -62,11 +58,11 @@ internal sealed class PlateWriter
             isPlayer ? world.Achievements.GetTitle(actor.Name) : string.Empty,
             realm?.Code ?? "forsaken_stray",
             shows.Level ? actor.Level : (ushort)0,
-            nearForge,
+            shows.Forge,
             frame.RealmTitles && shows.TitleRow,
             GameText.Current.Version);
         plate.Title = _titles.Get(actor.NetworkId, in key, plate.NameFont, plate.RealmFont);
-        plate.RealmColor = nearForge ? UiPalette.TextWarm : PowerRealmPalette.Accent(realm?.Tier ?? 1);
+        plate.RealmColor = shows.Forge ? UiPalette.TextWarm : PowerRealmPalette.Accent(realm?.Tier ?? 1);
         // A guild's tag is muted; a level says how strong the monster is against the hero.
         plate.LeadColor = isPlayer
             ? UiPalette.TextMuted

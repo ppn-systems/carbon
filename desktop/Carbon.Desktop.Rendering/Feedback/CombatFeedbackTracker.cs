@@ -59,6 +59,7 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
         _entityGhostRatios.Clear();
         _engagedTargetId = 0UL;
         _engagedTargetTimer = 0f;
+        _fight.Forget();
         this.AimedWorldPosition = null;
     }
 

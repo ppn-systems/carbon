@@ -42,7 +42,7 @@ internal sealed class NameplatePlacement
     public void AddFace(ulong owner, in RectangleF face) => _room.AddFace(owner, in face);
 
     /// <summary>
-    /// Asks for a place. Returns the slot, or -1 when all 64 are taken by plates that come before this one; when full, a
+    /// Asks for a place. Returns the slot, or -1 when all <see cref="Capacity"/> are taken by plates that come before this one; when full, a
     /// plate that comes before the last one takes its slot.
     /// </summary>
     /// <param name="own">The plate's own place over its head.</param>

@@ -15,7 +15,7 @@ internal sealed class OverlayLayout
     private readonly NameplateMemories _memories = new();
     private float _lastTime;
 
-    public OverlayLayout(LootLabelRenderer loot)
+    public OverlayLayout(LootLabelLayout loot)
     {
         this.Loot = loot;
         this.Names = new NameplateLayout(_placement, _memories);
@@ -25,7 +25,7 @@ internal sealed class OverlayLayout
     public NameplateLayout Names { get; }
 
     /// <summary>Gets the names of the loot.</summary>
-    public LootLabelRenderer Loot { get; }
+    public LootLabelLayout Loot { get; }
 
     /// <summary>Gets the plates of the last <see cref="Layout"/>; one with no alpha is not drawn.</summary>
     public ReadOnlySpan<NameplatePlate> Plates => this.Names.Plates;
@@ -34,8 +34,7 @@ internal sealed class OverlayLayout
     public RectangleF HeroPlateBox => this.Names.HeroPlateBox;
 
     /// <summary>
-    /// Gets the screen y of the top of the text over <paramref name="id"/>, plate or loot name, as last placed; positive
-    /// infinity when there is none.
+    /// Gets the box on screen of the text over an entity, its plate or loot name, as last placed; empty without one.
     /// </summary>
     public RectangleF TextBoxOf(ulong id)
     {

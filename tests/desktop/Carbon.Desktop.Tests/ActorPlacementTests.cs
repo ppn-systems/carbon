@@ -82,6 +82,27 @@ public sealed class ActorPlacementTests : IAsyncDisposable
     }
 
     [Theory]
+    [InlineData(SeasonKind.Christmas)]
+    [InlineData(SeasonKind.Halloween)]
+    [InlineData(SeasonKind.Tet)]
+    [InlineData(SeasonKind.HungKings)]
+    [InlineData(SeasonKind.MidAutumn)]
+    public void FestivalHat_IsCountedInTheHeightOfWhoWearsIt(SeasonKind season)
+    {
+        using SeasonStatus status = new() { Season = season };
+        ((SeasonSession)this.SessionField("_season")).OnStatus(status);
+        ushort costume = this._session.Season.Festivals.Get(season)!.CostumeMonster;
+        RemoteEntityView monster = new(
+            1UL, EntityKind.Monster, "Slime", new Vector2(100f, 200f), Vector2.Zero, 8f, 10f, 10f, costume, SpawnAgeSeconds: 10f);
+
+        using GeometryBatch batch = this.Begun();
+        new FestivalHatPainter(new LoadedArt(s_art, new LootDropTracker())).DrawCostume(batch, this._session, in monster);
+
+        float top = FigureCrown.FootY(in monster) - FigureCrown.Height(in monster, s_art, this._session);
+        VertexHeights(batch).Should().NotBeEmpty().And.OnlyContain(y => y >= top - 1f, "no part of the hat is over its wearer");
+    }
+
+    [Theory]
     [InlineData(EntityKind.Monster, MonsterRank.Mythic, 1, 1.24f)]
     [InlineData(EntityKind.Monster, MonsterRank.Normal, 1, 1f)]
     [InlineData(EntityKind.Pet, MonsterRank.Normal, 1, 0.65f)]

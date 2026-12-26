@@ -42,10 +42,11 @@ internal static class NameplateRenderer
             if (plate.Title is not null && plate.NameFont is not null)
             {
                 RectangleF name = plate.RowQuad(titleRow: false);
-                NameplateStyle.DrawSoftQuad(batch, in name, plate.Alpha, plate.Scale);
-                if (plate.RowQuad(titleRow: true) is { Width: > 0f } title)
+                RectangleF title = plate.RowQuad(titleRow: true);
+                NameplateStyle.DrawSoftQuad(batch, in name, plate.Alpha, plate.Scale, rimAbove: title.Width <= 0f);
+                if (title.Width > 0f)
                 {
-                    NameplateStyle.DrawSoftQuad(batch, in title, plate.Alpha, plate.Scale);
+                    NameplateStyle.DrawSoftQuad(batch, in title, plate.Alpha, plate.Scale, rimBelow: false);
                 }
             }
         }
