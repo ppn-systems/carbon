@@ -70,7 +70,7 @@ public sealed class AiDeckSightTests
         ground.Buildings.ForcePlaceStructure(9, Row - 1, StructureKind.StoneWall);
         ground.Buildings.ForcePlaceStructure(9, Row + 1, StructureKind.StoneWall);
 
-        WorldSimulation world = new(tickRate: 30) { WorldPhysics = ground };
+        WorldSimulation world = new(tickRate: 30) { WorldPhysics = ground.Physics };
         world.RegisterSystem(new AiBehaviorSystem(new TestAiBody(), ground.NavGrid, Tile));
         Entity prey = world.SpawnEntity(Centre(preyColumn, startRow), radius: 5f);
         world.Entities.SetHealth(prey, new HealthComponent(100f, 100f));

@@ -307,7 +307,7 @@ public sealed class WorldSoundProbeTests : IDisposable
         for (int x = 0; x < 2000; x++)
         {
             this.StandAt(x, HeroY);
-            if (_world.FloatsHull(_hero))
+            if (_world.Physics.FloatsHull(_hero))
             {
                 return;
             }

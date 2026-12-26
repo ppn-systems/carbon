@@ -210,14 +210,14 @@ public sealed class TileWalkabilityGridTests
         float tileSize = world.TileSize;
         Vector2 flushPos = new(((x + 1) * tileSize) - 7f, (y + 0.5f) * tileSize);
         Vector2 blockedPos = flushPos + new Vector2(2.5f, 0f);
-        Assert.True(world.ResolveCircleCollision(ref blockedPos, 7f, uint.MaxValue, out _));
+        Assert.True(world.Physics.ResolveCircleCollision(ref blockedPos, 7f, uint.MaxValue, out _));
         Assert.True(blockedPos.X <= ((x + 1) * tileSize) - 6.99f);
 
         Vector2 jumpingPos = flushPos;
         for (int step = 0; step < 4; step++)
         {
             jumpingPos.X += 8.33f / 4f;
-            Assert.False(world.ResolveCircleCollision(ref jumpingPos, 7f, jumpMask, out _));
+            Assert.False(world.Physics.ResolveCircleCollision(ref jumpingPos, 7f, jumpMask, out _));
         }
 
         Assert.True(jumpingPos.X > (x + 1) * tileSize);

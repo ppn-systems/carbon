@@ -27,7 +27,7 @@ public sealed class LandmarkCollisionTests
         (int wx, int wy) = plot.ToWorld(0, template.Height / 2);
         Vector2 inWall = TileCenter(wx, wy);
         Vector2 before = inWall;
-        bool collided = world.ResolveCircleCollision(ref inWall, radius: 7f, uint.MaxValue, out _);
+        bool collided = world.Physics.ResolveCircleCollision(ref inWall, radius: 7f, uint.MaxValue, out _);
 
         Assert.True(collided);
         Assert.True(Vector2.Distance(before, inWall) > 3f);
@@ -90,7 +90,7 @@ public sealed class LandmarkCollisionTests
         for (int i = 0; i < 30; i++)
         {
             position += new Vector2(1.5f, 0f);
-            _ = world.ResolveCircleCollision(ref position, radius: 7f, uint.MaxValue, out _);
+            _ = world.Physics.ResolveCircleCollision(ref position, radius: 7f, uint.MaxValue, out _);
         }
 
         Assert.True(position.X < left, "The side wall must stop an entity walking into it.");
@@ -103,7 +103,7 @@ public sealed class LandmarkCollisionTests
         (int fx, int fy) = VillageBlueprint.FrontTile(plot);
         Vector2 inFront = TileCenter(fx, fy + 1);
         Vector2 before = inFront;
-        _ = world.ResolveCircleCollision(ref inFront, radius: 7f, uint.MaxValue, out _);
+        _ = world.Physics.ResolveCircleCollision(ref inFront, radius: 7f, uint.MaxValue, out _);
 
         Assert.True(Vector2.Distance(before, inFront) < 0.01f, "The house must not push an entity standing in front of it.");
     }
@@ -166,7 +166,7 @@ public sealed class LandmarkCollisionTests
         for (int i = 0; i < steps; i++)
         {
             position += new Vector2(0f, -1.5f);
-            _ = world.ResolveCircleCollision(ref position, radius: 7f, uint.MaxValue, out _);
+            _ = world.Physics.ResolveCircleCollision(ref position, radius: 7f, uint.MaxValue, out _);
         }
 
         return position;

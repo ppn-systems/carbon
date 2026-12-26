@@ -48,7 +48,7 @@ public sealed class WaterWadingTests
         ChunkWorld2D world = CreateLakeWorld();
 
         Assert.Equal(0f, world.Water.GetWaterDepth(Centre(LandEdgeX, 8)));
-        Assert.Equal(1.0f, world.GetMoveSpeedMultiplier(Centre(LandEdgeX, 8)));
+        Assert.Equal(1.0f, world.Physics.GetMoveSpeedMultiplier(Centre(LandEdgeX, 8)));
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public sealed class WaterWadingTests
         ChunkWorld2D b = CreateLakeWorld();
         Vector2 p = new(7.3f * Tile, 8.1f * Tile);
 
-        Assert.Equal(a.GetMoveSpeedMultiplier(p), b.GetMoveSpeedMultiplier(p));
+        Assert.Equal(a.Physics.GetMoveSpeedMultiplier(p), b.Physics.GetMoveSpeedMultiplier(p));
     }
 
     private static Vector2 Centre(int tx, int ty) => new((tx + 0.5f) * Tile, (ty + 0.5f) * Tile);

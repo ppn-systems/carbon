@@ -268,7 +268,7 @@ internal sealed class LocomotionSession : SessionFeature
             return false;
         }
 
-        return MovementSystem.IsAfloat(this.HullSpeed(), _world.Simulation.Entities.GetTransform(_avatar.Entity).Position, _world.ChunkWorld);
+        return MovementSystem.IsAfloat(this.HullSpeed(), _world.Simulation.Entities.GetTransform(_avatar.Entity).Position, _world.ChunkWorld?.Physics);
     }
 
     /// <inheritdoc/>

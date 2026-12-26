@@ -69,7 +69,7 @@ public sealed class BoatVoyageTests
         server.Players.TryGetByConnection(Conn, out PlayerState? state).Should().BeTrue();
         state!.IsGodMode = true; // sea creatures would slow the sailor, which this test does not replicate
 
-        WorldSimulation sim = new(tickRate: 30) { WorldPhysics = map };
+        WorldSimulation sim = new(tickRate: 30) { WorldPhysics = map.Physics };
         Entity player = sim.SpawnEntity(start, radius: 7f);
         sim.Entities.SetVelocity(player, new Velocity2D(0f, 0f, 5f));
         ReplicatedWorld world = (ReplicatedWorld)typeof(MultiplayerSession).GetField("_world", Private)!.GetValue(client)!;

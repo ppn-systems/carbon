@@ -90,9 +90,9 @@ public sealed class WaterHabitatTests
     {
         ChunkWorld2D world = CreateLake();
 
-        Assert.Equal(1f, world.GetMoveSpeedMultiplier(Centre(11), s_eel));
-        Assert.Equal(1f, world.GetMoveSpeedMultiplier(Centre(7), s_crab));
-        Assert.True(world.GetMoveSpeedMultiplier(Centre(7), uint.MaxValue) < 1f, "water still slows a wading walker");
+        Assert.Equal(1f, world.Physics.GetMoveSpeedMultiplier(Centre(11), s_eel));
+        Assert.Equal(1f, world.Physics.GetMoveSpeedMultiplier(Centre(7), s_crab));
+        Assert.True(world.Physics.GetMoveSpeedMultiplier(Centre(7), uint.MaxValue) < 1f, "water still slows a wading walker");
     }
 
     [Fact]
@@ -124,7 +124,7 @@ public sealed class WaterHabitatTests
         for (int i = 0; i < 400; i++)
         {
             position.X += 1.5f * direction;
-            _ = world.ResolveCircleCollision(ref position, Radius, mask, out _);
+            _ = world.Physics.ResolveCircleCollision(ref position, Radius, mask, out _);
         }
 
         return position;

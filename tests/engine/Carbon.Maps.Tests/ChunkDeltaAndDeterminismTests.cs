@@ -69,7 +69,7 @@ public sealed class ChunkDeltaAndDeterminismTests
         ChunkWorld2D world = new(new ProceduralWorldGenerator(42UL));
         Vector2 position = world.SpawnWorldPosition;
 
-        _ = world.ResolveCircleCollision(ref position, radius: 8f, uint.MaxValue, out _);
+        _ = world.Physics.ResolveCircleCollision(ref position, radius: 8f, uint.MaxValue, out _);
 
         Assert.Equal(0, world.Chunks.ActiveCount);
     }

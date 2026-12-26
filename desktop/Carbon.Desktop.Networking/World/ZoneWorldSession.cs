@@ -173,7 +173,7 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
         this.RecentreLocked(initialPos);
         _world.Simulation = new WorldSimulation(_clock.TickRate, _avatar.TileSize)
         {
-            WorldPhysics = _world.ChunkWorld,
+            WorldPhysics = _world.ChunkWorld.Physics,
         };
         _avatar.Entity = _world.Simulation.SpawnNetworkEntity(_avatar.NetworkId, initialPos, radius: 7f);
         _locomotion.SyncCreativePhysicsLocked();

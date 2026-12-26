@@ -75,7 +75,7 @@ internal sealed class GroundParts
 
         this.Simulation = new WorldSimulation(built.Dependencies.TickRate, built.Dependencies.TileSize)
         {
-            WorldPhysics = this.ChunkWorld,
+            WorldPhysics = this.ChunkWorld.Physics,
         };
         this.LivingPlayers = new(this.Players, this.Simulation);
         this.RewardDelivery = new(this.BagReplicator, this.Tables, this.Clock);

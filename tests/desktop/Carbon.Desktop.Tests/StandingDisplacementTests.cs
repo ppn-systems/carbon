@@ -62,7 +62,7 @@ public sealed class StandingDisplacementTests
             [], DateTimeOffset.UnixEpoch));
         server.Players.TryGetByConnection(Conn, out PlayerState? state).Should().BeTrue();
 
-        WorldSimulation sim = new(tickRate: 30) { WorldPhysics = map };
+        WorldSimulation sim = new(tickRate: 30) { WorldPhysics = map.Physics };
         Entity player = sim.SpawnEntity(start, radius: 7f);
         sim.Entities.SetVelocity(player, new Velocity2D(0f, 0f, 5f));
         ReplicatedWorld world = (ReplicatedWorld)Field("_world").GetValue(client)!;

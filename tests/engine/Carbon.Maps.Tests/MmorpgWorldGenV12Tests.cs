@@ -199,8 +199,8 @@ public sealed class MmorpgWorldGenV12Tests
         Assert.Equal(TileWalkability.WalkableFast, world.NavGrid.GetWalkability(10, 10));
 
         Vector2 bridgeCenter = new(10.5f * 32f, 10.5f * 32f);
-        Assert.Equal(1.0f, world.GetMoveSpeedMultiplier(bridgeCenter));
-        Assert.False(world.ResolveCircleCollision(ref bridgeCenter, 8f, uint.MaxValue, out _));
+        Assert.Equal(1.0f, world.Physics.GetMoveSpeedMultiplier(bridgeCenter));
+        Assert.False(world.Physics.ResolveCircleCollision(ref bridgeCenter, 8f, uint.MaxValue, out _));
     }
 
     [Fact]

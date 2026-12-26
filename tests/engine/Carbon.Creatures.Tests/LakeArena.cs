@@ -40,7 +40,7 @@ internal sealed class LakeArena
     public LakeArena()
     {
         this.Map = CreateLake();
-        this.World = new WorldSimulation(tickRate: 30) { WorldPhysics = this.Map };
+        this.World = new WorldSimulation(tickRate: 30) { WorldPhysics = this.Map.Physics };
         _systems = CreatureSystems.Register(
             this.World,
             this.Catalog,

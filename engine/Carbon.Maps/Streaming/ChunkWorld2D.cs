@@ -8,11 +8,7 @@ using Carbon.Maps.Building;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
-using Carbon.Maps.Hydrology;
 using Carbon.Maps.Navigation;
-using Carbon.Physics.Obstacles;
-using Carbon.Physics.Raycast;
-using Carbon.Physics.Shapes;
 using Carbon.Maps.Streaming.PropEditing;
 
 namespace Carbon.Maps.Streaming;
@@ -21,7 +17,7 @@ namespace Carbon.Maps.Streaming;
 /// High-performance chunk-streaming world coordinator managing infinite procedural 2D terrain.
 /// Employs Minecraft-style chunk lifecycle management with object pooling to guarantee zero GC allocations during exploration.
 /// </summary>
-public sealed class ChunkWorld2D : IWorldPhysics2D
+public sealed class ChunkWorld2D
 {
     private readonly IWorldGenerator _generator;
     private readonly float _tileSize;
@@ -35,12 +31,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     private readonly SiteBook _siteBook;
     private readonly RecordBook _records;
     private readonly ChunkBuildingImport _buildingImport;
-    private readonly TerrainSpeed _speed;
-    private readonly RayTerrain _rayTerrain;
     private readonly TileWalkabilityGrid _navGrid;
-    private readonly CliffSurface _surface;
-    private readonly WorldCollision _collision;
-    private readonly WorldRaycast _ray;
     private readonly Lazy<(int X, int Y)> _spawn;
 
     /// <summary>Gets the chunks: which are resident, and the loading of one.</summary>
@@ -51,6 +42,12 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
 
     /// <summary>Gets the water: depth, swimming and the rules for both.</summary>
     public WorldWater Water { get; }
+
+    /// <summary>Gets the heights bodies stand on.</summary>
+    public CliffSurface Surface { get; }
+
+    /// <summary>Gets the world as bodies and rays meet it: what the simulation and the fights are given.</summary>
+    public WorldPhysics Physics { get; }
 
     /// <summary>Gets the natural props.</summary>
     public WorldProps Props { get; }
@@ -139,13 +136,15 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
             LazyThreadSafetyMode.ExecutionAndPublication);
 
         this.Ground = new TileGround(this.Chunks, generator, _frequency, _tileSize);
-        _surface = new CliffSurface(this.Ground);
-        _navGrid = new TileWalkabilityGrid(this.Ground, _buildings, this.Props, _surface);
+        this.Surface = new CliffSurface(this.Ground);
+        _navGrid = new TileWalkabilityGrid(this.Ground, _buildings, this.Props, this.Surface);
         this.Water = new WorldWater(this.Ground, _buildings);
-        _speed = new TerrainSpeed(this.Ground, _buildings, this.Water);
-        _collision = new WorldCollision(this.Ground, _buildings, _navGrid, _surface, this.Chunks);
-        _ray = new WorldRaycast(this.Chunks, _tileSize);
-        _rayTerrain = new RayTerrain(this.Ground, _buildings, this.Props, _surface, _navGrid);
+        this.Physics = new WorldPhysics(
+            new WorldCollision(this.Ground, _buildings, _navGrid, this.Surface, this.Chunks),
+            new WorldRaycast(this.Chunks, _tileSize),
+            new TerrainSpeed(this.Ground, _buildings, this.Water),
+            this.Water,
+            new RayTerrain(this.Ground, _buildings, this.Props, this.Surface, _navGrid));
     }
 
     /// <summary>
@@ -251,34 +250,4 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
         // A chunk another stream (player) still keeps is not evicted by this one.
         this.Chunks.Stream(centerChunkX, centerChunkY, chunkRadius, evictionRadius, stream);
     }
-
-    /// <inheritdoc/>
-    public float GetMoveSpeedMultiplier(Vector2 worldPosition, uint terrainMask) =>
-        _speed.Multiplier(worldPosition, terrainMask);
-
-    /// <inheritdoc/>
-    public float GetMoveSpeedMultiplier(Vector2 worldPosition) =>
-        _speed.Multiplier(worldPosition);
-
-    /// <inheritdoc/>
-    public bool FloatsHull(Vector2 worldPosition) => this.Water.GetWaterTierAt(worldPosition) >= WaterDepthTier.Shallow;
-
-    /// <summary>
-    /// Samples the visual/walkable height level at <paramref name="worldPosition"/>, treating 45° chamfer cut-away
-    /// triangles as belonging to the lower adjacent terrain height.
-    /// </summary>
-    public byte SampleSurfaceHeightLevel(Vector2 worldPosition) =>
-        _surface.HeightLevelAt(worldPosition);
-
-    /// <inheritdoc/>
-    public bool ResolveCircleCollision(ref Vector2 position, float radius, uint terrainMask, out Vector2 pushNormal) =>
-        _collision.Resolve(ref position, radius, terrainMask, out pushNormal);
-
-    /// <inheritdoc/>
-    public bool RaycastSight(in Ray2D ray, out RaycastHit2D hit) =>
-        _ray.Cast(in ray, new SightBarrier(_rayTerrain, in ray), out hit);
-
-    /// <inheritdoc/>
-    public bool RaycastWay(in Ray2D ray, uint terrainMask, out RaycastHit2D hit) =>
-        _ray.Cast(in ray, new WayBarrier(_rayTerrain, terrainMask), out hit);
 }

@@ -50,28 +50,28 @@ public sealed class SwimmingTests
         ChunkWorld2D world = CreateLake();
         WaterRules rules = world.Water.Rules;
 
-        float previous = world.GetMoveSpeedMultiplier(Centre(4));
+        float previous = world.Physics.GetMoveSpeedMultiplier(Centre(4));
         foreach ((int x, float depth) in s_columns)
         {
-            float speed = world.GetMoveSpeedMultiplier(Centre(x));
+            float speed = world.Physics.GetMoveSpeedMultiplier(Centre(x));
             Assert.Equal(rules.SpeedAtDepth(depth), speed, 4);
             Assert.True(speed <= previous, $"Deeper water at x={x} must not be faster ({speed} after {previous}).");
             previous = speed;
         }
 
-        Assert.Equal(rules.AbyssSpeed, world.GetMoveSpeedMultiplier(Centre(11)), 4);
+        Assert.Equal(rules.AbyssSpeed, world.Physics.GetMoveSpeedMultiplier(Centre(11)), 4);
     }
 
     [Fact]
     public void GetMoveSpeedMultiplier_ConfiguredRules_ChangeTheSwimmingSpeed()
     {
         ChunkWorld2D world = CreateLake();
-        float shipped = world.GetMoveSpeedMultiplier(Centre(9));
+        float shipped = world.Physics.GetMoveSpeedMultiplier(Centre(9));
 
         world.Water.Rules = WaterRules.Default with { DeepSpeed = 0.9f, AbyssSpeed = 0.9f, MediumSpeed = 0.9f };
 
-        Assert.NotEqual(shipped, world.GetMoveSpeedMultiplier(Centre(9)));
-        Assert.Equal(0.9f, world.GetMoveSpeedMultiplier(Centre(9)), 4);
+        Assert.NotEqual(shipped, world.Physics.GetMoveSpeedMultiplier(Centre(9)));
+        Assert.Equal(0.9f, world.Physics.GetMoveSpeedMultiplier(Centre(9)), 4);
     }
 
     [Fact]
@@ -79,8 +79,8 @@ public sealed class SwimmingTests
     {
         ChunkWorld2D world = CreateLake();
 
-        float before = world.GetMoveSpeedMultiplier(new Vector2((9f * Tile) - 0.5f, (Row + 0.5f) * Tile));
-        float after = world.GetMoveSpeedMultiplier(new Vector2((9f * Tile) + 0.5f, (Row + 0.5f) * Tile));
+        float before = world.Physics.GetMoveSpeedMultiplier(new Vector2((9f * Tile) - 0.5f, (Row + 0.5f) * Tile));
+        float after = world.Physics.GetMoveSpeedMultiplier(new Vector2((9f * Tile) + 0.5f, (Row + 0.5f) * Tile));
 
         Assert.True(System.MathF.Abs(after - before) < 0.01f, $"Speed steps from {before} to {after} at the medium/deep border.");
     }
@@ -138,7 +138,7 @@ public sealed class SwimmingTests
         for (int i = 0; i < 400; i++)
         {
             position.X += 1.5f;
-            _ = world.ResolveCircleCollision(ref position, Radius, mask, out _);
+            _ = world.Physics.ResolveCircleCollision(ref position, Radius, mask, out _);
         }
 
         return position;

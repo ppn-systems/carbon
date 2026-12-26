@@ -72,10 +72,10 @@ public sealed class WorldCollisionRecordedRunTests
         AllocationResult result = AllocationProbe.Measure(iterations: 4000, warmupIterations: 4000, i =>
         {
             Vector2 position = sites[i % sites.Count];
-            _ = world.ResolveCircleCollision(ref position, s_radii[i % s_radii.Length], s_masks[i % s_masks.Length], out _);
+            _ = world.Physics.ResolveCircleCollision(ref position, s_radii[i % s_radii.Length], s_masks[i % s_masks.Length], out _);
             Ray2D ray = new(sites[i % sites.Count], i % 2 == 0 ? direction : -direction, 200f);
-            _ = world.RaycastWay(in ray, uint.MaxValue, out _);
-            _ = world.RaycastSight(in ray, out _);
+            _ = world.Physics.RaycastWay(in ray, uint.MaxValue, out _);
+            _ = world.Physics.RaycastSight(in ray, out _);
         });
 
         result.Bytes.Should().Be(0, result.ToString());
@@ -306,7 +306,7 @@ public sealed class WorldCollisionRecordedRunTests
                                 velocity = this.Direction() * (60f + (_random.NextSingle() * 240f));
                             }
 
-                            _ = MovementSystem.StepSingle(ref position, ref velocity, drag: 0f, in collider, hasCollider: true, Dt, world);
+                            _ = MovementSystem.StepSingle(ref position, ref velocity, drag: 0f, in collider, hasCollider: true, Dt, world.Physics);
                             _walks = Add(Add(_walks, position), velocity);
                         }
                     }
@@ -330,10 +330,10 @@ public sealed class WorldCollisionRecordedRunTests
                             position = new Vector2(MathF.Round(position.X / 16f) * 16f, MathF.Round(position.Y / 16f) * 16f);
                         }
 
-                        bool pushed = world.ResolveCircleCollision(ref position, radius, mask, out Vector2 normal);
+                        bool pushed = world.Physics.ResolveCircleCollision(ref position, radius, mask, out Vector2 normal);
                         this.Pushed += pushed ? 1 : 0;
                         _pushes = Add(Add(Add(_pushes, pushed ? 1 : 0), position), normal);
-                        _surface = Add(_surface, world.SampleSurfaceHeightLevel(position));
+                        _surface = Add(_surface, world.Surface.HeightLevelAt(position));
                     }
 
                     this.PushOnTrunks(mask, radius);
@@ -348,7 +348,7 @@ public sealed class WorldCollisionRecordedRunTests
                 float length = i % 97 == 0 ? float.PositiveInfinity : 8f + (_random.NextSingle() * 400f);
                 Vector2 direction = i % 11 == 0 ? Vector2.UnitX : (i % 13 == 0 ? -Vector2.UnitY : this.Direction());
                 Ray2D ray = new(this.Near(), direction, length);
-                bool hit = world.RaycastWay(in ray, uint.MaxValue, out RaycastHit2D found);
+                bool hit = world.Physics.RaycastWay(in ray, uint.MaxValue, out RaycastHit2D found);
                 this.Hits += hit ? 1 : 0;
                 _rays = Add(_rays, hit ? 1 : 0);
                 if (hit)
@@ -374,7 +374,7 @@ public sealed class WorldCollisionRecordedRunTests
                 foreach (Vector2 start in new[] { trunk.Center, trunk.Center + (this.Direction() * trunk.Radius) })
                 {
                     Vector2 position = start;
-                    bool pushed = world.ResolveCircleCollision(ref position, radius, mask, out Vector2 normal);
+                    bool pushed = world.Physics.ResolveCircleCollision(ref position, radius, mask, out Vector2 normal);
                     _pushes = Add(Add(Add(_pushes, pushed ? 1 : 0), position), normal);
                 }
             }

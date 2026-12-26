@@ -30,7 +30,7 @@ public sealed class RayEntersBlockedTileTests
         Vector2 origin = new(originX, originY);
         Ray2D ray = new(origin, new Vector2(aimX, aimY) - origin, 400f);
 
-        Assert.True(world.RaycastWay(in ray, uint.MaxValue, out RaycastHit2D hit));
+        Assert.True(world.Physics.RaycastWay(in ray, uint.MaxValue, out RaycastHit2D hit));
         Assert.Equal(entered, hit.Distance, 0.01f);
     }
 

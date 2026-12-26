@@ -7,12 +7,12 @@ using Carbon.Maps.Topography;
 namespace Carbon.Maps.Streaming;
 
 /// <summary>The height a body stands on: raised tiles, less the corners that are cut away (<see cref="ChamferRule"/>).</summary>
-internal sealed class CliffSurface
+public sealed class CliffSurface
 {
     private readonly TileGround _ground;
     private readonly float _tileSize;
 
-    public CliffSurface(TileGround ground)
+    internal CliffSurface(TileGround ground)
     {
         _ground = ground;
         _tileSize = ground.TileSize;
@@ -39,7 +39,7 @@ internal sealed class CliffSurface
     }
 
     /// <summary>Gets the corner cut away from a tile and the height of the ground that shows there.</summary>
-    public bool TryGetCutCorner(int tx, int ty, byte tileHeight, out ChamferSide side, out byte lowerHeight)
+    internal bool TryGetCutCorner(int tx, int ty, byte tileHeight, out ChamferSide side, out byte lowerHeight)
     {
         // Lowlands have no cliff to cut, and no neighbour is looked at.
         if (tileHeight == 0 || !ChamferRule.TryGet(

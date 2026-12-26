@@ -49,7 +49,7 @@ public class WorldCollisionBenchmarks
     public bool ResolveCircle()
     {
         Vector2 position = _points[this.Next()];
-        return _world.ResolveCircleCollision(ref position, Radius, uint.MaxValue, out _);
+        return _world.Physics.ResolveCircleCollision(ref position, Radius, uint.MaxValue, out _);
     }
 
     /// <summary>Casts one 200-unit ray, as monster steering does.</summary>
@@ -58,7 +58,7 @@ public class WorldCollisionBenchmarks
     {
         int i = this.Next();
         Ray2D ray = new(_points[i], _directions[i], 200f);
-        return _world.RaycastWay(in ray, uint.MaxValue, out _);
+        return _world.Physics.RaycastWay(in ray, uint.MaxValue, out _);
     }
 
     /// <summary>Reads one tile of a loaded chunk.</summary>
@@ -74,7 +74,7 @@ public class WorldCollisionBenchmarks
     public bool ResolveCircleBesideWall()
     {
         Vector2 position = _besideWalls[this.Next()];
-        return _village.ResolveCircleCollision(ref position, Radius, uint.MaxValue, out _);
+        return _village.Physics.ResolveCircleCollision(ref position, Radius, uint.MaxValue, out _);
     }
 
     /// <summary>Casts one 400-unit ray across the houses of a village.</summary>
@@ -83,7 +83,7 @@ public class WorldCollisionBenchmarks
     {
         int i = this.Next();
         Ray2D ray = new(_inVillage[i], _directions[i], 400f);
-        return _village.RaycastWay(in ray, uint.MaxValue, out _);
+        return _village.Physics.RaycastWay(in ray, uint.MaxValue, out _);
     }
 
     /// <summary>Asks for a line of sight over the same ray, as a shot and a blow do.</summary>
@@ -92,7 +92,7 @@ public class WorldCollisionBenchmarks
     {
         int i = this.Next();
         Ray2D ray = new(_inVillage[i], _directions[i], 400f);
-        return _village.RaycastSight(in ray, out _);
+        return _village.Physics.RaycastSight(in ray, out _);
     }
 
     // Twenty-five closed houses of five tiles by five, a lane of two tiles between them, built around the spawn.
