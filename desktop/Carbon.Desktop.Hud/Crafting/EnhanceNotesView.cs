@@ -138,7 +138,15 @@ internal sealed class EnhanceNotesView
         _ = this.DrawName(in frame, in item, item.UpgradeLevel, muted);
         if (come > 0f)
         {
-            Text(in frame, GameText.Get("forge.broken"), At(Note(in frame, StepTop, 0f)), danger with { A = (byte)(danger.A * come) }, UiMetrics.TitleScale);
+            // The outline fades with the letters, or it stands alone in black.
+            ColorRgba outline = UiPalette.TextOutline;
+            frame.Window.SpriteBatch.DrawOutlinedString(
+                frame.Window.Font,
+                GameText.Get("forge.broken"),
+                At(Note(in frame, StepTop, 0f)),
+                danger with { A = (byte)(danger.A * come) },
+                outline with { A = (byte)(outline.A * come * come) },
+                UiMetrics.TitleScale);
         }
     }
 

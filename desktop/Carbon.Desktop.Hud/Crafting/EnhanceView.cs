@@ -34,7 +34,6 @@ internal sealed class EnhanceView
     {
         RectangleF stage = ForgeAnvilLayout.GetStageRect(frame.Forge.Ox, frame.Forge.Oy);
         UiSurface.DrawCard(frame.Window.SpriteBatch, frame.Window.Skin, in stage);
-        _stage.DrawSkin(in frame);
         if (this.ShowsFoot(plan))
         {
             _foot.DrawSkin(in frame, plan, choice);

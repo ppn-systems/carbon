@@ -23,14 +23,6 @@ internal sealed class EnhanceStageView
 
     public EnhanceStageView(ForgeEnhancementVfx vfx) => _vfx = vfx;
 
-    public void DrawSkin(in ForgeFrame frame)
-    {
-        if (this.Shown(frame.Forge) != EnhancementOutcome.None)
-        {
-            frame.Window.Skin.DrawFill(frame.Window.SpriteBatch, this.Band(frame.Forge), s_band);
-        }
-    }
-
     public void DrawGeometry(in ForgeFrame frame, in ItemSlot item)
     {
         CompiledItemVectorArt? art = null;
@@ -44,6 +36,13 @@ internal sealed class EnhanceStageView
                 frame.Forge.Rules.Enchantments.GetGlow(item.Enchantments),
                 frame.Window.AnimTime,
                 new StageStyle(frame.Window.Quality, frame.Window.ReduceMotion, frame.ReduceFlashes)));
+
+        // Over the smithy, so that the caption reads against it.
+        if (this.Shown(frame.Forge) != EnhancementOutcome.None)
+        {
+            RectangleF band = this.Band(frame.Forge);
+            frame.Window.Geometry.FillRectangle(in band, s_band);
+        }
     }
 
     public void DrawText(in ForgeFrame frame, in ItemSlot item)

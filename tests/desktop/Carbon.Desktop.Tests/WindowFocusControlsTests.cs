@@ -19,6 +19,7 @@ using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Items.Catalog;
+using Carbon.Items.Sockets;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Enhancement;
@@ -103,6 +104,25 @@ public sealed class WindowFocusControlsTests : IDisposable
         ];
 
         this.ForgeControls().Should().BeEquivalentTo(expected, "the materials are missing, so the forge button is off");
+    }
+
+    [Fact]
+    public void GemTab_OffersItsSocketsItsGemsAndTheActionOnlyWhenItCanBeTaken()
+    {
+        uint piece = (uint)Enumerable.Range(1, 2000).First(i => _items.Rules.Gems.GetSocketCount((uint)i) == 1);
+        _world.Inventory[0] = new ItemSlot(piece, 1);
+        this.OpenForge(tab: 2);
+        (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
+        List<RectangleF> always =
+        [
+            .. Tabs(ox, oy),
+            ForgeAnvilLayout.GetGearCellRect(ox, oy, 0),
+            SocketLayout.SocketRect(ox, oy, 0, 1),
+            .. Enumerable.Range(1, Gem.MaxCode).Select(code => SocketLayout.GemRect(ox, oy, new Gem((byte)code))),
+            ForgeAnvilLayout.GetCloseButtonRect(ox, oy),
+        ];
+
+        this.ForgeControls().Should().BeEquivalentTo(always, "no gem is chosen, so the action button is off");
     }
 
     [Fact]
