@@ -100,7 +100,7 @@ internal static class MinimapIconCollector
                             continue;
                         }
 
-                        MinimapIconKind? kind = IsVillage(poi.Type)
+                        MinimapIconKind? kind = poi.Type.IsVillage()
                             ? MinimapIconKind.Village
                             : poi.Type == PointOfInterestKind.MountainShrine
                                 ? MinimapIconKind.Shrine
@@ -221,7 +221,4 @@ internal static class MinimapIconCollector
                 return MinimapIconKind.Monster;
         }
     }
-
-    private static bool IsVillage(PointOfInterestKind type) =>
-        type is PointOfInterestKind.RiverVillage or PointOfInterestKind.DesertVillage or PointOfInterestKind.SnowVillage or PointOfInterestKind.SwampVillage;
 }

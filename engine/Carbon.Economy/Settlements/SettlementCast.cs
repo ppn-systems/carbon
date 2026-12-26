@@ -127,17 +127,13 @@ public static class SettlementCast
     /// <summary>Gets the posts of a settlement of a kind, its keeper first; none for a site where nobody lives.</summary>
     public static ReadOnlySpan<SettlementPost> Of(PointOfInterestKind kind)
     {
-        if (IsVillage(kind))
+        if (kind.IsVillage())
         {
             return s_village;
         }
 
         return kind == PointOfInterestKind.MountainShrine ? s_shrine : [];
     }
-
-    /// <summary>Gets whether a kind of site is a village, with traders.</summary>
-    public static bool IsVillage(PointOfInterestKind kind) =>
-        kind is PointOfInterestKind.RiverVillage or PointOfInterestKind.DesertVillage or PointOfInterestKind.SnowVillage or PointOfInterestKind.SwampVillage;
 
     /// <summary>Gets the post of a placement of <c>skyhaven.json</c>.</summary>
     public static SettlementPost Placed(HandCraftedNpcPlacement placement)
