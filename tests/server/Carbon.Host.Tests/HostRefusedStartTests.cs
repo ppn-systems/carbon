@@ -83,6 +83,20 @@ public sealed class HostRefusedStartTests : IDisposable
     }
 
     [LinuxAndMacFact]
+    public async Task NullSpawnTable_IsRefusedBeforeItIsReadAsOneLineAndTwo()
+    {
+        string config = this.CopyOfTheConfig();
+        string path = Path.Combine(config, "spawning.json");
+        JsonNode spawning = JsonNode.Parse(await File.ReadAllTextAsync(path).ConfigureAwait(true))!;
+        spawning["spawnTables"] = new JsonArray([null]);
+        await File.WriteAllTextAsync(path, spawning.ToJsonString()).ConfigureAwait(true);
+
+        string line = await this.RefusalAsync(new() { ["CARBON_CONFIG_DIR"] = config }).ConfigureAwait(true);
+
+        line.Should().Be("Config file 'spawning.json': A list holds null at $.spawnTables[0].");
+    }
+
+    [LinuxAndMacFact]
     public async Task MissingConfigFolder_IsOneLineAndTwo()
     {
         string missing = Path.Combine(_directory.FullName, "nowhere");
