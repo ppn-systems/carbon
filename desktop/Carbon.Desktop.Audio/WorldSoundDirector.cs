@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.Audio;
@@ -22,7 +21,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     private bool _primed;
     private readonly ActorVoices _voices;
     private readonly BossVoice _boss;
-    private readonly ArrowVoice _arrows;
+    private readonly SightedRound _sighted;
     private readonly StatusVoice _statuses;
     private readonly HeroMovementVoice _movement;
     private readonly ActVoice _act;
@@ -58,8 +57,8 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         _boss = new BossVoice(audio);
         _music = new MusicVoice(audio);
         _blows = new BlowVoice(audio, _voices, _boss);
-        _arrows = new ArrowVoice(audio);
         _statuses = new StatusVoice(audio);
+        _sighted = new SightedRound(_voices, new ArrowVoice(audio), _statuses, _boss);
     }
 
     /// <summary>Gets the music cue the director last asked for (tests, diagnostics).</summary>
@@ -84,7 +83,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         // While the link is down the world stands still: whoever was in sight is forgotten, and nobody is heard.
         if (frame.Around.Severed)
         {
-            this.ForgetSighted();
+            _sighted.Forget();
         }
 
         if (!_primed)
@@ -102,7 +101,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         _hearth.Update(frame.Around, frame.Stance.Position);
         if (!frame.Around.Severed)
         {
-            this.UpdateRemotes(in frame, remotes);
+            _sighted.Hear(remotes, frame.Stance.Position);
         }
 
         _music.Update(in frame, _boss.Engaged, dt);
@@ -144,13 +143,6 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     /// <inheritdoc />
     public void OnWorldVfx(in WorldVfxEvent vfx) => _sheets.Appeared(in vfx);
 
-    private void ForgetSighted()
-    {
-        _voices.Forget();
-        _arrows.Forget();
-        _statuses.Forget();
-    }
-
     private void UpdateEdges(in WorldSoundFrame frame)
     {
         _act.Update(frame.Stance, _previous.Stance);
@@ -166,36 +158,11 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         if (_journey.Update(frame.Around, _previous.Around))
         {
             _boss.Forget();
-            this.ForgetSighted();
+            _sighted.Forget();
             _thunder.Clear();
             _music.Forget();
         }
 
         _statuses.HearHero(frame.Stance.Effects, _previous.Stance.Effects);
-    }
-
-    private void UpdateRemotes(in WorldSoundFrame frame, IReadOnlyList<RemoteEntityView> remotes)
-    {
-        _voices.Look();
-        _arrows.Look();
-        _statuses.Look();
-        _boss.Look();
-        for (int i = 0; i < remotes.Count; i++)
-        {
-            RemoteEntityView entity = remotes[i];
-            if (entity.Kind == EntityKind.Projectile)
-            {
-                _arrows.Observe(in entity);
-                continue;
-            }
-
-            _voices.Observe(in entity);
-            _statuses.Observe(in entity);
-            _boss.Observe(in entity, frame.Stance.Position);
-        }
-
-        _arrows.Land();
-
-        _boss.Settle();
     }
 }
