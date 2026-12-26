@@ -13,6 +13,10 @@ internal sealed class JourneyNews(OutboundTickBuffer outbound)
     public void Begun(ulong connectionId, in JourneyPlan plan, uint milliseconds) =>
         this.Tell(connectionId, JourneyPhase.Begun, in plan, JourneyStop.None, milliseconds);
 
+    /// <summary>The time has passed and the journey starts.</summary>
+    public void Departed(ulong connectionId, in JourneyPlan plan) =>
+        this.Tell(connectionId, JourneyPhase.Departed, in plan, JourneyStop.None, 0U);
+
     /// <summary>The preparation was broken.</summary>
     public void Broken(ulong connectionId, in JourneyPlan plan, JourneyStop stop) =>
         this.Tell(connectionId, JourneyPhase.Broken, in plan, stop, 0U);

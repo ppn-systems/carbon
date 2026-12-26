@@ -223,6 +223,13 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
             }
         }
 
+        // ADR-187 D5: a traveller stands still with their arms raised while the journey is prepared.
+        if (world.Travel.Journey.Preparing && !isNorm && !riding && !footing.Aboard && JourneyPose.Fits(rig))
+        {
+            (clip, eval, runLean) = (JourneyPose.Clip, JourneyPose.At(animTime, feel.ReduceMotion), 0f);
+            isNorm = true;
+        }
+
         RigPoseLayers secondary = hasRig && rig is not null
             ? animStates.StepSecondary(LocalActorTrackKey, rig, ActorMotion.ForwardSpeed(velocity, facing), animTime)
             : default;

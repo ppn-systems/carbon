@@ -13,4 +13,7 @@ public enum JourneyPhase : byte
 
     /// <summary>It was never begun.</summary>
     Refused = 2,
+
+    /// <summary>The preparation ended and the journey starts.</summary>
+    Departed = 3,
 }

@@ -67,7 +67,7 @@ internal sealed class JourneyWatch(
             }
             else if (due)
             {
-                preparations.ClearLocked(state);
+                preparations.DepartLocked(state);
             }
         }
     }

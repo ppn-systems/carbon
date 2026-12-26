@@ -83,8 +83,18 @@ internal sealed class JourneyPreparations(
         }
     }
 
-    /// <summary>Ends the preparation without a word: the journey starts. Call under the world lock.</summary>
-    public void ClearLocked(PlayerState state)
+    /// <summary>Ends the preparation whose journey starts now. Call under the world lock.</summary>
+    public void DepartLocked(PlayerState state)
+    {
+        if (state.Journey is { } journey)
+        {
+            JourneyPlan plan = journey.Plan;
+            news.Departed(state.Session.ConnectionId, in plan);
+            this.ClearLocked(state);
+        }
+    }
+
+    private void ClearLocked(PlayerState state)
     {
         state.Journey = null;
         marks.Set(state.Entity, false);

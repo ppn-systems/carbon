@@ -197,6 +197,11 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                     eval = norm ? boat.Stroke : eval;
                 }
 
+                if ((vfx & ActorVisualEffectMask.Preparing) != 0 && !norm && !remoteRiding && !footing.Aboard && JourneyPose.Fits(rig))
+                {
+                    (clip, eval, norm) = (JourneyPose.Clip, JourneyPose.At(animTime, feel.ReduceMotion), true);
+                }
+
                 if ((vfx & ActorVisualEffectMask.WarHaste) != 0)
                 {
                     overlays |= RigOverlay.Rage | WorldActorRenderer.StillOverlay(feel);

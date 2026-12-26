@@ -409,6 +409,8 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
     {
         public global::Carbon.Desktop.Abstractions.World.Travel.WaystoneView Waystones => default;
 
+        public global::Carbon.Desktop.Abstractions.World.Travel.JourneyView Journey => default;
+
         public global::Carbon.Desktop.Abstractions.World.Travel.ShrineView Shrines => owner.Shrines;
 
         public bool TrySendWaystoneCommand(global::Carbon.Contracts.Maps.WaystoneCommandKind kind, int tileX, int tileY, string name) => false;
