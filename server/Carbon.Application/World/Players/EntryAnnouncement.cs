@@ -24,7 +24,7 @@ internal sealed class EntryAnnouncement(
                 IsBloodMoon: isBloodMoon,
                 PlayerConnectionId: connectionId,
                 PlayerName: name,
-                PlayerLevel: (ushort)progression.Config.GetEquivalentStage(power));
+                PlayerLevel: (ushort)progression.Config.StagePower.GetEquivalentStage(power));
             heard.OnWorldEvent(in joined);
         }
     }

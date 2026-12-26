@@ -15,7 +15,7 @@ internal sealed class StationParts
     public StationParts(WorldBlueprint built)
     {
         // Read at each call: a reload of the game data swaps the configuration.
-        int StageOf(ulong power) => built.Character.ProgressionService.Config.GetEquivalentStage(power);
+        int StageOf(ulong power) => built.Character.ProgressionService.Config.StagePower.GetEquivalentStage(power);
         this.TreasureLedger = new TreasureHuntLedger(built.Gate, built.Dependencies.TreasureStore);
         TraderBook traderBook = new(built.Ground.Entropy.TraderStockKey);
         TraderStockMessage traderStockMessage = new(traderBook, built.Ground.Outbound, built.Ground.Time);

@@ -126,7 +126,7 @@ public sealed class InventoryCodecAndCatalogTests
         stats.Defense.Should().BeGreaterThan(10f);
         stats.MaxHealth.Should().BeGreaterThan(s_progression.BaseStats.MaxHealth);
         stats.MaxMana.Should().Be(s_progression.BaseStats.MaxMana, "level-ups grant attribute points rather than automatic mana");
-        s_progression.Mitigate(100f, DamageKind.Physical, in stats, attackerLevel: 3).Should().BeInRange(25f, 99f, "armor mitigates part of a hit, never all of it");
+        s_progression.Mitigation.Mitigate(100f, DamageKind.Physical, in stats, attackerLevel: 3).Should().BeInRange(25f, 99f, "armor mitigates part of a hit, never all of it");
 
         ItemEnhancementPolicy.TryGetStep(s_rules, in upgraded, out EnhancementStep? step).Should().BeTrue();
         step!.FromLevel.Should().Be(5);

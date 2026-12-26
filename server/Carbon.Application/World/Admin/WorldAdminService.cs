@@ -95,7 +95,7 @@ internal sealed class WorldAdminService
         {
             if (_players.TryGetByConnection(connectionId, out PlayerState? player))
             {
-                playerLevel = (ushort)_progression.Config.GetEquivalentStage(player.Power);
+                playerLevel = (ushort)_progression.Config.StagePower.GetEquivalentStage(player.Power);
                 return true;
             }
         }

@@ -34,6 +34,7 @@ public sealed class RefusalNoticesTests
 
     public static TheoryData<ushort> Requests => new(
         ItemOpCode.CraftItem,
+        ItemOpCode.CreativeSpawnItem,
         ItemOpCode.MoveInventorySlot,
         ItemOpCode.SplitInventorySlot,
         ItemOpCode.SortInventory,
@@ -139,6 +140,14 @@ public sealed class RefusalNoticesTests
         _now += RefusalNotices.RepeatMilliseconds;
         this.Refuse(notices, MapOpCode.DoorToggle, OpStatus.OutOfRange);
         _shown.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public void OnResult_ACreativeAddWithAFullBag_SaysTheBagIsFull()
+    {
+        this.Refuse(this.Notices(), ItemOpCode.CreativeSpawnItem, OpStatus.InventoryFull);
+
+        _shown.Should().Equal(HudNotice.Warning(GameText.Get("refusal.bag_full")));
     }
 
     [Fact]

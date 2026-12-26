@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.World.Treasure;
@@ -64,6 +65,48 @@ public sealed class TreasureClientTests
 
         used.Should().BeTrue();
         digs.Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData(TreasureEvent.Circle, 1)]
+    [InlineData(TreasureEvent.DigCancelled, 1)]
+    [InlineData(TreasureEvent.GuardsGone, 1)]
+    [InlineData(TreasureEvent.Digging, 0)]
+    [InlineData(TreasureEvent.Guarded, 0)]
+    public void HandleClick_Dig_AsksOnlyWhenTheServerWouldTakeIt(TreasureEvent last, int asked)
+    {
+        int sent = 0;
+        int acts = 0;
+        TreasureSession session = new(() => { sent++; return null; }, static _ => { }, _ => acts++);
+        Apply(session, TreasureEvent.Circle, 2, 10, 20, 24);
+        Apply(session, last);
+        TreasureView hunt = session.View;
+
+        bool used = new TreasureInteraction().HandleClick(
+            Centre(TreasureTrackerWidget.DigRect(Canvas, Top)), Canvas, Top, in hunt, DateTimeOffset.UnixEpoch, session.TryDig, Never);
+
+        used.Should().BeTrue("the card keeps the click");
+        sent.Should().Be(asked);
+        acts.Should().Be(asked);
+        hunt.CanDig.Should().Be(asked == 1);
+        session.TryGiveUp().Should().BeTrue("giving up is always possible");
+    }
+
+    [Theory]
+    [InlineData(OpStatus.Conflict, "refusal.forbidden")]
+    [InlineData(OpStatus.NotFound, "refusal.forbidden")]
+    [InlineData(OpStatus.Forbidden, "refusal.forbidden")]
+    [InlineData(OpStatus.RateLimited, "net.rate_limited")]
+    [InlineData(OpStatus.Ok, null)]
+    public void OnAnswer_ARefusal_IsSaidOnce(OpStatus answer, string? key)
+    {
+        List<string> told = [];
+        TreasureSession session = new(static () => null, told.Add, static _ => { });
+
+        session.OnAnswer(answer);
+
+        string[] expected = key is null ? [] : [key];
+        told.Should().Equal(expected);
     }
 
     [Fact]

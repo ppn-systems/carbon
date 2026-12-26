@@ -696,18 +696,8 @@ internal sealed class PlayerActionService
         }
 
         byte curRank = state.Progression.GetSkillRank(skillId);
-        if (curRank >= skillDef.MaxRank)
-        {
-            return false;
-        }
-
-        byte targetRank = (byte)(curRank + 1);
-        if (!_progression().SkillTraining.TryGetScaled(targetRank, skillDef.TrainingTier, out ulong reqPower, out _, out _, out _, out int scrollCost))
-        {
-            return false;
-        }
-
-        if (!state.IsCreative && state.Power < reqPower)
+        SkillRankCheck next = SkillRankRequirement.Check(_progression().SkillTraining, skillDef, curRank, state.Power, state.IsCreative);
+        if (next.Verdict != SkillRankVerdict.Met)
         {
             return false;
         }
@@ -725,12 +715,12 @@ internal sealed class PlayerActionService
                 }
             }
 
-            if (available < scrollCost)
+            if (available < next.ScrollCount)
             {
                 return false;
             }
 
-            int remaining = scrollCost;
+            int remaining = next.ScrollCount;
             ushort heldIdx = state.Session.SelectedHotbarSlot;
             if (heldIdx < bagLimit)
             {
@@ -748,7 +738,7 @@ internal sealed class PlayerActionService
             }
         }
 
-        state.Progression.SetSkillRank(skillId, targetRank);
+        state.Progression.SetSkillRank(skillId, next.NextRank);
         if (curRank == 0 && !skillDef.IsPassive)
         {
             _ = state.Progression.TryAutoAssignSkill(skillId);
@@ -763,7 +753,7 @@ internal sealed class PlayerActionService
         if (_simulation.Entities.HasTransform(state.Entity))
         {
             Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
-            _combat.QueueSkillCast(pos, Vector2.UnitX, state.Session.PlayerNetworkId, (byte)skillId, skillRank: targetRank);
+            _combat.QueueSkillCast(pos, Vector2.UnitX, state.Session.PlayerNetworkId, (byte)skillId, skillRank: next.NextRank);
         }
 
         return true;

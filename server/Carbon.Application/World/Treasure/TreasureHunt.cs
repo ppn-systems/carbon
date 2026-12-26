@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using Carbon.Abstractions.Persistence;
+using Carbon.Contracts.Items;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 
@@ -22,6 +23,13 @@ internal sealed class TreasureHunt(TreasureHuntRecord record)
     public List<Entity> Guards { get; } = new(4);
 
     public bool IsGuarded { get; set; }
+
+    /// <summary>Guarded and no guard left: the treasure is the hunter's.</summary>
+    public bool IsWon => this.IsGuarded && this.Guards.Count == 0;
+
+    /// <summary>What a hunter who is shown this hunt is told: its guards stand, a dig runs, or else its circle.</summary>
+    public TreasureEvent Standing =>
+        this.IsGuarded ? TreasureEvent.Guarded : this.DigEndTick != 0UL ? TreasureEvent.Digging : TreasureEvent.Circle;
 
     /// <summary>Tick the digger went beyond the leash; <c>0</c> while near.</summary>
     public ulong AwaySinceTick { get; set; }

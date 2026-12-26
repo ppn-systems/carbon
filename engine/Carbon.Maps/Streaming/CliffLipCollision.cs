@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Maps.Data;
 using Carbon.Maps.Topography;
+using Carbon.Physics.Obstacles;
 using Carbon.Physics.Separation;
 using Carbon.Physics.Shapes;
 
@@ -82,8 +83,10 @@ internal sealed class CliffLipCollision
         byte northHeight = _world.PeekTileAtWorld(tx, ty - 1).HeightLevel;
         byte eastHeight = _world.PeekTileAtWorld(tx + 1, ty).HeightLevel;
         byte westHeight = _world.PeekTileAtWorld(tx - 1, ty).HeightLevel;
-        bool eastDrop = eastHeight < height && !_world.NavGrid.CanTraverse(tx, ty, tx + 1, ty, terrainMask);
-        bool westDrop = westHeight < height && !_world.NavGrid.CanTraverse(tx, ty, tx - 1, ty, terrainMask);
+        // The lip is drawn by height alone: only a jumper takes a step for none. A walker onto a deck does not.
+        bool jumping = TerrainMask.IsJumping(terrainMask);
+        bool eastDrop = eastHeight < height && !(jumping && _world.NavGrid.CanTraverse(tx, ty, tx + 1, ty, terrainMask));
+        bool westDrop = westHeight < height && !(jumping && _world.NavGrid.CanTraverse(tx, ty, tx - 1, ty, terrainMask));
 
         float x = tx * _tileSize;
         float y = ty * _tileSize;
