@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace Carbon.Desktop.Rendering.World.Shots;
 
@@ -63,9 +62,19 @@ internal sealed class ShotSprite
             }
         }
 
-        int centreX = (painted.Min(static c => c.X) + painted.Max(static c => c.X)) / 2;
-        int centreY = (painted.Min(static c => c.Y) + painted.Max(static c => c.Y)) / 2;
-        return painted.ToDictionary(c => (c.X - centreX, c.Y - centreY), static c => c.Ink);
+        (int left, int right, int top, int bottom) = (int.MaxValue, int.MinValue, int.MaxValue, int.MinValue);
+        foreach ((int x, int y, _) in painted)
+        {
+            (left, right, top, bottom) = (Math.Min(left, x), Math.Max(right, x), Math.Min(top, y), Math.Max(bottom, y));
+        }
+
+        Dictionary<(int X, int Y), ShotInk> cells = [];
+        foreach ((int x, int y, ShotInk ink) in painted)
+        {
+            cells.Add((x - ((left + right) / 2), y - ((top + bottom) / 2)), ink);
+        }
+
+        return cells;
     }
 
     private static ShotInk? InkOf(char mark) => mark switch
@@ -85,7 +94,13 @@ internal sealed class ShotSprite
         Dictionary<(int X, int Y), ShotInk> turned = new(cells);
         for (int i = 0; i < quarters; i++)
         {
-            turned = turned.ToDictionary(static c => (-c.Key.Y, c.Key.X), static c => c.Value);
+            Dictionary<(int X, int Y), ShotInk> next = [];
+            foreach (((int x, int y), ShotInk ink) in turned)
+            {
+                next.Add((-y, x), ink);
+            }
+
+            turned = next;
         }
 
         return turned;
@@ -113,7 +128,13 @@ internal sealed class ShotSprite
 
         float length = MathF.Sqrt((way.X * way.X) + (way.Y * way.Y));
         float Forward((int X, int Y) at) => ((at.X * way.X) + (at.Y * way.Y)) / length;
-        float from = body.Max(Forward) - (heavy ? 3f : 2.2f);
+        float front = float.MinValue;
+        foreach ((int X, int Y) at in body)
+        {
+            front = MathF.Max(front, Forward(at));
+        }
+
+        float from = front - (heavy ? 3f : 2.2f);
         foreach ((int x, int y) in outline)
         {
             foreach ((int dx, int dy) in s_beside)
@@ -134,7 +155,15 @@ internal sealed class ShotSprite
         List<ShotCell> cover = [];
         foreach (ShotInk ink in Enum.GetValues<ShotInk>())
         {
-            HashSet<(int X, int Y)> wanted = [.. cells.Where(c => c.Value == ink).Select(static c => c.Key)];
+            HashSet<(int X, int Y)> wanted = [];
+            foreach (((int X, int Y) at, ShotInk there) in cells)
+            {
+                if (there == ink)
+                {
+                    _ = wanted.Add(at);
+                }
+            }
+
             while (wanted.Count > 0)
             {
                 (int left, int top, int width, int height) = Largest(cells, wanted, ink);
@@ -161,7 +190,9 @@ internal sealed class ShotSprite
         (int Left, int Top, int Width, int Height) best = default;
         int most = 0;
         int area = 0;
-        foreach ((int x, int y) in wanted.OrderBy(static c => c.Y).ThenBy(static c => c.X))
+        List<(int X, int Y)> ordered = [.. wanted];
+        ordered.Sort(static (a, b) => a.Y != b.Y ? a.Y.CompareTo(b.Y) : a.X.CompareTo(b.X));
+        foreach ((int x, int y) in ordered)
         {
             for (int top = y; Allowed(x, top); top--)
             {
