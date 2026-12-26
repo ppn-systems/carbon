@@ -34,9 +34,6 @@ internal sealed class EnhanceTab : IForgeTab
         _view = new EnhanceView(vfx, work);
     }
 
-    /// <summary>Gets the picked protection chip; -1 is no scroll.</summary>
-    internal int ProtectionChoice => _protectionChoice;
-
     /// <summary>Gets what the tab means for the chosen piece; a piece in work keeps the scroll it spent.</summary>
     internal EnhancePlan Plan(in ForgeContext context)
     {
@@ -52,11 +49,7 @@ internal sealed class EnhanceTab : IForgeTab
     }
 
     /// <summary>Gets whether the forge button is drawn enabled.</summary>
-    internal bool CanForge(in ForgeContext context)
-    {
-        EnhancePlan plan = this.Plan(in context);
-        return !_vfx.IsActive && plan.Step is not null && plan.Reason is null;
-    }
+    internal bool CanForge(in ForgeContext context) => this.Plan(in context).CanStart(_vfx.IsActive);
 
     /// <summary>Gives the protection scroll the next attempt spends (0: none); false when the one picked is not carried.</summary>
     internal bool TryResolveProtection(in ForgeContext context, out ushort scrollItemId)

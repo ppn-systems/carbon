@@ -76,7 +76,7 @@ internal sealed class EnhanceFootView
             frame.Window.Skin,
             in button,
             UiButtonKind.Primary,
-            UiButton.Resolve(in button, frame.Window.Mouse, frame.PointerDown, !_vfx.IsActive && plan.Reason is null));
+            UiButton.Resolve(in button, frame.Window.Mouse, frame.PointerDown, plan.CanStart(_vfx.IsActive)));
     }
 
     public void DrawGeometry(in ForgeFrame frame, EnhancePlan plan)
@@ -160,7 +160,7 @@ internal sealed class EnhanceFootView
 
     private UiButtonState State(in ForgeFrame frame, EnhancePlan plan, in RectangleF button) => _vfx.IsActive
         ? UiButtonState.Normal
-        : UiButton.Resolve(in button, frame.Window.Mouse, frame.PointerDown, plan.Reason is null);
+        : UiButton.Resolve(in button, frame.Window.Mouse, frame.PointerDown, plan.CanStart(working: false));
 
     private void DrawMaterials(in ForgeFrame frame, UiGlyphQueue signs, EnhancePlan plan, EnhancementStep step)
     {

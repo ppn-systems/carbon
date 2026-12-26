@@ -113,9 +113,7 @@ internal sealed class GemView
             new Vector2(stage.X + (stage.Width * 0.5f), stage.Y + PieceCentre),
             PieceSize,
             (float)forge.Now,
-            frame.Sheen,
-            frame.Window.ReduceMotion,
-            frame.ReduceFlashes);
+            new ThingStageStyle(frame.Window.Quality, frame.Sheen, frame.Window.ReduceMotion, frame.ReduceFlashes));
 
         for (int i = 0; i < plan.Sockets; i++)
         {
@@ -170,7 +168,7 @@ internal sealed class GemView
         else
         {
             Words(in frame, _words.Held, SocketWordRect(forge.Ox, forge.Oy, 0), UiPalette.TextWarm, UiMetrics.BodyScale);
-            _ = TwoLineText.Draw(frame.Window.SpriteBatch, frame.Window.Font, _words.Effect, CombineWordRect(forge.Ox, forge.Oy), UiPalette.TextPrimary, centered: false, UiMetrics.BodyScale);
+            _ = TwoLineText.Draw(frame.Window.SpriteBatch, frame.Window.Font, _words.Effect, CombineWordRect(forge.Ox, forge.Oy), UiPalette.TextPrimary, centered: plan.Need > 0, UiMetrics.BodyScale);
             if (plan.Need > 0)
             {
                 RectangleF result = CombineRect(forge.Ox, forge.Oy, plan.Need, plan.Need);
@@ -225,7 +223,7 @@ internal sealed class GemView
             RectangleF cell = CombineRect(context.Ox, context.Oy, plan.Need, plan.Need);
             if (cell.Contains(mouse))
             {
-                (id, anchor) = (Gem.Of(plan.Loose.Kind, plan.Loose.Level + 1).ItemId, cell);
+                (id, anchor) = (plan.Result.ItemId, cell);
             }
         }
 

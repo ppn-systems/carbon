@@ -76,9 +76,7 @@ internal sealed class EnchantingView
                 center,
                 ItemSize,
                 (float)forge.Now,
-                frame.Sheen,
-                frame.Window.ReduceMotion,
-                frame.ReduceFlashes);
+                new ThingStageStyle(frame.Window.Quality, frame.Sheen, frame.Window.ReduceMotion, frame.ReduceFlashes));
         }
 
         for (int i = 0; i < ChoiceCount; i++)

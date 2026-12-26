@@ -62,7 +62,7 @@ internal sealed class GemWords
         else if (plan.Action == SocketAction.Combine && plan.Need > 0)
         {
             this.Held = GameText.Format("forge.socket.have", new TextArg("have", plan.Held), new TextArg("need", plan.Need));
-            this.Effect = GameText.Format("forge.socket.combine_into", new TextArg("gem", GemText.Name(Gem.Of(plan.Loose.Kind, plan.Loose.Level + 1))));
+            this.Effect = GameText.Format("forge.socket.combine_into", new TextArg("gem", GemText.Name(plan.Result)));
         }
         else if (plan.Action == SocketAction.Cut)
         {

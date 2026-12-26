@@ -135,14 +135,14 @@ internal sealed class EnchantTab : IForgeTab
     public void CollectFocus(HudFocusTargets targets, in ForgeContext context)
     {
         ArgumentNullException.ThrowIfNull(targets);
-        for (int i = 0; i < context.Item.Enchantments.Count; i++)
-        {
-            targets.Add(LineRect(context.Ox, context.Oy, i));
-        }
-
         for (int i = 0; i < ChoiceCount; i++)
         {
             targets.Add(ChoiceRect(context.Ox, context.Oy, i));
+        }
+
+        for (int i = 0; i < context.Item.Enchantments.Count; i++)
+        {
+            targets.Add(LineRect(context.Ox, context.Oy, i));
         }
 
         if (this.CanAct(in context))

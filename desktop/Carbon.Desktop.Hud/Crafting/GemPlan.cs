@@ -29,5 +29,8 @@ internal readonly record struct GemPlan(
     int Need,
     Gem Loose)
 {
+    /// <summary>Gets the gem a combine gives.</summary>
+    public Gem Result => Gem.Of(this.Loose.Kind, this.Loose.Level + 1);
+
     public bool Enabled => !this.Target.IsEmpty && this.Reason is null;
 }

@@ -1,12 +1,17 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Effects.Forge;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Fonts.Layout;
+using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Hud.Crafting;
@@ -20,6 +25,7 @@ internal sealed class EnhanceStageView
 
     private readonly ForgeEnhancementVfx _vfx;
     private readonly CachedText _caption = new();
+    private readonly CachedLabel<int> _gained = new();
 
     public EnhanceStageView(ForgeEnhancementVfx vfx) => _vfx = vfx;
 
@@ -45,21 +51,20 @@ internal sealed class EnhanceStageView
         }
     }
 
+    /// <summary>Gets the level the outcome leaves; a preview has no server result and shows what the piece would reach.</summary>
+    internal static byte LevelShown(ForgeEnhancementVfx vfx, IWorldReadModel world, EnhancementOutcome outcome, byte from) =>
+        vfx.IsPreview ? ForgeEnhancementVfx.LevelAfter(outcome, from) : world.Forge.LastNewLevel;
+
     public void DrawText(in ForgeFrame frame, in ItemSlot item)
     {
+        this.DrawGained(in frame, item.UpgradeLevel);
         EnhancementOutcome shown = this.Shown(frame.Forge);
         if (shown == EnhancementOutcome.None)
         {
             return;
         }
 
-        byte level = frame.Forge.World.Forge.LastNewLevel;
-        if (_vfx.IsPreview)
-        {
-            // A preview has no server result: label it with the level the chosen item would reach.
-            level = ForgeEnhancementVfx.LevelAfter(shown, item.UpgradeLevel);
-        }
-
+        byte level = LevelShown(_vfx, frame.Forge.World, shown, item.UpgradeLevel);
         RectangleF band = this.Band(frame.Forge);
         UiText.DrawCenteredTruncatedText(
             frame.Window.SpriteBatch,
@@ -70,6 +75,28 @@ internal sealed class EnhanceStageView
             ForgeOutcomeStyle.OutcomeTextColor(shown),
             UiPalette.TextOutline,
             UiMetrics.BodyScale);
+    }
+
+    // After the last blow of a success the new level stands over the piece.
+    private void DrawGained(in ForgeFrame frame, byte from)
+    {
+        float since = _vfx.OutcomeSeconds - ForgeEnhancementVfx.NewLevelSeconds;
+        if (_vfx.PlayingOutcome != EnhancementOutcome.Success || since < 0f)
+        {
+            return;
+        }
+
+        string text = _gained.Get(LevelShown(_vfx, frame.Forge.World, EnhancementOutcome.Success, from), static l => $"+{l}");
+        float scale = UiMetrics.TitleScale * ForgeNumberMotion.Scale(since, frame.Window.ReduceMotion);
+        float width = frame.Window.Font.MeasureString(text, TextLayoutOptions.Default, scale).Width;
+        RectangleF stage = ForgeAnvilLayout.GetStageRect(frame.Forge.Ox, frame.Forge.Oy);
+        frame.Window.SpriteBatch.DrawOutlinedString(
+            frame.Window.Font,
+            text,
+            new Vector2(MathF.Floor(stage.X + ((stage.Width - width) * 0.5f)), stage.Y + UiMetrics.Space2),
+            ForgeOutcomeStyle.OutcomeTextColor(EnhancementOutcome.Success),
+            UiPalette.TextOutline,
+            scale);
     }
 
     private EnhancementOutcome Shown(in ForgeContext context) =>

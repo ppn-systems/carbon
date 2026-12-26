@@ -74,7 +74,7 @@ internal sealed class ForgeWork
     /// <summary>The player chose the piece in <paramref name="slot"/>: another than the broken one, now or once the work ends, takes its place.</summary>
     public void Chosen(int slot)
     {
-        _passed |= this.IsHeld && slot != this.Slot;
+        _passed = this.IsHeld && slot != this.Slot;
         this.Broken = ItemSlot.Empty;
     }
 

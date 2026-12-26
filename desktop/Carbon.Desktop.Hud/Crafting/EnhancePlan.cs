@@ -23,4 +23,8 @@ internal readonly record struct EnhancePlan(
     bool WearOnly,
     long ValueNow,
     long ValueNext,
-    bool Affordable);
+    bool Affordable)
+{
+    /// <summary>Gets whether the forge can start, with the hammer <paramref name="working"/> or not.</summary>
+    public bool CanStart(bool working) => !working && this.Step is not null && this.Reason is null;
+}

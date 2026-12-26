@@ -278,7 +278,7 @@ public sealed class ForgeWindowRecordTests : IDisposable
         "action without a line: slot 0\n" +
         "second line: slot 0\n" +
         "action: TryEnchant(0,Cleanse,263,1) slot 0\n" +
-        "keys: tab0 tab1 tab2 piece0 line0 line1 choice0 choice1 choice2 choice3 choice4 action close\n" +
+        "keys: tab0 tab1 tab2 piece0 choice0 choice1 choice2 choice3 choice4 line0 line1 action close\n" +
         "reroll scroll, not carried: slot 0\n" +
         "action: slot 0\n";
 

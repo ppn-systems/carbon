@@ -81,6 +81,7 @@ public sealed class WindowFocusControlsTests : IDisposable
 
         _world.Inventory[10] = new ItemSlot(_items.Rules.Enchantments.GetScrollItemId(ScrollGrade.Minor), 1);
         this.ForgeControls().Should().BeEquivalentTo(always.Append(ForgeAnvilLayout.GetForgeButtonRect(ox, oy)));
+        this.ForgeControls().Should().ContainInOrder([EnchantingLayout.ChoiceRect(ox, oy, 0), EnchantingLayout.LineRect(ox, oy, 0)], "the scrolls stand above the lines");
     }
 
     [Fact]

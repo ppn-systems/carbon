@@ -107,6 +107,54 @@ public sealed class ForgeWorkTests : IDisposable
         this.Look().Slot.Should().Be(1);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheAnswer_IsNotToldOnAnotherTab(bool gems)
+    {
+        ItemSlot sword = this.SwordOnTheAnvil();
+        this.Press();
+        this.Destroy();
+
+        _forge.Tab = gems ? ForgeTab.Gems : ForgeTab.Enchant;
+
+        this.Look().Slots[0].Should().Be(sword);
+    }
+
+    [Fact]
+    public void ClosingDuringTheWork_KeepsThePieceInWorkChosen()
+    {
+        ItemSlot sword = this.SwordOnTheAnvil();
+        _world.Inventory[1] = sword;
+        _world.Inventory[0] = sword with { UpgradeLevel = 1 };
+        this.PickCell(1);
+        this.Press();
+
+        _forge.Forget();
+        _ = this.Look();
+        _world.Inner.Forge.LastOutcome.Returns(EnhancementOutcome.NoChange);
+        _world.Inner.Forge.ForgeResultSerial.Returns(1U);
+        this.Finish();
+
+        this.Look().Slot.Should().Be(1);
+    }
+
+    [Fact]
+    public void ChoosingTheWorkedPieceAgain_StillTellsThatItBroke()
+    {
+        ItemSlot sword = this.SwordOnTheAnvil();
+        _world.Inventory[1] = sword with { UpgradeLevel = 1 };
+        this.Press();
+        this.PickCell(1);
+        this.PickCell(0);
+
+        this.Destroy();
+        this.Finish();
+
+        _forge.Work.Broken.Should().Be(sword);
+        this.Look().Slot.Should().Be(-1);
+    }
+
     [Fact]
     public void AnOutcomeThatCannotHappen_HasNoLine()
     {
@@ -226,8 +274,31 @@ public sealed class ForgeWorkTests : IDisposable
         return _forge.Frame(in window, pointerDown: false, reduceFlashes: false, GraphicsQuality.Medium).Forge;
     }
 
+    private void PickCell(int cell)
+    {
+        (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
+        _ = _forge.Click(Centre(ForgeAnvilLayout.GetGearCellRect(ox, oy, cell)), _world, Width, Height);
+    }
+
+    private void Destroy()
+    {
+        _world.Inventory[0] = ItemSlot.Empty;
+        _world.Inner.Forge.LastOutcome.Returns(EnhancementOutcome.Destroyed);
+        _world.Inner.Forge.ForgeResultSerial.Returns(1U);
+    }
+
+    private void Finish()
+    {
+        for (int i = 0; i < 100; i++)
+        {
+            _forge.Update(Step, _world);
+        }
+    }
+
     private void Press()
     {
+        // A frame has run, as in the game: the answer that follows is a new one.
+        _forge.Update(Step, _world);
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
         _ = _forge.Click(Centre(ForgeAnvilLayout.GetForgeButtonRect(ox, oy)), _world, Width, Height).Should().BeOfType<EnhanceRequest>();
         _forge.Sent();

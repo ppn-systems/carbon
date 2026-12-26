@@ -36,7 +36,6 @@ internal sealed class EnhanceNotesView
     private readonly CachedLabel<int> _from = new();
     private readonly CachedLabel<int> _to = new();
     private readonly CachedLabel<int> _turned = new();
-    private readonly CachedLabel<int> _stageLevel = new();
     private readonly CachedLabel<(long Value, int Language)> _now = new();
     private readonly CachedLabel<(long Value, int Language)> _next = new();
     private readonly CachedText _durability = new();
@@ -166,9 +165,7 @@ internal sealed class EnhanceNotesView
             return false;
         }
 
-        byte level = _vfx.IsPreview
-            ? ForgeEnhancementVfx.LevelAfter(outcome, frame.Forge.Item.UpgradeLevel)
-            : frame.Forge.World.Forge.LastNewLevel;
+        byte level = EnhanceStageView.LevelShown(_vfx, frame.Forge.World, outcome, frame.Forge.Item.UpgradeLevel);
         bool gained = outcome == EnhancementOutcome.Success;
         string text = _turned.Get(level, static l => $"+{l}");
         float scale = UiMetrics.TitleScale * (gained ? ForgeNumberMotion.Scale(since, frame.Window.ReduceMotion) : 1f);
@@ -176,15 +173,6 @@ internal sealed class EnhanceNotesView
         RectangleF line = Note(in frame, StepTop, 0f);
         ColorRgba color = ForgeOutcomeStyle.OutcomeTextColor(outcome);
         Text(in frame, text, new Vector2(line.X, MathF.Floor(line.Y - lift)), color, scale);
-        if (gained)
-        {
-            // The same number stands over the piece.
-            RectangleF stage = GetStageRect(frame.Forge.Ox, frame.Forge.Oy);
-            string over = _stageLevel.Get(level, static l => $"+{l}");
-            float width = Width(frame.Window.Font, over, scale);
-            Text(in frame, over, new Vector2(MathF.Floor(stage.X + ((stage.Width - width) * 0.5f)), stage.Y + UiMetrics.Space2), color, scale);
-        }
-
         return true;
     }
 

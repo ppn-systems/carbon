@@ -32,7 +32,7 @@ internal sealed class ForgeAnvilModalWidget
     public ForgeAnvilModalWidget()
     {
         this.Enhance = new EnhanceTab(this.Vfx, _work);
-        _selection = new ForgeSelection(this.Enchanting.Show);
+        _selection = new ForgeSelection(this.Enchanting.Show, _work);
         _tabs = [this.Enhance, this.Enchanting, this.Sockets];
     }
 
@@ -48,6 +48,8 @@ internal sealed class ForgeAnvilModalWidget
     public GemTab Sockets { get; } = new();
 
     internal ForgeGearList Gear => _gear;
+
+    internal ForgeWork Work => _work;
 
     private IForgeTab Shown => _tabs[(int)_tab];
 
@@ -174,7 +176,13 @@ internal sealed class ForgeAnvilModalWidget
         {
             _selection.Pick(slot, _slots);
             _work.Chosen(slot);
-            this.Shown.Forget();
+
+            // The odds bar glides from one piece to the next; the other tabs start over.
+            if (_tab != ForgeTab.Enhance)
+            {
+                this.Shown.Forget();
+            }
+
             return null;
         }
 
@@ -231,16 +239,12 @@ internal sealed class ForgeAnvilModalWidget
         }
     }
 
-    // While a piece is in work the enhance tab shows the bag with it as it was.
+    // While a piece is in work every tab shows the bag with it as it was.
     private void Read(IWorldInventoryView world)
     {
         ArgumentNullException.ThrowIfNull(world);
         world.CopyInventorySlots(_slots);
-        if (_tab == ForgeTab.Enhance)
-        {
-            _work.Overlay(_slots);
-        }
-
+        _work.Overlay(_slots);
         _gear.Collect(world.Items.Rules, _slots, _tab);
     }
 }

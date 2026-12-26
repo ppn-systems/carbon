@@ -23,7 +23,7 @@ internal static class GemCells
 
     // A gem the bag holds, an empty outline where one is missing, and after the arrow the gem that comes out.
     public static ItemCellState Combine(in ForgeContext forge, in GemPlan plan, int index) =>
-        index == plan.Need ? ItemCellState.OfStack(forge.Rules, Gem.Of(plan.Loose.Kind, plan.Loose.Level + 1).ItemId)
+        index == plan.Need ? ItemCellState.OfStack(forge.Rules, plan.Result.ItemId)
         : index < plan.Held ? ItemCellState.OfStack(forge.Rules, plan.Target.ItemId)
         : new ItemCellState { Empty = true };
 }

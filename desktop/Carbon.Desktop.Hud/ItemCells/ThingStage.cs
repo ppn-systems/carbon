@@ -58,16 +58,14 @@ internal sealed class ThingStage
         Vector2 center,
         float size,
         float time,
-        GraphicsQuality quality,
-        bool reduceMotion,
-        bool reduceFlashes)
+        in ThingStageStyle style)
     {
         ArgumentNullException.ThrowIfNull(batch);
         float age = time - _came;
-        if (quality != GraphicsQuality.Low)
+        if (style.Light != GraphicsQuality.Low)
         {
             ColorRgba tint = thing.Rarity.A > 0 ? thing.Rarity : s_plain;
-            float flare = ThingStageMotion.Flare(age, reduceFlashes);
+            float flare = ThingStageMotion.Flare(age, style.ReduceFlashes);
             foreach ((float radius, byte still, byte extra) in s_rings)
             {
                 float side = stage.Height * radius;
@@ -81,7 +79,7 @@ internal sealed class ThingStage
             return;
         }
 
-        GearIcon.Draw(batch, item, center, size * ThingStageMotion.Scale(age, reduceMotion), thing.Level, thing.Glow, time, quality);
+        GearIcon.Draw(batch, item, center, size * ThingStageMotion.Scale(age, style.ReduceMotion), thing.Level, thing.Glow, time, style.Sheen);
     }
 
     // A filled ellipse of whole cells, row by row, kept inside the stage.

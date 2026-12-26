@@ -52,9 +52,6 @@ public sealed class ForgeEnhancementVfx
     /// <summary>Gets the seconds the outcome has been playing, 0 while none plays.</summary>
     public float OutcomeSeconds => this.PlayingOutcome == EnhancementOutcome.None ? 0f : _timeline.Time;
 
-    /// <summary>Gets whether a success has turned far enough for its new level to stand on the stage.</summary>
-    public bool ShowsNewLevel => this.PlayingOutcome == EnhancementOutcome.Success && _timeline.Time >= NewLevelSeconds;
-
     /// <summary>Starts the charge-up when the client sends an attempt.</summary>
     public void BeginCharge()
     {
