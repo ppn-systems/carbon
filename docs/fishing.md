@@ -44,7 +44,7 @@ A rod's art lists in `shapes` what the hand holds and in `iconShapes` what only 
 
 - Waits and species are rolled on the tick with the secret gameplay key (domain `Fishing`, [ADR-026](adr/ADR-026-server-secret-gameplay-entropy.md)).
 - No packet names the species or the wait before the catch.
-- Line of sight uses the combat rule up to the water's edge. Past the edge only buildings and solid land block, so a cast crosses deep water.
+- A cast needs the line of sight a strike needs ([ADR-144](adr/ADR-144-what-stops-a-body-and-what-hides-a-target.md)): water never hides water, but rock, a step in height, a tree and a building do.
 
 ## Rods
 

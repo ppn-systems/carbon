@@ -51,7 +51,7 @@ internal static class Startup
     /// </remarks>
     internal static NetworkApplication Build(
         ListenerSettings listeners,
-        IAuthService authService,
+        AccountServices accounts,
         WorldDirectory world,
         SessionTransportRegistry transportRegistry,
         ILogger logger,
@@ -71,7 +71,7 @@ internal static class Startup
         bool loopbackOnly = false)
     {
         ArgumentNullException.ThrowIfNull(listeners);
-        ArgumentNullException.ThrowIfNull(authService);
+        ArgumentNullException.ThrowIfNull(accounts);
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(transportRegistry);
         ArgumentNullException.ThrowIfNull(logger);
@@ -95,7 +95,7 @@ internal static class Startup
         builder = HostStartupBindings.RegisterHandlers(
             builder,
             loopbackOnly,
-            authService,
+            accounts,
             world,
             new WorldPorts(world),
             transportRegistry,

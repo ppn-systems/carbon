@@ -335,7 +335,7 @@ internal sealed class ActionSession : SessionFeature
 
         lock (_world.Gate)
         {
-            SkillVfx.Emit(_feedback.Vfx, pos, aimWorldPosition, aimDir, skillDef, in spec, followEntityId: 0UL, followLocal: true);
+            SkillVfx.Emit(_feedback.Vfx, pos, aimWorldPosition, aimDir, skillDef, in spec);
         }
 
         _ = _commands.SendAttackInputAsync(targetNetId, aimWorldPosition, abilityCode);

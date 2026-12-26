@@ -36,7 +36,7 @@ internal sealed class CreatureParts
         this.MonsterIdByArchetype = Monsters.ArchetypeMaps.IdByArchetype(this.CreatureCatalog);
         this.LateDamage = new();
         this.LateStatuses = new();
-        this.Creatures = Monsters.MonsterSpawnService.Register(built.Ground.Simulation, this.CreatureContent, built.Ground.ChunkWorld, built.Ground.Entropy, built.Dependencies.TileSize, WorldLayers.Monster, WorldLayers.Player, new Combat.MonsterAttackEffects(built.Ground.ChunkWorld, this.LateDamage, built.Dependencies.TileSize), () => this.LateStatuses.Value.Catalog);
+        this.Creatures = Monsters.MonsterSpawnService.Register(built.Ground.Simulation, this.CreatureContent, built.Ground.ChunkWorld, built.Ground.Entropy, built.Dependencies.TileSize, WorldLayers.Monster, WorldLayers.Player, new Combat.MonsterAttackEffects(built.Ground.ChunkWorld, this.LateDamage), () => this.LateStatuses.Value.Catalog);
         built.Ground.Simulation.RegisterSystem(new LootExpirationSystem());
         this.Aggro = new MonsterAggro(built.Ground.Simulation, WorldLayers.Monster);
         this.LateReplication = new();

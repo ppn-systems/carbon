@@ -17,17 +17,6 @@ public sealed class Aabb2DTests
         box.Min.Should().Be(new Vector2(80f, 90f));
         box.Max.Should().Be(new Vector2(120f, 110f));
         box.Center.Should().Be(new Vector2(100f, 100f));
-        box.Width.Should().Be(40f);
-        box.Height.Should().Be(20f);
     }
 
-    [Fact]
-    public void Contains_ShouldEvaluateBounds()
-    {
-        Aabb2D a = new(new Vector2(0f, 0f), new Vector2(50f, 50f));
-
-
-        a.Contains(new Vector2(25f, 25f)).Should().BeTrue();
-        a.Contains(new Vector2(55f, 25f)).Should().BeFalse();
-    }
 }

@@ -37,7 +37,7 @@ internal sealed class TestCreatureAttackEffects : IAttackEffects
     private static bool TryFindVictim(WorldSimulation world, in ProjectileLaunchRequest request, float range, out Entity victim)
     {
         Ray2D ray = new(request.Origin, request.Velocity, range);
-        float nearest = world.WorldPhysics is { } physics && physics.Raycast(in ray, out RaycastHit2D wall) ? wall.Distance : range;
+        float nearest = world.WorldPhysics is { } physics && physics.RaycastSight(in ray, out RaycastHit2D wall) ? wall.Distance : range;
         victim = Entity.Null;
         Span<Entity> candidates = stackalloc Entity[32];
         world.Overlaps.Circle(request.Origin, range, candidates, out int count, request.TargetLayerMask);

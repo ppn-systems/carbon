@@ -18,7 +18,6 @@ using Carbon.Contracts.Identity;
 using Carbon.Contracts.Identity.C2S;
 using Carbon.Contracts.Identity.S2C;
 using Carbon.Host.Networking;
-using Carbon.Application.Identity;
 using Carbon.Infrastructure.Security;
 using Carbon.Infrastructure.Configuration;
 using Carbon.Infrastructure.Persistence.Sql;
@@ -68,11 +67,11 @@ public sealed class EntityDeltaDatagramTests
         {
             using SqliteConnectionFactory factory = new($"Data Source={database}");
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
-            using AuthService auth = new(new SqlAccountStore(new SqliteDatabase(factory)), new SqlCharacterStore(new SqliteDatabase(factory)), new Pbkdf2PasswordHasher());
+            using TestAccounts auth = new(new SqlAccountStore(new SqliteDatabase(factory)), new SqlCharacterStore(new SqliteDatabase(factory)), new Pbkdf2PasswordHasher());
 
             SessionTransportRegistry registry = new();
             ListenerSettings listeners = new() { TcpPort = FreeTcpPort(), UdpPort = FreeUdpPort(), WebSocketPort = 0 };
-            NetworkApplication app = Startup.Build(listeners, auth, TestWorld.CreateDirectory(new TestSinks(), static dependencies => dependencies), registry, NullLogger.Instance);
+            NetworkApplication app = Startup.Build(listeners, auth.Services, TestWorld.CreateDirectory(new TestSinks(), static dependencies => dependencies), registry, NullLogger.Instance);
             await using (app.ConfigureAwait(true))
             {
                 await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);

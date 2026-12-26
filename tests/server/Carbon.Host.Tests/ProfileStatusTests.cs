@@ -49,39 +49,39 @@ public sealed class ProfileStatusTests : IDisposable
     [Fact]
     public async Task CheckProfileStatusAsync_DistinguishesAvailableRegisteredOnlineAndNameTaken()
     {
-        using AuthService auth = this.CreateAuth();
+        using TestAccounts auth = this.CreateAuth();
 
         ProfileAvailability fresh = await auth
-            .CheckProfileStatusAsync("kestrel", WireProtocol.Version, "127.0.0.1", _ => false)
+            .Registration.CheckProfileStatusAsync("kestrel", WireProtocol.Version, "127.0.0.1", _ => false)
             .ConfigureAwait(true);
         fresh.Should().Be(ProfileAvailability.Available);
 
         AuthOutcome registered = await auth
-            .RegisterAsync("kestrel", "secret-pass", WireProtocol.Version, clientAddress: null)
+            .Registration.RegisterAsync("kestrel", "secret-pass", WireProtocol.Version, clientAddress: null)
             .ConfigureAwait(true);
         registered.Status.Should().Be(AuthStatus.Ok);
 
         ProfileAvailability offline = await auth
-            .CheckProfileStatusAsync("kestrel", WireProtocol.Version, "127.0.0.1", _ => false)
+            .Registration.CheckProfileStatusAsync("kestrel", WireProtocol.Version, "127.0.0.1", _ => false)
             .ConfigureAwait(true);
         offline.Should().Be(ProfileAvailability.Registered);
 
         ProfileAvailability online = await auth
-            .CheckProfileStatusAsync("kestrel", WireProtocol.Version, "127.0.0.1", id => id == registered.AccountId)
+            .Registration.CheckProfileStatusAsync("kestrel", WireProtocol.Version, "127.0.0.1", id => id == registered.AccountId)
             .ConfigureAwait(true);
         online.Should().Be(ProfileAvailability.Online);
 
         AuthOutcome other = await auth
-            .RegisterAsync("altaccount", "secret-pass", WireProtocol.Version, clientAddress: null)
+            .Registration.RegisterAsync("altaccount", "secret-pass", WireProtocol.Version, clientAddress: null)
             .ConfigureAwait(true);
         other.Status.Should().Be(AuthStatus.Ok);
         CharacterCreateOutcome hero = await auth
-            .CreateCharacterAsync(other.AccountId, "solstice", TestLooks.Human, 0f, 0f)
+            .Characters.CreateCharacterAsync(other.AccountId, "solstice", TestLooks.Human, 0f, 0f)
             .ConfigureAwait(true);
         hero.Succeeded.Should().BeTrue();
 
         ProfileAvailability claimed = await auth
-            .CheckProfileStatusAsync("solstice", WireProtocol.Version, "127.0.0.1", _ => false)
+            .Registration.CheckProfileStatusAsync("solstice", WireProtocol.Version, "127.0.0.1", _ => false)
             .ConfigureAwait(true);
         claimed.Should().Be(ProfileAvailability.NameTaken);
     }
@@ -89,28 +89,28 @@ public sealed class ProfileStatusTests : IDisposable
     [Fact]
     public async Task CheckProfileStatusAsync_EnforcesValidationProtocolAndBans()
     {
-        using AuthService auth = this.CreateAuth();
+        using TestAccounts auth = this.CreateAuth();
 
-        (await auth.CheckProfileStatusAsync("a", WireProtocol.Version, "127.0.0.1", _ => false).ConfigureAwait(true))
+        (await auth.Registration.CheckProfileStatusAsync("a", WireProtocol.Version, "127.0.0.1", _ => false).ConfigureAwait(true))
             .Should().Be(ProfileAvailability.InvalidName);
-        (await auth.CheckProfileStatusAsync("BadName", WireProtocol.Version, "127.0.0.1", _ => false).ConfigureAwait(true))
+        (await auth.Registration.CheckProfileStatusAsync("BadName", WireProtocol.Version, "127.0.0.1", _ => false).ConfigureAwait(true))
             .Should().Be(ProfileAvailability.InvalidName);
-        (await auth.CheckProfileStatusAsync("kestrel", WireProtocol.Version + 1, "127.0.0.1", _ => false).ConfigureAwait(true))
+        (await auth.Registration.CheckProfileStatusAsync("kestrel", WireProtocol.Version + 1, "127.0.0.1", _ => false).ConfigureAwait(true))
             .Should().Be(ProfileAvailability.ProtocolMismatch);
 
-        AuthOutcome bannedAcc = await auth.RegisterAsync("banned1", "secret-pass", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
+        AuthOutcome bannedAcc = await auth.Registration.RegisterAsync("banned1", "secret-pass", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
         (await _accounts.SetBannedAsync(bannedAcc.AccountId, true, CancellationToken.None).ConfigureAwait(true)).Should().BeTrue();
 
-        (await auth.CheckProfileStatusAsync("banned1", WireProtocol.Version, "127.0.0.1", _ => false).ConfigureAwait(true))
+        (await auth.Registration.CheckProfileStatusAsync("banned1", WireProtocol.Version, "127.0.0.1", _ => false).ConfigureAwait(true))
             .Should().Be(ProfileAvailability.Locked);
     }
 
     [Fact]
     public async Task RegisterAsync_AcceptsTwoCharacterUnifiedProfileName()
     {
-        using AuthService auth = this.CreateAuth();
+        using TestAccounts auth = this.CreateAuth();
 
-        AuthOutcome outcome = await auth.RegisterAsync("bo", "secret-pass", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
+        AuthOutcome outcome = await auth.Registration.RegisterAsync("bo", "secret-pass", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
 
         outcome.Status.Should().Be(AuthStatus.Ok);
     }
@@ -118,7 +118,7 @@ public sealed class ProfileStatusTests : IDisposable
     [Fact]
     public async Task CheckProfileStatusAsync_WhenSingleplayerEnabled_ReturnsLocked()
     {
-        using AuthService singleplayer = new(
+        using TestAccounts singleplayer = new(
             _accounts,
             _characters,
             new Pbkdf2PasswordHasher(),
@@ -126,12 +126,12 @@ public sealed class ProfileStatusTests : IDisposable
             singleplayer: new SingleplayerAuthOptions(Enabled: true, Secret: "solo", LocalUsername: "solo"));
 
         ProfileAvailability status = await singleplayer
-            .CheckProfileStatusAsync("kestrel", WireProtocol.Version, "127.0.0.1", _ => false)
+            .Registration.CheckProfileStatusAsync("kestrel", WireProtocol.Version, "127.0.0.1", _ => false)
             .ConfigureAwait(true);
 
         status.Should().Be(ProfileAvailability.Locked);
     }
 
-    private AuthService CreateAuth() =>
+    private TestAccounts CreateAuth() =>
         new(_accounts, _characters, new Pbkdf2PasswordHasher(), races: RaceCatalog.LoadShippedDefaults);
 }

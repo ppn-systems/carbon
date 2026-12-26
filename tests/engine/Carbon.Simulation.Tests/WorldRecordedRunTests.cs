@@ -437,7 +437,9 @@ public sealed class WorldRecordedRunTests
             return hit;
         }
 
-        public bool Raycast(in Ray2D ray, out RaycastHit2D hit) => _walls.Raycast(in ray, out hit);
+        public bool RaycastSight(in Ray2D ray, out RaycastHit2D hit) => _walls.RaycastSight(in ray, out hit);
+
+        public bool RaycastWay(in Ray2D ray, uint terrainMask, out RaycastHit2D hit) => this.RaycastSight(in ray, out hit);
     }
 
     private static class Fnv
