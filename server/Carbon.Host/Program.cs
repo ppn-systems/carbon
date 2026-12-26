@@ -18,6 +18,7 @@ using Carbon.Application.World;
 using Carbon.Application.World.Bounties;
 using Carbon.Application.World.Hosting;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Sinks;
 using Carbon.Application.World.Entropy;
 using Carbon.Configuration.Catalog;
 using Carbon.Configuration.Modding;
@@ -54,6 +55,34 @@ public static class Program
 
     /// <summary>Documents that are the operator's own: a mod cannot overlay them.</summary>
     internal static readonly string[] OperatorDocuments = ["roles"];
+
+    /// <summary>The sinks a world sends through, over the live connections of <paramref name="sender"/>.</summary>
+    /// <param name="sender">The live connections.</param>
+    /// <param name="datagramLogger">Datagram send failures.</param>
+    internal static WorldSinks CreateWorldSinks(StreamSender sender, ILogger datagramLogger)
+    {
+        WorldOutboundSink sink = new(sender, datagramLogger);
+        return new WorldSinks
+        {
+            Entities = sink,
+            Mutations = sink,
+            Combat = sink,
+            Statuses = sink,
+            Players = sink,
+            Commerce = sink,
+            Furnaces = sink,
+            Chests = sink,
+            Trades = sink,
+            Duels = sink,
+            Pets = sink,
+            GuildWars = sink,
+            WorldBoss = sink,
+            Chat = sink,
+            Commands = sink,
+            Environment = sink,
+            Codex = sink,
+        };
+    }
 
     /// <summary>Checks the database schema, initializes the authoritative world, and runs listeners until shutdown.</summary>
     public static Task<int> Main(string[] args) => RunAsync(args, static world => world);
@@ -150,7 +179,9 @@ public static class Program
         Pbkdf2PasswordHasher hasher = new();
         SessionTransportRegistry transportRegistry = new();
         StreamSender streamSender = new(transportRegistry, loggerFactory.CreateLogger<StreamSender>());
-        WorldOutboundSink outboundSink = new(transportRegistry, streamSender, loggerFactory.CreateLogger<WorldOutboundSink>());
+        ILogger datagramLogger = loggerFactory.CreateLogger<DatagramSender>();
+        WorldOutboundSink outboundSink = new(streamSender, datagramLogger);
+        WorldSinks sinks = CreateWorldSinks(streamSender, datagramLogger);
 
         // Gameplay config is server-authoritative (ADR-014): the server builds its domains from the same snapshot it
         // serves to clients, so both sides always run on identical bytes. Community mods (ADR-069) overlay cleanly on top.
@@ -192,7 +223,7 @@ public static class Program
             TickRate = FixedTickClock.WorldTickRate,
             ChunkDeltaStore = stores.ChunkDeltas,
             CharacterStore = stores.Characters,
-            OutboundSink = outboundSink,
+            Sinks = sinks,
             NeedsConfig = gameData.Needs,
             FoodCatalog = gameData.Food,
             Economy = gameData.Economy,
@@ -234,7 +265,7 @@ public static class Program
         ChatEvidenceLog chatEvidence = new();
         ChatParts chat = new(
             chatRules,
-            outboundSink,
+            sinks.Chat,
             stores.ChatModeration,
             () => world.CurrentTick,
             logger: logger,
@@ -317,7 +348,7 @@ public static class Program
         ChatRouter chatRouter = chat.Router(world, social.GuildChannel, party.Roster);
         shared.Presence.Set(new PlayerPresenceFanout(chat.Presence, social.Presence, achievements, party.Presence));
 
-        HostModdingRuntime modding = HostModdingComposition.Create(config, world, chat.Notices, outboundSink, entropy, logger);
+        HostModdingRuntime modding = HostModdingComposition.Create(config, world, chat.Notices, sinks.Commands, entropy, logger);
 
         ServerGameConfig.BindHotReload(config, world);
         SingleplayerAuthOptions singleplayerAuth = singleplayer is not null
@@ -443,7 +474,7 @@ public static class Program
             launch.ParentPid,
             world,
             chat,
-            outboundSink,
+            sinks.Commands,
             commandAuthorization,
             roleTracker,
             stores.Accounts,

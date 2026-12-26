@@ -29,7 +29,7 @@ internal sealed class CharacterParts
     {
         built.Ground.CodexMetadata.Rebuild(built.Creature.CreatureCatalog, built.Dependencies.Economy);
         CodexTransferCache codexCache = built.Ground.Shared.CodexCache;
-        this.CodexSender = new CodexSender(built.Gate, built.Ground.OutboundSink, built.Ground.Outbound, built.Ground.CodexMetadata);
+        this.CodexSender = new CodexSender(built.Gate, built.Ground.Sinks.Codex, built.Ground.Outbound, built.Ground.CodexMetadata);
         this.AchievementRecorder = new Deeds.AchievementRecorder(built.Ground.Traits.IsRift, built.Ground.Shared.Achievements);
         this.Codex = new CodexDiscoveries(this.CodexSender, built.Ground.CodexMetadata, (state, deed, subject) => this.AchievementRecorder.OnAchievementDeedLocked(state, deed, subject));
         this.CodexLoader = new CodexLoader(built.Gate, built.Ground.Players, built.Dependencies.CodexStore, codexCache, this.Codex, this.CodexSender, built.Ground.Logger);

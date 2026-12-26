@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Abstractions.World.Sinks;
 using Carbon.Simulation.Clock;
 using System;
 using System.Collections.Generic;
@@ -50,7 +51,7 @@ public sealed class StructureRefreshBakeTests
             SqlCharacterStore characters = new(new SqliteDatabase(database));
             using AuthService auth = new(new SqlAccountStore(new SqliteDatabase(database)), characters, new Pbkdf2PasswordHasher());
             SessionTransportRegistry registry = new();
-            WorldOutboundSink sink = new(registry, new StreamSender(registry, NullLogger<StreamSender>.Instance), NullLogger<WorldOutboundSink>.Instance);
+            WorldSinks sink = global::Carbon.Host.Program.CreateWorldSinks(new StreamSender(registry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
             ushort tcpPort = FreeTcpPort();
             HostRuntimeOptions file = new();
             ListenerSettings listeners = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = FreeUdpPort() };

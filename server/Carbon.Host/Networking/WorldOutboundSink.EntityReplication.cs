@@ -9,7 +9,6 @@ using Nalix.Abstractions.Networking.Datagrams;
 using Nalix.Codec.Pooling;
 using Nalix.Framework.Memory.Objects;
 using Nalix.Framework.Memory.Pools;
-using Nalix.Network.Connections;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Host.Networking.Columns;
 
@@ -51,9 +50,7 @@ internal sealed partial class WorldOutboundSink
         IDatagramTransport? dgram = null;
         IConnection? streamConn = null;
 
-        if (_transportRegistry.TryGetDatagramConnection(connectionId, out DatagramConnection? dg) &&
-            dg is not null &&
-            dg.Transport is IDatagramTransport datagramTransport)
+        if (_sender.TryResolveDatagram(connectionId, out IDatagramTransport? datagramTransport))
         {
             dgram = datagramTransport;
         }

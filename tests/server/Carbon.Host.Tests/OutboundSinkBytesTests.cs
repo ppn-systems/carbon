@@ -92,7 +92,7 @@ public sealed partial class OutboundSinkBytesTests
             sends.Add((packet, string.Join(' ', frames.Select(Convert.ToHexString))));
         }
 
-        SendWorld(new WorldOutboundSink(registry, new StreamSender(registry, NullLogger<StreamSender>.Instance), NullLogger<WorldOutboundSink>.Instance), Pin);
+        SendWorld(new WorldOutboundSink(new StreamSender(registry, NullLogger<StreamSender>.Instance), NullLogger.Instance), Pin);
         hub.Dispose();
         return sends;
     }

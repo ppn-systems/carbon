@@ -12,7 +12,6 @@ using Nalix.Abstractions.Networking.Datagrams;
 using Nalix.Codec.Pooling;
 using Nalix.Framework.Memory.Objects;
 using Nalix.Framework.Memory.Pools;
-using Nalix.Network.Connections;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Host.Networking.Columns;
 
@@ -20,10 +19,6 @@ namespace Carbon.Host.Networking;
 
 internal sealed partial class WorldOutboundSink
 {
-    /// <inheritdoc/>
-    public void SendCombatHit(ReadOnlySpan<ulong> recipientConnectionIds, ulong attackerNetworkId, ulong defenderNetworkId, float damage, float remainingHealth, bool isCritical, bool isKilled) =>
-        this.SendCombatHit(recipientConnectionIds, attackerNetworkId, defenderNetworkId, damage, remainingHealth, isCritical, isKilled, statusEffectId: 0, statusEffectLevel: 0);
-
     /// <inheritdoc/>
     public void SendCombatHit(
         ReadOnlySpan<ulong> recipientConnectionIds,
@@ -46,11 +41,9 @@ internal sealed partial class WorldOutboundSink
         for (int i = 0; i < recipientConnectionIds.Length; i++)
         {
             ulong recipientId = recipientConnectionIds[i];
-            if (_transportRegistry.TryGetDatagramConnection(recipientId, out DatagramConnection? dg) &&
-                dg is not null &&
-                dg.Transport is IDatagramTransport dgramTransport)
+            if (_sender.TryResolveDatagram(recipientId, out IDatagramTransport? dgramTransport))
             {
-                datagramTargets.Add(dgramTransport);
+                datagramTargets.Add(dgramTransport!);
             }
             else if (_sender.TryResolveConnection(recipientId, out IConnection? conn) && conn is not null)
             {
@@ -110,15 +103,6 @@ internal sealed partial class WorldOutboundSink
 
         _ = DispatchStatusEffectsAsync(conn, columns, _statusEffectColumns, _sender);
     }
-
-    /// <inheritdoc/>
-    public void SendSkillCastBroadcast(
-        ReadOnlySpan<ulong> recipientConnectionIds,
-        ulong casterNetworkId,
-        byte abilitySlot,
-        float aimX,
-        float aimY) =>
-        this.SendSkillCastBroadcast(recipientConnectionIds, casterNetworkId, abilitySlot, aimX, aimY, skillRank: 1);
 
     /// <inheritdoc/>
     public void SendSkillCastBroadcast(

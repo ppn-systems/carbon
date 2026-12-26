@@ -167,7 +167,7 @@ public sealed class SharedAddressLiveTests
             CreatureContent creatures = CreatureContent.LoadDefault();
             creatures.Spawning.PlayerBudget = 0;
             SessionTransportRegistry transports = new();
-            host._world = TestWorld.Create(new WorldOutboundSink(transports, new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger<WorldOutboundSink>.Instance), d => d with
+            host._world = TestWorld.Create(global::Carbon.Host.Program.CreateWorldSinks(new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger.Instance), d => d with
             {
                 WorldSeed = file.WorldSeed,
                 TileSize = file.TileSize,

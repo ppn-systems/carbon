@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Abstractions.World.Sinks;
 using Carbon.Simulation.Clock;
 using System;
 using System.IO;
@@ -140,7 +141,9 @@ internal sealed class LiveServer : IAsyncDisposable
         await _stores.Schema.EnsureAsync().ConfigureAwait(true);
         _characters = characters?.Invoke(_stores.Characters) ?? _stores.Characters;
         SessionTransportRegistry transports = _transports;
-        WorldOutboundSink sink = new(transports, new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger<WorldOutboundSink>.Instance);
+        StreamSender sender = new(transports, NullLogger<StreamSender>.Instance);
+        WorldSinks sinks = global::Carbon.Host.Program.CreateWorldSinks(sender, NullLogger.Instance);
+        WorldOutboundSink sink = new(sender, NullLogger.Instance);
         this.TcpPort = FreeTcpPort();
         ListenerSettings listeners = new()
         {
@@ -160,7 +163,7 @@ internal sealed class LiveServer : IAsyncDisposable
         ChatProfanityMask nameMask = new(chatRules.MaskedWords);
         SharedWorldState shared = new(new SharedBounties(
             _stores.Bounties, GameplayEntropy.CreateEphemeral(FixedTickClock.WorldTickRate), creatures, data.Economy.Items));
-        this.Worlds = new WorldDirectory(templates, template => TestWorld.Dependencies(template, sink) with
+        this.Worlds = new WorldDirectory(templates, template => TestWorld.Dependencies(template, sinks) with
         {
             TileSize = TileSize,
             TickRate = FixedTickClock.WorldTickRate,
@@ -189,7 +192,7 @@ internal sealed class LiveServer : IAsyncDisposable
             Time = new TickClock(ManualClock.DefaultStart, FixedTickClock.WorldTickRate, () => this.Worlds?.CurrentTick ?? 0UL, ClockTicks),
         });
 
-        ChatParts chat = new(chatRules, sink, _stores.ChatModeration, () => this.Worlds.CurrentTick, fees: this.Worlds);
+        ChatParts chat = new(chatRules, sinks.Chat, _stores.ChatModeration, () => this.Worlds.CurrentTick, fees: this.Worlds);
         _roster = chat.Roster;
         _social = new SocialParts(
             new SocialRules(),

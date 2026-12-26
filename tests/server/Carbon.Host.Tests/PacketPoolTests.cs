@@ -130,7 +130,7 @@ public sealed class PacketPoolTests
             PacketRegistry.Configure(this.Manager);
             SessionTransportRegistry registry = new();
             registry.AttachHub(_hub);
-            this.Sink = new WorldOutboundSink(registry, new StreamSender(registry, this.Logger), NullLogger<WorldOutboundSink>.Instance);
+            this.Sink = new WorldOutboundSink(new StreamSender(registry, this.Logger), NullLogger.Instance);
             _hub.RegisterConnection(this.Connection);
         }
 
