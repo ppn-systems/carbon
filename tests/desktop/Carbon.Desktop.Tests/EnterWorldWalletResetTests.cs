@@ -6,7 +6,6 @@ using System;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
-using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Application.World;
@@ -90,8 +89,7 @@ public sealed class EnterWorldWalletResetTests
                 Guid characterId = (await client.ListCharactersAsync().ConfigureAwait(true))[0].CharacterId;
                 (await client.EnterWorldAsync(characterId).ConfigureAwait(true)).Succeeded.Should().BeTrue();
 
-                LocalPlayerState local = (LocalPlayerState)typeof(MultiplayerSession)
-                    .GetField("_local", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(client)!;
+                LocalPlayerState local = client.Parts.Core.Local;
                 using WalletSync old = new() { Sequence = ulong.MaxValue, Gold = 999 };
                 local.Purse.Take(old).Should().BeTrue();
 

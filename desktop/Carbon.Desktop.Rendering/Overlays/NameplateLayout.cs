@@ -191,7 +191,7 @@ internal sealed class NameplateLayout(NameplatePlacement placement, NameplateMem
         _writer.WriteHero(ref plate, in frame);
         if (BoatAboard.IsLocal(world))
         {
-            plate.Sail = PlateClearance.Sail(in frame, HeroOutline.HeldItemId(world), world.LocalFacingDirection, world.LocalPlayerInterpolatedPosition);
+            plate.Sail = PlateClearance.Sail(in frame, HeroOutline.HeldItemId(world), world.Pose.Facing, world.LocalPlayerInterpolatedPosition);
         }
 
         PlatePriority priority = plate.Wanted ? PlatePriority.Near : PlatePriority.Leaving;

@@ -42,11 +42,11 @@ public sealed class ConsumableUseLiveTests
             power: 1_000_000_000UL).ConfigureAwait(true);
         await using (hero.ConfigureAwait(true))
         {
-            hero.Client.GetSkillRank(Whirlwind).Should().Be(1);
+            hero.Client.Growth.GetSkillRank(Whirlwind).Should().Be(1);
 
             _ = hero.Client.TryTriggerPrimaryAction(hero.Client.LocalPlayerInterpolatedPosition + new Vector2(32f, 0f));
 
-            (await hero.StepUntilAsync(() => hero.Client.GetSkillRank(Whirlwind) == 2).ConfigureAwait(true))
+            (await hero.StepUntilAsync(() => hero.Client.Growth.GetSkillRank(Whirlwind) == 2).ConfigureAwait(true))
                 .Should().BeTrue("the server raises a learned skill (ADR-080)");
         }
     }
@@ -60,11 +60,11 @@ public sealed class ConsumableUseLiveTests
             Vector2 aim = hero.Client.LocalPlayerInterpolatedPosition + new Vector2(32f, 0f);
             _ = hero.Client.TryTriggerPrimaryAction(aim);
             hero.Client.Waits.Cooldown(ItemUseRules.PotionWaitId).Should().Be(ConsumableCooldown.PotionSeconds);
-            (await hero.StepUntilAsync(() => !hero.Client.CurrentAction.IsActive).ConfigureAwait(true)).Should().BeTrue();
+            (await hero.StepUntilAsync(() => !hero.Client.Pose.Action.IsActive).ConfigureAwait(true)).Should().BeTrue();
 
             _ = hero.Client.TryTriggerPrimaryAction(aim);
 
-            hero.Client.CurrentAction.IsActive.Should().BeFalse("the click is within the cooldown");
+            hero.Client.Pose.Action.IsActive.Should().BeFalse("the click is within the cooldown");
             hero.Client.Waits.Cooldown(ItemUseRules.PotionWaitId).Should().BeInRange(0.01f, 1.4f, "a stats push keeps the count and the click does not restart it");
         }
     }
@@ -76,13 +76,13 @@ public sealed class ConsumableUseLiveTests
         await using (hero.ConfigureAwait(true))
         {
             List<HudNotice> notices = [];
-            hero.Client.DrainHudNotifications(notices);
+            hero.Client.Events.DrainHudNotifications(notices);
             notices.Clear();
 
-            _ = hero.Client.TrySkillTraining(0UL, Whirlwind, SkillTrainingOp.Cancel);
+            _ = hero.Client.Growth.TrySkillTraining(0UL, Whirlwind, SkillTrainingOp.Cancel);
             _ = await hero.StepUntilAsync(() =>
                 {
-                    hero.Client.DrainHudNotifications(notices);
+                    hero.Client.Events.DrainHudNotifications(notices);
                     return notices.Count > 0;
                 }).ConfigureAwait(true);
 
@@ -100,12 +100,12 @@ public sealed class ConsumableUseLiveTests
         {
             await hero.StepAsync(30).ConfigureAwait(true);
             List<HudNotice> notices = [];
-            hero.Client.DrainHudNotifications(notices);
+            hero.Client.Events.DrainHudNotifications(notices);
             notices.Clear();
 
             hero.Client.TryCastSkill(Whirlwind, hero.Client.LocalPlayerInterpolatedPosition).Should().BeFalse();
 
-            hero.Client.DrainHudNotifications(notices);
+            hero.Client.Events.DrainHudNotifications(notices);
             notices.Should().Contain(HudNotice.Warning(GameText.Get("hud.skills.no_cast_riding")));
         }
     }
@@ -119,8 +119,7 @@ public sealed class ConsumableUseLiveTests
         await using (hero.ConfigureAwait(true))
         {
             await hero.StepAsync(10).ConfigureAwait(true);
-            ReplicatedWorld world = (ReplicatedWorld)typeof(MultiplayerSession)
-                .GetField("_world", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(hero.Client)!;
+            ReplicatedWorld world = hero.Client.Parts.Core.World;
             Vector2 at = hero.Client.LocalPlayerInterpolatedPosition;
             MapTile deep = new(BiomeKind.ShallowWater, WaterDepth.ToElevation(WaterDepth.ShallowFrom + 0.01f), 0.5f, 0.5f, false, 0);
             for (int y = -3; y <= 3; y++)
@@ -132,12 +131,12 @@ public sealed class ConsumableUseLiveTests
             }
 
             List<HudNotice> notices = [];
-            hero.Client.DrainHudNotifications(notices);
+            hero.Client.Events.DrainHudNotifications(notices);
             notices.Clear();
 
             hero.Client.TryCastSkill(Whirlwind, at).Should().BeFalse();
 
-            hero.Client.DrainHudNotifications(notices);
+            hero.Client.Events.DrainHudNotifications(notices);
             notices.Should().Contain(HudNotice.Warning(GameText.Get("hud.skills.no_cast_boat")));
         }
     }
@@ -154,20 +153,20 @@ public sealed class ConsumableUseLiveTests
             object document = Private(hero.Client.Skills, "_document").GetValue(hero.Client.Skills)!;
             Private(document, "_current").SetValue(
                 document, new DefinitionRegistry<ushort, SkillDefinition>([known! with { Id = Unsendable }]));
-            LocalPlayerState local = (LocalPlayerState)Private(hero.Client, "_local").GetValue(hero.Client)!;
+            LocalPlayerState local = hero.Client.Parts.Core.Local;
             local.Growth.Progression.SetSkillRank(Unsendable, 1);
             float mana = local.Vitals.Mana;
             List<HudNotice> notices = [];
-            hero.Client.DrainHudNotifications(notices);
+            hero.Client.Events.DrainHudNotifications(notices);
             notices.Clear();
 
             hero.Client.TryCastSkill(Unsendable, hero.Client.LocalPlayerInterpolatedPosition).Should().BeFalse();
 
-            hero.Client.DrainHudNotifications(notices);
+            hero.Client.Events.DrainHudNotifications(notices);
             notices.Should().BeEmpty();
             local.Vitals.Mana.Should().Be(mana);
             hero.Client.Waits.Cooldown(Unsendable).Should().Be(0f);
-            hero.Client.CurrentAction.IsActive.Should().BeFalse();
+            hero.Client.Pose.Action.IsActive.Should().BeFalse();
         }
     }
 

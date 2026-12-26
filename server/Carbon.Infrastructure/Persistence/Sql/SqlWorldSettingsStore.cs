@@ -14,12 +14,12 @@ namespace Carbon.Infrastructure.Persistence.Sql;
 public sealed class SqlWorldSettingsStore : IWorldSettingsStore
 {
     private const string InsertIfAbsentSql = """
-        INSERT INTO world_settings (world_id, seed, frequency, tile_size, generator)
-        VALUES (@world, @seed, @frequency, @tile, @generator)
+        INSERT INTO world_settings (world_id, seed, frequency, tile_size, generator, generator_version)
+        VALUES (@world, @seed, @frequency, @tile, @generator, @version)
         ON CONFLICT (world_id) DO NOTHING;
         """;
 
-    private const string SelectSql = "SELECT world_id, seed, frequency, tile_size, generator FROM world_settings;";
+    private const string SelectSql = "SELECT world_id, seed, frequency, tile_size, generator, generator_version FROM world_settings;";
 
     private readonly SqlDatabase _database;
 
@@ -32,7 +32,8 @@ public sealed class SqlWorldSettingsStore : IWorldSettingsStore
         await _database.RowsAsync(
             SelectSql,
             static reader => new WorldSettingsRecord(
-                reader.GetString(0), unchecked((ulong)reader.Number(1)), reader.GetFloat(2), reader.GetFloat(3), reader.GetString(4)),
+                reader.GetString(0), unchecked((ulong)reader.Number(1)), reader.GetFloat(2), reader.GetFloat(3), reader.GetString(4),
+                unchecked((ushort)reader.Number(5))),
             ct).ConfigureAwait(false);
 
     /// <inheritdoc/>
@@ -50,6 +51,7 @@ public sealed class SqlWorldSettingsStore : IWorldSettingsStore
                 ("@frequency", world.Frequency),
                 ("@tile", world.TileSize),
                 ("@generator", world.Generator),
+                ("@version", (int)world.GeneratorVersion),
             ]);
         }
 

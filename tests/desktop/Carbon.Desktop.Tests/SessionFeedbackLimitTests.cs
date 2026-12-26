@@ -41,7 +41,7 @@ public sealed class SessionFeedbackLimitTests
             feedback.ItemBreaks.Should().HaveCount(SessionFeedback.MaxItemBreaks);
             feedback.Vfx.Should().HaveCount(SessionFeedback.MaxCombat);
             List<HudNotice> notices = [];
-            hero.Client.DrainHudNotifications(notices);
+            hero.Client.Events.DrainHudNotifications(notices);
             notices.Should().HaveCount(SessionFeedback.MaxNotices);
             notices[^1].Text.Should().Be("499", "the newest stay and the oldest are dropped");
         }

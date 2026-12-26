@@ -23,10 +23,12 @@ internal sealed class MinimapOverlayPainter
 {
     private const int MaxIcons = 160;
 
-
     private readonly BalloonLocator _balloon = new();
     private readonly MinimapIcon[] _icons = new MinimapIcon[MaxIcons];
     private readonly MinimapIconPainter _iconPainter = new();
+
+    /// <summary>Gets or sets the places the explored map holds.</summary>
+    public IReadOnlyList<MapLandmark>? Seen { get; set; }
 
     /// <summary>Draws the marks of <paramref name="view"/>, the hero's arrow on top.</summary>
     public void Draw(
@@ -59,7 +61,7 @@ internal sealed class MinimapOverlayPainter
         }
 
         // Lowest rank first, so a higher one lies on top (prompt 284 D6).
-        int iconCount = MinimapIconCollector.Collect(world.ChunkWorld, world.RemoteEntities, world, lockedTargetNetworkId, in view, world.ChunkWorld.TileSize, _icons, _balloon.Find(world.ChunkWorld));
+        int iconCount = MinimapIconCollector.Collect(world.ChunkWorld, world.RemoteEntities, world, lockedTargetNetworkId, in view, world.ChunkWorld.TileSize, _icons, _balloon.Find(world.ChunkWorld), this.Seen);
         ReadOnlySpan<MinimapIcon> icons = _icons.AsSpan(0, iconCount);
         _iconPainter.Draw(batch, icons, MapMarkRank.Monster, art, in map, animTime);
         _iconPainter.Draw(batch, icons, MapMarkRank.Folk, art, in map, animTime);
@@ -127,6 +129,6 @@ internal sealed class MinimapOverlayPainter
         }
 
         HeroRing.Draw(batch, map.Center, in look);
-        HeroMark.Draw(batch, map.Center, world.LocalFacingDirection, HeroMark.MinimapSize);
+        HeroMark.Draw(batch, map.Center, world.Pose.Facing, HeroMark.MinimapSize);
     }
 }

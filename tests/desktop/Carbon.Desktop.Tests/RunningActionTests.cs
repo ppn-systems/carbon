@@ -5,7 +5,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using System.Reflection;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
@@ -84,13 +83,13 @@ public sealed class RunningActionTests
     // Four in a row, one a third of a second after the other so that a combo goes on, then to the end.
     private static void Compare(MultiplayerSession session, ActionAnimationKind kind, Action figure)
     {
-        OwnActs own = (OwnActs)typeof(MultiplayerSession).GetField("_ownActs", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
+        OwnActs own = session.Parts.Carried.Acts;
         for (int swing = 0; swing < 4; swing++)
         {
             figure();
             own.Pose(kind, 0U, Vector2.UnitX);
             RemoteEntityView view = session.RemoteEntities[0];
-            ActionState hero = session.CurrentAction;
+            ActionState hero = session.Pose.Action;
             view.ActiveActionKind.Should().Be(kind);
             hero.Kind.Should().Be(kind);
             view.ComboStep.Should().Be(hero.ComboStep, $"swing {swing} of {kind}");
@@ -101,11 +100,11 @@ public sealed class RunningActionTests
             }
         }
 
-        for (int frame = 0; session.CurrentAction.IsActive || session.RemoteEntities[0].ActiveActionKind != ActionAnimationKind.None; frame++)
+        for (int frame = 0; session.Pose.Action.IsActive || session.RemoteEntities[0].ActiveActionKind != ActionAnimationKind.None; frame++)
         {
             frame.Should().BeLessThan(200, $"{kind} ends");
             session.Update(Frame, Vector2.Zero, sprint: false);
-            session.RemoteEntities[0].AttackAnimRemaining.Should().Be(session.CurrentAction.RemainingSeconds, $"{kind} runs and ends alike");
+            session.RemoteEntities[0].AttackAnimRemaining.Should().Be(session.Pose.Action.RemainingSeconds, $"{kind} runs and ends alike");
         }
 
         // A pause longer than the combo's window before the next kind.
@@ -119,7 +118,7 @@ public sealed class RunningActionTests
     {
         MultiplayerSession session = new(new ServerOptions(), new PathOptions());
         session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
-        ((IWorldInboxSink)session).ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
+        session.Parts.Scene.Inbox.ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
             playerNetworkId: 9UL,
             worldId: "skyhaven",
             worldKind: WorldKind.TownHub,

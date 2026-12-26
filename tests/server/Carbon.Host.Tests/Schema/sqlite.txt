@@ -217,6 +217,7 @@ column world_chunk_deltas.revision INTEGER not null
 column world_chunk_deltas.world_id TEXT not null key 1
 column world_settings.frequency REAL not null
 column world_settings.generator TEXT not null
+column world_settings.generator_version INTEGER not null
 column world_settings.seed INTEGER not null
 column world_settings.tile_size REAL not null
 column world_settings.world_id TEXT not null key 1

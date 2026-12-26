@@ -4,7 +4,6 @@ using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading;
@@ -174,9 +173,6 @@ public sealed class SignInRecordTests
     /// <summary>Runs a case on a client of its own and writes down where it left that client.</summary>
     private sealed class Recorder(LiveServer server, ushort relayPort) : IDisposable
     {
-        private static readonly FieldInfo s_connection =
-            typeof(MultiplayerSession).GetField("_connection", BindingFlags.Instance | BindingFlags.NonPublic)!;
-
         private readonly List<MultiplayerSession> _clients = [];
         private readonly StringBuilder _text = new();
 
@@ -232,7 +228,7 @@ public sealed class SignInRecordTests
 
         public void Line(string name, string outcome, MultiplayerSession client, Bytes32 token)
         {
-            ServerConnection connection = (ServerConnection)s_connection.GetValue(client)!;
+            ServerConnection connection = client.Connection;
             RememberedSignIn kept = connection.SignIn;
             string port = kept.Port == 0 ? "0" : kept.Port == relayPort ? "relay" : "other";
             string remembered = kept.Token.IsZero ? "-" : kept.Token == token ? "given" : "other";

@@ -483,7 +483,7 @@ public sealed partial class WorldGameplaySceneInputTests
                 return this.FindPoint(p => hud.Elements.Hotbar.TryHitTestHotbar(p, 1280, 720, out _));
             case PressOn.SkillBar:
                 _fake.EquippedSkills[0] = SkillCatalog.WhirlwindId;
-                _session.GetSkillRank(SkillCatalog.WhirlwindId).Returns((byte)1);
+                _session.Growth.GetSkillRank(SkillCatalog.WhirlwindId).Returns((byte)1);
                 return this.FindPoint(p => hud.Elements.SkillBar.TryHitTestSkill(_fake, p, 1280, 720, out _));
             case PressOn.PlaceOne:
             case PressOn.PlaceLine:
@@ -539,7 +539,7 @@ public sealed partial class WorldGameplaySceneInputTests
             case PressOn.HammerOverSkillBar:
                 _fake.Inventory[0] = new ItemSlot(219U, 1);
                 _fake.EquippedSkills[0] = SkillCatalog.WhirlwindId;
-                _session.GetSkillRank(SkillCatalog.WhirlwindId).Returns((byte)1);
+                _session.Growth.GetSkillRank(SkillCatalog.WhirlwindId).Returns((byte)1);
                 return this.FindPoint(p => hud.Elements.SkillBar.TryHitTestSkill(_fake, p, 1280, 720, out _));
             case PressOn.PingHeldPlacing:
                 palette.SelectStructure(StructureKind.WoodWall, StructureCategory.Wall);
@@ -595,7 +595,7 @@ public sealed partial class WorldGameplaySceneInputTests
                 return this.FindPoint(this.DemolishOrderAt);
             case PressOn.PingHeldOverSkillBar:
                 _fake.EquippedSkills[0] = SkillCatalog.WhirlwindId;
-                _session.GetSkillRank(SkillCatalog.WhirlwindId).Returns((byte)1);
+                _session.Growth.GetSkillRank(SkillCatalog.WhirlwindId).Returns((byte)1);
                 return this.FindPoint(p => hud.Elements.SkillBar.TryHitTestSkill(_fake, p, 1280, 720, out _));
             case PressOn.ToolOnTalkGoal:
                 palette.SelectOrderTool(BuildToolMode.Demolish);
@@ -614,7 +614,7 @@ public sealed partial class WorldGameplaySceneInputTests
             case PressOn.SkillBarBorder:
                 _session.IsLocalPlayerCreative.Returns(true);
                 _fake.EquippedSkills[0] = SkillCatalog.WhirlwindId;
-                _session.GetSkillRank(SkillCatalog.WhirlwindId).Returns((byte)1);
+                _session.Growth.GetSkillRank(SkillCatalog.WhirlwindId).Returns((byte)1);
                 Vector2 border = this.FindPoint(p => this.IsOnSkillBarBorder(p + new Vector2(2f, 2f)));
                 this.Wall(_camera.ScreenToWorld(in border));
                 return border;

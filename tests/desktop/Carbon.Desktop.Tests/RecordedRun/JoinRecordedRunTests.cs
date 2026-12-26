@@ -67,7 +67,7 @@ public sealed class JoinRecordedRunTests : IAsyncDisposable
     {
         _server = await ScriptedWorldServer.StartAsync().ConfigureAwait(true);
         _features.SignIn(_server.Client, SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
-        ((System.Collections.Concurrent.ConcurrentDictionary<Guid, string>)JoinRunFeatures.Field(JoinRunFeatures.Field(_session, "_roster"), "_characterNames"))
+        ((System.Collections.Concurrent.ConcurrentDictionary<Guid, string>)JoinRunFeatures.Field(_session.Parts.Core.Roster, "_characterNames"))
             [s_first] = "first";
         _state = new JoinRunState(_session, _features);
 

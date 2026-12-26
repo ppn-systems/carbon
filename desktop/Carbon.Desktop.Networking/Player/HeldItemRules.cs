@@ -69,7 +69,7 @@ internal sealed class HeldItemRules
         {
             lock (_world.Gate)
             {
-                return _local.Waits.LockRemaining > 0.02f;
+                return _local.Waits.IsLocked;
             }
         }
     }

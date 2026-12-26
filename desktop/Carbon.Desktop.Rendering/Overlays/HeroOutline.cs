@@ -85,7 +85,7 @@ internal static class HeroOutline
         Vector2 feet = world.LocalPlayerInterpolatedPosition + new Vector2(0f, FootOffset);
         if (BoatAboard.IsLocal(world) && BoatAboard.ArtOf(art, HeldItemId(world)) is { } boat)
         {
-            feet += BoatSeat.Of(boat, DirectionExtensions.FromVector(world.LocalFacingDirection, Direction8.South));
+            feet += BoatSeat.Of(boat, DirectionExtensions.FromVector(world.Pose.Facing, Direction8.South));
         }
 
         return feet;

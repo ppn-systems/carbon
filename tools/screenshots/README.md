@@ -118,6 +118,7 @@ they are active.
 | `CARBON_COMPANION_DUEL=<mode>` | Log a second client into the same world with `CARBON_DUEL=<mode>` (the `duel_ring` scenario). Read by `capture.sh`. |
 | `CARBON_CAPTURE_TRAVEL=<worldId>` | Board the airship balloon next to the player with the real request of the interact key and capture the flight to that world (`airship_flight`); set `CARBON_CAPTURE_FRAMES` so the flight runs at a fixed step. |
 | `CARBON_CAPTURE_JOURNEY=<how>[:frames]` | Prepare a journey with a real request and capture it `frames` frames after the server began it (default 30): `recall` reads the scroll held in hotbar slot 1 (`CARBON_DEBUG_STARTER_ITEMS=362`), `balloon` boards the balloon next to the player. Set `CARBON_CAPTURE_FRAMES` so it runs at a fixed step. |
+| `wild_balloon_*` | Not a variable: the balloon moored out in the country at `-569,381` of seed 1337 (ADR-187 D10), its camp by day, at dusk and by night, its mark on the World Map and the boarding. |
 | `CARBON_CAPTURE_FLIGHT_FRAME=<n>` | With `CARBON_CAPTURE_TRAVEL`: the first capture waits `n` frames after arrival (default 14, the middle). `0` with `CARBON_CAPTURE_FRAMES=32` films the whole flight (the `flight_*` scenarios). |
 | `CARBON_CAPTURE_REDUCE_MOTION=1` | Turn Reduce Motion on for the capture (`flight_down_still`). |
 | `CARBON_EQUIP_ARMOR=1` | Equip the iron armour in the bag with real inventory requests before the capture (the companion does too), then wait for the pickup notices to fade. The `armour_fx_plain` scenario uses it. |

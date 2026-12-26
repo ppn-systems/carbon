@@ -16,6 +16,8 @@ using FluentAssertions;
 using Xunit;
 using Carbon.Desktop.Abstractions.Hud;
 
+using NSubstitute;
+
 namespace Carbon.Desktop.Tests;
 
 /// <summary>ADR-035 on the client: the server's durability alert becomes a localized toast and, for a break, shatter shards at the player.</summary>
@@ -81,12 +83,22 @@ public sealed class ItemBreakFeedbackTests
     /// </summary>
     public class BreakingWorld : DispatchProxy
     {
-        private ItemBreakEvent? _pending;
+        private ICombatEventFeed _events = null!;
 
         public static IWorldReadModel Create(ItemBreakEvent broke)
         {
             IWorldReadModel world = Create<IWorldReadModel, BreakingWorld>();
-            ((BreakingWorld)(object)world)._pending = broke;
+            ICombatEventFeed events = Substitute.For<ICombatEventFeed>();
+            ItemBreakEvent? pending = broke;
+            events.When(e => e.DrainItemBreakEvents(Arg.Any<List<ItemBreakEvent>>())).Do(call =>
+            {
+                if (pending is ItemBreakEvent item)
+                {
+                    call.Arg<List<ItemBreakEvent>>().Add(item);
+                    pending = null;
+                }
+            });
+            ((BreakingWorld)(object)world)._events = events;
             return world;
         }
 
@@ -94,11 +106,9 @@ public sealed class ItemBreakFeedbackTests
         {
             ArgumentNullException.ThrowIfNull(targetMethod);
             ArgumentNullException.ThrowIfNull(args);
-            if (targetMethod.Name == nameof(IWorldReadModel.DrainItemBreakEvents) && _pending is ItemBreakEvent broke)
+            if (targetMethod.Name == "get_" + nameof(IWorldReadModel.Events))
             {
-                ((List<ItemBreakEvent>)args[0]!).Add(broke);
-                _pending = null;
-                return null;
+                return _events;
             }
 
             if (targetMethod.Name == "get_" + nameof(IWorldReadModel.RemoteEntities))
@@ -108,7 +118,7 @@ public sealed class ItemBreakFeedbackTests
 
             if (targetMethod.Name == "get_" + nameof(IWorldReadModel.Needs))
             {
-                return NSubstitute.Substitute.For<INeedsView>(); // zeros, like every other value here
+                return Substitute.For<INeedsView>(); // zeros, like every other value here
             }
 
             Type returnType = targetMethod.ReturnType;

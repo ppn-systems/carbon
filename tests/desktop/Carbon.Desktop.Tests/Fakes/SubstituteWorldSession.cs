@@ -16,6 +16,8 @@ namespace Carbon.Desktop.Tests.Fakes;
 /// </summary>
 internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Desktop.Abstractions.World.IBuildingRequests
 {
+    private global::Carbon.Desktop.Abstractions.World.IHeroGrowth? _growth;
+
     /// <summary>Gets the substitute every member except the inventory copy forwards to.</summary>
     public IWorldSession Inner { get; } = QuietWorld.For<IWorldSession>();
 
@@ -77,11 +79,6 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
 
     global::System.Threading.Tasks.Task global::Carbon.Desktop.Abstractions.World.IGameplayController.RequestPortalInteractAsync(string targetWorldId, int portalTileX, int portalTileY) =>
         this.Inner.RequestPortalInteractAsync(targetWorldId, portalTileX, portalTileY);
-
-    bool global::Carbon.Desktop.Abstractions.World.IGameplayController.TryEquipSkillSlot(byte slotIndex, ushort skillId) => this.Inner.TryEquipSkillSlot(slotIndex, skillId);
-
-    bool global::Carbon.Desktop.Abstractions.World.IGameplayController.TrySkillTraining(ulong npcNetworkId, ushort skillId, global::Carbon.Contracts.Entities.SkillTrainingOp operation) =>
-        this.Inner.TrySkillTraining(npcNetworkId, skillId, operation);
 
     string global::Carbon.Desktop.Abstractions.World.IWorldReadModel.GetGuildTag(string playerName) => this.Inner.GetGuildTag(playerName);
 
@@ -195,25 +192,11 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
 
     global::System.Int64 global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.LocalPlayerDiamonds => this.Inner.LocalPlayerDiamonds;
 
-    global::Carbon.Contracts.Identity.HeroArchetypeClass global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalPlayerClass => this.Inner.LocalPlayerClass;
-
     global::Carbon.Contracts.Common.CharacterTraits global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalCharacterTraits => this.Inner.LocalCharacterTraits;
-
-    global::Carbon.Contracts.Entities.CharacterSkillMask global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalUnlockedSkillMask => this.Inner.LocalUnlockedSkillMask;
 
     global::System.Byte global::Carbon.Desktop.Abstractions.World.IWorldInventoryView.SelectedHotbarSlot => this.Inner.SelectedHotbarSlot;
 
     global::Carbon.Items.Containers.InventoryContainer global::Carbon.Desktop.Abstractions.World.IWorldInventoryView.Inventory => this.Inner.Inventory;
-
-    global::System.Numerics.Vector2 global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LastAttackDirection => this.Inner.LastAttackDirection;
-
-    global::System.Single global::Carbon.Desktop.Abstractions.World.IWorldCombatView.AttackSwingTimer => this.Inner.AttackSwingTimer;
-
-    global::System.Numerics.Vector2 global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.LocalFacingDirection => this.Inner.LocalFacingDirection;
-
-    global::System.Single global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalHitFlashTimer => this.Inner.LocalHitFlashTimer;
-
-    global::Carbon.Desktop.Abstractions.World.Combat.ActionState global::Carbon.Desktop.Abstractions.World.IWorldCombatView.CurrentAction => this.Inner.CurrentAction;
 
     global::System.Collections.Generic.IReadOnlyList<global::Carbon.Desktop.Abstractions.World.RemoteEntityView> global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.RemoteEntities => this.Inner.RemoteEntities;
 
@@ -235,19 +218,6 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
 
     global::Carbon.Combat.Statuses.Config.StatusEffectCatalog global::Carbon.Desktop.Abstractions.World.IWorldCombatView.StatusEffectDefinitions => this.Inner.StatusEffectDefinitions;
 
-    global::System.Single global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalDamageVignetteTimer => this.Inner.LocalDamageVignetteTimer;
-
-    global::System.UInt32 global::Carbon.Desktop.Abstractions.World.IWorldCombatView.GetAttributePoints(global::Carbon.Contracts.Entities.PrimaryAttributeId attribute) => this.Inner.GetAttributePoints(attribute);
-
-    global::System.Byte global::Carbon.Desktop.Abstractions.World.IWorldCombatView.GetSkillRank(global::System.UInt16 skillId) => this.Inner.GetSkillRank(skillId);
-
-    global::System.UInt16 global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalPlayerRaceId => this.Inner.LocalPlayerRaceId;
-
-    void global::Carbon.Desktop.Abstractions.World.IWorldCombatView.CopyEquippedSkillSlots(global::System.Span<global::System.UInt16> destination) =>
-        this.EquippedSkills.AsSpan(0, global::System.Math.Min(this.EquippedSkills.Length, destination.Length)).CopyTo(destination);
-
-    void global::Carbon.Desktop.Abstractions.World.ICombatEventFeed.DrainVfxEvents(global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.Events.WorldVfxEvent> destination) => this.Inner.DrainVfxEvents(destination);
-
     global::System.String? global::Carbon.Desktop.Abstractions.World.IWorldCombatView.ResolveMonsterNameKey(global::System.UInt16 archetypeId) => this.Inner.ResolveMonsterNameKey(archetypeId);
 
     void global::Carbon.Desktop.Abstractions.World.IWorldInventoryView.CopyInventorySlots(global::System.Span<global::Carbon.Items.Containers.ItemSlot> destination) =>
@@ -256,20 +226,6 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.IsNearForgeStation(global::System.Single maxDistance) => this.Inner.IsNearForgeStation(maxDistance);
 
     global::System.Int32 global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.GetRepairStationTier(global::Carbon.Contracts.Common.RepairVenue venue) => this.Inner.GetRepairStationTier(venue);
-
-    void global::Carbon.Desktop.Abstractions.World.ICombatEventFeed.DrainCombatEvents(global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.Events.CombatFeedbackEvent> destination) => this.Inner.DrainCombatEvents(destination);
-
-    void global::Carbon.Desktop.Abstractions.World.ICombatEventFeed.DrainPropImpactEvents(global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.Events.PropImpactEvent> destination) => this.Inner.DrainPropImpactEvents(destination);
-
-    void global::Carbon.Desktop.Abstractions.World.ICombatEventFeed.DrainStrikeImpactEvents(global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.Events.StrikeImpactEvent> destination) => this.Inner.DrainStrikeImpactEvents(destination);
-
-    void global::Carbon.Desktop.Abstractions.World.ICombatEventFeed.DrainItemBreakEvents(global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.Events.ItemBreakEvent> destination) => this.Inner.DrainItemBreakEvents(destination);
-
-    void global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.DrainChangedChunks(global::System.Collections.Generic.List<(global::System.Int32, global::System.Int32)> maps, global::System.Collections.Generic.List<(global::System.Int32, global::System.Int32)> meshes, global::System.Collections.Generic.List<(global::System.Int32, global::System.Int32)> tiles) => this.Inner.DrainChangedChunks(maps, meshes, tiles);
-
-    void global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.DrainDirtyChunks(global::System.Collections.Generic.List<(global::System.Int32, global::System.Int32)> destination) => this.Inner.DrainDirtyChunks(destination);
-
-    void global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.DrainHudNotifications(global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.Hud.HudNotice> destination) => this.Inner.DrainHudNotifications(destination);
 
     void global::Carbon.Desktop.Abstractions.World.IWorldConstructionView.CopyConstructionMarkers(global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.World.Construction.ConstructionMarker> destination) => this.Inner.CopyConstructionMarkers(destination);
 
@@ -337,12 +293,6 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.CycleNearestHostileTarget(global::System.Single maxRange) => this.Inner.CycleNearestHostileTarget(maxRange);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryAllocateCharacterPoint(global::Carbon.Contracts.Entities.PointAllocationKind kind, global::System.UInt16 targetId, global::System.UInt16 amount) => this.Inner.TryAllocateCharacterPoint(kind, targetId, amount);
-
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryRespecAttributes() => this.Inner.TryRespecAttributes();
-
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryToggleRest() => this.Inner.TryToggleRest();
-
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IWorldCombatView.IsLocalPlayerCreative => this.Inner.IsLocalPlayerCreative;
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IWorldCombatView.IsLocalPlayerCreativeFlying => this.Inner.IsLocalPlayerCreativeFlying;
@@ -397,5 +347,50 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
 
         public bool TrySend(global::Carbon.Contracts.Items.QuestAction action, ulong npcNetworkId, bool tracked) =>
             owner.Inner.Quests.TrySend(action, npcNetworkId, tracked);
+    }
+
+    global::Carbon.Desktop.Abstractions.World.IHeroGrowth global::Carbon.Desktop.Abstractions.World.IWorldCombatView.Growth => _growth ??= new Growth(this);
+
+    global::Carbon.Desktop.Abstractions.World.IHeroPose global::Carbon.Desktop.Abstractions.World.IWorldCombatView.Pose => this.Inner.Pose;
+
+    global::Carbon.Desktop.Abstractions.World.ICombatEventFeed global::Carbon.Desktop.Abstractions.World.IWorldReadModel.Events => this.Inner.Events;
+
+    global::Carbon.Desktop.Abstractions.World.IChunkChanges global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.ChunkChanges => this.Inner.ChunkChanges;
+
+    // The equipped slots are served from here: a substitute cannot intercept a Span parameter.
+    private sealed class Growth(SubstituteWorldSession owner) : global::Carbon.Desktop.Abstractions.World.IHeroGrowth
+    {
+        private global::Carbon.Desktop.Abstractions.World.IHeroGrowth Inner => owner.Inner.Growth;
+
+        public global::Carbon.Contracts.Identity.HeroArchetypeClass HeroClass => this.Inner.HeroClass;
+
+        public ushort RaceId => this.Inner.RaceId;
+
+        public global::Carbon.Contracts.Entities.CharacterSkillMask UnlockedSkillMask => this.Inner.UnlockedSkillMask;
+
+        public ushort TrainingSkillId => this.Inner.TrainingSkillId;
+
+        public byte TrainingTargetRank => this.Inner.TrainingTargetRank;
+
+        public long TrainingFinishUtcMs => this.Inner.TrainingFinishUtcMs;
+
+        public uint GetAttributePoints(global::Carbon.Contracts.Entities.PrimaryAttributeId attribute) => this.Inner.GetAttributePoints(attribute);
+
+        public byte GetSkillRank(ushort skillId) => this.Inner.GetSkillRank(skillId);
+
+        public void CopyEquippedSkillSlots(global::System.Span<ushort> destination) =>
+            owner.EquippedSkills.AsSpan(0, global::System.Math.Min(owner.EquippedSkills.Length, destination.Length)).CopyTo(destination);
+
+        public bool TryAllocateCharacterPoint(global::Carbon.Contracts.Entities.PointAllocationKind kind, ushort targetId, ushort amount = 1) =>
+            this.Inner.TryAllocateCharacterPoint(kind, targetId, amount);
+
+        public bool TryRespecAttributes() => this.Inner.TryRespecAttributes();
+
+        public bool TrySkillTraining(ulong npcNetworkId, ushort skillId, global::Carbon.Contracts.Entities.SkillTrainingOp operation) =>
+            this.Inner.TrySkillTraining(npcNetworkId, skillId, operation);
+
+        public bool TryEquipSkillSlot(byte slotIndex, ushort skillId) => this.Inner.TryEquipSkillSlot(slotIndex, skillId);
+
+        public bool TryToggleRest() => this.Inner.TryToggleRest();
     }
 }

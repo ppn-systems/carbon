@@ -30,7 +30,7 @@ internal sealed class ChunkDeltaServer : IWorldChunkService
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly VillageSiteBuilder _villages;
-    private readonly Carbon.Maps.Caverns.CavePortalStreamer _cavePortals;
+    private readonly Carbon.Maps.Landmarks.GeneratedSiteStreamer _sites;
     private readonly WorldPersistenceFlusher _flusher;
     private readonly ILogger _logger;
     private readonly IWorldClock _clock;
@@ -45,7 +45,7 @@ internal sealed class ChunkDeltaServer : IWorldChunkService
         WorldSimulation simulation,
         ChunkWorld2D chunkWorld,
         VillageSiteBuilder villages,
-        Carbon.Maps.Caverns.CavePortalStreamer cavePortals,
+        Carbon.Maps.Landmarks.GeneratedSiteStreamer sites,
         WorldPersistenceFlusher flusher,
         ILogger logger,
         IWorldClock clock,
@@ -58,7 +58,7 @@ internal sealed class ChunkDeltaServer : IWorldChunkService
         _simulation = simulation;
         _chunkWorld = chunkWorld;
         _villages = villages;
-        _cavePortals = cavePortals;
+        _sites = sites;
         _flusher = flusher;
         _logger = logger;
         _clock = clock;
@@ -138,7 +138,7 @@ internal sealed class ChunkDeltaServer : IWorldChunkService
     {
         // A village chunk is never served before its buildings and cave portals exist (ADR-025, ADR-076).
         _villages.EnsureBuilt(chunkX, chunkY);
-        _ = _cavePortals.EnsureCellForChunk(chunkX, chunkY, _flusher.DirtyChunks);
+        _ = _sites.EnsureForChunk(chunkX, chunkY, _flusher.DirtyChunks);
         if (_chunkWorld.TryGetDelta(chunkX, chunkY, out ChunkDelta? found) &&
             found is not null &&
             found.Revision > knownRevision)

@@ -11,4 +11,6 @@ namespace Carbon.Abstractions.Persistence;
 /// <param name="Frequency">Macro terrain noise frequency.</param>
 /// <param name="TileSize">Tile size in world units.</param>
 /// <param name="Generator">The terrain generator of the world.</param>
-public sealed record WorldSettingsRecord(string WorldId, ulong Seed, float Frequency, float TileSize, string Generator);
+/// <param name="GeneratorVersion">The version of the generation code: changes stored under another one are not applied.</param>
+public sealed record WorldSettingsRecord(
+    string WorldId, ulong Seed, float Frequency, float TileSize, string Generator, ushort GeneratorVersion);

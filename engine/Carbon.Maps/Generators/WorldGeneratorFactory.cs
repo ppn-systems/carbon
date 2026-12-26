@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Frozen;
+using System.Collections.Generic;
 using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Maps.Generators;
@@ -26,6 +28,25 @@ public static class WorldGeneratorFactory
     /// <summary>Generator kind identifier for the guild war battlefield (ADR-097).</summary>
     public const string WarfieldKind = "warfield";
 
+    // Every kind with a generator of its own, named once; any other kind is the open world.
+    private static readonly FrozenDictionary<string, Builder> s_fixed = new Dictionary<string, Builder>
+    {
+        [SkyhavenKind] = static (seed, frequency, tileSize, structures, _) => new SkyhavenGenerator(seed, frequency, tileSize, structures),
+        [CavernKind] = static (seed, frequency, tileSize, structures, caves) => new CavernWorldGenerator(seed, frequency, tileSize, structures, caves),
+        [TowerKind] = static (seed, frequency, tileSize, structures, _) => new TowerGenerator(seed, frequency, tileSize, structures),
+        [RiftKind] = static (seed, frequency, tileSize, structures, _) => new TowerGenerator(seed, frequency, tileSize, structures, rift: true),
+        [WarfieldKind] = static (seed, frequency, tileSize, structures, _) => new WarfieldGenerator(seed, frequency, tileSize, structures),
+    }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
+
+    private delegate IWorldGenerator Builder(
+        ulong seed, float frequency, float tileSize, StructureCatalog structures, Caverns.CaveEntranceResolver? caves);
+
+    /// <summary>
+    /// Gets whether <paramref name="generatorKind"/> is built from the noise of a seed: every kind that has no generator of
+    /// its own.
+    /// </summary>
+    public static bool IsProcedural(string generatorKind) => generatorKind is null || !s_fixed.ContainsKey(generatorKind);
+
     /// <summary>Creates an <see cref="IWorldGenerator"/> matching <paramref name="generatorKind"/>.</summary>
     /// <param name="generatorKind">Configured zone generator kind.</param>
     /// <param name="seed">Deterministic world seed.</param>
@@ -44,29 +65,9 @@ public static class WorldGeneratorFactory
     {
         ArgumentNullException.ThrowIfNull(structures);
 
-        if (string.Equals(generatorKind, SkyhavenKind, StringComparison.OrdinalIgnoreCase))
+        if (generatorKind is not null && s_fixed.TryGetValue(generatorKind, out Builder? build))
         {
-            return new SkyhavenGenerator(seed, frequency, tileSize, structures);
-        }
-
-        if (string.Equals(generatorKind, CavernKind, StringComparison.OrdinalIgnoreCase))
-        {
-            return new CavernWorldGenerator(seed, frequency, tileSize, structures, caves);
-        }
-
-        if (string.Equals(generatorKind, TowerKind, StringComparison.OrdinalIgnoreCase))
-        {
-            return new TowerGenerator(seed, frequency, tileSize, structures);
-        }
-
-        if (string.Equals(generatorKind, RiftKind, StringComparison.OrdinalIgnoreCase))
-        {
-            return new TowerGenerator(seed, frequency, tileSize, structures, rift: true);
-        }
-
-        if (string.Equals(generatorKind, WarfieldKind, StringComparison.OrdinalIgnoreCase))
-        {
-            return new WarfieldGenerator(seed, frequency, tileSize, structures);
+            return build(seed, frequency, tileSize, structures, caves);
         }
 
         return new ProceduralWorldGenerator(new WorldGenerationConfig(seed, frequency, tileSize), structures: structures);

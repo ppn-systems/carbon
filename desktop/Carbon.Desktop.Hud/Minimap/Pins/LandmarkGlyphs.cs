@@ -202,7 +202,7 @@ internal static class LandmarkGlyphs
         MapLandmarkKind.SnowVillage => s_snowVillage,
         MapLandmarkKind.SwampVillage => s_swampVillage,
         MapLandmarkKind.None or MapLandmarkKind.RiverVillage or MapLandmarkKind.MountainShrine or MapLandmarkKind.CaveEntrance or
-            MapLandmarkKind.CaveExit or _ => s_temperateVillage,
+            MapLandmarkKind.CaveExit or MapLandmarkKind.Balloon or _ => s_temperateVillage,
     };
 
     /// <summary>Gets the cells of the sign of a place of <paramref name="kind"/>.</summary>
@@ -214,6 +214,7 @@ internal static class LandmarkGlyphs
         MapLandmarkKind.MountainShrine => s_shrine,
         MapLandmarkKind.CaveEntrance => s_caveEntrance,
         MapLandmarkKind.CaveExit => s_caveExit,
+        MapLandmarkKind.Balloon => s_balloon,
         MapLandmarkKind.None or MapLandmarkKind.RiverVillage or _ => s_riverVillage,
     };
 
