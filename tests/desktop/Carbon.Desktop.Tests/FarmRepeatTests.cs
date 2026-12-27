@@ -44,7 +44,7 @@ public sealed class FarmRepeatTests
         session.Farming.Plots!.NoteAnswer(accepted: true);
         interaction.UpdateHold(held: true, now: AfterHold);
 
-        session.Commands.Should().HaveCount(2).And.OnlyHaveUniqueItems().And.AllSatisfy(c => c.Should().StartWith("Farm(Plant,"));
+        session.Commands.Should().HaveCount(2).And.OnlyHaveUniqueItems().And.AllSatisfy(c => c.Should().StartWith("Plant("));
     }
 
     [Fact]
@@ -86,7 +86,7 @@ public sealed class FarmRepeatTests
 
         interaction.UpdateHold(held: true, now: AfterHold);
 
-        session.Commands.Should().ContainSingle().Which.Should().StartWith("Farm(Clear,");
+        session.Commands.Should().ContainSingle().Which.Should().StartWith("ClearPlot(");
     }
 
     private static (RecordingWorldSession Session, InteractionController Interaction) NewFarm(params CropKind[] crops)
