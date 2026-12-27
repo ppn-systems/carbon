@@ -54,7 +54,7 @@ public sealed class GuildVaultWindow : HudServerWindow<GuildVaultContents>
     internal override void Dismiss(IWorldSession session) => session.Social.Vault.Close();
 
     internal override bool IsInReach(IWorldSession session, GuildVaultContents view) =>
-        GuildVaultChest.TryGet(session.WorldId, out int tileX, out int tileY) && StationWindowReach.IsWithin(session, tileX, tileY);
+        GuildVaultChest.TryGet(session.WorldId, out int tileX, out int tileY) && StationWindowReach.CanStillReach(session, tileX, tileY);
 
     internal override void Followed(IWorldSession session, GuildVaultContents? active)
     {

@@ -18,7 +18,7 @@ internal static class StationNpcReach
     /// <summary>A trader walks about while its window is open, so its window allows a few steps more.</summary>
     public const float TraderSlackPx = 15f;
 
-    /// <summary>Gets whether the NPC is still in the world within <see cref="StationReach.NpcPx"/> and <paramref name="slackPx"/>.</summary>
+    /// <summary>Gets whether the NPC is still in the world within <see cref="InteractionReach.TalkPx"/> and <paramref name="slackPx"/>, hand to hand.</summary>
     public static bool IsWithin(IWorldSession session, ulong npcNetworkId, float slackPx = SlackPx)
     {
         if (npcNetworkId == 0UL)
@@ -27,14 +27,14 @@ internal static class StationNpcReach
         }
 
         Vector2 me = session.LocalPlayerInterpolatedPosition;
-        float reach = StationReach.NpcPx + slackPx;
+        float reach = InteractionReach.TalkPx + slackPx;
         IReadOnlyList<RemoteEntityView> remotes = session.RemoteEntities;
         for (int i = 0; i < remotes.Count; i++)
         {
             RemoteEntityView remote = remotes[i];
             if (remote.NetworkId == npcNetworkId && remote.Kind == EntityKind.Npc)
             {
-                return Vector2.DistanceSquared(me, remote.Position) <= reach * reach;
+                return session.ChunkWorld.Hand.ReachesPoint(me, remote.Position, reach);
             }
         }
 

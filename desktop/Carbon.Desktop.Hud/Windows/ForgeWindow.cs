@@ -47,7 +47,7 @@ public sealed class ForgeWindow : HudWindow
     }
 
     internal override bool StaysOpen(IWorldSession session) =>
-        this.IsPreview || session.IsNearForgeStation(StationReach.NpcPx + StationNpcReach.SlackPx);
+        this.IsPreview || session.IsNearForgeStation(InteractionReach.TalkPx + StationNpcReach.SlackPx);
 
     /// <summary>
     /// Opens the window in the place of any other (ADR-024), or says why not: it needs a forge station in reach, as the

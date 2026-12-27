@@ -9,6 +9,7 @@ using Carbon.Items.Repair;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Rooms;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Streaming;
 using Carbon.Progression.Actors;
 
 namespace Carbon.Application.World.Inventory;
@@ -20,19 +21,22 @@ namespace Carbon.Application.World.Inventory;
 internal sealed class CraftingVenueQuery
 {
     private readonly BuildingGrid _buildings;
+    private readonly HandRule _hand;
     private readonly float _tileSize;
     private readonly Func<Vector2, float, NpcCapabilities, bool> _hasNearbyNpc;
 
-    public CraftingVenueQuery(BuildingGrid buildings, float tileSize, Func<Vector2, float, NpcCapabilities, bool> hasNearbyNpc)
+    public CraftingVenueQuery(ChunkWorld2D world, float tileSize, Func<Vector2, float, NpcCapabilities, bool> hasNearbyNpc)
     {
-        _buildings = buildings ?? throw new ArgumentNullException(nameof(buildings));
+        ArgumentNullException.ThrowIfNull(world);
+        _buildings = world.Buildings;
+        _hand = world.Hand;
         _tileSize = tileSize;
         _hasNearbyNpc = hasNearbyNpc ?? throw new ArgumentNullException(nameof(hasNearbyNpc));
     }
 
     /// <summary>Checks whether <paramref name="station"/> can be used at <paramref name="worldPos"/> (<see cref="CraftingVenueRule"/>).</summary>
     public bool IsCraftingStationAvailable(CraftingStation station, Vector2 worldPos) =>
-        CraftingVenueRule.IsAvailable(station, _buildings, worldPos, _tileSize, _hasNearbyNpc);
+        CraftingVenueRule.IsAvailable(station, _hand, worldPos, _hasNearbyNpc);
 
     /// <summary>Gets whether a forge-artisan NPC or an intact forge anvil is within reach of <paramref name="worldPos"/>.</summary>
     public bool IsNearForgeStation(Vector2 worldPos) => this.IsCraftingStationAvailable(CraftingStation.Forge, worldPos);
@@ -65,5 +69,5 @@ internal sealed class CraftingVenueQuery
     }
 
     private bool IsNearStructure(Vector2 worldPos, StructureKind type, int reachTiles) =>
-        StationReach.IsNearStructure(_buildings, worldPos, _tileSize, type, type, reachTiles);
+        _hand.TryFindPiece(worldPos, type, type, new ThingReach(reachTiles, ReachMeasure.TileSquare), out _, out _);
 }

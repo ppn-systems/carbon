@@ -85,7 +85,7 @@ internal sealed class GroundParts
         this.LivingPlayers = new(this.Players, this.Simulation);
         this.RewardDelivery = new(this.BagReplicator, this.Tables, this.Clock);
         this.Area = new AreaOfInterest(this.Players, this.Simulation, this.Outbound, built.Dependencies.TileSize * 24f, built.Dependencies.TileSize);
-        this.NpcReach = new Actors.NpcReach(this.Simulation, this.ActorsByNetworkId, this.Npcs, WorldLayers.Npc);
+        this.NpcReach = new Actors.NpcReach(this.Simulation, this.ActorsByNetworkId, this.Npcs, WorldLayers.Npc, this.ChunkWorld.Hand);
         this.Occupancy = new Construction.TileOccupancy(this.Players, this.Simulation, this.ActorsByNetworkId, built.Dependencies.TileSize);
         this.Cooldowns = new Combat.AbilityCooldowns(this.Simulation, this.Clock);
         this.CooldownLedger = this.Shared.Cooldowns;

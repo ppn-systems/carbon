@@ -334,7 +334,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IFigureForgettin
     public WaterView LocalWater => _parts.Hero.Locomotion.Water;
 
     /// <inheritdoc/>
-    public bool IsNearForgeStation(float maxDistance = StationReach.NpcPx) => _parts.Hero.Stations.IsNearForgeStation(maxDistance);
+    public bool IsNearForgeStation(float maxDistance = InteractionReach.TalkPx) => _parts.Hero.Stations.IsNearForgeStation(maxDistance);
 
     /// <inheritdoc/>
     public int GetRepairStationTier(RepairVenue venue) => _parts.Hero.Stations.GetRepairStationTier(venue);

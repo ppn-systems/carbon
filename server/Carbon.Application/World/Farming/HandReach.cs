@@ -5,6 +5,7 @@ using System;
 using System.Numerics;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
+using Carbon.Maps.Building;
 
 namespace Carbon.Application.World.Farming;
 
@@ -16,16 +17,23 @@ internal sealed class HandReach
     private readonly PlayerVehicles _vehicles;
     private readonly StructureCatalog _catalog;
     private readonly float _tileSize;
+    private readonly HandRule _hand;
 
     public HandReach(
-        LivingPlayers living, BagLocks bags, PlayerVehicles vehicles, StructureCatalog catalog, float tileSize)
+        LivingPlayers living, BagLocks bags, PlayerVehicles vehicles, StructureCatalog catalog, float tileSize, HandRule hand)
     {
         _living = living;
         _bags = bags;
         _vehicles = vehicles;
         _catalog = catalog;
         _tileSize = tileSize;
+        _hand = hand;
     }
+
+    /// <summary>Gets whether nothing stands between the player and the plot on the tile (ADR-174).</summary>
+    public bool Touches(ulong connectionId, int tileX, int tileY) =>
+        _living.TryGet(connectionId, out _, out Vector2 position) &&
+        _hand.ReachesTile(position, tileX, tileY, new ThingReach(_catalog.Rules.BuilderReachTiles, ReachMeasure.TileSquare));
 
     public OpStatus Check(ulong connectionId, int tileX, int tileY, out PlayerState state)
     {

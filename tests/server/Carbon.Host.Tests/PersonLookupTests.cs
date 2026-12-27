@@ -290,7 +290,7 @@ public sealed class PersonLookupTests
         Fixture f = new();
         ulong keeper = f.Person(WorldActorCatalog.RiftKeeper);
         LivingPlayers living = new(f.World.Players, f.World.Simulation);
-        NpcReach people = new(f.World.Simulation, WorldProbe.Actors(f.World), NpcCatalog.LoadEmbedded(), WorldLayers.Npc);
+        NpcReach people = new(f.World.Simulation, WorldProbe.Actors(f.World), NpcCatalog.LoadEmbedded(), WorldLayers.Npc, f.World.Chunks.Hand);
         bool found = false;
         void Ask() => found = living.TryGet(Conn, out PlayerState? player, out _) &&
             people.TryGetPerson(keeper, NpcCapabilities.Rift, out _) &&
