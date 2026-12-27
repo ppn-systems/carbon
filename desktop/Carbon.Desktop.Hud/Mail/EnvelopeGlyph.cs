@@ -48,10 +48,16 @@ internal static class EnvelopeGlyph
                 // The raised flap: a point above the body, widening down to it.
                 float inset = (rows - row) * ((Across * 0.5f) - 1f) / rows;
                 float x = left + (MathF.Floor(inset) * cell);
-                Cells(batch, x, top - ((rows - row) * cell), (Across * cell) - (2f * (x - left)), cell, s_fold, opacity);
+                float y = top - ((rows - row) * cell);
+                float span = (Across * cell) - (2f * (x - left));
+                Cells(batch, x, y, span, cell, s_fold, opacity);
+                if (span > 2f * cell)
+                {
+                    Cells(batch, x + cell, y, span - (2f * cell), cell, s_inside, opacity);
+                }
             }
 
-            Cells(batch, left + (3f * cell), top - (2f * cell), (Across - 6) * cell, 3f * cell, s_sheet, opacity);
+            Cells(batch, left + (3f * cell), top - cell, (Across - 6) * cell, 2f * cell, s_sheet, opacity);
         }
 
         Cells(batch, left, top, Across * cell, Down * cell, s_paper, opacity);
