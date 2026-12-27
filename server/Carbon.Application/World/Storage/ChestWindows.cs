@@ -7,6 +7,7 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;

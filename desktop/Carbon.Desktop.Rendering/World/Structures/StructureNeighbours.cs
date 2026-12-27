@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Construction;

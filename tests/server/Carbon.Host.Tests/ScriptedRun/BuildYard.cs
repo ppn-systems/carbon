@@ -10,6 +10,7 @@ using Carbon.Abstractions.Security;
 using Carbon.Application.World;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Common.Worlds;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Economy;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Maps.Biomes;

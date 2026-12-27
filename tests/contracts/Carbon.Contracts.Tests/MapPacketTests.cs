@@ -2,6 +2,7 @@
 
 using Carbon.Contracts.Adventures.WorldBosses;
 using Carbon.Contracts.Adventures.WorldBosses.S2C;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Building.C2S;
 using Carbon.Contracts.Maps.Building.S2C;
 using Carbon.Contracts.Maps.Chunks.S2C;
@@ -119,7 +120,7 @@ public sealed class MapPacketTests
     [Fact]
     public void PlaceStructure_RoundTrip_PreservesFields()
     {
-        using PlaceStructure original = new() { TileX = -100, TileY = 250, StructureType = 3 };
+        using PlaceStructure original = new() { TileX = -100, TileY = 250, StructureType = StructureKind.WoodDoor };
 
         using PlaceStructure copy = PlaceStructure.Deserialize(original.Serialize());
 

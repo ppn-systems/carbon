@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Entities.Attacks;
@@ -21,10 +22,10 @@ using Carbon.Contracts.Items.Inventory.C2S;
 using Carbon.Contracts.Items.Inventory.S2C;
 using Carbon.Contracts.Items.Traders;
 using Carbon.Contracts.Items.Traders.S2C;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Building.C2S;
 using Carbon.Contracts.Maps.Building.S2C;
 using Carbon.Contracts.Maps.Harvesting.S2C;
-using System;
 using Xunit;
 
 namespace Carbon.Contracts.Tests;
@@ -277,13 +278,13 @@ public sealed class DeadFieldRemovalContractTests
     [Fact]
     public void PlaceStructure_RoundTrip_KeepsTileAndType()
     {
-        using PlaceStructure packet = new() { TileX = -100, TileY = 250, StructureType = 3, Rotation = 2 };
+        using PlaceStructure packet = new() { TileX = -100, TileY = 250, StructureType = StructureKind.WoodDoor, Rotation = StructureRotation.South };
         using PlaceStructure copy = PlaceStructure.Deserialize(packet.Serialize());
 
         Assert.Equal(-100, copy.TileX);
         Assert.Equal(250, copy.TileY);
-        Assert.Equal((byte)3, copy.StructureType);
-        Assert.Equal((byte)2, copy.Rotation);
+        Assert.Equal(StructureKind.WoodDoor, copy.StructureType);
+        Assert.Equal(StructureRotation.South, copy.Rotation);
         Assert.Equal((2 * sizeof(int)) + (2 * sizeof(byte)), PayloadLength(packet.Serialize()));
     }
 

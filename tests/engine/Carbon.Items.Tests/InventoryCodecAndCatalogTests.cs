@@ -3,6 +3,7 @@
 using System;
 using Carbon.Contracts.Entities.Growth;
 using Carbon.Contracts.Entities.Skills;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;

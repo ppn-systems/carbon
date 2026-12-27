@@ -7,8 +7,8 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Death;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Construction;
-using Carbon.Maps.Building.Structures;
 using FluentAssertions;
 using Xunit;
 

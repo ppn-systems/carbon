@@ -4,6 +4,8 @@ using System.Linq;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Contracts.Items.Inventory;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Tests.Fakes;

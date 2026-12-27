@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using System;
@@ -7,7 +8,6 @@ using System.Diagnostics;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Maps.Building;
-using Carbon.Maps.Building.Structures;
 using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.ItemCells;

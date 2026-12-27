@@ -11,6 +11,7 @@ using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Storage;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Economy;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;

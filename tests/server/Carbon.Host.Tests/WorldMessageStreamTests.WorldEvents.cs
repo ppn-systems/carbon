@@ -15,6 +15,7 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Worlds;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Farming;
 using Carbon.Contracts.Maps.Farming.S2C;
 using Carbon.Contracts.Social.Notices;

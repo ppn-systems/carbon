@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Items.Catalog;
 using Carbon.Desktop.Abstractions.Session;
@@ -13,7 +14,6 @@ using Carbon.Desktop.Hud.Mail;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building;
-using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Desktop.Hud.Windows;
 

@@ -4,6 +4,7 @@ using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Economy.Currency;
 using Carbon.Items.Definitions;
 

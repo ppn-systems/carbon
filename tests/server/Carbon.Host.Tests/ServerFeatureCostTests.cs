@@ -129,7 +129,7 @@ public sealed class ServerFeatureCostTests
 
         public Carbon.Maps.Caverns.CaveEntranceResolver? Caves => inner.Caves;
 
-        public Carbon.Maps.Building.Structures.StructureKind CavePortalKind => inner.CavePortalKind;
+        public Carbon.Contracts.Maps.Building.StructureKind CavePortalKind => inner.CavePortalKind;
 
         public (int X, int Y) SpawnTile => inner.SpawnTile;
 

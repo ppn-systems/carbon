@@ -6,7 +6,7 @@ using System.Numerics;
 using System.Threading;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Players;
-using Carbon.Maps.Building.Structures;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Application.World.FastTravel;

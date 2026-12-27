@@ -2,6 +2,7 @@
 
 using System;
 using System.Threading.Tasks;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Common;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Placement;

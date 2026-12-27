@@ -3,6 +3,7 @@
 using System;
 using System.Linq;
 using System.Numerics;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Hud.Chat;

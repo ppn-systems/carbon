@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.Exchange;
 using Carbon.Contracts.Items.Exchange.C2S;
 using Carbon.Contracts.Items.Exchange.S2C;
@@ -81,27 +82,23 @@ internal sealed class PlayerTradeSession(PacketOutbox outbox, TimeProvider? cloc
     public bool TrySetOffer(PlayerTradeView shown, long gold, ReadOnlySpan<PlayerTradeLine> lines)
     {
         ArgumentNullException.ThrowIfNull(shown);
-        if (!shown.IsWindowOpen || lines.Length > SetPlayerTradeOffer.MaxLines || gold < 0 || this.Connected() is not TcpSession session)
+        if (!shown.IsWindowOpen || lines.Length > SetPlayerTradeOffer.MaxItems || gold < 0 || this.Connected() is not TcpSession session)
         {
             return false;
         }
 
-        ushort[] slots = new ushort[lines.Length];
-        ushort[] items = new ushort[lines.Length];
-        ushort[] quantities = new ushort[lines.Length];
+        BagItemWire[] items = new BagItemWire[lines.Length];
         for (int i = 0; i < lines.Length; i++)
         {
             (ushort slot, ItemSlot item) = lines[i];
-            (slots[i], items[i], quantities[i]) = (slot, (ushort)item.ItemId, (ushort)Math.Clamp(item.Quantity, 0, ushort.MaxValue));
+            items[i] = new BagItemWire { Slot = slot, ItemId = (ushort)item.ItemId, Quantity = (ushort)Math.Clamp(item.Quantity, 0, ushort.MaxValue) };
         }
 
         _ = PacketOutbox.SendAsync<SetPlayerTradeOffer>(session, p =>
         {
             p.SessionId = shown.SessionId;
             p.Gold = gold;
-            p.BagSlots = slots;
-            p.ItemIds = items;
-            p.Quantities = quantities;
+            p.Items = items;
         });
         return true;
     }

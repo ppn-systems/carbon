@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Farming;
 using System;
-using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Farming;
 using Carbon.Maps.Streaming;
 

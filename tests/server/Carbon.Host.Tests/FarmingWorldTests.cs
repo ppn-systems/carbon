@@ -15,6 +15,7 @@ using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Items.Mail;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Environment;
 using Carbon.Contracts.Maps.Farming;
 using Carbon.Contracts.Maps.Farming.S2C;

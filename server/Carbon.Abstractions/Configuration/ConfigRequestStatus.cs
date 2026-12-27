@@ -8,9 +8,6 @@ public enum ConfigRequestStatus : byte
     /// <summary>The request was valid; the document stream was produced.</summary>
     Ok = 0,
 
-    /// <summary>The request lists more names than <see cref="Contracts.Config.Documents.ConfigProtocolLimits.MaxDocuments"/>.</summary>
-    TooManyNames = 1,
-
     /// <summary>A name breaks the <see cref="Contracts.Config.Documents.ConfigDocumentName"/> rule.</summary>
     InvalidName = 2,
 

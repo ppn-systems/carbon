@@ -3,7 +3,7 @@
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Commands;
 using Carbon.Contracts.Common;
-using Carbon.Maps.Building.Structures;
+using Carbon.Contracts.Maps.Building;
 using System;
 using System.Threading.Tasks;
 

@@ -5,8 +5,8 @@ using System.Threading;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Placement;
-using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Application.World.Construction;

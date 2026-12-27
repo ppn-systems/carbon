@@ -11,6 +11,7 @@ using Carbon.Application.World.Entropy;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Forge;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Contracts.Items.Traders;
 using Carbon.Economy;
 using Carbon.Economy.Trading;
@@ -751,7 +752,7 @@ public sealed partial class TraderWorldTests
         foreach ((int dx, int dy) in new[] { (0, 2), (0, -2), (-2, 0), (2, 0), (2, 2), (-2, -2), (2, -2), (-2, 2), (1, 2), (-1, -2), (3, 0), (-3, 0) })
         {
             world.Chunks.LayTile(tileX + dx, tileY + dy, new Carbon.Maps.Data.MapTile(Carbon.Maps.Biomes.BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
-            if (world.TryPlaceStructure(Conn, tileX + dx, tileY + dy, Carbon.Maps.Building.Structures.StructureKind.FarmPlot).Status == OpStatus.Ok)
+            if (world.TryPlaceStructure(Conn, tileX + dx, tileY + dy, Carbon.Contracts.Maps.Building.StructureKind.FarmPlot).Status == OpStatus.Ok)
             {
                 return true;
             }
@@ -764,7 +765,7 @@ public sealed partial class TraderWorldTests
     {
         foreach ((int dx, int dy) in new[] { (0, 2), (0, -2), (-2, 0), (2, 0), (2, 2), (-2, -2), (2, -2), (-2, 2), (1, 2), (-1, -2), (3, 0), (-3, 0) })
         {
-            if (world.TryPlaceStructure(Conn, tileX + dx, tileY + dy, Carbon.Maps.Building.Structures.StructureKind.WoodWall).Status == OpStatus.Ok)
+            if (world.TryPlaceStructure(Conn, tileX + dx, tileY + dy, Carbon.Contracts.Maps.Building.StructureKind.WoodWall).Status == OpStatus.Ok)
             {
                 return true;
             }

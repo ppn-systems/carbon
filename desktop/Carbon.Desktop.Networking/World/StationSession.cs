@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Forge;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Replication;
@@ -11,7 +12,6 @@ using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Repair;
 using Carbon.Progression.Actors;
 using Carbon.Maps.Building;
-using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Desktop.Networking.World;
 

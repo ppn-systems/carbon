@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Data.Abstractions;
 
 namespace Carbon.Items.Definitions;

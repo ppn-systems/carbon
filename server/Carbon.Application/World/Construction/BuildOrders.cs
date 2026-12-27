@@ -2,9 +2,9 @@
 
 using System.Collections.Generic;
 using Carbon.Application.World.Players;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Construction;
-using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Application.World.Construction;
 

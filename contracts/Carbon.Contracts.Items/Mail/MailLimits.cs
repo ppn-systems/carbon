@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Common.Characters;
+
 namespace Carbon.Contracts.Items.Mail;
 
 /// <summary>Wire bounds of mail (ADR-110). Server tunables are in <c>economy.json</c>.</summary>
@@ -12,7 +14,7 @@ public static class MailLimits
     public const int MaxTextLength = 200;
 
     /// <summary>Longest recipient name sent; a character name is shorter.</summary>
-    public const int MaxNameLength = 32;
+    public const int MaxNameLength = CharacterNameLimits.MaxLength;
 
     /// <summary>Letters on one page of the inbox.</summary>
     public const int PageSize = 8;

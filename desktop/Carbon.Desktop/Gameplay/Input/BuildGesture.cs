@@ -2,11 +2,11 @@
 
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Hud;
-using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Desktop.Gameplay.Input;
 

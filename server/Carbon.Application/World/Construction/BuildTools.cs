@@ -2,6 +2,7 @@
 
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;

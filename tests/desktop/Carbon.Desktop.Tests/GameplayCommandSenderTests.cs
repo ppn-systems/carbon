@@ -9,10 +9,10 @@ using Carbon.Contracts.Entities.Growth;
 using Carbon.Contracts.Entities.Growth.C2S;
 using Carbon.Contracts.Entities.Movement.C2S;
 using Carbon.Contracts.Items.Inventory.C2S;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Building.C2S;
 using Carbon.Contracts.Maps.Travel.C2S;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Maps.Building.Structures;
 using FluentAssertions;
 using Nalix.Abstractions.Networking.Datagrams;
 using Nalix.Abstractions.Networking.Packets;
@@ -62,14 +62,14 @@ public sealed class GameplayCommandSenderTests
     }
 
     [Fact]
-    public async Task SendStructurePlaceAsync_Always_SendsTypeAndRotationAsBytes()
+    public async Task SendStructurePlaceAsync_Always_SendsTypeAndRotationAsTheirEnums()
     {
         RecordingTransport transport = new();
 
         await new GameplayCommandSender(transport).SendStructurePlaceAsync(-3, 8, StructureKind.WoodDoor, StructureRotation.East);
 
         transport.Sent.Should().ContainSingle().Which.Should().Be(
-            new Sent("tcp", null, null, $"place -3 8 {(byte)StructureKind.WoodDoor} {(byte)StructureRotation.East}"));
+            new Sent("tcp", null, null, $"place -3 8 {StructureKind.WoodDoor} {StructureRotation.East}"));
     }
 
     [Fact]

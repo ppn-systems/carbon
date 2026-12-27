@@ -3,6 +3,7 @@
 using System;
 using System.IO;
 using System.Text.Json;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Maps.Settlements.Buildings;

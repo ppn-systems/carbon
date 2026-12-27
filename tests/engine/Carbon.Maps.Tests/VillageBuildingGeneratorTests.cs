@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Xunit;
 using Carbon.Maps.Settlements.Buildings;

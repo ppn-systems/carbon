@@ -38,7 +38,7 @@ public sealed class AuctionHandlers
         // Copied before the first await: the pooled context may be recycled while suspended (audit TS-4).
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         ListAuctions p = context.Packet;
-        ushort[] ids = p.ItemIds is { } matched ? [.. matched] : [];
+        ushort[] ids = [.. p.ItemIds];
         AuctionFilter filter = new(p.Page, p.Category, p.Tier, p.Sort, ids);
         await _auction.QueryAsync(connectionId, filter).ConfigureAwait(false);
     }

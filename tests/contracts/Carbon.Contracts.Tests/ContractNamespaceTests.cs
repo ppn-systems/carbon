@@ -24,6 +24,7 @@ public sealed partial class ContractNamespaceTests
     {
         "Carbon.Contracts.Common.MutationResult",
         "Carbon.Contracts.Common.OpStatus",
+        "Carbon.Contracts.Items.BagItemWire", // a trade offer, a letter and a sale name the same bag lines
         "Carbon.Contracts.Social.SocialLimits",
     };
 

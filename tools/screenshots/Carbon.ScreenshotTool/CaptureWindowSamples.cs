@@ -8,6 +8,7 @@ using Carbon.Contracts.Adventures.Bounties.S2C;
 using Carbon.Contracts.Adventures.Towers;
 using Carbon.Contracts.Adventures.Towers.S2C;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Travel;
 using Carbon.Contracts.Maps.Travel.S2C;
 using Carbon.Contracts.Social.GuildVault;

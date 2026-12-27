@@ -49,7 +49,7 @@ public sealed partial class AuctionService : IAuctionService
     {
         try
         {
-            if (filter.ItemIds.Count > AuctionLimits.MaxSearchItemIds || filter.Sort > AuctionSort.PriceDescending || filter.Page < 0)
+            if (filter.Sort > AuctionSort.PriceDescending || filter.Page < 0)
             {
                 this.Reply(connectionId, AuctionRequestKind.Query, AuctionResultCode.Invalid);
                 return;

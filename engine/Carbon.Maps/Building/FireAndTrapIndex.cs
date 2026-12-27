@@ -2,6 +2,7 @@
 
 using System.Collections.Concurrent;
 using System.Threading;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Maps.Building;

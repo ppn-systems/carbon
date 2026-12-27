@@ -53,7 +53,7 @@ public sealed class TravelHandlers
         CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
 
-        string targetWorldId = req.TargetWorldId ?? string.Empty;
+        string targetWorldId = req.TargetWorldId;
         if (string.IsNullOrWhiteSpace(targetWorldId))
         {
             await PacketReplies.SendMutationAsync(sender, OpStatus.Invalid, MapOpCode.UsePortal, ct).ConfigureAwait(false);
@@ -127,9 +127,9 @@ public sealed class TravelHandlers
         WaystoneCommandKind kind = req.Kind;
         int tileX = req.TileX;
         int tileY = req.TileY;
-        string name = req.Name ?? string.Empty;
+        string name = req.Name;
 
-        bool valid = kind is WaystoneCommandKind.List or WaystoneCommandKind.Rename && name.Length <= WaystoneLimits.MaxNameLength;
+        bool valid = kind is WaystoneCommandKind.List or WaystoneCommandKind.Rename;
         WaystoneListOutcome outcome = valid
             ? await _travel.SubmitWaystoneCommandAsync(connectionId, kind, tileX, tileY, name).ConfigureAwait(false)
             : WaystoneListOutcome.Failed(OpStatus.Invalid);

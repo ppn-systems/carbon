@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Data.Registry;
 using Carbon.Items.Components;
 using Carbon.Items.Containers;

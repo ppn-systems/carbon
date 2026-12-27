@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 
+using Carbon.Contracts.Maps.Building;
+
 namespace Carbon.Maps.Building.Structures;
 
 /// <summary>

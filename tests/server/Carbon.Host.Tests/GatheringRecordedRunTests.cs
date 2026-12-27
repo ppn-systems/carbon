@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Statuses;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Economy.Config;
 using Carbon.Economy.Currency;
 using Carbon.Items.Containers;

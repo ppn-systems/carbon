@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Diagnostics.CodeAnalysis;
+using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Contracts.Social.Notices.S2C;
 using Nalix.Abstractions.Networking.Packets;
@@ -17,8 +19,11 @@ namespace Carbon.Contracts.Social.Chat.C2S;
 [Packet]
 [GenerateFormatter]
 [SerializePackable(SerializeLayout.Explicit)]
-public sealed partial class SetPlayerBlocked : PacketBase<SetPlayerBlocked>, IPacketStaticOpcode
+public sealed partial class SetPlayerBlocked : PacketBase<SetPlayerBlocked>, IPacketStaticOpcode, IPacketValidatable
 {
+    /// <summary>Longest character name.</summary>
+    public const int MaxTargetName = ChatLimits.MaxNameLength;
+
     /// <inheritdoc/>
     public static ushort StaticOpCode => SocialOpCode.SetPlayerBlocked;
 
@@ -29,4 +34,12 @@ public sealed partial class SetPlayerBlocked : PacketBase<SetPlayerBlocked>, IPa
     /// <summary><see langword="true"/> to block, <see langword="false"/> to unblock.</summary>
     [SerializeOrder(1)]
     public bool Block { get; set; }
+
+    /// <inheritdoc/>
+    public bool Validate([NotNullWhen(false)] out string? failureReason)
+    {
+        bool fits = WireBounds.Text(this.TargetName, MaxTargetName);
+        failureReason = fits ? null : "SetPlayerBlocked is out of its bounds.";
+        return fits;
+    }
 }

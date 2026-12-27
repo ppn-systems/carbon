@@ -6,11 +6,11 @@ using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Storage;
 using Carbon.Maps.Building.Storage;
-using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Application.World.Storage;
 

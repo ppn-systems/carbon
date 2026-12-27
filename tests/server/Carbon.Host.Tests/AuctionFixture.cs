@@ -13,6 +13,7 @@ using Carbon.Application.Auction;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Auctions;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Economy;
 using Carbon.Economy.Auction;
 using Carbon.Infrastructure.Persistence;
@@ -163,7 +164,7 @@ internal sealed class AuctionFixture : IDisposable
     }
 
     public static AuctionFilter Everything(AuctionSort sort = AuctionSort.EndingSoon) =>
-        new(0, AuctionLimits.Any, AuctionLimits.Any, sort, []);
+        new(0, ItemCategory.None, AuctionLimits.Any, sort, []);
 
     public async Task PumpAsync(Task task)
     {

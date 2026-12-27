@@ -16,6 +16,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Creatures.Components;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Data;

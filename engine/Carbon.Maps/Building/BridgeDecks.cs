@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Concurrent;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Maps.Building;

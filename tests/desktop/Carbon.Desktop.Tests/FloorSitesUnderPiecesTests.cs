@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Maps.Building.Placement;
-using Carbon.Maps.Building.Structures;
 using FluentAssertions;
 using Xunit;
 

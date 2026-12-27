@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Items.Definitions;
+namespace Carbon.Contracts.Items.Inventory;
 
 /// <summary>
-/// Broad domain classification for an <see cref="ItemArchetype"/>.
+/// Broad domain classification for an <c>ItemArchetype</c>.
 /// </summary>
 public enum ItemCategory : byte
 {

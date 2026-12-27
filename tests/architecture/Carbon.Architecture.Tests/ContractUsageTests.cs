@@ -16,7 +16,7 @@ namespace Carbon.Architecture.Tests;
 /// </summary>
 public sealed class ContractUsageTests
 {
-    /// <summary>S2C packets with more than one array of bare values, each with why.</summary>
+    /// <summary>Packets with more than one array of bare values, each with why.</summary>
     private static readonly Dictionary<string, string> s_columns = new(StringComparer.Ordinal)
     {
         ["EntityDeltaBatchEvent"] = "Columns: sent on the tick, and a test holds its size and allocation.",
@@ -34,12 +34,12 @@ public sealed class ContractUsageTests
     }
 
     [Fact]
-    public void ServerPackets_WithArraysInStep_AreListedWithTheirReason()
+    public void Packets_WithArraysInStep_AreListedWithTheirReason()
     {
         string[] withColumns = [.. RepositoryLayout.Projects
             .Where(static p => p.Layer == "contracts")
             .SelectMany(static p => Assembly.Load(p.AssemblyName).GetTypes())
-            .Where(static t => t.Namespace?.EndsWith(".S2C", StringComparison.Ordinal) == true)
+            .Where(static t => t.Namespace is { } n && (n.EndsWith(".S2C", StringComparison.Ordinal) || n.EndsWith(".C2S", StringComparison.Ordinal)))
             .Where(static t => t.GetProperties(BindingFlags.Public | BindingFlags.Instance).Count(IsBareArray) >= 2)
             .Select(static t => t.Name)];
 

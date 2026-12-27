@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Items.Storage.S2C;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud.Storage;

@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Items.Auctions;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Items.Definitions;
 
 namespace Carbon.Desktop.Hud.Auction;
 
@@ -23,7 +23,7 @@ internal static class AuctionFilterChoices
     /// <summary>Gets the place of the present choice.</summary>
     public static int Current(AuctionFilter filter, AuctionViewState view) => filter switch
     {
-        AuctionFilter.Category => view.Category == AuctionLimits.Any ? 0 : view.Category - (byte)ItemCategory.Resource + 1,
+        AuctionFilter.Category => view.Category == ItemCategory.None ? 0 : view.Category - ItemCategory.Resource + 1,
         AuctionFilter.Tier => view.Tier == AuctionLimits.Any ? 0 : view.Tier + 1,
         AuctionFilter.Sort => (int)view.Sort,
         AuctionFilter.None or _ => 0,
@@ -40,7 +40,7 @@ internal static class AuctionFilterChoices
         switch (filter)
         {
             case AuctionFilter.Category:
-                view.Category = index == 0 ? AuctionLimits.Any : (byte)((byte)ItemCategory.Resource + index - 1);
+                view.Category = index == 0 ? ItemCategory.None : ItemCategory.Resource + (byte)(index - 1);
                 break;
             case AuctionFilter.Tier:
                 view.Tier = index == 0 ? AuctionLimits.Any : (byte)(index - 1);
@@ -58,7 +58,7 @@ internal static class AuctionFilterChoices
 
     public static string Label(AuctionFilter filter, int index) => filter switch
     {
-        AuctionFilter.Category => AuctionText.Category(index == 0 ? (byte)0 : (byte)((byte)ItemCategory.Resource + index - 1)),
+        AuctionFilter.Category => AuctionText.Category(index == 0 ? ItemCategory.None : ItemCategory.Resource + (byte)(index - 1)),
         AuctionFilter.Tier => index == 0 ? GameText.Get("auction.filter.any_tier") : GameText.Format("tooltip.tier", new TextArg("tier", index - 1)),
         AuctionFilter.Sort => GameText.Get((AuctionSort)index switch
         {

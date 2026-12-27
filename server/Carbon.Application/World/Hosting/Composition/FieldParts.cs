@@ -3,8 +3,8 @@
 using Carbon.Application.World.Farming;
 using Carbon.Application.World.FastTravel;
 using Carbon.Contracts.Common.Worlds;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Placement;
-using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Worlds;
 using System;
