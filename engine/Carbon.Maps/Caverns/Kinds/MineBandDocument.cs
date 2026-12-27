@@ -10,4 +10,7 @@ internal sealed class MineBandDocument
     public int MinTier { get; init; }
 
     public Dictionary<string, float>? Ores { get; init; }
+
+    /// <summary>Gets the ore of the motherlodes of this band; none when a band's mines have none.</summary>
+    public string? Motherlode { get; init; }
 }

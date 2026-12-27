@@ -142,6 +142,7 @@ public readonly record struct MapProp(
         new(PropCategory.Mineral, false, PropDestructibility.Create(95f, 0), FootprintAnchor.Radius, 0f),            // 43: FrostRimeTrap
         new(PropCategory.Mineral, false, PropDestructibility.Create(95f, 0), FootprintAnchor.Radius, 0f),            // 44: SandBladeTrap
         new(PropCategory.Mineral, false, PropDestructibility.Create(95f, 0), FootprintAnchor.Radius, 0f),            // 45: EmberVent
+        new(PropCategory.Mineral, false, PropDestructibility.Create(13120f, 1), FootprintAnchor.CollisionOrRadius, 0f), // 46: Motherlode, sized by its ore
     ];
 
     private static ref readonly PropSpec SpecFor(MapPropKind type)

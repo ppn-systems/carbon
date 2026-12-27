@@ -15,7 +15,7 @@ internal static class MineRowCompiler
         MineRowDocument row,
         MineKind kind,
         float favourFactor,
-        List<(int MinTier, Dictionary<MapPropKind, float> Shares)> bands,
+        List<MineBand> bands,
         ImmutableArray<MineTrap> traps)
     {
         string key = $"kinds.{row.Id}";
@@ -50,12 +50,12 @@ internal static class MineRowCompiler
 
     // The favoured ore grows by the factor and the others give way, so that the shares still sum to one.
     private static ImmutableArray<MineOreTable> Ores(
-        MineRowDocument row, string key, float factor, List<(int MinTier, Dictionary<MapPropKind, float> Shares)> bands)
+        MineRowDocument row, string key, float factor, List<MineBand> bands)
     {
         ImmutableArray<MineOreTable>.Builder tables = ImmutableArray.CreateBuilder<MineOreTable>(bands.Count);
         for (int i = 0; i < bands.Count; i++)
         {
-            (int minTier, Dictionary<MapPropKind, float> shares) = bands[i];
+            (int minTier, Dictionary<MapPropKind, float> shares, MapPropKind lode) = bands[i];
             MapPropKind favoured = MineCompiler.Prop(row.Favours![i], $"{key}.favours");
             MineCompiler.Require(shares.TryGetValue(favoured, out float share), $"{key}.favours", $"{favoured} is not of band {i}");
             float grown = share * factor;
@@ -70,7 +70,8 @@ internal static class MineRowCompiler
                 result.Add(ore == favoured ? grown : weight * others);
             }
 
-            tables.Add(new MineOreTable(minTier, ores.MoveToImmutable(), result.MoveToImmutable()));
+            MapPropKind motherlode = lode == MapPropKind.None ? lode : Replaced(row, key, lode, minTier);
+            tables.Add(new MineOreTable(minTier, ores.MoveToImmutable(), result.MoveToImmutable(), motherlode));
         }
 
         return tables.MoveToImmutable();
