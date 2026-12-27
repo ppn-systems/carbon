@@ -18,7 +18,7 @@ namespace Carbon.Economy.Tests;
 
 /// <summary>
 /// Gear and material economy (prompt #13): every dropped material has uses and a buyer, every tier has a four-piece
-/// armour set, stats climb with tier, and a tier's kit takes the long grind the owner targets (docs/gameplay/economy.md § 9).
+/// armour set, stats climb with tier, and a tier's kit takes the long grind the owner targets (docs/gameplay/economy.md § 6).
 /// </summary>
 public sealed class GearEconomyTests(ITestOutputHelper output)
 {
