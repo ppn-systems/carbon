@@ -179,7 +179,7 @@ public sealed class ContactAndPropImpactTests
         presenter.Step(default, Vector2.UnitX, [hit], Dt, ImpactFeelOptions.Default);
         RemoteEntityView slime = new(Slime, EntityKind.Monster, "slime", new Vector2(30f, 0f), Vector2.Zero, 8f, 40f, 50f);
 
-        RemoteEntityView struck = StruckFigure.Of(in slime, presenter.RecoilFor(Slime), reduceMotion: false);
+        RemoteEntityView struck = StruckFigure.Of(in slime, presenter.RecoilFor(Slime));
         struck.HitFlashRemaining.Should().BeApproximately(HurtWindow.Seconds, 1e-5f);
         Push(struck).Should().Be(0f, "the push starts where the figure stands");
 
@@ -188,23 +188,23 @@ public sealed class ContactAndPropImpactTests
             presenter.Step(default, Vector2.UnitX, [], MonsterHurtPose.PeakTime / 4f, ImpactFeelOptions.Default);
         }
 
-        Push(StruckFigure.Of(in slime, presenter.RecoilFor(Slime), false)).Should().BeApproximately(MonsterHurtPose.PeakOffset, 0.01f);
+        Push(StruckFigure.Of(in slime, presenter.RecoilFor(Slime))).Should().BeApproximately(MonsterHurtPose.PeakOffset, 0.01f);
         MonsterHurtPose.Sample(MonsterHurtPose.PeakTime, 0.4f).Offset.Should().BeApproximately(1.6f, 0.001f, "a boss takes 40 %");
 
         presenter.Step(default, Vector2.UnitX, [], 0.2f, ImpactFeelOptions.Default);
         presenter.RecoilFor(Slime).Should().Be(0f);
-        StruckFigure.Of(in slime, presenter.RecoilFor(Slime), false).HitFlashRemaining.Should().Be(0f);
+        StruckFigure.Of(in slime, presenter.RecoilFor(Slime)).HitFlashRemaining.Should().Be(0f);
     }
 
     [Fact]
-    public void Monster_WithReducedMotion_IsNotCopied_AndKeepsItsFlash()
+    public void Monster_WithReducedMotion_StillGivesWayToTheBlow()
     {
         ImpactPresenter presenter = new();
         StrikeImpactEvent hit = new(Hero, Slime, Vector2.Zero, 5f, 50f, false, false, IsLocalAttacker: true, IsLocalVictim: false);
         presenter.Step(default, Vector2.UnitX, [hit], Dt, new ImpactFeelOptions(ReduceMotion: true));
         RemoteEntityView slime = new(Slime, EntityKind.Monster, "slime", Vector2.Zero, Vector2.Zero, 8f, 40f, 50f);
 
-        StruckFigure.Of(in slime, presenter.RecoilFor(Slime), reduceMotion: true).Should().Be(slime);
+        StruckFigure.Of(in slime, presenter.RecoilFor(Slime)).HitFlashRemaining.Should().BeApproximately(HurtWindow.Seconds, 1e-5f);
         presenter.FlashFor(Slime).Should().BePositive();
     }
 

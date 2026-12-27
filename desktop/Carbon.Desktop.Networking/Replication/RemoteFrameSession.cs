@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Abstractions.World.Pets;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 
@@ -30,11 +31,12 @@ internal sealed class RemoteFrameSession : SessionFeature
 
     /// <summary>Advances the others by one frame.</summary>
     /// <param name="fdt">Frame delta in seconds.</param>
-    public void Advance(float fdt)
+    /// <param name="pets">What the server last told of the player's own pet.</param>
+    public void Advance(float fdt, PetView pets)
     {
         lock (_world.Gate)
         {
-            this.AdvanceLocked(fdt);
+            this.AdvanceLocked(fdt, pets);
         }
     }
 
@@ -51,11 +53,11 @@ internal sealed class RemoteFrameSession : SessionFeature
     }
 
     /// <summary>Advances the others under the world lock and marks the pictures stale when anybody is here.</summary>
-    public void AdvanceLocked(float fdt)
+    public void AdvanceLocked(float fdt, PetView pets)
     {
         _world.Entities.Advance(fdt);
         _attention.Advance(fdt, _world.Entities, _avatar.IsReady ? _avatar.PositionLocked : null);
-        _settling.Advance(fdt, _world.Entities, _avatar.IsReady ? (_avatar.PositionLocked, _action.Facing) : null, _world.ChunkWorld);
+        _settling.Advance(fdt, _world.Entities, _avatar.IsReady ? (_avatar.PositionLocked, _action.Facing) : null, _world.ChunkWorld, pets);
 
         foreach (RemoteEntityState figure in _world.Entities)
         {

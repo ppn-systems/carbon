@@ -270,7 +270,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
                 Blow = CapeBlow.Radians(world.ChunkWorld, footPos, motion.Wind, wade.IsWading),
                 Mirrored = VectorRigRenderer.IsMirrored(dir8),
                 HitFlash = world.Pose.HitFlashTimer,
-                HurtAmplitude = 1f,
+                BlowShare = impact.BlowShareOnHero,
                 LegsClip = legs,
                 LegsTime = legsTime,
                 Upright = acting && feel.ReduceMotion,

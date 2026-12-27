@@ -28,11 +28,15 @@ drawn through `GeometryBatch`.
     Villagers are `person` by default ([ADR-179](../../docs/adr/ADR-179-bodies-that-move-well.md)).
   - A clip that attacks with a weapon may set `wrist`: the angles of the weapon against the arm, in degrees, at the apex,
     cock, impact, follow-through and settle keys. A pickaxe uses `overhead_pick` with the time marks of `overhead`.
-  - A rig may have a `hurt` clip. Its first key is the hardest pose of a hit, added on top of the running clip. Without
-    the clip, the code leans the head and the body back.
+  - Every build declares all eight additive `gestures`, or the pack is refused: `hurt_front` and `hurt_back` (struck from
+    the front or from behind; the peak is the first key of the hit's course), `fallen_front` and `fallen_back` (falling when
+    killed; `root.rotDeg` is how far the body tips, and the game rests the trunk in the middle of its shadow), `notice`, `give_up`
+    (the last key is the lowered head that is kept), `weary` (loops) and `glad` (a happy pet). A far leg of a beast turns
+    about the leg drawn in the side view (ADR-179).
   - `"secondary": { "cape": {...}, "tail": {...} }` on the rig puts a spring on the `cape` or `tail` bone (`stiffness`,
     `damping`, `velocityGain`, whose sign picks the side it swings to): it trails the movement and swings on at a stop.
-  - A monster rig may set `deathStyle`: `collapse` (the default), `splat`, `dissolve` or `topple`.
+  - A monster rig may set `deathStyle`: `collapse` (the default, the legs give and it lies down), `splat` (flattens into a
+    puddle), `dissolve` (thins and rises) or `topple` (breaks at the knees, then falls faster and faster).
   - A monster rig may set `phasePalettes` with the keys `phase2` and `rage`: each changes colours of names in `palette`
     when the boss enters that phase (`eye` changes the night glow too). Shapes with the `tag` `phase2` show from phase 2,
     `rage` shapes only in rage, `intact` shapes hide in rage; another tag makes the rig fail to load. Low quality only

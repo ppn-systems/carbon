@@ -43,10 +43,15 @@ public sealed class ImpactPresenter
     /// <summary>World units a kill pushes the camera along the swing.</summary>
     public const float KillPush = 6f;
 
+    // How long a told blow stands: a figure reads it in the frame its hit window opens.
+    private const float BlowSeconds = 0.4f;
+
     private readonly ImpactStains _stains = new();
     private int _otherBursts;
     private readonly ContactQueue<PendingImpact> _pending = new();
     private readonly TargetFlash[] _flashes = new TargetFlash[MaxFlashes];
+    private readonly ToldBlow[] _blows = new ToldBlow[MaxFlashes];
+    private int _nextBlow;
     private readonly List<StrikeImpactEvent> _scratch = new(16);
     private TraumaShake _shake;
     private HitStop _hitStop;
@@ -115,6 +120,7 @@ public sealed class ImpactPresenter
         for (int i = 0; i < MaxFlashes; i++)
         {
             _flashes[i].Recoil = MathF.Max(0f, _flashes[i].Recoil - dt);
+            _blows[i].Left = MathF.Max(0f, _blows[i].Left - dt);
         }
 
         for (int i = 0; i < newHits.Length; i++)
@@ -125,6 +131,7 @@ public sealed class ImpactPresenter
             if (!hit.IsLocalAttacker && !hit.IsLocalVictim)
             {
                 this.SoundSink?.OnStrikeContact(in hit);
+                this.Tell(in hit);
                 if (monster)
                 {
                     this.PresentOther(in hit, in target, options, particles);
@@ -225,6 +232,16 @@ public sealed class ImpactPresenter
         return 0f;
     }
 
+    /// <summary>
+    /// Gets who dealt the last blow shown on <paramref name="networkId"/> and the share of its health it took, or a blow
+    /// of another and no share when none is told.
+    /// </summary>
+    /// <param name="networkId">Target network id.</param>
+    public (bool Own, float Share) BlowOn(ulong networkId) => this.Told(networkId, victim: false);
+
+    /// <summary>Gets the share of the hero's health the last blow on them took, 0 when none is told.</summary>
+    public float BlowShareOnHero => this.Told(0UL, victim: true).Share;
+
     /// <summary>Gets whether the hero's killing blow on a monster still waits for the blade.</summary>
     /// <param name="networkId">The monster.</param>
     public bool IsKillPending(ulong networkId) => _pending.Waits(
@@ -262,6 +279,7 @@ public sealed class ImpactPresenter
     {
         StrikeImpactEvent hit = pending.Hit;
         this.SoundSink?.OnStrikeContact(in hit);
+        this.Tell(in hit);
         float share = hit.DefenderMaxHealth > 0f ? Math.Clamp(hit.Damage / hit.DefenderMaxHealth, 0f, 1f) : 0.1f;
         if (hit.IsLocalAttacker)
         {
@@ -296,6 +314,35 @@ public sealed class ImpactPresenter
         }
     }
 
+    private void Tell(in StrikeImpactEvent hit)
+    {
+        float share = hit.DefenderMaxHealth > 0f ? Math.Clamp(hit.Damage / hit.DefenderMaxHealth, 0f, 1f) : 0f;
+        _blows[_nextBlow] = new ToldBlow
+        {
+            NetworkId = hit.IsLocalVictim ? 0UL : hit.DefenderNetworkId,
+            Victim = hit.IsLocalVictim,
+            Own = hit.IsLocalAttacker,
+            Share = share,
+            Left = BlowSeconds,
+        };
+        _nextBlow = (_nextBlow + 1) % MaxFlashes;
+    }
+
+    // The newest first: a blow told after another takes its place.
+    private (bool Own, float Share) Told(ulong networkId, bool victim)
+    {
+        for (int back = 1; back <= MaxFlashes; back++)
+        {
+            ref readonly ToldBlow blow = ref _blows[(_nextBlow - back + MaxFlashes) % MaxFlashes];
+            if (blow.Left > 0f && blow.Victim == victim && blow.NetworkId == networkId)
+            {
+                return (blow.Own, blow.Share);
+            }
+        }
+
+        return default;
+    }
+
     private void Flash(ulong networkId, float seconds)
     {
         int slot = 0;
@@ -324,6 +371,15 @@ public sealed class ImpactPresenter
         public bool IsMonster;
         public ImpactMaterial Material;
         public float Radius;
+    }
+
+    private struct ToldBlow
+    {
+        public ulong NetworkId;
+        public bool Victim;
+        public bool Own;
+        public float Share;
+        public float Left;
     }
 
     private struct TargetFlash

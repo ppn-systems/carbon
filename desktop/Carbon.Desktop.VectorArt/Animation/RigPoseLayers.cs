@@ -4,7 +4,7 @@ namespace Carbon.Desktop.VectorArt.Animation;
 
 /// <summary>
 /// Per-draw animation layers composed over a rig's base clip (ADR-063): the previous clip's pose fading out after a clip
-/// switch, the additive hurt pose after a hit, spring lag on the Cape and Tail bones, and a procedural forward lean for rigs that move faster than their walk without a <c>run</c> clip. A default value adds nothing, so callers that do not track actors draw the base clip alone.
+/// switch, the gestures added over it (a small act, a stance, a feeling, a hit, a fall), spring lag on the Cape and Tail bones, and a procedural forward lean for rigs that move faster than their walk without a <c>run</c> clip. A default value adds nothing, so callers that do not track actors draw the base clip alone.
 /// </summary>
 public readonly struct RigPoseLayers
 {
@@ -32,17 +32,20 @@ public readonly struct RigPoseLayers
     /// <summary>Gets the lean of a start or stop in screen terms (side views only; positive puts the head to the east).</summary>
     public float LeanRadians { get; init; }
 
-    /// <summary>Gets the small act added over the pose, or <see langword="null"/>.</summary>
-    public CompiledVectorAnimation? Gesture { get; init; }
+    /// <summary>Gets the small act of one that stands about.</summary>
+    public PoseGesture Act { get; init; }
 
-    /// <summary>Gets the normalized progress of <see cref="Gesture"/>.</summary>
-    public float GestureTime { get; init; }
+    /// <summary>Gets the stance it holds itself in: weary, or a head kept low after giving up.</summary>
+    public PoseGesture Bearing { get; init; }
 
-    /// <summary>Gets the weight of <see cref="Gesture"/> <c>[0..1]</c>.</summary>
-    public float GestureWeight { get; init; }
+    /// <summary>Gets what a feeling does just now: noticing, giving up or being glad.</summary>
+    public PoseGesture Mood { get; init; }
 
-    /// <summary>Gets the additive hurt layer weight (recoil curve times amplitude; 0 for none).</summary>
-    public float HurtWeight { get; init; }
+    /// <summary>Gets the give of a body that was hit, on the side of the blow.</summary>
+    public PoseGesture Hurt { get; init; }
+
+    /// <summary>Gets the fall of a body that was struck down.</summary>
+    public PoseGesture Fall { get; init; }
 
     /// <summary>Gets the seconds left of the hit the actor is showing; 0 when it was not just hit.</summary>
     public float HitRemaining { get; init; }

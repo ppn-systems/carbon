@@ -14,5 +14,7 @@ internal struct FigureRecord
     public Turning Turning;
     public BodyWeight Weight;
     public Waiting Waiting;
+    public Mood Mood;
+    public HitReaction Hit;
     public float LastSeen;
 }

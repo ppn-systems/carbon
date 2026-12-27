@@ -486,7 +486,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IFigureForgettin
             _parts.Carried.Bag.AgeLocked(fdt);
             _parts.Carried.Gains.StepLocked(fdt);
             _parts.Core.Local.Waits.Tick(fdt);
-            _parts.Scene.RemoteFrames.AdvanceLocked(fdt);
+            _parts.Scene.RemoteFrames.AdvanceLocked(fdt, this.Pets.View);
             _parts.Core.World.Entities.Target.DropIfLostLocked();
 
             _parts.Hero.Movement.StepLocked(dt, moveDir, sprint);

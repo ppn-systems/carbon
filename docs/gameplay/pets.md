@@ -27,7 +27,8 @@ A player tames a common wild beast, and it follows, fights and grows beside them
 
 - At most six pets, and one follows. Pets cannot be traded or sold, and releasing one loses it.
 - A pet waits at its owner's heel. While the owner walks, now and then it runs 44 to 64 px ahead for 1.5 s and comes back (`PetDash`), never onto blocked ground, over a ledge or into water it would have to swim.
-- Drawn only (`PetSettling`): a pet that has stood for 4 s sits (slime, moth, boar and golem settle their own way) and looks the way a player within 64 px looks; out of the water it shakes itself. Reduce Motion holds the sitting pose and leaves the shake out; Low has no drops.
+- Drawn only (`PetSettling`): a pet that has stood for 4 s sits (slime, moth, boar and golem settle their own way) and looks the way a player within 64 px looks; out of the water it shakes itself. Reduce Motion holds the sitting pose and leaves the shake and the gladness out; Low has no drops.
+- The player's own pet is glad when it is fed or gains a level, and when a fight it took part in is over: two hops, at most once in 20 s; a step ends it. A pet with a new level is glad in its new body.
 - A pet eats meat, fish or crops (`foodItems`). The pet window shows the thing in the player's hand and feeds it;
   with an empty hand **Feed** is off and says why.
 - The window shows the stable as six cells and the chosen pet on a stage. A flag marks the pet that is out, a cross a

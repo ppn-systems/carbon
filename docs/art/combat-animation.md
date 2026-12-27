@@ -32,7 +32,15 @@ Every attack splits into **anticipation** (≤120 ms, shorter than monster teleg
 | Chase | Above 1.3 times the patrol pace: a gallop where the rig has a `run` clip (frost wolf, thornback boar, shade panther), otherwise a walk 1.4 times wider with a lean. |
 | Waiting | Breathing varies up to 12 % by figure; after 4 s (hero 6 s) one of the build's two acts, then 5-11 s of rest. |
 
-**Reduce Motion:** no weight, turn picture or small acts. **Low:** no small acts.
+| Noticing | A calm monster that sets off at a player, or strikes, throws its head up for 0.35 s. |
+| Giving up | One that hunted and turns away shakes its head once and keeps it low (0.7 s). |
+| Weary | Below 30 % health (not a boss) head and shoulders hang, the breath is quicker, the step dips. |
+| Hit | It gives way from the side of the blow and shows it for 280 ms; the white of the hit lasts 160 ms. |
+| Killed | It goes down onto the side away from the blow and lies with its limbs spread, at full size. |
+| A glad pet | Two hops: fed, a new level, or after a fight. |
+
+**Reduce Motion:** no weight, turn picture, small acts, notice, give-up or glad; a hit shoves nothing and a killed one
+stays as struck. **Low:** no small acts.
 
 ## 3. Impact Feel, Trails & Performance
 
@@ -111,9 +119,9 @@ The `plates_fight` scenario with `CARBON_CAPTURE_FRAMES=240` records them in a f
 
 The blow is shown when the blade arrives, not when its packet does: a struck prop, the hero's kill and the number of a tool blow wait out the rest of the swing (`ContactQueue`): the wait follows the swing as drawn up to its impact key, not a timer of its own, so nothing shows early however long the frames are. A wait has an end of its own (`MaxHeldSeconds`): if its release is lost, the tree leaves and the drop shows. Everything below is cosmetic and moves in whole art cells.
 
-**A monster the hero hits** is pushed 4 units back at 40 ms and is home by 180 ms (a boss 1.6; while it attacks only its bones flinch).
+**A body that is hit** gives way with its build's `hurt_front` or `hurt_back` ([ADR-179](../adr/ADR-179-bodies-that-move-well.md) D8): peak at 40 ms, held to 110 ms, back at 280 ms. A monster is also pushed 4 units away from the blow (a boss 1.6; while it attacks only its bones flinch, at 30 %).
 
-**A dead monster** ends as a body (`MonsterDeathTimeline`): collapse sinks to 35 % height, a topple tilts to 80 degrees, a splat is 1.6 wide and 0.3 high, a wraith leaves in four steps of alpha. It keeps its shadow and its depth in water, then 10 to 14 squares in the colours of its material rise from it. An ordinary monster takes 900 ms, an elite 1.2 s and a boss 2.6 s with three bursts. Its loot shows when it lies down and can be picked up before.
+**A dead monster** ends as a body (`MonsterDeathTimeline`): a collapse or a topple goes down onto the side away from the blow (`fallen_back`, `fallen_front`) and lies at full size with its limbs spread, a splat is 1.6 wide and 0.3 high, a wraith leaves in four steps of alpha. It keeps its shadow and its depth in water, then 10 to 14 squares in the colours of its material rise from it. An ordinary monster takes 900 ms, an elite 1.2 s and a boss 2.6 s with three bursts. Its loot shows when it lies down and can be picked up before.
 
 **A felled tree** cracks and leans 5 degrees, topples to 88 degrees in seven steps at 15 pictures a second and lands at 600 ms (young trees at 400 ms) with dust, leaves, the sound of the break and a small shake; it lies 133 ms and leaves in two alpha steps. It falls away from the hero, never onto a wall while the other side is free, and its logs show at the thud. A bush, cactus or mushroom is pressed to 40 % height in 80 ms. A rock stands for 66 ms and breaks into 5 to 7 outlined chunks.
 
@@ -170,7 +178,7 @@ A status on a body grows in over 0.1 s and leaves over 0.2 s. A blow throws chip
 ## 4. Tooling
 
 - `tools/screenshots/filmstrip.sh [out_dir]` → renders the `hero_attacks` sheet offline along with skill and `anim_*` filmstrip pages (transitions, locomotion, walk cycles, hurt, death, jump, secondary motion).
-- Clip switches cross-fade, hits add a hurt pose and capes and tails spring on top of the clip; the layer order and the rig fields are in [ADR-063](../adr/ADR-063-rig-animation-layering-model.md).
+- Clip switches cross-fade, hits and moods add their build's gestures and capes and tails spring on top of the clip; the rig fields are in [ADR-063](../adr/ADR-063-rig-animation-layering-model.md), the layer order in [ADR-179](../adr/ADR-179-bodies-that-move-well.md).
 - `cast_day`, `cast_night` and `cast_badge` scenarios learn a skill from a scroll and cast it on open ground (a town refuses both).
 - `combat_fists` / `combat_sword` scenarios with `CARBON_FRAME_STATS=1200` measure steady-state CPU/alloc/draws.
 

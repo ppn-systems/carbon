@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Pets;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
@@ -53,7 +54,7 @@ public sealed class ArrivalPresentationTests
 
         session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(newcomer);
         session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(resident);
-        session.Feature<RemoteFrameSession>().Advance(0.1f);
+        session.Feature<RemoteFrameSession>().Advance(0.1f, PetView.Empty);
 
         View(session, Id).ArrivalSeconds.Should().BeApproximately(0.1f, 1e-4f);
         View(session, Id + 1).ArrivalSeconds.Should().Be(float.PositiveInfinity);
@@ -66,7 +67,7 @@ public sealed class ArrivalPresentationTests
         MultiplayerSession session = new(new ServerOptions(), new PathOptions());
         using EntityEnteredViewEvent newcomer = Spawn(Id, ActorVisualEffectMask.Arriving);
         session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(newcomer);
-        session.Feature<RemoteFrameSession>().Advance(0.3f);
+        session.Feature<RemoteFrameSession>().Advance(0.3f, PetView.Empty);
 
         session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(newcomer);
 
@@ -83,7 +84,7 @@ public sealed class ArrivalPresentationTests
         using EntityEnteredViewEvent newcomer = Spawn(Id, ActorVisualEffectMask.Arriving, rank);
         using EntityEnteredViewEvent done = Spawn(Id, ActorVisualEffectMask.None, rank);
         session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(newcomer);
-        session.Feature<RemoteFrameSession>().Advance(0.2f);
+        session.Feature<RemoteFrameSession>().Advance(0.2f, PetView.Empty);
 
         session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(done);
 
@@ -130,15 +131,15 @@ public sealed class ArrivalPresentationTests
         using EntityEnteredViewEvent ordinary = Spawn(Id, ActorVisualEffectMask.Arriving);
         using EntityEnteredViewEvent boss = Spawn(Id + 1, ActorVisualEffectMask.Arriving, (byte)MonsterRank.Boss);
         session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(ordinary);
-        session.Feature<RemoteFrameSession>().Advance(0.1f);
+        session.Feature<RemoteFrameSession>().Advance(0.1f, PetView.Empty);
         RunCardFold.IsFolded(session).Should().BeFalse("only a boss folds it");
 
         session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(boss);
-        session.Feature<RemoteFrameSession>().Advance(0.1f);
+        session.Feature<RemoteFrameSession>().Advance(0.1f, PetView.Empty);
         RunCardFold.IsFolded(session).Should().BeTrue();
-        session.Feature<RemoteFrameSession>().Advance(MonsterArrival.BossSeconds);
+        session.Feature<RemoteFrameSession>().Advance(MonsterArrival.BossSeconds, PetView.Empty);
         RunCardFold.IsFolded(session).Should().BeTrue("the view still leans");
-        session.Feature<RemoteFrameSession>().Advance(ArrivalBeats.LeanOutSeconds);
+        session.Feature<RemoteFrameSession>().Advance(ArrivalBeats.LeanOutSeconds, PetView.Empty);
 
         RunCardFold.IsFolded(session).Should().BeFalse();
         await session.DisposeAsync().ConfigureAwait(true);

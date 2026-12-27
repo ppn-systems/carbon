@@ -32,6 +32,7 @@ internal static class DriverList
             new ArrivalCaptureDriver(setup),
             new VoyageCaptureDriver(setup),
             new FishingCaptureDriver(setup),
+            new PetMealDriver(setup.Session, setup.Words.PetMeal),
             new FestivalShopDriver(setup),
             new ChestCaptureDriver(setup),
             new AuctionCaptureDriver(setup),

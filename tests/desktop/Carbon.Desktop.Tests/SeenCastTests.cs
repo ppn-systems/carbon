@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Pets;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System.Linq;
 using System.Numerics;
@@ -142,6 +143,6 @@ public sealed class SeenCastTests
             VelocitiesY = new float[] { 0f },
         };
         remotes.OnEntityDeltaBatchEvent(batch);
-        session.Feature<RemoteFrameSession>().Advance(1f / 60f);
+        session.Feature<RemoteFrameSession>().Advance(1f / 60f, PetView.Empty);
     }
 }
