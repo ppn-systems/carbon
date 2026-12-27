@@ -31,8 +31,8 @@ the throw-away server gets the one limit per address that would stop them lifted
 `CARBON_MAX_REGISTRATIONS_PER_ADDRESS=0` ([server settings](../../docs/technical/server-settings.md)). The connection quota per
 address needs no change: it exempts loopback.
 
-With `--tcp-port` set the registration limit on that server yourself, or only 5 bots get an account. From another
-machine the connection quota applies too: raise `[ConnectionQuota]` there for more than 64 bots.
+With `--tcp-port` set the registration limit on that server yourself, or only a few bots get an account. From another
+machine the connection quota applies too: raise `[ConnectionQuota]` there when it allows one address fewer connections than you run bots.
 
 Sign-ins are paced at four a second, first joins and reconnects together, because the server hashes only a few
 passwords at a time.
