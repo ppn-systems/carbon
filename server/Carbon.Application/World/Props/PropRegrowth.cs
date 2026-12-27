@@ -17,7 +17,7 @@ internal sealed class PropRegrowth
     private readonly ushort _tickRate;
     private readonly PropChangeNotice _notice;
     private readonly Func<int, int, bool> _isBlocked;
-    private readonly Func<int, int, bool> _isWatched;
+    private readonly Func<int, int, int, bool> _isWatched;
     private readonly List<(int TileX, int TileY, uint Revision, float Durability, TreeGrowthStage Stage)> _respawned = new(16);
 
     public PropRegrowth(
@@ -30,9 +30,7 @@ internal sealed class PropRegrowth
         _tickRate = tickRate;
         _notice = notice;
         _isBlocked = presence.IsStoodOn;
-
-        // ADR-040 D6: a tree within trees.deferWithinTiles of a player grows its next stage later, out of their sight.
-        _isWatched = (tileX, tileY) => presence.IsNear(tileX, tileY, tables.PropRegrowth.Trees.DeferWithinTiles);
+        _isWatched = presence.IsNear;
     }
 
     /// <summary>Once a second, brings back the props that are due and stages them for those who see them.</summary>

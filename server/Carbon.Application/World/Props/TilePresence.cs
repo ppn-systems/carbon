@@ -8,7 +8,7 @@ using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Props;
 
-/// <summary>Who stands on a tile or near it. Call under the world lock.</summary>
+/// <summary>Which living player stands on a tile or near it. Call under the world lock.</summary>
 internal sealed class TilePresence(PlayerRegistry players, WorldSimulation simulation, float tileSize)
 {
     /// <summary>Whether a living player stands on the world tile, so a prop due there waits instead of growing into them.</summary>
@@ -17,7 +17,7 @@ internal sealed class TilePresence(PlayerRegistry players, WorldSimulation simul
         foreach (KeyValuePair<ulong, PlayerState> kvp in players)
         {
             PlayerState state = kvp.Value;
-            if (!simulation.Entities.IsAlive(state.Entity) || !simulation.Entities.HasTransform(state.Entity))
+            if (state.IsDead || !simulation.Entities.IsAlive(state.Entity) || !simulation.Entities.HasTransform(state.Entity))
             {
                 continue;
             }
@@ -45,7 +45,7 @@ internal sealed class TilePresence(PlayerRegistry players, WorldSimulation simul
         foreach (KeyValuePair<ulong, PlayerState> kvp in players)
         {
             PlayerState state = kvp.Value;
-            if (simulation.Entities.IsAlive(state.Entity) && simulation.Entities.HasTransform(state.Entity) &&
+            if (!state.IsDead && simulation.Entities.IsAlive(state.Entity) && simulation.Entities.HasTransform(state.Entity) &&
                 Vector2.DistanceSquared(simulation.Entities.GetTransform(state.Entity).Position, center) <= reach * reach)
             {
                 return true;

@@ -16,8 +16,8 @@ using Carbon.Maps.Props.Growth;
 namespace Carbon.Maps.Tests;
 
 /// <summary>
-/// ADR-040: harvested flora comes back after its <c>props.json</c> delay, stone and ore never do, starter forage in the
-/// spawn clearing comes back fast, a pending regrowth survives a restart, and the respawn scan does not allocate.
+/// ADR-040: harvested flora comes back after its <c>props.json</c> delay, stone and ore never do, a picked branch stays
+/// gone, a pending regrowth survives a restart, and the respawn scan does not allocate.
 /// </summary>
 public sealed class PropRegrowthTests
 {
@@ -55,7 +55,7 @@ public sealed class PropRegrowthTests
     [Fact]
     public void LoadFromJson_ListsAnOre_IsRejected()
     {
-        const string Json = """{ "spawnForage": { "respawnSeconds": 45 }, "blockedRetrySeconds": 10, "regrowSeconds": { "ironVein": 60 } }""";
+        const string Json = """{ "unseenWithinTiles": 64, "blockedRetrySeconds": 10, "regrowSeconds": { "ironVein": 60 } }""";
 
         InvalidDataException error = Assert.Throws<InvalidDataException>(() => PropRegrowthRules.LoadFromJson(Json));
 
@@ -63,19 +63,61 @@ public sealed class PropRegrowthTests
     }
 
     [Theory]
-    [InlineData("""{ "spawnForage": { "respawnSeconds": 45 }, "blockedRetrySeconds": 10, "regrowSeconds": { "notAProp": 60 } }""")]
-    [InlineData("""{ "spawnForage": { "respawnSeconds": 45 }, "blockedRetrySeconds": 10, "regrowSeconds": { "1": 60 } }""")]
-    [InlineData("""{ "spawnForage": { "respawnSeconds": 45 }, "blockedRetrySeconds": 10, "regrowSeconds": { "bush": 0 } }""")]
-    [InlineData("""{ "spawnForage": { "respawnSeconds": 0 }, "blockedRetrySeconds": 10, "regrowSeconds": {} }""")]
-    [InlineData("""{ "spawnForage": { "respawnSeconds": 45 }, "regrowSeconds": {} }""")]
+    [InlineData("""{ "unseenWithinTiles": 64, "blockedRetrySeconds": 10, "regrowSeconds": { "notAProp": 60 } }""")]
+    [InlineData("""{ "unseenWithinTiles": 64, "blockedRetrySeconds": 10, "regrowSeconds": { "1": 60 } }""")]
+    [InlineData("""{ "unseenWithinTiles": 64, "blockedRetrySeconds": 10, "regrowSeconds": { "bush": 0 } }""")]
+    [InlineData("""{ "unseenWithinTiles": 64, "blockedRetrySeconds": 10, "regrowSeconds": {} }""")]
+    [InlineData("""{ "unseenWithinTiles": 64, "regrowSeconds": {} }""")]
     public void LoadFromJson_BadDocument_IsRejected(string json) =>
         Assert.Throws<InvalidDataException>(() => PropRegrowthRules.LoadFromJson(json));
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("\"unseenWithinTiles\": 0, ")]
+    [InlineData("\"unseenWithinTiles\": -5, ")]
+    [InlineData("\"unseenWithinTiles\": 100000, ")]
+    public void LoadFromJson_UnseenDistanceMissingOrAbsurd_IsRefusedByName(string entry)
+    {
+        string json = "{ " + entry + "\"blockedRetrySeconds\": 10, \"regrowSeconds\": {}, " + TreesJson + "}";
+
+        InvalidDataException error = Assert.Throws<InvalidDataException>(() => PropRegrowthRules.LoadFromJson(json));
+
+        Assert.Contains("unseenWithinTiles", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WatchedWithinTiles_TreeBetweenStagesAndWholePlant_HaveTheirOwnDistance()
+    {
+        PropRegrowthRules rules = PropRegrowthRules.LoadFromJson(
+            """{ "unseenWithinTiles": 40, "blockedRetrySeconds": 10, "regrowSeconds": {}, """ +
+            TreesJson.Replace("\"deferWithinTiles\": 0", "\"deferWithinTiles\": 6", StringComparison.Ordinal) + "}");
+
+        Assert.Equal(40, rules.WatchedWithinTiles(TreeGrowthStage.Mature));
+        Assert.Equal(6, rules.WatchedWithinTiles(TreeGrowthStage.Stump));
+        Assert.Equal(6, rules.WatchedWithinTiles(TreeGrowthStage.Sapling));
+        Assert.Equal(6, rules.WatchedWithinTiles(TreeGrowthStage.Young));
+    }
+
+    [Fact]
+    public void ProcessPropRespawns_BranchPickedUpUnderTheShippedRules_NeverComesBack()
+    {
+        ChunkWorld2D world = new(new ProceduralWorldGenerator(Seed));
+        (int x, int y) = FindProps(world, p => p.Type == MapPropKind.FallenBranch, count: 1, reach: 12)[0];
+        ulong delay = s_regrowth.DelayTicks(MapPropKind.FallenBranch, tickRate: 30);
+        Assert.True(world.PropEdits.Strikes.TryDamagePropAt(x, y, float.MaxValue, byte.MaxValue, respawnAtTick: delay, out _));
+
+        Assert.Equal(0, world.PropEdits.Regrowth.ProcessPropRespawns(ulong.MaxValue, s_regrowth, 30, null, null, null));
+
+        Assert.Equal(0UL, delay);
+        Assert.True(world.Props.TryGetPropAt(x, y, out MapProp after));
+        Assert.True(after.Destructibility.IsDestroyed, "a picked branch is gone, like a loose stone");
+    }
 
     [Fact]
     public void DelaySeconds_MatchesConfiguredRegrowthAndNeverRegrowsMinerals()
     {
         PropRegrowthRules rules = PropRegrowthRules.LoadFromJson(
-            """{ "spawnForage": { "respawnSeconds": 40 }, "blockedRetrySeconds": 10, "regrowSeconds": { "dryBush": 600, "deadTree": 2700 }, """ + TreesJson + "}");
+            """{ "unseenWithinTiles": 64, "blockedRetrySeconds": 10, "regrowSeconds": { "dryBush": 600, "deadTree": 2700 }, """ + TreesJson + "}");
 
         Assert.Equal(600f, rules.DelaySeconds(MapPropKind.DryBush));
         Assert.Equal(0f, rules.DelaySeconds(MapPropKind.LooseStones));
@@ -199,7 +241,7 @@ public sealed class PropRegrowthTests
         bool IsBlocked(int tileX, int tileY) => playerOnTile && tileX == x && tileY == y;
 
         PropRegrowthRules rules = PropRegrowthRules.LoadFromJson(
-            """{ "spawnForage": { "respawnSeconds": 45 }, "blockedRetrySeconds": 5, "regrowSeconds": {}, """ + TreesJson + "}");
+            """{ "unseenWithinTiles": 64, "blockedRetrySeconds": 5, "regrowSeconds": {}, """ + TreesJson + "}");
 
         // 5 s at 10 ticks per second: a blocked prop tries again 50 ticks later.
         Assert.Equal(0, world.PropEdits.Regrowth.ProcessPropRespawns(100UL, rules, 10, IsBlocked, null, respawnedProps: null));
@@ -229,16 +271,18 @@ public sealed class PropRegrowthTests
         List<(int TileX, int TileY, uint Revision, float Durability, TreeGrowthStage Stage)> respawned = new(16);
         static bool NeverBlocked(int tileX, int tileY) => false;
         Func<int, int, bool> blocked = NeverBlocked;
+        static bool NeverWatched(int tileX, int tileY, int radius) => false;
+        Func<int, int, int, bool> watched = NeverWatched;
 
         // Warm-up: one cycle grows the scratch lists to capacity.
         Fell(world, trees, respawnAt: 10UL);
-        Assert.Equal(trees.Count, world.PropEdits.Regrowth.ProcessPropRespawns(10UL, s_regrowth, 30, blocked, null, respawned));
+        Assert.Equal(trees.Count, world.PropEdits.Regrowth.ProcessPropRespawns(10UL, s_regrowth, 30, blocked, watched, respawned));
 
         Fell(world, trees, respawnAt: 20UL);
         respawned.Clear();
         AllocationWindow open = AllocationProbe.Start();
-        int pending = world.PropEdits.Regrowth.ProcessPropRespawns(19UL, s_regrowth, 30, blocked, null, respawned);
-        int due = world.PropEdits.Regrowth.ProcessPropRespawns(20UL, s_regrowth, 30, blocked, null, respawned);
+        int pending = world.PropEdits.Regrowth.ProcessPropRespawns(19UL, s_regrowth, 30, blocked, watched, respawned);
+        int due = world.PropEdits.Regrowth.ProcessPropRespawns(20UL, s_regrowth, 30, blocked, watched, respawned);
         AllocationResult window = open.Stop(2);
 
         Assert.Equal(0, pending);
@@ -287,12 +331,12 @@ public sealed class PropRegrowthTests
 
     private static (int X, int Y) FindProp(ChunkWorld2D world, Func<MapProp, bool> match) => FindProps(world, match, count: 1)[0];
 
-    private static List<(int X, int Y)> FindProps(ChunkWorld2D world, Func<MapProp, bool> match, int count)
+    private static List<(int X, int Y)> FindProps(ChunkWorld2D world, Func<MapProp, bool> match, int count, int reach = 3)
     {
         List<(int X, int Y)> found = [];
-        for (int cy = -3; cy <= 3; cy++)
+        for (int cy = -reach; cy <= reach; cy++)
         {
-            for (int cx = -3; cx <= 3; cx++)
+            for (int cx = -reach; cx <= reach; cx++)
             {
                 Chunk2D chunk = world.Chunks.GetOrCreate(cx, cy);
                 foreach (MapProp prop in chunk.Props)
