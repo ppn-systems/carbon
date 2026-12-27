@@ -32,7 +32,7 @@ public sealed class RegrowthReloadWorldTests
         Apply(f.World, PropRegrowthRules.LoadFromJson(
             """
             {
-              "spawnForage": { "respawnSeconds": 5 },
+              "unseenWithinTiles": 8,
               "blockedRetrySeconds": 2,
               "regrowSeconds": { "bush": 600 },
               "trees": {

@@ -13,10 +13,12 @@ using System.Threading.Tasks;
 using Carbon.Application.World.Rift;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Entities.Pets;
+using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Social.Notices;
+using Carbon.Contracts.Social.Parties;
 using Carbon.Creatures.Components;
 using Carbon.Economy.Rift;
 using Carbon.Items.Rift;
@@ -236,7 +238,7 @@ public sealed class RiftWorldTests
         f.Step(1);
 
         f.State(party[1]).IsDead.Should().BeTrue();
-        (await f.Rift.SubmitRespawnAsync(party[1].Connection, Contracts.Entities.RespawnMode.Sanctuary).AsTask().WaitForTickAsync(f)).Status.Should().Be(OpStatus.Forbidden);
+        (await f.Rift.SubmitRespawnAsync(party[1].Connection, Contracts.Entities.Death.RespawnMode.Sanctuary).AsTask().WaitForTickAsync(f)).Status.Should().Be(OpStatus.Forbidden);
         ((int)f.LastStatus(party[0]).SecondsLeft).Should().BeInRange(before - RiftWorldFixture.PenaltySeconds - 2, before - RiftWorldFixture.PenaltySeconds);
         f.LastStatus(party[1]).RespawnSeconds.Should().BeGreaterThan(0);
 

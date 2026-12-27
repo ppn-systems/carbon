@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Numerics;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Attacks;
 using Carbon.Graphics.Assets.Decoders;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;

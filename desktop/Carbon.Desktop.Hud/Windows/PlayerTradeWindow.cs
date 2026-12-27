@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Exchange;
 using Carbon.Desktop.Abstractions.Audio;
 using System;
 using Carbon.Items.Catalog;

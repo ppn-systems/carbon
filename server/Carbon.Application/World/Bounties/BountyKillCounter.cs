@@ -3,7 +3,7 @@
 using System;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.WorldChat;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Notices;
 using Carbon.Economy.Bounties;
 
 namespace Carbon.Application.World.Bounties;

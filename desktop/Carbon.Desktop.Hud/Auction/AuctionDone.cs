@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Auctions;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Items.Containers;
 
@@ -56,7 +56,7 @@ internal sealed class AuctionDone
         }
 
         _waiting = false;
-        if (reply.Result == Carbon.Contracts.Items.AuctionResultCode.Ok)
+        if (reply.Result == Carbon.Contracts.Items.Auctions.AuctionResultCode.Ok)
         {
             this.Shown = true;
             this.Request = reply.Request;

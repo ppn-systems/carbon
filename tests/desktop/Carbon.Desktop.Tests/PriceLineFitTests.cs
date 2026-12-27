@@ -5,7 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Growth;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Auction;
 using Carbon.Desktop.Hud.Character;

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Traders;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Abstractions.World.Trading;

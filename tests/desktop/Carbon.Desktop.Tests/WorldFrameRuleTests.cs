@@ -1,8 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Common.Worlds;
+using Carbon.Contracts.Entities.Pets;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Atmospherics;

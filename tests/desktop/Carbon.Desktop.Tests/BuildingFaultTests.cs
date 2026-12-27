@@ -8,7 +8,7 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Worlds;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Session;

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using System;
 using Carbon.Desktop.Abstractions.World;
 using System.Numerics;

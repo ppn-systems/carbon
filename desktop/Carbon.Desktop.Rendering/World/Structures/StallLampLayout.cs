@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Worlds;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;

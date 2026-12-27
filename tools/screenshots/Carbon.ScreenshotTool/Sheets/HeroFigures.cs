@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Contracts.Identity;
+using Carbon.Contracts.Identity.Characters;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.VectorArt.Rendering;

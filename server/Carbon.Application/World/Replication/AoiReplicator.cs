@@ -9,7 +9,7 @@ using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 
 namespace Carbon.Application.World.Replication;
 

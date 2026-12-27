@@ -11,7 +11,7 @@ using Carbon.AI.Components;
 using Carbon.Application.World;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Arenas;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Maps.Tower;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;

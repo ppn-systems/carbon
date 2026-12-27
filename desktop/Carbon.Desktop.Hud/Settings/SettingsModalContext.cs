@@ -16,7 +16,7 @@ internal readonly record struct SettingsModalContext(
     bool IsSingleplayer = false,
     bool LocalCheatsEnabled = false,
     bool LocalCheatsUsed = false,
-    Carbon.Contracts.Common.GameMode ActiveGameMode = Carbon.Contracts.Common.GameMode.Survival,
+    Carbon.Contracts.Common.Sidecar.GameMode ActiveGameMode = Carbon.Contracts.Common.Sidecar.GameMode.Survival,
     bool InWorld = false,
     Carbon.Graphics.Windowing.Abstractions.IGameWindow? Window = null,
     System.Action? OpenLogFolder = null);

@@ -4,7 +4,7 @@ using System;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using Carbon.Configuration.Files;
-using Carbon.Contracts.Config;
+using Carbon.Contracts.Config.Documents;
 
 namespace Carbon.Configuration.Caching;
 

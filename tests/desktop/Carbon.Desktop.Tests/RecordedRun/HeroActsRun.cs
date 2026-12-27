@@ -13,11 +13,13 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Entities.S2C;
-using Carbon.Contracts.Items.S2C;
-using Carbon.Contracts.Social.C2S;
+using Carbon.Contracts.Adventures.Achievements.C2S;
+using Carbon.Contracts.Common.Characters;
+using Carbon.Contracts.Common.Worlds;
+using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Entities.Presence.S2C;
+using Carbon.Contracts.Entities.Vitals.S2C;
+using Carbon.Contracts.Items.Inventory.S2C;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
@@ -288,7 +290,7 @@ internal sealed class HeroActsRun : IAsyncDisposable
             IPacket packet = await _server.ExpectAsync<IPacket>().ConfigureAwait(false);
             string? fields = null;
             uint tick = 0U;
-            if (packet is Contracts.Entities.C2S.EntityMoveInput input)
+            if (packet is Contracts.Entities.Movement.C2S.EntityMoveInput input)
             {
                 tick = input.ClientTick;
                 fields = Members(packet, BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly, "ClientTick");

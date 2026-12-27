@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Maps.Farming;
 using System.Threading;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Common;
 using Carbon.Maps.Farming;
 
 namespace Carbon.Application.World.Farming;

@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Rifts;
 
 namespace Carbon.Application.World.Rift;
 

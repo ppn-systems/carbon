@@ -2,8 +2,8 @@
 
 using System;
 using Carbon.Abstractions.Persistence;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Identity;
+using Carbon.Contracts.Common.Characters;
+using Carbon.Contracts.Identity.Characters;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;

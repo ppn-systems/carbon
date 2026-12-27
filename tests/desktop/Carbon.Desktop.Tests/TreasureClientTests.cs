@@ -3,9 +3,9 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Contracts.Adventures.Treasure;
+using Carbon.Contracts.Adventures.Treasure.S2C;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.World.Treasure;
 using Carbon.Desktop.Gameplay.Treasure;
 using Carbon.Desktop.Hud.Treasure;

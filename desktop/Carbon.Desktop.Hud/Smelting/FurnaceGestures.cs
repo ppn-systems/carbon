@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Smelting;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;

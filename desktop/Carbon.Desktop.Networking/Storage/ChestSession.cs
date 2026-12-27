@@ -3,10 +3,10 @@
 using System;
 using System.Threading;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.C2S;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Items.Storage;
+using Carbon.Contracts.Items.Storage.C2S;
+using Carbon.Contracts.Items.Storage.S2C;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Containers;

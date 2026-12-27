@@ -5,7 +5,7 @@ using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Water;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Worlds;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;

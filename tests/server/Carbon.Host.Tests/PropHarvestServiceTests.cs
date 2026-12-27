@@ -243,7 +243,7 @@ public sealed class PropHarvestServiceTests
                 : $"\"{JsonNamingPolicy.CamelCase.ConvertName(type.ToString())}\": {delayTicks / 30UL}";
             string json = $$"""
                 {
-                  "spawnForage": { "respawnSeconds": 45 },
+                  "unseenWithinTiles": 64,
                   "blockedRetrySeconds": 2,
                   "regrowSeconds": { {{listed}} },
                   "trees": {

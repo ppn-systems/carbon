@@ -25,7 +25,7 @@ internal sealed class LandPass(WorldSky sky, TownSky town, ImpactPresenter impac
 {
     public void Draw(in WorldFrame frame, GeometryBatch batch, List<PointLight> lights, ChunkMeshStore meshes)
     {
-        bool dungeon = frame.World.WorldKind == Contracts.Common.WorldKind.Dungeon;
+        bool dungeon = frame.World.WorldKind == Contracts.Common.Worlds.WorldKind.Dungeon;
         SkyFrame skyFrame = frame.Sky;
         WaterView water = frame.World.LocalWater;
         this.DrawSkyBelow(in frame, batch);
@@ -65,7 +65,7 @@ internal sealed class LandPass(WorldSky sky, TownSky town, ImpactPresenter impac
 
     private void DrawSkyBelow(in WorldFrame frame, GeometryBatch batch)
     {
-        if (frame.World.WorldKind != Contracts.Common.WorldKind.TownHub)
+        if (frame.World.WorldKind != Contracts.Common.Worlds.WorldKind.TownHub)
         {
             return;
         }
@@ -105,7 +105,7 @@ internal sealed class LandPass(WorldSky sky, TownSky town, ImpactPresenter impac
             AmbientAnimator.DrawShoreFoam(
                 batch, meshes.GetShoreSpots(chunk.Key), frame.Time, frame.TileSize, frame.Plain || frame.Feel.ReduceMotion, frame.View);
             // A town in the sky draws its own falls.
-            if (frame.World.WorldKind != Contracts.Common.WorldKind.TownHub)
+            if (frame.World.WorldKind != Contracts.Common.Worlds.WorldKind.TownHub)
             {
                 AmbientAnimator.DrawWaterfalls(batch, meshes.GetWaterfalls(chunk.Key), frame.Time, frame.View);
             }

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Chat;
 using Carbon.Desktop.Abstractions.Chat;
 
 namespace Carbon.Desktop.Hud.Chat;

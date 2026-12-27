@@ -1,15 +1,16 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.World.Pets;
 using System;
 using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Text.Json;
 using System.Threading;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Pets;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Abstractions.World.Pets;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt.Animation;

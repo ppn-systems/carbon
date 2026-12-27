@@ -2,7 +2,7 @@
 
 using System;
 using System.IO;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Items.Forge;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;

@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Reflection;
 using System.Threading.Tasks;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Growth;
 using Carbon.Data.Registry;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;

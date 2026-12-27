@@ -9,7 +9,7 @@ using Carbon.Application.World.Players;
 using Carbon.Simulation.World;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Persistence;
-using Carbon.Contracts.Maps.S2C;
+using Carbon.Contracts.Maps.Chunks.S2C;
 using Carbon.Maps.Data;
 using Carbon.Maps.Networking;
 using Carbon.Maps.Streaming;

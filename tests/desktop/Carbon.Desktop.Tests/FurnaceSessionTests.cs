@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Items.Smelting.S2C;
 using Carbon.Desktop.Networking.Smelting;
 using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;

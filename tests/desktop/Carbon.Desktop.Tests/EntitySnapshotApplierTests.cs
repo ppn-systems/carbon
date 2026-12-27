@@ -3,8 +3,8 @@
 using System;
 using System.Numerics;
 using System.Threading;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Entities.Presence.S2C;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Replication;
 using FluentAssertions;

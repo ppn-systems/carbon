@@ -3,7 +3,7 @@
 using System;
 using System.IO;
 using System.Numerics;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using FluentAssertions;
 using Xunit;
 using Carbon.Desktop.Abstractions.World;

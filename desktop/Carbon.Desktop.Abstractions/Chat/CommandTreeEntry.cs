@@ -1,11 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.Commands;
 
 namespace Carbon.Desktop.Abstractions.Chat;
 
-/// <summary>A command of the server as <c>CommandTreeSync</c> (<c>0x5017</c>, ADR-065) listed it.</summary>
+/// <summary>A command of the server as <c>CommandTreeSync</c> (<c>0x7820</c>, ADR-065) listed it.</summary>
 /// <param name="Name">Canonical lowercase command verb (without leading slash).</param>
 /// <param name="Aliases">Optional command aliases.</param>
 /// <param name="Shape">What the command takes; <see langword="null"/> when nothing can be completed (ADR-132).</param>

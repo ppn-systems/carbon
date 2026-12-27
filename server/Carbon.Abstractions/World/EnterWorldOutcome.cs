@@ -2,7 +2,9 @@
 
 using System.Collections.Generic;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Identity;
+using Carbon.Contracts.Common.Characters;
+using Carbon.Contracts.Common.Worlds;
+using Carbon.Contracts.Identity.Characters;
 
 namespace Carbon.Abstractions.World;
 

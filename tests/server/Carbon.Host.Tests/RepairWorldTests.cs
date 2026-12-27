@@ -15,6 +15,7 @@ using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Items.Forge;
 using Carbon.Economy;
 using Carbon.Economy.Repair;
 using Carbon.Infrastructure.Persistence.Schema;

@@ -2,7 +2,7 @@
 
 using Carbon.Application.World.Construction;
 using Carbon.Application.World.Props;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Worlds;
 using Carbon.Maps.Building;
 
 namespace Carbon.Application.World.Hosting.Composition;

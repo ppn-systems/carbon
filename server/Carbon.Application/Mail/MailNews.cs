@@ -3,7 +3,7 @@
 using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Mail;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Mail;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.Mail;

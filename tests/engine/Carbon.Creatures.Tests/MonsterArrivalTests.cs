@@ -4,7 +4,7 @@ using System.Numerics;
 using Carbon.AI.Components;
 using Carbon.AI.Threat;
 using Carbon.Combat.Attacks;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Simulation.ECS;
 using FluentAssertions;
 using Xunit;

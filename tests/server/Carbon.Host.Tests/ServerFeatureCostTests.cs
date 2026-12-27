@@ -12,7 +12,7 @@ using Carbon.AI.Systems;
 using Carbon.Application.World;
 using Carbon.Application.World.Actors;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
@@ -100,7 +100,7 @@ public sealed class ServerFeatureCostTests
         Vector2 spawn = world.DefaultSpawnWorldPosition;
         CharacterRecord hero = new(
             Guid.NewGuid(), Guid.NewGuid(), "Reader", 100UL, default, spawn.X, spawn.Y, 100f, 100f, 0, [], DateTimeOffset.UnixEpoch,
-            Class: Carbon.Contracts.Identity.HeroArchetypeClass.Vanguard);
+            Class: Carbon.Contracts.Identity.Characters.HeroArchetypeClass.Vanguard);
         world.TryEnterWorld(7UL, hero).Status.Should().Be(OpStatus.Ok);
         await world.WaitForCodexHydrationAsync().ConfigureAwait(true);
         world.StepFixedTick();

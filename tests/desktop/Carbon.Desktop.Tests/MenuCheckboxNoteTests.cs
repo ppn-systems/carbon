@@ -3,7 +3,7 @@
 using System;
 using System.Reflection;
 using System.Threading.Tasks;
-using Carbon.Contracts.Identity;
+using Carbon.Contracts.Identity.Profiles;
 using Carbon.Desktop.Abstractions.Identity;
 using NSubstitute;
 using Carbon.Desktop.Abstractions.Localization;

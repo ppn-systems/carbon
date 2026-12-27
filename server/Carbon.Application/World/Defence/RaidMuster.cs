@@ -3,7 +3,7 @@
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Defence;
 using Carbon.Maps.Building.Defence;
 
 namespace Carbon.Application.World.Defence;

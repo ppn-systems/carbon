@@ -2,7 +2,8 @@
 
 using System.Threading.Tasks;
 using Carbon.Application.Social.Applications;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Guilds;
+using Carbon.Contracts.Social.Notices;
 
 namespace Carbon.Application.Social.Membership;
 

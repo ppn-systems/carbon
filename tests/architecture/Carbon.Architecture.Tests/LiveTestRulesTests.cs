@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
+using Carbon.Contracts.Adventures;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Config;
 using Carbon.Contracts.Entities;
@@ -42,6 +43,7 @@ public sealed partial class LiveTestRulesTests
         typeof(EntityOpCode).Assembly,
         typeof(ItemOpCode).Assembly,
         typeof(SocialOpCode).Assembly,
+        typeof(AdventureOpCode).Assembly,
     ];
 
     [Fact]

@@ -2,7 +2,7 @@
 
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Configuration.Catalog;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Connection;
 using Carbon.Desktop.Networking.Identity;

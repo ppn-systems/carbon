@@ -2,8 +2,8 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Common.Worlds;
+using Carbon.Contracts.Maps.Environment;
 
 namespace Carbon.Desktop.Rendering.Atmospherics;
 

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Items.Auctions;
+using Carbon.Contracts.Items.Auctions.S2C;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Auction;

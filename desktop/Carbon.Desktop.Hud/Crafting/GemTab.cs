@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Graphics.Batching.Common;

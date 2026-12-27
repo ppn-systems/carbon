@@ -2,7 +2,7 @@
 
 using System.Collections.Generic;
 using Carbon.Abstractions.Persistence;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Treasure;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 

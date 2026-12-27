@@ -4,7 +4,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Players;
 using Carbon.Combat.Statuses;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.GuildWars;
 
 namespace Carbon.Application.World.War;
 

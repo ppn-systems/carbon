@@ -2,9 +2,10 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Items.Traders;
+using Carbon.Contracts.Social.Chat;
+using Carbon.Contracts.Social.Notices;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Trading;

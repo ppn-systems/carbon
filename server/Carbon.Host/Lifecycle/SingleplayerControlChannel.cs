@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.World.Admin;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Sidecar;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Host.Lifecycle;

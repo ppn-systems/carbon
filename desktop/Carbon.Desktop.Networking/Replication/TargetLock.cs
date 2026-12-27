@@ -3,7 +3,7 @@
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 
 namespace Carbon.Desktop.Networking.Replication;
 

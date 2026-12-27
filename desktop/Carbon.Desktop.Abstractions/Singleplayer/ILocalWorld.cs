@@ -24,5 +24,5 @@ public interface ILocalWorld : IAsyncDisposable
     bool TrySetCheatsEnabled(bool enabled) => false;
 
     /// <summary>Switches the active singleplayer GameMode live on a running local host sidecar when cheats are enabled (ADR-078).</summary>
-    bool TrySetGameMode(Carbon.Contracts.Common.GameMode mode) => false;
+    bool TrySetGameMode(Carbon.Contracts.Common.Sidecar.GameMode mode) => false;
 }

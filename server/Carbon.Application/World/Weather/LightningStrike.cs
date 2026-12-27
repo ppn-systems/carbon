@@ -2,7 +2,7 @@
 
 using System.Numerics;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Maps.S2C;
+using Carbon.Contracts.Maps.Environment.S2C;
 using Carbon.Maps.Streaming;
 using Carbon.Maps.Weather;
 using Carbon.Simulation.ECS;

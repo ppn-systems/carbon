@@ -3,8 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Common.Worlds;
+using Carbon.Contracts.Maps.Environment;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Feedback;
 using FluentAssertions;

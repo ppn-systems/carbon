@@ -1,13 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Contracts.Adventures.LuckyWheel;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
 
 namespace Carbon.Desktop.Abstractions.World;
 
 /// <summary>
-/// Read-only view of the most recent <see cref="Carbon.Contracts.Items.S2C.LuckyWheelSpinResult"/> received from the server (ADR-082).
+/// Read-only view of the most recent <see cref="Carbon.Contracts.Adventures.LuckyWheel.S2C.LuckyWheelSpinResult"/> received from the server (ADR-082).
 /// </summary>
 /// <param name="Status">Server operation status.</param>
 /// <param name="Error">Detailed refusal reason (<see cref="LuckyWheelError.None"/> on success).</param>

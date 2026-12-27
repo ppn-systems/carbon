@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities.Death;
 
 namespace Carbon.Abstractions.World.Snapshots;
 

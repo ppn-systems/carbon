@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.AI.Components;
 using Carbon.Application.World.Hosting;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Economy.Trading;
 using Carbon.Progression.Actors;
 using Carbon.Simulation.ECS;

@@ -2,10 +2,12 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Entities.C2S;
-using Carbon.Contracts.Identity.C2S;
-using Carbon.Contracts.Items.C2S;
+using Carbon.Contracts.Entities.Movement.C2S;
+using Carbon.Contracts.Identity.Characters.C2S;
+using Carbon.Contracts.Identity.SignIn.C2S;
+using Carbon.Contracts.Items.Exchange;
+using Carbon.Contracts.Items.Exchange.C2S;
+using Carbon.Contracts.Items.Inventory.C2S;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Items.Containers;

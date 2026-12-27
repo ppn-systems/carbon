@@ -13,7 +13,7 @@ public interface IWorldProgressionService
     /// </summary>
     ValueTask<WorldMutationOutcome> SubmitAllocateCharacterPointAsync(
         ulong connectionId,
-        Contracts.Entities.PointAllocationKind kind,
+        Contracts.Entities.Growth.PointAllocationKind kind,
         ushort targetId,
         ushort amount = 1);
 
@@ -24,7 +24,7 @@ public interface IWorldProgressionService
         ulong connectionId,
         ulong npcNetworkId,
         ushort skillId,
-        Contracts.Entities.SkillTrainingOp operation);
+        Contracts.Entities.Growth.SkillTrainingOp operation);
 
     /// <summary>
     /// Queues assigning or clearing one of the 9 active HUD skill bar slots (ADR-048).

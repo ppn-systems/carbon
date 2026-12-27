@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Configuration.Sync;
-using Carbon.Contracts.Config.S2C;
+using Carbon.Contracts.Config.ModAssets.S2C;
 
 namespace Carbon.Configuration.Modding.Assets;
 

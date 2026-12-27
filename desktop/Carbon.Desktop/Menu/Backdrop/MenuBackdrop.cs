@@ -4,7 +4,7 @@ using Carbon.Desktop.Rendering.Cells;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Contracts.Identity;
+using Carbon.Contracts.Identity.Characters;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.OpenGL.Abstractions;

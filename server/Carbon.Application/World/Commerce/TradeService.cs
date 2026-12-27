@@ -7,6 +7,7 @@ using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World.Commands;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Items.Traders;
 using Carbon.Economy.Trading;
 
 namespace Carbon.Application.World.Commerce;

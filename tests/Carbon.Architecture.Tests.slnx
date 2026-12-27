@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="../contracts/Carbon.Contracts.Adventures/Carbon.Contracts.Adventures.csproj" />
   <Project Path="../contracts/Carbon.Contracts.Common/Carbon.Contracts.Common.csproj" />
   <Project Path="../contracts/Carbon.Contracts.Config/Carbon.Contracts.Config.csproj" />
   <Project Path="../contracts/Carbon.Contracts.Entities/Carbon.Contracts.Entities.csproj" />

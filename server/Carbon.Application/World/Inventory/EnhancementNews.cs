@@ -8,7 +8,7 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Items.Forge;
 using Carbon.Economy.Enhancement;
 using Carbon.Progression.Quests;
 

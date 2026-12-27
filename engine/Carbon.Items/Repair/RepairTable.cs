@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Items.Forge;
 using Carbon.Items.Containers;
 using Carbon.Items.Enhancement;
 

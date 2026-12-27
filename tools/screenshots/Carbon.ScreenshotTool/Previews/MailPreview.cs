@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Items.Mail.S2C;
 using Carbon.Desktop.Hud.Mail;
 using Carbon.Desktop.Networking.Mail;
 using Carbon.Items.Catalog;

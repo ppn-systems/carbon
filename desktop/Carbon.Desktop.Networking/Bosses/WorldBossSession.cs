@@ -3,8 +3,8 @@
 using System;
 using System.Numerics;
 using System.Threading;
-using Carbon.Contracts.Maps;
-using Carbon.Contracts.Maps.S2C;
+using Carbon.Contracts.Adventures.WorldBosses;
+using Carbon.Contracts.Adventures.WorldBosses.S2C;
 using Carbon.Desktop.Abstractions.World.Bosses;
 using Carbon.Desktop.Networking.Session;
 using Nalix.SDK.Transport;

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Graphics.Batching;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Attacks;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Combat;

@@ -6,7 +6,7 @@ using Carbon.Application.World.Actors;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Pets;
 using Carbon.Creatures.Pets;
 using Carbon.Primitives.Random;
 using Carbon.Progression.Quests;

@@ -57,7 +57,7 @@ Duels, the guild war, the challenge tower, swimming, boats, riding a mount and d
 
 - **K** opens the pet window. A small frame at the top left shows the active pet, and an arrow when its trait has found
   something.
-- `PetCommand` (`0x120C`, client to server) summons, dismisses, feeds and releases. `PetStatus` (`0x123E`) carries the
+- `PetCommand` (`0x4100`, client to server) summons, dismisses, feeds and releases. `PetStatus` (`0x4900`) carries the
   stable and the pet that is out. A pet enters view as `EntityKind.Pet` (5).
 - The stable is saved in the `pets` column of the character.
 

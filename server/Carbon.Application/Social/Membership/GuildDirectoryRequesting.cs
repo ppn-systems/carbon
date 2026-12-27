@@ -2,7 +2,7 @@
 
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Guilds;
 
 namespace Carbon.Application.Social.Membership;
 

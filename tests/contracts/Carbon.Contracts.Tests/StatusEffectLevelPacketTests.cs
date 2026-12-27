@@ -1,7 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Common.Wire;
+using Carbon.Contracts.Entities.Attacks.S2C;
+using Carbon.Contracts.Entities.Vitals.S2C;
 using Xunit;
 
 namespace Carbon.Contracts.Tests;

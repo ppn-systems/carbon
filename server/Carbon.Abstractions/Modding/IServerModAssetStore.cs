@@ -4,8 +4,8 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Configuration;
-using Carbon.Contracts.Config.C2S;
-using Carbon.Contracts.Config.S2C;
+using Carbon.Contracts.Config.ModAssets.C2S;
+using Carbon.Contracts.Config.ModAssets.S2C;
 
 namespace Carbon.Abstractions.Modding;
 

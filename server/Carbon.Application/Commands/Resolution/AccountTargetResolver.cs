@@ -7,7 +7,7 @@ using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.Commands.Selectors;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Commands;
 using Carbon.Abstractions.World.Admin;
 
 namespace Carbon.Application.Commands.Resolution;

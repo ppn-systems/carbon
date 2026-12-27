@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Desktop.Abstractions.World;
 
 namespace Carbon.Desktop.Rendering.World.Fishing;

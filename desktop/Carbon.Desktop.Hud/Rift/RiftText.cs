@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Desktop.Abstractions.Localization;
 
 namespace Carbon.Desktop.Hud.Rift;

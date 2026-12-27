@@ -9,7 +9,7 @@ using Carbon.Application.Commands.Selectors;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 
 namespace Carbon.Application.World.Admin;
 

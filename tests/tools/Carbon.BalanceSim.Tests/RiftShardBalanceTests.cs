@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Rifts;
 using FluentAssertions;
 using Xunit;
 

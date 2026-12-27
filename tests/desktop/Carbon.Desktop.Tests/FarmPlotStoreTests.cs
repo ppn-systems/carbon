@@ -2,8 +2,8 @@
 
 using System;
 using System.IO;
-using Carbon.Contracts.Maps;
-using Carbon.Contracts.Maps.S2C;
+using Carbon.Contracts.Maps.Farming;
+using Carbon.Contracts.Maps.Farming.S2C;
 using Carbon.Desktop.Abstractions.World.Farming;
 using Carbon.Economy;
 using Carbon.Maps.Farming;

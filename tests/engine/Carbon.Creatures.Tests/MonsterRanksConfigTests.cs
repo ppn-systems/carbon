@@ -2,7 +2,7 @@
 
 using System.IO;
 using System;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Creatures.Scaling;
 using Carbon.Primitives.Random;
 using FluentAssertions;

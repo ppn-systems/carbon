@@ -4,7 +4,9 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Threading;
-using Carbon.Contracts.Identity.C2S;
+using Carbon.Contracts.Identity.Passwords.C2S;
+using Carbon.Contracts.Identity.SignIn.C2S;
+using Carbon.Contracts.Identity.Tokens.C2S;
 using Nalix.Abstractions;
 
 namespace Carbon.Desktop.Tests.Fakes;

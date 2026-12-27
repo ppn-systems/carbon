@@ -7,7 +7,8 @@ using System.IO;
 using Carbon.Configuration;
 using Carbon.Configuration.Modding;
 using Carbon.Configuration.Modding.Assets;
-using Carbon.Contracts.Config;
+using Carbon.Contracts.Config.Documents;
+using Carbon.Contracts.Config.ModAssets;
 
 namespace Carbon.Infrastructure.Config;
 

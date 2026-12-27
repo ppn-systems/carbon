@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Maps.S2C;
+using Carbon.Contracts.Common.Seasons;
+using Carbon.Contracts.Maps.Environment.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Networking.Commerce;
 using FluentAssertions;

@@ -1,0 +1,18 @@
+<Project>
+
+    <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+    <PropertyGroup>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- Nalix packet serialization and base classes. Every contracts project references both directly: the
+             [Packet]/[GenerateFormatter] source generator ships as an analyzer inside Nalix.Abstractions and does not
+             flow through a ProjectReference. -->
+        <PackageReference Include="Nalix.Abstractions" />
+        <PackageReference Include="Nalix.Codec" />
+    </ItemGroup>
+
+</Project>

@@ -4,8 +4,8 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.C2S;
+using Carbon.Contracts.Adventures;
+using Carbon.Contracts.Adventures.Fishing.C2S;
 using Carbon.Handlers.Internal;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
@@ -26,21 +26,21 @@ public sealed class FishingHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x40F8</c>. Casts the held rod at a water tile (ADR-083).</summary>
-    [PacketOpcode(ItemOpCode.FishingCast)]
+    /// <summary>Opcode <c>0x6080</c>. Casts the held rod at a water tile (ADR-083).</summary>
+    [PacketOpcode(AdventureOpCode.FishingCast)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
     [PacketTimeout(5_000)]
     public ValueTask HandleFishingCastAsync(IPacketContext<FishingCast> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.FishingCast, (connId, req) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.FishingCast, (connId, req) =>
             _fishing.Resolve(connId).SubmitFishingCastAsync(connId, req.TileX, req.TileY));
 
-    /// <summary>Opcode <c>0x40F9</c>. Reels in the running cast (ADR-083).</summary>
-    [PacketOpcode(ItemOpCode.FishingReel)]
+    /// <summary>Opcode <c>0x6082</c>. Reels in the running cast (ADR-083).</summary>
+    [PacketOpcode(AdventureOpCode.FishingReel)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
     [PacketTimeout(5_000)]
     public ValueTask HandleFishingReelAsync(IPacketContext<FishingReel> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.FishingReel, (connId, _) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.FishingReel, (connId, _) =>
             _fishing.Resolve(connId).SubmitFishingReelAsync(connId));
 }

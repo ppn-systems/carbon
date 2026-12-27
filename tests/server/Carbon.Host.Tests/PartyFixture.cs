@@ -12,8 +12,9 @@ using Carbon.Application.Parties;
 using Carbon.Application.World;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Social.Notices;
+using Carbon.Contracts.Social.Parties;
 using Carbon.Economy.Currency;
 using Carbon.Progression.Actors;
 

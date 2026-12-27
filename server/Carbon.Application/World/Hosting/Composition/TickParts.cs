@@ -4,7 +4,7 @@ using Carbon.Application.World.Actions;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Caverns;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Worlds;
 
 namespace Carbon.Application.World.Hosting.Composition;
 

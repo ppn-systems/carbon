@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Attacks;
 using System.Linq;
 using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Players;

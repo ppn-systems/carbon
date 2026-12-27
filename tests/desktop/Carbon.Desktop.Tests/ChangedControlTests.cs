@@ -3,8 +3,10 @@
 using System;
 using System.Linq;
 using System.Numerics;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Items.Forge;
+using Carbon.Contracts.Social.Chat;
+using Carbon.Contracts.Social.Guilds;
+using Carbon.Contracts.Social.Notices;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Social;

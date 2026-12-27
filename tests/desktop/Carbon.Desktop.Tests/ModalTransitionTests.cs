@@ -4,7 +4,7 @@ using FluentAssertions;
 using NSubstitute;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Desktop.VectorArt;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Hud;
 using Xunit;
 

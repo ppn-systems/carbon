@@ -8,7 +8,7 @@ using System.Text.Json;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Attacks;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;

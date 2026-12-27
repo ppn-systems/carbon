@@ -6,7 +6,7 @@ using System.IO;
 using System.Text;
 using Carbon.Configuration;
 using Carbon.Configuration.Modding.Assets;
-using Carbon.Contracts.Config.S2C;
+using Carbon.Contracts.Config.ModAssets.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.Networking.Configuration;

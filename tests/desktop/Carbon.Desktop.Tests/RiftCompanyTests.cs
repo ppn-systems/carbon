@@ -3,7 +3,7 @@
 using Carbon.Graphics.Batching.Common;
 using System.Linq;
 using System.Numerics;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Parties;
 using Carbon.Desktop.Hud.Rift;

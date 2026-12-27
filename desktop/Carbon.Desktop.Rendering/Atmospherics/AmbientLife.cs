@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Worlds;
 using Carbon.Desktop.Rendering.World.Sky;
 using Carbon.Maps.Hydrology;
 using Carbon.Graphics.Batching.Common;

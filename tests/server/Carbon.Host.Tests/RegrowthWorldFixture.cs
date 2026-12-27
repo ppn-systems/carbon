@@ -3,13 +3,16 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Application.World;
+using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Maps.S2C;
+using Carbon.Contracts.Common.Characters;
+using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Maps.Chunks.S2C;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -23,6 +26,7 @@ using FluentAssertions;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Maps.Props.Growth;
 using Carbon.Testing;
+using Carbon.Simulation.ECS.Components;
 
 namespace Carbon.Host.Tests;
 
@@ -109,11 +113,11 @@ internal sealed class RegrowthWorldFixture : IDisposable
     }
 
     /// <summary>Builds a <c>props.json</c> with short delays for tests; trees grow stump 6 s, sapling 4 s, young 20 s.</summary>
-    public static PropRegrowthRules Rules(int forageSeconds = 5, int deferWithinTiles = 0, float matureSaplingChance = 0.2f, float stumpSaplingChance = 0.5f, int bushSeconds = 600) =>
+    public static PropRegrowthRules Rules(int unseenWithinTiles = 8, int deferWithinTiles = 0, float matureSaplingChance = 0.2f, float stumpSaplingChance = 0.5f, int bushSeconds = 600) =>
         PropRegrowthRules.LoadFromJson(
             $$"""
             {
-              "spawnForage": { "respawnSeconds": {{forageSeconds}} },
+              "unseenWithinTiles": {{unseenWithinTiles}},
               "blockedRetrySeconds": 2,
               "regrowSeconds": { "bush": {{bushSeconds}} },
               "trees": {
@@ -220,6 +224,16 @@ internal sealed class RegrowthWorldFixture : IDisposable
         done(this.Probe(x, y)).Should().BeTrue($"the prop at ({x},{y}) reaches the expected state");
         return landed;
     }
+
+    /// <summary>Puts the hero <paramref name="tiles"/> tiles east of the world tile.</summary>
+    public static void Stand(AuthoritativeWorld world, int x, int y, int tiles)
+    {
+        world.Players.TryGetByConnection(Conn, out PlayerState? hero).Should().BeTrue();
+        world.Simulation.Entities.SetTransform(
+            hero!.Entity, new Transform2D(new Vector2((x + tiles + 0.5f) * TileSize, (y + 0.5f) * TileSize)));
+    }
+
+    public void Stand(int x, int y, int tiles) => Stand(this.World, x, y, tiles);
 
     /// <summary>Gets the world tick of the last strike that landed (the tick its drops were rolled on).</summary>
     public ulong LastStrikeTick { get; private set; }

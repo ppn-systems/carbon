@@ -4,7 +4,7 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Building;
 using System;
 using System.Numerics;
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Maps.Travel;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;

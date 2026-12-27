@@ -2,7 +2,7 @@
 
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Notices;
 using Carbon.Economy.Trading;
 using Carbon.Primitives.Time;
 

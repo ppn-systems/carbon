@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Nalix.Abstractions.Primitives;
-using Carbon.Contracts.Identity;
+using Carbon.Contracts.Identity.Characters;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Networking.Identity;
 

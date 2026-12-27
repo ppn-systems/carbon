@@ -4,7 +4,7 @@ using Carbon.Maps.Building.Structures;
 using System.Collections.Generic;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.WorldChat;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Notices;
 
 namespace Carbon.Application.World.Farming;
 

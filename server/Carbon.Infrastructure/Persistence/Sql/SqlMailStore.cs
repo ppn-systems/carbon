@@ -9,7 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Persistence;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Mail;
 using Carbon.Infrastructure.Persistence.Caching;
 
 namespace Carbon.Infrastructure.Persistence.Sql;

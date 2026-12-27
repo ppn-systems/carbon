@@ -1,14 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Nalix.Codec.Pooling;
-using Carbon.Contracts.Items.C2S;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Adventures.Treasure;
+using Carbon.Contracts.Adventures.Treasure.C2S;
+using Carbon.Contracts.Adventures.Treasure.S2C;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities.Presence;
 using System.Threading.Tasks;
 using System;
 using System.Threading;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.World.Treasure;
 using Carbon.Desktop.Networking.Session;
 using Nalix.SDK.Transport;

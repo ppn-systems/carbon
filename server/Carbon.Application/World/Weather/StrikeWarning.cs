@@ -6,7 +6,7 @@ using System.Numerics;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
-using Carbon.Contracts.Maps.S2C;
+using Carbon.Contracts.Maps.Environment.S2C;
 using Carbon.Maps.Streaming;
 using Carbon.Maps.Weather;
 using Carbon.Primitives.Random;

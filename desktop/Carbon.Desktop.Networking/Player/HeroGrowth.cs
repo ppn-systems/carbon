@@ -1,11 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities.S2C;
-using Carbon.Contracts.Identity;
-using Carbon.Contracts.Identity.S2C;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Common.Characters;
+using Carbon.Contracts.Entities.Presence.S2C;
+using Carbon.Contracts.Entities.Skills;
+using Carbon.Contracts.Entities.Vitals.S2C;
+using Carbon.Contracts.Identity.Characters;
+using Carbon.Contracts.Identity.Characters.S2C;
 using Carbon.Progression.Characters;
 using Carbon.Progression.Serialization;
 

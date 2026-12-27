@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.AI.Components;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Hosting;
 using Carbon.Creatures;

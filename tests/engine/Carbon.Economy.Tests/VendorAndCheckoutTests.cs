@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Items.Traders;
 using Carbon.Economy.Crafting;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Vendor;

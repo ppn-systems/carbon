@@ -3,8 +3,8 @@
 using Carbon.Desktop.Hud.Character.Skills;
 using System;
 using System.Numerics;
-using Carbon.Contracts.Maps;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Bounties;
+using Carbon.Contracts.Adventures.WorldBosses;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;

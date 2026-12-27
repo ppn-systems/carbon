@@ -3,8 +3,8 @@
 using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Sinks;
-using Carbon.Contracts.Maps;
-using Carbon.Contracts.Maps.S2C;
+using Carbon.Contracts.Maps.Shrines;
+using Carbon.Contracts.Maps.Shrines.S2C;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 

@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Items.Auctions;
 using Carbon.Items.Catalog;
 using System;
-using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud;

@@ -4,7 +4,7 @@ using System;
 using System.IO;
 using System.Linq;
 using Carbon.Application.Bounties;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Creatures;
 using Carbon.Creatures.Definitions;
 using Carbon.Maps.Biomes;

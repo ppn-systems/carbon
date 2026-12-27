@@ -5,9 +5,10 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Handlers.Items;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.C2S;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Adventures;
+using Carbon.Contracts.Adventures.Towers;
+using Carbon.Contracts.Adventures.Towers.C2S;
+using Carbon.Contracts.Adventures.Towers.S2C;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 using Nalix.Codec.Pooling;
@@ -30,8 +31,8 @@ public sealed class TowerHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x40D8</c>. Queries, enters, leaves or claims from the challenge tower (ADR-095).</summary>
-    [PacketOpcode(ItemOpCode.TowerCommand)]
+    /// <summary>Opcode <c>0x6120</c>. Queries, enters, leaves or claims from the challenge tower (ADR-095).</summary>
+    [PacketOpcode(AdventureOpCode.TowerCommand)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(5, 5)]
     [PacketTimeout(5_000)]

@@ -13,7 +13,7 @@ using Carbon.Application.Chat;
 using Carbon.Application.Mail;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Mail;
 using Carbon.Economy;
 using Carbon.Host.Tests.Fakes;
 using Carbon.Infrastructure.Persistence;

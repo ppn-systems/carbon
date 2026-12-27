@@ -5,7 +5,7 @@ using System;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Contracts.Identity;
+using Carbon.Contracts.Identity.Passwords;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Graphics.Batching.Common;

@@ -2,7 +2,8 @@
 
 using System.Text.Json.Serialization;
 using Carbon.Combat.Attacks;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Attacks;
+using Carbon.Contracts.Entities.Presence;
 
 namespace Carbon.Creatures.Definitions;
 

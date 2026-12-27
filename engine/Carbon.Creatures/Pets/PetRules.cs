@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Pets;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Serialization;
 using Carbon.Primitives.Validation;

@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Hosting;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Worlds;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Travel;
 

@@ -106,7 +106,7 @@ public sealed class CraftingWindowRecordTests : CraftingRecordTestBase
     {
         this.Stage.World.Inner.IsReady.Returns(true);
         this.Stage.World.Inner.ChunkWorld.Returns(new ChunkWorld2D(new ProceduralWorldGenerator(1337UL)));
-        this.Stage.World.Inner.RemoteEntities.Returns([new RemoteEntityView(1UL, Carbon.Contracts.Entities.EntityKind.Npc, "Crafter", default,
+        this.Stage.World.Inner.RemoteEntities.Returns([new RemoteEntityView(1UL, Carbon.Contracts.Entities.Presence.EntityKind.Npc, "Crafter", default,
             default, 8f, 1f, 1f, 1)]);
         this.Stage.World.Inner.GetNpcCapabilities(Arg.Any<ushort>()).Returns((Carbon.Progression.Actors.NpcCapabilities)ushort.MaxValue);
     }

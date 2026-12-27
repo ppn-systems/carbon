@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Adventures.Fishing;
+using Carbon.Contracts.Adventures.Fishing.S2C;
 using Xunit;
 
 namespace Carbon.Contracts.Tests;

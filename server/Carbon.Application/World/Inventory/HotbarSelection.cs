@@ -9,8 +9,8 @@ using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
 using Carbon.Application.World.Replication;
+using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
 using Carbon.Items.Catalog;
 using Carbon.Simulation.World;
 

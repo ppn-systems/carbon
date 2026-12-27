@@ -2,7 +2,7 @@
 
 using Carbon.Desktop.Ui.Controls;
 using System;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Mail;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Hud.Mail;

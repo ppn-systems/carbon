@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Identity;
+using Carbon.Contracts.Common.Characters;
+using Carbon.Contracts.Identity.Characters;
 using Carbon.Progression.Quests;
 
 namespace Carbon.Abstractions.Persistence;

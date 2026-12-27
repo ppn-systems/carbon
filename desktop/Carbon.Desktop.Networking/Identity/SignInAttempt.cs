@@ -3,8 +3,8 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Contracts.Identity;
-using Carbon.Contracts.Identity.S2C;
+using Carbon.Contracts.Identity.SignIn;
+using Carbon.Contracts.Identity.SignIn.S2C;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Networking.Connection;
 using Carbon.Desktop.Networking.Session;

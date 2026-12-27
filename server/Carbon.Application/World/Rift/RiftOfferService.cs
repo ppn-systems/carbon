@@ -4,8 +4,8 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
 
 namespace Carbon.Application.World.Rift;
 

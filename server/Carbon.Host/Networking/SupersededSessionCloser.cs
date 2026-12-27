@@ -3,8 +3,8 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Contracts.Social;
-using Carbon.Contracts.Social.S2C;
+using Carbon.Contracts.Social.Notices;
+using Carbon.Contracts.Social.Notices.S2C;
 using Microsoft.Extensions.Logging;
 using Nalix.Abstractions.Security;
 using Nalix.Codec.Pooling;

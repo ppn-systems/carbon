@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
-using Carbon.Contracts.Identity;
+using Carbon.Contracts.Identity.Characters;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;

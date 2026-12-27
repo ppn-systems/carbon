@@ -3,7 +3,7 @@
 using Carbon.Application.World.Pairs;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Exchange;
 
 namespace Carbon.Application.World.PlayerTrade;
 

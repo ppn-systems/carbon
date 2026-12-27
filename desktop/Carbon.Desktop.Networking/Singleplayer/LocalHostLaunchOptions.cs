@@ -83,7 +83,7 @@ internal static class LocalHostLaunchOptions
         }
 
         startInfo.Environment["CARBON_SINGLEPLAYER_DEFAULT_GAMEMODE"] =
-            world.DefaultGameMode == Carbon.Contracts.Common.GameMode.Creative ? "creative" : "survival";
+            world.DefaultGameMode == Carbon.Contracts.Common.Sidecar.GameMode.Creative ? "creative" : "survival";
 
         return (startInfo, tcpPort, udpPort, secret);
     }

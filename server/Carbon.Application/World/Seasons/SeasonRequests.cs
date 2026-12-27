@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Commands;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Seasons;
 
 namespace Carbon.Application.World.Seasons;
 

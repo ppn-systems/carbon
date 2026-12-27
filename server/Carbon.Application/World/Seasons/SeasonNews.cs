@@ -5,8 +5,8 @@ using System.Collections.Generic;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Common.Seasons;
+using Carbon.Contracts.Social.Notices;
 using Carbon.Economy.Seasons;
 
 namespace Carbon.Application.World.Seasons;

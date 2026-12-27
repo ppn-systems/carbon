@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Traders;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Controls;

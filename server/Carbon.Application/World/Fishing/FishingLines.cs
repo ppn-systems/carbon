@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Items.Containers;
 using Carbon.Simulation.World;
 

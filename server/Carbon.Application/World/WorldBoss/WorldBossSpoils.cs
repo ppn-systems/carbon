@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Application.World.Progression;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Creatures;
 using Carbon.Creatures.Scaling;
 using Carbon.Economy.WorldBoss;

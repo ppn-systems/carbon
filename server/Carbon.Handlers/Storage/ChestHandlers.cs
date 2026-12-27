@@ -8,7 +8,8 @@ using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.C2S;
+using Carbon.Contracts.Items.Storage;
+using Carbon.Contracts.Items.Storage.C2S;
 using Carbon.Handlers.Internal;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
@@ -35,7 +36,7 @@ public sealed class ChestHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x40D0</c>. Opens or closes a storage chest window; replies with <c>MutationResult</c> only on failure.</summary>
+    /// <summary>Opcode <c>0x5080</c>. Opens or closes a storage chest window; replies with <c>MutationResult</c> only on failure.</summary>
     [PacketOpcode(ItemOpCode.ChestOpen)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 10)]
@@ -54,7 +55,7 @@ public sealed class ChestHandlers
         }
     }
 
-    /// <summary>Opcode <c>0x40D1</c>. Moves items between the bag and a chest slot; replies with <c>MutationResult</c> only on failure.</summary>
+    /// <summary>Opcode <c>0x5082</c>. Moves items between the bag and a chest slot; replies with <c>MutationResult</c> only on failure.</summary>
     [PacketOpcode(ItemOpCode.ChestTransfer)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(40, 20)]
@@ -81,7 +82,7 @@ public sealed class ChestHandlers
         }
     }
 
-    /// <summary>Opcode <c>0x40D2</c>. Moves bag stacks into nearby chests; replies with <c>MutationResult</c> only on failure.</summary>
+    /// <summary>Opcode <c>0x5084</c>. Moves bag stacks into nearby chests; replies with <c>MutationResult</c> only on failure.</summary>
     [PacketOpcode(ItemOpCode.QuickStack)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(2, 2)]
@@ -100,7 +101,7 @@ public sealed class ChestHandlers
         }
     }
 
-    /// <summary>Opcode <c>0x40D3</c>. Starts or stops the totals pushes of nearby chests; replies with <c>MutationResult</c> only on failure.</summary>
+    /// <summary>Opcode <c>0x5086</c>. Starts or stops the totals pushes of nearby chests; replies with <c>MutationResult</c> only on failure.</summary>
     [PacketOpcode(ItemOpCode.StorageWatch)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]

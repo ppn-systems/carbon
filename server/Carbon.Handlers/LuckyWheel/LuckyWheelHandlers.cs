@@ -5,9 +5,10 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.C2S;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Adventures;
+using Carbon.Contracts.Adventures.LuckyWheel;
+using Carbon.Contracts.Adventures.LuckyWheel.C2S;
+using Carbon.Contracts.Adventures.LuckyWheel.S2C;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 using Nalix.Codec.Pooling;
@@ -28,8 +29,8 @@ public sealed class LuckyWheelHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x40F0</c>. Queues a <c>1x</c> or <c>10x</c> Lucky Wheel spin and answers with <see cref="LuckyWheelSpinResult"/> (ADR-082).</summary>
-    [PacketOpcode(ItemOpCode.LuckyWheelSpinRequest)]
+    /// <summary>Opcode <c>0x60E0</c>. Queues a <c>1x</c> or <c>10x</c> Lucky Wheel spin and answers with <see cref="LuckyWheelSpinResult"/> (ADR-082).</summary>
+    [PacketOpcode(AdventureOpCode.LuckyWheelSpinRequest)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
     [PacketTimeout(5_000)]

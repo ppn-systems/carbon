@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.StatusEffects;
-using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Entities.Vitals.S2C;
 
 namespace Carbon.Desktop.Networking.Replication;
 

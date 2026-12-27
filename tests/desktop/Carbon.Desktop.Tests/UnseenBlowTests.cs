@@ -2,7 +2,7 @@
 
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Entities.Attacks.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Networking.Replication;

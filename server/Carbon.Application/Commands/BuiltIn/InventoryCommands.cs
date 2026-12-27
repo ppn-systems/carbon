@@ -8,7 +8,6 @@ using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
 using Carbon.Application.Commands.Binding;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.Commands;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Application.Commands.Resolution;

@@ -2,7 +2,7 @@
 
 using System;
 using System.IO;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Growth;
 
 namespace Carbon.Progression.Config;
 

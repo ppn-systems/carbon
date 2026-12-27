@@ -2,7 +2,7 @@
 
 using System;
 using System.Globalization;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.GuildVault;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Social;
 

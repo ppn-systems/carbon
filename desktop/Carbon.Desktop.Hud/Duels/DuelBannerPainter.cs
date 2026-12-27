@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Duels;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.PlayerTrade;
 using Carbon.Desktop.Hud.Text;

@@ -15,8 +15,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Identity;
+using Carbon.Contracts.Common.Worlds;
+using Carbon.Contracts.Identity.Characters;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
@@ -230,18 +230,18 @@ public sealed class MultiplayerSessionTests
                 bool createdB = (await clientB.CreateCharacterAsync("herob", lookB).ConfigureAwait(true)).Succeeded;
                 createdB.Should().BeTrue();
                 IReadOnlyList<CharacterRosterEntry> freshRosterB = await clientB.ListCharactersAsync().ConfigureAwait(true);
-                freshRosterB.Should().ContainSingle(c => c.Name == "herob" && c.Class == Contracts.Identity.HeroArchetypeClass.None, "new heroes start classless (ADR-030)");
+                freshRosterB.Should().ContainSingle(c => c.Name == "herob" && c.Class == Contracts.Identity.Characters.HeroArchetypeClass.None, "new heroes start classless (ADR-030)");
 
                 // herob stands in for a hero created before ADR-030: an Arcanist that kept its class and starter staff.
                 InventoryContainer arcanistKit = new(PlayerInventoryLayout.TotalCapacity);
-                StarterGameCatalog.GrantStarterLoadout(arcanistKit, (byte)Contracts.Identity.HeroArchetypeClass.Arcanist);
+                StarterGameCatalog.GrantStarterLoadout(arcanistKit, (byte)Contracts.Identity.Characters.HeroArchetypeClass.Arcanist);
                 CharacterRecord? heroBRecord = await characters.FindByIdAsync(freshRosterB[0].CharacterId).ConfigureAwait(true);
-                await characters.SaveBatchAsync([heroBRecord! with { Class = Contracts.Identity.HeroArchetypeClass.Arcanist, InventoryBlob = InventoryBinaryCodec.Serialize(arcanistKit) }]).ConfigureAwait(true);
+                await characters.SaveBatchAsync([heroBRecord! with { Class = Contracts.Identity.Characters.HeroArchetypeClass.Arcanist, InventoryBlob = InventoryBinaryCodec.Serialize(arcanistKit) }]).ConfigureAwait(true);
                 IReadOnlyList<CharacterRosterEntry> rosterB = await clientB.ListCharactersAsync().ConfigureAwait(true);
                 rosterB.Should().ContainSingle(c =>
                     c.Name == "herob" &&
                     c.Look == lookB &&
-                    c.Class == Contracts.Identity.HeroArchetypeClass.Arcanist);
+                    c.Class == Contracts.Identity.Characters.HeroArchetypeClass.Arcanist);
 
                 float initialX = rosterA[0].PositionX;
 
@@ -250,7 +250,7 @@ public sealed class MultiplayerSessionTests
                 InventoryContainer freshBag = new(PlayerInventoryLayout.TotalCapacity);
                 InventoryBinaryCodec.TryDeserializeInto(heroARecord!.InventoryBlob, freshBag).Should().BeTrue();
                 freshBag.Slots.ToArray().Should().OnlyContain(s => s.IsEmpty, "a hero created over the wire arrives with nothing (ADR-030)");
-                heroARecord.Class.Should().Be(Contracts.Identity.HeroArchetypeClass.None);
+                heroARecord.Class.Should().Be(Contracts.Identity.Characters.HeroArchetypeClass.None);
 
                 // The rest of this scenario swings tools and places walls, so HeroA gets the pre-ADR-030 Vanguard kit.
                 InventoryContainer vanguardKit = new(PlayerInventoryLayout.TotalCapacity);
@@ -291,8 +291,8 @@ public sealed class MultiplayerSessionTests
 
                 (bool enteredB, _) = await clientB.EnterWorldAsync(rosterB[0].CharacterId).ConfigureAwait(true);
                 enteredB.Should().BeTrue();
-                clientB.Growth.HeroClass.Should().Be(Contracts.Identity.HeroArchetypeClass.Arcanist);
-                clientB.LocalCharacterTraits.HasFlag(Contracts.Common.CharacterTraits.StarterLoadoutGranted).Should().BeTrue();
+                clientB.Growth.HeroClass.Should().Be(Contracts.Identity.Characters.HeroArchetypeClass.Arcanist);
+                clientB.LocalCharacterTraits.HasFlag(Contracts.Common.Characters.CharacterTraits.StarterLoadoutGranted).Should().BeTrue();
                 clientB.IsUdpActive.Should().BeTrue();
                 clientB.CopyInventorySlots(copiedSlots);
                 copiedSlots[2].ItemId.Should().Be(StarterGameCatalog.ArcaneStaff);
@@ -592,11 +592,11 @@ public sealed class MultiplayerSessionTests
         MultiplayerSession session = new(new ServerOptions(), new PathOptions { ConfigCacheDirectory = cacheDir });
         await using (session.ConfigureAwait(true))
         {
-            using Contracts.Items.S2C.TowerStatus push = new() { Phase = Contracts.Items.TowerPhase.Fighting, Floor = 3, SecondsLeft = 100 };
+            using Contracts.Adventures.Towers.S2C.TowerStatus push = new() { Phase = Contracts.Adventures.Towers.TowerPhase.Fighting, Floor = 3, SecondsLeft = 100 };
             session.Feature<TowerSession>().OnStatus(push);
             session.Tower.View.IsRunning.Should().BeTrue();
 
-            using Contracts.Maps.S2C.WorldZoneTransfer home = new()
+            using Contracts.Maps.Travel.S2C.WorldZoneTransfer home = new()
             {
                 PlayerNetworkId = 10UL,
                 WorldId = "skyhaven",
@@ -633,7 +633,7 @@ public sealed class MultiplayerSessionTests
                     frequency: 0.02f,
                     position: Vector2.Zero));
 
-                using Contracts.Maps.S2C.WorldZoneTransfer transfer = new()
+                using Contracts.Maps.Travel.S2C.WorldZoneTransfer transfer = new()
                 {
                     PlayerNetworkId = 10UL,
                     WorldId = "overworld",
@@ -647,10 +647,10 @@ public sealed class MultiplayerSessionTests
                 };
                 session.Feature<WorldJourney>().OnWorldZoneTransfer(transfer);
 
-                using Contracts.Entities.S2C.EntitySpawn spawn = new()
+                using Contracts.Entities.Presence.S2C.EntitySpawn spawn = new()
                 {
                     NetworkId = 9001UL,
-                    Kind = Contracts.Entities.EntityKind.Monster,
+                    Kind = Contracts.Entities.Presence.EntityKind.Monster,
                     ArchetypeId = 101,
                     Name = "Wild Slime",
                     PositionX = 132f,
@@ -664,7 +664,7 @@ public sealed class MultiplayerSessionTests
 
                 session.Update(1.0 / 30.0, Vector2.Zero, sprint: false);
 
-                session.RemoteEntities.Should().ContainSingle(e => e.NetworkId == 9001UL && e.Kind == Contracts.Entities.EntityKind.Monster);
+                session.RemoteEntities.Should().ContainSingle(e => e.NetworkId == 9001UL && e.Kind == Contracts.Entities.Presence.EntityKind.Monster);
             }
         }
         finally

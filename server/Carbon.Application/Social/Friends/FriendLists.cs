@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
 using Carbon.Application.Persistence;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Notices;
 using Carbon.Progression.Achievements;
 
 namespace Carbon.Application.Social.Friends;

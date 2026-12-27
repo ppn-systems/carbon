@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Maps;
-using Carbon.Contracts.Maps.S2C;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Common.Sidecar;
+using Carbon.Contracts.Common.Wire;
+using Carbon.Contracts.Maps.Environment;
+using Carbon.Contracts.Maps.Environment.S2C;
 using Carbon.Contracts.Social.Commands;
-using Carbon.Contracts.Social.C2S;
-using Carbon.Contracts.Social.S2C;
+using Carbon.Contracts.Social.Commands.C2S;
+using Carbon.Contracts.Social.Commands.S2C;
 using Xunit;
 
 namespace Carbon.Contracts.Tests;

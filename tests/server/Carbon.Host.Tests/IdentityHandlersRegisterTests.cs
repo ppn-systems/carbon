@@ -6,15 +6,15 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.World;
-using Carbon.Contracts.Identity;
-using Carbon.Contracts.Identity.C2S;
+using Carbon.Contracts.Common.Wire;
+using Carbon.Contracts.Identity.SignIn;
+using Carbon.Contracts.Identity.SignIn.C2S;
 using Carbon.Host.Composition;
 using Nalix.Abstractions.Networking;
 using Nalix.Abstractions.Networking.Packets;
 using NSubstitute;
 using Xunit;
 using Carbon.Abstractions.Session;
-using Carbon.Contracts.Common;
 using Nalix.Codec.DataFrames;
 using Nalix.Framework.Memory.Objects;
 

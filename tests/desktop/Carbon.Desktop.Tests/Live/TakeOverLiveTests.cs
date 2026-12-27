@@ -3,9 +3,10 @@
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Contracts.Items.C2S;
-using Carbon.Contracts.Social;
-using Carbon.Contracts.Social.S2C;
+using Carbon.Contracts.Items.Inventory.C2S;
+using Carbon.Contracts.Social.Notices;
+using Carbon.Contracts.Social.Notices.S2C;
+using Carbon.Contracts.Social.Parties;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;

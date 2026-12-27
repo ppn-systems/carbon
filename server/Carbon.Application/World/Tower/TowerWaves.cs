@@ -2,9 +2,9 @@
 
 using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Entropy;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Adventures.Towers;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Economy.Tower;
-using Carbon.Contracts.Items;
 using Carbon.Items.Tower;
 using Carbon.Maps.Tower;
 using Carbon.Primitives.Random;

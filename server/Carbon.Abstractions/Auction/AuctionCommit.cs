@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Abstractions.Persistence;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Auctions;
 
 namespace Carbon.Abstractions.Auction;
 

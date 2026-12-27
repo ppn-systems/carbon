@@ -4,7 +4,7 @@ using System;
 using System.Linq;
 using System.Reflection;
 using System.Text;
-using Carbon.Contracts.Identity.C2S;
+using Carbon.Contracts.Identity.Characters.C2S;
 using Nalix.Abstractions.Serialization;
 using Xunit;
 

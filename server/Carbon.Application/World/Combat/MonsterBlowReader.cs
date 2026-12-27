@@ -3,7 +3,7 @@
 using System.Collections.Generic;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Progression;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Attacks;
 using Carbon.Creatures;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;

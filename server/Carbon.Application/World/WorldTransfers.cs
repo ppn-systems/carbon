@@ -10,6 +10,7 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World.FastTravel;
 using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Worlds;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Worlds;
 using Microsoft.Extensions.Logging;

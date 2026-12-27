@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
@@ -224,7 +224,7 @@ public sealed class HudUiScaleTests : IDisposable
     {
         RecordingWorldSession session = new();
         await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
-        TraderView smith = new(1, Carbon.Contracts.Items.TraderKind.Blacksmith, 0, DateTimeOffset.MaxValue, [], [], [], [], [], [], CanRepair: true);
+        TraderView smith = new(1, Carbon.Contracts.Items.Traders.TraderKind.Blacksmith, 0, DateTimeOffset.MaxValue, [], [], [], [], [], [], CanRepair: true);
         _hud.TradeWindow.Show(smith);
         Vector2? repairButton = null;
         foreach (Vector2 canvas in CanvasGrid(step: 4f))

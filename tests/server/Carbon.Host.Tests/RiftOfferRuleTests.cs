@@ -3,7 +3,7 @@
 using System;
 using System.Linq;
 using Carbon.Application.World.Rift;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Items.Rift;
 using FluentAssertions;
 using Xunit;

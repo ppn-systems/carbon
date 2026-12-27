@@ -3,7 +3,7 @@
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Towers;
 using Carbon.Economy.Tower;
 using Carbon.Progression.Actors;
 using Carbon.Simulation.ECS;

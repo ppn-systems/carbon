@@ -7,7 +7,9 @@ using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
-using Carbon.Contracts.Maps.S2C;
+using Carbon.Contracts.Maps.Building.S2C;
+using Carbon.Contracts.Maps.Farming.S2C;
+using Carbon.Contracts.Maps.Harvesting.S2C;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 

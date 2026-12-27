@@ -3,8 +3,8 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Contracts.Config.C2S;
-using Carbon.Contracts.Config.S2C;
+using Carbon.Contracts.Config.Documents.C2S;
+using Carbon.Contracts.Config.Documents.S2C;
 
 namespace Carbon.Abstractions.Configuration;
 

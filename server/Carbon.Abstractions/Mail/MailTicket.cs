@@ -4,7 +4,7 @@ using Carbon.Items.Containers;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Mail;
 using Carbon.Abstractions.World;
 
 namespace Carbon.Abstractions.Mail;

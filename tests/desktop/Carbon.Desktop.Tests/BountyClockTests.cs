@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Threading;
-using Carbon.Contracts.Maps.S2C;
+using Carbon.Contracts.Maps.Environment.S2C;
 using Carbon.Desktop.Networking.Bounties;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;

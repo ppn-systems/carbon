@@ -7,10 +7,11 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
-using Carbon.Contracts.Entities.C2S;
+using Carbon.Contracts.Entities.Presence.C2S;
 using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.C2S;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Items.Crafting.C2S;
+using Carbon.Contracts.Items.Inventory.C2S;
+using Carbon.Contracts.Items.Inventory.S2C;
 using Carbon.Handlers.Internal;
 using Carbon.Items.Containers;
 using Nalix.Abstractions.Networking.Packets;
@@ -35,7 +36,7 @@ public sealed class InventoryHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x4001</c>. Streams active inventory slots ending in a terminator.</summary>
+    /// <summary>Opcode <c>0x5000</c>. Streams active inventory slots ending in a terminator.</summary>
     [PacketOpcode(ItemOpCode.InventoryRequest)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(5, 5)]
@@ -85,14 +86,14 @@ public sealed class InventoryHandlers
         await sender.ReplyAsync(terminator, ct).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x4002</c>. Updates the active hotbar tool slot (adjusting tool harvest tier).</summary>
+    /// <summary>Opcode <c>0x5002</c>. Updates the active hotbar tool slot (adjusting tool harvest tier).</summary>
     [PacketOpcode(ItemOpCode.SelectHotbarSlot)]
     [PacketPermission(PermissionLevel.USER)]
     public ValueTask HandleSelectHotbarSlotAsync(IPacketContext<SelectHotbarSlot> context) =>
         PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.SelectHotbarSlot, (connId, req) =>
             _inventory.Resolve(connId).SubmitSelectHotbarSlotAsync(connId, req.SlotIndex));
 
-    /// <summary>Opcode <c>0x4003</c>. Validates and executes a crafting recipe request.</summary>
+    /// <summary>Opcode <c>0x5040</c>. Validates and executes a crafting recipe request.</summary>
     [PacketOpcode(ItemOpCode.CraftItem)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
@@ -101,14 +102,14 @@ public sealed class InventoryHandlers
         PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.CraftItem, (connId, req) =>
             _inventory.Resolve(connId).SubmitCraftRecipeAsync(connId, req.RecipeId, req.Quantity));
 
-    /// <summary>Opcode <c>0x4004</c>. Moves, swaps, merges, or equips items between slots (<c>0..39</c>).</summary>
+    /// <summary>Opcode <c>0x5004</c>. Moves, swaps, merges, or equips items between slots (<c>0..39</c>).</summary>
     [PacketOpcode(ItemOpCode.MoveInventorySlot)]
     [PacketPermission(PermissionLevel.USER)]
     public ValueTask HandleMoveInventorySlotAsync(IPacketContext<MoveInventorySlot> context) =>
         PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.MoveInventorySlot, (connId, req) =>
             _inventory.Resolve(connId).SubmitMoveInventorySlotAsync(connId, req.FromSlot, req.ToSlot, req.ExpectedItemId));
 
-    /// <summary>Opcode <c>0x4006</c>. Drops an inventory stack onto the ground as pickupable loot.</summary>
+    /// <summary>Opcode <c>0x5006</c>. Drops an inventory stack onto the ground as pickupable loot.</summary>
     [PacketOpcode(ItemOpCode.DropInventoryItem)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
@@ -116,14 +117,14 @@ public sealed class InventoryHandlers
         PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.DropInventoryItem, (connId, req) =>
             _inventory.Resolve(connId).SubmitDropInventoryItemAsync(connId, req.SlotIndex, req.Quantity, req.ExpectedItemId));
 
-    /// <summary>Opcode <c>0x400A</c>. Moves part of a bag stack into another bag slot (ADR-020).</summary>
+    /// <summary>Opcode <c>0x5008</c>. Moves part of a bag stack into another bag slot (ADR-020).</summary>
     [PacketOpcode(ItemOpCode.SplitInventorySlot)]
     [PacketPermission(PermissionLevel.USER)]
     public ValueTask HandleSplitInventorySlotAsync(IPacketContext<SplitInventorySlot> context) =>
         PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.SplitInventorySlot, (connId, req) =>
             _inventory.Resolve(connId).SubmitSplitInventorySlotAsync(connId, req.FromSlot, req.ToSlot, req.Quantity, req.ExpectedItemId));
 
-    /// <summary>Opcode <c>0x400B</c>. Merges and sorts the backpack on the server (ADR-020).</summary>
+    /// <summary>Opcode <c>0x500A</c>. Merges and sorts the backpack on the server (ADR-020).</summary>
     [PacketOpcode(ItemOpCode.SortInventory)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
@@ -131,7 +132,7 @@ public sealed class InventoryHandlers
         PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.SortInventory, (connId, _) =>
             _inventory.Resolve(connId).SubmitSortInventoryAsync(connId));
 
-    /// <summary>Opcode <c>0x400C</c>. Destroys items in a slot permanently (ADR-020).</summary>
+    /// <summary>Opcode <c>0x500C</c>. Destroys items in a slot permanently (ADR-020).</summary>
     [PacketOpcode(ItemOpCode.DestroyInventoryItem)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
@@ -139,7 +140,7 @@ public sealed class InventoryHandlers
         PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.DestroyInventoryItem, (connId, req) =>
             _inventory.Resolve(connId).SubmitDestroyInventoryItemAsync(connId, req.SlotIndex, req.Quantity, req.ExpectedItemId));
 
-    /// <summary>Opcode <c>0x1203</c>. Queues a ground loot pickup attempt.</summary>
+    /// <summary>Opcode <c>0x4020</c>. Queues a ground loot pickup attempt.</summary>
     [PacketOpcode(EntityOpCode.PickupLoot)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]

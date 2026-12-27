@@ -8,7 +8,7 @@ using Carbon.Application.World.Commands;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Mail;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Handover;
 using Carbon.Items.Catalog;

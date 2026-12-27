@@ -6,7 +6,7 @@ using System.Numerics;
 using Carbon.Application.World.Players;
 using Carbon.Simulation.World;
 using Carbon.Application.World.Actors;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Simulation.ECS;
 
 namespace Carbon.Application.World.Construction;

@@ -2,7 +2,7 @@
 
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Commands;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Items.Forge;
 using System.Threading.Tasks;
 
 namespace Carbon.Application.World.Inventory;

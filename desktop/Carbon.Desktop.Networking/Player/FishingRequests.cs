@@ -2,8 +2,8 @@
 
 using System;
 using System.Threading.Tasks;
+using Carbon.Contracts.Adventures.Fishing.C2S;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items.C2S;
 using Carbon.Desktop.Networking.Session;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Transport;

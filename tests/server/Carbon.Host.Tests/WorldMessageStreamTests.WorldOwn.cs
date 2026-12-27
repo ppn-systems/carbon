@@ -13,8 +13,10 @@ using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Combat.War;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Entities.Pets;
+using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Social.GuildWars;
+using Carbon.Contracts.Social.Guilds;
 using Carbon.Creatures;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
@@ -42,7 +44,7 @@ public sealed partial class WorldMessageStreamTests
 
         private AuthoritativeWorld Wild(CreatureContent creatures, Carbon.Maps.Props.Growth.PropRegrowthRules? regrowth = null) => TestWorld.Create(this.Sink, d => d with
         {
-            WorldKind = Carbon.Contracts.Common.WorldKind.Overworld,
+            WorldKind = Carbon.Contracts.Common.Worlds.WorldKind.Overworld,
             CharacterStore = _characters,
             WorldRows = new InMemoryWorldRowsStore(characters: _characters),
             Economy = s_economy.Value,
@@ -266,7 +268,7 @@ public sealed partial class WorldMessageStreamTests
         {
             const ulong Hero = 51UL;
             CreatureContent creatures = TestCreatures.WithoutWanderers();
-            AuthoritativeWorld world = this.Wild(creatures, RegrowthWorldFixture.Rules(forageSeconds: 4, deferWithinTiles: 3, bushSeconds: 6));
+            AuthoritativeWorld world = this.Wild(creatures, RegrowthWorldFixture.Rules(deferWithinTiles: 3, bushSeconds: 6));
             Action<int> step = this.Stepper(world.StepFixedTick);
             this.Sink.Note("enter", world.TryEnterWorld(Hero, this.Character("Grower", "overworld", world.DefaultSpawnWorldPosition)));
             PlayerState hero = State(world, Hero);

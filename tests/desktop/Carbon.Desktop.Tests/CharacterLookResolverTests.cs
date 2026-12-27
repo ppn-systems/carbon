@@ -3,7 +3,7 @@
 using System.Text;
 using FluentAssertions;
 using Xunit;
-using Carbon.Contracts.Identity;
+using Carbon.Contracts.Identity.Characters;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;

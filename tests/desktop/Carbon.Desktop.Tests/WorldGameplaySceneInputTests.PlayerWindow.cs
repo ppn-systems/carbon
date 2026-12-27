@@ -180,7 +180,7 @@ public sealed partial class WorldGameplaySceneInputTests
         this.OpenBagWith(StarterGameCatalog.IronSword, 1);
         this.Click(MouseButton.Left, SlotAt(FirstSlot));
 
-        _session.Death.View.Returns(new DeathView(Contracts.Common.DeathCause.Monster, 0, "monster.wild_slime.name"));
+        _session.Death.View.Returns(new DeathView(Contracts.Entities.Death.DeathCause.Monster, 0, "monster.wild_slime.name"));
         this.Frame();
         _session.Death.View.Returns((DeathView?)null);
         this.Frame();

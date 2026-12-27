@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Identity;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Identity.Characters;
+using Carbon.Contracts.Social.Guilds;
 using Carbon.Desktop.Abstractions.Localization;
 
 namespace Carbon.Desktop.Hud.Social;

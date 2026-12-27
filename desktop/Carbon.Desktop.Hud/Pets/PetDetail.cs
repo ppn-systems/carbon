@@ -64,7 +64,7 @@ internal sealed class PetDetail
     {
         RectangleF name = layout.Name;
         StageMoment moment = moments.Look(selected, f.AnimTime, in style);
-        float swell = moment.Running && moments.Result == Contracts.Entities.PetResult.LevelUp ? moment.Scale : 1f;
+        float swell = moment.Running && moments.Result == Contracts.Entities.Pets.PetResult.LevelUp ? moment.Scale : 1f;
         float scale = UiMetrics.CaptionScale * swell;
         float standing = f.Font.MeasureString(words.Standing, TextLayoutOptions.Default, scale).Width;
         Text(in f, words.Name, new Vector2(name.X, name.Y), name.Width - standing - 8f, UiPalette.TextPrimary, UiMetrics.TitleScale);

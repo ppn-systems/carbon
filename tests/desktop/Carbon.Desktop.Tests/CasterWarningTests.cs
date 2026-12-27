@@ -3,8 +3,10 @@
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Threading.Tasks;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Entities.Attacks;
+using Carbon.Contracts.Entities.Attacks.S2C;
+using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Entities.Presence.S2C;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Rendering.Effects;

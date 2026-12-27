@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Text;
 using Carbon.Abstractions.Commands;
 using Carbon.Application.Commands.Selectors;
-using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.Commands;
 
 namespace Carbon.Application.Commands.Binding;

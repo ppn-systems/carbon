@@ -6,8 +6,8 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
-using Carbon.Contracts.Identity.C2S;
-using Carbon.Contracts.Identity.S2C;
+using Carbon.Contracts.Identity.Tokens.C2S;
+using Carbon.Contracts.Identity.Tokens.S2C;
 using Carbon.Handlers.Internal;
 using Carbon.Handlers.Session;
 using Nalix.Abstractions.Networking.Packets;
@@ -34,7 +34,7 @@ public sealed class RememberTokenHandlers
         _loopback = loopback ?? throw new ArgumentNullException(nameof(loopback));
     }
 
-    /// <summary>Opcode <c>0x0107</c>. Issues a remember-me token for the signed-in account.</summary>
+    /// <summary>Opcode <c>0x2020</c>. Issues a remember-me token for the signed-in account.</summary>
     [PacketOpcode(IdentityOpCode.RememberTokenRequest)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketEncryption(true)]
@@ -63,7 +63,7 @@ public sealed class RememberTokenHandlers
         await SendRememberTokenAsync(sender, OpStatus.Ok, issued.Token, issued.ExpiresAtUtc.ToUnixTimeSeconds(), ct).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x0109</c>. Revokes a remember-me token; holding the token is the authority.</summary>
+    /// <summary>Opcode <c>0x2024</c>. Revokes a remember-me token; holding the token is the authority.</summary>
     [PacketOpcode(IdentityOpCode.RememberTokenRevoke)]
     [PacketPermission(PermissionLevel.NONE)]
     [PacketEncryption(true)]

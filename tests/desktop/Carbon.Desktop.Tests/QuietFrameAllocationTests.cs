@@ -9,8 +9,8 @@ using System.Net;
 using System.Net.Sockets;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Common.Worlds;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
@@ -64,7 +64,7 @@ public sealed class QuietFrameAllocationTests
                     position: Vector2.Zero));
                 for (ulong id = 9001UL; id <= 9008UL; id++)
                 {
-                    using Contracts.Entities.S2C.EntitySpawn spawn = new()
+                    using Contracts.Entities.Presence.S2C.EntitySpawn spawn = new()
                     {
                         NetworkId = id,
                         Kind = EntityKind.Monster,

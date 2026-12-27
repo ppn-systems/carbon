@@ -6,7 +6,7 @@ using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Seasons;
 using Carbon.Economy.Loot;
 using Carbon.Items.Containers;
 using Carbon.Primitives.Random;

@@ -6,7 +6,7 @@ using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Menu.ModPacks;
 using Carbon.Desktop.Hud.Settings;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Items.Definitions;
 
 namespace Carbon.ScreenshotTool;

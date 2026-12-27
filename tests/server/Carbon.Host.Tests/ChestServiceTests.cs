@@ -13,7 +13,7 @@ using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Economy;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;

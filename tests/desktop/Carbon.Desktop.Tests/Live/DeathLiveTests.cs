@@ -4,7 +4,7 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities.C2S;
+using Carbon.Contracts.Entities.Death.C2S;
 using FluentAssertions;
 using Xunit;
 

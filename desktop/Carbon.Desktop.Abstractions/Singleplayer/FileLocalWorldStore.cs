@@ -7,7 +7,7 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 using Carbon.Configuration.Files;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Sidecar;
 using Carbon.Configuration.Ini;
 
 namespace Carbon.Desktop.Abstractions.Singleplayer;

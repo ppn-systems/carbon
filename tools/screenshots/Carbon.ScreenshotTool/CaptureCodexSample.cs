@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Adventures.Codex.S2C;
 using Carbon.Creatures.Definitions;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Codex;

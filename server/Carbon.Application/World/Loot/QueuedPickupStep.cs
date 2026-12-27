@@ -4,7 +4,7 @@ using System.Threading;
 using Carbon.Application.World.Acts;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Maps.Building;
 using Carbon.Simulation.World;
 

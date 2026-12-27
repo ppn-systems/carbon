@@ -3,8 +3,8 @@
 using System;
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.PlayerTrade;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Entities.Duels;
+using Carbon.Contracts.Items.Exchange;
 using FluentAssertions;
 using Xunit;
 using static Carbon.Host.Tests.AgreementFixture;

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Threading;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Sidecar;
 using Carbon.Progression.Modes;
 
 namespace Carbon.Application.World.Creative;

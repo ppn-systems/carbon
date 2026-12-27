@@ -2,8 +2,9 @@
 
 using System;
 using System.Threading;
-using Carbon.Contracts.Entities.S2C;
-using Carbon.Contracts.Identity.S2C;
+using Carbon.Contracts.Entities.Presence.S2C;
+using Carbon.Contracts.Entities.Vitals.S2C;
+using Carbon.Contracts.Identity.Characters.S2C;
 
 namespace Carbon.Desktop.Networking.Player;
 

@@ -3,7 +3,7 @@
 using System;
 using System.IO;
 using System.Linq;
-using Carbon.Contracts.Config;
+using Carbon.Contracts.Config.Documents;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

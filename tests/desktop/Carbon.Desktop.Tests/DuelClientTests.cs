@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Entities.S2C;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Entities.Duels;
+using Carbon.Contracts.Entities.Duels.S2C;
+using Carbon.Contracts.Social.Chat;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Hud.Text;
 using Carbon.Desktop.Networking.Duels;

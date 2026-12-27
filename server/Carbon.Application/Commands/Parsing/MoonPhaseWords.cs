@@ -2,8 +2,8 @@
 
 using System.Collections.Generic;
 using System.Globalization;
-using Carbon.Contracts.Maps;
-using Carbon.Contracts.Maps.S2C;
+using Carbon.Contracts.Maps.Environment;
+using Carbon.Contracts.Maps.Environment.S2C;
 
 namespace Carbon.Application.Commands.Parsing;
 

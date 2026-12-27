@@ -4,8 +4,10 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Config;
-using Carbon.Contracts.Config.C2S;
-using Carbon.Contracts.Config.S2C;
+using Carbon.Contracts.Config.Documents.C2S;
+using Carbon.Contracts.Config.Documents.S2C;
+using Carbon.Contracts.Config.ModAssets.C2S;
+using Carbon.Contracts.Config.ModAssets.S2C;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Modding;
 using Nalix.Abstractions.Networking.Packets;
@@ -34,7 +36,7 @@ public sealed partial class ConfigHandlers
     }
 
     /// <summary>
-    /// Opcode <c>0x0201</c>. Streams the requested documents. A rejected request still ends the client's stream with a
+    /// Opcode <c>0x1000</c>. Streams the requested documents. A rejected request still ends the client's stream with a
     /// terminator; a stale request is first answered with the current manifest so the client re-syncs against it.
     /// </summary>
     [PacketOpcode(ConfigOpCode.Request)]
@@ -75,7 +77,7 @@ public sealed partial class ConfigHandlers
     }
 
     /// <summary>
-    /// Opcode <c>0x0202</c>. Streams requested server mod asset files (ADR-071). Rejected or empty requests always
+    /// Opcode <c>0x1020</c>. Streams requested server mod asset files (ADR-071). Rejected or empty requests always
     /// terminate the stream cleanly; stale requests resend the current <see cref="ModAssetManifest"/> first.
     /// </summary>
     [PacketOpcode(ConfigOpCode.AssetRequest)]

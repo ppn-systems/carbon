@@ -6,7 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Persistence;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Rifts;
 
 namespace Carbon.Application.World.Rift;
 

@@ -3,7 +3,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Contracts.Identity.S2C;
+using Carbon.Contracts.Identity.SignIn.S2C;
 using Nalix.Abstractions.Primitives;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;

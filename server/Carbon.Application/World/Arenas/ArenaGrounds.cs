@@ -6,7 +6,7 @@ using Carbon.Simulation.World;
 using System;
 using Carbon.AI.Components;
 using Carbon.Application.World.Actors;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;

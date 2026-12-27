@@ -6,8 +6,8 @@ using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Application.World;
 using Carbon.Application.World.Actors;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Common.Worlds;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Economy;
 using Carbon.Testing;
 

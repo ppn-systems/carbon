@@ -3,9 +3,9 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.C2S;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Items.Exchange;
+using Carbon.Contracts.Items.Exchange.C2S;
+using Carbon.Contracts.Items.Exchange.S2C;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Containers;

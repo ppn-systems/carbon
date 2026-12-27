@@ -18,10 +18,14 @@ using Carbon.Application.World.Replication.Sending;
 using Carbon.Combat.Attacks;
 using Carbon.Combat.Statuses;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Adventures.Fishing;
+using Carbon.Contracts.Common.Seasons;
+using Carbon.Contracts.Common.Worlds;
+using Carbon.Contracts.Entities.Death;
+using Carbon.Contracts.Entities.Duels;
+using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Entities.Vitals;
+using Carbon.Contracts.Social.Parties;
 using Carbon.Creatures;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
@@ -270,7 +274,7 @@ internal sealed class FallScene(TranscriptSink text, ManualClock clock, GameEcon
         text.Note("admin SetTime", await stage.AnswerAsync(
             world.Features.Admin.SubmitAdminActionAsync(new WorldAdminRequest(WorldAdminActionKind.SetTime, Ada, 0UL, string.Empty, 23f, 0f, 0L, 0L, false)))
             .ConfigureAwait(false));
-        await AdminAsync(WorldAdminActionKind.SetNightEvent, Ada, 0UL, (long)Carbon.Contracts.Maps.NightEventKind.BloodMoon).ConfigureAwait(false);
+        await AdminAsync(WorldAdminActionKind.SetNightEvent, Ada, 0UL, (long)Carbon.Contracts.Maps.Environment.NightEventKind.BloodMoon).ConfigureAwait(false);
         WorldEnvironmentSnapshot sky = world.Features.AdminReads.GetEnvironmentSnapshot();
         text.Note($"blood moon {sky.ActiveNightEvent} {sky.NightEventPhase}");
         marks.Add("blood moon BloodMoon Active");

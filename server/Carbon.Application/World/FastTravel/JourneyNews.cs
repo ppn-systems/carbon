@@ -2,7 +2,7 @@
 
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Maps.Travel;
 
 namespace Carbon.Application.World.FastTravel;
 

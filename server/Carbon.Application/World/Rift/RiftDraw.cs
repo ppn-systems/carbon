@@ -4,7 +4,7 @@ using System;
 using System.Threading;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Hosting;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Economy.Rift;
 using Carbon.Primitives.Random;
 

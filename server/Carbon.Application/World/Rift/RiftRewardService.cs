@@ -4,7 +4,7 @@ using System;
 using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Deeds;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Economy.Rift;
 using Carbon.Items.Rift;
 using Carbon.Progression.Achievements;

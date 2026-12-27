@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Identity;
+using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Identity.Characters;
 using Carbon.Desktop.Abstractions.World.Combat;
 
 namespace Carbon.Desktop.Abstractions.World;

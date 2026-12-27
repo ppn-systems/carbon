@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Threading.Tasks;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Guilds;
 
 namespace Carbon.Application.Social.Applications;
 

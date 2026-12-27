@@ -141,12 +141,12 @@ public enum MapPropKind : byte
     DuneGrass = 24,
 
     /// <summary>
-    /// A few loose stones lying on the ground, gathered by hand (spawn clearing starter forage).
+    /// A few loose stones lying on the ground, gathered by hand; once picked up they are gone.
     /// </summary>
     LooseStones = 25,
 
     /// <summary>
-    /// A fallen branch lying on the ground, gathered by hand (spawn clearing starter forage).
+    /// A fallen branch lying on the ground, gathered by hand; once picked up it is gone.
     /// </summary>
     FallenBranch = 26,
 

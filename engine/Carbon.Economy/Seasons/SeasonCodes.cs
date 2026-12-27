@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Seasons;
 
 namespace Carbon.Economy.Seasons;
 

@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Common.Characters;
+using Carbon.Contracts.Entities.Skills;
 using Carbon.Abstractions.World.Sinks;
 
 namespace Carbon.Abstractions.World.Snapshots;

@@ -2,7 +2,7 @@
 
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Bounties;
 
 namespace Carbon.Abstractions.World.Commerce;
 

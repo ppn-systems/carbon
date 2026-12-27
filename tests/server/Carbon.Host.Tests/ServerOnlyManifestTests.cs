@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Config.S2C;
+using Carbon.Contracts.Config.Documents.S2C;
 using Carbon.Economy;
 using Carbon.Host.Composition;
 using Carbon.Infrastructure.Config;

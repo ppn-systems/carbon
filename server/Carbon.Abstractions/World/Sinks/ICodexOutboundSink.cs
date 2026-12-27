@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Abstractions.World.Codex;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Codex;
 
 namespace Carbon.Abstractions.World.Sinks;
 

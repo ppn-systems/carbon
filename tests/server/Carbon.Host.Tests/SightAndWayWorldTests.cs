@@ -5,7 +5,7 @@ using System.Numerics;
 using Carbon.AI.Components;
 using Carbon.Application.World.Players;
 using Carbon.Combat.Attacks;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Attacks;
 using Carbon.Creatures.Definitions;
 using Carbon.Maps.Building.Structures;
 using Carbon.Simulation.ECS;

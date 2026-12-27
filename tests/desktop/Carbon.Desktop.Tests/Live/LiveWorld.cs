@@ -8,7 +8,7 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Testing;
 using Carbon.Abstractions.Persistence;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Characters;
 using Carbon.Application.World;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Economy;

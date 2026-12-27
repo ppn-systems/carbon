@@ -3,8 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
-using Carbon.Contracts.Config;
-using Carbon.Contracts.Config.S2C;
+using Carbon.Contracts.Config.Documents;
+using Carbon.Contracts.Config.Documents.S2C;
 
 namespace Carbon.Configuration;
 

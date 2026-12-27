@@ -5,7 +5,7 @@ using Carbon.Application.World.StatusEffects;
 using Carbon.Application.World.WorldBoss;
 using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Pets;
 using Carbon.Creatures.Pets;
 using Carbon.Simulation.ECS;
 
