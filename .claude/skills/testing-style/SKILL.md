@@ -7,7 +7,7 @@ description: >-
 
 # Testing
 
-Tests mirror the source layers; put a test in the project that matches the code. Name it `Method_Scenario_ExpectedBehavior`.
+Tests mirror the source layers; put a test in the project that matches the code. Name it `<Method>_<Scenario>_<ExpectedBehavior>`.
 
 ## What a test must prove
 
