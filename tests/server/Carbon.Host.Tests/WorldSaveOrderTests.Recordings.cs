@@ -195,12 +195,13 @@ public sealed partial class WorldSaveOrderTests
                 rift Alda failed
                 hunt.upsert Alda
                 hunt.delete Bren
-                rows plots[] chunks[0,0] characters[Alda Bren] boards[Alda]
+                rows plots[] chunks[0,0] characters[Bren] boards[]
                 rights.grant
                 boards [Bren]
                 codex Alda
                 -- save 1: ok
                 rift Alda
+                rows plots[] chunks[] characters[Alda] boards[Alda]
                 -- save 2: ok
                 -- save 3: ok
                 """

@@ -28,7 +28,7 @@ internal sealed class RiftParts
         this.Exits = new RiftExits(runs, this.Waves, reports, bodies, built.Ground.Players, arenas);
         RiftItemRewards items = new(
             built.Ground.Tables, built.Ground.RewardDelivery, built.Character.Changes, built.Character.BagLocks, built.Ground.Shared.SystemMail);
-        RiftShare share = new(this.Payouts, built.Ground.RewardDelivery, built.Character.Changes, built.Character.Chat);
+        RiftShare share = new(this.Payouts, built.Character.RiftLedger, built.Ground.RewardDelivery, built.Character.Changes, built.Character.Chat);
         RiftRewardService rewards = new(
             built.Character.RiftLedger, share, items, built.Character.PlayerDeeds, built.Ground.Players, arenas, built.Ground.Time);
         this.Saves = new RiftProgressSaves(built.Character.RiftLedger, items, built.Ground.Logger);

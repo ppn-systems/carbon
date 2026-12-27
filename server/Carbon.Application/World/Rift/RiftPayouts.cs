@@ -14,15 +14,16 @@ namespace Carbon.Application.World.Rift;
 /// <summary>
 /// Gold of cleared rifts that could not be paid when the boss fell: the member was disconnected (ADR-106 D6) or the wallet
 /// had no room (ADR-120). The day's reward is taken then; the gold waits here, shared by the worlds of a server, until the
-/// character is in one of them with room for it. It lives only as long as the server runs.
+/// character is in one of them with room for it, and until the day's count that was taken is stored. It lives only as long as the server runs.
 /// </summary>
 internal sealed class RiftPayouts
 {
     private readonly ConcurrentDictionary<Guid, Debt> _owed = new();
 
     // A further reward is news again: the player is told the new sum.
-    public void Owe(Guid characterId, long gold) =>
-        _owed.AddOrUpdate(characterId, new Debt(gold, Told: false), (_, before) => new Debt(before.Gold + gold, Told: false));
+    public void Owe(Guid characterId, long gold, RiftLedger ledger) =>
+        _owed.AddOrUpdate(
+            characterId, new Debt(gold, ledger, Told: false), (_, before) => new Debt(before.Gold + gold, ledger, Told: false));
 
     /// <summary>Pays the members of this world who are owed. Call under the world lock.</summary>
     public void PayLocked(
@@ -37,7 +38,7 @@ internal sealed class RiftPayouts
         {
             PlayerState state = pair.Value;
             Guid id = state.SourceCharacter.Id;
-            if (!_owed.TryGetValue(id, out Debt debt) || bags.IsBagLocked(pair.Key))
+            if (!_owed.TryGetValue(id, out Debt debt) || bags.IsBagLocked(pair.Key) || debt.Ledger.IsUnsaved(id))
             {
                 continue;
             }
@@ -63,5 +64,5 @@ internal sealed class RiftPayouts
         }
     }
 
-    private readonly record struct Debt(long Gold, bool Told);
+    private readonly record struct Debt(long Gold, RiftLedger Ledger, bool Told);
 }

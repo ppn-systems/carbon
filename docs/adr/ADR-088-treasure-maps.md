@@ -18,7 +18,7 @@ Thế giới rất rộng nhưng sau khi có đủ mỏ và làng quen, người
 - **D6 — Vật phẩm (mã 385–387).** Bản đồ cũ, bản đồ bạc và bản đồ cổ, cho các bậc 1–2, 3–4 và 5–6. Nguồn: quái tinh anh, boss, rương hầm mộ và câu cá. Giao dịch được giữa người chơi.
 - **D7 — Phần thưởng.** `resources/config/treasure.json` nằm trong `Program.ServerOnlyDocuments`: vàng, nguyên liệu, cuộn phù phép và đôi khi bản đồ bậc kế tiếp. Giá trị trung bình của một kho báu bằng khoảng **30 phút** săn quái cùng bậc; tỉ lệ rơi nhắm tới một bản đồ mỗi **2 giờ** chơi. Có test kiểm cả hai.
 - **D8 — Gói tin (`0x4070–0x4077`).** C2S `TreasureDig` (`0x4070`: đào hoặc bỏ cuộc). S2C `TreasureStatus` (`0x4074`: vòng tròn, kết quả đào, trạng thái). Dùng bản đồ đi qua lệnh dùng vật phẩm sẵn có. `WireProtocol.Version` giữ **1**.
-- **D9 — Lưu trữ.** Migration `0036_treasure_hunt`: một dòng mỗi nhân vật (bậc, world, ô kho báu, tâm vòng tròn). Quái canh không lưu. Vàng dùng `CurrencyReason.Treasure = 23`.
+- **D9 — Lưu trữ.** Migration `0036_treasure_hunt`: một dòng mỗi nhân vật (bậc, world, ô kho báu, tâm vòng tròn). Quái canh không lưu. Vàng dùng `CurrencyReason.Treasure = 23`. Ngày 2026-12-27: nhân vật rời world khi cuộc săn chưa lưu được thì không world nào lưu túi của họ cho tới khi cuộc săn đã lưu (sổ nợ lưu của ADR-103 D9).
 
 ## Alternatives considered
 

@@ -26,8 +26,6 @@ public sealed class RecipeCatalogLoadTests
         catalog.Count.Should().Be(244);
         catalog.TryGetByCode("wood_plank", out CraftingRecipe? plank).Should().BeTrue();
         plank!.Station.Should().Be(CraftingStation.None);
-        plank.Skill.Should().Be(CraftingSkill.Carpentry);
-        plank.UnlockLevel.Should().Be(1);
     }
 
     [Fact]
@@ -38,6 +36,19 @@ public sealed class RecipeCatalogLoadTests
         Action load = () => RecipeCatalog.LoadFromJson(json, s_rules.ItemCatalog);
 
         load.Should().Throw<InvalidDataException>().WithMessage("*bogus*");
+    }
+
+    [Theory]
+    [InlineData("unlockLevel", "1")]
+    [InlineData("skillLevel", "0")]
+    [InlineData("skill", "\"carpentry\"")]
+    public void LoadFromJson_RecipeLevelKey_IsRejected(string key, string value)
+    {
+        string json = InsertIntoFirstRecipe(s_recipesJson, $"\"{key}\": {value},");
+
+        Action load = () => RecipeCatalog.LoadFromJson(json, s_rules.ItemCatalog);
+
+        load.Should().Throw<InvalidDataException>().WithMessage($"*{key}*");
     }
 
     [Fact]

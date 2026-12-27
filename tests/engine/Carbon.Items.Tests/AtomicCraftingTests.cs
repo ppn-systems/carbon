@@ -23,12 +23,9 @@ public sealed class AtomicCraftingTests
         Output: new ItemSlot(Plank, 4),
         Byproducts: [new ItemSlot(Sawdust, 2)],
         Station: CraftingStation.Workbench,
-        UnlockLevel: 3,
-        Skill: CraftingSkill.Carpentry,
-        SkillLevel: 2,
         Code: "saw");
 
-    private static readonly CraftContext s_atBench = new(CraftingStation.Workbench, CharacterLevel: 5, SkillLevel: 5);
+    private static readonly CraftContext s_atBench = new(CraftingStation.Workbench);
 
     [Fact]
     public void TryCraft_MultiOutput_ConsumesIngredientsAndAddsEveryOutput()
@@ -81,7 +78,6 @@ public sealed class AtomicCraftingTests
         CraftingRecipe recipe = SawRecipe();
 
         RecipeMatcher.TryCraft(bag, recipe, s_stacks, s_atBench with { Station = CraftingStation.Forge }).Failure.Should().Be(CraftError.WrongStation);
-        RecipeMatcher.TryCraft(bag, recipe, s_stacks, s_atBench with { SkillLevel = 1 }).Failure.Should().Be(CraftError.SkillTooLow);
         CraftOutcome missing = RecipeMatcher.TryCraft(bag, recipe with { Ingredients = [new RecipeIngredient(Log, 2)] }, s_stacks, s_atBench);
         missing.Failure.Should().Be(CraftError.MissingIngredients);
         missing.Status.Should().Be(OpStatus.Conflict);

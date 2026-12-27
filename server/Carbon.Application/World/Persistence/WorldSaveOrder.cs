@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Application.World.Commerce;
-using Carbon.Application.World.Rift;
 
 namespace Carbon.Application.World.Persistence;
 
@@ -14,7 +13,7 @@ namespace Carbon.Application.World.Persistence;
 /// stock, a rift's day count, a hunt (ADR-088) and a plot (ADR-103).
 /// </summary>
 internal sealed class WorldSaveOrder(
-    Lock gate, TraderSalesLedger sales, RiftProgressSaves? rift, SaveCollection collection, HuntsBeforeBags hunts, BagsWithOwed bags)
+    Lock gate, TraderSalesLedger sales, SaveCollection collection, EarningsBeforeBags earnings, BagsWithOwed bags)
 {
     /// <summary>
     /// Call in the world's save turn, so that an older row never lands after a newer one, and outside the world lock.
@@ -33,6 +32,8 @@ internal sealed class WorldSaveOrder(
         // Whatever ends the save, a cancelled store or a turn not waited for, the batch comes to its end.
         try
         {
+            // The trader's stock does not hold back the bags when it fails: goods bought are worth keeping, even if the stock
+            // forgets the sale.
             try
             {
                 await sales.SaveOrPutBackAsync(collected.Sales, gate, ct).ConfigureAwait(false);
@@ -42,13 +43,8 @@ internal sealed class WorldSaveOrder(
                 (failures ??= []).Add(ex);
             }
 
-            // After the collect and before the bags: a rift reward in a collected wallet has its day's count stored first.
-            if (rift is not null)
-            {
-                await rift.SaveAsync(ct).ConfigureAwait(false);
-            }
-
-            if (await hunts.SaveAsync(collected, ct).ConfigureAwait(false) is { } lost)
+            // After the collect and before the bags: a rift reward or a won hunt in a collected bag is stored first.
+            if (await earnings.SaveAsync(collected, ct).ConfigureAwait(false) is { } lost)
             {
                 (failures ??= []).Add(lost);
             }
