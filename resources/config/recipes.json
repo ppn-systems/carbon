@@ -6413,11 +6413,11 @@
       "ingredients": [
         {
           "item": "gilded_koi",
-          "qty": 2
+          "qty": 1
         },
         {
           "item": "berries",
-          "qty": 1
+          "qty": 2
         }
       ],
       "outputs": [
@@ -6601,10 +6601,6 @@
         },
         {
           "item": "leviathan_oarfish",
-          "qty": 1
-        },
-        {
-          "item": "wild_mushroom",
           "qty": 1
         }
       ],
