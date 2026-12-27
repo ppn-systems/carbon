@@ -89,32 +89,32 @@ public sealed class RoofFingerprintTests
 
     private static readonly Dictionary<string, (int Vertices, ulong Picture, int Lights, ulong Glow)> s_expected = new()
     {
-        ["shingle"] = (29528, 0xF1702FC40615BCE5UL, 90, 0xFED7E8F717BD3EFDUL),
-        ["shingle_snow"] = (31496, 0x3E953356E8456645UL, 90, 0xFED7E8F717BD3EFDUL),
-        ["shingle_irregular"] = (35640, 0x33CCA767D2ABC3D9UL, 98, 0x62BB4CAD50B61265UL),
-        ["shingle_irregular_snow"] = (37380, 0xFB20975CA92913A5UL, 98, 0x11A464D4B5F03A95UL),
-        ["thatch"] = (30552, 0x6C774AB786B6B205UL, 90, 0x4F84B0EAAC2AD031UL),
-        ["thatch_snow"] = (32520, 0x421715EFFFFC57A5UL, 90, 0x1F3D0CC441254809UL),
-        ["thatch_irregular"] = (34960, 0xEA4993DB5A3B93E5UL, 98, 0x69CC570D49BB1FD5UL),
-        ["thatch_irregular_snow"] = (36700, 0x82D569F01CD743CDUL, 98, 0x69CC570D49BB1FD5UL),
-        ["slate"] = (30048, 0xCAD56F5F0E67D295UL, 90, 0xF8A0694626BA6FF1UL),
+        ["shingle"] = (31000, 0x856C03151ED0F745UL, 90, 0xFED7E8F717BD3EFDUL),
+        ["shingle_snow"] = (33992, 0xB37C0F0F4CB13E05UL, 90, 0xFED7E8F717BD3EFDUL),
+        ["shingle_irregular"] = (38220, 0x0E6E2E12AFCFC101UL, 98, 0x62BB4CAD50B61265UL),
+        ["shingle_irregular_snow"] = (40560, 0xE80287844127F621UL, 98, 0x11A464D4B5F03A95UL),
+        ["thatch"] = (31224, 0x1CD440130B8A7135UL, 90, 0x4F84B0EAAC2AD031UL),
+        ["thatch_snow"] = (36264, 0x4584514F4DBAF845UL, 90, 0x1F3D0CC441254809UL),
+        ["thatch_irregular"] = (36900, 0x5DD5A1D399C60B11UL, 98, 0x69CC570D49BB1FD5UL),
+        ["thatch_irregular_snow"] = (39160, 0xD7B919B5A698BE3DUL, 98, 0x69CC570D49BB1FD5UL),
+        ["slate"] = (33792, 0x4444A3EAF4A157D5UL, 90, 0xF8A0694626BA6FF1UL),
         ["slate_snow"] = (33896, 0x6CAF9BA41A3F4475UL, 84, 0x99D6726C2DF51365UL),
-        ["slate_irregular"] = (37380, 0x27F6854DD4719D21UL, 98, 0x9011452F4327D2A5UL),
+        ["slate_irregular"] = (37620, 0xE824367859FEB5E1UL, 98, 0x9011452F4327D2A5UL),
         ["slate_irregular_snow"] = (39940, 0x1E53BA566E5DB871UL, 92, 0x80FF4C39D95A83E5UL),
-        ["clay"] = (16712, 0x7D652E720B8E60A5UL, 90, 0xFED7E8F717BD3EFDUL),
-        ["clay_snow"] = (23952, 0x333DCBB162F32105UL, 90, 0xF8A0694626BA6FF1UL),
-        ["clay_irregular"] = (18240, 0x98DB22FE8FD8E9A9UL, 98, 0x62BB4CAD50B61265UL),
-        ["clay_irregular_snow"] = (18280, 0xC2AD8A7476D92629UL, 98, 0x69CC570D49BB1FD5UL),
-        ["metal"] = (30840, 0x7B20F30FF760FA05UL, 90, 0x1F3D0CC441254809UL),
-        ["metal_snow"] = (32168, 0x0E1F83D71ED5E7A5UL, 90, 0xFED7E8F717BD3EFDUL),
-        ["metal_irregular"] = (35800, 0x3D4899D60BA6F219UL, 98, 0x69CC570D49BB1FD5UL),
-        ["metal_irregular_snow"] = (37740, 0xF23F960F7361FD45UL, 98, 0x62BB4CAD50B61265UL),
-        ["smithy"] = (30296, 0xBC72B564A690C265UL, 90, 0x2240EFF7053C2465UL),
-        ["store_open_door"] = (24300, 0x38D99E52047314E9UL, 78, 0x89FE13FBAA3FCEA5UL),
-        ["tall"] = (30760, 0xEF4A6D4832023AC5UL, 74, 0x26058DAF2C3084F5UL),
-        ["neighbours"] = (32664, 0xFE2E723A65DD0D01UL, 126, 0xD52BAD1343E55205UL),
-        ["hall"] = (41544, 0xEE63F7802730D6EDUL, 126, 0x48D0B26C49364375UL),
-        ["hall_slate_irregular_snow"] = (37976, 0xD45916F9ACD8F205UL, 90, 0x1C95D45A4D7672EDUL),
+        ["clay"] = (18632, 0x037862699C2CDAF5UL, 90, 0xFED7E8F717BD3EFDUL),
+        ["clay_snow"] = (27216, 0xD86E8444FA38DCD5UL, 90, 0xF8A0694626BA6FF1UL),
+        ["clay_irregular"] = (22740, 0x8DB3012C9C330831UL, 98, 0x62BB4CAD50B61265UL),
+        ["clay_irregular_snow"] = (21100, 0x350E9A7717EEDDA1UL, 98, 0x69CC570D49BB1FD5UL),
+        ["metal"] = (31512, 0xA730CCAA0D42A7C5UL, 90, 0x1F3D0CC441254809UL),
+        ["metal_snow"] = (34568, 0x628681D263515905UL, 90, 0xFED7E8F717BD3EFDUL),
+        ["metal_irregular"] = (36700, 0x978EDBF9C55EC249UL, 98, 0x69CC570D49BB1FD5UL),
+        ["metal_irregular_snow"] = (40740, 0xE31E6BB33AEA04F9UL, 98, 0x62BB4CAD50B61265UL),
+        ["smithy"] = (29336, 0x0A83005F54B68B85UL, 90, 0x2240EFF7053C2465UL),
+        ["store_open_door"] = (24084, 0xFBE9404ED5663DF1UL, 78, 0x89FE13FBAA3FCEA5UL),
+        ["tall"] = (33256, 0xBEB8FF53E27034C5UL, 74, 0x26058DAF2C3084F5UL),
+        ["neighbours"] = (34728, 0x83B20273A4C9D081UL, 126, 0xD52BAD1343E55205UL),
+        ["hall"] = (43608, 0x76F204695C31658DUL, 126, 0x48D0B26C49364375UL),
+        ["hall_slate_irregular_snow"] = (41624, 0xE49668EFDB611245UL, 90, 0x1C95D45A4D7672EDUL),
     };
 
     public static TheoryData<int> Houses()
@@ -278,7 +278,7 @@ public sealed class RoofFingerprintTests
     {
         private const float View = 48f * Tile;
 
-        private readonly Houses _houses = new(Tile, ground);
+        private readonly Houses _houses = Stocked(ground);
 
         public void Draw(GeometryBatch batch, BuildingGrid grid, Vector2 player, float night, in SunShadow.State sun)
         {
@@ -289,6 +289,13 @@ public sealed class RoofFingerprintTests
             _houses.Renderer.DrawShadows(batch, new ViewBounds(0f, 0f, View, View), in sun);
             RoofDrawing.DrawAll(_houses, batch, grid, View, View, 1.3f, night, in sun);
             _houses.Mask.Draw(batch, grid, blend, new RectangleF(0f, 0f, View, View), stepped: sun.Length > 0f);
+        }
+
+        private static Houses Stocked(ITileSource ground)
+        {
+            Houses houses = new(Tile, ground);
+            houses.Shelf.Use(ShippedHouseThings.All);
+            return houses;
         }
 
         public List<PointLight> Lights(float night)

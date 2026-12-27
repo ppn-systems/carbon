@@ -15,8 +15,9 @@ internal sealed class RunsRoofPainter(float tileSize, IrregularRoofLayout layout
     /// rows together stay within them.
     /// </summary>
     public void Draw(
-        GeometryBatch batch, int room, int bottomRow, RoofStyle style, float alpha, int budget, ref int spent, bool joints, in RoofSky sky)
+        GeometryBatch batch, int room, int bottomRow, in RoofRoom info, float alpha, int budget, ref int spent, bool joints, in RoofSky sky)
     {
+        RoofStyle style = info.Style;
         RoofPalette p = RoofPalette.For(style).Under(sky.Wet).Faded(alpha);
         IrregularRoof roof = layout.RoofOf(room);
         ReadOnlySpan<RoofRun> runs = layout.RunsOf(room);
@@ -27,7 +28,7 @@ internal sealed class RunsRoofPainter(float tileSize, IrregularRoofLayout layout
 
         if (style == RoofStyle.FlatClay)
         {
-            deck.Draw(batch, runs, roof, bottomRow, in p, alpha, one: !joints, in sky);
+            deck.Draw(batch, runs, roof, bottomRow, in p, alpha, one: !joints, info.Use, in sky);
             return;
         }
 

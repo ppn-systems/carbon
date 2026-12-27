@@ -6,12 +6,12 @@ using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.World.Terrain.Roofs;
 
-/// <summary>A place on a flat roof and which of the things a household keeps up there lies on it.</summary>
-internal readonly record struct DeckSpot(float X, float Y, int Kind);
+/// <summary>A place on a flat roof for one of the things a household keeps up there.</summary>
+internal readonly record struct DeckSpot(float X, float Y);
 
 /// <summary>
 /// Where the things of a flat roof lie: one cluster for every <see cref="TilesEach"/> tiles of the roof, at most
-/// <see cref="Most"/>, each of another kind and in another quarter of the deck, with bare clay between.
+/// <see cref="Most"/>, each in another quarter of the deck, with bare clay between.
 /// </summary>
 internal static class DeckThings
 {
@@ -27,13 +27,12 @@ internal static class DeckThings
     /// <summary>UI: the height of that box.</summary>
     internal const float Height = 10f * ArtPixels.Size;
 
-    private const int Kinds = 4;
-
     // Bare clay between two clusters.
     private const float Gap = 4f * ArtPixels.Size;
 
     /// <summary>
-    /// Fills <paramref name="spots"/> with the places on <paramref name="deck"/> and returns how many. The roof is the
+    /// Fills <paramref name="spots"/>, one for each thing there is, with places on <paramref name="deck"/> and returns
+    /// how many. The roof is the
     /// whole deck when <paramref name="runs"/> is empty, else the tiles of its runs, and a cluster keeps
     /// <paramref name="rim"/> clear of where they end. No cluster lies under <paramref name="covered"/>, and a deck too
     /// small for one stays bare.
@@ -41,14 +40,13 @@ internal static class DeckThings
     public static int Place(
         RectangleF deck,
         int tiles,
-        bool one,
         RectangleF covered,
         ReadOnlySpan<RoofRun> runs,
         float tileSize,
         float rim,
         Span<DeckSpot> spots)
     {
-        int wanted = one ? 1 : Math.Clamp(tiles / TilesEach, 1, Most);
+        int wanted = Math.Min(spots.Length, Math.Clamp(tiles / TilesEach, 1, Most));
         uint hash = RoofHash.Of(deck.X, deck.Y);
         float halfW = deck.Width * 0.5f;
         float halfH = deck.Height * 0.5f;
@@ -60,15 +58,14 @@ internal static class DeckThings
             RectangleF part = new(deck.X + ((quarter & 1) * halfW), deck.Y + ((quarter >> 1) * halfH), halfW, halfH);
             if (TryPlace(part, deck, hash >> (8 + i), covered, runs, tileSize, rim, spots[..count], out float x, out float y))
             {
-                spots[count] = new DeckSpot(x, y, (int)((hash + (uint)count) % Kinds));
-                count++;
+                spots[count++] = new DeckSpot(x, y);
             }
         }
 
         // A deck whose quarters are all too narrow still has room for one somewhere.
-        if (count == 0 && TryPlace(deck, deck, hash >> 8, covered, runs, tileSize, rim, spots[..0], out float ax, out float ay))
+        if (count == 0 && wanted > 0 && TryPlace(deck, deck, hash >> 8, covered, runs, tileSize, rim, spots[..0], out float ax, out float ay))
         {
-            spots[count++] = new DeckSpot(ax, ay, (int)(hash % Kinds));
+            spots[count++] = new DeckSpot(ax, ay);
         }
 
         return count;

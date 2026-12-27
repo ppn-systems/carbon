@@ -78,6 +78,7 @@ public sealed class ArtKeyTests : IDisposable
             "builds" => ArtDocument.Read(file, ArtKind.Build, CvgJsonContext.Default.CvgBuildDto),
             "props" => ArtDocument.Read(file, ArtKind.Prop, CvgJsonContext.Default.CvgPropBlueprintDto),
             "structures" => ArtDocument.Read(file, ArtKind.Structure, CvgJsonContext.Default.CvgStructureBlueprintDto),
+            "houses" => ArtDocument.Read(file, ArtKind.House, CvgJsonContext.Default.CvgHouseBlueprintDto),
             "items" or "ui" or "camp" => ArtDocument.Read(file, ArtKind.Item, CvgJsonContext.Default.CvgItemBlueprintDto),
             _ => ArtDocument.Read(file, ArtKind.Rig, CvgJsonContext.Default.CvgEntityRigDto),
         };

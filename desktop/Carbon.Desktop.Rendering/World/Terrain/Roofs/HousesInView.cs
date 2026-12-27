@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.VectorArt;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -49,6 +50,8 @@ internal sealed class HousesInView(float tileSize)
     public RoofEmblem TradeOf(int building) => _buildings[building].Trade;
 
     public void SetTrade(int building, RoofEmblem trade) => _buildings[building] = _buildings[building] with { Trade = trade };
+
+    public void MoveIn(int room, HouseUses use) => _rooms[room] = _rooms[room] with { Use = use };
 
     /// <summary>Has a room hang the sign of its building's trade.</summary>
     public void HangSign(int room, RoofEmblem trade) => _rooms[room] = _rooms[room] with { Emblem = trade };

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.VectorArt;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 
@@ -9,7 +10,8 @@ namespace Carbon.Desktop.Rendering.World.Terrain.Roofs;
 /// <summary>
 /// What a building is by, for its sign, its forge light and what it keeps on its walls: what stands in its rooms, and
 /// else the anvil or the stall on the open floor before one of its outer doors, at most <see cref="Reach"/> rows out on
-/// whichever side the door is.
+/// whichever side the door is. Who lives there follows: a smith or a trader by the trade, and else a household where
+/// there is a bed or a stove, and nobody where there is neither.
 /// </summary>
 internal static class HouseTrade
 {
@@ -46,7 +48,51 @@ internal static class HouseTrade
                 houses.SetTrade(building, before);
                 houses.HangSign(south, before);
             }
+
+            MoveIn(grid, houses, building, Stronger(inside, before));
         }
+    }
+
+    private static void MoveIn(BuildingGrid grid, HousesInView houses, int building, RoofEmblem trade)
+    {
+        HouseUses use =
+            trade == RoofEmblem.Anvil ? HouseUses.Smithy :
+            trade == RoofEmblem.Goods ? HouseUses.Shop :
+            SleepsOrCooks(grid, houses, building) ? HouseUses.Home :
+            HouseUses.None;
+        for (int room = 0; room < houses.RoomCount; room++)
+        {
+            if (houses.BuildingOf(room) == building)
+            {
+                houses.MoveIn(room, use);
+            }
+        }
+    }
+
+    private static bool SleepsOrCooks(BuildingGrid grid, HousesInView houses, int building)
+    {
+        for (int room = 0; room < houses.RoomCount; room++)
+        {
+            if (houses.BuildingOf(room) != building)
+            {
+                continue;
+            }
+
+            if (houses.Room(room).StoveX != int.MinValue)
+            {
+                return true;
+            }
+
+            foreach ((int x, int y) in houses.FloorOf(room))
+            {
+                if (grid.TryGetStructure(x, y, out StructureTile stands) && !stands.IsDestroyed && stands.Type == StructureKind.WoodBed)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     // An anvil says more than a stall.

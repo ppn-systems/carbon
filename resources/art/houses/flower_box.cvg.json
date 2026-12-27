@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 2,
+  "id": "flower_box",
+  "displayName": "Flower Box",
+  "on": "wall",
+  "homes": ["home"],
+  "walls": ["plaster", "stone", "clay"],
+  "palette": {
+    "wood": "#8A5A2E",
+    "lit": "#B07A3E",
+    "leaf": "#2F6B35",
+    "tip": "#4E9A4A",
+    "red": "#D6455A",
+    "gold": "#F2C94C"
+  },
+  "shapes": [
+    { "kind": "rect", "x": 3, "y": 24, "w": 2, "h": 3, "color": "#0F172A", "shade": 0 },
+    { "kind": "rect", "x": 15, "y": 24, "w": 2, "h": 3, "color": "#0F172A", "shade": 0 },
+    { "kind": "rect", "x": 0, "y": 17, "w": 20, "h": 8, "color": "#0F172A", "shade": 0 },
+    { "kind": "rect", "x": 1, "y": 18, "w": 18, "h": 6, "color": "$wood", "shade": 0 },
+    { "kind": "rect", "x": 1, "y": 18, "w": 18, "h": 2, "color": "$lit", "shade": 0 },
+    { "kind": "rect", "x": 1, "y": 13, "w": 18, "h": 5, "color": "$leaf", "shade": 0 },
+    { "kind": "rect", "x": 4, "y": 11, "w": 5, "h": 2, "color": "$tip", "shade": 0 },
+    { "kind": "rect", "x": 12, "y": 11, "w": 5, "h": 2, "color": "$leaf", "shade": 0 },
+    { "kind": "rect", "x": 2, "y": 12, "w": 4, "h": 3, "color": "$red", "shade": 0 },
+    { "kind": "rect", "x": 8, "y": 13, "w": 4, "h": 3, "color": "$gold", "shade": 0 },
+    { "kind": "rect", "x": 14, "y": 12, "w": 4, "h": 3, "color": "$red", "shade": 0 }
+  ]
+}

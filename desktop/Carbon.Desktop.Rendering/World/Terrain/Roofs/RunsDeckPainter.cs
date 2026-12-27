@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
@@ -10,8 +11,10 @@ namespace Carbon.Desktop.Rendering.World.Terrain.Roofs;
 /// A flat clay roof over a room of any shape: one deck, row by row, with a parapet wherever no roof lies beyond, no
 /// ridge, and its <see cref="DeckThings"/> once its last rows are down.
 /// </summary>
-internal sealed class RunsDeckPainter(float tileSize, RoofArea area)
+internal sealed class RunsDeckPainter(float tileSize, RoofArea area, HouseShelf shelf)
 {
+    private readonly CompiledHouseArt[] _things = new CompiledHouseArt[DeckThings.Most];
+
     /// <summary>Draws the rows of the deck that end on <paramref name="bottomRow"/>; <paramref name="one"/> leaves it one cluster.</summary>
     public void Draw(
         GeometryBatch batch,
@@ -21,6 +24,7 @@ internal sealed class RunsDeckPainter(float tileSize, RoofArea area)
         in RoofPalette p,
         float alpha,
         bool one,
+        HouseUses use,
         in RoofSky sky)
     {
         int tiles = 0;
@@ -48,10 +52,11 @@ internal sealed class RunsDeckPainter(float tileSize, RoofArea area)
         float inner = FlatRoofPainter.Parapet + FlatRoofPainter.InnerShade;
         RectangleF deck = new(bounds.X + inner, bounds.Y + inner, bounds.Width - (2f * inner), bounds.Height - (2f * inner));
         Span<DeckSpot> spots = stackalloc DeckSpot[DeckThings.Most];
-        int count = DeckThings.Place(deck, tiles, one, default, runs, tileSize, inner, spots);
+        int picked = shelf.Pick(HouseThingPlace.Deck, use, HouseWalls.Clay, RoofHash.Of(bounds.X, bounds.Y), _things);
+        int count = DeckThings.Place(deck, tiles, default, runs, tileSize, inner, spots[..(one ? Math.Min(picked, 1) : picked)]);
         for (int i = 0; i < count; i++)
         {
-            RoofThingsPainter.Draw(batch, in p, spots[i], alpha);
+            _ = HouseThingPainter.Draw(batch, _things[i], spots[i].X, spots[i].Y, alpha);
         }
     }
 

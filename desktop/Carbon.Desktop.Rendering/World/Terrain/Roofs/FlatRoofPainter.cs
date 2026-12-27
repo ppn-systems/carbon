@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.Rendering.World.Terrain.Shores;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -25,20 +26,28 @@ internal static class FlatRoofPainter
     private const float BeamPitch = 8f * Px;
 
     /// <summary>
-    /// Draws the roof of a rectangular room; its things keep off <paramref name="covered"/>, and <paramref name="one"/>
-    /// leaves it one cluster.
+    /// Draws the roof of a rectangular room; <paramref name="things"/> lie on it, keeping off
+    /// <paramref name="covered"/>.
     /// </summary>
-    public static void Draw(GeometryBatch batch, in RoofPalette p, RectangleF roof, int tiles, RectangleF covered, float alpha, bool one, in RoofSky sky)
+    public static void Draw(
+        GeometryBatch batch,
+        in RoofPalette p,
+        RectangleF roof,
+        int tiles,
+        RectangleF covered,
+        ReadOnlySpan<CompiledHouseArt> things,
+        float alpha,
+        in RoofSky sky)
     {
         Piece(batch, in p, roof, SnowEdge.All);
 
         float inner = Parapet + InnerShade;
         RectangleF deck = new(roof.X + inner, roof.Y + inner, roof.Width - inner - Parapet, roof.Height - inner - Parapet);
         Span<DeckSpot> spots = stackalloc DeckSpot[DeckThings.Most];
-        int count = DeckThings.Place(deck, tiles, one, covered, default, 0f, 0f, spots);
+        int count = DeckThings.Place(deck, tiles, covered, default, 0f, 0f, spots[..things.Length]);
         for (int i = 0; i < count; i++)
         {
-            RoofThingsPainter.Draw(batch, in p, spots[i], alpha);
+            _ = HouseThingPainter.Draw(batch, things[i], spots[i].X, spots[i].Y, alpha);
         }
 
         if (sky.Snowed)

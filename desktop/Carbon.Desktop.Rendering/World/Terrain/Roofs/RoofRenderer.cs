@@ -139,7 +139,7 @@ internal sealed class RoofRenderer(
         else
         {
             int spent = _shingles[layer.Room];
-            runRoofs.Draw(batch, layer.Room, layer.Row, room.Style, alpha, budget, ref spent, joints: moving, in sky);
+            runRoofs.Draw(batch, layer.Room, layer.Row, in room, alpha, budget, ref spent, joints: moving, in sky);
             _shingles[layer.Room] = spent;
         }
     }

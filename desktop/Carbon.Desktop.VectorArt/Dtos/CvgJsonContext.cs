@@ -18,4 +18,5 @@ namespace Carbon.Desktop.VectorArt.Dtos;
 [JsonSerializable(typeof(CvgPropBlueprintDto))]
 [JsonSerializable(typeof(CvgBiomeBlueprintDto))]
 [JsonSerializable(typeof(CvgStructureBlueprintDto))]
+[JsonSerializable(typeof(CvgHouseBlueprintDto))]
 internal sealed partial class CvgJsonContext : JsonSerializerContext;

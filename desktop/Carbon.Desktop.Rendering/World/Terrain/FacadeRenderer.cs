@@ -11,7 +11,7 @@ namespace Carbon.Desktop.Rendering.World.Terrain;
 
 /// <summary>
 /// Draws the front of a roofed house, facing the camera (<see cref="HouseFrontLayout"/>): a wall of the roof style's
-/// material in the strip the roof leaves free, its doors, windows and shop sign. Drawing does not
+/// material in the strip the roof leaves free, its doors, windows, shop sign and the things kept against it. Drawing does not
 /// allocate.
 /// </summary>
 internal sealed class FacadeRenderer
@@ -103,6 +103,14 @@ internal sealed class FacadeRenderer
         {
             float cx = (sign + 0.5f) * _tileSize;
             quads += ShopSignPainter.Draw(batch, info.Emblem, cx, ((_layout.SignRowOf(room) + 1) * _tileSize) - HouseFrontLayout.Height, alpha);
+        }
+
+        foreach (WallThing thing in _layout.ThingsOf(room))
+        {
+            if (thing.Row == row)
+            {
+                quads += HouseThingPainter.Draw(batch, thing.Art, thing.X, ((row + 1) * _tileSize) - HouseFrontLayout.Height, alpha);
+            }
         }
 
         // The eave throws its shadow over the top of the front.

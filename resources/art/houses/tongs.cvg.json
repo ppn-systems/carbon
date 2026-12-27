@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 2,
+  "id": "tongs",
+  "displayName": "Tongs",
+  "on": "wall",
+  "homes": ["smithy"],
+  "walls": ["plaster", "stone", "clay"],
+  "palette": {
+    "iron": "#3E4450",
+    "shine": "#9AA2B4",
+    "peg": "#8A5A2E"
+  },
+  "shapes": [
+    { "kind": "rect", "x": 2, "y": 5, "w": 12, "h": 3, "color": "$peg", "shade": 0 },
+    { "kind": "rect", "x": 3, "y": 8, "w": 4, "h": 12, "color": "#0F172A", "shade": 0 },
+    { "kind": "rect", "x": 9, "y": 8, "w": 4, "h": 12, "color": "#0F172A", "shade": 0 },
+    { "kind": "rect", "x": 4, "y": 8, "w": 2, "h": 12, "color": "$iron", "shade": 0 },
+    { "kind": "rect", "x": 10, "y": 8, "w": 2, "h": 12, "color": "$iron", "shade": 0 },
+    { "kind": "rect", "x": 5, "y": 13, "w": 6, "h": 3, "color": "$iron", "shade": 0 },
+    { "kind": "rect", "x": 4, "y": 20, "w": 4, "h": 6, "color": "#0F172A", "shade": 0 },
+    { "kind": "rect", "x": 8, "y": 20, "w": 4, "h": 6, "color": "#0F172A", "shade": 0 },
+    { "kind": "rect", "x": 5, "y": 21, "w": 2, "h": 4, "color": "$iron", "shade": 0 },
+    { "kind": "rect", "x": 9, "y": 21, "w": 2, "h": 4, "color": "$iron", "shade": 0 },
+    { "kind": "rect", "x": 4, "y": 9, "w": 1, "h": 8, "color": "$shine", "shade": 0 },
+    { "kind": "rect", "x": 10, "y": 9, "w": 1, "h": 8, "color": "$shine", "shade": 0 }
+  ]
+}
