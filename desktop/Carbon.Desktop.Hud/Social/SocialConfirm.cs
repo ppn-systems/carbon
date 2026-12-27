@@ -1,8 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Social.Friends;
-using Carbon.Contracts.Social.Guilds;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Ui.Controls;
@@ -24,19 +22,19 @@ internal sealed class SocialConfirm
         switch (kind)
         {
             case SocialConfirmKind.RemoveFriend:
-                _ = social.TryFriend(FriendAction.Remove, target);
+                _ = social.FriendRequests.TryRemove(target);
                 break;
             case SocialConfirmKind.KickMember:
-                _ = social.TryGuild(GuildAction.Kick, target);
+                _ = social.MembershipRequests.TryKick(target);
                 break;
             case SocialConfirmKind.TransferLeader:
-                _ = social.TryGuild(GuildAction.TransferLeader, target);
+                _ = social.MembershipRequests.TryHandOverLead(target);
                 break;
             case SocialConfirmKind.LeaveGuild:
-                _ = social.TryGuild(GuildAction.Leave, string.Empty);
+                _ = social.MembershipRequests.TryLeave();
                 break;
             case SocialConfirmKind.DisbandGuild:
-                _ = social.TryGuild(GuildAction.Disband, string.Empty);
+                _ = social.MembershipRequests.TryDisband();
                 break;
             case SocialConfirmKind.None:
             default:

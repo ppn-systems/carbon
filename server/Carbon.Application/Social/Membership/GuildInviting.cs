@@ -19,7 +19,7 @@ internal sealed class GuildInviting(
     GuildInviteAnswering answering,
     TimeProvider time)
 {
-    public ValueTask InviteAsync(ulong connectionId, string? targetName)
+    public ValueTask InviteAsync(ulong connectionId, string targetName)
     {
         if (!ChatTextSanitizer.TryCleanName(targetName, ChatLimits.MaxNameLength, out string name))
         {

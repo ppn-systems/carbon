@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Creatures.Pets;
 using System;
 using System.Linq;
 using System.Numerics;
@@ -15,7 +16,6 @@ using Carbon.Combat.War;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Pets;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Contracts.Social.GuildWars;
 using Carbon.Contracts.Social.Guilds;
 using Carbon.Creatures;
 using Carbon.Creatures.Scaling;

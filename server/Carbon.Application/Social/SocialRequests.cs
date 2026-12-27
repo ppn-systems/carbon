@@ -1,30 +1,31 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
-using Carbon.Application.Social.Friends;
 using Carbon.Application.Social.Membership;
-using Carbon.Contracts.Social.Friends;
 using Carbon.Contracts.Social.Guilds;
 
 namespace Carbon.Application.Social;
 
-/// <summary>What players ask of friends and guilds: it only chooses the use case.</summary>
+/// <summary>What players ask of friends and guilds: it only hands out the use cases.</summary>
 internal sealed class SocialRequests(
-    FriendRouting friends,
-    GuildRouting guilds,
+    IFriendService friends,
+    IGuildService guilds,
+    IGuildMembershipService membership,
+    IGuildApplicationService applications,
     GuildDirectoryRequesting directory,
-    Func<ulong, GuildVaultRequest, ValueTask> vault) : ISocialService
+    IGuildVaultService vault) : ISocialService
 {
-    public ValueTask FriendAsync(ulong connectionId, FriendAction action, string? targetName) => friends.HandleAsync(connectionId, action, targetName);
+    public IFriendService Friends => friends;
 
-    public ValueTask GuildAsync(
-        ulong connectionId, GuildAction action, string? targetName, string? guildName = null, string? guildTag = null, string? notice = null) =>
-        guilds.HandleAsync(connectionId, action, targetName, guildName, guildTag, notice);
+    public IGuildService Guilds => guilds;
+
+    public IGuildMembershipService Membership => membership;
+
+    public IGuildApplicationService Applications => applications;
+
+    public IGuildVaultService Vault => vault;
 
     public ValueTask RequestGuildDirectoryAsync(ulong connectionId, string? searchQuery, GuildDirectorySort sort, ushort page) =>
         directory.RequestAsync(connectionId, searchQuery, sort, page);
-
-    public ValueTask GuildVaultAsync(ulong connectionId, GuildVaultRequest request) => vault(connectionId, request);
 }

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Economy.Vault;
 using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
@@ -35,7 +36,7 @@ public sealed class GuildVaultRightsTests
         await f.FoundAsync(Ann, (Bob, "Bob")).ConfigureAwait(true);
         if (rank == GuildRank.Officer)
         {
-            await f.Social.Requests.GuildAsync(Ann, GuildAction.Promote, "Bob").ConfigureAwait(true);
+            await f.Social.Requests.GuildAsync(Ann, GuildVerb.Promote, "Bob").ConfigureAwait(true);
         }
 
         ulong actor = rank == GuildRank.Leader ? Ann : Bob;
@@ -57,7 +58,7 @@ public sealed class GuildVaultRightsTests
 
     [Theory]
     [OnEachProvider]
-    public async Task Actions_OfAPlayerWithoutAGuild_AreRefused_AndAnUnknownActionIsInvalidForAnyone(DatabaseProvider provider)
+    public async Task Actions_OfAPlayerWithoutAGuild_AreRefused(DatabaseProvider provider)
     {
         using GuildVaultFixture f = await GuildVaultFixture.CreateAsync(provider).ConfigureAwait(true);
         await f.JoinWorldAsync(Ann, "Ann").ConfigureAwait(true);
@@ -71,12 +72,7 @@ public sealed class GuildVaultRightsTests
             refused.Slots.Should().BeEmpty();
         }
 
-        foreach (ulong connection in (ulong[])[Ann, Cid])
-        {
-            (await f.SendAsync(connection, (GuildVaultAction)200).ConfigureAwait(true)).Result.Should().Be(GuildVaultResult.Invalid);
-        }
-
         f.Gold(Cid).Should().Be(100L);
-        f.Sink.Statuses.Count.Should().Be(Enum.GetValues<GuildVaultAction>().Length + 2);
+        f.Sink.Statuses.Count.Should().Be(Enum.GetValues<GuildVaultAction>().Length);
     }
 }

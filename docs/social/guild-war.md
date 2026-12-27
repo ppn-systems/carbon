@@ -41,7 +41,7 @@ Results are saved in `guild_war_results` and renown on `guilds`.
 
 ## Network
 
-`GuildWarCommand` (`0x7100`) carries an intent: challenge, accept, decline, sign up or leave. `GuildWarChangedEvent` (`0x7900`) is pushed on every change and once a second, and answers a refused command. The server decides every hit, flag, score and clock.
+The client sends an intent: `ChallengeGuild` (`0x7102`), `AcceptGuildWar` (`0x7104`), `DeclineGuildWar` (`0x7106`), `SignUpForGuildWar` (`0x7108`) or `LeaveGuildWar` (`0x710A`). `GuildWarChangedEvent` (`0x7900`) is pushed on every change and once a second, and answers a refused command. The server decides every hit, flag, score and clock.
 
 ## Screenshots
 

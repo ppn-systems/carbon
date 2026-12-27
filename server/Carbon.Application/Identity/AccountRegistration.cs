@@ -110,6 +110,8 @@ public sealed class AccountRegistration : IAccountRegistration
     /// <inheritdoc/>
     public async Task<AuthOutcome> RegisterAsync(string username, string password, ushort protocolVersion, string? clientAddress, CancellationToken ct = default)
     {
+        ArgumentNullException.ThrowIfNull(username);
+
         if (_singleplayer.Enabled)
         {
             return new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty);
@@ -125,7 +127,7 @@ public sealed class AccountRegistration : IAccountRegistration
             return new AuthOutcome(AuthStatus.ServerClosing, Guid.Empty);
         }
 
-        if (username is null || !AccountNameRules.IsValid(username) || string.IsNullOrEmpty(password) || !PasswordRules.IsAllowedLength(password))
+        if (!AccountNameRules.IsValid(username) || string.IsNullOrEmpty(password) || !PasswordRules.IsAllowedLength(password))
         {
             return new AuthOutcome(AuthStatus.InvalidInput, Guid.Empty);
         }

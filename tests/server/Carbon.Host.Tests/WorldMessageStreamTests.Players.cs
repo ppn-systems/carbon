@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Combat.Duels;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
@@ -8,12 +9,10 @@ using Carbon.Application.Parties;
 using Carbon.Application.World;
 using Carbon.Contracts.Common.Sidecar;
 using Carbon.Contracts.Entities.Death;
-using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Creative;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Social.Notices;
-using Carbon.Contracts.Social.Parties;
 using Carbon.Creatures;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
@@ -215,9 +214,9 @@ public sealed partial class WorldMessageStreamTests
 
             // A kill quest advanced by real kills, shared by the party.
             State(world, Ada).Quest = new CharacterQuest(2, Accepted: true, Progress: 0L, Hidden: false);
-            parties.Service.Command(Ada, PartyAction.Invite, "Ben");
+            parties.Service.Command(Ada, PartyVerb.Invite, "Ben");
             notices.Answer(Ben, accept: true);
-            parties.Service.Command(Ada, PartyAction.Invite, "Cat");
+            parties.Service.Command(Ada, PartyVerb.Invite, "Cat");
             notices.Answer(Cat, accept: true);
 
             // ---- achievements, parties: shared kills, gold and vitals ----

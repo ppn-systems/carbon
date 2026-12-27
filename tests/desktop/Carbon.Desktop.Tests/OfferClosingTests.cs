@@ -9,7 +9,6 @@ using Carbon.Contracts.Social.GuildWars;
 using Carbon.Contracts.Social.Guilds;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Contracts.Social.Notices.S2C;
-using Carbon.Contracts.Social.Parties;
 using Carbon.Desktop.Networking.Chat;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Session;
@@ -171,12 +170,12 @@ public sealed class OfferClosingTests
         rig.Clock.Now += PartyInteraction.ConfirmWindow;
         _ = rig.Party.HandleHudClick(in click, 1280, 720);
         _ = rig.Party.HandleHudClick(in click, 1280, 720);
-        _ = rig.Session.Parties.DidNotReceive().TrySend(Arg.Any<PartyAction>(), Arg.Any<string>());
+        rig.Session.Parties.ReceivedCalls().Should().NotContain(static c => c.GetMethodInfo().Name.StartsWith("Try", StringComparison.Ordinal));
 
         rig.Clock.Now += TimeSpan.FromSeconds(0.5);
         _ = rig.Party.HandleHudClick(in click, 1280, 720);
 
-        _ = rig.Session.Parties.Received(1).TrySend(PartyAction.Kick, "Binh");
+        _ = rig.Session.Parties.Received(1).TryKick("Binh");
     }
 
     [Fact]
@@ -200,7 +199,7 @@ public sealed class OfferClosingTests
         _ = rig.Party.HandleHudClick(in other, 1280, 720);
 
         rig.Hud.Toasts.Count.Should().Be(2);
-        _ = rig.Session.Parties.DidNotReceive().TrySend(Arg.Any<PartyAction>(), Arg.Any<string>());
+        rig.Session.Parties.ReceivedCalls().Should().NotContain(static c => c.GetMethodInfo().Name.StartsWith("Try", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -222,7 +221,7 @@ public sealed class OfferClosingTests
 
         rig.Wars.HandleHudClick(in click, 1280, 720).Should().BeTrue();
 
-        _ = rig.Session.GuildWars.Received(answers ? 1 : 0).TrySend(GuildWarAction.Accept, string.Empty);
+        _ = rig.Session.GuildWars.Received(answers ? 1 : 0).TryAccept();
     }
 
     private static DesktopInputFrame Click(Vector2 mouse) => new(

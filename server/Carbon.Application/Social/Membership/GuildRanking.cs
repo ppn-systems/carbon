@@ -13,7 +13,7 @@ namespace Carbon.Application.Social.Membership;
 /// <summary>A member promotes or demotes another.</summary>
 internal sealed class GuildRanking(SocialState state, GuildMemberTargets targets, GuildMessages messages, ApplicationMessages applications)
 {
-    public async ValueTask ChangeAsync(ulong connectionId, string? targetName, bool promote)
+    public async ValueTask ChangeAsync(ulong connectionId, string targetName, bool promote)
     {
         if (!targets.TryCleanName(connectionId, targetName, out string name))
         {

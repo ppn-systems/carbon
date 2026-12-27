@@ -28,24 +28,24 @@ public sealed class DuelLiveTests
             ulong bobId = alice.See(bob)!.Value.NetworkId;
             ulong aliceId = bob.See(alice)!.Value.NetworkId;
 
-            alice.Client.Duels.TrySend(DuelAction.Invite, bobId).Should().BeTrue();
+            alice.Client.Duels.TryInvite(bobId).Should().BeTrue();
             await live.UntilAsync(() => bob.Client.Duels.Current is { Phase: DuelPhase.Invited, Incoming: true }, "bob is challenged").ConfigureAwait(true);
-            bob.Client.Duels.TrySend(DuelAction.Accept, aliceId).Should().BeTrue();
+            bob.Client.Duels.TryAccept(aliceId).Should().BeTrue();
             await live.UntilAsync(
                 () => alice.Client.Duels.Current?.Phase == DuelPhase.Fighting && bob.Client.Duels.Current?.Phase == DuelPhase.Fighting,
                 "both fight").ConfigureAwait(true);
 
-            alice.Client.Duels.TrySend(DuelAction.Invite, bobId).Should().BeTrue();
+            alice.Client.Duels.TryInvite(bobId).Should().BeTrue();
             await live.UntilAsync(() => alice.Client.Duels.LastEnd.Result == DuelResult.Busy, "a second challenge is refused").ConfigureAwait(true);
             GameText.Get(DuelInteraction.ResultKey(alice.Client.Duels.LastEnd.Result)).Should().Be(GameText.Get("duel.result.busy"));
             alice.Client.Duels.Current!.Phase.Should().Be(DuelPhase.Fighting, "a refusal changes nothing");
 
-            bob.Client.Duels.TrySend(DuelAction.Forfeit, aliceId).Should().BeTrue();
+            bob.Client.Duels.TryForfeit().Should().BeTrue();
             await live.UntilAsync(
                 () => alice.Client.Duels.LastEnd.Result == DuelResult.Victory && bob.Client.Duels.LastEnd.Result == DuelResult.Defeat,
                 "both see how it ended").ConfigureAwait(true);
 
-            live.ShouldHaveSent(typeof(DuelCommand));
+            live.ShouldHaveSent(typeof(InviteToDuel), typeof(AcceptDuel), typeof(ForfeitDuel));
         }
     }
 }

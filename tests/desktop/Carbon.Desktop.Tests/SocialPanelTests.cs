@@ -112,7 +112,7 @@ public sealed class SocialPanelTests
         session.GetGuildTag("ann").Should().Be("KN");
         session.GetGuildTag("Bob").Should().BeEmpty();
         session.GetGuildTag("Dax").Should().Be("XY");
-        session.TryFriend(FriendAction.Request, "Bob").Should().BeFalse("nothing is sent while disconnected");
+        session.FriendRequests.TryRequest("Bob").Should().BeFalse("nothing is sent while disconnected");
     }
 
     [Fact]
@@ -140,7 +140,7 @@ public sealed class SocialPanelTests
         state.OnOpened(SocialTab.Friends);
         widget.ReadAnswer(chat).Should().BeNull("an answer from before the window opened says nothing about it");
         ISocialSession social = Substitute.For<ISocialSession>();
-        _ = social.TryFriend(FriendAction.Request, "Bbo").Returns(true);
+        _ = social.FriendRequests.TryRequest("Bbo").Returns(true);
         state.AddFriendInput.IsFocused = true;
         state.AddFriendInput.SetText("Bbo");
 

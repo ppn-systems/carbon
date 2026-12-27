@@ -14,9 +14,18 @@ public interface IGuildWarSession
     /// <summary>Gets the latest ending or refusal, and when it arrived.</summary>
     (GuildWarResult Result, string OpponentName, int Renown, DateTimeOffset At) LastNotice { get; }
 
-    /// <summary>Sends an intent to the server.</summary>
-    /// <param name="action">Challenge, accept, decline, sign up or leave.</param>
-    /// <param name="targetTag">The other guild's tag (challenge only).</param>
-    /// <returns><see langword="true"/> when it was sent.</returns>
-    bool TrySend(GuildWarAction action, string targetTag);
+    /// <summary>Challenges the guild with the tag.</summary>
+    bool TryChallenge(string targetTag);
+
+    /// <summary>Accepts the challenge.</summary>
+    bool TryAccept();
+
+    /// <summary>Declines the challenge, or withdraws the own one.</summary>
+    bool TryDecline();
+
+    /// <summary>Signs up to fight.</summary>
+    bool TrySignUp();
+
+    /// <summary>Takes the player off the list, or out of the war.</summary>
+    bool TryLeave();
 }

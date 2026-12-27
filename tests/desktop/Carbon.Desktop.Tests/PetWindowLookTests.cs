@@ -61,7 +61,7 @@ public sealed class PetWindowLookTests : IDisposable
     {
         _ = this.Window.HandlePointer(_session, new HudWindowInput(Layout.Feed.Center, Width, Height, LeftPressed: true));
 
-        _pets.DidNotReceiveWithAnyArgs().TrySend(default, default, default);
+        _pets.ReceivedCalls().Should().NotContain(static c => c.GetMethodInfo().Name.StartsWith("Try", StringComparison.Ordinal));
         this.Focus().Should().NotContain(Layout.Feed);
 
         _session.Inventory[0] = new ItemSlot(4U, 1);
@@ -134,7 +134,7 @@ public sealed class PetWindowLookTests : IDisposable
         _clock.Advance(TimeSpan.FromSeconds(1));
         this.Press(Layout.Release.Center);
 
-        _pets.DidNotReceiveWithAnyArgs().TrySend(default, default, default);
+        _pets.ReceivedCalls().Should().NotContain(static c => c.GetMethodInfo().Name.StartsWith("Try", StringComparison.Ordinal));
     }
 
     private void Press(System.Numerics.Vector2 at) =>

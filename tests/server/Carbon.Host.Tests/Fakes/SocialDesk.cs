@@ -85,7 +85,7 @@ internal sealed class SocialDesk
     /// <summary>Asks and accepts; the friendship is written as far as the store lets it.</summary>
     public void Befriend(ulong a, ulong b)
     {
-        _ = this.Social.Requests.FriendAsync(a, FriendAction.Request, _players[b].Name).AsTask();
+        _ = this.Social.Requests.FriendAsync(a, FriendVerb.Request, _players[b].Name).AsTask();
         uint offer = this.Sink.Notices.Last(n => n.Kind == SystemNoticeKind.FriendInvite && n.Connection == b).NoticeId;
         this.Chat.Answers.Answer(b, offer, accept: true);
     }

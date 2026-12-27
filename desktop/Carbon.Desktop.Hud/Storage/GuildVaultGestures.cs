@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Social.GuildVault.C2S;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Hud;
@@ -46,7 +47,7 @@ internal sealed class GuildVaultGestures(GuildVaultWindow window, TimeProvider t
             if (target == GuildVaultTarget.BagSlot && BagSlots.Read(session, index) is { IsEmpty: false } stack)
             {
                 int quantity = input.Shift ? Math.Min(ushort.MaxValue, (stack.Quantity + 1) / 2) : 1;
-                _ = session.Social.Vault.TryDeposit(byte.MaxValue, (ushort)index, (ushort)stack.ItemId, (ushort)quantity);
+                _ = session.Social.Vault.TryDeposit(DepositInGuildVault.AnyVaultSlot, (ushort)index, (ushort)stack.ItemId, (ushort)quantity);
             }
 
             return;
@@ -156,7 +157,7 @@ internal sealed class GuildVaultGestures(GuildVaultWindow window, TimeProvider t
         {
             if (!dragged && target == GuildVaultTarget.BagSlot && index == fromBag)
             {
-                _ = session.Social.Vault.TryDeposit(byte.MaxValue, (ushort)fromBag, (ushort)held.ItemId);
+                _ = session.Social.Vault.TryDeposit(DepositInGuildVault.AnyVaultSlot, (ushort)fromBag, (ushort)held.ItemId);
             }
             else if (dragged && target == GuildVaultTarget.VaultSlot && index < vault.SlotCount)
             {
@@ -168,7 +169,7 @@ internal sealed class GuildVaultGestures(GuildVaultWindow window, TimeProvider t
             ushort itemId = (ushort)vault.Slots[fromVault].ItemId;
             if (!dragged && target == GuildVaultTarget.VaultSlot && index == fromVault)
             {
-                _ = session.Social.Vault.TryWithdraw((byte)fromVault, ushort.MaxValue, itemId);
+                _ = session.Social.Vault.TryWithdraw((byte)fromVault, WithdrawFromGuildVault.AnyBagSlot, itemId);
             }
             else if (dragged && target == GuildVaultTarget.BagSlot)
             {

@@ -39,26 +39,20 @@ public sealed class SocialPacketTests
     ];
 
     [Fact]
-    public void FriendAndGuildCommands_RoundTrip_KeepEveryField()
+    public void FriendAndGuildVerbs_RoundTrip_KeepEveryField()
     {
-        using FriendCommand friend = new() { Action = FriendAction.Remove, TargetName = "Bob" };
-        using FriendCommand friendCopy = FriendCommand.Deserialize(friend.Serialize());
-        Assert.Equal(FriendAction.Remove, friendCopy.Action);
+        using RemoveFriend friend = new() { TargetName = "Bob" };
+        using RemoveFriend friendCopy = RemoveFriend.Deserialize(friend.Serialize());
         Assert.Equal("Bob", friendCopy.TargetName);
 
-        using GuildCommand guild = new()
-        {
-            Action = GuildAction.SetNotice,
-            TargetName = string.Empty,
-            GuildName = "Rồng Lửa",
-            GuildTag = "RL",
-            Notice = "Săn boss 20:00",
-        };
-        using GuildCommand guildCopy = GuildCommand.Deserialize(guild.Serialize());
-        Assert.Equal(GuildAction.SetNotice, guildCopy.Action);
+        using FoundGuild guild = new() { GuildName = "Rồng Lửa", GuildTag = "RL" };
+        using FoundGuild guildCopy = FoundGuild.Deserialize(guild.Serialize());
         Assert.Equal("Rồng Lửa", guildCopy.GuildName);
         Assert.Equal("RL", guildCopy.GuildTag);
-        Assert.Equal("Săn boss 20:00", guildCopy.Notice);
+
+        using SetGuildNotice notice = new() { Notice = "Săn boss 20:00" };
+        using SetGuildNotice noticeCopy = SetGuildNotice.Deserialize(notice.Serialize());
+        Assert.Equal("Săn boss 20:00", noticeCopy.Notice);
 
         using ListGuilds dirReq = new()
         {

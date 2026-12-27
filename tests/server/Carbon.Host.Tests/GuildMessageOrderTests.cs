@@ -34,11 +34,11 @@ public sealed class GuildMessageOrderTests
     public async Task Founding_SendsNoticeInfoTagsApplicationUpdates_ThenSaves()
     {
         Script s = new();
-        await s.DoAsync(Dee, GuildAction.Create, guildName: "Rangers", tag: "RG").ConfigureAwait(true);
-        await s.DoAsync(Ann, GuildAction.Apply, tag: "RG").ConfigureAwait(true);
+        await s.DoAsync(Dee, GuildVerb.Create, guildName: "Rangers", tag: "RG").ConfigureAwait(true);
+        await s.DoAsync(Ann, GuildVerb.Apply, tag: "RG").ConfigureAwait(true);
         s.Clear();
 
-        await s.DoAsync(Ann, GuildAction.Create, guildName: "Knights", tag: "KN").ConfigureAwait(true);
+        await s.DoAsync(Ann, GuildVerb.Create, guildName: "Knights", tag: "KN").ConfigureAwait(true);
 
         s.Log.Should().Equal(
             "notice[1] GuildCreated(Knights,KN)",
@@ -55,8 +55,8 @@ public sealed class GuildMessageOrderTests
         Script s = new();
         await s.FoundAsync(Ann, "Knights", "KN").ConfigureAwait(true);
         await s.FoundAsync(Dee, "Rangers", "RG").ConfigureAwait(true);
-        await s.DoAsync(Bob, GuildAction.Apply, tag: "RG").ConfigureAwait(true);
-        await s.DoAsync(Ann, GuildAction.Invite, "Bob").ConfigureAwait(true);
+        await s.DoAsync(Bob, GuildVerb.Apply, tag: "RG").ConfigureAwait(true);
+        await s.DoAsync(Ann, GuildVerb.Invite, "Bob").ConfigureAwait(true);
         s.Clear();
 
         await s.AcceptOfferAsync(Bob).ConfigureAwait(true);
@@ -78,7 +78,7 @@ public sealed class GuildMessageOrderTests
         Script s = new();
         await s.GuildOfThreeAsync().ConfigureAwait(true);
 
-        await s.DoAsync(Cid, GuildAction.Leave).ConfigureAwait(true);
+        await s.DoAsync(Cid, GuildVerb.Leave).ConfigureAwait(true);
 
         s.Log.Should().Equal(
             "notice[1] GuildLeft(Cid)",
@@ -99,7 +99,7 @@ public sealed class GuildMessageOrderTests
         await s.FoundAsync(Ann, "Knights", "KN").ConfigureAwait(true);
         s.Clear();
 
-        await s.DoAsync(Ann, GuildAction.Leave).ConfigureAwait(true);
+        await s.DoAsync(Ann, GuildVerb.Leave).ConfigureAwait(true);
 
         s.Log.Should().Equal(
             "notice[1] GuildDisbanded(Knights)",
@@ -115,7 +115,7 @@ public sealed class GuildMessageOrderTests
         Script s = new();
         await s.GuildOfThreeAsync().ConfigureAwait(true);
 
-        await s.DoAsync(Ann, GuildAction.Kick, "Cid").ConfigureAwait(true);
+        await s.DoAsync(Ann, GuildVerb.Kick, "Cid").ConfigureAwait(true);
 
         s.Log.Should().Equal(
             "notice[1] GuildKicked(Cid)",
@@ -134,10 +134,10 @@ public sealed class GuildMessageOrderTests
     {
         Script s = new();
         await s.GuildOfThreeAsync().ConfigureAwait(true);
-        await s.DoAsync(Dee, GuildAction.Apply, tag: "KN").ConfigureAwait(true);
+        await s.DoAsync(Dee, GuildVerb.Apply, tag: "KN").ConfigureAwait(true);
         s.Clear();
 
-        await s.DoAsync(Ann, GuildAction.Promote, "Bob").ConfigureAwait(true);
+        await s.DoAsync(Ann, GuildVerb.Promote, "Bob").ConfigureAwait(true);
 
         s.Log.Should().Equal(
             "notice[1] GuildRankChanged(Bob,2)",
@@ -150,7 +150,7 @@ public sealed class GuildMessageOrderTests
             "store guild Knights: Ann=Leader,Bob=Officer,Cid=Member | ''");
         s.Clear();
 
-        await s.DoAsync(Ann, GuildAction.Demote, "Bob").ConfigureAwait(true);
+        await s.DoAsync(Ann, GuildVerb.Demote, "Bob").ConfigureAwait(true);
 
         s.Log.Should().Equal(
             "notice[1] GuildRankChanged(Bob,1)",
@@ -168,10 +168,10 @@ public sealed class GuildMessageOrderTests
     {
         Script s = new();
         await s.GuildOfThreeAsync().ConfigureAwait(true);
-        await s.DoAsync(Dee, GuildAction.Apply, tag: "KN").ConfigureAwait(true);
+        await s.DoAsync(Dee, GuildVerb.Apply, tag: "KN").ConfigureAwait(true);
         s.Clear();
 
-        await s.DoAsync(Ann, GuildAction.TransferLeader, "Bob").ConfigureAwait(true);
+        await s.DoAsync(Ann, GuildVerb.TransferLeader, "Bob").ConfigureAwait(true);
 
         s.Log.Should().Equal(
             "notice[1] GuildLeaderChanged(Bob)",
@@ -190,7 +190,7 @@ public sealed class GuildMessageOrderTests
         Script s = new();
         await s.GuildOfThreeAsync().ConfigureAwait(true);
 
-        await s.Social.Requests.GuildAsync(Ann, GuildAction.SetNotice, null, notice: "Raid at dusk").ConfigureAwait(true);
+        await s.Social.Requests.GuildAsync(Ann, GuildVerb.SetNotice, null, notice: "Raid at dusk").ConfigureAwait(true);
 
         s.Log.Should().Equal(
             "notice[1] GuildNoticeUpdated(Ann)",
@@ -208,7 +208,7 @@ public sealed class GuildMessageOrderTests
         Script s = new();
         await s.GuildOfThreeAsync().ConfigureAwait(true);
 
-        await s.DoAsync(Ann, GuildAction.Disband).ConfigureAwait(true);
+        await s.DoAsync(Ann, GuildVerb.Disband).ConfigureAwait(true);
 
         s.Log.Should().Equal(
             "notice[1] GuildDisbanded(Knights)",
@@ -232,8 +232,8 @@ public sealed class GuildMessageOrderTests
         Script s = new();
         await s.FoundAsync(Ann, "Knights", "KN").ConfigureAwait(true);
         await s.FoundAsync(Dee, "Rangers", "RG").ConfigureAwait(true);
-        await s.DoAsync(Bob, GuildAction.Apply, tag: "KN").ConfigureAwait(true);
-        await s.DoAsync(Bob, GuildAction.Apply, tag: "RG").ConfigureAwait(true);
+        await s.DoAsync(Bob, GuildVerb.Apply, tag: "KN").ConfigureAwait(true);
+        await s.DoAsync(Bob, GuildVerb.Apply, tag: "RG").ConfigureAwait(true);
         if (!online)
         {
             s.Social.Presence.OnPlayerLeft(Bob);
@@ -241,7 +241,7 @@ public sealed class GuildMessageOrderTests
 
         s.Clear();
 
-        await s.DoAsync(Ann, GuildAction.AcceptApplication, "Bob").ConfigureAwait(true);
+        await s.DoAsync(Ann, GuildVerb.AcceptApplication, "Bob").ConfigureAwait(true);
 
         List<string> expected = ["notice[1] GuildJoined(Bob)"];
         if (online)
@@ -294,10 +294,10 @@ public sealed class GuildMessageOrderTests
 
         public void Clear() => this.Log.Clear();
 
-        public async Task DoAsync(ulong who, GuildAction action, string? target = null, string? guildName = null, string? tag = null) =>
+        public async Task DoAsync(ulong who, GuildVerb action, string? target = null, string? guildName = null, string? tag = null) =>
             await this.Social.Requests.GuildAsync(who, action, target, guildName, tag).ConfigureAwait(true);
 
-        public Task FoundAsync(ulong who, string guildName, string tag) => this.DoAsync(who, GuildAction.Create, guildName: guildName, tag: tag);
+        public Task FoundAsync(ulong who, string guildName, string tag) => this.DoAsync(who, GuildVerb.Create, guildName: guildName, tag: tag);
 
         public async Task AcceptOfferAsync(ulong who)
         {
@@ -311,7 +311,7 @@ public sealed class GuildMessageOrderTests
             await this.FoundAsync(Ann, "Knights", "KN").ConfigureAwait(true);
             foreach (ulong who in new[] { Bob, Cid })
             {
-                await this.DoAsync(Ann, GuildAction.Invite, s_names[who - 1]).ConfigureAwait(true);
+                await this.DoAsync(Ann, GuildVerb.Invite, s_names[who - 1]).ConfigureAwait(true);
                 await this.AcceptOfferAsync(who).ConfigureAwait(true);
             }
 

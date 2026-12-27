@@ -73,7 +73,7 @@ public sealed class PetRequestRecordTests : IDisposable
         _ = this.Window.HandlePointer(_session, new HudWindowInput(drawn.Center, Width, Height, LeftPressed: true));
         return string.Join(
             ";",
-            _pets.ReceivedCalls().Where(static c => c.GetMethodInfo().Name == nameof(IPetSession.TrySend))
-                .Select(static c => $"{c.GetArguments()[0]} {c.GetArguments()[1]}"));
+            _pets.ReceivedCalls().Where(static c => c.GetMethodInfo().Name.StartsWith("Try", StringComparison.Ordinal))
+                .Select(static c => $"{c.GetMethodInfo().Name[3..]} {c.GetArguments().FirstOrDefault() ?? (byte)0}"));
     }
 }

@@ -90,7 +90,7 @@ internal sealed class PartySession(PacketOutbox outbox, TimeProvider? clock = nu
     public void ClearPings() => Volatile.Write(ref _pings, []);
 
     /// <inheritdoc/>
-    public bool TrySend(PartyAction action, string targetName)
+    public bool TryInvite(string targetName)
     {
         ArgumentNullException.ThrowIfNull(targetName);
         if (_outbox.Ready is not { IsConnected: true } session)
@@ -98,7 +98,57 @@ internal sealed class PartySession(PacketOutbox outbox, TimeProvider? clock = nu
             return false;
         }
 
-        _ = SendAsync(session, action, targetName);
+        _ = PacketOutbox.SendAsync<InviteToParty>(session, p => p.TargetName = targetName);
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public bool TryLeave()
+    {
+        if (_outbox.Ready is not { IsConnected: true } session)
+        {
+            return false;
+        }
+
+        _ = PacketOutbox.SendAsync<LeaveParty>(session, static _ => { });
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public bool TryKick(string targetName)
+    {
+        ArgumentNullException.ThrowIfNull(targetName);
+        if (_outbox.Ready is not { IsConnected: true } session)
+        {
+            return false;
+        }
+
+        _ = PacketOutbox.SendAsync<KickPartyMember>(session, p => p.TargetName = targetName);
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public bool TryPromote(string targetName)
+    {
+        ArgumentNullException.ThrowIfNull(targetName);
+        if (_outbox.Ready is not { IsConnected: true } session)
+        {
+            return false;
+        }
+
+        _ = PacketOutbox.SendAsync<PromotePartyMember>(session, p => p.TargetName = targetName);
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public bool TryDisband()
+    {
+        if (_outbox.Ready is not { IsConnected: true } session)
+        {
+            return false;
+        }
+
+        _ = PacketOutbox.SendAsync<DisbandParty>(session, static _ => { });
         return true;
     }
 
@@ -193,21 +243,6 @@ internal sealed class PartySession(PacketOutbox outbox, TimeProvider? clock = nu
             lease.Value.TileX = tileX;
             lease.Value.TileY = tileY;
             lease.Value.Kind = kind;
-            await session.SendAsync(lease.Value, session.State.EncryptionEnabled, CancellationToken.None).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            // A dropped connection is handled by the session's own fault path.
-        }
-    }
-
-    private static async Task SendAsync(TcpSession session, PartyAction action, string targetName)
-    {
-        try
-        {
-            using PacketScope<PartyCommand> lease = PacketFactory<PartyCommand>.Acquire();
-            lease.Value.Action = action;
-            lease.Value.TargetName = targetName;
             await session.SendAsync(lease.Value, session.State.EncryptionEnabled, CancellationToken.None).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)

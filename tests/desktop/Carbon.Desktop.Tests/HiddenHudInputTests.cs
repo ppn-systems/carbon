@@ -44,7 +44,7 @@ public sealed partial class WorldGameplaySceneInputTests
 
         this.Click(MouseButton.Left, at);
 
-        _session.GuildWars.DidNotReceiveWithAnyArgs().TrySend(default, default!);
+        _session.GuildWars.ReceivedCalls().Should().NotContain(static c => c.GetMethodInfo().Name.StartsWith("Try", StringComparison.Ordinal));
         _session.ReceivedWithAnyArgs().TryTriggerPrimaryAction(default);
     }
 
