@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.World.Actors.Motion;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -76,10 +77,10 @@ public sealed class AnimationLayeringTests
     [Fact]
     public void FromWeight_OverTheBlendWindow_FallsFromOneToZero()
     {
-        ActorAnimationTracker.FromWeight(0f, 0.1f).Should().Be(1f);
-        ActorAnimationTracker.FromWeight(0.05f, 0.1f).Should().BeApproximately(0.5f, 1e-4f);
-        ActorAnimationTracker.FromWeight(0.1f, 0.1f).Should().Be(0f);
-        ActorAnimationTracker.FromWeight(0.01f, 0f).Should().Be(0f, "a zero window is a hard cut");
+        ClipFade.FromWeight(0f, 0.1f).Should().Be(1f);
+        ClipFade.FromWeight(0.05f, 0.1f).Should().BeApproximately(0.5f, 1e-4f);
+        ClipFade.FromWeight(0.1f, 0.1f).Should().Be(0f);
+        ClipFade.FromWeight(0.01f, 0f).Should().Be(0f, "a zero window is a hard cut");
     }
 
     [Fact]
@@ -88,18 +89,18 @@ public sealed class AnimationLayeringTests
         CompiledVectorAnimation idle = ConstantClip(0f, true);
         CompiledVectorAnimation walk = ConstantClip(5f, true, blendIn: 0.2f);
         CompiledVectorRig rig = Rig(("idle", idle), ("walk", walk));
-        ActorAnimationTracker tracker = new();
+        FigureAnimator tracker = new();
 
-        tracker.Update(1UL, rig, "idle", 0.3f, false, 0f).HasCrossFade.Should().BeFalse("the first frame has nothing to fade from");
-        tracker.Update(1UL, rig, "idle", 0.4f, false, 0.1f).HasCrossFade.Should().BeFalse("the clip did not change");
+        tracker.Show(1UL, rig, "idle", 0.3f, false, 0f).HasCrossFade.Should().BeFalse("the first frame has nothing to fade from");
+        tracker.Show(1UL, rig, "idle", 0.4f, false, 0.1f).HasCrossFade.Should().BeFalse("the clip did not change");
 
-        RigPoseLayers atSwitch = tracker.Update(1UL, rig, "walk", 0.5f, false, 1f);
+        RigPoseLayers atSwitch = tracker.Show(1UL, rig, "walk", 0.5f, false, 1f);
         atSwitch.FromClip.Should().BeSameAs(idle);
         atSwitch.FromWeight.Should().Be(1f);
         atSwitch.FromTime.Should().Be(0.4f, "the previous clip holds the pose it was showing");
 
-        tracker.Update(1UL, rig, "walk", 0.6f, false, 1.1f).FromWeight.Should().BeApproximately(0.5f, 1e-4f);
-        tracker.Update(1UL, rig, "walk", 0.7f, false, 1.2f).HasCrossFade.Should().BeFalse("walk's 0.2 s blend-in is over");
+        tracker.Show(1UL, rig, "walk", 0.6f, false, 1.1f).FromWeight.Should().BeApproximately(0.5f, 1e-4f);
+        tracker.Show(1UL, rig, "walk", 0.7f, false, 1.2f).HasCrossFade.Should().BeFalse("walk's 0.2 s blend-in is over");
     }
 
     [Fact]
@@ -107,13 +108,13 @@ public sealed class AnimationLayeringTests
     {
         CompiledVectorAnimation attack = ConstantClip(3f, false);
         CompiledVectorRig rig = Rig(("idle", ConstantClip(0f, true)), ("attack", attack), ("cast", ConstantClip(6f, false)));
-        ActorAnimationTracker tracker = new();
+        FigureAnimator tracker = new();
 
-        _ = tracker.Update(7UL, rig, "attack", 0.2f, true, 0f);
-        tracker.Update(7UL, rig, "cast", 0.0f, true, 0.01f).HasCrossFade.Should().BeFalse("the attack was cut during its wind-up");
+        _ = tracker.Show(7UL, rig, "attack", 0.2f, true, 0f);
+        tracker.Show(7UL, rig, "cast", 0.0f, true, 0.01f).HasCrossFade.Should().BeFalse("the attack was cut during its wind-up");
 
-        _ = tracker.Update(8UL, rig, "attack", 0.95f, true, 0f);
-        tracker.Update(8UL, rig, "idle", 0.5f, false, 0.01f).HasCrossFade.Should().BeTrue("a finished attack settles into idle");
+        _ = tracker.Show(8UL, rig, "attack", 0.95f, true, 0f);
+        tracker.Show(8UL, rig, "idle", 0.5f, false, 0.01f).HasCrossFade.Should().BeTrue("a finished attack settles into idle");
     }
 
     [Fact]
@@ -121,10 +122,10 @@ public sealed class AnimationLayeringTests
     {
         CompiledVectorAnimation attack = ConstantClip(3f, false);
         CompiledVectorRig rig = Rig(("idle", ConstantClip(0f, true)), ("attack", attack));
-        ActorAnimationTracker tracker = new();
+        FigureAnimator tracker = new();
 
-        _ = tracker.Update(1UL, rig, "attack", 0.9f, true, 0f);
-        RigPoseLayers next = tracker.Update(1UL, rig, "attack", 0.05f, true, 0.01f);
+        _ = tracker.Show(1UL, rig, "attack", 0.9f, true, 0f);
+        RigPoseLayers next = tracker.Show(1UL, rig, "attack", 0.05f, true, 0.01f);
         next.FromClip.Should().BeSameAs(attack, "the next combo swing on the same clip starts from the last swing's end pose");
     }
 
@@ -132,8 +133,8 @@ public sealed class AnimationLayeringTests
     public void Prune_ActorNotSeen_IsDropped()
     {
         CompiledVectorRig rig = Rig(("idle", ConstantClip(0f, true)));
-        ActorAnimationTracker tracker = new();
-        _ = tracker.Update(1UL, rig, "idle", 0f, false, 0f);
+        FigureAnimator tracker = new();
+        _ = tracker.Show(1UL, rig, "idle", 0f, false, 0f);
         tracker.Prune(2f);
         tracker.Count.Should().Be(1);
         tracker.Prune(10f);
@@ -143,20 +144,20 @@ public sealed class AnimationLayeringTests
     [Fact]
     public void AdvancePhase_Distance_AdvancesByDistanceOverStride()
     {
-        ActorAnimationTracker.AdvancePhase(0.1f, 30f, 120f).Should().BeApproximately(0.35f, 1e-5f);
-        ActorAnimationTracker.AdvancePhase(0.9f, 24f, 120f).Should().BeApproximately(0.1f, 1e-5f, "the phase wraps");
+        Stride.AdvancePhase(0.1f, 30f, 120f).Should().BeApproximately(0.35f, 1e-5f);
+        Stride.AdvancePhase(0.9f, 24f, 120f).Should().BeApproximately(0.1f, 1e-5f, "the phase wraps");
     }
 
     [Fact]
     public void Locomote_ConstantSpeed_PhaseFollowsDistanceNotWallClock()
     {
         CompiledVectorRig rig = Rig(("idle", ConstantClip(0f, true)), ("walk", Walk(0.5f, 100f)));
-        ActorAnimationTracker slow = new();
-        ActorAnimationTracker fast = new();
-        LocomotionSample a0 = slow.Locomote(7UL, rig, new Vector2(50f, 0f), 0f);
-        LocomotionSample b0 = fast.Locomote(7UL, rig, new Vector2(100f, 0f), 0f);
-        LocomotionSample a1 = slow.Locomote(7UL, rig, new Vector2(50f, 0f), 0.1f);
-        LocomotionSample b1 = fast.Locomote(7UL, rig, new Vector2(100f, 0f), 0.1f);
+        FigureAnimator slow = new();
+        FigureAnimator fast = new();
+        LocomotionSample a0 = slow.Walk(7UL, rig, new Vector2(50f, 0f), 0f);
+        LocomotionSample b0 = fast.Walk(7UL, rig, new Vector2(100f, 0f), 0f);
+        LocomotionSample a1 = slow.Walk(7UL, rig, new Vector2(50f, 0f), 0.1f);
+        LocomotionSample b1 = fast.Walk(7UL, rig, new Vector2(100f, 0f), 0.1f);
 
         ((a1.Time - a0.Time) / 0.5f).Should().BeApproximately(50f * 0.1f / 100f, 1e-4f, "5 units over a 100-unit stride is 5 % of the loop");
         ((b1.Time - b0.Time) / 0.5f).Should().BeApproximately(100f * 0.1f / 100f, 1e-4f, "twice the speed steps twice as fast");
@@ -169,22 +170,22 @@ public sealed class AnimationLayeringTests
         CompiledVectorAnimation walk = Walk(0.5f, 100f); // walks at 200 units/s
         CompiledVectorRig withRun = Rig(("idle", ConstantClip(0f, true)), ("walk", walk), ("run", Walk(0.4f, 180f)));
         CompiledVectorRig withoutRun = Rig(("idle", ConstantClip(0f, true)), ("walk", walk));
-        ActorAnimationTracker tracker = new();
+        FigureAnimator tracker = new();
 
-        tracker.Locomote(1UL, withRun, new Vector2(200f, 0f), 0f).Clip.Should().Be("walk", "walk speed walks");
-        tracker.Locomote(2UL, withRun, new Vector2(450f, 0f), 0f).Clip.Should().Be("run");
-        LocomotionSample leaning = tracker.Locomote(3UL, withoutRun, new Vector2(450f, 0f), 0f);
+        tracker.Walk(1UL, withRun, new Vector2(200f, 0f), 0f).Clip.Should().Be("walk", "walk speed walks");
+        tracker.Walk(2UL, withRun, new Vector2(450f, 0f), 0f).Clip.Should().Be("run");
+        LocomotionSample leaning = tracker.Walk(3UL, withoutRun, new Vector2(450f, 0f), 0f);
         leaning.Clip.Should().Be("walk");
         leaning.RunLean.Should().Be(1f, "a rig without a run clip leans instead");
-        tracker.Locomote(4UL, withoutRun, new Vector2(200f, 0f), 0f).RunLean.Should().Be(0f);
+        tracker.Walk(4UL, withoutRun, new Vector2(200f, 0f), 0f).RunLean.Should().Be(0f);
     }
 
     [Fact]
     public void StrideOf_ClipWithoutStride_FallsBackToRigHeight()
     {
         CompiledVectorRig rig = Rig(("idle", ConstantClip(0f, true)));
-        ActorAnimationTracker.StrideOf(ConstantClip(0f, true), rig).Should().Be(34f * ActorAnimationTracker.FallbackStrideHeights);
-        ActorAnimationTracker.StrideOf(Walk(0.5f, 90f), rig).Should().Be(90f);
+        Stride.Of(ConstantClip(0f, true), rig).Should().Be(34f * Stride.FallbackStrideHeights);
+        Stride.Of(Walk(0.5f, 90f), rig).Should().Be(90f);
     }
 
     [Fact]
@@ -293,12 +294,12 @@ public sealed class AnimationLayeringTests
         {
             CapeSpring = s_spring,
         };
-        ActorAnimationTracker tracker = new();
+        FigureAnimator tracker = new();
 
-        RigPoseLayers first = tracker.StepSecondary(1UL, rig, 200f, 0f);
+        RigPoseLayers first = tracker.Swing(1UL, rig, 200f, 0f);
 
         first.CapeRadians.Should().BeApproximately(SecondaryMotion.Target(in s_spring, 200f), 1e-6f, "a newly seen actor does not swing");
         first.TailRadians.Should().Be(0f, "the rig has no tail spring");
-        tracker.StepSecondary(2UL, Rig(("idle", ConstantClip(0f, true))), 200f, 0f).CapeRadians.Should().Be(0f, "rigs opt in");
+        tracker.Swing(2UL, Rig(("idle", ConstantClip(0f, true))), 200f, 0f).CapeRadians.Should().Be(0f, "rigs opt in");
     }
 }

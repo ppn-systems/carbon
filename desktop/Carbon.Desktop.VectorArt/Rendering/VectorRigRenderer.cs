@@ -21,6 +21,9 @@ namespace Carbon.Desktop.VectorArt.Rendering;
 /// </summary>
 public static class VectorRigRenderer
 {
+    // About one art pixel at 900p, for a preset with no low-resolution target.
+    private const float ArtPixel = 1.5f;
+
     /// <summary>Returns whether a rig facing <paramref name="direction"/> is drawn mirrored: the westward octants.</summary>
     public static bool IsMirrored(Direction8 direction) => direction is Direction8.West or Direction8.NorthWest or Direction8.SouthWest;
 
@@ -83,7 +86,13 @@ public static class VectorRigRenderer
         CharacterPalette look = person?.Palette ?? palette ?? CharacterPalette.Default;
 
         Span<BonePose> bones = stackalloc BonePose[(int)VectorBoneId.Count];
-        PoseMoment moment = new(clipName, timeOrNormalizedProgress, isNormalized, view, mirrorX) { Layers = layers, Jump = jumpPose, Tilt = tilt };
+        PoseMoment moment = new(clipName, timeOrNormalizedProgress, isNormalized, view, mirrorX)
+        {
+            Layers = layers,
+            Jump = jumpPose,
+            Tilt = tilt,
+            PixelDesignUnits = (batch.MinLineThickness > 0f ? batch.MinLineThickness : ArtPixel) / uniformScale,
+        };
         PoseComposer.Compose(rig, in moment, bones);
 
         if (!RigPoser.ShowsHeldItem(clipName))

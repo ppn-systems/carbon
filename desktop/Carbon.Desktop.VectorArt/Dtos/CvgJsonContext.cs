@@ -13,6 +13,7 @@ namespace Carbon.Desktop.VectorArt.Dtos;
 [JsonSerializable(typeof(CvgCatalogDto))]
 [JsonSerializable(typeof(CvgRideCatalogDto))]
 [JsonSerializable(typeof(CvgEntityRigDto))]
+[JsonSerializable(typeof(CvgBuildDto))]
 [JsonSerializable(typeof(CvgItemBlueprintDto))]
 [JsonSerializable(typeof(CvgPropBlueprintDto))]
 [JsonSerializable(typeof(CvgBiomeBlueprintDto))]

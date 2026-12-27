@@ -154,7 +154,9 @@ public sealed class BodyRigParityTests
             own["animations"] = JsonNode.Parse("""{ "idle": { "duration": 12.5, "loop": true, "tracks": [ { "t": 0, "bones": {} } ] } }""");
             File.WriteAllText(Path.Combine(dir, "characters", "base_hero.cvg.json"), male);
             File.WriteAllText(Path.Combine(dir, "characters", "human_female.cvg.json"), own.ToJsonString());
-            File.WriteAllText(Path.Combine(dir, "catalog.cvg.json"), """{"characters":[{"id":"r","title":"R","file":"characters/human_female.cvg.json"}]}""");
+            _ = Directory.CreateDirectory(Path.Combine(dir, "builds"));
+            File.Copy(Path.Combine(s_art.Value.ArtRoot, "builds", "person.cvg.json"), Path.Combine(dir, "builds", "person.cvg.json"));
+            File.WriteAllText(Path.Combine(dir, "catalog.cvg.json"), """{"builds":[{"id":"person","file":"builds/person.cvg.json"}],"characters":[{"id":"r","title":"R","file":"characters/human_female.cvg.json"}]}""");
 
             VectorArtLibrary library = VectorArtLibrary.LoadFromDirectory(dir);
 

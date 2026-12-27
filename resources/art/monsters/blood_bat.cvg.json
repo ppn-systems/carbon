@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "blood_bat",
+  "build": "flyer",
   "designHeight": 31.0,
   "worldHeight": 26.0,
   "impactMaterial": "flesh",

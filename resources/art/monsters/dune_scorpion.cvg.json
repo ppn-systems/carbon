@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "dune_scorpion",
+  "build": "crawler",
   "designHeight": 26.0,
   "worldHeight": 30.0,
   "impactMaterial": "chitin",
@@ -1560,7 +1561,7 @@
     },
     "walk": {
       "duration": 0.4,
-      "strideLength": 55,
+      "strideLength": 34,
       "loop": true,
       "tracks": [
         {
@@ -1568,12 +1569,12 @@
           "ease": "out",
           "bones": {
             "legLeft": {
-              "rotDeg": -14.0,
-              "dx": 0.5
+              "rotDeg": -26.0,
+              "dx": -1.5
             },
             "legRight": {
-              "rotDeg": 14.0,
-              "dx": -0.5
+              "rotDeg": 26.0,
+              "dx": 1.5
             },
             "tail": {
               "rotDeg": 4.0,
@@ -1629,12 +1630,12 @@
           "ease": "out",
           "bones": {
             "legLeft": {
-              "rotDeg": 14.0,
-              "dx": -0.5
+              "rotDeg": 26.0,
+              "dx": 1.5
             },
             "legRight": {
-              "rotDeg": -14.0,
-              "dx": 0.5
+              "rotDeg": -26.0,
+              "dx": -1.5
             },
             "tail": {
               "rotDeg": -4.0,
@@ -1690,12 +1691,12 @@
           "ease": "out",
           "bones": {
             "legLeft": {
-              "rotDeg": -14.0,
-              "dx": 0.5
+              "rotDeg": -26.0,
+              "dx": -1.5
             },
             "legRight": {
-              "rotDeg": 14.0,
-              "dx": -0.5
+              "rotDeg": 26.0,
+              "dx": 1.5
             },
             "tail": {
               "rotDeg": 4.0,
@@ -1747,10 +1748,10 @@
               "rotDeg": 16.0
             },
             "legLeft": {
-              "dx": -1.2
+              "dx": 1.2
             },
             "legRight": {
-              "dx": -1.2
+              "dx": 1.2
             },
             "armBack": {
               "dx": -1.2,
@@ -1781,10 +1782,10 @@
               "dy": 3.0
             },
             "legLeft": {
-              "dx": 2.6
+              "dx": -2.6
             },
             "legRight": {
-              "dx": 2.6
+              "dx": -2.6
             },
             "armBack": {
               "dx": 2.6
@@ -1813,10 +1814,10 @@
               "dy": 2.0
             },
             "legLeft": {
-              "dx": 2.0
+              "dx": -2.0
             },
             "legRight": {
-              "dx": 2.0
+              "dx": -2.0
             },
             "armBack": {
               "dx": 2.0

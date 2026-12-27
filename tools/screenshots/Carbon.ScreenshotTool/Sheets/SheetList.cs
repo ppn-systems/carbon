@@ -48,6 +48,8 @@ internal static class SheetList
         new JumpSheet(),
         new TransitionSheet(),
         new LocomotionSheet(),
+        new BodyWeightSheet(),
+        new WaitingSheet(),
         new WalkCycleSheet(),
         new SecondaryMotionSheet(),
         new CropSheet(),

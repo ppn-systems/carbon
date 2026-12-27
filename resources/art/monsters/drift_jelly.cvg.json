@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "drift_jelly",
+  "build": "swimmer",
   "designHeight": 28.0,
   "worldHeight": 30.0,
   "impactMaterial": "slime",
@@ -591,7 +592,7 @@
     },
     "walk": {
       "duration": 0.9,
-      "strideLength": 83,
+      "strideLength": 50,
       "loop": true,
       "tracks": [
         {

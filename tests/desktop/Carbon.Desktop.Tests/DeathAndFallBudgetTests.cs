@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.World.Actors.Motion;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
@@ -47,7 +48,7 @@ public sealed class DeathAndFallBudgetTests(ITestOutputHelper output)
             session.Dying.Add(new DyingMonsterView(monster, rank == MonsterRank.Boss ? 2.2f : 0.55f));
         }
 
-        DyingMonsterPresenter dying = new(s_art, new ActorAnimationTracker(), new JumpDustVfx());
+        DyingMonsterPresenter dying = new(s_art, new FigureAnimator(), new JumpDustVfx());
         int count = dying.Collect(session, new ImpactPresenter(), default, low: false, animTime: 1f);
         DebrisParticleEmitter debris = new();
         using HeadlessGeometry geometry = new(1.5f);

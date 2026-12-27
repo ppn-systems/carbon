@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.World.Actors.Motion;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -34,7 +35,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
 {
     private readonly JumpDustVfx _jumpDust = new();
     private readonly ActContactEffects _acts = new(art);
-    private readonly ActorAnimationTracker _animStates = new();
+    private readonly FigureAnimator _motion = new();
     private readonly BodySigns _signs = new();
     private readonly JumpMotionTracker _jumpMotion = new();
     private DyingMonsterPresenter? _dyingMonsters;
@@ -45,11 +46,11 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
     private RemoteActorPresenter? _remote;
 
     /// <summary>How the animals under riders stand.</summary>
-    public MountChoreography Mounts => _mounts ??= new MountChoreography(art, _animStates);
+    public MountChoreography Mounts => _mounts ??= new MountChoreography(art, _motion);
 
-    private LocalActorPresenter Local => _local ??= new LocalActorPresenter(art, _animStates, _jumpMotion, _jumpDust, this.Mounts, _boats, _acts);
+    private LocalActorPresenter Local => _local ??= new LocalActorPresenter(art, _motion, _jumpMotion, _jumpDust, this.Mounts, _boats, _acts);
 
-    private RemoteActorPresenter Remote => _remote ??= new RemoteActorPresenter(art, _animStates, _jumpMotion, _jumpDust, loot, this.Mounts, _boats, _acts, this.Spectacle);
+    private RemoteActorPresenter Remote => _remote ??= new RemoteActorPresenter(art, _motion, _jumpMotion, _jumpDust, loot, this.Mounts, _boats, _acts, this.Spectacle);
 
 
     /// <summary>The arrivals and phases of the monsters in view.</summary>
@@ -59,12 +60,13 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
     public void BeginFrame(float dt, float animTime, in WindField wind, bool plain = false)
     {
         _boats.Wind = wind;
-        _animStates.Wind = plain ? wind.Sheltered : wind; // on Low a cape hangs as it falls
+        _motion.Wind = plain ? wind.Sheltered : wind; // on Low a cape hangs as it falls
         _local?.ForgetCatch();
         _jumpDust.Update(dt);
         _acts.Update(dt);
         _signs.Advance(dt);
-        _animStates.Prune(animTime);
+        _motion.Prune(animTime);
+        _mounts?.Prune(animTime);
     }
 
     /// <summary>
@@ -87,7 +89,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
     public void DrawActCells(GeometryBatch batch, RoofCover? cover) => _acts.Draw(batch, cover);
 
     /// <summary>The monsters that are dying.</summary>
-    public DyingMonsterPresenter Dying => _dyingMonsters ??= new DyingMonsterPresenter(art, _animStates, _jumpDust);
+    public DyingMonsterPresenter Dying => _dyingMonsters ??= new DyingMonsterPresenter(art, _motion, _jumpDust);
 
     /// <summary>Gets the plate of the catch the hero holds up in this frame, or <see langword="null"/>.</summary>
     public CatchCard? LocalCatch => _local?.Catch;

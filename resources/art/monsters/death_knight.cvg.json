@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "death_knight",
+  "build": "person",
   "designHeight": 32.0,
   "worldHeight": 36.0,
   "impactMaterial": "bone",
@@ -516,7 +517,7 @@
     },
     "walk": {
       "duration": 0.54,
-      "strideLength": 75,
+      "strideLength": 38,
       "loop": true,
       "tracks": [
         {

@@ -2,6 +2,7 @@
 
 - **Date**: 2026-12-06
 - **Status**: Accepted
+- **Amended by**: [ADR-179](ADR-179-bodies-that-move-well.md) (builds, one pose class, weight, turns, feet, running, waiting)
 - **Scope**: `desktop/Carbon.Desktop.Rendering` (VectorArt, World), `resources/art` rigs. Client presentation only.
 - **Extends**: [ADR-005](ADR-005-data-driven-sprite-animation-and-combat-vfx-pipeline.md) (declarative `.cvg.json` rigs)
 

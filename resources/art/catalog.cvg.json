@@ -1,5 +1,35 @@
 {
   "schemaVersion": 2,
+  "builds": [
+    {
+      "id": "person",
+      "file": "builds/person.cvg.json"
+    },
+    {
+      "id": "giant",
+      "file": "builds/giant.cvg.json"
+    },
+    {
+      "id": "beast",
+      "file": "builds/beast.cvg.json"
+    },
+    {
+      "id": "crawler",
+      "file": "builds/crawler.cvg.json"
+    },
+    {
+      "id": "flyer",
+      "file": "builds/flyer.cvg.json"
+    },
+    {
+      "id": "swimmer",
+      "file": "builds/swimmer.cvg.json"
+    },
+    {
+      "id": "ooze",
+      "file": "builds/ooze.cvg.json"
+    }
+  ],
   "characters": [
     {
       "id": "base_hero",

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.World.Actors.Motion;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
@@ -24,7 +25,7 @@ namespace Carbon.Desktop.Rendering.World.Actors;
 /// taken once; a monster the hero's blade has not reached yet stands until it does. Per-entry bookkeeping lives in fixed
 /// arrays, so drawing does not allocate.
 /// </summary>
-internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, ActorAnimationTracker animStates, JumpDustVfx dust)
+internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, FigureAnimator motion, JumpDustVfx dust)
 {
     // Must match DyingMonsterBuffer.Capacity in the networking assembly, which is internal and not referenceable here.
     private const int MaxTracked = 32;
@@ -265,11 +266,7 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, ActorAnimati
         RemoteEntityView monster = entry.Entity;
         _ = art!.TryGetMonster(monster.ArchetypeId, out CompiledVectorRig? rig);
 
-        CompiledItemVectorArt? weapon = null;
-        if (monster.EquippedWeaponId != 0)
-        {
-            _ = art.TryGetItem(monster.EquippedWeaponId, out weapon);
-        }
+        CompiledItemVectorArt? weapon = monster.EquippedWeaponId != 0 && art.TryGetItem(monster.EquippedWeaponId, out CompiledItemVectorArt? held) ? held : null;
 
         ActorFooting footing = ActorFooting.Remote(world, in monster, art);
         _fallen[slot] = new Fallen
@@ -277,7 +274,7 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, ActorAnimati
             Id = monster.NetworkId,
             Rig = rig,
             Style = rig?.DeathStyle ?? MonsterDeathStyle.Collapse,
-            Pose = rig is null ? default : FallenPose.Caught(in monster, rig, animStates, animTime, _feel.ReduceMotion, footing.Jump),
+            Pose = rig is null ? default : FallenPose.Caught(in monster, rig, motion, animTime, _feel.ReduceMotion, footing.Jump, motion.GaitOf(world.Monsters.Current, in monster, rig)),
             Footing = footing,
             // Until the hero is known to have dealt the blow, it is taken to have come from the front.
             Blow = Direction(-ActorClipResolver.Facing(in monster)),

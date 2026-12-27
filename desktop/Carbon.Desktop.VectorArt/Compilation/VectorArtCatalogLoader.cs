@@ -29,6 +29,11 @@ internal static class VectorArtCatalogLoader
         CvgCatalogDto catalog = ArtDocument.Read(catalogPath, ArtKind.Catalog, CvgJsonContext.Default.CvgCatalogDto);
 
         VectorArtLibrary lib = new();
+        for (int i = 0; i < catalog.Builds.Count; i++)
+        {
+            lib.Builds.Add(Path.Combine(artRoot, catalog.Builds[i].File));
+        }
+
         ApplyCatalog(lib, artRoot, catalog);
         ApplyRideCatalogs(lib, artRoot);
 
@@ -95,7 +100,8 @@ internal static class VectorArtCatalogLoader
             string fullPath = Path.GetFullPath(Path.Combine(artDirectory, entry.File));
             if (!compiledCache.TryGetValue(fullPath, out CompiledVectorRig? compiled))
             {
-                compiled = RigCompiler.Compile(fullPath, entry.Title, 1, entry.AccentColor);
+                compiled = RigCompiler.Compile(fullPath, entry.Title, 1, entry.AccentColor, builds: target.Builds);
+                RequireBuild(compiled, entry.File, fullPath);
                 compiledCache[fullPath] = compiled;
             }
 
@@ -110,7 +116,9 @@ internal static class VectorArtCatalogLoader
                 entry.Title,
                 entry.Level,
                 entry.AccentColor,
-                entry.Elite);
+                entry.Elite,
+                target.Builds);
+            RequireBuild(compiled, entry.File, Path.Combine(artDirectory, entry.File));
             if (compiled.Arrival is null)
             {
                 throw new InvalidDataException(
@@ -127,8 +135,19 @@ internal static class VectorArtCatalogLoader
                 Path.Combine(artDirectory, entry.File),
                 entry.Title,
                 1,
-                entry.AccentColor);
+                entry.AccentColor,
+                builds: target.Builds,
+                usualBuild: "person");
             target.SetNpcRig(entry.ArchetypeId, compiled);
+        }
+    }
+
+    private static void RequireBuild(CompiledVectorRig rig, string file, string path)
+    {
+        if (rig.Build is null)
+        {
+            throw new InvalidDataException(
+                $"Rig '{file}' names no build (person, giant, beast, crawler, flyer, swimmer or ooze) in {path}");
         }
     }
 

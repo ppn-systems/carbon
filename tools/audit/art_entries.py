@@ -35,6 +35,7 @@ Findings
                       thing, or a stale name).
 * ``unread-field``    a catalog entry field whose DTO property is never read outside ``CvgJsonModels.cs``.
 * ``no-arrival``      a monster rig whose ``arrival`` is missing or not one of the four ways (the client refuses it).
+* ``no-build``        a hero or monster rig that names no build the catalogue lists (ADR-179; the client refuses it).
 """
 
 from __future__ import annotations
@@ -125,6 +126,26 @@ def arrival_findings(root: str) -> list[tuple[str, str, str, str, str]]:
         if way not in ARRIVALS:
             rows.append(("no-arrival", "monsters", entry.get("id", entry["file"]), f"resources/art/{entry['file']}",
                          f"arrival {way!r} is not one of {', '.join(ARRIVALS)}"))
+    return rows
+
+
+def build_findings(root: str) -> list[tuple[str, str, str, str, str]]:
+    """Every hero and monster rig of the catalogue names one of the builds it lists (ADR-179)."""
+    art = os.path.join(root, "resources", "art")
+    with open(os.path.join(art, "catalog.cvg.json"), encoding="utf-8") as fh:
+        catalog = json.load(fh)
+    builds = [entry["id"] for entry in catalog.get("builds", [])]
+    rows = []
+    for section in ("characters", "monsters"):
+        for entry in catalog[section]:
+            path = os.path.join(art, entry["file"])
+            if not os.path.isfile(path):
+                continue
+            with open(path, encoding="utf-8") as fh:
+                build = json.load(fh).get("build")
+            if build not in builds:
+                rows.append(("no-build", section, entry.get("id", entry["file"]), f"resources/art/{entry['file']}",
+                             f"build {build!r} is not one of {', '.join(builds)}"))
     return rows
 
 
@@ -281,6 +302,7 @@ def main() -> int:
                              + ("; entry is also passed whole to a method (verify)" if whole else "")))
 
     rows.extend(arrival_findings(root))
+    rows.extend(build_findings(root))
 
     if args.tsv:
         print("kind\tsection\titem\twhere\tevidence")
@@ -288,7 +310,7 @@ def main() -> int:
             print("\t".join(r))
         return 0
     print("# Vector art audit\n")
-    for kind in ("orphan-file", "missing-file", "dead-entry", "no-art", "id-mismatch", "unread-field", "no-arrival"):
+    for kind in ("orphan-file", "missing-file", "dead-entry", "no-art", "id-mismatch", "unread-field", "no-arrival", "no-build"):
         sel = [r for r in rows if r[0] == kind]
         print(f"## {kind} — {len(sel)}\n")
         if sel:

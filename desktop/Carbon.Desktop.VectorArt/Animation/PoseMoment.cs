@@ -19,6 +19,9 @@ internal readonly record struct PoseMoment(string Clip, float Time, bool IsNorma
     /// <summary>Gets the jump the rig is in.</summary>
     public JumpVisualState Jump { get; init; }
 
+    /// <summary>Gets how far down, in design units, one art pixel of sinking is.</summary>
+    public float PixelDesignUnits { get; init; }
+
     /// <summary>Gets the tilt of the whole rig about its foot, in radians.</summary>
     public float Tilt { get; init; }
 }

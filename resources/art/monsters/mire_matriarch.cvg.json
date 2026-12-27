@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "mire_matriarch",
+  "build": "beast",
   "designHeight": 44.0,
   "worldHeight": 60.0,
   "impactMaterial": "flesh",
@@ -2753,25 +2754,25 @@
     },
     "walk": {
       "duration": 1.0,
-      "strideLength": 108,
+      "strideLength": 55,
       "loop": true,
       "tracks": [
         {
           "t": 0.0,
           "bones": {
             "legLeft": {
-              "dx": -2.0,
-              "rotDeg": 8.0
+              "dx": -3.1,
+              "rotDeg": 12.4
             },
             "legRight": {
-              "dx": 2.0,
-              "rotDeg": -8.0
+              "dx": 3.1,
+              "rotDeg": -12.4
             },
             "armBack": {
-              "rotDeg": -14.0
+              "rotDeg": -21.7
             },
             "armFront": {
-              "rotDeg": 14.0
+              "rotDeg": 21.7
             }
           }
         },
@@ -2818,22 +2819,22 @@
           "t": 0.5,
           "bones": {
             "legLeft": {
-              "dx": 2.0,
-              "rotDeg": -8.0
+              "dx": 3.1,
+              "rotDeg": -12.4
             },
             "legRight": {
-              "dx": -2.0,
-              "rotDeg": 8.0
+              "dx": -3.1,
+              "rotDeg": 12.4
             },
             "body": {
               "scaleX": 1.05,
               "scaleY": 0.95
             },
             "armBack": {
-              "rotDeg": 14.0
+              "rotDeg": 21.7
             },
             "armFront": {
-              "rotDeg": -14.0
+              "rotDeg": -21.7
             }
           }
         },
@@ -2880,18 +2881,18 @@
           "t": 1.0,
           "bones": {
             "legLeft": {
-              "dx": -2.0,
-              "rotDeg": 8.0
+              "dx": -3.1,
+              "rotDeg": 12.4
             },
             "legRight": {
-              "dx": 2.0,
-              "rotDeg": -8.0
+              "dx": 3.1,
+              "rotDeg": -12.4
             },
             "armBack": {
-              "rotDeg": -14.0
+              "rotDeg": -21.7
             },
             "armFront": {
-              "rotDeg": 14.0
+              "rotDeg": 21.7
             }
           }
         }

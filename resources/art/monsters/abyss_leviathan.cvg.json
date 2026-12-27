@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "abyss_leviathan",
+  "build": "swimmer",
   "designHeight": 40.0,
   "worldHeight": 64.0,
   "impactMaterial": "flesh",
@@ -1167,7 +1168,7 @@
     },
     "walk": {
       "duration": 0.8,
-      "strideLength": 96,
+      "strideLength": 58,
       "loop": true,
       "tracks": [
         {

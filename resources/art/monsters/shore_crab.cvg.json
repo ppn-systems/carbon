@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "shore_crab",
+  "build": "crawler",
   "designHeight": 20.0,
   "worldHeight": 22.0,
   "impactMaterial": "chitin",
@@ -851,7 +852,7 @@
     },
     "walk": {
       "duration": 0.46,
-      "strideLength": 52,
+      "strideLength": 27,
       "loop": true,
       "tracks": [
         {
@@ -859,7 +860,7 @@
           "ease": "out",
           "bones": {
             "legLeft": {
-              "dx": -0.8,
+              "dx": -2.0,
               "dy": 0.0
             },
             "body": {
@@ -921,7 +922,7 @@
           "ease": "out",
           "bones": {
             "legLeft": {
-              "dx": 0.8,
+              "dx": 2.0,
               "dy": -0.6
             },
             "body": {
@@ -983,7 +984,7 @@
           "ease": "out",
           "bones": {
             "legLeft": {
-              "dx": -0.8,
+              "dx": -2.0,
               "dy": 0.0
             },
             "body": {

@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "slime_king",
+  "build": "ooze",
   "designHeight": 24.0,
   "worldHeight": 40.0,
   "impactMaterial": "slime",
@@ -541,7 +542,7 @@
     },
     "walk": {
       "duration": 0.52,
-      "strideLength": 57,
+      "strideLength": 34,
       "loop": true,
       "tracks": [
         {

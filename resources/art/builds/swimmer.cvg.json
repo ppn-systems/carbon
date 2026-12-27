@@ -1,0 +1,190 @@
+{
+  "schemaVersion": 1,
+  "id": "swimmer",
+  "designHeight": 32.0,
+  "legs": [
+    "legLeft",
+    "legRight"
+  ],
+  "weight": {
+    "startSeconds": 0.15,
+    "stopSeconds": 0.22,
+    "sinkPixels": 1,
+    "startLeanDeg": 6,
+    "stopLeanDeg": 5
+  },
+  "acts": [
+    "coil",
+    "look_round"
+  ],
+  "gestures": {
+    "coil": {
+      "duration": 1.8,
+      "loop": false,
+      "tracks": [
+        {
+          "t": 0,
+          "bones": {
+            "head": {},
+            "headgear": {},
+            "body": {},
+            "tail": {}
+          }
+        },
+        {
+          "t": 0.3,
+          "bones": {
+            "head": {
+              "dx": -2.7,
+              "dy": 3.4,
+              "rotDeg": -15.2
+            },
+            "headgear": {
+              "dx": -2.7,
+              "dy": 3.4,
+              "rotDeg": -15.2
+            },
+            "body": {
+              "dx": -0.9,
+              "dy": 3,
+              "scaleX": 1.08,
+              "scaleY": 0.9
+            },
+            "tail": {
+              "dy": -1.5,
+              "rotDeg": -41.8
+            }
+          }
+        },
+        {
+          "t": 0.65,
+          "bones": {
+            "head": {
+              "dx": -2.7,
+              "dy": 3.4,
+              "rotDeg": -15.2
+            },
+            "headgear": {
+              "dx": -2.7,
+              "dy": 3.4,
+              "rotDeg": -15.2
+            },
+            "body": {
+              "dx": -0.9,
+              "dy": 3,
+              "scaleX": 1.08,
+              "scaleY": 0.9
+            },
+            "tail": {
+              "dy": -1.5,
+              "rotDeg": -41.8
+            }
+          }
+        },
+        {
+          "t": 1,
+          "bones": {
+            "head": {},
+            "headgear": {},
+            "body": {},
+            "tail": {}
+          }
+        }
+      ]
+    },
+    "look_round": {
+      "duration": 2.0,
+      "loop": false,
+      "tracks": [
+        {
+          "t": 0,
+          "bones": {
+            "head": {},
+            "headgear": {},
+            "tail": {}
+          }
+        },
+        {
+          "t": 0.2,
+          "bones": {
+            "head": {
+              "dx": -4.6,
+              "dy": -1.9,
+              "rotDeg": -19
+            },
+            "headgear": {
+              "dx": -4.6,
+              "dy": -1.9,
+              "rotDeg": -19
+            },
+            "tail": {
+              "rotDeg": 19
+            }
+          }
+        },
+        {
+          "t": 0.45,
+          "bones": {
+            "head": {
+              "dx": -4.6,
+              "dy": -1.9,
+              "rotDeg": -19
+            },
+            "headgear": {
+              "dx": -4.6,
+              "dy": -1.9,
+              "rotDeg": -19
+            },
+            "tail": {
+              "rotDeg": 19
+            }
+          }
+        },
+        {
+          "t": 0.65,
+          "bones": {
+            "head": {
+              "dx": 4.6,
+              "dy": -1.9,
+              "rotDeg": 19
+            },
+            "headgear": {
+              "dx": 4.6,
+              "dy": -1.9,
+              "rotDeg": 19
+            },
+            "tail": {
+              "rotDeg": -19
+            }
+          }
+        },
+        {
+          "t": 0.84,
+          "bones": {
+            "head": {
+              "dx": 4.6,
+              "dy": -1.9,
+              "rotDeg": 19
+            },
+            "headgear": {
+              "dx": 4.6,
+              "dy": -1.9,
+              "rotDeg": 19
+            },
+            "tail": {
+              "rotDeg": -19
+            }
+          }
+        },
+        {
+          "t": 1,
+          "bones": {
+            "head": {},
+            "headgear": {},
+            "tail": {}
+          }
+        }
+      ]
+    }
+  }
+}

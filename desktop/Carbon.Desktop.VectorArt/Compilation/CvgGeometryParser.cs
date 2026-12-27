@@ -126,7 +126,10 @@ internal static class CvgGeometryParser
                 throw new InvalidDataException($"Clip '{kvp.Key}' wrist must list {HeroAttackPose.WristKeyCount} angles (apex, cock, impact, follow-through, settle)");
             }
 
-            dict[kvp.Key] = new CompiledVectorAnimation(src.Duration, src.Loop, frames, marks, src.BlendIn, src.StrideLength, src.Wrist);
+            dict[kvp.Key] = new CompiledVectorAnimation(src.Duration, src.Loop, frames, marks, src.BlendIn, src.StrideLength, src.Wrist)
+            {
+                MadeForHeight = src.MadeForHeight,
+            };
         }
 
         return dict;
@@ -213,7 +216,10 @@ internal static class CvgGeometryParser
         _ => throw new InvalidDataException($"Unknown shape kind '{kind}' in {filePath}"),
     };
 
-    private static VectorBoneId ParseBone(string bone) => bone.ToLowerInvariant() switch
+    public static VectorBoneId ParseBone(string bone) => KnownBone(bone) ?? VectorBoneId.Body;
+
+    /// <summary>Gets the bone <paramref name="bone"/> names, or <see langword="null"/> when it names none.</summary>
+    public static VectorBoneId? KnownBone(string bone) => bone.ToLowerInvariant() switch
     {
         "root" => VectorBoneId.Root,
         "cape" => VectorBoneId.Cape,
@@ -226,7 +232,7 @@ internal static class CvgGeometryParser
         "headgear" => VectorBoneId.Headgear,
         "armfront" => VectorBoneId.ArmFront,
         "aura" => VectorBoneId.Aura,
-        _ => VectorBoneId.Body,
+        _ => null,
     };
 
     private static VectorFacingFilter ParseFacing(string facing) => facing.ToLowerInvariant() switch

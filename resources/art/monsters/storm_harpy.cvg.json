@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "storm_harpy",
+  "build": "flyer",
   "designHeight": 36.0,
   "worldHeight": 38.0,
   "impactMaterial": "flesh",
@@ -2007,7 +2008,7 @@
     },
     "walk": {
       "duration": 0.46,
-      "strideLength": 79,
+      "strideLength": 47,
       "loop": true,
       "tracks": [
         {

@@ -3,55 +3,57 @@
 using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Actors.Motion;
 using Carbon.Desktop.VectorArt.Animation;
-using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Animation.Directions;
-using Carbon.Graphics.Batching.Common;
-using Carbon.Progression.Actors;
 
 namespace Carbon.ScreenshotTool.Sheets.Animation;
 
-/// <summary><c>anim_locomotion.bmp</c>: the clock-driven walk against the walk and run that follow the stride.</summary>
+/// <summary>
+/// <c>anim_locomotion.bmp</c> and <c>anim_chase.bmp</c>: one loop of each build going about and giving chase, at its
+/// true speed (prompt 340, D4 and D5).
+/// </summary>
 internal sealed class LocomotionSheet : IShowcaseSheet
 {
-    // (rig id or 0 for the hero, speed in world units per second, label): MovementSystem walks at 250 and sprints at 450.
-    private static readonly (ushort RigId, float Speed, bool StrideSynced, string Label)[] s_locomotionRows =
-    [
-        (0, 250f, false, "Hero 250, clock"),
-        (0, 125f, true, "Hero 125 (slowed)"),
-        (0, 250f, true, "Hero 250 (walk)"),
-        (0, 450f, true, "Hero 450 (sprint)"),
-        (WorldActorCatalog.FrostWolf, 168f, true, "Wolf 168"),
-        (WorldActorCatalog.FrostWolf, 260f, true, "Wolf 260 (haste)"),
-    ];
+    private const float Tick = 1f / 120f;
 
     public void Draw(SheetSurface surface)
     {
-        AnimationGrid.Begin(surface, s_locomotionRows.Length);
-        for (int row = 0; row < s_locomotionRows.Length; row++)
-        {
-            (ushort rigId, float speed, bool synced, _) = s_locomotionRows[row];
-            if (!AnimationGrid.TryRig(surface.Art, rigId, out CompiledVectorRig? rig))
-            {
-                continue;
-            }
+        Page(surface, chase: false, "anim_locomotion.bmp", "GOING ABOUT: ONE LOOP OF THE STRIDE AT PATROL SPEED (HERO 180)");
+        Page(surface, chase: true, "anim_chase.bmp", "GIVING CHASE: ONE LOOP AT FULL SPEED (HERO 300)");
+    }
 
-            ActorAnimationTracker tracker = new();
-            for (int col = 0; col < AnimationGrid.Columns; col++)
-            {
-                float t = col * AnimationGrid.TransitionDt;
-                LocomotionSample stride = synced
-                    ? tracker.Locomote(0UL, rig, new Vector2(speed, 0f), t)
-                    : new LocomotionSample("walk", t, 0f);
-                Vector2 foot = AnimationGrid.CellFoot(row, col);
-                surface.Geometry.FillCircle(foot + new Vector2(1f, 1f), 9f, new ColorRgba(0, 0, 0, 80), 12);
-                VectorRigRenderer.DrawEntityRig(surface.Geometry, rig, foot, Direction8.East, stride.Clip, stride.Time, isNormalized: false,
-                    targetHeightOverride: AnimationGrid.RigHeight, layers: new RigPoseLayers { RunLean = stride.RunLean });
-            }
+    private static void Page(SheetSurface surface, bool chase, string file, string title)
+    {
+        FigureAnimator motion = new();
+        MotionGrid.Page(surface, title, file, col => string.Create(CultureInfo.InvariantCulture, $"{col}/8"), (build, col) =>
+        {
+            CompiledVectorRig rig = MotionFigures.Rig(surface, build);
+            ushort id = MotionGrid.Builds[build].RigId;
+            float speed = chase ? MotionFigures.Speed(build) : MotionFigures.Stroll(build);
+            Gait gait = id == 0 ? default : motion.GaitOf(MotionFigures.Monsters, id, rig.WorldHeight);
+            return Moment(rig, speed, in gait, col);
+        });
+    }
+
+    // The stride is run until it is under way, then on to the eighth of a loop the column shows.
+    private static MotionGrid.Figure Moment(CompiledVectorRig rig, float speed, in Gait gait, int col)
+    {
+        FigureAnimator motion = new();
+        LocomotionSample first = motion.Walk(0UL, rig, new Vector2(speed, 0f), 0f, in gait);
+        float time = 0f;
+        float walked = 0f;
+        LocomotionSample last = first;
+        while (walked < col / 8f && time < 4f)
+        {
+            time += Tick;
+            LocomotionSample next = motion.Walk(0UL, rig, new Vector2(speed, 0f), time, in gait);
+            _ = rig.TryGetAnimation(next.Clip, out CompiledVectorAnimation? clip);
+            float step = (next.Time - last.Time) / clip!.Duration;
+            walked += step < 0f ? step + 1f : step;
+            last = next;
         }
 
-        surface.Geometry.End();
-        AnimationGrid.End(surface, "LOCOMOTION AT 30 FPS: CLOCK-DRIVEN WALK VS STRIDE-SYNCED WALK / RUN", s_locomotionRows.Length,
-            row => s_locomotionRows[row].Label, col => string.Create(CultureInfo.InvariantCulture, $"frame {col}"), "anim_locomotion.bmp");
+        return new MotionGrid.Figure(rig, Direction8.East, last.Clip, last.Time, new RigPoseLayers { RunLean = last.RunLean, LegSwing = last.LegSwing });
     }
 }

@@ -16,6 +16,11 @@ internal static class RigClipCompiler
     /// </summary>
     public static Dictionary<string, CvgAnimationDto> Resolve(CvgEntityRigDto dto, string filePath)
     {
+        foreach (CvgAnimationDto own in dto.Animations.Values)
+        {
+            own.MadeForHeight = dto.WorldHeight;
+        }
+
         if (string.IsNullOrWhiteSpace(dto.AnimationsFrom))
         {
             return dto.Animations;
@@ -31,6 +36,11 @@ internal static class RigClipCompiler
         if (!string.IsNullOrWhiteSpace(source.AnimationsFrom) || source.Animations.Count == 0)
         {
             throw new InvalidDataException($"Rig '{dto.Id}' animationsFrom '{dto.AnimationsFrom}' must name a rig with its own clips");
+        }
+
+        foreach (CvgAnimationDto lent in source.Animations.Values)
+        {
+            lent.MadeForHeight = source.WorldHeight;
         }
 
         Dictionary<string, CvgAnimationDto> clips = new(source.Animations, StringComparer.OrdinalIgnoreCase);

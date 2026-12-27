@@ -11,4 +11,5 @@ internal enum ArtKind : byte
     Prop,
     Biome,
     Structure,
+    Build,
 }

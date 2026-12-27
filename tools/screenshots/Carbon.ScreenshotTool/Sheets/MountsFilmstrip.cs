@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.World.Actors.Motion;
 using System;
 using System.IO;
 using System.Numerics;
@@ -141,7 +142,7 @@ internal sealed class MountsFilmstrip : IShowcaseSheet
     {
         (VectorArtLibrary art, CompiledVectorRig? hero, CompiledRideArt mount, float stride) = model;
         (Pose pose, float at, bool reduced) = shot;
-        ActorAnimationTracker tracker = new();
+        FigureAnimator tracker = new();
         MountChoreography presenter = new(art, tracker);
         ImpactFeelOptions feel = new(ReduceMotion: reduced);
         Vector2 heading = direction switch

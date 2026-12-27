@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.World.Actors.Motion;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
-using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.Rendering.World.Weathering;
@@ -100,9 +100,9 @@ public sealed class ClothHangTests
         {
             CapeSpring = new SecondaryMotionConfig(Stiffness: 140f, Damping: 14f, VelocityGain: 0.002f),
         };
-        ActorAnimationTracker tracker = new();
+        FigureAnimator tracker = new();
 
-        float turned = tracker.StepSecondary(1UL, rig, 0f, 0f, CapeBlow.MostRadians, mirrored).CapeRadians;
+        float turned = tracker.Swing(1UL, rig, 0f, 0f, CapeBlow.MostRadians, mirrored).CapeRadians;
 
         // A positive turn swings a hem to -x in the rig, which a mirrored figure draws to the east.
         turned.Should().BeApproximately(mirrored ? CapeBlow.MostRadians : -CapeBlow.MostRadians, 1e-6f);

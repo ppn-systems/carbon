@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "skeleton_archer",
+  "build": "person",
   "designHeight": 32.0,
   "worldHeight": 33.0,
   "impactMaterial": "bone",
@@ -796,7 +797,7 @@
     },
     "walk": {
       "duration": 0.56,
-      "strideLength": 80,
+      "strideLength": 41,
       "loop": true,
       "tracks": [
         {

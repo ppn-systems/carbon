@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "crimson_demon",
+  "build": "person",
   "designHeight": 36.0,
   "worldHeight": 39.0,
   "impactMaterial": "ember",
@@ -816,7 +817,7 @@
     },
     "walk": {
       "duration": 0.6,
-      "strideLength": 95,
+      "strideLength": 48,
       "loop": true,
       "tracks": [
         {
@@ -824,10 +825,10 @@
           "ease": "out",
           "bones": {
             "legLeft": {
-              "rotDeg": -20.0
+              "rotDeg": -21.0
             },
             "legRight": {
-              "rotDeg": 20.0
+              "rotDeg": 21.0
             },
             "body": {
               "dy": -0.18
@@ -885,10 +886,10 @@
           "ease": "out",
           "bones": {
             "legLeft": {
-              "rotDeg": 20.0
+              "rotDeg": 21.0
             },
             "legRight": {
-              "rotDeg": -20.0
+              "rotDeg": -21.0
             },
             "body": {
               "dy": 1.22
@@ -946,10 +947,10 @@
           "ease": "out",
           "bones": {
             "legLeft": {
-              "rotDeg": -20.0
+              "rotDeg": -21.0
             },
             "legRight": {
-              "rotDeg": 20.0
+              "rotDeg": 21.0
             },
             "body": {
               "dy": -0.18

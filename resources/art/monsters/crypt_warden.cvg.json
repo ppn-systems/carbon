@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "crypt_warden",
+  "build": "giant",
   "designHeight": 32.0,
   "worldHeight": 54.0,
   "impactMaterial": "bone",

@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "sun_scarab_pharaoh",
+  "build": "giant",
   "designHeight": 48.0,
   "worldHeight": 62.0,
   "impactMaterial": "chitin",
@@ -916,7 +917,7 @@
     "walk": {
       "duration": 0.72,
       "loop": true,
-      "strideLength": 89,
+      "strideLength": 43,
       "tracks": [
         {
           "t": 0.0,
@@ -928,10 +929,10 @@
             "armBack": {},
             "armFront": {},
             "legLeft": {
-              "rotDeg": 8.0
+              "rotDeg": 11.6
             },
             "legRight": {
-              "rotDeg": 8.0
+              "rotDeg": 11.6
             }
           }
         },
@@ -970,10 +971,10 @@
             "armBack": {},
             "armFront": {},
             "legLeft": {
-              "rotDeg": -8.0
+              "rotDeg": -11.6
             },
             "legRight": {
-              "rotDeg": -8.0
+              "rotDeg": -11.6
             }
           }
         },
@@ -1012,10 +1013,10 @@
             "armBack": {},
             "armFront": {},
             "legLeft": {
-              "rotDeg": 8.0
+              "rotDeg": 11.6
             },
             "legRight": {
-              "rotDeg": 8.0
+              "rotDeg": 11.6
             }
           }
         }

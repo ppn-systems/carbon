@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "crimson_overlord",
+  "build": "giant",
   "designHeight": 48.0,
   "worldHeight": 62.0,
   "impactMaterial": "ember",
@@ -1046,7 +1047,7 @@
     },
     "walk": {
       "duration": 0.72,
-      "strideLength": 89,
+      "strideLength": 46,
       "loop": true,
       "tracks": [
         {

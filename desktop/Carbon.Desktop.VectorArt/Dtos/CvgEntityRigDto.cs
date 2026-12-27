@@ -9,6 +9,13 @@ internal sealed class CvgEntityRigDto
     public int SchemaVersion { get; set; } = 1;
     public string Id { get; set; } = string.Empty;
     public bool SupportsModularHuman { get; set; }
+
+    /// <summary>
+    /// The build the rig moves as (<c>person</c>, <c>giant</c>, <c>beast</c>, <c>crawler</c>, <c>flyer</c>,
+    /// <c>swimmer</c>, <c>ooze</c>); every hero and monster names one, a villager is a person without saying so.
+    /// </summary>
+    public string? Build { get; set; }
+
     public float DesignHeight { get; set; } = 34f;
     public float WorldHeight { get; set; } = 34f;
     public float HeadTopOffset { get; set; } = 30f;

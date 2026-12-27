@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "orc_warlord",
+  "build": "person",
   "designHeight": 33.0,
   "worldHeight": 46.0,
   "impactMaterial": "flesh",
@@ -860,7 +861,7 @@
     },
     "walk": {
       "duration": 0.58,
-      "strideLength": 74,
+      "strideLength": 38,
       "loop": true,
       "tracks": [
         {

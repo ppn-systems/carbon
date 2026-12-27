@@ -34,6 +34,11 @@ public sealed class CompiledVectorAnimation
     /// <summary>Held-item wrist angles at the attack keys (<c>wrist</c>, see <see cref="HeroAttackPose.WristDegrees"/>); empty when unset.</summary>
     public ReadOnlySpan<float> WristKeys => _wristKeys;
 
+    /// <summary>
+    /// World height of the rig the clip was made for, so a stride grows and shrinks with the figure drawn (0 = unknown).
+    /// </summary>
+    public float MadeForHeight { get; init; }
+
     /// <summary>World units the actor travels per loop of this locomotion clip (<c>strideLength</c>; 0 = not set).</summary>
     public float StrideLength { get; }
 

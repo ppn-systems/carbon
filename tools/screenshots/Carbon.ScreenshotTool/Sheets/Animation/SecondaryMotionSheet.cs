@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.World.Actors.Motion;
 using System;
 using System.Globalization;
 using System.Numerics;
@@ -43,16 +44,16 @@ internal sealed class SecondaryMotionSheet : IShowcaseSheet
                 continue;
             }
 
-            float speed = ActorAnimationTracker.StrideOf(walk, rig) / walk.Duration;
-            ActorAnimationTracker tracker = new();
+            float speed = Stride.Of(walk, rig) / walk.Duration;
+            FigureAnimator tracker = new();
             int col = 0;
             int steps = (int)MathF.Ceiling(Age(AnimationGrid.Columns - 1) / AnimationGrid.FrameDt);
             for (int frame = 0; frame <= steps && col < AnimationGrid.Columns; frame++)
             {
                 float t = frame * AnimationGrid.FrameDt;
                 Vector2 velocity = t < StopTime ? new Vector2(speed, 0f) : Vector2.Zero;
-                LocomotionSample stride = tracker.Locomote(1UL, rig, velocity, t);
-                RigPoseLayers spring = tracker.StepSecondary(1UL, rig, velocity.X, t);
+                LocomotionSample stride = tracker.Walk(1UL, rig, velocity, t);
+                RigPoseLayers spring = tracker.Swing(1UL, rig, velocity.X, t);
                 if (t + (AnimationGrid.FrameDt * 0.5f) < Age(col))
                 {
                     continue;

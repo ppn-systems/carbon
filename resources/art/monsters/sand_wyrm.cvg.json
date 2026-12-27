@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "sand_wyrm",
+  "build": "swimmer",
   "designHeight": 22.0,
   "worldHeight": 41.6,
   "impactMaterial": "flesh",

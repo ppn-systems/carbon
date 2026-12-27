@@ -1,0 +1,198 @@
+{
+  "schemaVersion": 1,
+  "id": "giant",
+  "designHeight": 32.0,
+  "legs": [
+    "legLeft",
+    "legRight"
+  ],
+  "weight": {
+    "startSeconds": 0.19,
+    "stopSeconds": 0.29,
+    "sinkPixels": 1,
+    "startLeanDeg": 5,
+    "stopLeanDeg": 4
+  },
+  "acts": [
+    "roll_shoulders",
+    "look_round"
+  ],
+  "gestures": {
+    "roll_shoulders": {
+      "duration": 2.0,
+      "loop": false,
+      "tracks": [
+        {
+          "t": 0,
+          "bones": {
+            "head": {},
+            "headgear": {},
+            "body": {},
+            "armFront": {},
+            "armBack": {}
+          }
+        },
+        {
+          "t": 0.3,
+          "bones": {
+            "head": {
+              "dy": -1.7,
+              "rotDeg": -8.4
+            },
+            "headgear": {
+              "dy": -1.7,
+              "rotDeg": -8.4
+            },
+            "body": {
+              "dy": -1.4,
+              "scaleX": 1.04,
+              "scaleY": 1.03
+            },
+            "armFront": {
+              "dx": 1.1,
+              "dy": -2.5,
+              "rotDeg": -42
+            },
+            "armBack": {
+              "dx": -1.1,
+              "dy": -2.5,
+              "rotDeg": 42
+            }
+          }
+        },
+        {
+          "t": 0.68,
+          "bones": {
+            "head": {
+              "dy": -1.7,
+              "rotDeg": -8.4
+            },
+            "headgear": {
+              "dy": -1.7,
+              "rotDeg": -8.4
+            },
+            "body": {
+              "dy": -1.4,
+              "scaleX": 1.04,
+              "scaleY": 1.03
+            },
+            "armFront": {
+              "dx": 1.1,
+              "dy": -2.5,
+              "rotDeg": -42
+            },
+            "armBack": {
+              "dx": -1.1,
+              "dy": -2.5,
+              "rotDeg": 42
+            }
+          }
+        },
+        {
+          "t": 1,
+          "bones": {
+            "head": {},
+            "headgear": {},
+            "body": {},
+            "armFront": {},
+            "armBack": {}
+          }
+        }
+      ]
+    },
+    "look_round": {
+      "duration": 2.4,
+      "loop": false,
+      "tracks": [
+        {
+          "t": 0,
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {}
+          }
+        },
+        {
+          "t": 0.2,
+          "bones": {
+            "body": {
+              "dx": -0.8,
+              "rotDeg": -2.8
+            },
+            "head": {
+              "dx": -3.4,
+              "dy": 0.7,
+              "rotDeg": -11.2
+            },
+            "headgear": {
+              "dx": -3.4,
+              "dy": 0.7,
+              "rotDeg": -11.2
+            }
+          }
+        },
+        {
+          "t": 0.45,
+          "bones": {
+            "body": {
+              "dx": -0.8,
+              "rotDeg": -2.8
+            },
+            "head": {
+              "dx": -3.4,
+              "dy": 0.7,
+              "rotDeg": -11.2
+            },
+            "headgear": {
+              "dx": -3.4,
+              "dy": 0.7,
+              "rotDeg": -11.2
+            }
+          }
+        },
+        {
+          "t": 0.65,
+          "bones": {
+            "body": {
+              "dx": 0.8,
+              "rotDeg": 2.8
+            },
+            "head": {
+              "dx": 3.4,
+              "rotDeg": 11.2
+            },
+            "headgear": {
+              "dx": 3.4,
+              "rotDeg": 11.2
+            }
+          }
+        },
+        {
+          "t": 0.82,
+          "bones": {
+            "body": {
+              "dx": 0.8,
+              "rotDeg": 2.8
+            },
+            "head": {
+              "dx": 3.4,
+              "rotDeg": 11.2
+            },
+            "headgear": {
+              "dx": 3.4,
+              "rotDeg": 11.2
+            }
+          }
+        },
+        {
+          "t": 1,
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {}
+          }
+        }
+      ]
+    }
+  }
+}
