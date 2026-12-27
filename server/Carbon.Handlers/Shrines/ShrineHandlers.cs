@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Maps;
-using Carbon.Contracts.Maps.C2S;
+using Carbon.Contracts.Maps.Shrines.C2S;
 using Carbon.Handlers.Internal;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;

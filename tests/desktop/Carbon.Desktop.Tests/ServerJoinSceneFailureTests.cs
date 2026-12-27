@@ -5,7 +5,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Contracts.Identity;
+using Carbon.Contracts.Identity.Characters;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Ui.Menu.Forms;

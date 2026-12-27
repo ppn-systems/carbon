@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Social;
-using Carbon.Contracts.Social.S2C;
+using Carbon.Contracts.Social.Notices;
+using Carbon.Contracts.Social.Notices.S2C;
 using Carbon.Desktop.Networking.Connection;
 using Carbon.Desktop.Networking.Session;
 using Nalix.SDK.Transport;

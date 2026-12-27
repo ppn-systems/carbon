@@ -102,17 +102,17 @@ public sealed class ZoneRecordedRunTests : IAsyncDisposable
     {
         _run.Travel("meadow");
         _run.Frame();
-        List<Contracts.Maps.C2S.MapChunkRequest> first = await _run.FirstAskedAsync("a journey asks its ring").ConfigureAwait(true);
+        List<Contracts.Maps.Chunks.C2S.MapChunkRequest> first = await _run.FirstAskedAsync("a journey asks its ring").ConfigureAwait(true);
         _run.Travel("orchard");
         _run.Frame();
         await _run.AskedAsync("left again before an answer", 0).ConfigureAwait(true);
-        foreach (Contracts.Maps.C2S.MapChunkRequest late in first)
+        foreach (Contracts.Maps.Chunks.C2S.MapChunkRequest late in first)
         {
             await _run.ReplyAsync(late, revision: 20U, wall: true).ConfigureAwait(true);
         }
 
         await _run.FirstAskedAsync("the new world's ring, once the old answers are in").ConfigureAwait(true);
-        foreach (Contracts.Maps.C2S.MapChunkRequest late in first)
+        foreach (Contracts.Maps.Chunks.C2S.MapChunkRequest late in first)
         {
             _run.Watch((late.ChunkX * 32) + 1, (late.ChunkY * 32) + 1);
         }

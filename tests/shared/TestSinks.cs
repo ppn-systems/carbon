@@ -7,11 +7,18 @@ using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Contracts.Adventures.Fishing;
+using Carbon.Contracts.Adventures.Treasure;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Maps;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Common.Seasons;
+using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Items.Forge;
+using Carbon.Contracts.Items.Inventory;
+using Carbon.Contracts.Maps.Shrines;
+using Carbon.Contracts.Maps.Travel;
+using Carbon.Contracts.Social.Chat;
+using Carbon.Contracts.Social.Commands;
+using Carbon.Contracts.Social.Notices;
 using Carbon.Progression.Quests;
 
 namespace Carbon.Testing;
@@ -179,7 +186,7 @@ internal class TestSinks :
 
     public virtual void SendCodexStatus(ulong connectionId, in Carbon.Abstractions.World.Codex.WorldCodexOutcome snapshot) => this.OnSend();
 
-    public virtual void SendCodexProgress(ulong connectionId, Carbon.Contracts.Items.CodexProgressKind kind, ushort targetId, uint newCount, ushort[] unlockedDropItemIds) => this.OnSend();
+    public virtual void SendCodexProgress(ulong connectionId, Carbon.Contracts.Adventures.Codex.CodexProgressKind kind, ushort targetId, uint newCount, ushort[] unlockedDropItemIds) => this.OnSend();
 
     public virtual void SendEnhancementAnnouncement(ReadOnlySpan<ulong> recipientConnectionIds, string playerName, ushort itemId, EnhancementOutcome outcome, byte level) => this.OnSend();
 

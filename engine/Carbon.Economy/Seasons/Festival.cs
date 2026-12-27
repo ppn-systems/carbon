@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Immutable;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Seasons;
 using Carbon.Data.Registry;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;

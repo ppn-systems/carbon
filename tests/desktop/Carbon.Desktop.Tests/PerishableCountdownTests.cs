@@ -3,7 +3,7 @@
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Threading.Tasks;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Items.Inventory.S2C;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Containers;

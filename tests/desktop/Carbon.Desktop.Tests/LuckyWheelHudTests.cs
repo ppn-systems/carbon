@@ -2,9 +2,9 @@
 
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.Contracts.Adventures.LuckyWheel;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Interaction;

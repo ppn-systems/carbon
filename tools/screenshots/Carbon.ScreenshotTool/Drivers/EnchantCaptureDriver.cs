@@ -3,7 +3,7 @@
 using System;
 using System.Globalization;
 using System.Numerics;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;

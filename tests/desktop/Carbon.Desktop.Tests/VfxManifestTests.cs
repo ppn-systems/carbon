@@ -4,7 +4,7 @@ using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Attacks;
 using Carbon.Desktop.Rendering.Effects;
 using FluentAssertions;
 using Xunit;

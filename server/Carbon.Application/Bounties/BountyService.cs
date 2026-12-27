@@ -3,7 +3,7 @@
 using System;
 using System.Buffers.Binary;
 using System.Collections.Immutable;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Economy.Bounties;
 using Carbon.Primitives.Random;
 

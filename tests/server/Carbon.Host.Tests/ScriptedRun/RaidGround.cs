@@ -8,6 +8,7 @@ using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Worlds;
 using Carbon.Economy;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Containers;

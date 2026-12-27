@@ -9,7 +9,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Auction;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Auctions;
 using Carbon.Infrastructure.Persistence.Caching;
 
 namespace Carbon.Infrastructure.Persistence.Sql;

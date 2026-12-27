@@ -3,9 +3,9 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Carbon.Contracts.Adventures.Fishing;
+using Carbon.Contracts.Adventures.Fishing.S2C;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.World;

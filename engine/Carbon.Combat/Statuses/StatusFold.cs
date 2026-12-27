@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Combat.Statuses.Config;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 
 namespace Carbon.Combat.Statuses;
 

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Maps;
-using Carbon.Contracts.Maps.S2C;
+using Carbon.Contracts.Maps.Farming;
+using Carbon.Contracts.Maps.Farming.S2C;
 using System.Threading.Tasks;
 
 namespace Carbon.Abstractions.World;

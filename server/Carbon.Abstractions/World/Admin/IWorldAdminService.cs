@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Seasons;
 
 namespace Carbon.Abstractions.World.Admin;
 
@@ -46,6 +46,6 @@ public interface IWorldAdminService
     /// <summary>Holds every player of a local world to the game mode its host allows.</summary>
     Carbon.Contracts.Common.OpStatus EnforceSingleplayerGameModePolicy(
         bool allowCheats,
-        Carbon.Contracts.Common.GameMode defaultMode,
-        Carbon.Contracts.Common.GameMode? requestedMode = null);
+        Carbon.Contracts.Common.Sidecar.GameMode defaultMode,
+        Carbon.Contracts.Common.Sidecar.GameMode? requestedMode = null);
 }

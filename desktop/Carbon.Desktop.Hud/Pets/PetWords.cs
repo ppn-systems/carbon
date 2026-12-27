@@ -85,7 +85,7 @@ internal sealed class PetWords
         string state = GameText.Get(
             pet.KnockedOutUntil is not null ? "pets.state.knocked_out"
             : selected != pets.ActiveSlot ? "pets.state.resting"
-            : pets.Presence == Contracts.Entities.PetPresence.Hidden ? "pets.state.hidden"
+            : pets.Presence == Contracts.Entities.Pets.PetPresence.Hidden ? "pets.state.hidden"
             : "pets.state.following");
         this.Standing = GameText.Format("pets.standing", new TextArg("level", pet.Level), new TextArg("state", state));
         this.Gauges[0] = pet.ExperienceToNext == 0U

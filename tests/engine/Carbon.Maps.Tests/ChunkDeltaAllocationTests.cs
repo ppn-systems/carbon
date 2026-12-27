@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Maps.S2C;
+using Carbon.Contracts.Maps.Chunks.S2C;
 using Carbon.Maps.Networking;
 using Carbon.Maps.Streaming;
 using Carbon.Testing;

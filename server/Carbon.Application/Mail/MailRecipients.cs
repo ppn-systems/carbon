@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Mail;
 using Carbon.Application.Chat;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Mail;
 
 namespace Carbon.Application.Mail;
 

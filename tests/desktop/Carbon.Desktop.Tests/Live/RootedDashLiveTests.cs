@@ -3,7 +3,7 @@
 using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Combat.Statuses.Config;
-using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Entities.Vitals.S2C;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.Player;

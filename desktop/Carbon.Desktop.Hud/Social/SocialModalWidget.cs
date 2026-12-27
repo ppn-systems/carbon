@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Notices;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Social;

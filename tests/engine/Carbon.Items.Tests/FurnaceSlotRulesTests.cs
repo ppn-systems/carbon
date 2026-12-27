@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Smelting;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Smelting;

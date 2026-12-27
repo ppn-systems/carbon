@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using Carbon.Configuration.Caching;
 using Carbon.Configuration.Catalog;
 using Carbon.Configuration.Sync;
-using Carbon.Contracts.Config.S2C;
+using Carbon.Contracts.Config.Documents.S2C;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

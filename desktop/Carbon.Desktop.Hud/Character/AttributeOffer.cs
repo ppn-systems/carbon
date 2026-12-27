@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Growth;
 using Carbon.Desktop.Abstractions.World;
 
 namespace Carbon.Desktop.Hud.Character;

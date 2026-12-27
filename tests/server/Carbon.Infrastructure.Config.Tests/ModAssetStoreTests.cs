@@ -8,9 +8,9 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Modding;
 using Carbon.Configuration.Modding.Assets;
-using Carbon.Contracts.Config;
-using Carbon.Contracts.Config.C2S;
-using Carbon.Contracts.Config.S2C;
+using Carbon.Contracts.Config.Documents;
+using Carbon.Contracts.Config.ModAssets.C2S;
+using Carbon.Contracts.Config.ModAssets.S2C;
 using FluentAssertions;
 using Xunit;
 

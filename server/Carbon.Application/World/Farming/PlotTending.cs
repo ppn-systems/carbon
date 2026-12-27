@@ -3,7 +3,7 @@
 using System;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Maps.Farming;
 using Carbon.Items.Containers;
 using Carbon.Maps.Farming;
 

@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Entities.Growth;
+using Carbon.Contracts.Entities.Vitals.S2C;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Progression.Characters;

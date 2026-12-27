@@ -2,7 +2,7 @@
 
 using System.Numerics;
 using Carbon.Combat.Statuses.Config;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Hud;

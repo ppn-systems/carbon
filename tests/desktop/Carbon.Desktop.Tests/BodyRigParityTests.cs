@@ -81,10 +81,10 @@ public sealed class BodyRigParityTests
     [Fact]
     public void RestClip_MapsEveryActiveRestModeToALoopingHeroClip()
     {
-        ActorClipResolver.RestClip(Carbon.Contracts.Entities.RestMode.None).Should().BeNull();
-        ActorClipResolver.RestClip(Carbon.Contracts.Entities.RestMode.Sitting).Should().Be("sit");
-        ActorClipResolver.RestClip(Carbon.Contracts.Entities.RestMode.Sleeping).Should().Be("sleep");
-        ActorClipResolver.RestClip(Carbon.Contracts.Entities.RestMode.SleepingComfortable).Should().Be("sleep");
+        ActorClipResolver.RestClip(Carbon.Contracts.Entities.Vitals.RestMode.None).Should().BeNull();
+        ActorClipResolver.RestClip(Carbon.Contracts.Entities.Vitals.RestMode.Sitting).Should().Be("sit");
+        ActorClipResolver.RestClip(Carbon.Contracts.Entities.Vitals.RestMode.Sleeping).Should().Be("sleep");
+        ActorClipResolver.RestClip(Carbon.Contracts.Entities.Vitals.RestMode.SleepingComfortable).Should().Be("sleep");
 
         VectorArtLibrary lib = s_art.Value.Library;
         lib.TryGetCharacterRig("characters/base_hero.cvg.json", out CompiledVectorRig? hero).Should().BeTrue();

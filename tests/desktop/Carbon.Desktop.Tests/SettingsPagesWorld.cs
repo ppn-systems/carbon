@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Hud.Windows;

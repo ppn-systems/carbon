@@ -2,7 +2,7 @@
 
 using Carbon.Desktop.Abstractions.Configuration;
 using System;
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Maps.Farming;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Farming;
 using Carbon.Desktop.Abstractions.World.Interaction;

@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Abstractions.Permissions;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Commands;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.Commands;

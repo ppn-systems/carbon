@@ -3,7 +3,8 @@
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Numerics;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Notices;
+using Carbon.Contracts.Social.Parties;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;

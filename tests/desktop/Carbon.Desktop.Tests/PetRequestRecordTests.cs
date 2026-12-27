@@ -2,7 +2,7 @@
 
 using System;
 using System.Linq;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Pets;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World.Pets;
 using Carbon.Desktop.Hud;

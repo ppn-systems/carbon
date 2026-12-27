@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Guilds;
 
 namespace Carbon.Social.Guilds;
 

@@ -11,6 +11,7 @@ using Carbon.Application.World.Codex;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Worlds;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;

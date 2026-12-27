@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Ui.Controls;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Auctions;
 
 namespace Carbon.Desktop.Hud.Auction;
 

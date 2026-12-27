@@ -2,8 +2,8 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Maps.Farming;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Networking.Session;

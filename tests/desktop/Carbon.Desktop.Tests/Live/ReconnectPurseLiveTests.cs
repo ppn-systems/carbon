@@ -3,7 +3,7 @@
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Contracts.Identity.C2S;
+using Carbon.Contracts.Identity.Characters.C2S;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.Gameplay.Audio;
 using Carbon.Desktop.Hud;

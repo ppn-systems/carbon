@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Items.Traders;
 using Carbon.Desktop.Abstractions.Hud;
 
 namespace Carbon.Desktop.Abstractions.World.Trading;

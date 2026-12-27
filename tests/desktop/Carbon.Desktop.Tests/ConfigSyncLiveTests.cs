@@ -12,7 +12,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Application.World;
 using Carbon.Configuration.Catalog;
-using Carbon.Contracts.Config;
+using Carbon.Contracts.Config.Documents;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Networking.Configuration;

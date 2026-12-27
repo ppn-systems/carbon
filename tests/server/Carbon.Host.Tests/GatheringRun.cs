@@ -12,6 +12,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Characters;
 using Carbon.Creatures;
 using Carbon.Economy;
 using Carbon.Items.Catalog;

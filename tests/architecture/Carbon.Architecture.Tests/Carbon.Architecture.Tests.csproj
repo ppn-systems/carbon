@@ -2,6 +2,7 @@
     <!-- References every production project so reflection rules can load each assembly.
          ProductionProjects_ShouldAllBeReferencedByArchitectureTests fails when a new project is not added here. -->
     <ItemGroup>
+        <ProjectReference Include="..\..\..\contracts\Carbon.Contracts.Adventures\Carbon.Contracts.Adventures.csproj" />
         <ProjectReference Include="..\..\..\contracts\Carbon.Contracts.Common\Carbon.Contracts.Common.csproj" />
         <ProjectReference Include="..\..\..\contracts\Carbon.Contracts.Config\Carbon.Contracts.Config.csproj" />
         <ProjectReference Include="..\..\..\contracts\Carbon.Contracts.Entities\Carbon.Contracts.Entities.csproj" />

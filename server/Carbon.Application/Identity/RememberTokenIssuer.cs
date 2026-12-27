@@ -5,7 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Persistence;
-using Carbon.Contracts.Identity;
+using Carbon.Contracts.Identity.SignIn;
 using Nalix.Abstractions.Primitives;
 using Nalix.Codec.Security.Hashing;
 using Nalix.Codec.Security.Primitives;

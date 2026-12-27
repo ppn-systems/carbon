@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Treasure;
 
 namespace Carbon.Application.World.Replication.Messages;
 

@@ -3,8 +3,8 @@
 using System;
 using System.Numerics;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Defence;
+using Carbon.Contracts.Common.Worlds;
 using Carbon.Maps.Building.Defence;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;

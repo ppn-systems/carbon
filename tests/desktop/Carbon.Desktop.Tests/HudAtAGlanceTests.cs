@@ -42,7 +42,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Combat.Statuses.Config;
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Adventures.WorldBosses;
 using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;

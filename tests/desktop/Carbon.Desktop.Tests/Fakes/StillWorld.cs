@@ -4,10 +4,14 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Configuration.Catalog;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Identity;
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Common.Characters;
+using Carbon.Contracts.Common.Worlds;
+using Carbon.Contracts.Entities.Growth;
+using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Entities.Skills;
+using Carbon.Contracts.Entities.Vitals;
+using Carbon.Contracts.Identity.Characters;
+using Carbon.Contracts.Maps.Environment;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Hud;
@@ -109,11 +113,11 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
 
     public Carbon.Desktop.Abstractions.World.ISkillWaitsView Waits => this;
 
-    public Carbon.Contracts.Maps.MoonPhase? MoonPhase => null;
+    public Carbon.Contracts.Maps.Environment.MoonPhase? MoonPhase => null;
 
-    public Carbon.Contracts.Maps.NightEventKind NightEvent => default;
+    public Carbon.Contracts.Maps.Environment.NightEventKind NightEvent => default;
 
-    public Carbon.Contracts.Maps.NightEventPhase NightEventPhase => default;
+    public Carbon.Contracts.Maps.Environment.NightEventPhase NightEventPhase => default;
 
     public double? ServerSeconds { get; set; }
 
@@ -212,11 +216,11 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
 
     public void CopyEquippedSkillSlots(Span<ushort> destination) => destination.Clear();
 
-    public bool TryAllocateCharacterPoint(global::Carbon.Contracts.Entities.PointAllocationKind kind, ushort targetId, ushort amount = 1) => false;
+    public bool TryAllocateCharacterPoint(global::Carbon.Contracts.Entities.Growth.PointAllocationKind kind, ushort targetId, ushort amount = 1) => false;
 
     public bool TryRespecAttributes() => false;
 
-    public bool TrySkillTraining(ulong npcNetworkId, ushort skillId, global::Carbon.Contracts.Entities.SkillTrainingOp operation) => false;
+    public bool TrySkillTraining(ulong npcNetworkId, ushort skillId, global::Carbon.Contracts.Entities.Growth.SkillTrainingOp operation) => false;
 
     public bool TryEquipSkillSlot(byte slotIndex, ushort skillId) => false;
 
@@ -265,7 +269,7 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
 
     public long LocalPlayerGold => 1_234L;
     public long LocalPlayerDiamonds => 5L;
-    public int GetRepairStationTier(global::Carbon.Contracts.Common.RepairVenue venue) => 0;
+    public int GetRepairStationTier(global::Carbon.Contracts.Items.Forge.RepairVenue venue) => 0;
     public global::Carbon.Desktop.Abstractions.World.Crafting.IForgeSession Forge => QuietFeatures.Instance;
 
     public global::Carbon.Desktop.Abstractions.World.Crafting.ILuckyWheelSession LuckyWheel => QuietFeatures.Instance;
@@ -274,7 +278,7 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
 
     RiftView global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession.View => this.RiftState;
 
-    bool global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession.TrySend(global::Carbon.Contracts.Items.RiftAction action, ulong npcNetworkId, byte tier) => false;
+    bool global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession.TrySend(global::Carbon.Contracts.Adventures.Rifts.RiftAction action, ulong npcNetworkId, byte tier) => false;
 
     public global::Carbon.Desktop.Abstractions.World.Towers.ITowerSession Tower => QuietFeatures.Instance;
 

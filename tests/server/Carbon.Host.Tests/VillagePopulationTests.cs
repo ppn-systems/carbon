@@ -9,7 +9,7 @@ using Carbon.AI.Components;
 using Carbon.AI.Threat;
 using Carbon.Application.World.Actors;
 using Carbon.Economy.Trading;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;

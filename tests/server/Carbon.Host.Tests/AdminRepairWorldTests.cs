@@ -8,6 +8,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Characters;
 using Carbon.Economy;
 using Carbon.Items.Definitions;
 using Carbon.Items.Catalog;

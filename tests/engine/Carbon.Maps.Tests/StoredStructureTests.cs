@@ -3,7 +3,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json.Nodes;
-using Carbon.Contracts.Maps.S2C;
+using Carbon.Contracts.Maps.Chunks.S2C;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Networking;

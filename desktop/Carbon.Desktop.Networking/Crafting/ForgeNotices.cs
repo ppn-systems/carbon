@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Hud;

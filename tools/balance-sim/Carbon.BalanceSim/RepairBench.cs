@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Items.Forge;
 using Carbon.Economy;
 using Carbon.Economy.Currency;
 using Carbon.Items.Catalog.Tools;

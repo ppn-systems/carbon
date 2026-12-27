@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Entities.Presence.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
 

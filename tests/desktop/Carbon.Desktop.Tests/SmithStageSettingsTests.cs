@@ -4,7 +4,7 @@ using Carbon.Items.Enchanting;
 using Carbon.Desktop.Rendering.Effects;
 using System;
 using System.Collections.Generic;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Rendering.Effects.Forge;
 using Carbon.Desktop.VectorArt;

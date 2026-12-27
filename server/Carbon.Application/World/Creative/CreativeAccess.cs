@@ -1,7 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Abstractions.Permissions;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Characters;
+using Carbon.Contracts.Common.Sidecar;
 using Carbon.Progression.Modes;
 
 namespace Carbon.Application.World.Creative;

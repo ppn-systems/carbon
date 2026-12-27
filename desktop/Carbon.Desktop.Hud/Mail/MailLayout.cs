@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Mail;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;

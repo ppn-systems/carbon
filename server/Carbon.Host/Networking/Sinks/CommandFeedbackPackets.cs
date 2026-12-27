@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Threading.Tasks;
-using Carbon.Contracts.Social;
-using Carbon.Contracts.Social.S2C;
+using Carbon.Contracts.Social.Commands;
+using Carbon.Contracts.Social.Commands.S2C;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 

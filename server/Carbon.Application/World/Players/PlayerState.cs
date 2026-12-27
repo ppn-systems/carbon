@@ -10,7 +10,7 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Construction;
 using Carbon.Application.World.Fishing;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Vitals;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Loot;
 using Carbon.Items.Containers;
@@ -203,12 +203,12 @@ internal sealed class PlayerState
     public bool IsGodMode { get; set; }
 
     /// <summary>Gets whether this player is currently in Creative Mode (ADR-078).</summary>
-    public bool IsCreative => (this.SourceCharacter.Flags & Carbon.Contracts.Common.CharacterTraits.CreativeMode) != 0;
+    public bool IsCreative => (this.SourceCharacter.Flags & Carbon.Contracts.Common.Characters.CharacterTraits.CreativeMode) != 0;
 
     /// <summary>Gets whether this player is currently flying with no-clip in Creative Mode (ADR-078).</summary>
     public bool IsCreativeFlying =>
-        (this.SourceCharacter.Flags & (Carbon.Contracts.Common.CharacterTraits.CreativeMode | Carbon.Contracts.Common.CharacterTraits.CreativeFlying)) ==
-        (Carbon.Contracts.Common.CharacterTraits.CreativeMode | Carbon.Contracts.Common.CharacterTraits.CreativeFlying);
+        (this.SourceCharacter.Flags & (Carbon.Contracts.Common.Characters.CharacterTraits.CreativeMode | Carbon.Contracts.Common.Characters.CharacterTraits.CreativeFlying)) ==
+        (Carbon.Contracts.Common.Characters.CharacterTraits.CreativeMode | Carbon.Contracts.Common.Characters.CharacterTraits.CreativeFlying);
     public bool HasLeveledUpPending { get; set; }
     public bool IsPersistenceDirty { get; set; }
 

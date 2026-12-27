@@ -8,7 +8,7 @@ using Carbon.Graphics.Batching.Sprites;
 using System;
 using System.Diagnostics;
 using System.Numerics;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Towers;
 namespace Carbon.Desktop.Hud.Elements;
 
 /// <summary>The challenge tower run display at the top centre (ADR-095).</summary>

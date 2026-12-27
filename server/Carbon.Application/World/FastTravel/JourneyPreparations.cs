@@ -3,7 +3,7 @@
 using System.Threading;
 using Carbon.Application.World.Acts;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Maps.Travel;
 
 namespace Carbon.Application.World.FastTravel;
 

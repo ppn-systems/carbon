@@ -5,7 +5,7 @@ using System.Numerics;
 using System.Threading;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Contracts.Identity;
+using Carbon.Contracts.Identity.Characters;
 
 namespace Carbon.Application.World.Players;
 

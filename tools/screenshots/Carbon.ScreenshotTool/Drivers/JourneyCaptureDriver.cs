@@ -3,8 +3,8 @@
 using System;
 using System.Globalization;
 using System.Numerics;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Common.Worlds;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Maps.Building.Structures;

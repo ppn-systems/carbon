@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Auctions;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.ItemCells;

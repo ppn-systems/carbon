@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Auctions;
 
 namespace Carbon.Abstractions.Auction;
 

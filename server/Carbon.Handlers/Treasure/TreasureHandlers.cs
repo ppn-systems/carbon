@@ -4,8 +4,8 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.C2S;
+using Carbon.Contracts.Adventures;
+using Carbon.Contracts.Adventures.Treasure.C2S;
 using Carbon.Handlers.Internal;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
@@ -27,11 +27,11 @@ public sealed class TreasureHandlers
     }
 
     /// <summary>Opcode <c>0x4070</c>. Digs for the treasure or gives the hunt up (ADR-088).</summary>
-    [PacketOpcode(ItemOpCode.TreasureDig)]
+    [PacketOpcode(AdventureOpCode.TreasureDig)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
     [PacketTimeout(5_000)]
     public ValueTask HandleTreasureDigAsync(IPacketContext<TreasureDig> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.TreasureDig, (connId, req) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.TreasureDig, (connId, req) =>
             _treasure.Resolve(connId).SubmitTreasureActionAsync(connId, req.Action));
 }

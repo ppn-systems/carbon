@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Chat;
 
 namespace Carbon.Desktop.Abstractions.Chat;
 

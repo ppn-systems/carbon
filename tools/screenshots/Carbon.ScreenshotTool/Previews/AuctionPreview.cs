@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Items.Auctions;
+using Carbon.Contracts.Items.Auctions.S2C;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Hud.Auction;
 using Carbon.Desktop.Networking.Auction;

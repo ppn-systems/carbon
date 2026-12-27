@@ -7,8 +7,11 @@ using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Identity;
+using Carbon.Contracts.Common.Wire;
+using Carbon.Contracts.Identity.Characters;
+using Carbon.Contracts.Identity.Passwords;
+using Carbon.Contracts.Identity.Profiles;
+using Carbon.Contracts.Identity.SignIn;
 
 namespace Carbon.Application.Identity;
 

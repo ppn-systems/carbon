@@ -2,7 +2,7 @@
 
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Attacks;
 using Carbon.Data.Abstractions;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Hydrology;

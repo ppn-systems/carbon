@@ -7,7 +7,7 @@ using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Smelting;
 
 namespace Carbon.Application.World.Smelting;
 

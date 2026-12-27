@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Chat;
 
 namespace Carbon.Application.Chat;
 

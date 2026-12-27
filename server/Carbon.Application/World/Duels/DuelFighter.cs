@@ -5,7 +5,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Players;
 using Carbon.Combat.Statuses;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Duels;
 
 namespace Carbon.Application.World.Duels;
 

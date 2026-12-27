@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Entities.Presence.S2C;
 
 namespace Carbon.Host.Networking.Sinks;
 

@@ -4,7 +4,7 @@ using Carbon.Progression.Config;
 using Carbon.Desktop.Abstractions.Session;
 using System;
 using System.Numerics;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Growth;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Elements;
 

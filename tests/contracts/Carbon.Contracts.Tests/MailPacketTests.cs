@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.C2S;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Items.Mail;
+using Carbon.Contracts.Items.Mail.C2S;
+using Carbon.Contracts.Items.Mail.S2C;
 using Xunit;
 
 namespace Carbon.Contracts.Tests;

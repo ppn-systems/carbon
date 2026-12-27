@@ -2,8 +2,8 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Maps.C2S;
+using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Maps.Building.C2S;
 using Carbon.Items.Catalog;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;

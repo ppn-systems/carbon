@@ -9,6 +9,7 @@ using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Inventory;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Items.Forge;
 using Carbon.Economy.Enchanting;
 using Carbon.Items.Catalog;
 using Carbon.Primitives.Random;

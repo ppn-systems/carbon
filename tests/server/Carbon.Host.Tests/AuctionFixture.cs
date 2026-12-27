@@ -12,7 +12,7 @@ using Carbon.Abstractions.Security;
 using Carbon.Application.Auction;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Auctions;
 using Carbon.Economy;
 using Carbon.Economy.Auction;
 using Carbon.Infrastructure.Persistence;

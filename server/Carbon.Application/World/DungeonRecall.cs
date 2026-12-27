@@ -3,7 +3,7 @@
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Death;
 using System;
 using System.Numerics;
 using System.Threading.Tasks;

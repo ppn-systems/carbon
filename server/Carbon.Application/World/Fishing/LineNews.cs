@@ -3,7 +3,7 @@
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Fishing;
 
 namespace Carbon.Application.World.Fishing;
 

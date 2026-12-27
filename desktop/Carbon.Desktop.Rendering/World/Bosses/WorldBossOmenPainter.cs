@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Adventures.WorldBosses;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Bosses;
 using Carbon.Desktop.Rendering.Atmospherics;

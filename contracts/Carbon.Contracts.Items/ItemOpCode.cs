@@ -118,12 +118,6 @@ public static class ItemOpCode
 
     // ── Party rifts (ADR-106) ──────────────────────────────────────────────
 
-    /// <summary>C2S: ask about, open, answer or leave a rift; answered with <see cref="RiftStatus"/>.</summary>
-    public const ushort RiftCommand = 0x4084;
-
-    /// <summary>S2C: the state of the player's rift offer or run.</summary>
-    public const ushort RiftStatus = 0x4085;
-
     // 0x4088 was StaminaStatusSync, moved to EntityOpCode (0x123C) by ADR-070 and retired: never reuse it.
 
     // ── Durability (0x4090–0x4097, ADR-035) ─────────────────────────────────
@@ -156,9 +150,6 @@ public static class ItemOpCode
     public const ushort SocketItemRequest = 0x40A4;
 
     // ── Base defence (0x40A8–0x40AF, ADR-096) ──────────────────────────
-
-    /// <summary>S2C: the state of a base defence battle, or why it did not start (ADR-096).</summary>
-    public const ushort DefenceStatus = 0x40A8;
 
     // ── Enchanting (0x40B8–0x40BF, ADR-052) ────────────────────────────────
     /// <summary>C2S: enchant, cleanse or reroll one item with a scroll at a forge, answered with <see cref="EnchantItemResult"/>.</summary>
@@ -225,68 +216,18 @@ public static class ItemOpCode
 
     // ── Challenge tower (0x40D8–0x40DF, ADR-095) ─────────────────────────
 
-    /// <summary>C2S: query, enter, leave or claim from the challenge tower; answered with <see cref="TowerStatus"/>.</summary>
-    public const ushort TowerCommand = 0x40D8;
-
-    /// <summary>S2C: tower progress and the state of the own run.</summary>
-    public const ushort TowerStatus = 0x40DC;
-
     // ── Bounty board (0x40E0–0x40E7, ADR-077) ──────────────────────────────
-
-    /// <summary>C2S: query, accept, claim, or abandon a daily bounty contract; answered with <see cref="BountyStatus"/>.</summary>
-    public const ushort BountyAction = 0x40E0;
-
-    /// <summary>S2C: the player's daily bounty board contracts and progress.</summary>
-    public const ushort BountyStatus = 0x40E4;
 
     // ── Codex (0x40EC–0x40ED, ADR-079) ─────────────────────────────────────
 
-    /// <summary>S2C: full character codex and unlocked Tier-3 drops snapshot.</summary>
-    public const ushort CodexStatus = 0x40EC;
-
-    /// <summary>S2C: live progress delta (kill, biome, or item discovery) and Tier-3 drops when unlocked.</summary>
-    public const ushort CodexProgress = 0x40ED;
-
     // ── Lucky Wheel (0x40F0–0x40F7, ADR-082) ────────────────────────────────
-
-    /// <summary>C2S: spin the Fortune Teller's Lucky Wheel once or 10 times; answered with <see cref="LuckyWheelSpinResult"/>.</summary>
-    public const ushort LuckyWheelSpinRequest = 0x40F0;
-
-    /// <summary>S2C: outcome and server-rolled wedge indices for <see cref="LuckyWheelSpinRequest"/>.</summary>
-    public const ushort LuckyWheelSpinResult = 0x40F1;
 
     // ── Fishing (0x40F8–0x40FF, ADR-083) ────────────────────────────────
 
-    /// <summary>C2S: cast the held rod at a water tile; answered with <c>MutationResult</c>, then <see cref="FishingStatus"/> pushes.</summary>
-    public const ushort FishingCast = 0x40F8;
-
-    /// <summary>C2S: reel in the running cast; answered with <c>MutationResult</c>, then a <see cref="FishingStatus"/> push.</summary>
-    public const ushort FishingReel = 0x40F9;
-
-    /// <summary>S2C: the state of the player's own cast.</summary>
-    public const ushort FishingStatus = 0x40FC;
-
-    /// <summary>S2C: what others see of a player's cast (ADR-153).</summary>
-    public const ushort AnglerSeen = 0x40FD;
-
     // ── Treasure maps (0x4070–0x4077, ADR-088) ──────────────────────────
-
-    /// <summary>C2S: dig where the player stands, or give the hunt up; answered with <c>MutationResult</c>, then <see cref="TreasureStatus"/> pushes.</summary>
-    public const ushort TreasureDig = 0x4070;
-
-    /// <summary>S2C: the state of the player's own treasure hunt.</summary>
-    public const ushort TreasureStatus = 0x4074;
 
     // ── Seasonal events (0x4076, ADR-109) ───────────────────────────────
 
-    /// <summary>Client trades event tokens at the festival keeper.</summary>
-    public const ushort SeasonExchange = 0x4076;
-
     // ── Quest chain (0x408C–0x408D, ADR-107) ────────────────────────────
 
-    /// <summary>C2S: accept, turn in or track the current quest; answered with <c>MutationResult</c>.</summary>
-    public const ushort QuestCommand = 0x408C;
-
-    /// <summary>S2C: the state of the player's own quest chain.</summary>
-    public const ushort QuestStatus = 0x408D;
 }

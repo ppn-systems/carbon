@@ -6,7 +6,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Text.Json;
 using Carbon.Configuration.Modding;
-using Carbon.Contracts.Config;
+using Carbon.Contracts.Config.Documents;
 using Nalix.Codec.Security.Primitives;
 
 namespace Carbon.ModTool;

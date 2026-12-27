@@ -6,7 +6,7 @@ using System.IO;
 using System.Text;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Hud.Repair;
 using Carbon.Items.Catalog;

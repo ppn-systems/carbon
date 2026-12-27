@@ -2,10 +2,11 @@
 
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Adventures.Bounties;
+using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Items.Smelting;
 using System;
 using System.Numerics;
-using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Mail;

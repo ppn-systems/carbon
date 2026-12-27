@@ -6,7 +6,7 @@ using System.IO;
 using System.Text.Json;
 using System.Threading;
 using Carbon.Configuration.Catalog;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Items.Definitions;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 

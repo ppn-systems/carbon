@@ -1,7 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.Chat;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Chat;
+using Carbon.Contracts.Social.Notices;
 using Carbon.Social.Guilds;
 
 namespace Carbon.Application.Social.Membership;

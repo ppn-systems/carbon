@@ -4,8 +4,10 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
-using Carbon.Contracts.Social;
-using Carbon.Contracts.Social.S2C;
+using Carbon.Contracts.Social.Chat;
+using Carbon.Contracts.Social.Chat.S2C;
+using Carbon.Contracts.Social.Notices;
+using Carbon.Contracts.Social.Notices.S2C;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 

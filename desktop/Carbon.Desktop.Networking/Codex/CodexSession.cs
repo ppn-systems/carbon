@@ -3,8 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Adventures.Codex;
+using Carbon.Contracts.Adventures.Codex.S2C;
 using Carbon.Desktop.Abstractions.World.Codex;
 using Carbon.Desktop.Networking.Session;
 using Nalix.SDK.Transport;

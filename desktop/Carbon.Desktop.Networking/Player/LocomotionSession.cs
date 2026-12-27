@@ -2,8 +2,8 @@
 
 using System;
 using Carbon.Configuration.Catalog;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Entities.Vitals;
+using Carbon.Contracts.Entities.Vitals.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;

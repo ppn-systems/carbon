@@ -12,7 +12,7 @@ using Carbon.AI.Threat;
 using Carbon.AI.Components;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

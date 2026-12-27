@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Treasure;
+using Carbon.Contracts.Common;
 using System.Threading;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Common;
 using Carbon.Simulation.World;
 using System;
 using System.Threading.Tasks;

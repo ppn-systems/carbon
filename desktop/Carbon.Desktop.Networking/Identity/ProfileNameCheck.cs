@@ -3,10 +3,10 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Identity;
-using Carbon.Contracts.Identity.C2S;
-using Carbon.Contracts.Identity.S2C;
+using Carbon.Contracts.Common.Wire;
+using Carbon.Contracts.Identity.Profiles;
+using Carbon.Contracts.Identity.Profiles.C2S;
+using Carbon.Contracts.Identity.Profiles.S2C;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.Connection;

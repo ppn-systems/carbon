@@ -6,8 +6,8 @@ using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Items.Exchange;
+using Carbon.Contracts.Items.Exchange.S2C;
 using Carbon.Economy.Trading;
 using Carbon.Items.Containers;
 

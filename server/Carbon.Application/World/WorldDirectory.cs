@@ -14,8 +14,8 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World.Arenas;
 using Carbon.Application.World.FastTravel;
 using Carbon.Application.World.Hosting;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Identity;
+using Carbon.Contracts.Common.Worlds;
+using Carbon.Contracts.Identity.Characters;
 using Carbon.Maps.Worlds;
 
 namespace Carbon.Application.World;

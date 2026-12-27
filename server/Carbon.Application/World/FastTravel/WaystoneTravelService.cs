@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Abstractions.Persistence;
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Maps.Travel;
 
 namespace Carbon.Application.World.FastTravel;
 

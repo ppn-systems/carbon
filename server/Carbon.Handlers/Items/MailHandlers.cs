@@ -5,7 +5,8 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Session;
 using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.C2S;
+using Carbon.Contracts.Items.Mail;
+using Carbon.Contracts.Items.Mail.C2S;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 

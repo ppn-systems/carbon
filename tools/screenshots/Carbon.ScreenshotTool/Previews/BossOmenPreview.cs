@@ -2,8 +2,8 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Maps;
-using Carbon.Contracts.Maps.S2C;
+using Carbon.Contracts.Adventures.WorldBosses;
+using Carbon.Contracts.Adventures.WorldBosses.S2C;
 using Carbon.Desktop.Networking.Bosses;
 using Carbon.Desktop.Networking.Session;
 

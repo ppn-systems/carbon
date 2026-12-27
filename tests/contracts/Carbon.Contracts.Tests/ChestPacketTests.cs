@@ -2,9 +2,10 @@
 
 using System.Linq;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.C2S;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Items.Storage.C2S;
+using Carbon.Contracts.Items.Storage.S2C;
 using FluentAssertions;
 using Xunit;
 

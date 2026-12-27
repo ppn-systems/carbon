@@ -3,7 +3,7 @@
 using System;
 using System.Threading.Tasks;
 using Carbon.Application.World;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;

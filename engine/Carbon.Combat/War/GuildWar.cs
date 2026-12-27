@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.GuildWars;
 using Carbon.Primitives.Time;
 
 namespace Carbon.Combat.War;

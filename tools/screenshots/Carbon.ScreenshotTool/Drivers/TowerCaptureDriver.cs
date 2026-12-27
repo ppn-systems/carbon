@@ -2,8 +2,8 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Towers;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Progression.Actors;

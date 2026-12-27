@@ -3,7 +3,7 @@
 using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Entities.Presence.S2C;
 using Carbon.Host.Networking.Columns;
 using Nalix.Abstractions.Networking;
 using Nalix.Abstractions.Networking.Datagrams;

@@ -2,7 +2,7 @@
 
 using System;
 using System.IO;
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Maps.Environment;
 using Carbon.Creatures.Spawning.Config;
 using Carbon.Maps.Generators;
 using Carbon.Testing;

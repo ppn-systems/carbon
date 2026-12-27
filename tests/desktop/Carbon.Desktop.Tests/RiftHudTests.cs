@@ -3,8 +3,8 @@
 using Carbon.Desktop.Tests.Fakes;
 using System;
 using System.Numerics;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Adventures.Rifts;
+using Carbon.Contracts.Adventures.Rifts.S2C;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Rift;
 using Carbon.Desktop.Networking.Commerce;

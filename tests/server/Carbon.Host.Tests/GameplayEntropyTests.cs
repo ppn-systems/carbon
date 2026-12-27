@@ -10,7 +10,7 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Application.World.Entropy;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Identity.S2C;
+using Carbon.Contracts.Identity.Characters.S2C;
 using Carbon.Economy;
 using Carbon.Economy.Trading;
 using Carbon.Economy.Vendor;

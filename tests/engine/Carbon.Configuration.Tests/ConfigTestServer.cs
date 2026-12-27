@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using Carbon.Contracts.Config.S2C;
+using Carbon.Contracts.Config.Documents.S2C;
 
 namespace Carbon.Configuration.Tests;
 

@@ -10,7 +10,7 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Storage;
 using Carbon.Economy;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;

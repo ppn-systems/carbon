@@ -3,7 +3,7 @@
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Actors;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;

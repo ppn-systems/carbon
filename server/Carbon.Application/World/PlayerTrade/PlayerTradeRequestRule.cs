@@ -3,8 +3,8 @@
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.Pairs;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Entities.Duels;
+using Carbon.Contracts.Items.Exchange;
 using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World.PlayerTrade;

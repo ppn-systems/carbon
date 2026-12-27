@@ -2,7 +2,7 @@
 
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Testing;

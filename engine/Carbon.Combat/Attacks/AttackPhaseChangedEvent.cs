@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Attacks;
 using Carbon.Simulation.ECS;
 
 namespace Carbon.Combat.Attacks;
@@ -26,7 +26,7 @@ namespace Carbon.Combat.Attacks;
 /// <param name="PhaseDurationTicks">Duration of the phase that starts on this tick.</param>
 /// <param name="Progress">Normalized progress <c>[0, 1]</c> through the whole attack timeline at the phase start; through the wind-up alone when its aim is said again (ADR-158).</param>
 /// <param name="Interrupted">Whether a <see cref="AttackPhase.None"/> event was caused by cancellation.</param>
-/// <param name="VisualVfxId">Optional Gigapack <see cref="Carbon.Contracts.Entities.VfxClipId"/> byte on attack detonation.</param>
+/// <param name="VisualVfxId">Optional Gigapack <see cref="Carbon.Contracts.Entities.Attacks.VfxClipId"/> byte on attack detonation.</param>
 public readonly record struct AttackPhaseChangedEvent(
     Entity Attacker,
     AttackKind Kind,

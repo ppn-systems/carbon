@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Contracts.Adventures.LuckyWheel;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
 
 namespace Carbon.Abstractions.World;
 

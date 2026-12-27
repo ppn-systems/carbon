@@ -3,9 +3,10 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.S2C;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Items.Exchange;
+using Carbon.Contracts.Items.Exchange.S2C;
+using Carbon.Contracts.Social.Chat;
+using Carbon.Contracts.Social.Notices;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Hud.Invitations;

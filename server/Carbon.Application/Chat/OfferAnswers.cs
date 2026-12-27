@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Abstractions.Chat;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Notices;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.Chat;

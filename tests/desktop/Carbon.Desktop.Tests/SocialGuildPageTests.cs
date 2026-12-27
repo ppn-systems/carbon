@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Guilds;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Hud.Social;

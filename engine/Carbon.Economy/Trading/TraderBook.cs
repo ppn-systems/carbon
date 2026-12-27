@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Items.Traders;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Vendor;
 using Carbon.Items.Containers;

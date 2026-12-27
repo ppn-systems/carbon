@@ -7,7 +7,7 @@ using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Guilds;
 using Carbon.Social.Guilds;
 
 namespace Carbon.Infrastructure.Persistence.Sql;

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Adventures.WorldBosses;
 
 namespace Carbon.Abstractions.World.Snapshots;
 

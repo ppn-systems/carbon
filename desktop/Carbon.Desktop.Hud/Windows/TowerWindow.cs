@@ -3,7 +3,7 @@
 using Carbon.Desktop.Abstractions.Session;
 using System;
 using System.Numerics;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Towers;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Tower;

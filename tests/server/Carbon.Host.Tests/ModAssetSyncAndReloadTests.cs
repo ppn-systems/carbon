@@ -13,7 +13,7 @@ using Carbon.Application.Modding;
 using Carbon.Application.Permissions;
 using Carbon.Application.World;
 using Carbon.Configuration.Modding.Scripting;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Commands;
 using Carbon.Infrastructure.Config;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;

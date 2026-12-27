@@ -4,7 +4,7 @@ using Carbon.Application.World.Fishing;
 using Carbon.Application.World.LuckyWheel;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Weather;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Worlds;
 using Carbon.Application.World.WorldBoss;
 
 namespace Carbon.Application.World.Hosting.Composition;

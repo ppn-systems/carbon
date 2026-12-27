@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Abstractions.Chat;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Notices;
 
 namespace Carbon.Host.Tests.ScriptedRun;
 

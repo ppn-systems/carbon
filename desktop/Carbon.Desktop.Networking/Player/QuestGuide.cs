@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Maps.Travel;
 using Carbon.Desktop.Abstractions.World.Quests;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Generators;

@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Contracts.Maps.C2S;
+using Carbon.Contracts.Maps.Building.C2S;
 using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Desktop.Abstractions.World.Construction;

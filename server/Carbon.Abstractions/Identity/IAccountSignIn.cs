@@ -2,7 +2,7 @@
 
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Contracts.Identity;
+using Carbon.Contracts.Identity.SignIn;
 using Nalix.Abstractions.Primitives;
 
 namespace Carbon.Abstractions.Identity;

@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Worlds;
 using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Atmospherics;
@@ -70,7 +70,7 @@ internal sealed class WorldEffectsPass(CombatFeedbackTracker feedback, TownSky t
         _ = _structureEffects.Refresh(frame.Chunks);
         bool collectLights = frame.Sky.Gloom > 0.02f;
 
-        if (world.WorldKind == Contracts.Common.WorldKind.TownHub)
+        if (world.WorldKind == Contracts.Common.Worlds.WorldKind.TownHub)
         {
             townSky.DrawAbove(batch, frame.Chunks, lights, world.Travel.Shrines);
         }

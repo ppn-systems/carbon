@@ -4,7 +4,7 @@ using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.GuildWars;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Arenas;
 using Carbon.Desktop.Rendering.World;

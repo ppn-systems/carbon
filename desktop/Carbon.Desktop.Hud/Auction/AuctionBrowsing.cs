@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Auctions;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Items.Definitions;

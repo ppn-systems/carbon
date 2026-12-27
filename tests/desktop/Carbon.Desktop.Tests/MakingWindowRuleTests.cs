@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Repair;

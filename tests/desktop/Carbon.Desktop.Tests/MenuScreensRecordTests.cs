@@ -10,7 +10,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Contracts.Identity;
+using Carbon.Contracts.Identity.Characters;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Scenes;

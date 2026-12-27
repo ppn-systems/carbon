@@ -24,7 +24,7 @@ internal static class WorldMapActorMarks
         for (int i = 0; i < remotes.Count; i++)
         {
             RemoteEntityView remote = remotes[i];
-            if (remote.Kind is Contracts.Entities.EntityKind.LootDrop or Contracts.Entities.EntityKind.Projectile or Contracts.Entities.EntityKind.Pet)
+            if (remote.Kind is Contracts.Entities.Presence.EntityKind.LootDrop or Contracts.Entities.Presence.EntityKind.Projectile or Contracts.Entities.Presence.EntityKind.Pet)
             {
                 continue;
             }

@@ -3,7 +3,7 @@
 using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Commands;
 using Nalix.Abstractions.Networking;
 
 namespace Carbon.Host.Networking.Sinks;

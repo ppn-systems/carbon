@@ -1,9 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Entities.Duels;
+using Carbon.Contracts.Entities.Duels.S2C;
+using Carbon.Contracts.Entities.Presence;
 using System;
 using System.Numerics;
-using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Duels;
 

@@ -6,7 +6,7 @@ using Carbon.Abstractions.World.Sinks;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Codex;
 using Carbon.Creatures;
 using System.Threading;
 

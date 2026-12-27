@@ -2,10 +2,11 @@
 
 using System.Linq;
 using System.Reflection;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.C2S;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Items.Exchange;
+using Carbon.Contracts.Items.Exchange.C2S;
+using Carbon.Contracts.Items.Exchange.S2C;
 using Nalix.Abstractions.Serialization;
 using Xunit;
 

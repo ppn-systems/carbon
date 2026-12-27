@@ -3,8 +3,8 @@
 using System;
 using System.Globalization;
 using System.Numerics;
-using Carbon.Contracts.Identity;
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Identity.Characters;
+using Carbon.Contracts.Maps.Environment;
 using Carbon.Desktop.Diagnostics;
 using Carbon.Desktop.Rendering.Cells;
 using Carbon.Desktop.Rendering.World.Flight;

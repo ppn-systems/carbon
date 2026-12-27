@@ -5,7 +5,8 @@ using System.Collections.Generic;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Social;
 using Carbon.Application.Parties;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Notices;
+using Carbon.Contracts.Social.Parties;
 using FluentAssertions;
 using Xunit;
 

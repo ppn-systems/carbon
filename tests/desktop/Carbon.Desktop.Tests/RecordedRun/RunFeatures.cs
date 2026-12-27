@@ -1,7 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Reflection;
-using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Entities.Attacks.S2C;
+using Carbon.Contracts.Entities.Presence.S2C;
+using Carbon.Contracts.Entities.Skills.S2C;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
 

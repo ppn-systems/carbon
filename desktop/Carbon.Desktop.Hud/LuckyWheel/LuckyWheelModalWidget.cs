@@ -5,7 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.LuckyWheel;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Windows;

@@ -2,7 +2,7 @@
 
 using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Entropy;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Economy.Rift;
 using Carbon.Items.Rift;
 using Carbon.Maps.Rift;

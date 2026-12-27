@@ -8,6 +8,7 @@ using Carbon.Application.World.Commands;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Items.Forge;
 using Carbon.Economy.Repair;
 using Carbon.Items.Repair;
 

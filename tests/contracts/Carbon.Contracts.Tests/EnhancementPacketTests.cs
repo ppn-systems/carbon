@@ -4,8 +4,9 @@ using System.Linq;
 using System.Reflection;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.C2S;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Items.Forge;
+using Carbon.Contracts.Items.Forge.C2S;
+using Carbon.Contracts.Items.Forge.S2C;
 using Nalix.Abstractions.Serialization;
 using Xunit;
 

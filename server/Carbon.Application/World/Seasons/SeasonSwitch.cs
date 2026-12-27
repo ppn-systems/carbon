@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Concurrent;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Seasons;
 
 namespace Carbon.Application.World.Seasons;
 

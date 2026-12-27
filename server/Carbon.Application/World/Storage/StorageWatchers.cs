@@ -8,7 +8,7 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Storage;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Storage;

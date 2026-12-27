@@ -4,7 +4,7 @@ using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Players;
 using Carbon.Combat.War;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.GuildWars;
 
 namespace Carbon.Application.World.War;
 

@@ -2,7 +2,7 @@
 
 using Carbon.AI.Components;
 using Carbon.Application.World.StatusEffects;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Creatures;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;

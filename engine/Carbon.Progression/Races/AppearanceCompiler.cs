@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using Carbon.Contracts.Identity;
+using Carbon.Contracts.Identity.Characters;
 using static Carbon.Progression.Races.RaceFields;
 
 namespace Carbon.Progression.Races;

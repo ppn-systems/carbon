@@ -63,7 +63,7 @@ public sealed class FairFightLingerTests
                 state.IsGodMode = true;
                 break;
             case "creative":
-                state.SourceCharacter = state.SourceCharacter with { Flags = Carbon.Contracts.Common.CharacterTraits.CreativeMode };
+                state.SourceCharacter = state.SourceCharacter with { Flags = Carbon.Contracts.Common.Characters.CharacterTraits.CreativeMode };
                 break;
             default:
                 f.Directory.Operator.ExpelAccount(state.SourceCharacter.AccountId);

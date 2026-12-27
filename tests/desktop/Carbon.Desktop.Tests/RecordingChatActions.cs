@@ -1,7 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Friends;
+using Carbon.Contracts.Social.Guilds;
+using Carbon.Contracts.Social.Parties;
 using Carbon.Desktop.Hud.Chat;
 
 namespace Carbon.Desktop.Tests;

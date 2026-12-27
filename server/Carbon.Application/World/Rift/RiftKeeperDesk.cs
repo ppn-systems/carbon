@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Threading;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Progression.Actors;
 using Carbon.Simulation.ECS;
 

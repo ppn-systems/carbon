@@ -3,7 +3,7 @@
 using System.Collections.Generic;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Creatures.Pets;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;

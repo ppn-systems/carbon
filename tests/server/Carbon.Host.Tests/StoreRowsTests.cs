@@ -9,6 +9,8 @@ using Carbon.Economy.Bounties;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.Social;
 using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.GuildVault;
+using Carbon.Contracts.Social.Guilds;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Containers;
 using Carbon.Social.Guilds;

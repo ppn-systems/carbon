@@ -4,7 +4,7 @@ using System;
 using System.Globalization;
 using Carbon.Application.Commands.Parsing;
 using Carbon.Application.Commands.Selectors;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Commands;
 using Carbon.Maps.Worlds;
 
 namespace Carbon.Application.Commands.Binding;
@@ -28,11 +28,11 @@ internal static class ArgumentReaders
         static word => SeasonWords.TryRead(word, out SeasonSwitch season) ? season : null, CommandFeedbackTokens.Valid);
 
     internal static ArgumentReader Weather { get; } = Words(
-        static word => WorldEnvironmentParser.TryParseWeather(word, out Contracts.Maps.WeatherKind kind) ? kind : null,
+        static word => WorldEnvironmentParser.TryParseWeather(word, out Contracts.Maps.Environment.WeatherKind kind) ? kind : null,
         string.Join('|', WorldEnvironmentParser.WeatherWords));
 
     internal static ArgumentReader NightEvent { get; } = Words(
-        static word => WorldEnvironmentParser.TryParseNightEvent(word, out Contracts.Maps.NightEventKind kind) ? kind : null,
+        static word => WorldEnvironmentParser.TryParseNightEvent(word, out Contracts.Maps.Environment.NightEventKind kind) ? kind : null,
         CommandFeedbackTokens.Valid);
 
     internal static ArgumentReader GameMode { get; } = Words(

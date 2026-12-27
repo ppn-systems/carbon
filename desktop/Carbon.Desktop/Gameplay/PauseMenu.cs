@@ -3,7 +3,8 @@
 using System;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Rifts;
+using Carbon.Contracts.Adventures.Towers;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;

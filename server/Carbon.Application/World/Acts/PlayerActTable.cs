@@ -3,8 +3,8 @@
 using System.Collections.Frozen;
 using System.Collections.Generic;
 using Carbon.Application.World.Commands;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Treasure;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Items.Catalog;
 
 namespace Carbon.Application.World.Acts;

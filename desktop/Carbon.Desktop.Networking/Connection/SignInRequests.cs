@@ -2,9 +2,10 @@
 
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Identity.C2S;
-using Carbon.Contracts.Identity.S2C;
+using Carbon.Contracts.Common.Wire;
+using Carbon.Contracts.Identity.SignIn.C2S;
+using Carbon.Contracts.Identity.SignIn.S2C;
+using Carbon.Contracts.Identity.Tokens.C2S;
 using Nalix.Abstractions.Primitives;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Options;

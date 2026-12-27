@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Notices;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
@@ -29,6 +29,6 @@ public sealed class RewardWaitingHudTests
 
     [Fact]
     public void WalletFullLine_IsAnAnswer_SoEveryChatTabShowsIt() =>
-        ChatTabs.IsAnswer(new ChatLine { Channel = Carbon.Contracts.Social.ChatChannel.System, NoticeKind = SystemNoticeKind.WalletFull })
+        ChatTabs.IsAnswer(new ChatLine { Channel = Carbon.Contracts.Social.Chat.ChatChannel.System, NoticeKind = SystemNoticeKind.WalletFull })
             .Should().BeTrue();
 }

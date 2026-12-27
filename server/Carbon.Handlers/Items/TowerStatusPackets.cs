@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Adventures.Towers.S2C;
 
 namespace Carbon.Handlers.Items;
 

@@ -1,15 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
-    <PropertyGroup>
-        <RootNamespace>Carbon.Contracts.Social</RootNamespace>
-        <AssemblyName>Carbon.Contracts.Social</AssemblyName>
-        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-        <IsPackable>false</IsPackable>
-    </PropertyGroup>
-
     <ItemGroup>
-        <PackageReference Include="Nalix.Abstractions" />
-        <PackageReference Include="Nalix.Codec" />
+        <ProjectReference Include="..\Carbon.Contracts.Common\Carbon.Contracts.Common.csproj" />
     </ItemGroup>
 
 </Project>

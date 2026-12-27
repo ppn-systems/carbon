@@ -10,7 +10,7 @@ using Carbon.Application.World.Actors;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Notices;
 using Carbon.Economy.Trading;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;

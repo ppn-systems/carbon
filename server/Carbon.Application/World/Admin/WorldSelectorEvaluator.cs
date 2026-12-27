@@ -10,7 +10,7 @@ using Carbon.Application.Commands.Selectors;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Creatures.Definitions;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;

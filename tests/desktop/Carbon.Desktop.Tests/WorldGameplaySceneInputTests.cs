@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Numerics;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Chat;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
@@ -273,14 +273,14 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     public void Death_WhileTheChatLineIsOpen_ClosesItAndTheNextEnterRespawns()
     {
         this.Hud.Chat.BeginTypingOnTab();
-        _session.Death.View.Returns(new DeathView(Contracts.Common.DeathCause.Monster, 0, "monster.wild_slime.name"));
+        _session.Death.View.Returns(new DeathView(Contracts.Entities.Death.DeathCause.Monster, 0, "monster.wild_slime.name"));
 
         this.Press(Key.Enter);
         this.Watch(1.2);
         this.Press(Key.Enter);
 
         this.Hud.Chat.InputLine.IsTyping.Should().BeFalse();
-        _session.Death.Received(1).TryRequestRespawn(Contracts.Entities.RespawnMode.Sanctuary);
+        _session.Death.Received(1).TryRequestRespawn(Contracts.Entities.Death.RespawnMode.Sanctuary);
     }
 
     [Fact]
@@ -291,7 +291,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Frame();
 
         ManualClock clock = new();
-        _session.Death.View.Returns(new DeathView(Contracts.Common.DeathCause.Starvation, 0, null, 500L, new LootCountdown(clock, clock.GetTimestamp(), 300)));
+        _session.Death.View.Returns(new DeathView(Contracts.Entities.Death.DeathCause.Starvation, 0, null, 500L, new LootCountdown(clock, clock.GetTimestamp(), 300)));
         this.Frame();
         _session.Death.View.Returns((DeathView?)null);
         this.Frame();
@@ -550,7 +550,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         _fake.Inventory.AsSpan().Fill(bagFull ? new ItemSlot(1, 1) : ItemSlot.Empty);
         _session.RemoteEntities.Returns(new List<RemoteEntityView>
         {
-            new(5UL, Contracts.Entities.EntityKind.LootDrop, "Loot", _player, Vector2.Zero, 8f, 1f, 1f, ArchetypeId: 2),
+            new(5UL, Contracts.Entities.Presence.EntityKind.LootDrop, "Loot", _player, Vector2.Zero, 8f, 1f, 1f, ArchetypeId: 2),
         });
 
         InteractionController interaction = new(_fake);
@@ -634,7 +634,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     {
         this.OpenFurnace();
 
-        _session.Death.View.Returns(new DeathView(Contracts.Common.DeathCause.Monster, 0, "monster.wild_slime.name"));
+        _session.Death.View.Returns(new DeathView(Contracts.Entities.Death.DeathCause.Monster, 0, "monster.wild_slime.name"));
         this.Frame();
         this.Frame();
 
@@ -646,7 +646,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     public void DeathScreen_SwallowsKeysAndClosesWindows()
     {
         this.Press(Key.E);
-        _session.Death.View.Returns(new DeathView(Contracts.Common.DeathCause.Monster, 0, "monster.wild_slime.name"));
+        _session.Death.View.Returns(new DeathView(Contracts.Entities.Death.DeathCause.Monster, 0, "monster.wild_slime.name"));
 
         this.Press(Key.Space);
         this.Press(Key.Escape);
@@ -827,10 +827,10 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     }
 
     private static RemoteEntityView Npc(ulong id, ushort archetype, Vector2 position) =>
-        new(id, Contracts.Entities.EntityKind.Npc, "Blacksmith", position, Vector2.Zero, 8f, 100f, 100f, ArchetypeId: archetype);
+        new(id, Contracts.Entities.Presence.EntityKind.Npc, "Blacksmith", position, Vector2.Zero, 8f, 100f, 100f, ArchetypeId: archetype);
 
     private static RemoteEntityView Monster(ulong id, Vector2 position) =>
-        new(id, Contracts.Entities.EntityKind.Monster, "Slime", position, Vector2.Zero, 8f, 50f, 50f);
+        new(id, Contracts.Entities.Presence.EntityKind.Monster, "Slime", position, Vector2.Zero, 8f, 50f, 50f);
 
     // The furnace the server pushed, on the player's own tile; Close() drops it as the real session does.
     private void OpenFurnace()

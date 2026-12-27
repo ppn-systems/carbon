@@ -5,7 +5,7 @@ using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Water;
 using Carbon.Combat.Statuses;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities.Death;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using System.Numerics;

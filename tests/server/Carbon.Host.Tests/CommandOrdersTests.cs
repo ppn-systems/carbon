@@ -9,7 +9,7 @@ using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
 using Carbon.Application.Commands.Orders;
 using Carbon.Application.Permissions;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Commands;
 using Carbon.Host.Tests.Fakes;
 using Carbon.Testing;
 using FluentAssertions;

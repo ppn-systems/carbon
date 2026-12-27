@@ -4,7 +4,7 @@ using Carbon.Desktop.Tests.Fakes;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using Carbon.Contracts.Maps.C2S;
+using Carbon.Contracts.Maps.Building.C2S;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Ui.Controls;

@@ -6,7 +6,7 @@ using System.Numerics;
 using System.Threading;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Maps.S2C;
+using Carbon.Contracts.Maps.Farming.S2C;
 using Carbon.Maps.Data;
 using Carbon.Maps.Farming;
 using Carbon.Simulation.World;

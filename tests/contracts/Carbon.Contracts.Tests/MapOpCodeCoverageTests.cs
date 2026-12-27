@@ -4,10 +4,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using Carbon.Contracts.Adventures.WorldBosses;
+using Carbon.Contracts.Adventures.WorldBosses.S2C;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
-using Carbon.Contracts.Maps.C2S;
-using Carbon.Contracts.Maps.S2C;
+using Carbon.Contracts.Maps.Building.C2S;
+using Carbon.Contracts.Maps.Building.S2C;
+using Carbon.Contracts.Maps.Chunks.S2C;
+using Carbon.Contracts.Maps.Environment.S2C;
 using Nalix.Abstractions.Networking.Packets;
 using Xunit;
 

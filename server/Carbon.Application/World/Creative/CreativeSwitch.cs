@@ -6,7 +6,7 @@ using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
 using Carbon.Application.World.Water;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Characters;
 using Carbon.Maps.Hydrology;
 using Carbon.Progression.Modes;
 using Carbon.Simulation.ECS.Components;

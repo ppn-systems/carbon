@@ -10,6 +10,7 @@ using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Items.Forge;
 using Carbon.Economy.Enhancement;
 using Carbon.Economy.Loot;
 using Carbon.Items.Catalog;

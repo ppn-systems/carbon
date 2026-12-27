@@ -6,7 +6,7 @@ using Carbon.Application.World.Acts;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.AI.Components;
 using Carbon.Combat.Statuses;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Creatures.Components;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;

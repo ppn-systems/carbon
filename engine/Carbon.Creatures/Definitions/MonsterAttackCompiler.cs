@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Combat.Attacks;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Attacks;
 
 namespace Carbon.Creatures.Definitions;
 

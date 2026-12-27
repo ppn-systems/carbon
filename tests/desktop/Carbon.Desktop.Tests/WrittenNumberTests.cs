@@ -2,8 +2,9 @@
 
 using System;
 using System.Linq;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Common.Seasons;
+using Carbon.Contracts.Social.Chat;
+using Carbon.Contracts.Social.Notices;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;

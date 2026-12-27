@@ -3,8 +3,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json.Nodes;
-using Carbon.Contracts.Maps;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Adventures.WorldBosses;
+using Carbon.Contracts.Social.Notices;
 using Carbon.Creatures.Components;
 using Carbon.Economy.WorldBoss;
 using Carbon.Items.Containers;

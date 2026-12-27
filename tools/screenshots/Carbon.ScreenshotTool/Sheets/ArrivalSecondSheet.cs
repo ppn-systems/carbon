@@ -17,9 +17,9 @@ using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Rift;
 using Carbon.Maps.Streaming;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Adventures.Rifts;
+using Carbon.Contracts.Common.Worlds;
+using Carbon.Contracts.Maps.Environment;
 
 namespace Carbon.ScreenshotTool.Sheets;
 

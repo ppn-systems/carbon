@@ -3,8 +3,9 @@
 using System;
 using Carbon.Abstractions.Achievements;
 using Carbon.Abstractions.Session;
-using Carbon.Contracts.Social;
-using Carbon.Contracts.Social.C2S;
+using Carbon.Contracts.Adventures;
+using Carbon.Contracts.Adventures.Achievements;
+using Carbon.Contracts.Adventures.Achievements.C2S;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 
@@ -30,7 +31,7 @@ public sealed class AchievementHandlers
 
     /// <summary>Opcode <c>0x500B</c>. Sends progress or chooses the shown title.</summary>
     /// <param name="context">The packet context.</param>
-    [PacketOpcode(SocialOpCode.AchievementCommand)]
+    [PacketOpcode(AdventureOpCode.AchievementCommand)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
     public void HandleAchievementCommand(IPacketContext<AchievementCommand> context)

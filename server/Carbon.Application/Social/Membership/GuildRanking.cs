@@ -4,7 +4,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Threading.Tasks;
 using Carbon.Application.Social.Applications;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Guilds;
+using Carbon.Contracts.Social.Notices;
 using Carbon.Social.Guilds;
 
 namespace Carbon.Application.Social.Membership;

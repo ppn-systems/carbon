@@ -4,8 +4,9 @@ using Carbon.Desktop.Networking.Session;
 using System;
 using System.Threading;
 using Carbon.Contracts.Social;
-using Carbon.Contracts.Social.C2S;
-using Carbon.Contracts.Social.S2C;
+using Carbon.Contracts.Social.GuildVault;
+using Carbon.Contracts.Social.GuildVault.C2S;
+using Carbon.Contracts.Social.GuildVault.S2C;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Items.Containers;
 

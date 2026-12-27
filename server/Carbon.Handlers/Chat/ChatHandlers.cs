@@ -5,7 +5,9 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Session;
 using Carbon.Contracts.Social;
-using Carbon.Contracts.Social.C2S;
+using Carbon.Contracts.Social.Chat;
+using Carbon.Contracts.Social.Chat.C2S;
+using Carbon.Contracts.Social.Notices.C2S;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 

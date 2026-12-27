@@ -3,7 +3,13 @@
 using Carbon.Desktop.Ui.Controls;
 using System.Numerics;
 using Carbon.Contracts.Social;
-using Carbon.Contracts.Social.S2C;
+using Carbon.Contracts.Social.Chat;
+using Carbon.Contracts.Social.Chat.S2C;
+using Carbon.Contracts.Social.Friends;
+using Carbon.Contracts.Social.Friends.S2C;
+using Carbon.Contracts.Social.Guilds;
+using Carbon.Contracts.Social.Guilds.S2C;
+using Carbon.Contracts.Social.Notices;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Networking.Social;

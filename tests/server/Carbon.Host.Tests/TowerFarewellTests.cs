@@ -2,7 +2,7 @@
 
 using System.Linq;
 using System.Threading.Tasks;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Towers;
 using Carbon.Items.Tower;
 using FluentAssertions;
 using Xunit;

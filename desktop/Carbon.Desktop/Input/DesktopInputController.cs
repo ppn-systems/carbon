@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Parties;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;

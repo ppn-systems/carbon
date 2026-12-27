@@ -2,7 +2,7 @@
 
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Commands;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Growth;
 using System;
 using System.Threading.Tasks;
 

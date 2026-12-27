@@ -7,9 +7,9 @@ using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Weather;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Maps;
-using Carbon.Contracts.Maps.S2C;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Maps.Environment;
+using Carbon.Contracts.Maps.Environment.S2C;
+using Carbon.Contracts.Social.Commands;
 
 namespace Carbon.Application.World.Admin;
 

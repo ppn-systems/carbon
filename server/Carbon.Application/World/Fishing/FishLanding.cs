@@ -6,7 +6,7 @@ using Carbon.Application.World.Actions;
 using Carbon.Application.World.Players;
 using Carbon.Progression.Quests;
 using Carbon.Application.World.Treasure;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Items.Containers;
 
 namespace Carbon.Application.World.Fishing;

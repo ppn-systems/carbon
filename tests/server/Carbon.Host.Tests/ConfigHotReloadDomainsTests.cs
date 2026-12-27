@@ -11,7 +11,7 @@ using System.Text.RegularExpressions;
 using Carbon.Application.World;
 using Carbon.Application.World.Hosting;
 using Carbon.Combat.Statuses.Config;
-using Carbon.Contracts.Config.S2C;
+using Carbon.Contracts.Config.Documents.S2C;
 using Carbon.Economy;
 using Carbon.Host.Configuration;
 using Carbon.Infrastructure.Persistence.Sql;

@@ -2,8 +2,10 @@
 
 using System.Linq;
 using System.Threading.Tasks;
-using Carbon.Contracts.Social;
-using Carbon.Contracts.Social.C2S;
+using Carbon.Contracts.Social.Notices;
+using Carbon.Contracts.Social.Notices.C2S;
+using Carbon.Contracts.Social.Parties;
+using Carbon.Contracts.Social.Parties.C2S;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Chat;

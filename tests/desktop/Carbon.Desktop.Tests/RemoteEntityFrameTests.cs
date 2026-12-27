@@ -5,7 +5,7 @@ using System;
 using System.IO;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Worlds;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
@@ -35,10 +35,10 @@ public sealed class RemoteEntityFrameTests
                     worldSeed: 50501UL,
                     frequency: 0.02f,
                     position: Vector2.Zero));
-                using Contracts.Entities.S2C.EntitySpawn spawn = new()
+                using Contracts.Entities.Presence.S2C.EntitySpawn spawn = new()
                 {
                     NetworkId = 9001UL,
-                    Kind = Contracts.Entities.EntityKind.Monster,
+                    Kind = Contracts.Entities.Presence.EntityKind.Monster,
                     ArchetypeId = 101,
                     Name = "Wild Slime",
                     PositionX = 32f,

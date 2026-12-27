@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Entities.Presence.S2C;
 using Carbon.Host.Networking;
 using Carbon.Host.Networking.Columns;
 using Carbon.Testing;

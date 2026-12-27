@@ -47,9 +47,6 @@ public static class SocialOpCode
     /// <summary>Invite, leave, remove, promote or disband a party (ADR-101).</summary>
     public const ushort PartyCommand = 0x500A;
 
-    /// <summary>Ask for achievement progress or choose the shown title (ADR-108).</summary>
-    public const ushort AchievementCommand = 0x500B;
-
     /// <summary>The player pings a tile for their party (ADR-122).</summary>
     public const ushort PartyPing = 0x500C;
 
@@ -105,12 +102,6 @@ public static class SocialOpCode
 
     /// <summary>One party member's condition (ADR-101).</summary>
     public const ushort PartyVitals = 0x5021;
-
-    /// <summary>The receiver's achievement progress (ADR-108).</summary>
-    public const ushort AchievementStatus = 0x5022;
-
-    /// <summary>Titles shown beside player names (ADR-108).</summary>
-    public const ushort PlayerTitleSync = 0x5023;
 
     /// <summary>A party member's ping (ADR-122).</summary>
     public const ushort PartyPingShown = 0x5024;

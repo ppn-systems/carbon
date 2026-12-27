@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Entities.Presence.S2C;
 using Carbon.Prediction.Remote;
 
 namespace Carbon.Desktop.Networking.Replication;

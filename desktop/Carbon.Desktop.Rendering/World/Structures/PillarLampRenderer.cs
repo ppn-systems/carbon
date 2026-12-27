@@ -9,7 +9,7 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Worlds;
 
 namespace Carbon.Desktop.Rendering.World.Structures;
 

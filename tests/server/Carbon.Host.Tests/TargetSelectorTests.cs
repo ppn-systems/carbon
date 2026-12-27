@@ -13,7 +13,7 @@ using Carbon.Application.Commands.Selectors;
 using Carbon.Application.Permissions;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Commands;
 using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;

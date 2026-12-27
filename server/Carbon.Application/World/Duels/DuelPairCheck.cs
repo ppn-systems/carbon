@@ -3,7 +3,7 @@
 using System;
 using Carbon.Application.World.Pairs;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Duels;
 
 namespace Carbon.Application.World.Duels;
 

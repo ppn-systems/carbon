@@ -5,7 +5,8 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using Carbon.Configuration.Files;
-using Carbon.Contracts.Config;
+using Carbon.Contracts.Config.Documents;
+using Carbon.Contracts.Config.ModAssets;
 
 namespace Carbon.Configuration.Modding.Assets;
 

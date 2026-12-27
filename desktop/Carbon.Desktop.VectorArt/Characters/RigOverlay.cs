@@ -21,7 +21,7 @@ public enum RigOverlay : ushort
     /// <summary>A gold crown above the head (elite ranks, elite rigs and bosses).</summary>
     EliteCrown = 2,
 
-    /// <summary>Enraged (<see cref="Carbon.Contracts.Entities.BossEnrage"/>): the rage palette and tags, and flames at the feet.</summary>
+    /// <summary>Enraged (<see cref="Carbon.Contracts.Entities.Attacks.BossEnrage"/>): the rage palette and tags, and flames at the feet.</summary>
     Rage = 4,
 
     /// <summary>Boss phase 2 (70% down to the enrage threshold): the phase 2 palette and tags.</summary>

@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Config;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
