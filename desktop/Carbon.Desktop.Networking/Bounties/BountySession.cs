@@ -141,7 +141,7 @@ internal sealed class BountySession(PacketOutbox outbox, BountyClock clock) : Se
             _walletFull = false;
         }
 
-        _ = PacketOutbox.SendAsync(session, fill);
+        _ = PacketOutbox.SendAsync<TPacket>(session, fill);
         return true;
     }
 

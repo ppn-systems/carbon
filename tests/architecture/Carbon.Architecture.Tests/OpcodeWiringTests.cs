@@ -29,7 +29,7 @@ namespace Carbon.Architecture.Tests;
 /// <remarks>
 /// A side "sends" <c>T</c> when its sources rent <c>PacketFactory&lt;T&gt;</c>
 /// (ADR-043), call <c>T.Create()</c> or <c>new T</c>, or call one of its own generic helpers with <c>T</c>, where the
-/// helper rents its own type parameter.
+/// helper rents its own type parameter or names it to another such helper.
 /// </remarks>
 public sealed class OpcodeWiringTests
 {
@@ -104,12 +104,18 @@ public sealed class OpcodeWiringTests
     {
         List<SyntaxNode> roots = [.. LocalizationStore.ParseSources(directories).Select(static s => s.Tree.GetRoot())];
         HashSet<string> rentingHelpers = new(StringComparer.Ordinal);
-        foreach (MethodDeclarationSyntax method in roots.SelectMany(static r => r.DescendantNodes().OfType<MethodDeclarationSyntax>()))
+        List<MethodDeclarationSyntax> generics = [.. roots.SelectMany(static r => r.DescendantNodes().OfType<MethodDeclarationSyntax>()).Where(static m => m.TypeParameterList is not null)];
+        int known = -1;
+        while (known != rentingHelpers.Count)
         {
-            HashSet<string> typeParameters = [.. method.TypeParameterList?.Parameters.Select(static p => p.Identifier.ValueText) ?? []];
-            if (typeParameters.Count > 0 && method.DescendantNodes().OfType<GenericNameSyntax>().Any(g => IsPacketSendSource(g) && typeParameters.Contains(TypeArgumentName(g))))
+            known = rentingHelpers.Count;
+            foreach (MethodDeclarationSyntax method in generics)
             {
-                rentingHelpers.Add(method.Identifier.ValueText);
+                HashSet<string> typeParameters = [.. method.TypeParameterList!.Parameters.Select(static p => p.Identifier.ValueText)];
+                if (method.DescendantNodes().OfType<GenericNameSyntax>().Any(g => (IsPacketSendSource(g) || rentingHelpers.Contains(g.Identifier.ValueText)) && typeParameters.Contains(TypeArgumentName(g))))
+                {
+                    rentingHelpers.Add(method.Identifier.ValueText);
+                }
             }
         }
 

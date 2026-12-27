@@ -84,7 +84,6 @@ public sealed class MailRecordedRunTests
         await s.ModerateAsync("Bob", muted: false, "ann").ConfigureAwait(true);
         await s.SendAsync(Ann, "Bob", 1L).ConfigureAwait(true);
         await s.ModerateAsync("Bob", muted: false).ConfigureAwait(true);
-        await s.CommandAsync(Bob, MailRequestKind.Send, 0L).ConfigureAwait(true);
         await s.CommandAsync(Bob, MailRequestKind.Read, 5L).ConfigureAwait(true);
         await s.CommandAsync(Bob, MailRequestKind.Delete, 5L).ConfigureAwait(true);
         await s.CommandAsync(Bob, MailRequestKind.Claim, 5L).ConfigureAwait(true);

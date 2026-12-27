@@ -245,7 +245,7 @@ internal sealed class MailSession(PacketOutbox outbox) : SessionFeature, IMailSe
             return false;
         }
 
-        _ = PacketOutbox.SendAsync(session, fill);
+        _ = PacketOutbox.SendAsync<TPacket>(session, fill);
         return true;
     }
 

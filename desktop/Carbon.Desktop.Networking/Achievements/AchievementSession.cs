@@ -148,7 +148,7 @@ internal sealed class AchievementSession(PacketOutbox outbox, SyncedAchievementC
     {
         if (_outbox.Ready is { IsConnected: true } session)
         {
-            _ = PacketOutbox.SendAsync(session, fill);
+            _ = PacketOutbox.SendAsync<TPacket>(session, fill);
         }
     }
 

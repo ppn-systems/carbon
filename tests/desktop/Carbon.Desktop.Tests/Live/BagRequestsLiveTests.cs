@@ -127,7 +127,7 @@ public sealed class BagRequestsLiveTests
                 "SortInventory SequenceId=5",
                 $"DestroyInventoryItem SlotIndex=1 Quantity=0 ExpectedItemId={sword} SequenceId=6",
                 $"CraftItem RecipeId={planks!.Id} Quantity=1",
-                $"CreativeSpawnItem ItemId={log} Quantity=1 TargetSlot=0 Operation=AddToBag",
+                $"AddCreativeItem ItemId={log} Quantity=1",
                 "SortInventory SequenceId=1");
         }
     }

@@ -92,7 +92,7 @@ internal sealed class TravelSession(Func<TcpSession?> tcp, Func<string> worldId,
             return false;
         }
 
-        _ = PacketOutbox.SendAsync(session, fill);
+        _ = PacketOutbox.SendAsync<TPacket>(session, fill);
         return true;
     }
 

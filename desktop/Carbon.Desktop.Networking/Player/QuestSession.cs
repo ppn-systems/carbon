@@ -125,7 +125,7 @@ internal sealed class QuestSession(
             return false;
         }
 
-        _ = this.SendAsync(tcp, fill, reply);
+        _ = this.SendAsync<TPacket>(tcp, fill, reply);
         return true;
     }
 

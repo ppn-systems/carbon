@@ -77,7 +77,6 @@ public sealed class RiftOfferRecordingTests
         await s.SendAsync(solo, WorldAsks.Rift.Decline).ConfigureAwait(true);
         await s.SendAsync(solo, WorldAsks.Rift.Leave).ConfigureAwait(true);
         await s.SendAsync(binh, WorldAsks.Rift.Open, 1).ConfigureAwait(true);
-        await s.SendAsync(an, (WorldAsks.Rift)9).ConfigureAwait(true);
         await s.SendAsync(an, WorldAsks.Rift.Open, 0).ConfigureAwait(true);
         await s.SendAsync(an, WorldAsks.Rift.Open, 21).ConfigureAwait(true);
         await s.SendAsync(an, WorldAsks.Rift.Open, 2).ConfigureAwait(true);

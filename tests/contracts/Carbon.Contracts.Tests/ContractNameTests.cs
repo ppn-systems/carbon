@@ -24,10 +24,8 @@ public sealed class ContractNameTests
     /// </summary>
     private static readonly string[] s_splitByVerbLater =
     [
-        "AchievementCommand", "AuctionCommand", "BountyBoardAction", "CreativeSpawnItem", "DuelCommand",
-        "EnchantItemRequest", "FarmAction", "FriendCommand", "GuildCommand", "GuildVaultCommand", "GuildWarCommand",
-        "MailCommand", "PartyCommand", "PetCommand", "PlayerTradeCommand", "QuestCommand", "RiftCommand",
-        "SkillTrainingRequest", "SocketItemRequest", "TowerCommand", "TreasureDig", "WaystoneCommand",
+        "DuelCommand", "FriendCommand", "GuildCommand", "GuildVaultCommand", "GuildWarCommand", "PartyCommand", "PetCommand",
+        "SkillTrainingRequest",
     ];
 
     /// <summary>
@@ -37,8 +35,8 @@ public sealed class ContractNameTests
     /// </summary>
     private static readonly string[] s_repliesInTheUpperHalf =
     [
-        "AuctionOutcomeReply", "ListGuildsReply", "OpenTraderReply", "OwnAuctionsReply", "SignInReply", "TradeWithTraderReply",
-        "IssueRememberTokenReply",
+        "AuctionOutcomeReply", "BountyBoardReply", "EnchantItemReply", "ListGuildsReply", "ListWaystonesReply", "OpenTraderReply",
+        "OwnAuctionsReply", "SignInReply", "TradeWithTraderReply", "IssueRememberTokenReply",
     ];
 
     /// <summary>The one answer every module shares keeps its name (ADR-191 D5).</summary>

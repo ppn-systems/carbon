@@ -69,7 +69,7 @@ internal sealed class TowerSession(Func<TcpSession?> tcp, Action<TowerEndReason>
             _view = _view with { Error = TowerError.None };
         }
 
-        _ = PacketOutbox.SendAsync(session, fill);
+        _ = PacketOutbox.SendAsync<TPacket>(session, fill);
         return true;
     }
 

@@ -1,4 +1,4 @@
-Carbon.Contracts.Adventures.Achievements.C2S.AchievementCommand.TitleId 32 bytes
+Carbon.Contracts.Adventures.Achievements.C2S.SelectTitle.TitleId 32 bytes
 Carbon.Contracts.Config.Documents.C2S.FetchConfigDocuments.Names 64 entries of 64 bytes
 Carbon.Contracts.Config.ModAssets.C2S.FetchModAssets.Paths 512 entries of 160 bytes
 Carbon.Contracts.Identity.Characters.C2S.CreateCharacter.CharacterName 20 characters
@@ -20,8 +20,8 @@ Carbon.Contracts.Items.Traders.C2S.BuyItemsFromTrader.Purchases 16 entries
 Carbon.Contracts.Items.Traders.C2S.SellItemsToTrader.Items 36 entries
 Carbon.Contracts.Maps.Building.C2S.PlaceStructureBatch.Tiles 32 entries
 Carbon.Contracts.Maps.Building.C2S.SetBuildAccess.TargetCharacterName 20 characters
+Carbon.Contracts.Maps.Travel.C2S.RenameWaystone.Name 24 characters
 Carbon.Contracts.Maps.Travel.C2S.UsePortal.TargetWorldId 64 bytes
-Carbon.Contracts.Maps.Travel.C2S.WaystoneCommand.Name 24 characters
 Carbon.Contracts.Social.Chat.C2S.SendChatLine.TargetName 20 characters
 Carbon.Contracts.Social.Chat.C2S.SendChatLine.Text 160 characters
 Carbon.Contracts.Social.Chat.C2S.SetPlayerBlocked.TargetName 20 characters

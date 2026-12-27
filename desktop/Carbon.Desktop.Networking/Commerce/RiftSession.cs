@@ -70,7 +70,7 @@ internal sealed class RiftSession(Func<TcpSession?> tcp) : SessionFeature, IRift
             }
         }
 
-        _ = PacketOutbox.SendAsync(session, fill);
+        _ = PacketOutbox.SendAsync<TPacket>(session, fill);
         return true;
     }
 
