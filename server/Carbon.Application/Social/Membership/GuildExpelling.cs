@@ -16,7 +16,7 @@ internal sealed class GuildExpelling(
     GuildMessages messages,
     ApplicationMessages applications)
 {
-    public async ValueTask KickAsync(ulong connectionId, string? targetName)
+    public async ValueTask KickAsync(ulong connectionId, string targetName)
     {
         if (!targets.TryCleanName(connectionId, targetName, out string name))
         {

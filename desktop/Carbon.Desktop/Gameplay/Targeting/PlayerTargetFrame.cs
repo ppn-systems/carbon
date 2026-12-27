@@ -2,11 +2,7 @@
 
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Contracts.Social.Friends;
-using Carbon.Contracts.Social.Guilds;
-using Carbon.Contracts.Social.Parties;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
@@ -125,17 +121,17 @@ internal sealed class PlayerTargetFrame(IWorldSession session, HudOverlayRendere
         }
         else if (glyph == PlayerTradeGlyph.Friend)
         {
-            _ = session.Social.TryFriend(FriendAction.Request, name);
+            _ = session.Social.FriendRequests.TryRequest(name);
         }
         else if (glyph == PlayerTradeGlyph.Guild)
         {
-            _ = session.Social.TryGuild(GuildAction.Invite, name);
+            _ = session.Social.GuildRequests.TryInvite(name);
         }
         else if (glyph == PlayerTradeGlyph.Party)
         {
-            _ = session.Parties.TrySend(PartyAction.Invite, name);
+            _ = session.Parties.TryInvite(name);
         }
-        else if (glyph == PlayerTradeGlyph.Duel && session.Duels.TrySend(DuelAction.Invite, target.NetworkId))
+        else if (glyph == PlayerTradeGlyph.Duel && session.Duels.TryInvite(target.NetworkId))
         {
             hud.Toasts.Push(GameText.Get("duel.invite_sent"));
         }

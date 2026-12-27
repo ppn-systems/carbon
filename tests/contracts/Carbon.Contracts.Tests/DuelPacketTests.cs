@@ -15,13 +15,16 @@ public sealed class DuelPacketTests
     public void TheProtocolVersion_Stays() => Assert.Equal(1, WireProtocol.Version);
 
     [Fact]
-    public void Command_CarriesAnActionAndATarget_AndRoundTrips()
+    public void Verbs_AboutAnotherPlayer_CarryThatPlayer()
     {
-        using DuelCommand command = new() { Action = DuelAction.Forfeit, TargetNetworkId = 99UL };
-        using DuelCommand copy = DuelCommand.Deserialize(command.Serialize());
+        using InviteToDuel invite = new() { TargetNetworkId = 97UL };
+        using InviteToDuel inviteCopy = InviteToDuel.Deserialize(invite.Serialize());
+        using AcceptDuel accept = new() { TargetNetworkId = 98UL };
+        using AcceptDuel acceptCopy = AcceptDuel.Deserialize(accept.Serialize());
+        using DeclineDuel decline = new() { TargetNetworkId = 99UL };
+        using DeclineDuel declineCopy = DeclineDuel.Deserialize(decline.Serialize());
 
-        Assert.Equal(DuelAction.Forfeit, copy.Action);
-        Assert.Equal(99UL, copy.TargetNetworkId);
+        Assert.Equal((97UL, 98UL, 99UL), (inviteCopy.TargetNetworkId, acceptCopy.TargetNetworkId, declineCopy.TargetNetworkId));
     }
 
     [Fact]

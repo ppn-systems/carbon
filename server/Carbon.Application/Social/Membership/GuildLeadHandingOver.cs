@@ -11,7 +11,7 @@ namespace Carbon.Application.Social.Membership;
 /// <summary>The leader makes another member the leader.</summary>
 internal sealed class GuildLeadHandingOver(SocialState state, GuildMemberTargets targets, GuildMessages messages, ApplicationMessages applications)
 {
-    public async ValueTask HandOverAsync(ulong connectionId, string? targetName)
+    public async ValueTask HandOverAsync(ulong connectionId, string targetName)
     {
         if (!targets.TryCleanName(connectionId, targetName, out string name))
         {

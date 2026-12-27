@@ -81,7 +81,7 @@ internal sealed class DuelCaptureAutomation(IWorldSession session, string? mode)
             {
                 if (remotes[i].Kind == EntityKind.Player)
                 {
-                    _ = _session.Duels.TrySend(DuelAction.Invite, remotes[i].NetworkId);
+                    _ = _session.Duels.TryInvite(remotes[i].NetworkId);
                     _nextFrame = frame + 450; // three a minute is the server's limit
                     return;
                 }
@@ -89,11 +89,11 @@ internal sealed class DuelCaptureAutomation(IWorldSession session, string? mode)
         }
         else if (mode is "accept" or "counting" or "forfeit" or "won" && duel is { Phase: DuelPhase.Invited, Incoming: true })
         {
-            _ = _session.Duels.TrySend(DuelAction.Accept, duel.OpponentNetworkId);
+            _ = _session.Duels.TryAccept(duel.OpponentNetworkId);
         }
         else if (mode is "forfeit" or "yield" && duel is { Phase: DuelPhase.Fighting } && frame > _fightFrame + SettleFrames)
         {
-            _ = _session.Duels.TrySend(DuelAction.Forfeit, 0UL);
+            _ = _session.Duels.TryForfeit();
         }
     }
 }

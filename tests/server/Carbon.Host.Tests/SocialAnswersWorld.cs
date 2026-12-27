@@ -9,7 +9,6 @@ using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.Chat;
 using Carbon.Application.Social;
-using Carbon.Contracts.Social.Friends;
 using Carbon.Contracts.Social.Guilds;
 using Carbon.Testing;
 using Carbon.Social.Guilds;
@@ -123,9 +122,9 @@ internal sealed class SocialAnswersWorld : IDisposable
         _chat.Answers.Answer(connection, offer, accept);
     }
 
-    public ValueTask FriendAsync(string who, FriendAction action, string? target) => this.Social.FriendAsync(this.Connection(who), action, target);
+    public ValueTask FriendAsync(string who, FriendVerb action, string? target) => this.Social.FriendAsync(this.Connection(who), action, target ?? string.Empty);
 
-    public ValueTask GuildAsync(string who, GuildAction action, string? target = null, string? name = null, string? tag = null, string? notice = null) =>
+    public ValueTask GuildAsync(string who, GuildVerb action, string? target = null, string? name = null, string? tag = null, string? notice = null) =>
         this.Social.GuildAsync(this.Connection(who), action, target, name, tag, notice);
 
     public void Dispose() => _social.Dispose();

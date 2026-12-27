@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
 using Carbon.Contracts.Social.GuildVault;
+using Carbon.Economy.Vault;
 
 namespace Carbon.Application.Social.Vault;
 
@@ -15,16 +16,33 @@ internal sealed class VaultRequests(
     GuildTurns turns,
     VaultOperation operation,
     VaultRecords records,
-    VaultMessages messages)
+    VaultMessages messages) : IGuildVaultService
 {
-    public async ValueTask HandleAsync(ulong connectionId, GuildVaultRequest request)
-    {
-        if (request.Action > GuildVaultAction.Donate)
-        {
-            messages.Refuse(connectionId, request.Action, GuildVaultResult.Invalid);
-            return;
-        }
+    public ValueTask OpenAsync(ulong connectionId) => this.HandleAsync(connectionId, new VaultOrder(GuildVaultAction.Open));
 
+    public ValueTask DepositAsync(ulong connectionId, int bagSlot, int vaultSlot, ushort quantity, ushort expectedItemId) =>
+        this.HandleAsync(connectionId, new VaultOrder(GuildVaultAction.Deposit)
+        {
+            BagSlot = bagSlot,
+            VaultSlot = vaultSlot,
+            Quantity = quantity,
+            ExpectedItemId = expectedItemId,
+        });
+
+    public ValueTask WithdrawAsync(ulong connectionId, int vaultSlot, int bagSlot, ushort quantity, ushort expectedItemId) =>
+        this.HandleAsync(connectionId, new VaultOrder(GuildVaultAction.Withdraw)
+        {
+            VaultSlot = vaultSlot,
+            BagSlot = bagSlot,
+            Quantity = quantity,
+            ExpectedItemId = expectedItemId,
+        });
+
+    public ValueTask DonateAsync(ulong connectionId, long gold) =>
+        this.HandleAsync(connectionId, new VaultOrder(GuildVaultAction.Donate) { Gold = gold });
+
+    private async ValueTask HandleAsync(ulong connectionId, VaultOrder request)
+    {
         if (!seats.TryGet(connectionId, out GuildSeat member))
         {
             messages.Refuse(connectionId, request.Action, GuildVaultResult.NotInGuild);

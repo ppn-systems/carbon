@@ -11,11 +11,20 @@ public interface IPartySession
     /// <summary>Gets the party the local player is in; null when in none.</summary>
     PartyView? Current { get; }
 
-    /// <summary>Sends an intent to the server.</summary>
-    /// <param name="action">Invite, leave, remove, promote or disband.</param>
-    /// <param name="targetName">The other player (invite, remove, promote).</param>
-    /// <returns><see langword="true"/> when it was sent.</returns>
-    bool TrySend(PartyAction action, string targetName);
+    /// <summary>Invites a player by name.</summary>
+    bool TryInvite(string targetName);
+
+    /// <summary>Leaves the party.</summary>
+    bool TryLeave();
+
+    /// <summary>Leader: removes a member.</summary>
+    bool TryKick(string targetName);
+
+    /// <summary>Leader: hands the lead to a member.</summary>
+    bool TryPromote(string targetName);
+
+    /// <summary>Leader: ends the party.</summary>
+    bool TryDisband();
 
     /// <summary>Gets the pings shown now, one per sender (ADR-122 D5). The same list until a ping arrives or runs out.</summary>
     IReadOnlyList<PartyPingView> Pings { get; }

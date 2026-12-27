@@ -17,7 +17,6 @@ using Carbon.Contracts.Identity.Characters.S2C;
 using Carbon.Contracts.Identity.SignIn;
 using Carbon.Contracts.Identity.SignIn.C2S;
 using Carbon.Contracts.Identity.SignIn.S2C;
-using Carbon.Contracts.Social.Parties;
 using Carbon.Contracts.Social.Parties.C2S;
 using Carbon.Testing;
 using FluentAssertions;
@@ -44,7 +43,7 @@ public sealed class OneWayRateLimitTests
     private static readonly TimeSpan s_timeout = TimeSpan.FromSeconds(60);
 
     [Fact]
-    public async Task OneWayRequest_RefusedByTheRateLimit_GetsADirective()
+    public async Task VerbsOfOneFeature_ShareOneBudget_AndTheRefusalIsADirective()
     {
         DirectoryInfo directory = Directory.CreateTempSubdirectory("carbon-ratelimit-");
         using ObjectPoolManager pool = new();
@@ -71,16 +70,27 @@ public sealed class OneWayRateLimitTests
                 TaskCompletionSource<(ProtocolReason Reason, uint OpCode)> refused = new(TaskCreationOptions.RunContinuationsAsynchronously);
                 using IDisposable directives = tcp.On<Directive>(d => refused.TrySetResult((d.Reason, d.Arg0)));
 
-                // Far over the party command's burst.
-                for (int i = 0; i < 40; i++)
+                // Four of each of five party verbs: each alone is within the burst of 5, together they are far over it.
+                for (int i = 0; i < 4; i++)
                 {
-                    using PartyCommand command = new() { Action = PartyAction.Leave, TargetName = string.Empty };
-                    await tcp.SendAsync(command, encrypt: true, CancellationToken.None).ConfigureAwait(true);
+                    using InviteToParty invite = new() { TargetName = "Nobody" };
+                    using LeaveParty leave = new();
+                    using KickPartyMember kick = new() { TargetName = "Nobody" };
+                    using PromotePartyMember promote = new() { TargetName = "Nobody" };
+                    using DisbandParty disband = new();
+                    await tcp.SendAsync(invite, encrypt: true, CancellationToken.None).ConfigureAwait(true);
+                    await tcp.SendAsync(leave, encrypt: true, CancellationToken.None).ConfigureAwait(true);
+                    await tcp.SendAsync(kick, encrypt: true, CancellationToken.None).ConfigureAwait(true);
+                    await tcp.SendAsync(promote, encrypt: true, CancellationToken.None).ConfigureAwait(true);
+                    await tcp.SendAsync(disband, encrypt: true, CancellationToken.None).ConfigureAwait(true);
                 }
 
                 (ProtocolReason reason, uint opCode) = await Eventually.CompletesAsync(refused.Task, "the refusal reaches the client").ConfigureAwait(true);
                 reason.Should().BeOneOf(ProtocolReason.RATE_LIMITED, ProtocolReason.THROTTLED);
-                opCode.Should().Be(PartyCommand.StaticOpCode, "the client tells one-way requests apart by the opcode");
+                opCode.Should().BeOneOf(
+                    [InviteToParty.StaticOpCode, LeaveParty.StaticOpCode, KickPartyMember.StaticOpCode, PromotePartyMember.StaticOpCode,
+                        DisbandParty.StaticOpCode],
+                    "the client tells one-way requests apart by the opcode");
             }
 
             void Record(string? line)

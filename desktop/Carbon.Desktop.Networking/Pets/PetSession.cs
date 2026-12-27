@@ -3,13 +3,11 @@
 using System;
 using System.Numerics;
 using System.Threading;
-using System.Threading.Tasks;
 using Carbon.Contracts.Entities.Pets;
 using Carbon.Contracts.Entities.Pets.C2S;
 using Carbon.Contracts.Entities.Pets.S2C;
 using Carbon.Desktop.Abstractions.World.Pets;
 using Carbon.Desktop.Networking.Session;
-using Nalix.Codec.Pooling;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 
@@ -30,15 +28,55 @@ internal sealed class PetSession(PacketOutbox outbox, TimeProvider? clock = null
     /// <summary>Gets the latest stable.</summary>
     public PetView View => Volatile.Read(ref _current);
 
-    /// <summary>Sends one request; false while there is no session.</summary>
-    public bool TrySend(PetAction action, byte slot, byte bagSlot)
+    /// <inheritdoc/>
+    public bool TrySummon(byte slot)
     {
         if (_outbox.Ready is not { IsConnected: true } session)
         {
             return false;
         }
 
-        _ = SendAsync(session, action, slot, bagSlot);
+        _ = PacketOutbox.SendAsync<SummonPet>(session, p => p.Slot = slot);
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public bool TryDismiss()
+    {
+        if (_outbox.Ready is not { IsConnected: true } session)
+        {
+            return false;
+        }
+
+        _ = PacketOutbox.SendAsync<DismissPet>(session, static _ => { });
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public bool TryFeed(byte slot, byte bagSlot)
+    {
+        if (_outbox.Ready is not { IsConnected: true } session)
+        {
+            return false;
+        }
+
+        _ = PacketOutbox.SendAsync<FeedPet>(session, p =>
+        {
+            p.Slot = slot;
+            p.BagSlot = bagSlot;
+        });
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public bool TryRelease(byte slot)
+    {
+        if (_outbox.Ready is not { IsConnected: true } session)
+        {
+            return false;
+        }
+
+        _ = PacketOutbox.SendAsync<ReleasePet>(session, p => p.Slot = slot);
         return true;
     }
 
@@ -76,22 +114,6 @@ internal sealed class PetSession(PacketOutbox outbox, TimeProvider? clock = null
 
     /// <summary>Forgets the stable (the world session ended).</summary>
     public void Reset() => Volatile.Write(ref _current, PetView.Empty);
-
-    private static async Task SendAsync(TcpSession session, PetAction action, byte slot, byte bagSlot)
-    {
-        try
-        {
-            using PacketScope<PetCommand> lease = PacketFactory<PetCommand>.Acquire();
-            lease.Value.Action = action;
-            lease.Value.Slot = slot;
-            lease.Value.BagSlot = bagSlot;
-            await session.SendAsync(lease.Value, session.State.EncryptionEnabled, CancellationToken.None).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            // A dropped connection is handled by the session's own fault path.
-        }
-    }
 
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<PetsChangedEvent>(this.OnStatus));

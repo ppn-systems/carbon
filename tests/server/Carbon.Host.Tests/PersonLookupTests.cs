@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Economy.Vault;
 using System;
 using System.IO;
 using System.Numerics;
@@ -19,7 +20,6 @@ using Carbon.Contracts.Entities.Growth;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Maps.Farming;
-using Carbon.Contracts.Social.GuildVault;
 using Carbon.Progression.Actors;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;

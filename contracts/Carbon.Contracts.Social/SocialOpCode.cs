@@ -50,8 +50,13 @@ public static class SocialOpCode
     // ── Friends ─────────────────────────────────────────────────────────────────
     // The friend list.
 
-    /// <summary>The player asks someone to be friends or removes a friend (ADR-060).</summary>
-    public const ushort FriendCommand = 0x7060;
+    // 0x7060 was FriendCommand; retired (ADR-191 D8).
+
+    /// <summary>Asks an online player to be friends (ADR-060).</summary>
+    public const ushort RequestFriend = 0x7062;
+
+    /// <summary>Removes a friend from both lists (ADR-060).</summary>
+    public const ushort RemoveFriend = 0x7064;
 
     /// <summary>The player's friend list with online flags (ADR-060).</summary>
     public const ushort FriendListChangedEvent = 0x7860;
@@ -62,8 +67,22 @@ public static class SocialOpCode
     // ── Parties ─────────────────────────────────────────────────────────────────
     // Parties.
 
-    /// <summary>Invite, leave, remove, promote or disband a party (ADR-101).</summary>
-    public const ushort PartyCommand = 0x7080;
+    // 0x7080 was PartyCommand; retired (ADR-191 D8).
+
+    /// <summary>Invites a player by name (ADR-101).</summary>
+    public const ushort InviteToParty = 0x7084;
+
+    /// <summary>Leaves the party (ADR-101).</summary>
+    public const ushort LeaveParty = 0x7086;
+
+    /// <summary>Removes a member; leader only (ADR-101).</summary>
+    public const ushort KickPartyMember = 0x7088;
+
+    /// <summary>Hands the lead to a member; leader only (ADR-101).</summary>
+    public const ushort PromotePartyMember = 0x708A;
+
+    /// <summary>Ends the party; leader only (ADR-101).</summary>
+    public const ushort DisbandParty = 0x708C;
 
     /// <summary>The player pings a tile for their party (ADR-122).</summary>
     public const ushort PingParty = 0x7082;
@@ -80,8 +99,46 @@ public static class SocialOpCode
     // ── Guilds ──────────────────────────────────────────────────────────────────
     // Guilds, their directory and applications.
 
-    /// <summary>The player creates, joins, manages or leaves a guild (ADR-060).</summary>
-    public const ushort GuildCommand = 0x70A0;
+    // 0x70A0 was GuildCommand; retired (ADR-191 D8).
+
+    /// <summary>Founds a guild, which costs gold; the founder leads it (ADR-060).</summary>
+    public const ushort FoundGuild = 0x70A4;
+
+    /// <summary>Invites an online player, who answers on a system line; leader and officers (ADR-060).</summary>
+    public const ushort InviteToGuild = 0x70A6;
+
+    /// <summary>Leaves the guild; a leader hands the lead over first unless they are the last member (ADR-060).</summary>
+    public const ushort LeaveGuild = 0x70A8;
+
+    /// <summary>Removes a member of a lower rank (ADR-060).</summary>
+    public const ushort KickGuildMember = 0x70AA;
+
+    /// <summary>Makes a member an officer; leader only (ADR-060).</summary>
+    public const ushort PromoteGuildMember = 0x70AC;
+
+    /// <summary>Makes an officer a member; leader only (ADR-060).</summary>
+    public const ushort DemoteGuildMember = 0x70AE;
+
+    /// <summary>Hands the lead to another member, and the old leader becomes an officer; leader only (ADR-060).</summary>
+    public const ushort HandOverGuildLead = 0x70B0;
+
+    /// <summary>Closes the guild and removes every member; leader only (ADR-060).</summary>
+    public const ushort DisbandGuild = 0x70B2;
+
+    /// <summary>Changes the guild notice; leader and officers (ADR-066).</summary>
+    public const ushort SetGuildNotice = 0x70B4;
+
+    /// <summary>Asks to join a guild (ADR-066).</summary>
+    public const ushort ApplyToGuild = 0x70B6;
+
+    /// <summary>Withdraws a pending application (ADR-066).</summary>
+    public const ushort CancelGuildApplication = 0x70B8;
+
+    /// <summary>Takes a pending applicant into the guild; leader and officers (ADR-066).</summary>
+    public const ushort AcceptGuildApplication = 0x70BA;
+
+    /// <summary>Turns a pending applicant down; leader and officers (ADR-066).</summary>
+    public const ushort DeclineGuildApplication = 0x70BC;
 
     /// <summary>The player queries the guild directory and leaderboard (ADR-066).</summary>
     public const ushort ListGuilds = 0x70A2;
@@ -101,8 +158,19 @@ public static class SocialOpCode
     // ── GuildVault ──────────────────────────────────────────────────────────────
     // The vault of a guild.
 
-    /// <summary>The player opens the guild vault, deposits, withdraws or donates gold (ADR-085).</summary>
-    public const ushort GuildVaultCommand = 0x70E0;
+    // 0x70E0 was GuildVaultCommand; retired (ADR-191 D8).
+
+    /// <summary>Opens the vault at the guild chest (ADR-085).</summary>
+    public const ushort OpenGuildVault = 0x70E2;
+
+    /// <summary>Moves a bag stack into the vault (ADR-085).</summary>
+    public const ushort DepositInGuildVault = 0x70E4;
+
+    /// <summary>Moves a vault stack into the bag (ADR-085).</summary>
+    public const ushort WithdrawFromGuildVault = 0x70E6;
+
+    /// <summary>Gives gold to the guild, which is destroyed and counts toward the next level (ADR-085).</summary>
+    public const ushort DonateToGuild = 0x70E8;
 
     /// <summary>The guild's level, progress and vault contents (ADR-085).</summary>
     public const ushort GuildVaultChangedEvent = 0x78E0;
@@ -113,8 +181,22 @@ public static class SocialOpCode
     // ── GuildWars ───────────────────────────────────────────────────────────────
     // Wars between two guilds.
 
-    /// <summary>Challenge, answer, sign up for or leave a guild war (ADR-097).</summary>
-    public const ushort GuildWarCommand = 0x7100;
+    // 0x7100 was GuildWarCommand; retired (ADR-191 D8).
+
+    /// <summary>Challenges another guild to a war; leader and officers (ADR-097).</summary>
+    public const ushort ChallengeGuild = 0x7102;
+
+    /// <summary>Accepts the challenge on the own guild; leader and officers (ADR-097).</summary>
+    public const ushort AcceptGuildWar = 0x7104;
+
+    /// <summary>Declines another guild's challenge, or withdraws the own one; leader and officers (ADR-097).</summary>
+    public const ushort DeclineGuildWar = 0x7106;
+
+    /// <summary>Puts the sender on the list of fighters (ADR-097).</summary>
+    public const ushort SignUpForGuildWar = 0x7108;
+
+    /// <summary>Takes the sender off the list, or out of the war (ADR-097).</summary>
+    public const ushort LeaveGuildWar = 0x710A;
 
     /// <summary>The receiver's view of its guild war (ADR-097).</summary>
     public const ushort GuildWarChangedEvent = 0x7900;

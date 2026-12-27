@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using Carbon.Contracts.Items.Inventory.C2S;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Contracts.Social.Notices.S2C;
-using Carbon.Contracts.Social.Parties;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
@@ -48,7 +47,7 @@ public sealed class TakeOverLiveTests
             newer.Client.LinkState.Should().Be(SessionLinkState.Online, "the two do not throw each other out in turn");
             older.Client.LinkState.Should().Be(SessionLinkState.PlayedElsewhere, "the server closed it and it stays closed");
 
-            bob.Client.Parties.TrySend(PartyAction.Invite, "alice").Should().BeTrue();
+            bob.Client.Parties.TryInvite("alice").Should().BeTrue();
             await live.UntilAsync(() => newer.Lines.Any(l => l.HasOpenOffer), "the new connection is invited").ConfigureAwait(true);
             newer.Client.Chat.TryAnswer(newer.Lines.First(l => l.HasOpenOffer).NoticeId, accept: true).Should().BeTrue();
             await live.UntilAsync(

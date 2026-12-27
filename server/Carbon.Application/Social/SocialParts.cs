@@ -82,8 +82,7 @@ public sealed class SocialParts : IDisposable
         FriendMessages friendMessages = new(_state, sink, shown);
         FriendLists friendLists = new(_state, friendships, friendMessages, time);
         FriendAnswering friendAnswering = new(_state, friendMessages, friendships, time);
-        FriendRouting friends = new(
-            _state,
+        FriendService friends = new(
             new FriendRequesting(_state, rules, friendLists, offers, friendAnswering, time),
             new FriendRemoving(_state, friendLists, friendMessages, friendships));
 
@@ -95,7 +94,7 @@ public sealed class SocialParts : IDisposable
         GuildNameRules names = new(mask);
         GuildMemberTargets targets = new(_state, actors);
         GuildApplicants applicants = new(_state, seats, _applications, shown, characters);
-        ApplicationRouting applicationRouting = new(
+        GuildApplicationService applicationService = new(
             new GuildApplicationFiling(_state, rules, _registry, _applications, applicationMessages, directory, time),
             new GuildApplicationCancelling(_state, _registry, _applications, applicationMessages, directory),
             new GuildApplicationAccepting(_state, actors, _applications, applicants, joining, guildMessages, applicationMessages),
@@ -105,7 +104,7 @@ public sealed class SocialParts : IDisposable
         Func<ulong, Guid, ValueTask<bool>> mayEmpty = vault is null
             ? static (_, _) => ValueTask.FromResult(true)
             : new VaultLeftBehind(_state, vault).AllowsEmptyingAsync;
-        Func<ulong, GuildVaultRequest, ValueTask> vaultRequests = static (_, _) => ValueTask.CompletedTask;
+        IGuildVaultService vaultRequests = new NoGuildVault();
         if (vault is not null && vaultWorld is not null)
         {
             VaultRecords records = new(vault, _state.Logger, time);
@@ -113,11 +112,10 @@ public sealed class SocialParts : IDisposable
             VaultViewers viewers = new(_state, seats, records, vaultMessages);
             VaultOperation operation = new(
                 vaultWorld, vaultConfig ?? (static () => new GuildConfig()), time, records, viewers, vaultMessages);
-            vaultRequests = new VaultRequests(_state, seats, _turns, operation, records, vaultMessages).HandleAsync;
+            vaultRequests = new VaultRequests(_state, seats, _turns, operation, records, vaultMessages);
         }
 
-        MembershipRouting membership = new(
-            _state,
+        GuildMembershipService membership = new(
             new MembershipTurns(_state, seats, _turns, mayEmpty),
             new GuildLeaving(_state, _registry, actors, guildMessages, applicationMessages),
             new GuildExpelling(_state, targets, _registry, guildMessages, applicationMessages),
@@ -125,15 +123,13 @@ public sealed class SocialParts : IDisposable
             new GuildLeadHandingOver(_state, targets, guildMessages, applicationMessages),
             new GuildDisbanding(_state, _registry, actors, guildMessages, applicationMessages));
         GuildInviteAnswering inviteAnswering = new(_state, _registry, joining, guildMessages, applicationMessages);
-        GuildRouting guilds = new(
-            _state,
+        GuildService guilds = new(
             new GuildFounding(_state, _registry, guildMessages, applicationMessages, names, new FoundingFee(gold, createCostGold), time),
             new GuildInviting(_state, rules, actors, joining, offers, inviteAnswering, time),
-            new GuildNoticeSetting(_state, actors, names, guildMessages),
-            applicationRouting,
-            membership);
+            new GuildNoticeSetting(_state, actors, names, guildMessages));
 
-        this.Requests = new SocialRequests(friends, guilds, new GuildDirectoryRequesting(_state, directory, sink), vaultRequests);
+        this.Requests = new SocialRequests(
+            friends, guilds, membership, applicationService, new GuildDirectoryRequesting(_state, directory, sink), vaultRequests);
         this.Presence = new SocialPresence(
             _state,
             _registry,

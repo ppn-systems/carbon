@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Contracts.Social.Notices;
-using Carbon.Contracts.Social.Parties;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
@@ -54,8 +53,8 @@ public sealed class RiftOfferFaultTests
         Hero[] old = f.Party("An", "Binh", "Chi");
         Hero leader = f.Join("Dung");
         await f.SendAsync(old[0], RiftAction.Open, 1);
-        f.Parties.Service.Command(old[1].Connection, PartyAction.Leave, null);
-        f.Parties.Service.Command(leader.Connection, PartyAction.Invite, "Binh");
+        f.Parties.Service.Command(old[1].Connection, PartyVerb.Leave, null);
+        f.Parties.Service.Command(leader.Connection, PartyVerb.Invite, "Binh");
         f.Notices.Answer(old[1].Connection, accept: true);
         f.Step(1);
         (await f.SendAsync(leader, RiftAction.Open, 1)).Error.Should().Be(RiftError.None);
@@ -98,7 +97,7 @@ public sealed class RiftOfferFaultTests
         switch (how)
         {
             case "leaves the party":
-                f.Parties.Service.Command(party[2].Connection, PartyAction.Leave, null);
+                f.Parties.Service.Command(party[2].Connection, PartyVerb.Leave, null);
                 break;
             case "leaves Skyhaven":
                 await f.Directory.Operator.SubmitAdminWorldTransferAsync(party[2].Connection, "overworld");
@@ -122,7 +121,7 @@ public sealed class RiftOfferFaultTests
         await f.SendAsync(party[0], RiftAction.Open, 1);
         await f.SendAsync(party[1], RiftAction.Agree);
 
-        f.Parties.Service.Command(party[0].Connection, PartyAction.Leave, null);
+        f.Parties.Service.Command(party[0].Connection, PartyVerb.Leave, null);
         f.Step(1);
 
         (f.LastStatus(party[1]).Phase, f.LastStatus(party[1]).EndReason).Should().Be((RiftPhase.Ended, RiftEndReason.Cancelled));
@@ -146,7 +145,7 @@ public sealed class RiftOfferFaultTests
         }
         else
         {
-            f.Parties.Service.Command(party[0].Connection, PartyAction.Leave, null);
+            f.Parties.Service.Command(party[0].Connection, PartyVerb.Leave, null);
         }
 
         RiftStatusSnapshot reply = await f.SendAsync(party[2], last);

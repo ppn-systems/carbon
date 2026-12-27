@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Combat.War;
 using System.Threading.Tasks;
-using Carbon.Contracts.Social.GuildWars;
 
 namespace Carbon.Abstractions.World;
 

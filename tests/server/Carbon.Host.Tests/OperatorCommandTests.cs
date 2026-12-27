@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Combat.Duels;
 using Carbon.Host.Tests.Fakes;
 using System;
 using System.Globalization;
