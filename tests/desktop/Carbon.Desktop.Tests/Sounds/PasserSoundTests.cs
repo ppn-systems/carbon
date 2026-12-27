@@ -128,7 +128,7 @@ public sealed class PasserSoundTests
     {
         NearestPassers nearest = new();
         nearest.Clear(new Vector2(1000f, 0f));
-        nearest.Offer(99, new Vector2(1000f + NearestPassers.Reach + 1f, 0f));
+        nearest.Offer(99, new Vector2(1000f + NearestPassers.Earshot + 1f, 0f));
         for (int i = 0; i < 20; i++)
         {
             nearest.Offer(i, new Vector2(1000f + (20f * (20 - i)), 0f));

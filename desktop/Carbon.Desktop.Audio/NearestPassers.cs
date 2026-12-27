@@ -14,7 +14,7 @@ public sealed class NearestPassers
     public const int Capacity = 16;
 
     /// <summary>Distance from the camera within which somebody passes by.</summary>
-    public const float Reach = 560f;
+    public const float Earshot = 560f;
 
     private readonly int[] _chosen = new int[Capacity];
     private readonly float[] _distances = new float[Capacity];
@@ -37,7 +37,7 @@ public sealed class NearestPassers
     public void Offer(int index, Vector2 position)
     {
         float distance = Vector2.DistanceSquared(position, _listener);
-        if (distance > Reach * Reach || (this.Count == Capacity && distance >= _distances[Capacity - 1]))
+        if (distance > Earshot * Earshot || (this.Count == Capacity && distance >= _distances[Capacity - 1]))
         {
             return;
         }
