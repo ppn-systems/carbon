@@ -95,6 +95,9 @@ internal sealed class MapNews : SessionFeature
         _world.Post(WorldInboxEvent.ForStructureChanged(tileX, tileY, structureType, doorState, isDamaged, noRoof));
     }
 
+    /// <summary>Asks again for the chunk of a tile whose push names no change the client can see.</summary>
+    public void RefetchTile(int tileX, int tileY) => _fetch.MarkStructureChanged(tileX, tileY);
+
     public void ApplyMapStructureChanged(in WorldInboxEvent news)
     {
         (int tileX, int tileY, byte structureType) = (news.TileX, news.TileY, news.StructureType);

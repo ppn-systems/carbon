@@ -187,7 +187,7 @@ internal static class BalanceReportWriter
         }
 
         Line(md, $"");
-        Line(md, $"Lucky wheel: one spin against its stake, the capped bounty gold given up for its ticket. A spin above the stake is critical from stage {LuckyWheelRewardModel.EnforcedStage} up and a warning below, where the prizes do not scale with the stage and a rare spin is luck, not an income.");
+        Line(md, $"Lucky wheel: one spin against its stake, the capped bounty gold given up for its ticket from `bounty.minTicketStage` up. A spin above the stake is critical from stage {LuckyWheelRewardModel.EnforcedStage} up and a warning below, where the prizes do not scale with the stage and a rare spin is luck, not an income.");
         Line(md, $"");
         Line(md, $"| Stages | Spin value | Stake |");
         Line(md, $"| --- | ---: | ---: |");

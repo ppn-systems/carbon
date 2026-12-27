@@ -9,7 +9,7 @@ using Carbon.Maps.Hydrology;
 
 namespace Carbon.Maps.Building;
 
-/// <summary>Whether the ground of a tile, or the bridge over it, carries a piece.</summary>
+/// <summary>Whether the ground of a tile, the floor on it or the bridge over it carries a piece.</summary>
 internal sealed class GroundRule
 {
     private readonly BuildingGrid _grid;
@@ -48,7 +48,9 @@ internal sealed class GroundRule
             return BuildOutcomeCode.BlockedByCliff;
         }
 
+        // ADR-192 D1: a finished floor carries whatever stands on it; a floor itself still asks the ground.
         if (!hasBridgeFloor &&
+            !(definition.Category != StructureCategory.Floor && this.HasFloor(x, y)) &&
             !(definition.IsBridge && terrain.Biome == Biomes.BiomeKind.ShallowWater) &&
             affordance < definition.Affordance)
         {
@@ -62,4 +64,9 @@ internal sealed class GroundRule
 
         return BuildOutcomeCode.Ok;
     }
+
+    // A finished floor on the tile, seen or under a piece.
+    private bool HasFloor(int x, int y) =>
+        (_grid.TryGetStructure(x, y, out StructureTile top) && !top.IsDestroyed && top.Category == StructureCategory.Floor) ||
+        (_records.TryGetRecord(x, y, out StructureRecord record) && record.FloorBeneath != StructureKind.None);
 }

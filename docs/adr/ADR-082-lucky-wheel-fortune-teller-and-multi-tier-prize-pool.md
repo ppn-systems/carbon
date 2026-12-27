@@ -7,6 +7,7 @@
   - [ADR-014](ADR-014-server-authoritative-game-config-sync.md) & [ADR-069](ADR-069-modding-platform-and-mod-packs.md) (adds client-synced `lucky_wheel.json` layout document and server-only `lucky_wheel_odds.json` roll-weight document, both Tier-1 moddable on `"wedges"`)
   - [ADR-026](ADR-026-server-secret-gameplay-entropy.md) (adds `GameplayDomain.LuckyWheel` `"GK_WHEEL"` keyed prize rolls)
   - [ADR-077](ADR-077-daily-bounties-alchemy-and-waystones.md) (consumes `lucky_spin_ticket` `id: 369` awarded by daily bounties and subterranean Boss Crypts)
+  - **Amended by:** [ADR-195](ADR-195-bounty-ticket-stage-gate.md) (2026-12-27: daily bounties issue `lucky_spin_ticket` only from `bounty.minTicketStage` up).
 
 ## Context
 

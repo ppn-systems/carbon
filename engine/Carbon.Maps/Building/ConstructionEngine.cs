@@ -49,7 +49,7 @@ public sealed class ConstructionEngine
         PlacedPieces pieces = new(_grid, _records, _catalog, takeDown);
         this.Upkeep = new StructureMaintenance(_grid, _catalog, authority, this.Rights, pieces, takeDown);
         this.Raids = new RaidDamage(_grid, _records, _catalog, this.Rights, pieces);
-        this.Sites = new ConstructionSites(_sites, _records, _catalog, this.Rights, this.Placement, pieces);
+        this.Sites = new ConstructionSites(_sites, _catalog, this.Rights, this.Placement, pieces);
     }
 
     /// <summary>Gets the structure catalog.</summary>
