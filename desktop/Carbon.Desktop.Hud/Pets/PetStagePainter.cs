@@ -22,11 +22,12 @@ namespace Carbon.Desktop.Hud.Pets;
 internal sealed class PetStagePainter(TimeProvider time)
 {
     private const float FigureTop = 82f;
-    private const int RingCells = 16;
-    private const float RingCell = 6f;
+    private const int RingCells = 20;
+    private const float RingCell = 8f;
 
     private static readonly ColorRgba s_dark = new(6, 8, 13, 170);
     private static readonly ColorRgba s_light = new(255, 214, 140, 255);
+    private static readonly ColorRgba s_spark = new(255, 250, 230, 255);
 
     private readonly char[] _clock = new char[5];
 
@@ -47,11 +48,11 @@ internal sealed class PetStagePainter(TimeProvider time)
         Vector2 center = new(stage.Center.X, stage.Y + FigureTop);
         StageMoment moment = moments.Look(slot, f.AnimTime, in style);
         float flare = moment.Running ? moment.Opacity * (style.ReduceFlashes ? 0.35f : 1f) : 0f;
-        ThingStage.DrawLight(f.Geometry, in stage, center, size, s_light, flare, style.Light, strength: 1f + flare, shadowShare: 0.38f);
+        ThingStage.DrawLight(f.Geometry, in stage, center, size, s_light, flare * 0.6f, style.Light, shadowShare: 0.38f);
         if (moment.Running && moments.Result == PetResult.LevelUp && style.Light != GraphicsQuality.Low)
         {
-            float radius = style.ReduceMotion ? 70f : 34f + (50f * moments.Opened(f.AnimTime));
-            Ring(in f, center, radius, s_light.WithAlpha((byte)(255f * flare)), in stage);
+            float radius = style.ReduceMotion ? 120f : 56f + (112f * moments.Opened(f.AnimTime));
+            Ring(in f, center, radius, s_spark.WithAlpha((byte)(255f * flare)), in stage);
         }
 
         center.Y -= moments.Lift(slot, f.AnimTime, in style);
@@ -97,7 +98,7 @@ internal sealed class PetStagePainter(TimeProvider time)
             float angle = MathF.Tau * i / RingCells;
             RectangleF cell = new(
                 MathF.Round(center.X + (MathF.Cos(angle) * radius) - (RingCell * 0.5f)),
-                MathF.Round(center.Y + (MathF.Sin(angle) * radius * 0.8f) - (RingCell * 0.5f)),
+                MathF.Round(center.Y + (MathF.Sin(angle) * MathF.Min(radius * 0.8f, 72f)) - (RingCell * 0.5f)),
                 RingCell,
                 RingCell);
             if (cell.Y >= stage.Y && cell.Bottom <= stage.Bottom)

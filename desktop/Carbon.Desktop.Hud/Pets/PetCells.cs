@@ -18,9 +18,11 @@ namespace Carbon.Desktop.Hud.Pets;
 /// </summary>
 internal static class PetCells
 {
-    private const float Figure = 60f;
+    private const float Figure = 76f;
+    private const float Chip = 20f;
 
     private static readonly ColorRgba s_filled = new(255, 255, 255, 14);
+    private static readonly ColorRgba s_chip = new(6, 8, 13, 220);
 
     public static void DrawSkin(in HudWindowFrame f, in PetWindowLayout layout, PetView pets, int selected)
     {
@@ -58,7 +60,7 @@ internal static class PetCells
         for (int i = 0; i < pets.Slots.Count && i < PetWindowLayout.Cells; i++)
         {
             RectangleF cell = layout.Cell(i);
-            CreatureFigure.Draw(f.Geometry, f.Art, pets.Slots[i].Species, met: true, new Vector2(cell.Center.X, cell.Y + 40f), Figure, in cell, f.AnimTime);
+            CreatureFigure.Draw(f.Geometry, f.Art, pets.Slots[i].Species, met: true, new Vector2(cell.Center.X, cell.Y + 46f), Figure, in cell, f.AnimTime);
         }
     }
 
@@ -71,7 +73,7 @@ internal static class PetCells
             Text(in f, words.CellLevels[i], new Vector2(MathF.Round(cell.Right - 6f - width), cell.Bottom - 20f), cell.Width, UiPalette.TextWarm);
             if (pets.Slots[i] is { KnockedOutUntil: null, Fullness: <= 0 })
             {
-                Text(in f, "!", new Vector2(cell.Right - 12f, cell.Y + 4f), 12f, UiPalette.TextWarm);
+                Text(in f, "!", new Vector2(Trouble(in cell).Center.X - 2f, cell.Y + 6f), 12f, UiPalette.TextWarm);
             }
         }
 
@@ -82,18 +84,31 @@ internal static class PetCells
         }
     }
 
-    // Each sign has its own shape and place, so none is told by colour alone.
+    // Each sign has its own shape and place on a dark chip, so none is told by colour alone.
     private static void Signs(in HudWindowFrame f, in RectangleF cell, in PetSlotView pet, bool isOut)
     {
         if (isOut)
         {
-            UiPixelGlyphs.Draw(f.SpriteBatch, f.Skin, UiPixelGlyph.Flag, new Vector2(cell.X + 11f, cell.Y + 11f), UiPalette.Ember);
+            Sign(in f, new RectangleF(cell.X + 4f, cell.Y + 4f, Chip, Chip), UiPixelGlyph.Flag, UiPalette.Ember);
         }
 
+        RectangleF trouble = Trouble(in cell);
         if (pet.KnockedOutUntil is not null)
         {
-            UiPixelGlyphs.Draw(f.SpriteBatch, f.Skin, UiPixelGlyph.Cross, new Vector2(cell.Right - 11f, cell.Y + 11f), UiPalette.HpFill);
+            Sign(in f, in trouble, UiPixelGlyph.Cross, UiPalette.HpFill);
         }
+        else if (pet.Fullness <= 0)
+        {
+            f.Skin.DrawFill(f.SpriteBatch, in trouble, s_chip);
+        }
+    }
+
+    private static RectangleF Trouble(in RectangleF cell) => new(cell.Right - Chip - 4f, cell.Y + 4f, Chip, Chip);
+
+    private static void Sign(in HudWindowFrame f, in RectangleF chip, UiPixelGlyph glyph, ColorRgba color)
+    {
+        f.Skin.DrawFill(f.SpriteBatch, in chip, s_chip);
+        UiPixelGlyphs.DrawIn(f.SpriteBatch, f.Skin, glyph, in chip, color);
     }
 
     private static void Text(in HudWindowFrame f, string text, Vector2 at, float width, ColorRgba color) =>
