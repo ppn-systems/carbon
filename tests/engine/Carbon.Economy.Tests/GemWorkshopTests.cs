@@ -115,7 +115,7 @@ public sealed class GemWorkshopTests
     [Fact]
     public void Cut_NeedsNoEmptySlot_WhenEveryKindButNoneHasAStackWithRoomForBoth()
     {
-        InventoryContainer bag = Filled((0, new ItemSlot(Rough, 2)));
+        InventoryContainer bag = Filled((0, new ItemSlot(Rough, 3)));
         for (int kind = 0; kind < Gem.Kinds; kind++)
         {
             bag.SetSlot(1 + kind, new ItemSlot(GemKit.GemId((GemKind)kind, 1), 48));
