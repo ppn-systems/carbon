@@ -73,7 +73,7 @@ public sealed class SignInHandlers
     [PacketEncryption(true)]
     [PacketRateLimit(5, 5)]
     [PacketTimeout(10_000)]
-    public async ValueTask HandleRegisterAsync(IPacketContext<RegisterAccount> context)
+    public async ValueTask HandleRegisterAccountAsync(IPacketContext<RegisterAccount> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -103,7 +103,7 @@ public sealed class SignInHandlers
     [PacketEncryption(true)]
     [PacketRateLimit(5, 5)]
     [PacketTimeout(10_000)]
-    public async ValueTask HandleLoginAsync(IPacketContext<SignIn> context)
+    public async ValueTask HandleSignInAsync(IPacketContext<SignIn> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -130,7 +130,7 @@ public sealed class SignInHandlers
     /// <summary>Opcode <c>0x2004</c>. Logs out, removes world session, and clears connection identity.</summary>
     [PacketOpcode(IdentityOpCode.SignOut)]
     [PacketPermission(PermissionLevel.USER)]
-    public async ValueTask HandleLogoutAsync(IPacketContext<SignOut> context)
+    public async ValueTask HandleSignOutAsync(IPacketContext<SignOut> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -160,7 +160,7 @@ public sealed class SignInHandlers
     [PacketEncryption(true)]
     [PacketRateLimit(5, 5)]
     [PacketTimeout(10_000)]
-    public async ValueTask HandleTokenSignInAsync(IPacketContext<SignInWithToken> context)
+    public async ValueTask HandleSignInWithTokenAsync(IPacketContext<SignInWithToken> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 

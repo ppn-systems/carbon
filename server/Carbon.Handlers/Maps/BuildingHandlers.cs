@@ -37,7 +37,7 @@ public sealed class BuildingHandlers
     [PacketOpcode(MapOpCode.PlaceStructure)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
-    public async ValueTask HandleStructurePlaceAsync(IPacketContext<PlaceStructure> context)
+    public async ValueTask HandlePlaceStructureAsync(IPacketContext<PlaceStructure> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -66,7 +66,7 @@ public sealed class BuildingHandlers
     [PacketOpcode(MapOpCode.PlaceStructureBatch)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
-    public async ValueTask HandleStructurePlaceBatchAsync(IPacketContext<PlaceStructureBatch> context)
+    public async ValueTask HandlePlaceStructureBatchAsync(IPacketContext<PlaceStructureBatch> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -103,7 +103,7 @@ public sealed class BuildingHandlers
     [PacketOpcode(MapOpCode.DemolishStructure)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
-    public ValueTask HandleStructureDemolishAsync(IPacketContext<DemolishStructure> context) =>
+    public ValueTask HandleDemolishStructureAsync(IPacketContext<DemolishStructure> context) =>
         PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.DemolishStructure, (connId, req) =>
             _building.Resolve(connId).SubmitDemolishStructureAsync(connId, req.TileX, req.TileY));
 
@@ -111,7 +111,7 @@ public sealed class BuildingHandlers
     [PacketOpcode(MapOpCode.ToggleDoor)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
-    public ValueTask HandleDoorToggleAsync(IPacketContext<ToggleDoor> context) =>
+    public ValueTask HandleToggleDoorAsync(IPacketContext<ToggleDoor> context) =>
         PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.ToggleDoor, (connId, req) =>
             _building.Resolve(connId).SubmitToggleDoorAsync(connId, req.TileX, req.TileY));
 
@@ -119,7 +119,7 @@ public sealed class BuildingHandlers
     [PacketOpcode(MapOpCode.RepairStructure)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
-    public ValueTask HandleStructureRepairAsync(IPacketContext<RepairStructure> context) =>
+    public ValueTask HandleRepairStructureAsync(IPacketContext<RepairStructure> context) =>
         PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.RepairStructure, (connId, req) =>
             _building.Resolve(connId).SubmitRepairStructureAsync(connId, req.TileX, req.TileY));
 
@@ -127,7 +127,7 @@ public sealed class BuildingHandlers
     [PacketOpcode(MapOpCode.UninstallStructure)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
-    public ValueTask HandleStructureUninstallAsync(IPacketContext<UninstallStructure> context) =>
+    public ValueTask HandleUninstallStructureAsync(IPacketContext<UninstallStructure> context) =>
         PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.UninstallStructure, (connId, req) =>
             _building.Resolve(connId).SubmitUninstallStructureAsync(connId, req.TileX, req.TileY));
 
@@ -135,7 +135,7 @@ public sealed class BuildingHandlers
     [PacketOpcode(MapOpCode.SetBuildAccess)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
-    public async ValueTask HandleBuildPermissionUpdateAsync(IPacketContext<SetBuildAccess> context)
+    public async ValueTask HandleSetBuildAccessAsync(IPacketContext<SetBuildAccess> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -159,7 +159,7 @@ public sealed class BuildingHandlers
     [PacketOpcode(MapOpCode.SetNoRoofZone)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
-    public ValueTask HandleRoofToggleAsync(IPacketContext<SetNoRoofZone> context) =>
+    public ValueTask HandleSetNoRoofZoneAsync(IPacketContext<SetNoRoofZone> context) =>
         PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.SetNoRoofZone, (connId, req) =>
             _building.Resolve(connId).SubmitToggleNoRoofAsync(connId, req.TileX, req.TileY, req.NoRoof));
 }

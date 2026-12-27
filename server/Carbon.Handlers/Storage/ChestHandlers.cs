@@ -40,7 +40,7 @@ public sealed class ChestHandlers
     [PacketOpcode(ItemOpCode.OpenChest)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 10)]
-    public async ValueTask HandleChestOpenAsync(IPacketContext<OpenChest> context)
+    public async ValueTask HandleOpenChestAsync(IPacketContext<OpenChest> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -59,7 +59,7 @@ public sealed class ChestHandlers
     [PacketOpcode(ItemOpCode.TransferChestItem)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(40, 20)]
-    public async ValueTask HandleChestTransferAsync(IPacketContext<TransferChestItem> context)
+    public async ValueTask HandleTransferChestItemAsync(IPacketContext<TransferChestItem> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -86,7 +86,7 @@ public sealed class ChestHandlers
     [PacketOpcode(ItemOpCode.QuickStackItems)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(2, 2)]
-    public async ValueTask HandleQuickStackAsync(IPacketContext<QuickStackItems> context)
+    public async ValueTask HandleQuickStackItemsAsync(IPacketContext<QuickStackItems> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -105,7 +105,7 @@ public sealed class ChestHandlers
     [PacketOpcode(ItemOpCode.WatchStorage)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
-    public async ValueTask HandleStorageWatchAsync(IPacketContext<WatchStorage> context)
+    public async ValueTask HandleWatchStorageAsync(IPacketContext<WatchStorage> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 

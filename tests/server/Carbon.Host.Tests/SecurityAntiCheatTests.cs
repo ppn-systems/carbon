@@ -210,7 +210,7 @@ public sealed class SecurityAntiCheatTests
             _ = nullSellCtx.Packet.Returns(nullSell);
             _ = nullSellCtx.Sender.Returns(sender);
             _ = nullSellCtx.Connection.Returns(conn);
-            await handlers.HandleTraderSellBatchAsync(nullSellCtx).ConfigureAwait(true);
+            await handlers.HandleSellItemsToTraderAsync(nullSellCtx).ConfigureAwait(true);
 
             // 2) Oversized arrays on BuyBatch (> 16)
             using BuyItemsFromTrader oversizedBuy = new()
@@ -224,7 +224,7 @@ public sealed class SecurityAntiCheatTests
             _ = bigBuyCtx.Packet.Returns(oversizedBuy);
             _ = bigBuyCtx.Sender.Returns(sender);
             _ = bigBuyCtx.Connection.Returns(conn);
-            await handlers.HandleTraderBuyBatchAsync(bigBuyCtx).ConfigureAwait(true);
+            await handlers.HandleBuyItemsFromTraderAsync(bigBuyCtx).ConfigureAwait(true);
 
             _ = replies.Should().HaveCount(2);
             _ = replies.Should().OnlyContain(r => r.Status == OpStatus.Invalid && r.Error == TradeBatchError.InvalidRequest);

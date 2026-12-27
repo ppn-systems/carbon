@@ -144,7 +144,7 @@ public sealed class InventoryHandlers
     [PacketOpcode(EntityOpCode.PickUpLoot)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
-    public ValueTask HandlePickupLootAsync(IPacketContext<PickUpLoot> context)
+    public ValueTask HandlePickUpLootAsync(IPacketContext<PickUpLoot> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 

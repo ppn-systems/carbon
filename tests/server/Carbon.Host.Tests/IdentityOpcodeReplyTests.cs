@@ -284,25 +284,25 @@ public sealed class IdentityOpcodeReplyTests
         public async Task RegisterAsync(string username, string password)
         {
             using RegisterAccount packet = new() { Username = username, Password = password, ClientProtocolVersion = WireProtocol.Version };
-            await this.Handlers.SignIn.HandleRegisterAsync(this.Context(packet)).ConfigureAwait(true);
+            await this.Handlers.SignIn.HandleRegisterAccountAsync(this.Context(packet)).ConfigureAwait(true);
         }
 
         public async Task LoginAsync(string username, string password)
         {
             using SignIn packet = new() { Username = username, Password = password, ClientProtocolVersion = WireProtocol.Version };
-            await this.Handlers.SignIn.HandleLoginAsync(this.Context(packet)).ConfigureAwait(true);
+            await this.Handlers.SignIn.HandleSignInAsync(this.Context(packet)).ConfigureAwait(true);
         }
 
         public async Task LogoutAsync()
         {
             using SignOut packet = new();
-            await this.Handlers.SignIn.HandleLogoutAsync(this.Context(packet)).ConfigureAwait(true);
+            await this.Handlers.SignIn.HandleSignOutAsync(this.Context(packet)).ConfigureAwait(true);
         }
 
         public async Task TokenSignInAsync(Bytes32 token)
         {
             using SignInWithToken packet = new() { Token = token, ClientProtocolVersion = WireProtocol.Version };
-            await this.Handlers.SignIn.HandleTokenSignInAsync(this.Context(packet)).ConfigureAwait(true);
+            await this.Handlers.SignIn.HandleSignInWithTokenAsync(this.Context(packet)).ConfigureAwait(true);
         }
 
         public async Task IssueAsync()
@@ -320,7 +320,7 @@ public sealed class IdentityOpcodeReplyTests
         public async Task ListAsync()
         {
             using ListCharacters packet = new();
-            await this.Handlers.Characters.HandleCharacterListAsync(this.Context(packet)).ConfigureAwait(true);
+            await this.Handlers.Characters.HandleListCharactersAsync(this.Context(packet)).ConfigureAwait(true);
         }
 
         public async Task CreateAsync(string name, ushort raceId = 1)
@@ -338,13 +338,13 @@ public sealed class IdentityOpcodeReplyTests
         public async Task ProfileAsync(string name)
         {
             using CheckProfileStatus packet = new() { ProfileName = name, ClientProtocolVersion = WireProtocol.Version };
-            await this.Handlers.ProfileStatus.HandleProfileStatusAsync(this.Context(packet)).ConfigureAwait(true);
+            await this.Handlers.ProfileStatus.HandleCheckProfileStatusAsync(this.Context(packet)).ConfigureAwait(true);
         }
 
         public async Task ChangeAsync(string current, string next)
         {
             using ChangePassword packet = new() { CurrentPassword = current, NewPassword = next };
-            await this.Handlers.Passwords.HandlePasswordChangeAsync(this.Context(packet)).ConfigureAwait(true);
+            await this.Handlers.Passwords.HandleChangePasswordAsync(this.Context(packet)).ConfigureAwait(true);
         }
 
         public void Dispose()

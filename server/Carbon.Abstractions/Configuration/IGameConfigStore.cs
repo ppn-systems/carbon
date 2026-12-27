@@ -25,7 +25,7 @@ public interface IGameConfigStore
     /// <param name="send">Delegate sending each packet chunk and terminator to the client.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The request validation outcome.</returns>
-    ValueTask<ConfigRequestStatus> HandleRequestAsync(
+    ValueTask<ConfigRequestStatus> HandleFetchConfigDocumentsAsync(
         FetchConfigDocuments request,
         Func<FetchConfigDocumentsReply, CancellationToken, ValueTask> send,
         CancellationToken cancellationToken = default);

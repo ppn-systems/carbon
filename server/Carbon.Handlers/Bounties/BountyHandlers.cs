@@ -38,7 +38,7 @@ public sealed class BountyHandlers
     [PacketOpcode(AdventureOpCode.BountyBoardAction)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 10)]
-    public async ValueTask HandleBountyActionAsync(IPacketContext<BountyBoardAction> context)
+    public async ValueTask HandleBountyBoardActionAsync(IPacketContext<BountyBoardAction> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 

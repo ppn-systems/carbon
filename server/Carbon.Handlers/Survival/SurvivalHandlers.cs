@@ -31,7 +31,7 @@ public sealed class SurvivalHandlers
     [PacketOpcode(EntityOpCode.SetResting)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
-    public ValueTask HandleRestRequestAsync(IPacketContext<SetResting> context) =>
+    public ValueTask HandleSetRestingAsync(IPacketContext<SetResting> context) =>
         PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.SetResting, (connId, req) =>
             _survival.SubmitSetRestingAsync(connId, req.Rest));
 

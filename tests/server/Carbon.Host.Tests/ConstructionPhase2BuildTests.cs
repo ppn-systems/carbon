@@ -194,14 +194,14 @@ public sealed class ConstructionPhase2BuildTests
             _ = repairCtx.Packet.Returns(repairPkt);
             _ = repairCtx.Connection.Returns(conn);
             _ = repairCtx.Sender.Returns(sender);
-            await handlers.HandleStructureRepairAsync(repairCtx).ConfigureAwait(true);
+            await handlers.HandleRepairStructureAsync(repairCtx).ConfigureAwait(true);
 
             IPacketContext<UninstallStructure> uninstallCtx = Substitute.For<IPacketContext<UninstallStructure>>();
             using UninstallStructure uninstallPkt = new() { TileX = 5, TileY = 6 };
             _ = uninstallCtx.Packet.Returns(uninstallPkt);
             _ = uninstallCtx.Connection.Returns(conn);
             _ = uninstallCtx.Sender.Returns(sender);
-            await handlers.HandleStructureUninstallAsync(uninstallCtx).ConfigureAwait(true);
+            await handlers.HandleUninstallStructureAsync(uninstallCtx).ConfigureAwait(true);
 
 #pragma warning disable CA2012
             _ = world.Received(1).SubmitRepairStructureAsync(42UL, 3, 4);

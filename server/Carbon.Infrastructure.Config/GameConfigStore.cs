@@ -247,19 +247,19 @@ public sealed class GameConfigStore : IGameConfigStore, IModCatalog, IServerModA
     public ConfigManifestChangedEvent CreateManifest() => ConfigDocumentStreamer.CreateManifest(_snapshot, _serverOnly);
 
     /// <inheritdoc/>
-    public ValueTask<ConfigRequestStatus> HandleRequestAsync(
+    public ValueTask<ConfigRequestStatus> HandleFetchConfigDocumentsAsync(
         FetchConfigDocuments request,
         Func<FetchConfigDocumentsReply, CancellationToken, ValueTask> send,
         CancellationToken cancellationToken = default) =>
-        ConfigDocumentStreamer.HandleRequestAsync(_snapshot, _serverOnly, request, send, cancellationToken);
+        ConfigDocumentStreamer.HandleFetchConfigDocumentsAsync(_snapshot, _serverOnly, request, send, cancellationToken);
 
     /// <inheritdoc/>
     public ModAssetManifestChangedEvent CreateAssetManifest() => ServerModAssetStreamer.CreateManifest(_snapshot.Assets);
 
     /// <inheritdoc/>
-    public ValueTask<ConfigRequestStatus> HandleAssetRequestAsync(
+    public ValueTask<ConfigRequestStatus> HandleFetchModAssetsAsync(
         FetchModAssets request,
         Func<FetchModAssetsReply, CancellationToken, ValueTask> send,
         CancellationToken cancellationToken = default) =>
-        ServerModAssetStreamer.HandleRequestAsync(_snapshot.Assets, request, send, cancellationToken);
+        ServerModAssetStreamer.HandleFetchModAssetsAsync(_snapshot.Assets, request, send, cancellationToken);
 }

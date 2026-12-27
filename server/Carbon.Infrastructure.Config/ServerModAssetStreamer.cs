@@ -56,7 +56,7 @@ internal static class ServerModAssetStreamer
         return manifest;
     }
 
-    public static async ValueTask<ConfigRequestStatus> HandleRequestAsync(
+    public static async ValueTask<ConfigRequestStatus> HandleFetchModAssetsAsync(
         ServerModAssetSnapshot snapshot,
         FetchModAssets request,
         Func<FetchModAssetsReply, CancellationToken, ValueTask> send,

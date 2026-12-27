@@ -58,7 +58,7 @@ public sealed class IdentityHandlersRegisterTests
             ctx.Sender.Returns(Substitute.For<IPacketSender>());
             ctx.CancellationToken.Returns(CancellationToken.None);
 
-            await handlers.SignIn.HandleRegisterAsync(ctx).ConfigureAwait(true);
+            await handlers.SignIn.HandleRegisterAccountAsync(ctx).ConfigureAwait(true);
 
             await registration.Received(1)
                 .RegisterAsync("newcomer", "secret-pass", WireProtocol.Version, "203.0.113.5", Arg.Any<CancellationToken>())

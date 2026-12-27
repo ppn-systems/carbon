@@ -43,7 +43,7 @@ public sealed partial class ConfigHandlers
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 10)]
     [PacketTimeout(10_000)]
-    public async ValueTask HandleRequestAsync(IPacketContext<FetchConfigDocuments> context)
+    public async ValueTask HandleFetchConfigDocumentsAsync(IPacketContext<FetchConfigDocuments> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -51,7 +51,7 @@ public sealed partial class ConfigHandlers
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
         ConfigRequestStatus status = await _config
-            .HandleRequestAsync(context.Packet, sender.ReplyAsync, ct)
+            .HandleFetchConfigDocumentsAsync(context.Packet, sender.ReplyAsync, ct)
             .ConfigureAwait(false);
         if (status == ConfigRequestStatus.Ok)
         {
@@ -84,7 +84,7 @@ public sealed partial class ConfigHandlers
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 10)]
     [PacketTimeout(30_000)]
-    public async ValueTask HandleAssetRequestAsync(IPacketContext<FetchModAssets> context)
+    public async ValueTask HandleFetchModAssetsAsync(IPacketContext<FetchModAssets> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -94,7 +94,7 @@ public sealed partial class ConfigHandlers
         if (_modAssets is not null)
         {
             ConfigRequestStatus status = await _modAssets
-                .HandleAssetRequestAsync(request, sender.ReplyAsync, ct)
+                .HandleFetchModAssetsAsync(request, sender.ReplyAsync, ct)
                 .ConfigureAwait(false);
             if (status == ConfigRequestStatus.Ok)
             {

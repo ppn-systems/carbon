@@ -69,7 +69,7 @@ public sealed class CharacterHandlers
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
     [PacketTimeout(10_000)]
-    public async ValueTask HandleCharacterListAsync(IPacketContext<ListCharacters> context)
+    public async ValueTask HandleListCharactersAsync(IPacketContext<ListCharacters> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 

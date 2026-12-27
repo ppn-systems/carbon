@@ -37,7 +37,7 @@ public sealed class FurnaceHandlers
     [PacketOpcode(ItemOpCode.OpenFurnace)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
-    public async ValueTask HandleFurnaceOpenAsync(IPacketContext<OpenFurnace> context)
+    public async ValueTask HandleOpenFurnaceAsync(IPacketContext<OpenFurnace> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -57,7 +57,7 @@ public sealed class FurnaceHandlers
     [PacketOpcode(ItemOpCode.TransferFurnaceItem)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(30, 5)]
-    public async ValueTask HandleFurnaceTransferAsync(IPacketContext<TransferFurnaceItem> context)
+    public async ValueTask HandleTransferFurnaceItemAsync(IPacketContext<TransferFurnaceItem> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 

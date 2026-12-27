@@ -30,7 +30,7 @@ public sealed class HarvestHandlers
     [PacketOpcode(MapOpCode.HarvestProp)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
-    public ValueTask HandlePropHarvestAsync(IPacketContext<HarvestProp> context) =>
+    public ValueTask HandleHarvestPropAsync(IPacketContext<HarvestProp> context) =>
         PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.HarvestProp, (connId, req) =>
             _harvest.Resolve(connId).SubmitHarvestPropAsync(connId, req.TileX, req.TileY));
 }

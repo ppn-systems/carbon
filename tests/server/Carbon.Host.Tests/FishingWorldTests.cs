@@ -339,7 +339,7 @@ public sealed partial class FishingWorldTests
         manifest.Names.Should().Contain("food").And.NotContain("fishing", "bite weights and timings never reach a client (ADR-083 D3)");
 
         using FetchConfigDocuments request = new() { ManifestVersion = manifest.ManifestVersion, Names = ["fishing"] };
-        ConfigRequestStatus status = await store.HandleRequestAsync(request, (_, _) => ValueTask.CompletedTask, CancellationToken.None).ConfigureAwait(true);
+        ConfigRequestStatus status = await store.HandleFetchConfigDocumentsAsync(request, (_, _) => ValueTask.CompletedTask, CancellationToken.None).ConfigureAwait(true);
 
         status.Should().Be(ConfigRequestStatus.UnknownName);
     }

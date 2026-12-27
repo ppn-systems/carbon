@@ -169,7 +169,7 @@ public sealed class SingleplayerHostAuthTests
             ctx.Sender.Returns(sender);
             ctx.CancellationToken.Returns(CancellationToken.None);
 
-            await handlers.SignIn.HandleLoginAsync(ctx).ConfigureAwait(true);
+            await handlers.SignIn.HandleSignInAsync(ctx).ConfigureAwait(true);
 
             lastStatus.Should().Be(AuthStatus.InvalidCredentials);
             await signIn.DidNotReceiveWithAnyArgs().LoginAsync(default!, default!, default, default, default).ConfigureAwait(true);

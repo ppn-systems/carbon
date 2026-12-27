@@ -34,7 +34,7 @@ public sealed class MovementHandlers
     [PacketOpcode(EntityOpCode.MoveCharacter)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketDelivery(DeliveryMethod.UnreliableSequenced, 1)]
-    public ValueTask HandleMoveInputAsync(IPacketContext<MoveCharacter> context)
+    public ValueTask HandleMoveCharacterAsync(IPacketContext<MoveCharacter> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -52,7 +52,7 @@ public sealed class MovementHandlers
     /// <summary>Opcode <c>0x4040</c>. Validates and queues a combat attack input.</summary>
     [PacketOpcode(EntityOpCode.PerformAttack)]
     [PacketPermission(PermissionLevel.USER)]
-    public ValueTask HandleAttackInputAsync(IPacketContext<PerformAttack> context)
+    public ValueTask HandlePerformAttackAsync(IPacketContext<PerformAttack> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 

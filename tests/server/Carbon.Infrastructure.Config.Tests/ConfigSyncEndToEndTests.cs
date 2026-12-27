@@ -58,7 +58,7 @@ public sealed class ConfigSyncEndToEndTests : System.IDisposable
             using FetchConfigDocuments request = new() { ManifestVersion = client.ManifestVersion, Names = names };
             using FetchConfigDocuments received = FetchConfigDocuments.Deserialize(request.Serialize());
             List<FetchConfigDocumentsReply> stream = [];
-            (await store.HandleRequestAsync(received, GameConfigStoreTests.Collect(stream)).ConfigureAwait(false)).Should().Be(ConfigRequestStatus.Ok);
+            (await store.HandleFetchConfigDocumentsAsync(received, GameConfigStoreTests.Collect(stream)).ConfigureAwait(false)).Should().Be(ConfigRequestStatus.Ok);
 
             names = [];
             foreach (FetchConfigDocumentsReply chunk in stream)

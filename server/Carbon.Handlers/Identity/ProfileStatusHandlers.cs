@@ -43,7 +43,7 @@ public sealed class ProfileStatusHandlers
     [PacketEncryption(true)]
     [PacketRateLimit(10, 5)]
     [PacketTimeout(5_000)]
-    public async ValueTask HandleProfileStatusAsync(IPacketContext<CheckProfileStatus> context)
+    public async ValueTask HandleCheckProfileStatusAsync(IPacketContext<CheckProfileStatus> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 

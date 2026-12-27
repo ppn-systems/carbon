@@ -63,7 +63,7 @@ public sealed class ChatHandlers
     [PacketOpcode(SocialOpCode.SetPlayerBlocked)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 10)]
-    public async ValueTask HandleChatBlockAsync(IPacketContext<SetPlayerBlocked> context)
+    public async ValueTask HandleSetPlayerBlockedAsync(IPacketContext<SetPlayerBlocked> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 

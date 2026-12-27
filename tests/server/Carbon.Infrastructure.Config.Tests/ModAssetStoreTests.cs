@@ -59,7 +59,7 @@ public sealed class ModAssetStoreTests : IDisposable
 
         List<byte[]> receivedChunks = [];
         using FetchModAssets req = new() { ManifestVersion = manifest.ManifestVersion, Paths = requested };
-        ConfigRequestStatus status = await store.HandleAssetRequestAsync(req, (chunk, _) =>
+        ConfigRequestStatus status = await store.HandleFetchModAssetsAsync(req, (chunk, _) =>
         {
             receivedChunks.Add(chunk.Serialize());
             return ValueTask.CompletedTask;
@@ -112,7 +112,7 @@ public sealed class ModAssetStoreTests : IDisposable
             ManifestVersion = 1u,
             Paths = ["sfx_pack/localization/en.ini"],
         };
-        ConfigRequestStatus status = await store.HandleAssetRequestAsync(staleReq, (_, _) => ValueTask.CompletedTask);
+        ConfigRequestStatus status = await store.HandleFetchModAssetsAsync(staleReq, (_, _) => ValueTask.CompletedTask);
         status.Should().Be(ConfigRequestStatus.StaleManifest);
     }
 

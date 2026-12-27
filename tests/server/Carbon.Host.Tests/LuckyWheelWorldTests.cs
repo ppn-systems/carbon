@@ -61,7 +61,7 @@ public sealed class LuckyWheelWorldTests
 
         List<string> leakedChunks = [];
         using FetchConfigDocuments forbiddenReq = new() { ManifestVersion = manifest.ManifestVersion, Names = ["lucky_wheel_odds"] };
-        ConfigRequestStatus forbiddenStatus = await store.HandleRequestAsync(
+        ConfigRequestStatus forbiddenStatus = await store.HandleFetchConfigDocumentsAsync(
             forbiddenReq,
             (chunk, ct) =>
             {
@@ -76,7 +76,7 @@ public sealed class LuckyWheelWorldTests
 
         StringBuilder wheelPayload = new();
         using FetchConfigDocuments publicReq = new() { ManifestVersion = manifest.ManifestVersion, Names = ["lucky_wheel"] };
-        ConfigRequestStatus publicStatus = await store.HandleRequestAsync(
+        ConfigRequestStatus publicStatus = await store.HandleFetchConfigDocumentsAsync(
             publicReq,
             (chunk, ct) =>
             {

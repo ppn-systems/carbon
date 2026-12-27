@@ -40,7 +40,7 @@ public sealed class ChunkHandlers
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(120, 120)]
     [PacketTimeout(5_000)]
-    public async ValueTask HandleChunkRequestAsync(IPacketContext<FetchMapChunk> context)
+    public async ValueTask HandleFetchMapChunkAsync(IPacketContext<FetchMapChunk> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 

@@ -229,7 +229,7 @@ public sealed class PasswordChangeTests
     [Fact]
     public void Handler_TakesTheRequestOnlyEncryptedAndSignedIn()
     {
-        MethodInfo handler = typeof(PasswordHandlers).GetMethod(nameof(PasswordHandlers.HandlePasswordChangeAsync))!;
+        MethodInfo handler = typeof(PasswordHandlers).GetMethod(nameof(PasswordHandlers.HandleChangePasswordAsync))!;
 
         handler.GetCustomAttribute<PacketPermissionAttribute>()!.Level.Should().Be(PermissionLevel.USER);
         handler.GetCustomAttribute<PacketEncryptionAttribute>()!.IsEncrypted.Should().BeTrue();

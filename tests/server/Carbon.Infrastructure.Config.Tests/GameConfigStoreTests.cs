@@ -204,7 +204,7 @@ public sealed class GameConfigStoreTests : IDisposable
         string[] tooMany = [.. Enumerable.Range(0, ConfigProtocolLimits.MaxDocuments + 1).Select(static i => "items")];
         (await Handle(store, 1, sent, tooMany)).Should().Be(ConfigRequestStatus.TooManyNames);
         using FetchConfigDocuments nullNames = new() { ManifestVersion = 1, Names = null! };
-        (await store.HandleRequestAsync(nullNames, Collect(sent))).Should().Be(ConfigRequestStatus.InvalidName);
+        (await store.HandleFetchConfigDocumentsAsync(nullNames, Collect(sent))).Should().Be(ConfigRequestStatus.InvalidName);
 
         sent.Should().BeEmpty();
     }
@@ -249,7 +249,7 @@ public sealed class GameConfigStoreTests : IDisposable
     private static ValueTask<ConfigRequestStatus> Handle(GameConfigStore store, uint version, List<FetchConfigDocumentsReply> sent, params string[] names)
     {
         FetchConfigDocuments request = new() { ManifestVersion = version, Names = names };
-        return store.HandleRequestAsync(request, Collect(sent));
+        return store.HandleFetchConfigDocumentsAsync(request, Collect(sent));
     }
 
     /// <summary>Copies each packet through the wire format, since the repository returns pooled packets after send.</summary>

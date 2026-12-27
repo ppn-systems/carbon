@@ -40,7 +40,7 @@ public sealed class PasswordHandlers
     [PacketEncryption(true)]
     [PacketRateLimit(5, 5)]
     [PacketTimeout(10_000)]
-    public async ValueTask HandlePasswordChangeAsync(IPacketContext<ChangePassword> context)
+    public async ValueTask HandleChangePasswordAsync(IPacketContext<ChangePassword> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 

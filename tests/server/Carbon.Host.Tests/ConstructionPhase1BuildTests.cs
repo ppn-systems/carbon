@@ -146,7 +146,7 @@ public sealed class ConstructionPhase1BuildTests
             _ = ctx.Sender.Returns(sender);
             _ = ctx.Connection.Returns(conn);
 
-            await handlers.HandleStructurePlaceBatchAsync(ctx).ConfigureAwait(true);
+            await handlers.HandlePlaceStructureBatchAsync(ctx).ConfigureAwait(true);
 
             statuses.Should().Equal(OpStatus.Invalid);
             _ = world.ReceivedCalls().Should().BeEmpty();

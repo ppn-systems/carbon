@@ -19,7 +19,7 @@ public interface IServerModAssetStore
     ModAssetManifestChangedEvent CreateAssetManifest();
 
     /// <summary>Validates an untrusted client asset request and streams requested asset chunks via <paramref name="send"/>.</summary>
-    ValueTask<ConfigRequestStatus> HandleAssetRequestAsync(
+    ValueTask<ConfigRequestStatus> HandleFetchModAssetsAsync(
         FetchModAssets request,
         Func<FetchModAssetsReply, CancellationToken, ValueTask> send,
         CancellationToken cancellationToken = default);

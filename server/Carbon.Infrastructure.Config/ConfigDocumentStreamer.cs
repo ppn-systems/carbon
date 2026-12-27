@@ -49,7 +49,7 @@ internal static class ConfigDocumentStreamer
         return manifest;
     }
 
-    public static async ValueTask<ConfigRequestStatus> HandleRequestAsync(
+    public static async ValueTask<ConfigRequestStatus> HandleFetchConfigDocumentsAsync(
         ConfigDocumentSnapshot snapshot,
         FrozenSet<string> serverOnly,
         FetchConfigDocuments request,

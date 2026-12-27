@@ -44,7 +44,7 @@ public sealed class TraderHandlers
     [PacketOpcode(ItemOpCode.OpenTrader)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
-    public async ValueTask HandleTraderOpenAsync(IPacketContext<OpenTrader> context)
+    public async ValueTask HandleOpenTraderAsync(IPacketContext<OpenTrader> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -65,7 +65,7 @@ public sealed class TraderHandlers
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
     [PacketTimeout(5_000)]
-    public async ValueTask HandleTraderSellBatchAsync(IPacketContext<SellItemsToTrader> context)
+    public async ValueTask HandleSellItemsToTraderAsync(IPacketContext<SellItemsToTrader> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -106,7 +106,7 @@ public sealed class TraderHandlers
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
     [PacketTimeout(5_000)]
-    public async ValueTask HandleTraderBuyBatchAsync(IPacketContext<BuyItemsFromTrader> context)
+    public async ValueTask HandleBuyItemsFromTraderAsync(IPacketContext<BuyItemsFromTrader> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 

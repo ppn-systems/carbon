@@ -166,14 +166,14 @@ public sealed class ConstructionPhase3BuildTests
             _ = permCtx.Packet.Returns(permPkt);
             _ = permCtx.Connection.Returns(conn);
             _ = permCtx.Sender.Returns(sender);
-            await handlers.HandleBuildPermissionUpdateAsync(permCtx).ConfigureAwait(true);
+            await handlers.HandleSetBuildAccessAsync(permCtx).ConfigureAwait(true);
 
             IPacketContext<SetNoRoofZone> roofCtx = Substitute.For<IPacketContext<SetNoRoofZone>>();
             using SetNoRoofZone roofPkt = new() { TileX = 7, TileY = 8, NoRoof = true };
             _ = roofCtx.Packet.Returns(roofPkt);
             _ = roofCtx.Connection.Returns(conn);
             _ = roofCtx.Sender.Returns(sender);
-            await handlers.HandleRoofToggleAsync(roofCtx).ConfigureAwait(true);
+            await handlers.HandleSetNoRoofZoneAsync(roofCtx).ConfigureAwait(true);
 
 #pragma warning disable CA2012
             _ = rights.Received(1).SubmitBuildPermissionUpdateAsync(42UL, "Alice", true);
