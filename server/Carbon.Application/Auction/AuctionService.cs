@@ -258,7 +258,7 @@ public sealed partial class AuctionService : IAuctionService
         AuctionConfig config = _config();
         IReadOnlyList<AuctionListingRecord> listings = await _store.ListBySellerAsync(characterId).ConfigureAwait(false);
         IReadOnlyList<AuctionClaimRecord> claims = await _store.ListClaimsAsync(characterId, AuctionLimits.MaxClaimsShown).ConfigureAwait(false);
-        _sink.SendOwnAuctionsChangedEvent(
+        _sink.SendOwnAuctionsReply(
             connectionId,
             new AuctionOwnView(
                 (byte)config.FeePercent,
@@ -275,5 +275,5 @@ public sealed partial class AuctionService : IAuctionService
     private long Now() => _time.GetUtcNow().ToUnixTimeMilliseconds();
 
     private void Reply(ulong connectionId, AuctionRequestKind request, AuctionResultCode result, long id = 0L) =>
-        _sink.SendAuctionResultEvent(connectionId, request, result, id);
+        _sink.SendAuctionOutcomeReply(connectionId, request, result, id);
 }

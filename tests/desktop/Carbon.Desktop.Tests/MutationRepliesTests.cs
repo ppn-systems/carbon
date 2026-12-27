@@ -11,7 +11,7 @@ using Carbon.Contracts.Entities;
 
 namespace Carbon.Desktop.Tests;
 
-/// <summary>ADR-038: a wait for a <c>MutationResultEvent</c> takes only the reply to its own request.</summary>
+/// <summary>ADR-038: a wait for a <c>MutationResult</c> takes only the reply to its own request.</summary>
 public sealed class MutationRepliesTests
 {
     public static TheoryData<string, ushort> Filters => new()
@@ -26,17 +26,17 @@ public sealed class MutationRepliesTests
     [MemberData(nameof(Filters))]
     public void Filter_MatchesItsOwnRequest_AndNotAMapEditsReply(string name, ushort requestOpCode)
     {
-        Func<MutationResultEvent, bool> filter = name switch
+        Func<MutationResult, bool> filter = name switch
         {
             nameof(MutationReplies.CreateCharacter) => MutationReplies.CreateCharacter,
             nameof(MutationReplies.SignOut) => MutationReplies.SignOut,
             nameof(MutationReplies.RespawnCharacter) => MutationReplies.RespawnCharacter,
             _ => MutationReplies.RevokeRememberToken,
         };
-        using MutationResultEvent own = new() { Status = OpStatus.Ok, RequestOpCode = requestOpCode };
-        using MutationResultEvent mapEdit = new() { Status = OpStatus.Ok, RequestOpCode = MapOpCode.HarvestProp };
+        using MutationResult own = new() { Status = OpStatus.Ok, RequestOpCode = requestOpCode };
+        using MutationResult mapEdit = new() { Status = OpStatus.Ok, RequestOpCode = MapOpCode.HarvestProp };
 
         filter(own).Should().BeTrue();
-        filter(mapEdit).Should().BeFalse("a harvest sent without waiting answers with a MutationResultEvent too");
+        filter(mapEdit).Should().BeFalse("a harvest sent without waiting answers with a MutationResult too");
     }
 }

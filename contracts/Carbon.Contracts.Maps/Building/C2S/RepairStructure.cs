@@ -7,7 +7,7 @@ using Nalix.Codec.DataFrames;
 namespace Carbon.Contracts.Maps.Building.C2S;
 
 /// <summary>
-/// Client requests repairing a damaged owned structure at (<see cref="TileX"/>, <see cref="TileY"/>). Answered with <c>MutationResultEvent</c>.
+/// Client requests repairing a damaged owned structure at (<see cref="TileX"/>, <see cref="TileY"/>). Answered with <c>MutationResult</c>.
 /// </summary>
 [Packet]
 [GenerateFormatter]

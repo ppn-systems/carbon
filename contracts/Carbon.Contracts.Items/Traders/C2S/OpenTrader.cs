@@ -8,8 +8,8 @@ using Nalix.Codec.DataFrames;
 namespace Carbon.Contracts.Items.Traders.C2S;
 
 /// <summary>
-/// Client asks to trade with a nearby trader NPC. The server answers with <see cref="TraderStockChangedEvent"/>, or with a
-/// <see cref="Common.MutationResultEvent"/> failure when the trader is unknown or out of reach (ADR-025).
+/// Client asks to trade with a nearby trader NPC. The server answers with <see cref="OpenTraderReply"/>, or with a
+/// <see cref="Common.MutationResult"/> failure when the trader is unknown or out of reach (ADR-025).
 /// </summary>
 [Packet]
 [GenerateFormatter]

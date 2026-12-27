@@ -78,7 +78,7 @@ internal sealed class FarmingSession(PacketOutbox outbox, SessionFeedback feedba
         OpStatus status;
         try
         {
-            using MutationResultEvent answer = await tcp.RequestAsync<MutationResultEvent>(lease.Value, options, MutationReplies.FarmAction, CancellationToken.None).ConfigureAwait(false);
+            using MutationResult answer = await tcp.RequestAsync<MutationResult>(lease.Value, options, MutationReplies.FarmAction, CancellationToken.None).ConfigureAwait(false);
             status = answer.Status;
         }
         catch (RequestRejectedException ex)

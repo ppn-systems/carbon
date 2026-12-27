@@ -8,7 +8,7 @@ namespace Carbon.Contracts.Maps.Harvesting.C2S;
 
 /// <summary>
 /// Client chops or mines the natural prop anchored on a tile. The server computes the damage from the
-/// player's tool; the client never sends a damage value. Answered with <c>MutationResultEvent</c>.
+/// player's tool; the client never sends a damage value. Answered with <c>MutationResult</c>.
 /// </summary>
 [Packet]
 [GenerateFormatter]

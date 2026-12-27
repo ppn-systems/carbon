@@ -9,7 +9,7 @@ namespace Carbon.Contracts.Adventures.Fishing.C2S;
 
 /// <summary>
 /// The client casts the rod in the selected hotbar slot at a water tile (ADR-083 D1). Answered with a
-/// <c>MutationResultEvent</c>; an accepted cast also pushes <see cref="FishingChangedEvent"/>.
+/// <c>MutationResult</c>; an accepted cast also pushes <see cref="FishingChangedEvent"/>.
 /// </summary>
 [Packet]
 [GenerateFormatter]

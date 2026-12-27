@@ -22,7 +22,7 @@ public sealed partial class ContractNamespaceTests
     /// </summary>
     private static readonly HashSet<string> s_sharedByAModule = new(StringComparer.Ordinal)
     {
-        "Carbon.Contracts.Common.MutationResultEvent",
+        "Carbon.Contracts.Common.MutationResult",
         "Carbon.Contracts.Common.OpStatus",
         "Carbon.Contracts.Social.SocialLimits",
     };

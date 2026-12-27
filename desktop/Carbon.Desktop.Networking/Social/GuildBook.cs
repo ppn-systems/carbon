@@ -27,7 +27,7 @@ internal static class GuildBook
     };
 
     /// <summary>Gets one page of the ranked guild directory and leaderboard.</summary>
-    public static GuildDirectorySnapshot Directory(GuildDirectoryChangedEvent pkt)
+    public static GuildDirectorySnapshot Directory(ListGuildsReply pkt)
     {
         string[] names = pkt.Names ?? [];
         GuildDirectoryEntry[] entries = new GuildDirectoryEntry[names.Length];

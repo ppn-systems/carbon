@@ -8,7 +8,7 @@ namespace Carbon.Contracts.Identity.Characters.C2S;
 
 /// <summary>
 /// Client request to create a new character on the authenticated account: a name and a look, nothing else.
-/// Characters start classless with an empty bag (ADR-030). Server responds with <see cref="Common.MutationResultEvent"/>.
+/// Characters start classless with an empty bag (ADR-030). Server responds with <see cref="Common.MutationResult"/>.
 /// </summary>
 /// <remarks>
 /// The server validates the structured look (<see cref="RaceId"/>, <see cref="BodyType"/>, and

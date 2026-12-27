@@ -12,8 +12,8 @@ public interface IAuctionOutboundSink
     void SendListAuctionsReply(ulong connectionId, int page, AuctionSearchResult result, Guid viewerAccount, long nowUnixMs);
 
     /// <summary>Sends the recipient's listings and claim box.</summary>
-    void SendOwnAuctionsChangedEvent(ulong connectionId, AuctionOwnView view);
+    void SendOwnAuctionsReply(ulong connectionId, AuctionOwnView view);
 
     /// <summary>Sends the outcome of a request.</summary>
-    void SendAuctionResultEvent(ulong connectionId, AuctionRequestKind request, AuctionResultCode result, long id);
+    void SendAuctionOutcomeReply(ulong connectionId, AuctionRequestKind request, AuctionResultCode result, long id);
 }

@@ -9,8 +9,8 @@ using Xunit;
 namespace Carbon.Architecture.Tests;
 
 /// <summary>
-/// ADR-038: every client wait for a <c>MutationResultEvent</c> filters by <c>RequestOpCode</c>. Every write handler answers
-/// with a <c>MutationResultEvent</c> and map edits are sent without waiting, so an unfiltered wait can take another request's
+/// ADR-038: every client wait for a <c>MutationResult</c> filters by <c>RequestOpCode</c>. Every write handler answers
+/// with a <c>MutationResult</c> and map edits are sent without waiting, so an unfiltered wait can take another request's
 /// reply as its own.
 /// </summary>
 public sealed class MutationReplyFilterTests
@@ -23,7 +23,7 @@ public sealed class MutationReplyFilterTests
                 .SelectMany(static s => s.Tree.GetRoot().DescendantNodes().OfType<InvocationExpressionSyntax>()
                     .Where(static call => call.Expression is MemberAccessExpressionSyntax
                     {
-                        Name: GenericNameSyntax { Identifier.ValueText: "RequestAsync", TypeArgumentList.Arguments: [IdentifierNameSyntax { Identifier.ValueText: "MutationResultEvent" }] },
+                        Name: GenericNameSyntax { Identifier.ValueText: "RequestAsync", TypeArgumentList.Arguments: [IdentifierNameSyntax { Identifier.ValueText: "MutationResult" }] },
                     })
                     .Where(static call => call.ArgumentList.Arguments.Count < 3 || call.ArgumentList.Arguments[2].Expression.IsKind(SyntaxKind.NullLiteralExpression))
                     .Select(call => $"{s.Path}:{call.GetLocation().GetLineSpan().StartLinePosition.Line + 1}")),

@@ -130,7 +130,7 @@ public sealed class ForgeHandlers
         await sender.ReplyAsync(reply, ct).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x50A4</c>. Queues one socket action and answers with a <c>MutationResultEvent</c> (ADR-093, ADR-099).</summary>
+    /// <summary>Opcode <c>0x50A4</c>. Queues one socket action and answers with a <c>MutationResult</c> (ADR-093, ADR-099).</summary>
     [PacketOpcode(ItemOpCode.SocketItemRequest)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]

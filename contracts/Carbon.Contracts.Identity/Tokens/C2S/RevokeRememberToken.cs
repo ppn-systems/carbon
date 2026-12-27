@@ -9,7 +9,7 @@ namespace Carbon.Contracts.Identity.Tokens.C2S;
 
 /// <summary>
 /// Log out on this device: the server deletes the remember-me token so it can never sign in again (ADR-037).
-/// Holding the token is the authority, so the connection need not be signed in. Answered with a <c>MutationResultEvent</c>
+/// Holding the token is the authority, so the connection need not be signed in. Answered with a <c>MutationResult</c>
 /// (<c>Ok</c> even when the token was already gone, so the reply says nothing about which tokens exist).
 /// </summary>
 [Packet]

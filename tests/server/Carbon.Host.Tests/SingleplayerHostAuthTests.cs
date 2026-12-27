@@ -148,7 +148,7 @@ public sealed class SingleplayerHostAuthTests
             _ = sender.ReplyAsync(Arg.Any<IPacket>(), Arg.Any<CancellationToken>())
                 .Returns(call =>
                 {
-                    if (call.ArgAt<IPacket>(0) is SignInResultEvent authResult)
+                    if (call.ArgAt<IPacket>(0) is SignInReply authResult)
                     {
                         lastStatus = authResult.Status;
                     }

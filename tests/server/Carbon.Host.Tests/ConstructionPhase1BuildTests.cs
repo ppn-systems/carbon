@@ -125,7 +125,7 @@ public sealed class ConstructionPhase1BuildTests
             _ = sender.ReplyAsync(Arg.Any<IPacket>(), Arg.Any<CancellationToken>())
                 .Returns(call =>
                 {
-                    if (call.ArgAt<IPacket>(0) is MutationResultEvent mr)
+                    if (call.ArgAt<IPacket>(0) is MutationResult mr)
                     {
                         statuses.Add(mr.Status);
                     }

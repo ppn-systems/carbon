@@ -40,7 +40,7 @@ public interface ISocialOutboundSink
     /// <param name="tags">Tags at the same index; empty clears one.</param>
     void SendGuildTags(ReadOnlySpan<ulong> recipientConnectionIds, bool replace, string[] names, string[] tags);
 
-    /// <summary>Sends one page of the ranked guild directory (<c>GuildDirectoryChangedEvent</c>, ADR-066).</summary>
+    /// <summary>Sends one page of the ranked guild directory (<c>ListGuildsReply</c>, ADR-066).</summary>
     /// <param name="connectionId">Recipient.</param>
     /// <param name="view">Ranked directory page.</param>
     void SendGuildDirectory(ulong connectionId, GuildDirectoryView view);

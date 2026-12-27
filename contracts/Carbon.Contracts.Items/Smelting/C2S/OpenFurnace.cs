@@ -11,7 +11,7 @@ namespace Carbon.Contracts.Items.Smelting.C2S;
 /// Client opens (or closes) the window of the furnace on tile (<see cref="TileX"/>, <see cref="TileY"/>) (ADR-053).
 /// Opening needs the player within station reach; the server answers with <see cref="FurnaceChangedEvent"/> and keeps
 /// sending it while the furnace changes, until the window is closed or the player leaves. A failure is a
-/// <see cref="Common.MutationResultEvent"/>.
+/// <see cref="Common.MutationResult"/>.
 /// </summary>
 [Packet]
 [GenerateFormatter]

@@ -33,7 +33,7 @@ public sealed class FurnaceHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x5060</c>. Opens or closes a furnace window; replies with <c>MutationResultEvent</c> only on failure.</summary>
+    /// <summary>Opcode <c>0x5060</c>. Opens or closes a furnace window; replies with <c>MutationResult</c> only on failure.</summary>
     [PacketOpcode(ItemOpCode.OpenFurnace)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
@@ -53,7 +53,7 @@ public sealed class FurnaceHandlers
         }
     }
 
-    /// <summary>Opcode <c>0x5062</c>. Moves items between the bag and a furnace slot; replies with <c>MutationResultEvent</c> only on failure.</summary>
+    /// <summary>Opcode <c>0x5062</c>. Moves items between the bag and a furnace slot; replies with <c>MutationResult</c> only on failure.</summary>
     [PacketOpcode(ItemOpCode.TransferFurnaceItem)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(30, 5)]

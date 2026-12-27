@@ -138,7 +138,7 @@ internal sealed class RememberTokens(ServerConnection connection, Action onNewCo
             lease.Value.Token = token;
             try
             {
-                using MutationResultEvent _ = await tcp.RequestAsync<MutationResultEvent>(lease.Value, reqOpts, MutationReplies.RevokeRememberToken, ct).ConfigureAwait(false);
+                using MutationResult _ = await tcp.RequestAsync<MutationResult>(lease.Value, reqOpts, MutationReplies.RevokeRememberToken, ct).ConfigureAwait(false);
             }
             finally
             {

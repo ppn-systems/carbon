@@ -152,7 +152,7 @@ public sealed class GameplayEntropyTests
 
     [Theory]
     [OnEachProvider]
-    public async Task TraderStockChangedEvent_PersistedSecret_IsStableAcrossARestartWithANewBootSalt(DatabaseProvider provider)
+    public async Task OpenTraderReply_PersistedSecret_IsStableAcrossARestartWithANewBootSalt(DatabaseProvider provider)
     {
         using TestDatabase database = TestDatabase.Create(provider);
         using PersistenceStores stores = database.Open();

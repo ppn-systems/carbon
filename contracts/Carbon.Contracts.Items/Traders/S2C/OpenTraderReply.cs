@@ -16,10 +16,10 @@ namespace Carbon.Contracts.Items.Traders.S2C;
 [Packet]
 [GenerateFormatter]
 [SerializePackable(SerializeLayout.Explicit)]
-public sealed partial class TraderStockChangedEvent : PacketBase<TraderStockChangedEvent>, IPacketStaticOpcode
+public sealed partial class OpenTraderReply : PacketBase<OpenTraderReply>, IPacketStaticOpcode
 {
     /// <inheritdoc/>
-    public static ushort StaticOpCode => ItemOpCode.TraderStockChangedEvent;
+    public static ushort StaticOpCode => ItemOpCode.OpenTraderReply;
 
     /// <summary>Network id of the trader NPC.</summary>
     [SerializeOrder(0)]

@@ -21,7 +21,7 @@ using Nalix.SDK.Transport.Extensions;
 namespace Carbon.Desktop.Networking.Session;
 
 /// <summary>
-/// Says why an action was refused: one line for a <see cref="MutationResultEvent"/> of a request nobody waits for, and one
+/// Says why an action was refused: one line for a <see cref="MutationResult"/> of a request nobody waits for, and one
 /// for ground loot the bag cannot take, which the server leaves on the ground without a reply. A line shown recently is
 /// held back.
 /// </summary>
@@ -89,7 +89,7 @@ internal sealed class RefusalNotices(Action<HudNotice> notify, Func<long> millis
     }
 
     /// <summary>Takes a reply (network thread); replies to other requests are left to their waiters.</summary>
-    public void OnResult(MutationResultEvent result)
+    public void OnResult(MutationResult result)
     {
         ArgumentNullException.ThrowIfNull(result);
         if (KeyFor(result.RequestOpCode, result.Status) is string key)
@@ -214,7 +214,7 @@ internal sealed class RefusalNotices(Action<HudNotice> notify, Func<long> millis
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
     {
-        subscriptions.Add(tcp.On<MutationResultEvent>(this.OnResult));
+        subscriptions.Add(tcp.On<MutationResult>(this.OnResult));
         subscriptions.Add(tcp.On<Directive>(this.OnDirective));
     }
 }

@@ -25,7 +25,7 @@ namespace Carbon.Desktop.Networking.Player;
 /// <summary>The character's growth and posture: attribute points, respec, skill training and slots, and resting.</summary>
 internal sealed class GrowthSession : IHeroGrowth
 {
-    private static readonly Func<MutationResultEvent, bool> s_trainingReply = static r => r.RequestOpCode == EntityOpCode.SkillTrainingRequest;
+    private static readonly Func<MutationResult, bool> s_trainingReply = static r => r.RequestOpCode == EntityOpCode.SkillTrainingRequest;
 
     private readonly ReplicatedWorld _world;
     private readonly LocalPlayerState _local;

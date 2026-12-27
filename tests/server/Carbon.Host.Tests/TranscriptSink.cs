@@ -129,8 +129,8 @@ internal sealed class TranscriptSink : TestSinks
     public override void SendStaminaStatus(ulong connectionId, bool exhausted, uint refusalCount) =>
         this.Record(nameof(SendStaminaStatus), connectionId, exhausted, refusalCount);
 
-    public override void SendTraderStockChangedEvent(ulong connectionId, in TraderStockSnapshot stock) =>
-        this.Record(nameof(SendTraderStockChangedEvent), connectionId, stock);
+    public override void SendOpenTraderReply(ulong connectionId, in TraderStockSnapshot stock) =>
+        this.Record(nameof(SendOpenTraderReply), connectionId, stock);
 
     public override void SendFurnaceChangedEvent(ulong connectionId, in FurnaceStatusSnapshot status) =>
         this.Record(nameof(SendFurnaceChangedEvent), connectionId, status);

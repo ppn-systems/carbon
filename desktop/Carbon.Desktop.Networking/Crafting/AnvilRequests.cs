@@ -89,7 +89,7 @@ internal sealed class AnvilRequests(
                 request.SocketIndex = socketIndex;
                 request.GemSlotIndex = gemSlotIndex;
                 request.SequenceId = seq;
-                using MutationResultEvent reply = await tcp.RequestAsync<MutationResultEvent>(
+                using MutationResult reply = await tcp.RequestAsync<MutationResult>(
                     request, options, MutationReplies.SocketItem, CancellationToken.None).ConfigureAwait(false);
                 if (reply.Status != OpStatus.Ok)
                 {

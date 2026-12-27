@@ -51,14 +51,14 @@ internal sealed class ServiceTranscriptSink(TranscriptSink text)
     public void SendListAuctionsReply(ulong connectionId, int page, AuctionSearchResult result, Guid viewerAccount, long nowUnixMs) =>
         this.Hold(nameof(SendListAuctionsReply), connectionId, page, result.Total, this.Listings(result.Listings), viewerAccount, nowUnixMs);
 
-    public void SendOwnAuctionsChangedEvent(ulong connectionId, AuctionOwnView view) =>
+    public void SendOwnAuctionsReply(ulong connectionId, AuctionOwnView view) =>
         this.Hold(
-            nameof(SendOwnAuctionsChangedEvent),
+            nameof(SendOwnAuctionsReply),
             connectionId,
             view with { Listings = this.Listings(view.Listings), Claims = [.. view.Claims.Select(c => c with { ListingId = this.Ordinal(c.ListingId) })] });
 
-    public void SendAuctionResultEvent(ulong connectionId, AuctionRequestKind request, AuctionResultCode result, long id) =>
-        this.Hold(nameof(SendAuctionResultEvent), connectionId, request, result, this.Ordinal(id));
+    public void SendAuctionOutcomeReply(ulong connectionId, AuctionRequestKind request, AuctionResultCode result, long id) =>
+        this.Hold(nameof(SendAuctionOutcomeReply), connectionId, request, result, this.Ordinal(id));
 
     public void SendListMailReply(ulong connectionId, int page, MailInbox inbox, MailPostageTerms terms, long nowUnixMs) =>
         this.Hold(

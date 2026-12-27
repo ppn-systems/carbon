@@ -29,21 +29,21 @@ internal sealed class AuctionOutboundSink : IAuctionOutboundSink
     }
 
     /// <inheritdoc/>
-    public void SendOwnAuctionsChangedEvent(ulong connectionId, AuctionOwnView view)
+    public void SendOwnAuctionsReply(ulong connectionId, AuctionOwnView view)
     {
         ArgumentNullException.ThrowIfNull(view);
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchOwnAuctionsChangedEventAsync(conn, view, _sender);
+            _ = DispatchOwnAuctionsReplyAsync(conn, view, _sender);
         }
     }
 
     /// <inheritdoc/>
-    public void SendAuctionResultEvent(ulong connectionId, AuctionRequestKind request, AuctionResultCode result, long id)
+    public void SendAuctionOutcomeReply(ulong connectionId, AuctionRequestKind request, AuctionResultCode result, long id)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchAuctionResultEventAsync(conn, request, result, id, _sender);
+            _ = DispatchAuctionOutcomeReplyAsync(conn, request, result, id, _sender);
         }
     }
 
@@ -79,7 +79,7 @@ internal sealed class AuctionOutboundSink : IAuctionOutboundSink
         pkt.Sockets = columns.Sockets;
     }
 
-    internal static void PopulateOwnAuctionsChangedEvent(OwnAuctionsChangedEvent pkt, AuctionOwnView view)
+    internal static void PopulateOwnAuctionsReply(OwnAuctionsReply pkt, AuctionOwnView view)
     {
         int listings = view.Listings.Count;
         int count = listings + view.Claims.Count;
@@ -134,27 +134,27 @@ internal sealed class AuctionOutboundSink : IAuctionOutboundSink
         }
     }
 
-    private static async Task DispatchOwnAuctionsChangedEventAsync(IConnection connection, AuctionOwnView view, StreamSender sender)
+    private static async Task DispatchOwnAuctionsReplyAsync(IConnection connection, AuctionOwnView view, StreamSender sender)
     {
         try
         {
-            using PacketScope<OwnAuctionsChangedEvent> lease = PacketFactory<OwnAuctionsChangedEvent>.Acquire();
-            PopulateOwnAuctionsChangedEvent(lease.Value, view);
+            using PacketScope<OwnAuctionsReply> lease = PacketFactory<OwnAuctionsReply>.Acquire();
+            PopulateOwnAuctionsReply(lease.Value, view);
             await StreamSender.WriteAsync(connection, lease.Value).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(OwnAuctionsChangedEvent), ex);
+            sender.Report(nameof(OwnAuctionsReply), ex);
         }
     }
 
-    private static async Task DispatchAuctionResultEventAsync(
+    private static async Task DispatchAuctionOutcomeReplyAsync(
         IConnection connection, AuctionRequestKind request, AuctionResultCode result, long id, StreamSender sender)
     {
         try
         {
-            using PacketScope<AuctionResultEvent> lease = PacketFactory<AuctionResultEvent>.Acquire();
-            AuctionResultEvent pkt = lease.Value;
+            using PacketScope<AuctionOutcomeReply> lease = PacketFactory<AuctionOutcomeReply>.Acquire();
+            AuctionOutcomeReply pkt = lease.Value;
             pkt.Request = request;
             pkt.Result = result;
             pkt.Id = unchecked((ulong)id);
@@ -162,7 +162,7 @@ internal sealed class AuctionOutboundSink : IAuctionOutboundSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(AuctionResultEvent), ex);
+            sender.Report(nameof(AuctionOutcomeReply), ex);
         }
     }
 }

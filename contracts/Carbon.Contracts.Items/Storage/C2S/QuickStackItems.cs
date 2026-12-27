@@ -9,7 +9,7 @@ namespace Carbon.Contracts.Items.Storage.C2S;
 
 /// <summary>
 /// Client asks to move its bag stacks (never the hotbar) into the chests in reach that already hold the item
-/// (ADR-123). Answered with <see cref="QuickStackItemsReply"/>; a refusal is a <see cref="Common.MutationResultEvent"/>.
+/// (ADR-123). Answered with <see cref="QuickStackItemsReply"/>; a refusal is a <see cref="Common.MutationResult"/>.
 /// </summary>
 [Packet]
 [GenerateFormatter]

@@ -94,10 +94,10 @@ internal sealed class CharacterRoster(ServerConnection connection, Action<Charac
         lease.Value.BodyType = look.BodyType;
         lease.Value.AppearanceOptions = look.ToOptionArray();
 
-        MutationResultEvent created;
+        MutationResult created;
         try
         {
-            created = await tcp.RequestAsync<MutationResultEvent>(
+            created = await tcp.RequestAsync<MutationResult>(
                 lease.Value,
                 reqOpts,
                 MutationReplies.CreateCharacter,
@@ -114,7 +114,7 @@ internal sealed class CharacterRoster(ServerConnection connection, Action<Charac
             return new CharacterCreationOutcome(CharacterCreationStatus.NoAnswer);
         }
 
-        using MutationResultEvent reply = created;
+        using MutationResult reply = created;
         if (reply.Status == OpStatus.Ok)
         {
             _lookChosen(look);

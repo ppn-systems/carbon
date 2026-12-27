@@ -145,7 +145,7 @@ internal sealed class QuestSession(
             lease.Value.NpcNetworkId = npcNetworkId;
             lease.Value.Tracked = tracked;
             RequestOptions options = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
-            using MutationResultEvent answer = await tcp.RequestAsync<MutationResultEvent>(lease.Value, options, MutationReplies.QuestCommand, CancellationToken.None).ConfigureAwait(false);
+            using MutationResult answer = await tcp.RequestAsync<MutationResult>(lease.Value, options, MutationReplies.QuestCommand, CancellationToken.None).ConfigureAwait(false);
             string? key = answer.Status switch
             {
                 OpStatus.InventoryFull => "quest.error_full",

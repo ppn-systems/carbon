@@ -58,6 +58,6 @@ internal static class GoodsSends
             batch.TraderSellPrices.Slice(m.SellOffset, m.SellCount),
             m.CanRepair,
             m.Currency);
-        sinks.Commerce.SendTraderStockChangedEvent(m.ConnectionId, in stock);
+        sinks.Commerce.SendOpenTraderReply(m.ConnectionId, in stock);
     }
 }

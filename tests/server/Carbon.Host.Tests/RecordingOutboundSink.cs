@@ -110,7 +110,7 @@ internal sealed class RecordingOutboundSink : TestSinks
     public override void SendSeasonChangedEvent(ulong connectionId, SeasonKind season, long endsAtUnixSeconds) =>
         this.SeasonStatuses.Add((connectionId, season, endsAtUnixSeconds));
 
-    public override void SendTraderStockChangedEvent(ulong connectionId, in TraderStockSnapshot stock) =>
+    public override void SendOpenTraderReply(ulong connectionId, in TraderStockSnapshot stock) =>
         this.TraderStocks.Add((connectionId, stock with
         {
             ItemIds = stock.ItemIds.ToArray(),

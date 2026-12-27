@@ -8,7 +8,7 @@ using Nalix.Codec.DataFrames;
 namespace Carbon.Contracts.Adventures.Fishing.C2S;
 
 /// <summary>
-/// The client reels in its running cast (ADR-083 D1). Answered with a <c>MutationResultEvent</c>; the result of the cast
+/// The client reels in its running cast (ADR-083 D1). Answered with a <c>MutationResult</c>; the result of the cast
 /// follows as <see cref="FishingChangedEvent"/>.
 /// </summary>
 [Packet]

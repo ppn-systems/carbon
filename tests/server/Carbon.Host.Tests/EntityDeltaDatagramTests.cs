@@ -173,7 +173,7 @@ public sealed class EntityDeltaDatagramTests
         _ = await tcp.ConnectWithResumeAsync("127.0.0.1", port, deadline.Token).ConfigureAwait(true);
         RequestOptions request = RequestOptions.Default.WithTimeout(15_000).WithEncrypt(true).WithFailOnDirective(true);
         using RegisterAccount register = new() { Username = "crowdwatcher", Password = "crowd-test-password", ClientProtocolVersion = WireProtocol.Version };
-        using SignInResultEvent account = await tcp.RequestAsync<SignInResultEvent>(register, request).ConfigureAwait(true);
+        using SignInReply account = await tcp.RequestAsync<SignInReply>(register, request).ConfigureAwait(true);
         account.Status.Should().Be(AuthStatus.Ok);
     }
 

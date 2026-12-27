@@ -22,7 +22,7 @@ using Nalix.SDK.Transport.Extensions;
 namespace Carbon.Desktop.Networking.Commerce;
 
 /// <summary>
-/// Trading with village traders (ADR-025): the server pushes <see cref="TraderStockChangedEvent"/>; the client keeps the last one as
+/// Trading with village traders (ADR-025): the server answers with <see cref="OpenTraderReply"/>; the client keeps the last one as
 /// <see cref="ActiveTrader"/> while the window is open and sends the committed basket or cart as one batch (ADR-025 D18),
 /// queuing the answer for the window and showing a toast when one is refused.
 /// </summary>
@@ -128,8 +128,8 @@ internal sealed class TraderSession(PacketOutbox outbox, Action<string> notify) 
         _replies.Clear();
     }
 
-    /// <summary>Handles a pushed <see cref="TraderStockChangedEvent"/> (network thread).</summary>
-    public void OnStock(TraderStockChangedEvent pkt)
+    /// <summary>Handles an <see cref="OpenTraderReply"/> (network thread).</summary>
+    public void OnStock(OpenTraderReply pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
 
@@ -187,21 +187,21 @@ internal sealed class TraderSession(PacketOutbox outbox, Action<string> notify) 
             RequestOptions options = RequestOptions.Default.WithTimeout(4000).WithEncrypt(session.State.EncryptionEnabled).WithFailOnDirective(true);
             using PacketScope<TPacket> lease = PacketFactory<TPacket>.Acquire();
             populate(lease.Value);
-            using TradeBatchResultEvent reply = await session.RequestAsync<TradeBatchResultEvent>(lease.Value, options, predicate: null, CancellationToken.None).ConfigureAwait(false);
+            using TradeWithTraderReply reply = await session.RequestAsync<TradeWithTraderReply>(lease.Value, options, predicate: null, CancellationToken.None).ConfigureAwait(false);
             answer = new TradeBatchReply(reply.TraderNetworkId, reply.Kind, reply.Status, reply.Error, reply.Line);
         }
         catch (RequestRejectedException ex)
         {
-            answer = new TradeBatchReply(traderNetworkId, kind, RequestRejections.StatusOf(ex, OpStatus.Invalid), TradeBatchError.None, TradeBatchResultEvent.NoLine);
+            answer = new TradeBatchReply(traderNetworkId, kind, RequestRejections.StatusOf(ex, OpStatus.Invalid), TradeBatchError.None, TradeWithTraderReply.NoLine);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            answer = new TradeBatchReply(traderNetworkId, kind, OpStatus.Invalid, TradeBatchError.None, TradeBatchResultEvent.NoLine);
+            answer = new TradeBatchReply(traderNetworkId, kind, OpStatus.Invalid, TradeBatchError.None, TradeWithTraderReply.NoLine);
         }
 
         conclude(answer);
     }
 
     /// <inheritdoc/>
-    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<TraderStockChangedEvent>(this.OnStock));
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<OpenTraderReply>(this.OnStock));
 }

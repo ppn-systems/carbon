@@ -157,7 +157,7 @@ public sealed class DeadFieldRemovalContractTests
     }
 
     [Fact]
-    public void TraderStockChangedEvent_RoundTrip_KeepsStockPricesAndRepairFlag()
+    public void OpenTraderReply_RoundTrip_KeepsStockPricesAndRepairFlag()
     {
         ushort[] itemIds = [4, 9];
         int[] unitPrices = [2, 15];
@@ -166,7 +166,7 @@ public sealed class DeadFieldRemovalContractTests
         ushort[] sellItemIds = [4];
         int[] sellPrices = [1];
 
-        using TraderStockChangedEvent packet = new()
+        using OpenTraderReply packet = new()
         {
             TraderNetworkId = 77UL,
             Kind = TraderKind.Merchant,
@@ -180,7 +180,7 @@ public sealed class DeadFieldRemovalContractTests
             SellPrices = sellPrices,
             CanRepair = true,
         };
-        using TraderStockChangedEvent copy = TraderStockChangedEvent.Deserialize(packet.Serialize());
+        using OpenTraderReply copy = OpenTraderReply.Deserialize(packet.Serialize());
 
         Assert.Equal(77UL, copy.TraderNetworkId);
         Assert.Equal(TraderKind.Merchant, copy.Kind);
@@ -245,10 +245,10 @@ public sealed class DeadFieldRemovalContractTests
     }
 
     [Fact]
-    public void MutationResultEvent_RoundTrip_KeepsStatusAndTheRequestItAnswers()
+    public void MutationResult_RoundTrip_KeepsStatusAndTheRequestItAnswers()
     {
-        using MutationResultEvent packet = new() { Status = OpStatus.Conflict, RequestOpCode = IdentityOpCode.CreateCharacter };
-        using MutationResultEvent copy = MutationResultEvent.Deserialize(packet.Serialize());
+        using MutationResult packet = new() { Status = OpStatus.Conflict, RequestOpCode = IdentityOpCode.CreateCharacter };
+        using MutationResult copy = MutationResult.Deserialize(packet.Serialize());
 
         Assert.Equal(OpStatus.Conflict, copy.Status);
         Assert.Equal(IdentityOpCode.CreateCharacter, copy.RequestOpCode);
@@ -256,11 +256,11 @@ public sealed class DeadFieldRemovalContractTests
     }
 
     [Fact]
-    public void SignInResultEvent_RoundTrip_KeepsStatusAndAccount()
+    public void SignInReply_RoundTrip_KeepsStatusAndAccount()
     {
         Guid account = Guid.NewGuid();
-        using SignInResultEvent packet = new() { Status = AuthStatus.Ok, AccountId = account };
-        using SignInResultEvent copy = SignInResultEvent.Deserialize(packet.Serialize());
+        using SignInReply packet = new() { Status = AuthStatus.Ok, AccountId = account };
+        using SignInReply copy = SignInReply.Deserialize(packet.Serialize());
 
         Assert.Equal(AuthStatus.Ok, copy.Status);
         Assert.Equal(account, copy.AccountId);

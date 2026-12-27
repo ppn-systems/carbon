@@ -21,7 +21,7 @@ public static class IdentityOpCode
     public const ushort SignOut = 0x2004;
 
     /// <summary>Server response to <see cref="RegisterAccount"/> or <see cref="SignIn"/>.</summary>
-    public const ushort SignInResultEvent = 0x2800;
+    public const ushort SignInReply = 0x2800;
 
     // ── Tokens ──────────────────────────────────────────────────────────────────
     // The remember-me token of a device.

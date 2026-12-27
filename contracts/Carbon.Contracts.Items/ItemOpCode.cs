@@ -56,7 +56,7 @@ public static class ItemOpCode
     // ── Smelting ────────────────────────────────────────────────────────────────
     // Furnaces.
 
-    /// <summary>C2S: open (watch) or close a furnace window; answered with <see cref="FurnaceChangedEvent"/> or a <c>MutationResultEvent</c> failure.</summary>
+    /// <summary>C2S: open (watch) or close a furnace window; answered with <see cref="FurnaceChangedEvent"/> or a <c>MutationResult</c> failure.</summary>
     public const ushort OpenFurnace = 0x5060;
 
     /// <summary>C2S: put a bag stack into a furnace slot or take a furnace slot into the bag; answered with <see cref="FurnaceChangedEvent"/>.</summary>
@@ -68,7 +68,7 @@ public static class ItemOpCode
     // ── Storage ─────────────────────────────────────────────────────────────────
     // Chests and what is stored near.
 
-    /// <summary>C2S: open (watch) or close a chest window; answered with <see cref="ChestChangedEvent"/> or a <c>MutationResultEvent</c> failure.</summary>
+    /// <summary>C2S: open (watch) or close a chest window; answered with <see cref="ChestChangedEvent"/> or a <c>MutationResult</c> failure.</summary>
     public const ushort OpenChest = 0x5080;
 
     /// <summary>C2S: move an item stack between the bag and a chest slot; answered with <see cref="ChestChangedEvent"/>.</summary>
@@ -104,7 +104,7 @@ public static class ItemOpCode
     /// <summary>S2C: the outcome of <see cref="RepairItem"/>.</summary>
     public const ushort RepairItemReply = 0x50A3;
 
-    /// <summary>C2S: insert or remove a gem, cut a rough gem or combine gems at a forge, answered with a <c>MutationResultEvent</c>.</summary>
+    /// <summary>C2S: insert or remove a gem, cut a rough gem or combine gems at a forge, answered with a <c>MutationResult</c>.</summary>
     public const ushort SocketItemRequest = 0x50A4;
 
     /// <summary>C2S: enchant, cleanse or reroll one item with a scroll at a forge, answered with <see cref="EnchantItemReply"/>.</summary>
@@ -119,20 +119,20 @@ public static class ItemOpCode
     // ── Traders ─────────────────────────────────────────────────────────────────
     // Buying from and selling to village traders.
 
-    /// <summary>C2S: open a trader's window (answered with <see cref="TraderStockChangedEvent"/>).</summary>
+    /// <summary>C2S: open a trader's window (answered with <see cref="OpenTraderReply"/>).</summary>
     public const ushort OpenTrader = 0x50C0;
 
-    /// <summary>C2S: sell a whole basket of bag lines to a trader, all or nothing (answered with <see cref="TradeBatchResultEvent"/>).</summary>
+    /// <summary>C2S: sell a whole basket of bag lines to a trader, all or nothing (answered with <see cref="TradeWithTraderReply"/>).</summary>
     public const ushort SellItemsToTrader = 0x50C2;
 
-    /// <summary>C2S: buy a whole cart of stock lines from a trader, all or nothing (answered with <see cref="TradeBatchResultEvent"/>).</summary>
+    /// <summary>C2S: buy a whole cart of stock lines from a trader, all or nothing (answered with <see cref="TradeWithTraderReply"/>).</summary>
     public const ushort BuyItemsFromTrader = 0x50C4;
 
     /// <summary>S2C: a trader's stock, prices, restock countdown and the player's sell prices.</summary>
-    public const ushort TraderStockChangedEvent = 0x58C0;
+    public const ushort OpenTraderReply = 0x58C0;
 
     /// <summary>S2C: the outcome of <see cref="SellItemsToTrader"/> or <see cref="BuyItemsFromTrader"/>.</summary>
-    public const ushort TradeBatchResultEvent = 0x58C1;
+    public const ushort TradeWithTraderReply = 0x58C1;
 
     // ── Exchange ────────────────────────────────────────────────────────────────
     // Trade between two players.
@@ -171,10 +171,10 @@ public static class ItemOpCode
     public const ushort AuctionCommand = 0x5104;
 
     /// <summary>S2C: own listings and claim box.</summary>
-    public const ushort OwnAuctionsChangedEvent = 0x5900;
+    public const ushort OwnAuctionsReply = 0x5900;
 
     /// <summary>S2C: the outcome of an auction request.</summary>
-    public const ushort AuctionResultEvent = 0x5901;
+    public const ushort AuctionOutcomeReply = 0x5901;
 
     // ── Mail ────────────────────────────────────────────────────────────────────
     // Letters and what they carry.

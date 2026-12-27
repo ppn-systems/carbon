@@ -8,7 +8,7 @@ namespace Carbon.Contracts.Maps.Farming.C2S;
 
 /// <summary>
 /// Client plants, waters, harvests or clears one farm plot, with the item in the selected hotbar slot (ADR-103 D8).
-/// Water aimed at a water tile fills the watering can. Answered with <c>MutationResultEvent</c>; the changed plot arrives as
+/// Water aimed at a water tile fills the watering can. Answered with <c>MutationResult</c>; the changed plot arrives as
 /// <c>FarmPlotsChangedEvent</c>.
 /// </summary>
 [Packet]

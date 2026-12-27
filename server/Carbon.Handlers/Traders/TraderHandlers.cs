@@ -22,7 +22,7 @@ namespace Carbon.Handlers.Traders;
 /// <summary>Trading with village traders (ADR-025).</summary>
 /// <remarks>
 /// Requests are queued on the world tick (ADR-017); the stock itself is pushed
-/// with TraderStockChangedEvent when a request succeeds.
+/// with OpenTraderReply when a request succeeds.
 /// </remarks>
 [PacketHandler("Carbon.Traders")]
 public sealed class TraderHandlers
@@ -40,7 +40,7 @@ public sealed class TraderHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x50C0</c>. Opens a trader; replies with <c>MutationResultEvent</c> only on failure.</summary>
+    /// <summary>Opcode <c>0x50C0</c>. Opens a trader; replies with <c>MutationResult</c> only on failure.</summary>
     [PacketOpcode(ItemOpCode.OpenTrader)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
@@ -60,7 +60,7 @@ public sealed class TraderHandlers
         }
     }
 
-    /// <summary>Opcode <c>0x50C2</c>. Sells a whole basket, all or nothing; replies with <see cref="TradeBatchResultEvent"/> (ADR-025 D18).</summary>
+    /// <summary>Opcode <c>0x50C2</c>. Sells a whole basket, all or nothing; replies with <see cref="TradeWithTraderReply"/> (ADR-025 D18).</summary>
     [PacketOpcode(ItemOpCode.SellItemsToTrader)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
@@ -101,7 +101,7 @@ public sealed class TraderHandlers
         await ReplyBatchAsync(sender, trader, TradeBatchKind.Sell, outcome, ct).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x50C4</c>. Buys a whole cart, all or nothing; replies with <see cref="TradeBatchResultEvent"/> (ADR-025 D18).</summary>
+    /// <summary>Opcode <c>0x50C4</c>. Buys a whole cart, all or nothing; replies with <see cref="TradeWithTraderReply"/> (ADR-025 D18).</summary>
     [PacketOpcode(ItemOpCode.BuyItemsFromTrader)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
@@ -145,13 +145,13 @@ public sealed class TraderHandlers
     private static async Task ReplyBatchAsync(IPacketSender sender, ulong trader, TradeBatchKind kind, WorldMutationOutcome outcome, CancellationToken ct)
     {
         TraderBatchReceipt receipt = TraderBatchReceipt.Unpack(outcome.Revision);
-        using PacketScope<TradeBatchResultEvent> lease = PacketFactory<TradeBatchResultEvent>.Acquire();
-        TradeBatchResultEvent reply = lease.Value;
+        using PacketScope<TradeWithTraderReply> lease = PacketFactory<TradeWithTraderReply>.Acquire();
+        TradeWithTraderReply reply = lease.Value;
         reply.TraderNetworkId = trader;
         reply.Kind = kind;
         reply.Status = outcome.Status;
         reply.Error = outcome.Status == OpStatus.Ok ? TradeBatchError.None : receipt.Error;
-        reply.Line = outcome.Status == OpStatus.Ok ? TradeBatchResultEvent.NoLine : receipt.Line;
+        reply.Line = outcome.Status == OpStatus.Ok ? TradeWithTraderReply.NoLine : receipt.Line;
         await sender.ReplyAsync(reply, ct).ConfigureAwait(false);
     }
 }

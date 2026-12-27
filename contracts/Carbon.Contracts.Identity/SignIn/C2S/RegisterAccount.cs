@@ -9,7 +9,7 @@ using Nalix.Codec.DataFrames;
 namespace Carbon.Contracts.Identity.SignIn.C2S;
 
 /// <summary>
-/// Client request to create a new account. Server responds with <see cref="SignInResultEvent"/>.
+/// Client request to create a new account. Server responds with <see cref="SignInReply"/>.
 /// </summary>
 [Packet]
 [GenerateFormatter]

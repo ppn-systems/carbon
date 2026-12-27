@@ -84,8 +84,8 @@ internal sealed partial class MarketScene(TranscriptSink text, ManualClock clock
         await directory.FlushDirtyPersistenceAsync().ConfigureAwait(false);
         foreach (string mark in (string[])
             [
-                "SendTraderStockChangedEvent", "trader Buy Ok", "trader Sell Ok", "SendAuctionResultEvent 1101 Create Ok", "SendAuctionResultEvent 1102 Buy Ok",
-                "SendAuctionResultEvent 1101 Claim Ok", "SendAuctionResultEvent 1101 Cancel Ok", "SendMailNoticeEvent 1201 Send Ok",
+                "SendOpenTraderReply", "trader Buy Ok", "trader Sell Ok", "SendAuctionOutcomeReply 1101 Create Ok", "SendAuctionOutcomeReply 1102 Buy Ok",
+                "SendAuctionOutcomeReply 1101 Claim Ok", "SendAuctionOutcomeReply 1101 Cancel Ok", "SendMailNoticeEvent 1201 Send Ok",
                 "SendMailNoticeEvent 1202 Claim Ok", "SendMailNoticeEvent 1202 Delete Ok", "Result=Ok;Action=Deposit", "Result=Ok;Action=Withdraw",
                 "Result=Ok;Action=Donate", "SendGuildVaultLogChangedEvent", "Phase=Closed;Result=Completed", "Phase=Closed;Result=OfferChanged", "Result=NoSpace",
                 "offered 1402 TradeInvite",
@@ -169,7 +169,7 @@ internal sealed partial class MarketScene(TranscriptSink text, ManualClock clock
         text.Note("trader open", await stage.AnswerAsync(wild.Trade.SubmitTraderOpenAsync(Shopper, merchant)).ConfigureAwait(false));
         stage.Step(1);
         string sent = text.Text;
-        int from = sent.LastIndexOf("SendTraderStockChangedEvent ", StringComparison.Ordinal);
+        int from = sent.LastIndexOf("SendOpenTraderReply ", StringComparison.Ordinal);
         Match stock = StockPattern().Match(sent, from, sent.IndexOf('\n', from) - from);
         stock.Success.Should().BeTrue("the trader sends its stock");
         long epoch = long.Parse(stock.Groups["epoch"].Value, CultureInfo.InvariantCulture);

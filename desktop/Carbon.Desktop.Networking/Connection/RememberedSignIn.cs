@@ -85,7 +85,7 @@ internal sealed class RememberedSignIn
     }
 
     /// <summary>Signs in on <paramref name="tcp"/> as kept: with the password when one is kept, else with the token.</summary>
-    public Task<SignInResultEvent> SignInAsync(TcpSession tcp, RequestOptions reqOpts, CancellationToken ct)
+    public Task<SignInReply> SignInAsync(TcpSession tcp, RequestOptions reqOpts, CancellationToken ct)
     {
         string username;
         string password;

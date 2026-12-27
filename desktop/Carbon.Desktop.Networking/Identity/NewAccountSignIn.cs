@@ -32,7 +32,7 @@ internal sealed class NewAccountSignIn(string username, string password) : SignI
 
     public override AuthenticationStatus Accepted => AuthenticationStatus.Registered;
 
-    public override async Task<SignInResultEvent> AskAsync(TcpSession tcp, RequestOptions reqOpts, CancellationToken ct)
+    public override async Task<SignInReply> AskAsync(TcpSession tcp, RequestOptions reqOpts, CancellationToken ct)
     {
         using PacketScope<RegisterAccount> lease = PacketFactory<RegisterAccount>.Acquire();
         lease.Value.Username = _username;
@@ -40,7 +40,7 @@ internal sealed class NewAccountSignIn(string username, string password) : SignI
         lease.Value.ClientProtocolVersion = WireProtocol.Version;
         try
         {
-            return await tcp.RequestAsync<SignInResultEvent>(lease.Value, reqOpts, predicate: null, ct).ConfigureAwait(false);
+            return await tcp.RequestAsync<SignInReply>(lease.Value, reqOpts, predicate: null, ct).ConfigureAwait(false);
         }
         finally
         {

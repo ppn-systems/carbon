@@ -24,7 +24,7 @@ public sealed class OutboundBatchOrderTests
         "SendStructureChanged", "SendBuildRefusal", "SendFarmPlot", "SendEntityEquipmentChangedEvent", "SendPlayerStatsChangedEvent",
         "SendStaminaStatus", "SendWalletChangedEvent", "SendWorldEnvironment", "SendStatusEffects", "SendPlayerOxygen",
         "SendFurnaceChangedEvent", "SendChestChangedEvent", "SendQuickStack", "SendNearbyStorageChangedEvent", "SendPetsChangedEvent", "SendDuelChangedEvent",
-        "SendGuildWarChangedEvent", "SendPlayerTradeInvitedEvent", "SendPlayerTradeChangedEvent", "SendTraderStockChangedEvent", "SendActionRefused",
+        "SendGuildWarChangedEvent", "SendPlayerTradeInvitedEvent", "SendPlayerTradeChangedEvent", "SendOpenTraderReply", "SendActionRefused",
         "SendPlayerDiedEvent", "SendEnhancementAnnouncedEvent", "SendSystemNoticeEvent", "SendEntityAttackPhaseEvent",
         "SendConstructionChanged", "SendCodexProgress", "SendCodexStatus",
     ];

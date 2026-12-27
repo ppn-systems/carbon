@@ -93,7 +93,7 @@ public static class SocialOpCode
     public const ushort GuildTagsChangedEvent = 0x78A1;
 
     /// <summary>One page of the ranked guild directory and the player's pending applications (ADR-066).</summary>
-    public const ushort GuildDirectoryChangedEvent = 0x78A2;
+    public const ushort ListGuildsReply = 0x78A2;
 
     /// <summary>Pending guild join applications visible to officers and the leader (ADR-066).</summary>
     public const ushort GuildApplicationsChangedEvent = 0x78A3;

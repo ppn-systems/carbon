@@ -6,7 +6,7 @@ namespace Carbon.Desktop.Abstractions.World.Trading;
 /// <param name="Slot">Bag slot (basket) or stock slot (cart).</param>
 /// <param name="ItemId">Item the player saw in that slot (the server refuses the batch if it changed).</param>
 /// <param name="Quantity">Units staged.</param>
-/// <param name="UnitPrice">Gold per unit, from the server's last <c>TraderStockChangedEvent</c>.</param>
+/// <param name="UnitPrice">Gold per unit, from the server's last <c>OpenTraderReply</c>.</param>
 /// <param name="UpgradeLevel">Forge enhancement level of a basket item (selling one asks for a confirm).</param>
 /// <param name="HasExtras">Whether a basket item has enchant lines or gems (selling one asks for a confirm too).</param>
 public readonly record struct TradeBasketLine(int Slot, uint ItemId, int Quantity, int UnitPrice, byte UpgradeLevel = 0, bool HasExtras = false)

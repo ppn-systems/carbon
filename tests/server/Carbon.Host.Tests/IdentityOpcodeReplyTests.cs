@@ -52,11 +52,11 @@ public sealed class IdentityOpcodeReplyTests
     public Task Register_AnswersTheAccountThenTheManifests() => RunAsync(async session =>
     {
         await session.RegisterAsync(Name, Password).ConfigureAwait(true);
-        session.Took().Should().Equal("group+ authenticated", "SignInResultEvent Ok account", "ConfigManifestChangedEvent", "ModAssetManifestChangedEvent");
+        session.Took().Should().Equal("group+ authenticated", "SignInReply Ok account", "ConfigManifestChangedEvent", "ModAssetManifestChangedEvent");
         session.Level.Should().Be(PermissionLevel.USER);
 
         await session.RegisterAsync(Name, Password).ConfigureAwait(true);
-        session.Took().Should().Equal("SignInResultEvent AccountExists none");
+        session.Took().Should().Equal("SignInReply AccountExists none");
         session.SignedIn.Should().BeTrue("a refused registration leaves the old sign-in");
     });
 
@@ -65,7 +65,7 @@ public sealed class IdentityOpcodeReplyTests
     {
         await session.RegisterAsync(Name, "x").ConfigureAwait(true);
 
-        session.Took().Should().Equal("SignInResultEvent InvalidInput none");
+        session.Took().Should().Equal("SignInReply InvalidInput none");
         session.Level.Should().Be(PermissionLevel.NONE);
     });
 
@@ -76,10 +76,10 @@ public sealed class IdentityOpcodeReplyTests
         _ = session.Took();
 
         await session.LoginAsync(Name, Password).ConfigureAwait(true);
-        session.Took().Should().Equal("leave-world", "group+ authenticated", "SignInResultEvent Ok account", "ConfigManifestChangedEvent", "ModAssetManifestChangedEvent");
+        session.Took().Should().Equal("leave-world", "group+ authenticated", "SignInReply Ok account", "ConfigManifestChangedEvent", "ModAssetManifestChangedEvent");
 
         await session.LoginAsync(Name, "wrong-password").ConfigureAwait(true);
-        session.Took().Should().Equal("SignInResultEvent InvalidCredentials none");
+        session.Took().Should().Equal("SignInReply InvalidCredentials none");
         session.SignedIn.Should().BeTrue("a failed sign-in leaves the old one");
     });
 
@@ -91,7 +91,7 @@ public sealed class IdentityOpcodeReplyTests
 
         await session.LogoutAsync().ConfigureAwait(true);
 
-        session.Took().Should().Equal("unpair", "leave-world", "group- authenticated", "MutationResultEvent Ok 0x2004");
+        session.Took().Should().Equal("unpair", "leave-world", "group- authenticated", "MutationResult Ok 0x2004");
         session.SignedIn.Should().BeFalse();
         session.Level.Should().Be(PermissionLevel.NONE);
     });
@@ -102,20 +102,20 @@ public sealed class IdentityOpcodeReplyTests
         await session.ListAsync().ConfigureAwait(true);
         session.Took().Should().Equal("ListCharactersReply end ''");
         await session.CreateAsync("hero").ConfigureAwait(true);
-        session.Took().Should().Equal("MutationResultEvent Forbidden 0x2082");
+        session.Took().Should().Equal("MutationResult Forbidden 0x2082");
         await session.SelectAsync(Guid.NewGuid()).ConfigureAwait(true);
         session.Took().Should().Equal("SelectCharacterReply Forbidden");
 
         await session.RegisterAsync(Name, Password).ConfigureAwait(true);
         _ = session.Took();
         await session.CreateAsync("!").ConfigureAwait(true);
-        session.Took().Should().Equal("MutationResultEvent Invalid 0x2082");
+        session.Took().Should().Equal("MutationResult Invalid 0x2082");
         await session.CreateAsync("hero", raceId: 999).ConfigureAwait(true);
-        session.Took().Should().Equal("MutationResultEvent Invalid 0x2082");
+        session.Took().Should().Equal("MutationResult Invalid 0x2082");
         await session.CreateAsync("hero").ConfigureAwait(true);
-        session.Took().Should().Equal("MutationResultEvent Ok 0x2082");
+        session.Took().Should().Equal("MutationResult Ok 0x2082");
         await session.CreateAsync("second").ConfigureAwait(true);
-        session.Took().Should().Equal("MutationResultEvent Forbidden 0x2082");
+        session.Took().Should().Equal("MutationResult Forbidden 0x2082");
 
         await session.ListAsync().ConfigureAwait(true);
         session.Took().Should().Equal("ListCharactersReply 'hero'", "ListCharactersReply end ''");
@@ -138,12 +138,12 @@ public sealed class IdentityOpcodeReplyTests
         session.Took().Should().Equal("IssueRememberTokenReply Ok token");
 
         await session.TokenSignInAsync(session.Token).ConfigureAwait(true);
-        session.Took().Should().Equal("leave-world", "group+ authenticated", "SignInResultEvent Ok account", "ConfigManifestChangedEvent", "ModAssetManifestChangedEvent");
+        session.Took().Should().Equal("leave-world", "group+ authenticated", "SignInReply Ok account", "ConfigManifestChangedEvent", "ModAssetManifestChangedEvent");
 
         await session.RevokeAsync(session.Token).ConfigureAwait(true);
-        session.Took().Should().Equal("MutationResultEvent Ok 0x2024");
+        session.Took().Should().Equal("MutationResult Ok 0x2024");
         await session.TokenSignInAsync(session.Token).ConfigureAwait(true);
-        session.Took().Should().Equal("SignInResultEvent InvalidCredentials none");
+        session.Took().Should().Equal("SignInReply InvalidCredentials none");
     });
 
     [Fact]
@@ -169,11 +169,11 @@ public sealed class IdentityOpcodeReplyTests
         async session =>
         {
             await session.RegisterAsync(Name, Password).ConfigureAwait(true);
-            session.Took().Should().Equal("SignInResultEvent InvalidCredentials none");
+            session.Took().Should().Equal("SignInReply InvalidCredentials none");
             await session.LoginAsync(Name, Password).ConfigureAwait(true);
-            session.Took().Should().Equal("SignInResultEvent InvalidCredentials none");
+            session.Took().Should().Equal("SignInReply InvalidCredentials none");
             await session.TokenSignInAsync(default).ConfigureAwait(true);
-            session.Took().Should().Equal("SignInResultEvent InvalidCredentials none");
+            session.Took().Should().Equal("SignInReply InvalidCredentials none");
             await session.ProfileAsync(Name).ConfigureAwait(true);
             session.Took().Should().Equal("CheckProfileStatusReply Locked seed=7");
             await session.IssueAsync().ConfigureAwait(true);
@@ -389,8 +389,8 @@ public sealed class IdentityOpcodeReplyTests
         {
             switch (packet)
             {
-                case SignInResultEvent auth:
-                    _journal.Add($"SignInResultEvent {auth.Status} {(auth.AccountId == Guid.Empty ? "none" : "account")}");
+                case SignInReply auth:
+                    _journal.Add($"SignInReply {auth.Status} {(auth.AccountId == Guid.Empty ? "none" : "account")}");
                     break;
                 case ListCharactersReply summary:
                     if (!summary.IsEndOfStream)
@@ -400,8 +400,8 @@ public sealed class IdentityOpcodeReplyTests
 
                     _journal.Add($"ListCharactersReply {(summary.IsEndOfStream ? "end " : string.Empty)}'{summary.Name}'");
                     break;
-                case MutationResultEvent mutation:
-                    _journal.Add($"MutationResultEvent {mutation.Status} 0x{mutation.RequestOpCode:X4}");
+                case MutationResult mutation:
+                    _journal.Add($"MutationResult {mutation.Status} 0x{mutation.RequestOpCode:X4}");
                     break;
                 case SelectCharacterReply enter:
                     _journal.Add($"SelectCharacterReply {enter.Status}");

@@ -8,7 +8,7 @@ using Nalix.Codec.DataFrames;
 namespace Carbon.Contracts.Items.Auctions.C2S;
 
 /// <summary>
-/// Puts a whole bag stack up for sale (ADR-086 D5). Answered by an <see cref="AuctionResultEvent"/>.
+/// Puts a whole bag stack up for sale (ADR-086 D5). Answered by an <see cref="AuctionOutcomeReply"/>.
 /// </summary>
 [Packet]
 [GenerateFormatter]

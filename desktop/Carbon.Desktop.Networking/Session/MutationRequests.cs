@@ -12,14 +12,14 @@ using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Session;
 
-/// <summary>Sends a request whose answer is a <see cref="MutationResultEvent"/> and whose effect arrives as a push.</summary>
+/// <summary>Sends a request whose answer is a <see cref="MutationResult"/> and whose effect arrives as a push.</summary>
 internal static class MutationRequests
 {
     /// <summary>
     /// Sends <paramref name="packet"/> and returns the server's answer. Offline and a lost reply count as
     /// <see cref="OpStatus.Ok"/>: they say nothing about the request, and the push does.
     /// </summary>
-    public static async Task<OpStatus> SendAsync<TPacket>(TcpSession? tcp, TPacket packet, Func<MutationResultEvent, bool> reply)
+    public static async Task<OpStatus> SendAsync<TPacket>(TcpSession? tcp, TPacket packet, Func<MutationResult, bool> reply)
         where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
     {
         if (tcp is null)
@@ -30,7 +30,7 @@ internal static class MutationRequests
         RequestOptions options = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
         try
         {
-            using MutationResultEvent answer = await tcp.RequestAsync<MutationResultEvent>(packet, options, reply, CancellationToken.None).ConfigureAwait(false);
+            using MutationResult answer = await tcp.RequestAsync<MutationResult>(packet, options, reply, CancellationToken.None).ConfigureAwait(false);
             return answer.Status;
         }
         catch (RequestRejectedException ex)

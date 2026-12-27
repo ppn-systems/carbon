@@ -176,15 +176,15 @@ public sealed class SecurityAntiCheatTests
             TraderHandlers handlers = new(traders, transports);
             using SynchronousConnection conn = new(Conn);
 
-            List<TradeBatchResultEvent> replies = [];
+            List<TradeWithTraderReply> replies = [];
             IPacketSender sender = Substitute.For<IPacketSender>();
 #pragma warning disable CA2012 // NSubstitute setup returns a fresh ValueTask inside lambda per invocation
             _ = sender.ReplyAsync(Arg.Any<IPacket>(), Arg.Any<CancellationToken>())
                 .Returns(call =>
                 {
-                    if (call.ArgAt<IPacket>(0) is TradeBatchResultEvent result)
+                    if (call.ArgAt<IPacket>(0) is TradeWithTraderReply result)
                     {
-                        replies.Add(new TradeBatchResultEvent
+                        replies.Add(new TradeWithTraderReply
                         {
                             TraderNetworkId = result.TraderNetworkId,
                             Kind = result.Kind,

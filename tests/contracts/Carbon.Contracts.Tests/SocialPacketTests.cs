@@ -185,7 +185,7 @@ public sealed class SocialPacketTests
         using BlockedListChangedEvent blockedCopy = BlockedListChangedEvent.Deserialize(blocked.Serialize());
         Assert.Equal(["Spam", "Troll"], blockedCopy.Names);
 
-        using GuildDirectoryChangedEvent dir = new()
+        using ListGuildsReply dir = new()
         {
             Page = 0,
             TotalGuilds = 1,
@@ -204,7 +204,7 @@ public sealed class SocialPacketTests
             Notices = ["Join us"],
             AppliedGuildTags = ["KN"],
         };
-        using GuildDirectoryChangedEvent dirCopy = GuildDirectoryChangedEvent.Deserialize(dir.Serialize());
+        using ListGuildsReply dirCopy = ListGuildsReply.Deserialize(dir.Serialize());
         Assert.Equal((ushort)1, dirCopy.TotalGuilds);
         Assert.Equal((ushort)3, dirCopy.TotalAllGuilds);
         Assert.Equal([(ushort)1], dirCopy.Ranks);

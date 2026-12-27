@@ -48,7 +48,7 @@ internal sealed class SignInAttempt(ServerConnection connection, Action onNewCon
             used = tcp;
             RequestOptions reqOpts = RequestOptions.Default.WithTimeout(SignInTimeoutMs).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
 
-            using SignInResultEvent result = await way.AskAsync(tcp, reqOpts, ct).ConfigureAwait(false);
+            using SignInReply result = await way.AskAsync(tcp, reqOpts, ct).ConfigureAwait(false);
 
             if (result.Status == AuthStatus.Ok)
             {

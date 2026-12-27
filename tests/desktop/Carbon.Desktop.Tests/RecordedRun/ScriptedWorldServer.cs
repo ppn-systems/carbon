@@ -171,7 +171,7 @@ internal sealed class ScriptedWorldServer : IAsyncDisposable
 
         if (asked is SignOut)
         {
-            await this.AnswerAsync<MutationResultEvent>(asked, static result =>
+            await this.AnswerAsync<MutationResult>(asked, static result =>
             {
                 result.RequestOpCode = IdentityOpCode.SignOut;
                 result.Status = OpStatus.Ok;

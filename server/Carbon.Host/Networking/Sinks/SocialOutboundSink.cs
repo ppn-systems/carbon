@@ -266,8 +266,8 @@ internal sealed class SocialOutboundSink : ISocialOutboundSink
     {
         try
         {
-            using PacketScope<GuildDirectoryChangedEvent> lease = PacketFactory<GuildDirectoryChangedEvent>.Acquire();
-            GuildDirectoryChangedEvent pkt = lease.Value;
+            using PacketScope<ListGuildsReply> lease = PacketFactory<ListGuildsReply>.Acquire();
+            ListGuildsReply pkt = lease.Value;
             pkt.Page = view.Page;
             pkt.TotalGuilds = view.TotalGuilds;
             pkt.TotalAllGuilds = view.TotalAllGuilds;
@@ -289,7 +289,7 @@ internal sealed class SocialOutboundSink : ISocialOutboundSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(GuildDirectoryChangedEvent), ex);
+            sender.Report(nameof(ListGuildsReply), ex);
         }
     }
 

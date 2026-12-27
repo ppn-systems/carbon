@@ -51,7 +51,7 @@ public sealed class ItemColumnReadingTests
     {
         AuctionSession auction = new(Outbox.Offline);
         _ = auction.TryOpen();
-        using OwnAuctionsChangedEvent own = new()
+        using OwnAuctionsReply own = new()
         {
             ListingCount = 3,
             Ids = [1UL, 2UL, 3UL],

@@ -14,10 +14,10 @@ namespace Carbon.Contracts.Common;
 [Packet]
 [GenerateFormatter]
 [SerializePackable(SerializeLayout.Explicit)]
-public sealed partial class MutationResultEvent : PacketBase<MutationResultEvent>, IPacketStaticOpcode
+public sealed partial class MutationResult : PacketBase<MutationResult>, IPacketStaticOpcode
 {
     /// <inheritdoc/>
-    public static ushort StaticOpCode => SharedOpCode.MutationResultEvent;
+    public static ushort StaticOpCode => SharedOpCode.MutationResult;
 
     /// <summary>Outcome of the mutation.</summary>
     [SerializeOrder(0)]

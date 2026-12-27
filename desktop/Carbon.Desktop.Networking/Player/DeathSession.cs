@@ -19,7 +19,7 @@ namespace Carbon.Desktop.Networking.Player;
 /// state closes (it also accepts when the hero already stands); when it refuses, the player may ask again. Packet callbacks and the render thread both touch it, so
 /// every member is thread-safe.
 /// </summary>
-/// <param name="sendRespawnCharacter">Sends a <c>RespawnCharacter</c> and completes with the server's <c>MutationResultEvent</c> status.</param>
+/// <param name="sendRespawnCharacter">Sends a <c>RespawnCharacter</c> and completes with the server's <c>MutationResult</c> status.</param>
 /// <param name="resolveMonsterNameKey">Maps a monster archetype id to its name's localization key (<see langword="null"/> when unknown).</param>
 /// <param name="canSend">Whether a request can be sent now.</param>
 /// <param name="clock">Counts down the dropped loot; the system clock when <see langword="null"/>.</param>

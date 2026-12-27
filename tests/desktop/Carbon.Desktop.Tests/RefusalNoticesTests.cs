@@ -239,7 +239,7 @@ public sealed class RefusalNoticesTests
 
     private void Refuse(RefusalNotices notices, ushort opCode, OpStatus status)
     {
-        using MutationResultEvent result = new() { RequestOpCode = opCode, Status = status };
+        using MutationResult result = new() { RequestOpCode = opCode, Status = status };
         notices.OnResult(result);
     }
 }

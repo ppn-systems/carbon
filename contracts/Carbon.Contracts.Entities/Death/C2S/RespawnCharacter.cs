@@ -8,7 +8,7 @@ namespace Carbon.Contracts.Entities.Death.C2S;
 
 /// <summary>
 /// A dead player asks to respawn (ADR-031), either returning free to the spawn sanctuary or spending 1 diamond to
-/// revive in place. Answered with a <c>MutationResultEvent</c>.
+/// revive in place. Answered with a <c>MutationResult</c>.
 /// </summary>
 [Packet]
 [GenerateFormatter]

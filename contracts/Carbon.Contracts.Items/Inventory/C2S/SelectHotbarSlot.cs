@@ -7,7 +7,7 @@ using Nalix.Codec.DataFrames;
 namespace Carbon.Contracts.Items.Inventory.C2S;
 
 /// <summary>
-/// Client selects an active hotbar slot index (0..9). Server responds with <see cref="Common.MutationResultEvent"/>.
+/// Client selects an active hotbar slot index (0..9). Server responds with <see cref="Common.MutationResult"/>.
 /// </summary>
 [Packet]
 [GenerateFormatter]

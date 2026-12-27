@@ -137,7 +137,7 @@ internal sealed class AuctionPreview(PreviewSeed seed) : UiPreview
             quantities[i] = money ? 0 : 10 + i;
         }
 
-        using OwnAuctionsChangedEvent status = new()
+        using OwnAuctionsReply status = new()
         {
             FeePercent = 2,
             TaxPercent = 5,

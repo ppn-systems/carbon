@@ -8,7 +8,7 @@ using Nalix.Codec.DataFrames;
 namespace Carbon.Contracts.Adventures.Quests.C2S;
 
 /// <summary>
-/// The client accepts, turns in or tracks its current quest (ADR-107). Answered with a <c>MutationResultEvent</c>; a change
+/// The client accepts, turns in or tracks its current quest (ADR-107). Answered with a <c>MutationResult</c>; a change
 /// follows as <see cref="QuestChangedEvent"/>.
 /// </summary>
 [Packet]

@@ -5,7 +5,7 @@ using Carbon.Contracts.Items.Traders;
 
 namespace Carbon.Abstractions.World.Snapshots;
 
-/// <summary>A trader's stock as one player sees it (mirrors the <c>TraderStockChangedEvent</c> packet, ADR-025).</summary>
+/// <summary>A trader's stock as one player sees it (mirrors the <c>OpenTraderReply</c> packet, ADR-025).</summary>
 /// <param name="TraderNetworkId">Trader NPC network id.</param>
 /// <param name="Kind">Trader kind (<see cref="TraderKind"/>).</param>
 /// <param name="Epoch">Restock epoch.</param>

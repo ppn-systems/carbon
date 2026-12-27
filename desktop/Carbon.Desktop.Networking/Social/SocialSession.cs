@@ -156,7 +156,7 @@ internal sealed class SocialSession(PacketOutbox outbox, Action vaultReached, Fu
 
     /// <summary>Takes one page of the ranked guild directory and leaderboard (network thread).</summary>
     /// <param name="pkt">The packet.</param>
-    public void OnGuildDirectoryChangedEvent(GuildDirectoryChangedEvent pkt)
+    public void OnListGuildsReply(ListGuildsReply pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         GuildDirectorySnapshot directory = GuildBook.Directory(pkt);
@@ -215,7 +215,7 @@ internal sealed class SocialSession(PacketOutbox outbox, Action vaultReached, Fu
         subscriptions.Add(tcp.On<GuildVaultLogChangedEvent>(_vault.OnLog));
         subscriptions.Add(tcp.On<GuildTagsChangedEvent>(this.OnGuildTagsChangedEvent));
         subscriptions.Add(tcp.On<BlockedListChangedEvent>(this.OnBlockedListChangedEvent));
-        subscriptions.Add(tcp.On<GuildDirectoryChangedEvent>(this.OnGuildDirectoryChangedEvent));
+        subscriptions.Add(tcp.On<ListGuildsReply>(this.OnListGuildsReply));
         subscriptions.Add(tcp.On<GuildApplicationsChangedEvent>(this.OnGuildApplicationsChangedEvent));
     }
 }

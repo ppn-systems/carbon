@@ -13,10 +13,10 @@ namespace Carbon.Contracts.Social.Guilds.S2C;
 [Packet]
 [GenerateFormatter]
 [SerializePackable(SerializeLayout.Explicit)]
-public sealed partial class GuildDirectoryChangedEvent : PacketBase<GuildDirectoryChangedEvent>, IPacketStaticOpcode
+public sealed partial class ListGuildsReply : PacketBase<ListGuildsReply>, IPacketStaticOpcode
 {
     /// <inheritdoc/>
-    public static ushort StaticOpCode => SocialOpCode.GuildDirectoryChangedEvent;
+    public static ushort StaticOpCode => SocialOpCode.ListGuildsReply;
 
     /// <summary>Zero-based page index returned by the server.</summary>
     [SerializeOrder(0)]

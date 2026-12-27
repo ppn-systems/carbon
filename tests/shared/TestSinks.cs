@@ -150,7 +150,7 @@ internal class TestSinks :
 
     public virtual void SendStaminaStatus(ulong connectionId, bool exhausted, uint refusalCount) => this.OnSend();
 
-    public virtual void SendTraderStockChangedEvent(ulong connectionId, in TraderStockSnapshot stock) => this.OnSend();
+    public virtual void SendOpenTraderReply(ulong connectionId, in TraderStockSnapshot stock) => this.OnSend();
 
     public virtual void SendFurnaceChangedEvent(ulong connectionId, in FurnaceStatusSnapshot status) => this.OnSend();
 

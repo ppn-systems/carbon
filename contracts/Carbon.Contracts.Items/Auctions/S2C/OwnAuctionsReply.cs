@@ -13,10 +13,10 @@ namespace Carbon.Contracts.Items.Auctions.S2C;
 [Packet]
 [GenerateFormatter]
 [SerializePackable(SerializeLayout.Explicit)]
-public sealed partial class OwnAuctionsChangedEvent : PacketBase<OwnAuctionsChangedEvent>, IPacketStaticOpcode
+public sealed partial class OwnAuctionsReply : PacketBase<OwnAuctionsReply>, IPacketStaticOpcode
 {
     /// <inheritdoc/>
-    public static ushort StaticOpCode => ItemOpCode.OwnAuctionsChangedEvent;
+    public static ushort StaticOpCode => ItemOpCode.OwnAuctionsReply;
 
     /// <summary>Listing fee.</summary>
     [SerializeOrder(0)]

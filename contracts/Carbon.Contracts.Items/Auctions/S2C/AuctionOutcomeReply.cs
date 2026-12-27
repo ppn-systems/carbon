@@ -14,10 +14,10 @@ namespace Carbon.Contracts.Items.Auctions.S2C;
 [Packet]
 [GenerateFormatter]
 [SerializePackable(SerializeLayout.Explicit)]
-public sealed partial class AuctionResultEvent : PacketBase<AuctionResultEvent>, IPacketStaticOpcode
+public sealed partial class AuctionOutcomeReply : PacketBase<AuctionOutcomeReply>, IPacketStaticOpcode
 {
     /// <inheritdoc/>
-    public static ushort StaticOpCode => ItemOpCode.AuctionResultEvent;
+    public static ushort StaticOpCode => ItemOpCode.AuctionOutcomeReply;
 
     /// <summary>The request answered.</summary>
     [SerializeOrder(0)]

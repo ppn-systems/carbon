@@ -7,7 +7,7 @@ using Nalix.Codec.DataFrames;
 namespace Carbon.Contracts.Maps.Building.C2S;
 
 /// <summary>
-/// Client demolishes the structure on a tile. Answered with <c>MutationResultEvent</c>.
+/// Client demolishes the structure on a tile. Answered with <c>MutationResult</c>.
 /// </summary>
 [Packet]
 [GenerateFormatter]

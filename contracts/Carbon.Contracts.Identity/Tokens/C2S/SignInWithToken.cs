@@ -11,7 +11,7 @@ namespace Carbon.Contracts.Identity.Tokens.C2S;
 
 /// <summary>
 /// Signs in with a remember-me token instead of a password (ADR-037). Answered with the identity module's
-/// <c>SignInResultEvent</c>: <c>Ok</c>, or <c>InvalidCredentials</c> for an unknown, expired or revoked token.
+/// <c>SignInReply</c>: <c>Ok</c>, or <c>InvalidCredentials</c> for an unknown, expired or revoked token.
 /// </summary>
 [Packet]
 [GenerateFormatter]

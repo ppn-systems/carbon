@@ -146,14 +146,14 @@ public sealed class ReportHostTests
         Guid accountId;
         using (RegisterAccount register = new() { Username = name, Password = "password123", ClientProtocolVersion = WireProtocol.Version })
         {
-            using SignInResultEvent account = await tcp.RequestAsync<SignInResultEvent>(register, s_request).ConfigureAwait(true);
+            using SignInReply account = await tcp.RequestAsync<SignInReply>(register, s_request).ConfigureAwait(true);
             account.Status.Should().Be(AuthStatus.Ok);
             accountId = account.AccountId;
         }
 
         using (CreateCharacter create = new() { CharacterName = name, RaceId = 1, BodyType = 0, AppearanceOptions = [0, 0, 0, 0] })
         {
-            using MutationResultEvent created = await tcp.RequestAsync<MutationResultEvent>(create, s_request).ConfigureAwait(true);
+            using MutationResult created = await tcp.RequestAsync<MutationResult>(create, s_request).ConfigureAwait(true);
             created.Status.Should().Be(OpStatus.Ok);
         }
 

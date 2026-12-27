@@ -22,7 +22,7 @@ public sealed class AuctionClientTests
     {
         AuctionSession auction = new(Outbox.Offline);
         using ListAuctionsReply page = Page();
-        using OwnAuctionsChangedEvent own = Own();
+        using OwnAuctionsReply own = Own();
 
         auction.OnPage(page);
         auction.OnOwnStatus(own);
@@ -44,7 +44,7 @@ public sealed class AuctionClientTests
         AuctionSession auction = new(Outbox.Offline);
         _ = auction.TryOpen();
         using ListAuctionsReply page = Page();
-        using OwnAuctionsChangedEvent own = Own();
+        using OwnAuctionsReply own = Own();
         auction.OnPage(page);
         auction.OnOwnStatus(own);
 
@@ -62,13 +62,13 @@ public sealed class AuctionClientTests
     {
         AuctionSession auction = new(Outbox.Offline);
         _ = auction.TryOpen();
-        using AuctionResultEvent refused = new() { Request = AuctionRequestKind.Query, Result = AuctionResultCode.OutOfReach };
+        using AuctionOutcomeReply refused = new() { Request = AuctionRequestKind.Query, Result = AuctionResultCode.OutOfReach };
         auction.OnResult(refused);
 
         Assert.True(auction.TryTakeReply(out AuctionReply reply));
         Assert.Equal(AuctionResultCode.OutOfReach, reply.Result);
         Assert.False(auction.TryTakeReply(out _));
-        using OwnAuctionsChangedEvent late = Own();
+        using OwnAuctionsReply late = Own();
         auction.OnOwnStatus(late);
         Assert.Null(auction.Active);
     }
@@ -105,7 +105,7 @@ public sealed class AuctionClientTests
         EnchantCounts = [0],
     };
 
-    private static OwnAuctionsChangedEvent Own() => new()
+    private static OwnAuctionsReply Own() => new()
     {
         FeePercent = 2,
         TaxPercent = 5,

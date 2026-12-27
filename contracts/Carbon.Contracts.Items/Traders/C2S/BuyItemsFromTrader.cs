@@ -10,7 +10,7 @@ namespace Carbon.Contracts.Items.Traders.C2S;
 /// <summary>
 /// Client confirms its buy cart at a nearby trader (ADR-025 D18): parallel lists of stock slot, the item the player saw
 /// in it and the units to buy, priced in restock epoch <see cref="Epoch"/> for the total <see cref="ExpectedGold"/>. The
-/// server recomputes every price and buys all lines or none. Answered with <see cref="TradeBatchResultEvent"/>.
+/// server recomputes every price and buys all lines or none. Answered with <see cref="TradeWithTraderReply"/>.
 /// </summary>
 [Packet]
 [GenerateFormatter]
@@ -28,7 +28,7 @@ public sealed partial class BuyItemsFromTrader : PacketBase<BuyItemsFromTrader>,
     [SerializeOrder(1)]
     public long Epoch { get; set; }
 
-    /// <summary>Stock slot per line, from <see cref="TraderStockChangedEvent"/>.</summary>
+    /// <summary>Stock slot per line, from <see cref="OpenTraderReply"/>.</summary>
     [SerializeOrder(2)]
     public byte[] StockSlots { get; set; } = [];
 

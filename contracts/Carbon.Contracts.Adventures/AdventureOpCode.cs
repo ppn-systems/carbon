@@ -20,7 +20,7 @@ public static class AdventureOpCode
     // ── Quests ──────────────────────────────────────────────────────────────────
     // The quest chain.
 
-    /// <summary>C2S: accept, turn in or track the current quest; answered with <c>MutationResultEvent</c>.</summary>
+    /// <summary>C2S: accept, turn in or track the current quest; answered with <c>MutationResult</c>.</summary>
     public const ushort QuestCommand = 0x6020;
 
     /// <summary>S2C: the state of the player's own quest chain.</summary>
@@ -50,10 +50,10 @@ public static class AdventureOpCode
     // ── Fishing ─────────────────────────────────────────────────────────────────
     // Casting and reeling.
 
-    /// <summary>C2S: cast the held rod at a water tile; answered with <c>MutationResultEvent</c>, then <see cref="FishingChangedEvent"/> pushes.</summary>
+    /// <summary>C2S: cast the held rod at a water tile; answered with <c>MutationResult</c>, then <see cref="FishingChangedEvent"/> pushes.</summary>
     public const ushort CastFishingRod = 0x6080;
 
-    /// <summary>C2S: reel in the running cast; answered with <c>MutationResultEvent</c>, then a <see cref="FishingChangedEvent"/> push.</summary>
+    /// <summary>C2S: reel in the running cast; answered with <c>MutationResult</c>, then a <see cref="FishingChangedEvent"/> push.</summary>
     public const ushort ReelFishingLine = 0x6082;
 
     /// <summary>S2C: the state of the player's own cast.</summary>
@@ -65,7 +65,7 @@ public static class AdventureOpCode
     // ── Treasure ────────────────────────────────────────────────────────────────
     // Treasure maps.
 
-    /// <summary>C2S: dig where the player stands, or give the hunt up; answered with <c>MutationResultEvent</c>, then <see cref="TreasureChangedEvent"/> pushes.</summary>
+    /// <summary>C2S: dig where the player stands, or give the hunt up; answered with <c>MutationResult</c>, then <see cref="TreasureChangedEvent"/> pushes.</summary>
     public const ushort TreasureDig = 0x60A0;
 
     /// <summary>S2C: the state of the player's own treasure hunt.</summary>

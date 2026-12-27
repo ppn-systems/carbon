@@ -292,8 +292,8 @@ internal sealed class PlayerStateSink : IPlayerStateSink
     {
         try
         {
-            using PacketScope<MutationResultEvent> lease = PacketFactory<MutationResultEvent>.Acquire();
-            MutationResultEvent pkt = lease.Value;
+            using PacketScope<MutationResult> lease = PacketFactory<MutationResult>.Acquire();
+            MutationResult pkt = lease.Value;
             pkt.RequestOpCode = requestOpCode;
             pkt.Status = status;
 
@@ -301,7 +301,7 @@ internal sealed class PlayerStateSink : IPlayerStateSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(MutationResultEvent), ex);
+            sender.Report(nameof(MutationResult), ex);
         }
     }
 

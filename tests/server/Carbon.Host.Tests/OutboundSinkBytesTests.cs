@@ -168,7 +168,7 @@ public sealed partial class OutboundSinkBytesTests
     {
         pin("MapPropChangedEvent", () => sink.SendPropChanged(to, 3, 4, 12f, true, 2));
         pin("MapStructureChangedEvent", () => sink.SendStructureChanged(to, 3, 4, 5, 1, true, true));
-        pin("MutationResultEvent", () => sink.SendBuildRefusal(Connection, (OpStatus)2));
+        pin("MutationResult", () => sink.SendBuildRefusal(Connection, (OpStatus)2));
         pin("FarmPlotsChangedEvent", () => sink.SendFarmPlot(to, new FarmPlotSnapshot(3, 4, 2, 1, 100, 50)));
         pin("MapConstructionChangedEvent", () => sink.SendConstructionChanged(to, 3, 4, 5, 1, 2, 3, 0.5f, true));
     }
@@ -186,7 +186,7 @@ public sealed partial class OutboundSinkBytesTests
                 new ushort[] { 4, 5 }, 6, 2, Now),
             [new CooldownEntry(1, 2.5f), new CooldownEntry(3, 4.5f)]));
         pin("StaminaChangedEvent", () => sink.SendStaminaStatus(Connection, true, 3U));
-        pin("MutationResultEvent", () => sink.SendActionRefused(Connection, 42, (OpStatus)3));
+        pin("MutationResult", () => sink.SendActionRefused(Connection, 42, (OpStatus)3));
         pin("PlayerDiedEvent", () => sink.SendPlayerDiedEvent(Connection, new PlayerDeathSnapshot((DeathCause)1, 4, 5UL, 60L, 70, 8)));
         pin("PlayerOxygenChangedEvent", () => sink.SendPlayerOxygen(Connection, new PlayerOxygenSnapshot(1, 2, 300U, 400U)));
         pin("FishingChangedEvent", () => sinks.Fishing.SendFishingChangedEvent(Connection, (FishingPhase)1, 3, 4, 9U));
@@ -246,7 +246,7 @@ public sealed partial class OutboundSinkBytesTests
         ulong[] to)
     {
         pin("WalletChangedEvent", () => commerce.SendWalletChangedEvent(Connection, 1L, 2L, 3UL));
-        pin("TraderStockChangedEvent", () => commerce.SendTraderStockChangedEvent(Connection, new TraderStockSnapshot(
+        pin("OpenTraderReply", () => commerce.SendOpenTraderReply(Connection, new TraderStockSnapshot(
             5UL, (TraderKind)1, 2L, 60, s_offered, s_prices, s_stocked, s_remaining, s_bought, s_boughtPrices, true, 2)));
         pin("EnhancementAnnouncedEvent", () => commerce.SendEnhancementAnnouncedEvent(to, "tester", 7, (EnhancementOutcome)1, 5));
         pin("FurnaceChangedEvent", () => furnaces.SendFurnaceChangedEvent(Connection, new FurnaceStatusSnapshot(
@@ -283,9 +283,9 @@ public sealed partial class OutboundSinkBytesTests
         AuctionListingRecord mine = new(1L, Guid.Empty, s_viewer, "me", item, 1, 2, 500L, Now + 90_000L);
         AuctionListingRecord theirs = new(2L, Guid.Empty, s_other, "them", plain, 1, 2, 600L, Now - 1L);
         pin("ListAuctionsReply", () => auction.SendListAuctionsReply(Connection, 2, new AuctionSearchResult(9, [mine, theirs]), s_viewer, Now));
-        pin("OwnAuctionsChangedEvent", () => auction.SendOwnAuctionsChangedEvent(Connection, new AuctionOwnView(
+        pin("OwnAuctionsReply", () => auction.SendOwnAuctionsReply(Connection, new AuctionOwnView(
             2, 5, 1L, 2L, 900L, 10, [mine], [new AuctionClaimRecord(3L, 70L, item)], Now)));
-        pin("AuctionResultEvent", () => auction.SendAuctionResultEvent(Connection, (AuctionRequestKind)1, (AuctionResultCode)1, 4L));
+        pin("AuctionOutcomeReply", () => auction.SendAuctionOutcomeReply(Connection, (AuctionRequestKind)1, (AuctionResultCode)1, 4L));
         pin("ListMailReply", () => mail.SendListMailReply(
             Connection,
             1,
@@ -346,7 +346,7 @@ public sealed partial class OutboundSinkBytesTests
         pin("GuildChangedEvent", () => social.SendGuildChangedEvent(Connection, new GuildInfoView(
             "guild", "GLD", (GuildRank)1, ["m"], [1], [1], 100U, [2UL], [3], [4L], 5L, "notice", 6, 7UL)));
         pin("GuildTagsChangedEvent", () => social.SendGuildTags(to, true, ["m"], ["GLD"]));
-        pin("GuildDirectoryChangedEvent", () => social.SendGuildDirectory(Connection, new GuildDirectoryView(
+        pin("ListGuildsReply", () => social.SendGuildDirectory(Connection, new GuildDirectoryView(
             1, 2, 3, (GuildDirectorySort)1, [1], ["n"], ["t"], ["l"], [4], [5], [6], [7UL], [8UL], [9L], ["note"], ["AAA"], [10U])));
         pin("GuildApplicationsChangedEvent", () => social.SendGuildApplications(to, new GuildApplicationsView(["ap"], [1UL], [2], [1], [3L])));
         pin("GuildVaultChangedEvent", () => social.SendGuildVaultChangedEvent(Connection, new GuildVaultView(

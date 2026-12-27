@@ -11,7 +11,7 @@ namespace Carbon.Contracts.Items.Storage.C2S;
 /// Client opens (or closes) the window of the storage chest on tile (<see cref="TileX"/>, <see cref="TileY"/>) (ADR-072).
 /// Opening needs the player within station reach (and with build permission for player-owned chests); the server
 /// answers with <see cref="ChestChangedEvent"/> and pushes updates while other viewers change it. A failure is a
-/// <see cref="Common.MutationResultEvent"/>.
+/// <see cref="Common.MutationResult"/>.
 /// </summary>
 [Packet]
 [GenerateFormatter]

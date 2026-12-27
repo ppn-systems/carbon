@@ -232,7 +232,7 @@ public sealed class RequestRejectionTests
         lease.Value.Username = username;
         lease.Value.Password = "password123";
         lease.Value.ClientProtocolVersion = WireProtocol.Version;
-        using SignInResultEvent result = await tcp.RequestAsync<SignInResultEvent>(
+        using SignInReply result = await tcp.RequestAsync<SignInReply>(
             lease.Value,
             RequestOptions.Default.WithTimeout(5000).WithEncrypt(true),
             predicate: null,

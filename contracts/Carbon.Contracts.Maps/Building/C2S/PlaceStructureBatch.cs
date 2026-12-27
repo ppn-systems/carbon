@@ -8,7 +8,7 @@ namespace Carbon.Contracts.Maps.Building.C2S;
 
 /// <summary>
 /// Client places up to <see cref="MaxTiles"/> structure blueprints of one type and rotation in a drag action
-/// (line or rectangle). Answered with <c>MutationResultEvent</c>; accepted sites join the builder's queue (ADR-046).
+/// (line or rectangle). Answered with <c>MutationResult</c>; accepted sites join the builder's queue (ADR-046).
 /// </summary>
 [Packet]
 [GenerateFormatter]

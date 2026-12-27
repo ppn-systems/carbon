@@ -23,7 +23,7 @@ internal static class SignOutRequest
         {
             RequestOptions reqOpts = RequestOptions.Default.WithTimeout(2000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
             using PacketScope<SignOut> lease = PacketFactory<SignOut>.Acquire();
-            using MutationResultEvent _ = await tcp.RequestAsync<MutationResultEvent>(lease.Value, reqOpts, MutationReplies.SignOut, ct).ConfigureAwait(false);
+            using MutationResult _ = await tcp.RequestAsync<MutationResult>(lease.Value, reqOpts, MutationReplies.SignOut, ct).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

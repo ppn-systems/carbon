@@ -43,7 +43,7 @@ internal sealed class BuildPermissionRequest(SessionFeedback feedback)
         OpStatus status;
         try
         {
-            using MutationResultEvent answer = await tcp.RequestAsync<MutationResultEvent>(
+            using MutationResult answer = await tcp.RequestAsync<MutationResult>(
                 lease.Value, options, static r => r.RequestOpCode == MapOpCode.SetBuildAccess, CancellationToken.None).ConfigureAwait(false);
             status = answer.Status;
         }

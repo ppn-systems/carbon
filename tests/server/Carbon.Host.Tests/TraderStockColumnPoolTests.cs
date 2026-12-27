@@ -17,7 +17,7 @@ namespace Carbon.Host.Tests;
 /// <summary>
 /// <see cref="TraderStockColumns"/> uses Nalix <see cref="TypedObjectPool{T}"/> with
 /// <see cref="Nalix.Abstractions.IPoolable"/> and <see cref="Nalix.Abstractions.IPoolStateTracked"/>, exposing exact-length
-/// <see cref="ReadOnlyMemory{T}"/> slices so <c>TraderStockChangedEvent</c> dispatches allocate nothing in steady state.
+/// <see cref="ReadOnlyMemory{T}"/> slices so <c>OpenTraderReply</c> dispatches allocate nothing in steady state.
 /// </summary>
 public sealed class TraderStockColumnPoolTests(ITestOutputHelper output)
 {
@@ -97,7 +97,7 @@ public sealed class TraderStockColumnPoolTests(ITestOutputHelper output)
     {
         using ObjectPoolManager manager = new();
         TypedObjectPool<TraderStockColumns> pool = manager.GetTypedPool<TraderStockColumns>();
-        using TraderStockChangedEvent packet = new();
+        using OpenTraderReply packet = new();
         TraderStockSnapshot[] snapshots =
         [
             Snapshot(offers: 3, sells: 2, seed: 1),
@@ -114,7 +114,7 @@ public sealed class TraderStockColumnPoolTests(ITestOutputHelper output)
 
     private static void SendOnce(
         TypedObjectPool<TraderStockColumns> pool,
-        TraderStockChangedEvent packet,
+        OpenTraderReply packet,
         TraderStockSnapshot[] snapshots)
     {
         for (int i = 0; i < snapshots.Length; i++)
@@ -122,7 +122,7 @@ public sealed class TraderStockColumnPoolTests(ITestOutputHelper output)
             ref readonly TraderStockSnapshot snapshot = ref snapshots[i];
             TraderStockColumns columns = pool.Get();
             columns.CopyFrom(in snapshot);
-            CommerceOutboundSink.PopulateTraderStockChangedEvent(
+            CommerceOutboundSink.PopulateOpenTraderReply(
                 packet,
                 snapshot.TraderNetworkId,
                 snapshot.Kind,

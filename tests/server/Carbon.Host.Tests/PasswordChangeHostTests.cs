@@ -81,7 +81,7 @@ public sealed class PasswordChangeHostTests
             using TcpSession stranger = await ConnectAsync(port).ConfigureAwait(true);
             using (RegisterAccount taken = new() { Username = Owner, Password = Old, ClientProtocolVersion = WireProtocol.Version })
             {
-                using SignInResultEvent refused = await stranger.RequestAsync<SignInResultEvent>(taken, s_request).ConfigureAwait(true);
+                using SignInReply refused = await stranger.RequestAsync<SignInReply>(taken, s_request).ConfigureAwait(true);
                 refused.Status.Should().Be(AuthStatus.AccountExists);
             }
 
@@ -105,7 +105,7 @@ public sealed class PasswordChangeHostTests
     {
         TcpSession tcp = await ConnectAsync(port).ConfigureAwait(true);
         using SignIn login = new() { Username = Owner, Password = OwnerPassword(directory), ClientProtocolVersion = WireProtocol.Version };
-        using SignInResultEvent account = await tcp.RequestAsync<SignInResultEvent>(login, s_request).ConfigureAwait(true);
+        using SignInReply account = await tcp.RequestAsync<SignInReply>(login, s_request).ConfigureAwait(true);
         account.Status.Should().Be(AuthStatus.Ok);
         return tcp;
     }
@@ -114,7 +114,7 @@ public sealed class PasswordChangeHostTests
     {
         TcpSession tcp = await ConnectAsync(port).ConfigureAwait(true);
         using RegisterAccount register = new() { Username = name, Password = Old, ClientProtocolVersion = WireProtocol.Version };
-        using SignInResultEvent account = await tcp.RequestAsync<SignInResultEvent>(register, s_request).ConfigureAwait(true);
+        using SignInReply account = await tcp.RequestAsync<SignInReply>(register, s_request).ConfigureAwait(true);
         account.Status.Should().Be(AuthStatus.Ok);
         return tcp;
     }
@@ -174,7 +174,7 @@ public sealed class PasswordChangeHostTests
         using TcpSession changer = await ConnectAsync(port).ConfigureAwait(true);
         using (RegisterAccount register = new() { Username = Name, Password = Old, ClientProtocolVersion = WireProtocol.Version })
         {
-            using SignInResultEvent account = await changer.RequestAsync<SignInResultEvent>(register, s_request).ConfigureAwait(true);
+            using SignInReply account = await changer.RequestAsync<SignInReply>(register, s_request).ConfigureAwait(true);
             account.Status.Should().Be(AuthStatus.Ok);
         }
 
@@ -204,7 +204,7 @@ public sealed class PasswordChangeHostTests
         using TcpSession after = await ConnectAsync(port).ConfigureAwait(true);
         using (SignInWithToken byToken = new() { Token = otherToken, ClientProtocolVersion = WireProtocol.Version })
         {
-            using SignInResultEvent refused = await after.RequestAsync<SignInResultEvent>(byToken, s_request).ConfigureAwait(true);
+            using SignInReply refused = await after.RequestAsync<SignInReply>(byToken, s_request).ConfigureAwait(true);
             refused.Status.Should().Be(AuthStatus.InvalidCredentials);
         }
 
@@ -215,7 +215,7 @@ public sealed class PasswordChangeHostTests
     private static async Task<AuthStatus> SignInAsync(TcpSession tcp, string password)
     {
         using SignIn login = new() { Username = Name, Password = password, ClientProtocolVersion = WireProtocol.Version };
-        using SignInResultEvent result = await tcp.RequestAsync<SignInResultEvent>(login, s_request).ConfigureAwait(true);
+        using SignInReply result = await tcp.RequestAsync<SignInReply>(login, s_request).ConfigureAwait(true);
         return result.Status;
     }
 

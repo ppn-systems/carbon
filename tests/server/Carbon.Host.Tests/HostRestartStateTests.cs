@@ -93,7 +93,7 @@ public sealed class HostRestartStateTests
 
                     // A new character already holds the first quest, to gather wood; turning it in pays and closes it.
                     using QuestCommand turnIn = new() { Action = QuestAction.TurnIn };
-                    using MutationResultEvent turnedIn = await tcp.RequestAsync<MutationResultEvent>(turnIn, s_request).ConfigureAwait(true);
+                    using MutationResult turnedIn = await tcp.RequestAsync<MutationResult>(turnIn, s_request).ConfigureAwait(true);
                     turnedIn.Status.Should().Be(OpStatus.Ok);
                     await Eventually.UntilAsync(() => pushes.Quest.Completed == 1, "the quest is closed").ConfigureAwait(true);
 
@@ -269,7 +269,7 @@ public sealed class HostRestartStateTests
             BodyType = look.BodyType,
             AppearanceOptions = look.ToOptionArray(),
         };
-        using MutationResultEvent created = await tcp.RequestAsync<MutationResultEvent>(create, s_request).ConfigureAwait(true);
+        using MutationResult created = await tcp.RequestAsync<MutationResult>(create, s_request).ConfigureAwait(true);
         created.Status.Should().Be(OpStatus.Ok);
     }
 
@@ -282,7 +282,7 @@ public sealed class HostRestartStateTests
             Password = (await File.ReadAllTextAsync(file).ConfigureAwait(true)).Trim(),
             ClientProtocolVersion = WireProtocol.Version,
         };
-        using SignInResultEvent account = await tcp.RequestAsync<SignInResultEvent>(login, s_request).ConfigureAwait(true);
+        using SignInReply account = await tcp.RequestAsync<SignInReply>(login, s_request).ConfigureAwait(true);
         account.Status.Should().Be(AuthStatus.Ok);
     }
 

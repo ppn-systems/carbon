@@ -161,7 +161,7 @@ public sealed class OneWayRateLimitTests
         RequestOptions options = RequestOptions.Default.WithTimeout(15_000).WithEncrypt(true).WithFailOnDirective(true);
 
         using RegisterAccount register = new() { Username = name, Password = "ratelimit-test-password", ClientProtocolVersion = WireProtocol.Version };
-        using SignInResultEvent account = await tcp.RequestAsync<SignInResultEvent>(register, options).ConfigureAwait(true);
+        using SignInReply account = await tcp.RequestAsync<SignInReply>(register, options).ConfigureAwait(true);
         account.Status.Should().Be(AuthStatus.Ok);
 
         CharacterLook look = TestLooks.Human;
@@ -172,7 +172,7 @@ public sealed class OneWayRateLimitTests
             BodyType = look.BodyType,
             AppearanceOptions = look.ToOptionArray(),
         };
-        using MutationResultEvent created = await tcp.RequestAsync<MutationResultEvent>(create, options).ConfigureAwait(true);
+        using MutationResult created = await tcp.RequestAsync<MutationResult>(create, options).ConfigureAwait(true);
         created.Status.Should().Be(OpStatus.Ok);
 
         Guid characterId = Guid.Empty;

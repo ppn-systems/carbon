@@ -19,7 +19,7 @@ internal sealed class TokenSignIn(Bytes32 token) : SignInWay
 
     public override AuthenticationStatus Accepted => AuthenticationStatus.SignedIn;
 
-    public override Task<SignInResultEvent> AskAsync(TcpSession tcp, RequestOptions reqOpts, CancellationToken ct) =>
+    public override Task<SignInReply> AskAsync(TcpSession tcp, RequestOptions reqOpts, CancellationToken ct) =>
         SignInRequests.WithTokenAsync(tcp, reqOpts, token, ct);
 
     public override void Keep(RememberedSignIn signIn, string host, ushort port) => signIn.KeepToken(host, port, token);

@@ -40,7 +40,7 @@ internal sealed class CommerceOutboundSink : ICommerceOutboundSink
     }
 
     /// <inheritdoc/>
-    public void SendTraderStockChangedEvent(ulong connectionId, in TraderStockSnapshot stock)
+    public void SendOpenTraderReply(ulong connectionId, in TraderStockSnapshot stock)
     {
         if (!_sender.TryResolveConnection(connectionId, out IConnection? conn) || conn is null)
         {
@@ -58,7 +58,7 @@ internal sealed class CommerceOutboundSink : ICommerceOutboundSink
             columns.CopyFrom(in stock);
         }
 
-        _ = DispatchTraderStockChangedEventAsync(
+        _ = DispatchOpenTraderReplyAsync(
             conn,
             stock.TraderNetworkId,
             stock.Kind,
@@ -103,7 +103,7 @@ internal sealed class CommerceOutboundSink : ICommerceOutboundSink
         }
     }
 
-    private static async Task DispatchTraderStockChangedEventAsync(
+    private static async Task DispatchOpenTraderReplyAsync(
         IConnection connection,
         ulong traderNetworkId,
         TraderKind kind,
@@ -117,8 +117,8 @@ internal sealed class CommerceOutboundSink : ICommerceOutboundSink
     {
         try
         {
-            using PacketScope<TraderStockChangedEvent> lease = PacketFactory<TraderStockChangedEvent>.Acquire();
-            PopulateTraderStockChangedEvent(lease.Value, traderNetworkId, kind, epoch, secondsUntilRestock, canRepair, currency, columns);
+            using PacketScope<OpenTraderReply> lease = PacketFactory<OpenTraderReply>.Acquire();
+            PopulateOpenTraderReply(lease.Value, traderNetworkId, kind, epoch, secondsUntilRestock, canRepair, currency, columns);
             try
             {
                 await StreamSender.WriteAsync(connection, lease.Value).ConfigureAwait(false);
@@ -130,7 +130,7 @@ internal sealed class CommerceOutboundSink : ICommerceOutboundSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(TraderStockChangedEvent), ex);
+            sender.Report(nameof(OpenTraderReply), ex);
         }
         finally
         {
@@ -141,8 +141,8 @@ internal sealed class CommerceOutboundSink : ICommerceOutboundSink
         }
     }
 
-    internal static void PopulateTraderStockChangedEvent(
-        TraderStockChangedEvent pkt,
+    internal static void PopulateOpenTraderReply(
+        OpenTraderReply pkt,
         ulong traderNetworkId,
         TraderKind kind,
         long epoch,
@@ -165,7 +165,7 @@ internal sealed class CommerceOutboundSink : ICommerceOutboundSink
         pkt.Currency = currency;
     }
 
-    internal static void ClearTraderStockColumns(TraderStockChangedEvent pkt)
+    internal static void ClearTraderStockColumns(OpenTraderReply pkt)
     {
         pkt.ItemIds = ReadOnlyMemory<ushort>.Empty;
         pkt.UnitPrices = ReadOnlyMemory<int>.Empty;

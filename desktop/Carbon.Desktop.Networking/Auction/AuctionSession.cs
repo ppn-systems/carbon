@@ -16,7 +16,7 @@ namespace Carbon.Desktop.Networking.Auction;
 
 /// <summary>
 /// The auction house (ADR-086): sends the three auction requests and keeps the latest <see cref="ListAuctionsReply"/> and
-/// <see cref="OwnAuctionsChangedEvent"/> pushes (network thread) while the player wants the window.
+/// <see cref="OwnAuctionsReply"/> (network thread) while the player wants the window.
 /// </summary>
 /// <param name="outbox">Where it sends from.</param>
 internal sealed class AuctionSession(PacketOutbox outbox) : SessionFeature, IAuctionSession
@@ -145,7 +145,7 @@ internal sealed class AuctionSession(PacketOutbox outbox) : SessionFeature, IAuc
 
     /// <summary>Takes the pushed own listings, claim box and terms (network thread).</summary>
     /// <param name="pkt">The packet.</param>
-    public void OnOwnStatus(OwnAuctionsChangedEvent pkt)
+    public void OnOwnStatus(OwnAuctionsReply pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         lock (_gate)
@@ -173,7 +173,7 @@ internal sealed class AuctionSession(PacketOutbox outbox) : SessionFeature, IAuc
 
     /// <summary>Takes a reply (network thread).</summary>
     /// <param name="pkt">The packet.</param>
-    public void OnResult(AuctionResultEvent pkt)
+    public void OnResult(AuctionOutcomeReply pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         AuctionSearch? again = null;
@@ -247,7 +247,7 @@ internal sealed class AuctionSession(PacketOutbox outbox) : SessionFeature, IAuc
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
     {
         subscriptions.Add(tcp.On<ListAuctionsReply>(this.OnPage));
-        subscriptions.Add(tcp.On<OwnAuctionsChangedEvent>(this.OnOwnStatus));
-        subscriptions.Add(tcp.On<AuctionResultEvent>(this.OnResult));
+        subscriptions.Add(tcp.On<OwnAuctionsReply>(this.OnOwnStatus));
+        subscriptions.Add(tcp.On<AuctionOutcomeReply>(this.OnResult));
     }
 }

@@ -10,7 +10,7 @@ namespace Carbon.Contracts.Items.Traders.C2S;
 /// <summary>
 /// Client confirms its sell basket at a nearby trader (ADR-025 D18): parallel lists of bag slot, the item the player saw
 /// in it and the units to sell, plus the total gold the window showed. The server recomputes every price and sells all
-/// lines or none. Answered with <see cref="TradeBatchResultEvent"/>.
+/// lines or none. Answered with <see cref="TradeWithTraderReply"/>.
 /// </summary>
 [Packet]
 [GenerateFormatter]

@@ -7,7 +7,7 @@ using Nalix.Codec.DataFrames;
 namespace Carbon.Contracts.Maps.Doors.C2S;
 
 /// <summary>
-/// Client opens or closes the door on a tile. Answered with <c>MutationResultEvent</c>.
+/// Client opens or closes the door on a tile. Answered with <c>MutationResult</c>.
 /// </summary>
 [Packet]
 [GenerateFormatter]

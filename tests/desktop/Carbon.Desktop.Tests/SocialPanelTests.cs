@@ -55,7 +55,7 @@ public sealed class SocialPanelTests
         session.OnBlockedListChangedEvent(blocked);
         session.Snapshot.BlockedPlayersOrEmpty.Should().Equal("Adam", "Zara");
 
-        using GuildDirectoryChangedEvent dir = new()
+        using ListGuildsReply dir = new()
         {
             Page = 0,
             TotalGuilds = 1,
@@ -74,7 +74,7 @@ public sealed class SocialPanelTests
             Notices = ["Welcome"],
             AppliedGuildTags = ["RL"],
         };
-        session.OnGuildDirectoryChangedEvent(dir);
+        session.OnListGuildsReply(dir);
         session.Snapshot.DirectoryOrEmpty.Entries.Should().ContainSingle();
         session.Snapshot.HasAppliedTo("rl").Should().BeTrue();
         session.Snapshot.HasAppliedTo("KN").Should().BeFalse();

@@ -31,7 +31,7 @@ Generated tile-built settlements, deterministic restocking traders, and village 
 - **Deterministic Epochs**: `epoch = floor((unixSeconds + jitter(trader)) / period)`. Stock is rolled deterministically from `(secretKey, traderKey, epoch, profile, style)` via `TraderStockRoller` (ADR-026); only sold quantities (`TraderBook`) persist in `trader_stock`.
 - **Server & Wire**: `TradeService` drains commands on world tick to `TraderCounter` (175 px reach, with no rock, wall, door or step in height between; [ADR-174](../adr/ADR-174-what-the-hand-reaches.md)).
   - C2S: `OpenTrader` (`0x50C0`), `SellItemsToTrader` (`0x50C2`), `BuyItemsFromTrader` (`0x50C4`) — atomic batch validation with `PricesChanged` / `Conflict` guards.
-  - S2C: `TraderStockChangedEvent` (`0x58C0`), `TradeBatchResultEvent` (`0x58C1`).
+  - S2C: `OpenTraderReply` (`0x58C0`), `TradeWithTraderReply` (`0x58C1`).
 - **Blacksmith Repair & Forge**: Repairs use `RepairItem` (`0x50A2`, [ADR-028](../adr/ADR-028-material-repair-per-item.md)); **Enhance…** opens the forge window (`U`, [ADR-024](../adr/ADR-024-forge-enhancement-outcomes.md)).
 - **Desktop**: `TradeModalWidget` + `TradeBasket` (its `SaleBasket` and `PurchaseCart`) + `TraderSession`.
 

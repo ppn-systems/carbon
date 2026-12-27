@@ -22,7 +22,7 @@ namespace Carbon.Architecture.Tests;
 
 /// <summary>
 /// ADR-038 D2: every packet on the wire has a sender and a handler. A C2S packet is sent by the client and handled by
-/// a server <c>[PacketOpcode]</c> handler. Every other packet (S2C, and the shared <c>MutationResultEvent</c>) is sent by
+/// a server <c>[PacketOpcode]</c> handler. Every other packet (S2C, and the shared <c>MutationResult</c>) is sent by
 /// the server and received by the client through <c>On&lt;T&gt;</c>, <c>RequestAsync&lt;T&gt;</c> or
 /// <c>StreamAsync&lt;T&gt;</c> (or the client's <c>StreamAnsweredAsync&lt;T&gt;</c>). A packet that loses either end is dead and is retired (opcode and type), not kept.
 /// </summary>

@@ -8,7 +8,7 @@ using Nalix.Codec.DataFrames;
 namespace Carbon.Contracts.Maps.Shrines.C2S;
 
 /// <summary>
-/// The client prays at the shrine prop on a tile (ADR-126 D10). Answered with a <c>MutationResultEvent</c>; an accepted
+/// The client prays at the shrine prop on a tile (ADR-126 D10). Answered with a <c>MutationResult</c>; an accepted
 /// prayer also pushes <see cref="ShrineChangedEvent"/>.
 /// </summary>
 [Packet]

@@ -37,7 +37,7 @@ internal sealed class RespawnRequests(Func<TcpSession?> tcp, SessionFeedback fee
         lease.Value.Mode = mode;
         try
         {
-            using MutationResultEvent reply = await tcp.RequestAsync<MutationResultEvent>(lease.Value, options, MutationReplies.RespawnCharacter, CancellationToken.None).ConfigureAwait(false);
+            using MutationResult reply = await tcp.RequestAsync<MutationResult>(lease.Value, options, MutationReplies.RespawnCharacter, CancellationToken.None).ConfigureAwait(false);
             return reply.Status;
         }
         catch (RequestRejectedException ex)

@@ -74,7 +74,7 @@ public sealed class AuctionPacketTests
     [Fact]
     public void OwnStatusAndResult_RoundTrip_KeepEveryField()
     {
-        using OwnAuctionsChangedEvent status = new()
+        using OwnAuctionsReply status = new()
         {
             FeePercent = 2,
             TaxPercent = 5,
@@ -94,9 +94,9 @@ public sealed class AuctionPacketTests
             EnchantCounts = [1, 0],
             Sockets = [0x0401, 0],
         };
-        using OwnAuctionsChangedEvent copy = OwnAuctionsChangedEvent.Deserialize(status.Serialize());
-        using AuctionResultEvent result = new() { Request = AuctionRequestKind.Buy, Result = AuctionResultCode.PriceChanged, Id = 42UL };
-        using AuctionResultEvent answered = AuctionResultEvent.Deserialize(result.Serialize());
+        using OwnAuctionsReply copy = OwnAuctionsReply.Deserialize(status.Serialize());
+        using AuctionOutcomeReply result = new() { Request = AuctionRequestKind.Buy, Result = AuctionResultCode.PriceChanged, Id = 42UL };
+        using AuctionOutcomeReply answered = AuctionOutcomeReply.Deserialize(result.Serialize());
 
         Assert.Equal(
             (status.FeePercent, status.TaxPercent, status.MinFee, status.MinPrice, status.MaxPrice, status.MaxListings, status.ListingCount),

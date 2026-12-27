@@ -10,19 +10,19 @@ namespace Carbon.Contracts.Items.Traders.S2C;
 
 /// <summary>
 /// Server reply to <see cref="SellItemsToTrader"/> and <see cref="BuyItemsFromTrader"/> (ADR-025 D18).
-/// On success the changed slots, the wallet and a fresh <see cref="TraderStockChangedEvent"/> arrive first; on failure nothing
+/// On success the changed slots, the wallet and a fresh <see cref="OpenTraderReply"/> arrive first; on failure nothing
 /// changed, and a <see cref="TradeBatchError.PricesChanged"/> refusal is preceded by a fresh stock to re-confirm against.
 /// </summary>
 [Packet]
 [GenerateFormatter]
 [SerializePackable(SerializeLayout.Explicit)]
-public sealed partial class TradeBatchResultEvent : PacketBase<TradeBatchResultEvent>, IPacketStaticOpcode
+public sealed partial class TradeWithTraderReply : PacketBase<TradeWithTraderReply>, IPacketStaticOpcode
 {
     /// <summary>Value of <see cref="Line"/> when no single line is to blame.</summary>
     public const byte NoLine = byte.MaxValue;
 
     /// <inheritdoc/>
-    public static ushort StaticOpCode => ItemOpCode.TradeBatchResultEvent;
+    public static ushort StaticOpCode => ItemOpCode.TradeWithTraderReply;
 
     /// <summary>Network id of the trader NPC.</summary>
     [SerializeOrder(0)]

@@ -9,7 +9,7 @@ namespace Carbon.Contracts.Items.Auctions.C2S;
 
 /// <summary>
 /// Asks for one page of listings (ADR-086 D8). Answered by <see cref="ListAuctionsReply"/> and an
-/// <see cref="OwnAuctionsChangedEvent"/>.
+/// <see cref="OwnAuctionsReply"/>.
 /// </summary>
 [Packet]
 [GenerateFormatter]

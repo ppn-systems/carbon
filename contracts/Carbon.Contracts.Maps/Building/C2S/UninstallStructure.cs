@@ -8,7 +8,7 @@ namespace Carbon.Contracts.Maps.Building.C2S;
 
 /// <summary>
 /// Client requests uninstalling a minifiable structure back into its kit item at (<see cref="TileX"/>, <see cref="TileY"/>).
-/// Answered with <c>MutationResultEvent</c>.
+/// Answered with <c>MutationResult</c>.
 /// </summary>
 [Packet]
 [GenerateFormatter]

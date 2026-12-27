@@ -887,7 +887,7 @@ public sealed class WindowAllocationTests : IDisposable
         social.OnFriendListChangedEvent(friends);
         using BlockedListChangedEvent blocked = new() { Names = ["Zara", "Adam"] };
         social.OnBlockedListChangedEvent(blocked);
-        using GuildDirectoryChangedEvent directory = new()
+        using ListGuildsReply directory = new()
         {
             TotalGuilds = 2,
             TotalAllGuilds = 2,
@@ -904,7 +904,7 @@ public sealed class WindowAllocationTests : IDisposable
             Notices = ["Welcome", string.Empty],
             AppliedGuildTags = ["HE"],
         };
-        social.OnGuildDirectoryChangedEvent(directory);
+        social.OnListGuildsReply(directory);
         if (!inGuild)
         {
             return;

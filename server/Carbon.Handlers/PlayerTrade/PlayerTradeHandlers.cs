@@ -18,7 +18,7 @@ namespace Carbon.Handlers.PlayerTrade;
 /// <summary>Player-to-player trade (ADR-059).</summary>
 /// <remarks>
 /// Requests are queued on the world tick (ADR-017); the trade state is pushed to both
-/// players with PlayerTradeChangedEvent, so these handlers reply with a MutationResultEvent only when the world refused the request.
+/// players with PlayerTradeChangedEvent, so these handlers reply with a MutationResult only when the world refused the request.
 /// The packet rate limits only stop floods: the gameplay limit (3 requests a minute) is the world's.
 /// </remarks>
 [PacketHandler("Carbon.PlayerTrade")]

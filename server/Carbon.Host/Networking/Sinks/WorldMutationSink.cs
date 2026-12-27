@@ -102,15 +102,15 @@ internal sealed class WorldMutationSink : IWorldMutationSink
     {
         try
         {
-            using PacketScope<MutationResultEvent> lease = PacketFactory<MutationResultEvent>.Acquire();
-            MutationResultEvent pkt = lease.Value;
+            using PacketScope<MutationResult> lease = PacketFactory<MutationResult>.Acquire();
+            MutationResult pkt = lease.Value;
             pkt.Status = status;
             pkt.RequestOpCode = MapOpCode.PlaceStructure;
             await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(MutationResultEvent), ex);
+            sender.Report(nameof(MutationResult), ex);
         }
     }
 

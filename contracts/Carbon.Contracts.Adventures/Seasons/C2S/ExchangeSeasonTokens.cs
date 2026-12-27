@@ -8,7 +8,7 @@ namespace Carbon.Contracts.Adventures.Seasons.C2S;
 
 /// <summary>
 /// The client trades event tokens at the festival keeper (ADR-109 D3). The server answers with a
-/// <c>MutationResultEvent</c> and sends the changed bag slots.
+/// <c>MutationResult</c> and sends the changed bag slots.
 /// </summary>
 [Packet]
 [GenerateFormatter]

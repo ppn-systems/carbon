@@ -14,10 +14,10 @@ namespace Carbon.Contracts.Identity.SignIn.S2C;
 [Packet]
 [GenerateFormatter]
 [SerializePackable(SerializeLayout.Explicit)]
-public sealed partial class SignInResultEvent : PacketBase<SignInResultEvent>, IPacketStaticOpcode
+public sealed partial class SignInReply : PacketBase<SignInReply>, IPacketStaticOpcode
 {
     /// <inheritdoc/>
-    public static ushort StaticOpCode => IdentityOpCode.SignInResultEvent;
+    public static ushort StaticOpCode => IdentityOpCode.SignInReply;
 
     /// <summary>Authentication result status.</summary>
     [SerializeOrder(0)]
