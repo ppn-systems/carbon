@@ -892,7 +892,7 @@ def main():
         for author, title, slug in sorted({(m[0], m[1], m[2]) for m in MUSIC.values()}):
             f.write(f"  {author} - {title} - {CC0} - {OGA}{slug}\n")
         f.write(f"  original, Carbon - procedural sounds synthesized by tools/audio/build_audio_assets.py - {CC0}\n\n")
-        f.write("Runtime libraries (not audio assets): OpenAL Soft (LGPL-2.0-or-later, dynamically loaded, replaceable), NVorbis (MIT), Silk.NET OpenAL bindings (MIT). See docs/audio.md.\n\n")
+        f.write("Runtime libraries (not audio assets): OpenAL Soft (LGPL-2.0-or-later, dynamically loaded, replaceable), NVorbis (MIT), Silk.NET OpenAL bindings (MIT). See docs/technical/audio.md.\n\n")
         f.write("Files (path | author | source | license | note)\n")
         for credit in sorted(credits):
             f.write(credit_line(*credit))

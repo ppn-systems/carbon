@@ -18,7 +18,7 @@ public sealed class EquipmentLevelRequirementTests
 {
     private static readonly ItemRules s_rules = ItemRules.LoadShippedDefaults();
 
-    // Tier -> required level (docs/progression.md). Starter-granted gear is deliberately level 1.
+    // Tier -> required level (docs/gameplay/progression.md). Starter-granted gear is deliberately level 1.
     private static readonly Dictionary<int, int> s_tierLevels = new() { [1] = 1, [2] = 8, [3] = 20, [4] = 35, [5] = 55, [6] = 75 };
     private static readonly HashSet<string> s_starterOverrides = ["iron_sword", "arcane_staff"];
 

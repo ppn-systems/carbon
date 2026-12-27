@@ -22,7 +22,7 @@ public sealed class SurvivalConfigTests
         NeedsConfig config = NeedsConfig.LoadFromJson(File.ReadAllText(SurvivalTestWorld.FindConfigFile("needs.json")));
 
         float walkingMinutesToStarving = config.FoodMax / (config.FoodDecayPerMinute * config.FoodActivity.Walking);
-        walkingMinutesToStarving.Should().BeApproximately(60f, 0.1f, "docs/survival-needs.md documents 60 minutes");
+        walkingMinutesToStarving.Should().BeApproximately(60f, 0.1f, "docs/world/survival-needs.md documents 60 minutes");
         (1f / config.MalnutritionGainPerMinute).Should().BeApproximately(10f, 0.001f, "starving → death in 10 minutes");
         config.UrgentlyHungryThreshold.Should().BeLessThan(config.HungryThreshold);
         config.FullThreshold.Should().BeInRange(config.HungryThreshold, 1f);
