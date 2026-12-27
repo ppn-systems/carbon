@@ -62,14 +62,14 @@ public sealed class GameplayCommandSenderTests
     }
 
     [Fact]
-    public async Task SendStructurePlaceAsync_Always_SendsTypeAndRotationAsBytes()
+    public async Task SendStructurePlaceAsync_Always_SendsTypeAndRotationAsTheirEnums()
     {
         RecordingTransport transport = new();
 
         await new GameplayCommandSender(transport).SendStructurePlaceAsync(-3, 8, StructureKind.WoodDoor, StructureRotation.East);
 
         transport.Sent.Should().ContainSingle().Which.Should().Be(
-            new Sent("tcp", null, null, $"place -3 8 {(byte)StructureKind.WoodDoor} {(byte)StructureRotation.East}"));
+            new Sent("tcp", null, null, $"place -3 8 {StructureKind.WoodDoor} {StructureRotation.East}"));
     }
 
     [Fact]
