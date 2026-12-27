@@ -19,7 +19,7 @@ internal static class MoonPhaseWords
     /// <summary>Reads <c>query</c>, a phase by name or index, or <c>auto</c>.</summary>
     public static bool TryRead(string word, out MoonRequest request)
     {
-        request = new MoonRequest(IsQuery: false, WorldEnvironmentSync.AutoMoonPhase);
+        request = new MoonRequest(IsQuery: false, WorldEnvironmentChangedEvent.AutoMoonPhase);
         if (string.IsNullOrWhiteSpace(word))
         {
             return false;
@@ -73,7 +73,7 @@ internal static class MoonPhaseWords
                 break;
         }
 
-        request = new MoonRequest(IsQuery: false, WorldEnvironmentSync.EncodeMoonPhaseOverride(phase));
+        request = new MoonRequest(IsQuery: false, WorldEnvironmentChangedEvent.EncodeMoonPhaseOverride(phase));
         return true;
     }
 }

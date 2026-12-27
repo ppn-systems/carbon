@@ -279,8 +279,8 @@ public sealed class UnderwaterViewTests
     public void ViewAt_AfterAnOxygenSync_CarriesTheServersBreathAndThePredictedDepth()
     {
         WaterSession water = new();
-        using PlayerOxygenSync sync = new() { OxygenMs = 12_500U, MaxOxygenMs = 30_000U };
-        water.OnPlayerOxygenSync(sync);
+        using PlayerOxygenChangedEvent sync = new() { OxygenMs = 12_500U, MaxOxygenMs = 30_000U };
+        water.OnPlayerOxygenChangedEvent(sync);
         ChunkWorld2D world = CreateLake();
 
         WaterView view = water.ViewAt(world, Centre(10));

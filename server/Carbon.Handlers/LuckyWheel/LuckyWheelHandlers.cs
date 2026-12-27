@@ -29,19 +29,19 @@ public sealed class LuckyWheelHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x60E0</c>. Queues a <c>1x</c> or <c>10x</c> Lucky Wheel spin and answers with <see cref="LuckyWheelSpinResult"/> (ADR-082).</summary>
-    [PacketOpcode(AdventureOpCode.LuckyWheelSpinRequest)]
+    /// <summary>Opcode <c>0x60E0</c>. Queues a <c>1x</c> or <c>10x</c> Lucky Wheel spin and answers with <see cref="SpinLuckyWheelReply"/> (ADR-082).</summary>
+    [PacketOpcode(AdventureOpCode.SpinLuckyWheel)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
     [PacketTimeout(5_000)]
-    public async ValueTask HandleLuckyWheelSpinRequestAsync(IPacketContext<LuckyWheelSpinRequest> context)
+    public async ValueTask HandleSpinLuckyWheelAsync(IPacketContext<SpinLuckyWheel> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        LuckyWheelSpinRequest request = context.Packet;
+        SpinLuckyWheel request = context.Packet;
         ulong npcNetworkId = request.NpcNetworkId;
         byte spinCount = request.SpinCount;
         LuckyWheelSpinReceipt receipt = await _wheel.Resolve(connectionId).SubmitLuckyWheelSpinAsync(
@@ -49,8 +49,8 @@ public sealed class LuckyWheelHandlers
             npcNetworkId,
             spinCount).ConfigureAwait(false);
 
-        using PacketScope<LuckyWheelSpinResult> lease = PacketFactory<LuckyWheelSpinResult>.Acquire();
-        LuckyWheelSpinResult reply = lease.Value;
+        using PacketScope<SpinLuckyWheelReply> lease = PacketFactory<SpinLuckyWheelReply>.Acquire();
+        SpinLuckyWheelReply reply = lease.Value;
         reply.Status = receipt.Status;
         reply.Error = receipt.IsOk
             ? LuckyWheelError.None

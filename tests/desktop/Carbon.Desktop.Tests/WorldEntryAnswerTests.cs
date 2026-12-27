@@ -54,7 +54,7 @@ public sealed partial class WorldEntryAnswerTests
         TcpSession tcp = client.Connection.Tcp!;
         for (int i = 0; i < Attempts; i++)
         {
-            using PacketScope<InventoryRequest> lease = PacketFactory<InventoryRequest>.Acquire();
+            using PacketScope<ListInventory> lease = PacketFactory<ListInventory>.Acquire();
             await tcp.SendAsync(lease.Value, tcp.State.EncryptionEnabled, CancellationToken.None).ConfigureAwait(true);
         }
 
@@ -79,8 +79,8 @@ public sealed partial class WorldEntryAnswerTests
 
         Func<Task> request = async () =>
         {
-            using PacketScope<InventoryRequest> lease = PacketFactory<InventoryRequest>.Acquire();
-            await foreach (InventorySlotItem item in tcp.StreamAnsweredAsync<InventorySlotItem>(lease.Value, options).ConfigureAwait(false))
+            using PacketScope<ListInventory> lease = PacketFactory<ListInventory>.Acquire();
+            await foreach (ListInventoryReply item in tcp.StreamAnsweredAsync<ListInventoryReply>(lease.Value, options).ConfigureAwait(false))
             {
                 item.Dispose();
             }

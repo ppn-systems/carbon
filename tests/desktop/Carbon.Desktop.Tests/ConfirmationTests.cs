@@ -110,7 +110,7 @@ public sealed class ConfirmationTests : IDisposable
     }
 
     [Fact]
-    public void MailSend_DoubleClick_DoesNotSend_AndAChangedLetterAsksAgain()
+    public void SendMail_DoubleClick_DoesNotSend_AndAChangedLetterAsksAgain()
     {
         _hud.MailWindow.Show(new MailContents(0, 0, [], 20L, 30L, 2, 100_000L));
         _hud.MailWindow.View.Tab = MailTab.Write;

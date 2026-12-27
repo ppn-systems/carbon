@@ -9,7 +9,7 @@ public interface IWorldVisibilityService
 {
     /// <summary>
     /// Resets AoI visibility tracking for <paramref name="connectionId"/> so every entity currently in view
-    /// re-emits <c>EntitySpawn</c> on the next fixed tick.
+    /// re-emits <c>EntityEnteredViewEvent</c> on the next fixed tick.
     /// </summary>
     void RefreshPlayerVisibility(ulong connectionId);
 }

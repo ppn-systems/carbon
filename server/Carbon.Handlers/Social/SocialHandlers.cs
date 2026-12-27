@@ -81,15 +81,15 @@ public sealed class SocialHandlers
     /// <summary>Opcode <c>0x70A2</c>. Queries the ranked guild directory and leaderboard.</summary>
     /// <param name="context">The packet context.</param>
     /// <returns>A task that completes when the response page is queued.</returns>
-    [PacketOpcode(SocialOpCode.GuildDirectoryRequest)]
+    [PacketOpcode(SocialOpCode.ListGuilds)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(15, 10)]
-    public async ValueTask HandleGuildDirectoryRequestAsync(IPacketContext<GuildDirectoryRequest> context)
+    public async ValueTask HandleListGuildsAsync(IPacketContext<ListGuilds> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        GuildDirectoryRequest p = context.Packet;
+        ListGuilds p = context.Packet;
         string searchQuery = p.SearchQuery;
         GuildDirectorySort sort = p.Sort;
         ushort page = p.Page;
@@ -130,7 +130,7 @@ public sealed class SocialHandlers
             return;
         }
 
-        // Every refusal of the war rules goes out as a GuildWarStatus.
+        // Every refusal of the war rules goes out as a GuildWarChangedEvent.
         _ = await _wars.SubmitGuildWarCommandAsync(connectionId, action, tag).ConfigureAwait(false);
     }
 }

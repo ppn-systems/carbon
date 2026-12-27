@@ -39,15 +39,15 @@ public sealed class TravelHandlers
     }
 
     /// <summary>Opcode <c>0x30A0</c>. Requests boarding a world portal or Skyhaven airship/balloon dock (ADR-050).</summary>
-    [PacketOpcode(MapOpCode.PortalInteract)]
+    [PacketOpcode(MapOpCode.UsePortal)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
     [PacketTimeout(5_000)]
-    public async ValueTask HandlePortalInteractAsync(IPacketContext<PortalInteract> context)
+    public async ValueTask HandleUsePortalAsync(IPacketContext<UsePortal> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        PortalInteract req = context.Packet;
+        UsePortal req = context.Packet;
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
@@ -55,7 +55,7 @@ public sealed class TravelHandlers
         string targetWorldId = req.TargetWorldId ?? string.Empty;
         if (string.IsNullOrWhiteSpace(targetWorldId))
         {
-            await PacketReplies.SendMutationAsync(sender, OpStatus.Invalid, MapOpCode.PortalInteract, ct).ConfigureAwait(false);
+            await PacketReplies.SendMutationAsync(sender, OpStatus.Invalid, MapOpCode.UsePortal, ct).ConfigureAwait(false);
             return;
         }
 
@@ -70,12 +70,12 @@ public sealed class TravelHandlers
 
         if (outcome.Status != OpStatus.Ok)
         {
-            await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.PortalInteract, ct).ConfigureAwait(false);
+            await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.UsePortal, ct).ConfigureAwait(false);
             return;
         }
 
-        using PacketScope<WorldZoneTransfer> lease = PacketFactory<WorldZoneTransfer>.Acquire();
-        WorldZoneTransfer transfer = lease.Value;
+        using PacketScope<WorldZoneTransferredEvent> lease = PacketFactory<WorldZoneTransferredEvent>.Acquire();
+        WorldZoneTransferredEvent transfer = lease.Value;
         transfer.PlayerNetworkId = outcome.PlayerNetworkId;
         transfer.WorldId = outcome.WorldId;
         transfer.WorldKind = outcome.WorldKind;
@@ -94,8 +94,8 @@ public sealed class TravelHandlers
         if (_admin is not null)
         {
             WorldEnvironmentSnapshot env = _admin.GetEnvironmentSnapshot(outcome.WorldId);
-            using PacketScope<WorldEnvironmentSync> envLease = PacketFactory<WorldEnvironmentSync>.Acquire();
-            WorldEnvironmentSync envPkt = envLease.Value;
+            using PacketScope<WorldEnvironmentChangedEvent> envLease = PacketFactory<WorldEnvironmentChangedEvent>.Acquire();
+            WorldEnvironmentChangedEvent envPkt = envLease.Value;
             envPkt.TimeOffsetTicks = env.TimeOffsetTicks;
             envPkt.IsTimeFrozen = env.IsTimeFrozen;
             envPkt.FrozenHour = env.FrozenHour;
@@ -133,13 +133,13 @@ public sealed class TravelHandlers
             ? await _travel.SubmitWaystoneCommandAsync(connectionId, kind, tileX, tileY, name).ConfigureAwait(false)
             : WaystoneListOutcome.Failed(OpStatus.Invalid);
 
-        using PacketScope<WaystoneList> lease = PacketFactory<WaystoneList>.Acquire();
+        using PacketScope<ListWaystonesReply> lease = PacketFactory<ListWaystonesReply>.Acquire();
         Fill(lease.Value, outcome, tileX, tileY);
         await sender.ReplyAsync(lease.Value, ct).ConfigureAwait(false);
     }
 
     // A pooled packet keeps nothing from its last use: every field is set.
-    private static void Fill(WaystoneList packet, in WaystoneListOutcome outcome, int tileX, int tileY)
+    private static void Fill(ListWaystonesReply packet, in WaystoneListOutcome outcome, int tileX, int tileY)
     {
         WaystoneEntry[] entries = outcome.Entries;
         ulong[] ids = new ulong[entries.Length];

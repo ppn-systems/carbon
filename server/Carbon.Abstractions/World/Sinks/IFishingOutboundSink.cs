@@ -9,8 +9,8 @@ namespace Carbon.Abstractions.World.Sinks;
 public interface IFishingOutboundSink
 {
     /// <summary>Tells a player the state of their own cast (ADR-083); <paramref name="itemId"/> is set only for a caught fish.</summary>
-    void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId);
+    void SendFishingChangedEvent(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId);
 
     /// <summary>Tells the connections that see a player what there is to see of that player's cast (ADR-153).</summary>
-    void SendAnglerSeen(ReadOnlySpan<ulong> recipientConnectionIds, ulong networkId, SeenCast cast, int tileX, int tileY, ushort itemId);
+    void SendAnglerSeenEvent(ReadOnlySpan<ulong> recipientConnectionIds, ulong networkId, SeenCast cast, int tileX, int tileY, ushort itemId);
 }

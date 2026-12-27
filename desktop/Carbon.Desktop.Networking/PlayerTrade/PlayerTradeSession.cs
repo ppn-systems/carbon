@@ -16,7 +16,7 @@ namespace Carbon.Desktop.Networking.PlayerTrade;
 
 /// <summary>
 /// Player-to-player trade (ADR-059): sends requests, answers, offers and button presses, and keeps the requests waiting
-/// for an answer and the latest <see cref="PlayerTradeStatus"/> for the HUD. Packets arrive on the network thread; the
+/// for an answer and the latest <see cref="PlayerTradeChangedEvent"/> for the HUD. Packets arrive on the network thread; the
 /// HUD reads immutable snapshots.
 /// </summary>
 /// <param name="outbox">Where it sends from.</param>
@@ -56,7 +56,7 @@ internal sealed class PlayerTradeSession(PacketOutbox outbox, TimeProvider? cloc
             return false;
         }
 
-        _ = PacketOutbox.SendAsync<PlayerTradeRequest>(session, p => p.TargetNetworkId = targetNetworkId);
+        _ = PacketOutbox.SendAsync<RequestPlayerTrade>(session, p => p.TargetNetworkId = targetNetworkId);
         return true;
     }
 
@@ -69,7 +69,7 @@ internal sealed class PlayerTradeSession(PacketOutbox outbox, TimeProvider? cloc
             return false;
         }
 
-        _ = PacketOutbox.SendAsync<PlayerTradeRespond>(session, p =>
+        _ = PacketOutbox.SendAsync<AnswerPlayerTrade>(session, p =>
         {
             p.RequesterNetworkId = requesterNetworkId;
             p.Accept = accept;
@@ -81,7 +81,7 @@ internal sealed class PlayerTradeSession(PacketOutbox outbox, TimeProvider? cloc
     public bool TrySetOffer(PlayerTradeView shown, long gold, ReadOnlySpan<PlayerTradeLine> lines)
     {
         ArgumentNullException.ThrowIfNull(shown);
-        if (!shown.IsWindowOpen || lines.Length > PlayerTradeOffer.MaxLines || gold < 0 || this.Connected() is not TcpSession session)
+        if (!shown.IsWindowOpen || lines.Length > SetPlayerTradeOffer.MaxLines || gold < 0 || this.Connected() is not TcpSession session)
         {
             return false;
         }
@@ -95,7 +95,7 @@ internal sealed class PlayerTradeSession(PacketOutbox outbox, TimeProvider? cloc
             (slots[i], items[i], quantities[i]) = (slot, (ushort)item.ItemId, (ushort)Math.Clamp(item.Quantity, 0, ushort.MaxValue));
         }
 
-        _ = PacketOutbox.SendAsync<PlayerTradeOffer>(session, p =>
+        _ = PacketOutbox.SendAsync<SetPlayerTradeOffer>(session, p =>
         {
             p.SessionId = shown.SessionId;
             p.Gold = gold;
@@ -126,7 +126,7 @@ internal sealed class PlayerTradeSession(PacketOutbox outbox, TimeProvider? cloc
 
     /// <summary>Takes a trade request (network thread).</summary>
     /// <param name="pkt">The packet.</param>
-    public void OnInvite(PlayerTradeInvite pkt)
+    public void OnInvite(PlayerTradeInvitedEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         DateTimeOffset now = _clock.GetUtcNow();
@@ -149,7 +149,7 @@ internal sealed class PlayerTradeSession(PacketOutbox outbox, TimeProvider? cloc
 
     /// <summary>Takes a pushed trade state (network thread).</summary>
     /// <param name="pkt">The packet.</param>
-    public void OnStatus(PlayerTradeStatus pkt)
+    public void OnStatus(PlayerTradeChangedEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         DateTimeOffset now = _clock.GetUtcNow();
@@ -196,7 +196,7 @@ internal sealed class PlayerTradeSession(PacketOutbox outbox, TimeProvider? cloc
     /// <param name="pkt">The packet.</param>
     /// <param name="now">Client time it arrived.</param>
     /// <returns>The view.</returns>
-    public static PlayerTradeView ToView(PlayerTradeStatus pkt, DateTimeOffset now)
+    public static PlayerTradeView ToView(PlayerTradeChangedEvent pkt, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         int count = Math.Min(pkt.ItemIds?.Length ?? 0, Math.Min(pkt.BagSlots?.Length ?? 0, pkt.Quantities?.Length ?? 0));
@@ -226,10 +226,10 @@ internal sealed class PlayerTradeSession(PacketOutbox outbox, TimeProvider? cloc
             pkt.PartnerName ?? string.Empty,
             pkt.Revision,
             now.AddMilliseconds(pkt.ConfirmCountdownMs),
-            (flags & PlayerTradeStatus.FlagMyLocked) != 0,
-            (flags & PlayerTradeStatus.FlagTheirLocked) != 0,
-            (flags & PlayerTradeStatus.FlagMyConfirmed) != 0,
-            (flags & PlayerTradeStatus.FlagTheirConfirmed) != 0,
+            (flags & PlayerTradeChangedEvent.FlagMyLocked) != 0,
+            (flags & PlayerTradeChangedEvent.FlagTheirLocked) != 0,
+            (flags & PlayerTradeChangedEvent.FlagMyConfirmed) != 0,
+            (flags & PlayerTradeChangedEvent.FlagTheirConfirmed) != 0,
             pkt.MyGold,
             pkt.TheirGold,
             myLines,
@@ -253,7 +253,7 @@ internal sealed class PlayerTradeSession(PacketOutbox outbox, TimeProvider? cloc
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
     {
-        subscriptions.Add(tcp.On<PlayerTradeInvite>(this.OnInvite));
-        subscriptions.Add(tcp.On<PlayerTradeStatus>(this.OnStatus));
+        subscriptions.Add(tcp.On<PlayerTradeInvitedEvent>(this.OnInvite));
+        subscriptions.Add(tcp.On<PlayerTradeChangedEvent>(this.OnStatus));
     }
 }

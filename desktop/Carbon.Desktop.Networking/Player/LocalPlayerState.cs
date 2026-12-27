@@ -35,7 +35,7 @@ internal sealed class LocalPlayerState(Lock gate)
     }
 
     /// <summary>Hands out the answer to an entry.</summary>
-    public void ApplyEnterWorld(CharacterEnterWorld enter)
+    public void ApplyEnterWorld(SelectCharacterReply enter)
     {
         ArgumentNullException.ThrowIfNull(enter);
         this.Vitals.Take(enter);
@@ -43,7 +43,7 @@ internal sealed class LocalPlayerState(Lock gate)
     }
 
     /// <summary>Hands out the hero's own spawn.</summary>
-    public void ApplyLocalSpawn(EntitySpawn spawn)
+    public void ApplyLocalSpawn(EntityEnteredViewEvent spawn)
     {
         ArgumentNullException.ThrowIfNull(spawn);
         this.Vitals.Take(spawn);
@@ -51,7 +51,7 @@ internal sealed class LocalPlayerState(Lock gate)
     }
 
     /// <summary>Hands out the hero's numbers and returns the power gained since the numbers before.</summary>
-    public ulong ApplyStatsSync(PlayerStatsSync stats)
+    public ulong ApplyStatsSync(PlayerStatsChangedEvent stats)
     {
         ArgumentNullException.ThrowIfNull(stats);
         ulong gained = this.Vitals.Take(stats, this.Waits.InGrace);

@@ -8,5 +8,5 @@ namespace Carbon.Abstractions.World.Sinks;
 public interface ITowerOutboundSink
 {
     /// <summary>Pushes the own tower run state to a climber (ADR-095).</summary>
-    void SendTowerStatus(ulong connectionId, in TowerStatusSnapshot status);
+    void SendTowerChangedEvent(ulong connectionId, in TowerStatusSnapshot status);
 }

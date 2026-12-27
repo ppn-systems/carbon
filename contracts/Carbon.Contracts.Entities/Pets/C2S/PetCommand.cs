@@ -8,7 +8,7 @@ using Nalix.Codec.DataFrames;
 namespace Carbon.Contracts.Entities.Pets.C2S;
 
 /// <summary>
-/// A player asks for something with one of their pets (ADR-104). Answered by a <see cref="PetStatus"/>.
+/// A player asks for something with one of their pets (ADR-104). Answered by a <see cref="PetsChangedEvent"/>.
 /// </summary>
 [Packet]
 [GenerateFormatter]

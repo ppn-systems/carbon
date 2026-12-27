@@ -19,40 +19,40 @@ internal sealed class FishingOutboundSink : IFishingOutboundSink
     public FishingOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
 
     /// <inheritdoc/>
-    public void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId)
+    public void SendFishingChangedEvent(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchFishingStatusAsync(conn, phase, tileX, tileY, itemId, _sender);
+            _ = DispatchFishingChangedEventAsync(conn, phase, tileX, tileY, itemId, _sender);
         }
     }
 
     /// <inheritdoc/>
-    public void SendAnglerSeen(ReadOnlySpan<ulong> recipientConnectionIds, ulong networkId, SeenCast cast, int tileX, int tileY, ushort itemId)
+    public void SendAnglerSeenEvent(ReadOnlySpan<ulong> recipientConnectionIds, ulong networkId, SeenCast cast, int tileX, int tileY, ushort itemId)
     {
         if (_sender.TryCollectTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            _ = DispatchAnglerSeenAsync(targets!, networkId, cast, tileX, tileY, itemId, _sender);
+            _ = DispatchAnglerSeenEventAsync(targets!, networkId, cast, tileX, tileY, itemId, _sender);
         }
     }
 
-    private static async Task DispatchAnglerSeenAsync(
+    private static async Task DispatchAnglerSeenEventAsync(
         List<IConnection> targets, ulong networkId, SeenCast cast, int tileX, int tileY, ushort itemId, StreamSender sender)
     {
         try
         {
-            using PacketScope<AnglerSeen> lease = PacketFactory<AnglerSeen>.Acquire();
-            AnglerSeen pkt = lease.Value;
+            using PacketScope<AnglerSeenEvent> lease = PacketFactory<AnglerSeenEvent>.Acquire();
+            AnglerSeenEvent pkt = lease.Value;
             pkt.NetworkId = networkId;
             pkt.Cast = cast;
             pkt.TileX = tileX;
             pkt.TileY = tileY;
             pkt.ItemId = itemId;
-            await sender.BroadcastAsync(targets, pkt, nameof(AnglerSeen)).ConfigureAwait(false);
+            await sender.BroadcastAsync(targets, pkt, nameof(AnglerSeenEvent)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(AnglerSeen), ex);
+            sender.Report(nameof(AnglerSeenEvent), ex);
         }
         finally
         {
@@ -60,12 +60,12 @@ internal sealed class FishingOutboundSink : IFishingOutboundSink
         }
     }
 
-    private static async Task DispatchFishingStatusAsync(IConnection connection, FishingPhase phase, int tileX, int tileY, uint itemId, StreamSender sender)
+    private static async Task DispatchFishingChangedEventAsync(IConnection connection, FishingPhase phase, int tileX, int tileY, uint itemId, StreamSender sender)
     {
         try
         {
-            using PacketScope<FishingStatus> lease = PacketFactory<FishingStatus>.Acquire();
-            FishingStatus pkt = lease.Value;
+            using PacketScope<FishingChangedEvent> lease = PacketFactory<FishingChangedEvent>.Acquire();
+            FishingChangedEvent pkt = lease.Value;
             pkt.Phase = phase;
             pkt.TileX = tileX;
             pkt.TileY = tileY;
@@ -75,7 +75,7 @@ internal sealed class FishingOutboundSink : IFishingOutboundSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(FishingStatus), ex);
+            sender.Report(nameof(FishingChangedEvent), ex);
         }
     }
 }

@@ -87,7 +87,7 @@ internal sealed class SkillWaits(Lock gate) : ISkillWaitsView
     }
 
     /// <summary>Joins the waits the server told with the predicted ones.</summary>
-    public void Take(PlayerStatsSync stats)
+    public void Take(PlayerStatsChangedEvent stats)
     {
         bool inGrace = this.InGrace;
 
@@ -187,7 +187,7 @@ internal sealed class SkillWaits(Lock gate) : ISkillWaitsView
     }
 
     // Takes the told waits in place of the kept ones and gets the told lock, which is not a skill's wait.
-    private float Replace(PlayerStatsSync stats)
+    private float Replace(PlayerStatsChangedEvent stats)
     {
         this.Cooldowns.Clear();
         float toldLock = 0f;

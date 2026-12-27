@@ -122,8 +122,8 @@ public sealed class TreasureWorldTests
 
         offsets.Should().OnlyContain(o => o < 24f);
         offsets.Distinct().Count().Should().BeGreaterThan(3, "a fixed offset length would give the tile away");
-        typeof(Carbon.Contracts.Adventures.Treasure.S2C.TreasureStatus).GetProperties()
-            .Where(p => p.DeclaringType == typeof(Carbon.Contracts.Adventures.Treasure.S2C.TreasureStatus) && p.Name is not ("StaticOpCode" or "Length"))
+        typeof(Carbon.Contracts.Adventures.Treasure.S2C.TreasureChangedEvent).GetProperties()
+            .Where(p => p.DeclaringType == typeof(Carbon.Contracts.Adventures.Treasure.S2C.TreasureChangedEvent) && p.Name is not ("StaticOpCode" or "Length"))
             .Select(p => p.Name)
             .Should().BeEquivalentTo("Event", "Tier", "CentreX", "CentreY", "RadiusTiles");
     }

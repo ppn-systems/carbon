@@ -264,7 +264,7 @@ public sealed class FieldDrawingTests : IDisposable
                 world.Buildings.ForcePlaceStructure(x, y, StructureKind.FarmPlot);
                 int i = (y * columns) + x;
                 CropKind crop = s_crops[i % s_crops.Length];
-                using FarmPlotSync packet = new()
+                using FarmPlotsChangedEvent packet = new()
                 {
                     TileXs = [x],
                     TileYs = [y],

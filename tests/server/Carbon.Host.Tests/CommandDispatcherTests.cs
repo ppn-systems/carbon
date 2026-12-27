@@ -95,7 +95,7 @@ public sealed class CommandDispatcherTests
         kickLower.Code.Should().Be(CommandFeedbackCode.PlayerKicked);
         h.Disconnected.Should().ContainSingle(d => d.ConnectionId == h.PlayerCaller.ConnectionId && d.Reason == "afk");
 
-        // Owner promotes NormalGuy -> gm: persists + updates live role + pushes updated CommandTreeSync.
+        // Owner promotes NormalGuy -> gm: persists + updates live role + pushes updated CommandTreeChangedEvent.
         CommandOutcome roleRes = await h.Dispatcher.ExecuteAsync(h.OwnerCaller, "/role NormalGuy gm").ConfigureAwait(true);
         roleRes.IsError.Should().BeFalse();
         roleRes.Code.Should().Be(CommandFeedbackCode.RoleUpdated);
@@ -254,22 +254,22 @@ public sealed class CommandDispatcherTests
         public void SendCommandTree(ulong connectionId, string[] entries) =>
             this.SentTrees.Add((connectionId, entries));
 
-        public void SendCommandFeedback(ulong connectionId, CommandFeedbackCode code, bool isError, string[] args, ulong serverTick) =>
+        public void SendCommandFeedbackEvent(ulong connectionId, CommandFeedbackCode code, bool isError, string[] args, ulong serverTick) =>
             this.SentFeedback.Add((connectionId, code, isError, args));
 
-        public void SendChatMessage(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, ulong serverTick, bool isOutgoing)
+        public void SendChatMessageEvent(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, ulong serverTick, bool isOutgoing)
         {
         }
 
-        public void SendSystemNotice(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick)
+        public void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick)
         {
         }
 
-        public void SendChatSettings(ulong connectionId, ushort worldFeeDiamonds)
+        public void SendChatSettingsChangedEvent(ulong connectionId, ushort worldFeeDiamonds)
         {
         }
 
-        public void SendBlockedList(ulong connectionId, string[] names)
+        public void SendBlockedListChangedEvent(ulong connectionId, string[] names)
         {
         }
     }

@@ -41,7 +41,7 @@ internal sealed class OutboundBatch
         this.SkillCasts = this.Kind<OutboundSkillCast>(16, BodySends.SkillCast);
         this.PlayerActs = this.Kind<OutboundPlayerAct>(16, BodySends.PlayerAct);
         // Combat hits go before despawns and deltas, so a killing blow updates or removes the defender on clients before
-        // the TCP EntityDespawn arrives, preserving moving monster death animations and hit coordinates.
+        // the TCP EntityLeftViewEvent arrives, preserving moving monster death animations and hit coordinates.
         this.CombatHits = this.Kind<OutboundCombatHit>(32, BodySends.CombatHit);
         this.Despawns = this.Kind<OutboundDespawn>(512, BodySends.Despawn);
         this.Deltas = this.Kind<OutboundDelta>(64, BodySends.Delta);

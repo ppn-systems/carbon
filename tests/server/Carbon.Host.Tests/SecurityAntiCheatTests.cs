@@ -176,15 +176,15 @@ public sealed class SecurityAntiCheatTests
             TraderHandlers handlers = new(traders, transports);
             using SynchronousConnection conn = new(Conn);
 
-            List<TraderBatchResult> replies = [];
+            List<TradeWithTraderReply> replies = [];
             IPacketSender sender = Substitute.For<IPacketSender>();
 #pragma warning disable CA2012 // NSubstitute setup returns a fresh ValueTask inside lambda per invocation
             _ = sender.ReplyAsync(Arg.Any<IPacket>(), Arg.Any<CancellationToken>())
                 .Returns(call =>
                 {
-                    if (call.ArgAt<IPacket>(0) is TraderBatchResult result)
+                    if (call.ArgAt<IPacket>(0) is TradeWithTraderReply result)
                     {
-                        replies.Add(new TraderBatchResult
+                        replies.Add(new TradeWithTraderReply
                         {
                             TraderNetworkId = result.TraderNetworkId,
                             Kind = result.Kind,
@@ -199,32 +199,32 @@ public sealed class SecurityAntiCheatTests
 #pragma warning restore CA2012
 
             // 1) Null arrays on SellBatch
-            using TraderSellBatchRequest nullSell = new()
+            using SellItemsToTrader nullSell = new()
             {
                 TraderNetworkId = 10UL,
                 SlotIndices = null!,
                 ItemIds = [1],
                 Quantities = [1],
             };
-            IPacketContext<TraderSellBatchRequest> nullSellCtx = Substitute.For<IPacketContext<TraderSellBatchRequest>>();
+            IPacketContext<SellItemsToTrader> nullSellCtx = Substitute.For<IPacketContext<SellItemsToTrader>>();
             _ = nullSellCtx.Packet.Returns(nullSell);
             _ = nullSellCtx.Sender.Returns(sender);
             _ = nullSellCtx.Connection.Returns(conn);
-            await handlers.HandleTraderSellBatchAsync(nullSellCtx).ConfigureAwait(true);
+            await handlers.HandleSellItemsToTraderAsync(nullSellCtx).ConfigureAwait(true);
 
             // 2) Oversized arrays on BuyBatch (> 16)
-            using TraderBuyBatchRequest oversizedBuy = new()
+            using BuyItemsFromTrader oversizedBuy = new()
             {
                 TraderNetworkId = 10UL,
                 StockSlots = new byte[17],
                 ItemIds = new ushort[17],
                 Quantities = new ushort[17],
             };
-            IPacketContext<TraderBuyBatchRequest> bigBuyCtx = Substitute.For<IPacketContext<TraderBuyBatchRequest>>();
+            IPacketContext<BuyItemsFromTrader> bigBuyCtx = Substitute.For<IPacketContext<BuyItemsFromTrader>>();
             _ = bigBuyCtx.Packet.Returns(oversizedBuy);
             _ = bigBuyCtx.Sender.Returns(sender);
             _ = bigBuyCtx.Connection.Returns(conn);
-            await handlers.HandleTraderBuyBatchAsync(bigBuyCtx).ConfigureAwait(true);
+            await handlers.HandleBuyItemsFromTraderAsync(bigBuyCtx).ConfigureAwait(true);
 
             _ = replies.Should().HaveCount(2);
             _ = replies.Should().OnlyContain(r => r.Status == OpStatus.Invalid && r.Error == TradeBatchError.InvalidRequest);

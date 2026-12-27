@@ -193,7 +193,7 @@ public sealed class CodexCompletenessTests : IDisposable
             }
         }
 
-        using CodexStatusSync status = new()
+        using CodexChangedEvent status = new()
         {
             DiscoveredBiomeMask = ushort.MaxValue,
             MonsterArchetypeIds = species,

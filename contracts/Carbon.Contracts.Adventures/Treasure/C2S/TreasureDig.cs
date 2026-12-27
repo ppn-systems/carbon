@@ -9,7 +9,7 @@ namespace Carbon.Contracts.Adventures.Treasure.C2S;
 
 /// <summary>
 /// The client digs where it stands, or gives its hunt up (ADR-088 D1, D4). Answered with a <c>MutationResult</c>; an
-/// accepted request also pushes <see cref="TreasureStatus"/>.
+/// accepted request also pushes <see cref="TreasureChangedEvent"/>.
 /// </summary>
 [Packet]
 [GenerateFormatter]

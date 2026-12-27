@@ -10,14 +10,14 @@ using Carbon.Contracts.Config.ModAssets.S2C;
 namespace Carbon.Configuration.Modding.Assets;
 
 /// <summary>
-/// Validates untrusted <see cref="ModAssetManifest"/> packets against protocol caps, mod ID formatting,
+/// Validates untrusted <see cref="ModAssetManifestChangedEvent"/> packets against protocol caps, mod ID formatting,
 /// safe relative paths, and cumulative byte budgets (ADR-071).
 /// </summary>
 public static class ModAssetManifestParser
 {
     /// <summary>Validates and parses <paramref name="manifest"/> into typed summaries and entries.</summary>
     public static bool TryParse(
-        ModAssetManifest manifest,
+        ModAssetManifestChangedEvent manifest,
         [NotNullWhen(true)] out ServerModSummary[]? mods,
         [NotNullWhen(true)] out ModAssetManifestEntry[]? entries,
         [NotNullWhen(false)] out string? error)

@@ -73,9 +73,9 @@ public sealed class TradeLiveTests
             GameText.Get(TradeRequests.ResultKey(alice.Client.PlayerTrade.LastEnd.Result))
                 .Should().Be(GameText.Get("player_trade.result.declined"));
 
-            live.ShouldHaveSent(typeof(PlayerTradeRequest), typeof(PlayerTradeRespond), typeof(PlayerTradeOffer), typeof(PlayerTradeCommand));
+            live.ShouldHaveSent(typeof(RequestPlayerTrade), typeof(AnswerPlayerTrade), typeof(SetPlayerTradeOffer), typeof(PlayerTradeCommand));
             // What every hero sends on the way in.
-            live.ShouldHaveSent(typeof(AuthRegister), typeof(CharacterCreate), typeof(CharacterListRequest), typeof(CharacterSelect), typeof(SelectHotbarSlot), typeof(EntityMoveInput));
+            live.ShouldHaveSent(typeof(RegisterAccount), typeof(CreateCharacter), typeof(ListCharacters), typeof(SelectCharacter), typeof(SelectHotbarSlot), typeof(MoveCharacter));
         }
     }
 }

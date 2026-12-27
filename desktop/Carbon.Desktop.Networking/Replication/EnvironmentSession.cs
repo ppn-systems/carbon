@@ -125,7 +125,7 @@ internal sealed class EnvironmentSession(ServerClock clock, Lock worldGate, Farm
             }
 
             State? env = _state;
-            if (env is not null && WorldEnvironmentSync.TryDecodeMoonPhaseOverride(env.MoonPhaseOverride, out Carbon.Contracts.Maps.Environment.MoonPhase manual))
+            if (env is not null && WorldEnvironmentChangedEvent.TryDecodeMoonPhaseOverride(env.MoonPhaseOverride, out Carbon.Contracts.Maps.Environment.MoonPhase manual))
             {
                 return manual;
             }
@@ -149,7 +149,7 @@ internal sealed class EnvironmentSession(ServerClock clock, Lock worldGate, Farm
             ? env.NightEventPhase
             : NightEventPhase.None;
 
-    public void OnWorldEnvironmentSync(WorldEnvironmentSync pkt)
+    public void OnWorldEnvironmentChangedEvent(WorldEnvironmentChangedEvent pkt)
     {
         if (pkt.ServerTick > 0UL && _clock.TickRate > 0)
         {
@@ -186,7 +186,7 @@ internal sealed class EnvironmentSession(ServerClock clock, Lock worldGate, Farm
 
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) =>
-        subscriptions.Add(tcp.On<WorldEnvironmentSync>(this.OnWorldEnvironmentSync));
+        subscriptions.Add(tcp.On<WorldEnvironmentChangedEvent>(this.OnWorldEnvironmentChangedEvent));
 
     /// <summary>Forgets the sky, taking the world lock.</summary>
     public void Forget()

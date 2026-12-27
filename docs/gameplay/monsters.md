@@ -81,7 +81,7 @@ Eight of the ground species also appear on a schedule for everyone to fight ([wo
 
 Six of the common land species can be tamed into pets; see [pets.md](pets.md).
 
-## 3. Attack Timeline & Wire Contract (`EntityAttackPhase`, `0x4841`)
+## 3. Attack Timeline & Wire Contract (`EntityAttackPhaseEvent`, `0x4841`)
 
 Every attack steps `Windup → Travel → Active → Recovery` (0-tick phases skipped); **damage resolves only in `Active`**. It strikes in one of five ways, told apart by what is sent ([ADR-158](../adr/ADR-158-a-blow-is-told-before-it-lands.md)):
 

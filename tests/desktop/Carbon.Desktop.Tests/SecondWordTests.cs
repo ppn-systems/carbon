@@ -40,7 +40,7 @@ public sealed class SecondWordTests : IAsyncDisposable
         _voices = new ActorVoices(_stage.Audio);
         _session.ReplicatedWorld.Simulation = new WorldSimulation(tickRate: 30);
 
-        using EntitySpawn spawn = new()
+        using EntityEnteredViewEvent spawn = new()
         {
             NetworkId = Caster,
             Kind = EntityKind.Monster,
@@ -53,7 +53,7 @@ public sealed class SecondWordTests : IAsyncDisposable
             MaxHealth = 50f,
             MonsterRank = (byte)MonsterRank.Elite,
         };
-        _session.Feature<RemoteEntitySession>().OnEntitySpawn(spawn);
+        _session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(spawn);
         this.Frame(0.016f);
     }
 
@@ -93,7 +93,7 @@ public sealed class SecondWordTests : IAsyncDisposable
 
     private void Say(float targetX, float directionX, float progress)
     {
-        using EntityAttackPhase word = new()
+        using EntityAttackPhaseEvent word = new()
         {
             NetworkId = Caster,
             AttackKind = AttackKind.Spell,
@@ -106,7 +106,7 @@ public sealed class SecondWordTests : IAsyncDisposable
             PhaseDurationTicks = 36,
             Progress = progress,
         };
-        _session.Feature<OtherActsSession>().OnEntityAttackPhase(word);
+        _session.Feature<OtherActsSession>().OnEntityAttackPhaseEvent(word);
     }
 
     private void Frame(float seconds)

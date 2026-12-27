@@ -74,9 +74,9 @@ public sealed class RemoteActTests
     public async Task AnActOfSomebodyUnknown_PosesNobody()
     {
         MultiplayerSession session = Arrange();
-        using PlayerActed packet = new() { NetworkId = Other + 1UL, Act = PlayerAct.Kneel };
+        using PlayerActedEvent packet = new() { NetworkId = Other + 1UL, Act = PlayerAct.Kneel };
 
-        session.Feature<OtherActsSession>().OnPlayerActed(packet);
+        session.Feature<OtherActsSession>().OnPlayerActedEvent(packet);
 
         session.RemoteEntities.Should().ContainSingle().Which.ActiveActionKind.Should().Be(ActionAnimationKind.None);
         await session.DisposeAsync().ConfigureAwait(true);
@@ -86,7 +86,7 @@ public sealed class RemoteActTests
     {
         MultiplayerSession session = new(new ServerOptions(), new PathOptions());
         session.ReplicatedWorld.Simulation = new WorldSimulation(tickRate: 30);
-        using EntitySpawn spawn = new()
+        using EntityEnteredViewEvent spawn = new()
         {
             NetworkId = Other,
             Kind = EntityKind.Player,
@@ -97,13 +97,13 @@ public sealed class RemoteActTests
             CurrentHealth = 30f,
             MaxHealth = 30f,
         };
-        session.Feature<RemoteEntitySession>().OnEntitySpawn(spawn);
+        session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(spawn);
         return session;
     }
 
     private static void Act(MultiplayerSession session, PlayerAct act, ushort itemId)
     {
-        using PlayerActed packet = new() { NetworkId = Other, Act = act, ItemId = itemId, AimX = 190f, AimY = 100f };
-        session.Feature<OtherActsSession>().OnPlayerActed(packet);
+        using PlayerActedEvent packet = new() { NetworkId = Other, Act = act, ItemId = itemId, AimX = 190f, AimY = 100f };
+        session.Feature<OtherActsSession>().OnPlayerActedEvent(packet);
     }
 }

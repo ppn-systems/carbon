@@ -14,7 +14,7 @@ internal static class SampleSocial
     /// <summary>Pushes seven friends, online and offline.</summary>
     public static void PushFriends(SocialSession social, long nowUnix)
     {
-        using FriendList friends = new()
+        using FriendListChangedEvent friends = new()
         {
             Names = ["Bao", "Cid", "Linh", "Dax", "Mai", "Long", "Eve"],
             Online = [1, 1, 0, 1, 0, 0, 1],
@@ -31,7 +31,7 @@ internal static class SampleSocial
             ],
             LastOnlineUnixSeconds = [0L, 0L, nowUnix - 1800L, 0L, nowUnix - (5L * 3600L), nowUnix - (2L * 86400L), 0L],
         };
-        social.OnFriendList(friends);
+        social.OnFriendListChangedEvent(friends);
     }
 
     // 160 letters, the longest a notice can be.
@@ -42,7 +42,7 @@ internal static class SampleSocial
     /// <summary>Pushes a guild of <paramref name="self"/> alone, its leader.</summary>
     public static void PushGuildOfOne(SocialSession social, string self, long nowUnix)
     {
-        using GuildInfo guild = new()
+        using GuildChangedEvent guild = new()
         {
             Name = "Rồng Lửa",
             Tag = "RL",
@@ -57,13 +57,13 @@ internal static class SampleSocial
             TotalPower = 48_000U,
             CreateCostGold = 10_000U,
         };
-        social.OnGuildInfo(guild);
+        social.OnGuildChangedEvent(guild);
     }
 
     /// <summary>Pushes a guild seen by a plain member, <paramref name="self"/>, with the longest notice.</summary>
     public static void PushGuildOfAMember(SocialSession social, string self, long nowUnix)
     {
-        using GuildInfo guild = new()
+        using GuildChangedEvent guild = new()
         {
             Name = "Rồng Lửa",
             Tag = "RL",
@@ -86,13 +86,13 @@ internal static class SampleSocial
             TotalPower = 159_000U,
             CreateCostGold = 10_000U,
         };
-        social.OnGuildInfo(guild);
+        social.OnGuildChangedEvent(guild);
     }
 
     /// <summary>Pushes the guild of <paramref name="self"/>, or with <paramref name="inGuild"/> false the state of a player in none.</summary>
     public static void PushGuild(SocialSession social, string self, bool inGuild, long nowUnix)
     {
-        using (GuildInfo guild = new()
+        using (GuildChangedEvent guild = new()
         {
             Name = inGuild ? "Rồng Lửa" : string.Empty,
             Tag = inGuild ? "RL" : string.Empty,
@@ -120,13 +120,13 @@ internal static class SampleSocial
             CreateCostGold = 10_000U,
         })
         {
-            social.OnGuildInfo(guild);
+            social.OnGuildChangedEvent(guild);
         }
 
         if (inGuild)
         {
-            using GuildTagSync tags = new() { Replace = true, Names = [self], Tags = ["RL"] };
-            social.OnGuildTagSync(tags);
+            using GuildTagsChangedEvent tags = new() { Replace = true, Names = [self], Tags = ["RL"] };
+            social.OnGuildTagsChangedEvent(tags);
         }
     }
 }

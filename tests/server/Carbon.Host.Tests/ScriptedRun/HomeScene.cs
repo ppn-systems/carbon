@@ -121,8 +121,8 @@ internal sealed class HomeScene(TranscriptSink text, ManualClock clock, GameEcon
 
         foreach (string mark in (string[])
             [
-                "furnace Open Ok", "furnace Ore Ok", "furnace Fuel Ok", "furnace Take Ok", "SendFurnaceStatus", "bounty Accept Ok",
-                "bounty Claim Ok", "SendCodexStatus", "SendCodexProgress", "SendPartyStatus", "SendPlayerTitles", "SendAchievementStatus", "allocate Ok", "respec Ok",
+                "furnace Open Ok", "furnace Ore Ok", "furnace Fuel Ok", "furnace Take Ok", "SendFurnaceChangedEvent", "bounty Accept Ok",
+                "bounty Claim Ok", "SendCodexStatus", "SendCodexProgress", "SendPartyChangedEvent", "SendPlayerTitles", "SendAchievementsChangedEvent", "allocate Ok", "respec Ok",
             ])
         {
             marks.Add(mark);

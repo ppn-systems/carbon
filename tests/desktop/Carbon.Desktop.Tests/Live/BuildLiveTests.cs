@@ -75,7 +75,7 @@ public sealed class BuildLiveTests
             bob.Notices.FindAll(notice => notice == notYourBuilding).Should().ContainSingle();
             SeesWall(alice, wallX, wallY).Should().BeTrue();
 
-            live.ShouldHaveSent(typeof(MapStructurePlace), typeof(MapStructureDemolish), typeof(MapChunkRequest), typeof(EntityAttackInput));
+            live.ShouldHaveSent(typeof(PlaceStructure), typeof(DemolishStructure), typeof(FetchMapChunk), typeof(PerformAttack));
         }
     }
 

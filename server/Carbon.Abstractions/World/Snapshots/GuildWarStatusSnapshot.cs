@@ -4,7 +4,7 @@ using Carbon.Contracts.Social.GuildWars;
 
 namespace Carbon.Abstractions.World.Snapshots;
 
-/// <summary>One player's view of its guild war, as sent in <c>GuildWarStatus</c>.</summary>
+/// <summary>One player's view of its guild war, as sent in <c>GuildWarChangedEvent</c>.</summary>
 public readonly record struct GuildWarStatusSnapshot(
     GuildWarPhase Phase,
     GuildWarResult Result,

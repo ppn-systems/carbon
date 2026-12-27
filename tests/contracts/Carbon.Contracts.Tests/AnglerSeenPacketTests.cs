@@ -10,10 +10,10 @@ namespace Carbon.Contracts.Tests;
 public sealed class AnglerSeenPacketTests
 {
     [Fact]
-    public void AnglerSeen_RoundTrips()
+    public void AnglerSeenEvent_RoundTrips()
     {
-        using AnglerSeen sent = new() { NetworkId = ulong.MaxValue - 1UL, Cast = SeenCast.CalledOff, TileX = int.MinValue, TileY = int.MaxValue, ItemId = ushort.MaxValue };
-        using AnglerSeen copy = AnglerSeen.Deserialize(sent.Serialize());
+        using AnglerSeenEvent sent = new() { NetworkId = ulong.MaxValue - 1UL, Cast = SeenCast.CalledOff, TileX = int.MinValue, TileY = int.MaxValue, ItemId = ushort.MaxValue };
+        using AnglerSeenEvent copy = AnglerSeenEvent.Deserialize(sent.Serialize());
 
         Assert.Equal(sent.NetworkId, copy.NetworkId);
         Assert.Equal(SeenCast.CalledOff, copy.Cast);

@@ -11,7 +11,7 @@ Press **O** (Esc closes):
 
 - **Friends** — online status, current world/zone presence metadata, and quick actions (Whisper, Invite to guild, Remove).
 - **Guild** — the guild's crest, `[TAG] Name`, rank, power and members; the roster with ranks (crown = leader, chevron = officer); the notice; the chosen member with the actions one's rank allows (Whisper, Invite to party, Promote, Demote, Transfer lead, Kick). **Leave** / **Disband** ask first ([the page](../art/hud-ui.md#the-guild-page)).
-- **Guild Directory & Creation** — outside a guild, browse recruiting guilds on the server (`GuildDirectoryRequest` / `GuildDirectorySync`, `0x7000–0x7FFF` Social band) or **Create** a new guild (`10,000` gold).
+- **Guild Directory & Creation** — outside a guild, browse recruiting guilds on the server (`ListGuilds` / `ListGuildsReply`, `0x7000–0x7FFF` Social band) or **Create** a new guild (`10,000` gold).
 
 | Friends | Guild (leader, member menu open) | No guild |
 | :---: | :---: | :---: |

@@ -16,8 +16,8 @@ using Nalix.SDK.Transport.Extensions;
 namespace Carbon.Desktop.Networking.Smelting;
 
 /// <summary>
-/// Furnace smelting (ADR-053): sends <see cref="FurnaceOpenRequest"/> and <see cref="FurnaceTransferRequest"/>, and keeps
-/// the latest <see cref="FurnaceStatus"/> of the furnace the player opened for the window. The window checks a transfer
+/// Furnace smelting (ADR-053): sends <see cref="OpenFurnace"/> and <see cref="TransferFurnaceItem"/>, and keeps
+/// the latest <see cref="FurnaceChangedEvent"/> of the furnace the player opened for the window. The window checks a transfer
 /// against the synced smelting table before sending it and toasts why it cannot go; the server checks it again.
 /// </summary>
 /// <param name="reached">Starts the player's own reach for a tile.</param>
@@ -42,7 +42,7 @@ internal sealed class FurnaceSession(PacketOutbox outbox, Action<PlayerAct, int,
 
         this.ExpectTileResponse(tileX, tileY);
         _reached(PlayerAct.Reach, tileX, tileY);
-        _ = PacketOutbox.SendAsync<FurnaceOpenRequest>(session, p =>
+        _ = PacketOutbox.SendAsync<OpenFurnace>(session, p =>
         {
             p.TileX = tileX;
             p.TileY = tileY;
@@ -66,7 +66,7 @@ internal sealed class FurnaceSession(PacketOutbox outbox, Action<PlayerAct, int,
         Volatile.Write(ref _requested, long.MinValue);
         if (open is not null && this.Connected() is TcpSession session)
         {
-            _ = PacketOutbox.SendAsync<FurnaceOpenRequest>(session, p =>
+            _ = PacketOutbox.SendAsync<OpenFurnace>(session, p =>
             {
                 p.TileX = open.TileX;
                 p.TileY = open.TileY;
@@ -79,7 +79,7 @@ internal sealed class FurnaceSession(PacketOutbox outbox, Action<PlayerAct, int,
 
     /// <summary>Takes a pushed furnace state (network thread).</summary>
     /// <param name="pkt">The packet.</param>
-    public void OnStatus(FurnaceStatus pkt)
+    public void OnStatus(FurnaceChangedEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
 
@@ -122,7 +122,7 @@ internal sealed class FurnaceSession(PacketOutbox outbox, Action<PlayerAct, int,
             return false;
         }
 
-        _ = PacketOutbox.SendAsync<FurnaceTransferRequest>(session, p =>
+        _ = PacketOutbox.SendAsync<TransferFurnaceItem>(session, p =>
         {
             p.TileX = open.TileX;
             p.TileY = open.TileY;
@@ -138,5 +138,5 @@ internal sealed class FurnaceSession(PacketOutbox outbox, Action<PlayerAct, int,
     private TcpSession? Connected() => _outbox.Ready is { IsConnected: true } session ? session : null;
 
     /// <inheritdoc/>
-    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<FurnaceStatus>(this.OnStatus));
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<FurnaceChangedEvent>(this.OnStatus));
 }

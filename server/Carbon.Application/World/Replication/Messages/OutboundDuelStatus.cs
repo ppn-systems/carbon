@@ -4,5 +4,5 @@ using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Application.World.Replication.Messages;
 
-/// <summary>A queued <c>DuelStatus</c> for one player (ADR-084).</summary>
+/// <summary>A queued <c>DuelChangedEvent</c> for one player (ADR-084).</summary>
 internal readonly record struct OutboundDuelStatus(ulong ConnectionId, DuelStatusSnapshot Status);

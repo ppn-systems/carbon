@@ -179,13 +179,13 @@ public sealed class WorldDirectoryFaultTests
 
     private static bool Sprinkled(AuthoritativeWorld world, int tileX, int tileY)
     {
-        using FarmPlotSync packet = new();
+        using FarmPlotsChangedEvent packet = new();
         world.TryPopulateFarmPlotSync(Watcher, Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), 0, packet).Should().BeTrue();
         for (int i = 0; i < packet.TileXs.Length; i++)
         {
             if (packet.TileXs[i] == tileX && packet.TileYs[i] == tileY)
             {
-                return (packet.PlotFlags[i] & FarmPlotSync.FlagSprinkled) != 0;
+                return (packet.PlotFlags[i] & FarmPlotsChangedEvent.FlagSprinkled) != 0;
             }
         }
 

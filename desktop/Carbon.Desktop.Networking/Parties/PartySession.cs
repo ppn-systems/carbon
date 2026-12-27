@@ -72,7 +72,7 @@ internal sealed class PartySession(PacketOutbox outbox, TimeProvider? clock = nu
     }
 
     /// <summary>Takes a member's ping (network thread); it replaces the sender's last one.</summary>
-    public void OnPing(PartyPingShown pkt)
+    public void OnPing(PartyPingedEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         if (pkt.Kind is < PartyPingKind.Go or > PartyPingKind.Loot || string.IsNullOrEmpty(pkt.SenderName))
@@ -103,7 +103,7 @@ internal sealed class PartySession(PacketOutbox outbox, TimeProvider? clock = nu
     }
 
     /// <summary>Takes a new roster (network thread). Vitals follow.</summary>
-    public void OnStatus(PartyStatus pkt)
+    public void OnStatus(PartyChangedEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         string[] names = pkt.Names;
@@ -136,7 +136,7 @@ internal sealed class PartySession(PacketOutbox outbox, TimeProvider? clock = nu
     }
 
     /// <summary>Takes one member's vitals (network thread).</summary>
-    public void OnVitals(PartyVitals pkt)
+    public void OnVitals(PartyVitalsChangedEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         if (this.Current is not { } view || pkt.Slot >= view.Members.Count)
@@ -188,7 +188,7 @@ internal sealed class PartySession(PacketOutbox outbox, TimeProvider? clock = nu
     {
         try
         {
-            using PacketScope<PartyPing> lease = PacketFactory<PartyPing>.Acquire();
+            using PacketScope<PingParty> lease = PacketFactory<PingParty>.Acquire();
             lease.Value.TileX = tileX;
             lease.Value.TileY = tileY;
             lease.Value.Kind = kind;
@@ -218,8 +218,8 @@ internal sealed class PartySession(PacketOutbox outbox, TimeProvider? clock = nu
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
     {
-        subscriptions.Add(tcp.On<PartyStatus>(this.OnStatus));
-        subscriptions.Add(tcp.On<PartyVitals>(this.OnVitals));
-        subscriptions.Add(tcp.On<PartyPingShown>(this.OnPing));
+        subscriptions.Add(tcp.On<PartyChangedEvent>(this.OnStatus));
+        subscriptions.Add(tcp.On<PartyVitalsChangedEvent>(this.OnVitals));
+        subscriptions.Add(tcp.On<PartyPingedEvent>(this.OnPing));
     }
 }

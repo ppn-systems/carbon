@@ -25,9 +25,9 @@ internal static class JoinRunPushes
 
     private static void Send(JoinRunFeatures features, ulong figure, long gold, float food, float wait, float health)
     {
-        using WalletSync wallet = new() { Sequence = ++s_walletNumber, Gold = gold, Diamonds = 3L };
+        using WalletChangedEvent wallet = new() { Sequence = ++s_walletNumber, Gold = gold, Diamonds = 3L };
         features.Take(wallet);
-        using PlayerStatsSync stats = new()
+        using PlayerStatsChangedEvent stats = new()
         {
             CurrentHealth = health,
             MaxHealth = 100f,
@@ -42,7 +42,7 @@ internal static class JoinRunPushes
             CooldownRemainingSeconds = new[] { wait },
         };
         features.Take(stats);
-        using EntitySpawn spawn = new()
+        using EntityEnteredViewEvent spawn = new()
         {
             NetworkId = figure,
             Kind = EntityKind.Player,
@@ -54,7 +54,7 @@ internal static class JoinRunPushes
             MaxHealth = 50f,
         };
         features.Take(spawn);
-        using CombatHit blow = new() { AttackerNetworkId = Own, DefenderNetworkId = figure, Damage = 8f, RemainingHealth = 42f };
+        using CombatHitEvent blow = new() { AttackerNetworkId = Own, DefenderNetworkId = figure, Damage = 8f, RemainingHealth = 42f };
         features.Take(blow);
     }
 }

@@ -6,11 +6,11 @@ using Carbon.Contracts.Entities.Presence.S2C;
 
 namespace Carbon.Benchmarks;
 
-/// <summary>Serialize / deserialize of <see cref="EntityDeltaBatch"/>, the per-tick S2C snapshot.</summary>
+/// <summary>Serialize / deserialize of <see cref="EntityDeltaBatchEvent"/>, the per-tick S2C snapshot.</summary>
 [MemoryDiagnoser]
 public class EntityDeltaBatchBenchmarks : IDisposable
 {
-    private EntityDeltaBatch _packet = null!;
+    private EntityDeltaBatchEvent _packet = null!;
     private byte[] _bytes = null!;
 
     /// <summary>Visible entities in the batch.</summary>
@@ -39,7 +39,7 @@ public class EntityDeltaBatchBenchmarks : IDisposable
             currentHealths[i] = 100f - i;
         }
 
-        _packet = new EntityDeltaBatch
+        _packet = new EntityDeltaBatchEvent
         {
             ServerTick = 900UL,
             LastProcessedClientTick = 42U,
@@ -81,7 +81,7 @@ public class EntityDeltaBatchBenchmarks : IDisposable
     [Benchmark]
     public ulong Deserialize()
     {
-        using EntityDeltaBatch copy = EntityDeltaBatch.Deserialize(_bytes);
+        using EntityDeltaBatchEvent copy = EntityDeltaBatchEvent.Deserialize(_bytes);
         return copy.ServerTick;
     }
 }

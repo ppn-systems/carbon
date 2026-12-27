@@ -54,13 +54,13 @@ internal sealed class FriendMessages(SocialState state, ISocialOutboundSink sink
         return friendsOnline;
     }
 
-    public void SendList(ulong connectionId, FriendListView view) => sink.SendFriendList(connectionId, view);
+    public void SendList(ulong connectionId, FriendListView view) => sink.SendFriendListChangedEvent(connectionId, view);
 
     public void SendPresence(List<ulong> friends, string name, bool online, ulong power, byte classId, long lastOnlineUnixSeconds)
     {
         if (friends.Count > 0)
         {
-            sink.SendFriendPresence(CollectionsMarshal.AsSpan(friends), name, online, power, classId, lastOnlineUnixSeconds);
+            sink.SendFriendPresenceChangedEvent(CollectionsMarshal.AsSpan(friends), name, online, power, classId, lastOnlineUnixSeconds);
         }
     }
 }

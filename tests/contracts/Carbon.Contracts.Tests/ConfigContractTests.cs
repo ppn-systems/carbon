@@ -11,9 +11,9 @@ namespace Carbon.Contracts.Tests;
 public sealed class ConfigContractTests
 {
     [Fact]
-    public void ConfigManifest_RoundTrip_PreservesParallelArrays()
+    public void ConfigManifestChangedEvent_RoundTrip_PreservesParallelArrays()
     {
-        using ConfigManifest manifest = new()
+        using ConfigManifestChangedEvent manifest = new()
         {
             ManifestVersion = 12,
             Names = ["items", "monsters"],
@@ -22,7 +22,7 @@ public sealed class ConfigContractTests
             Versions = [1, 7],
         };
 
-        using ConfigManifest copy = ConfigManifest.Deserialize(manifest.Serialize());
+        using ConfigManifestChangedEvent copy = ConfigManifestChangedEvent.Deserialize(manifest.Serialize());
 
         Assert.Equal(12u, copy.ManifestVersion);
         Assert.Equal(manifest.Names, copy.Names);
@@ -32,21 +32,21 @@ public sealed class ConfigContractTests
     }
 
     [Fact]
-    public void ConfigRequest_RoundTrip_PreservesNames()
+    public void FetchConfigDocuments_RoundTrip_PreservesNames()
     {
-        using ConfigRequest request = new() { ManifestVersion = 3, Names = ["loot", "recipes"] };
+        using FetchConfigDocuments request = new() { ManifestVersion = 3, Names = ["loot", "recipes"] };
 
-        using ConfigRequest copy = ConfigRequest.Deserialize(request.Serialize());
+        using FetchConfigDocuments copy = FetchConfigDocuments.Deserialize(request.Serialize());
 
         Assert.Equal(3u, copy.ManifestVersion);
         Assert.Equal(["loot", "recipes"], copy.Names);
     }
 
     [Fact]
-    public void ConfigDocument_FullSizeChunk_RoundTripsPayloadAndMetadata()
+    public void FetchConfigDocumentsReply_FullSizeChunk_RoundTripsPayloadAndMetadata()
     {
         byte[] payload = [.. Enumerable.Range(0, ConfigProtocolLimits.ChunkBytes).Select(static i => (byte)(i * 31))];
-        using ConfigDocument chunk = new()
+        using FetchConfigDocumentsReply chunk = new()
         {
             Name = "structures",
             ContentHash = 0x0123456789ABCDEFUL,
@@ -56,7 +56,7 @@ public sealed class ConfigContractTests
             Payload = payload,
         };
 
-        using ConfigDocument copy = ConfigDocument.Deserialize(chunk.Serialize());
+        using FetchConfigDocumentsReply copy = FetchConfigDocumentsReply.Deserialize(chunk.Serialize());
 
         Assert.False(copy.IsTerminator);
         Assert.Equal("structures", copy.Name);
@@ -66,8 +66,8 @@ public sealed class ConfigContractTests
         Assert.Equal(ConfigProtocolLimits.ChunkBytes, copy.Offset);
         Assert.Equal(payload, copy.Payload.ToArray());
 
-        using ConfigDocument terminator = new() { IsEndOfStream = true, IsTerminator = true };
-        using ConfigDocument terminatorCopy = ConfigDocument.Deserialize(terminator.Serialize());
+        using FetchConfigDocumentsReply terminator = new() { IsEndOfStream = true, IsTerminator = true };
+        using FetchConfigDocumentsReply terminatorCopy = FetchConfigDocumentsReply.Deserialize(terminator.Serialize());
         Assert.True(terminatorCopy.IsEndOfStream);
         Assert.True(terminatorCopy.IsTerminator);
     }

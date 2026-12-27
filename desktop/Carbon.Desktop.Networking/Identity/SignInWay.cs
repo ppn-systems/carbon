@@ -20,7 +20,7 @@ internal abstract class SignInWay
     public abstract AuthenticationStatus Accepted { get; }
 
     /// <summary>Sends the request over an open link and waits for the answer.</summary>
-    public abstract Task<AuthResult> AskAsync(TcpSession tcp, RequestOptions reqOpts, CancellationToken ct);
+    public abstract Task<SignInReply> AskAsync(TcpSession tcp, RequestOptions reqOpts, CancellationToken ct);
 
     /// <summary>Keeps what signs in again after the link is lost.</summary>
     public abstract void Keep(RememberedSignIn signIn, string host, ushort port);

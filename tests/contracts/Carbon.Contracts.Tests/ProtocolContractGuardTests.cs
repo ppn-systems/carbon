@@ -63,14 +63,14 @@ public sealed class ProtocolContractGuardTests
     [Fact]
     public void NewContracts_RoundTrip_PreservesPayloads()
     {
-        using AuthLogin login = new() { Username = "hero_01", Password = "secret_password" };
-        using AuthLogin loginCopy = AuthLogin.Deserialize(login.Serialize());
+        using SignIn login = new() { Username = "hero_01", Password = "secret_password" };
+        using SignIn loginCopy = SignIn.Deserialize(login.Serialize());
         Assert.Equal("hero_01", loginCopy.Username);
         Assert.Equal("secret_password", loginCopy.Password);
         Assert.Equal(WireProtocol.Version, loginCopy.ClientProtocolVersion);
 
         Guid cid = Guid.NewGuid();
-        using CharacterSummary summary = new()
+        using ListCharactersReply summary = new()
         {
             CharacterId = cid,
             Name = "Aria",
@@ -84,7 +84,7 @@ public sealed class ProtocolContractGuardTests
             ClassId = (byte)HeroArchetypeClass.Arcanist,
             Traits = CharacterTraits.StarterLoadoutGranted | CharacterTraits.ForgeUnlocked,
         };
-        using CharacterSummary summaryCopy = CharacterSummary.Deserialize(summary.Serialize());
+        using ListCharactersReply summaryCopy = ListCharactersReply.Deserialize(summary.Serialize());
         Assert.Equal(cid, summaryCopy.CharacterId);
         Assert.Equal("Aria", summaryCopy.Name);
         Assert.Equal(75_000UL, summaryCopy.Power);
@@ -96,7 +96,7 @@ public sealed class ProtocolContractGuardTests
         Assert.Equal(CharacterTraits.StarterLoadoutGranted | CharacterTraits.ForgeUnlocked, summaryCopy.Traits);
 
         byte[] enterProgBlob = [1, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-        using CharacterEnterWorld enter = new()
+        using SelectCharacterReply enter = new()
         {
             Status = Carbon.Contracts.Common.OpStatus.Ok,
             PlayerNetworkId = 55UL,
@@ -115,7 +115,7 @@ public sealed class ProtocolContractGuardTests
             UnlockedSkillMask = 0b0101UL,
             ProgressionBlob = enterProgBlob,
         };
-        using CharacterEnterWorld enterCopy = CharacterEnterWorld.Deserialize(enter.Serialize());
+        using SelectCharacterReply enterCopy = SelectCharacterReply.Deserialize(enter.Serialize());
         Assert.Equal((ushort)7, enterCopy.RaceId);
         Assert.Equal((byte)2, enterCopy.BodyType);
         Assert.Equal([1, 1, 0], enterCopy.AppearanceOptions);
@@ -125,7 +125,7 @@ public sealed class ProtocolContractGuardTests
         Assert.Equal(0b0101UL, enterCopy.UnlockedSkillMask);
         Assert.Equal(enter.ProgressionBlob.ToArray(), enterCopy.ProgressionBlob.ToArray());
 
-        using EntityDeltaBatch batch = new()
+        using EntityDeltaBatchEvent batch = new()
         {
             ServerTick = 900,
             LastProcessedClientTick = 42,
@@ -138,12 +138,12 @@ public sealed class ProtocolContractGuardTests
             VelocitiesY = new float[] { 0f, 2f },
             CurrentHealths = new float[] { 100f, 80f },
         };
-        using EntityDeltaBatch batchCopy = EntityDeltaBatch.Deserialize(batch.Serialize());
+        using EntityDeltaBatchEvent batchCopy = EntityDeltaBatchEvent.Deserialize(batch.Serialize());
         Assert.Equal(900UL, batchCopy.ServerTick);
         Assert.Equal(batch.NetworkIds.ToArray(), batchCopy.NetworkIds.ToArray());
         Assert.Equal(batch.CurrentHealths.ToArray(), batchCopy.CurrentHealths.ToArray());
 
-        using InventorySlotItem slot = new()
+        using ListInventoryReply slot = new()
         {
             SlotIndex = 3,
             ItemId = 404,
@@ -152,11 +152,11 @@ public sealed class ProtocolContractGuardTests
             UpgradeLevel = 5,
             FreshnessSeconds = 612.25f,
         };
-        using InventorySlotItem slotCopy = InventorySlotItem.Deserialize(slot.Serialize());
+        using ListInventoryReply slotCopy = ListInventoryReply.Deserialize(slot.Serialize());
         Assert.Equal(612.25f, slotCopy.FreshnessSeconds);
 
-        using InventorySlotChanged changed = new() { SlotIndex = 4, ItemId = 121, Count = 3, FreshnessSeconds = 90.5f };
-        using InventorySlotChanged changedCopy = InventorySlotChanged.Deserialize(changed.Serialize());
+        using InventorySlotChangedEvent changed = new() { SlotIndex = 4, ItemId = 121, Count = 3, FreshnessSeconds = 90.5f };
+        using InventorySlotChangedEvent changedCopy = InventorySlotChangedEvent.Deserialize(changed.Serialize());
         Assert.Equal((ushort)121, changedCopy.ItemId);
         Assert.Equal(90.5f, changedCopy.FreshnessSeconds);
         Assert.Equal((ushort)3, slotCopy.SlotIndex);
@@ -165,7 +165,7 @@ public sealed class ProtocolContractGuardTests
         Assert.Equal(87.5f, slotCopy.Durability);
         Assert.Equal((byte)5, slotCopy.UpgradeLevel);
 
-        using PlayerStatsSync stats = new()
+        using PlayerStatsChangedEvent stats = new()
         {
             Power = 4_500UL,
             Potential = 210UL,
@@ -195,7 +195,7 @@ public sealed class ProtocolContractGuardTests
             TrainingTargetRank = 4,
             TrainingFinishUtcMs = 1_765_000_000_000L,
         };
-        using PlayerStatsSync statsCopy = PlayerStatsSync.Deserialize(stats.Serialize());
+        using PlayerStatsChangedEvent statsCopy = PlayerStatsChangedEvent.Deserialize(stats.Serialize());
         Assert.Equal(42.5f, statsCopy.Food);
         Assert.Equal(100f, statsCopy.MaxFood);
         Assert.Equal((byte)1, statsCopy.HungerState);
@@ -208,10 +208,10 @@ public sealed class ProtocolContractGuardTests
         Assert.Equal((byte)1, statsCopy.RestState);
         Assert.Equal(RestMode.SleepingComfortable, statsCopy.RestMode);
 
-        using EntityRestRequest restRequest = new() { Rest = true };
-        using EntityRestRequest restCopy = EntityRestRequest.Deserialize(restRequest.Serialize());
+        using SetResting restRequest = new() { Rest = true };
+        using SetResting restCopy = SetResting.Deserialize(restRequest.Serialize());
         Assert.True(restCopy.Rest);
-        Assert.Equal(EntityOpCode.RestRequest, EntityRestRequest.StaticOpCode);
+        Assert.Equal(EntityOpCode.SetResting, SetResting.StaticOpCode);
         Assert.Equal(4_500UL, statsCopy.Power);
         Assert.Equal(210UL, statsCopy.Potential);
         Assert.Equal(18f, statsCopy.Defense);
@@ -223,7 +223,7 @@ public sealed class ProtocolContractGuardTests
         Assert.Equal([1, 3], statsCopy.CooldownSkillIds.ToArray());
         Assert.Equal([1.5f, 4.2f], statsCopy.CooldownRemainingSeconds.ToArray());
 
-        using EntityEquipmentChanged eq = new()
+        using EntityEquipmentChangedEvent eq = new()
         {
             NetworkId = 77UL,
             EquippedHeadId = 17,
@@ -235,14 +235,14 @@ public sealed class ProtocolContractGuardTests
             Power = 5_200UL,
             MaxHealth = 215f,
         };
-        using EntityEquipmentChanged eqCopy = EntityEquipmentChanged.Deserialize(eq.Serialize());
+        using EntityEquipmentChangedEvent eqCopy = EntityEquipmentChangedEvent.Deserialize(eq.Serialize());
         Assert.Equal(77UL, eqCopy.NetworkId);
         Assert.Equal((ushort)18, eqCopy.EquippedChestId);
         Assert.Equal((byte)6, eqCopy.WeaponUpgradeLevel);
         Assert.Equal(5_200UL, eqCopy.Power);
         Assert.Equal(215f, eqCopy.MaxHealth);
 
-        using CharacterEnterWorld enterFull = new()
+        using SelectCharacterReply enterFull = new()
         {
             Status = OpStatus.Ok,
             PlayerNetworkId = 11UL,
@@ -258,7 +258,7 @@ public sealed class ProtocolContractGuardTests
             MaxStamina = 136f,
             Defense = 24f,
         };
-        using CharacterEnterWorld enterFullCopy = CharacterEnterWorld.Deserialize(enterFull.Serialize());
+        using SelectCharacterReply enterFullCopy = SelectCharacterReply.Deserialize(enterFull.Serialize());
         Assert.Equal((byte)2, enterFullCopy.SelectedHotbarSlot);
         Assert.Equal(7_500UL, enterFullCopy.Power);
         Assert.Equal(340UL, enterFullCopy.Potential);
@@ -280,13 +280,13 @@ public sealed class ProtocolContractGuardTests
         using UpgradeInventoryItem upgCopy = UpgradeInventoryItem.Deserialize(upg.Serialize());
         Assert.Equal((ushort)2, upgCopy.SlotIndex);
 
-        using CharacterCreate charCreate = new()
+        using CreateCharacter charCreate = new()
         {
             CharacterName = "Spellweaver",
             RaceId = 1,
             AppearanceOptions = [2, 0],
         };
-        using CharacterCreate charCreateCopy = CharacterCreate.Deserialize(charCreate.Serialize());
+        using CreateCharacter charCreateCopy = CreateCharacter.Deserialize(charCreate.Serialize());
         Assert.Equal("Spellweaver", charCreateCopy.CharacterName);
         Assert.Equal([2, 0], charCreateCopy.AppearanceOptions);
 
@@ -294,21 +294,21 @@ public sealed class ProtocolContractGuardTests
         using DropInventoryItem dropCopy = DropInventoryItem.Deserialize(drop.Serialize());
         Assert.Equal(2, dropCopy.Quantity);
 
-        using EntityPickupLoot pickup = new() { LootNetworkId = 9001UL };
-        using EntityPickupLoot pickupCopy = EntityPickupLoot.Deserialize(pickup.Serialize());
+        using PickUpLoot pickup = new() { LootNetworkId = 9001UL };
+        using PickUpLoot pickupCopy = PickUpLoot.Deserialize(pickup.Serialize());
         Assert.Equal(9001UL, pickupCopy.LootNetworkId);
 
-        using SkillCastBroadcast cast = new()
+        using SkillCastEvent cast = new()
         {
             CasterNetworkId = 55UL,
             AbilitySlot = 2,
             AimX = 40f,
             AimY = 60f,
         };
-        using SkillCastBroadcast castCopy = SkillCastBroadcast.Deserialize(cast.Serialize());
+        using SkillCastEvent castCopy = SkillCastEvent.Deserialize(cast.Serialize());
         Assert.Equal((byte)2, castCopy.AbilitySlot);
 
-        using EntityAttackPhase phase = new()
+        using EntityAttackPhaseEvent phase = new()
         {
             NetworkId = 77UL,
             AttackKind = AttackKind.Spell,
@@ -323,7 +323,7 @@ public sealed class ProtocolContractGuardTests
             PhaseDurationTicks = 24,
             Progress = 0.25f,
         };
-        using EntityAttackPhase phaseCopy = EntityAttackPhase.Deserialize(phase.Serialize());
+        using EntityAttackPhaseEvent phaseCopy = EntityAttackPhaseEvent.Deserialize(phase.Serialize());
         Assert.Equal(77UL, phaseCopy.NetworkId);
         Assert.Equal(AttackKind.Spell, phaseCopy.AttackKind);
         Assert.Equal(AttackPhase.Windup, phaseCopy.Phase);
@@ -341,14 +341,14 @@ public sealed class ProtocolContractGuardTests
         Assert.Equal((byte)1, look.GetOption(2));
         Assert.Equal(new CharacterLook(1, 0, [2, 3, 1, 2]), look);
 
-        using EntityAllocatePoint alloc = new()
+        using AllocatePoint alloc = new()
         {
             Kind = PointAllocationKind.Attribute,
             TargetId = (ushort)PrimaryAttributeId.MaxHealth,
             Amount = 100,
             SequenceId = 11,
         };
-        using EntityAllocatePoint allocCopy = EntityAllocatePoint.Deserialize(alloc.Serialize());
+        using AllocatePoint allocCopy = AllocatePoint.Deserialize(alloc.Serialize());
         Assert.Equal(PointAllocationKind.Attribute, allocCopy.Kind);
         Assert.Equal((ushort)PrimaryAttributeId.MaxHealth, allocCopy.TargetId);
         Assert.Equal((ushort)100, allocCopy.Amount);
@@ -367,7 +367,7 @@ public sealed class ProtocolContractGuardTests
         Assert.Equal(SkillTrainingOp.SkipWithDiamonds, trainCopy.Operation);
         Assert.Equal(12U, trainCopy.SequenceId);
 
-        using PlayerStatsSync advStats = new()
+        using PlayerStatsChangedEvent advStats = new()
         {
             Power = 5_000UL,
             Potential = 16_000UL,
@@ -377,7 +377,7 @@ public sealed class ProtocolContractGuardTests
             CooldownSkillIds = new ushort[] { 1 },
             CooldownRemainingSeconds = new float[] { 2.5f },
         };
-        using PlayerStatsSync advStatsCopy = PlayerStatsSync.Deserialize(advStats.Serialize());
+        using PlayerStatsChangedEvent advStatsCopy = PlayerStatsChangedEvent.Deserialize(advStats.Serialize());
         Assert.Equal(5_000UL, advStatsCopy.Power);
         Assert.Equal(16_000UL, advStatsCopy.Potential);
         Assert.Equal(CharacterSkillMask.Whirlwind | CharacterSkillMask.ArcaneNova, advStatsCopy.UnlockedSkillMask);
@@ -385,33 +385,33 @@ public sealed class ProtocolContractGuardTests
     }
 
     [Fact]
-    public void PlayerDeath_RoundTrip_PreservesCauseAndKiller()
+    public void PlayerDiedEvent_RoundTrip_PreservesCauseAndKiller()
     {
-        using PlayerDeath death = new()
+        using PlayerDiedEvent death = new()
         {
             Cause = DeathCause.Monster,
             KillerArchetypeId = 40,
         };
-        using PlayerDeath copy = PlayerDeath.Deserialize(death.Serialize());
+        using PlayerDiedEvent copy = PlayerDiedEvent.Deserialize(death.Serialize());
 
         Assert.Equal(DeathCause.Monster, copy.Cause);
         Assert.Equal((ushort)40, copy.KillerArchetypeId);
 
-        using RespawnRequest req = new() { Mode = RespawnMode.InPlaceWithDiamond };
-        using RespawnRequest reqCopy = RespawnRequest.Deserialize(req.Serialize());
+        using RespawnCharacter req = new() { Mode = RespawnMode.InPlaceWithDiamond };
+        using RespawnCharacter reqCopy = RespawnCharacter.Deserialize(req.Serialize());
         Assert.Equal(RespawnMode.InPlaceWithDiamond, reqCopy.Mode);
     }
 
     [Fact]
-    public void ItemDurabilityAlert_RoundTrip_PreservesKindItemAndLevel()
+    public void ItemDurabilityAlertEvent_RoundTrip_PreservesKindItemAndLevel()
     {
-        using ItemDurabilityAlert alert = new()
+        using ItemDurabilityAlertEvent alert = new()
         {
             Kind = DurabilityAlertKind.Broke,
             ItemId = 18,
             UpgradeLevel = 7,
         };
-        using ItemDurabilityAlert copy = ItemDurabilityAlert.Deserialize(alert.Serialize());
+        using ItemDurabilityAlertEvent copy = ItemDurabilityAlertEvent.Deserialize(alert.Serialize());
 
         Assert.Equal(DurabilityAlertKind.Broke, copy.Kind);
         Assert.Equal((ushort)18, copy.ItemId);
@@ -419,9 +419,9 @@ public sealed class ProtocolContractGuardTests
         Assert.Equal((byte)1, (byte)DurabilityAlertKind.AboutToBreak);
         Assert.Equal((byte)2, (byte)DurabilityAlertKind.Broke);
 
-        using CharacterRespecRequest respec = new() { Reserved = 0 };
-        using CharacterRespecRequest respecCopy = CharacterRespecRequest.Deserialize(respec.Serialize());
+        using ResetAttributes respec = new() { Reserved = 0 };
+        using ResetAttributes respecCopy = ResetAttributes.Deserialize(respec.Serialize());
         Assert.Equal((byte)0, respecCopy.Reserved);
-        Assert.Equal(EntityOpCode.CharacterRespecRequest, CharacterRespecRequest.StaticOpCode);
+        Assert.Equal(EntityOpCode.ResetAttributes, ResetAttributes.StaticOpCode);
     }
 }

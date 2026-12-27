@@ -42,7 +42,7 @@ internal sealed class HeroPurse
     }
 
     /// <summary>Applies an authoritative wallet update if its sequence is current, returning whether it was applied.</summary>
-    public bool Take(WalletSync wallet)
+    public bool Take(WalletChangedEvent wallet)
     {
         ArgumentNullException.ThrowIfNull(wallet);
         if (this.HasWalletSync && wallet.Sequence < this.WalletSequence)

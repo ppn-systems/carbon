@@ -5,7 +5,7 @@ using Carbon.Contracts.Adventures.Codex.S2C;
 namespace Carbon.Contracts.Adventures.Codex;
 
 /// <summary>
-/// Kind of live codex discovery or kill counter update carried by <see cref="CodexProgressSync"/> (ADR-079).
+/// Kind of live codex discovery or kill counter update carried by <see cref="CodexProgressedEvent"/> (ADR-079).
 /// </summary>
 public enum CodexProgressKind : byte
 {

@@ -80,7 +80,7 @@ internal sealed class RemoteEntityState
     /// <summary>Gets how a pet has been standing; <see langword="null"/> for every other figure.</summary>
     public PetRepose? Repose { get; private init; }
 
-    public static RemoteEntityState FromSpawn(EntitySpawn pkt, string? nameKey) => new()
+    public static RemoteEntityState FromSpawn(EntityEnteredViewEvent pkt, string? nameKey) => new()
     {
         NetworkId = pkt.NetworkId,
         Kind = pkt.Kind,
@@ -118,7 +118,7 @@ internal sealed class RemoteEntityState
     }
 
     /// <summary>Applies an equipment broadcast: visible gear, power and a positive max health.</summary>
-    public void ApplyEquipment(EntityEquipmentChanged pkt)
+    public void ApplyEquipment(EntityEquipmentChangedEvent pkt)
     {
         this.Outfit = FigureOutfit.Of(pkt);
         this.Power = HeroVitals.AtLeast(pkt.Power);
@@ -131,7 +131,7 @@ internal sealed class RemoteEntityState
     /// <summary>Takes an announced attack phase and faces where it is aimed; <see langword="false"/> when it only says the aim again.</summary>
     /// <param name="pkt">The attack phase for this figure.</param>
     /// <param name="tickRate">Server ticks per second.</param>
-    public bool ApplyAttackPhase(EntityAttackPhase pkt, ushort tickRate)
+    public bool ApplyAttackPhase(EntityAttackPhaseEvent pkt, ushort tickRate)
     {
         if (pkt.Phase != AttackPhase.None && AnnouncedAttack.DirectionOf(pkt) is Vector2 direction)
         {
@@ -148,7 +148,7 @@ internal sealed class RemoteEntityState
     /// <param name="pkt">The delta batch.</param>
     /// <param name="index">This figure's row in the batch columns.</param>
     /// <param name="snapshotTime">Server time of the batch, in seconds.</param>
-    public void ApplyDelta(EntityDeltaBatch pkt, int index, double snapshotTime)
+    public void ApplyDelta(EntityDeltaBatchEvent pkt, int index, double snapshotTime)
     {
         if (!_rowTick.Takes(pkt.ServerTick))
         {
@@ -186,7 +186,7 @@ internal sealed class RemoteEntityState
     }
 
     /// <summary>Takes what is told of its cast.</summary>
-    public void SeeCast(AnglerSeen pkt) => this.Cast = this.Cast.Told(pkt.Cast, pkt.TileX, pkt.TileY, pkt.ItemId);
+    public void SeeCast(AnglerSeenEvent pkt) => this.Cast = this.Cast.Told(pkt.Cast, pkt.TileX, pkt.TileY, pkt.ItemId);
 
     /// <summary>Takes the health a hit left.</summary>
     public void Wound(float remainingHealth) => this.CurrentHealth = remainingHealth;

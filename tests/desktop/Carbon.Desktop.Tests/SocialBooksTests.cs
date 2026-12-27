@@ -25,7 +25,7 @@ public sealed class SocialBooksTests
     {
         FriendEntry[] current = [new FriendEntry("ana", false, 10UL, 1, 5L)];
 
-        using FriendPresence news = new() { Name = "bo", Online = true };
+        using FriendPresenceChangedEvent news = new() { Name = "bo", Online = true };
 
         FriendBook.After(current, news).Should().BeNull();
     }
@@ -35,7 +35,7 @@ public sealed class SocialBooksTests
     {
         FriendEntry[] current = [new FriendEntry("ana", false, 10UL, 1, 5L), new FriendEntry("bo", false, 20UL, 2, 6L)];
 
-        using FriendPresence news = new() { Name = "BO", Online = true, ClassId = 3 };
+        using FriendPresenceChangedEvent news = new() { Name = "BO", Online = true, ClassId = 3 };
 
         FriendEntry[]? after = FriendBook.After(current, news);
 
@@ -46,7 +46,7 @@ public sealed class SocialBooksTests
     [Fact]
     public void GuildBook_Applications_ShortColumns_ReadAsUnknown()
     {
-        using GuildApplicationsSync news = new() { ApplicantNames = ["ana"] };
+        using GuildApplicationsChangedEvent news = new() { ApplicantNames = ["ana"] };
 
         GuildApplicationEntry[] entries = GuildBook.Applications(news);
 
@@ -57,9 +57,9 @@ public sealed class SocialBooksTests
     public void GuildTags_Take_EmptyTagRemovesAndReplaceForgetsTheRest()
     {
         GuildTags tags = new();
-        using GuildTagSync both = new() { Names = ["ana", "bo"], Tags = ["AA", "BB"] };
-        using GuildTagSync removal = new() { Names = ["ana"], Tags = [string.Empty] };
-        using GuildTagSync replacement = new() { Names = ["cy"], Tags = ["CC"], Replace = true };
+        using GuildTagsChangedEvent both = new() { Names = ["ana", "bo"], Tags = ["AA", "BB"] };
+        using GuildTagsChangedEvent removal = new() { Names = ["ana"], Tags = [string.Empty] };
+        using GuildTagsChangedEvent replacement = new() { Names = ["cy"], Tags = ["CC"], Replace = true };
 
         tags.TakeLocked(both);
         tags.OfLocked("ANA").Should().Be("AA");

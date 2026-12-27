@@ -189,19 +189,19 @@ public sealed class ConstructionPhase2BuildTests
             _ = building.Resolve(Arg.Any<ulong>()).Returns(world);
             BuildingHandlers handlers = new(building, Substitute.For<IWorldBuildRightsService>(), transports);
 
-            IPacketContext<MapStructureRepair> repairCtx = Substitute.For<IPacketContext<MapStructureRepair>>();
-            using MapStructureRepair repairPkt = new() { TileX = 3, TileY = 4 };
+            IPacketContext<RepairStructure> repairCtx = Substitute.For<IPacketContext<RepairStructure>>();
+            using RepairStructure repairPkt = new() { TileX = 3, TileY = 4 };
             _ = repairCtx.Packet.Returns(repairPkt);
             _ = repairCtx.Connection.Returns(conn);
             _ = repairCtx.Sender.Returns(sender);
-            await handlers.HandleStructureRepairAsync(repairCtx).ConfigureAwait(true);
+            await handlers.HandleRepairStructureAsync(repairCtx).ConfigureAwait(true);
 
-            IPacketContext<MapStructureUninstall> uninstallCtx = Substitute.For<IPacketContext<MapStructureUninstall>>();
-            using MapStructureUninstall uninstallPkt = new() { TileX = 5, TileY = 6 };
+            IPacketContext<UninstallStructure> uninstallCtx = Substitute.For<IPacketContext<UninstallStructure>>();
+            using UninstallStructure uninstallPkt = new() { TileX = 5, TileY = 6 };
             _ = uninstallCtx.Packet.Returns(uninstallPkt);
             _ = uninstallCtx.Connection.Returns(conn);
             _ = uninstallCtx.Sender.Returns(sender);
-            await handlers.HandleStructureUninstallAsync(uninstallCtx).ConfigureAwait(true);
+            await handlers.HandleUninstallStructureAsync(uninstallCtx).ConfigureAwait(true);
 
 #pragma warning disable CA2012
             _ = world.Received(1).SubmitRepairStructureAsync(42UL, 3, 4);

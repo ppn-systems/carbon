@@ -83,7 +83,7 @@ public sealed class PartyHeartbeat
 
             if (slot >= 0)
             {
-                _sink.SendPartyVitals(recipients[..count], (byte)slot, in snapshot);
+                _sink.SendPartyVitalsChangedEvent(recipients[..count], (byte)slot, in snapshot);
             }
         }
     }

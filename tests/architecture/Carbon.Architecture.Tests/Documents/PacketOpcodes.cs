@@ -7,7 +7,7 @@ using System.Reflection;
 
 namespace Carbon.Architecture.Tests.Documents;
 
-/// <summary>The opcode of every packet of the contracts, by its class and by the name of its opcode.</summary>
+/// <summary>The opcode of every packet of the contracts, by its class; the constant has the same name (ADR-191 D5).</summary>
 internal static class PacketOpcodes
 {
     public static IReadOnlyDictionary<string, ushort> Read()
@@ -20,14 +20,6 @@ internal static class PacketOpcodes
                 if (type.GetProperty("StaticOpCode", BindingFlags.Public | BindingFlags.Static) is { } property)
                 {
                     opcodes[type.Name] = Convert.ToUInt16(property.GetValue(null), CultureInfo.InvariantCulture);
-                }
-                else if (type.Name.EndsWith("OpCode", StringComparison.Ordinal))
-                {
-                    // A request is also known by the name of its opcode: "TraderOpen" for TraderOpenRequest.
-                    foreach (FieldInfo constant in type.GetFields(BindingFlags.Public | BindingFlags.Static))
-                    {
-                        opcodes[constant.Name] = Convert.ToUInt16(constant.GetRawConstantValue(), CultureInfo.InvariantCulture);
-                    }
                 }
             }
         }

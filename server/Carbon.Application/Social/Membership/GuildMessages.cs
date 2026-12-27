@@ -101,7 +101,7 @@ internal sealed class GuildMessages(
     }
 
     /// <summary>Sends every online member the guild as it is now; a disbanded guild sends nothing.</summary>
-    public void SendGuildInfo(Guild guild)
+    public void SendGuildChangedEvent(Guild guild)
     {
         List<(ulong, GuildInfoView)> infos = [];
         lock (state.Gate)
@@ -119,11 +119,11 @@ internal sealed class GuildMessages(
     {
         for (int i = 0; i < infos.Count; i++)
         {
-            sink.SendGuildInfo(infos[i].Connection, infos[i].View);
+            sink.SendGuildChangedEvent(infos[i].Connection, infos[i].View);
         }
     }
 
-    public void SendEmptyInfo(ulong connectionId) => sink.SendGuildInfo(connectionId, this.EmptyInfo());
+    public void SendEmptyInfo(ulong connectionId) => sink.SendGuildChangedEvent(connectionId, this.EmptyInfo());
 
     /// <summary>Tells <paramref name="recipients"/> the tag of one character; empty clears it.</summary>
     public void SendTag(List<ulong> recipients, string name, string tag) => this.SendTags(recipients, [name], [tag]);

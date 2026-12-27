@@ -13,7 +13,7 @@ namespace Carbon.Desktop.Networking.Social;
 internal static class FriendBook
 {
     /// <summary>Gets the friends of a pushed list, those online first.</summary>
-    public static FriendEntry[] From(FriendList pkt)
+    public static FriendEntry[] From(FriendListChangedEvent pkt)
     {
         string[] names = pkt.Names ?? [];
         FriendEntry[] friends = new FriendEntry[names.Length];
@@ -31,7 +31,7 @@ internal static class FriendBook
     }
 
     /// <summary>Gets the friends after one of them came, went or changed; none when the player is not one.</summary>
-    public static FriendEntry[]? After(IReadOnlyList<FriendEntry> current, FriendPresence pkt)
+    public static FriendEntry[]? After(IReadOnlyList<FriendEntry> current, FriendPresenceChangedEvent pkt)
     {
         FriendEntry[] friends = new FriendEntry[current.Count];
         bool found = false;
@@ -57,7 +57,7 @@ internal static class FriendBook
     }
 
     /// <summary>Gets the blocked names, in order.</summary>
-    public static string[] Blocked(BlockedList pkt)
+    public static string[] Blocked(BlockedListChangedEvent pkt)
     {
         string[] raw = pkt.Names ?? [];
         string[] copy = new string[raw.Length];
