@@ -2,6 +2,8 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
+using Carbon.Economy.Config;
 using Carbon.Economy.Loot;
 using Carbon.Items.Definitions;
 using Carbon.Primitives.Random;
@@ -22,7 +24,7 @@ public sealed class LootRollerTests
     public void Roll_WithSameSeed_IsDeterministic()
     {
         LootTable demon = Table("demon");
-        LootContext context = new(SourceLevel: 70, PlayerLevel: 70, IsElite: true, DistanceTier: 3);
+        LootContext context = new(SourceLevel: 70, PlayerLevel: 70, IsElite: true);
         Span<LootDrop> a = stackalloc LootDrop[16];
         Span<LootDrop> b = stackalloc LootDrop[16];
 
@@ -135,12 +137,26 @@ public sealed class LootRollerTests
         truncated.Should().BeTrue();
     }
 
+    [Theory]
+    [InlineData("gold", "distanceBonusPercentPerTier")]
+    [InlineData("gold", "maxDistanceTier")]
+    [InlineData("diamond", "distanceBonusPercentPerTier")]
+    public void EconomyLoad_DistanceBonusLeftInEconomyJson_Throws(string block, string field)
+    {
+        string old = ShippedConfig.Read("economy.json")
+            .Replace($"\"{block}\": {{", $"\"{block}\": {{ \"{field}\": 10,", StringComparison.Ordinal);
+
+        Action load = () => EconomyConfig.LoadFromJson(old);
+
+        load.Should().Throw<InvalidDataException>().WithMessage("economy.json*");
+    }
+
     [Fact]
     public void Roll_SteadyState_AllocatesNothing()
     {
         LootTable demon = Table("demon");
         LootPityState pity = default;
-        LootContext context = new(80, PlayerLevel: 80, IsElite: true, DistanceTier: 4);
+        LootContext context = new(80, PlayerLevel: 80, IsElite: true);
         DeterministicRandom rng = LootRoller.CreateRandom(TestGameplayKeys.Key(1), 1, 1);
 
         AllocationResult window = AllocationProbe.Measure(10_000, warmupIterations: 10_000, kill =>
@@ -194,18 +210,16 @@ public sealed class LootRollerTests
     }
 
     [Fact]
-    public void DiamondChance_EliteBossAndDistance_ScaleUp()
+    public void DiamondChance_EliteAndBoss_ScaleUp()
     {
         LootTable demon = Table("demon");
         long normal = demon.DiamondChancePpm(new LootContext(80));
         long elite = demon.DiamondChancePpm(new LootContext(80, IsElite: true));
         long boss = demon.DiamondChancePpm(new LootContext(80, IsBoss: true));
-        long deep = demon.DiamondChancePpm(new LootContext(80, DistanceTier: 8));
 
         normal.Should().BePositive();
         elite.Should().Be(normal * ShippedConfig.Economy.Diamond.EliteMultiplier);
         boss.Should().BeGreaterThan(elite);
-        deep.Should().BeGreaterThan(normal);
         demon.DiamondChancePpm(new LootContext(100)).Should().BeGreaterThan(demon.DiamondChancePpm(new LootContext(45)), "deeper levels pay more");
     }
 

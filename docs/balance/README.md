@@ -17,7 +17,7 @@ Every rule comes from the engine. The tool loads the config through `ConfigCatal
 - Monsters: `MonsterScaling`, `MonsterRankPolicy` (rank roll, stats, `SM`/`TN` multiplier, bonus loot rolls) and the spawn tables with the spawner's elite-variant swap.
 - Character (`ADR-080`): kill `SM + TN` from `KillReward.ComputeRankedKillReward` and `ScaleKillReward` against `GetEquivalentStage(power)`, per-attribute escalating `TN` costs (`GetAttributeCost`) and Power Realm step caps (`GetRemainingSteps`), timed skill training by rank (`SkillTrainingConfig.TryGetScaled`), `LootRoller` with pity, `CharacterStatCalculator` (`effectiveLevel = ushort.MaxValue`, zero equip level lock), `MitigationConfig.Mitigate` and evasion.
 - Weapons and repairs (`ADR-081` `#281`): `ToolUsagePolicy` damage and tier-scaled per-strike combat wear (`repair.json:weaponStrikeWearByTier`), `ArmorDamageMitigation` on a probe entity, `RepairTable` quotes and `DeathGoldPenalty`.
-- Gold and gear: `PriceBook` and `VendorExchange`, the recipe and smelting catalogs (no recipe `unlockLevel` gate per `ADR-080`), `ForgeEnhancer` and `Enchanter`.
+- Gold and gear: `PriceBook` and `VendorExchange`, the recipe and smelting catalogs (a recipe has no level, per `ADR-080`), `ForgeEnhancer` and `Enchanter`.
 
 Every gold movement goes through a real `Wallet`. The gold table is its ledger, not a formula.
 

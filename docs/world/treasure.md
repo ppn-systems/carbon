@@ -21,6 +21,7 @@ Guards give no gold, items, experience, Power, bounty or codex progress.
 - The place is searched off the tick over pure terrain samples, so no chunk is loaded. It is dry land, outside villages and shrines, at least `SiteSearches.BuildingMarginTiles` from any player structure, and between `treasure.json:minDistanceTiles` and `treasure.json:maxDistanceTiles` from where the map was used. A walk must lead back to the player over dry or wadeable ground, one height level at a time.
 - That walk reads generated terrain only: ground players changed afterwards does not count.
 - The hunt's row is deleted before the treasure drops, so a restart between the last kill and the save cannot pay twice. A failed delete pays nothing and the hunt is still there after the restart.
+- A hunt is stored before the bag that lost the map. While the hunt store is failing, no world saves that character, also after a move to another world, and their bag cannot be changed there. If the server stops first, the character is as they were before they used the map.
 
 ## Maps and drops
 
@@ -36,7 +37,3 @@ The maps are tiers: `treasure.json:maps` gives each one its item, the lowest mon
 Kills far below the player's stage drop no map, by the same rule as other fallback loot. Maps can be traded; the merchant buys them. The wandering trader ([ADR-089](../adr/ADR-089-wandering-trader.md)) sometimes offers one old map, above its list price (`traders.json:profiles.priceMarkupPercent`).
 
 A treasure holds gold, materials, sometimes an enchant scroll and sometimes the next tier's map. Its average is about what 30 minutes of hunting that tier earns, and each of hunting and fishing gives about one map in two hours. `TreasureTableTests` checks both from the shipped config and `docs/balance/`.
-
-## Known gap
-
-A move between worlds stores the hunts before the character. If the hunt store is failing at that moment, the world the player moved to still saves the character at its next flush, without the hunt. If the server stops before the hunt is stored, the used map is lost and no hunt is left.

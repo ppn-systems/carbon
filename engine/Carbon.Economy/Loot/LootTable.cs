@@ -154,7 +154,6 @@ public sealed class LootTable
             ppm *= rules.EliteMultiplier;
         }
 
-        ppm = ppm * (100L + ((long)this.ClampTier(context.DistanceTier) * rules.DistanceBonusPercentPerTier)) / 100L;
         return Math.Min(ppm, rules.MaxChancePpm);
     }
 
@@ -171,7 +170,6 @@ public sealed class LootTable
             percent *= rules.EliteMultiplier;
         }
 
-        percent = percent * (100L + ((long)this.ClampTier(context.DistanceTier) * rules.DistanceBonusPercentPerTier)) / 100L;
         if (this.IsTrivial(context))
         {
             percent = percent * rules.LowLevelMultiplierPercent / 100L;
@@ -219,6 +217,4 @@ public sealed class LootTable
         context.PlayerLevel > 0 && context.PlayerLevel - context.SourceLevel > this.Config.Gold.LowLevelGap;
 
     private int ClampLevel(int level) => Math.Clamp(level, 1, this.Config.MaxLevel);
-
-    private int ClampTier(int tier) => Math.Clamp(tier, 0, this.Config.Gold.MaxDistanceTier);
 }

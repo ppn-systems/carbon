@@ -25,6 +25,15 @@ internal sealed class ChangedRows<TRow>(Lock gate)
         }
     }
 
+    /// <summary>Adds to <paramref name="ids"/> the rows that are not stored yet.</summary>
+    public void CopyIdsTo(ISet<Guid> ids)
+    {
+        lock (gate)
+        {
+            ids.UnionWith(_rows.Keys);
+        }
+    }
+
     /// <summary>Notes the row as it is now.</summary>
     public void Set(Guid id, TRow row)
     {

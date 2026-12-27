@@ -20,7 +20,7 @@ Tháp chỉ cho một người; nhóm chưa có nơi thử sức lặp lại đ�
 - **D6 — Thưởng.** Khi hạ trùm, mỗi người một phần khoảng **20 phút** săn quái cùng cấp, tăng theo bậc, còn đồng hồ thì thêm 20 %. Tối đa **5** phần mỗi người mỗi ngày UTC. Quái trong vết nứt không cho vàng, đồ, SM hay tiến độ khác. `CurrencyReason.Rift = 28`.
 - **D7 — Rời và ngắt kết nối.** Quay lại được trong 60 giây; quá hạn thì về Skyhaven và lượt đi tiếp với người còn lại. Thú cưng không vào.
 - **D8 — Gói tin.** C2S `RiftCommand` (`0x4084`). S2C `RiftStatus` (`0x4085`: đề nghị, luật, phòng, đồng hồ, kết quả). `resources/config/rift.json` nằm trong `Program.ServerOnlyDocuments`. `WireProtocol.Version` giữ **1**.
-- **D9 — Lưu trữ (migration `0042_rift_progress`).** Bậc cao nhất, ngày, số phần đã nhận. Lượt đang chơi không lưu.
+- **D9 — Lưu trữ (migration `0042_rift_progress`).** Bậc cao nhất, ngày, số phần đã nhận. Lượt đang chơi không lưu. Ngày 2026-12-27: số phần đã nhận phải lưu trước túi và ví; chưa lưu được thì nhân vật bị giữ lại như khi cuộc săn kho báu chưa lưu (ADR-088), và vàng còn nợ chưa trả.
 
 ## Alternatives considered
 

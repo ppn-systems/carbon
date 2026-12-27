@@ -23,12 +23,15 @@ internal sealed class FestivalHatPainter(LoadedArt art)
     private static readonly ColorRgba s_hatDark = new(46, 30, 66, 255);
     private static readonly ColorRgba s_hatOrange = new(249, 115, 22, 255);
 
-    /// <summary>Puts the festival's hat on a monster that wears its costume.</summary>
-    public void DrawCostume(GeometryBatch batch, IWorldReadModel world, in RemoteEntityView remote)
+    /// <summary>
+    /// Puts the festival's hat on a monster that wears its costume, at <paramref name="seat"/>: where its head was just
+    /// drawn, or <see langword="null"/> when the figure was not.
+    /// </summary>
+    public void DrawCostume(GeometryBatch batch, IWorldReadModel world, in RemoteEntityView remote, Vector2? seat)
     {
         SeasonKind season = FestivalHat.WornBy(world, in remote);
         IVectorArtLibrary? library = art.Library;
-        if (season == SeasonKind.None ||
+        if (season == SeasonKind.None || seat is not { } brim ||
             ArrivalBeats.IsArriving(remote.Rank, remote.ArrivalSeconds) ||
             library is null || !library.TryGetMonster(remote.ArchetypeId, out CompiledVectorRig? rig))
         {
@@ -37,8 +40,6 @@ internal sealed class FestivalHatPainter(LoadedArt art)
 
         (_, float spawnScale) = MonsterSpawnPose.Sample(remote.SpawnAgeSeconds);
         float height = ActorClipResolver.DrawnHeight(rig, in remote) * spawnScale;
-        float radius = remote.Radius > 0f ? remote.Radius : 7f;
-        Vector2 brim = new(remote.Position.X, remote.Position.Y + radius - remote.JumpHeight - FestivalHat.Brim(height));
         DrawHat(batch, season, brim, FestivalHat.ScaleFor(height));
     }
 

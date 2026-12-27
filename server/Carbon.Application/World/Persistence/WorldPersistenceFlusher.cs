@@ -10,7 +10,6 @@ using Carbon.Application.World.Bounties;
 using Carbon.Application.World.Construction;
 using Carbon.Application.World.Farming;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Treasure;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 
@@ -205,22 +204,25 @@ internal sealed class WorldPersistenceFlusher
     }
 
     /// <summary>
-    /// Puts back, for the next flush, the characters whose treasure hunt was not saved (ADR-088: a saved bag never runs
-    /// ahead of its hunt). <paramref name="holdAll"/> puts the whole batch back, so what was exchanged stays saved
-    /// together (ADR-059 D4). Call under the world lock, before <see cref="SaveAsync"/>.
+    /// Puts back, for the next flush, the characters in <paramref name="unstored"/>: what they earned was not stored, and a
+    /// saved bag never runs ahead of it (ADR-088). <paramref name="holdAll"/> puts the whole batch back, so what was
+    /// exchanged stays saved together (ADR-059 D4). Call under the world lock, before <see cref="SaveAsync"/>.
     /// </summary>
-    public static List<CharacterRecord> DeferUnsavedHunts(
-        CharacterSaveQueue characters, CharacterExchanges exchanges, FlushBatch batch, TreasureHuntLedger.Batch hunts, List<Guid> traded,
+    public static List<CharacterRecord> DeferUnstored(
+        CharacterSaveQueue characters, CharacterExchanges exchanges, FlushBatch batch, IReadOnlySet<Guid> unstored, List<Guid> traded,
         bool holdAll)
     {
         List<CharacterRecord> deferred = holdAll
             ? [.. batch.Characters]
-            : batch.Characters.FindAll(c => hunts.HasHuntOf(c.Id));
+            : batch.Characters.FindAll(c => unstored.Contains(c.Id));
         _ = batch.Characters.RemoveAll(deferred.Contains);
         characters.Requeue(deferred);
-        foreach (Guid id in traded)
+        if (holdAll)
         {
-            exchanges.MarkTraded(id);
+            foreach (Guid id in traded)
+            {
+                exchanges.MarkTraded(id);
+            }
         }
 
         return deferred;

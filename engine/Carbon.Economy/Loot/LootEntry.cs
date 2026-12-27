@@ -14,9 +14,15 @@ namespace Carbon.Economy.Loot;
 public readonly record struct LootEntry(uint ItemId, int Weight, int Min, int Max, int MinLevel, int MaxLevel)
 {
     /// <summary>
-    /// Checks the level band; entries with <see cref="MaxLevel"/> == 0 or &gt;= 100 remain eligible for unlimited-level monsters (ADR-080).
+    /// A band that ends here or later has no end (ADR-080): the level <c>MonsterDefinition.OpenEndedLevel</c> names for
+    /// monsters, which this layer does not see.
+    /// </summary>
+    public const int OpenEndedLevel = 100;
+
+    /// <summary>
+    /// Checks the level band; entries with <see cref="MaxLevel"/> == 0 or &gt;= <see cref="OpenEndedLevel"/> remain eligible for unlimited-level monsters (ADR-080).
     /// </summary>
     /// <param name="level">Monster level.</param>
     /// <returns><see langword="true"/> when the entry can drop at <paramref name="level"/>.</returns>
-    public bool AllowsLevel(int level) => level >= this.MinLevel && (this.MaxLevel == 0 || this.MaxLevel >= 100 || level <= this.MaxLevel);
+    public bool AllowsLevel(int level) => level >= this.MinLevel && (this.MaxLevel == 0 || this.MaxLevel >= OpenEndedLevel || level <= this.MaxLevel);
 }

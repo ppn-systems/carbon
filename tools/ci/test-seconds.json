@@ -790,6 +790,7 @@
  "Carbon.Host.Tests.TreasureWorldTests": 16.0,
  "Carbon.Host.Tests.TreeGrowthWorldTests": 7.9,
  "Carbon.Host.Tests.TreePlantingWorldTests": 5.0,
+ "Carbon.Host.Tests.UnstoredEarningsTests": 4.4,
  "Carbon.Host.Tests.VillageCatalogWorldTests": 0.1,
  "Carbon.Host.Tests.VillageChestLootTests": 6.6,
  "Carbon.Host.Tests.VillagePopulationTests": 2.4,
