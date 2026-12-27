@@ -26,7 +26,7 @@ internal static class CraftingModalLayout
     private const float ReadyWidth = 72f;
     private const float CountWidth = 160f;
     private const float CountWidthBesideSwitch = 120f;
-    private const float AllWidth = 112f;
+    private const float AllWidth = 96f;
     private const float PinWidth = 72f;
     private const float StageSide = 96f;
     private const float CraftWidth = 140f;
