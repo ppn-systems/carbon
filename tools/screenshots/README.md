@@ -168,7 +168,7 @@ minimap when it should not means its spawn override did not apply; check the hos
 ## Hero attack filmstrips
 
 `CARBON_UI_PREVIEW=inventory-destroy:N` asks to destroy the stack of slot `N`, and `focus:N` presses Tab `N` times.
-The showcase also writes `item_cells.png`, every mark of an item cell in its three sizes.
+The showcase also writes `item_cells.png`, every mark of an item cell in its three sizes. `gems.png` shows every gem kind by level, enlarged and at the size of a bag cell; the gem icons are written by `tools/assets/gem_art.py`.
 
 `tools/screenshots/filmstrip.sh [out_dir]` runs the offline art showcase (`Carbon.ScreenshotTool --showcase`, no server) under
 xvfb. It writes its pages as PNG, including `hero_attacks.png`: one row per hero attack, sampled through the swing at
