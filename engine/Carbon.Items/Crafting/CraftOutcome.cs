@@ -29,7 +29,6 @@ public readonly record struct CraftOutcome(OpStatus Status, CraftError Failure)
         CraftError.None => OpStatus.Ok,
         CraftError.InventoryFull => OpStatus.InventoryFull,
         CraftError.WrongStation => OpStatus.OutOfRange,
-        CraftError.LevelTooLow or CraftError.SkillTooLow => OpStatus.Forbidden,
         CraftError.MissingIngredients or CraftError.InsufficientFunds => OpStatus.Conflict,
         CraftError.InvalidRecipe => OpStatus.Invalid,
         _ => OpStatus.Invalid

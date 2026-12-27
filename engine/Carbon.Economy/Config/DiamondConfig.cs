@@ -17,9 +17,6 @@ public sealed record DiamondConfig
     /// <summary>Gets the chance multiplier for bosses.</summary>
     public int BossMultiplier { get; set; } = 40;
 
-    /// <summary>Gets the bonus percent per distance tier.</summary>
-    public int DistanceBonusPercentPerTier { get; set; } = 25;
-
     /// <summary>Gets the hard ceiling on the per-kill chance before pity (parts-per-million).</summary>
     public int MaxChancePpm { get; set; } = 50000;
 

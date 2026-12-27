@@ -11,8 +11,6 @@
     "variancePercent": 25,
     "eliteMultiplier": 3,
     "bossMultiplier": 12,
-    "distanceBonusPercentPerTier": 10,
-    "maxDistanceTier": 10,
     "lowLevelGap": 8,
     "lowLevelChancePercent": 10,
     "lowLevelMultiplierPercent": 5
@@ -21,7 +19,6 @@
     "levelBonusPercentPerLevel": 10,
     "eliteMultiplier": 5,
     "bossMultiplier": 40,
-    "distanceBonusPercentPerTier": 25,
     "maxChancePpm": 50000,
     "pity": {
       "enabled": true,

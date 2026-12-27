@@ -22,12 +22,6 @@ public enum CraftError : byte
     /// <summary>The crafter is not at the required station.</summary>
     WrongStation = 4,
 
-    /// <summary>The character level is below the recipe unlock level.</summary>
-    LevelTooLow = 5,
-
-    /// <summary>The crafting skill is below the recipe requirement.</summary>
-    SkillTooLow = 6,
-
     /// <summary>The crafter cannot pay the station fee.</summary>
     InsufficientFunds = 7
 }

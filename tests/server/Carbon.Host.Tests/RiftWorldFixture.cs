@@ -52,10 +52,14 @@ internal sealed class RiftWorldFixture : IDisposable
 
     private readonly TimeProvider? _riftTime;
 
+    private readonly ICharacterStore? _characters;
+
     /// <param name="store">Where rift progress is kept.</param>
     /// <param name="riftTime">The clock of the rift world alone, to make that world fail.</param>
-    public RiftWorldFixture(IRiftStore? store = null, TimeProvider? riftTime = null)
+    /// <param name="characters">Where characters are saved, when the test looks at it.</param>
+    public RiftWorldFixture(IRiftStore? store = null, TimeProvider? riftTime = null, ICharacterStore? characters = null)
     {
+        _characters = characters;
         _riftTime = riftTime;
         this.Store = store ?? new InMemoryRiftStore();
         this.Build();
@@ -311,13 +315,19 @@ internal sealed class RiftWorldFixture : IDisposable
     {
         this.Notices = new PartyFixture.FakeNotices();
         this.Parties = new PartyParts(new PartyRules(), new PartyFixture.FakeSink(), this.Notices, static _ => "skyhaven", time: this.Time);
-        this.Directory = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, this.Sink) with
+        this.Directory = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template =>
         {
-            TickRate = TickRate,
-            Economy = Economy,
-            Entropy = TestGameplayEntropy.Create(106UL),
-            RiftStore = this.Store,
-            Time = template.WorldId == "rift" && _riftTime is not null ? _riftTime : this.Time,
+            AuthoritativeWorldDependencies dependencies = TestWorld.Dependencies(template, this.Sink) with
+            {
+                TickRate = TickRate,
+                Economy = Economy,
+                Entropy = TestGameplayEntropy.Create(106UL),
+                RiftStore = this.Store,
+                Time = template.WorldId == "rift" && _riftTime is not null ? _riftTime : this.Time,
+            };
+            return _characters is null
+                ? dependencies
+                : dependencies with { CharacterStore = _characters, WorldRows = new InMemoryWorldRowsStore(characters: _characters) };
         });
         this.Directory.Shared.JoinParties(this.Parties.Roster, this.Parties.Heartbeat);
         _ = this.Directory.TryGetWorld("rift", out AuthoritativeWorld? rift);

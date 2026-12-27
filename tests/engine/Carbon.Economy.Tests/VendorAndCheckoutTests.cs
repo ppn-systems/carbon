@@ -147,7 +147,7 @@ public sealed class VendorAndCheckoutTests
         CraftingCheckout checkout = new(s_prices);
         CraftingRecipe ingot = Recipe("iron_nails");
         long fee = s_prices.GetCraftingFee(ingot);
-        CraftContext atForge = new(CraftingStation.Forge, CharacterLevel: 20, SkillLevel: 10);
+        CraftContext atForge = new(CraftingStation.Forge);
         InventoryContainer bag = new(4);
         bag.TryAdd(new ItemSlot(Id("iron_ingot"), 1));
         Wallet broke = new(1);

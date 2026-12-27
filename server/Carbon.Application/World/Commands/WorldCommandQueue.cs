@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Concurrent;
+using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
@@ -17,6 +18,8 @@ internal sealed class WorldCommandQueue
 {
     private readonly ConcurrentQueue<WorldCommand> _queue = new();
     private readonly WaitingRequests _waiting = new();
+    private int _closed;
+    private OpStatus _refusal;
 
     /// <summary>Gets the number of queued commands.</summary>
     internal int Count => _queue.Count;
@@ -100,6 +103,13 @@ internal sealed class WorldCommandQueue
 
         TaskCompletionSource<WorldMutationOutcome> completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
         _queue.Enqueue(command with { Completion = completion });
+
+        // Read after the enqueue: a world that closed meanwhile may have emptied the queue before this command was in it.
+        if (Volatile.Read(ref _closed) != 0)
+        {
+            this.RefuseQueued();
+        }
+
         return new ValueTask<WorldMutationOutcome>(completion.Task);
     }
 
@@ -128,13 +138,23 @@ internal sealed class WorldCommandQueue
         }
     }
 
-    /// <summary>Completes every queued command with <paramref name="status"/> without running it (shutdown, ADR-017 D4).</summary>
+    /// <summary>
+    /// Closes the queue (shutdown, ADR-017 D4): every queued command, and every one submitted later, is completed with
+    /// <paramref name="status"/> without running.
+    /// </summary>
     public void FailAll(OpStatus status)
+    {
+        _refusal = status;
+        _ = Interlocked.Exchange(ref _closed, 1);
+        this.RefuseQueued();
+    }
+
+    private void RefuseQueued()
     {
         while (_queue.TryDequeue(out WorldCommand command))
         {
             _waiting.Release(command.ConnectionId);
-            _ = command.Completion.TrySetResult(new WorldMutationOutcome(status, 0));
+            _ = command.Completion.TrySetResult(new WorldMutationOutcome(_refusal, 0));
         }
     }
 }

@@ -95,6 +95,13 @@ internal sealed partial class MenuRecordStage
     public void Downloading() =>
         this.Session.ModAssetSyncProgress.Returns(new ModAssetSyncProgress(true, 3, 10, 1_048_576, 4_194_304));
 
+    /// <summary>Gives every option of the hero on <paramref name="profile"/> a choice past all that a roll picks from.</summary>
+    public static void DressAsNoRollDoes(MenuScene profile)
+    {
+        object appearance = Read(((ProfileScene)profile).Page, "_appearance")!;
+        Array.Fill((byte[])Read(appearance, "_choices")!, byte.MaxValue);
+    }
+
     /// <summary>Where the profile screen, the mods screen or another one stands, and what the last steps did.</summary>
     public string Standing(MenuScene scene)
     {

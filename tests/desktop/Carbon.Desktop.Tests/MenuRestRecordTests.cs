@@ -117,22 +117,20 @@ public sealed class MenuRestRecordTests : IDisposable
         Check("profile", report);
     }
 
-    // The roll is not the record's to repeat, so this only holds that the button changes the look and is heard.
+    // The roll is not the record's to repeat, so the hero first wears choices no roll gives: any roll then changes the look.
     [Fact]
     public void Profile_RandomizeClick_ChangesTheLook()
     {
         using MenuRecordStage stage = Stage("en", 1280, 720);
         MenuScene scene = stage.Screen("profile");
+        MenuRecordStage.DressAsNoRollDoes(scene);
         string before = stage.Standing(scene);
-        string after = before;
-        for (int i = 0; i < 20 && after.Contains(" look=1/0/0000 ", StringComparison.Ordinal); i++)
-        {
-            stage.Send(scene, "click:340,533");
-            after = stage.Standing(scene);
-        }
 
-        before.Should().Contain(" look=1/0/0000 ");
-        after.Should().NotContain(" look=1/0/0000 ").And.Contain("click");
+        stage.Send(scene, "click:340,533");
+
+        string after = stage.Standing(scene);
+        before.Should().Contain("/255255255255 ");
+        after.Should().NotContain("255").And.Contain("click");
     }
 
     [Fact]

@@ -14,6 +14,7 @@ using Carbon.Application.World.Progression;
 using Carbon.Application.World.Quests;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.StatusEffects;
+using Carbon.Application.World.Treasure;
 using Carbon.Application.World.WorldChat;
 using Carbon.Combat.Statuses;
 using Carbon.Simulation.ECS;
@@ -50,7 +51,12 @@ internal sealed class CharacterParts
         this.Exchanges = new CharacterExchanges();
         this.Records = new CharacterRecords(built.Ground.Simulation, this.Needs, this.StatusEffects, savedStatuses, built.Ground.Time, built.Ground.CharacterWrites);
         this.SaveQueue = new CharacterSaveQueue(this.Records, this.SaveHolds, this.Exchanges, built.Ground.Simulation, built.Ground.CharacterWrites, built.Ground.Time);
-        this.Owed = new Persistence.OwedCharacters(built.Dependencies.FarmPlots is null ? null : built.Ground.FarmBook, this.SaveHolds, this.SaveQueue, built.Ground.Players, built.Ground.Flusher);
+        this.RiftLedger = new Rift.RiftLedger(built.Dependencies.RiftStore);
+        this.TreasureLedger = new TreasureHuntLedger(built.Gate, built.Dependencies.TreasureStore);
+        this.Earnings = new Persistence.UnstoredEarnings(this.TreasureLedger, this.RiftLedger);
+        this.Owed = new Persistence.OwedCharacters(
+            built.Dependencies.FarmPlots is null ? null : built.Ground.FarmBook, this.SaveHolds, this.SaveQueue, built.Ground.Players, built.Ground.Flusher,
+            this.Earnings);
         this.LateSaves = new();
         this.Venues = new CraftingVenueQuery(built.Ground.ChunkWorld, built.Dependencies.TileSize, built.Ground.NpcReach.HasCapableNpcNear);
         this.Proximity = new(built.Ground.Simulation, built.Dependencies.TileSize, built.Dependencies.TickRate);
@@ -75,7 +81,6 @@ internal sealed class CharacterParts
         this.Chat = new WorldChat.WorldChatService(built.Ground.Players, built.Ground.Simulation, built.Ground.Outbound, built.Ground.BagReplicator, this.ProgressionService, built.Ground.Clock, this.BagLocks);
         this.Updates = new PlayerUpdateReplicator(built.Ground.Outbound, built.Ground.Area, statsSnapshots, this.Chat, built.Ground.Tables);
         this.Power = new Progression.PowerAwardService(built.Ground.Simulation, this.ProgressionService, this.Updates);
-        this.RiftLedger = new Rift.RiftLedger(built.Dependencies.RiftStore);
         QuestRules quests = QuestRules.Compile(
             built.Dependencies.Quests, built.Creature.CreatureCatalog, built.Ground.Tables.ItemRules.ItemCatalog, built.Ground.Npcs);
         this.StoredBests = new Quests.StoredBests(built.Ground.Shared.TowerLedger, this.RiftLedger, built.Ground.Logger);
@@ -174,6 +179,10 @@ internal sealed class CharacterParts
     internal QuestRequests QuestRequests { get; }
 
     internal Rift.RiftLedger RiftLedger { get; }
+
+    internal Persistence.UnstoredEarnings Earnings { get; }
+
+    internal TreasureHuntLedger TreasureLedger { get; }
 
     internal StatusEffectService StatusEffects { get; }
 
