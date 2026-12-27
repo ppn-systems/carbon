@@ -1,17 +1,18 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Hosting;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
-using System;
-using Carbon.Abstractions.Persistence;
 using Carbon.AI.Systems;
+using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
 using Carbon.Application.World.Actors;
+using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
@@ -22,10 +23,10 @@ using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 

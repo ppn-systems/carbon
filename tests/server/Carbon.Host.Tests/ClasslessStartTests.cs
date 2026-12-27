@@ -9,6 +9,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Contracts.Identity.SignIn;
@@ -19,10 +20,10 @@ using Carbon.Infrastructure.Security;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 

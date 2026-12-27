@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Entities.Death.S2C;
 using Carbon.Contracts.Entities.Vitals.S2C;
 using Carbon.Contracts.Items.Inventory;
@@ -156,15 +157,21 @@ internal sealed class PlayerStateSink : IPlayerStateSink
         {
             using PacketScope<InventorySlotChangedEvent> lease = PacketFactory<InventorySlotChangedEvent>.Acquire();
             InventorySlotChangedEvent pkt = lease.Value;
-            pkt.SlotIndex = slotIndex;
-            pkt.ItemId = (ushort)itemId;
-            pkt.Count = quantity;
-            pkt.Durability = durability;
-            pkt.UpgradeLevel = upgradeLevel;
-            pkt.FreshnessSeconds = freshnessSeconds;
-            pkt.EnchantLines = enchantLines;
-            pkt.EnchantCount = enchantCount;
-            pkt.Sockets = sockets;
+            pkt.Slot = new ItemSlotWire
+            {
+                SlotIndex = slotIndex,
+                Stack = new ItemStackWire
+                {
+                    ItemId = (ushort)itemId,
+                    Quantity = quantity,
+                    Durability = durability,
+                    UpgradeLevel = upgradeLevel,
+                    EnchantLines = enchantLines,
+                    EnchantCount = enchantCount,
+                    Sockets = sockets,
+                },
+                FreshnessSeconds = freshnessSeconds,
+            };
 
             await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }

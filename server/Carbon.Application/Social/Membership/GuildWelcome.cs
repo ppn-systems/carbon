@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using Carbon.Abstractions.Social;
 using Carbon.Application.Social.Applications;
+using Carbon.Contracts.Social.Guilds;
 using Carbon.Progression.Achievements;
 using Carbon.Social.Guilds;
 
@@ -30,7 +31,7 @@ internal sealed class GuildWelcome(SocialState state, GuildRegistry registry, Gu
             infos.Add((member.ConnectionId, messages.EmptyInfo()));
         }
 
-        (string[] names, string[] tags) = messages.BuildTagSnapshotLocked();
+        GuildTagWire[] tags = messages.BuildTagSnapshotLocked();
         List<ulong> everyoneElse = [];
         foreach (ulong connection in state.ByConnection.Keys)
         {
@@ -40,7 +41,7 @@ internal sealed class GuildWelcome(SocialState state, GuildRegistry registry, Gu
             }
         }
 
-        return new Greeting(member, ownTag, infos, applicationsView, names, tags, everyoneElse);
+        return new Greeting(member, ownTag, infos, applicationsView, tags, everyoneElse);
     }
 
     // ADR-108 D2: a guild the character already has counts, without a notice.
@@ -55,7 +56,7 @@ internal sealed class GuildWelcome(SocialState state, GuildRegistry registry, Gu
             applications.Send([greeting.Member.ConnectionId], greeting.Applications);
         }
 
-        messages.SendTagSnapshot(greeting.Member.ConnectionId, greeting.Names, greeting.Tags);
+        messages.SendTagSnapshot(greeting.Member.ConnectionId, greeting.Tags);
         if (greeting.OwnTag.Length > 0)
         {
             messages.SendTag(greeting.EveryoneElse, greeting.Member.Name, greeting.OwnTag);
@@ -67,7 +68,6 @@ internal sealed class GuildWelcome(SocialState state, GuildRegistry registry, Gu
         string OwnTag,
         List<(ulong, GuildInfoView)> Infos,
         GuildApplicationsView? Applications,
-        string[] Names,
-        string[] Tags,
+        GuildTagWire[] Tags,
         List<ulong> EveryoneElse);
 }

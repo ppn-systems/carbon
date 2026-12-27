@@ -2,6 +2,7 @@
 
 using System;
 using System.Threading;
+using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Items.Mail;
 using Carbon.Contracts.Items.Mail.C2S;
 using Carbon.Contracts.Items.Mail.S2C;
@@ -185,36 +186,26 @@ internal sealed class MailSession(PacketOutbox outbox) : SessionFeature, IMailSe
 
     private static MailEntry[] Letters(ListMailReply pkt)
     {
-        ulong[] ids = pkt.Ids ?? [];
-        byte[] flags = pkt.LetterFlags ?? [];
-        string[] senders = pkt.SenderNames ?? [];
-        string[] texts = pkt.Texts ?? [];
-        long[] gold = pkt.Gold ?? [];
-        int[] seconds = pkt.SecondsLeft ?? [];
-        byte[] counts = pkt.ItemCounts ?? [];
-        int count = Math.Min(
-            ids.Length,
-            Math.Min(flags.Length, Math.Min(senders.Length, Math.Min(texts.Length, Math.Min(gold.Length, Math.Min(seconds.Length, counts.Length))))));
-        int stacks = Math.Min(pkt.ItemIds?.Length ?? 0, pkt.Quantities?.Length ?? 0);
-        MailEntry[] letters = new MailEntry[count];
-        ItemSlotColumns columns = new(pkt.Durabilities, pkt.UpgradeLevels, pkt.EnchantLines, pkt.EnchantCounts, pkt.Sockets);
-        int next = 0;
-        for (int i = 0; i < count; i++)
+        MailLetterWire[] rows = pkt.Letters ?? [];
+        MailEntry[] letters = new MailEntry[rows.Length];
+        for (int i = 0; i < rows.Length; i++)
         {
-            ItemSlot[] items = new ItemSlot[Math.Max(0, Math.Min(counts[i], stacks - next))];
-            for (int k = 0; k < items.Length; k++, next++)
+            MailLetterWire row = rows[i];
+            ItemStackWire[] stacks = row.Items ?? [];
+            ItemSlot[] items = new ItemSlot[stacks.Length];
+            for (int k = 0; k < items.Length; k++)
             {
-                items[k] = columns.Read(next, pkt.ItemIds![next], pkt.Quantities![next]);
+                items[k] = stacks[k].ToItem();
             }
 
             letters[i] = new MailEntry(
-                ids[i],
-                (flags[i] & MailLimits.Read) != 0,
-                (flags[i] & MailLimits.Returned) != 0,
-                senders[i] ?? string.Empty,
-                texts[i] ?? string.Empty,
-                gold[i],
-                seconds[i],
+                row.MailId,
+                row.IsRead,
+                row.IsReturned,
+                row.SenderName ?? string.Empty,
+                row.Text ?? string.Empty,
+                row.Gold,
+                row.SecondsLeft,
                 items);
         }
 

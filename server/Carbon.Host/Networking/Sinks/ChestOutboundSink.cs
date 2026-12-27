@@ -4,8 +4,10 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Contracts.Common.Items;
+using Carbon.Contracts.Items.Storage;
 using Carbon.Contracts.Items.Storage.S2C;
-using Carbon.Host.Networking.Columns;
+using Carbon.Host.Networking.Rows;
 using Carbon.Maps.Building.Storage;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
@@ -34,15 +36,8 @@ internal sealed class ChestOutboundSink : IChestOutboundSink
         {
             using PacketScope<ChestChangedEvent> lease = PacketFactory<ChestChangedEvent>.Acquire();
             ChestChangedEvent pkt = lease.Value;
-            try
-            {
-                PopulateChestPacket(pkt, in status);
-                await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
-            }
-            finally
-            {
-                ClearChestPacketArrays(pkt);
-            }
+            PopulateChestPacket(pkt, in status);
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -58,60 +53,33 @@ internal sealed class ChestOutboundSink : IChestOutboundSink
         pkt.Capacity = status.Capacity > 0 ? status.Capacity : (byte)ChestState.SlotCount;
 
         int occupied = (status.Primary?.OccupiedCount ?? 0) + (status.Secondary?.OccupiedCount ?? 0);
-        if (occupied == 0)
-        {
-            ClearChestPacketArrays(pkt);
-            return;
-        }
-
-        byte[] slotIndices = new byte[occupied];
-        ItemColumns columns = ItemColumns.Create(occupied, freshness: true);
+        ItemSlotWire[] slots = occupied == 0 ? [] : new ItemSlotWire[occupied];
         int k = 0;
         if (status.Primary is not null)
         {
-            k = WriteHalfSlots(status.Primary.Slots, slotOffset: 0, k, slotIndices, columns);
+            k = WriteHalfSlots(status.Primary.Slots, slotOffset: 0, k, slots);
         }
 
         if (status.Secondary is not null)
         {
-            _ = WriteHalfSlots(status.Secondary.Slots, slotOffset: ChestState.SlotCount, k, slotIndices, columns);
+            _ = WriteHalfSlots(status.Secondary.Slots, slotOffset: ChestState.SlotCount, k, slots);
         }
 
-        pkt.SlotIndices = slotIndices;
-        (pkt.ItemIds, pkt.Quantities, pkt.Durabilities) = (columns.ItemIds, columns.Quantities, columns.Durabilities);
-        (pkt.UpgradeLevels, pkt.FreshnessSeconds) = (columns.UpgradeLevels, columns.FreshnessSeconds);
-        (pkt.EnchantLines, pkt.EnchantCounts, pkt.Sockets) = (columns.EnchantLines, columns.EnchantCounts, columns.Sockets);
+        pkt.Slots = slots;
     }
 
-    private static int WriteHalfSlots(ReadOnlySpan<StoredItemSlot> slots, int slotOffset, int k, byte[] slotIndices, in ItemColumns columns)
+    private static int WriteHalfSlots(ReadOnlySpan<StoredItemSlot> half, int slotOffset, int k, ItemSlotWire[] slots)
     {
-        for (int i = 0; i < slots.Length && k < slotIndices.Length; i++)
+        for (int i = 0; i < half.Length && k < slots.Length; i++)
         {
-            StoredItemSlot s = slots[i];
-            if (s.IsEmpty)
+            StoredItemSlot slot = half[i];
+            if (!slot.IsEmpty)
             {
-                continue;
+                slots[k++] = slot.ToSlotWire(slotOffset + i);
             }
-
-            slotIndices[k] = (byte)(slotOffset + i);
-            columns.Set(k, in s);
-            k++;
         }
 
         return k;
-    }
-
-    private static void ClearChestPacketArrays(ChestChangedEvent pkt)
-    {
-        pkt.SlotIndices = [];
-        pkt.ItemIds = [];
-        pkt.Quantities = [];
-        pkt.Durabilities = [];
-        pkt.UpgradeLevels = [];
-        pkt.FreshnessSeconds = [];
-        pkt.EnchantLines = [];
-        pkt.EnchantCounts = [];
-        pkt.Sockets = [];
     }
 
     /// <inheritdoc/>
@@ -124,11 +92,11 @@ internal sealed class ChestOutboundSink : IChestOutboundSink
     }
 
     /// <inheritdoc/>
-    public void SendNearbyStorageChangedEvent(ulong connectionId, ushort[] itemIds, int[] totals)
+    public void SendNearbyStorageChangedEvent(ulong connectionId, NearbyItemWire[] items)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchNearbyStorageChangedEventAsync(conn, itemIds, totals, _sender);
+            _ = DispatchNearbyStorageChangedEventAsync(conn, items, _sender);
         }
     }
 
@@ -147,23 +115,14 @@ internal sealed class ChestOutboundSink : IChestOutboundSink
         }
     }
 
-    private static async Task DispatchNearbyStorageChangedEventAsync(IConnection connection, ushort[] itemIds, int[] totals, StreamSender sender)
+    private static async Task DispatchNearbyStorageChangedEventAsync(IConnection connection, NearbyItemWire[] items, StreamSender sender)
     {
         try
         {
             using PacketScope<NearbyStorageChangedEvent> lease = PacketFactory<NearbyStorageChangedEvent>.Acquire();
             NearbyStorageChangedEvent pkt = lease.Value;
-            try
-            {
-                pkt.ItemIds = itemIds;
-                pkt.Totals = totals;
-                await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
-            }
-            finally
-            {
-                pkt.ItemIds = [];
-                pkt.Totals = [];
-            }
+            pkt.Items = items;
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

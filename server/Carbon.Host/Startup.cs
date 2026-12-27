@@ -6,6 +6,8 @@ using System.IO;
 using Carbon.Application.World;
 using Carbon.Host.Composition;
 using Carbon.Host.Configuration;
+using Carbon.Host.Networking.Columns;
+using Carbon.Host.Networking.Rows;
 using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
 using Carbon.Maps.Networking;
@@ -23,7 +25,6 @@ using Nalix.Hosting.Protocols;
 using Nalix.Network.Connections;
 using Nalix.Network.Options;
 using Nalix.Observability;
-using Carbon.Host.Networking.Columns;
 
 namespace Carbon.Host;
 
@@ -169,7 +170,7 @@ internal static class Startup
         _ = ObjectPool.Default.SetMaxCapacity<DeltaColumns>(256);
         _ = ObjectPool.Default.SetMaxCapacity<StatusEffectColumns>(128);
         _ = ObjectPool.Default.SetMaxCapacity<CooldownColumns>(128);
-        _ = ObjectPool.Default.SetMaxCapacity<TraderStockColumns>(64);
+        _ = ObjectPool.Default.SetMaxCapacity<TraderStockRows>(64);
         _ = ObjectPool.Default.SetMaxCapacity<ChunkDeltaColumns>(64);
     }
 

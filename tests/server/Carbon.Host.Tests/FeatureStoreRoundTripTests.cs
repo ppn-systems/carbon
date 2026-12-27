@@ -7,6 +7,7 @@ using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.Social;
+using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Mail;
@@ -16,9 +17,9 @@ using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Sockets;
+using Carbon.Social.Guilds;
 using FluentAssertions;
 using Xunit;
-using Carbon.Social.Guilds;
 
 namespace Carbon.Host.Tests;
 

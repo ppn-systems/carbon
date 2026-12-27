@@ -2,10 +2,11 @@
 
 using System;
 using Carbon.Abstractions.Mail;
+using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Items.Mail;
 using Carbon.Contracts.Items.Mail.S2C;
 using Carbon.Host.Networking.Columns;
-using Carbon.Items.Containers;
+using Carbon.Host.Networking.Rows;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
@@ -40,36 +41,10 @@ internal sealed class MailOutboundSink : IMailOutboundSink
 
     internal static void PopulateListMailReply(ListMailReply pkt, int page, MailInbox inbox, MailPostageTerms terms, long nowUnixMs)
     {
-        int count = inbox.Mails.Count;
-        ulong[] ids = new ulong[count];
-        byte[] flags = new byte[count];
-        string[] senders = new string[count];
-        string[] texts = new string[count];
-        long[] gold = new long[count];
-        int[] seconds = new int[count];
-        byte[] itemCounts = new byte[count];
-        int stacks = 0;
-        for (int i = 0; i < count; i++)
+        MailLetterWire[] letters = new MailLetterWire[inbox.Mails.Count];
+        for (int i = 0; i < letters.Length; i++)
         {
-            stacks += inbox.Mails[i].Items.Length;
-        }
-
-        ItemColumns columns = ItemColumns.Create(stacks);
-        int next = 0;
-        for (int i = 0; i < count; i++)
-        {
-            MailRecord mail = inbox.Mails[i];
-            ids[i] = (ulong)mail.MailId;
-            flags[i] = (byte)((mail.IsRead ? MailLimits.Read : 0) | (mail.IsReturned ? MailLimits.Returned : 0));
-            senders[i] = mail.SenderName;
-            texts[i] = mail.Text;
-            gold[i] = mail.Gold;
-            seconds[i] = ExpiryColumn.SecondsLeft(mail.ExpiresAtUnixMs, nowUnixMs);
-            itemCounts[i] = (byte)mail.Items.Length;
-            foreach (ItemSlot item in mail.Items)
-            {
-                columns.Set(next++, item);
-            }
+            letters[i] = ToLetterWire(inbox.Mails[i], nowUnixMs);
         }
 
         pkt.Page = (ushort)page;
@@ -79,16 +54,28 @@ internal sealed class MailOutboundSink : IMailOutboundSink
         pkt.PostagePerItem = terms.PostagePerItem;
         pkt.GoldPercent = terms.GoldPercent;
         pkt.MaxGold = terms.MaxGold;
-        pkt.Ids = ids;
-        pkt.LetterFlags = flags;
-        pkt.SenderNames = senders;
-        pkt.Texts = texts;
-        pkt.Gold = gold;
-        pkt.SecondsLeft = seconds;
-        pkt.ItemCounts = itemCounts;
-        (pkt.ItemIds, pkt.Quantities, pkt.Durabilities) = (columns.ItemIds, columns.Quantities, columns.Durabilities);
-        (pkt.UpgradeLevels, pkt.EnchantLines, pkt.EnchantCounts) = (columns.UpgradeLevels, columns.EnchantLines, columns.EnchantCounts);
-        pkt.Sockets = columns.Sockets;
+        pkt.Letters = letters;
+    }
+
+    private static MailLetterWire ToLetterWire(MailRecord mail, long nowUnixMs)
+    {
+        ItemStackWire[] items = new ItemStackWire[mail.Items.Length];
+        for (int i = 0; i < items.Length; i++)
+        {
+            items[i] = mail.Items[i].ToStackWire();
+        }
+
+        return new MailLetterWire
+        {
+            MailId = (ulong)mail.MailId,
+            IsRead = mail.IsRead,
+            IsReturned = mail.IsReturned,
+            SenderName = mail.SenderName,
+            Text = mail.Text,
+            Gold = mail.Gold,
+            SecondsLeft = ExpiryColumn.SecondsLeft(mail.ExpiresAtUnixMs, nowUnixMs),
+            Items = items,
+        };
     }
 
     private static async System.Threading.Tasks.Task DispatchListMailReplyAsync(

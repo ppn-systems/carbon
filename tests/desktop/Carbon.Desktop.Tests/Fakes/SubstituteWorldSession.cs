@@ -1,11 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using NSubstitute;
 using System;
+using Carbon.Contracts.Common.Characters;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Progression.Characters;
+using NSubstitute;
 
 namespace Carbon.Desktop.Tests.Fakes;
 
