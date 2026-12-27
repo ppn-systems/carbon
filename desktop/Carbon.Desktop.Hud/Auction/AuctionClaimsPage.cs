@@ -1,7 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Contracts.Items;
 using System;
+using System.Numerics;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.ItemCells;
@@ -24,6 +26,13 @@ internal sealed class AuctionClaimsPage
             ItemRow.Draw(
                 f.SpriteBatch, f.Skin, in line, ItemCellState.Of(f.World.Items.Rules, contents.Claims[first + place].Item),
                 f.Mouse is { } at && line.Contains(at), chosen: false);
+            if (contents.Claims[first + place].Item.IsEmpty)
+            {
+                // Money has no thing to show: its cell carries the coin.
+                RectangleF cell = ItemRow.CellRect(in line);
+                MoneyText.DrawSign(f.SpriteBatch, f.Skin, new Vector2(cell.X + 12f, cell.Center.Y), diamond: false);
+            }
+
             RectangleF claim = layout.ClaimButton(place);
             UiButton.Draw(f.SpriteBatch, f.Skin, in claim, UiButtonKind.Secondary, UiButton.Resolve(in claim, f.Mouse, pointerDown));
         }

@@ -38,11 +38,14 @@ A rift reward that could not go into the bag ([ADR-120](../adr/ADR-120-lasting-r
 
 ## Window
 
-- **Inbox:** 8 letters a page, newest first, with sender, time left and whether something is attached. Opening a letter
-  marks it read; **Claim** takes everything, then **Delete** removes it. **Reply** starts a letter to its sender.
-- **Write:** recipient, message, gold, and a click on bag items to attach them. The window shows the postage and the
-  total before the second click sends; a double click only asks. An unsent letter is kept until it is sent or the character changes. An attached
-  place lets go when its bag slot no longer holds that item.
+- **Inbox:** 8 letters a page, newest first, each an envelope (sealed or open, with a parcel when something is attached),
+  sender and time left. Opening the window chooses none. Choosing a letter marks it read; **Claim** takes everything,
+  then **Delete** removes it. **Reply** starts a letter to its sender, and a letter from the game has none. The pager
+  shows when there is more than one page.
+- **Write:** recipient, message as it will read, gold, and a click on bag items to attach them. The window shows the
+  postage and the total before the second click sends; a double click only asks. **Send** is off, with the reason, until
+  there is a recipient. An unsent letter is kept until it is sent or the character changes. An attached place lets go
+  when its bag slot no longer holds that item.
 
 ![Inbox](../screenshots/social/mail-inbox.png)
 ![Writing a letter](../screenshots/social/mail-write.png)

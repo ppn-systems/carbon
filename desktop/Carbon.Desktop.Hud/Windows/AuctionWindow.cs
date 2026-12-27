@@ -2,7 +2,6 @@
 
 using Carbon.Graphics.Windowing.Input;
 using Carbon.Desktop.Ui.Controls;
-using Carbon.Items.Catalog;
 using Carbon.Desktop.Abstractions.Session;
 using System;
 using System.Collections.Generic;
@@ -15,7 +14,6 @@ using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Hud.Auction;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Ui.Skin;
-using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 using Carbon.Progression.Actors;
 
@@ -167,94 +165,6 @@ public sealed class AuctionWindow : HudServerWindow<AuctionContents>
         }
 
         AuctionLayout layout = AuctionLayout.For(width, height);
-        if (this.View.Open != AuctionFilter.None)
-        {
-            for (int i = 0; i < AuctionFilterChoices.Count(this.View.Open); i++)
-            {
-                targets.Add(layout.Option(this.View.Open, i));
-            }
-
-            return;
-        }
-
-        for (int i = 0; i < AuctionLayout.TabCount; i++)
-        {
-            targets.Add(UiTabStrip.TabRect(layout.Tabs, i, AuctionLayout.TabCount));
-        }
-
-        switch (this.View.Tab)
-        {
-            case AuctionTab.Search:
-                this.CollectSearch(targets, world, contents, in layout);
-                break;
-            case AuctionTab.Mine:
-                this.CollectMine(targets, world, contents, in layout);
-                break;
-            case AuctionTab.Claims:
-            default:
-                for (int i = 0; i < AuctionLayout.ClaimsInView && (this.View.ClaimRows.First * 2) + i < contents.Claims.Count; i++)
-                {
-                    targets.Add(layout.ClaimButton(i));
-                }
-
-                break;
-        }
-
-        targets.Add(layout.Close);
-    }
-
-    // Only what is drawn and can be pressed: no Buy without gold for it, no pager for one page.
-    private void CollectSearch(HudFocusTargets targets, IWorldSession world, AuctionContents contents, in AuctionLayout layout)
-    {
-        targets.Add(layout.Name);
-        targets.Add(layout.Category);
-        targets.Add(layout.Tier);
-        targets.Add(layout.Sort);
-        for (int i = 0; i < contents.Found.Count && i < AuctionLimits.PageSize; i++)
-        {
-            targets.Add(layout.Found(i));
-        }
-
-        if (!this.View.Done.Shown && AuctionPick.Found(contents, this.View) is { Own: false } found && found.Gold <= world.LocalPlayerGold)
-        {
-            targets.Add(layout.PaneButton);
-        }
-
-        if (contents.Total > AuctionLimits.PageSize)
-        {
-            targets.Add(UiPager.PreviousRect(layout.Pager));
-            targets.Add(UiPager.NextRect(layout.Pager));
-        }
-    }
-
-    // A press on a bag slot only chooses what to sell, so the slots that hold something take focus.
-    private void CollectMine(HudFocusTargets targets, IWorldSession world, AuctionContents contents, in AuctionLayout layout)
-    {
-        for (int i = 0; i < contents.Mine.Count && i < AuctionLayout.MineRows; i++)
-        {
-            targets.Add(layout.Mine(i));
-        }
-
-        Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(bag);
-        for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
-        {
-            if (!bag[i].IsEmpty)
-            {
-                targets.Add(layout.Bag.SlotRect(i));
-            }
-        }
-
-        bool own = AuctionPick.Own(contents, this.View) is not null;
-        if (!own)
-        {
-            targets.Add(layout.Price);
-        }
-
-        ItemSlot picked = AuctionSalePanel.Chosen(this.View, bag);
-        if (own || AuctionSale.Check(in picked, this.View.Price.Text, contents.Terms) == AuctionSaleState.Ready)
-        {
-            targets.Add(layout.PaneButton);
-        }
+        AuctionFocus.Collect(targets, world, contents, this.View, in layout);
     }
 }

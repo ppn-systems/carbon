@@ -17,7 +17,7 @@ namespace Carbon.Desktop.Hud.Auction;
 /// </summary>
 internal sealed class AuctionStage(HudSurface surface)
 {
-    private const float ThingSize = 60f;
+    private const float ThingSize = 72f;
 
     private readonly ThingStage _stage = new();
     private int _shown;

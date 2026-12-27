@@ -586,6 +586,30 @@ public sealed class WindowAllocationTests : IDisposable
         }).Should().Be(0L);
     }
 
+    [Fact]
+    public void Mailbox_AllocatesNothing_WhileItsMomentsPlay()
+    {
+        MailContents held = new(0, 1, [new MailEntry(1UL, false, false, "Ann", "hi", 5L, 60, [new ItemSlot(StarterGameCatalog.IronSword, 1)])], 20L, 30L, 2, 100_000L);
+        MailContents taken = held with { Letters = [held.Letters[0] with { Gold = 0L, Items = [] }] };
+        MailViewState opening = new() { Selected = 1UL };
+        opening.Moments.Open(1UL);
+        MailViewState claimed = new() { Selected = 1UL };
+        claimed.Moments.Claim(held.Letters[0]);
+        MailModalWidget widget = new();
+        using GameFontSet fonts = new(_font);
+
+        foreach ((MailContents contents, MailViewState view) in new[] { (held, opening), (taken, claimed) })
+        {
+            this.Allocated(() =>
+            {
+                // A tenth of a second in: the seal half broken, the parcel on its way up.
+                HudWindowFrame frame = new(
+                    _world, null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, null, 0f, 1f);
+                widget.Render(in frame, contents, view, pointerDown: false);
+            }).Should().Be(0L);
+        }
+    }
+
     [Theory]
     [InlineData(AuctionTab.Search)]
     [InlineData(AuctionTab.Mine)]

@@ -21,7 +21,7 @@ internal sealed class MailLetterCard
 {
     private const float Rise = 12f;
 
-    private static readonly ColorRgba s_shelf = new(0, 0, 0, 80);
+    private static readonly ColorRgba s_shelf = new(255, 255, 255, 8);
 
     private readonly ItemCellState[] _cells = new ItemCellState[MailLimits.MaxItems];
     private int _count;
@@ -63,10 +63,14 @@ internal sealed class MailLetterCard
             UiButton.Draw(f.SpriteBatch, f.Skin, in reply, UiButtonKind.Secondary, UiButton.Resolve(in reply, f.Mouse, pointerDown));
         }
 
-        RectangleF action = Action(in layout, opened);
-        UiButton.Draw(
-            f.SpriteBatch, f.Skin, in action, opened.HasContents ? UiButtonKind.Primary : UiButtonKind.Secondary,
-            UiButton.Resolve(in action, f.Mouse, pointerDown));
+        // Delete lies where the parcel was: it comes when the parcel has gone.
+        if (_rising >= 1f)
+        {
+            RectangleF action = Action(in layout, opened);
+            UiButton.Draw(
+                f.SpriteBatch, f.Skin, in action, opened.HasContents ? UiButtonKind.Primary : UiButtonKind.Secondary,
+                UiButton.Resolve(in action, f.Mouse, pointerDown));
+        }
     }
 
     public void DrawIcons(in HudWindowFrame f, in MailLayout layout)
@@ -110,10 +114,13 @@ internal sealed class MailLetterCard
             MailWords.Center(in f, GameText.Get("mail.claimed_mark"), layout.Claim, UiPalette.SuccessText);
         }
 
-        RectangleF action = Action(in layout, opened);
-        UiButton.DrawLabel(
-            f.SpriteBatch, f.Font, GameText.Get(opened.HasContents ? "mail.claim" : "mail.delete"), in action,
-            UiButton.Resolve(in action, f.Mouse, pointerDown));
+        if (_rising >= 1f)
+        {
+            RectangleF action = Action(in layout, opened);
+            UiButton.DrawLabel(
+                f.SpriteBatch, f.Font, GameText.Get(opened.HasContents ? "mail.claim" : "mail.delete"), in action,
+                UiButton.Resolve(in action, f.Mouse, pointerDown));
+        }
     }
 
     /// <summary>The one button the opened letter has.</summary>
