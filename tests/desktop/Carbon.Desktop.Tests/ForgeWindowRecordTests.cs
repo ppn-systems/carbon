@@ -78,16 +78,16 @@ public sealed class ForgeWindowRecordTests : IDisposable
 
         this.Note("open");
         this.Press(Piece(1), "risky sword");
-        this.Press(ActionButton, "action");
+        this.Press(EnhanceButton, "action");
         this.Press(Protection(scroll, table.Protections.Length), "scroll chip");
-        this.Press(ActionButton, "action");
+        this.Press(EnhanceButton, "action");
         this.Press(Protection(-1, table.Protections.Length), "no scroll chip");
         this.Press(Piece(2), "third piece");
-        this.Press(ActionButton, "action");
+        this.Press(EnhanceButton, "action");
         this.Keys("keys");
-        _world.Inner.Forge.TryUpgrade(Arg.Any<ushort>(), Arg.Any<ushort>()).Returns(true);
-        this.Press(ActionButton, "action");
-        this.Press(ActionButton, "action during the work");
+        _world.Inner.Forge.TryUpgrade(Arg.Any<ushort>(), Arg.Any<ushort>(), Arg.Any<byte>()).Returns(true);
+        this.Press(EnhanceButton, "action");
+        this.Press(EnhanceButton, "action during the work");
         this.Press(Close, "close");
 
         _transcript.ToString().ReplaceLineEndings("\n").Should().Be(Enhance);
@@ -215,6 +215,21 @@ public sealed class ForgeWindowRecordTests : IDisposable
         _ = _transcript.Append('\n');
     }
 
+    private static RectangleF EnhanceButton
+    {
+        get
+        {
+            (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
+            return EnhanceLayout.GetButtonRect(ox, oy);
+        }
+    }
+
+    private static RectangleF Attempts(int index)
+    {
+        (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
+        return EnhanceLayout.GetAttemptRect(ox, oy, index);
+    }
+
     private Dictionary<RectangleF, string> Names()
     {
         Dictionary<RectangleF, string> names = [];
@@ -260,6 +275,12 @@ public sealed class ForgeWindowRecordTests : IDisposable
         }
 
         names[ActionButton] = "action";
+        names[EnhanceButton] = "action";
+        for (int i = 0; i < AttemptChoice.Counts.Length; i++)
+        {
+            names[Attempts(i)] = $"x{AttemptChoice.Counts[i]}";
+        }
+
         names[Close] = "close";
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
         RectangleF window = ForgeAnvilLayout.GetWindowRect(ox, oy);
@@ -271,14 +292,14 @@ public sealed class ForgeWindowRecordTests : IDisposable
     private const string Enhance =
         "open: slot 36\n" +
         "risky sword: slot 0\n" +
-        "action: TryUpgrade(0,0) slot 0\n" +
+        "action: TryUpgrade(0,0,1) slot 0\n" +
         "scroll chip: slot 0\n" +
-        "action: TryUpgrade(0,205) slot 0\n" +
+        "action: TryUpgrade(0,205,1) slot 0\n" +
         "no scroll chip: slot 0\n" +
         "third piece: slot 1\n" +
-        "action: TryUpgrade(1,0) slot 1\n" +
-        "keys: tab0 tab1 tab2 piece0 piece1 piece2 scroll-1 scroll0 action close toCrafting toForge\n" +
-        "action: TryUpgrade(1,0) slot 1\n" +
+        "action: TryUpgrade(1,0,1) slot 1\n" +
+        "keys: tab0 tab1 tab2 piece0 piece1 piece2 scroll-1 scroll0 x1 x10 x100 action close toCrafting toForge\n" +
+        "action: TryUpgrade(1,0,1) slot 1\n" +
         "action during the work: slot 1\n" +
         "close: closed\n";
 

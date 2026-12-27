@@ -10,7 +10,6 @@ using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Economy.Enhancement;
 using Carbon.Economy.Loot;
@@ -173,10 +172,12 @@ public sealed class BagWorkTests
     {
         Harness h = new();
 
-        h.Bag.Enhance.UpgradeLocked(h.Player, 0, 0, Vector2.Zero, out ForgeAttempt attempt, out uint experience)
+        ForgeSeriesReport report = new();
+
+        h.Bag.Enhance.UpgradeLocked(h.Player, new ForgeSeriesOrder(0, 0, 1), Vector2.Zero, report)
             .Should().Be(OpStatus.OutOfRange);
-        attempt.Outcome.Should().Be(EnhancementOutcome.None);
-        experience.Should().Be(0U);
+        report.Attempts.Should().Be(0);
+        report.Experience.Should().Be(0U);
     }
 
     [Fact]

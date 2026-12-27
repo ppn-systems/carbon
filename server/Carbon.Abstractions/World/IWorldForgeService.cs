@@ -10,11 +10,12 @@ namespace Carbon.Abstractions.World;
 public interface IWorldForgeService
 {
     /// <summary>
-    /// Queues enhancing the weapon, tool or armor piece in <paramref name="slotIndex"/> (<c>+0..+10</c>); completes after
-    /// the next tick (ADR-017), spending the protection scroll <paramref name="protectionItemId"/> when non-zero. On
-    /// <see cref="Carbon.Contracts.Common.OpStatus.Ok"/> the revision is a packed <see cref="ForgeEnhancementReceipt"/> (ADR-024).
+    /// Queues a series of at most <paramref name="attempts"/> enhancement attempts on the weapon, tool or armor piece in
+    /// <paramref name="slotIndex"/> (ADR-197), spending the protection scroll <paramref name="protectionItemId"/> where it
+    /// applies when non-zero; completes after the next tick (ADR-017) with what the series did.
     /// </summary>
-    ValueTask<WorldMutationOutcome> SubmitUpgradeInventoryItemAsync(ulong connectionId, ushort slotIndex, ushort protectionItemId = 0);
+    ValueTask<ForgeSeriesOutcome> SubmitUpgradeInventoryItemAsync(
+        ulong connectionId, ushort slotIndex, ushort protectionItemId, byte attempts);
 
     /// <summary>
     /// Queues repairing ONE item (ADR-028): <paramref name="steps"/> steps of the item in <paramref name="slotIndex"/>

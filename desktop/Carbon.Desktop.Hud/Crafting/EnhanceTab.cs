@@ -9,7 +9,6 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;
 using Carbon.Items.Enhancement;
 using static Carbon.Desktop.Hud.Crafting.EnhanceLayout;
-using static Carbon.Desktop.Hud.Crafting.ForgeAnvilLayout;
 
 namespace Carbon.Desktop.Hud.Crafting;
 
@@ -22,6 +21,8 @@ internal sealed class EnhanceTab : IForgeTab
     private readonly ForgeEnhancementVfx _vfx;
     private readonly ForgeWork _work;
     private readonly EnhanceView _view;
+    private readonly AttemptChoice _attempts = new();
+    private readonly ForgeReceipt _receipt = new();
     private int _protectionChoice = -1;
     private ushort _spent;
     private int _slot = -1;
@@ -31,7 +32,7 @@ internal sealed class EnhanceTab : IForgeTab
     {
         _vfx = vfx;
         _work = work;
-        _view = new EnhanceView(vfx, work);
+        _view = new EnhanceView(vfx, work, _attempts, _receipt);
     }
 
     /// <summary>Gets what the tab means for the chosen piece; a piece in work keeps the scroll it spent.</summary>
@@ -70,38 +71,75 @@ internal sealed class EnhanceTab : IForgeTab
         return true;
     }
 
-    public void Forget() => _view.Forget();
+    /// <summary>Gets how many attempts a press asks for.</summary>
+    internal AttemptChoice Attempts => _attempts;
 
-    public void Step(float dt, in ForgeContext context, bool reduceMotion) => _view.Step(dt, this.Plan(in context), reduceMotion);
+    public void Forget()
+    {
+        _view.Forget();
+        _attempts.Disarm();
+    }
+
+    /// <summary>Takes that the window closed: the next one starts with a single attempt and tells nothing.</summary>
+    public void Close()
+    {
+        _attempts.Reset();
+        _receipt.Forget();
+    }
+
+    public void Step(float dt, in ForgeContext context, bool reduceMotion)
+    {
+        _attempts.Follow(context.Slot, context.Item.ItemId);
+        _view.Step(dt, this.Plan(in context), reduceMotion);
+    }
 
     public IForgeRequest? Click(Vector2 mouse, in ForgeContext context)
     {
+        _attempts.Follow(context.Slot, context.Item.ItemId);
         EnhancementTable table = context.Rules.Enhancement;
         for (int i = -1; i < table.Protections.Length; i++)
         {
             if (GetProtectionRect(context.Ox, context.Oy, i, table.Protections.Length).Contains(mouse))
             {
                 _protectionChoice = i;
+                _attempts.Disarm();
+                return null;
+            }
+        }
+
+        for (int i = 0; i < AttemptChoice.Counts.Length; i++)
+        {
+            if (GetAttemptRect(context.Ox, context.Oy, i).Contains(mouse))
+            {
+                _attempts.Pick(i);
                 return null;
             }
         }
 
         // A button that is off still asks: the server has the last word on what it refuses.
-        if (!GetForgeButtonRect(context.Ox, context.Oy).Contains(mouse) || context.Slot < 0 || _vfx.IsActive ||
+        if (!GetButtonRect(context.Ox, context.Oy).Contains(mouse) || context.Slot < 0 || _vfx.IsActive ||
             !this.TryResolveProtection(in context, out ushort scroll))
+        {
+            _attempts.Disarm();
+            return null;
+        }
+
+        EnhancePlan plan = this.Plan(in context);
+        if (!_attempts.Press(plan.CanBreak && plan.Reason is null))
         {
             return null;
         }
 
         (_slot, _piece, _spent) = (context.Slot, context.Item, scroll);
-        return new EnhanceRequest((ushort)context.Slot, scroll);
+        _receipt.Press(context.Slot, context.World.Forge.ForgeResultSerial);
+        return new EnhanceRequest((ushort)context.Slot, scroll, _attempts.Count);
     }
 
     // The hammer charges while the server rolls; the outcome effect plays when its result arrives.
     public void Sent()
     {
         _work.Begin(_slot, _piece, _spent);
-        _vfx.BeginCharge();
+        _vfx.BeginCharge(_attempts.Count);
     }
 
     public void CollectFocus(HudFocusTargets targets, in ForgeContext context)
@@ -120,9 +158,17 @@ internal sealed class EnhanceTab : IForgeTab
             }
         }
 
+        if (plan.Step is not null && _work.Broken.IsEmpty)
+        {
+            for (int i = 0; i < AttemptChoice.Counts.Length; i++)
+            {
+                targets.Add(GetAttemptRect(context.Ox, context.Oy, i));
+            }
+        }
+
         if (this.CanForge(in context))
         {
-            targets.Add(GetForgeButtonRect(context.Ox, context.Oy));
+            targets.Add(GetButtonRect(context.Ox, context.Oy));
         }
     }
 

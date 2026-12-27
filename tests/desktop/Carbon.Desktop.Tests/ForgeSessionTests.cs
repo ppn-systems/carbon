@@ -32,7 +32,7 @@ public sealed class ForgeSessionTests : IAsyncDisposable
     {
         ForgeResults forge = this.Results;
 
-        forge.ApplyForgeReply(OpStatus.Ok, EnhancementOutcome.Success, 7, 4, protectionConsumed: false);
+        forge.ApplyForgeReply(OpStatus.Ok, Series(EnhancementOutcome.Success, 7, 4, scroll: false));
 
         forge.FeedbackTimer.Should().Be(1.25f, "a result pulses the anvil frame for 1.25 s");
         forge.LastOutcome.Should().Be(EnhancementOutcome.Success);
@@ -46,7 +46,7 @@ public sealed class ForgeSessionTests : IAsyncDisposable
     {
         ForgeResults forge = this.Results;
 
-        forge.ApplyForgeReply(OpStatus.Conflict, EnhancementOutcome.Destroyed, 7, 0, protectionConsumed: false);
+        forge.ApplyForgeReply(OpStatus.Conflict, Series(EnhancementOutcome.Destroyed, 7, 0, scroll: false));
 
         forge.FeedbackTimer.Should().Be(0f, "a refusal is a notification only");
         forge.LastOutcome.Should().Be(EnhancementOutcome.None);
@@ -58,7 +58,7 @@ public sealed class ForgeSessionTests : IAsyncDisposable
     public void TickLocked_RunsPulseDownToZero()
     {
         ForgeResults forge = this.Results;
-        forge.ApplyForgeReply(OpStatus.Ok, EnhancementOutcome.NoChange, 7, 3, protectionConsumed: true);
+        forge.ApplyForgeReply(OpStatus.Ok, Series(EnhancementOutcome.NoChange, 7, 3, scroll: true));
 
         forge.TickLocked(1f);
         forge.FeedbackTimer.Should().BeApproximately(0.25f, 1e-5f);
@@ -72,7 +72,7 @@ public sealed class ForgeSessionTests : IAsyncDisposable
     public void Forget_ClearsPulseOnly_KeepsOutcomeLevelAndSerial()
     {
         ForgeResults forge = this.Results;
-        forge.ApplyForgeReply(OpStatus.Ok, EnhancementOutcome.Success, 7, 5, protectionConsumed: false);
+        forge.ApplyForgeReply(OpStatus.Ok, Series(EnhancementOutcome.Success, 7, 5, scroll: false));
 
         forge.Forget();
 
@@ -110,7 +110,7 @@ public sealed class ForgeSessionTests : IAsyncDisposable
             }
         });
         await held.Task.ConfigureAwait(true);
-        Task reply = Task.Run(() => forge.ApplyForgeReply(OpStatus.Ok, EnhancementOutcome.Success, 7, 4, protectionConsumed: false));
+        Task reply = Task.Run(() => forge.ApplyForgeReply(OpStatus.Ok, Series(EnhancementOutcome.Success, 7, 4, scroll: false)));
 
         Func<Task> early = () => reply.WaitAsync(TimeSpan.FromMilliseconds(200));
         _ = await early.Should().ThrowAsync<TimeoutException>("the result and what is said of it change under the world lock").ConfigureAwait(true);
@@ -129,4 +129,11 @@ public sealed class ForgeSessionTests : IAsyncDisposable
         _client.Events.DrainHudNotifications(notices);
         return notices;
     }
+
+    private static int Before(EnhancementOutcome outcome, int level) =>
+        outcome is EnhancementOutcome.Success ? level - 1 : outcome is EnhancementOutcome.Downgrade ? level + 1 : level;
+
+    // One attempt as a reply tells it (ADR-197).
+    internal static ForgeSeriesView Series(EnhancementOutcome outcome, byte item, int level, bool scroll) =>
+        new(item, 1, (byte)Before(outcome, level), (byte)level, outcome is EnhancementOutcome.Success ? SeriesStop.Reached : SeriesStop.CountUsed, outcome, scroll, 0, 0L, scroll ? 1 : 0, []);
 }

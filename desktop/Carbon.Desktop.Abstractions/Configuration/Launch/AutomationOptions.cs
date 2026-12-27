@@ -59,6 +59,18 @@ public sealed record AutomationOptions
     public string? ForgePreview { get; init; }
 
     /// <summary>
+    /// Gets the attempts of a series the screenshot tool presses on the open forge window (<c>CARBON_FORGE_SERIES</c>);
+    /// 0 presses none.
+    /// </summary>
+    public byte ForgeSeries { get; init; }
+
+    /// <summary>
+    /// Gets whether the button is pressed once only (<c>CARBON_FORGE_SERIES_ASK</c>), so a series that could break the
+    /// piece stays unsent.
+    /// </summary>
+    public bool ForgeSeriesAsk { get; init; }
+
+    /// <summary>
     /// Gets the Enchanting panel screenshot driver (<c>CARBON_ENCHANT_PREVIEW=&lt;count&gt;[:tooltip]</c>, ADR-052):
     /// opens the forge on its Enchant tab and sends <c>count</c> real Minor-scroll enchants for the selected item (the
     /// server validates and rolls each), then with <c>:tooltip</c> hovers the item in the inventory.

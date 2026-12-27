@@ -512,7 +512,9 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
         public uint EnchantResultSerial => 0U;
 
-        public bool TryUpgrade(ushort slotIndex, ushort protectionItemId = 0) => owner.Record($"Upgrade({slotIndex},{protectionItemId})");
+        public global::Carbon.Desktop.Abstractions.World.ForgeSeriesView LastSeries => global::Carbon.Desktop.Abstractions.World.ForgeSeriesView.None;
+
+        public bool TryUpgrade(ushort slotIndex, ushort protectionItemId = 0, byte attempts = 1) => owner.Record($"Upgrade({slotIndex},{protectionItemId},{attempts})");
 
         public bool TryEnchant(ushort slotIndex, ushort scrollItemId) => false;
 

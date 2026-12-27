@@ -10,12 +10,12 @@ internal static class HammerChoreography
     private const float Period = SmithTimeline<EnhancementOutcome>.BlowPeriod;
     private const float Hit = 0.1f;
 
-    /// <summary>The forge's charge: raise, hang, fall.</summary>
-    public static HammerBeat Charge(float time, in StageStyle style)
+    /// <summary>The forge's charge: raise, hang, fall, every <paramref name="period"/> seconds.</summary>
+    public static HammerBeat Charge(float time, in StageStyle style, float period = Period)
     {
-        float u = time % Period / Period;
-        bool struck = time >= Period;
-        return u < 0.22f && struck ? Blow(u * Period, in style)
+        float u = time % period / period;
+        bool struck = time >= period;
+        return u < 0.22f && struck ? Blow(u * period, in style)
             : HammerBeat.Held(u < 0.38f ? HammerPose.Lifted : u < 0.82f ? HammerPose.Raised : HammerPose.Falling);
     }
 

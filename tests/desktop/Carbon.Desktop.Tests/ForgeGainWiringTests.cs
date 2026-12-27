@@ -17,14 +17,14 @@ using Xunit;
 
 namespace Carbon.Desktop.Tests;
 
-/// <summary>"Forged!" follows the forge's reply, not a level that changed some other way.</summary>
+/// <summary>A level the forge reply moved is no gain; one that changed some other way is.</summary>
 [Collection("GameText")]
 public sealed class ForgeGainWiringTests
 {
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task LevelRise_IsCalledForgedOnlyAfterTheReply(bool replied)
+    public async Task LevelRise_IsAGainOnlyWithoutTheForgeReply(bool replied)
     {
         MultiplayerSession client = new(new ServerOptions(), new PathOptions());
         await using ConfiguredAsyncDisposable scope = client.ConfigureAwait(false);
@@ -41,15 +41,15 @@ public sealed class ForgeGainWiringTests
         inventory.OnSlotChanged(raised);
         if (replied)
         {
-            forge.ApplyForgeReply(OpStatus.Ok, EnhancementOutcome.Success, 1, 1, protectionConsumed: false);
+            forge.ApplyForgeReply(OpStatus.Ok, ForgeSessionTests.Series(EnhancementOutcome.Success, 1, 1, scroll: false));
         }
 
         gains.StepLocked(1f);
         List<HudNotice> notices = [];
         client.Events.DrainHudNotifications(notices);
 
-        HudNotice gain = notices.Find(n => n.Text.StartsWith("+1 ", System.StringComparison.Ordinal));
-        gain.Text.EndsWith('!').Should().Be(replied, "without the reply it is an ordinary gain");
+        notices.Exists(n => n.Text.StartsWith("+1 ", System.StringComparison.Ordinal)).Should().Be(!replied, "after the reply it is the same piece");
+        notices.Should().HaveCount(1, "the player is told once");
     }
 
     private static InventorySlotChangedEvent Slot(byte level) =>

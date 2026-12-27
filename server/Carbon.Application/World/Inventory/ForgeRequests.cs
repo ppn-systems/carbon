@@ -1,10 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World.Commands;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Economy.Enchanting;
 using Carbon.Economy.Gems;
+using Carbon.Economy.Enhancement;
 using System.Threading.Tasks;
 
 namespace Carbon.Application.World.Inventory;
@@ -13,8 +15,14 @@ namespace Carbon.Application.World.Inventory;
 internal sealed class ForgeRequests(WorldCommandQueue commands) : IWorldForgeService
 {
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitUpgradeInventoryItemAsync(ulong connectionId, ushort slotIndex, ushort protectionItemId = 0) =>
-        commands.SubmitAsync(WorldCommandKind.UpgradeInventoryItem, connectionId, slotIndex, protectionItemId);
+    public async ValueTask<ForgeSeriesOutcome> SubmitUpgradeInventoryItemAsync(
+        ulong connectionId, ushort slotIndex, ushort protectionItemId, byte attempts)
+    {
+        ForgeSeriesReport report = new();
+        WorldMutationOutcome outcome = await commands.SubmitReportedAsync(
+            WorldCommandKind.UpgradeInventoryItem, connectionId, slotIndex, protectionItemId, attempts, report).ConfigureAwait(false);
+        return new ForgeSeriesOutcome(outcome.Status, report);
+    }
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitRepairItemAsync(ulong connectionId, ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue) =>

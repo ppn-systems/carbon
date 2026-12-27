@@ -31,7 +31,7 @@ public sealed class ForgeHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x50A0</c>. Queues a forge enhancement attempt and answers with <see cref="UpgradeInventoryItemReply"/> (ADR-024).</summary>
+    /// <summary>Opcode <c>0x50A0</c>. Queues a series of forge enhancement attempts and answers with <see cref="UpgradeInventoryItemReply"/> (ADR-197).</summary>
     [PacketOpcode(ItemOpCode.UpgradeInventoryItem)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
@@ -44,21 +44,14 @@ public sealed class ForgeHandlers
         CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         ushort slotIndex = context.Packet.SlotIndex;
-        WorldMutationOutcome outcome = await _forge.Resolve(connectionId).SubmitUpgradeInventoryItemAsync(connectionId,
+        ForgeSeriesOutcome series = await _forge.Resolve(connectionId).SubmitUpgradeInventoryItemAsync(connectionId,
             slotIndex,
-            context.Packet.ProtectionItemId).ConfigureAwait(false);
+            context.Packet.ProtectionItemId,
+            context.Packet.Attempts).ConfigureAwait(false);
 
-        // The reply carries the server-rolled outcome (ADR-024); the request only names the slot and the scroll.
-        ForgeEnhancementReceipt receipt = outcome.Status == OpStatus.Ok
-            ? ForgeEnhancementReceipt.Unpack(outcome.Revision)
-            : default;
         using PacketScope<UpgradeInventoryItemReply> lease = PacketFactory<UpgradeInventoryItemReply>.Acquire();
         UpgradeInventoryItemReply reply = lease.Value;
-        reply.Status = outcome.Status;
-        reply.ItemId = receipt.ItemId;
-        reply.Outcome = receipt.Outcome;
-        reply.NewLevel = receipt.NewLevel;
-        reply.ProtectionConsumed = receipt.ProtectionConsumed;
+        ForgeReplies.Fill(reply, series.Status, series.Report);
         await sender.ReplyAsync(reply, ct).ConfigureAwait(false);
     }
 

@@ -103,6 +103,7 @@ public sealed class WindowFocusControlsTests : IDisposable
             ForgeAnvilLayout.GetGearCellRect(ox, oy, 0),
             EnhanceLayout.GetProtectionRect(ox, oy, -1, table.Protections.Length),
             EnhanceLayout.GetProtectionRect(ox, oy, choice, table.Protections.Length),
+            .. Enumerable.Range(0, AttemptChoice.Counts.Length).Select(i => EnhanceLayout.GetAttemptRect(ox, oy, i)),
             ForgeAnvilLayout.GetCloseButtonRect(ox, oy),
             .. Switch(ox, oy),
         ];
