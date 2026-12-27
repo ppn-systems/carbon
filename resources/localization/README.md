@@ -10,7 +10,7 @@ Player-facing text for the desktop client ([ADR-023](../../docs/adr/ADR-023-clie
 - **Never start a second copy of a `[section]`.** Add new keys inside the existing section. When two branches both add keys to one section, resolve the git conflict by keeping both sets of lines.
 - Placeholders are named: `{count}`, `{name}`. Write `{{` and `}}` for literal braces. Every language must use the same placeholders as `en`.
 - A plural string is two keys, `<key>.one` and `<key>.other`. Vietnamese has no plural, so give both the same text.
-- Derived names use stable ids: `item.<code>.name`, `item.<code>.hint`, `monster.<id>.name`, `biome.<biome>`, `structure.<structure>` and `skill.<code>.name` / `.summary`. Read them with `GameText.ItemName`, `MonsterName`, `BiomeName` and `StructureName`. `SyncedItemCatalog.GetDisplayName` already returns localized item names.
+- Derived names use stable ids: `item.<code>.name`, `item.<code>.hint`, `monster.<id>.name`, `biome.<biome>`, `structure.<structure>` and `skill.<code>.name` / `.summary`. Read them with `GameText.ItemName`, `MonsterName`, `BiomeKey` and `StructureName`. `SyncedItemCatalog.GetDisplayName` already returns localized item names.
 - `locales.ini` lists the selectable languages and each one's font stack (`fonts = file@pixelSize, ...`). Every character in a locale file must exist in its fonts.
 - It also gives each language its number marks, both required and different: `group` (thousands) and `decimal`. `en` writes `12,345.5`, `vi` `12.345,5`.
 - Each language also needs `date`, the format of a written day: `yyyy-MM-dd` in `en`, `dd/MM/yyyy` in `vi`.
