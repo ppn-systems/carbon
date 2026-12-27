@@ -2883,6 +2883,126 @@
       "tier": 3,
       "accentColor": "#A855F7",
       "file": "items/rift_shard.cvg.json"
+    },
+    {
+      "itemId": 495,
+      "id": "silverthorn_rod",
+      "displayName": "Silverthorn Fishing Rod",
+      "tier": 4,
+      "accentColor": "#38BDF8",
+      "file": "items/silverthorn_rod.cvg.json"
+    },
+    {
+      "itemId": 496,
+      "id": "emberite_rod",
+      "displayName": "Emberite Fishing Rod",
+      "tier": 5,
+      "accentColor": "#F97316",
+      "file": "items/emberite_rod.cvg.json"
+    },
+    {
+      "itemId": 497,
+      "id": "starfall_rod",
+      "displayName": "Starfall Fishing Rod",
+      "tier": 6,
+      "accentColor": "#FACC15",
+      "file": "items/starfall_rod.cvg.json"
+    },
+    {
+      "itemId": 498,
+      "id": "ironfin_trout",
+      "displayName": "Ironfin Trout",
+      "tier": 4,
+      "accentColor": "#64748B",
+      "file": "items/ironfin_trout.cvg.json"
+    },
+    {
+      "itemId": 499,
+      "id": "gilded_koi",
+      "displayName": "Gilded Koi",
+      "tier": 4,
+      "accentColor": "#F59E0B",
+      "file": "items/gilded_koi.cvg.json"
+    },
+    {
+      "itemId": 500,
+      "id": "lantern_pike",
+      "displayName": "Lantern Pike",
+      "tier": 4,
+      "accentColor": "#34D399",
+      "file": "items/lantern_pike.cvg.json"
+    },
+    {
+      "itemId": 501,
+      "id": "frost_salmon",
+      "displayName": "Frost Salmon",
+      "tier": 5,
+      "accentColor": "#38BDF8",
+      "file": "items/frost_salmon.cvg.json"
+    },
+    {
+      "itemId": 502,
+      "id": "magma_bream",
+      "displayName": "Magma Bream",
+      "tier": 5,
+      "accentColor": "#F97316",
+      "file": "items/magma_bream.cvg.json"
+    },
+    {
+      "itemId": 503,
+      "id": "ember_snapper",
+      "displayName": "Ember Snapper",
+      "tier": 5,
+      "accentColor": "#EF4444",
+      "file": "items/ember_snapper.cvg.json"
+    },
+    {
+      "itemId": 504,
+      "id": "starlight_marlin",
+      "displayName": "Starlight Marlin",
+      "tier": 6,
+      "accentColor": "#818CF8",
+      "file": "items/starlight_marlin.cvg.json"
+    },
+    {
+      "itemId": 505,
+      "id": "abyssal_coelacanth",
+      "displayName": "Abyssal Coelacanth",
+      "tier": 6,
+      "accentColor": "#2DD4BF",
+      "file": "items/abyssal_coelacanth.cvg.json"
+    },
+    {
+      "itemId": 506,
+      "id": "leviathan_oarfish",
+      "displayName": "Leviathan Oarfish",
+      "tier": 6,
+      "accentColor": "#C084FC",
+      "file": "items/leviathan_oarfish.cvg.json"
+    },
+    {
+      "itemId": 507,
+      "id": "seared_fillet",
+      "displayName": "Seared Fillet",
+      "tier": 4,
+      "accentColor": "#F59E0B",
+      "file": "items/seared_fillet.cvg.json"
+    },
+    {
+      "itemId": 508,
+      "id": "ember_bouillabaisse",
+      "displayName": "Ember Bouillabaisse",
+      "tier": 5,
+      "accentColor": "#EF4444",
+      "file": "items/ember_bouillabaisse.cvg.json"
+    },
+    {
+      "itemId": 509,
+      "id": "starfall_feast",
+      "displayName": "Starfall Feast",
+      "tier": 6,
+      "accentColor": "#FACC15",
+      "file": "items/starfall_feast.cvg.json"
     }
   ],
   "props": [

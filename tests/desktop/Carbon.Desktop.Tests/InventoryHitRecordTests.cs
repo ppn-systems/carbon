@@ -88,7 +88,7 @@ public sealed class InventoryHitRecordTests : BagRecordTestBase
     {
         ["survival 1280"] = "D9EF8C2CB7AB314E",
         ["creative BuildingAndStations 1280"] = "2429CBC462CA89B8",
-        ["creative WeaponsAndTools 1280"] = "4A8D5E3D5B4AC15D",
+        ["creative WeaponsAndTools 1280"] = "4E57FDB63D3212B0",
         ["creative ArmorAndAccessories 1280"] = "221F9027A29E0101",
         ["creative MaterialsAndOres 1280"] = "EB6B80F754965B64",
         ["creative FoodAndAlchemy 1280"] = "C03F02883817F072",
@@ -99,7 +99,7 @@ public sealed class InventoryHitRecordTests : BagRecordTestBase
         ["searched 1280"] = "BAB0F56E940942F5",
         ["survival 1920"] = "8E8500ACD044DCAF",
         ["creative BuildingAndStations 1920"] = "98011F8A5B22CDCD",
-        ["creative WeaponsAndTools 1920"] = "EF902DFD2D0DBC6A",
+        ["creative WeaponsAndTools 1920"] = "63C81F4A6A76CB9D",
         ["creative ArmorAndAccessories 1920"] = "2703B4A9AC4B3296",
         ["creative MaterialsAndOres 1920"] = "1C33FDD803C88B57",
         ["creative FoodAndAlchemy 1920"] = "383353DC5D188ABB",

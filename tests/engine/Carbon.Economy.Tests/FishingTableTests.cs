@@ -99,17 +99,37 @@ public sealed class FishingTableTests(ITestOutputHelper output)
             output.WriteLine($"rod {rod.ItemId}: raw {raw:F0} gold/h, raw or cooked {best:F0} gold/h; hunting {string.Join(", ", hunting.Select(h => $"{h.Band}: {h.PerHour:F0}"))}");
             best.Should().BeGreaterThanOrEqualTo(raw - 1e-6);
             ShippedConfig.Items.TryGet(dry.ItemId, out ItemCatalogEntry? item).Should().BeTrue();
-            int from = item!.Code switch
-            {
-                "wood_rod" => 1,
-                "iron_rod" => 8,
-                "crystal_rod" => 20,
-                _ => throw new InvalidOperationException($"Say from which stage {item.Code} is judged."),
-            };
+            int from = item!.RequiredLevel;
             foreach ((_, string band, double perHour) in hunting.Where(h => h.FirstStage >= from))
             {
                 best.Should().BeLessThanOrEqualTo(perHour / 2, $"rod {rod.ItemId}, selling raw and cooked, must stay under half of band {band}");
             }
+        }
+    }
+
+    [Fact]
+    public void Gold_FromFishing_MidAndLateRods_ReachesAtLeastFifteenPercentOfHuntingDry()
+    {
+        (int FirstStage, string Band, double PerHour)[] hunting = [.. File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "config", "gold-bands.csv"))
+            .Skip(1)
+            .Where(line => line.Length > 0)
+            .Select(line => line.Split(','))
+            .Select(c => (int.Parse(c[0], CultureInfo.InvariantCulture), $"{c[0]}-{c[1]}", double.Parse(c[3], CultureInfo.InvariantCulture) / double.Parse(c[15], CultureInfo.InvariantCulture)))];
+        FishingTable table = ShippedConfig.Fishing;
+        FishMarket market = FishMarket.Load(table);
+
+        foreach ((int firstStage, string band, double perHour) in hunting.Where(h => h.FirstStage >= 20))
+        {
+            FishingRod rod = table.Rods[0];
+            foreach (FishingRod candidate in table.Rods)
+            {
+                if (ShippedConfig.Items.TryGet(candidate.ItemId, out ItemCatalogEntry? entry) && entry!.RequiredLevel <= firstStage)
+                {
+                    rod = candidate;
+                }
+            }
+            double best = market.BestGoldPerHour(market.CatchesPerHour(table, rod));
+            best.Should().BeGreaterThanOrEqualTo(perHour * 0.15, $"mid/late band {band} should earn at least 15% of hunting gold dry");
         }
     }
 

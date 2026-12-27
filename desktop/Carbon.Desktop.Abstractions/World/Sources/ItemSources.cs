@@ -17,6 +17,15 @@ public static class ItemSources
     private static readonly FrozenDictionary<string, ItemSource[]> s_sources = new Dictionary<string, ItemSource[]>(StringComparer.Ordinal)
     {
         ["abyss_angler"] = [new(ItemSourceKind.Fishing, "", "found.fishing")],
+        ["abyssal_coelacanth"] = [new(ItemSourceKind.Fishing, "", "found.fishing")],
+        ["ember_snapper"] = [new(ItemSourceKind.Fishing, "", "found.fishing")],
+        ["frost_salmon"] = [new(ItemSourceKind.Fishing, "", "found.fishing")],
+        ["gilded_koi"] = [new(ItemSourceKind.Fishing, "", "found.fishing")],
+        ["ironfin_trout"] = [new(ItemSourceKind.Fishing, "", "found.fishing")],
+        ["lantern_pike"] = [new(ItemSourceKind.Fishing, "", "found.fishing")],
+        ["leviathan_oarfish"] = [new(ItemSourceKind.Fishing, "", "found.fishing")],
+        ["magma_bream"] = [new(ItemSourceKind.Fishing, "", "found.fishing")],
+        ["starlight_marlin"] = [new(ItemSourceKind.Fishing, "", "found.fishing")],
         ["amber_sap"] = [new(ItemSourceKind.Monster, "moss_warden", "monster.moss_warden.name"), new(ItemSourceKind.Monster, "elder_rootwarden", "monster.elder_rootwarden.name")],
         ["arcane_dust"] = [new(ItemSourceKind.Monster, "bloom_moth", "monster.bloom_moth.name"), new(ItemSourceKind.Monster, "crypt_spider", "monster.crypt_spider.name"), new(ItemSourceKind.Monster, "dust_djinn", "monster.dust_djinn.name")],
         ["ash_essence"] = [new(ItemSourceKind.Monster, "ash_wraith", "monster.ash_wraith.name")],
