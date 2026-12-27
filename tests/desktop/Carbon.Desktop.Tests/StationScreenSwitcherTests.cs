@@ -58,27 +58,28 @@ public sealed class StationScreenSwitcherTests : IDisposable
         ((IAsyncDisposable)_world).DisposeAsync().AsTask().GetAwaiter().GetResult();
     }
 
+    // Starts at repair, so that neither other window has held the bow before the switch hands it over.
     [Fact]
-    public void Press_FromTheForge_OpensRepairAndCraftingOnTheSameItem()
+    public void Press_FromRepair_OpensTheForgeAndCraftingOnTheSameItem()
     {
-        _hud.ForgeWindow.TryOpen(_world).Should().BeTrue();
-        _hud.ForgeWindow.Choose(_world, _bow);
+        _hud.RepairWindow.OpenBest(_world);
+        _hud.RepairWindow.State.Choose(_world, _bow);
 
-        this.Press(ForgeWindowRect(), StationScreen.Repair);
-
-        _hud.RepairWindow.IsOpen.Should().BeTrue();
-        _hud.ForgeWindow.IsOpen.Should().BeFalse();
-        _hud.RepairWindow.State.SelectedSlot.Should().Be(BowSlot);
-
-        this.Press(RepairWindowRect(), StationScreen.Craft);
-
-        _hud.RepairWindow.IsOpen.Should().BeFalse();
-        _hud.CraftingTab.ChosenItem(_world).Should().Be(_bow);
-
-        this.Press(CraftingWindowRect(), StationScreen.Enhance);
+        this.Press(RepairWindowRect(), StationScreen.Enhance);
 
         _hud.ForgeWindow.IsOpen.Should().BeTrue();
+        _hud.RepairWindow.IsOpen.Should().BeFalse();
         _hud.ForgeWindow.ResolveTargetSlot(_world).Should().Be(BowSlot);
+
+        this.Press(ForgeWindowRect(), StationScreen.Craft);
+
+        _hud.ForgeWindow.IsOpen.Should().BeFalse();
+        _hud.CraftingTab.ChosenItem(_world).Should().Be(_bow);
+
+        this.Press(CraftingWindowRect(), StationScreen.Repair);
+
+        _hud.RepairWindow.IsOpen.Should().BeTrue();
+        _hud.RepairWindow.State.SelectedSlot.Should().Be(BowSlot);
     }
 
     private static RectangleF ForgeWindowRect()
