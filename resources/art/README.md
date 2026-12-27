@@ -25,7 +25,7 @@ drawn through `GeometryBatch`.
     (the `builds/*.cvg.json` files, listed under `builds` in `catalog.cvg.json`). A build says which bones are legs
     (`legs`), how a step lifts and stops (`weight`) and two small acts for standing idle (`acts`, `gestures`: added
     clips; a clip of the same name in the rig wins). A missing or unknown word refuses the pack with the file name.
-    Villagers are `person` by default ([ADR-179](../../docs/adr/ADR-179-a-build-gives-a-body-its-weight.md)).
+    Villagers are `person` by default ([ADR-179](../../docs/adr/ADR-179-bodies-that-move-well.md)).
   - A clip that attacks with a weapon may set `wrist`: the angles of the weapon against the arm, in degrees, at the apex,
     cock, impact, follow-through and settle keys. A pickaxe uses `overhead_pick` with the time marks of `overhead`.
   - A rig may have a `hurt` clip. Its first key is the hardest pose of a hit, added on top of the running clip. Without
