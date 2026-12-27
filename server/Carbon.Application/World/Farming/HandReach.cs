@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Maps.Building.Structures;
-using System;
 using System.Numerics;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
@@ -30,10 +29,13 @@ internal sealed class HandReach
         _hand = hand;
     }
 
+    // How far from the hero a plot is worked.
+    private ThingReach Plot => new(_catalog.Rules.BuilderReachTiles, ReachMeasure.TileSquare);
+
     /// <summary>Gets whether nothing stands between the player and the plot on the tile (ADR-174).</summary>
     public bool Touches(ulong connectionId, int tileX, int tileY) =>
         _living.TryGet(connectionId, out _, out Vector2 position) &&
-        _hand.ReachesTile(position, tileX, tileY, new ThingReach(_catalog.Rules.BuilderReachTiles, ReachMeasure.TileSquare));
+        _hand.ReachesTile(position, tileX, tileY, this.Plot);
 
     public OpStatus Check(ulong connectionId, int tileX, int tileY, out PlayerState state)
     {
@@ -42,9 +44,7 @@ internal sealed class HandReach
             return OpStatus.Forbidden;
         }
 
-        int reach = _catalog.Rules.BuilderReachTiles;
-        if (Math.Abs((long)tileX - (int)MathF.Floor(position.X / _tileSize)) > reach ||
-            Math.Abs((long)tileY - (int)MathF.Floor(position.Y / _tileSize)) > reach)
+        if (!this.Plot.Covers(position, _tileSize, tileX, tileY))
         {
             return OpStatus.OutOfRange;
         }

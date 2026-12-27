@@ -111,7 +111,7 @@ public sealed class EntityRosterTests
     }
 
     private static RemoteEntityView View(RemoteEntityState figure) =>
-        new(figure.NetworkId, figure.Kind, figure.Name, figure.Position, figure.Velocity, figure.Radius, figure.CurrentHealth, figure.MaxHealth);
+        new(figure.NetworkId, figure.Kind, figure.Name, figure.Motion.Position, figure.Motion.Velocity, figure.Radius, figure.CurrentHealth, figure.MaxHealth);
 
     private RemoteEntityState Came(ulong id, EntityKind kind, float health, float x = 0f)
     {

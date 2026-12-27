@@ -17,8 +17,7 @@ internal sealed class PlayerReport(
     PlayerUpdateReplicator updates,
     StatusPulseService statuses,
     OxygenService oxygen,
-    StaminaService stamina,
-    WornGear gear)
+    StaminaService stamina)
 {
     private const ulong StatsPeriodTicks = 10UL;
 
@@ -48,7 +47,6 @@ internal sealed class PlayerReport(
     /// <summary>Sends stats and stamina, after what this tick's attacks and pickups changed.</summary>
     public void SendStatsLocked(PlayerState observer)
     {
-        gear.SyncLocked(observer);
         if (observer.IsStatsDirty || (clock.CurrentTick % StatsPeriodTicks) == 0UL)
         {
             updates.StageStats(observer, observer.HasLeveledUpPending);

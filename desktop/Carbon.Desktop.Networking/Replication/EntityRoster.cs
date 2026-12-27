@@ -7,7 +7,6 @@ using System.Numerics;
 using System.Threading;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Prediction.Remote;
 
 namespace Carbon.Desktop.Networking.Replication;
 
@@ -51,15 +50,15 @@ internal sealed class EntityRoster
     /// <param name="player">Where the local player stands.</param>
     public void Came(RemoteEntityState figure, double serverTime, Vector2 player)
     {
-        _ = figure.Interpolation.PushSnapshot(new TransformSnapshot(serverTime, figure.Position, figure.Velocity));
+        figure.Motion.Record(serverTime);
         if (_figures.TryGetValue(figure.NetworkId, out RemoteEntityState? earlier))
         {
             figure.TakeOver(earlier);
         }
-        else if (figure.Kind == EntityKind.Monster && float.IsFinite(figure.Arrival.Seconds) && Vector2.DistanceSquared(player, figure.Position) > 1f)
+        else if (figure.Kind == EntityKind.Monster && float.IsFinite(figure.Arrival.Seconds) && Vector2.DistanceSquared(player, figure.Motion.Position) > 1f)
         {
             // The server turns it to its target and sends no facing for one that stands.
-            figure.TurnTowards(player);
+            figure.Motion.TurnTowards(player);
         }
 
         _figures[figure.NetworkId] = figure;

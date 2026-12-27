@@ -24,9 +24,9 @@ internal static class AttackPhaseEffects
             Vector2 vfxPos = way switch
             {
                 BlowWay.Spell or BlowWay.Leap => attacker.Attack.Target,
-                BlowWay.Slam => attacker.Position,
-                BlowWay.Swing or BlowWay.Shot => attacker.Position + (attacker.Attack.Direction * 22f),
-                _ => attacker.Position,
+                BlowWay.Slam => attacker.Motion.Position,
+                BlowWay.Swing or BlowWay.Shot => attacker.Motion.Position + (attacker.Attack.Direction * 22f),
+                _ => attacker.Motion.Position,
             };
             float rotation = MathF.Atan2(attacker.Attack.Direction.Y, attacker.Attack.Direction.X);
             float vfxScale = pkt.AreaRadius > 1f ? Math.Clamp(pkt.AreaRadius / 46f, 0.85f, 2.5f) : 1.0f;
@@ -41,7 +41,7 @@ internal static class AttackPhaseEffects
             float sheetSecs = windupSecs > 0.1f ? windupSecs : 0.65f;
             effects.Add(new WorldVfxEvent(
                 VfxClipId.SymbolWarningSmall,
-                attacker.Position + new Vector2(0f, -26f),
+                attacker.Motion.Position + new Vector2(0f, -26f),
                 0f,
                 0.95f,
                 DurationOverrideSeconds: sheetSecs,
@@ -49,7 +49,7 @@ internal static class AttackPhaseEffects
             float ringScale = pkt.AreaRadius > 1f ? Math.Clamp(pkt.AreaRadius / 48f, 0.75f, 2.0f) : 1.0f;
             effects.Add(new WorldVfxEvent(
                 VfxClipId.ChargeUpSmall,
-                way == BlowWay.Slam ? attacker.Position : attacker.Attack.Target,
+                way == BlowWay.Slam ? attacker.Motion.Position : attacker.Attack.Target,
                 0f,
                 ringScale,
                 DurationOverrideSeconds: sheetSecs,

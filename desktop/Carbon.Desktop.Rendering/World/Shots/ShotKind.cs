@@ -7,6 +7,9 @@ namespace Carbon.Desktop.Rendering.World.Shots;
 /// <summary>One row of the table of shots: what flies under a number, and its two pictures.</summary>
 internal sealed class ShotKind
 {
+    private readonly (ShotSprite First, ShotSprite Second) _friendly;
+    private readonly (ShotSprite First, ShotSprite Second) _hostile;
+
     /// <summary>Describes a shot that holds one picture.</summary>
     public ShotKind(ushort number, ShotForm form, Element element, ShotSize size, ShotDrawing drawing)
         : this(number, form, element, size, drawing, drawing)
@@ -20,9 +23,8 @@ internal sealed class ShotKind
         this.Form = form;
         this.Element = element;
         this.Size = size;
-        bool monsters = ShotSide.IsMonsters(number);
-        this.First = new ShotSprite(drawing, monsters, size == ShotSize.Heavy);
-        this.Second = ReferenceEquals(drawing, second) ? this.First : new ShotSprite(second, monsters, size == ShotSize.Heavy);
+        _friendly = Pair(drawing, second, hostile: false, size == ShotSize.Heavy);
+        _hostile = Pair(drawing, second, hostile: true, size == ShotSize.Heavy);
     }
 
     /// <summary>Gets the number the packets carry.</summary>
@@ -34,9 +36,19 @@ internal sealed class ShotKind
 
     public ShotSize Size { get; }
 
-    /// <summary>Gets the picture it holds when nothing may move.</summary>
-    public ShotSprite First { get; }
+    /// <summary>
+    /// Gets a picture of it, edged when it is hostile to whoever looks: the one it holds when nothing may move, or as
+    /// <paramref name="second"/> the other, a flicker or for a pulse the smaller core.
+    /// </summary>
+    public ShotSprite Picture(bool second, bool hostile)
+    {
+        (ShotSprite first, ShotSprite other) = hostile ? _hostile : _friendly;
+        return second ? other : first;
+    }
 
-    /// <summary>Gets the other picture: a flicker, or for a pulse the smaller core.</summary>
-    public ShotSprite Second { get; }
+    private static (ShotSprite First, ShotSprite Second) Pair(ShotDrawing drawing, ShotDrawing second, bool hostile, bool heavy)
+    {
+        ShotSprite first = new(drawing, hostile, heavy);
+        return (first, ReferenceEquals(drawing, second) ? first : new ShotSprite(second, hostile, heavy));
+    }
 }

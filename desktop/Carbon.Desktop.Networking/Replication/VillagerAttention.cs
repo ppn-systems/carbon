@@ -65,7 +65,7 @@ internal sealed class VillagerAttention
                 continue;
             }
 
-            bool walking = ActorGait.IsDrawnWalking(villager.Velocity);
+            bool walking = ActorGait.IsDrawnWalking(villager.Motion.Velocity);
             regard.WalkingSeconds = walking ? regard.WalkingSeconds + seconds : 0f;
             regard.StandingSeconds = walking ? 0f : regard.StandingSeconds + seconds;
             if (regard.WalkingSeconds >= (regard.WatchesHero ? WatchingStepSeconds : StepSeconds))
@@ -82,7 +82,7 @@ internal sealed class VillagerAttention
             if (regard.WatchesHero)
             {
                 this.EndMeeting(regard, world);
-                Turn(regard, villager.Position, player ?? villager.Position);
+                Turn(regard, villager.Motion.Position, player ?? villager.Motion.Position);
             }
             else if (regard.PartnerId != 0UL)
             {
@@ -103,7 +103,7 @@ internal sealed class VillagerAttention
 
     private static void WatchPlayer(float seconds, RemoteEntityState villager, VillagerRegard regard, Vector2 player)
     {
-        float distance = Vector2.Distance(villager.Position, player);
+        float distance = Vector2.Distance(villager.Motion.Position, player);
         if (distance <= InteractionReach.TalkPx)
         {
             regard.BeyondSeconds = 0f;
@@ -174,7 +174,7 @@ internal sealed class VillagerAttention
             return;
         }
 
-        Turn(regard, villager.Position, partner.Position);
+        Turn(regard, villager.Motion.Position, partner.Motion.Position);
     }
 
     private void StartMeetings()
@@ -194,7 +194,7 @@ internal sealed class VillagerAttention
             for (int j = i + 1; j < _free.Count; j++)
             {
                 RemoteEntityState second = _free[j];
-                float squared = Vector2.DistanceSquared(first.Position, second.Position);
+                float squared = Vector2.DistanceSquared(first.Motion.Position, second.Motion.Position);
                 if (second.Regard!.PartnerId == 0UL && squared <= nearestSquared &&
                     intoSlot >= SlotSpreadSeconds * VillagerChance.Share(first.NetworkId, second.NetworkId, slot))
                 {
@@ -219,7 +219,7 @@ internal sealed class VillagerAttention
         second.Regard!.PartnerId = first.NetworkId;
         first.Regard.MeetingEndsAt = until;
         second.Regard.MeetingEndsAt = until;
-        Turn(first.Regard, first.Position, second.Position);
-        Turn(second.Regard, second.Position, first.Position);
+        Turn(first.Regard, first.Motion.Position, second.Motion.Position);
+        Turn(second.Regard, second.Motion.Position, first.Motion.Position);
     }
 }

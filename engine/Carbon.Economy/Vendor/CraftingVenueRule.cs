@@ -23,7 +23,7 @@ public static class CraftingVenueRule
     /// <param name="station">The recipe's station.</param>
     /// <param name="hand">What the crafter's hand reaches.</param>
     /// <param name="worldPos">The crafter's position in world units.</param>
-    /// <param name="hasNearbyNpc">Whether an NPC with the capability stands within the squared radius of the position.</param>
+    /// <param name="hasNearbyNpc">Whether an NPC with the capability stands within the radius of the position.</param>
     public static bool IsAvailable(
         CraftingStation station,
         HandRule hand,
@@ -35,12 +35,12 @@ public static class CraftingVenueRule
         return station switch
         {
             CraftingStation.None => true,
-            CraftingStation.Forge => hasNearbyNpc(worldPos, InteractionReach.TalkPx * InteractionReach.TalkPx, NpcCapabilities.ForgeArtisan) ||
+            CraftingStation.Forge => hasNearbyNpc(worldPos, InteractionReach.TalkPx, NpcCapabilities.ForgeArtisan) ||
                                      IsBuilt(StructureKind.ForgeAnvil, StructureKind.ForgeAnvil, hand, worldPos),
             CraftingStation.Workbench => IsBuilt(StructureKind.Workbench, StructureKind.Workbench, hand, worldPos),
             CraftingStation.Stove => IsBuilt(StructureKind.Stove, StructureKind.Campfire, hand, worldPos) ||
                                      IsBuilt(StructureKind.CookingPot, StructureKind.CookingPot, hand, worldPos),
-            CraftingStation.Alchemy => hasNearbyNpc(worldPos, InteractionReach.TalkPx * InteractionReach.TalkPx, NpcCapabilities.Shrine) ||
+            CraftingStation.Alchemy => hasNearbyNpc(worldPos, InteractionReach.TalkPx, NpcCapabilities.Shrine) ||
                                        IsBuilt(StructureKind.AlchemyBench, StructureKind.AlchemyBench, hand, worldPos),
             CraftingStation.Furnace => false,
             _ => false,

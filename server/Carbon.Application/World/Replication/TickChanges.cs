@@ -11,23 +11,46 @@ using Carbon.Simulation.World;
 namespace Carbon.Application.World.Replication;
 
 /// <summary>
-/// The changes of the tick: one row for each body that changed, built once and shared by all observers. Called only under
-/// the world lock; reuses its cache, so the steady state does not allocate.
+/// What is to be said of bodies in a tick: one row for each, built once and shared by all observers. A body is told in the
+/// tick it changed and, so that a lost batch does not keep the old word standing, again when
+/// <see cref="RepeatTimetable"/> says so (ADR-169). A repetition is no change: it sets no dirty flag.
+/// Called only under the world lock; reuses its storage, so the steady state does not allocate.
 /// </summary>
 internal sealed class TickChanges(WorldSimulation simulation, EntityPicture picture)
 {
-    private readonly Dictionary<Entity, EntityDeltaEntry> _rows = new(64);
+    // The rows of this tick, each with whether its body had changed when it was built.
+    private readonly Dictionary<Entity, (EntityDeltaEntry Row, bool Changed)> _rows = new(64);
 
-    /// <summary>Gets the row of a body that changed in this tick; <see langword="false"/> for one that did not.</summary>
+    private readonly RepeatTimetable _repeats = new();
+
+    /// <summary>Takes note of the change of <paramref name="entity"/>, if it changed, so that it is said again.</summary>
+    public void Note(Entity entity)
+    {
+        if (simulation.GetDirtyFlags(entity) != EntityDirtyMask.None)
+        {
+            _repeats.NoteChange(entity);
+        }
+    }
+
+    /// <summary>Gets whether something is to be said of <paramref name="entity"/> in this tick.</summary>
+    public bool HasNews(Entity entity) =>
+        simulation.GetDirtyFlags(entity) != EntityDirtyMask.None || _repeats.IsDue(entity);
+
+    /// <summary>Gets the row of a body to be told of in this tick, as it is now; <see langword="false"/> for any other.</summary>
     public bool TryGetRow(Entity entity, ulong networkId, out EntityDeltaEntry row)
     {
-        if (_rows.TryGetValue(entity, out row))
+        // A row built to repeat a body is the old word once the body changes: it is built again for who asks next.
+        if (_rows.TryGetValue(entity, out (EntityDeltaEntry Row, bool Changed) built) &&
+            (built.Changed || simulation.GetDirtyFlags(entity) == EntityDirtyMask.None))
         {
+            row = built.Row;
             return true;
         }
 
-        if (simulation.GetDirtyFlags(entity) == EntityDirtyMask.None)
+        this.Note(entity);
+        if (!this.HasNews(entity))
         {
+            row = default;
             return false;
         }
 
@@ -42,13 +65,14 @@ internal sealed class TickChanges(WorldSimulation simulation, EntityPicture pict
             ? jump.VisualHeight
             : 0f;
         row = new EntityDeltaEntry(networkId, pos.X, pos.Y, vel.X, vel.Y, hp, jumpHeight, picture.VisualEffectsOf(entity));
-        _rows[entity] = row;
+        _rows[entity] = (row, simulation.GetDirtyFlags(entity) != EntityDirtyMask.None);
         return true;
     }
 
-    /// <summary>Clears the dirty flags of every active entity once all observers were replicated.</summary>
+    /// <summary>Ends the tick once all observers were replicated: clears the dirty flags and the rows.</summary>
     public void ClearDirtyFlags()
     {
+        _repeats.NextTick();
         _rows.Clear();
         simulation.ClearAllDirtyFlags();
     }

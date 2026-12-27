@@ -52,7 +52,7 @@ internal sealed class StationSession
             {
                 if (s.Kind == EntityKind.Npc &&
                     (_npcs.Current.GetSpec(s.ArchetypeId).Capabilities & NpcCapabilities.ForgeArtisan) != 0 &&
-                    hand.ReachesPoint(playerPos, s.Position, maxDistance))
+                    hand.ReachesPoint(playerPos, s.Motion.Position, maxDistance))
                 {
                     return true;
                 }
@@ -84,7 +84,7 @@ internal sealed class StationSession
                 {
                     if (s.Kind == EntityKind.Npc &&
                         (_npcs.Current.GetSpec(s.ArchetypeId).Capabilities & NpcCapabilities.ForgeArtisan) != 0 &&
-                        _world.ChunkWorld.Hand.ReachesPoint(playerPos, s.Position, table.Stations.BlacksmithReach))
+                        _world.ChunkWorld.Hand.ReachesPoint(playerPos, s.Motion.Position, table.Stations.BlacksmithReach))
                     {
                         return table.Stations.Blacksmith;
                     }

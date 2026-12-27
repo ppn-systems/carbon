@@ -62,10 +62,10 @@ public sealed class PetSettlingTests
 
         stage.Run(5f, (s_home + new Vector2(40f, 0f), s_east));
 
-        stage.Pet.Repose!.Facing(stage.Pet.FacingDir).Should().Be(s_east);
+        stage.Pet.Repose!.Facing(stage.Pet.Motion.FacingDir).Should().Be(s_east);
 
         stage.Run(Frame, (s_home + new Vector2(70f, 0f), s_east));
-        stage.Pet.Repose.Facing(stage.Pet.FacingDir).Should().Be(stage.Pet.FacingDir, "beyond 64 px it keeps its own way");
+        stage.Pet.Repose.Facing(stage.Pet.Motion.FacingDir).Should().Be(stage.Pet.Motion.FacingDir, "beyond 64 px it keeps its own way");
     }
 
     [Fact]
