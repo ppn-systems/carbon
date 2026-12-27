@@ -88,7 +88,7 @@ internal sealed class PendingCommandDrain(
 
         _luckyWheel.FailPending();
         _towerKeeper.FailPendingTowerPayments();
-        _chat.FailNearbyLookups();
+        _chat.FailPendingRequests();
         _admin.FailPending();
     }
 }

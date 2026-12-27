@@ -560,6 +560,7 @@
  "Carbon.Host.Tests.ChunkDeltaBootTests": 0.7,
  "Carbon.Host.Tests.ChunkRequestReachTests": 6.7,
  "Carbon.Host.Tests.ClasslessStartTests": 1.2,
+ "Carbon.Host.Tests.ClosedQueueWorldTests": 3.0,
  "Carbon.Host.Tests.CodexAndWardrobeServerTests": 0.7,
  "Carbon.Host.Tests.CodexStoreTroubleTests": 0.7,
  "Carbon.Host.Tests.CodexTransferWorldTests": 1.5,
