@@ -32,8 +32,8 @@ internal sealed class WorldTickOrder
             // ADR-017: mutating requests submitted since the last tick run first, in arrival order.
             new("commands", () => world.CommandExecutor.Drain(world.Commands)),
             new("trade", world.Trade.DrainLocked),
-            new("wandering-trader", () => { if (IsNewSecond()) { world.Wanderer.UpdateLocked(Tick()); } }),
-            new("seasons", () => { if (IsNewSecond()) { world.SeasonStep.StepLocked(Tick()); } }),
+            new("wandering-trader", () => { if (IsNewSecond()) { world.Wanderer.UpdateLocked(); } }),
+            new("seasons", () => { if (IsNewSecond()) { world.SeasonStep.StepLocked(); } }),
             new("wheel-spins", world.LuckyWheel.DrainLocked),
             new("furnace-commands", world.Furnaces.DrainLocked),
             new("furnaces", () => world.FurnaceRound.TickLocked(Tick())),

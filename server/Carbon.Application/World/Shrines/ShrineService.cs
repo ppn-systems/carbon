@@ -14,7 +14,6 @@ using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Statuses;
-using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.Shrines;
 using Carbon.Contracts.Maps.Travel;
@@ -97,7 +96,7 @@ internal sealed class ShrineService
 
         ulong duration = (ulong)MathF.Ceiling(_statusEffects.Catalog.ShrinePrayerSeconds * _tickRate);
         state.Prayer = new ShrinePrayer(tileX, tileY, _clock.CurrentTick + duration, quiet);
-        this.QueueStatusLocked(state, ShrinePhase.Praying, 0);
+        this.QueueStatusLocked(state, ShrinePhase.Praying);
         return OpStatus.Ok;
     }
 
@@ -118,7 +117,7 @@ internal sealed class ShrineService
             if (_stillness.Disturbance(state, ref quiet) != JourneyStop.None)
             {
                 state.Prayer = null;
-                this.QueueStatusLocked(state, ShrinePhase.Interrupted, 0);
+                this.QueueStatusLocked(state, ShrinePhase.Interrupted);
             }
             else if (_clock.CurrentTick >= prayer.EndTick)
             {
@@ -133,7 +132,7 @@ internal sealed class ShrineService
     }
 
     /// <summary>Tells a player which shrines they used today.</summary>
-    public void SendSnapshotLocked(PlayerState state) => this.QueueStatusLocked(state, ShrinePhase.Snapshot, 0);
+    public void SendSnapshotLocked(PlayerState state) => this.QueueStatusLocked(state, ShrinePhase.Snapshot);
 
     // The client asks no clock: on the first step of a new day, a list of another day is replaced by the empty one.
     private void TurnDayLocked()
@@ -181,14 +180,14 @@ internal sealed class ShrineService
         // The day may have turned, or the shrine been built over, during the prayer.
         if (this.CheckShrine(state, prayer.TileX, prayer.TileY) != OpStatus.Ok)
         {
-            this.QueueStatusLocked(state, ShrinePhase.Interrupted, 0);
+            this.QueueStatusLocked(state, ShrinePhase.Interrupted);
             return;
         }
 
         string key = ShrineBlessings.ForBiome(_chunkWorld.Chunks.LoadTile(prayer.TileX, prayer.TileY).Biome);
-        if (!_statusEffects.Catalog.TryGetByKey(key, out StatusEffectDefinition blessing))
+        if (!_statusEffects.Catalog.TryGetByKey(key, out _))
         {
-            this.QueueStatusLocked(state, ShrinePhase.Interrupted, 0);
+            this.QueueStatusLocked(state, ShrinePhase.Interrupted);
             return;
         }
 
@@ -204,10 +203,10 @@ internal sealed class ShrineService
             ? new CharacterShrines(today, string.Concat(state.Shrines.Tiles, ";", tile))
             : new CharacterShrines(today, tile);
         _changes.MarkDirty(state, inventoryChanged: false);
-        this.QueueStatusLocked(state, ShrinePhase.Blessed, blessing.Id);
+        this.QueueStatusLocked(state, ShrinePhase.Blessed);
     }
 
-    private void QueueStatusLocked(PlayerState state, ShrinePhase phase, ushort blessingId)
+    private void QueueStatusLocked(PlayerState state, ShrinePhase phase)
     {
         int today = this.Today;
         string[] tiles = state.Shrines.Day == today && !string.IsNullOrEmpty(state.Shrines.Tiles) ? state.Shrines.Tiles.Split(';') : [];
@@ -222,7 +221,7 @@ internal sealed class ShrineService
             };
         }
 
-        _outbound.Pending.ShrineStatuses.Add(new OutboundShrineStatus(state.Session.ConnectionId, phase, blessingId, used));
+        _outbound.Pending.ShrineStatuses.Add(new OutboundShrineStatus(state.Session.ConnectionId, phase, used));
     }
 
     private static string Encode(int tileX, int tileY) => string.Create(CultureInfo.InvariantCulture, $"{tileX},{tileY}");

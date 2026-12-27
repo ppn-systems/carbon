@@ -40,11 +40,11 @@ internal sealed class AuctionOutboundSink : IAuctionOutboundSink
     }
 
     /// <inheritdoc/>
-    public void SendAuctionOutcomeReply(ulong connectionId, AuctionRequestKind request, AuctionResultCode result, long id)
+    public void SendAuctionOutcomeReply(ulong connectionId, AuctionRequestKind request, AuctionResultCode result)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchAuctionOutcomeReplyAsync(conn, request, result, id, _sender);
+            _ = DispatchAuctionOutcomeReplyAsync(conn, request, result, _sender);
         }
     }
 
@@ -132,7 +132,7 @@ internal sealed class AuctionOutboundSink : IAuctionOutboundSink
     }
 
     private static async Task DispatchAuctionOutcomeReplyAsync(
-        IConnection connection, AuctionRequestKind request, AuctionResultCode result, long id, StreamSender sender)
+        IConnection connection, AuctionRequestKind request, AuctionResultCode result, StreamSender sender)
     {
         try
         {
@@ -140,7 +140,6 @@ internal sealed class AuctionOutboundSink : IAuctionOutboundSink
             AuctionOutcomeReply pkt = lease.Value;
             pkt.Request = request;
             pkt.Result = result;
-            pkt.Id = unchecked((ulong)id);
             await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)

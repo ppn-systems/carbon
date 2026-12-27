@@ -237,7 +237,7 @@ internal sealed partial class MarketScene(TranscriptSink text, ManualClock clock
         Dictionary<string, ulong> online = new(StringComparer.OrdinalIgnoreCase) { ["Sender"] = Sender, ["Reader"] = Reader };
         MailService mail = new(
             stores.Mail, directory.MailSteps, new MailPost(_services, name => online.GetValueOrDefault(name)),
-            new MailChatRules(new ChatParts(new ChatRules(), new SocialDesk.Recorder(), stores.ChatModeration, () => 0UL, clock).Moderation, ["darn"]),
+            new MailChatRules(new ChatParts(new ChatRules(), new SocialDesk.Recorder(), stores.ChatModeration, clock).Moderation, ["darn"]),
             () => economy.Config.Mail, NullLogger.Instance, clock);
 
         await stage.ServeAsync(mail.SendAsync(

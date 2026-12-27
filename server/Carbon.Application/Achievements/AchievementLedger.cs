@@ -90,7 +90,7 @@ public sealed class AchievementLedger : IAchievementRecorder, IAchievementServic
             return;
         }
 
-        _announcer.Tab(view, result, isReply: true);
+        _announcer.Tab(view, result);
         _announcer.Title(view);
         _storage.StartLoad(view.CharacterId);
     }

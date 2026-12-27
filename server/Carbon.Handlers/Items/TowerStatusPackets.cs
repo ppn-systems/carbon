@@ -13,7 +13,6 @@ public static class TowerStatusPackets
     public static void Populate(TowerChangedEvent packet, in TowerStatusSnapshot status)
     {
         ArgumentNullException.ThrowIfNull(packet);
-        packet.Status = status.Status;
         packet.Error = status.Error;
         packet.IsReply = status.IsReply;
         packet.Phase = status.Phase;

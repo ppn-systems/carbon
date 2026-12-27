@@ -14,5 +14,5 @@ internal static class NoticeSends
 
     public static void SystemNotice(in OutboundSystemNotice m, OutboundBatch batch, WorldSinks sinks) =>
         sinks.Chat.SendSystemNoticeEvent(
-            batch.RecipientsOf(m.RecipientsOffset, m.RecipientsCount), m.Kind, m.Args, 0U, m.ServerTick);
+            batch.RecipientsOf(m.RecipientsOffset, m.RecipientsCount), m.Kind, m.Args, 0U);
 }

@@ -82,7 +82,6 @@ public sealed class TravelHandlers
         transfer.WorldKind = outcome.WorldKind;
         transfer.GeneratorKind = outcome.GeneratorKind;
         transfer.WorldSeed = outcome.WorldSeed;
-        transfer.TileSize = outcome.TileSize;
         transfer.Frequency = outcome.Frequency;
         transfer.PositionX = outcome.PositionX;
         transfer.PositionY = outcome.PositionY;

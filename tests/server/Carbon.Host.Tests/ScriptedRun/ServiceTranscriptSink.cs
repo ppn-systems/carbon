@@ -57,7 +57,7 @@ internal sealed class ServiceTranscriptSink(TranscriptSink text)
             connectionId,
             view with { Listings = this.Listings(view.Listings), Claims = [.. view.Claims.Select(c => c with { ListingId = this.Ordinal(c.ListingId) })] });
 
-    public void SendAuctionOutcomeReply(ulong connectionId, AuctionRequestKind request, AuctionResultCode result, long id) =>
+    public void SendAuctionOutcomeReply(ulong connectionId, AuctionRequestKind request, AuctionResultCode result) =>
         this.Hold(nameof(SendAuctionOutcomeReply), connectionId, request, result, this.Ordinal(id));
 
     public void SendListMailReply(ulong connectionId, int page, MailInbox inbox, MailPostageTerms terms, long nowUnixMs) =>
@@ -69,7 +69,7 @@ internal sealed class ServiceTranscriptSink(TranscriptSink text)
             terms,
             nowUnixMs);
 
-    public void SendMailNoticeEvent(ulong connectionId, MailRequestKind request, MailResultCode result, long mailId, int unread) =>
+    public void SendMailNoticeEvent(ulong connectionId, MailRequestKind request, MailResultCode result, int unread) =>
         this.Hold(nameof(SendMailNoticeEvent), connectionId, request, result, this.Ordinal(mailId), unread);
 
     public void SendFriendListChangedEvent(ulong connectionId, FriendListView view) => this.Hold(nameof(SendFriendListChangedEvent), connectionId, view);
@@ -102,7 +102,7 @@ internal sealed class ServiceTranscriptSink(TranscriptSink text)
         this.Hold(nameof(SendPartyVitalsChangedEvent), recipientConnectionIds.ToArray(), slot, vitals);
 
     public void SendAchievementsChangedEvent(
-        ulong connectionId, bool isReply, AchievementResult result, string titleId, uint[] counters, string[] earnedIds) =>
+        ulong connectionId, AchievementResult result, string titleId, uint[] counters, string[] earnedIds) =>
         this.Hold(nameof(SendAchievementsChangedEvent), connectionId, isReply, result, titleId, counters, earnedIds);
 
     public void SendPlayerTitles(ReadOnlySpan<ulong> connectionIds, bool replace, string[] names, string[] titleIds) =>

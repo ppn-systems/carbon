@@ -188,7 +188,7 @@ public sealed class CommandExecutionTests
         RoleCatalog roles = RoleCatalog.CreateDefault();
         RoleCommandAuthorization auth = new(roles);
         ConnectionRoleTracker tracker = new(auth);
-        chat = new ChatParts(new ChatRules(), world.Sinks.Chat, null, () => world.CurrentTick);
+        chat = new ChatParts(new ChatRules(), world.Sinks.Chat, null);
         Guid accountId = Guid.NewGuid();
         CompiledRole ownerRole = tracker.RegisterSession(connId, accountId, "owner", "owner");
         _ = world.Players.TryGetByConnection(connId, out PlayerState? playerState);

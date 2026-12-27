@@ -60,8 +60,8 @@ internal sealed class TranscriptSink : TestSinks
     public override void SendEntityLeftViewEvent(ulong connectionId, ulong networkId) =>
         this.Record(nameof(SendEntityLeftViewEvent), connectionId, networkId);
 
-    public override void SendEntityDeltaBatchEvent(ulong connectionId, ulong serverTick, uint lastProcessedClientTick, float selfX, float selfY, ReadOnlySpan<EntityDeltaEntry> entries) =>
-        this.Record(nameof(SendEntityDeltaBatchEvent), connectionId, serverTick, lastProcessedClientTick, selfX, selfY, entries.ToArray());
+    public override void SendEntityDeltaBatchEvent(ulong connectionId, uint lastProcessedClientTick, float selfX, float selfY, ReadOnlySpan<EntityDeltaEntry> entries) =>
+        this.Record(nameof(SendEntityDeltaBatchEvent), connectionId, lastProcessedClientTick, selfX, selfY, entries.ToArray());
 
     public override void SendPropChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, float durability, bool isDestroyed, byte growthStage) =>
         this.Record(nameof(SendPropChanged), recipientConnectionIds.ToArray(), tileX, tileY, durability, isDestroyed, growthStage);
@@ -102,8 +102,8 @@ internal sealed class TranscriptSink : TestSinks
     public override void SendFarmPlot(ReadOnlySpan<ulong> recipientConnectionIds, Carbon.Abstractions.World.Snapshots.FarmPlotSnapshot plot) =>
         this.Record(nameof(SendFarmPlot), recipientConnectionIds.ToArray(), plot);
 
-    public override void SendShrineChangedEvent(ulong connectionId, ShrinePhase phase, ushort blessingId, int[] tileXs, int[] tileYs) =>
-        this.Record(nameof(SendShrineChangedEvent), connectionId, phase, blessingId, tileXs, tileYs);
+    public override void SendShrineChangedEvent(ulong connectionId, ShrinePhase phase, ShrineTileWire[] used) =>
+        this.Record(nameof(SendShrineChangedEvent), connectionId, phase, used);
 
     public override void SendQuestChangedEvent(ulong connectionId, CharacterQuest quest) =>
         this.Record(nameof(SendQuestChangedEvent), connectionId, quest);
@@ -164,11 +164,11 @@ internal sealed class TranscriptSink : TestSinks
     public override void SendPlayerTradeChangedEvent(ulong connectionId, in PlayerTradeStatusSnapshot status) =>
         this.Record(nameof(SendPlayerTradeChangedEvent), connectionId, status);
 
-    public override void SendChatMessageEvent(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, ulong serverTick, bool isOutgoing) =>
-        this.Record(nameof(SendChatMessageEvent), recipientConnectionIds.ToArray(), channel, senderId, senderName, text, serverTick, isOutgoing);
+    public override void SendChatMessageEvent(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, bool isOutgoing) =>
+        this.Record(nameof(SendChatMessageEvent), recipientConnectionIds.ToArray(), channel, senderId, senderName, text, isOutgoing);
 
-    public override void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick) =>
-        this.Record(nameof(SendSystemNoticeEvent), recipientConnectionIds.ToArray(), kind, args, noticeId, serverTick);
+    public override void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId) =>
+        this.Record(nameof(SendSystemNoticeEvent), recipientConnectionIds.ToArray(), kind, args, noticeId);
 
     public override void SendSeasonChangedEvent(ulong connectionId, SeasonKind season, long endsAtUnixSeconds) =>
         this.Record(nameof(SendSeasonChangedEvent), connectionId, season, endsAtUnixSeconds);
@@ -200,8 +200,8 @@ internal sealed class TranscriptSink : TestSinks
     public override void SendCommandTree(ulong connectionId, string[] entries) =>
         this.Record(nameof(SendCommandTree), connectionId, entries);
 
-    public override void SendCommandFeedbackEvent(ulong connectionId, CommandFeedbackCode code, bool isError, string[] args, ulong serverTick) =>
-        this.Record(nameof(SendCommandFeedbackEvent), connectionId, code, isError, args, serverTick);
+    public override void SendCommandFeedbackEvent(ulong connectionId, CommandFeedbackCode code, bool isError, string[] args) =>
+        this.Record(nameof(SendCommandFeedbackEvent), connectionId, code, isError, args);
 
     public override void SendWorldEnvironment(ulong connectionId, in WorldEnvironmentSnapshot environment) =>
         this.Record(nameof(SendWorldEnvironment), connectionId, environment);

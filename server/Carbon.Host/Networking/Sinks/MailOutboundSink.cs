@@ -31,11 +31,11 @@ internal sealed class MailOutboundSink : IMailOutboundSink
     }
 
     /// <inheritdoc/>
-    public void SendMailNoticeEvent(ulong connectionId, MailRequestKind request, MailResultCode result, long mailId, int unread)
+    public void SendMailNoticeEvent(ulong connectionId, MailRequestKind request, MailResultCode result, int unread)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchMailNoticeEventAsync(conn, request, result, mailId, unread, _sender);
+            _ = DispatchMailNoticeEventAsync(conn, request, result, unread, _sender);
         }
     }
 
@@ -94,7 +94,7 @@ internal sealed class MailOutboundSink : IMailOutboundSink
     }
 
     private static async System.Threading.Tasks.Task DispatchMailNoticeEventAsync(
-        IConnection connection, MailRequestKind request, MailResultCode result, long mailId, int unread, StreamSender sender)
+        IConnection connection, MailRequestKind request, MailResultCode result, int unread, StreamSender sender)
     {
         try
         {
@@ -102,7 +102,6 @@ internal sealed class MailOutboundSink : IMailOutboundSink
             MailNoticeEvent pkt = lease.Value;
             pkt.Request = request;
             pkt.Result = result;
-            pkt.Id = unchecked((ulong)mailId);
             pkt.Unread = (ushort)Math.Clamp(unread, 0, ushort.MaxValue);
             await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }

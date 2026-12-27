@@ -35,7 +35,7 @@ public sealed class CommandOrdersTests
             _given = call.Arg<CancellationToken>();
             return _running.Task.WaitAsync(_given);
         });
-        return new CommandOrders(_dispatcher, new CommandAnswerDelivery(_answers, () => 7UL, logger: null), logger: null, serverStopping);
+        return new CommandOrders(_dispatcher, new CommandAnswerDelivery(_answers, logger: null), logger: null, serverStopping);
     }
 
     private static CommandCaller Caller(ulong connection) =>
@@ -137,7 +137,7 @@ public sealed class CommandOrdersTests
             }
         }
 
-        public ValueTask AnswerAsync(ulong connectionId, ushort sequenceId, CommandFeedbackCode code, bool isError, string[] args, ulong serverTick)
+        public ValueTask AnswerAsync(ulong connectionId, ushort sequenceId, CommandFeedbackCode code, bool isError, string[] args)
         {
             lock (_lines)
             {

@@ -25,35 +25,31 @@ public sealed partial class GuildVaultChangedEvent : PacketBase<GuildVaultChange
     [SerializeOrder(0)]
     public GuildVaultResult Result { get; set; }
 
-    /// <summary>The request this answers; pushes to other viewers use <see cref="GuildVaultAction.Open"/>.</summary>
-    [SerializeOrder(1)]
-    public GuildVaultAction Action { get; set; }
-
     /// <summary>Guild level.</summary>
-    [SerializeOrder(2)]
+    [SerializeOrder(1)]
     public byte Level { get; set; }
 
     /// <summary>Vault slots at this level.</summary>
-    [SerializeOrder(3)]
+    [SerializeOrder(2)]
     public byte SlotCount { get; set; }
 
     /// <summary>Gold the guild has been given in total.</summary>
-    [SerializeOrder(4)]
+    [SerializeOrder(3)]
     public long Donated { get; set; }
 
     /// <summary>Total at which this level started.</summary>
-    [SerializeOrder(5)]
+    [SerializeOrder(4)]
     public long LevelGold { get; set; }
 
     /// <summary>Total at which the next level starts; 0 at the highest level.</summary>
-    [SerializeOrder(6)]
+    [SerializeOrder(5)]
     public long NextLevelGold { get; set; }
 
     /// <summary>Withdrawals the recipient has left today; 255 means unlimited.</summary>
-    [SerializeOrder(7)]
+    [SerializeOrder(6)]
     public byte WithdrawalsLeft { get; set; }
 
     /// <summary>The occupied slots.</summary>
-    [SerializeOrder(8)]
+    [SerializeOrder(7)]
     public ItemSlotWire[] Slots { get; set; } = [];
 }

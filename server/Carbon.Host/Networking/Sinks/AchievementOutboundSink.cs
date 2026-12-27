@@ -20,11 +20,11 @@ internal sealed class AchievementOutboundSink : IAchievementOutboundSink
     public AchievementOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
 
     /// <inheritdoc/>
-    public void SendAchievementsChangedEvent(ulong connectionId, bool isReply, AchievementResult result, string titleId, uint[] counters, string[] earnedIds)
+    public void SendAchievementsChangedEvent(ulong connectionId, AchievementResult result, string titleId, uint[] counters, string[] earnedIds)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchAchievementsChangedEventAsync(conn, isReply, result, titleId, counters, earnedIds, _sender);
+            _ = DispatchAchievementsChangedEventAsync(conn, result, titleId, counters, earnedIds, _sender);
         }
     }
 
@@ -44,13 +44,12 @@ internal sealed class AchievementOutboundSink : IAchievementOutboundSink
     }
 
     private static async Task DispatchAchievementsChangedEventAsync(
-        IConnection connection, bool isReply, AchievementResult result, string titleId, uint[] counters, string[] earnedIds, StreamSender sender)
+        IConnection connection, AchievementResult result, string titleId, uint[] counters, string[] earnedIds, StreamSender sender)
     {
         try
         {
             using PacketScope<AchievementsChangedEvent> lease = PacketFactory<AchievementsChangedEvent>.Acquire();
             AchievementsChangedEvent pkt = lease.Value;
-            pkt.IsReply = isReply;
             pkt.Result = result;
             pkt.TitleId = titleId;
             pkt.Counters = counters;

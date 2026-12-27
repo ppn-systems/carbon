@@ -102,7 +102,7 @@ internal sealed class RecordingOutboundSink : TestSinks
 
     public List<(ulong[] Recipients, SystemNoticeKind Kind, string[] Args)> SystemNotices { get; } = [];
 
-    public override void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick) =>
+    public override void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId) =>
         this.SystemNotices.Add((recipientConnectionIds.ToArray(), kind, args));
 
     public List<(ulong Connection, SeasonKind Season, long EndsAt)> SeasonStatuses { get; } = [];
@@ -154,7 +154,6 @@ internal sealed class RecordingOutboundSink : TestSinks
 
     public override void SendEntityDeltaBatchEvent(
         ulong connectionId,
-        ulong serverTick,
         uint lastProcessedClientTick,
         float selfX,
         float selfY,
@@ -267,8 +266,8 @@ internal sealed class RecordingOutboundSink : TestSinks
 
     public List<(ulong ConnectionId, ShrinePhase Phase, ushort BlessingId, int[] TileXs, int[] TileYs)> ShrineStatuses { get; } = [];
 
-    public override void SendShrineChangedEvent(ulong connectionId, ShrinePhase phase, ushort blessingId, int[] tileXs, int[] tileYs) =>
-        this.ShrineStatuses.Add((connectionId, phase, blessingId, tileXs, tileYs));
+    public override void SendShrineChangedEvent(ulong connectionId, ShrinePhase phase, ShrineTileWire[] used) =>
+        this.ShrineStatuses.Add((connectionId, phase, used));
 
     public override void SendQuestChangedEvent(ulong connectionId, CharacterQuest quest) => this.QuestStatuses.Add((connectionId, quest));
 

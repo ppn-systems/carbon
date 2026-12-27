@@ -38,6 +38,6 @@ public sealed class SystemLetters : ISystemMail
         MailRecord mail = new(
             id, characterId, string.Empty, characterId, string.Empty, string.Empty, 0L, items, MailRules.ExpiresAt(_config(), now));
         await _store.DeliverAsync(mail, now, ct).ConfigureAwait(false);
-        await _news.ArrivedAsync(new MailRecipient(characterId, characterName), id).ConfigureAwait(false);
+        await _news.ArrivedAsync(new MailRecipient(characterId, characterName)).ConfigureAwait(false);
     }
 }

@@ -101,7 +101,7 @@ internal sealed class MailFixture : IDisposable
         await f.World.InitializeAllFromStoreAsync().ConfigureAwait(true);
         f.Store = new GateMailStore(f.Stores.Mail, () => f.World.DefaultWorld.IsLockHeldByCurrentThread);
         f.Moderation = new HeldModerationStore(f.Stores.ChatModeration);
-        f.Chat = new ChatParts(new ChatRules(), new SocialDesk.Recorder(), f.Moderation, () => 1UL, f.Time);
+        f.Chat = new ChatParts(new ChatRules(), new SocialDesk.Recorder(), f.Moderation, f.Time);
         f.Mail = new MailService(
             f.Store, f.World.MailSteps, new MailPost(f.Sink, name => f._online.GetValueOrDefault(name)),
             new MailChatRules(f.Chat.Moderation, ["darn"]), () => f.Economy.Config.Mail, f.Log, f.Time);
@@ -249,7 +249,7 @@ internal sealed class MailFixture : IDisposable
     {
         void Page(ulong connectionId, int page, MailInbox inbox, MailPostageTerms terms, long nowUnixMs);
 
-        void Notice(ulong connectionId, MailRequestKind request, MailResultCode result, long mailId, int unread);
+        void Notice(ulong connectionId, MailRequestKind request, MailResultCode result, int unread);
     }
 
     internal sealed class MailSink : IMailOutboundSink
@@ -286,7 +286,7 @@ internal sealed class MailFixture : IDisposable
             }
         }
 
-        public void SendMailNoticeEvent(ulong connectionId, MailRequestKind request, MailResultCode result, long mailId, int unread)
+        public void SendMailNoticeEvent(ulong connectionId, MailRequestKind request, MailResultCode result, int unread)
         {
             lock (_gate)
             {

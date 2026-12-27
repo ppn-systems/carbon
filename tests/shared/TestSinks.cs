@@ -132,7 +132,7 @@ internal class TestSinks :
 
     public virtual void SendJourneyChangedEvent(ulong connectionId, JourneyPhase phase, JourneyKind kind, JourneyStop reason, JourneyGoal goal, ulong goalId, uint milliseconds) => this.OnSend();
 
-    public virtual void SendShrineChangedEvent(ulong connectionId, ShrinePhase phase, ushort blessingId, int[] tileXs, int[] tileYs) => this.OnSend();
+    public virtual void SendShrineChangedEvent(ulong connectionId, ShrinePhase phase, ShrineTileWire[] used) => this.OnSend();
 
     public virtual void SendQuestChangedEvent(ulong connectionId, CharacterQuest quest) => this.OnSend();
 

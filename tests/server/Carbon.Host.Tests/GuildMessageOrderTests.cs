@@ -275,7 +275,7 @@ public sealed class GuildMessageOrderTests
         {
             Recorder recorder = new(this);
             TimeProvider time = new ManualClock(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero));
-            _chat = new ChatParts(new ChatRules(), recorder, null, () => 7UL, time);
+            _chat = new ChatParts(new ChatRules(), recorder, null, time);
             this.Social = new SocialParts(
                 new SocialRules(), recorder, _chat.Notices, new ChatProfanityMask([]), recorder.AsStores(), () => 0L, _chat.BlockLists, Substitute.For<IGoldFeeCollector>(), time);
             for (int i = 0; i < s_names.Length; i++)
@@ -323,7 +323,7 @@ public sealed class GuildMessageOrderTests
 
         private sealed class Recorder(Script script) : ISocialOutboundSink, IChatOutboundSink, ISocialStoreDouble
         {
-            public void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick)
+            public void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId)
             {
                 if (noticeId != 0U)
                 {
@@ -333,7 +333,7 @@ public sealed class GuildMessageOrderTests
                 script.Log.Add($"notice[{List(recipientConnectionIds)}] {kind}({string.Join(',', args)})");
             }
 
-            public void SendChatMessageEvent(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, ulong serverTick, bool isOutgoing)
+            public void SendChatMessageEvent(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, bool isOutgoing)
             {
             }
 

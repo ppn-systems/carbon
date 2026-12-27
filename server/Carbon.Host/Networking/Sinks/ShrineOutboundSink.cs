@@ -18,23 +18,22 @@ internal sealed class ShrineOutboundSink : IShrineOutboundSink
     public ShrineOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
 
     /// <inheritdoc/>
-    public void SendShrineChangedEvent(ulong connectionId, ShrinePhase phase, ushort blessingId, ShrineTileWire[] used)
+    public void SendShrineChangedEvent(ulong connectionId, ShrinePhase phase, ShrineTileWire[] used)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchShrineChangedEventAsync(conn, phase, blessingId, used, _sender);
+            _ = DispatchShrineChangedEventAsync(conn, phase, used, _sender);
         }
     }
 
     private static async Task DispatchShrineChangedEventAsync(
-        IConnection connection, ShrinePhase phase, ushort blessingId, ShrineTileWire[] used, StreamSender sender)
+        IConnection connection, ShrinePhase phase, ShrineTileWire[] used, StreamSender sender)
     {
         try
         {
             using PacketScope<ShrineChangedEvent> lease = PacketFactory<ShrineChangedEvent>.Acquire();
             ShrineChangedEvent packet = lease.Value;
             packet.Phase = phase;
-            packet.BlessingId = blessingId;
             packet.Used = used;
             await StreamSender.WriteAsync(connection, packet).ConfigureAwait(false);
         }

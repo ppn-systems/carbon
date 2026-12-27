@@ -793,10 +793,10 @@ public sealed class SocialServiceTests
 
         public List<SentNotice> Notices { get; } = [];
 
-        public void SendChatMessageEvent(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, ulong serverTick, bool isOutgoing) =>
+        public void SendChatMessageEvent(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, bool isOutgoing) =>
             this.Lines.Add(new SentLine(recipientConnectionIds.ToArray(), channel, senderName, text));
 
-        public void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick) =>
+        public void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId) =>
             this.Notices.Add(new SentNotice(recipientConnectionIds.ToArray(), kind, args, noticeId));
 
         public void SendChatSettingsChangedEvent(ulong connectionId, ushort worldFeeDiamonds)
@@ -842,7 +842,7 @@ public sealed class SocialServiceTests
         private Harness(SocialRules rules, ISocialStoreDouble store, long cost, Guid annId, Guid bobId, Guid cidId, ILogger? logger, ICharacterStore? characters)
         {
             this.Store = store;
-            this.Chat = new ChatParts(new ChatRules(), this.ChatSink, null, () => 7UL, this.Time);
+            this.Chat = new ChatParts(new ChatRules(), this.ChatSink, null, this.Time);
             this.Social = new SocialParts(rules, this.SocialSink, this.Chat.Notices, new ChatProfanityMask(["fuck", "dm"]), store.AsStores(), () => cost, this.Chat.BlockLists, this.Wallet, this.Time, logger: logger, characters: characters);
             this.Router = this.Chat.Router(new NoNearby(), this.Social.GuildChannel);
             this.Social.Load(store.LoadGuildsAsync().GetAwaiter().GetResult());

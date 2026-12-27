@@ -579,7 +579,7 @@ public sealed class AuthoritativeWorld
                 if (!state.KnowsWorld)
                 {
                     state.KnowsWorld = true;
-                    _parts.SeasonNews.ShowLocked(state, _parts.Clock.CurrentTick);
+                    _parts.SeasonNews.ShowLocked(state);
                     _parts.RunningHunts.ShowLocked(state);
                 }
             }

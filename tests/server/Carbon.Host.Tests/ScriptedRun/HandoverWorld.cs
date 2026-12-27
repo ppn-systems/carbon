@@ -279,7 +279,7 @@ internal sealed class HandoverWorld : IDisposable
         this.Mail = new MailService(
             this.MailStore, this.Directory.MailSteps, new MailPost(_services, name => _online.GetValueOrDefault(name)),
             new MailChatRules(
-                new ChatParts(new ChatRules(), new SocialDesk.Recorder(), this.Stores.ChatModeration, () => 0UL, this.Clock).Moderation, []),
+                new ChatParts(new ChatRules(), new SocialDesk.Recorder(), this.Stores.ChatModeration, this.Clock).Moderation, []),
             () => this.Economy.Config.Mail, NullLogger.Instance, this.Clock);
         _social = new SocialParts(
             new SocialRules(), _services, _notices, new ChatProfanityMask([]), this.Stores.Social, () => 100L, time: this.Clock,

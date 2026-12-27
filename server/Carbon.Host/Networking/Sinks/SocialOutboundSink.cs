@@ -48,7 +48,6 @@ internal sealed class SocialOutboundSink : ISocialOutboundSink
     internal static void PopulateGuildVaultChangedEvent(GuildVaultChangedEvent pkt, GuildVaultView view)
     {
         pkt.Result = view.Result;
-        pkt.Action = view.Action;
         pkt.Level = view.Level;
         pkt.SlotCount = view.SlotCount;
         pkt.Donated = view.Donated;

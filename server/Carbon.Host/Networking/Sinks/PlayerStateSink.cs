@@ -230,7 +230,6 @@ internal sealed class PlayerStateSink : IPlayerStateSink
         pkt.MaxMana = snapshot.MaxMana;
         pkt.CurrentStamina = snapshot.CurrentStamina;
         pkt.MaxStamina = snapshot.MaxStamina;
-        pkt.Defense = snapshot.Defense;
         pkt.Traits = snapshot.Traits;
         pkt.UnlockedSkillMask = snapshot.UnlockedSkillMask;
         pkt.TrainingSkillId = snapshot.TrainingSkillId;
@@ -241,8 +240,6 @@ internal sealed class PlayerStateSink : IPlayerStateSink
         pkt.Food = snapshot.Needs.Food;
         pkt.MaxFood = snapshot.Needs.MaxFood;
         pkt.HungerState = snapshot.Needs.HungerState;
-        pkt.Malnutrition = snapshot.Needs.Malnutrition;
-        pkt.Mood = snapshot.Needs.Mood;
         pkt.FoodPoisoned = snapshot.Needs.FoodPoisoned;
         pkt.EatProgress = snapshot.Needs.EatProgress;
         pkt.Rest = snapshot.Needs.Rest;

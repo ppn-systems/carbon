@@ -94,47 +94,43 @@ public sealed partial class SelectCharacterReply : PacketBase<SelectCharacterRep
     [SerializeOrder(17)]
     public float MaxStamina { get; set; } = 100f;
 
-    /// <summary>Derived armor defense rating.</summary>
-    [SerializeOrder(18)]
-    public float Defense { get; set; } = 2f;
-
     /// <summary>Character starting archetype class (<see cref="HeroArchetypeClass"/>).</summary>
-    [SerializeOrder(19)]
+    [SerializeOrder(18)]
     public HeroArchetypeClass ClassId { get; set; }
 
     /// <summary>Persistent character lifecycle/unlock traits.</summary>
-    [SerializeOrder(20)]
+    [SerializeOrder(19)]
     public CharacterTraits Traits { get; set; }
 
     /// <summary>Bitmask of unlocked character skill IDs (<c>1..64</c>).</summary>
-    [SerializeOrder(21)]
+    [SerializeOrder(20)]
     public ulong UnlockedSkillMask { get; set; }
 
     /// <summary>Versioned binary character progression payload (attributes + skill ranks + training).</summary>
-    [SerializeOrder(22)]
+    [SerializeOrder(21)]
     public ReadOnlyMemory<byte> ProgressionBlob { get; set; }
 
     /// <summary>Race id of the entered character (<c>races.json</c>, ADR-042).</summary>
-    [SerializeOrder(23)]
+    [SerializeOrder(22)]
     public ushort RaceId { get; set; }
 
     /// <summary>Body type id within the race (ADR-042).</summary>
-    [SerializeOrder(24)]
+    [SerializeOrder(23)]
     public byte BodyType { get; set; }
 
     /// <summary>One choice index per appearance option of the race, in the race's option order (ADR-042).</summary>
-    [SerializeOrder(25)]
+    [SerializeOrder(24)]
     public byte[] AppearanceOptions { get; set; } = [];
 
     /// <summary>Active world zone identifier (e.g. <c>"skyhaven"</c>, <c>"overworld"</c>) (ADR-050).</summary>
-    [SerializeOrder(26)]
+    [SerializeOrder(25)]
     public string WorldId { get; set; } = "skyhaven";
 
     /// <summary>Ruleset kind of the entered world zone (ADR-050).</summary>
-    [SerializeOrder(27)]
+    [SerializeOrder(26)]
     public WorldKind WorldKind { get; set; } = WorldKind.TownHub;
 
     /// <summary>Terrain generator key for the entered world zone (<c>"skyhaven"</c> or <c>"procedural"</c>) (ADR-050).</summary>
-    [SerializeOrder(28)]
+    [SerializeOrder(27)]
     public string GeneratorKind { get; set; } = "skyhaven";
 }

@@ -271,7 +271,6 @@ public sealed class CharacterHandlers
             reply.MaxMana = result.MaxMana;
             reply.CurrentStamina = result.CurrentStamina;
             reply.MaxStamina = result.MaxStamina;
-            reply.Defense = result.Defense;
             reply.ClassId = (HeroArchetypeClass)result.ClassId;
             reply.Traits = result.Traits;
             reply.UnlockedSkillMask = result.UnlockedSkillMask;

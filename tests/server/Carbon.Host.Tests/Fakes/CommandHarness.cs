@@ -136,7 +136,7 @@ internal sealed class CommandHarness
 
     private sealed class AnnouncementSink(List<string> effects) : IChatOutboundSink
     {
-        public void SendChatMessageEvent(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, ulong serverTick, bool isOutgoing)
+        public void SendChatMessageEvent(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, bool isOutgoing)
         {
             if (!isOutgoing)
             {
@@ -144,7 +144,7 @@ internal sealed class CommandHarness
             }
         }
 
-        public void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick) =>
+        public void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId) =>
             effects.Add($"Notice({kind},{string.Join(';', args)})");
 
         public void SendChatSettingsChangedEvent(ulong connectionId, ushort worldFeeDiamonds)

@@ -43,11 +43,11 @@ public sealed class AchievementAnnouncer
     }
 
     /// <summary>Sends the achievements tab to its player, if online.</summary>
-    internal void Tab(in AchievementView view, AchievementResult result = AchievementResult.Ok, bool isReply = false)
+    internal void Tab(in AchievementView view, AchievementResult result = AchievementResult.Ok)
     {
         if (view.ConnectionId != 0UL)
         {
-            _sink.SendAchievementsChangedEvent(view.ConnectionId, isReply, result, view.TitleId, view.Counters, view.Earned);
+            _sink.SendAchievementsChangedEvent(view.ConnectionId, result, view.TitleId, view.Counters, view.Earned);
         }
     }
 

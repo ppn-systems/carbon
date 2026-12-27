@@ -71,7 +71,6 @@ internal sealed class WorldEnvironmentSink : IWorldEnvironmentSink
         pkt.WorldKind = transfer.WorldKind;
         pkt.GeneratorKind = transfer.GeneratorKind;
         pkt.WorldSeed = transfer.WorldSeed;
-        pkt.TileSize = transfer.TileSize;
         pkt.Frequency = transfer.Frequency;
         pkt.PositionX = transfer.PositionX;
         pkt.PositionY = transfer.PositionY;

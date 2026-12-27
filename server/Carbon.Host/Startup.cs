@@ -83,7 +83,7 @@ internal static class Startup
         builder = AccountHandlerBindings.Map(builder, signIn, world, commands, endpoint.LoopbackOnly, config, logger);
         builder = WorldHandlerBindings.Map(builder, ports, world, signIn.Transports);
         builder = CommunityHandlerBindings.Map(builder, community, ports, signIn.Transports);
-        builder = CommandHandlerBindings.Map(builder, commands, signIn, world, endpoint.Stop, logger);
+        builder = CommandHandlerBindings.Map(builder, commands, signIn, endpoint.Stop, logger);
         builder = DispatchBindings.Configure(builder, endpoint.Probes, logger);
         // NALIX044 looks for MapTcp only in the method that calls Build.
         builder = DispatchBindings.BindTransports(builder.MapTcp<DefaultProtocol>(), endpoint.Listeners);

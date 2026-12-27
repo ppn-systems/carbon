@@ -31,7 +31,7 @@ internal sealed class SocialDesk
 
     public SocialDesk(ISocialStoreDouble? store = null, IChatModerationStore? moderation = null, IGuildVaultStore? vault = null)
     {
-        this.Chat = new ChatParts(new ChatRules(), this.Sink, moderation, () => 1UL, this.Time);
+        this.Chat = new ChatParts(new ChatRules(), this.Sink, moderation, this.Time);
         this.Social = new SocialParts(
             new SocialRules(),
             this.Sink,
@@ -132,7 +132,7 @@ internal sealed class SocialDesk
             }
         }
 
-        public void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick)
+        public void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId)
         {
             lock (_gate)
             {
@@ -171,7 +171,7 @@ internal sealed class SocialDesk
         {
         }
 
-        public void SendChatMessageEvent(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, ulong serverTick, bool isOutgoing)
+        public void SendChatMessageEvent(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, bool isOutgoing)
         {
             lock (_gate)
             {

@@ -146,7 +146,7 @@ public sealed partial class AuctionService : IAuctionService
                 claim = who.Result == AuctionResultCode.Ok ? await _store.FindClaimAsync(who.CharacterId, id).ConfigureAwait(false) : null;
                 if (claim is null)
                 {
-                    this.Reply(connectionId, action, who.Result == AuctionResultCode.Ok ? AuctionResultCode.ListingGone : who.Result, id);
+                    this.Reply(connectionId, action, who.Result == AuctionResultCode.Ok ? AuctionResultCode.ListingGone : who.Result);
                     return;
                 }
             }
@@ -155,7 +155,7 @@ public sealed partial class AuctionService : IAuctionService
                 listing = await _store.FindAsync(id).ConfigureAwait(false);
                 if (listing is null)
                 {
-                    this.Reply(connectionId, action, AuctionResultCode.ListingGone, id);
+                    this.Reply(connectionId, action, AuctionResultCode.ListingGone);
                     return;
                 }
             }
@@ -178,7 +178,7 @@ public sealed partial class AuctionService : IAuctionService
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             LogFailure(_logger, action, ex);
-            this.Reply(connectionId, action, AuctionResultCode.StorageFailed, id);
+            this.Reply(connectionId, action, AuctionResultCode.StorageFailed);
         }
     }
 
@@ -197,7 +197,7 @@ public sealed partial class AuctionService : IAuctionService
         await _world.PrepareAsync(ticket).ConfigureAwait(false);
         if (ticket.Result != AuctionResultCode.Ok)
         {
-            this.Reply(ticket.ConnectionId, ticket.Kind, ticket.Result, id);
+            this.Reply(ticket.ConnectionId, ticket.Kind, ticket.Result);
             return;
         }
 
@@ -232,7 +232,7 @@ public sealed partial class AuctionService : IAuctionService
                 ticket.Claim?.Gold ?? 0L);
         }
 
-        this.Reply(ticket.ConnectionId, ticket.Kind, result, id);
+        this.Reply(ticket.ConnectionId, ticket.Kind, result);
 
         // The change is saved: a failed reload must not turn the answer into "nothing moved".
         try
@@ -274,6 +274,6 @@ public sealed partial class AuctionService : IAuctionService
 
     private long Now() => _time.GetUtcNow().ToUnixTimeMilliseconds();
 
-    private void Reply(ulong connectionId, AuctionRequestKind request, AuctionResultCode result, long id = 0L) =>
-        _sink.SendAuctionOutcomeReply(connectionId, request, result, id);
+    private void Reply(ulong connectionId, AuctionRequestKind request, AuctionResultCode result) =>
+        _sink.SendAuctionOutcomeReply(connectionId, request, result);
 }

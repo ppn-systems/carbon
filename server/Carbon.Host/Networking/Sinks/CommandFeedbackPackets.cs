@@ -17,7 +17,6 @@ internal static class CommandFeedbackPackets
         CommandFeedbackCode code,
         bool isError,
         string[] args,
-        ulong serverTick,
         ushort sequenceId = 0)
     {
         using PacketScope<CommandFeedbackEvent> lease = PacketFactory<CommandFeedbackEvent>.Acquire();
@@ -25,7 +24,6 @@ internal static class CommandFeedbackPackets
         pkt.Code = code;
         pkt.IsError = isError;
         pkt.Args = args;
-        pkt.ServerTick = serverTick;
         pkt.SequenceId = sequenceId;
         try
         {

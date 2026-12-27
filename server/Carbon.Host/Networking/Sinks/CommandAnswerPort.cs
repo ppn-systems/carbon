@@ -16,8 +16,8 @@ internal sealed class CommandAnswerPort : ICommandAnswerPort
     public CommandAnswerPort(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
 
     /// <inheritdoc/>
-    public ValueTask AnswerAsync(ulong connectionId, ushort sequenceId, CommandFeedbackCode code, bool isError, string[] args, ulong serverTick) =>
+    public ValueTask AnswerAsync(ulong connectionId, ushort sequenceId, CommandFeedbackCode code, bool isError, string[] args) =>
         _sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null
-            ? CommandFeedbackPackets.SendAsync(_sender, conn, code, isError, args ?? [], serverTick, sequenceId)
+            ? CommandFeedbackPackets.SendAsync(_sender, conn, code, isError, args ?? [], sequenceId)
             : ValueTask.CompletedTask;
 }

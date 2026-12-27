@@ -399,10 +399,10 @@ public sealed class ChatServiceTests
 
         public List<SentNotice> Notices { get; } = [];
 
-        public void SendChatMessageEvent(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, ulong serverTick, bool isOutgoing) =>
-            this.Lines.Add(new SentLine(recipientConnectionIds.ToArray(), channel, senderId, senderName, text, serverTick, isOutgoing));
+        public void SendChatMessageEvent(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, bool isOutgoing) =>
+            this.Lines.Add(new SentLine(recipientConnectionIds.ToArray(), channel, senderId, senderName, text, isOutgoing));
 
-        public void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick) =>
+        public void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId) =>
             this.Notices.Add(new SentNotice(recipientConnectionIds.ToArray(), kind, args, noticeId));
 
         public List<(ulong ConnectionId, ushort Fee)> Settings { get; } = [];
@@ -457,7 +457,7 @@ public sealed class ChatServiceTests
     {
         private Harness(ChatRules rules, bool withFees)
         {
-            this.Chat = new ChatParts(rules, this.Sink, this.Store, () => 42UL, this.Time, fees: withFees ? this.Wallet : null);
+            this.Chat = new ChatParts(rules, this.Sink, this.Store, this.Time, fees: withFees ? this.Wallet : null);
             this.Router = this.Chat.Router(this.Nearby);
             this.Chat.Presence.OnPlayerEntered(Ann, s_annId, "Ann", 101UL);
             this.Chat.Presence.OnPlayerEntered(Bob, s_bobId, "Bob", 102UL);

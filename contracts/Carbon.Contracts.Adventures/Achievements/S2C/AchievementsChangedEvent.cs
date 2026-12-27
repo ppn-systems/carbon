@@ -19,23 +19,19 @@ public sealed partial class AchievementsChangedEvent : PacketBase<AchievementsCh
     /// <inheritdoc/>
     public static ushort StaticOpCode => AdventureOpCode.AchievementsChangedEvent;
 
-    /// <summary>Whether this answers a request.</summary>
-    [SerializeOrder(0)]
-    public bool IsReply { get; set; }
-
     /// <summary>Why a request was refused.</summary>
-    [SerializeOrder(1)]
+    [SerializeOrder(0)]
     public AchievementResult Result { get; set; }
 
     /// <summary>The shown title id; empty when none.</summary>
-    [SerializeOrder(2)]
+    [SerializeOrder(1)]
     public string TitleId { get; set; } = string.Empty;
 
     /// <summary>Progress per counter, indexed by the shared <c>AchievementCounter</c> number.</summary>
-    [SerializeOrder(3)]
+    [SerializeOrder(2)]
     public uint[] Counters { get; set; } = [];
 
     /// <summary>Ids of the achievements earned (<c>achievements.json</c>).</summary>
-    [SerializeOrder(4)]
+    [SerializeOrder(3)]
     public string[] EarnedIds { get; set; } = [];
 }

@@ -56,7 +56,7 @@ internal sealed class SocialAnswersLog : ISocialOutboundSink, IChatOutboundSink,
 
     public Task SeedAsync(FriendRecord a, FriendRecord b) => _rows.AddFriendshipAsync(a, b);
 
-    public void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick)
+    public void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId)
     {
         if (noticeId != 0U)
         {
@@ -69,7 +69,7 @@ internal sealed class SocialAnswersLog : ISocialOutboundSink, IChatOutboundSink,
         this.Add($"{(noticeId == 0U ? "notice" : "offer")} [{this.To(recipientConnectionIds)}] {kind}({string.Join(',', args)})");
     }
 
-    public void SendChatMessageEvent(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, ulong serverTick, bool isOutgoing)
+    public void SendChatMessageEvent(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, bool isOutgoing)
     {
     }
 

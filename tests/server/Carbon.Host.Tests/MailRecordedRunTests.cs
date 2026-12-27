@@ -278,7 +278,7 @@ public sealed class MailRecordedRunTests
             CultureInfo.InvariantCulture,
             $"   {name} from '{m.SenderName}' to '{m.RecipientName}' '{m.Text}' {m.Gold}g [{string.Join(' ', m.Items.Select(Item))}] until {m.ExpiresAtUnixMs}{(m.IsRead ? " read" : string.Empty)}{(m.IsReturned ? " returned" : string.Empty)}");
 
-        public void Notice(ulong connectionId, MailRequestKind request, MailResultCode result, long mailId, int unread) =>
+        public void Notice(ulong connectionId, MailRequestKind request, MailResultCode result, int unread) =>
             _ = _text.Append(CultureInfo.InvariantCulture, $" > {this.Who(connectionId)}: {request} {result} {this.Name(mailId)} unread {unread}\n");
 
         private static string Item(ItemSlot s) =>
