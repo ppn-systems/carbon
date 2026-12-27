@@ -32,3 +32,11 @@ Previously, all destroyed props respawned in memory after a hardcoded 30 s, losi
 ## Note (prompt 229)
 
 `props.json` holds the harvest table, chances included, so it is a server-only document now and is not synced. No client code read it; the copy built into `Carbon.Maps` for the shipped defaults remains.
+
+## Note (2026-12-27, prompt 354)
+
+A fallen branch that was picked up does not come back, like loose stones: `fallenBranch` has no `regrowSeconds`. Every
+other plant that is listed keeps its time and, once due, waits `blockedRetrySeconds` at a time while a living player is
+within `props.json:unseenWithinTiles` (64 tiles, the reach of the chunk stream), so nothing appears before anyone's eyes; trees keep
+their stages and `props.json:trees.deferWithinTiles`. `spawnForage` is removed: the spawn clearing is empty, and nothing read the
+delay. This replaces what D2, D3, D4 and D6 say about those.

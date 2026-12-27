@@ -1,9 +1,7 @@
 {
   "schemaVersion": 1,
-  "spawnForage": {
-    "respawnSeconds": 45
-  },
   "blockedRetrySeconds": 10,
+  "unseenWithinTiles": 64,
   "regrowSeconds": {
     "deadTree": 2700,
     "cactus": 900,
@@ -11,7 +9,6 @@
     "mushroomCluster": 600,
     "dryBush": 600,
     "duneGrass": 600,
-    "fallenBranch": 600,
     "cobwebCluster": 900
   },
   "harvest": {
