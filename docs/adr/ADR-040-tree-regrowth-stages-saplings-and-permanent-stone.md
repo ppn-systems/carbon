@@ -37,6 +37,6 @@ Previously, all destroyed props respawned in memory after a hardcoded 30 s, losi
 
 A fallen branch that was picked up does not come back, like loose stones: `fallenBranch` has no `regrowSeconds`. Every
 other plant that is listed keeps its time and, once due, waits `blockedRetrySeconds` at a time while a living player is
-within `unseenWithinTiles` (64 tiles, the reach of the chunk stream), so nothing appears before anyone's eyes; trees keep
-their stages and `trees.deferWithinTiles`. `spawnForage` is removed: the spawn clearing is empty, and nothing read the
+within `props.json:unseenWithinTiles` (64 tiles, the reach of the chunk stream), so nothing appears before anyone's eyes; trees keep
+their stages and `props.json:trees.deferWithinTiles`. `spawnForage` is removed: the spawn clearing is empty, and nothing read the
 delay. This replaces what D2, D3, D4 and D6 say about those.
