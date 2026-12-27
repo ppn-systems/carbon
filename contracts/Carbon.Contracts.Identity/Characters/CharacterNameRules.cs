@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Common.Characters;
+
 namespace Carbon.Contracts.Identity.Characters;
 
 /// <summary>
@@ -13,7 +15,7 @@ public static class CharacterNameRules
     public const int MinLength = 2;
 
     /// <summary>Maximum number of characters permitted in a character name.</summary>
-    public const int MaxLength = 20;
+    public const int MaxLength = CharacterNameLimits.MaxLength;
 
     /// <summary>Determines whether <paramref name="ch"/> is allowed in a character name (<c>a-z</c> or <c>0-9</c>).</summary>
     /// <param name="ch">Candidate character.</param>

@@ -125,7 +125,7 @@ public sealed class AccountRegistration : IAccountRegistration
             return new AuthOutcome(AuthStatus.ServerClosing, Guid.Empty);
         }
 
-        if (!AccountNameRules.IsValid(username) || string.IsNullOrEmpty(password) || !PasswordRules.IsAllowedLength(password))
+        if (username is null || !AccountNameRules.IsValid(username) || string.IsNullOrEmpty(password) || !PasswordRules.IsAllowedLength(password))
         {
             return new AuthOutcome(AuthStatus.InvalidInput, Guid.Empty);
         }

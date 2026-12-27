@@ -10,6 +10,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Auction;
 using Carbon.Contracts.Items.Auctions;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Infrastructure.Persistence.Caching;
 
 namespace Carbon.Infrastructure.Persistence.Sql;
@@ -107,7 +108,7 @@ public sealed class SqlAuctionStore : SqlCommitStore, IAuctionStore
     {
         List<(string Name, object Value)> parameters = [("@now", nowUnixMs)];
         StringBuilder where = new(" FROM auction_listings WHERE state = 0 AND expires_at_ms > @now");
-        if (filter.Category != AuctionLimits.Any)
+        if (filter.Category != ItemCategory.None)
         {
             _ = where.Append(" AND category = @category");
             parameters.Add(("@category", (int)filter.Category));

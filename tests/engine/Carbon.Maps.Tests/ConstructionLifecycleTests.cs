@@ -3,6 +3,7 @@
 using System;
 using System.Linq;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Construction;

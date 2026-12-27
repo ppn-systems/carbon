@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Contracts.Maps.Farming;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World.Combat;

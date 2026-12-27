@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Caverns;

@@ -11,6 +11,7 @@ using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Combat.Statuses;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Travel;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Infrastructure.Persistence;

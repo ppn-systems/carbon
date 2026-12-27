@@ -6,10 +6,10 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Social.Commands;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Graphics.Fonts.TrueType;
-using Carbon.Maps.Building.Structures;
 using FluentAssertions;
 using Xunit;
 

@@ -14,6 +14,7 @@ using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Entities.Attacks;
 using Carbon.Contracts.Entities.Growth;
 using Carbon.Contracts.Identity.Characters;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Creatures;
 using Carbon.Economy.Currency;
 using Carbon.Items.Catalog;

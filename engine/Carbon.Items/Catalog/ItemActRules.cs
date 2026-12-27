@@ -1,8 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Items.Inventory;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Items.Definitions;
-using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Items.Catalog;
 

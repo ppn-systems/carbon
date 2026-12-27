@@ -2,6 +2,7 @@
 
 using System.Linq;
 using System;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.VectorArt;

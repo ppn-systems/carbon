@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Items.Rift;
 using System.Collections.Generic;
 using System.Numerics;

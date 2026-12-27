@@ -27,9 +27,6 @@ namespace Carbon.Handlers.Traders;
 [PacketHandler("Carbon.Traders")]
 public sealed class TraderHandlers
 {
-    private const int MaxSellBatchLines = 36;
-    private const int MaxBuyBatchLines = 16;
-
     private readonly IConnectionPort<IWorldTradeService> _traders;
     private readonly ISessionTransportRegistry _transports;
 
@@ -75,11 +72,8 @@ public sealed class TraderHandlers
         IConnection connection = context.Connection;
         SellItemsToTrader p = context.Packet;
         ulong trader = p.TraderNetworkId;
-        if (p.SlotIndices is not { Length: > 0 and <= MaxSellBatchLines } slotIndices ||
-            p.ItemIds is not { Length: int itemLen } itemIds ||
-            p.Quantities is not { Length: int qtyLen } quantities ||
-            itemLen != slotIndices.Length ||
-            qtyLen != slotIndices.Length)
+        BagItemWire[] items = p.Items;
+        if (items.Length == 0)
         {
             await ReplyBatchAsync(
                 sender,
@@ -94,9 +88,9 @@ public sealed class TraderHandlers
         WorldMutationOutcome outcome = await _traders.Resolve(connectionId).SubmitTraderSellBatchAsync(
             connectionId,
             trader,
-            [.. slotIndices],
-            [.. itemIds],
-            [.. quantities],
+            Array.ConvertAll(items, static i => i.Slot),
+            Array.ConvertAll(items, static i => i.ItemId),
+            Array.ConvertAll(items, static i => i.Quantity),
             p.ExpectedGold).ConfigureAwait(false);
         await ReplyBatchAsync(sender, trader, TradeBatchKind.Sell, outcome, ct).ConfigureAwait(false);
     }
@@ -115,11 +109,8 @@ public sealed class TraderHandlers
         IConnection connection = context.Connection;
         BuyItemsFromTrader p = context.Packet;
         ulong trader = p.TraderNetworkId;
-        if (p.StockSlots is not { Length: > 0 and <= MaxBuyBatchLines } stockSlots ||
-            p.ItemIds is not { Length: int itemLen } itemIds ||
-            p.Quantities is not { Length: int qtyLen } quantities ||
-            itemLen != stockSlots.Length ||
-            qtyLen != stockSlots.Length)
+        StockPurchaseWire[] purchases = p.Purchases;
+        if (purchases.Length == 0)
         {
             await ReplyBatchAsync(
                 sender,
@@ -135,9 +126,9 @@ public sealed class TraderHandlers
             connectionId,
             trader,
             p.Epoch,
-            [.. stockSlots],
-            [.. itemIds],
-            [.. quantities],
+            Array.ConvertAll(purchases, static i => i.StockSlot),
+            Array.ConvertAll(purchases, static i => i.ItemId),
+            Array.ConvertAll(purchases, static i => i.Quantity),
             p.ExpectedGold).ConfigureAwait(false);
         await ReplyBatchAsync(sender, trader, TradeBatchKind.Buy, outcome, ct).ConfigureAwait(false);
     }

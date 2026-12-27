@@ -96,6 +96,7 @@ internal static class OneWayRequests
         PlaceStructure.StaticOpCode,
         PlaceStructureBatch.StaticOpCode,
         UsePortal.StaticOpCode,
+        WaystoneCommand.StaticOpCode,
         ToggleDoor.StaticOpCode,
         RepairStructure.StaticOpCode,
         UninstallStructure.StaticOpCode,

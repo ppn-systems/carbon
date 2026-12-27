@@ -57,11 +57,11 @@ public sealed class AuctionRequestRecordTests : IDisposable
         this.Show();
         AuctionLayout layout = AuctionLayout.For(Width, Height);
 
-        this.Choose(layout, AuctionFilter.Category, 1).Should().Be("TrySearch(0,1,255,EndingSoon)");
-        this.Choose(layout, AuctionFilter.Tier, 1).Should().Be("TrySearch(0,1,0,EndingSoon)");
-        this.Choose(layout, AuctionFilter.Sort, 1).Should().Be("TrySearch(0,1,0,PriceAscending)");
-        this.Wheel(1).Should().Be("TrySearch(1,1,0,PriceAscending)");
-        this.Click(Carbon.Desktop.Ui.Controls.UiPager.NextRect(layout.Pager)).Should().Be("TrySearch(1,1,0,PriceAscending)");
+        this.Choose(layout, AuctionFilter.Category, 1).Should().Be("TrySearch(0,Resource,255,EndingSoon)");
+        this.Choose(layout, AuctionFilter.Tier, 1).Should().Be("TrySearch(0,Resource,0,EndingSoon)");
+        this.Choose(layout, AuctionFilter.Sort, 1).Should().Be("TrySearch(0,Resource,0,PriceAscending)");
+        this.Wheel(1).Should().Be("TrySearch(1,Resource,0,PriceAscending)");
+        this.Click(Carbon.Desktop.Ui.Controls.UiPager.NextRect(layout.Pager)).Should().Be("TrySearch(1,Resource,0,PriceAscending)");
     }
 
     [Fact]

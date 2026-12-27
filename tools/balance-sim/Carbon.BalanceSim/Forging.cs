@@ -129,46 +129,82 @@ internal sealed class Forging(
         }
     }
 
-    /// <summary>Adds enchantment lines to the weapon.</summary>
+    /// <summary>Adds enchantment lines to the weapon, and to completed kit armour once the weapon is enchanted.</summary>
     public void Enchant()
     {
         int tier = wardrobe.WeaponTier;
-        EnchantmentCatalog catalog = economy.ItemRules.Enchantments;
-        int maxLines = tier > 0
-            ? (wardrobe.KitDone ? catalog.GetMaxLines(tier) : Math.Min(2, catalog.GetMaxLines(tier)))
-            : 0;
-        for (int n = 0; n < MaxEnchantsPerHour && tier > 0; n++)
+        if (tier <= 0)
         {
-            ItemSlot weapon = state.Hero.Weapon;
-            if (weapon.IsEmpty || weapon.Enchantments.Count >= maxLines)
+            return;
+        }
+
+        EnchantmentCatalog catalog = economy.ItemRules.Enchantments;
+        int weaponMaxLines = wardrobe.KitDone ? catalog.GetMaxLines(tier) : Math.Min(2, catalog.GetMaxLines(tier));
+        for (int n = 0; n < MaxEnchantsPerHour; n++)
+        {
+            if (!this.TryNextEnchantTarget(catalog, tier, weaponMaxLines, out int slot, out ItemSlot piece, out int pieceTier))
             {
                 return;
             }
 
-            uint scroll = UpgradeCostModel.CheapestScroll(catalog, tier);
-            if (scroll == 0U || !this.TryTakeEnchantScroll(scroll, Enchanter.GetEnchantGold(economy.ItemRules, in weapon), wardrobe.KitDone))
+            uint scroll = UpgradeCostModel.CheapestScroll(catalog, pieceTier);
+            if (scroll == 0U || !this.TryTakeEnchantScroll(scroll, Enchanter.GetEnchantGold(economy.ItemRules, in piece), wardrobe.KitDone))
             {
                 return;
             }
 
             InventoryContainer work = new(4);
-            work.SetSlot(0, weapon);
+            work.SetSlot(0, piece);
             work.SetSlot(1, new ItemSlot(scroll, 1));
             state.Tick++;
             DeterministicRandom random = Enchanter.CreateRandom(key, state.Tick, OwnerId, state.Tick);
             EnchantAttempt attempt = Enchanter.TryApply(economy.ItemRules, state.Wallet, work, 0, 0U, EnchantAction.Enchant, scroll, 0, ref random, state.Tick);
-            state.Equip(CharacterLoadout.WeaponSlot, work.GetSlot(0));
+            state.Equip(slot, work.GetSlot(0));
             if (!attempt.IsOk)
             {
                 state.Stock.Obtain(scroll, work.CountItem(scroll));
                 return;
             }
 
-            if (work.GetSlot(0).Enchantments.Count >= catalog.GetMaxLines(tier) && _fullEnchant[tier] == 0)
+            if (slot == CharacterLoadout.WeaponSlot && work.GetSlot(0).Enchantments.Count >= catalog.GetMaxLines(tier) && _fullEnchant[tier] == 0)
             {
                 _fullEnchant[tier] = state.Hero.Level;
             }
         }
+    }
+
+    private bool TryNextEnchantTarget(EnchantmentCatalog catalog, int weaponTier, int weaponMaxLines, out int slot, out ItemSlot piece, out int pieceTier)
+    {
+        ItemSlot weapon = state.Hero.Weapon;
+        if (!weapon.IsEmpty && weapon.Enchantments.Count < weaponMaxLines)
+        {
+            slot = CharacterLoadout.WeaponSlot;
+            piece = weapon;
+            pieceTier = weaponTier;
+            return true;
+        }
+
+        if (wardrobe.KitDone)
+        {
+            foreach (int armorSlot in CharacterLoadout.ArmorSlots)
+            {
+                ItemSlot armor = state.Hero.Equipment.GetSlot(armorSlot);
+                if (!armor.IsEmpty &&
+                    economy.Items.TryGet(armor.ItemId, out Items.Definitions.ItemCatalogEntry? entry) &&
+                    armor.Enchantments.Count < catalog.GetMaxLines(entry.Tier))
+                {
+                    slot = armorSlot;
+                    piece = armor;
+                    pieceTier = entry.Tier;
+                    return true;
+                }
+            }
+        }
+
+        slot = 0;
+        piece = ItemSlot.Empty;
+        pieceTier = 0;
+        return false;
     }
 
     /// <summary>Takes the scroll of one enchantment only when the wallet can pay for the enchantment too: both or neither.</summary>

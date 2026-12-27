@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Streaming;
-using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Building;
 using System;
 using System.Collections.Generic;

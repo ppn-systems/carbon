@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
-using Carbon.Maps.Building.Structures;
 using FluentAssertions;
 using Xunit;
 

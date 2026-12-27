@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Maps.Building;
-using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Desktop.Gameplay.Automation;
 

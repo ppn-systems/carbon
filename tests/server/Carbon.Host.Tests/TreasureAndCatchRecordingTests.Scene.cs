@@ -19,6 +19,7 @@ using Carbon.Contracts.Adventures.Treasure;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Creatures;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;

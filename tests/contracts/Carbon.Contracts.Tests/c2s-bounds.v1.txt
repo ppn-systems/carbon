@@ -1,0 +1,36 @@
+Carbon.Contracts.Adventures.Achievements.C2S.AchievementCommand.TitleId 32 bytes
+Carbon.Contracts.Config.Documents.C2S.FetchConfigDocuments.Names 64 entries of 64 bytes
+Carbon.Contracts.Config.ModAssets.C2S.FetchModAssets.Paths 512 entries of 160 bytes
+Carbon.Contracts.Identity.Characters.C2S.CreateCharacter.CharacterName 20 characters
+Carbon.Contracts.Identity.Characters.C2S.CreateCharacter.AppearanceOptions 16 entries
+Carbon.Contracts.Identity.Characters.C2S.SelectCharacter.AppearanceOptions 16 entries
+Carbon.Contracts.Identity.Passwords.C2S.ChangePassword.CurrentPassword 128 characters
+Carbon.Contracts.Identity.Passwords.C2S.ChangePassword.NewPassword 128 characters
+Carbon.Contracts.Identity.Profiles.C2S.CheckProfileStatus.ProfileName 24 characters
+Carbon.Contracts.Identity.SignIn.C2S.RegisterAccount.Username 24 characters
+Carbon.Contracts.Identity.SignIn.C2S.RegisterAccount.Password 128 characters
+Carbon.Contracts.Identity.SignIn.C2S.SignIn.Username 24 characters
+Carbon.Contracts.Identity.SignIn.C2S.SignIn.Password 128 characters
+Carbon.Contracts.Items.Auctions.C2S.ListAuctions.ItemIds 64 entries
+Carbon.Contracts.Items.Exchange.C2S.SetPlayerTradeOffer.Items 9 entries
+Carbon.Contracts.Items.Mail.C2S.SendMail.Recipient 20 characters
+Carbon.Contracts.Items.Mail.C2S.SendMail.Text 200 characters
+Carbon.Contracts.Items.Mail.C2S.SendMail.Items 4 entries
+Carbon.Contracts.Items.Traders.C2S.BuyItemsFromTrader.Purchases 16 entries
+Carbon.Contracts.Items.Traders.C2S.SellItemsToTrader.Items 36 entries
+Carbon.Contracts.Maps.Building.C2S.PlaceStructureBatch.Tiles 32 entries
+Carbon.Contracts.Maps.Building.C2S.SetBuildAccess.TargetCharacterName 20 characters
+Carbon.Contracts.Maps.Travel.C2S.UsePortal.TargetWorldId 64 bytes
+Carbon.Contracts.Maps.Travel.C2S.WaystoneCommand.Name 24 characters
+Carbon.Contracts.Social.Chat.C2S.SendChatLine.TargetName 20 characters
+Carbon.Contracts.Social.Chat.C2S.SendChatLine.Text 160 characters
+Carbon.Contracts.Social.Chat.C2S.SetPlayerBlocked.TargetName 20 characters
+Carbon.Contracts.Social.Commands.C2S.RunCommandLine.Text 256 characters
+Carbon.Contracts.Social.Friends.C2S.FriendCommand.TargetName 20 characters
+Carbon.Contracts.Social.GuildWars.C2S.GuildWarCommand.TargetTag 4 characters
+Carbon.Contracts.Social.Guilds.C2S.GuildCommand.TargetName 20 characters
+Carbon.Contracts.Social.Guilds.C2S.GuildCommand.GuildName 20 characters
+Carbon.Contracts.Social.Guilds.C2S.GuildCommand.GuildTag 4 characters
+Carbon.Contracts.Social.Guilds.C2S.GuildCommand.Notice 160 characters
+Carbon.Contracts.Social.Guilds.C2S.ListGuilds.SearchQuery 24 characters
+Carbon.Contracts.Social.Parties.C2S.PartyCommand.TargetName 20 characters

@@ -2,6 +2,7 @@
 
 using System;
 using System.Linq;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
@@ -62,7 +63,7 @@ public sealed class AuctionWindowLookTests : IDisposable
 
         this.Choose(AuctionFilter.Category, 0);
 
-        _session.Inner.Auction.Received(1).TrySearch(Arg.Is<AuctionSearch>(static s => s.Category == AuctionLimits.Any));
+        _session.Inner.Auction.Received(1).TrySearch(Arg.Is<AuctionSearch>(static s => s.Category == ItemCategory.None));
         this.Window.View.Open.Should().Be(AuctionFilter.None);
     }
 

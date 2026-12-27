@@ -3,6 +3,7 @@
 using System;
 using System.Diagnostics;
 using System.Numerics;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Farming;
 using Carbon.Desktop.Rendering.Atmospherics;

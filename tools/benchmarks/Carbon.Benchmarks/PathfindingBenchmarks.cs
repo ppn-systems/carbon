@@ -2,7 +2,7 @@
 
 using System;
 using BenchmarkDotNet.Attributes;
-using Carbon.Maps.Building.Structures;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Navigation;
 using Carbon.Maps.Streaming;

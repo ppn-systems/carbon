@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Maps.Building;
+
 namespace Carbon.Maps.Building.Structures;
 
 /// <summary>A floor a piece stands on, and whose it is (ADR-136 D4).</summary>

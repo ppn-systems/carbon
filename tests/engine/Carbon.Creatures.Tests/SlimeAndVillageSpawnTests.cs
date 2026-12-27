@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.AI.Components;
 using Carbon.Combat.Statuses;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Events;

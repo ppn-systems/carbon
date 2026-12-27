@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Linq;
+using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.Mail;
 using Carbon.Contracts.Items.Mail.C2S;
 using Carbon.Contracts.Items.Mail.S2C;
@@ -20,9 +22,7 @@ public sealed class MailPacketTests
             Recipient = "Bình",
             Text = "Gửi bạn",
             Gold = 100_000_000L,
-            BagSlots = [0, 35],
-            ItemIds = [9, 1234],
-            Quantities = [1, 99],
+            Items = [new BagItemWire { Slot = 0, ItemId = 9, Quantity = 1 }, new BagItemWire { Slot = 35, ItemId = 1234, Quantity = 99 }],
         };
         using SendMail sent = SendMail.Deserialize(send.Serialize());
         using MailCommand command = new() { Action = MailRequestKind.Claim, Id = ulong.MaxValue / 3 };
@@ -30,9 +30,7 @@ public sealed class MailPacketTests
 
         Assert.Equal((query.Open, query.Page), (queried.Open, queried.Page));
         Assert.Equal((send.Recipient, send.Text, send.Gold), (sent.Recipient, sent.Text, sent.Gold));
-        Assert.Equal(send.BagSlots, sent.BagSlots);
-        Assert.Equal(send.ItemIds, sent.ItemIds);
-        Assert.Equal(send.Quantities, sent.Quantities);
+        Assert.Equal(send.Items.Select(static i => (i.Slot, i.ItemId, i.Quantity)), sent.Items.Select(static i => (i.Slot, i.ItemId, i.Quantity)));
         Assert.Equal((command.Action, command.Id), (commanded.Action, commanded.Id));
     }
 

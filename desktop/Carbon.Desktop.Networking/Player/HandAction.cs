@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Definitions;
 

@@ -95,7 +95,7 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
         new global::Carbon.Desktop.Networking.Social.SocialSession(global::Carbon.Desktop.Tests.Fakes.Outbox.Offline, static () => { });
 
     /// <summary>Gets the batches asked for: a substitute cannot record a <c>Span</c> parameter.</summary>
-    public global::System.Collections.Generic.List<((int X, int Y)[] Tiles, global::Carbon.Maps.Building.Structures.StructureKind Type, global::Carbon.Maps.Building.Structures.StructureRotation Rotation)> Batches { get; } = [];
+    public global::System.Collections.Generic.List<((int X, int Y)[] Tiles, global::Carbon.Contracts.Maps.Building.StructureKind Type, global::Carbon.Contracts.Maps.Building.StructureRotation Rotation)> Batches { get; } = [];
 
     /// <summary>Gets the dying monsters served: a substitute cannot intercept a <c>Span</c> parameter.</summary>
     public global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.World.DyingMonsterView> Dying { get; } = [];
@@ -236,7 +236,7 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
 
     void global::Carbon.Desktop.Abstractions.World.IWorldConstructionView.CopyConstructionMarkers(global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.World.Construction.ConstructionMarker> destination) => this.Inner.CopyConstructionMarkers(destination);
 
-    global::Carbon.Maps.Building.Placement.BuildOutcomeCode global::Carbon.Desktop.Abstractions.World.IWorldConstructionView.PreviewPlacement(global::System.Int32 tileX, global::System.Int32 tileY, global::Carbon.Maps.Building.Structures.StructureKind type, global::Carbon.Maps.Building.Structures.StructureRotation rotation, out global::System.Int32 width, out global::System.Int32 height) => this.Inner.PreviewPlacement(tileX, tileY, type, rotation, out width, out height);
+    global::Carbon.Maps.Building.Placement.BuildOutcomeCode global::Carbon.Desktop.Abstractions.World.IWorldConstructionView.PreviewPlacement(global::System.Int32 tileX, global::System.Int32 tileY, global::Carbon.Contracts.Maps.Building.StructureKind type, global::Carbon.Contracts.Maps.Building.StructureRotation rotation, out global::System.Int32 width, out global::System.Int32 height) => this.Inner.PreviewPlacement(tileX, tileY, type, rotation, out width, out height);
 
     global::Carbon.Progression.Actors.NpcCapabilities global::Carbon.Desktop.Abstractions.World.INpcCapabilityLookup.GetNpcCapabilities(global::System.UInt16 archetypeId) => this.Inner.GetNpcCapabilities(archetypeId);
 
@@ -272,9 +272,9 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryHarvestNearbyProp() => this.Inner.TryHarvestNearbyProp();
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IBuildingRequests.TryPlaceStructure(global::System.Int32 tileX, global::System.Int32 tileY, global::Carbon.Maps.Building.Structures.StructureKind structureType, global::Carbon.Maps.Building.Structures.StructureRotation rotation) => this.Inner.Building.TryPlaceStructure(tileX, tileY, structureType, rotation);
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IBuildingRequests.TryPlaceStructure(global::System.Int32 tileX, global::System.Int32 tileY, global::Carbon.Contracts.Maps.Building.StructureKind structureType, global::Carbon.Contracts.Maps.Building.StructureRotation rotation) => this.Inner.Building.TryPlaceStructure(tileX, tileY, structureType, rotation);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IBuildingRequests.TryPlaceStructureBatch(global::System.ReadOnlySpan<(global::System.Int32 X, global::System.Int32 Y)> tiles, global::Carbon.Maps.Building.Structures.StructureKind structureType, global::Carbon.Maps.Building.Structures.StructureRotation rotation)
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IBuildingRequests.TryPlaceStructureBatch(global::System.ReadOnlySpan<(global::System.Int32 X, global::System.Int32 Y)> tiles, global::Carbon.Contracts.Maps.Building.StructureKind structureType, global::Carbon.Contracts.Maps.Building.StructureRotation rotation)
     {
         this.Batches.Add((tiles.ToArray(), structureType, rotation));
         return true;

@@ -2,6 +2,7 @@
 
 using System;
 using System.Runtime.CompilerServices;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;

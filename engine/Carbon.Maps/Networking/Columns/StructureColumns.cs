@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Chunks.S2C;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming.Changes;

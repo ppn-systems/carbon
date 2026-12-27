@@ -5,8 +5,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using System.Text.Json;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 

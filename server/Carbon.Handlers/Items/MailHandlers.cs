@@ -52,19 +52,8 @@ public sealed class MailHandlers
 
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         SendMail p = context.Packet;
-        ushort[] slots = p.BagSlots ?? [];
-        ushort[] ids = p.ItemIds ?? [];
-        int[] quantities = p.Quantities ?? [];
-
-        // Lengths that disagree or exceed the limit become one line too many, which the service refuses.
-        bool sound = slots.Length <= MailLimits.MaxItems && ids.Length == slots.Length && quantities.Length == slots.Length;
-        MailLine[] lines = new MailLine[sound ? slots.Length : MailLimits.MaxItems + 1];
-        for (int i = 0; sound && i < lines.Length; i++)
-        {
-            lines[i] = new MailLine(slots[i], ids[i], quantities[i]);
-        }
-
-        (string recipient, string text, long gold) = (p.Recipient ?? string.Empty, p.Text ?? string.Empty, p.Gold);
+        MailLine[] lines = Array.ConvertAll(p.Items, static i => new MailLine(i.Slot, i.ItemId, i.Quantity));
+        (string recipient, string text, long gold) = (p.Recipient, p.Text, p.Gold);
         await _mail.SendAsync(connectionId, recipient, text, gold, lines).ConfigureAwait(false);
     }
 

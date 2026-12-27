@@ -5,6 +5,7 @@ using Carbon.Application.World.Deeds;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Quests;
 using Carbon.Application.World.Storage;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
 using Carbon.Progression.Quests;

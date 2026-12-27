@@ -17,8 +17,4 @@ public sealed partial class ResetAttributes : PacketBase<ResetAttributes>, IPack
 {
     /// <inheritdoc/>
     public static ushort StaticOpCode => EntityOpCode.ResetAttributes;
-
-    /// <summary>Reserved wire byte (<c>0</c> for standard backpack elixir consumption).</summary>
-    [SerializeOrder(0)]
-    public byte Reserved { get; set; }
 }

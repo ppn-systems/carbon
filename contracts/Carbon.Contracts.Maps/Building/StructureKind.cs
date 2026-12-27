@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 
-namespace Carbon.Maps.Building.Structures;
+namespace Carbon.Contracts.Maps.Building;
 
 /// <summary>
 /// Domain enum identifying the architectural blueprint type of a constructible structure.
@@ -140,7 +140,7 @@ public enum StructureKind : byte
 
     /// <summary>
     /// Stone smelting furnace: input, fuel and output slots that smelt ore into ingots over time (ADR-053). Lit while
-    /// smelting; the lit state travels in <see cref="StructureTile.DoorState"/> (<see cref="DoorState.Open"/>).
+    /// smelting; the lit state travels in <c>StructureTile.DoorState</c> (<c>DoorState.Open</c>).
     /// </summary>
     Furnace = 26,
 

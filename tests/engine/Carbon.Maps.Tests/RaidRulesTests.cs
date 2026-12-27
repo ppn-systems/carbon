@@ -2,9 +2,9 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Defence;
 using Carbon.Maps.Building.Placement;
-using Carbon.Maps.Building.Structures;
 using Carbon.Primitives.Random;
 using FluentAssertions;
 using Xunit;

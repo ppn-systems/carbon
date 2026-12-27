@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 
-namespace Carbon.Maps.Building.Structures;
+namespace Carbon.Contracts.Maps.Building;
 
 /// <summary>
 /// Quarter-turn facing of a placed structure. East and West swap a footprint's width and height.

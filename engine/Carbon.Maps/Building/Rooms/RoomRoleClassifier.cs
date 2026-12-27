@@ -3,6 +3,7 @@
 using System;
 using System.Buffers;
 using System.Numerics;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Maps.Building.Rooms;

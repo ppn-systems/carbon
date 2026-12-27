@@ -8,6 +8,7 @@ using System.Numerics;
 using Carbon.AI.Components;
 using Carbon.AI.Threat;
 using Carbon.Application.World.Actors;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Economy.Trading;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Maps.Building;

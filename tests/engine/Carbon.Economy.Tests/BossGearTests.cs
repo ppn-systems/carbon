@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Economy.Loot;
 using Carbon.Economy.WorldBoss;
 using Carbon.Items.Crafting;

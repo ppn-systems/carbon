@@ -13,6 +13,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Items.Exchange;
 using Carbon.Contracts.Items.Smelting;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Economy;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Containers;

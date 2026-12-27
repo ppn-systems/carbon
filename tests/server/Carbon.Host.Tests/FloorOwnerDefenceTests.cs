@@ -2,6 +2,7 @@
 
 using System;
 using System.Threading.Tasks;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using FluentAssertions;
 using Xunit;

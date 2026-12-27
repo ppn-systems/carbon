@@ -9,6 +9,7 @@ using Carbon.Abstractions.Security;
 using Carbon.Abstractions.Social;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Contracts.Items.Auctions;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Contracts.Items.Mail;
 using Carbon.Contracts.Social.GuildVault;
 using Carbon.Contracts.Social.Guilds;
@@ -16,9 +17,9 @@ using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Sockets;
+using Carbon.Social.Guilds;
 using FluentAssertions;
 using Xunit;
-using Carbon.Social.Guilds;
 
 namespace Carbon.Host.Tests;
 
@@ -89,7 +90,7 @@ public sealed class FeatureStoreRoundTripTests
         (await stores.Auction.ListBySellerAsync(listing.SellerId).ConfigureAwait(true))
             .Should().ContainSingle().Which.Should().BeEquivalentTo(listing, o => o.ComparingByMembers<AuctionListingRecord>());
         AuctionSearchResult found = await stores.Auction
-            .SearchAsync(new AuctionFilter(0, 3, 4, AuctionSort.PriceDescending, [(ushort)s_item.ItemId]), Now).ConfigureAwait(true);
+            .SearchAsync(new AuctionFilter(0, ItemCategory.Tool, 4, AuctionSort.PriceDescending, [(ushort)s_item.ItemId]), Now).ConfigureAwait(true);
         found.Total.Should().Be(1);
         found.Listings.Should().ContainSingle().Which.Should().BeEquivalentTo(listing, o => o.ComparingByMembers<AuctionListingRecord>());
 

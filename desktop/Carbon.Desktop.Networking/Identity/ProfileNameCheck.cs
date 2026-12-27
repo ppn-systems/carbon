@@ -71,7 +71,7 @@ internal sealed class ProfileNameCheck(ServerConnection connection, Action onNew
             // The server answered, so the link stays up, and the text says so instead of "unreachable".
             await Console.Error.WriteLineAsync($"[Auth] Request rejected: {ex.Reason}").ConfigureAwait(false);
             return new ProfileStatusOutcome(
-                false, ProfileAvailability.Locked, RefusalWording.RefusedRequest(RequestRejections.IsTooFast(ex), ex.Reason.ToString()));
+                false, ProfileAvailability.Locked, RefusalWording.RefusedRequest(RequestRejections.IsTooFast(ex), RequestRejections.ReasonText(ex)));
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

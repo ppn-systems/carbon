@@ -15,8 +15,6 @@ namespace Carbon.Handlers.Social;
 [PacketHandler("Carbon.Social.Achievements")]
 public sealed class AchievementHandlers
 {
-    private const int MaxTitleIdLength = 32;
-
     private readonly IAchievementService _achievements;
     private readonly ISessionTransportRegistry _transports;
 
@@ -40,7 +38,7 @@ public sealed class AchievementHandlers
 
         AchievementAction action = context.Packet.Action;
         string titleId = context.Packet.TitleId;
-        if (action is > AchievementAction.SelectTitle || titleId is null || titleId.Length > MaxTitleIdLength)
+        if (action is > AchievementAction.SelectTitle)
         {
             return;
         }

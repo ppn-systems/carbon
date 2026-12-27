@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Diagnostics;
@@ -15,7 +16,6 @@ using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
-using Carbon.Maps.Building.Structures;
 using Carbon.Progression.Characters;
 using Carbon.Progression.Serialization;
 using FluentAssertions;

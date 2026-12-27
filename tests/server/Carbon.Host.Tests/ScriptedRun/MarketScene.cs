@@ -1,9 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Economy.Vault;
-using Carbon.Abstractions.Mail;
-using Carbon.Abstractions.World;
-using Carbon.Items.Catalog;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -12,12 +8,13 @@ using System.Numerics;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Auction;
+using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.Social;
+using Carbon.Abstractions.World;
 using Carbon.Application.Auction;
 using Carbon.Application.Chat;
-using Carbon.Host.Tests.Fakes;
 using Carbon.Application.Mail;
 using Carbon.Application.Social;
 using Carbon.Application.World;
@@ -25,13 +22,17 @@ using Carbon.Application.World.PlayerTrade;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Exchange;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Contracts.Items.Mail;
 using Carbon.Contracts.Social.GuildVault;
 using Carbon.Contracts.Social.Guilds;
 using Carbon.Economy;
 using Carbon.Economy.Auction;
 using Carbon.Economy.Trading;
+using Carbon.Economy.Vault;
+using Carbon.Host.Tests.Fakes;
 using Carbon.Infrastructure.Persistence;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
@@ -200,7 +201,7 @@ internal sealed partial class MarketScene(TranscriptSink text, ManualClock clock
             .ConfigureAwait(false);
         await this.JoinAsync(directory, stores, stage, Buyer, "Buyer", "skyhaven", house + new Vector2(32f, 0f), 5_000L).ConfigureAwait(false);
         AuctionService auction = new(stores.Auction, directory.AuctionSteps, _services, () => economy.Config.Auction, NullLogger.Instance, clock);
-        AuctionFilter everything = new(0, AuctionLimits.Any, AuctionLimits.Any, AuctionSort.EndingSoon, []);
+        AuctionFilter everything = new(0, ItemCategory.None, AuctionLimits.Any, AuctionSort.EndingSoon, []);
 
         async Task<long> ListingOfAsync(string item)
         {

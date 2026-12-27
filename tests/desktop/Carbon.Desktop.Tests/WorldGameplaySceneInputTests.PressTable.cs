@@ -7,6 +7,7 @@ using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World;

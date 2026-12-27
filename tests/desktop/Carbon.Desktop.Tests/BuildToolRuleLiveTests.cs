@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Construction;
 using Carbon.Desktop.Abstractions.World.Construction;
 using System;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common.Characters;
-using Carbon.Maps.Building.Structures;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;

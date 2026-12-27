@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Carbon.Contracts.Items.Forge;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Enchanting;
 using Carbon.Items.Catalog;

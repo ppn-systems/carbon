@@ -5,6 +5,7 @@ using Carbon.Application.World.Combat;
 using Carbon.Application.World.Construction;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 

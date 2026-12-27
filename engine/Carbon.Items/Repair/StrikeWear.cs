@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Items.Definitions;
+using Carbon.Contracts.Items.Inventory;
 
 namespace Carbon.Items.Repair;
 

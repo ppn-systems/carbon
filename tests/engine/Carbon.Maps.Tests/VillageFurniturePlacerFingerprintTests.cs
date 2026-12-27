@@ -2,6 +2,7 @@
 
 using System.Globalization;
 using System.Text;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Settlements.Buildings;
 using Carbon.Primitives.Hashing;
