@@ -17,6 +17,8 @@ namespace Carbon.Handlers.Items;
 [PacketHandler("Carbon.Gems")]
 public sealed class GemHandlers
 {
+    private const string Budget = "items:gems";
+
     private readonly IConnectionPort<IWorldForgeService> _forge;
     private readonly ISessionTransportRegistry _transports;
 
@@ -30,7 +32,7 @@ public sealed class GemHandlers
     /// <summary>Sets a gem into a socket.</summary>
     [PacketOpcode(ItemOpCode.SetGem)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5, PolicyId = "socket")]
+    [PacketRateLimit(10, 5, PolicyId = Budget)]
     [PacketTimeout(5_000)]
     public ValueTask HandleSetGemAsync(IPacketContext<SetGem> context) =>
         PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.SetGem, (connId, req) =>
@@ -39,7 +41,7 @@ public sealed class GemHandlers
     /// <summary>Takes a gem out.</summary>
     [PacketOpcode(ItemOpCode.RemoveGem)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5, PolicyId = "socket")]
+    [PacketRateLimit(10, 5, PolicyId = Budget)]
     [PacketTimeout(5_000)]
     public ValueTask HandleRemoveGemAsync(IPacketContext<RemoveGem> context) =>
         PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.RemoveGem, (connId, req) =>
@@ -48,7 +50,7 @@ public sealed class GemHandlers
     /// <summary>Cuts a rough gem.</summary>
     [PacketOpcode(ItemOpCode.CutGem)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5, PolicyId = "socket")]
+    [PacketRateLimit(10, 5, PolicyId = Budget)]
     [PacketTimeout(5_000)]
     public ValueTask HandleCutGemAsync(IPacketContext<CutGem> context) =>
         PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.CutGem, (connId, req) =>
@@ -57,7 +59,7 @@ public sealed class GemHandlers
     /// <summary>Combines gems.</summary>
     [PacketOpcode(ItemOpCode.CombineGems)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5, PolicyId = "socket")]
+    [PacketRateLimit(10, 5, PolicyId = Budget)]
     [PacketTimeout(5_000)]
     public ValueTask HandleCombineGemsAsync(IPacketContext<CombineGems> context) =>
         PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.CombineGems, (connId, req) =>

@@ -16,6 +16,8 @@ namespace Carbon.Handlers.Treasure;
 [PacketHandler("Carbon.Treasure")]
 public sealed class TreasureHandlers
 {
+    private const string Budget = "adventures:treasure";
+
     private readonly IConnectionPort<IWorldTreasureService> _treasure;
     private readonly ISessionTransportRegistry _transports;
 
@@ -29,7 +31,7 @@ public sealed class TreasureHandlers
     /// <summary>Digs for the treasure (ADR-088).</summary>
     [PacketOpcode(AdventureOpCode.DigTreasure)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5, PolicyId = "treasure")]
+    [PacketRateLimit(10, 5, PolicyId = Budget)]
     [PacketTimeout(5_000)]
     public ValueTask HandleDigTreasureAsync(IPacketContext<DigTreasure> context) =>
         PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.DigTreasure, (connId, _) =>
@@ -38,7 +40,7 @@ public sealed class TreasureHandlers
     /// <summary>Gives the hunt up.</summary>
     [PacketOpcode(AdventureOpCode.AbandonTreasureHunt)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5, PolicyId = "treasure")]
+    [PacketRateLimit(10, 5, PolicyId = Budget)]
     [PacketTimeout(5_000)]
     public ValueTask HandleAbandonTreasureHuntAsync(IPacketContext<AbandonTreasureHunt> context) =>
         PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.AbandonTreasureHunt, (connId, _) =>

@@ -15,6 +15,8 @@ namespace Carbon.Handlers.Items;
 [PacketHandler("Carbon.Items.Mail")]
 public sealed class MailHandlers
 {
+    private const string Budget = "items:mail";
+
     private readonly IMailService _mail;
     private readonly ISessionTransportRegistry _transports;
 
@@ -59,7 +61,7 @@ public sealed class MailHandlers
     /// <summary>Takes what a letter carries. The reply follows once it is saved.</summary>
     [PacketOpcode(ItemOpCode.ClaimMail)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(20, 5, PolicyId = "mail")]
+    [PacketRateLimit(20, 5, PolicyId = Budget)]
     public ValueTask HandleClaimMailAsync(IPacketContext<ClaimMail> context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -71,7 +73,7 @@ public sealed class MailHandlers
     /// <summary>Deletes a letter. The reply follows once it is saved.</summary>
     [PacketOpcode(ItemOpCode.DeleteMail)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(20, 5, PolicyId = "mail")]
+    [PacketRateLimit(20, 5, PolicyId = Budget)]
     public ValueTask HandleDeleteMailAsync(IPacketContext<DeleteMail> context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -83,7 +85,7 @@ public sealed class MailHandlers
     /// <summary>Marks a letter read. The reply follows once it is saved.</summary>
     [PacketOpcode(ItemOpCode.MarkMailRead)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(20, 5, PolicyId = "mail")]
+    [PacketRateLimit(20, 5, PolicyId = Budget)]
     public ValueTask HandleMarkMailReadAsync(IPacketContext<MarkMailRead> context)
     {
         ArgumentNullException.ThrowIfNull(context);

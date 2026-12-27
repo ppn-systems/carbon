@@ -16,6 +16,8 @@ namespace Carbon.Handlers.Quests;
 [PacketHandler("Carbon.Quests")]
 public sealed class QuestHandlers
 {
+    private const string Budget = "adventures:quests";
+
     private readonly IConnectionPort<IWorldQuestService> _quests;
     private readonly ISessionTransportRegistry _transports;
 
@@ -29,7 +31,7 @@ public sealed class QuestHandlers
     /// <summary>Accepts the current quest (ADR-107).</summary>
     [PacketOpcode(AdventureOpCode.AcceptQuest)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5, PolicyId = "quest")]
+    [PacketRateLimit(10, 5, PolicyId = Budget)]
     [PacketTimeout(5_000)]
     public ValueTask HandleAcceptQuestAsync(IPacketContext<AcceptQuest> context) =>
         PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.AcceptQuest, (connId, _) =>
@@ -38,7 +40,7 @@ public sealed class QuestHandlers
     /// <summary>Turns the finished quest in.</summary>
     [PacketOpcode(AdventureOpCode.TurnInQuest)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5, PolicyId = "quest")]
+    [PacketRateLimit(10, 5, PolicyId = Budget)]
     [PacketTimeout(5_000)]
     public ValueTask HandleTurnInQuestAsync(IPacketContext<TurnInQuest> context) =>
         PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.TurnInQuest, (connId, req) =>
@@ -47,7 +49,7 @@ public sealed class QuestHandlers
     /// <summary>Shows or hides the quest on the tracker.</summary>
     [PacketOpcode(AdventureOpCode.TrackQuest)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5, PolicyId = "quest")]
+    [PacketRateLimit(10, 5, PolicyId = Budget)]
     [PacketTimeout(5_000)]
     public ValueTask HandleTrackQuestAsync(IPacketContext<TrackQuest> context) =>
         PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.TrackQuest, (connId, req) =>
@@ -56,7 +58,7 @@ public sealed class QuestHandlers
     /// <summary>Skips the current quest (ADR-121).</summary>
     [PacketOpcode(AdventureOpCode.SkipQuest)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5, PolicyId = "quest")]
+    [PacketRateLimit(10, 5, PolicyId = Budget)]
     [PacketTimeout(5_000)]
     public ValueTask HandleSkipQuestAsync(IPacketContext<SkipQuest> context) =>
         PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.SkipQuest, (connId, _) =>

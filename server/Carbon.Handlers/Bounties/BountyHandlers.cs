@@ -24,6 +24,8 @@ namespace Carbon.Handlers.Bounties;
 [PacketHandler("Carbon.Bounties")]
 public sealed class BountyHandlers
 {
+    private const string Budget = "adventures:bounties";
+
     private readonly IConnectionPort<IWorldBountyService> _bounties;
     private readonly ISessionTransportRegistry _transports;
 
@@ -37,7 +39,7 @@ public sealed class BountyHandlers
     /// <summary>Answers with the daily board (ADR-077).</summary>
     [PacketOpcode(AdventureOpCode.ListBounties)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(20, 10, PolicyId = "bounty")]
+    [PacketRateLimit(20, 10, PolicyId = Budget)]
     public ValueTask HandleListBountiesAsync(IPacketContext<ListBounties> context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -50,7 +52,7 @@ public sealed class BountyHandlers
     /// <summary>Accepts a contract.</summary>
     [PacketOpcode(AdventureOpCode.AcceptBounty)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(20, 10, PolicyId = "bounty")]
+    [PacketRateLimit(20, 10, PolicyId = Budget)]
     public ValueTask HandleAcceptBountyAsync(IPacketContext<AcceptBounty> context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -64,7 +66,7 @@ public sealed class BountyHandlers
     /// <summary>Claims the pay of a contract.</summary>
     [PacketOpcode(AdventureOpCode.ClaimBounty)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(20, 10, PolicyId = "bounty")]
+    [PacketRateLimit(20, 10, PolicyId = Budget)]
     public ValueTask HandleClaimBountyAsync(IPacketContext<ClaimBounty> context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -78,7 +80,7 @@ public sealed class BountyHandlers
     /// <summary>Gives a contract up.</summary>
     [PacketOpcode(AdventureOpCode.AbandonBounty)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(20, 10, PolicyId = "bounty")]
+    [PacketRateLimit(20, 10, PolicyId = Budget)]
     public ValueTask HandleAbandonBountyAsync(IPacketContext<AbandonBounty> context)
     {
         ArgumentNullException.ThrowIfNull(context);

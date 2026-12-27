@@ -14,6 +14,8 @@ namespace Carbon.Handlers.Social;
 [PacketHandler("Carbon.Social.Achievements")]
 public sealed class AchievementHandlers
 {
+    private const string Budget = "adventures:achievements";
+
     private readonly IAchievementService _achievements;
     private readonly ISessionTransportRegistry _transports;
 
@@ -30,7 +32,7 @@ public sealed class AchievementHandlers
     /// <param name="context">The packet context.</param>
     [PacketOpcode(AdventureOpCode.ListAchievements)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5, PolicyId = "achievement")]
+    [PacketRateLimit(10, 5, PolicyId = Budget)]
     public void HandleListAchievements(IPacketContext<ListAchievements> context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -42,7 +44,7 @@ public sealed class AchievementHandlers
     /// <param name="context">The packet context.</param>
     [PacketOpcode(AdventureOpCode.SelectTitle)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5, PolicyId = "achievement")]
+    [PacketRateLimit(10, 5, PolicyId = Budget)]
     public void HandleSelectTitle(IPacketContext<SelectTitle> context)
     {
         ArgumentNullException.ThrowIfNull(context);

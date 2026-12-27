@@ -24,6 +24,8 @@ namespace Carbon.Handlers.PlayerTrade;
 [PacketHandler("Carbon.PlayerTrade")]
 public sealed class PlayerTradeHandlers
 {
+    private const string Budget = "items:player-trade";
+
     private readonly IConnectionPort<IWorldPlayerTradeService> _trades;
     private readonly ISessionTransportRegistry _transports;
 
@@ -101,7 +103,7 @@ public sealed class PlayerTradeHandlers
     /// <summary>Locks the own offer.</summary>
     [PacketOpcode(ItemOpCode.LockPlayerTrade)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(20, 5, PolicyId = "player_trade")]
+    [PacketRateLimit(20, 5, PolicyId = Budget)]
     public ValueTask HandleLockPlayerTradeAsync(IPacketContext<LockPlayerTrade> context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -114,7 +116,7 @@ public sealed class PlayerTradeHandlers
     /// <summary>Takes the own lock back.</summary>
     [PacketOpcode(ItemOpCode.UnlockPlayerTrade)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(20, 5, PolicyId = "player_trade")]
+    [PacketRateLimit(20, 5, PolicyId = Budget)]
     public ValueTask HandleUnlockPlayerTradeAsync(IPacketContext<UnlockPlayerTrade> context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -127,7 +129,7 @@ public sealed class PlayerTradeHandlers
     /// <summary>Confirms the locked trade.</summary>
     [PacketOpcode(ItemOpCode.ConfirmPlayerTrade)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(20, 5, PolicyId = "player_trade")]
+    [PacketRateLimit(20, 5, PolicyId = Budget)]
     public ValueTask HandleConfirmPlayerTradeAsync(IPacketContext<ConfirmPlayerTrade> context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -140,7 +142,7 @@ public sealed class PlayerTradeHandlers
     /// <summary>Cancels the trade or the request.</summary>
     [PacketOpcode(ItemOpCode.CancelPlayerTrade)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(20, 5, PolicyId = "player_trade")]
+    [PacketRateLimit(20, 5, PolicyId = Budget)]
     public ValueTask HandleCancelPlayerTradeAsync(IPacketContext<CancelPlayerTrade> context)
     {
         ArgumentNullException.ThrowIfNull(context);

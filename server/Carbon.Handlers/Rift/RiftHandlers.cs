@@ -20,6 +20,8 @@ namespace Carbon.Handlers.Rift;
 [PacketHandler("Carbon.Rift")]
 public sealed class RiftHandlers
 {
+    private const string Budget = "adventures:rifts";
+
     private readonly IWorldRiftService _rift;
     private readonly ISessionTransportRegistry _transports;
 
@@ -33,7 +35,7 @@ public sealed class RiftHandlers
     /// <summary>Answers with the record and offer (ADR-106).</summary>
     [PacketOpcode(AdventureOpCode.ViewRift)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(5, 5, PolicyId = "rift")]
+    [PacketRateLimit(5, 5, PolicyId = Budget)]
     [PacketTimeout(5_000)]
     public ValueTask HandleViewRiftAsync(IPacketContext<ViewRift> context)
     {
@@ -46,7 +48,7 @@ public sealed class RiftHandlers
     /// <summary>Offers the party a rift.</summary>
     [PacketOpcode(AdventureOpCode.OpenRift)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(5, 5, PolicyId = "rift")]
+    [PacketRateLimit(5, 5, PolicyId = Budget)]
     [PacketTimeout(5_000)]
     public ValueTask HandleOpenRiftAsync(IPacketContext<OpenRift> context)
     {
@@ -59,7 +61,7 @@ public sealed class RiftHandlers
     /// <summary>Accepts or declines the offer.</summary>
     [PacketOpcode(AdventureOpCode.AnswerRift)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(5, 5, PolicyId = "rift")]
+    [PacketRateLimit(5, 5, PolicyId = Budget)]
     [PacketTimeout(5_000)]
     public ValueTask HandleAnswerRiftAsync(IPacketContext<AnswerRift> context)
     {
@@ -72,7 +74,7 @@ public sealed class RiftHandlers
     /// <summary>Leaves the rift.</summary>
     [PacketOpcode(AdventureOpCode.LeaveRift)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(5, 5, PolicyId = "rift")]
+    [PacketRateLimit(5, 5, PolicyId = Budget)]
     [PacketTimeout(5_000)]
     public ValueTask HandleLeaveRiftAsync(IPacketContext<LeaveRift> context)
     {

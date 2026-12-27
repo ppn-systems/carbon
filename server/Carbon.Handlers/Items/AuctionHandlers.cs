@@ -15,6 +15,8 @@ namespace Carbon.Handlers.Items;
 [PacketHandler("Carbon.Items.AuctionHouse")]
 public sealed class AuctionHandlers
 {
+    private const string Budget = "items:auction";
+
     private readonly IAuctionService _auction;
     private readonly ISessionTransportRegistry _transports;
 
@@ -59,7 +61,7 @@ public sealed class AuctionHandlers
     /// <summary>Buys a listing. The reply follows once it is saved.</summary>
     [PacketOpcode(ItemOpCode.BuyAuction)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5, PolicyId = "auction")]
+    [PacketRateLimit(10, 5, PolicyId = Budget)]
     public ValueTask HandleBuyAuctionAsync(IPacketContext<BuyAuction> context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -72,7 +74,7 @@ public sealed class AuctionHandlers
     /// <summary>Takes the own listing back. The reply follows once it is saved.</summary>
     [PacketOpcode(ItemOpCode.CancelAuction)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5, PolicyId = "auction")]
+    [PacketRateLimit(10, 5, PolicyId = Budget)]
     public ValueTask HandleCancelAuctionAsync(IPacketContext<CancelAuction> context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -85,7 +87,7 @@ public sealed class AuctionHandlers
     /// <summary>Claims an entry of the claim box. The reply follows once it is saved.</summary>
     [PacketOpcode(ItemOpCode.ClaimAuction)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5, PolicyId = "auction")]
+    [PacketRateLimit(10, 5, PolicyId = Budget)]
     public ValueTask HandleClaimAuctionAsync(IPacketContext<ClaimAuction> context)
     {
         ArgumentNullException.ThrowIfNull(context);

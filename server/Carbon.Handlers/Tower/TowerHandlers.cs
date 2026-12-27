@@ -20,6 +20,8 @@ namespace Carbon.Handlers.Tower;
 [PacketHandler("Carbon.Tower")]
 public sealed class TowerHandlers
 {
+    private const string Budget = "adventures:tower";
+
     private readonly IWorldTowerService _tower;
     private readonly ISessionTransportRegistry _transports;
 
@@ -33,7 +35,7 @@ public sealed class TowerHandlers
     /// <summary>Answers with progress and rewards (ADR-095).</summary>
     [PacketOpcode(AdventureOpCode.ViewTower)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(5, 5, PolicyId = "tower")]
+    [PacketRateLimit(5, 5, PolicyId = Budget)]
     [PacketTimeout(5_000)]
     public ValueTask HandleViewTowerAsync(IPacketContext<ViewTower> context)
     {
@@ -46,7 +48,7 @@ public sealed class TowerHandlers
     /// <summary>Starts a run.</summary>
     [PacketOpcode(AdventureOpCode.EnterTower)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(5, 5, PolicyId = "tower")]
+    [PacketRateLimit(5, 5, PolicyId = Budget)]
     [PacketTimeout(5_000)]
     public ValueTask HandleEnterTowerAsync(IPacketContext<EnterTower> context)
     {
@@ -59,7 +61,7 @@ public sealed class TowerHandlers
     /// <summary>Leaves the run.</summary>
     [PacketOpcode(AdventureOpCode.LeaveTower)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(5, 5, PolicyId = "tower")]
+    [PacketRateLimit(5, 5, PolicyId = Budget)]
     [PacketTimeout(5_000)]
     public ValueTask HandleLeaveTowerAsync(IPacketContext<LeaveTower> context)
     {
@@ -72,7 +74,7 @@ public sealed class TowerHandlers
     /// <summary>Claims a milestone reward.</summary>
     [PacketOpcode(AdventureOpCode.ClaimTowerReward)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(5, 5, PolicyId = "tower")]
+    [PacketRateLimit(5, 5, PolicyId = Budget)]
     [PacketTimeout(5_000)]
     public ValueTask HandleClaimTowerRewardAsync(IPacketContext<ClaimTowerReward> context)
     {

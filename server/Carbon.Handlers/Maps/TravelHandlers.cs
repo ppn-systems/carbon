@@ -25,6 +25,8 @@ namespace Carbon.Handlers.Maps;
 [PacketHandler("Carbon.Travel")]
 public sealed class TravelHandlers
 {
+    private const string Budget = "maps:waystones";
+
     private readonly IWorldTravelService _travel;
     private readonly ISessionTransportRegistry _transports;
     private readonly IWorldAdminService? _admin;
@@ -114,7 +116,7 @@ public sealed class TravelHandlers
     /// <summary>Lists where the waystone used can take the player (ADR-126).</summary>
     [PacketOpcode(MapOpCode.ListWaystones)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5, PolicyId = "waystone")]
+    [PacketRateLimit(10, 5, PolicyId = Budget)]
     [PacketTimeout(5_000)]
     public ValueTask HandleListWaystonesAsync(IPacketContext<ListWaystones> context)
     {
@@ -128,7 +130,7 @@ public sealed class TravelHandlers
     /// <summary>Renames the waystone used and lists its destinations.</summary>
     [PacketOpcode(MapOpCode.RenameWaystone)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5, PolicyId = "waystone")]
+    [PacketRateLimit(10, 5, PolicyId = Budget)]
     [PacketTimeout(5_000)]
     public ValueTask HandleRenameWaystoneAsync(IPacketContext<RenameWaystone> context)
     {

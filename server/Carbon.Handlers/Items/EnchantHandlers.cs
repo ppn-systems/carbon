@@ -22,6 +22,8 @@ namespace Carbon.Handlers.Items;
 [PacketHandler("Carbon.Enchanting")]
 public sealed class EnchantHandlers
 {
+    private const string Budget = "items:enchanting";
+
     private readonly IConnectionPort<IWorldForgeService> _forge;
     private readonly ISessionTransportRegistry _transports;
 
@@ -35,7 +37,7 @@ public sealed class EnchantHandlers
     /// <summary>Adds a line.</summary>
     [PacketOpcode(ItemOpCode.EnchantItem)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5, PolicyId = "enchanting")]
+    [PacketRateLimit(10, 5, PolicyId = Budget)]
     [PacketTimeout(5_000)]
     public ValueTask HandleEnchantItemAsync(IPacketContext<EnchantItem> context)
     {
@@ -52,7 +54,7 @@ public sealed class EnchantHandlers
     /// <summary>Takes one line off.</summary>
     [PacketOpcode(ItemOpCode.CleanseEnchant)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5, PolicyId = "enchanting")]
+    [PacketRateLimit(10, 5, PolicyId = Budget)]
     [PacketTimeout(5_000)]
     public ValueTask HandleCleanseEnchantAsync(IPacketContext<CleanseEnchant> context)
     {
@@ -69,7 +71,7 @@ public sealed class EnchantHandlers
     /// <summary>Rolls one line again.</summary>
     [PacketOpcode(ItemOpCode.RerollEnchant)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5, PolicyId = "enchanting")]
+    [PacketRateLimit(10, 5, PolicyId = Budget)]
     [PacketTimeout(5_000)]
     public ValueTask HandleRerollEnchantAsync(IPacketContext<RerollEnchant> context)
     {
