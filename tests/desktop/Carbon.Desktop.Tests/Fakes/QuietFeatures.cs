@@ -22,10 +22,7 @@ using Carbon.Desktop.Abstractions.World.Seasons;
 using Carbon.Desktop.Abstractions.World.Towers;
 using Carbon.Desktop.Abstractions.World.Travel;
 using Carbon.Desktop.Abstractions.World.Treasure;
-using Carbon.Economy.Enchanting;
-using Carbon.Economy.Gems;
 using Carbon.Economy.Seasons;
-using Carbon.Maps.Farming;
 using Carbon.Progression.Achievements;
 using Carbon.Progression.Quests;
 
@@ -61,7 +58,10 @@ internal sealed class QuietFeatures :
 
     FarmPlotStore? IFarmingSession.Plots => null;
 
-    bool IFarmingSession.TryFarm(FarmActionKind action, int tileX, int tileY) => false;
+    bool IFarmingSession.TryPlant(int tileX, int tileY) => false;
+    bool IFarmingSession.TryWater(int tileX, int tileY) => false;
+    bool IFarmingSession.TryHarvest(int tileX, int tileY) => false;
+    bool IFarmingSession.TryClearPlot(int tileX, int tileY) => false;
 
     TreasureView ITreasureSession.View => default;
 
@@ -157,9 +157,14 @@ internal sealed class QuietFeatures :
 
     bool IForgeSession.TryUpgrade(ushort slotIndex, ushort protectionItemId) => false;
 
-    bool IForgeSession.TryEnchant(ushort slotIndex, EnchantAction action, ushort scrollItemId, byte lineIndex) => false;
+    bool IForgeSession.TryEnchant(ushort slotIndex, ushort scrollItemId) => false;
+    bool IForgeSession.TryCleanse(ushort slotIndex, ushort scrollItemId, byte lineIndex) => false;
+    bool IForgeSession.TryReroll(ushort slotIndex, ushort scrollItemId, byte lineIndex) => false;
 
-    bool IForgeSession.TrySocket(SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex) => false;
+    bool IForgeSession.TrySetGem(ushort slotIndex, byte socketIndex, ushort gemSlotIndex) => false;
+    bool IForgeSession.TryRemoveGem(ushort slotIndex, byte socketIndex) => false;
+    bool IForgeSession.TryCutGem(ushort slotIndex) => false;
+    bool IForgeSession.TryCombineGems(ushort slotIndex) => false;
 
     float IForgeSession.FeedbackTimer => 0f;
 

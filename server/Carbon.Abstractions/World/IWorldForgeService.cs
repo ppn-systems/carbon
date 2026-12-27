@@ -2,8 +2,6 @@
 
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Contracts.Items.Forge;
-using Carbon.Economy.Enchanting;
-using Carbon.Economy.Gems;
 using System.Threading.Tasks;
 
 namespace Carbon.Abstractions.World;
@@ -25,16 +23,24 @@ public interface IWorldForgeService
     /// </summary>
     ValueTask<WorldMutationOutcome> SubmitRepairItemAsync(ulong connectionId, ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue);
 
-    /// <summary>
-    /// Queues one Enchanting panel action at a forge (ADR-052): <paramref name="action"/> on the item in
-    /// <paramref name="slotIndex"/> with the scroll <paramref name="scrollItemId"/> (and line <paramref name="lineIndex"/>
-    /// for a cleanse or reroll). Completes after the next tick (ADR-017) with a packed <see cref="EnchantReceipt"/> in
-    /// <see cref="WorldMutationOutcome.Revision"/>.
-    /// </summary>
-    ValueTask<WorldMutationOutcome> SubmitEnchantItemAsync(ulong connectionId, ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex);
+    /// <summary>Queues an enchanting with the scroll; <see cref="WorldMutationOutcome.Revision"/> holds a packed <see cref="EnchantReceipt"/> after the next tick (ADR-017, ADR-052).</summary>
+    ValueTask<WorldMutationOutcome> SubmitEnchantAsync(ulong connectionId, ushort slotIndex, ushort expectedItemId, ushort scrollItemId);
 
-    /// <summary>
-    /// Queues one socket action at a forge (ADR-093, ADR-099). Completes after the next tick (ADR-017).
-    /// </summary>
-    ValueTask<WorldMutationOutcome> SubmitSocketItemAsync(ulong connectionId, SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex);
+    /// <summary>Queues the removal of one enchant line; <see cref="WorldMutationOutcome.Revision"/> holds a packed <see cref="EnchantReceipt"/> after the next tick (ADR-017, ADR-052).</summary>
+    ValueTask<WorldMutationOutcome> SubmitCleanseAsync(ulong connectionId, ushort slotIndex, ushort expectedItemId, ushort scrollItemId, byte lineIndex);
+
+    /// <summary>Queues a new roll of one enchant line; <see cref="WorldMutationOutcome.Revision"/> holds a packed <see cref="EnchantReceipt"/> after the next tick (ADR-017, ADR-052).</summary>
+    ValueTask<WorldMutationOutcome> SubmitRerollAsync(ulong connectionId, ushort slotIndex, ushort expectedItemId, ushort scrollItemId, byte lineIndex);
+
+    /// <summary>Queues the setting of a gem into a socket (ADR-093).</summary>
+    ValueTask<WorldMutationOutcome> SubmitSetGemAsync(ulong connectionId, ushort slotIndex, byte socketIndex, ushort gemSlotIndex);
+
+    /// <summary>Queues the removal of a gem from a socket (ADR-093).</summary>
+    ValueTask<WorldMutationOutcome> SubmitRemoveGemAsync(ulong connectionId, ushort slotIndex, byte socketIndex);
+
+    /// <summary>Queues the cutting of a rough gem (ADR-093).</summary>
+    ValueTask<WorldMutationOutcome> SubmitCutGemAsync(ulong connectionId, ushort slotIndex);
+
+    /// <summary>Queues the combining of equal gems (ADR-099).</summary>
+    ValueTask<WorldMutationOutcome> SubmitCombineGemsAsync(ulong connectionId, ushort slotIndex);
 }

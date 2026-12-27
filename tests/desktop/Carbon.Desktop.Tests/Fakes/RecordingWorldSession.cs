@@ -30,7 +30,6 @@ using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
-using Carbon.Maps.Farming;
 using Carbon.Maps.Streaming;
 using Carbon.Progression.Actors;
 using Carbon.Simulation.ECS;
@@ -175,7 +174,10 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
     public Carbon.Desktop.Abstractions.World.Bosses.IWorldBossSession WorldBoss => QuietFeatures.Instance;
 
-    public bool TryFarm(FarmActionKind action, int tileX, int tileY) => this.Record($"Farm({action},{tileX},{tileY})");
+    public bool TryPlant(int tileX, int tileY) => this.Record($"Plant({tileX},{tileY})");
+    public bool TryWater(int tileX, int tileY) => this.Record($"Water({tileX},{tileY})");
+    public bool TryHarvest(int tileX, int tileY) => this.Record($"Harvest({tileX},{tileY})");
+    public bool TryClearPlot(int tileX, int tileY) => this.Record($"ClearPlot({tileX},{tileY})");
 
     public Carbon.Desktop.Abstractions.World.ISkyView Sky => new RecordingSky(this);
 
@@ -508,8 +510,18 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
         public bool TryUpgrade(ushort slotIndex, ushort protectionItemId = 0) => owner.Record($"Upgrade({slotIndex},{protectionItemId})");
 
-        public bool TryEnchant(ushort slotIndex, global::Carbon.Economy.Enchanting.EnchantAction action, ushort scrollItemId, byte lineIndex) => false;
+        public bool TryEnchant(ushort slotIndex, ushort scrollItemId) => false;
 
-        public bool TrySocket(global::Carbon.Economy.Gems.SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex) => false;
+        public bool TryCleanse(ushort slotIndex, ushort scrollItemId, byte lineIndex) => false;
+
+        public bool TryReroll(ushort slotIndex, ushort scrollItemId, byte lineIndex) => false;
+
+        public bool TrySetGem(ushort slotIndex, byte socketIndex, ushort gemSlotIndex) => false;
+
+        public bool TryRemoveGem(ushort slotIndex, byte socketIndex) => false;
+
+        public bool TryCutGem(ushort slotIndex) => false;
+
+        public bool TryCombineGems(ushort slotIndex) => false;
     }
 }

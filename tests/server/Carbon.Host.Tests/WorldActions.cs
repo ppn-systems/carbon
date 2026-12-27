@@ -95,7 +95,14 @@ internal static class WorldActions
 
 
     public static ValueTask<WorldMutationOutcome> SubmitFarmActionAsync(this AuthoritativeWorld world, ulong connectionId, FarmActionKind action, int tileX, int tileY) =>
-        world.Features.FarmRequests.SubmitFarmActionAsync(connectionId, action, tileX, tileY);
+        action switch
+        {
+            FarmActionKind.Plant => world.Features.FarmRequests.SubmitPlantAsync(connectionId, tileX, tileY),
+            FarmActionKind.Water => world.Features.FarmRequests.SubmitWaterAsync(connectionId, tileX, tileY),
+            FarmActionKind.Harvest => world.Features.FarmRequests.SubmitHarvestAsync(connectionId, tileX, tileY),
+            FarmActionKind.Clear => world.Features.FarmRequests.SubmitClearPlotAsync(connectionId, tileX, tileY),
+            FarmActionKind.None or _ => throw new ArgumentOutOfRangeException(nameof(action)),
+        };
 
     public static OpStatus TryFarmAction(this AuthoritativeWorld world, ulong connectionId, FarmActionKind action, int tileX, int tileY) =>
         world.Features.FarmRequests.TryFarmAction(connectionId, action, tileX, tileY);
@@ -174,10 +181,23 @@ internal static class WorldActions
         world.Features.ForgeRequests.SubmitRepairItemAsync(connectionId, slotIndex, expectedItemId, steps, venue);
 
     public static ValueTask<WorldMutationOutcome> SubmitEnchantItemAsync(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex) =>
-        world.Features.ForgeRequests.SubmitEnchantItemAsync(connectionId, slotIndex, expectedItemId, action, scrollItemId, lineIndex);
+        action switch
+        {
+            EnchantAction.Enchant => world.Features.ForgeRequests.SubmitEnchantAsync(connectionId, slotIndex, expectedItemId, scrollItemId),
+            EnchantAction.Cleanse => world.Features.ForgeRequests.SubmitCleanseAsync(connectionId, slotIndex, expectedItemId, scrollItemId, lineIndex),
+            EnchantAction.Reroll => world.Features.ForgeRequests.SubmitRerollAsync(connectionId, slotIndex, expectedItemId, scrollItemId, lineIndex),
+            _ => throw new ArgumentOutOfRangeException(nameof(action)),
+        };
 
     public static ValueTask<WorldMutationOutcome> SubmitSocketItemAsync(this AuthoritativeWorld world, ulong connectionId, SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex) =>
-        world.Features.ForgeRequests.SubmitSocketItemAsync(connectionId, action, slotIndex, socketIndex, gemSlotIndex);
+        action switch
+        {
+            SocketAction.Insert => world.Features.ForgeRequests.SubmitSetGemAsync(connectionId, slotIndex, socketIndex, gemSlotIndex),
+            SocketAction.Remove => world.Features.ForgeRequests.SubmitRemoveGemAsync(connectionId, slotIndex, socketIndex),
+            SocketAction.Cut => world.Features.ForgeRequests.SubmitCutGemAsync(connectionId, slotIndex),
+            SocketAction.Combine => world.Features.ForgeRequests.SubmitCombineGemsAsync(connectionId, slotIndex),
+            _ => throw new ArgumentOutOfRangeException(nameof(action)),
+        };
 
     public static WorldMutationOutcome TryEnhanceInventoryItem(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, ushort protectionItemId) =>
         world.Features.EnhanceWork.Run(Command(

@@ -6,7 +6,6 @@ using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.Forge.C2S;
-using Carbon.Economy.Gems;
 using Carbon.Handlers.Internal;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
@@ -36,7 +35,7 @@ public sealed class GemHandlers
     [PacketTimeout(5_000)]
     public ValueTask HandleSetGemAsync(IPacketContext<SetGem> context) =>
         PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.SetGem, (connId, req) =>
-            _forge.Resolve(connId).SubmitSocketItemAsync(connId, SocketAction.Insert, req.SlotIndex, req.SocketIndex, req.GemSlotIndex));
+            _forge.Resolve(connId).SubmitSetGemAsync(connId, req.SlotIndex, req.SocketIndex, req.GemSlotIndex));
 
     /// <summary>Takes a gem out.</summary>
     [PacketOpcode(ItemOpCode.RemoveGem)]
@@ -45,7 +44,7 @@ public sealed class GemHandlers
     [PacketTimeout(5_000)]
     public ValueTask HandleRemoveGemAsync(IPacketContext<RemoveGem> context) =>
         PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.RemoveGem, (connId, req) =>
-            _forge.Resolve(connId).SubmitSocketItemAsync(connId, SocketAction.Remove, req.SlotIndex, req.SocketIndex, 0));
+            _forge.Resolve(connId).SubmitRemoveGemAsync(connId, req.SlotIndex, req.SocketIndex));
 
     /// <summary>Cuts a rough gem.</summary>
     [PacketOpcode(ItemOpCode.CutGem)]
@@ -54,7 +53,7 @@ public sealed class GemHandlers
     [PacketTimeout(5_000)]
     public ValueTask HandleCutGemAsync(IPacketContext<CutGem> context) =>
         PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.CutGem, (connId, req) =>
-            _forge.Resolve(connId).SubmitSocketItemAsync(connId, SocketAction.Cut, req.SlotIndex, 0, 0));
+            _forge.Resolve(connId).SubmitCutGemAsync(connId, req.SlotIndex));
 
     /// <summary>Combines gems.</summary>
     [PacketOpcode(ItemOpCode.CombineGems)]
@@ -63,5 +62,5 @@ public sealed class GemHandlers
     [PacketTimeout(5_000)]
     public ValueTask HandleCombineGemsAsync(IPacketContext<CombineGems> context) =>
         PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.CombineGems, (connId, req) =>
-            _forge.Resolve(connId).SubmitSocketItemAsync(connId, SocketAction.Combine, req.SlotIndex, 0, 0));
+            _forge.Resolve(connId).SubmitCombineGemsAsync(connId, req.SlotIndex));
 }

@@ -13,7 +13,6 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Economy.Enchanting;
-using Carbon.Economy.Gems;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Codec.DataFrames;
 using Nalix.Codec.Pooling;
@@ -56,39 +55,65 @@ internal sealed class AnvilRequests(
             status => _results.ApplyForgeReply(status, EnhancementOutcome.None, 0, 0, protectionConsumed: false));
     }
 
-    /// <summary>Sends an enchant request; the reply is recorded when it arrives.</summary>
-    public void SendEnchant(ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex)
+    /// <summary>Sends an enchanting; the reply is recorded when it arrives.</summary>
+    public void SendEnchant(ushort slotIndex, ushort expectedItemId, ushort scrollItemId)
     {
-        _began(PlayerAct.Reach);
-        ushort seq = _numbers.Next();
-        _ = action switch
-        {
-            EnchantAction.Enchant => this.EnchantAsync<EnchantItem>(action, slotIndex, lineIndex, p =>
-                (p.SlotIndex, p.ExpectedItemId, p.ScrollItemId, p.SequenceId) = (slotIndex, expectedItemId, scrollItemId, seq)),
-            EnchantAction.Cleanse => this.EnchantAsync<CleanseEnchant>(action, slotIndex, lineIndex, p =>
-                (p.SlotIndex, p.ExpectedItemId, p.ScrollItemId, p.LineIndex, p.SequenceId) =
-                    (slotIndex, expectedItemId, scrollItemId, lineIndex, seq)),
-            EnchantAction.Reroll => this.EnchantAsync<RerollEnchant>(action, slotIndex, lineIndex, p =>
-                (p.SlotIndex, p.ExpectedItemId, p.ScrollItemId, p.LineIndex, p.SequenceId) =
-                    (slotIndex, expectedItemId, scrollItemId, lineIndex, seq)),
-            _ => Task.CompletedTask,
-        };
+        ushort seq = this.Start();
+        _ = this.EnchantAsync<EnchantItem>(EnchantAction.Enchant, slotIndex, 0, p =>
+            (p.SlotIndex, p.ExpectedItemId, p.ScrollItemId, p.SequenceId) = (slotIndex, expectedItemId, scrollItemId, seq));
     }
 
-    public void SendSocket(SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex)
+    /// <summary>Sends a cleanse; the reply is recorded when it arrives.</summary>
+    public void SendCleanse(ushort slotIndex, ushort expectedItemId, ushort scrollItemId, byte lineIndex)
+    {
+        ushort seq = this.Start();
+        _ = this.EnchantAsync<CleanseEnchant>(EnchantAction.Cleanse, slotIndex, lineIndex, p =>
+            (p.SlotIndex, p.ExpectedItemId, p.ScrollItemId, p.LineIndex, p.SequenceId) =
+            (slotIndex, expectedItemId, scrollItemId, lineIndex, seq));
+    }
+
+    /// <summary>Sends a reroll; the reply is recorded when it arrives.</summary>
+    public void SendReroll(ushort slotIndex, ushort expectedItemId, ushort scrollItemId, byte lineIndex)
+    {
+        ushort seq = this.Start();
+        _ = this.EnchantAsync<RerollEnchant>(EnchantAction.Reroll, slotIndex, lineIndex, p =>
+            (p.SlotIndex, p.ExpectedItemId, p.ScrollItemId, p.LineIndex, p.SequenceId) =
+            (slotIndex, expectedItemId, scrollItemId, lineIndex, seq));
+    }
+
+    /// <summary>Sends the setting of a gem.</summary>
+    public void SendSetGem(ushort slotIndex, byte socketIndex, ushort gemSlotIndex)
+    {
+        ushort seq = this.Start();
+        _ = this.SocketAsync<SetGem>(MutationReplies.SetGem, p => (p.SlotIndex, p.SocketIndex, p.GemSlotIndex, p.SequenceId) = (slotIndex, socketIndex, gemSlotIndex, seq));
+    }
+
+    /// <summary>Sends the removal of a gem.</summary>
+    public void SendRemoveGem(ushort slotIndex, byte socketIndex)
+    {
+        ushort seq = this.Start();
+        _ = this.SocketAsync<RemoveGem>(MutationReplies.RemoveGem, p => (p.SlotIndex, p.SocketIndex, p.SequenceId) = (slotIndex, socketIndex, seq));
+    }
+
+    /// <summary>Sends the cutting of a rough gem.</summary>
+    public void SendCutGem(ushort slotIndex)
+    {
+        ushort seq = this.Start();
+        _ = this.SocketAsync<CutGem>(MutationReplies.CutGem, p => (p.SlotIndex, p.SequenceId) = (slotIndex, seq));
+    }
+
+    /// <summary>Sends the combining of gems.</summary>
+    public void SendCombineGems(ushort slotIndex)
+    {
+        ushort seq = this.Start();
+        _ = this.SocketAsync<CombineGems>(MutationReplies.CombineGems, p => (p.SlotIndex, p.SequenceId) = (slotIndex, seq));
+    }
+
+    // The player reaches to the anvil, and the request gets its number.
+    private ushort Start()
     {
         _began(PlayerAct.Reach);
-        ushort seq = _numbers.Next();
-        _ = action switch
-        {
-            SocketAction.Insert => this.SocketAsync<SetGem>(MutationReplies.SetGem, p =>
-                (p.SlotIndex, p.SocketIndex, p.GemSlotIndex, p.SequenceId) = (slotIndex, socketIndex, gemSlotIndex, seq)),
-            SocketAction.Remove => this.SocketAsync<RemoveGem>(MutationReplies.RemoveGem, p =>
-                (p.SlotIndex, p.SocketIndex, p.SequenceId) = (slotIndex, socketIndex, seq)),
-            SocketAction.Cut => this.SocketAsync<CutGem>(MutationReplies.CutGem, p => (p.SlotIndex, p.SequenceId) = (slotIndex, seq)),
-            SocketAction.Combine => this.SocketAsync<CombineGems>(MutationReplies.CombineGems, p => (p.SlotIndex, p.SequenceId) = (slotIndex, seq)),
-            _ => Task.CompletedTask,
-        };
+        return _numbers.Next();
     }
 
     private Task EnchantAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TRequest>(

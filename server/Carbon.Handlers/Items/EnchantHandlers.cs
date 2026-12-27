@@ -11,7 +11,6 @@ using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Items.Forge.C2S;
 using Carbon.Contracts.Items.Forge.S2C;
-using Carbon.Economy.Enchanting;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 using Nalix.Codec.Pooling;
@@ -46,8 +45,8 @@ public sealed class EnchantHandlers
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         EnchantItem request = context.Packet;
         ushort slotIndex = request.SlotIndex;
-        ValueTask<WorldMutationOutcome> asked = _forge.Resolve(connectionId).SubmitEnchantItemAsync(
-            connectionId, slotIndex, request.ExpectedItemId, EnchantAction.Enchant, request.ScrollItemId, 0);
+        ValueTask<WorldMutationOutcome> asked = _forge.Resolve(connectionId).SubmitEnchantAsync(
+            connectionId, slotIndex, request.ExpectedItemId, request.ScrollItemId);
         return ReplyAsync(context.Sender, asked, slotIndex, context.CancellationToken);
     }
 
@@ -63,8 +62,8 @@ public sealed class EnchantHandlers
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         CleanseEnchant request = context.Packet;
         ushort slotIndex = request.SlotIndex;
-        ValueTask<WorldMutationOutcome> asked = _forge.Resolve(connectionId).SubmitEnchantItemAsync(
-            connectionId, slotIndex, request.ExpectedItemId, EnchantAction.Cleanse, request.ScrollItemId, request.LineIndex);
+        ValueTask<WorldMutationOutcome> asked = _forge.Resolve(connectionId).SubmitCleanseAsync(
+            connectionId, slotIndex, request.ExpectedItemId, request.ScrollItemId, request.LineIndex);
         return ReplyAsync(context.Sender, asked, slotIndex, context.CancellationToken);
     }
 
@@ -80,8 +79,8 @@ public sealed class EnchantHandlers
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         RerollEnchant request = context.Packet;
         ushort slotIndex = request.SlotIndex;
-        ValueTask<WorldMutationOutcome> asked = _forge.Resolve(connectionId).SubmitEnchantItemAsync(
-            connectionId, slotIndex, request.ExpectedItemId, EnchantAction.Reroll, request.ScrollItemId, request.LineIndex);
+        ValueTask<WorldMutationOutcome> asked = _forge.Resolve(connectionId).SubmitRerollAsync(
+            connectionId, slotIndex, request.ExpectedItemId, request.ScrollItemId, request.LineIndex);
         return ReplyAsync(context.Sender, asked, slotIndex, context.CancellationToken);
     }
 

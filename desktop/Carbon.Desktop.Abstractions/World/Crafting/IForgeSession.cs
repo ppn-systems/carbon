@@ -1,8 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Items.Forge;
-using Carbon.Economy.Enchanting;
-using Carbon.Economy.Gems;
 
 namespace Carbon.Desktop.Abstractions.World.Crafting;
 
@@ -12,11 +10,26 @@ public interface IForgeSession
     /// <summary>Asks for an upgrade of the item in a bag slot, guarded by a protection item unless it is zero.</summary>
     bool TryUpgrade(ushort slotIndex, ushort protectionItemId = 0);
 
-    /// <summary>Asks for an enchanting action on the item in a bag slot (ADR-052).</summary>
-    bool TryEnchant(ushort slotIndex, EnchantAction action, ushort scrollItemId, byte lineIndex);
+    /// <summary>Asks to enchant the item in a bag slot with a scroll (ADR-052).</summary>
+    bool TryEnchant(ushort slotIndex, ushort scrollItemId);
 
-    /// <summary>Asks for a socketing action on the item in a bag slot (ADR-093).</summary>
-    bool TrySocket(SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex);
+    /// <summary>Asks to take one enchant line off the item (ADR-052).</summary>
+    bool TryCleanse(ushort slotIndex, ushort scrollItemId, byte lineIndex);
+
+    /// <summary>Asks to roll one enchant line of the item again (ADR-052).</summary>
+    bool TryReroll(ushort slotIndex, ushort scrollItemId, byte lineIndex);
+
+    /// <summary>Asks to set a gem of the bag into a socket of the item (ADR-093).</summary>
+    bool TrySetGem(ushort slotIndex, byte socketIndex, ushort gemSlotIndex);
+
+    /// <summary>Asks to take the gem out of a socket (ADR-093).</summary>
+    bool TryRemoveGem(ushort slotIndex, byte socketIndex);
+
+    /// <summary>Asks to cut the rough gem in a bag slot (ADR-093).</summary>
+    bool TryCutGem(ushort slotIndex);
+
+    /// <summary>Asks to combine gems equal to the one in a bag slot (ADR-099).</summary>
+    bool TryCombineGems(ushort slotIndex);
 
     /// <summary>Gets the seconds the last upgrade result still shows.</summary>
     float FeedbackTimer { get; }

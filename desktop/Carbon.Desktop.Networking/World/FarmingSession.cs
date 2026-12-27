@@ -14,9 +14,7 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Farming;
-using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Maps.Farming;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Codec.DataFrames;
 using Nalix.Codec.Pooling;
@@ -58,23 +56,34 @@ internal sealed class FarmingSession(PacketOutbox outbox, SessionFeedback feedba
     /// <summary>Forgets every plot: the world is gone.</summary>
     public void Reset() => this.Plots.Reset();
 
-    /// <summary>Sends a farm action; the plot push shows what happened.</summary>
-    public bool TryFarm(FarmActionKind action, int tileX, int tileY)
+    /// <inheritdoc/>
+    public bool TryPlant(int tileX, int tileY) =>
+        this.Ask<PlantCrop>(PlayerAct.Sow, tileX, tileY, p => (p.TileX, p.TileY) = (tileX, tileY), MutationReplies.PlantCrop);
+
+    /// <inheritdoc/>
+    public bool TryWater(int tileX, int tileY) =>
+        this.Ask<WaterPlot>(PlayerAct.Pour, tileX, tileY, p => (p.TileX, p.TileY) = (tileX, tileY), MutationReplies.WaterPlot);
+
+    /// <inheritdoc/>
+    public bool TryHarvest(int tileX, int tileY) =>
+        this.Ask<HarvestPlot>(PlayerAct.Pluck, tileX, tileY, p => (p.TileX, p.TileY) = (tileX, tileY), MutationReplies.HarvestPlot);
+
+    /// <inheritdoc/>
+    public bool TryClearPlot(int tileX, int tileY) =>
+        this.Ask<ClearPlot>(PlayerAct.Till, tileX, tileY, p => (p.TileX, p.TileY) = (tileX, tileY), MutationReplies.ClearPlot);
+
+    // Sends one farm verb; the plot push shows what happened.
+    private bool Ask<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(
+        PlayerAct act, int tileX, int tileY, Action<TPacket> fill, Func<MutationResult, bool> reply)
+        where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
     {
         if (_outbox.Ready is not TcpSession tcp)
         {
             return false;
         }
 
-        _began(OwnActs.OfFarm(action), tileX, tileY);
-        _ = action switch
-        {
-            FarmActionKind.Plant => this.SendAsync<PlantCrop>(tcp, p => (p.TileX, p.TileY) = (tileX, tileY), MutationReplies.PlantCrop),
-            FarmActionKind.Water => this.SendAsync<WaterPlot>(tcp, p => (p.TileX, p.TileY) = (tileX, tileY), MutationReplies.WaterPlot),
-            FarmActionKind.Harvest => this.SendAsync<HarvestPlot>(tcp, p => (p.TileX, p.TileY) = (tileX, tileY), MutationReplies.HarvestPlot),
-            FarmActionKind.Clear => this.SendAsync<ClearPlot>(tcp, p => (p.TileX, p.TileY) = (tileX, tileY), MutationReplies.ClearPlot),
-            FarmActionKind.None or _ => Task.CompletedTask,
-        };
+        _began(act, tileX, tileY);
+        _ = this.SendAsync<TPacket>(tcp, fill, reply);
         return true;
     }
 
