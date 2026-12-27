@@ -134,7 +134,7 @@ internal sealed class WorldFeatures
     public required BagSpoilage Spoilage { get; init; }
 
     public required SurvivalEvents SurvivalEvents { get; init; }
-    public required PlayerDeathService Death { get; init; }
+    public required PlayerDeath Death { get; init; }
     public required BoutService Bouts { get; init; }
     public required OxygenService Oxygen { get; init; }
     public required MonsterBirths MonsterBirths { get; init; }

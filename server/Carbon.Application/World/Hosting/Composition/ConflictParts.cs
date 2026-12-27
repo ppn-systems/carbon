@@ -12,10 +12,14 @@ internal sealed class ConflictParts
     public ConflictParts(WorldBlueprint built)
     {
 
-        Death.ArenaFallen arenaFallen = new(built.Arena.Tower.Fates, built.Arena.Rift.Fates);
-        this.Death = new Death.PlayerDeathService(
-            built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.Outbound, built.Ground.BagReplicator, built.Ground.Tables, built.Ground.ActorsByNetworkId, built.Character.StatusEffects, built.Character.SaveHolds,
-            built.Character.Commerce, built.Character.ProgressionService, built.Defence.Duels, built.Ground.Traits.IsRift, built.Ground.Clock, built.Character.Changes, built.Environment.Rest, built.Creature.Aggro, built.Environment.Revival, built.Arena.Warfield, arenaFallen, built.Hand.Protection);
+        this.RevivalPrice = new(built.Ground.Tables);
+        this.Death = new Death.PlayerDeath(
+            new Death.FallSettlement(built.Arena.Warfield, built.Defence.Duels, built.Arena.Tower.Fates, built.Arena.Rift.Fates),
+            new Death.DeathEndings(built.Hand.Protection, built.Environment.Meals, built.Environment.Rest),
+            built.Environment.FallenBody,
+            new Death.DeathGold(built.Character.SaveHolds, built.Character.Commerce, built.Character.ProgressionService),
+            new Death.DeathNotice(built.Ground.Outbound, built.Ground.ActorsByNetworkId, built.Ground.Tables, this.RevivalPrice),
+            built.Character.Changes);
 
         this.Bouts = new Bouts.BoutService(
             built.Ground.Simulation, built.Character.Combat, built.Character.StatusEffects, built.Character.EnchantHooks, built.Character.ProgressionService, built.Defence.Duels, built.Ground.Clock, built.Character.Combat, built.Arena.Warfield, built.Environment.Interruption, built.Hand.Mounts);
@@ -57,7 +61,9 @@ internal sealed class ConflictParts
 
     internal BoutService Bouts { get; }
 
-    internal PlayerDeathService Death { get; }
+    internal PlayerDeath Death { get; }
+
+    internal Death.RevivalPrice RevivalPrice { get; }
 
     internal Combat.MonsterDeath Deaths { get; }
 

@@ -20,7 +20,7 @@ internal sealed class RiftParts
 
         WorldTicks ticks = new(built.Ground.Clock, built.Dependencies.TickRate);
         RiftRuns runs = new(built.Dependencies.TileSize);
-        RiftBodies bodies = new(built.Ground.Simulation, built.Character.StatusEffects, built.Environment.Revival, built.Creature.Aggro);
+        RiftBodies bodies = new(built.Ground.Simulation, built.Character.StatusEffects, built.Environment.Revival, built.Environment.FallenBody);
         this.Fates = new RiftFates(runs, bodies, built.Ground.Tables, ticks);
         this.Effects = new RiftModifierEffects(built.Ground.Simulation, runs, this.Fates, ticks);
         this.Waves = new RiftWaves(arenas, built.Ground.Entropy, ticks, this.Effects);

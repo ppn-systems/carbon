@@ -259,7 +259,7 @@ internal static class WorldActions
         world.Features.SurvivalRequests.TrySetResting(connectionId, rest);
 
     public static OpStatus TryRespawn(this AuthoritativeWorld world, ulong connectionId, RespawnMode mode = RespawnMode.Sanctuary) =>
-        world.Features.Death.TryRespawn(connectionId, mode);
+        world.Features.SurvivalRequests.TryRespawn(connectionId, mode);
 
     public static OpStatus EnqueueAttackInput(this WorldDirectory worlds, ulong connectionId, ulong targetNetworkId, Vector2 aimWorldPosition, byte abilitySlot) =>
         worlds.ResolveForConnection(connectionId).EnqueueAttackInput(connectionId, targetNetworkId, aimWorldPosition, abilitySlot);

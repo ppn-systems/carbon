@@ -15,7 +15,7 @@ namespace Carbon.Application.World.Needs;
 internal sealed class Starvation(
     WorldSimulation simulation,
     ICharacterChanges characters,
-    PlayerDeathService death,
+    PlayerDeath death,
     BoutService bouts,
     CombatService hits)
 {

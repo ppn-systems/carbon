@@ -33,7 +33,7 @@ internal sealed class StatusPulseService
     private readonly NeedsService _needs;
     private readonly OutboundTickBuffer _outbound;
     private readonly ICharacterChanges _characters;
-    private readonly PlayerDeathService _death;
+    private readonly PlayerDeath _death;
     private readonly CombatService _hits;
     private readonly BoutService _bouts;
     private readonly MonsterDeath _monsters;
@@ -48,7 +48,7 @@ internal sealed class StatusPulseService
         NeedsService needs,
         OutboundTickBuffer outbound,
         ICharacterChanges characters,
-        PlayerDeathService death,
+        PlayerDeath death,
         CombatService hits,
         BoutService bouts,
         MonsterDeath monsters)

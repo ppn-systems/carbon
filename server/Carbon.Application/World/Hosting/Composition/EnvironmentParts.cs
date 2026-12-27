@@ -87,6 +87,7 @@ internal sealed class EnvironmentParts
         this.Interruption = new(this.Meals, this.FishingLines, this.Rest);
         this.Spoilage = new(built.Ground.Players, built.Character.Needs, built.Ground.BagReplicator, built.Character.Changes);
 
+        this.FallenBody = new Death.FallenBody(built.Ground.Simulation, built.Creature.Aggro, built.Character.StatusEffects);
         this.Revival = new Death.PlayerRevival(
             built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.WorldKind, this.Meals, this.Rest, built.Character.Needs,
             built.Character.Changes);
@@ -109,6 +110,8 @@ internal sealed class EnvironmentParts
     internal PlayerRest Rest { get; }
 
     internal Death.PlayerRevival Revival { get; }
+
+    internal Death.FallenBody FallenBody { get; }
 
     internal BagSpoilage Spoilage { get; }
 

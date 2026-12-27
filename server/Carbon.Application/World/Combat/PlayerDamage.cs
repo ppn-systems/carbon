@@ -21,7 +21,7 @@ internal sealed class PlayerDamage(
     CharacterProgressionService progression,
     CombatService combat,
     BlowToll toll,
-    PlayerDeathService death,
+    PlayerDeath death,
     SurvivedBlow survived)
 {
     /// <summary>Hurts a player: <paramref name="targetEntity"/> is the entity that stands for them.</summary>
