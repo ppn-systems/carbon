@@ -69,7 +69,7 @@ public static class ForgeEnhancer
 
         if (protectionItemId != 0U)
         {
-            if (!rules.Enhancement.TryGetProtection(protectionItemId, out EnhancementProtection scroll) || !scroll.AppliesTo(step))
+            if (!rules.Enhancement.TryGetProtectionFor(protectionItemId, step, out EnhancementProtection scroll))
             {
                 return ForgeReadiness.ScrollMisfit;
             }

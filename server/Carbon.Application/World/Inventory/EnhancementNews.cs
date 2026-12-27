@@ -20,39 +20,32 @@ internal sealed class EnhancementNews(
 {
     private readonly List<ulong> _audience = new(64);
 
-    /// <summary>Records the deed of each success and grants what they teach, as for as many single attempts.</summary>
+    /// <summary>Records the deed of the level won and grants what it teaches.</summary>
     public void EarnedLocked(PlayerState state, ForgeSeriesReport report)
     {
-        for (int i = 0; i < report.Successes; i++)
+        if (report.Net != EnhancementOutcome.Success)
         {
-            deeds.RecordDeed(state, AchievementDeed.ItemEnhanced, report.ItemId);
+            return;
         }
 
-        if (report.Experience > 0U)
-        {
-            power.Grant(state, report.Experience);
-        }
+        deeds.RecordDeed(state, AchievementDeed.ItemEnhanced, report.ItemId);
+        power.Grant(state, report.Experience);
     }
 
-    /// <summary>Tells the quests of each success.</summary>
+    /// <summary>Tells the quests of the level won.</summary>
     public void MarkedLocked(PlayerState state, ForgeSeriesReport report)
     {
-        if (report.Successes > 0)
+        if (report.Net == EnhancementOutcome.Success)
         {
-            deeds.RecordQuestDeed(state, PlayerDeed.Enhance, 0U, report.Successes);
+            deeds.RecordQuestDeed(state, PlayerDeed.Enhance, 0U, 1);
         }
     }
 
     /// <summary>Tells everyone, once, of how a series ended: a great level reached or a broken item.</summary>
     public void AnnounceLocked(PlayerState state, ForgeSeriesReport report)
     {
-        (EnhancementOutcome outcome, byte level) = report.Stop switch
-        {
-            SeriesStop.Reached => (EnhancementOutcome.Success, report.LevelAfter),
-            SeriesStop.Broken => (EnhancementOutcome.Destroyed, report.LastPreviousLevel),
-            SeriesStop.None or SeriesStop.CountUsed or SeriesStop.ShortOfGold or SeriesStop.ShortOfMaterial or
-                SeriesStop.ShortOfProtection or _ => (EnhancementOutcome.None, (byte)0),
-        };
+        EnhancementOutcome outcome = report.Net;
+        byte level = outcome == EnhancementOutcome.Destroyed ? report.LastPreviousLevel : report.LevelAfter;
         if (!tables.ItemRules.Enhancement.IsAnnounced(outcome, level))
         {
             return;

@@ -44,10 +44,10 @@ public sealed class ForgeSeriesReport
     /// <summary>Gets the protection scrolls spent.</summary>
     public int ScrollsSpent { get; private set; }
 
-    /// <summary>Gets the attempts that raised the item a level, also those that only won a dropped level back.</summary>
-    public int Successes { get; private set; }
+    /// <summary>Gets what the series as a whole did to the item.</summary>
+    public EnhancementOutcome Net => ForgeSeries.NetOutcome(this.Stop, this.LevelBefore, this.LevelAfter);
 
-    /// <summary>Gets the experience those successes earn.</summary>
+    /// <summary>Gets the experience the level won earns.</summary>
     public uint Experience { get; private set; }
 
     /// <summary>Gets why the series ended.</summary>
@@ -69,7 +69,6 @@ public sealed class ForgeSeriesReport
         this.Attempts = 0;
         this.GoldSpent = 0L;
         this.ScrollsSpent = 0;
-        this.Successes = 0;
         this.Experience = 0U;
         this.Stop = SeriesStop.None;
     }
@@ -86,8 +85,7 @@ public sealed class ForgeSeriesReport
         this.ScrollsSpent += attempt.ProtectionConsumed ? 1 : 0;
         if (attempt.Outcome == EnhancementOutcome.Success)
         {
-            this.Successes++;
-            this.Experience += ForgeEnhancer.ExperienceFor(attempt.NewLevel);
+            this.Experience = ForgeEnhancer.ExperienceFor(attempt.NewLevel);
         }
 
         ReadOnlySpan<RecipeIngredient> taken = step.MaterialSpan;

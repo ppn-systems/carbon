@@ -205,7 +205,7 @@ public sealed class ForgeEnhancementWorldTests
     }
 
     [Fact]
-    public async Task TryEnhanceSeries_ThatDropsAndClimbsBack_CountsEverySuccessAndAnnouncesTheEndOnce()
+    public async Task TryEnhanceSeries_ThatDropsAndClimbsBack_StopsAtTheLevelWonBackAndCountsItOnce()
     {
         using WorldFixture f = await WorldFixture.CreateAsync().ConfigureAwait(true);
         AchievementProbe achievements = new();
@@ -223,20 +223,21 @@ public sealed class ForgeEnhancementWorldTests
         f.World.StepFixedTick();
 
         ForgeSeriesReport report = new();
-        uint successes = 0U;
-        for (ushort s = 0; s < swords && !(report.Stop == SeriesStop.Reached && report.Successes >= 2); s++)
+        uint won = 0U;
+        for (ushort s = 0; s < swords && !(report.Stop == SeriesStop.Reached && report.Attempts > 1); s++)
         {
             f.Sink.Announcements.Clear();
             f.World.TryEnhanceSeries(Smith, s, 0, 100, report).Status.Should().Be(OpStatus.Ok);
             f.World.StepFixedTick();
-            successes += (uint)report.Successes;
+            won += report.Net == EnhancementOutcome.Success ? 1U : 0U;
         }
 
         report.Stop.Should().Be(SeriesStop.Reached, "a fixed test secret reaches a series that drops and climbs back within a dozen swords");
-        report.Successes.Should().BeGreaterThanOrEqualTo(2);
-        f.Sink.Announcements.Should().ContainSingle("the level won back on the way is not told, only the one the series ended at")
-            .Which.Level.Should().Be(8);
-        (await achievements.CountAsync(smith.Id, AchievementCounter.Enhanced).ConfigureAwait(true)).Should().Be(successes, "as for as many single presses");
+        report.Attempts.Should().BeGreaterThan(1);
+        report.LevelAfter.Should().Be(report.LevelBefore);
+        f.Sink.Announcements.Should().ContainSingle("the level won back ends the series and is told as a single press would")
+            .Which.Level.Should().Be(7);
+        (await achievements.CountAsync(smith.Id, AchievementCounter.Enhanced).ConfigureAwait(true)).Should().Be(won, "as for the press that raised it");
     }
 
     [Fact]

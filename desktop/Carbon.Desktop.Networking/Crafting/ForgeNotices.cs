@@ -42,9 +42,9 @@ internal sealed class ForgeNotices(LocalAvatar avatar, SyncedItemCatalog items, 
         ushort itemId = series.ItemId;
         byte newLevel = series.NewLevel;
         bool protectionConsumed = series.ProtectionConsumed;
-        if (outcome is EnhancementOutcome.Success or EnhancementOutcome.Downgrade)
+        if (outcome != EnhancementOutcome.Destroyed)
         {
-            _news.NoteForgeLocked(itemId, newLevel, rose: outcome == EnhancementOutcome.Success);
+            _news.NoteForgeLocked(itemId, series.PreviousLevel, newLevel);
         }
 
         string name = _items.GetDisplayName(itemId);

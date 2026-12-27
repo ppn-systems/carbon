@@ -14,7 +14,7 @@ public enum SeriesStop : byte
     /// <summary>Every attempt asked for was made.</summary>
     CountUsed = 1,
 
-    /// <summary>What the series was after was reached.</summary>
+    /// <summary>An attempt raised the piece a level.</summary>
     Reached = 2,
 
     /// <summary>The thing worked on broke.</summary>

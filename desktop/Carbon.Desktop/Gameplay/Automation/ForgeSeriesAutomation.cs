@@ -50,9 +50,16 @@ internal sealed class ForgeSeriesAutomation(IWorldSession session, ForgeWindow w
         }
 
         int chip = AttemptChoice.Counts.IndexOf(_attempts);
+        if (chip < 0)
+        {
+            Console.WriteLine($"[ForgeSeries] x{_attempts} is no chip: 1, 10 or 100");
+            _done = frame;
+            return;
+        }
+
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
         _serial = session.Forge.ForgeResultSerial;
-        this.Click(EnhanceLayout.GetAttemptRect(ox, oy, Math.Max(0, chip)));
+        this.Click(EnhanceLayout.GetAttemptRect(ox, oy, chip));
         for (int press = 0; press < (options.ForgeSeriesAsk ? 1 : 2) && !_sent; press++)
         {
             this.Click(EnhanceLayout.GetButtonRect(ox, oy));

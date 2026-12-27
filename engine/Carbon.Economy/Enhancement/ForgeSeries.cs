@@ -52,25 +52,29 @@ public static class ForgeSeries
 
         ItemSlot target = inventory.GetSlot(order.SlotIndex);
         report.Begin(target.ItemId, ItemEnhancementPolicy.GetUpgradeLevel(in target));
-        ForgeSeriesStep step = new(rules, wallet, inventory, order, key, tick, ownerId, nonce, report);
-        SeriesStop stop = AttemptSeries.Run(order.MaxAttempts, ref step, out int attempts);
-        nonce = step.Nonce;
-        if (attempts == 0)
+        ForgeReadiness first = ForgeEnhancer.Examine(rules, wallet, inventory, order.SlotIndex, order.ProtectionItemId, out _, out _);
+        if (first != ForgeReadiness.Ready)
         {
-            return step.Refusal is ForgeReadiness.NotForgeable or ForgeReadiness.ScrollMisfit ? OpStatus.Invalid : OpStatus.Conflict;
+            return first is ForgeReadiness.NotForgeable or ForgeReadiness.ScrollMisfit ? OpStatus.Invalid : OpStatus.Conflict;
         }
 
+        ForgeSeriesStep step = new(rules, wallet, inventory, order, key, tick, ownerId, nonce, report);
+        SeriesStop stop = AttemptSeries.Run(order.MaxAttempts, ref step, out _);
+        nonce = step.Nonce;
         report.End(stop);
         return OpStatus.Ok;
     }
 
-    /// <summary>What a series as a whole did to the item, as one outcome: what the window plays once.</summary>
+    /// <summary>
+    /// What a series as a whole did to the item, as one outcome: what the window plays once. A level won back after a drop
+    /// is a success.
+    /// </summary>
     /// <param name="stop">Why it ended.</param>
     /// <param name="levelBefore">Level before it.</param>
     /// <param name="levelAfter">Level after it.</param>
     public static EnhancementOutcome NetOutcome(SeriesStop stop, byte levelBefore, byte levelAfter) =>
         stop == SeriesStop.Broken ? EnhancementOutcome.Destroyed
-        : levelAfter > levelBefore ? EnhancementOutcome.Success
+        : stop == SeriesStop.Reached ? EnhancementOutcome.Success
         : levelAfter < levelBefore ? EnhancementOutcome.Downgrade
         : EnhancementOutcome.NoChange;
 }

@@ -68,7 +68,7 @@ public sealed class ForgeSeriesTests
                 gold += attempt.GoldSpent;
                 last = attempt.Outcome;
                 experience += attempt.Outcome == EnhancementOutcome.Success ? ForgeEnhancer.ExperienceFor(attempt.NewLevel) : 0U;
-                if (attempt.IsDestroyed || attempt.NewLevel > level)
+                if (attempt.IsDestroyed || attempt.Outcome == EnhancementOutcome.Success)
                 {
                     break;
                 }
@@ -114,12 +114,23 @@ public sealed class ForgeSeriesTests
     }
 
     [Fact]
-    public void Run_ADroppedLevelWonBack_DoesNotEndTheSeries()
+    public void Run_ADroppedLevelWonBack_EndsTheSeries()
     {
-        ForgeSeriesReport report = Find(6, 0U, 100, r => r.Successes >= 2);
+        ForgeSeriesReport report = Find(6, 0U, 100, r => r.Stop == SeriesStop.Reached && r.LevelAfter == r.LevelBefore);
 
-        report.Stop.Should().Be(SeriesStop.Reached);
-        report.LevelAfter.Should().Be(7, "the series ends only above the level it began at");
+        report.Attempts.Should().BeGreaterThan(1, "a drop alone does not end it");
+        report.LastPreviousLevel.Should().Be(5);
+        report.Net.Should().Be(EnhancementOutcome.Success, "a level rose");
+        report.Experience.Should().Be(ForgeEnhancer.ExperienceFor(6));
+    }
+
+    [Fact]
+    public void Run_ADropAlone_DoesNotEndTheSeries()
+    {
+        ForgeSeriesReport report = Find(6, 0U, 2, r => r.Stop == SeriesStop.CountUsed && r.LevelAfter < r.LevelBefore);
+
+        report.Attempts.Should().Be(2);
+        report.Net.Should().Be(EnhancementOutcome.Downgrade);
     }
 
     [Fact]
@@ -262,6 +273,8 @@ public sealed class ForgeSeriesTests
     [Theory]
     [InlineData(SeriesStop.Broken, (byte)9, (byte)0, EnhancementOutcome.Destroyed)]
     [InlineData(SeriesStop.Reached, (byte)6, (byte)7, EnhancementOutcome.Success)]
+    [InlineData(SeriesStop.Reached, (byte)6, (byte)6, EnhancementOutcome.Success)]
+    [InlineData(SeriesStop.Reached, (byte)8, (byte)7, EnhancementOutcome.Success)]
     [InlineData(SeriesStop.CountUsed, (byte)6, (byte)5, EnhancementOutcome.Downgrade)]
     [InlineData(SeriesStop.ShortOfGold, (byte)6, (byte)6, EnhancementOutcome.NoChange)]
     public void NetOutcome_IsWhatTheSeriesAsAWholeDid(SeriesStop stop, byte before, byte after, EnhancementOutcome expected) =>

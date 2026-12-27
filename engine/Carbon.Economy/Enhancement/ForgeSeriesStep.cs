@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Series;
@@ -12,7 +13,8 @@ namespace Carbon.Economy.Enhancement;
 
 /// <summary>
 /// One attempt of a forge series (ADR-197 D2): each rolls on a stream of its own, the picked scroll is spent only where it
-/// applies, and the series ends when the item rises above where it began or breaks.
+/// applies, and the series ends when an attempt raises the item a level or breaks it. <see cref="ForgeSeries"/> has
+/// checked the first attempt before.
 /// </summary>
 internal struct ForgeSeriesStep(
     ItemRules rules, Wallet wallet, InventoryContainer inventory, ForgeSeriesOrder order, GameplayKey key, ulong tick, ulong ownerId,
@@ -21,29 +23,19 @@ internal struct ForgeSeriesStep(
     /// <summary>Gets the number of the last roll stream taken.</summary>
     public ulong Nonce { get; private set; } = nonce;
 
-    /// <summary>Gets why the first attempt was refused, when it was.</summary>
-    public ForgeReadiness Refusal { get; private set; }
-
-    public SeriesStop Shortage()
+    public readonly SeriesStop Shortage()
     {
         ForgeReadiness readiness = ForgeEnhancer.Examine(
             rules, wallet, inventory, order.SlotIndex, this.ScrollForNext(), out _, out _);
-        if (readiness == ForgeReadiness.Ready)
-        {
-            return SeriesStop.None;
-        }
-
-        if (report.Attempts == 0)
-        {
-            this.Refusal = readiness;
-        }
-
         return readiness switch
         {
+            ForgeReadiness.Ready => SeriesStop.None,
             ForgeReadiness.ShortOfGold => SeriesStop.ShortOfGold,
-            ForgeReadiness.ShortOfProtection => SeriesStop.ShortOfProtection,
             ForgeReadiness.ShortOfMaterial => SeriesStop.ShortOfMaterial,
-            ForgeReadiness.Ready or ForgeReadiness.NotForgeable or ForgeReadiness.ScrollMisfit or _ => SeriesStop.CountUsed,
+            ForgeReadiness.ShortOfProtection => SeriesStop.ShortOfProtection,
+            // An item an attempt left unraised can be forged again, and a scroll that does not apply is not taken.
+            ForgeReadiness.NotForgeable or ForgeReadiness.ScrollMisfit or _ =>
+                throw new InvalidOperationException($"A forge series cannot go on from {readiness}."),
         };
     }
 
@@ -56,24 +48,17 @@ internal struct ForgeSeriesStep(
         ForgeAttempt attempt = ForgeEnhancer.TryEnhance(rules, wallet, inventory, order.SlotIndex, scroll, ref random, tick);
         report.Add(in attempt, row!);
         return attempt.IsDestroyed ? SeriesStop.Broken
-            : attempt.NewLevel > report.LevelBefore ? SeriesStop.Reached
+            : attempt.Outcome == EnhancementOutcome.Success ? SeriesStop.Reached
             : SeriesStop.None;
     }
 
-    // The first attempt takes the scroll as picked, so that a scroll that cannot apply is refused; later ones spend it
-    // only on the rows it can change something on (a dropped item may stand where nothing can be lost).
+    // A dropped item may stand where the scroll has nothing to keep: that attempt runs without it.
     private readonly uint ScrollForNext()
     {
-        if (order.ProtectionItemId == 0U || report.Attempts == 0)
-        {
-            return order.ProtectionItemId;
-        }
-
         ItemSlot target = inventory.GetSlot(order.SlotIndex);
         return ItemEnhancementPolicy.TryGetStep(rules, in target, out EnhancementStep? row) &&
-            rules.Enhancement.TryGetProtection(order.ProtectionItemId, out EnhancementProtection protection) &&
-            !protection.AppliesTo(row)
-                ? 0U
-                : order.ProtectionItemId;
+            rules.Enhancement.TryGetProtectionFor(order.ProtectionItemId, row, out _)
+                ? order.ProtectionItemId
+                : 0U;
     }
 }
