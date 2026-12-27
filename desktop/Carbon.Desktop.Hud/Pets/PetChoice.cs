@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Entities.Pets;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Pets;
@@ -74,16 +73,16 @@ internal sealed class PetChoice(TimeProvider time)
         if (target == PetTarget.Primary)
         {
             _release.Reset();
-            _ = world.Pets.TrySend(pets.ActiveSlot == this.Selected ? PetAction.Dismiss : PetAction.Summon, slot, 0);
+            _ = pets.ActiveSlot == this.Selected ? world.Pets.TryDismiss() : world.Pets.TrySummon(slot);
         }
         else if (target == PetTarget.Feed && !Held(world).IsEmpty)
         {
             _release.Reset();
-            _ = world.Pets.TrySend(PetAction.Feed, slot, world.SelectedHotbarSlot);
+            _ = world.Pets.TryFeed(slot, world.SelectedHotbarSlot);
         }
         else if (target == PetTarget.Release && _release.Press(_chosen, this.Now))
         {
-            _ = world.Pets.TrySend(PetAction.Release, slot, 0);
+            _ = world.Pets.TryRelease(slot);
         }
     }
 

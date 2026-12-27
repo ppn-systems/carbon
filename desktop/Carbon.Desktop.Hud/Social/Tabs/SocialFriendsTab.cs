@@ -4,8 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Social;
-using Carbon.Contracts.Social.Friends;
-using Carbon.Contracts.Social.Guilds;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Hud.Codex;
@@ -77,7 +75,7 @@ internal sealed class SocialFriendsTab : ISocialPage
         if (target.Length > 0)
         {
             // The name stays until the server accepts it, so a wrong one can be corrected.
-            _ = social.TryFriend(FriendAction.Request, target);
+            _ = social.FriendRequests.TryRequest(target);
         }
     }
 
@@ -316,7 +314,7 @@ internal sealed class SocialFriendsTab : ISocialPage
         }
         else if (canInvite && guild.Contains(mouse))
         {
-            _ = frame.Social.TryGuild(GuildAction.Invite, chosen.Name);
+            _ = frame.Social.GuildRequests.TryInvite(chosen.Name);
         }
         else if (remove.Contains(mouse))
         {

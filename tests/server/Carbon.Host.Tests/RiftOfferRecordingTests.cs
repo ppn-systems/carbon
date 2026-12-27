@@ -11,7 +11,6 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Adventures.Rifts;
-using Carbon.Contracts.Social.Parties;
 using FluentAssertions;
 using Xunit;
 using Hero = Carbon.Host.Tests.RiftWorldFixture.Hero;
@@ -269,8 +268,8 @@ public sealed class RiftOfferRecordingTests
         await s.OpenAsync().ConfigureAwait(true);
         Hero moved = s.Party[1];
         Hero leader = s.Extra[0];
-        s.Command(moved, PartyAction.Leave);
-        s.Command(leader, PartyAction.Invite, "Binh");
+        s.Command(moved, PartyVerb.Leave);
+        s.Command(leader, PartyVerb.Invite, "Binh");
         s.Fixture.Notices.Answer(moved.Connection, accept: true);
         s.Ticks(1);
         await s.SendAsync(leader, WorldAsks.Rift.Open, 1).ConfigureAwait(true);
@@ -344,7 +343,7 @@ public sealed class RiftOfferRecordingTests
             this.Note("reply", await this.Fixture.SendAsync(hero, action, tier).ConfigureAwait(false));
         }
 
-        public void Command(Hero hero, PartyAction action, string? name = null)
+        public void Command(Hero hero, PartyVerb action, string? name = null)
         {
             this.Line($"{hero.Record.Name}: party {action} {name}");
             this.Fixture.Parties.Service.Command(hero.Connection, action, name);
@@ -380,10 +379,10 @@ public sealed class RiftOfferRecordingTests
                     await this.TravelAsync(hero, "overworld").ConfigureAwait(false);
                     break;
                 case "leaves the party":
-                    this.Command(hero, PartyAction.Leave);
+                    this.Command(hero, PartyVerb.Leave);
                     break;
                 default:
-                    this.Command(hero, PartyAction.Disband);
+                    this.Command(hero, PartyVerb.Disband);
                     break;
             }
 

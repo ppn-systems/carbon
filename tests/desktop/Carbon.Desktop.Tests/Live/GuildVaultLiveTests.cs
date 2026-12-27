@@ -5,7 +5,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Contracts.Social.GuildVault;
 using Carbon.Contracts.Social.GuildVault.C2S;
-using Carbon.Contracts.Social.Guilds;
 using Carbon.Contracts.Social.Guilds.C2S;
 using Carbon.Contracts.Social.Notices.C2S;
 using Carbon.Desktop.Abstractions.World.Combat;
@@ -32,9 +31,9 @@ public sealed class GuildVaultLiveTests
             LiveHeroClient alice = await live.JoinAsync("alice", new HeroSeed { Tile = (x, y + 1), Gold = 100_000, Bag = bag => bag.SetSlot(0, new ItemSlot(log, 10)) }).ConfigureAwait(true);
             LiveHeroClient bob = await live.JoinAsync("bob", new HeroSeed { Tile = (x + 1, y + 1) }).ConfigureAwait(true);
 
-            alice.Client.Social.TryGuild(GuildAction.Create, string.Empty, "Iron Oath", "IO").Should().BeTrue();
+            alice.Client.Social.GuildRequests.TryFound("Iron Oath", "IO").Should().BeTrue();
             await live.UntilAsync(() => alice.Client.Social.Snapshot.InGuild, "the guild is founded").ConfigureAwait(true);
-            alice.Client.Social.TryGuild(GuildAction.Invite, "bob").Should().BeTrue();
+            alice.Client.Social.GuildRequests.TryInvite("bob").Should().BeTrue();
             await live.UntilAsync(() => bob.Lines.Any(l => l.HasOpenOffer), "bob is invited").ConfigureAwait(true);
             bob.Client.Chat.TryAnswer(bob.Lines.First(l => l.HasOpenOffer).NoticeId, accept: true).Should().BeTrue();
             await live.UntilAsync(
@@ -59,7 +58,7 @@ public sealed class GuildVaultLiveTests
             bob.Count(log).Should().Be(0);
             alice.Client.Social.Vault.Active!.Slots[0].Quantity.Should().Be(10);
 
-            live.ShouldHaveSent(typeof(GuildCommand), typeof(GuildVaultCommand), typeof(AnswerSystemNotice));
+            live.ShouldHaveSent(typeof(FoundGuild), typeof(InviteToGuild), typeof(OpenGuildVault), typeof(DepositInGuildVault), typeof(WithdrawFromGuildVault), typeof(AnswerSystemNotice));
         }
     }
 }

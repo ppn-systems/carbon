@@ -33,6 +33,21 @@ internal static class PacketReplies
         await SendMutationAsync(sender, outcome.Status, requestOpCode, ct).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Answers a world command whose rules tell their refusals by their own event: only an outcome other than
+    /// <see cref="OpStatus.Ok"/>, a queue failure, would go unanswered. The sender and the opcode are read from the
+    /// pooled context before the first await.
+    /// </summary>
+    internal static async ValueTask AnswerFailureAsync(
+        IPacketSender sender, ValueTask<WorldMutationOutcome> submitted, ushort requestOpCode, CancellationToken ct)
+    {
+        WorldMutationOutcome outcome = await submitted.ConfigureAwait(false);
+        if (outcome.Status != OpStatus.Ok)
+        {
+            await SendMutationAsync(sender, outcome.Status, requestOpCode, ct).ConfigureAwait(false);
+        }
+    }
+
     internal static ValueTask SendMutationAsync<TReq>(
         IPacketContext<TReq> context,
         OpStatus status,

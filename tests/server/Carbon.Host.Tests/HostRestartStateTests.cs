@@ -15,7 +15,6 @@ using Carbon.Contracts.Adventures.Quests.C2S;
 using Carbon.Contracts.Adventures.Quests.S2C;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Wire;
-using Carbon.Contracts.Entities.Pets;
 using Carbon.Contracts.Entities.Pets.C2S;
 using Carbon.Contracts.Entities.Pets.S2C;
 using Carbon.Contracts.Entities.Vitals.S2C;
@@ -29,7 +28,6 @@ using Carbon.Contracts.Items.Inventory.C2S;
 using Carbon.Contracts.Items.Inventory.S2C;
 using Carbon.Contracts.Social.Commands.C2S;
 using Carbon.Contracts.Social.Commands.S2C;
-using Carbon.Contracts.Social.Guilds;
 using Carbon.Contracts.Social.Guilds.C2S;
 using Carbon.Contracts.Social.Guilds.S2C;
 using Carbon.Creatures.Pets;
@@ -96,7 +94,7 @@ public sealed class HostRestartStateTests
                     turnedIn.Status.Should().Be(OpStatus.Ok);
                     await Eventually.UntilAsync(() => pushes.Quest.Completed == 1, "the quest is closed").ConfigureAwait(true);
 
-                    using GuildCommand found = new() { Action = GuildAction.Create, GuildName = GuildName, GuildTag = GuildTag };
+                    using FoundGuild found = new() { GuildName = GuildName, GuildTag = GuildTag };
                     await tcp.SendAsync(found, encrypt: true).ConfigureAwait(true);
                     await Eventually.UntilAsync(() => pushes.Guild.Name == GuildName, "the guild is founded").ConfigureAwait(true);
                     await Eventually.UntilAsync(() => pushes.Gold is > 0 and < 50000, "founding the guild is paid").ConfigureAwait(true);
@@ -128,7 +126,7 @@ public sealed class HostRestartStateTests
                     await LoginAsync(tcp, directory.FullName).ConfigureAwait(true);
                     _ = await EnterAsync(tcp).ConfigureAwait(true);
 
-                    using PetCommand summon = new() { Action = PetAction.Summon, Slot = 1 };
+                    using SummonPet summon = new() { Slot = 1 };
                     await tcp.SendAsync(summon, encrypt: true).ConfigureAwait(true);
                     await Eventually.UntilAsync(() => pushes.ActiveSlot == 1, "the second pet follows").ConfigureAwait(true);
                 }

@@ -9,7 +9,7 @@ using Nalix.Codec.DataFrames;
 namespace Carbon.Contracts.Social.GuildVault.S2C;
 
 /// <summary>
-/// The guild's level, progress and vault (ADR-085): the reply to every <see cref="GuildVaultCommand"/>, and pushed
+/// The guild's level, progress and vault (ADR-085): the reply to every <see cref="OpenGuildVault"/>, and pushed
 /// to the other members looking at the vault after a change. <see cref="SlotCount"/> is 0 when the reply carries no
 /// vault (no guild, not at the chest).
 /// </summary>

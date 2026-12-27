@@ -5,7 +5,6 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
-using Carbon.Contracts.Social.Guilds;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Host.Tests.Fakes;
 using FluentAssertions;
@@ -20,14 +19,14 @@ namespace Carbon.Host.Tests;
 public sealed class GuildStoreFailureTests
 {
     [Theory]
-    [InlineData(GuildAction.Leave)]
-    [InlineData(GuildAction.Disband)]
-    public async Task EmptyingAGuild_WithAVaultThatCannotBeAsked_ChangesNothingAndAnswers(GuildAction action)
+    [InlineData(GuildVerb.Leave)]
+    [InlineData(GuildVerb.Disband)]
+    public async Task EmptyingAGuild_WithAVaultThatCannotBeAsked_ChangesNothingAndAnswers(GuildVerb action)
     {
         IGuildVaultStore vault = Substitute.For<IGuildVaultStore>();
         _ = vault.HasItemsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).ThrowsAsync(new IOException("the store is down"));
         SocialDesk desk = new SocialDesk(vault: vault).EnterAll();
-        await desk.Social.Requests.GuildAsync(Ann, GuildAction.Create, null, "Knights", "KN").ConfigureAwait(true);
+        await desk.Social.Requests.GuildAsync(Ann, GuildVerb.Create, null, "Knights", "KN").ConfigureAwait(true);
 
         await desk.Social.Requests.GuildAsync(Ann, action, null).ConfigureAwait(true);
 

@@ -13,7 +13,7 @@ namespace Carbon.Application.Social.Friends;
 /// <summary>A player ends a friendship; it ends on both sides.</summary>
 internal sealed class FriendRemoving(SocialState state, FriendLists lists, FriendMessages messages, FriendshipLedger ledger)
 {
-    public async ValueTask RemoveAsync(ulong connectionId, string? targetName)
+    public async ValueTask RemoveAsync(ulong connectionId, string targetName)
     {
         if (!ChatTextSanitizer.TryCleanName(targetName, ChatLimits.MaxNameLength, out string name))
         {

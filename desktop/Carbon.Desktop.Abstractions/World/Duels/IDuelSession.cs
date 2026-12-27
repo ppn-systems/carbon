@@ -14,9 +14,15 @@ public interface IDuelSession
     /// <summary>Gets the latest ending or refusal, and when it arrived.</summary>
     (DuelResult Result, ulong OpponentNetworkId, DateTimeOffset At) LastEnd { get; }
 
-    /// <summary>Sends an intent to the server.</summary>
-    /// <param name="action">Invite, accept, decline or forfeit.</param>
-    /// <param name="targetNetworkId">The other player; 0 for forfeit.</param>
-    /// <returns><see langword="true"/> when it was sent.</returns>
-    bool TrySend(DuelAction action, ulong targetNetworkId);
+    /// <summary>Challenges a player.</summary>
+    bool TryInvite(ulong targetNetworkId);
+
+    /// <summary>Accepts the invitation of a player.</summary>
+    bool TryAccept(ulong challengerNetworkId);
+
+    /// <summary>Declines the invitation of a player.</summary>
+    bool TryDecline(ulong challengerNetworkId);
+
+    /// <summary>Gives up the duel, or withdraws the own invitation.</summary>
+    bool TryForfeit();
 }

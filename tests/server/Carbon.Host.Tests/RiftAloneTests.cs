@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Adventures.Rifts;
-using Carbon.Contracts.Social.Parties;
 using Carbon.Items.Rift;
 using Carbon.Maps.Rift;
 using FluentAssertions;
@@ -98,7 +97,7 @@ public sealed class RiftAloneTests
         Hero away = f.Join("Away");
         await f.StartAsync([away]);
         Hero leader = f.Join("Lead");
-        f.Parties.Service.Command(leader.Connection, PartyAction.Invite, "Away");
+        f.Parties.Service.Command(leader.Connection, PartyVerb.Invite, "Away");
         f.Notices.Answer(away.Connection, accept: true);
         f.Step(2);
 
@@ -136,7 +135,7 @@ public sealed class RiftAloneTests
         Hero hero = f.Join("Solo");
         Hero host = f.Join("Host");
         await f.SendAsync(hero, WorldAsks.Rift.Open, 1);
-        f.Parties.Service.Command(host.Connection, PartyAction.Invite, "Solo");
+        f.Parties.Service.Command(host.Connection, PartyVerb.Invite, "Solo");
         f.Notices.Answer(hero.Connection, accept: true);
 
         if (!answeredBeforeTheNextTick)
@@ -159,12 +158,12 @@ public sealed class RiftAloneTests
         Hero hero = f.Join("Solo");
         await f.StartAsync([hero]);
         Hero host = f.Join("Host");
-        f.Parties.Service.Command(host.Connection, PartyAction.Invite, "Solo");
+        f.Parties.Service.Command(host.Connection, PartyVerb.Invite, "Solo");
         f.Notices.Answer(hero.Connection, accept: true);
         f.Step(2);
         f.WorldOf(hero).Should().BeSameAs(f.Rift);
         f.LastStatus(hero).MemberCount.Should().Be(1);
-        f.Parties.Service.Command(host.Connection, PartyAction.Disband, null);
+        f.Parties.Service.Command(host.Connection, PartyVerb.Disband, null);
         f.StepSeconds(2);
 
         f.WorldOf(hero).Should().BeSameAs(f.Rift);

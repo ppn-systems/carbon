@@ -3,13 +3,11 @@
 using System;
 using System.Numerics;
 using System.Threading;
-using System.Threading.Tasks;
 using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Entities.Duels.C2S;
 using Carbon.Contracts.Entities.Duels.S2C;
 using Carbon.Desktop.Abstractions.World.Duels;
 using Carbon.Desktop.Networking.Session;
-using Nalix.Codec.Pooling;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 
@@ -45,14 +43,50 @@ internal sealed class DuelSession(PacketOutbox outbox, TimeProvider? clock = nul
     }
 
     /// <inheritdoc/>
-    public bool TrySend(DuelAction action, ulong targetNetworkId)
+    public bool TryInvite(ulong targetNetworkId)
     {
         if (_outbox.Ready is not { IsConnected: true } session)
         {
             return false;
         }
 
-        _ = SendAsync(session, action, targetNetworkId);
+        _ = PacketOutbox.SendAsync<InviteToDuel>(session, p => p.TargetNetworkId = targetNetworkId);
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public bool TryAccept(ulong challengerNetworkId)
+    {
+        if (_outbox.Ready is not { IsConnected: true } session)
+        {
+            return false;
+        }
+
+        _ = PacketOutbox.SendAsync<AcceptDuel>(session, p => p.TargetNetworkId = challengerNetworkId);
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public bool TryDecline(ulong challengerNetworkId)
+    {
+        if (_outbox.Ready is not { IsConnected: true } session)
+        {
+            return false;
+        }
+
+        _ = PacketOutbox.SendAsync<DeclineDuel>(session, p => p.TargetNetworkId = challengerNetworkId);
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public bool TryForfeit()
+    {
+        if (_outbox.Ready is not { IsConnected: true } session)
+        {
+            return false;
+        }
+
+        _ = PacketOutbox.SendAsync<ForfeitDuel>(session, static _ => { });
         return true;
     }
 
@@ -97,21 +131,6 @@ internal sealed class DuelSession(PacketOutbox outbox, TimeProvider? clock = nul
         {
             Volatile.Write(ref _current, null);
             _lastEnd = default;
-        }
-    }
-
-    private static async Task SendAsync(TcpSession session, DuelAction action, ulong targetNetworkId)
-    {
-        try
-        {
-            using PacketScope<DuelCommand> lease = PacketFactory<DuelCommand>.Acquire();
-            lease.Value.Action = action;
-            lease.Value.TargetNetworkId = targetNetworkId;
-            await session.SendAsync(lease.Value, session.State.EncryptionEnabled, CancellationToken.None).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            // A dropped connection is handled by the session's own fault path.
         }
     }
 

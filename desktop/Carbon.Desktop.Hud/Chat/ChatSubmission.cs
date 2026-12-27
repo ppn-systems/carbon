@@ -2,9 +2,7 @@
 
 using System;
 using Carbon.Contracts.Social.Chat;
-using Carbon.Contracts.Social.Friends;
 using Carbon.Contracts.Social.Notices;
-using Carbon.Contracts.Social.Parties;
 using Carbon.Desktop.Abstractions.Chat;
 
 namespace Carbon.Desktop.Hud.Chat;
@@ -84,10 +82,10 @@ internal sealed class ChatSubmission(ChatPanelState state, IChatActions actions)
                 _ = session.TrySetBlocked(command.TargetName, command.Kind == ChatCommandKind.Block);
                 break;
             case ChatCommandKind.Friend:
-                actions.Friend(FriendAction.Request, command.TargetName);
+                actions.RequestFriend(command.TargetName);
                 break;
             case ChatCommandKind.Unfriend:
-                actions.Friend(FriendAction.Remove, command.TargetName);
+                actions.RemoveFriend(command.TargetName);
                 break;
             case ChatCommandKind.GuildCreate:
                 actions.FoundGuild(command.TargetName, command.Text);
@@ -105,19 +103,19 @@ internal sealed class ChatSubmission(ChatPanelState state, IChatActions actions)
                 actions.War(command.TargetName);
                 break;
             case ChatCommandKind.PartyInvite:
-                actions.Party(PartyAction.Invite, command.TargetName);
+                actions.InviteToParty(command.TargetName);
                 break;
             case ChatCommandKind.PartyKick:
-                actions.Party(PartyAction.Kick, command.TargetName);
+                actions.KickFromParty(command.TargetName);
                 break;
             case ChatCommandKind.PartyPromote:
-                actions.Party(PartyAction.Promote, command.TargetName);
+                actions.PromoteInParty(command.TargetName);
                 break;
             case ChatCommandKind.PartyLeave:
-                actions.Party(PartyAction.Leave, string.Empty);
+                actions.LeaveParty();
                 break;
             case ChatCommandKind.PartyDisband:
-                actions.Party(PartyAction.Disband, string.Empty);
+                actions.DisbandParty();
                 break;
             case ChatCommandKind.Invalid:
                 state.Add(new ChatLine { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.MessageRejected });

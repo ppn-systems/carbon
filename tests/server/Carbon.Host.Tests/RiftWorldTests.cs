@@ -18,7 +18,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Pets;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Social.Notices;
-using Carbon.Contracts.Social.Parties;
 using Carbon.Creatures.Components;
 using Carbon.Economy.Rift;
 using Carbon.Items.Rift;
@@ -98,7 +97,7 @@ public sealed class RiftWorldTests
                 await f.SendAsync(party[1], WorldAsks.Rift.Decline);
                 break;
             case "disbanded":
-                f.Parties.Service.Command(party[0].Connection, PartyAction.Disband, null);
+                f.Parties.Service.Command(party[0].Connection, PartyVerb.Disband, null);
                 f.Step(1);
                 break;
             default:
@@ -184,9 +183,9 @@ public sealed class RiftWorldTests
 
         if (how == "new-companion")
         {
-            f.Parties.Service.Command(party[0].Connection, PartyAction.Disband, null);
+            f.Parties.Service.Command(party[0].Connection, PartyVerb.Disband, null);
             companion = f.Join("Chi");
-            f.Parties.Service.Command(party[0].Connection, PartyAction.Invite, "Chi");
+            f.Parties.Service.Command(party[0].Connection, PartyVerb.Invite, "Chi");
             f.Notices.Answer(companion.Connection, accept: true);
         }
 
@@ -305,7 +304,7 @@ public sealed class RiftWorldTests
                 f.Step(3);
                 break;
             case "disbanded":
-                f.Parties.Service.Command(party[0].Connection, PartyAction.Disband, null);
+                f.Parties.Service.Command(party[0].Connection, PartyVerb.Disband, null);
                 f.Step(3);
                 break;
             case "disconnect":
@@ -443,7 +442,7 @@ public sealed class RiftWorldTests
         Hero[] party = f.Party("An", "Binh", "Chi");
         await f.StartAsync(party);
         long[] gold = [.. party.Select(h => f.State(h).Wallet.Gold)];
-        f.Parties.Service.Command(party[0].Connection, PartyAction.Kick, "Chi"); // ADR-106: a run's members are fixed.
+        f.Parties.Service.Command(party[0].Connection, PartyVerb.Kick, "Chi"); // ADR-106: a run's members are fixed.
         f.Step(2);
         f.WorldOf(party[2]).Should().BeSameAs(f.Rift, "a kick cannot take a member's reward away");
 
@@ -856,7 +855,7 @@ public sealed class RiftWorldTests
         Hero[] party = all[..members];
         for (int i = 1; i < members; i++)
         {
-            f.Parties.Service.Command(party[0].Connection, PartyAction.Invite, party[i].Record.Name);
+            f.Parties.Service.Command(party[0].Connection, PartyVerb.Invite, party[i].Record.Name);
             f.Notices.Answer(party[i].Connection, accept: true);
         }
 

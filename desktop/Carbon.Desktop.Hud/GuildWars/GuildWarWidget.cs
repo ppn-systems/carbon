@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Combat.War;
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
@@ -59,23 +60,29 @@ internal sealed class GuildWarWidget
     public static TopCard CardOf(GuildWarView war) => new(
         Width, Rect(0, war).Height + (war.Phase == GuildWarPhase.Ended && war.Renown > 0 ? RenownLineH : 0f));
 
-    /// <summary>Gets what the button does; <see cref="GuildWarAction.None"/> when there is none.</summary>
-    public static GuildWarAction ButtonAction(GuildWarView war)
+    /// <summary>Gets the button of <paramref name="war"/>, or <see langword="null"/> when there is none.</summary>
+    public static GuildWarButton? Button(GuildWarView war)
     {
         ArgumentNullException.ThrowIfNull(war);
         return war.Phase switch
         {
-            GuildWarPhase.SignUp => war.SignedUp ? GuildWarAction.Leave : GuildWarAction.SignUp,
-            GuildWarPhase.Deploying or GuildWarPhase.Fighting => war.SignedUp ? GuildWarAction.Leave : GuildWarAction.None,
+            GuildWarPhase.SignUp => war.SignedUp ? GuildWarButton.Leave : GuildWarButton.SignUp,
+            GuildWarPhase.Deploying or GuildWarPhase.Fighting => war.SignedUp ? GuildWarButton.Leave : null,
             // The challengers may take theirs back: Decline from their side (the server checks the rank).
-            GuildWarPhase.Challenged => war.Incoming ? GuildWarAction.Accept : GuildWarAction.Decline,
-            GuildWarPhase.None or GuildWarPhase.Ended or _ => GuildWarAction.None,
+            GuildWarPhase.Challenged => war.Incoming ? GuildWarButton.Accept : GuildWarButton.Decline,
+            GuildWarPhase.None or GuildWarPhase.Ended or _ => null,
         };
     }
 
+    /// <summary>Gets the second button, or <see langword="null"/> when there is one button or none.</summary>
+    public static GuildWarButton? SecondButton(GuildWarView war) =>
+        Button(war) == GuildWarButton.Accept ? GuildWarButton.Decline : null;
+
+    /// <summary>Gets what the button does; <see cref="GuildWarAction.None"/> when there is none.</summary>
+    public static GuildWarAction ButtonAction(GuildWarView war) => Button(war)?.Action ?? GuildWarAction.None;
+
     /// <summary>Gets what the second button does; <see cref="GuildWarAction.None"/> when there is one button or none.</summary>
-    public static GuildWarAction SecondButtonAction(GuildWarView war) =>
-        ButtonAction(war) == GuildWarAction.Accept ? GuildWarAction.Decline : GuildWarAction.None;
+    public static GuildWarAction SecondButtonAction(GuildWarView war) => SecondButton(war)?.Action ?? GuildWarAction.None;
 
     /// <summary>Gets the button.</summary>
     public static RectangleF ButtonRect(int viewportWidth, GuildWarView war)

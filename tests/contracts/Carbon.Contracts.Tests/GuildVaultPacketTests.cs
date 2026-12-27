@@ -11,22 +11,22 @@ namespace Carbon.Contracts.Tests;
 public sealed class GuildVaultPacketTests
 {
     [Fact]
-    public void Command_RoundTrip_KeepsEveryField()
+    public void Verbs_RoundTrip_KeepEveryField()
     {
-        using GuildVaultCommand command = new()
-        {
-            Action = GuildVaultAction.Withdraw,
-            VaultSlot = 53,
-            BagSlot = 35,
-            Quantity = 7,
-            ExpectedItemId = 1234,
-            Gold = 150_000L,
-        };
-        using GuildVaultCommand copy = GuildVaultCommand.Deserialize(command.Serialize());
+        using DepositInGuildVault deposit = new() { BagSlot = 35, VaultSlot = 53, Quantity = 7, ExpectedItemId = 1234 };
+        using DepositInGuildVault depositCopy = DepositInGuildVault.Deserialize(deposit.Serialize());
+        using WithdrawFromGuildVault withdraw = new() { VaultSlot = 52, BagSlot = 34, Quantity = 6, ExpectedItemId = 1233 };
+        using WithdrawFromGuildVault withdrawCopy = WithdrawFromGuildVault.Deserialize(withdraw.Serialize());
+        using DonateToGuild donate = new() { Gold = 150_000L };
+        using DonateToGuild donateCopy = DonateToGuild.Deserialize(donate.Serialize());
 
         Assert.Equal(
-            (GuildVaultAction.Withdraw, (byte)53, (ushort)35, (ushort)7, (ushort)1234, 150_000L),
-            (copy.Action, copy.VaultSlot, copy.BagSlot, copy.Quantity, copy.ExpectedItemId, copy.Gold));
+            ((ushort)35, (byte)53, (ushort)7, (ushort)1234),
+            (depositCopy.BagSlot, depositCopy.VaultSlot, depositCopy.Quantity, depositCopy.ExpectedItemId));
+        Assert.Equal(
+            ((byte)52, (ushort)34, (ushort)6, (ushort)1233),
+            (withdrawCopy.VaultSlot, withdrawCopy.BagSlot, withdrawCopy.Quantity, withdrawCopy.ExpectedItemId));
+        Assert.Equal(150_000L, donateCopy.Gold);
     }
 
     [Fact]

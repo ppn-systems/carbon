@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Combat.War;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Commands;
@@ -34,7 +35,7 @@ internal sealed class GuildWarInbox
             WorldCommandKind.GuildWarCommand,
             connectionId,
             0UL,
-            new Request(action, targetTag ?? string.Empty, action == GuildWarAction.SignUp && _recruits.IsUnfit(connectionId)));
+            new Request(action, targetTag, action == GuildWarAction.SignUp && _recruits.IsUnfit(connectionId)));
 
     public void FailPendingCommands() => _commands.FailAll(OpStatus.Conflict);
 

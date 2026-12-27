@@ -12,9 +12,9 @@ namespace Carbon.Application.Social.Membership;
 /// <summary>A member sets or clears the guild's notice.</summary>
 internal sealed class GuildNoticeSetting(SocialState state, GuildActorGate actors, GuildNameRules names, GuildMessages messages)
 {
-    public async ValueTask SetAsync(ulong connectionId, string? rawNotice)
+    public async ValueTask SetAsync(ulong connectionId, string rawNotice)
     {
-        string trimmed = (rawNotice ?? string.Empty).Trim();
+        string trimmed = rawNotice.Trim();
         string cleanNotice;
         if (trimmed.Length == 0)
         {

@@ -4,7 +4,6 @@ using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Social.Notices;
-using Carbon.Contracts.Social.Parties;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
@@ -36,7 +35,7 @@ internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer
     private readonly HudOverlayRenderer _hud = hud ?? throw new ArgumentNullException(nameof(hud));
     private readonly AutomationOptions _options = options ?? throw new ArgumentNullException(nameof(options));
     private readonly TimeProvider _time = time ?? TimeProvider.System;
-    private readonly AskFirst<(PartyAction Action, string Name)> _ask = new(ConfirmWindow.TotalSeconds);
+    private readonly AskFirst<(PartyButton Button, string Name)> _ask = new(ConfirmWindow.TotalSeconds);
     private int _nextAutoFrame;
     private int _joinedFrame;
 
@@ -58,14 +57,26 @@ internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer
         if (pending.Length > 0)
         {
             _hud.SocialWindow.State.PendingPartyInvite = string.Empty;
-            this.Send(PartyAction.Invite, pending);
+            this.Invite(pending);
         }
 
         this.Automate(frame);
     }
 
-    /// <summary>Sends one request.</summary>
-    public void Send(PartyAction action, string name) => _ = _session.Parties.TrySend(action, name);
+    /// <summary>Invites a player by name.</summary>
+    public void Invite(string name) => _ = _session.Parties.TryInvite(name);
+
+    /// <summary>Removes a member.</summary>
+    public void Kick(string name) => _ = _session.Parties.TryKick(name);
+
+    /// <summary>Hands the lead to a member.</summary>
+    public void Promote(string name) => _ = _session.Parties.TryPromote(name);
+
+    /// <summary>Leaves the party.</summary>
+    public void Leave() => _ = _session.Parties.TryLeave();
+
+    /// <summary>Ends the party.</summary>
+    public void Disband() => _ = _session.Parties.TryDisband();
 
     /// <summary>Handles a click on the party frame.</summary>
     /// <returns><see langword="true"/> when the click was used here.</returns>
@@ -92,7 +103,7 @@ internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer
         PartyView party = _hud.State.Party;
         if (PartyFrameWidget.LeaveRect(_hud.Surface.LeftColumn.Party).Contains(mouse))
         {
-            this.AskOnce(PartyAction.Leave, string.Empty);
+            this.AskOnce(PartyButton.Leave, string.Empty);
             return true;
         }
 
@@ -100,13 +111,13 @@ internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer
         {
             if (i != party.SelfIndex && PartyFrameWidget.PromoteRect(i, _hud.Surface.LeftColumn.Party).Contains(mouse))
             {
-                this.AskOnce(PartyAction.Promote, party.Members[i].Name);
+                this.AskOnce(PartyButton.Promote, party.Members[i].Name);
                 return true;
             }
 
             if (i != party.SelfIndex && PartyFrameWidget.KickRect(i, _hud.Surface.LeftColumn.Party).Contains(mouse))
             {
-                this.AskOnce(PartyAction.Kick, party.Members[i].Name);
+                this.AskOnce(PartyButton.Kick, party.Members[i].Name);
                 return true;
             }
         }
@@ -133,23 +144,49 @@ internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer
     }
 
     // A frame button asks first; only the same click again, soon, sends the request. Typed commands are already deliberate.
-    private void AskOnce(PartyAction action, string name)
+    private void AskOnce(PartyButton button, string name)
     {
         double now = _time.GetUtcNow().ToUnixTimeMilliseconds() / 1000.0;
-        if (_ask.IsDoubleClick(now) && _ask.WasAskedAbout((action, name)))
+        if (_ask.IsDoubleClick(now) && _ask.WasAskedAbout((button, name)))
         {
             // Asked a moment ago: the same notice again would only read as two of them.
             return;
         }
 
-        if (_ask.Press((action, name), now))
+        if (_ask.Press((button, name), now))
         {
-            this.Send(action, name);
+            this.Press(button, name);
             return;
         }
 
-        string key = action == PartyAction.Leave ? "party.confirm_leave" : action == PartyAction.Kick ? "party.confirm_kick" : "party.confirm_promote";
+        string key = button == PartyButton.Leave ? "party.confirm_leave" : button == PartyButton.Kick ? "party.confirm_kick" : "party.confirm_promote";
         _hud.Toasts.Push(GameText.Format(key, new TextArg("name", name)), NoticeTone.Warning);
+    }
+
+    private void Press(PartyButton button, string name)
+    {
+        switch (button)
+        {
+            case PartyButton.Leave:
+                this.Leave();
+                break;
+            case PartyButton.Kick:
+                this.Kick(name);
+                break;
+            case PartyButton.Promote:
+                this.Promote(name);
+                break;
+            default:
+                break;
+        }
+    }
+
+    /// <summary>A button of the party frame that asks before it sends.</summary>
+    private enum PartyButton
+    {
+        Leave,
+        Kick,
+        Promote,
     }
 
     /// <summary>Gets whether a screenshot should wait for the party the <c>CARBON_PARTY</c> mode forms.</summary>
@@ -181,7 +218,7 @@ internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer
         _nextAutoFrame = frame + 240;
         if (_hud.State.Party is null && mode.StartsWith(AutoInvite, StringComparison.OrdinalIgnoreCase))
         {
-            this.Send(PartyAction.Invite, mode[AutoInvite.Length..]);
+            this.Invite(mode[AutoInvite.Length..]);
         }
         else if (_hud.State.Party is null && string.Equals(mode, "accept", StringComparison.OrdinalIgnoreCase))
         {

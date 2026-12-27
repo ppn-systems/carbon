@@ -8,7 +8,6 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Adventures.Rifts;
-using Carbon.Contracts.Social.Parties;
 using Carbon.Items.Rift;
 using Carbon.Maps.Rift;
 using Carbon.Simulation.ECS;
@@ -124,7 +123,7 @@ public sealed class RiftFarewellTests
 
         if (how == "disband")
         {
-            f.Parties.Service.Command(party[0].Connection, PartyAction.Disband, null);
+            f.Parties.Service.Command(party[0].Connection, PartyVerb.Disband, null);
             f.Step(3);
             party.Should().OnlyContain(h => f.WorldOf(h) == f.Rift);
             f.StepSeconds(RiftRules.FarewellSeconds);

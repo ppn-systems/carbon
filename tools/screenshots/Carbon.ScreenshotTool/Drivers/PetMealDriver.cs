@@ -40,7 +40,7 @@ internal sealed class PetMealDriver(IWorldSession session, bool asked) : Capture
         else if (frame >= FirstFrame && frame % Step == 0 && session.Pets.View.ActiveSlot >= 0)
         {
             session.Bag.SelectHotbarSlot(0);
-            _ = session.Pets.TrySend(PetAction.Feed, (byte)session.Pets.View.ActiveSlot, session.SelectedHotbarSlot);
+            _ = session.Pets.TryFeed((byte)session.Pets.View.ActiveSlot, session.SelectedHotbarSlot);
         }
     }
 

@@ -4,7 +4,6 @@ using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Contracts.Entities.Growth;
 using Carbon.Contracts.Items.Smelting;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Contracts.Social.Parties;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Abstractions.Persistence;
 using System;
@@ -95,7 +94,7 @@ internal sealed class HomeScene(TranscriptSink text, ManualClock clock, GameEcon
         await world.WaitForCodexHydrationAsync().ConfigureAwait(false);
         await world.BountyBook.Loader.WaitForPendingAsync().ConfigureAwait(false);
         stage.Step(4);
-        parties.Service.Command(Keeper, PartyAction.Invite, "Friend");
+        parties.Service.Command(Keeper, PartyVerb.Invite, "Friend");
         _services.Flush();
         notices.Answer(Friend, accept: true);
         _services.Flush();

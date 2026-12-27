@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Entities.Death;
-using Carbon.Contracts.Entities.Pets;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Achievements;
@@ -113,7 +112,13 @@ internal sealed class QuietFeatures :
 
     PetView IPetSession.View => PetView.Empty;
 
-    bool IPetSession.TrySend(PetAction action, byte slot, byte bagSlot) => false;
+    bool IPetSession.TrySummon(byte slot) => false;
+
+    bool IPetSession.TryDismiss() => false;
+
+    bool IPetSession.TryFeed(byte slot, byte bagSlot) => false;
+
+    bool IPetSession.TryRelease(byte slot) => false;
 
     CodexView ICodexSession.View => CodexView.Empty;
 

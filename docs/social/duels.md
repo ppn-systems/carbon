@@ -34,7 +34,7 @@ The character is saved with the values from before the duel for as long as it ru
 
 ## Network
 
-`DuelCommand` (`0x40E0`) carries an intent: invite, accept, decline or forfeit. `DuelChangedEvent` (`0x48E0`) is pushed on every change and once a second. The server decides every hit, result and clock; the client counts down only to show them.
+The client sends an intent: `InviteToDuel` (`0x40E2`), `AcceptDuel` (`0x40E4`), `DeclineDuel` (`0x40E6`) or `ForfeitDuel` (`0x40E8`). `DuelChangedEvent` (`0x48E0`) is pushed on every change and once a second. The server decides every hit, result and clock; the client counts down only to show them.
 
 The server tells only the two fighters. Bystanders see neither banner nor ring.
 

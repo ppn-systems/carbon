@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Economy.Vault;
 using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
@@ -10,7 +11,6 @@ using Carbon.Application.World.PlayerTrade;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Exchange;
-using Carbon.Contracts.Social.GuildVault;
 using Carbon.Items.Containers;
 using FluentAssertions;
 using Xunit;

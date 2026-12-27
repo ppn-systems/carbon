@@ -62,8 +62,14 @@
 0x40A2 Carbon.Contracts.Entities.Growth.C2S.SkillTrainingRequest 0:NpcNetworkId:UInt64 1:SkillId:UInt16 2:Operation:Carbon.Contracts.Entities.Growth.SkillTrainingOp
 0x40A4 Carbon.Contracts.Entities.Growth.C2S.ResetAttributes
 0x40C0 Carbon.Contracts.Entities.Death.C2S.RespawnCharacter 0:Mode:Carbon.Contracts.Entities.Death.RespawnMode
-0x40E0 Carbon.Contracts.Entities.Duels.C2S.DuelCommand 0:Action:Carbon.Contracts.Entities.Duels.DuelAction 1:TargetNetworkId:UInt64
-0x4100 Carbon.Contracts.Entities.Pets.C2S.PetCommand 0:Action:Carbon.Contracts.Entities.Pets.PetAction 1:Slot:Byte 2:BagSlot:Byte
+0x40E2 Carbon.Contracts.Entities.Duels.C2S.InviteToDuel 0:TargetNetworkId:UInt64
+0x40E4 Carbon.Contracts.Entities.Duels.C2S.AcceptDuel 0:TargetNetworkId:UInt64
+0x40E6 Carbon.Contracts.Entities.Duels.C2S.DeclineDuel 0:TargetNetworkId:UInt64
+0x40E8 Carbon.Contracts.Entities.Duels.C2S.ForfeitDuel
+0x4102 Carbon.Contracts.Entities.Pets.C2S.SummonPet 0:Slot:Byte
+0x4104 Carbon.Contracts.Entities.Pets.C2S.DismissPet
+0x4106 Carbon.Contracts.Entities.Pets.C2S.FeedPet 0:Slot:Byte 1:BagSlot:Byte
+0x4108 Carbon.Contracts.Entities.Pets.C2S.ReleasePet 0:Slot:Byte
 0x4820 Carbon.Contracts.Entities.Presence.S2C.EntityEnteredViewEvent 0:NetworkId:UInt64 1:Kind:Carbon.Contracts.Entities.Presence.EntityKind 2:ArchetypeId:UInt16 3:Name:String 4:PositionX:Single 5:PositionY:Single 6:VelocityX:Single 7:VelocityY:Single 8:Radius:Single 9:CurrentHealth:Single 10:MaxHealth:Single 11:EquippedHeadId:UInt16 12:EquippedChestId:UInt16 13:EquippedLegsId:UInt16 14:EquippedFeetId:UInt16 15:EquippedWeaponId:UInt16 16:Level:UInt16 17:LootCount:Int32 18:WeaponUpgradeLevel:Byte 19:LootCurrency:Carbon.Contracts.Entities.Presence.LootCurrency 20:LootOwnerNetworkId:UInt64 21:LootProtectionMs:UInt32 22:RaceId:UInt16 23:BodyType:Byte 24:AppearanceOptions:Byte[] 25:MonsterRank:Carbon.Contracts.Entities.Presence.MonsterRank 26:WeaponEnchantLines:Byte 27:HeadUpgradeLevel:Byte 28:ChestUpgradeLevel:Byte 29:LegsUpgradeLevel:Byte 30:FeetUpgradeLevel:Byte 31:HeadEnchantGlow:Byte 32:ChestEnchantGlow:Byte 33:LegsEnchantGlow:Byte 34:FeetEnchantGlow:Byte 35:VisualEffects:UInt16 36:Power:UInt64 37:IsHostile:Boolean
 0x4821 Carbon.Contracts.Entities.Presence.S2C.EntityLeftViewEvent 0:NetworkId:UInt64
 0x4822 Carbon.Contracts.Entities.Presence.S2C.EntityDeltaBatchEvent 0:ServerTick:UInt64 1:LastProcessedClientTick:UInt32 2:SelfPositionX:Single 3:SelfPositionY:Single 4:NetworkIds:ReadOnlyMemory<UInt64> 5:PositionsX:ReadOnlyMemory<Single> 6:PositionsY:ReadOnlyMemory<Single> 7:VelocitiesX:ReadOnlyMemory<Single> 8:VelocitiesY:ReadOnlyMemory<Single> 9:CurrentHealths:ReadOnlyMemory<Single> 10:JumpHeights:ReadOnlyMemory<Single> 11:VisualEffects:ReadOnlyMemory<UInt16>
@@ -188,13 +194,37 @@
 0x7002 Carbon.Contracts.Social.Chat.C2S.SetPlayerBlocked 0:TargetName:String 1:Block:Boolean
 0x7020 Carbon.Contracts.Social.Commands.C2S.RunCommandLine 0:Text:String
 0x7040 Carbon.Contracts.Social.Notices.C2S.AnswerSystemNotice 0:NoticeId:UInt32 1:Accept:Boolean
-0x7060 Carbon.Contracts.Social.Friends.C2S.FriendCommand 0:Action:Carbon.Contracts.Social.Friends.FriendAction 1:TargetName:String
-0x7080 Carbon.Contracts.Social.Parties.C2S.PartyCommand 0:Action:Carbon.Contracts.Social.Parties.PartyAction 1:TargetName:String
+0x7062 Carbon.Contracts.Social.Friends.C2S.RequestFriend 0:TargetName:String
+0x7064 Carbon.Contracts.Social.Friends.C2S.RemoveFriend 0:TargetName:String
 0x7082 Carbon.Contracts.Social.Parties.C2S.PingParty 0:TileX:Int32 1:TileY:Int32 2:Kind:Carbon.Contracts.Social.Parties.PartyPingKind
-0x70A0 Carbon.Contracts.Social.Guilds.C2S.GuildCommand 0:Action:Carbon.Contracts.Social.Guilds.GuildAction 1:TargetName:String 2:GuildName:String 3:GuildTag:String 4:Notice:String
+0x7084 Carbon.Contracts.Social.Parties.C2S.InviteToParty 0:TargetName:String
+0x7086 Carbon.Contracts.Social.Parties.C2S.LeaveParty
+0x7088 Carbon.Contracts.Social.Parties.C2S.KickPartyMember 0:TargetName:String
+0x708A Carbon.Contracts.Social.Parties.C2S.PromotePartyMember 0:TargetName:String
+0x708C Carbon.Contracts.Social.Parties.C2S.DisbandParty
 0x70A2 Carbon.Contracts.Social.Guilds.C2S.ListGuilds 0:SearchQuery:String 1:Sort:Carbon.Contracts.Social.Guilds.GuildDirectorySort 2:Page:UInt16
-0x70E0 Carbon.Contracts.Social.GuildVault.C2S.GuildVaultCommand 0:Action:Carbon.Contracts.Social.GuildVault.GuildVaultAction 1:VaultSlot:Byte 2:BagSlot:UInt16 3:Quantity:UInt16 4:ExpectedItemId:UInt16 5:Gold:Int64
-0x7100 Carbon.Contracts.Social.GuildWars.C2S.GuildWarCommand 0:Action:Carbon.Contracts.Social.GuildWars.GuildWarAction 1:TargetTag:String
+0x70A4 Carbon.Contracts.Social.Guilds.C2S.FoundGuild 0:GuildName:String 1:GuildTag:String
+0x70A6 Carbon.Contracts.Social.Guilds.C2S.InviteToGuild 0:TargetName:String
+0x70A8 Carbon.Contracts.Social.Guilds.C2S.LeaveGuild
+0x70AA Carbon.Contracts.Social.Guilds.C2S.KickGuildMember 0:TargetName:String
+0x70AC Carbon.Contracts.Social.Guilds.C2S.PromoteGuildMember 0:TargetName:String
+0x70AE Carbon.Contracts.Social.Guilds.C2S.DemoteGuildMember 0:TargetName:String
+0x70B0 Carbon.Contracts.Social.Guilds.C2S.HandOverGuildLead 0:TargetName:String
+0x70B2 Carbon.Contracts.Social.Guilds.C2S.DisbandGuild
+0x70B4 Carbon.Contracts.Social.Guilds.C2S.SetGuildNotice 0:Notice:String
+0x70B6 Carbon.Contracts.Social.Guilds.C2S.ApplyToGuild 0:GuildTag:String
+0x70B8 Carbon.Contracts.Social.Guilds.C2S.CancelGuildApplication 0:GuildTag:String
+0x70BA Carbon.Contracts.Social.Guilds.C2S.AcceptGuildApplication 0:TargetName:String
+0x70BC Carbon.Contracts.Social.Guilds.C2S.DeclineGuildApplication 0:TargetName:String
+0x70E2 Carbon.Contracts.Social.GuildVault.C2S.OpenGuildVault
+0x70E4 Carbon.Contracts.Social.GuildVault.C2S.DepositInGuildVault 0:BagSlot:UInt16 1:VaultSlot:Byte 2:Quantity:UInt16 3:ExpectedItemId:UInt16
+0x70E6 Carbon.Contracts.Social.GuildVault.C2S.WithdrawFromGuildVault 0:VaultSlot:Byte 1:BagSlot:UInt16 2:Quantity:UInt16 3:ExpectedItemId:UInt16
+0x70E8 Carbon.Contracts.Social.GuildVault.C2S.DonateToGuild 0:Gold:Int64
+0x7102 Carbon.Contracts.Social.GuildWars.C2S.ChallengeGuild 0:TargetTag:String
+0x7104 Carbon.Contracts.Social.GuildWars.C2S.AcceptGuildWar
+0x7106 Carbon.Contracts.Social.GuildWars.C2S.DeclineGuildWar
+0x7108 Carbon.Contracts.Social.GuildWars.C2S.SignUpForGuildWar
+0x710A Carbon.Contracts.Social.GuildWars.C2S.LeaveGuildWar
 0x7800 Carbon.Contracts.Social.Chat.S2C.ChatMessageEvent 0:Channel:Carbon.Contracts.Social.Chat.ChatChannel 1:SenderId:UInt64 2:SenderName:String 3:Text:String 4:IsOutgoing:Boolean
 0x7801 Carbon.Contracts.Social.Chat.S2C.ChatSettingsChangedEvent 0:WorldFeeDiamonds:UInt16
 0x7802 Carbon.Contracts.Social.Chat.S2C.BlockedListChangedEvent 0:Names:String[]

@@ -17,9 +17,9 @@ internal sealed class GuildApplicationCancelling(
     ApplicationMessages messages,
     GuildDirectoryQueries directory)
 {
-    public async ValueTask CancelAsync(ulong connectionId, string? guildTag)
+    public async ValueTask CancelAsync(ulong connectionId, string guildTag)
     {
-        string tag = (guildTag ?? string.Empty).Trim().ToUpperInvariant();
+        string tag = guildTag.Trim().ToUpperInvariant();
         if (tag.Length == 0)
         {
             await state.RefuseAsync(connectionId, SystemNoticeKind.GuildApplicationNotFound).ConfigureAwait(false);

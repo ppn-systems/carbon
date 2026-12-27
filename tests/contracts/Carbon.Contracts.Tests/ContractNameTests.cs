@@ -24,7 +24,6 @@ public sealed class ContractNameTests
     /// </summary>
     private static readonly string[] s_splitByVerbLater =
     [
-        "DuelCommand", "FriendCommand", "GuildCommand", "GuildVaultCommand", "GuildWarCommand", "PartyCommand", "PetCommand",
         "SkillTrainingRequest",
     ];
 

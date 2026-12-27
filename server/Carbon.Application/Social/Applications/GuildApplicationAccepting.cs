@@ -22,7 +22,7 @@ internal sealed class GuildApplicationAccepting(
     GuildMessages guildMessages,
     ApplicationMessages messages)
 {
-    public async ValueTask AcceptAsync(ulong connectionId, string? targetName)
+    public async ValueTask AcceptAsync(ulong connectionId, string targetName)
     {
         if (!ChatTextSanitizer.TryCleanName(targetName, ChatLimits.MaxNameLength, out string name))
         {

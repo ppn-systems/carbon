@@ -13,7 +13,7 @@ namespace Carbon.Application.Social.Friends;
 internal sealed class FriendRequesting(
     SocialState state, SocialRules rules, FriendLists lists, SocialOffers offers, FriendAnswering answering, TimeProvider time)
 {
-    public async ValueTask RequestAsync(ulong connectionId, string? targetName)
+    public async ValueTask RequestAsync(ulong connectionId, string targetName)
     {
         if (!ChatTextSanitizer.TryCleanName(targetName, ChatLimits.MaxNameLength, out string name))
         {

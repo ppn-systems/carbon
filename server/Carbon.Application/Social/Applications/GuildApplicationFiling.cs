@@ -22,9 +22,9 @@ internal sealed class GuildApplicationFiling(
     GuildDirectoryQueries directory,
     TimeProvider time)
 {
-    public async ValueTask ApplyAsync(ulong connectionId, string? guildTag)
+    public async ValueTask ApplyAsync(ulong connectionId, string guildTag)
     {
-        string tag = (guildTag ?? string.Empty).Trim().ToUpperInvariant();
+        string tag = guildTag.Trim().ToUpperInvariant();
         if (tag.Length == 0)
         {
             await state.RefuseAsync(connectionId, SystemNoticeKind.NotInGuild).ConfigureAwait(false);

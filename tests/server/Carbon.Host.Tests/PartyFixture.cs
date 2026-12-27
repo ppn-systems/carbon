@@ -71,7 +71,7 @@ internal sealed class PartyFixture : IDisposable
         return connections;
     }
 
-    public void Invite(ulong from, ulong to) => this.Parties.Service.Command(from, PartyAction.Invite, _names[to]);
+    public void Invite(ulong from, ulong to) => this.Parties.Service.Command(from, PartyVerb.Invite, _names[to]);
 
     public string[] Members(ulong connection) => this.Sink.Statuses.TryGetValue(connection, out PartyStatusView? view) ? [.. view.Members.Select(static m => m.Name)] : [];
 

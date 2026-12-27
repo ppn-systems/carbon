@@ -15,7 +15,6 @@ using Carbon.Application.World.Players;
 using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Contracts.Social.Parties;
 using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -127,7 +126,7 @@ internal sealed class RiftWorldFixture : IDisposable
             heroes[i] = this.Join(names[i]);
             if (i > 0)
             {
-                this.Parties.Service.Command(heroes[0].Connection, PartyAction.Invite, names[i]);
+                this.Parties.Service.Command(heroes[0].Connection, PartyVerb.Invite, names[i]);
                 this.Notices.Answer(heroes[i].Connection, accept: true);
             }
         }

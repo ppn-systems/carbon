@@ -11,7 +11,6 @@ using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
-using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Application.Auction;
 using Carbon.Application.Chat;
@@ -24,8 +23,6 @@ using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Exchange;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Contracts.Items.Mail;
-using Carbon.Contracts.Social.GuildVault;
-using Carbon.Contracts.Social.Guilds;
 using Carbon.Economy;
 using Carbon.Economy.Auction;
 using Carbon.Economy.Trading;
@@ -279,14 +276,14 @@ internal sealed partial class MarketScene(TranscriptSink text, ManualClock clock
             _services.Flush();
         }
 
-        await stage.ServeAsync(social.Requests.GuildAsync(Leader, GuildAction.Create, null, "Iron Oath", "IO").AsTask()).ConfigureAwait(false);
-        await stage.ServeAsync(social.Requests.GuildAsync(Leader, GuildAction.Invite, "Member").AsTask()).ConfigureAwait(false);
+        await stage.ServeAsync(social.Requests.GuildAsync(Leader, GuildVerb.Create, null, "Iron Oath", "IO").AsTask()).ConfigureAwait(false);
+        await stage.ServeAsync(social.Requests.GuildAsync(Leader, GuildVerb.Invite, "Member").AsTask()).ConfigureAwait(false);
         notices.Answer(Member, accept: true);
         await social.Flushing.FlushAsync().ConfigureAwait(false);
         _services.Flush();
 
         async Task VaultAsync(ulong connection, GuildVaultAction action, byte vaultSlot, ushort bagSlot, ushort quantity, long gold, ushort item) =>
-            await stage.ServeAsync(social.Requests.GuildVaultAsync(connection, new GuildVaultRequest(action, vaultSlot, bagSlot, quantity, item, gold)).AsTask())
+            await stage.ServeAsync(social.Requests.VaultAsync(connection, action, vaultSlot, bagSlot, quantity, item, gold).AsTask())
                 .ConfigureAwait(false);
 
         ushort log = (ushort)_cast.Id("wood_log");

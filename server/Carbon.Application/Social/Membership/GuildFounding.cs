@@ -22,7 +22,7 @@ internal sealed class GuildFounding(
     FoundingFee fee,
     TimeProvider time)
 {
-    public async ValueTask CreateAsync(ulong connectionId, string? guildName, string? guildTag)
+    public async ValueTask CreateAsync(ulong connectionId, string guildName, string guildTag)
     {
         if (!names.TryCleanName(guildName, out string name) || !names.TryCleanTag(guildTag, out string tag))
         {

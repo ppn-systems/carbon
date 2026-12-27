@@ -1,14 +1,16 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Social.Friends;
-using Carbon.Contracts.Social.Parties;
 
 namespace Carbon.Desktop.Hud.Chat;
 
 /// <summary>The actions of a chat that no session is connected to yet: all of them do nothing.</summary>
 internal sealed class NoChatActions : IChatActions
 {
-    public void Friend(FriendAction action, string name)
+    public void RequestFriend(string name)
+    {
+    }
+
+    public void RemoveFriend(string name)
     {
     }
 
@@ -32,7 +34,23 @@ internal sealed class NoChatActions : IChatActions
     {
     }
 
-    public void Party(PartyAction action, string name)
+    public void InviteToParty(string name)
+    {
+    }
+
+    public void KickFromParty(string name)
+    {
+    }
+
+    public void PromoteInParty(string name)
+    {
+    }
+
+    public void LeaveParty()
+    {
+    }
+
+    public void DisbandParty()
     {
     }
 

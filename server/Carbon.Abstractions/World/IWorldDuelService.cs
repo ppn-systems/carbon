@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Combat.Duels;
 using System.Threading.Tasks;
 using Carbon.Contracts.Entities.Duels;
 
