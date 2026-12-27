@@ -72,7 +72,7 @@ internal sealed class WorldEffectsPass(CombatFeedbackTracker feedback, TownSky t
 
         if (world.WorldKind == Contracts.Common.WorldKind.TownHub)
         {
-            townSky.DrawAbove(batch, frame.Chunks, lights);
+            townSky.DrawAbove(batch, frame.Chunks, lights, world.Travel.Shrines);
         }
 
         // Ambient particles of the biome under the camera (BiomeParticles): none in town hubs or while submerged.

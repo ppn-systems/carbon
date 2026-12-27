@@ -25,7 +25,8 @@ internal static class VectorPropRenderer
         float swayX = 0f,
         float scaleY = 1f,
         float shine = 0f,
-        byte alpha = 255)
+        byte alpha = 255,
+        float brightness = 0f)
     {
         if (art is null)
         {
@@ -76,7 +77,7 @@ internal static class VectorPropRenderer
         // A tree standing on its canopy shade needs no oval of its own under the trunk.
         int first = prop.HasCanopy ? stance.Body.FirstSolid : 0;
         ShapePlacement at = new(Vector2.Zero, in pose, origin, stance.ScaleX, stance.Scale * scaleY);
-        ShapeColouring colouring = new(hitFlash, alpha);
+        ShapeColouring colouring = new(hitFlash, alpha) { Brightness = brightness };
         ShapeListPainter.Draw(batch, stance.Body.Shapes.AsSpan(first), in at, in colouring);
 
         PropDamage.Marks marks = PropDamage.MarksAt(batch, in stance, origin, 0f, alpha);

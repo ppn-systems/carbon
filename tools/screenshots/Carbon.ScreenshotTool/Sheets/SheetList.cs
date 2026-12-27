@@ -60,5 +60,6 @@ internal static class SheetList
         new HeldGearSheet(),
         new ShotSheet(),
         new SignSheet(),
+        new PlacesSheet(),
     ];
 }
