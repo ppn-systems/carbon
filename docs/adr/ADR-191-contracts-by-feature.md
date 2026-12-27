@@ -31,3 +31,4 @@ D1 to D4 stand with the change that adds this record, D5 with the second, D6 wit
 
 - Client and server are updated together. `WireProtocol.Version` stays 1 (ADR-073), so nothing refuses a client of before at the handshake: it connects, but its sign-in opcode is unknown and it cannot sign in.
 - A change of the wire shows in the golden files.
+- A new verb costs a packet, an opcode, a handler method, a sender and a line of `OpcodeTable.txt`; one that shares a budget names the feature's `PolicyId`.
