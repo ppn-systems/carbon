@@ -182,6 +182,33 @@ public sealed class FloorUnderPieceTests
         record.OwnerId.Should().Be(OwnerId);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CancelBlueprint_FloorFrameUnderAPiece_GivesEveryUnitBackOnce(bool pieceTakenFirst)
+    {
+        this.Build(Owner, StructureKind.CookingPot);
+        int logs = _bag.CountOf("wood_log");
+        int planks = _bag.CountOf("wood_plank");
+        this.Order(Owner, StructureKind.WoodFloor).IsSuccess.Should().BeTrue();
+        _ = _service.Sites.DeliverMaterials(Owner, _bag, 1, 0);
+        if (pieceTakenFirst)
+        {
+            int heldLogs = _bag.CountOf("wood_log");
+            int heldPlanks = _bag.CountOf("wood_plank");
+            this.TakeDown(Owner);
+            logs += _bag.CountOf("wood_log") - heldLogs;
+            planks += _bag.CountOf("wood_plank") - heldPlanks;
+        }
+
+        _service.Sites.CancelBlueprint(Owner, 1, 0, _bag).IsSuccess.Should().BeTrue();
+        _service.Sites.CancelBlueprint(Owner, 1, 0, _bag).Code.Should().Be(BuildOutcomeCode.NotFound);
+
+        _bag.CountOf("wood_log").Should().Be(logs);
+        _bag.CountOf("wood_plank").Should().Be(planks);
+        this.TypeOnTile().Should().Be(pieceTakenFirst ? StructureKind.None : StructureKind.CookingPot);
+    }
+
     private BuildMutationOutcome Order(BuildActor actor, StructureKind type) =>
         _service.Sites.PlaceBlueprint(actor, 1, 0, type, StructureRotation.North);
 
