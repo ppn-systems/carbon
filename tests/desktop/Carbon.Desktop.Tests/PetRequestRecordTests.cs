@@ -47,6 +47,8 @@ public sealed class PetRequestRecordTests : IDisposable
 
     private PetsWindow Window => _hud.PetsWindow;
 
+    private static PetWindowLayout Layout => PetWindowLayout.For(Width, Height);
+
     public void Dispose()
     {
         _hud.Dispose();
@@ -56,11 +58,12 @@ public sealed class PetRequestRecordTests : IDisposable
     [Fact]
     public void TheWindow_AsksWhatItAsked()
     {
-        this.Click(PetWindowLayout.Button(Width, Height, 0)).Should().Be("Dismiss 0");
-        this.Click(PetWindowLayout.Button(Width, Height, 1)).Should().Be("Feed 0");
-        this.Click(PetWindowLayout.Row(Width, Height, 1)).Should().BeEmpty();
-        this.Click(PetWindowLayout.Button(Width, Height, 0)).Should().Be("Summon 1");
-        this.Click(PetWindowLayout.Button(Width, Height, 2)).Should().BeEmpty("the first press asks");
+        this.Click(Layout.Primary).Should().Be("Dismiss 0");
+        this.Click(Layout.Feed).Should().Be("Feed 0");
+        this.Click(Layout.Cell(1)).Should().BeEmpty();
+        this.Click(Layout.Primary).Should().Be("Summon 1");
+        this.Click(Layout.Release).Should().BeEmpty("the first press asks");
+        this.Click(Layout.Release).Should().Be("Release 1");
     }
 
     private string Click(RectangleF drawn)

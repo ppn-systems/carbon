@@ -41,7 +41,7 @@ internal sealed class HudWindows : IDisposable
         this.SocialWindow = windows.Register(new SocialWindow(surface, elements.PlayerTarget));
         this.BountyBoardWindow = windows.Register(new BountyBoardWindow(surface));
         this.CodexWindow = windows.Register(new CodexWindow(surface));
-        this.PetsWindow = windows.Register(new PetsWindow(surface));
+        this.PetsWindow = windows.Register(new PetsWindow(surface, time));
         this.WorldMapWindow = windows.Register(map.Window);
     }
 

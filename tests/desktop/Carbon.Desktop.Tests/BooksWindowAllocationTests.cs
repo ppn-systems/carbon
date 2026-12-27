@@ -14,6 +14,8 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Pets;
 using Carbon.Desktop.Hud.Quests;
 using Carbon.Desktop.Hud.Rift;
@@ -220,12 +222,13 @@ public sealed class BooksWindowAllocationTests : IDisposable
             KnockedOutMs = new uint[] { 0, 0 },
         };
         this._world.Parts.Services.Pets.OnStatus(status);
-        PetWindowWidget widget = new();
-        widget.OnOpened(_world);
-        RectangleF row = PetWindowLayout.Row(Width, Height, 1);
-        Vector2 mouse = new(row.X + 20f, row.Y + 20f);
+        PetModalWidget widget = new(new HudSurface(new HudUiState(), PlayerFiles.InMemory(), null!), new ManualClock());
+        PetChoice choice = new(new ManualClock());
+        choice.Open(_world.Pets.View);
+        RectangleF cell = PetWindowLayout.For(Width, Height).Cell(1);
+        HudWindowFrame frame = this.Frame(cell.Center);
 
-        this.Allocated(() => widget.Render(_sprites, _geometry, _skin, _font, Matrix4x4.Identity, _world, null, Width, Height, mouse, 0f, false))
+        this.Allocated(() => widget.Render(in frame, choice, pointerDown: false))
             .Should().Be(0L);
     }
 

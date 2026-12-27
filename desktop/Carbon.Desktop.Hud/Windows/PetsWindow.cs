@@ -1,66 +1,67 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Session;
+using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Pets;
+using Carbon.Desktop.Ui.Skin;
 
 namespace Carbon.Desktop.Hud.Windows;
 
-/// <summary>The pet window (ADR-104).</summary>
+/// <summary>The pet window (ADR-104, <c>[K]</c>): the stable, and the chosen pet on its stage.</summary>
 public sealed class PetsWindow : HudWindow
 {
     private readonly HudSurface _surface;
-    private readonly PetWindowWidget _widget = new();
+    private readonly PetChoice _choice;
+    private readonly PetModalWidget _widget;
 
-    internal PetsWindow(HudSurface surface) => _surface = surface;
+    internal PetsWindow(HudSurface surface, TimeProvider time)
+    {
+        _surface = surface;
+        _choice = new PetChoice(time);
+        _widget = new PetModalWidget(surface, time);
+    }
 
     internal override bool TakesPointerOnly => true;
 
-    internal override int FocusPage => _widget.IsReleaseArmed ? 1 : 0;
+    internal override int FocusPage => _choice.IsReleaseArmed ? 1 : 0;
 
     internal override void Render(in HudWindowFrame f)
     {
-        f.DrawScrim(138);
-        _widget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Font, f.ScreenProj, f.World, f.Art, f.ViewportWidth, f.ViewportHeight, f.Mouse, f.AnimTime, _surface.State.PointerDown);
+        f.DrawScrim(UiPalette.Scrim.A);
+        _widget.Render(in f, _choice, _surface.State.PointerDown);
     }
 
-    internal override bool HitCloseButton(Vector2 mouse, int width, int height) => PetWindowLayout.Close(width, height).Contains(mouse);
+    internal override bool HitCloseButton(Vector2 mouse, int width, int height) => PetWindowLayout.For(width, height).Close.Contains(mouse);
 
-    internal override bool Contains(Vector2 mouse, int width, int height) => PetWindowLayout.Contains(mouse, width, height);
+    internal override bool Contains(Vector2 mouse, int width, int height) => PetWindowLayout.For(width, height).Window.Contains(mouse);
 
     internal override bool HandlePointer(IWorldSession session, in HudWindowInput p)
     {
-        if (!_widget.HandleClick(p.Mouse, session, session, p.ViewportWidth, p.ViewportHeight))
+        PetWindowLayout layout = PetWindowLayout.For(p.ViewportWidth, p.ViewportHeight);
+        if (layout.Close.Contains(p.Mouse) || !layout.Window.Contains(p.Mouse))
         {
             this.Registry.Close(this);
             return false;
         }
 
+        PetTarget target = PetChoice.Hit(in layout, p.Mouse, out int index);
+        _choice.Press(target, index, session);
         return true;
     }
 
     /// <summary>Closes every window and opens the pet window.</summary>
     public void Open(IWorldReadModel world)
     {
+        ArgumentNullException.ThrowIfNull(world);
         this.Registry.CloseAll();
-        _widget.OnOpened(world);
+        _choice.Open(world.Pets.View);
+        _widget.Moments.Reset();
         this.Registry.Open(this);
     }
 
-    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
-    {
-        for (int i = 0; i < world.Pets.View.Slots.Count; i++)
-        {
-            targets.Add(PetWindowLayout.Row(width, height, i));
-        }
-
-        for (int i = 0; i < 3 && world.Pets.View.Slots.Count > 0; i++)
-        {
-            targets.Add(PetWindowLayout.Button(width, height, i));
-        }
-
-        targets.Add(PetWindowLayout.Close(width, height));
-    }
+    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height) =>
+        PetChoice.Collect(targets, world, PetWindowLayout.For(width, height));
 }
