@@ -16,6 +16,7 @@ public sealed class PlacementRule
 {
     private readonly BuildingGrid _grid;
     private readonly GroundRule _ground;
+    private readonly UnderFloorRule _underFloor;
     private readonly SiteBook _sites;
     private readonly RecordBook _records;
     private readonly StructureCatalog _catalog;
@@ -37,6 +38,7 @@ public sealed class PlacementRule
         _environment = environment;
         _ground = new GroundRule(grid, records, environment);
         _authority = authority;
+        _underFloor = new UnderFloorRule(grid, records, catalog, authority);
     }
 
     /// <summary>Creates the rule over a streamed world, for who only asks and never builds.</summary>
@@ -138,6 +140,21 @@ public sealed class PlacementRule
         return BuildOutcomeCode.Ok;
     }
 
+    /// <summary>Judges, at work on a floor frame, whether a piece standing there now lets the actor lay it.</summary>
+    internal BuildOutcomeCode JudgeLaying(in BuildActor actor, StructureDefinition definition, int x, int y) =>
+        _grid.TryGetStructure(x, y, out StructureTile standing) && UnderFloorRule.Covers(definition, standing)
+            ? _underFloor.JudgeRight(actor, x, y)
+            : BuildOutcomeCode.Ok;
+
+    /// <summary>
+    /// Gets whose what a replacement covers is: the floor's owner for a floor, seen or under a piece, else the owner of
+    /// the piece (0 = nobody).
+    /// </summary>
+    internal ulong OwnerReplaced(StructureDefinition definition, int x, int y) =>
+        definition.Category == StructureCategory.Floor ? _authority.FloorOwnerAt(x, y)
+        : _records.TryGetRecord(x, y, out StructureRecord record) ? record.OwnerId
+        : 0UL;
+
     internal bool IsAnyEntityInside(in Footprint footprint)
     {
         foreach ((int x, int y) in footprint)
@@ -181,6 +198,11 @@ public sealed class PlacementRule
         bool hasFloor = false;
         if (_grid.TryGetStructure(x, y, out StructureTile existing) && existing.IsOccupied)
         {
+            if (UnderFloorRule.Covers(definition, existing))
+            {
+                return _underFloor.Judge(definition, x, y, actor, out tileReplacement);
+            }
+
             hasFloor = existing.Category == StructureCategory.Floor && !existing.IsDestroyed;
             if (!hasFloor || definition.Category == StructureCategory.Floor)
             {

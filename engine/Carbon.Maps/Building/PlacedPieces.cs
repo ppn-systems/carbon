@@ -41,6 +41,15 @@ internal sealed class PlacedPieces
         StructureTile tile = definition.CreateTile();
         foreach ((int tx, int ty) in site.Footprint)
         {
+            // ADR-192 D2: a floor finished where a piece stands lies beneath it, and the piece is not touched.
+            if (definition.Category == StructureCategory.Floor &&
+                _grid.TryGetStructure(tx, ty, out StructureTile standing) && standing.IsOccupied &&
+                standing.Category != StructureCategory.Floor)
+            {
+                this.LayBeneath(tx, ty, definition.Type, site.OwnerId, replaceRefundSink);
+                continue;
+            }
+
             StructureKind floorBeneath = StructureKind.None;
             ulong floorOwner = 0UL;
             if (site.IsReplacement && _grid.TryGetStructure(tx, ty, out StructureTile replacedTile) && replacedTile.IsOccupied)
@@ -64,6 +73,18 @@ internal sealed class PlacedPieces
 
             this.Put(tx, ty, in tile, new StructureRecord(site.OwnerId, (byte)(tx - site.Footprint.AnchorX), (byte)(ty - site.Footprint.AnchorY), site.Rotation, floorBeneath, floorOwner));
         }
+    }
+
+    // A floor already there gives back what an upgrade gives.
+    private void LayBeneath(int tileX, int tileY, StructureKind floor, ulong floorOwner, IMaterialSink? refundSink)
+    {
+        _ = _records.TryGetRecord(tileX, tileY, out StructureRecord record);
+        if (refundSink is not null && _catalog.TryGet(record.FloorBeneath, out StructureDefinition old))
+        {
+            Refund(old, refundSink, _catalog.Rules.DeconstructRefundFraction);
+        }
+
+        _records.SetRecord(tileX, tileY, record with { FloorBeneath = floor, FloorOwnerId = floorOwner });
     }
 
     /// <summary>Takes a piece away whole, giving each tile its covered floor back.</summary>

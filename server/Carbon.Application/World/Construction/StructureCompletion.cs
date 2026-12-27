@@ -28,9 +28,16 @@ internal sealed class StructureCompletion(
             achievements.OnAchievementDeedLocked(builder, AchievementDeed.StructureBuilt, (uint)kind);
         }
 
+        // A floor laid under a piece is its layer's, not the piece owner's (ADR-192 D4).
+        if (!records.TryGetRecord(tileX, tileY, out StructureRecord record))
+        {
+            return;
+        }
+
+        ulong owner = record.FloorBeneath == kind ? record.FloorOwnerId : record.OwnerId;
         foreach (KeyValuePair<ulong, PlayerState> player in players)
         {
-            if (records.IsOwnedBy(tileX, tileY, StructureOwners.OwnerIdOf(player.Value.SourceCharacter.Id)))
+            if (owner == StructureOwners.OwnerIdOf(player.Value.SourceCharacter.Id))
             {
                 quests.OnPlayerDeedLocked(player.Value, PlayerDeed.Build, (uint)kind);
                 return;
