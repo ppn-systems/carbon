@@ -62,8 +62,11 @@ internal sealed record TestHostNetwork(
     /// <summary>Gets what sees every packet a handler is about to receive.</summary>
     public IPacketMiddleware<IPacket>? Probe { get; init; }
 
+    /// <summary>Gets the observability paths when testing a dedicated server.</summary>
+    public ObservabilityPaths? Observability { get; init; }
+
     public NetworkApplication Build() => Startup.Build(
-        new NetworkEndpoint(this.Listeners, LoopbackOnly: false, CancellationToken.None, this.Probe is null ? [] : [this.Probe]),
+        new NetworkEndpoint(this.Listeners, LoopbackOnly: false, CancellationToken.None, this.Probe is null ? [] : [this.Probe], this.Observability),
         new SignInParts(
             this.Accounts,
             this.Passwords ?? Substitute.For<IPasswordChangeService>(),

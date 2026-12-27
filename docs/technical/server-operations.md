@@ -15,6 +15,10 @@ The dedicated server writes the tick number into `carbon-heartbeat` in the tempo
 
 A failed health check restarts nothing by itself: a world that is stuck is shown as unhealthy and stays stuck until the operator restarts it.
 
+## Observability
+
+A dedicated server enables `Nalix.Observability` ([ADR-190](../adr/ADR-190-dedicated-server-observability.md)) for live runtime snapshots and 7-day metric history (`yyyyMMdd.nxh` every 10 s under `observability-history` in Nalix's data directory). Access is gated by the 32-byte hex key in `observability.private` under Nalix's configuration directory (generated on first start when absent), which grants `OBSERVER` only and no game or `/command` privilege. A local world enables neither the handlers nor the history recorder.
+
 ## Stopping
 
 | Command | Effect |

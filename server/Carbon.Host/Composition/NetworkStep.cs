@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using System.IO;
 using System.Net.Sockets;
 using Carbon.Host.Lifecycle;
 using Carbon.Host.Networking;
@@ -8,8 +9,10 @@ using Carbon.Host.Networking.Sinks;
 using Carbon.Infrastructure.Configuration;
 using Microsoft.Extensions.Logging;
 using Nalix.Environment.Configuration;
+using Nalix.Environment.IO;
 using Nalix.Hosting;
 using Nalix.Network.Options;
+using Nalix.Observability;
 
 namespace Carbon.Host.Composition;
 
@@ -28,7 +31,7 @@ internal static class NetworkStep
     {
         ServerLaunch launch = settings.Launch;
         NetworkApplication app = Startup.Build(
-            new NetworkEndpoint(launch.Listeners, launch.Singleplayer is not null, stop.Token, []),
+            new NetworkEndpoint(launch.Listeners, launch.Singleplayer is not null, stop.Token, [], ObservabilityFor(launch)),
             new SignInParts(accounts.Services, accounts.Passwords, worlds.Wire.Transports, worlds.Roles),
             worlds.Directory,
             new CommunityParts(
@@ -63,4 +66,9 @@ internal static class NetworkStep
             Ready = new HostReadyNotice(launch, tcpPort, webSocketPort, launch.Listeners.WebSocketPath ?? webSocket.Path, logger),
         };
     }
+
+    internal static ObservabilityPaths? ObservabilityFor(ServerLaunch launch) =>
+        launch.Singleplayer is null
+            ? new ObservabilityPaths(ObservabilityKey.DefaultPath, Path.Combine(Directories.DataDirectory, "observability-history"))
+            : null;
 }

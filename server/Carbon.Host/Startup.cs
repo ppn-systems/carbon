@@ -22,6 +22,7 @@ using Nalix.Hosting;
 using Nalix.Hosting.Protocols;
 using Nalix.Network.Connections;
 using Nalix.Network.Options;
+using Nalix.Observability;
 using Carbon.Host.Networking.Columns;
 
 namespace Carbon.Host;
@@ -67,6 +68,15 @@ internal static class Startup
             .UseTimeSync()
             .UseSystemControl()
             .UseSecureConnections();
+
+        if (endpoint.Observability is { } observability)
+        {
+            builder = builder.UseObservability(options =>
+            {
+                options.PrivateKeyPath = observability.PrivateKeyPath;
+                options.HistoryDirectory = observability.HistoryDirectory;
+            });
+        }
 
         WorldPorts ports = new(world);
         builder = AccountHandlerBindings.Map(builder, signIn, world, commands, endpoint.LoopbackOnly, config, logger);
