@@ -506,6 +506,12 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
         public bool TryUpgrade(ushort slotIndex, ushort protectionItemId = 0, byte attempts = 1) => owner.Record($"Upgrade({slotIndex},{protectionItemId},{attempts})");
 
+        public global::Carbon.Desktop.Abstractions.World.DrillSeriesView LastDrill => global::Carbon.Desktop.Abstractions.World.DrillSeriesView.None;
+
+        public uint DrillResultSerial => 0U;
+
+        public bool TryDrill(ushort slotIndex, byte attempts) => owner.Record($"Drill({slotIndex},{attempts})");
+
         public bool TryEnchant(ushort slotIndex, global::Carbon.Contracts.Items.Forge.EnchantAction action, ushort scrollItemId, byte lineIndex) => false;
 
         public bool TrySocket(global::Carbon.Contracts.Items.Forge.SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex) => false;

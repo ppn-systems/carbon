@@ -24,6 +24,15 @@ internal sealed class ForgeSession(PacketOutbox outbox, AnvilChecks checks, Anvi
     private readonly ForgeResults _results = results ?? throw new ArgumentNullException(nameof(results));
 
     /// <inheritdoc/>
+    public DrillSeriesView LastDrill => DrillSeriesView.None;
+
+    /// <inheritdoc/>
+    public uint DrillResultSerial => 0U;
+
+    /// <inheritdoc/>
+    public bool TryDrill(ushort slotIndex, byte attempts) => false;
+
+    /// <inheritdoc/>
     public float FeedbackTimer => _results.FeedbackTimer;
 
     /// <inheritdoc/>

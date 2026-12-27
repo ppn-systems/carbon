@@ -59,10 +59,10 @@ internal sealed class ForgeSeriesAutomation(IWorldSession session, ForgeWindow w
 
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
         _serial = session.Forge.ForgeResultSerial;
-        this.Click(EnhanceLayout.GetAttemptRect(ox, oy, chip));
+        this.Click(ForgeAnvilLayout.GetAttemptRect(ox, oy, chip));
         for (int press = 0; press < (options.ForgeSeriesAsk ? 1 : 2) && !_sent; press++)
         {
-            this.Click(EnhanceLayout.GetButtonRect(ox, oy));
+            this.Click(ForgeAnvilLayout.GetSeriesButtonRect(ox, oy));
         }
 
         if (!_sent)

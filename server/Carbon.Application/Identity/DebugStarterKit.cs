@@ -9,6 +9,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Enhancement;
+using Carbon.Items.Sockets;
 
 namespace Carbon.Application.Identity;
 
@@ -199,7 +200,8 @@ public sealed class DebugStarterKit
         ItemCatalog items = rules.ItemCatalog;
         uint sword = items.ResolveId("iron_sword");
         float durability = rules.Items.TryGet(sword, out ItemArchetype? def) ? ItemEnhancementPolicy.GetEffectiveMaxDurability(rules, def, 8) : 0f;
-        inv.SetSlot(selectedSlot, new ItemSlot(sword, 1, Durability: durability, UpgradeLevel: 8));
+        // The sword's first socket is drilled and its second is not, so both states of the gem tab can be reviewed (ADR-197).
+        inv.SetSlot(selectedSlot, new ItemSlot(sword, 1, Durability: durability, UpgradeLevel: 8) { Sockets = default(ItemSockets).DrillNext() });
         foreach ((string code, int quantity) in (ReadOnlySpan<(string, int)>)[("iron_ingot", 40), ("mana_crystal", 60), ("stone_core", 10), ("forge_ward_scroll", 5), ("blessed_forge_scroll", 3)])
         {
             _ = PlayerInventoryLayout.TryAddBagItem(inv, new ItemSlot(items.ResolveId(code), quantity), items.GetMaxStack(items.ResolveId(code)));

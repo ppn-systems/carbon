@@ -144,13 +144,13 @@ public sealed class ForgeSeriesWindowTests : IDisposable
     private static Vector2 Chip(int index)
     {
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
-        return Centre(EnhanceLayout.GetAttemptRect(ox, oy, index));
+        return Centre(ForgeAnvilLayout.GetAttemptRect(ox, oy, index));
     }
 
     private static Vector2 Button()
     {
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
-        return Centre(EnhanceLayout.GetButtonRect(ox, oy));
+        return Centre(ForgeAnvilLayout.GetSeriesButtonRect(ox, oy));
     }
 
     private IForgeRequest? Click(Vector2 at) => _forge.Click(at, _world, Width, Height);

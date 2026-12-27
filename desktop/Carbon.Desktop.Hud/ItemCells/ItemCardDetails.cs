@@ -51,7 +51,14 @@ internal static class ItemCardDetails
         }
 
         int count = rules.Gems.GetSocketCount(item.ItemId);
-        for (int i = 0; i < count; i++)
+        if (count > 0)
+        {
+            content.Text(
+                GameText.Format("tooltip.sockets", new TextArg("open", item.Sockets.Drilled), new TextArg("max", count)),
+                UiPalette.TextMuted);
+        }
+
+        for (int i = 0; i < Math.Min(count, item.Sockets.Drilled); i++)
         {
             Gem gem = item.Sockets[i];
             content.Text(

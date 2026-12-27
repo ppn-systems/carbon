@@ -19,6 +19,17 @@ public interface IForgeSession
     /// <summary>Asks for a socketing action on the item in a bag slot (ADR-093).</summary>
     bool TrySocket(SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex);
 
+    /// <summary>
+    /// Asks for at most <paramref name="attempts"/> attempts at drilling the next socket of the item in a slot (ADR-197).
+    /// </summary>
+    bool TryDrill(ushort slotIndex, byte attempts);
+
+    /// <summary>Gets what the last series of drilling did and cost.</summary>
+    DrillSeriesView LastDrill { get; }
+
+    /// <summary>Gets a number that changes with every drill reply.</summary>
+    uint DrillResultSerial { get; }
+
     /// <summary>Gets the seconds the last upgrade result still shows.</summary>
     float FeedbackTimer { get; }
 

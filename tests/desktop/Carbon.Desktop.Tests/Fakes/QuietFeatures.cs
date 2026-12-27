@@ -160,6 +160,12 @@ internal sealed class QuietFeatures :
 
     ForgeSeriesView IForgeSession.LastSeries => ForgeSeriesView.None;
 
+    bool IForgeSession.TryDrill(ushort slotIndex, byte attempts) => false;
+
+    DrillSeriesView IForgeSession.LastDrill => DrillSeriesView.None;
+
+    uint IForgeSession.DrillResultSerial => 0U;
+
     bool IForgeSession.TryEnchant(ushort slotIndex, EnchantAction action, ushort scrollItemId, byte lineIndex) => false;
 
     bool IForgeSession.TrySocket(SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex) => false;

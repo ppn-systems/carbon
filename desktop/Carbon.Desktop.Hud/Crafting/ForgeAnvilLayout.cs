@@ -47,6 +47,7 @@ internal static class ForgeAnvilLayout
     private const float GridInset = 6f;
     private const float ButtonW = 200f;
     private const float ButtonH = 32f;
+    private const float PaidLine = 16f;
 
     internal static (float Ox, float Oy) ComputeOrigin(int viewportWidth, int viewportHeight) =>
         (MathF.Floor((viewportWidth - PanelW) * 0.5f), MathF.Floor((viewportHeight - PanelH) * 0.5f));
@@ -109,6 +110,26 @@ internal static class ForgeAnvilLayout
         RectangleF card = GetDetailCardRect(ox, oy);
         return new RectangleF(card.Right - UiMetrics.CardInset - ButtonW, card.Bottom - UiMetrics.Space2 - ButtonH, ButtonW, ButtonH);
     }
+
+    /// <summary>The button of a series of attempts, raised to leave the line under it (ADR-197).</summary>
+    internal static RectangleF GetSeriesButtonRect(float ox, float oy)
+    {
+        RectangleF button = GetForgeButtonRect(ox, oy);
+        return new RectangleF(button.X, button.Y - PaidLine, button.Width, button.Height);
+    }
+
+    /// <summary>Chip <paramref name="index"/> of how many attempts a press asks for: they fill the room beside the button.</summary>
+    internal static RectangleF GetAttemptRect(float ox, float oy, int index)
+    {
+        RectangleF button = GetSeriesButtonRect(ox, oy);
+        float room = button.X - UiMetrics.Space2 - (ox + ColumnX);
+        float width = (room - ((AttemptChoice.Counts.Length - 1) * UiMetrics.Space1)) / AttemptChoice.Counts.Length;
+        return new RectangleF(MathF.Floor(ox + ColumnX + (index * (width + UiMetrics.Space1))), button.Y, MathF.Floor(width), button.Height);
+    }
+
+    /// <summary>The line under the series button and the chips: how many attempts are paid for, or why none.</summary>
+    internal static RectangleF GetPaidRect(float ox, float oy) =>
+        new(ox + ColumnX, GetSeriesButtonRect(ox, oy).Bottom + 2f, ColumnW, PaidLine);
 
     /// <summary>Where a disabled button says why, beside it.</summary>
     internal static RectangleF GetReasonRect(float ox, float oy)

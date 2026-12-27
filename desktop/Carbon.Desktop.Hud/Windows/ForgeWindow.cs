@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Maps.Building;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Hud;
@@ -83,6 +84,13 @@ public sealed class ForgeWindow : HudWindow
 
     /// <summary>Gets the forge hammer animation (outcome VFX and sound cues, ADR-020).</summary>
     public ForgeEnhancementVfx Vfx => _widget.Vfx;
+
+    /// <summary>Raised on each sound beat of the gem tab's drill (ADR-197).</summary>
+    public event Action<ForgeSfxCue> DrillCue
+    {
+        add => _widget.Sockets.Drill.Cue += value;
+        remove => _widget.Sockets.Drill.Cue -= value;
+    }
 
     /// <summary>Gets or sets a value indicating whether the window shows its gem sockets tab (ADR-093).</summary>
     public bool SocketMode

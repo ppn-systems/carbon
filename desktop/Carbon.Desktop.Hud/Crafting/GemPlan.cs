@@ -29,6 +29,9 @@ internal readonly record struct GemPlan(
     int Need,
     Gem Loose)
 {
+    /// <summary>Gets what drilling the picked socket offers; <see cref="DrillQuote.IsOffered"/> is false once it is drilled.</summary>
+    public DrillQuote Drill { get; init; }
+
     /// <summary>Gets the gem a combine gives.</summary>
     public Gem Result => Gem.Of(this.Loose.Kind, this.Loose.Level + 1);
 

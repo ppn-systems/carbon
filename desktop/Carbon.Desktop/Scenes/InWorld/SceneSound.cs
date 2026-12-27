@@ -33,6 +33,7 @@ internal sealed class SceneSound
     public void Hear(HudOverlayRenderer hud, DuelInteraction duels)
     {
         hud.ForgeWindow.Vfx.SfxCue += this.Director.OnForgeCue;
+        hud.ForgeWindow.DrillCue += this.Director.OnForgeCue;
         hud.PlayerTradeWindow.SfxCue += this.Director.OnPlayerTradeCue;
         duels.FightStarted += this.Director.OnNotification;
         hud.CraftingTab.Asked += recipe => _probe.CraftAsked(_session, recipe);

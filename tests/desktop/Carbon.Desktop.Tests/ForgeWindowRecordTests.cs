@@ -220,14 +220,14 @@ public sealed class ForgeWindowRecordTests : IDisposable
         get
         {
             (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
-            return EnhanceLayout.GetButtonRect(ox, oy);
+            return ForgeAnvilLayout.GetSeriesButtonRect(ox, oy);
         }
     }
 
     private static RectangleF Attempts(int index)
     {
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
-        return EnhanceLayout.GetAttemptRect(ox, oy, index);
+        return ForgeAnvilLayout.GetAttemptRect(ox, oy, index);
     }
 
     private Dictionary<RectangleF, string> Names()

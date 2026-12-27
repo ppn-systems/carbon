@@ -78,7 +78,7 @@ internal sealed class EnhanceFootView
         }
 
         _attempts.DrawSkin(in frame, _choice);
-        RectangleF button = GetButtonRect(forge.Ox, forge.Oy);
+        RectangleF button = GetSeriesButtonRect(forge.Ox, forge.Oy);
         UiButton.Draw(
             frame.Window.SpriteBatch,
             frame.Window.Skin,
@@ -128,7 +128,7 @@ internal sealed class EnhanceFootView
 
         this.DrawMaterials(in frame, signs, plan, step);
         this.DrawChoices(in frame, step, choice);
-        _attempts.DrawText(in frame, _choice, plan, _vfx.IsActive);
+        _attempts.DrawText(in frame, _choice, plan.Reason, plan.Payable, _vfx.IsActive);
         this.DrawButton(in frame, signs, plan, step);
     }
 
@@ -219,7 +219,7 @@ internal sealed class EnhanceFootView
     private void DrawButton(in ForgeFrame frame, UiGlyphQueue signs, EnhancePlan plan, EnhancementStep step)
     {
         ForgeContext forge = frame.Forge;
-        RectangleF button = GetButtonRect(forge.Ox, forge.Oy);
+        RectangleF button = GetSeriesButtonRect(forge.Ox, forge.Oy);
         bool charging = _vfx.IsActive && _vfx.PlayingOutcome == EnhancementOutcome.None;
         string action = charging ? GameText.Get("forge.forging")
             : _choice.IsArmed ? GameText.Get("forge.confirm_break")

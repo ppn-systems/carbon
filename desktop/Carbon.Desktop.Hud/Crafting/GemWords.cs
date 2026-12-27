@@ -104,7 +104,8 @@ internal sealed class GemWords
         for (int i = 0; i < plan.Sockets && i < this.Sockets.Length; i++)
         {
             Gem set = plan.Target.Sockets[i];
-            this.Sockets[i] = set.IsValid ? Describe(rules, set, inWeapon) : GameText.Get("tooltip.socket_empty");
+            this.Sockets[i] = set.IsValid ? Describe(rules, set, inWeapon)
+                : GameText.Get(plan.Target.Sockets.IsDrilled(i) ? "tooltip.socket_empty" : "forge.socket.not_drilled");
         }
 
         this.Effect = plan.Action == SocketAction.Remove ? GameText.Get("forge.socket.remove_hint") : Describe(rules, gem, inWeapon);

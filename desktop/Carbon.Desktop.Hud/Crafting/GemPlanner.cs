@@ -3,6 +3,7 @@
 using System;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Economy.Gems.Drilling;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Sockets;
@@ -93,6 +94,10 @@ internal static class GemPlanner
         int sockets = rules.Gems.GetSocketCount(target.ItemId);
         int picked = Math.Clamp(socket, 0, sockets - 1);
         int tier = rules.GetItemTier(target.ItemId);
+        if (!target.Sockets.IsDrilled(picked))
+        {
+            return PlanDrill(rules, slots, in target, sockets, gold);
+        }
         if (target.Sockets[picked].IsValid)
         {
             long remove = rules.Gems.GetRemoveGold(tier);
@@ -103,6 +108,36 @@ internal static class GemPlanner
         int gemSlot = gem.IsValid ? FindInBag(slots, rules.Gems.ItemOf(gem)) : -1;
         string? reason = gold < insert ? "forge.not_enough_gold" : gemSlot < 0 ? "forge.socket.pick_gem" : null;
         return new GemPlan(target, sockets, picked, SocketAction.Insert, insert, reason, gemSlot, 0, 0, default);
+    }
+
+    /// <summary>Gets the socket a piece shows first: an open and empty one, else the next to drill.</summary>
+    public static int FirstSocket(ItemRules rules, in ItemSlot target)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+        int sockets = rules.Gems.GetSocketCount(target.ItemId);
+        for (int i = 0; i < sockets; i++)
+        {
+            if (target.Sockets.IsDrilled(i) && !target.Sockets[i].IsValid)
+            {
+                return i;
+            }
+        }
+
+        return Math.Max(0, Math.Min(target.Sockets.Drilled, sockets - 1));
+    }
+
+    // Sockets open in order: whichever undrilled one is picked, the next is the one to drill.
+    private static GemPlan PlanDrill(ItemRules rules, ReadOnlySpan<ItemSlot> slots, in ItemSlot target, int sockets, long gold)
+    {
+        int next = target.Sockets.Drilled;
+        long price = SocketDrill.GoldOf(rules, in target);
+        int bits = Carried(slots, rules.Gems.Drill.BitItemId);
+        int payable = SocketDrill.Payable(gold, bits, price);
+        string? reason = payable > 0 ? null : bits == 0 ? "forge.socket.no_bit" : "forge.not_enough_gold";
+        return new GemPlan(target, sockets, next, default, price, reason, -1, 0, 0, default)
+        {
+            Drill = new DrillQuote(true, rules.Gems.Drill.ChanceOf(next), bits, payable),
+        };
     }
 
     private static GemPlan PlanLoose(ItemRules rules, ReadOnlySpan<ItemSlot> slots, in ItemSlot target)

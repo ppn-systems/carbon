@@ -9,6 +9,7 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;
 using Carbon.Items.Enhancement;
 using static Carbon.Desktop.Hud.Crafting.EnhanceLayout;
+using static Carbon.Desktop.Hud.Crafting.ForgeAnvilLayout;
 
 namespace Carbon.Desktop.Hud.Crafting;
 
@@ -117,7 +118,7 @@ internal sealed class EnhanceTab : IForgeTab
         }
 
         // A button that is off still asks: the server has the last word on what it refuses.
-        if (!GetButtonRect(context.Ox, context.Oy).Contains(mouse) || context.Slot < 0 || _vfx.IsActive ||
+        if (!GetSeriesButtonRect(context.Ox, context.Oy).Contains(mouse) || context.Slot < 0 || _vfx.IsActive ||
             !this.TryResolveProtection(in context, out ushort scroll))
         {
             _attempts.Disarm();
@@ -168,7 +169,7 @@ internal sealed class EnhanceTab : IForgeTab
 
         if (this.CanForge(in context))
         {
-            targets.Add(GetButtonRect(context.Ox, context.Oy));
+            targets.Add(GetSeriesButtonRect(context.Ox, context.Oy));
         }
     }
 

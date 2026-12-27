@@ -69,7 +69,7 @@ internal sealed class GemView
             }
         }
 
-        if (plan.Sockets > 0)
+        if (plan.Sockets > 0 && !plan.Drill.IsOffered)
         {
             GemShelf.DrawSkin(in frame, shown, picked);
         }
@@ -81,7 +81,7 @@ internal sealed class GemView
             ItemCell.Draw(frame.Window.SpriteBatch, frame.Window.Skin, in cell, in state);
         }
 
-        if (!plan.Target.IsEmpty)
+        if (!plan.Target.IsEmpty && !plan.Drill.IsOffered)
         {
             RectangleF action = GetForgeButtonRect(forge.Ox, forge.Oy);
             UiButton.Draw(
@@ -121,7 +121,7 @@ internal sealed class GemView
             Icon(in frame, in cell, GemCells.Socket(in forge, in plan, i));
         }
 
-        if (plan.Sockets > 0)
+        if (plan.Sockets > 0 && !plan.Drill.IsOffered)
         {
             GemShelf.DrawGeometry(in frame, shown);
         }
@@ -135,7 +135,7 @@ internal sealed class GemView
     /// <summary>Writes the gems' amounts, which have a font of their own.</summary>
     public static void DrawCellText(in ForgeFrame frame, in GemPlan plan, Gem shown)
     {
-        if (plan.Sockets > 0)
+        if (plan.Sockets > 0 && !plan.Drill.IsOffered)
         {
             GemShelf.DrawCellText(in frame, shown);
         }
@@ -157,6 +157,11 @@ internal sealed class GemView
         for (int i = 0; i < plan.Sockets && i < _words.Sockets.Length; i++)
         {
             Words(in frame, _words.Sockets[i], SocketWordRect(forge.Ox, forge.Oy, i), plan.Target.Sockets[i].IsValid ? UiPalette.TextPrimary : UiPalette.TextMuted, UiMetrics.BodyScale);
+        }
+
+        if (plan.Drill.IsOffered)
+        {
+            return;
         }
 
         if (plan.Sockets > 0)
@@ -210,7 +215,7 @@ internal sealed class GemView
             }
         }
 
-        if (plan.Sockets > 0 && GemShelf.TryHover(mouse, in context, shown, out uint onShelf, out RectangleF shelfCell))
+        if (plan.Sockets > 0 && !plan.Drill.IsOffered && GemShelf.TryHover(mouse, in context, shown, out uint onShelf, out RectangleF shelfCell))
         {
             (id, anchor) = (onShelf, shelfCell);
         }
