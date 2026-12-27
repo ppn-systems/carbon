@@ -18,7 +18,7 @@ namespace Carbon.Maps.Generators;
 /// </summary>
 public sealed class CavernWorldGenerator : IWorldGenerator, ICavernPocketSites
 {
-    private const int MaxCachedPockets = 256;
+    private const int MaxCachedPockets = 384;
 
     private static readonly MapTile s_solidBedrock = new(
         BiomeKind.Cavern,
@@ -62,7 +62,7 @@ public sealed class CavernWorldGenerator : IWorldGenerator, ICavernPocketSites
         }
 
         _spawnTile = new Lazy<(int X, int Y)>(() =>
-            _caves.TryFindNearest(0, 0, maxCellRadius: 6, out CaveEntranceSite s) ? s.UndergroundSpawnTile : (0, 0));
+            _caves.TryFindNearest(0, 0, maxCellRadius: 9, out CaveEntranceSite s) ? s.UndergroundSpawnTile : (0, 0));
     }
 
     /// <inheritdoc/>

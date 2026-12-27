@@ -677,7 +677,7 @@ public sealed class AuthoritativeWorld
     {
         if (_parts.Generator.Caves is { } caves)
         {
-            return caves.TryFindNearest(fromTileX, fromTileY, maxCellRadius: 8, out site);
+            return caves.TryFindNearest(fromTileX, fromTileY, maxCellRadius: 12, out site);
         }
 
         site = default;
