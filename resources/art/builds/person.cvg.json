@@ -34,18 +34,18 @@
           "t": 0.14,
           "bones": {
             "body": {
-              "dx": -0.5,
-              "rotDeg": -2
+              "dx": -0.9,
+              "rotDeg": -3.6
             },
             "head": {
-              "dx": -2.2,
-              "dy": 0.3,
-              "rotDeg": -7
+              "dx": -4,
+              "dy": 0.5,
+              "rotDeg": -12.6
             },
             "headgear": {
-              "dx": -2.2,
-              "dy": 0.3,
-              "rotDeg": -7
+              "dx": -4,
+              "dy": 0.5,
+              "rotDeg": -12.6
             }
           }
         },
@@ -53,18 +53,18 @@
           "t": 0.42,
           "bones": {
             "body": {
-              "dx": -0.5,
-              "rotDeg": -2
+              "dx": -0.9,
+              "rotDeg": -3.6
             },
             "head": {
-              "dx": -2.2,
-              "dy": 0.3,
-              "rotDeg": -7
+              "dx": -4,
+              "dy": 0.5,
+              "rotDeg": -12.6
             },
             "headgear": {
-              "dx": -2.2,
-              "dy": 0.3,
-              "rotDeg": -7
+              "dx": -4,
+              "dy": 0.5,
+              "rotDeg": -12.6
             }
           }
         },
@@ -72,16 +72,16 @@
           "t": 0.58,
           "bones": {
             "body": {
-              "dx": 0.5,
-              "rotDeg": 2
+              "dx": 0.9,
+              "rotDeg": 3.6
             },
             "head": {
-              "dx": 2.2,
-              "rotDeg": 7
+              "dx": 4,
+              "rotDeg": 12.6
             },
             "headgear": {
-              "dx": 2.2,
-              "rotDeg": 7
+              "dx": 4,
+              "rotDeg": 12.6
             }
           }
         },
@@ -89,16 +89,16 @@
           "t": 0.84,
           "bones": {
             "body": {
-              "dx": 0.5,
-              "rotDeg": 2
+              "dx": 0.9,
+              "rotDeg": 3.6
             },
             "head": {
-              "dx": 2.2,
-              "rotDeg": 7
+              "dx": 4,
+              "rotDeg": 12.6
             },
             "headgear": {
-              "dx": 2.2,
-              "rotDeg": 7
+              "dx": 4,
+              "rotDeg": 12.6
             }
           }
         },
@@ -132,35 +132,35 @@
           "t": 0.25,
           "bones": {
             "head": {
-              "dx": 0.8,
-              "dy": 0.6,
-              "rotDeg": 4
+              "dx": 1.4,
+              "dy": 1.1,
+              "rotDeg": 7.2
             },
             "headgear": {
-              "dx": 0.8,
-              "dy": 0.6,
-              "rotDeg": 4
+              "dx": 1.4,
+              "dy": 1.1,
+              "rotDeg": 7.2
             },
             "body": {
-              "dx": 1.4,
-              "dy": 0.6,
-              "rotDeg": 3
+              "dx": 2.5,
+              "dy": 1.1,
+              "rotDeg": 5.4
             },
             "armFront": {
-              "dx": 1.2,
-              "dy": 0.4,
-              "rotDeg": -12
+              "dx": 2.2,
+              "dy": 0.7,
+              "rotDeg": -21.6
             },
             "armBack": {
-              "dx": 1.4,
-              "dy": 0.2,
-              "rotDeg": 9
+              "dx": 2.5,
+              "dy": 0.4,
+              "rotDeg": 16.2
             },
             "legLeft": {
-              "rotDeg": -7
+              "rotDeg": -12.6
             },
             "cape": {
-              "rotDeg": 4
+              "rotDeg": 7.2
             }
           }
         },
@@ -168,35 +168,35 @@
           "t": 0.75,
           "bones": {
             "head": {
-              "dx": 0.8,
-              "dy": 0.6,
-              "rotDeg": 4
+              "dx": 1.4,
+              "dy": 1.1,
+              "rotDeg": 7.2
             },
             "headgear": {
-              "dx": 0.8,
-              "dy": 0.6,
-              "rotDeg": 4
+              "dx": 1.4,
+              "dy": 1.1,
+              "rotDeg": 7.2
             },
             "body": {
-              "dx": 1.4,
-              "dy": 0.6,
-              "rotDeg": 3
+              "dx": 2.5,
+              "dy": 1.1,
+              "rotDeg": 5.4
             },
             "armFront": {
-              "dx": 1.2,
-              "dy": 0.4,
-              "rotDeg": -12
+              "dx": 2.2,
+              "dy": 0.7,
+              "rotDeg": -21.6
             },
             "armBack": {
-              "dx": 1.4,
-              "dy": 0.2,
-              "rotDeg": 9
+              "dx": 2.5,
+              "dy": 0.4,
+              "rotDeg": 16.2
             },
             "legLeft": {
-              "rotDeg": -7
+              "rotDeg": -12.6
             },
             "cape": {
-              "rotDeg": 4
+              "rotDeg": 7.2
             }
           }
         },
