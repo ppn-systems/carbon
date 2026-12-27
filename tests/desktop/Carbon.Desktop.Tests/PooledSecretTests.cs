@@ -70,15 +70,15 @@ public sealed class PooledSecretTests
         }
 
         pool.Returned.Should().Equal(
-            (typeof(AuthLogin), string.Empty),
-            (typeof(AuthRegister), string.Empty),
-            (typeof(TokenSignInRequest), string.Empty),
-            (typeof(RememberTokenRevoke), string.Empty),
-            (typeof(PasswordChangeRequest), string.Empty),
-            (typeof(PasswordChangeRequest), string.Empty),
-            (typeof(AuthLogin), string.Empty),
-            (typeof(AuthRegister), string.Empty),
-            (typeof(TokenSignInRequest), string.Empty),
-            (typeof(PasswordChangeRequest), string.Empty));
+            (typeof(SignIn), string.Empty),
+            (typeof(RegisterAccount), string.Empty),
+            (typeof(SignInWithToken), string.Empty),
+            (typeof(RevokeRememberToken), string.Empty),
+            (typeof(ChangePassword), string.Empty),
+            (typeof(ChangePassword), string.Empty),
+            (typeof(SignIn), string.Empty),
+            (typeof(RegisterAccount), string.Empty),
+            (typeof(SignInWithToken), string.Empty),
+            (typeof(ChangePassword), string.Empty));
     }
 }

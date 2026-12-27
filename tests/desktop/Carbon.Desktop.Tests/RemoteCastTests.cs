@@ -24,11 +24,11 @@ public sealed class RemoteCastTests
     [InlineData(TestSkillIds.IronAegisId, ActionAnimationKind.GuardAegis, 0f, false)]
     // A passive is read from its scroll: the pose is seen and nothing is heard.
     [InlineData((ushort)10, ActionAnimationKind.SelfAura, 0f, true)]
-    public async Task SkillCastBroadcast_ShowsTheSkillsLengthAndImpact(ushort skillId, ActionAnimationKind kind, float impact, bool silent)
+    public async Task SkillCastEvent_ShowsTheSkillsLengthAndImpact(ushort skillId, ActionAnimationKind kind, float impact, bool silent)
     {
         MultiplayerSession session = new(new ServerOptions(), new PathOptions());
         session.ReplicatedWorld.Simulation = new WorldSimulation(tickRate: 30);
-        using EntitySpawn spawn = new()
+        using EntityEnteredViewEvent spawn = new()
         {
             NetworkId = 700,
             Kind = EntityKind.Player,
@@ -39,10 +39,10 @@ public sealed class RemoteCastTests
             CurrentHealth = 10f,
             MaxHealth = 10f,
         };
-        session.Feature<RemoteEntitySession>().OnEntitySpawn(spawn);
-        using SkillCastBroadcast cast = new() { CasterNetworkId = 700, AbilitySlot = (byte)skillId, AimX = 190f, AimY = 100f };
+        session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(spawn);
+        using SkillCastEvent cast = new() { CasterNetworkId = 700, AbilitySlot = (byte)skillId, AimX = 190f, AimY = 100f };
 
-        session.Feature<OtherActsSession>().OnSkillCastBroadcast(cast);
+        session.Feature<OtherActsSession>().OnSkillCastEvent(cast);
 
         RemoteEntityView view = session.RemoteEntities.Should().ContainSingle().Subject;
         view.ActiveActionKind.Should().Be(kind);

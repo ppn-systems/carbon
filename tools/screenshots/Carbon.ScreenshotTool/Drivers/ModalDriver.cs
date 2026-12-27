@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+
 namespace Carbon.ScreenshotTool.Drivers;
 
 /// <summary>
@@ -13,15 +15,19 @@ internal sealed class ModalDriver(CaptureSetup setup, bool staged) : CaptureDriv
     private const int OpenFrame = 15;
     private const int SettleFrames = 45;
 
+    // A station's crafting window drops its list when the station is out of reach: it opens once the work has built it.
+    private const int BuiltFrame = 500;
+
     private readonly string _modal = setup.Automation.CaptureModal;
+    private readonly int _open = setup.Automation.CaptureModal.StartsWith("craft_", StringComparison.Ordinal) ? BuiltFrame : OpenFrame;
 
     public override void AfterRender(in CaptureFrame view)
     {
-        if (view.Frame == OpenFrame && _modal.Length > 0 && !staged)
+        if (view.Frame == _open && _modal.Length > 0 && !staged)
         {
             CaptureModalOpener.Open(setup.Hud, setup.Session, _modal, setup.Words, setup.Paths.ModsDirectory);
         }
     }
 
-    public override bool IsCaptureWaiting(in CaptureFrame view) => _modal.Length > 0 && view.Frame < OpenFrame + SettleFrames;
+    public override bool IsCaptureWaiting(in CaptureFrame view) => _modal.Length > 0 && view.Frame < _open + SettleFrames;
 }

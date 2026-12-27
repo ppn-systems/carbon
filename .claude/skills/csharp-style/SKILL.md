@@ -32,7 +32,7 @@ Warnings are errors. Fix the cause; if a rule is wrong for one line, suppress it
 
 - No `Manager`, `Helper` or `Util`. Name the role.
 - Suffixes: `*System` engine step, `*Service` world orchestrator, `*Handlers` packet handlers, `*Store` persistence, `*Document` config file root, `*Config` nested tuning, `*Outcome` non-wire result.
-- C2S packets name the request; S2C packets name the result or state.
+- A C2S packet is a verb with its object; an S2C packet ends in `Reply` or `Event` (`carbon-packets`).
 - Acronyms are words (`Hud`, `Npc`); spell out other abbreviations. English only.
 - Booleans read as statements. `Try*` returns `bool` with an `out` value.
 - JSON is camelCase, ids lower_snake, locale keys `section.key`. Rename everywhere in one PR, without aliases.

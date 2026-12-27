@@ -5,18 +5,20 @@ How players send each other letters, items and gold without being online at the 
 
 ## Where
 
-A mailbox (`StructureKind.Mailbox`) stands in Skyhaven; players cannot build one. Press **F** next to it. Reading,
-sending, claiming and deleting need the character to stand within 3 tiles; walking away closes the window. The envelope
-beside the clock shows unread letters anywhere. The client asks for the count every minute, and a new letter is pushed to
-a recipient who is online.
+A mailbox (`StructureKind.Mailbox`) stands in Skyhaven; players cannot build one. Press `GameAction.Interact` next to it. Reading,
+sending, claiming and deleting need the character to stand within the mailbox's reach (`InteractionReach.Of`); walking
+away closes the window. The envelope beside the clock shows unread letters anywhere. The client asks for the count from
+time to time (`MailWindow.PollSeconds`), and a new letter is pushed to a recipient who is online.
 
 ## Rules
 
-- **A letter** carries a recipient's character name, up to 200 characters of text, up to 4 bag stacks and gold. It
-  arrives at once. Text goes through the chat filter.
-- **Postage.** `20 + 30 × stacks + 2% of the attached gold`, destroyed and never refunded. Tunables are in
-  `economy.json:mail`.
-- **Limits.** 20 letters sent per UTC day; 50 letters in the recipient's mailbox.
+- **A letter** carries a recipient's character name, text (at most `MailLimits.MaxTextLength` characters), bag stacks (at
+  most `MailLimits.MaxItems`) and gold (at most `economy.json:mail.maxGold`). It arrives at once. Text goes through the
+  chat filter.
+- **Postage** is a base price, plus a price for each attached stack, plus a share of the attached gold
+  (`economy.json:mail.postage`, `postagePerItem`, `goldPercent`). It is destroyed and never refunded.
+- **Limits.** A character can send only so many letters per UTC day (`economy.json:mail.sendsPerDay`), and the
+  recipient's mailbox holds only so many (`economy.json:mail.inboxSize`).
 - **Refused:** your own name, an unknown name, and a muted sender's letter *with text* (a mute stops words, not parcels).
   A recipient who blocked you answers exactly as one whose mailbox is full, so a block is never revealed; `Blocked` is
   never sent. Food that can spoil cannot be mailed, as at the auction house. Equipped items
@@ -25,12 +27,11 @@ a recipient who is online.
   bring in; other income that would fill that room is refused as at the cap.
 - **Claim.** All attachments or none: a full bag or wallet leaves the letter as it was. Items keep their forge level,
   durability, enchantments and gems.
-- **Expiry.** A letter with attachments not claimed within 30 days goes back to the sender, who has another 30 days;
-  after that it is lost. A returned letter ignores the mailbox limit. A letter without attachments is deleted after
-  30 days.
+- **Expiry.** A letter with attachments that is not claimed in time (`economy.json:mail.keepDays`) goes back to the
+  sender, who has the same time again; after that it is lost. A returned letter ignores the mailbox limit. A letter
+  without attachments is deleted after that time.
 - **Delete** only after everything has been claimed.
-- Letters are addressed by character id, so a rename or an offline recipient loses nothing. A letter to a deleted
-  character returns to its sender.
+- Letters are addressed by character id, so a rename or an offline recipient loses nothing.
 
 ## Letters from the game
 
@@ -38,7 +39,7 @@ A rift reward that could not go into the bag ([ADR-120](../adr/ADR-120-lasting-r
 
 ## Window
 
-- **Inbox:** 8 letters a page, newest first, each an envelope (sealed or open, with a parcel when something is attached),
+- **Inbox:** pages of `MailLimits.PageSize` letters, newest first, each an envelope (sealed or open, with a parcel when something is attached),
   sender and time left. Opening the window chooses none. Choosing a letter marks it read; **Claim** takes everything,
   then **Delete** removes it. **Reply** starts a letter to its sender, and a letter from the game has none. The pager
   shows when there is more than one page.
@@ -59,10 +60,10 @@ vault. A claim is one conditional update, so two claims cannot both succeed. Whe
 operation id is looked up before anything is given back. Database work runs outside the world lock. Each completed send
 or claim writes one log line with ids and amounts, never text or names. Expiry is settled from the stored time when mail
 is next used, so a letter that runs out while the server is off returns all the same. The operation id of a send or claim
-is deleted 7 days after it was made, by the sweep that also clears the auction
+is deleted some time after it was made (`FinishedBusinessSweep.KeptFor`), by the sweep that also clears the auction
 ([ADR-175](../adr/ADR-175-what-a-server-keeps-and-how-it-ends.md) D6); a letter itself lives as described above.
 
-Money is ledgered as `CurrencyReason.MailPostage` (30) and `Mail` (32).
+Money is ledgered as `CurrencyReason.MailPostage` and `CurrencyReason.Mail`.
 
 The store tests also run on PostgreSQL when `CARBON_TEST_POSTGRES` holds the connection string of a server whose user
 may create databases.

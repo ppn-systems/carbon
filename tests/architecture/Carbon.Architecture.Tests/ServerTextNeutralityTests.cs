@@ -18,90 +18,90 @@ public sealed class ServerTextNeutralityTests
     private static readonly HashSet<string> s_allowlist = new(StringComparer.Ordinal)
     {
         // Config document names (identifiers such as "items").
-        "ConfigDocument.Name",
-        "ConfigManifest.Names",
+        "FetchConfigDocumentsReply.Name",
+        "ConfigManifestChangedEvent.Names",
 
         // Server-synced community mod identifiers, manifest names/versions, and canonical asset paths (ADR-071).
-        "ModAssetChunk.Path",
-        "ModAssetManifest.ModIds",
-        "ModAssetManifest.ModNames",
-        "ModAssetManifest.ModVersions",
-        "ModAssetManifest.Paths",
+        "FetchModAssetsReply.Path",
+        "ModAssetManifestChangedEvent.ModIds",
+        "ModAssetManifestChangedEvent.ModNames",
+        "ModAssetManifestChangedEvent.ModVersions",
+        "ModAssetManifestChangedEvent.Paths",
 
         // World zone and generator identifiers (ADR-050; localized on client via worlds/biomes).
-        "CharacterEnterWorld.WorldId",
-        "PartyVitals.WorldId",
-        "CharacterEnterWorld.GeneratorKind",
-        "WorldZoneTransfer.WorldId",
-        "WorldZoneTransfer.GeneratorKind",
+        "SelectCharacterReply.WorldId",
+        "PartyVitalsChangedEvent.WorldId",
+        "SelectCharacterReply.GeneratorKind",
+        "WorldZoneTransferredEvent.WorldId",
+        "WorldZoneTransferredEvent.GeneratorKind",
 
         // Waystones (ADR-126): names their owners chose, and world ids the client localizes.
-        "WaystoneList.Names",
-        "WaystoneList.WorldIds",
+        "ListWaystonesReply.Names",
+        "ListWaystonesReply.WorldIds",
 
         // Names players chose.
-        "CharacterSummary.Name",
-        "EnhancementAnnouncement.PlayerName",
-        "PlayerTradeInvite.RequesterName",
-        "PlayerTradeStatus.PartnerName",
+        "ListCharactersReply.Name",
+        "EnhancementAnnouncedEvent.PlayerName",
+        "PlayerTradeInvitedEvent.RequesterName",
+        "PlayerTradeChangedEvent.PartnerName",
 
         // Player names; for monsters, NPCs and loot only the English fallback, since the client localizes those from ArchetypeId.
-        "EntitySpawn.Name",
+        "EntityEnteredViewEvent.Name",
 
         // Chat (ADR-058): the sender's chosen name and the line the player typed, relayed as-is (cleaned and masked).
-        "ChatMessage.SenderName",
-        "ChatMessage.Text",
+        "ChatMessageEvent.SenderName",
+        "ChatMessageEvent.Text",
 
         // System notice arguments (ADR-058): player names, numbers, monster ids and operator announcements; the client
-        // localizes the sentence from SystemNotice.Kind.
-        "SystemNotice.Args",
+        // localizes the sentence from SystemNoticeEvent.Kind.
+        "SystemNoticeEvent.Args",
 
         // Friends and guilds (ADR-060, ADR-066): character names, guild names/tags/notices chosen by players.
-        "FriendList.Names",
-        "FriendPresence.Name",
-        "GuildInfo.Name",
-        "GuildInfo.Tag",
-        "GuildInfo.MemberNames",
-        "PartyStatus.Names",
+        "FriendListChangedEvent.Names",
+        "FriendPresenceChangedEvent.Name",
+        "GuildChangedEvent.Name",
+        "GuildChangedEvent.Tag",
+        "GuildChangedEvent.MemberNames",
+        "PartyChangedEvent.Names",
 
         // A party ping (ADR-122 D4): the character name of the member who pinged.
-        "PartyPingShown.SenderName",
-        "RiftStatus.Member0",
-        "RiftStatus.Member1",
-        "RiftStatus.Member2",
-        "RiftStatus.Member3",
-        "RiftStatus.Member4",
-        "GuildInfo.Notice",
-        "GuildTagSync.Names",
-        "GuildTagSync.Tags",
-        "BlockedList.Names",
-        "GuildDirectorySync.Names",
-        "GuildDirectorySync.Tags",
-        "GuildDirectorySync.LeaderNames",
-        "GuildDirectorySync.Notices",
-        "GuildDirectorySync.AppliedGuildTags",
-        "GuildApplicationsSync.ApplicantNames",
-        "GuildVaultLog.Names",
-        "GuildWarStatus.OpponentName",
-        "GuildWarStatus.OpponentTag",
+        "PartyPingedEvent.SenderName",
+        "RiftChangedEvent.Member0",
+        "RiftChangedEvent.Member1",
+        "RiftChangedEvent.Member2",
+        "RiftChangedEvent.Member3",
+        "RiftChangedEvent.Member4",
+        "GuildChangedEvent.Notice",
+        "GuildTagsChangedEvent.Names",
+        "GuildTagsChangedEvent.Tags",
+        "BlockedListChangedEvent.Names",
+        "ListGuildsReply.Names",
+        "ListGuildsReply.Tags",
+        "ListGuildsReply.LeaderNames",
+        "ListGuildsReply.Notices",
+        "ListGuildsReply.AppliedGuildTags",
+        "GuildApplicationsChangedEvent.ApplicantNames",
+        "GuildVaultLogChangedEvent.Names",
+        "GuildWarChangedEvent.OpponentName",
+        "GuildWarChangedEvent.OpponentTag",
 
         // Achievements and titles (ADR-108 D6): achievement and title ids, and character names players chose.
-        "AchievementStatus.EarnedIds",
-        "AchievementStatus.TitleId",
-        "PlayerTitleSync.Names",
-        "PlayerTitleSync.TitleIds",
+        "AchievementsChangedEvent.EarnedIds",
+        "AchievementsChangedEvent.TitleId",
+        "PlayerTitlesChangedEvent.Names",
+        "PlayerTitlesChangedEvent.TitleIds",
 
         // Auction sellers (ADR-086 D8): character names players chose.
-        "AuctionPage.SellerNames",
+        "ListAuctionsReply.SellerNames",
 
         // Mail (ADR-110 D2): the sender's chosen name and the message they typed, cleaned and masked.
-        "MailPage.SenderNames",
-        "MailPage.Texts",
+        "ListMailReply.SenderNames",
+        "ListMailReply.Texts",
 
         // Slash commands (ADR-065): non-prose command tree syntax descriptors and numeric/identifier arguments
         // formatted from CommandFeedbackCode on the client.
-        "CommandTreeSync.Entries",
-        "CommandFeedback.Args",
+        "CommandTreeChangedEvent.Entries",
+        "CommandFeedbackEvent.Args",
     };
 
     [Fact]

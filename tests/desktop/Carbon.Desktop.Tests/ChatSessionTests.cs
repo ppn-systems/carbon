@@ -23,9 +23,9 @@ public sealed class ChatSessionTests
         MultiplayerSession session = new(new ServerOptions(), new PathOptions());
         await using ConfiguredAsyncDisposable disposal = session.ConfigureAwait(false);
         ChatSession chat = (ChatSession)session.Chat;
-        using (ChatMessage whisper = new() { Channel = ChatChannel.Whisper, SenderName = "Ann", Text = "for you only" })
+        using (ChatMessageEvent whisper = new() { Channel = ChatChannel.Whisper, SenderName = "Ann", Text = "for you only" })
         {
-            chat.OnChatMessage(whisper);
+            chat.OnChatMessageEvent(whisper);
         }
 
         await session.LogoutAsync().ConfigureAwait(true);
@@ -41,18 +41,18 @@ public sealed class ChatSessionTests
         MultiplayerSession session = new(new ServerOptions(), new PathOptions());
         await using ConfiguredAsyncDisposable disposal = session.ConfigureAwait(false);
         ChatSession chat = (ChatSession)session.Chat;
-        using ChatSettings settings = new() { WorldFeeDiamonds = 2 };
-        using CommandTreeSync commands = new() { Entries = ["kick||/kick <name>"] };
-        chat.OnChatSettings(settings);
-        chat.OnCommandTreeSync(commands);
+        using ChatSettingsChangedEvent settings = new() { WorldFeeDiamonds = 2 };
+        using CommandTreeChangedEvent commands = new() { Entries = ["kick||/kick <name>"] };
+        chat.OnChatSettingsChangedEvent(settings);
+        chat.OnCommandTreeChangedEvent(commands);
 
         await session.LogoutAsync().ConfigureAwait(true);
 
         chat.WorldFeeDiamonds.Should().Be(0);
         chat.AvailableCommands.Should().BeEmpty();
 
-        chat.OnChatSettings(settings);
-        chat.OnCommandTreeSync(commands);
+        chat.OnChatSettingsChangedEvent(settings);
+        chat.OnCommandTreeChangedEvent(commands);
 
         chat.WorldFeeDiamonds.Should().Be(2);
         chat.AvailableCommands.Should().NotBeEmpty();

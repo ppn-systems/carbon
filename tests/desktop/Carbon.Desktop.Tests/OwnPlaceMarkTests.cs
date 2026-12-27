@@ -86,7 +86,7 @@ public sealed class OwnPlaceMarkTests : IDisposable
 
     private void Tell(WaystoneDestinationKind kind, string worldId, int tileX, int tileY)
     {
-        using WaystoneList list = new()
+        using ListWaystonesReply list = new()
         {
             Status = OpStatus.Ok,
             Ids = [1UL],
@@ -97,7 +97,7 @@ public sealed class OwnPlaceMarkTests : IDisposable
             TileYs = [tileY],
             Biomes = [(byte)BiomeKind.LushPlains],
         };
-        _world.Feature<TravelSession>().OnWaystoneList(list);
+        _world.Feature<TravelSession>().OnListWaystonesReply(list);
     }
 
     private int Marks(MapMarkKind kind, float radiusTiles = 60f)

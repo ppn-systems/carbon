@@ -132,7 +132,7 @@ public sealed partial class DeltaSyncAndDeterminismTests
         source.Buildings.SetStructure(9, 10, in door);
         source.RestoreRevision(42);
 
-        Carbon.Contracts.Maps.Chunks.S2C.MapChunkDelta packet = SentChunk.Of(source);
+        Carbon.Contracts.Maps.Chunks.S2C.FetchMapChunkReply packet = SentChunk.Of(source);
         Assert.Equal(source.ChunkX, packet.ChunkX);
         Assert.Equal(source.ChunkY, packet.ChunkY);
         Assert.Equal(42U, packet.Revision);

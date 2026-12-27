@@ -47,7 +47,7 @@ internal sealed class DefenceSession(Action<DefencePhase, int> notify, Func<long
     }
 
     /// <summary>Follows the server's push.</summary>
-    public void OnStatus(DefenceStatus packet)
+    public void OnStatus(DefenceChangedEvent packet)
     {
         ArgumentNullException.ThrowIfNull(packet);
         bool isShown = packet.Phase is DefencePhase.Active or DefencePhase.Won or DefencePhase.PostFallen
@@ -93,5 +93,5 @@ internal sealed class DefenceSession(Action<DefencePhase, int> notify, Func<long
     }
 
     /// <inheritdoc/>
-    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<DefenceStatus>(this.OnStatus));
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<DefenceChangedEvent>(this.OnStatus));
 }

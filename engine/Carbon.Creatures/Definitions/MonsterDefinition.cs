@@ -27,7 +27,7 @@ public sealed class MonsterDefinition : IDataDefinition<string>
     public string DisplayName { get; internal set; } = string.Empty;
 
     /// <summary>
-    /// Gets the protocol archetype id replicated in <c>EntitySpawn</c>; clients resolve the vector rig from it
+    /// Gets the protocol archetype id replicated in <c>EntityEnteredViewEvent</c>; clients resolve the vector rig from it
     /// (see <c>WorldActorCatalog</c>). Elite variants may share their base monster's archetype.
     /// </summary>
     public ushort ArchetypeId { get; init; }

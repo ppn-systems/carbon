@@ -52,7 +52,7 @@ internal sealed class SiteColumns
         }
     }
 
-    public void ApplyTo(MapChunkDelta target)
+    public void ApplyTo(FetchMapChunkReply target)
     {
         target.SiteIndices = _indices.AsMemory(0, _count);
         target.SiteTypes = _types.AsMemory(0, _count);
@@ -63,7 +63,7 @@ internal sealed class SiteColumns
         target.SiteOwnerIds = _ownerIds.AsMemory(0, _count);
     }
 
-    public static void Clear(MapChunkDelta target)
+    public static void Clear(FetchMapChunkReply target)
     {
         target.SiteIndices = ReadOnlyMemory<ushort>.Empty;
         target.SiteTypes = ReadOnlyMemory<byte>.Empty;
@@ -89,7 +89,7 @@ internal sealed class SiteColumns
         }
     }
 
-    public static void ReadFrom(MapChunkDelta packet, BuildingChanges buildings)
+    public static void ReadFrom(FetchMapChunkReply packet, BuildingChanges buildings)
     {
         ReadOnlySpan<ushort> indices = packet.SiteIndices.Span;
         ReadOnlySpan<byte> types = packet.SiteTypes.Span;
@@ -101,7 +101,7 @@ internal sealed class SiteColumns
         if (types.Length != indices.Length || rotations.Length != indices.Length || stages.Length != indices.Length ||
             sizes.Length != indices.Length || workDone.Length != indices.Length || ownerIds.Length != indices.Length)
         {
-            throw new ArgumentException("Site array lengths in MapChunkDelta must match SiteIndices.", nameof(packet));
+            throw new ArgumentException("Site array lengths in FetchMapChunkReply must match SiteIndices.", nameof(packet));
         }
 
         for (int i = 0; i < indices.Length; i++)

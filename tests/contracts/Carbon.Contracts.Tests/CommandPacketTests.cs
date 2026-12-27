@@ -15,37 +15,37 @@ namespace Carbon.Contracts.Tests;
 public sealed class CommandPacketTests
 {
     [Fact]
-    public void CommandExecute_RoundTrip_KeepsText()
+    public void RunCommandLine_RoundTrip_KeepsText()
     {
-        using CommandExecute cmd = new() { Text = "/give Player1 iron_sword 1" };
-        using CommandExecute copy = CommandExecute.Deserialize(cmd.Serialize());
+        using RunCommandLine cmd = new() { Text = "/give Player1 iron_sword 1" };
+        using RunCommandLine copy = RunCommandLine.Deserialize(cmd.Serialize());
 
         Assert.Equal("/give Player1 iron_sword 1", copy.Text);
     }
 
     [Fact]
-    public void CommandTreeSync_RoundTrip_KeepsEntries()
+    public void CommandTreeChangedEvent_RoundTrip_KeepsEntries()
     {
-        using CommandTreeSync tree = new()
+        using CommandTreeChangedEvent tree = new()
         {
             Entries = ["help|?|[command|page]", "tp||<x> <y> | <player> [target]"],
         };
-        using CommandTreeSync copy = CommandTreeSync.Deserialize(tree.Serialize());
+        using CommandTreeChangedEvent copy = CommandTreeChangedEvent.Deserialize(tree.Serialize());
 
         Assert.Equal(tree.Entries, copy.Entries);
     }
 
     [Fact]
-    public void CommandFeedback_RoundTrip_KeepsCodeErrorArgsAndTick()
+    public void CommandFeedbackEvent_RoundTrip_KeepsCodeErrorArgsAndTick()
     {
-        using CommandFeedback feedback = new()
+        using CommandFeedbackEvent feedback = new()
         {
             Code = CommandFeedbackCode.Teleported,
             IsError = false,
             Args = ["Hero", "skyhaven", "0", "41"],
             ServerTick = 42_000UL,
         };
-        using CommandFeedback copy = CommandFeedback.Deserialize(feedback.Serialize());
+        using CommandFeedbackEvent copy = CommandFeedbackEvent.Deserialize(feedback.Serialize());
 
         Assert.Equal(CommandFeedbackCode.Teleported, copy.Code);
         Assert.False(copy.IsError);
@@ -54,9 +54,9 @@ public sealed class CommandPacketTests
     }
 
     [Fact]
-    public void WorldEnvironmentSync_RoundTrip_KeepsTimeAndWeather()
+    public void WorldEnvironmentChangedEvent_RoundTrip_KeepsTimeAndWeather()
     {
-        using WorldEnvironmentSync env = new()
+        using WorldEnvironmentChangedEvent env = new()
         {
             TimeOffsetTicks = -3600L,
             IsTimeFrozen = true,
@@ -66,10 +66,10 @@ public sealed class CommandPacketTests
             ServerTick = 123_456UL,
             ActiveNightEvent = NightEventKind.BloodMoon,
             NightEventPhase = NightEventPhase.Warning,
-            MoonPhaseOverride = WorldEnvironmentSync.EncodeMoonPhaseOverride(MoonPhase.NewMoon),
+            MoonPhaseOverride = WorldEnvironmentChangedEvent.EncodeMoonPhaseOverride(MoonPhase.NewMoon),
             ScheduleRains = true,
         };
-        using WorldEnvironmentSync copy = WorldEnvironmentSync.Deserialize(env.Serialize());
+        using WorldEnvironmentChangedEvent copy = WorldEnvironmentChangedEvent.Deserialize(env.Serialize());
 
         Assert.Equal(-3600L, copy.TimeOffsetTicks);
         Assert.True(copy.IsTimeFrozen);
@@ -79,9 +79,9 @@ public sealed class CommandPacketTests
         Assert.Equal(123_456UL, copy.ServerTick);
         Assert.Equal(NightEventKind.BloodMoon, copy.ActiveNightEvent);
         Assert.Equal(NightEventPhase.Warning, copy.NightEventPhase);
-        Assert.Equal(WorldEnvironmentSync.EncodeMoonPhaseOverride(MoonPhase.NewMoon), copy.MoonPhaseOverride);
+        Assert.Equal(WorldEnvironmentChangedEvent.EncodeMoonPhaseOverride(MoonPhase.NewMoon), copy.MoonPhaseOverride);
         Assert.True(copy.ScheduleRains);
-        Assert.True(WorldEnvironmentSync.TryDecodeMoonPhaseOverride(copy.MoonPhaseOverride, out MoonPhase decoded));
+        Assert.True(WorldEnvironmentChangedEvent.TryDecodeMoonPhaseOverride(copy.MoonPhaseOverride, out MoonPhase decoded));
         Assert.Equal(MoonPhase.NewMoon, decoded);
     }
 

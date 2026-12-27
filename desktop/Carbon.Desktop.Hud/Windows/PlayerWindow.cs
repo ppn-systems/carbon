@@ -8,6 +8,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Progression.Skills;
+using Carbon.Items.Crafting;
 
 namespace Carbon.Desktop.Hud.Windows;
 
@@ -134,8 +135,13 @@ public sealed class PlayerWindow : HudWindow
             return false;
         }
 
-        // A reopened window does not take the keyboard by itself.
+        // A reopened window does not take the keyboard by itself, and the key or a tab always lists every recipe.
         _crafting.Search.IsFocused = false;
+        if (tab == PlayerModalTab.Crafting)
+        {
+            _crafting.ShowStation(null);
+        }
+
         if (this.IsOpen && this.ActiveTab == tab)
         {
             this.Registry.Close(this);
@@ -154,6 +160,20 @@ public sealed class PlayerWindow : HudWindow
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Opens the crafting page, listing only what <paramref name="station"/> makes, or everything for
+    /// <see langword="null"/>. An open page only changes what it lists.
+    /// </summary>
+    public void OpenCraftingAt(IWorldCombatView world, CraftingStation? station)
+    {
+        if (!this.IsOpen || this.ActiveTab != PlayerModalTab.Crafting)
+        {
+            _ = this.OpenOrToggle(world, PlayerModalTab.Crafting);
+        }
+
+        _crafting.ShowStation(station);
     }
 
     /// <summary>Leaves a page opened from the inventory back to it; closes the window otherwise.</summary>

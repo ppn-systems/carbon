@@ -63,7 +63,7 @@ public sealed class ReconnectPurseLiveTests
             (await rejoin.ConfigureAwait(true)).Should().BeTrue("the server takes the hero back");
             least.Should().Be(7, "the purse is never shown empty");
             sound.Started.Should().NotContain(file => file.StartsWith("loot_") || file.StartsWith("trade_"));
-            live.ShouldHaveSent(typeof(CharacterSelect));
+            live.ShouldHaveSent(typeof(SelectCharacter));
         }
     }
 }

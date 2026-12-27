@@ -47,7 +47,7 @@ public sealed class AchievementAnnouncer
     {
         if (view.ConnectionId != 0UL)
         {
-            _sink.SendAchievementStatus(view.ConnectionId, isReply, result, view.TitleId, view.Counters, view.Earned);
+            _sink.SendAchievementsChangedEvent(view.ConnectionId, isReply, result, view.TitleId, view.Counters, view.Earned);
         }
     }
 

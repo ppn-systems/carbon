@@ -110,13 +110,13 @@ internal sealed class ConfigManifestBroadcaster
 
     internal async Task BroadcastManifestAsync(IConnectionHub hub, CancellationToken cancellationToken = default)
     {
-        using ConfigManifest manifest = _config.CreateManifest();
+        using ConfigManifestChangedEvent manifest = _config.CreateManifest();
         await this.BroadcastPacketAsync(hub, manifest, "Config manifest", cancellationToken).ConfigureAwait(false);
     }
 
     internal async Task BroadcastAssetManifestAsync(IConnectionHub hub, CancellationToken cancellationToken = default)
     {
-        using ModAssetManifest manifest = _config.CreateAssetManifest();
+        using ModAssetManifestChangedEvent manifest = _config.CreateAssetManifest();
         await this.BroadcastPacketAsync(hub, manifest, "Mod asset manifest", cancellationToken).ConfigureAwait(false);
     }
 

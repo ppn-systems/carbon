@@ -41,7 +41,7 @@ internal sealed class SessionComposition
     public SessionFeatures Features { get; }
 
     // Every feature once. Where two take the same packet the earlier one is called first: chat, achievements,
-    // bounties and then the entry elsewhere all take SystemNotice. The config and mod assets come before everything.
+    // bounties and then the entry elsewhere all take SystemNoticeEvent. The config and mod assets come before everything.
     private SessionFeatures InOrder() => new(
         this.Core.GameData, this.Core.Refusals, this.Scene.Remotes, this.Scene.RemoteFrames, this.Scene.OtherActs, this.Scene.Blows,
         this.Carried.Inventory, this.Hero.Stats, this.Hero.StatusEffects, this.Hero.Locomotion, this.Hero.Forge, this.Hero.LuckyWheel,

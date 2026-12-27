@@ -59,13 +59,13 @@ public sealed class SocialPacketTests
         Assert.Equal("RL", guildCopy.GuildTag);
         Assert.Equal("Săn boss 20:00", guildCopy.Notice);
 
-        using GuildDirectoryRequest dirReq = new()
+        using ListGuilds dirReq = new()
         {
             SearchQuery = "Rồng",
             Sort = GuildDirectorySort.Online,
             Page = 2,
         };
-        using GuildDirectoryRequest dirReqCopy = GuildDirectoryRequest.Deserialize(dirReq.Serialize());
+        using ListGuilds dirReqCopy = ListGuilds.Deserialize(dirReq.Serialize());
         Assert.Equal("Rồng", dirReqCopy.SearchQuery);
         Assert.Equal(GuildDirectorySort.Online, dirReqCopy.Sort);
         Assert.Equal((ushort)2, dirReqCopy.Page);
@@ -74,7 +74,7 @@ public sealed class SocialPacketTests
     [Fact]
     public void FriendListAndPresence_RoundTrip_CarryMetadataWithoutLocation()
     {
-        using FriendList list = new()
+        using FriendListChangedEvent list = new()
         {
             Names = ["Ann", "Bob"],
             Online = [1, 0],
@@ -82,14 +82,14 @@ public sealed class SocialPacketTests
             ClassIds = [0, 2],
             LastOnlineUnixSeconds = [0L, 1_765_000_123L],
         };
-        using FriendList listCopy = FriendList.Deserialize(list.Serialize());
+        using FriendListChangedEvent listCopy = FriendListChangedEvent.Deserialize(list.Serialize());
         Assert.Equal(["Ann", "Bob"], listCopy.Names);
         Assert.Equal([(byte)1, (byte)0], listCopy.Online);
         Assert.Equal([15_000UL, 22_000UL], listCopy.Powers);
         Assert.Equal([(byte)0, (byte)2], listCopy.ClassIds);
         Assert.Equal([0L, 1_765_000_123L], listCopy.LastOnlineUnixSeconds);
 
-        using FriendPresence presence = new()
+        using FriendPresenceChangedEvent presence = new()
         {
             Name = "Bob",
             Online = true,
@@ -97,7 +97,7 @@ public sealed class SocialPacketTests
             ClassId = 2,
             LastOnlineUnixSeconds = 0L,
         };
-        using FriendPresence presenceCopy = FriendPresence.Deserialize(presence.Serialize());
+        using FriendPresenceChangedEvent presenceCopy = FriendPresenceChangedEvent.Deserialize(presence.Serialize());
         Assert.Equal("Bob", presenceCopy.Name);
         Assert.True(presenceCopy.Online);
         Assert.Equal(23_500UL, presenceCopy.Power);
@@ -105,17 +105,17 @@ public sealed class SocialPacketTests
         Assert.Equal(0L, presenceCopy.LastOnlineUnixSeconds);
 
         // Owner decision (ADR-060 D3, ADR-066): presence and activity metadata only, never where a friend is.
-        string[] wireFields = [.. typeof(FriendPresence).GetProperties()
+        string[] wireFields = [.. typeof(FriendPresenceChangedEvent).GetProperties()
             .Where(p => p.IsDefined(typeof(Nalix.Abstractions.Serialization.SerializeOrderAttribute), inherit: false))
             .Select(p => p.Name)];
         Assert.Equal(["Name", "Online", "Power", "ClassId", "LastOnlineUnixSeconds"], wireFields);
 
         // Titles and achievements stand beside names, so they are held to the same rule.
-        foreach (Type packetType in typeof(SocialOpCode).Assembly.GetTypes().Concat(typeof(AchievementStatus).Assembly.GetTypes()
-            .Where(static t => t.Namespace == typeof(AchievementStatus).Namespace)))
+        foreach (Type packetType in typeof(SocialOpCode).Assembly.GetTypes().Concat(typeof(AchievementsChangedEvent).Assembly.GetTypes()
+            .Where(static t => t.Namespace == typeof(AchievementsChangedEvent).Namespace)))
         {
             // ADR-101 D7: party members are shown on each other's map, and only to each other.
-            if (packetType == typeof(PartyVitals))
+            if (packetType == typeof(PartyVitalsChangedEvent))
             {
                 continue;
             }
@@ -130,19 +130,19 @@ public sealed class SocialPacketTests
     [Fact]
     public void PartyPingAndPartyPingShown_RoundTrip_KeepEveryField()
     {
-        using PartyPing ping = new() { TileX = -12, TileY = 40_000, Kind = PartyPingKind.Loot };
-        using PartyPing pingCopy = PartyPing.Deserialize(ping.Serialize());
+        using PingParty ping = new() { TileX = -12, TileY = 40_000, Kind = PartyPingKind.Loot };
+        using PingParty pingCopy = PingParty.Deserialize(ping.Serialize());
         Assert.Equal((-12, 40_000, PartyPingKind.Loot), (pingCopy.TileX, pingCopy.TileY, pingCopy.Kind));
 
-        using PartyPingShown shown = new() { SenderName = "Ann", TileX = 7, TileY = -9, Kind = PartyPingKind.Danger };
-        using PartyPingShown shownCopy = PartyPingShown.Deserialize(shown.Serialize());
+        using PartyPingedEvent shown = new() { SenderName = "Ann", TileX = 7, TileY = -9, Kind = PartyPingKind.Danger };
+        using PartyPingedEvent shownCopy = PartyPingedEvent.Deserialize(shown.Serialize());
         Assert.Equal(("Ann", 7, -9, PartyPingKind.Danger), (shownCopy.SenderName, shownCopy.TileX, shownCopy.TileY, shownCopy.Kind));
     }
 
     [Fact]
     public void GuildInfoTagsDirectoryBlockedAndApplications_RoundTrip_KeepEveryField()
     {
-        using GuildInfo info = new()
+        using GuildChangedEvent info = new()
         {
             Name = "Knights",
             Tag = "KN",
@@ -159,7 +159,7 @@ public sealed class SocialPacketTests
             LeaderboardRank = 1,
             TotalPower = 75_000UL,
         };
-        using GuildInfo infoCopy = GuildInfo.Deserialize(info.Serialize());
+        using GuildChangedEvent infoCopy = GuildChangedEvent.Deserialize(info.Serialize());
         Assert.Equal("Knights", infoCopy.Name);
         Assert.Equal("KN", infoCopy.Tag);
         Assert.Equal(GuildRank.Officer, infoCopy.MyRank);
@@ -175,17 +175,17 @@ public sealed class SocialPacketTests
         Assert.Equal((ushort)1, infoCopy.LeaderboardRank);
         Assert.Equal(75_000UL, infoCopy.TotalPower);
 
-        using GuildTagSync tags = new() { Replace = true, Names = ["Ann"], Tags = ["KN"] };
-        using GuildTagSync tagsCopy = GuildTagSync.Deserialize(tags.Serialize());
+        using GuildTagsChangedEvent tags = new() { Replace = true, Names = ["Ann"], Tags = ["KN"] };
+        using GuildTagsChangedEvent tagsCopy = GuildTagsChangedEvent.Deserialize(tags.Serialize());
         Assert.True(tagsCopy.Replace);
         Assert.Equal(["Ann"], tagsCopy.Names);
         Assert.Equal(["KN"], tagsCopy.Tags);
 
-        using BlockedList blocked = new() { Names = ["Spam", "Troll"] };
-        using BlockedList blockedCopy = BlockedList.Deserialize(blocked.Serialize());
+        using BlockedListChangedEvent blocked = new() { Names = ["Spam", "Troll"] };
+        using BlockedListChangedEvent blockedCopy = BlockedListChangedEvent.Deserialize(blocked.Serialize());
         Assert.Equal(["Spam", "Troll"], blockedCopy.Names);
 
-        using GuildDirectorySync dir = new()
+        using ListGuildsReply dir = new()
         {
             Page = 0,
             TotalGuilds = 1,
@@ -204,7 +204,7 @@ public sealed class SocialPacketTests
             Notices = ["Join us"],
             AppliedGuildTags = ["KN"],
         };
-        using GuildDirectorySync dirCopy = GuildDirectorySync.Deserialize(dir.Serialize());
+        using ListGuildsReply dirCopy = ListGuildsReply.Deserialize(dir.Serialize());
         Assert.Equal((ushort)1, dirCopy.TotalGuilds);
         Assert.Equal((ushort)3, dirCopy.TotalAllGuilds);
         Assert.Equal([(ushort)1], dirCopy.Ranks);
@@ -220,7 +220,7 @@ public sealed class SocialPacketTests
         Assert.Equal(["Join us"], dirCopy.Notices);
         Assert.Equal(["KN"], dirCopy.AppliedGuildTags);
 
-        using GuildApplicationsSync apps = new()
+        using GuildApplicationsChangedEvent apps = new()
         {
             ApplicantNames = ["Cid"],
             ApplicantPowers = [18_000UL],
@@ -228,7 +228,7 @@ public sealed class SocialPacketTests
             ApplicantOnline = [1],
             AppliedUnixSeconds = [1_765_000_500L],
         };
-        using GuildApplicationsSync appsCopy = GuildApplicationsSync.Deserialize(apps.Serialize());
+        using GuildApplicationsChangedEvent appsCopy = GuildApplicationsChangedEvent.Deserialize(apps.Serialize());
         Assert.Equal(["Cid"], appsCopy.ApplicantNames);
         Assert.Equal([18_000UL], appsCopy.ApplicantPowers);
         Assert.Equal([(byte)1], appsCopy.ApplicantClassIds);

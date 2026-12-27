@@ -30,30 +30,30 @@ public sealed class MonsterDeathPresentationTests
     }
 
     [Fact]
-    public async Task EntityDespawn_KilledMonster_EntersDyingBuffer()
+    public async Task EntityLeftViewEvent_KilledMonster_EntersDyingBuffer()
     {
         MultiplayerSession session = new(new ServerOptions(), new PathOptions());
-        using EntitySpawn alive = MonsterSpawn(id: 900, health: 40f, maxHealth: 40f);
-        using EntitySpawn killed = MonsterSpawn(id: 901, health: 0f, maxHealth: 40f);
-        session.Feature<RemoteEntitySession>().OnEntitySpawn(alive);
-        session.Feature<RemoteEntitySession>().OnEntitySpawn(killed);
-        using EntityDespawn despawn = new() { NetworkId = 901 };
+        using EntityEnteredViewEvent alive = MonsterSpawn(id: 900, health: 40f, maxHealth: 40f);
+        using EntityEnteredViewEvent killed = MonsterSpawn(id: 901, health: 0f, maxHealth: 40f);
+        session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(alive);
+        session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(killed);
+        using EntityLeftViewEvent despawn = new() { NetworkId = 901 };
 
-        session.Feature<RemoteEntitySession>().OnEntityDespawn(despawn);
+        session.Feature<RemoteEntitySession>().OnEntityLeftViewEvent(despawn);
 
         session.CopyDyingMonstersTo(new DyingMonsterView[32]).Should().Be(1);
         await session.DisposeAsync().ConfigureAwait(true);
     }
 
     [Fact]
-    public async Task EntityDespawn_HealthyMonster_DoesNotEnterDyingBuffer()
+    public async Task EntityLeftViewEvent_HealthyMonster_DoesNotEnterDyingBuffer()
     {
         MultiplayerSession session = new(new ServerOptions(), new PathOptions());
-        using EntitySpawn healthy = MonsterSpawn(id: 910, health: 40f, maxHealth: 40f);
-        session.Feature<RemoteEntitySession>().OnEntitySpawn(healthy);
-        using EntityDespawn despawn = new() { NetworkId = 910 };
+        using EntityEnteredViewEvent healthy = MonsterSpawn(id: 910, health: 40f, maxHealth: 40f);
+        session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(healthy);
+        using EntityLeftViewEvent despawn = new() { NetworkId = 910 };
 
-        session.Feature<RemoteEntitySession>().OnEntityDespawn(despawn);
+        session.Feature<RemoteEntitySession>().OnEntityLeftViewEvent(despawn);
 
         session.CopyDyingMonstersTo(new DyingMonsterView[32]).Should().Be(0);
         await session.DisposeAsync().ConfigureAwait(true);
@@ -63,10 +63,10 @@ public sealed class MonsterDeathPresentationTests
     public async Task DyingBuffer_AfterTheDeathAndTheLongestWait_IsEmpty()
     {
         MultiplayerSession session = new(new ServerOptions(), new PathOptions());
-        using EntitySpawn killed = MonsterSpawn(id: 920, health: 0f, maxHealth: 40f);
-        session.Feature<RemoteEntitySession>().OnEntitySpawn(killed);
-        using EntityDespawn despawn = new() { NetworkId = 920 };
-        session.Feature<RemoteEntitySession>().OnEntityDespawn(despawn);
+        using EntityEnteredViewEvent killed = MonsterSpawn(id: 920, health: 0f, maxHealth: 40f);
+        session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(killed);
+        using EntityLeftViewEvent despawn = new() { NetworkId = 920 };
+        session.Feature<RemoteEntitySession>().OnEntityLeftViewEvent(despawn);
 
         session.Feature<RemoteFrameSession>().Advance(1.06f, PetView.Empty);
 
@@ -91,17 +91,17 @@ public sealed class MonsterDeathPresentationTests
     public async Task OneShotMovingMonster_DespawnBeforeCombatHit_StillPlaysDeathAndUsesMonsterPosition()
     {
         MultiplayerSession session = new(new ServerOptions(), new PathOptions());
-        using EntitySpawn mob = MonsterSpawn(id: 930, health: 40f, maxHealth: 40f);
+        using EntityEnteredViewEvent mob = MonsterSpawn(id: 930, health: 40f, maxHealth: 40f);
         mob.PositionX = 240f;
         mob.PositionY = 180f;
-        session.Feature<RemoteEntitySession>().OnEntitySpawn(mob);
+        session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(mob);
 
-        // Race 1: TCP EntityDespawn arrives before UDP CombatHit(isKilled: true) while client sees full health.
-        using EntityDespawn despawn = new() { NetworkId = 930 };
-        session.Feature<RemoteEntitySession>().OnEntityDespawn(despawn);
+        // Race 1: TCP EntityLeftViewEvent arrives before UDP CombatHitEvent(isKilled: true) while client sees full health.
+        using EntityLeftViewEvent despawn = new() { NetworkId = 930 };
+        session.Feature<RemoteEntitySession>().OnEntityLeftViewEvent(despawn);
         session.CopyDyingMonstersTo(new DyingMonsterView[32]).Should().Be(0, "healthy-looking despawn waits briefly before deciding");
 
-        using CombatHit killHit = new()
+        using CombatHitEvent killHit = new()
         {
             AttackerNetworkId = 1UL,
             DefenderNetworkId = 930UL,
@@ -110,7 +110,7 @@ public sealed class MonsterDeathPresentationTests
             IsCritical = false,
             IsKilled = true,
         };
-        session.Feature<CombatHitSession>().OnCombatHit(killHit);
+        session.Feature<CombatHitSession>().OnCombatHitEvent(killHit);
 
         DyingMonsterView[] dying = new DyingMonsterView[32];
         session.CopyDyingMonstersTo(dying).Should().Be(1, "the delayed killing hit recovers the stashed monster for its death collapse");
@@ -128,13 +128,13 @@ public sealed class MonsterDeathPresentationTests
     public async Task OneShotMovingMonster_StaleDeltaAfterKillHit_StillPlaysDeathOnceWithoutResurrecting()
     {
         MultiplayerSession session = new(new ServerOptions(), new PathOptions());
-        using EntitySpawn mob = MonsterSpawn(id: 940, health: 40f, maxHealth: 40f);
+        using EntityEnteredViewEvent mob = MonsterSpawn(id: 940, health: 40f, maxHealth: 40f);
         mob.PositionX = 320f;
         mob.PositionY = 120f;
-        session.Feature<RemoteEntitySession>().OnEntitySpawn(mob);
+        session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(mob);
 
-        // Moving monster hit kills it immediately; CombatHit arrives before stale delta & TCP despawn.
-        using CombatHit killHit = new()
+        // Moving monster hit kills it immediately; CombatHitEvent arrives before stale delta & TCP despawn.
+        using CombatHitEvent killHit = new()
         {
             AttackerNetworkId = 1UL,
             DefenderNetworkId = 940UL,
@@ -143,10 +143,10 @@ public sealed class MonsterDeathPresentationTests
             IsCritical = true,
             IsKilled = true,
         };
-        session.Feature<CombatHitSession>().OnCombatHit(killHit);
+        session.Feature<CombatHitSession>().OnCombatHitEvent(killHit);
 
-        using EntityDespawn despawn = new() { NetworkId = 940UL };
-        session.Feature<RemoteEntitySession>().OnEntityDespawn(despawn);
+        using EntityLeftViewEvent despawn = new() { NetworkId = 940UL };
+        session.Feature<RemoteEntitySession>().OnEntityLeftViewEvent(despawn);
 
         DyingMonsterView[] dying = new DyingMonsterView[32];
         session.CopyDyingMonstersTo(dying).Should().Be(1, "monster dies immediately on CombatHit and is not duplicated on Despawn");
@@ -158,10 +158,10 @@ public sealed class MonsterDeathPresentationTests
     public async Task HealthyMonsterAoiExit_ExpiresSilentlyWithoutDyingAnimation()
     {
         MultiplayerSession session = new(new ServerOptions(), new PathOptions());
-        using EntitySpawn healthy = MonsterSpawn(id: 950, health: 40f, maxHealth: 40f);
-        session.Feature<RemoteEntitySession>().OnEntitySpawn(healthy);
-        using EntityDespawn despawn = new() { NetworkId = 950UL };
-        session.Feature<RemoteEntitySession>().OnEntityDespawn(despawn);
+        using EntityEnteredViewEvent healthy = MonsterSpawn(id: 950, health: 40f, maxHealth: 40f);
+        session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(healthy);
+        using EntityLeftViewEvent despawn = new() { NetworkId = 950UL };
+        session.Feature<RemoteEntitySession>().OnEntityLeftViewEvent(despawn);
 
         session.Feature<RemoteFrameSession>().Advance(2.0f, PetView.Empty);
 
@@ -169,7 +169,7 @@ public sealed class MonsterDeathPresentationTests
         await session.DisposeAsync().ConfigureAwait(true);
     }
 
-    private static EntitySpawn MonsterSpawn(ulong id, float health, float maxHealth) => new()
+    private static EntityEnteredViewEvent MonsterSpawn(ulong id, float health, float maxHealth) => new()
     {
         NetworkId = id,
         Kind = EntityKind.Monster,

@@ -145,56 +145,56 @@ public sealed partial class OutboundSinkBytesTests
     private static void SendEntities(IEntityReplicationSink sink, Action<string, Action> pin)
     {
         ArmorVfxSnapshot fx = new(1, 2, 3, 4, 5, 6, 7, 8);
-        pin("EntitySpawn", () => sink.SendEntitySpawn(Connection, new EntitySpawnSnapshot(
+        pin("EntityEnteredViewEvent", () => sink.SendEntityEnteredViewEvent(Connection, new EntitySpawnSnapshot(
             101UL, (EntityKind)1, 5, "walker", 1.5f, 2.5f, 3.5f, 4.5f, 0.5f, 60f, 100f, 11, 12, 13, 14, 15, 9, 3, 2,
             (LootCurrency)1, 44UL, 500U, default, 2, 3, fx, 4, 999UL)));
-        pin("EntityDespawn", () => sink.SendEntityDespawn(Connection, 101UL));
-        pin("EntityDeltaBatch", () => sink.SendEntityDeltaBatch(
+        pin("EntityLeftViewEvent", () => sink.SendEntityLeftViewEvent(Connection, 101UL));
+        pin("EntityDeltaBatchEvent", () => sink.SendEntityDeltaBatchEvent(
             Connection, 30UL, 4U, 10f, 20f, [new(1UL, 1f, 2f, 3f, 4f, 50f, 0.5f, 3), new(2UL, 5f, 6f, 7f, 8f, 60f)]));
-        pin("EntityEquipmentChanged", () => sink.SendEntityEquipmentChanged([Connection], 102UL, 1, 2, 3, 4, 5, 6, 700UL, 120f, 2, fx));
+        pin("EntityEquipmentChangedEvent", () => sink.SendEntityEquipmentChangedEvent([Connection], 102UL, 1, 2, 3, 4, 5, 6, 700UL, 120f, 2, fx));
     }
 
     private static void SendCombat(ICombatEventSink combat, IStatusEffectSink statuses, Action<string, Action> pin, ulong[] to)
     {
-        pin("CombatHit", () => combat.SendCombatHit(to, 1UL, 2UL, 12.5f, 40f, true, false, 3, 2));
-        pin("SkillCastBroadcast", () => combat.SendSkillCastBroadcast(to, 1UL, 2, 0.5f, -0.5f, 3));
-        pin("PlayerActed", () => combat.SendPlayerActed(to, 1UL, (PlayerAct)1, 8, 0.25f, 0.75f));
-        pin("EntityAttackPhase", () => combat.SendEntityAttackPhase(to, new AttackPhaseSnapshot(
+        pin("CombatHitEvent", () => combat.SendCombatHitEvent(to, 1UL, 2UL, 12.5f, 40f, true, false, 3, 2));
+        pin("SkillCastEvent", () => combat.SendSkillCastEvent(to, 1UL, 2, 0.5f, -0.5f, 3));
+        pin("PlayerActedEvent", () => combat.SendPlayerActedEvent(to, 1UL, (PlayerAct)1, 8, 0.25f, 0.75f));
+        pin("EntityAttackPhaseEvent", () => combat.SendEntityAttackPhaseEvent(to, new AttackPhaseSnapshot(
             9UL, (AttackKind)1, (AttackPhase)1, (AttackAreaShape)1, 1f, 2f, 3f, 4f, 5f, 0.5f, 20, 0.5f, 2)));
-        pin("StatusEffectSync", () => statuses.SendStatusEffects(Connection, [new(1, 2, 300U, 400U, 1.5f, 1, 7, 3), new(4, 1, 5U, 6U, 2f, 2, 9)]));
+        pin("StatusEffectsChangedEvent", () => statuses.SendStatusEffects(Connection, [new(1, 2, 300U, 400U, 1.5f, 1, 7, 3), new(4, 1, 5U, 6U, 2f, 2, 9)]));
     }
 
     private static void SendMutations(IWorldMutationSink sink, Action<string, Action> pin, ulong[] to)
     {
-        pin("MapPropChanged", () => sink.SendPropChanged(to, 3, 4, 12f, true, 2));
-        pin("MapStructureChanged", () => sink.SendStructureChanged(to, 3, 4, 5, 1, true, true));
+        pin("MapPropChangedEvent", () => sink.SendPropChanged(to, 3, 4, 12f, true, 2));
+        pin("MapStructureChangedEvent", () => sink.SendStructureChanged(to, 3, 4, 5, 1, true, true));
         pin("MutationResult", () => sink.SendBuildRefusal(Connection, (OpStatus)2));
-        pin("FarmPlotSync", () => sink.SendFarmPlot(to, new FarmPlotSnapshot(3, 4, 2, 1, 100, 50)));
-        pin("MapConstructionChanged", () => sink.SendConstructionChanged(to, 3, 4, 5, 1, 2, 3, 0.5f, true));
+        pin("FarmPlotsChangedEvent", () => sink.SendFarmPlot(to, new FarmPlotSnapshot(3, 4, 2, 1, 100, 50)));
+        pin("MapConstructionChangedEvent", () => sink.SendConstructionChanged(to, 3, 4, 5, 1, 2, 3, 0.5f, true));
     }
 
     private static void SendPlayerState(WorldSinks sinks, Action<string, Action> pin)
     {
         IPlayerStateSink sink = sinks.Players;
-        pin("InventorySlotChanged", () => sink.SendInventorySlotChanged(Connection, 3, 7U, 4, 55f, 2, 30f, 0x0102UL, 2, 5));
-        pin("ItemDurabilityAlert", () => sink.SendItemDurabilityAlert(Connection, (DurabilityAlertKind)1, 7U, 2));
-        pin("PlayerStatsSync", () => sink.SendPlayerStatsSync(
+        pin("InventorySlotChangedEvent", () => sink.SendInventorySlotChangedEvent(Connection, 3, 7U, 4, 55f, 2, 30f, 0x0102UL, 2, 5));
+        pin("ItemDurabilityAlertEvent", () => sink.SendItemDurabilityAlertEvent(Connection, (DurabilityAlertKind)1, 7U, 2));
+        pin("PlayerStatsChangedEvent", () => sink.SendPlayerStatsChangedEvent(
             Connection,
             new PlayerStatsSnapshot(
                 1UL, 2UL, 3f, 4f, 5f, 6f, 7f, 8f, 9f, default, default, new byte[] { 1, 2, 3 },
                 new PlayerNeedsSnapshot(10f, 11f, 1, 12f, 13f, true, 0.5f, 14f, 15f, 2, (RestMode)1),
                 new ushort[] { 4, 5 }, 6, 2, Now),
             [new CooldownEntry(1, 2.5f), new CooldownEntry(3, 4.5f)]));
-        pin("StaminaStatusSync", () => sink.SendStaminaStatus(Connection, true, 3U));
+        pin("StaminaChangedEvent", () => sink.SendStaminaStatus(Connection, true, 3U));
         pin("MutationResult", () => sink.SendActionRefused(Connection, 42, (OpStatus)3));
-        pin("PlayerDeath", () => sink.SendPlayerDeath(Connection, new PlayerDeathSnapshot((DeathCause)1, 4, 5UL, 60L, 70, 8)));
-        pin("PlayerOxygenSync", () => sink.SendPlayerOxygen(Connection, new PlayerOxygenSnapshot(1, 2, 300U, 400U)));
-        pin("FishingStatus", () => sinks.Fishing.SendFishingStatus(Connection, (FishingPhase)1, 3, 4, 9U));
-        pin("AnglerSeen", () => sinks.Fishing.SendAnglerSeen([Connection], 1UL, (SeenCast)3, 3, 4, 9));
-        pin("QuestStatus", () => sinks.Quests.SendQuestStatus(Connection, new CharacterQuest(2, true, 5L, false)));
-        pin("TowerStatus", () => sinks.Towers.SendTowerStatus(Connection, new TowerStatusSnapshot(
+        pin("PlayerDiedEvent", () => sink.SendPlayerDiedEvent(Connection, new PlayerDeathSnapshot((DeathCause)1, 4, 5UL, 60L, 70, 8)));
+        pin("PlayerOxygenChangedEvent", () => sink.SendPlayerOxygen(Connection, new PlayerOxygenSnapshot(1, 2, 300U, 400U)));
+        pin("FishingChangedEvent", () => sinks.Fishing.SendFishingChangedEvent(Connection, (FishingPhase)1, 3, 4, 9U));
+        pin("AnglerSeenEvent", () => sinks.Fishing.SendAnglerSeenEvent([Connection], 1UL, (SeenCast)3, 3, 4, 9));
+        pin("QuestChangedEvent", () => sinks.Quests.SendQuestChangedEvent(Connection, new CharacterQuest(2, true, 5L, false)));
+        pin("TowerChangedEvent", () => sinks.Towers.SendTowerChangedEvent(Connection, new TowerStatusSnapshot(
             (OpStatus)1, (TowerError)1, true, (TowerPhase)1, (TowerEndReason)1, 3, 4, 50, 6, 7, [1, 2], [3, 4], [5, 6])));
-        pin("RiftStatus", () => sinks.Rifts.SendRiftStatus(Connection, new RiftStatusSnapshot
+        pin("RiftChangedEvent", () => sinks.Rifts.SendRiftChangedEvent(Connection, new RiftStatusSnapshot
         {
             Status = (OpStatus)1,
             Error = (RiftError)1,
@@ -227,12 +227,12 @@ public sealed partial class OutboundSinkBytesTests
             Member3 = "d",
             Member4 = "e",
         }));
-        pin("DefenceStatus", () => sinks.Defences.SendDefenceStatus(Connection, new DefenceSnapshot((DefencePhase)1, 3, 4, 2, 5, 6, 70f, 80)));
-        pin("LightningWarning", () => sinks.Lightning.SendLightningWarning(Connection, 3f, 4f, 90UL));
-        pin("SeasonStatus", () => sinks.Seasons.SendSeasonStatus(Connection, (SeasonKind)1, 1234L));
-        pin("TreasureStatus", () => sinks.Treasure.SendTreasureStatus(Connection, (TreasureEvent)1, 2, 3, 4, 5));
-        pin("ShrineStatus", () => sinks.Shrines.SendShrineStatus(Connection, (ShrinePhase)1, 2, [3, 4], [5, 6]));
-        pin("JourneyStatus", () => sinks.Players.SendJourneyStatus(Connection, (JourneyPhase)1, (JourneyKind)2, (JourneyStop)3, (JourneyGoal)4, 5UL, 6000U));
+        pin("DefenceChangedEvent", () => sinks.Defences.SendDefenceChangedEvent(Connection, new DefenceSnapshot((DefencePhase)1, 3, 4, 2, 5, 6, 70f, 80)));
+        pin("LightningWarningEvent", () => sinks.Lightning.SendLightningWarningEvent(Connection, 3f, 4f, 90UL));
+        pin("SeasonChangedEvent", () => sinks.Seasons.SendSeasonChangedEvent(Connection, (SeasonKind)1, 1234L));
+        pin("TreasureChangedEvent", () => sinks.Treasure.SendTreasureChangedEvent(Connection, (TreasureEvent)1, 2, 3, 4, 5));
+        pin("ShrineChangedEvent", () => sinks.Shrines.SendShrineChangedEvent(Connection, (ShrinePhase)1, 2, [3, 4], [5, 6]));
+        pin("JourneyChangedEvent", () => sinks.Players.SendJourneyChangedEvent(Connection, (JourneyPhase)1, (JourneyKind)2, (JourneyStop)3, (JourneyGoal)4, 5UL, 6000U));
     }
 
     private static void SendItemWindows(
@@ -245,11 +245,11 @@ public sealed partial class OutboundSinkBytesTests
         Action<string, Action> pin,
         ulong[] to)
     {
-        pin("WalletSync", () => commerce.SendWalletSync(Connection, 1L, 2L, 3UL));
-        pin("TraderStock", () => commerce.SendTraderStock(Connection, new TraderStockSnapshot(
+        pin("WalletChangedEvent", () => commerce.SendWalletChangedEvent(Connection, 1L, 2L, 3UL));
+        pin("OpenTraderReply", () => commerce.SendOpenTraderReply(Connection, new TraderStockSnapshot(
             5UL, (TraderKind)1, 2L, 60, s_offered, s_prices, s_stocked, s_remaining, s_bought, s_boughtPrices, true, 2)));
-        pin("EnhancementAnnouncement", () => commerce.SendEnhancementAnnouncement(to, "tester", 7, (EnhancementOutcome)1, 5));
-        pin("FurnaceStatus", () => furnaces.SendFurnaceStatus(Connection, new FurnaceStatusSnapshot(
+        pin("EnhancementAnnouncedEvent", () => commerce.SendEnhancementAnnouncedEvent(to, "tester", 7, (EnhancementOutcome)1, 5));
+        pin("FurnaceChangedEvent", () => furnaces.SendFurnaceChangedEvent(Connection, new FurnaceStatusSnapshot(
             (OpStatus)1, 3, 4,
             new FurnaceState
             {
@@ -268,25 +268,25 @@ public sealed partial class OutboundSinkBytesTests
         primary.SetSlot(1, new StoredItemSlot(7, 3, 99UL, 55f, 2, 30f, 0x0102UL, 2, 5));
         ChestState secondary = new();
         secondary.SetSlot(0, new StoredItemSlot(8, 1));
-        pin("ChestStatus", () => chests.SendChestStatus(Connection, new ChestStatusSnapshot((OpStatus)1, 3, 4, 0, primary, secondary)));
-        pin("ChestStatus", () => chests.SendChestStatus(Connection, new ChestStatusSnapshot((OpStatus)1, 3, 4, 40, null)));
-        pin("QuickStackResult", () => chests.SendQuickStack(Connection, 12));
-        pin("NearbyStorage", () => chests.SendNearbyStorage(Connection, [1, 2], [3, 4]));
+        pin("ChestChangedEvent", () => chests.SendChestChangedEvent(Connection, new ChestStatusSnapshot((OpStatus)1, 3, 4, 0, primary, secondary)));
+        pin("ChestChangedEvent", () => chests.SendChestChangedEvent(Connection, new ChestStatusSnapshot((OpStatus)1, 3, 4, 40, null)));
+        pin("QuickStackItemsReply", () => chests.SendQuickStack(Connection, 12));
+        pin("NearbyStorageChangedEvent", () => chests.SendNearbyStorageChangedEvent(Connection, [1, 2], [3, 4]));
 
         ItemSlot item = new(7U, 70000, 99UL, 55f, 2, 30f, new ItemEnchantments(0x0102UL, 2), new ItemSockets(5));
         ItemSlot plain = new(8U, 1);
-        pin("PlayerTradeInvite", () => trades.SendPlayerTradeInvite(Connection, new PlayerTradeInviteSnapshot(5UL, "asker", 30)));
-        pin("PlayerTradeStatus", () => trades.SendPlayerTradeStatus(Connection, new PlayerTradeStatusSnapshot(
+        pin("PlayerTradeInvitedEvent", () => trades.SendPlayerTradeInvitedEvent(Connection, new PlayerTradeInviteSnapshot(5UL, "asker", 30)));
+        pin("PlayerTradeChangedEvent", () => trades.SendPlayerTradeChangedEvent(Connection, new PlayerTradeStatusSnapshot(
             1U, (PlayerTradePhase)1, (PlayerTradeResult)1, 5UL, "partner", 2U, 300, 3, 40L, 50L, 1,
             [new PlayerTradeLine(3, item), new PlayerTradeLine(4, plain)])));
 
         AuctionListingRecord mine = new(1L, Guid.Empty, s_viewer, "me", item, 1, 2, 500L, Now + 90_000L);
         AuctionListingRecord theirs = new(2L, Guid.Empty, s_other, "them", plain, 1, 2, 600L, Now - 1L);
-        pin("AuctionPage", () => auction.SendAuctionPage(Connection, 2, new AuctionSearchResult(9, [mine, theirs]), s_viewer, Now));
-        pin("AuctionOwnStatus", () => auction.SendAuctionOwnStatus(Connection, new AuctionOwnView(
+        pin("ListAuctionsReply", () => auction.SendListAuctionsReply(Connection, 2, new AuctionSearchResult(9, [mine, theirs]), s_viewer, Now));
+        pin("OwnAuctionsReply", () => auction.SendOwnAuctionsReply(Connection, new AuctionOwnView(
             2, 5, 1L, 2L, 900L, 10, [mine], [new AuctionClaimRecord(3L, 70L, item)], Now)));
-        pin("AuctionResult", () => auction.SendAuctionResult(Connection, (AuctionRequestKind)1, (AuctionResultCode)1, 4L));
-        pin("MailPage", () => mail.SendMailPage(
+        pin("AuctionOutcomeReply", () => auction.SendAuctionOutcomeReply(Connection, (AuctionRequestKind)1, (AuctionResultCode)1, 4L));
+        pin("ListMailReply", () => mail.SendListMailReply(
             Connection,
             1,
             new MailInbox(70000, 3,
@@ -296,7 +296,7 @@ public sealed partial class OutboundSinkBytesTests
             ]),
             new MailPostageTerms(1L, 2L, 3, 4L),
             Now));
-        pin("MailNotice", () => mail.SendMailNotice(Connection, (MailRequestKind)1, (MailResultCode)1, 5L, 70000));
+        pin("MailNoticeEvent", () => mail.SendMailNoticeEvent(Connection, (MailRequestKind)1, (MailResultCode)1, 5L, 70000));
     }
 
     private static void SendEncounters(
@@ -307,21 +307,21 @@ public sealed partial class OutboundSinkBytesTests
         ICodexOutboundSink codex,
         Action<string, Action> pin)
     {
-        pin("DuelStatus", () => duels.SendDuelStatus(Connection, new DuelStatusSnapshot(
+        pin("DuelChangedEvent", () => duels.SendDuelChangedEvent(Connection, new DuelStatusSnapshot(
             (DuelPhase)1, (DuelResult)1, true, 5UL, 1f, 2f, 3f, 40U, 50U)));
 
         PetSlotList slots = default;
         slots[0] = new PetSlotSnapshot(1, (PetTrait)1, 2, 3U, 4U, 5, 6, 7U);
         slots[1] = new PetSlotSnapshot(8, (PetTrait)1, 9, 10U, 11U, 12, 13, 14U);
-        pin("PetStatus", () => pets.SendPetStatus(Connection, new PetStatusSnapshot(
+        pin("PetsChangedEvent", () => pets.SendPetsChangedEvent(Connection, new PetStatusSnapshot(
             (PetResult)1, (PetPresence)1, 1, 5UL, true, 2f, 3f, 2, slots)));
-        pin("GuildWarStatus", () => wars.SendGuildWarStatus(Connection, new GuildWarStatusSnapshot(
+        pin("GuildWarChangedEvent", () => wars.SendGuildWarChangedEvent(Connection, new GuildWarStatusSnapshot(
             (GuildWarPhase)1, (GuildWarResult)1, "rivals", "RVL", true, true, 1, 2, 3, 4, 5, 6,
             (GuildWarFlagOwner)1, (GuildWarFlagOwner)2, (GuildWarFlagOwner)1, 70U, 80U, 9)));
-        pin("WorldBossStatus", () => bosses.SendWorldBossStatus(Connection, new WorldBossStatusSnapshot(
+        pin("WorldBossChangedEvent", () => bosses.SendWorldBossChangedEvent(Connection, new WorldBossStatusSnapshot(
             (WorldBossPhase)1, 2, 3f, 4f, 50U, 600, 70, 8, 9, true, 100L, 11, 12)));
-        pin("CodexStatusSync", () => codex.SendCodexStatus(Connection, new WorldCodexOutcome(3U, [1, 2], [3U, 4U], [5], [6], [7])));
-        pin("CodexProgressSync", () => codex.SendCodexProgress(Connection, (CodexProgressKind)1, 2, 3U, [4, 5]));
+        pin("CodexChangedEvent", () => codex.SendCodexStatus(Connection, new WorldCodexOutcome(3U, [1, 2], [3U, 4U], [5], [6], [7])));
+        pin("CodexProgressedEvent", () => codex.SendCodexProgress(Connection, (CodexProgressKind)1, 2, 3U, [4, 5]));
     }
 
     private static void SendSocial(
@@ -332,27 +332,27 @@ public sealed partial class OutboundSinkBytesTests
         Action<string, Action> pin,
         ulong[] to)
     {
-        pin("AchievementStatus", () => achievements.SendAchievementStatus(Connection, true, (AchievementResult)1, "title", [1U, 2U], ["a"]));
-        pin("PlayerTitleSync", () => achievements.SendPlayerTitles(to, true, ["me"], ["title"]));
-        pin("ChatMessage", () => chat.SendChatMessage(to, (ChatChannel)1, 5UL, "sender", "text", 6UL, true));
-        pin("SystemNotice", () => chat.SendSystemNotice(to, (SystemNoticeKind)1, ["x", "y"], 7U, 8UL));
-        pin("ChatSettings", () => chat.SendChatSettings(Connection, 25));
-        pin("BlockedList", () => chat.SendBlockedList(Connection, ["foe"]));
-        pin("PartyPingShown", () => party.SendPartyPing(to, "pinger", 3, 4, (PartyPingKind)1));
-        pin("PartyStatus", () => party.SendPartyStatus(Connection, new PartyStatusView(["a", "b"], [true, false], 0, 1)));
-        pin("PartyVitals", () => party.SendPartyVitals(to, 1, new PartyVitalsSnapshot(2, 3, 4, 5, 6UL, 7, 8, "overworld", true)));
-        pin("FriendList", () => social.SendFriendList(Connection, new FriendListView(["f"], [1], [2UL], [3], [4L])));
-        pin("FriendPresence", () => social.SendFriendPresence(to, "f", true, 9UL, 2, 3L));
-        pin("GuildInfo", () => social.SendGuildInfo(Connection, new GuildInfoView(
+        pin("AchievementsChangedEvent", () => achievements.SendAchievementsChangedEvent(Connection, true, (AchievementResult)1, "title", [1U, 2U], ["a"]));
+        pin("PlayerTitlesChangedEvent", () => achievements.SendPlayerTitles(to, true, ["me"], ["title"]));
+        pin("ChatMessageEvent", () => chat.SendChatMessageEvent(to, (ChatChannel)1, 5UL, "sender", "text", 6UL, true));
+        pin("SystemNoticeEvent", () => chat.SendSystemNoticeEvent(to, (SystemNoticeKind)1, ["x", "y"], 7U, 8UL));
+        pin("ChatSettingsChangedEvent", () => chat.SendChatSettingsChangedEvent(Connection, 25));
+        pin("BlockedListChangedEvent", () => chat.SendBlockedListChangedEvent(Connection, ["foe"]));
+        pin("PartyPingedEvent", () => party.SendPartyPingedEvent(to, "pinger", 3, 4, (PartyPingKind)1));
+        pin("PartyChangedEvent", () => party.SendPartyChangedEvent(Connection, new PartyStatusView(["a", "b"], [true, false], 0, 1)));
+        pin("PartyVitalsChangedEvent", () => party.SendPartyVitalsChangedEvent(to, 1, new PartyVitalsSnapshot(2, 3, 4, 5, 6UL, 7, 8, "overworld", true)));
+        pin("FriendListChangedEvent", () => social.SendFriendListChangedEvent(Connection, new FriendListView(["f"], [1], [2UL], [3], [4L])));
+        pin("FriendPresenceChangedEvent", () => social.SendFriendPresenceChangedEvent(to, "f", true, 9UL, 2, 3L));
+        pin("GuildChangedEvent", () => social.SendGuildChangedEvent(Connection, new GuildInfoView(
             "guild", "GLD", (GuildRank)1, ["m"], [1], [1], 100U, [2UL], [3], [4L], 5L, "notice", 6, 7UL)));
-        pin("GuildTagSync", () => social.SendGuildTags(to, true, ["m"], ["GLD"]));
-        pin("GuildDirectorySync", () => social.SendGuildDirectory(Connection, new GuildDirectoryView(
+        pin("GuildTagsChangedEvent", () => social.SendGuildTags(to, true, ["m"], ["GLD"]));
+        pin("ListGuildsReply", () => social.SendGuildDirectory(Connection, new GuildDirectoryView(
             1, 2, 3, (GuildDirectorySort)1, [1], ["n"], ["t"], ["l"], [4], [5], [6], [7UL], [8UL], [9L], ["note"], ["AAA"], [10U])));
-        pin("GuildApplicationsSync", () => social.SendGuildApplications(to, new GuildApplicationsView(["ap"], [1UL], [2], [1], [3L])));
-        pin("GuildVaultStatus", () => social.SendGuildVaultStatus(Connection, new GuildVaultView(
+        pin("GuildApplicationsChangedEvent", () => social.SendGuildApplications(to, new GuildApplicationsView(["ap"], [1UL], [2], [1], [3L])));
+        pin("GuildVaultChangedEvent", () => social.SendGuildVaultChangedEvent(Connection, new GuildVaultView(
             (GuildVaultResult)1, (GuildVaultAction)1, 2, 30, 40L, 50L, 60L, 7,
             [new GuildVaultSlotRecord(3, new ItemSlot(7U, 4, 99UL, 55f, 2, 30f, new ItemEnchantments(0x0102UL, 2), new ItemSockets(5)))])));
-        pin("GuildVaultLog", () => social.SendGuildVaultLog(Connection, [new GuildVaultLogEntry(s_viewer, "who", (GuildVaultLogKind)1, 7, 8L, Now)]));
+        pin("GuildVaultLogChangedEvent", () => social.SendGuildVaultLogChangedEvent(Connection, [new GuildVaultLogEntry(s_viewer, "who", (GuildVaultLogKind)1, 7, 8L, Now)]));
     }
 
     private static void SendCommands(
@@ -361,12 +361,12 @@ public sealed partial class OutboundSinkBytesTests
         IWorldEnvironmentSink environment,
         Action<string, Action> pin)
     {
-        pin("CommandTreeSync", () => commands.SendCommandTree(Connection, ["a", "b"]));
-        pin("CommandFeedback", () => commands.SendCommandFeedback(Connection, (CommandFeedbackCode)1, true, ["x"], 5UL));
-        pin("CommandFeedback", () => answers.AnswerAsync(Connection, 9, (CommandFeedbackCode)1, false, ["y"], 6UL).AsTask().IsCompletedSuccessfully.Should().BeTrue());
-        pin("WorldEnvironmentSync", () => environment.SendWorldEnvironment(Connection, new WorldEnvironmentSnapshot(
+        pin("CommandTreeChangedEvent", () => commands.SendCommandTree(Connection, ["a", "b"]));
+        pin("CommandFeedbackEvent", () => commands.SendCommandFeedbackEvent(Connection, (CommandFeedbackCode)1, true, ["x"], 5UL));
+        pin("CommandFeedbackEvent", () => answers.AnswerAsync(Connection, 9, (CommandFeedbackCode)1, false, ["y"], 6UL).AsTask().IsCompletedSuccessfully.Should().BeTrue());
+        pin("WorldEnvironmentChangedEvent", () => environment.SendWorldEnvironment(Connection, new WorldEnvironmentSnapshot(
             1L, true, 2f, (WeatherKind)1, 0.5f, 3UL, (NightEventKind)1, (NightEventPhase)1, 2, true)));
-        pin("WorldZoneTransfer", () => environment.SendWorldZoneTransfer(Connection, new WorldTransferOutcome(
+        pin("WorldZoneTransferredEvent", () => environment.SendWorldZoneTransferredEvent(Connection, new WorldTransferOutcome(
             (OpStatus)1, "overworld", (WorldKind)1, "procedural", 2UL, 32f, 0.02f, 3f, 4f, 5UL, 6UL)));
     }
 

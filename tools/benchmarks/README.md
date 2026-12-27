@@ -30,7 +30,7 @@ benchmark on `master` and on your branch and put both tables in the PR.
 | `WorldTickBenchmarks` | One engine tick of a populated world |
 | `OverlapBenchmarks` | The circle overlap query over entities |
 | `EntityLifeBenchmarks` | Spawning and despawning entities |
-| `EntityDeltaBatchBenchmarks` | `EntityDeltaBatch` serialize / deserialize |
+| `EntityDeltaBatchBenchmarks` | `EntityDeltaBatchEvent` serialize / deserialize |
 | `ShapeDrawingBenchmarks` | Vector shapes into triangles: a hero, monsters and trees into a frame's batch, biome details into a chunk mesh |
 
 Add a benchmark as an unsealed public class with `[MemoryDiagnoser]`, using public APIs only. The one exception is

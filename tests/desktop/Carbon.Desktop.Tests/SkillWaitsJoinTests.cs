@@ -42,7 +42,7 @@ public sealed class SkillWaitsJoinTests
         ushort[] ids = [Told, ItemUseRules.PotionWaitId, AbilityInputEncoding.ActionLockCooldownId];
         float[] seconds = [2f, ToldPotion, 0.25f];
         int told = lockTold ? 3 : 2;
-        using PlayerStatsSync stats = new()
+        using PlayerStatsChangedEvent stats = new()
         {
             CooldownSkillIds = ids.AsMemory(0, told),
             CooldownRemainingSeconds = seconds.AsMemory(0, told),

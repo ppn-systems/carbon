@@ -38,9 +38,15 @@ internal static class LuckyWheelRewardModel
             value += worth * odds.GetWeight(i) / odds.TotalWeight;
         }
 
+        int minTicketStage = economy.Config.Bounty.MinTicketStage;
         List<LuckyWheelRow> rows = [];
         foreach ((int min, int max, int level, _) in IncomeSourceRow.Bands(run))
         {
+            if (max < minTicketStage)
+            {
+                continue;
+            }
+
             rows.Add(new LuckyWheelRow(min, max, value, Stake(economy, level)));
         }
 

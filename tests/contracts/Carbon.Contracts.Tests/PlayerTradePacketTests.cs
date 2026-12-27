@@ -21,11 +21,11 @@ public sealed class PlayerTradePacketTests
     public void ClientPackets_CarryNoPricesOrOutcomes_AndRoundTrip()
     {
         // The client names slots, items and counts; the server decides everything else.
-        Assert.Equal(["SessionId", "Gold", "BagSlots", "ItemIds", "Quantities"], Fields<PlayerTradeOffer>());
+        Assert.Equal(["SessionId", "Gold", "BagSlots", "ItemIds", "Quantities"], Fields<SetPlayerTradeOffer>());
         Assert.Equal(["SessionId", "Action", "Revision"], Fields<PlayerTradeCommand>());
 
-        using PlayerTradeOffer offer = new() { SessionId = 4, Gold = 250, BagSlots = [1, 9], ItemIds = [3, 4], Quantities = [1, 40] };
-        using PlayerTradeOffer offerCopy = PlayerTradeOffer.Deserialize(offer.Serialize());
+        using SetPlayerTradeOffer offer = new() { SessionId = 4, Gold = 250, BagSlots = [1, 9], ItemIds = [3, 4], Quantities = [1, 40] };
+        using SetPlayerTradeOffer offerCopy = SetPlayerTradeOffer.Deserialize(offer.Serialize());
         Assert.Equal((uint)4, offerCopy.SessionId);
         Assert.Equal(250L, offerCopy.Gold);
         Assert.Equal(new ushort[] { 1, 9 }, offerCopy.BagSlots);
@@ -36,8 +36,8 @@ public sealed class PlayerTradePacketTests
         Assert.Equal(PlayerTradeAction.Confirm, commandCopy.Action);
         Assert.Equal((uint)7, commandCopy.Revision);
 
-        using PlayerTradeRespond respond = new() { RequesterNetworkId = 99, Accept = true };
-        using PlayerTradeRespond respondCopy = PlayerTradeRespond.Deserialize(respond.Serialize());
+        using AnswerPlayerTrade respond = new() { RequesterNetworkId = 99, Accept = true };
+        using AnswerPlayerTrade respondCopy = AnswerPlayerTrade.Deserialize(respond.Serialize());
         Assert.True(respondCopy.Accept);
         Assert.Equal(99UL, respondCopy.RequesterNetworkId);
     }
@@ -45,7 +45,7 @@ public sealed class PlayerTradePacketTests
     [Fact]
     public void Status_RoundTrips_WithTheFullItemOfEachLine()
     {
-        using PlayerTradeStatus status = new()
+        using PlayerTradeChangedEvent status = new()
         {
             SessionId = 2,
             Phase = PlayerTradePhase.Locked,
@@ -54,7 +54,7 @@ public sealed class PlayerTradePacketTests
             PartnerName = "Bob",
             Revision = 3,
             ConfirmCountdownMs = 3000,
-            TradeFlags = PlayerTradeStatus.FlagMyLocked | PlayerTradeStatus.FlagTheirLocked,
+            TradeFlags = PlayerTradeChangedEvent.FlagMyLocked | PlayerTradeChangedEvent.FlagTheirLocked,
             MyGold = 10,
             TheirGold = 20,
             MyLineCount = 1,
@@ -66,7 +66,7 @@ public sealed class PlayerTradePacketTests
             EnchantLines = [0xABCDUL, 0UL],
             EnchantCounts = [3, 0],
         };
-        using PlayerTradeStatus copy = PlayerTradeStatus.Deserialize(status.Serialize());
+        using PlayerTradeChangedEvent copy = PlayerTradeChangedEvent.Deserialize(status.Serialize());
         Assert.Equal("Bob", copy.PartnerName);
         Assert.Equal(PlayerTradePhase.Locked, copy.Phase);
         Assert.Equal((ushort)3000, copy.ConfirmCountdownMs);
@@ -76,8 +76,8 @@ public sealed class PlayerTradePacketTests
         Assert.Equal(55.5f, copy.Durabilities[0]);
         Assert.Equal((ushort)12, copy.Quantities[1]);
 
-        using PlayerTradeInvite invite = new() { RequesterNetworkId = 8, RequesterName = "Alice", ExpiresInSeconds = 20 };
-        using PlayerTradeInvite inviteCopy = PlayerTradeInvite.Deserialize(invite.Serialize());
+        using PlayerTradeInvitedEvent invite = new() { RequesterNetworkId = 8, RequesterName = "Alice", ExpiresInSeconds = 20 };
+        using PlayerTradeInvitedEvent inviteCopy = PlayerTradeInvitedEvent.Deserialize(invite.Serialize());
         Assert.Equal("Alice", inviteCopy.RequesterName);
         Assert.Equal((byte)20, inviteCopy.ExpiresInSeconds);
     }

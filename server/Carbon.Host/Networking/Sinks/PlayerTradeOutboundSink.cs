@@ -20,29 +20,29 @@ internal sealed class PlayerTradeOutboundSink : IPlayerTradeOutboundSink
     public PlayerTradeOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
 
     /// <inheritdoc/>
-    public void SendPlayerTradeInvite(ulong connectionId, in PlayerTradeInviteSnapshot invite)
+    public void SendPlayerTradeInvitedEvent(ulong connectionId, in PlayerTradeInviteSnapshot invite)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchPlayerTradeInviteAsync(conn, invite, _sender);
+            _ = DispatchPlayerTradeInvitedEventAsync(conn, invite, _sender);
         }
     }
 
     /// <inheritdoc/>
-    public void SendPlayerTradeStatus(ulong connectionId, in PlayerTradeStatusSnapshot status)
+    public void SendPlayerTradeChangedEvent(ulong connectionId, in PlayerTradeStatusSnapshot status)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchPlayerTradeStatusAsync(conn, status, _sender);
+            _ = DispatchPlayerTradeChangedEventAsync(conn, status, _sender);
         }
     }
 
-    private static async Task DispatchPlayerTradeInviteAsync(IConnection connection, PlayerTradeInviteSnapshot invite, StreamSender sender)
+    private static async Task DispatchPlayerTradeInvitedEventAsync(IConnection connection, PlayerTradeInviteSnapshot invite, StreamSender sender)
     {
         try
         {
-            using PacketScope<PlayerTradeInvite> lease = PacketFactory<PlayerTradeInvite>.Acquire();
-            PlayerTradeInvite pkt = lease.Value;
+            using PacketScope<PlayerTradeInvitedEvent> lease = PacketFactory<PlayerTradeInvitedEvent>.Acquire();
+            PlayerTradeInvitedEvent pkt = lease.Value;
             pkt.RequesterNetworkId = invite.RequesterNetworkId;
             pkt.RequesterName = invite.RequesterName;
             pkt.ExpiresInSeconds = invite.ExpiresInSeconds;
@@ -50,16 +50,16 @@ internal sealed class PlayerTradeOutboundSink : IPlayerTradeOutboundSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(PlayerTradeInvite), ex);
+            sender.Report(nameof(PlayerTradeInvitedEvent), ex);
         }
     }
 
-    private static async Task DispatchPlayerTradeStatusAsync(IConnection connection, PlayerTradeStatusSnapshot status, StreamSender sender)
+    private static async Task DispatchPlayerTradeChangedEventAsync(IConnection connection, PlayerTradeStatusSnapshot status, StreamSender sender)
     {
         try
         {
-            using PacketScope<PlayerTradeStatus> lease = PacketFactory<PlayerTradeStatus>.Acquire();
-            PlayerTradeStatus pkt = lease.Value;
+            using PacketScope<PlayerTradeChangedEvent> lease = PacketFactory<PlayerTradeChangedEvent>.Acquire();
+            PlayerTradeChangedEvent pkt = lease.Value;
             pkt.SessionId = status.SessionId;
             pkt.Phase = status.Phase;
             pkt.Result = status.Result;
@@ -96,7 +96,7 @@ internal sealed class PlayerTradeOutboundSink : IPlayerTradeOutboundSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(PlayerTradeStatus), ex);
+            sender.Report(nameof(PlayerTradeChangedEvent), ex);
         }
     }
 }

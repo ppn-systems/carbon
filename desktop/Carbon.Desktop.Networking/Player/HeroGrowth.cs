@@ -70,7 +70,7 @@ internal sealed class HeroGrowth
     }
 
     /// <summary>Takes its share of the answer to an entry.</summary>
-    public void Take(CharacterEnterWorld enter)
+    public void Take(SelectCharacterReply enter)
     {
         this.Class = (HeroArchetypeClass)enter.ClassId;
         this.Traits = enter.Traits;
@@ -84,11 +84,11 @@ internal sealed class HeroGrowth
     }
 
     /// <summary>Takes the look of the hero's own spawn.</summary>
-    public void Take(EntitySpawn spawn) =>
+    public void Take(EntityEnteredViewEvent spawn) =>
         _ = CharacterLook.TryCreate(spawn.RaceId, spawn.BodyType, spawn.AppearanceOptions, out _look);
 
     /// <summary>Takes its share of the hero's numbers.</summary>
-    public void Take(PlayerStatsSync stats)
+    public void Take(PlayerStatsChangedEvent stats)
     {
         this.Traits = stats.Traits;
         _ = CharacterProgressionBinaryCodec.TryDeserializeInto(stats.ProgressionBlob.Span, this.Progression);

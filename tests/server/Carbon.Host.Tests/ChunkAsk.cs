@@ -9,9 +9,9 @@ namespace Carbon.Host.Tests;
 /// <summary>A chunk request as the packet handler makes it: the server fills a leased packet, or refuses.</summary>
 internal static class ChunkAsk
 {
-    public static bool Try(AuthoritativeWorld world, ulong connectionId, int chunkX, int chunkY, out MapChunkDelta? packet)
+    public static bool Try(AuthoritativeWorld world, ulong connectionId, int chunkX, int chunkY, out FetchMapChunkReply? packet)
     {
-        MapChunkDelta leased = PacketFactory<MapChunkDelta>.Acquire();
+        FetchMapChunkReply leased = PacketFactory<FetchMapChunkReply>.Acquire();
         if (world.TryPopulateChunkDeltaPacket(connectionId, chunkX, chunkY, 0U, leased))
         {
             packet = leased;

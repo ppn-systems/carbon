@@ -27,8 +27,8 @@ using Carbon.Desktop.Hud.Elements;
 namespace Carbon.Desktop.Tests;
 
 /// <summary>
-/// ADR-031 client side: the server's <see cref="PlayerDeath"/> push opens the death screen, and Respawn (Enter or the
-/// button) sends exactly one <c>RespawnRequest</c> until the server answers. The dropped gold is shown (ADR-122 D1).
+/// ADR-031 client side: the server's <see cref="PlayerDiedEvent"/> push opens the death screen, and Respawn (Enter or the
+/// button) sends exactly one <c>RespawnCharacter</c> until the server answers. The dropped gold is shown (ADR-122 D1).
 /// </summary>
 public sealed class DeathScreenTests : IDisposable
 {
@@ -45,8 +45,8 @@ public sealed class DeathScreenTests : IDisposable
         DeathSession death = new(_ => Task.FromResult(OpStatus.Ok), id => id == 40 ? "monster.wild_slime.name" : null, static () => true);
         death.View.Should().BeNull("a living player sees no death screen");
 
-        using PlayerDeath packet = new() { Cause = DeathCause.Monster, KillerArchetypeId = 40 };
-        death.OnPlayerDeath(packet);
+        using PlayerDiedEvent packet = new() { Cause = DeathCause.Monster, KillerArchetypeId = 40 };
+        death.OnPlayerDiedEvent(packet);
 
         death.View.Should().Be(new DeathView(DeathCause.Monster, 40, "monster.wild_slime.name"));
     }
@@ -58,8 +58,8 @@ public sealed class DeathScreenTests : IDisposable
     {
         ManualClock clock = new();
         DeathSession session = new(_ => Task.FromResult(OpStatus.Ok), _ => null, static () => true, clock);
-        using PlayerDeath packet = new() { Cause = DeathCause.Starvation, GoldDropped = 1250L, LootLifetimeSeconds = 300 };
-        session.OnPlayerDeath(packet);
+        using PlayerDiedEvent packet = new() { Cause = DeathCause.Starvation, GoldDropped = 1250L, LootLifetimeSeconds = 300 };
+        session.OnPlayerDiedEvent(packet);
         DeathView death = session.View!.Value;
         DeathScreenWidget widget = new();
 
@@ -76,8 +76,8 @@ public sealed class DeathScreenTests : IDisposable
     public void GetText_DeathThatDroppedNothing_SaysNothingAboutGold(long gold, ushort lifetime)
     {
         DeathSession session = new(_ => Task.FromResult(OpStatus.Ok), _ => null, static () => true);
-        using PlayerDeath packet = new() { Cause = DeathCause.Starvation, GoldDropped = gold, LootLifetimeSeconds = lifetime };
-        session.OnPlayerDeath(packet);
+        using PlayerDiedEvent packet = new() { Cause = DeathCause.Starvation, GoldDropped = gold, LootLifetimeSeconds = lifetime };
+        session.OnPlayerDiedEvent(packet);
         DeathView death = session.View!.Value;
 
         new DeathScreenWidget().GetText(in death, pending: false).LootLine.Should().BeEmpty();
@@ -156,8 +156,8 @@ public sealed class DeathScreenTests : IDisposable
         TaskCompletionSource<OpStatus> answer = new();
         DeathSession death = Dead(_ => answer.Task);
         death.TryRequestRespawn().Should().BeTrue();
-        using PlayerDeath again = new() { Cause = DeathCause.Drowning };
-        death.OnPlayerDeath(again);
+        using PlayerDiedEvent again = new() { Cause = DeathCause.Drowning };
+        death.OnPlayerDiedEvent(again);
 
         CompleteHere(answer, OpStatus.Ok);
 
@@ -189,9 +189,9 @@ public sealed class DeathScreenTests : IDisposable
     public void OnPlayerDeath_KeepsThePriceTheServerSent()
     {
         DeathSession session = new(_ => Task.FromResult(OpStatus.Ok), _ => null, static () => true);
-        using PlayerDeath packet = new() { Cause = DeathCause.Starvation, ReviveDiamonds = 5 };
+        using PlayerDiedEvent packet = new() { Cause = DeathCause.Starvation, ReviveDiamonds = 5 };
 
-        session.OnPlayerDeath(packet);
+        session.OnPlayerDiedEvent(packet);
 
         session.View!.Value.ReviveDiamonds.Should().Be(5);
     }
@@ -322,8 +322,8 @@ public sealed class DeathScreenTests : IDisposable
     private static DeathSession Dead(Func<RespawnMode, Task<OpStatus>> send)
     {
         DeathSession death = new(send, _ => null, static () => true);
-        using PlayerDeath packet = new() { Cause = DeathCause.Monster, KillerArchetypeId = 40 };
-        death.OnPlayerDeath(packet);
+        using PlayerDiedEvent packet = new() { Cause = DeathCause.Monster, KillerArchetypeId = 40 };
+        death.OnPlayerDiedEvent(packet);
         return death;
     }
 }

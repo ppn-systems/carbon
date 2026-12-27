@@ -41,16 +41,16 @@ public sealed class ChatHandlers
     /// <summary>Opcode <c>0x7000</c>. Routes one chat line.</summary>
     /// <param name="context">The packet context.</param>
     /// <returns>A task that completes when the line was routed or refused.</returns>
-    [PacketOpcode(SocialOpCode.ChatSend)]
+    [PacketOpcode(SocialOpCode.SendChatLine)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 10)]
-    public async ValueTask HandleChatSendAsync(IPacketContext<ChatSend> context)
+    public async ValueTask HandleSendChatLineAsync(IPacketContext<SendChatLine> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         // Captured before the first await: the pooled context may be recycled while suspended (audit TS-4).
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        ChatSend p = context.Packet;
+        SendChatLine p = context.Packet;
         ChatChannel channel = p.Channel;
         string targetName = p.TargetName;
         string text = p.Text;
@@ -60,15 +60,15 @@ public sealed class ChatHandlers
     /// <summary>Opcode <c>0x7002</c>. Blocks or unblocks a player.</summary>
     /// <param name="context">The packet context.</param>
     /// <returns>A task that completes when the change was applied.</returns>
-    [PacketOpcode(SocialOpCode.ChatBlock)]
+    [PacketOpcode(SocialOpCode.SetPlayerBlocked)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 10)]
-    public async ValueTask HandleChatBlockAsync(IPacketContext<ChatBlockRequest> context)
+    public async ValueTask HandleSetPlayerBlockedAsync(IPacketContext<SetPlayerBlocked> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        ChatBlockRequest p = context.Packet;
+        SetPlayerBlocked p = context.Packet;
         string targetName = p.TargetName;
         bool block = p.Block;
         await _blocks.SetBlockedAsync(connectionId, targetName, block).ConfigureAwait(false);
@@ -77,10 +77,10 @@ public sealed class ChatHandlers
     /// <summary>Opcode <c>0x7040</c>. Answers a system notice offer.</summary>
     /// <param name="context">The packet context.</param>
     /// <returns>A completed task.</returns>
-    [PacketOpcode(SocialOpCode.SystemNoticeAnswer)]
+    [PacketOpcode(SocialOpCode.AnswerSystemNotice)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 10)]
-    public ValueTask HandleSystemNoticeAnswerAsync(IPacketContext<SystemNoticeAnswer> context)
+    public ValueTask HandleAnswerSystemNoticeAsync(IPacketContext<AnswerSystemNotice> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 

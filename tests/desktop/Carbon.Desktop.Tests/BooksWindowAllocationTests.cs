@@ -108,7 +108,7 @@ public sealed class BooksWindowAllocationTests : IDisposable
     [InlineData(true)]
     public void QuestBook_WithAHoveredRow_AllocatesNothing(bool duringItsMoment)
     {
-        using QuestStatus status = new() { Completed = 3, Accepted = true, Progress = 1, Tracked = true };
+        using QuestChangedEvent status = new() { Completed = 3, Accepted = true, Progress = 1, Tracked = true };
         this._world.Parts.Services.Quests.OnStatus(status);
         QuestLog log = new();
         QuestModalWidget widget = new();
@@ -128,7 +128,7 @@ public sealed class BooksWindowAllocationTests : IDisposable
     [InlineData(true)]
     public void BountyBoard_WithAHoveredPoster_AllocatesNothing(bool duringItsMoment)
     {
-        using BountyStatusSync status = new()
+        using BountyBoardReply status = new()
         {
             DayNumber = 12,
             SlotIndices = [0, 1],
@@ -159,7 +159,7 @@ public sealed class BooksWindowAllocationTests : IDisposable
     [Fact]
     public void Tower_WithAHoveredRow_AllocatesNothing()
     {
-        using TowerStatus status = new()
+        using TowerChangedEvent status = new()
         {
             IsReply = true,
             HighestFloor = 12,
@@ -180,7 +180,7 @@ public sealed class BooksWindowAllocationTests : IDisposable
     [Fact]
     public void Rift_WithTheOffer_AllocatesNothing()
     {
-        using RiftStatus offer = Offer();
+        using RiftChangedEvent offer = Offer();
         _world.Feature<RiftSession>().OnStatus(offer);
         RiftModalWidget widget = new();
         RectangleF panel = RiftWindowLayout.Panel(Width, Height);
@@ -194,7 +194,7 @@ public sealed class BooksWindowAllocationTests : IDisposable
     [Fact]
     public void Rift_AtTheKeeper_AllocatesNothing()
     {
-        using RiftStatus limits = new() { MaxTier = 5, BestTier = 4, RewardsToday = 1, IsReply = true };
+        using RiftChangedEvent limits = new() { MaxTier = 5, BestTier = 4, RewardsToday = 1, IsReply = true };
         _world.Feature<RiftSession>().OnStatus(limits);
         RiftModalWidget widget = new();
         widget.ReadWhoGoes(null, "An", "skyhaven");
@@ -208,7 +208,7 @@ public sealed class BooksWindowAllocationTests : IDisposable
     [Fact]
     public void Rift_WithTheOfferForOne_AllocatesNothing()
     {
-        using RiftStatus offer = new()
+        using RiftChangedEvent offer = new()
         {
             Phase = RiftPhase.Offer,
             Tier = 1,
@@ -230,9 +230,9 @@ public sealed class BooksWindowAllocationTests : IDisposable
     [Fact]
     public void Rift_WithTheRewardOfAClearedRun_AllocatesNothing()
     {
-        using RiftStatus offer = Offer();
-        using RiftStatus run = new() { Phase = RiftPhase.Run, Room = 1, MemberCount = 2, Member0 = "An", Member1 = "Binh" };
-        using RiftStatus end = new() { Phase = RiftPhase.Ended, EndReason = RiftEndReason.Completed, Gold = 195, Shards = 5, Scrolls = 1 };
+        using RiftChangedEvent offer = Offer();
+        using RiftChangedEvent run = new() { Phase = RiftPhase.Run, Room = 1, MemberCount = 2, Member0 = "An", Member1 = "Binh" };
+        using RiftChangedEvent end = new() { Phase = RiftPhase.Ended, EndReason = RiftEndReason.Completed, Gold = 195, Shards = 5, Scrolls = 1 };
         _world.Feature<RiftSession>().OnStatus(offer);
         _world.Feature<RiftSession>().OnStatus(run);
         _world.Feature<RiftSession>().OnStatus(end);
@@ -248,7 +248,7 @@ public sealed class BooksWindowAllocationTests : IDisposable
     [Fact]
     public void Pets_WithAHoveredRow_AllocatesNothing()
     {
-        using PetStatus status = new()
+        using PetsChangedEvent status = new()
         {
             Presence = PetPresence.Following,
             ActiveSlot = 0,
@@ -295,7 +295,7 @@ public sealed class BooksWindowAllocationTests : IDisposable
     [Fact]
     public void Pets_WithAnEmptyStable_AllocatesNothing()
     {
-        using PetStatus status = new() { Presence = PetPresence.None, ActiveSlot = byte.MaxValue };
+        using PetsChangedEvent status = new() { Presence = PetPresence.None, ActiveSlot = byte.MaxValue };
         this._world.Parts.Services.Pets.OnStatus(status);
         PetModalWidget widget = new(new HudSurface(new HudUiState(), PlayerFiles.InMemory(), null!), new ManualClock());
         PetChoice choice = new(new ManualClock());
@@ -331,7 +331,7 @@ public sealed class BooksWindowAllocationTests : IDisposable
     [Fact]
     public void RewardCard_FadedIn_IsDrawnOutsideTheWindowsBatches()
     {
-        using TowerStatus status = new()
+        using TowerChangedEvent status = new()
         {
             IsReply = true,
             HighestFloor = 12,
@@ -355,7 +355,7 @@ public sealed class BooksWindowAllocationTests : IDisposable
         }
     }
 
-    private static RiftStatus Offer() =>
+    private static RiftChangedEvent Offer() =>
         new() { Phase = RiftPhase.Offer, Tier = 1, MaxTier = 1, SecondsLeft = 30, MemberCount = 2, Member0 = "An", Member1 = "Binh", AgreedMask = 1 };
 
     private HudWindowFrame Frame(Vector2 mouse) =>

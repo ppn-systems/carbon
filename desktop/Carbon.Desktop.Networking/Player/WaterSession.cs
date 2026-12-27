@@ -10,7 +10,7 @@ using Carbon.Contracts.Entities.Vitals.S2C;
 namespace Carbon.Desktop.Networking.Player;
 
 /// <summary>
-/// The local player in the water (ADR-032): the oxygen the server last sent (<see cref="PlayerOxygenSync"/>, owner
+/// The local player in the water (ADR-032): the oxygen the server last sent (<see cref="PlayerOxygenChangedEvent"/>, owner
 /// only) and the swim state and depth predicted from the client-generated terrain under the predicted position.
 /// </summary>
 internal sealed class WaterSession
@@ -21,7 +21,7 @@ internal sealed class WaterSession
 
     /// <summary>Takes the server's oxygen; sent only when it changes.</summary>
     /// <param name="packet">The sync.</param>
-    public void OnPlayerOxygenSync(PlayerOxygenSync packet)
+    public void OnPlayerOxygenChangedEvent(PlayerOxygenChangedEvent packet)
     {
         System.ArgumentNullException.ThrowIfNull(packet);
         lock (_gate)

@@ -83,7 +83,7 @@ internal sealed class TreasureSession(Func<TcpSession?> tcp, Action<string> answ
     }
 
     /// <summary>Applies one push (network thread).</summary>
-    public void OnStatus(TreasureStatus packet)
+    public void OnStatus(TreasureChangedEvent packet)
     {
         ArgumentNullException.ThrowIfNull(packet);
         TreasureEvent happened = packet.Event;
@@ -136,5 +136,5 @@ internal sealed class TreasureSession(Func<TcpSession?> tcp, Action<string> answ
     };
 
     /// <inheritdoc/>
-    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<TreasureStatus>(this.OnStatus));
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<TreasureChangedEvent>(this.OnStatus));
 }

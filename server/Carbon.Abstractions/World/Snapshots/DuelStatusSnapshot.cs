@@ -4,7 +4,7 @@ using Carbon.Contracts.Entities.Duels;
 
 namespace Carbon.Abstractions.World.Snapshots;
 
-/// <summary>One player's view of their duel (ADR-084); see the <c>DuelStatus</c> packet for the fields.</summary>
+/// <summary>One player's view of their duel (ADR-084); see the <c>DuelChangedEvent</c> packet for the fields.</summary>
 public readonly record struct DuelStatusSnapshot(
     DuelPhase Phase,
     DuelResult Result,

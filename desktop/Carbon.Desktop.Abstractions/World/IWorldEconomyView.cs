@@ -10,10 +10,10 @@ namespace Carbon.Desktop.Abstractions.World;
 /// </summary>
 public interface IWorldEconomyView
 {
-    /// <summary>Gets the server-authoritative gold balance from the last <c>WalletSync</c>.</summary>
+    /// <summary>Gets the server-authoritative gold balance from the last <c>WalletChangedEvent</c>.</summary>
     long LocalPlayerGold { get; }
 
-    /// <summary>Gets the server-authoritative diamond balance from the last <c>WalletSync</c>.</summary>
+    /// <summary>Gets the server-authoritative diamond balance from the last <c>WalletChangedEvent</c>.</summary>
     long LocalPlayerDiamonds { get; }
 
     /// <summary>Gets work on items at the anvil.</summary>

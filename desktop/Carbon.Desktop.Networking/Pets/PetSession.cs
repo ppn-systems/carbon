@@ -16,7 +16,7 @@ using Nalix.SDK.Transport.Extensions;
 namespace Carbon.Desktop.Networking.Pets;
 
 /// <summary>
-/// Pets (ADR-104): sends intents and keeps the latest <see cref="PetStatus"/> for the HUD. Packets arrive on the network
+/// Pets (ADR-104): sends intents and keeps the latest <see cref="PetsChangedEvent"/> for the HUD. Packets arrive on the network
 /// thread; the HUD reads an immutable snapshot.
 /// </summary>
 /// <param name="outbox">Where it sends from.</param>
@@ -44,7 +44,7 @@ internal sealed class PetSession(PacketOutbox outbox, TimeProvider? clock = null
 
     /// <summary>Takes a pushed pet state (network thread).</summary>
     /// <param name="pkt">The packet.</param>
-    public void OnStatus(PetStatus pkt)
+    public void OnStatus(PetsChangedEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         DateTimeOffset now = _clock.GetUtcNow();
@@ -97,5 +97,5 @@ internal sealed class PetSession(PacketOutbox outbox, TimeProvider? clock = null
     }
 
     /// <inheritdoc/>
-    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<PetStatus>(this.OnStatus));
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<PetsChangedEvent>(this.OnStatus));
 }

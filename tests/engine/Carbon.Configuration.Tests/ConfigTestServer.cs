@@ -13,7 +13,7 @@ internal static class ConfigTestServer
 {
     public static byte[] Utf8(string json) => Encoding.UTF8.GetBytes(json);
 
-    public static ConfigManifest Manifest(uint manifestVersion, params (string Name, byte[] Bytes, uint Version)[] documents) => new()
+    public static ConfigManifestChangedEvent Manifest(uint manifestVersion, params (string Name, byte[] Bytes, uint Version)[] documents) => new()
     {
         ManifestVersion = manifestVersion,
         Names = [.. documents.Select(static d => d.Name)],
@@ -23,15 +23,15 @@ internal static class ConfigTestServer
     };
 
     /// <summary>Chunks <paramref name="bytes"/>; the advertised hash is always the hash of <paramref name="advertised"/>.</summary>
-    public static List<ConfigDocument> Chunks(string name, byte[] bytes, uint version, int chunkBytes, byte[]? advertised = null)
+    public static List<FetchConfigDocumentsReply> Chunks(string name, byte[] bytes, uint version, int chunkBytes, byte[]? advertised = null)
     {
         byte[] reference = advertised ?? bytes;
-        List<ConfigDocument> chunks = [];
+        List<FetchConfigDocumentsReply> chunks = [];
         int offset = 0;
         do
         {
             int length = Math.Min(chunkBytes, bytes.Length - offset);
-            chunks.Add(new ConfigDocument
+            chunks.Add(new FetchConfigDocumentsReply
             {
                 Name = name,
                 ContentHash = ConfigContentHash.Compute(reference),
@@ -47,5 +47,5 @@ internal static class ConfigTestServer
         return chunks;
     }
 
-    public static ConfigDocument Terminator() => new() { IsEndOfStream = true, IsTerminator = true };
+    public static FetchConfigDocumentsReply Terminator() => new() { IsEndOfStream = true, IsTerminator = true };
 }

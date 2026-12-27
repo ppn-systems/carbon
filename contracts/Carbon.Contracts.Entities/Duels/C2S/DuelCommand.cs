@@ -9,7 +9,7 @@ namespace Carbon.Contracts.Entities.Duels.C2S;
 
 /// <summary>
 /// Client invites a player to a duel, answers an invitation or forfeits (ADR-084). The server answers with
-/// <see cref="DuelStatus"/>.
+/// <see cref="DuelChangedEvent"/>.
 /// </summary>
 [Packet]
 [GenerateFormatter]

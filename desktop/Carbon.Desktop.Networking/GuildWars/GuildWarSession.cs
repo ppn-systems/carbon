@@ -16,7 +16,7 @@ using Nalix.SDK.Transport.Extensions;
 namespace Carbon.Desktop.Networking.GuildWars;
 
 /// <summary>
-/// Scheduled guild wars (ADR-097): sends intents and keeps the latest <see cref="GuildWarStatus"/> for the HUD. Packets
+/// Scheduled guild wars (ADR-097): sends intents and keeps the latest <see cref="GuildWarChangedEvent"/> for the HUD. Packets
 /// arrive on the network thread; the HUD reads an immutable snapshot.
 /// </summary>
 /// <param name="outbox">Where it sends from.</param>
@@ -61,7 +61,7 @@ internal sealed class GuildWarSession(PacketOutbox outbox, TimeProvider? clock =
 
     /// <summary>Takes a pushed war state (network thread).</summary>
     /// <param name="pkt">The packet.</param>
-    public void OnStatus(GuildWarStatus pkt)
+    public void OnStatus(GuildWarChangedEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         DateTimeOffset now = _clock.GetUtcNow();
@@ -128,5 +128,5 @@ internal sealed class GuildWarSession(PacketOutbox outbox, TimeProvider? clock =
     }
 
     /// <inheritdoc/>
-    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<GuildWarStatus>(this.OnStatus));
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<GuildWarChangedEvent>(this.OnStatus));
 }

@@ -152,7 +152,7 @@ public sealed class GameplayEntropyTests
 
     [Theory]
     [OnEachProvider]
-    public async Task TraderStock_PersistedSecret_IsStableAcrossARestartWithANewBootSalt(DatabaseProvider provider)
+    public async Task OpenTraderReply_PersistedSecret_IsStableAcrossARestartWithANewBootSalt(DatabaseProvider provider)
     {
         using TestDatabase database = TestDatabase.Create(provider);
         using PersistenceStores stores = database.Open();
@@ -243,7 +243,7 @@ public sealed class GameplayEntropyTests
         world.StepFixedTick();
 
         // Built exactly as CharacterHandlers.SendEnterWorldAsync builds it: the only packet that carries the world seed.
-        using CharacterEnterWorld enter = new()
+        using SelectCharacterReply enter = new()
         {
             Status = entered.Status,
             PlayerNetworkId = entered.PlayerNetworkId,

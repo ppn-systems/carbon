@@ -75,7 +75,7 @@ internal sealed class FurnaceScene(TranscriptSink text, ManualClock clock, GameE
 
         foreach (string mark in (string[])
             [
-                "smith Open Ok", "stranger Open Forbidden", "held Take Forbidden", "full Take Ok", "out Take Ok", "SendFurnaceStatus 5002 FurnaceStatusSnapshot{Status=NotFound",
+                "smith Open Ok", "stranger Open Forbidden", "held Take Forbidden", "full Take Ok", "out Take Ok", "SendFurnaceChangedEvent 5002 FurnaceStatusSnapshot{Status=NotFound",
                 "chunk row", "restarted furnace",
             ])
         {

@@ -12,14 +12,14 @@ internal static class FigureMoves
 {
     public static RemoteEntityState Figure(ulong networkId, EntityKind kind, Vector2 at)
     {
-        using EntitySpawn spawn = new() { NetworkId = networkId, Kind = kind, PositionX = at.X, PositionY = at.Y };
+        using EntityEnteredViewEvent spawn = new() { NetworkId = networkId, Kind = kind, PositionX = at.X, PositionY = at.Y };
         return RemoteEntityState.FromSpawn(spawn, nameKey: null);
     }
 
     /// <summary>The server says the figure now moves at <paramref name="velocity"/>; a fast enough one turns it.</summary>
     public static void Walks(this RemoteEntityState figure, Vector2 velocity)
     {
-        using EntityDeltaBatch batch = new()
+        using EntityDeltaBatchEvent batch = new()
         {
             NetworkIds = new[] { figure.NetworkId },
             VelocitiesX = new[] { velocity.X },

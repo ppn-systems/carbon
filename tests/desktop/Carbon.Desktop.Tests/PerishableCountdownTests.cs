@@ -67,7 +67,7 @@ public sealed class PerishableCountdownTests : IAsyncDisposable
 
     private void Push(ushort slot, float freshness)
     {
-        using InventorySlotChanged change = new() { SlotIndex = slot, ItemId = 1, Count = 1, FreshnessSeconds = freshness };
+        using InventorySlotChangedEvent change = new() { SlotIndex = slot, ItemId = 1, Count = 1, FreshnessSeconds = freshness };
         _inventory.OnSlotChanged(change);
     }
 }

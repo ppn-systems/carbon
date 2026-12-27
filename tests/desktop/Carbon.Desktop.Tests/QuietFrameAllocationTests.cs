@@ -64,7 +64,7 @@ public sealed class QuietFrameAllocationTests
                     position: Vector2.Zero));
                 for (ulong id = 9001UL; id <= 9008UL; id++)
                 {
-                    using Contracts.Entities.Presence.S2C.EntitySpawn spawn = new()
+                    using Contracts.Entities.Presence.S2C.EntityEnteredViewEvent spawn = new()
                     {
                         NetworkId = id,
                         Kind = EntityKind.Monster,
@@ -76,7 +76,7 @@ public sealed class QuietFrameAllocationTests
                         MaxHealth = 50f,
                         Level = 1,
                     };
-                    session.Feature<RemoteEntitySession>().OnEntitySpawn(spawn);
+                    session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(spawn);
                 }
 
                 int seen = 0;

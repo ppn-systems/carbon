@@ -7,13 +7,13 @@ using Xunit;
 
 namespace Carbon.Contracts.Tests;
 
-/// <summary>ADR-036 D4: the effect level travels in <c>StatusEffectSync</c> and in the pulse <c>CombatHit</c>.</summary>
+/// <summary>ADR-036 D4: the effect level travels in <c>StatusEffectsChangedEvent</c> and in the pulse <c>CombatHitEvent</c>.</summary>
 public sealed class StatusEffectLevelPacketTests
 {
     [Fact]
-    public void StatusEffectSync_RoundTrip_KeepsTheLevelOfEveryEntry()
+    public void StatusEffectsChangedEvent_RoundTrip_KeepsTheLevelOfEveryEntry()
     {
-        using StatusEffectSync sync = new()
+        using StatusEffectsChangedEvent sync = new()
         {
             EffectIds = new ushort[] { 1, 2 },
             Stacks = new byte[] { 2, 1 },
@@ -25,7 +25,7 @@ public sealed class StatusEffectLevelPacketTests
             Levels = new byte[] { 3, 255 },
         };
 
-        using StatusEffectSync copy = StatusEffectSync.Deserialize(sync.Serialize());
+        using StatusEffectsChangedEvent copy = StatusEffectsChangedEvent.Deserialize(sync.Serialize());
 
         Assert.Equal(new byte[] { 3, 255 }, copy.Levels.ToArray());
         Assert.Equal(new ushort[] { 1, 2 }, copy.EffectIds.ToArray());
@@ -33,11 +33,11 @@ public sealed class StatusEffectLevelPacketTests
     }
 
     [Fact]
-    public void CombatHit_RoundTrip_KeepsTheStatusEffectLevel()
+    public void CombatHitEvent_RoundTrip_KeepsTheStatusEffectLevel()
     {
-        using CombatHit hit = new() { AttackerNetworkId = 5UL, DefenderNetworkId = 6UL, Damage = 2.5f, RemainingHealth = 90f, StatusEffectId = 3, StatusEffectLevel = 2 };
+        using CombatHitEvent hit = new() { AttackerNetworkId = 5UL, DefenderNetworkId = 6UL, Damage = 2.5f, RemainingHealth = 90f, StatusEffectId = 3, StatusEffectLevel = 2 };
 
-        using CombatHit copy = CombatHit.Deserialize(hit.Serialize());
+        using CombatHitEvent copy = CombatHitEvent.Deserialize(hit.Serialize());
 
         Assert.Equal((ushort)3, copy.StatusEffectId);
         Assert.Equal((byte)2, copy.StatusEffectLevel);

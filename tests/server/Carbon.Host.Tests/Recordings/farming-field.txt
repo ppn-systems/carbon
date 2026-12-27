@@ -1,10 +1,10 @@
 == six plots built
-SendQuestStatus 81 CharacterQuest{Completed=0;Accepted=True;Progress=0;Hidden=False;QuestId="first_wood";}
-SendQuestStatus 81 CharacterQuest{Completed=0;Accepted=True;Progress=8;Hidden=False;QuestId="first_wood";}
-SendQuestStatus 82 CharacterQuest{Completed=0;Accepted=True;Progress=0;Hidden=False;QuestId="first_wood";}
-SendQuestStatus 82 CharacterQuest{Completed=0;Accepted=True;Progress=8;Hidden=False;QuestId="first_wood";}
-SendSystemNotice [81,] QuestReady ["first_wood",] 0 0
-SendSystemNotice [82,] QuestReady ["first_wood",] 0 0
+SendQuestChangedEvent 81 CharacterQuest{Completed=0;Accepted=True;Progress=0;Hidden=False;QuestId="first_wood";}
+SendQuestChangedEvent 81 CharacterQuest{Completed=0;Accepted=True;Progress=8;Hidden=False;QuestId="first_wood";}
+SendQuestChangedEvent 82 CharacterQuest{Completed=0;Accepted=True;Progress=0;Hidden=False;QuestId="first_wood";}
+SendQuestChangedEvent 82 CharacterQuest{Completed=0;Accepted=True;Progress=8;Hidden=False;QuestId="first_wood";}
+SendSystemNoticeEvent [81,] QuestReady ["first_wood",] 0 0
+SendSystemNoticeEvent [82,] QuestReady ["first_wood",] 0 0
 place FarmPlot -26,26 -> Ok
 place FarmPlot -25,26 -> Ok
 place FarmPlot -24,26 -> Ok
@@ -126,15 +126,15 @@ sync -24,28 crop=5 flags=1 grown=300 watered=0
 bag owner 0:408x63:0 1:406x1:20 2:407x1:0 3:412x6:0 5:4x99:0 6:409x3:0 7:410x3:0 8:411x3:0 9:413x4:0
 bag other 0:408x64:0 1:406x1:20 2:407x1:0 3:412x8:0 5:4x99:0
 == the roof torn down
-SendInventorySlotChanged 81 0 408 63 0 0 0 0 0 0
-SendInventorySlotChanged 81 6 409 3 0 0 0 0 0 0
-SendInventorySlotChanged 81 7 410 3 0 0 0 0 0 0
-SendInventorySlotChanged 81 8 411 3 0 0 0 0 0 0
-SendInventorySlotChanged 81 3 412 7 0 0 0 0 0 0
-SendInventorySlotChanged 81 3 412 6 0 0 0 0 0 0
-SendInventorySlotChanged 81 1 406 1 19 0 0 0 0 0
-SendInventorySlotChanged 81 1 406 1 18 0 0 0 0 0
-SendInventorySlotChanged 81 1 406 1 20 0 0 0 0 0
+SendInventorySlotChangedEvent 81 0 408 63 0 0 0 0 0 0
+SendInventorySlotChangedEvent 81 6 409 3 0 0 0 0 0 0
+SendInventorySlotChangedEvent 81 7 410 3 0 0 0 0 0 0
+SendInventorySlotChangedEvent 81 8 411 3 0 0 0 0 0 0
+SendInventorySlotChangedEvent 81 3 412 7 0 0 0 0 0 0
+SendInventorySlotChangedEvent 81 3 412 6 0 0 0 0 0 0
+SendInventorySlotChangedEvent 81 1 406 1 19 0 0 0 0 0
+SendInventorySlotChangedEvent 81 1 406 1 18 0 0 0 0 0
+SendInventorySlotChangedEvent 81 1 406 1 20 0 0 0 0 0
 SendStructureChanged [81,82,] -26 26 49 0 False False
 SendStructureChanged [81,82,] -25 26 49 0 False False
 SendStructureChanged [81,82,] -24 26 49 0 False False
@@ -290,10 +290,10 @@ row -24,28 8100000000000000 crop=5 planted=1780315200 grown=3600 settled=1780322
 bag owner 0:408x64:0 1:406x1:20 2:407x1:0 3:412x6:0 4:126x2:0 5:4x99:0 6:409x3:0 7:410x3:0 8:411x3:0 9:413x4:0
 bag other 0:408x64:0 1:406x1:20 2:407x1:0 3:412x8:0 5:4x99:0
 == the store fails
-SendInventorySlotChanged 81 0 408 64 0 0 0 0 0 0
-SendInventorySlotChanged 81 4 126 2 0 0 0 0 0 0
-SendInventorySlotChanged 81 7 410 5 0 0 0 0 0 0
-SendInventorySlotChanged 81 10 415 4 0 0 0 0 0 0
+SendInventorySlotChangedEvent 81 0 408 64 0 0 0 0 0 0
+SendInventorySlotChangedEvent 81 4 126 2 0 0 0 0 0 0
+SendInventorySlotChangedEvent 81 7 410 5 0 0 0 0 0 0
+SendInventorySlotChangedEvent 81 10 415 4 0 0 0 0 0 0
 SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-25;TileY=26;Crop=0;Flags=0;GrownSeconds=0;WateredSeconds=0;}
 SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-26;TileY=26;Crop=1;Flags=0;GrownSeconds=1200;WateredSeconds=0;}
 SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-26;TileY=26;Crop=0;Flags=0;GrownSeconds=0;WateredSeconds=0;}
@@ -346,8 +346,8 @@ row -22,26 8100000000000000 crop=5 planted=1780315200 grown=2300 settled=1780322
 row -24,28 8100000000000000 crop=5 planted=1780315200 grown=3600 settled=1780322900 watered=0
 bag owner 0:408x64:0 1:406x1:19 2:407x1:0 3:412x6:0 4:126x2:0 5:4x99:0 6:409x3:0 7:410x5:0 8:411x5:0 9:413x4:0 10:415x4:0 11:416x2:0
 == a sprinkled plot
-SendQuestStatus 961 CharacterQuest{Completed=0;Accepted=True;Progress=0;Hidden=False;QuestId="first_wood";}
-SendQuestStatus 962 CharacterQuest{Completed=0;Accepted=True;Progress=0;Hidden=False;QuestId="first_wood";}
+SendQuestChangedEvent 961 CharacterQuest{Completed=0;Accepted=True;Progress=0;Hidden=False;QuestId="first_wood";}
+SendQuestChangedEvent 962 CharacterQuest{Completed=0;Accepted=True;Progress=0;Hidden=False;QuestId="first_wood";}
 SendStructureChanged [961,] -22 24 48 0 False False
 SendConstructionChanged [961,] -22 24 48 0 4 17 1 False
 plant -> Ok
@@ -355,7 +355,7 @@ sync crop=1 flags=4 grown=0
 row -24,26 owner crop=1 planted=1767323045 grown=0 settled=1767323045 watered=0
 bag owner 0:405x3:0
 == plot and sprinkler in ruins
-SendInventorySlotChanged 961 1 0 0 0 0 0 0 0 0
+SendInventorySlotChangedEvent 961 1 0 0 0 0 0 0 0 0
 SendStructureChanged [961,962,] -24 26 49 0 False False
 SendStructureChanged [961,962,] -25 26 59 0 False False
 SendFarmPlot [961,962,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=0;Flags=0;GrownSeconds=0;WateredSeconds=0;}
@@ -363,7 +363,7 @@ SendFarmPlot [961,962,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=1;Flags=0;Grown
 SendFarmPlot [961,962,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=1;Flags=4;GrownSeconds=0;WateredSeconds=0;}
 SendConstructionChanged [961,962,] -24 26 49 0 4 17 1 False
 SendConstructionChanged [961,962,] -25 26 59 0 4 17 1 False
-SendInventorySlotChanged 961 0 405 2 0 0 0 0 0 0
+SendInventorySlotChangedEvent 961 0 405 2 0 0 0 0 0 0
 sync crop=1 flags=2 grown=100
 row -24,26 owner crop=1 planted=1767323045 grown=100 settled=1767323145 watered=0
 bag owner 0:405x2:0

@@ -16,6 +16,7 @@ using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Streaming;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 
 namespace Carbon.Desktop.Rendering.World.Structures;
@@ -49,7 +50,7 @@ internal sealed class ConstructionSiteRenderer
     }
 
     /// <summary>Draws blueprint / frame sites and deconstruction bars in view.</summary>
-    public void DrawMarkers(GeometryBatch batch, IVectorArtLibrary? art, float tileSize, in ViewBounds view, float animTime, RoofCover? cover = null)
+    public void DrawMarkers(GeometryBatch batch, IVectorArtLibrary? art, float tileSize, in ViewBounds view, float animTime, RoofCover? cover = null, ChunkWorld2D? world = null)
     {
         for (int i = 0; i < _markers.Count; i++)
         {
@@ -73,7 +74,11 @@ internal sealed class ConstructionSiteRenderer
                 continue;
             }
 
-            if (m.Stage == ConstructionStage.Frame)
+            if (world is not null && FloorSitesUnderPieces.Covers(world, m.AnchorX, m.AnchorY, m.Type))
+            {
+                // The chunk mesh draws it beneath the piece; only the bar and the label go on top.
+            }
+            else if (m.Stage == ConstructionStage.Frame)
             {
                 this.DrawArt(batch, art, in m, tileSize, (byte)(70 + (int)(150f * m.Progress)));
                 DrawScaffold(batch, area);

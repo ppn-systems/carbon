@@ -63,9 +63,11 @@ internal static class BalanceAnalysis
         GearTimingModel.Check(run, violations);
         PowerRealmModel.Check(realms, violations);
         GoldInflationModel.Check(content.Economy.Config, run, violations);
-        BossBuildModel.Check(content, builds, violations);
+        BossBuildModel.Check(builds, violations);
         TierLadderModel.Check(ladderRows, violations);
         OutlierModel.Check(outliers, violations);
+        IReadOnlyList<DefenceRewardRow> defence = DefenceRewardModel.Measure(content.Economy, run);
+        DefenceRewardModel.Check(defence, violations);
         IReadOnlyList<StageMedian> stages = WayUpModel.Stages([run, .. otherRuns]);
         WayUpModel.CheckStages(targets, stages, violations);
         WayUpModel.CheckRealms(targets, [realms, .. otherRuns.Select(r => PowerRealmModel.Measure(content, simulator.Combat, ladder, search, pace, r))], violations);
@@ -91,7 +93,7 @@ internal static class BalanceAnalysis
         {
             Stages = stages,
             BestFarStageGrowth = GrowthFit.Best(targets, content.Progression, pace, [run, .. otherRuns]).GrowthPerStage,
-            Defence = DefenceRewardModel.Measure(content.Economy, run),
+            Defence = defence,
             WorldBoss = worldBoss,
             SeasonShops = seasons,
             Wheel = wheel,

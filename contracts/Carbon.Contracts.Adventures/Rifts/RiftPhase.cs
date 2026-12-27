@@ -4,7 +4,7 @@ using Carbon.Contracts.Adventures.Rifts.S2C;
 
 namespace Carbon.Contracts.Adventures.Rifts;
 
-/// <summary>State shown by a <see cref="RiftStatus"/>.</summary>
+/// <summary>State shown by a <see cref="RiftChangedEvent"/>.</summary>
 public enum RiftPhase : byte
 {
     /// <summary>No offer and no run.</summary>

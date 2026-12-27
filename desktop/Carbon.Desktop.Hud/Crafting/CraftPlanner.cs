@@ -32,6 +32,9 @@ internal sealed class CraftPlanner
         return stamp.ToHashCode();
     }
 
+    /// <summary>Gets whether <paramref name="station"/> serves the player where they stand.</summary>
+    public bool IsStationInReach(IWorldReadModel world, CraftingStation station) => _station.IsInReach(world, station);
+
     public CraftOutlook Outlook(IWorldReadModel world, ReadOnlySpan<ItemSlot> slots, CraftingRecipe recipe)
     {
         ArgumentNullException.ThrowIfNull(world);

@@ -4,7 +4,7 @@ using Carbon.Contracts.Social.GuildVault.S2C;
 
 namespace Carbon.Contracts.Social.GuildVault;
 
-/// <summary>Outcome of a vault request, sent in <see cref="GuildVaultStatus"/> and localized by the client.</summary>
+/// <summary>Outcome of a vault request, sent in <see cref="GuildVaultChangedEvent"/> and localized by the client.</summary>
 public enum GuildVaultResult : byte
 {
     /// <summary>Done (also used for the pushes to other viewers).</summary>

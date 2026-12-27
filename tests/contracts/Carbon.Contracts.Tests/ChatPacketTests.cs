@@ -15,10 +15,10 @@ namespace Carbon.Contracts.Tests;
 public sealed class ChatPacketTests
 {
     [Fact]
-    public void ChatSend_RoundTrip_KeepsChannelTargetAndVietnameseText()
+    public void SendChatLine_RoundTrip_KeepsChannelTargetAndVietnameseText()
     {
-        using ChatSend send = new() { Channel = ChatChannel.Whisper, TargetName = "Bob", Text = "Xin chào, bạn khỏe không? 😀" };
-        using ChatSend copy = ChatSend.Deserialize(send.Serialize());
+        using SendChatLine send = new() { Channel = ChatChannel.Whisper, TargetName = "Bob", Text = "Xin chào, bạn khỏe không? 😀" };
+        using SendChatLine copy = SendChatLine.Deserialize(send.Serialize());
 
         Assert.Equal(ChatChannel.Whisper, copy.Channel);
         Assert.Equal("Bob", copy.TargetName);
@@ -28,21 +28,21 @@ public sealed class ChatPacketTests
     [Fact]
     public void ChatBlockAndNoticeAnswer_RoundTrip_KeepEveryField()
     {
-        using ChatBlockRequest block = new() { TargetName = "Ann", Block = true };
-        using ChatBlockRequest blockCopy = ChatBlockRequest.Deserialize(block.Serialize());
+        using SetPlayerBlocked block = new() { TargetName = "Ann", Block = true };
+        using SetPlayerBlocked blockCopy = SetPlayerBlocked.Deserialize(block.Serialize());
         Assert.Equal("Ann", blockCopy.TargetName);
         Assert.True(blockCopy.Block);
 
-        using SystemNoticeAnswer answer = new() { NoticeId = 4_000_000_001U, Accept = true };
-        using SystemNoticeAnswer answerCopy = SystemNoticeAnswer.Deserialize(answer.Serialize());
+        using AnswerSystemNotice answer = new() { NoticeId = 4_000_000_001U, Accept = true };
+        using AnswerSystemNotice answerCopy = AnswerSystemNotice.Deserialize(answer.Serialize());
         Assert.Equal(4_000_000_001U, answerCopy.NoticeId);
         Assert.True(answerCopy.Accept);
     }
 
     [Fact]
-    public void ChatMessage_RoundTrip_KeepsEveryField()
+    public void ChatMessageEvent_RoundTrip_KeepsEveryField()
     {
-        using ChatMessage message = new()
+        using ChatMessageEvent message = new()
         {
             Channel = ChatChannel.Nearby,
             SenderId = 9_000_000_123UL,
@@ -51,7 +51,7 @@ public sealed class ChatPacketTests
             ServerTick = 123_456UL,
             IsOutgoing = true,
         };
-        using ChatMessage copy = ChatMessage.Deserialize(message.Serialize());
+        using ChatMessageEvent copy = ChatMessageEvent.Deserialize(message.Serialize());
 
         Assert.Equal(ChatChannel.Nearby, copy.Channel);
         Assert.Equal(9_000_000_123UL, copy.SenderId);
@@ -62,10 +62,10 @@ public sealed class ChatPacketTests
     }
 
     [Fact]
-    public void SystemNotice_RoundTrip_KeepsKindArgsAndOfferId()
+    public void SystemNoticeEvent_RoundTrip_KeepsKindArgsAndOfferId()
     {
-        using SystemNotice notice = new() { Kind = SystemNoticeKind.GuildInvite, Args = ["Ann", "Đêm Trắng"], NoticeId = 7U, ServerTick = 99UL };
-        using SystemNotice copy = SystemNotice.Deserialize(notice.Serialize());
+        using SystemNoticeEvent notice = new() { Kind = SystemNoticeKind.GuildInvite, Args = ["Ann", "Đêm Trắng"], NoticeId = 7U, ServerTick = 99UL };
+        using SystemNoticeEvent copy = SystemNoticeEvent.Deserialize(notice.Serialize());
 
         Assert.Equal(SystemNoticeKind.GuildInvite, copy.Kind);
         Assert.Equal(["Ann", "Đêm Trắng"], copy.Args);
@@ -74,10 +74,10 @@ public sealed class ChatPacketTests
     }
 
     [Fact]
-    public void ChatSettings_RoundTrip_KeepsTheWorldFee()
+    public void ChatSettingsChangedEvent_RoundTrip_KeepsTheWorldFee()
     {
-        using ChatSettings settings = new() { WorldFeeDiamonds = 3 };
-        using ChatSettings copy = ChatSettings.Deserialize(settings.Serialize());
+        using ChatSettingsChangedEvent settings = new() { WorldFeeDiamonds = 3 };
+        using ChatSettingsChangedEvent copy = ChatSettingsChangedEvent.Deserialize(settings.Serialize());
 
         Assert.Equal((ushort)3, copy.WorldFeeDiamonds);
     }

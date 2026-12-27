@@ -42,11 +42,11 @@ internal sealed class ProfileNameCheck(ServerConnection connection, Action onNew
             used = tcp;
             RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
 
-            using PacketScope<ProfileStatusRequest> lease = PacketFactory<ProfileStatusRequest>.Acquire();
+            using PacketScope<CheckProfileStatus> lease = PacketFactory<CheckProfileStatus>.Acquire();
             lease.Value.ProfileName = trimmedName;
             lease.Value.ClientProtocolVersion = WireProtocol.Version;
 
-            using ProfileStatusReply reply = await tcp.RequestAsync<ProfileStatusReply>(
+            using CheckProfileStatusReply reply = await tcp.RequestAsync<CheckProfileStatusReply>(
                 lease.Value,
                 reqOpts,
                 predicate: null,

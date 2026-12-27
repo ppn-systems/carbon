@@ -13,7 +13,7 @@ internal sealed class StatusRecordingSink : TestSinks
 {
     public List<(ulong ConnectionId, GuildWarStatusSnapshot Status)> GuildWarStatuses { get; } = [];
 
-    public override void SendGuildWarStatus(ulong connectionId, in GuildWarStatusSnapshot status) =>
+    public override void SendGuildWarChangedEvent(ulong connectionId, in GuildWarStatusSnapshot status) =>
         this.GuildWarStatuses.Add((connectionId, status));
 
     public List<(ulong ConnectionId, StatusEffectEntry[] Entries)> StatusSyncs { get; } = [];
@@ -29,13 +29,13 @@ internal sealed class StatusRecordingSink : TestSinks
     public override void SendPlayerOxygen(ulong connectionId, in PlayerOxygenSnapshot oxygen) =>
         this.OxygenSyncs.Add((connectionId, oxygen));
 
-    public override void SendPlayerDeath(ulong connectionId, in PlayerDeathSnapshot death) =>
+    public override void SendPlayerDiedEvent(ulong connectionId, in PlayerDeathSnapshot death) =>
         this.Deaths.Add((connectionId, death));
 
     public override void SendStatusEffects(ulong connectionId, ReadOnlySpan<StatusEffectEntry> entries) =>
         this.StatusSyncs.Add((connectionId, entries.ToArray()));
 
-    public override void SendCombatHit(
+    public override void SendCombatHitEvent(
         ReadOnlySpan<ulong> recipientConnectionIds,
         ulong attackerNetworkId,
         ulong defenderNetworkId,
@@ -47,14 +47,14 @@ internal sealed class StatusRecordingSink : TestSinks
         byte statusEffectLevel) =>
         this.CombatHits.Add((recipientConnectionIds.ToArray(), defenderNetworkId, damage, remainingHealth, statusEffectId, statusEffectLevel));
 
-    public override void SendEntityDeltaBatch(ulong connectionId, ulong serverTick, uint lastProcessedClientTick, float selfX, float selfY, ReadOnlySpan<EntityDeltaEntry> entries) =>
+    public override void SendEntityDeltaBatchEvent(ulong connectionId, ulong serverTick, uint lastProcessedClientTick, float selfX, float selfY, ReadOnlySpan<EntityDeltaEntry> entries) =>
         this.SelfPositions[connectionId] = new Vector2(selfX, selfY);
 
     public Dictionary<ulong, PlayerStatsSnapshot> LastStats { get; } = [];
 
     public Dictionary<ulong, CooldownEntry[]> LastCooldowns { get; } = [];
 
-    public override void SendPlayerStatsSync(ulong connectionId, in PlayerStatsSnapshot snapshot, ReadOnlySpan<CooldownEntry> cooldowns = default)
+    public override void SendPlayerStatsChangedEvent(ulong connectionId, in PlayerStatsSnapshot snapshot, ReadOnlySpan<CooldownEntry> cooldowns = default)
     {
         this.LastStats[connectionId] = snapshot;
         this.LastCooldowns[connectionId] = cooldowns.ToArray();
@@ -62,7 +62,7 @@ internal sealed class StatusRecordingSink : TestSinks
 
     public List<(ulong ConnectionId, DefenceSnapshot Status)> DefenceStatuses { get; } = [];
 
-    public override void SendDefenceStatus(ulong connectionId, in DefenceSnapshot status) => this.DefenceStatuses.Add((connectionId, status));
+    public override void SendDefenceChangedEvent(ulong connectionId, in DefenceSnapshot status) => this.DefenceStatuses.Add((connectionId, status));
 
     public Carbon.Abstractions.World.Codex.WorldCodexOutcome? LastCodexStatus { get; private set; }
 

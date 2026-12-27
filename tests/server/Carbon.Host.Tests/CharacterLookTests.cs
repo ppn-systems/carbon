@@ -145,11 +145,11 @@ public sealed class CharacterLookTests : IDisposable
         world.StepFixedTick();
 
         enteredKin.Status.Should().Be(OpStatus.Ok);
-        enteredKin.Look.Should().Be(kin, "CharacterEnterWorld carries the stored look");
+        enteredKin.Look.Should().Be(kin, "SelectCharacterReply carries the stored look");
         enteredKin.MaxHealth.Should().Be(enteredHuman.MaxHealth + 30f, "the world applies the race's stat changes too");
         EntitySpawnSnapshot seen = sink.Spawns.First(s => s.ConnectionId == 42UL && s.Snapshot.NetworkId == enteredKin.PlayerNetworkId).Snapshot;
         seen.Kind.Should().Be(EntityKind.Player);
-        seen.Look.Should().Be(kin, "observers receive the look in EntitySpawn");
+        seen.Look.Should().Be(kin, "observers receive the look in EntityEnteredViewEvent");
         seen.ArchetypeId.Should().Be(0);
     }
 

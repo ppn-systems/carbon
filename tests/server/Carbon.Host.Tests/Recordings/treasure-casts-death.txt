@@ -1,10 +1,10 @@
 > cast Ok
-SendFishingStatus 71 Waiting -21 24 0
+SendFishingChangedEvent 71 Waiting -21 24 0
 = waiting
   row none; no hunt
   bag [0]371x1/60 [1]385x3/0
   ground
-SendFishingStatus 71 Cancelled -21 24 0
+SendFishingChangedEvent 71 Cancelled -21 24 0
 = broken
   row none; no hunt
   bag [0]371x1/60 [1]385x3/0

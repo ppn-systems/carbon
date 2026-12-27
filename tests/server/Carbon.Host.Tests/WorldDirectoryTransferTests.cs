@@ -30,7 +30,7 @@ namespace Carbon.Host.Tests;
 public sealed class WorldDirectoryTransferTests
 {
     [Fact]
-    public async Task PortalInteract_TransfersPlayerBetweenSkyhavenAndOverworldAndPreservesReturnPosition()
+    public async Task UsePortal_TransfersPlayerBetweenSkyhavenAndOverworldAndPreservesReturnPosition()
     {
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon_world_dir_{Guid.NewGuid():N}.db");
         try
@@ -153,7 +153,7 @@ public sealed class WorldDirectoryTransferTests
     }
 
     [Fact]
-    public async Task PortalInteract_CaveEntranceAndExit_TransfersBetweenOverworldAndCaverns_AndDeathRespawnsAtSkyhaven()
+    public async Task UsePortal_CaveEntranceAndExit_TransfersBetweenOverworldAndCaverns_AndDeathRespawnsAtSkyhaven()
     {
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon_world_cave_{Guid.NewGuid():N}.db");
         try
@@ -375,12 +375,12 @@ public sealed class WorldDirectoryTransferTests
 
             int cx = Chunk2D.ToChunkCoord(targetX);
             int cy = Chunk2D.ToChunkCoord(targetY);
-            using MapChunkDelta packet = new();
+            using FetchMapChunkReply packet = new();
             overworld.TryPopulateChunkDeltaPacket(99UL, cx, cy, knownRevision: 0U, packet).Should().BeTrue();
             packet.StructureTypes.ToArray().Should().Contain((byte)StructureKind.CaveEntrance);
             packet.StructureTypes.ToArray().Should().NotContain((byte)StructureKind.StoneFloor);
 
-            // RefreshPlayerVisibility resets AoI tracking so nearby actors re-emit EntitySpawn on next tick.
+            // RefreshPlayerVisibility resets AoI tracking so nearby actors re-emit EntityEnteredViewEvent on next tick.
             directory.RefreshPlayerVisibility(99UL);
             directory.StepFixedTick();
         }

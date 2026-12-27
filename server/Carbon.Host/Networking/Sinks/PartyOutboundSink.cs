@@ -18,46 +18,46 @@ internal sealed class PartyOutboundSink : IPartyOutboundSink
     public PartyOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
 
     /// <inheritdoc/>
-    public void SendPartyPing(ReadOnlySpan<ulong> recipientConnectionIds, string senderName, int tileX, int tileY, PartyPingKind kind)
+    public void SendPartyPingedEvent(ReadOnlySpan<ulong> recipientConnectionIds, string senderName, int tileX, int tileY, PartyPingKind kind)
     {
         for (int i = 0; i < recipientConnectionIds.Length; i++)
         {
             if (_sender.TryResolveConnection(recipientConnectionIds[i], out IConnection? conn) && conn is not null)
             {
-                _ = DispatchPartyPingAsync(conn, senderName, tileX, tileY, kind, _sender);
+                _ = DispatchPartyPingedEventAsync(conn, senderName, tileX, tileY, kind, _sender);
             }
         }
     }
 
     /// <inheritdoc/>
-    public void SendPartyStatus(ulong connectionId, PartyStatusView view)
+    public void SendPartyChangedEvent(ulong connectionId, PartyStatusView view)
     {
         ArgumentNullException.ThrowIfNull(view);
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchPartyStatusAsync(conn, view, _sender);
+            _ = DispatchPartyChangedEventAsync(conn, view, _sender);
         }
     }
 
     /// <inheritdoc/>
-    public void SendPartyVitals(ReadOnlySpan<ulong> recipientConnectionIds, byte slot, in PartyVitalsSnapshot vitals)
+    public void SendPartyVitalsChangedEvent(ReadOnlySpan<ulong> recipientConnectionIds, byte slot, in PartyVitalsSnapshot vitals)
     {
         for (int i = 0; i < recipientConnectionIds.Length; i++)
         {
             if (_sender.TryResolveConnection(recipientConnectionIds[i], out IConnection? conn) && conn is not null)
             {
-                _ = DispatchPartyVitalsAsync(conn, slot, vitals, _sender);
+                _ = DispatchPartyVitalsChangedEventAsync(conn, slot, vitals, _sender);
             }
         }
     }
 
-    private static async Task DispatchPartyPingAsync(
+    private static async Task DispatchPartyPingedEventAsync(
         IConnection connection, string senderName, int tileX, int tileY, PartyPingKind kind, StreamSender sender)
     {
         try
         {
-            using PacketScope<PartyPingShown> lease = PacketFactory<PartyPingShown>.Acquire();
-            PartyPingShown pkt = lease.Value;
+            using PacketScope<PartyPingedEvent> lease = PacketFactory<PartyPingedEvent>.Acquire();
+            PartyPingedEvent pkt = lease.Value;
             pkt.SenderName = senderName;
             pkt.TileX = tileX;
             pkt.TileY = tileY;
@@ -66,16 +66,16 @@ internal sealed class PartyOutboundSink : IPartyOutboundSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(PartyPingShown), ex);
+            sender.Report(nameof(PartyPingedEvent), ex);
         }
     }
 
-    private static async Task DispatchPartyStatusAsync(IConnection connection, PartyStatusView view, StreamSender sender)
+    private static async Task DispatchPartyChangedEventAsync(IConnection connection, PartyStatusView view, StreamSender sender)
     {
         try
         {
-            using PacketScope<PartyStatus> lease = PacketFactory<PartyStatus>.Acquire();
-            PartyStatus pkt = lease.Value;
+            using PacketScope<PartyChangedEvent> lease = PacketFactory<PartyChangedEvent>.Acquire();
+            PartyChangedEvent pkt = lease.Value;
             pkt.Names = view.Names;
             pkt.Online = view.Online;
             pkt.LeaderIndex = view.LeaderIndex;
@@ -84,16 +84,16 @@ internal sealed class PartyOutboundSink : IPartyOutboundSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(PartyStatus), ex);
+            sender.Report(nameof(PartyChangedEvent), ex);
         }
     }
 
-    private static async Task DispatchPartyVitalsAsync(IConnection connection, byte slot, PartyVitalsSnapshot vitals, StreamSender sender)
+    private static async Task DispatchPartyVitalsChangedEventAsync(IConnection connection, byte slot, PartyVitalsSnapshot vitals, StreamSender sender)
     {
         try
         {
-            using PacketScope<PartyVitals> lease = PacketFactory<PartyVitals>.Acquire();
-            PartyVitals pkt = lease.Value;
+            using PacketScope<PartyVitalsChangedEvent> lease = PacketFactory<PartyVitalsChangedEvent>.Acquire();
+            PartyVitalsChangedEvent pkt = lease.Value;
             pkt.Slot = slot;
             pkt.Health = vitals.Health;
             pkt.MaxHealth = vitals.MaxHealth;
@@ -108,7 +108,7 @@ internal sealed class PartyOutboundSink : IPartyOutboundSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(PartyVitals), ex);
+            sender.Report(nameof(PartyVitalsChangedEvent), ex);
         }
     }
 }

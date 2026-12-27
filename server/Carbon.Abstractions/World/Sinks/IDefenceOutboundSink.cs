@@ -8,5 +8,5 @@ namespace Carbon.Abstractions.World.Sinks;
 public interface IDefenceOutboundSink
 {
     /// <summary>Tells one player where a base defence battle stands, or why it did not start (ADR-096 D8).</summary>
-    void SendDefenceStatus(ulong connectionId, in DefenceSnapshot status);
+    void SendDefenceChangedEvent(ulong connectionId, in DefenceSnapshot status);
 }

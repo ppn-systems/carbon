@@ -5,7 +5,7 @@ using Carbon.Contracts.Entities.Growth.C2S;
 namespace Carbon.Contracts.Entities.Growth;
 
 /// <summary>
-/// Direct 1-to-1 unlimited character attribute identifiers allocatable via <see cref="EntityAllocatePoint"/> and
+/// Direct 1-to-1 unlimited character attribute identifiers allocatable via <see cref="AllocatePoint"/> and
 /// persisted in progression blobs (ADR-080). Per-point effects come from the server's <c>progression.json</c>;
 /// ids are persisted, so never renumber.
 /// </summary>

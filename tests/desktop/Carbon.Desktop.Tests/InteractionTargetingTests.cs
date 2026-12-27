@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Linq;
 using System.Numerics;
 using FluentAssertions;
 using Xunit;
@@ -15,6 +16,8 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Progression.Actors;
 using Carbon.Desktop.Hud.Targeting;
+using Carbon.Economy.Vendor;
+using Carbon.Items.Crafting;
 
 namespace Carbon.Desktop.Tests;
 
@@ -152,7 +155,7 @@ public sealed class InteractionTargetingTests
                     InteractionKind.PickUp or InteractionKind.PickUpFull => $"PickUp({target.NetworkId})",
                     InteractionKind.Trade or InteractionKind.SkillMaster => $"Trade({target.NetworkId})",
                     InteractionKind.OpenDoor or InteractionKind.CloseDoor => $"Door({target.TileX},{target.TileY})",
-                    InteractionKind.Forge or InteractionKind.Portal or InteractionKind.Furnace or InteractionKind.Chest or InteractionKind.EnterCave or InteractionKind.ExitCave or InteractionKind.Waystone or InteractionKind.BountyBoard or InteractionKind.LuckyWheel or InteractionKind.GuildVault or InteractionKind.Tower or InteractionKind.Rift or InteractionKind.Auction or InteractionKind.Mailbox or InteractionKind.FarmPlant or InteractionKind.FarmWater or InteractionKind.FarmFill or InteractionKind.FarmHarvest or InteractionKind.FarmClear or InteractionKind.Festival or InteractionKind.Quest or InteractionKind.Shrine or InteractionKind.None => string.Empty,
+                    InteractionKind.Forge or InteractionKind.Craft or InteractionKind.Cook or InteractionKind.Brew or InteractionKind.Portal or InteractionKind.Furnace or InteractionKind.Chest or InteractionKind.EnterCave or InteractionKind.ExitCave or InteractionKind.Waystone or InteractionKind.BountyBoard or InteractionKind.LuckyWheel or InteractionKind.GuildVault or InteractionKind.Tower or InteractionKind.Rift or InteractionKind.Auction or InteractionKind.Mailbox or InteractionKind.FarmPlant or InteractionKind.FarmWater or InteractionKind.FarmFill or InteractionKind.FarmHarvest or InteractionKind.FarmClear or InteractionKind.Festival or InteractionKind.Quest or InteractionKind.Shrine or InteractionKind.None => string.Empty,
                     _ => string.Empty,
                 };
                 if (target.Kind == InteractionKind.Forge)
@@ -171,6 +174,41 @@ public sealed class InteractionTargetingTests
 
         seen.Should().BeGreaterThan(100, "the sweep must cross every kind of target");
     }
+
+    [Theory]
+    [MemberData(nameof(StationActs))]
+    public void TryInteract_AtAStation_OpensWhatItServes(StructureKind kind, InteractionKind act, CraftingStation station)
+    {
+        (RecordingWorldSession session, float tile) = NewWorld();
+        session.PlayerPosition = TileCentre(8, 8, tile);
+        PlaceStation(session, kind, 8, 9);
+        RecordingWindows windows = new();
+        InteractionController interaction = new(session);
+
+        InteractionTarget target = interaction.Refresh();
+        bool acted = interaction.TryInteract(windows);
+
+        target.Kind.Should().Be(act);
+        StationAct.StationOf(target.Kind).Should().Be(station);
+        acted.Should().BeTrue();
+        windows.Opened.Should().Equal([target]);
+    }
+
+    public static TheoryData<StructureKind, InteractionKind, CraftingStation> StationActs() => new()
+    {
+        { StructureKind.ForgeAnvil, InteractionKind.Forge, CraftingStation.None },
+        { StructureKind.Workbench, InteractionKind.Craft, CraftingStation.Workbench },
+        { StructureKind.Stove, InteractionKind.Cook, CraftingStation.Stove },
+        { StructureKind.Campfire, InteractionKind.Cook, CraftingStation.Stove },
+        { StructureKind.CookingPot, InteractionKind.Cook, CraftingStation.Stove },
+        { StructureKind.AlchemyBench, InteractionKind.Brew, CraftingStation.Alchemy },
+    };
+
+    /// <summary>A structure that gains a crafting station without a line above fails here.</summary>
+    [Fact]
+    public void StationActs_NameEveryStructureThatServesAStation() =>
+        StationActs().Select(static row => (StructureKind)((object[])row)[0]).Order().Should().Equal(
+            Enum.GetValues<StructureKind>().Where(static kind => CraftingVenueRule.StationOf(kind) != CraftingStation.None).Order());
 
     [Fact]
     public void BuildPrompt_OverADrop_ClearsTheNameOverItAndTheHerosPlate()
