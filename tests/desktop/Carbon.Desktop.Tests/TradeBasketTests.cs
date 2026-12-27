@@ -350,7 +350,7 @@ public sealed class TradeBasketTests
     {
         const uint Wood = 4U;
         ItemRules rules = new SyncedItemCatalog().Rules;
-        TraderView trader = View() with { SellItemIds = [(ushort)Wood, (ushort)Sword], SellPrices = [2, 30] };
+        TraderView trader = View() with { SellPrices = TraderViews.Prices([(ushort)Wood, (ushort)Sword], [2, 30]) };
         ItemSlot[] bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
         bag[0] = new ItemSlot(Wood, 5);
         bag[12] = new ItemSlot(Wood, 7);
@@ -369,7 +369,7 @@ public sealed class TradeBasketTests
         const ushort IronOre = 6;
         ushort[] kept = [388, 263, 462, 408, 351, 255]; // Ruby I, Cleansing Scroll, Moon Coin, Wheat Seed, Warchief Banner, Gold Ingot
         ushort[] all = [.. kept, IronOre, WoodLog];
-        TraderView trader = View() with { SellItemIds = all, SellPrices = [1, 1, 1, 1, 1, 1, 1, 1] };
+        TraderView trader = View() with { SellPrices = TraderViews.Prices(all, [1, 1, 1, 1, 1, 1, 1, 1]) };
         ItemSlot[] bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
         for (int i = 0; i < all.Length; i++)
         {
@@ -448,7 +448,7 @@ public sealed class TradeBasketTests
         SyncedItemCatalog items = new();
         ItemSlot[] bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
         bag[PlayerInventoryLayout.HotbarCount] = new ItemSlot(Wood, 7);
-        TraderView trader = View() with { SellItemIds = [(ushort)Wood], SellPrices = [2] };
+        TraderView trader = View() with { SellPrices = TraderViews.Prices([(ushort)Wood], [2]) };
 
         new TradeBasket().Sale.AddRawMaterials(bag, trader, items.Rules).Should().Be(1, "wood is a raw material");
         TradeBasket basket = new(static id => id == Wood);
@@ -533,13 +533,15 @@ public sealed class TradeBasketTests
         TraderKind.Merchant,
         Epoch: 12,
         DateTimeOffset.UnixEpoch,
-        ItemIds: [201, 202],
-        UnitPrices: [40, 12],
-        Stocked: [4, 8],
-        Remaining: [4, 8],
-        SellItemIds: peltPrice > 0 ? [(ushort)Crystal, (ushort)Pelt, (ushort)Sword] : [(ushort)Crystal, (ushort)Sword],
-        SellPrices: peltPrice > 0 ? [5, peltPrice, 30] : [5, 30],
+        Offers:
+        [
+            new TraderOfferWire { ItemId = 201, UnitPrice = 40, Remaining = 4 },
+            new TraderOfferWire { ItemId = 202, UnitPrice = 12, Remaining = 8 },
+        ],
+        SellPrices: peltPrice > 0 ? [Price(Crystal, 5), Price(Pelt, peltPrice), Price(Sword, 30)] : [Price(Crystal, 5), Price(Sword, 30)],
         CanRepair: false);
+
+    private static TraderPriceWire Price(uint item, int unitPrice) => new() { ItemId = (ushort)item, UnitPrice = unitPrice };
 
     /// <summary>Records committed batches instead of sending them; queued replies stand in for the server.</summary>
     internal sealed class RecordingTraderSession : ITraderSession

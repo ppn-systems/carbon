@@ -2,43 +2,48 @@
 
 using Carbon.Host.Networking.Sinks;
 using System;
+using System.Linq;
+using Carbon.Contracts.Entities.Vitals;
 using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Framework.Memory.Objects;
 using Xunit;
 using Xunit.Abstractions;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Host.Networking.Columns;
+using Carbon.Host.Networking.Rows;
 using Carbon.Contracts.Entities.Vitals.S2C;
 
 namespace Carbon.Host.Tests;
 
 /// <summary>
-/// Audit ALLOC-6: <see cref="StatusEffectColumns"/> uses Nalix <see cref="TypedObjectPool{T}"/> with
+/// Audit ALLOC-6: <see cref="StatusEffectRows"/> uses Nalix <see cref="TypedObjectPool{T}"/> with
 /// <see cref="Nalix.Abstractions.IPoolable"/> and <see cref="Nalix.Abstractions.IPoolStateTracked"/>, exposing exact-length
 /// <see cref="ReadOnlyMemory{T}"/> slices so stable and varying status snapshots allocate nothing in steady state.
 /// </summary>
-public sealed class StatusEffectColumnPoolTests(ITestOutputHelper output)
+public sealed class StatusEffectRowPoolTests(ITestOutputHelper output)
 {
     [Fact]
     public void CopyFrom_CopiesEveryEntryIntoExactLengthSlices()
     {
         using ObjectPoolManager manager = new();
-        TypedObjectPool<StatusEffectColumns> pool = manager.GetTypedPool<StatusEffectColumns>();
+        TypedObjectPool<StatusEffectRows> pool = manager.GetTypedPool<StatusEffectRows>();
         StatusEffectEntry[] entries = Entries(3);
 
-        StatusEffectColumns columns = pool.Get();
+        StatusEffectRows columns = pool.Get();
         columns.CopyFrom(entries);
 
         columns.Count.Should().Be(3);
-        columns.EffectIds.ToArray().Should().Equal(entries[0].EffectId, entries[1].EffectId, entries[2].EffectId);
-        columns.Stacks.ToArray().Should().Equal(entries[0].Stacks, entries[1].Stacks, entries[2].Stacks);
-        columns.RemainingMs.Span[1].Should().Be(entries[1].RemainingMs);
-        columns.DurationMs.Span[2].Should().Be(entries[2].DurationMs);
-        columns.Magnitudes.Span[0].Should().Be(entries[0].Magnitude);
-        columns.SourceKinds.Span[2].Should().Be(entries[2].SourceKind);
-        columns.SourceIds.Span[1].Should().Be(entries[1].SourceId);
-        columns.Levels.Span[2].Should().Be(entries[2].Level);
+        columns.Rows.ToArray().Should().Equal(entries.Select(static e => new StatusEffectWire
+        {
+            EffectId = e.EffectId,
+            Stacks = e.Stacks,
+            RemainingMs = e.RemainingMs,
+            DurationMs = e.DurationMs,
+            Magnitude = e.Magnitude,
+            SourceKind = e.SourceKind,
+            SourceId = e.SourceId,
+            Level = e.Level,
+        }));
         pool.Return(columns);
     }
 
@@ -47,26 +52,26 @@ public sealed class StatusEffectColumnPoolTests(ITestOutputHelper output)
     public void Return_ThenGetForDifferentCountWithinCapacity_ReusesInstanceAndShrinksSlices()
     {
         using ObjectPoolManager manager = new();
-        TypedObjectPool<StatusEffectColumns> pool = manager.GetTypedPool<StatusEffectColumns>();
+        TypedObjectPool<StatusEffectRows> pool = manager.GetTypedPool<StatusEffectRows>();
 
-        StatusEffectColumns first = pool.Get();
+        StatusEffectRows first = pool.Get();
         first.CopyFrom(Entries(4));
         int initialCapacity = first.Capacity;
         pool.Return(first);
 
-        StatusEffectColumns second = pool.Get();
+        StatusEffectRows second = pool.Get();
         second.CopyFrom(Entries(5, seed: 7));
 
         second.Should().BeSameAs(first);
         second.Capacity.Should().Be(initialCapacity, "power-of-2 capacity absorbs count growth without reallocating");
         second.Count.Should().Be(5);
-        second.EffectIds.Span[0].Should().Be(Entries(5, seed: 7)[0].EffectId, "reused columns are overwritten");
+        second.Rows.Span[0].EffectId.Should().Be(Entries(5, seed: 7)[0].EffectId, "reused rows are overwritten");
 
         pool.Return(second);
-        StatusEffectColumns smaller = pool.Get();
+        StatusEffectRows smaller = pool.Get();
         smaller.CopyFrom(Entries(2, seed: 3));
         smaller.Count.Should().Be(2);
-        smaller.EffectIds.Length.Should().Be(2);
+        smaller.Rows.Length.Should().Be(2);
         pool.Return(smaller);
     }
 
@@ -74,15 +79,15 @@ public sealed class StatusEffectColumnPoolTests(ITestOutputHelper output)
     public void ResetForPool_OversizedColumns_ReleasesOversizedBackingArrays()
     {
         using ObjectPoolManager manager = new();
-        TypedObjectPool<StatusEffectColumns> pool = manager.GetTypedPool<StatusEffectColumns>();
+        TypedObjectPool<StatusEffectRows> pool = manager.GetTypedPool<StatusEffectRows>();
 
-        StatusEffectColumns large = pool.Get();
-        large.CopyFrom(Entries(StatusEffectColumns.MaxRetainedCapacity + 8));
-        large.Capacity.Should().BeGreaterThan(StatusEffectColumns.MaxRetainedCapacity);
+        StatusEffectRows large = pool.Get();
+        large.CopyFrom(Entries(StatusEffectRows.MaxRetainedCapacity + 8));
+        large.Capacity.Should().BeGreaterThan(StatusEffectRows.MaxRetainedCapacity);
 
         pool.Return(large);
 
-        StatusEffectColumns reused = pool.Get();
+        StatusEffectRows reused = pool.Get();
         reused.Should().BeSameAs(large);
         reused.Count.Should().Be(0);
         reused.Capacity.Should().Be(0, "outlier capacity above MaxRetainedCapacity is dropped on ResetForPool");
@@ -93,14 +98,14 @@ public sealed class StatusEffectColumnPoolTests(ITestOutputHelper output)
     public void Return_SameInstanceTwice_IsRejectedByNalixPoolStateTracking()
     {
         using ObjectPoolManager manager = new();
-        TypedObjectPool<StatusEffectColumns> pool = manager.GetTypedPool<StatusEffectColumns>();
+        TypedObjectPool<StatusEffectRows> pool = manager.GetTypedPool<StatusEffectRows>();
 
-        StatusEffectColumns instance = pool.Get();
+        StatusEffectRows instance = pool.Get();
         pool.Return(instance);
         pool.Return(instance);
 
-        StatusEffectColumns a = pool.Get();
-        StatusEffectColumns b = pool.Get();
+        StatusEffectRows a = pool.Get();
+        StatusEffectRows b = pool.Get();
         b.Should().NotBeSameAs(a, "duplicate Return must be rejected by IPoolStateTracked");
         pool.Return(a);
         pool.Return(b);
@@ -108,20 +113,19 @@ public sealed class StatusEffectColumnPoolTests(ITestOutputHelper output)
 #pragma warning restore NALIX121
 
     [Fact]
-    public void ClearStatusEffectColumns_AfterSend_LeavesNoReferenceToPooledArrays()
+    public void ClearStatusEffectRows_AfterSend_LeavesNoReferenceToPooledArrays()
     {
         using ObjectPoolManager manager = new();
-        TypedObjectPool<StatusEffectColumns> pool = manager.GetTypedPool<StatusEffectColumns>();
-        StatusEffectColumns columns = pool.Get();
+        TypedObjectPool<StatusEffectRows> pool = manager.GetTypedPool<StatusEffectRows>();
+        StatusEffectRows columns = pool.Get();
         columns.CopyFrom(Entries(3));
 
         using StatusEffectsChangedEvent packet = new();
         StatusEffectSink.PopulateStatusEffectsChangedEvent(packet, columns);
 
-        StatusEffectSink.ClearStatusEffectColumns(packet);
+        StatusEffectSink.ClearStatusEffectRows(packet);
 
-        packet.EffectIds.IsEmpty.Should().BeTrue();
-        packet.Levels.IsEmpty.Should().BeTrue();
+        packet.Effects.IsEmpty.Should().BeTrue();
         pool.Return(columns);
     }
 
@@ -129,7 +133,7 @@ public sealed class StatusEffectColumnPoolTests(ITestOutputHelper output)
     public void RentPopulateReturn_SteadyState_AllocatesNothing()
     {
         using ObjectPoolManager manager = new();
-        TypedObjectPool<StatusEffectColumns> pool = manager.GetTypedPool<StatusEffectColumns>();
+        TypedObjectPool<StatusEffectRows> pool = manager.GetTypedPool<StatusEffectRows>();
         using StatusEffectsChangedEvent packet = new();
         StatusEffectEntry[][] snapshots = [Entries(2), Entries(5), Entries(5), Entries(8)];
         AllocationResult window = AllocationProbe.Measure(1_000, warmupIterations: 1_000, _ => SendOnce(pool, packet, snapshots));
@@ -138,14 +142,14 @@ public sealed class StatusEffectColumnPoolTests(ITestOutputHelper output)
         window.Bytes.Should().Be(0, $"steady-state status-effect syncs must reuse columns ({window})");
     }
 
-    private static void SendOnce(TypedObjectPool<StatusEffectColumns> pool, StatusEffectsChangedEvent packet, StatusEffectEntry[][] snapshots)
+    private static void SendOnce(TypedObjectPool<StatusEffectRows> pool, StatusEffectsChangedEvent packet, StatusEffectEntry[][] snapshots)
     {
         foreach (StatusEffectEntry[] entries in snapshots)
         {
-            StatusEffectColumns columns = pool.Get();
+            StatusEffectRows columns = pool.Get();
             columns.CopyFrom(entries);
             StatusEffectSink.PopulateStatusEffectsChangedEvent(packet, columns);
-            StatusEffectSink.ClearStatusEffectColumns(packet);
+            StatusEffectSink.ClearStatusEffectRows(packet);
             pool.Return(columns);
         }
     }

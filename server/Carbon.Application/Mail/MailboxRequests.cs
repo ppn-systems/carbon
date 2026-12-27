@@ -12,12 +12,12 @@ namespace Carbon.Application.Mail;
 internal sealed class MailboxRequests(MailRequestGate gate, MailStep step, IMailStore store, MailNews news, ILogger logger)
 {
     public ValueTask QueryAsync(ulong connectionId, bool open, int page) =>
-        gate.ServeAsync(connectionId, MailRequestKind.Query, 0L, atMailbox: open, async asker =>
+        gate.ServeAsync(connectionId, MailRequestKind.Query, atMailbox: open, async asker =>
         {
             if (!open)
             {
                 int unread = await store.CountUnreadAsync(asker.CharacterId, asker.NowUnixMs).ConfigureAwait(false);
-                news.Notice(connectionId, MailRequestKind.Query, MailResultCode.Ok, 0L, unread);
+                news.Notice(connectionId, MailRequestKind.Query, MailResultCode.Ok, unread);
                 return;
             }
 
@@ -32,28 +32,28 @@ internal sealed class MailboxRequests(MailRequestGate gate, MailStep step, IMail
         });
 
     public ValueTask ReadAsync(ulong connectionId, long mailId) =>
-        gate.ServeAsync(connectionId, MailRequestKind.Read, mailId, atMailbox: true, async asker =>
+        gate.ServeAsync(connectionId, MailRequestKind.Read, atMailbox: true, async asker =>
         {
             MailResultCode done = await store.MarkReadAsync(asker.CharacterId, mailId).ConfigureAwait(false)
                 ? MailResultCode.Ok
                 : MailResultCode.MailGone;
-            await news.AnswerAsync(connectionId, asker.CharacterId, MailRequestKind.Read, done, mailId).ConfigureAwait(false);
+            await news.AnswerAsync(connectionId, asker.CharacterId, MailRequestKind.Read, done).ConfigureAwait(false);
         });
 
     public ValueTask DeleteAsync(ulong connectionId, long mailId) =>
-        gate.ServeAsync(connectionId, MailRequestKind.Delete, mailId, atMailbox: true, async asker =>
+        gate.ServeAsync(connectionId, MailRequestKind.Delete, atMailbox: true, async asker =>
         {
             MailResultCode done = await store.DeleteAsync(asker.CharacterId, mailId).ConfigureAwait(false);
-            await news.AnswerAsync(connectionId, asker.CharacterId, MailRequestKind.Delete, done, mailId).ConfigureAwait(false);
+            await news.AnswerAsync(connectionId, asker.CharacterId, MailRequestKind.Delete, done).ConfigureAwait(false);
         });
 
     public ValueTask ClaimAsync(ulong connectionId, long mailId) =>
-        gate.ServeAsync(connectionId, MailRequestKind.Claim, mailId, atMailbox: true, async asker =>
+        gate.ServeAsync(connectionId, MailRequestKind.Claim, atMailbox: true, async asker =>
         {
             MailRecord? mail = await store.FindAsync(asker.CharacterId, mailId, asker.NowUnixMs).ConfigureAwait(false);
             if (mail is null || !mail.HasContents)
             {
-                news.Notice(connectionId, MailRequestKind.Claim, MailResultCode.MailGone, mailId);
+                news.Notice(connectionId, MailRequestKind.Claim, MailResultCode.MailGone);
                 return;
             }
 
@@ -72,6 +72,6 @@ internal sealed class MailboxRequests(MailRequestGate gate, MailStep step, IMail
                 MailLog.Claimed(logger, ticket.CharacterId, mailId, mail.Items.Length, mail.Gold);
             }
 
-            await news.AnswerAsync(connectionId, ticket.CharacterId, MailRequestKind.Claim, result, mailId).ConfigureAwait(false);
+            await news.AnswerAsync(connectionId, ticket.CharacterId, MailRequestKind.Claim, result).ConfigureAwait(false);
         });
 }

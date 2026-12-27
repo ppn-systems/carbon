@@ -36,7 +36,7 @@ internal sealed class SocialAnswersWorld : IDisposable
 
     private SocialAnswersWorld(SocialRules rules)
     {
-        _chat = new ChatParts(new ChatRules(), this.Log, null, () => 7UL, this.Time);
+        _chat = new ChatParts(new ChatRules(), this.Log, null, this.Time);
         this.Rules = rules;
     }
 

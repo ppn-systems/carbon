@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.IO;
 using System.Linq;
@@ -12,12 +11,14 @@ using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Attacks.S2C;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Entities.Presence.S2C;
+using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Entities.Vitals.S2C;
 using Carbon.Contracts.Identity.Characters.C2S;
 using Carbon.Contracts.Identity.Characters.S2C;
 using Carbon.Contracts.Items.Inventory.C2S;
 using Carbon.Contracts.Items.Inventory.S2C;
 using Carbon.Contracts.Maps.Travel.S2C;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Networking.Configuration;
@@ -81,8 +82,7 @@ public sealed class WorldPartingTests : IAsyncDisposable
                 CurrentHealth = 100f,
                 MaxMana = 80f,
                 MaxStamina = 100f,
-                CooldownSkillIds = new ushort[] { 7 },
-                CooldownRemainingSeconds = new[] { 9f },
+                Cooldowns = new SkillCooldownWire[] { new() { SkillId = 7, RemainingSeconds = 9f } },
             })
             {
                 _features.Take(stats);

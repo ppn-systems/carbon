@@ -40,12 +40,7 @@ public sealed class FarmStatusTests
     {
         FarmPlotStore store = new() { Rules = s_rules };
         using FarmPlotsChangedEvent packet = new();
-        packet.TileXs = [1];
-        packet.TileYs = [2];
-        packet.Crops = [(byte)crop];
-        packet.PlotFlags = [FarmPlotsChangedEvent.FlagSprinkled];
-        packet.GrownSeconds = [0];
-        packet.WateredSeconds = [0];
+        packet.Plots = [new FarmPlotWire { TileX = 1, TileY = 2, Crop = crop, Marks = FarmPlotMarks.Sprinkled }];
         store.Apply(packet, 0);
 
         store.TryGet(1, 2, 24 * 3600, out FarmPlotView view).Should().BeTrue();
@@ -69,12 +64,14 @@ public sealed class FarmStatusTests
     {
         FarmPlotStore store = new() { Rules = s_rules };
         using FarmPlotsChangedEvent packet = new();
-        packet.TileXs = [1];
-        packet.TileYs = [2];
-        packet.Crops = [(byte)crop];
-        packet.PlotFlags = [(byte)(roofed ? FarmPlotsChangedEvent.FlagRoofed : 0)];
-        packet.GrownSeconds = [grown];
-        packet.WateredSeconds = [wateredSeconds];
+        packet.Plots =
+        [
+            new FarmPlotWire
+            {
+                TileX = 1, TileY = 2, Crop = crop, Marks = roofed ? FarmPlotMarks.Roofed : FarmPlotMarks.None,
+                GrownSeconds = grown, WateredSeconds = wateredSeconds,
+            },
+        ];
         store.Apply(packet, 0);
         store.SetRaining(raining, 0);
         store.TryGet(1, 2, 0, out FarmPlotView view).Should().BeTrue();

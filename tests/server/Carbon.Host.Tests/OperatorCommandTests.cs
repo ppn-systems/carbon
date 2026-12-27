@@ -346,7 +346,7 @@ public sealed class OperatorCommandTests
             _sink = sink;
             this.Fixture = fixture;
             this.Roles = new ConnectionRoleTracker(_authorization);
-            _chat = new ChatParts(new ChatRules(), Substitute.For<IChatOutboundSink>(), null, () => fixture.Directory.CurrentTick);
+            _chat = new ChatParts(new ChatRules(), Substitute.For<IChatOutboundSink>(), null);
             _dispatcher = this.Build(null);
         }
 

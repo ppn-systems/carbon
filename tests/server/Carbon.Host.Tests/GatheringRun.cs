@@ -281,7 +281,7 @@ internal sealed partial class GatheringRun
     [GeneratedRegex(@"(Look|ArmorFx)=\w+\{[^{}]*\};")]
     private static partial Regex Blocks();
 
-    [GeneratedRegex(@"(?<=[{;])\w+=(0|None|False);")]
+    [GeneratedRegex(@"(?<=[{;])(\w+=(0|None|False)|MonsterRank=Normal);")]
     private static partial Regex EmptyFields();
 
     private string Describe(ulong id)

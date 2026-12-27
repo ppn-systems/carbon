@@ -76,8 +76,7 @@ internal sealed class PartyOutboundSink : IPartyOutboundSink
         {
             using PacketScope<PartyChangedEvent> lease = PacketFactory<PartyChangedEvent>.Acquire();
             PartyChangedEvent pkt = lease.Value;
-            pkt.Names = view.Names;
-            pkt.Online = view.Online;
+            pkt.Members = view.Members;
             pkt.LeaderIndex = view.LeaderIndex;
             pkt.SelfIndex = view.SelfIndex;
             await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);

@@ -1,7 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Host.Tests;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -13,10 +11,13 @@ using Carbon.Application.World.Players;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Entities.Vitals.S2C;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Host.Tests;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -29,9 +30,9 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using Carbon.Survival.Components;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Desktop.Tests;
 
@@ -259,14 +260,7 @@ public sealed class MountRideTests
 
     private static StatusEffectsChangedEvent Unsaddled() => new()
     {
-        EffectIds = new ushort[] { 21 },
-        Stacks = new byte[] { 1 },
-        RemainingMs = new uint[] { 6000 },
-        DurationMs = new uint[] { 6000 },
-        Magnitudes = new float[] { 0f },
-        SourceKinds = new byte[] { 4 },
-        SourceIds = new ushort[] { 0 },
-        Levels = new byte[] { 1 },
+        Effects = new StatusEffectWire[] { new() { EffectId = 21, Stacks = 1, RemainingMs = 6000, DurationMs = 6000, SourceKind = 4, Level = 1 } },
     };
 
     private static void Set(HeroNeeds target, string property, object value) =>

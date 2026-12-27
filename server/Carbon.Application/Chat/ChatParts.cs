@@ -19,14 +19,12 @@ public sealed class ChatParts
     private readonly ChatRules _rules;
     private readonly ChatToll _toll;
     private readonly ChatAudience _audience;
-    private readonly Func<ulong> _currentTick;
     private readonly ChatEvidenceLog? _evidence;
 
     /// <summary>Initializes a new instance of the <see cref="ChatParts"/> class.</summary>
     /// <param name="rules">Chat rules.</param>
     /// <param name="sink">Outbound chat sink.</param>
     /// <param name="store">Saved block lists and mutes, or <see langword="null"/> to keep them in memory only.</param>
-    /// <param name="currentTick">Current world tick, stamped on every line.</param>
     /// <param name="time">Clock (tests pass a fake).</param>
     /// <param name="logger">Store failures.</param>
     /// <param name="fees">Charges the World line's diamond fee (the world); <see langword="null"/> makes World free.</param>
@@ -35,7 +33,6 @@ public sealed class ChatParts
         ChatRules rules,
         IChatOutboundSink sink,
         IChatModerationStore? store,
-        Func<ulong> currentTick,
         TimeProvider? time = null,
         ILogger? logger = null,
         IDiamondFeeCollector? fees = null,
@@ -43,20 +40,19 @@ public sealed class ChatParts
     {
         _rules = rules ?? throw new ArgumentNullException(nameof(rules));
         ArgumentNullException.ThrowIfNull(sink);
-        _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
         _evidence = evidence;
         time ??= TimeProvider.System;
         logger ??= NullLogger.Instance;
 
         this.Roster = new ChatRoster();
         ChatOffers offers = new(time);
-        this.Notices = new SystemNotices(this.Roster, offers, sink, currentTick);
+        this.Notices = new SystemNotices(this.Roster, offers, sink);
         this.Answers = new OfferAnswers(offers, this.Notices, logger);
         BlockedListPublisher publisher = new(this.Roster, sink);
         ChatModerationBook moderation = new(store, time, logger, publisher.Publish);
         this.BlockLists = new ChatBlockLists(this.Roster, moderation, publisher, this.Notices);
         this.Moderation = new ChatModerationReader(moderation);
-        this.Moderator = new ChatModerator(this.Roster, moderation, sink, currentTick, time);
+        this.Moderator = new ChatModerator(this.Roster, moderation, sink, time);
         _toll = new ChatToll(rules, moderation, this.Notices, fees, time);
         _audience = new ChatAudience(this.Roster, sink);
         this.Presence = new ChatPresence(this.Roster, moderation, publisher, sink, _toll.WorldFee, evidence);
@@ -88,5 +84,5 @@ public sealed class ChatParts
     /// <param name="guild">The Guild channel's recipients (ADR-060); without one a Guild line answers <c>GuildUnavailable</c>.</param>
     /// <param name="party">The Party channel's recipients (ADR-101); without one a Party line is refused.</param>
     public ChatRouter Router(INearbyPlayerQuery nearby, IGuildChannel? guild = null, IPartyChannel? party = null) =>
-        new(_rules, this.Roster, this.Notices, _toll, _audience, nearby, _currentTick, _evidence, guild, party);
+        new(_rules, this.Roster, this.Notices, _toll, _audience, nearby, _evidence, guild, party);
 }

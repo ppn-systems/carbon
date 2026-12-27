@@ -4,6 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Carbon.Abstractions.Social;
+using Carbon.Contracts.Common.Characters;
+using Carbon.Contracts.Social.Guilds;
 using Carbon.Social.Guilds;
 
 namespace Carbon.Application.Social.Applications;
@@ -37,24 +39,23 @@ internal sealed class ApplicationMessages(
         sorted.Sort(static (a, b) => b.CreatedUtc.CompareTo(a.CreatedUtc));
 
         int count = sorted.Count;
-        string[] names = new string[count];
-        ulong[] powers = new ulong[count];
-        byte[] classes = new byte[count];
-        byte[] online = new byte[count];
-        long[] appliedAt = new long[count];
+        GuildApplicantWire[] applicants = new GuildApplicantWire[count];
         for (int i = 0; i < count; i++)
         {
             GuildApplicationRecord application = sorted[i];
             ShownCharacter seen = shown.ShownLocked(
                 application.CharacterId, application.CharacterName, application.Power, application.ClassId, 0L);
-            names[i] = application.CharacterName;
-            appliedAt[i] = application.CreatedUtc.ToUnixTimeSeconds();
-            online[i] = seen.Online ? (byte)1 : (byte)0;
-            powers[i] = seen.Power;
-            classes[i] = seen.ClassId;
+            applicants[i] = new GuildApplicantWire
+            {
+                Name = application.CharacterName,
+                Power = seen.Power,
+                ClassId = (HeroArchetypeClass)seen.ClassId,
+                IsOnline = seen.Online,
+                AppliedAtUnixMs = application.CreatedUtc.ToUnixTimeMilliseconds(),
+            };
         }
 
-        return new GuildApplicationsView(names, powers, classes, online, appliedAt);
+        return new GuildApplicationsView(applicants);
     }
 
     /// <summary>Collects the new application list of each guild in <paramref name="guildIds"/> that has officers online.</summary>
@@ -121,7 +122,7 @@ internal sealed class ApplicationMessages(
         }
     }
 
-    public void SendNone(ulong connectionId) => this.Send([connectionId], new GuildApplicationsView([], [], [], [], []));
+    public void SendNone(ulong connectionId) => this.Send([connectionId], new GuildApplicationsView([]));
 
     /// <summary>Sends an applicant the directory page they look at, which shows where they have applied.</summary>
     public void SendDirectory(ulong connectionId, GuildDirectoryView view) => sink.SendGuildDirectory(connectionId, view);

@@ -1,7 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Progression.Achievements;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
 using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
@@ -12,8 +10,10 @@ using Carbon.Contracts.Adventures.Achievements.C2S;
 using Carbon.Contracts.Adventures.Achievements.S2C;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Contracts.Social.Notices.S2C;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World.Achievements;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Progression.Achievements;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
@@ -91,8 +91,7 @@ internal sealed class AchievementSession(PacketOutbox outbox, SyncedAchievementC
     public void OnTitles(PlayerTitlesChangedEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
-        string[] names = pkt.Names ?? [];
-        string[] titles = pkt.TitleIds ?? [];
+        PlayerTitleWire[] rows = pkt.Titles ?? [];
         lock (_gate)
         {
             if (pkt.Replace)
@@ -100,16 +99,15 @@ internal sealed class AchievementSession(PacketOutbox outbox, SyncedAchievementC
                 _titles.Clear();
             }
 
-            for (int i = 0; i < names.Length; i++)
+            foreach (PlayerTitleWire row in rows)
             {
-                string title = i < titles.Length ? titles[i] ?? string.Empty : string.Empty;
-                if (title.Length == 0)
+                if (string.IsNullOrEmpty(row.TitleId))
                 {
-                    _ = _titles.Remove(names[i] ?? string.Empty);
+                    _ = _titles.Remove(row.Name ?? string.Empty);
                 }
-                else if (!string.IsNullOrEmpty(names[i]))
+                else if (!string.IsNullOrEmpty(row.Name))
                 {
-                    _titles[names[i]] = title;
+                    _titles[row.Name] = row.TitleId;
                 }
             }
         }

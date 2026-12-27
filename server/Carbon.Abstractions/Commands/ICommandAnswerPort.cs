@@ -15,5 +15,5 @@ public interface ICommandAnswerPort
     /// Sends one line of an answer to <paramref name="connectionId"/>, naming the request it answers; a connection that is
     /// gone takes none.
     /// </summary>
-    ValueTask AnswerAsync(ulong connectionId, ushort sequenceId, CommandFeedbackCode code, bool isError, string[] args, ulong serverTick);
+    ValueTask AnswerAsync(ulong connectionId, ushort sequenceId, CommandFeedbackCode code, bool isError, string[] args);
 }

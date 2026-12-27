@@ -13,7 +13,6 @@ public static class RiftStatusPackets
     public static void Populate(RiftChangedEvent packet, in RiftStatusSnapshot status)
     {
         ArgumentNullException.ThrowIfNull(packet);
-        packet.Status = status.Status;
         packet.Error = status.Error;
         packet.IsReply = status.IsReply;
         packet.Phase = status.Phase;

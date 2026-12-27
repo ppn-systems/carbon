@@ -32,8 +32,4 @@ public sealed partial class SystemNoticeEvent : PacketBase<SystemNoticeEvent>, I
     /// <summary>Offer id to answer with Accept/Decline; 0 when the line offers no choice.</summary>
     [SerializeOrder(2)]
     public uint NoticeId { get; set; }
-
-    /// <summary>World tick when the server sent the line.</summary>
-    [SerializeOrder(3)]
-    public ulong ServerTick { get; set; }
 }

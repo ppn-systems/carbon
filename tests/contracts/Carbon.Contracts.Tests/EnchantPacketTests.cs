@@ -85,10 +85,13 @@ public sealed class EnchantPacketTests
         Assert.Equal((byte)3, resultCopy.Rank);
         Assert.Equal((byte)1, resultCopy.LineIndex);
 
-        using InventorySlotChangedEvent changed = new() { SlotIndex = 4, ItemId = 3, Count = 1, EnchantLines = 0x0503_0201UL, EnchantCount = 2 };
+        using InventorySlotChangedEvent changed = new()
+        {
+            Slot = new() { SlotIndex = 4, Stack = new() { ItemId = 3, Quantity = 1, EnchantLines = 0x0503_0201UL, EnchantCount = 2 } },
+        };
         using InventorySlotChangedEvent changedCopy = InventorySlotChangedEvent.Deserialize(changed.Serialize());
-        Assert.Equal(0x0503_0201UL, changedCopy.EnchantLines);
-        Assert.Equal((byte)2, changedCopy.EnchantCount);
+        Assert.Equal(0x0503_0201UL, changedCopy.Slot.Stack.EnchantLines);
+        Assert.Equal((byte)2, changedCopy.Slot.Stack.EnchantCount);
 
         using EntityEquipmentChangedEvent equipment = new() { NetworkId = 7, EquippedWeaponId = 3, WeaponEnchantLines = 3 };
         using EntityEquipmentChangedEvent equipmentCopy = EntityEquipmentChangedEvent.Deserialize(equipment.Serialize());

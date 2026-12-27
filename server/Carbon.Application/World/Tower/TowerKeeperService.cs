@@ -78,18 +78,10 @@ internal sealed class TowerKeeperService(
 
     private static TowerStatusSnapshot Progress(TowerTable table, int highestFloor, int claimedMask)
     {
-        int[] golds = new int[TowerRules.MilestoneCount];
-        ushort[] ids = new ushort[TowerRules.MilestoneCount * 2];
-        ushort[] counts = new ushort[TowerRules.MilestoneCount * 2];
-        for (int i = 0; i < golds.Length; i++)
+        TowerRewardWire[] rewards = new TowerRewardWire[TowerRules.MilestoneCount];
+        for (int i = 0; i < rewards.Length; i++)
         {
-            TowerBand band = table.Bands[i];
-            golds[i] = (int)Math.Min(band.Gold, int.MaxValue);
-            for (int r = 0; r < band.Items.Count; r++)
-            {
-                ids[(i * 2) + r] = (ushort)band.Items[r].ItemId;
-                counts[(i * 2) + r] = (ushort)band.Items[r].Count;
-            }
+            rewards[i] = Reward(table.Bands[i]);
         }
 
         return new TowerStatusSnapshot(
@@ -103,9 +95,25 @@ internal sealed class TowerKeeperService(
             0,
             (byte)highestFloor,
             (byte)claimedMask,
-            golds,
-            ids,
-            counts);
+            rewards);
+    }
+
+    // A band holds at most two items; a missing one is 0 of item 0.
+    private static (ushort Id, ushort Count) ItemAt(TowerBand band, int index) =>
+        index < band.Items.Count ? ((ushort)band.Items[index].ItemId, (ushort)band.Items[index].Count) : default;
+
+    private static TowerRewardWire Reward(TowerBand band)
+    {
+        (ushort firstId, ushort firstCount) = ItemAt(band, 0);
+        (ushort secondId, ushort secondCount) = ItemAt(band, 1);
+        return new TowerRewardWire
+        {
+            Gold = (int)Math.Min(band.Gold, int.MaxValue),
+            FirstItemId = firstId,
+            FirstItemCount = firstCount,
+            SecondItemId = secondId,
+            SecondItemCount = secondCount,
+        };
     }
 
     /// <summary>

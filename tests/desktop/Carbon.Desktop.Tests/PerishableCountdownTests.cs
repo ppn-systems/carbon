@@ -1,9 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Threading.Tasks;
+using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Items.Inventory.S2C;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Containers;
@@ -67,7 +68,7 @@ public sealed class PerishableCountdownTests : IAsyncDisposable
 
     private void Push(ushort slot, float freshness)
     {
-        using InventorySlotChangedEvent change = new() { SlotIndex = slot, ItemId = 1, Count = 1, FreshnessSeconds = freshness };
+        using InventorySlotChangedEvent change = new() { Slot = new ItemSlotWire { SlotIndex = slot, Stack = new ItemStackWire { ItemId = 1, Quantity = 1 }, FreshnessSeconds = freshness } };
         _inventory.OnSlotChanged(change);
     }
 }

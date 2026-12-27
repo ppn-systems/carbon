@@ -108,7 +108,7 @@ public sealed class TargetSelectorTests
             RoleCatalog catalog = RoleCatalog.CreateDefault();
             RoleCommandAuthorization auth = new(catalog);
             ConnectionRoleTracker tracker = new(auth);
-            ChatParts chat = new(new ChatRules(), worldSink, null, () => world.CurrentTick);
+            ChatParts chat = new(new ChatRules(), worldSink, null);
             List<(ulong ConnId, string Reason)> kicked = [];
 
             Guid ownerId = Guid.NewGuid();

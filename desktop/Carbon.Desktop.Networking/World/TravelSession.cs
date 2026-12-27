@@ -104,17 +104,11 @@ internal sealed class TravelSession(Func<TcpSession?> tcp, Func<string> worldId,
         WaystoneDestinationView[]? entries = null;
         if (packet.Status == OpStatus.Ok)
         {
-            entries = new WaystoneDestinationView[packet.Ids.Length];
+            entries = new WaystoneDestinationView[packet.Destinations.Length];
             for (int i = 0; i < entries.Length; i++)
             {
-                entries[i] = new WaystoneDestinationView(
-                    packet.Ids[i],
-                    packet.Names[i],
-                    (WaystoneDestinationKind)packet.Kinds[i],
-                    packet.WorldIds[i],
-                    packet.TileXs[i],
-                    packet.TileYs[i],
-                    (BiomeKind)packet.Biomes[i]);
+                WaystoneWire row = packet.Destinations[i];
+                entries[i] = new WaystoneDestinationView(row.Id, row.Name, row.Kind, row.WorldId, row.TileX, row.TileY, (BiomeKind)row.Biome);
             }
 
             WaystoneRows.Sort(entries, _worldId(), packet.TileX, packet.TileY);
@@ -137,7 +131,7 @@ internal sealed class TravelSession(Func<TcpSession?> tcp, Func<string> worldId,
         ArgumentNullException.ThrowIfNull(packet);
         lock (_gate)
         {
-            _shrines = new ShrineView(packet.TileXs, packet.TileYs);
+            _shrines = new ShrineView(packet.Used);
         }
 
         // The blessing itself shows with the status effects; these lines say what became of the prayer.

@@ -33,8 +33,6 @@ internal sealed class DefenceOutboundSink : IDefenceOutboundSink
             using PacketScope<DefenceChangedEvent> lease = PacketFactory<DefenceChangedEvent>.Acquire();
             DefenceChangedEvent pkt = lease.Value;
             pkt.Phase = status.Phase;
-            pkt.PostTileX = status.PostTileX;
-            pkt.PostTileY = status.PostTileY;
             pkt.Wave = status.Wave;
             pkt.WaveCount = status.WaveCount;
             pkt.MonstersLeft = status.MonstersLeft;

@@ -34,7 +34,7 @@ internal sealed class AchievementProbe : IAchievementOutboundSink, ISystemNotice
 
     public AchievementStorage Storage { get; }
 
-    public List<(ulong Connection, bool IsReply, AchievementResult Result, string Title, uint[] Counters, string[] Earned)> Statuses { get; } = [];
+    public List<(ulong Connection, AchievementResult Result, string Title, uint[] Counters, string[] Earned)> Statuses { get; } = [];
 
     public List<(ulong[] Connections, bool Replace, string[] Names, string[] Titles)> Titles { get; } = [];
 
@@ -53,14 +53,16 @@ internal sealed class AchievementProbe : IAchievementOutboundSink, ISystemNotice
         return pair is null ? 0U : uint.Parse(pair.AsSpan(prefix.Length), CultureInfo.InvariantCulture);
     }
 
-    public void SendAchievementsChangedEvent(ulong connectionId, bool isReply, AchievementResult result, string titleId, uint[] counters, string[] earnedIds)
+    public void SendAchievementsChangedEvent(ulong connectionId, AchievementResult result, string titleId, uint[] counters, string[] earnedIds)
     {
-        this.Statuses.Add((connectionId, isReply, result, titleId, counters, earnedIds));
-        this.Sent.Add($"status {connectionId} reply={isReply} {result} title={titleId}");
+        this.Statuses.Add((connectionId, result, titleId, counters, earnedIds));
+        this.Sent.Add($"status {connectionId} {result} title={titleId}");
     }
 
-    public void SendPlayerTitles(ReadOnlySpan<ulong> connectionIds, bool replace, string[] names, string[] titleIds)
+    public void SendPlayerTitles(ReadOnlySpan<ulong> connectionIds, bool replace, PlayerTitleWire[] titles)
     {
+        string[] names = [.. titles.Select(static t => t.Name)];
+        string[] titleIds = [.. titles.Select(static t => t.TitleId)];
         this.Titles.Add((connectionIds.ToArray(), replace, names, titleIds));
         this.Sent.Add($"titles {string.Join(',', connectionIds.ToArray())} replace={replace} {string.Join(',', names)}={string.Join(',', titleIds)}");
     }

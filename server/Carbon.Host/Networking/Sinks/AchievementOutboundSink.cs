@@ -20,16 +20,16 @@ internal sealed class AchievementOutboundSink : IAchievementOutboundSink
     public AchievementOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
 
     /// <inheritdoc/>
-    public void SendAchievementsChangedEvent(ulong connectionId, bool isReply, AchievementResult result, string titleId, uint[] counters, string[] earnedIds)
+    public void SendAchievementsChangedEvent(ulong connectionId, AchievementResult result, string titleId, uint[] counters, string[] earnedIds)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchAchievementsChangedEventAsync(conn, isReply, result, titleId, counters, earnedIds, _sender);
+            _ = DispatchAchievementsChangedEventAsync(conn, result, titleId, counters, earnedIds, _sender);
         }
     }
 
     /// <inheritdoc/>
-    public void SendPlayerTitles(ReadOnlySpan<ulong> connectionIds, bool replace, string[] names, string[] titleIds)
+    public void SendPlayerTitles(ReadOnlySpan<ulong> connectionIds, bool replace, PlayerTitleWire[] titles)
     {
         List<IConnection> targets = ListPool<IConnection>.Instance.Rent(connectionIds.Length);
         for (int i = 0; i < connectionIds.Length; i++)
@@ -40,17 +40,16 @@ internal sealed class AchievementOutboundSink : IAchievementOutboundSink
             }
         }
 
-        _ = DispatchPlayerTitlesAsync(targets, replace, names, titleIds, _sender);
+        _ = DispatchPlayerTitlesAsync(targets, replace, titles, _sender);
     }
 
     private static async Task DispatchAchievementsChangedEventAsync(
-        IConnection connection, bool isReply, AchievementResult result, string titleId, uint[] counters, string[] earnedIds, StreamSender sender)
+        IConnection connection, AchievementResult result, string titleId, uint[] counters, string[] earnedIds, StreamSender sender)
     {
         try
         {
             using PacketScope<AchievementsChangedEvent> lease = PacketFactory<AchievementsChangedEvent>.Acquire();
             AchievementsChangedEvent pkt = lease.Value;
-            pkt.IsReply = isReply;
             pkt.Result = result;
             pkt.TitleId = titleId;
             pkt.Counters = counters;
@@ -63,14 +62,13 @@ internal sealed class AchievementOutboundSink : IAchievementOutboundSink
         }
     }
 
-    private static async Task DispatchPlayerTitlesAsync(List<IConnection> targets, bool replace, string[] names, string[] titleIds, StreamSender sender)
+    private static async Task DispatchPlayerTitlesAsync(List<IConnection> targets, bool replace, PlayerTitleWire[] titles, StreamSender sender)
     {
         try
         {
             using PacketScope<PlayerTitlesChangedEvent> lease = PacketFactory<PlayerTitlesChangedEvent>.Acquire();
             lease.Value.Replace = replace;
-            lease.Value.Names = names;
-            lease.Value.TitleIds = titleIds;
+            lease.Value.Titles = titles;
             await sender.BroadcastAsync(targets, lease.Value, nameof(PlayerTitlesChangedEvent)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)

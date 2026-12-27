@@ -39,7 +39,6 @@ internal sealed class GuildWarOutboundSink : IGuildWarOutboundSink
             pkt.Incoming = status.Incoming;
             pkt.SignedUp = status.SignedUp;
             pkt.Arena = status.Arena;
-            pkt.Side = status.Side;
             pkt.OwnCount = status.OwnCount;
             pkt.EnemyCount = status.EnemyCount;
             pkt.OwnScore = status.OwnScore;

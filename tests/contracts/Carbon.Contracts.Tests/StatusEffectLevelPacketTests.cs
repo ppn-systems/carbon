@@ -2,6 +2,7 @@
 
 using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Entities.Attacks.S2C;
+using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Entities.Vitals.S2C;
 using Xunit;
 
@@ -15,21 +16,16 @@ public sealed class StatusEffectLevelPacketTests
     {
         using StatusEffectsChangedEvent sync = new()
         {
-            EffectIds = new ushort[] { 1, 2 },
-            Stacks = new byte[] { 2, 1 },
-            RemainingMs = new uint[] { 8000U, 2500U },
-            DurationMs = new uint[] { 10_000U, 3000U },
-            Magnitudes = new float[] { 6f, 0.4f },
-            SourceKinds = new byte[] { 1, 1 },
-            SourceIds = new ushort[] { 104, 101 },
-            Levels = new byte[] { 3, 255 },
+            Effects = new StatusEffectWire[]
+            {
+                new() { EffectId = 1, Stacks = 2, RemainingMs = 8000U, DurationMs = 10_000U, Magnitude = 6f, SourceKind = 1, SourceId = 104, Level = 3 },
+                new() { EffectId = 2, Stacks = 1, RemainingMs = 2500U, DurationMs = 3000U, Magnitude = 0.4f, SourceKind = 1, SourceId = 101, Level = 255 },
+            },
         };
 
         using StatusEffectsChangedEvent copy = StatusEffectsChangedEvent.Deserialize(sync.Serialize());
 
-        Assert.Equal(new byte[] { 3, 255 }, copy.Levels.ToArray());
-        Assert.Equal(new ushort[] { 1, 2 }, copy.EffectIds.ToArray());
-        Assert.Equal(new ushort[] { 104, 101 }, copy.SourceIds.ToArray());
+        Assert.Equal(sync.Effects.ToArray(), copy.Effects.ToArray());
     }
 
     [Fact]

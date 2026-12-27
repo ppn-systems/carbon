@@ -268,7 +268,7 @@ public sealed class ReportCommandTests
         public Harness()
         {
             this.Evidence = new ChatEvidenceLog(this.Time) { AccountOfConnection = connection => this.Accounts[connection] };
-            this.Chat = new ChatParts(new ChatRules(), this.Sink, null, () => 1UL, this.Time, evidence: this.Evidence);
+            this.Chat = new ChatParts(new ChatRules(), this.Sink, null, this.Time, evidence: this.Evidence);
             this.Router = this.Chat.Router(new Everyone());
             _ = _roles.ResolveConnectionRole(default).ReturnsForAnyArgs(_catalog.ResolveRoleOrDefault(null));
             this.Chat.Presence.OnPlayerEntered(Ann, s_annId, "ann", 101UL);
@@ -331,12 +331,11 @@ public sealed class ReportCommandTests
             ulong senderNetworkId,
             string senderName,
             string text,
-            ulong serverTick,
             bool isOutgoing)
         {
         }
 
-        public void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick) =>
+        public void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId) =>
             this.Notices.Add((recipientConnectionIds[0], kind, string.Join('|', args)));
 
         public void SendChatSettingsChangedEvent(ulong connectionId, ushort worldFeeDiamonds)

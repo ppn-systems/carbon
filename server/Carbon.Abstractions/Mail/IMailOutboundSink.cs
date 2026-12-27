@@ -11,5 +11,5 @@ public interface IMailOutboundSink
     void SendListMailReply(ulong connectionId, int page, MailInbox inbox, MailPostageTerms terms, long nowUnixMs);
 
     /// <summary>Sends the outcome of a request, or the arrival of a letter.</summary>
-    void SendMailNoticeEvent(ulong connectionId, MailRequestKind request, MailResultCode result, long mailId, int unread);
+    void SendMailNoticeEvent(ulong connectionId, MailRequestKind request, MailResultCode result, int unread);
 }

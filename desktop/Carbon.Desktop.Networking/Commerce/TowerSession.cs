@@ -1,7 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.World.Towers;
-using Carbon.Maps.Generators;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -11,7 +9,9 @@ using Carbon.Contracts.Adventures.Towers.S2C;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Towers;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Maps.Generators;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
@@ -71,17 +71,15 @@ internal sealed class TowerSession(Func<TcpSession?> tcp, Action<TowerEndReason>
             {
                 _view = _view with { Error = packet.Error };
 
-                // Only a progress reply carries the reward columns; run state comes from pushes.
-                if (packet.Error == TowerError.None && packet.RewardGolds.Length > 0)
+                // Only a progress reply carries the rewards; run state comes from pushes.
+                if (packet.Error == TowerError.None && packet.Rewards.Length > 0)
                 {
                     _view = _view with
                     {
                         HasProgress = true,
                         HighestFloor = packet.HighestFloor,
                         ClaimedMask = packet.ClaimedMask,
-                        RewardGolds = (int[])[.. packet.RewardGolds],
-                        RewardItemIds = (ushort[])[.. packet.RewardItemIds],
-                        RewardItemCounts = (ushort[])[.. packet.RewardItemCounts],
+                        Rewards = (TowerRewardWire[])[.. packet.Rewards],
                     };
                 }
             }

@@ -37,11 +37,11 @@ internal sealed class TradeGoodsCard
             }
 
             MoneyText.DrawSign(
-                f.SpriteBatch, f.Skin, new Vector2(PriceLeft(in row), PriceMiddle(in row)), view.Trader.UsesDiamonds, view.Balance >= view.Trader.UnitPrices[stock]);
+                f.SpriteBatch, f.Skin, new Vector2(PriceLeft(in row), PriceMiddle(in row)), view.Trader.UsesDiamonds, view.Balance >= view.Trader.Offers[stock].UnitPrice);
             if (ShowsStepper(in view, in row, stock))
             {
                 UiStepper.Draw(
-                    f.SpriteBatch, f.Skin, TradeModalLayout.StockStepper(in row), inCart, 0, view.Trader.Remaining[stock], hasMax: false, view.Mouse, view.PointerDown);
+                    f.SpriteBatch, f.Skin, TradeModalLayout.StockStepper(in row), inCart, 0, view.Trader.Offers[stock].Remaining, hasMax: false, view.Mouse, view.PointerDown);
             }
         }
 
@@ -72,15 +72,15 @@ internal sealed class TradeGoodsCard
             // A second line of one blank keeps the name on the top line; price and stock are written below it.
             // A long name is cut before the stepper, which reaches up into its line.
             float stepper = ShowsStepper(in view, in row, stock) ? row.Right - TradeModalLayout.StockStepper(in row).X : 0f;
-            ItemRow.DrawText(f.SpriteBatch, f.Skin, f.Fonts, in row, in item, f.World.Items.GetDisplayName(view.Trader.ItemIds[stock]), " ", stepper);
+            ItemRow.DrawText(f.SpriteBatch, f.Skin, f.Fonts, in row, in item, f.World.Items.GetDisplayName(view.Trader.Offers[stock].ItemId), " ", stepper);
 
-            int price = view.Trader.UnitPrices[stock];
+            int price = view.Trader.Offers[stock].UnitPrice;
             bool affordable = view.Balance >= price;
             MoneyText.DrawText(
                 f.SpriteBatch, f.Skin, f.Font, price, new Vector2(PriceLeft(in row), PriceMiddle(in row)), view.Trader.UsesDiamonds, affordable, UiMetrics.CaptionScale);
 
-            int left = Math.Max(0, view.Trader.Remaining[stock] - view.Basket.Cart.InCartAt(stock));
-            bool soldOut = view.Trader.Remaining[stock] == 0;
+            int left = Math.Max(0, view.Trader.Offers[stock].Remaining - view.Basket.Cart.InCartAt(stock));
+            bool soldOut = view.Trader.Offers[stock].Remaining == 0;
             string text = soldOut
                 ? GameText.Get("trade.sold_out")
                 : _left[i].Get((left, GameText.Current.Version), static k => GameText.Format("trade.left", new TextArg("count", k.Left)));
@@ -104,7 +104,7 @@ internal sealed class TradeGoodsCard
     private static bool ShowsStepper(in TradeView view, in RectangleF row, int stock) => view.Basket.Cart.InCartAt(stock) > 0 || view.Over(in row);
 
     private static ItemCellState Item(in HudWindowFrame f, in TradeView view, int stock) =>
-        ItemCellState.OfStack(f.World.Items.Rules, view.Trader.ItemIds[stock]) with
+        ItemCellState.OfStack(f.World.Items.Rules, view.Trader.Offers[stock].ItemId) with
         {
             Refused = TradeWindowRules.IsSoldOut(view.Trader, view.Basket, stock),
         };

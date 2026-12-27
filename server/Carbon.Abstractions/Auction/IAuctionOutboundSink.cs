@@ -15,5 +15,5 @@ public interface IAuctionOutboundSink
     void SendOwnAuctionsReply(ulong connectionId, AuctionOwnView view);
 
     /// <summary>Sends the outcome of a request.</summary>
-    void SendAuctionOutcomeReply(ulong connectionId, AuctionRequestKind request, AuctionResultCode result, long id);
+    void SendAuctionOutcomeReply(ulong connectionId, AuctionRequestKind request, AuctionResultCode result);
 }

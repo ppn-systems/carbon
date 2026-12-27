@@ -9,6 +9,7 @@ using Carbon.Contracts.Social.Notices;
 using Carbon.Contracts.Social.Parties;
 using FluentAssertions;
 using Xunit;
+using System.Linq;
 
 namespace Carbon.Host.Tests;
 
@@ -80,11 +81,7 @@ public sealed class PartyMessageOrderTests
 
         public void SendPartyChangedEvent(ulong connectionId, PartyStatusView view)
         {
-            string[] names = new string[view.Names.Length];
-            for (int i = 0; i < names.Length; i++)
-            {
-                names[i] = view.Names[i] + (view.Online[i] ? "+" : "-");
-            }
+            IEnumerable<string> names = view.Members.Select(static m => m.Name + (m.IsOnline ? "+" : "-"));
 
             this.Log.Add($"status {connectionId} [{string.Join(',', names)}] leader {view.LeaderIndex} you {view.SelfIndex}");
         }

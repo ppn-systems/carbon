@@ -1,12 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Items.Inventory.S2C;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Networking.Crafting;
 using Carbon.Desktop.Networking.Player;
@@ -51,5 +52,6 @@ public sealed class ForgeGainWiringTests
         gain.Text.EndsWith('!').Should().Be(replied, "without the reply it is an ordinary gain");
     }
 
-    private static InventorySlotChangedEvent Slot(byte level) => new() { SlotIndex = 0, ItemId = 1, Count = 1, Durability = 1f, UpgradeLevel = level };
+    private static InventorySlotChangedEvent Slot(byte level) =>
+        new() { Slot = new ItemSlotWire { SlotIndex = 0, Stack = new ItemStackWire { ItemId = 1, Quantity = 1, Durability = 1f, UpgradeLevel = level } } };
 }

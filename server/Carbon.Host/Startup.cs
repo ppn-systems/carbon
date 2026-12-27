@@ -6,6 +6,8 @@ using System.IO;
 using Carbon.Application.World;
 using Carbon.Host.Composition;
 using Carbon.Host.Configuration;
+using Carbon.Host.Networking.Columns;
+using Carbon.Host.Networking.Rows;
 using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
 using Carbon.Maps.Networking;
@@ -23,7 +25,6 @@ using Nalix.Hosting.Protocols;
 using Nalix.Network.Connections;
 using Nalix.Network.Options;
 using Nalix.Observability;
-using Carbon.Host.Networking.Columns;
 
 namespace Carbon.Host;
 
@@ -82,7 +83,7 @@ internal static class Startup
         builder = AccountHandlerBindings.Map(builder, signIn, world, commands, endpoint.LoopbackOnly, config, logger);
         builder = WorldHandlerBindings.Map(builder, ports, world, signIn.Transports);
         builder = CommunityHandlerBindings.Map(builder, community, ports, signIn.Transports);
-        builder = CommandHandlerBindings.Map(builder, commands, signIn, world, endpoint.Stop, logger);
+        builder = CommandHandlerBindings.Map(builder, commands, signIn, endpoint.Stop, logger);
         builder = DispatchBindings.Configure(builder, endpoint.Probes, logger);
         // NALIX044 looks for MapTcp only in the method that calls Build.
         builder = DispatchBindings.BindTransports(builder.MapTcp<DefaultProtocol>(), endpoint.Listeners);
@@ -167,9 +168,9 @@ internal static class Startup
     private static void ConfigureObjectPools()
     {
         _ = ObjectPool.Default.SetMaxCapacity<DeltaColumns>(256);
-        _ = ObjectPool.Default.SetMaxCapacity<StatusEffectColumns>(128);
-        _ = ObjectPool.Default.SetMaxCapacity<CooldownColumns>(128);
-        _ = ObjectPool.Default.SetMaxCapacity<TraderStockColumns>(64);
+        _ = ObjectPool.Default.SetMaxCapacity<StatusEffectRows>(128);
+        _ = ObjectPool.Default.SetMaxCapacity<CooldownRows>(128);
+        _ = ObjectPool.Default.SetMaxCapacity<TraderStockRows>(64);
         _ = ObjectPool.Default.SetMaxCapacity<ChunkDeltaColumns>(64);
     }
 

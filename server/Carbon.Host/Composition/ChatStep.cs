@@ -17,7 +17,6 @@ internal static class ChatStep
             content.ChatRules,
             worlds.Wire.Sinks.Chat,
             stores.Stores.ChatModeration,
-            () => worlds.Directory.CurrentTick,
             logger: logger,
             fees: worlds.Directory.SendersChat,
             evidence: evidence);

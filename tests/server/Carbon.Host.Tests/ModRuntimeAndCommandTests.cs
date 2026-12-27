@@ -116,8 +116,8 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
         AuthoritativeWorld world = harness.World;
         ulong connId = harness.Connections[0];
 
-        ChatParts chat = new(new ChatRules(), world.Sinks.Chat, null, () => world.CurrentTick);
-        WorldScriptContext bridge = new(harness.Directory.Operator, chat.Notices, null, () => world.CurrentTick, NullLogger.Instance);
+        ChatParts chat = new(new ChatRules(), world.Sinks.Chat, null);
+        WorldScriptContext bridge = new(harness.Directory.Operator, chat.Notices, null, NullLogger.Instance);
         world.Shared.Notices.Set(chat.Notices);
         world.Shared.BlockList.Set(chat.BlockLists);
 

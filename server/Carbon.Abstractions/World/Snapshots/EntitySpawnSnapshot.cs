@@ -39,7 +39,7 @@ public readonly record struct EntitySpawnSnapshot(
     ulong LootOwnerNetworkId = 0UL,
     uint LootProtectionMs = 0U,
     CharacterLook Look = default,
-    byte MonsterRank = 0,
+    MonsterRank MonsterRank = MonsterRank.Normal,
     byte WeaponEnchantLines = 0,
     ArmorVfxSnapshot ArmorFx = default,
     ushort VisualEffects = 0,

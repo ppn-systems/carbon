@@ -817,8 +817,8 @@ public sealed partial class FarmingWorldTests
         {
             using FarmPlotsChangedEvent packet = new();
             this.World.TryPopulateFarmPlotSync(connection, Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), 0, packet).Should().BeTrue();
-            int i = Enumerable.Range(0, packet.TileXs.Length).Single(n => packet.TileXs[n] == x && packet.TileYs[n] == y);
-            return ((CropKind)packet.Crops[i], packet.GrownSeconds[i]);
+            FarmPlotWire plot = packet.Plots.Single(p => p.TileX == x && p.TileY == y);
+            return (plot.Crop, plot.GrownSeconds);
         }
 
         public int Grown(int x, int y) => this.Sync(Owner, x, y).Grown;

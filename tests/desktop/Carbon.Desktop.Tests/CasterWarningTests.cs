@@ -45,7 +45,7 @@ public sealed class CasterWarningTests : IAsyncDisposable
             Radius = 8f,
             CurrentHealth = 50f,
             MaxHealth = 50f,
-            MonsterRank = (byte)MonsterRank.Elite,
+            MonsterRank = MonsterRank.Elite,
         };
         _session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(spawn);
 

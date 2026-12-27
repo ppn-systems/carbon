@@ -1,13 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Carbon.Application.World.Codex;
+using Carbon.Contracts.Adventures.Codex;
 using Carbon.Contracts.Adventures.Codex.S2C;
 using Carbon.Creatures.Definitions;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.ItemCells;
@@ -16,9 +17,9 @@ using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Economy;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
-using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;
 using Carbon.Testing;
 using FluentAssertions;
@@ -196,11 +197,9 @@ public sealed class CodexCompletenessTests : IDisposable
         using CodexChangedEvent status = new()
         {
             DiscoveredBiomeMask = ushort.MaxValue,
-            MonsterArchetypeIds = species,
-            MonsterKillCounts = [.. species.Select(static _ => 100U)],
+            Kills = [.. species.Select(static id => new CodexKillWire { ArchetypeId = id, Kills = 100U })],
             DiscoveredItemIds = [.. _world.Items.Rules.ItemCatalog.All.ToArray().Select(i => (ushort)i.Id)],
-            DropOwnerArchetypeIds = [.. owners],
-            DropItemIds = [.. drops],
+            Drops = [.. owners.Zip(drops, static (owner, item) => new CodexDropWire { ArchetypeId = owner, ItemId = item })],
         };
         codex.OnStatus(status);
     }

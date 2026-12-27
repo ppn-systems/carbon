@@ -133,14 +133,10 @@ internal sealed class TraderSession(PacketOutbox outbox, Action<string> notify) 
             pkt.Kind,
             pkt.Epoch,
             DateTimeOffset.UtcNow.AddSeconds(pkt.SecondsUntilRestock),
-            [.. pkt.ItemIds.Span],
-            [.. pkt.UnitPrices.Span],
-            [.. pkt.Stocked.Span],
-            [.. pkt.Remaining.Span],
-            [.. pkt.SellItemIds.Span],
-            [.. pkt.SellPrices.Span],
+            pkt.Offers.ToArray(),
+            pkt.SellPrices.ToArray(),
             pkt.CanRepair,
-            pkt.Currency == 2);
+            pkt.UsesDiamonds);
         Volatile.Write(ref _activeTrader, view);
     }
 

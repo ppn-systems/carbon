@@ -111,12 +111,8 @@ internal sealed class SessionModAssetSync
         ModAssetManifestChangedEvent copy = new()
         {
             ManifestVersion = pkt.ManifestVersion,
-            ModIds = [.. pkt.ModIds ?? []],
-            ModNames = [.. pkt.ModNames ?? []],
-            ModVersions = [.. pkt.ModVersions ?? []],
-            Paths = [.. pkt.Paths ?? []],
-            ContentHashes = [.. pkt.ContentHashes ?? []],
-            ByteLengths = [.. pkt.ByteLengths ?? []],
+            Mods = [.. pkt.Mods ?? []],
+            Files = [.. pkt.Files ?? []],
         };
 
         lock (_gate)

@@ -55,7 +55,7 @@ public sealed class WanderingTraderClientTests
     [Fact]
     public void TradeWindow_HasNoSellSideForTheWanderer()
     {
-        TraderView wanderer = new(1UL, TraderKind.None, 0L, DateTimeOffset.UnixEpoch, [], [], [], [], [], [], CanRepair: false);
+        TraderView wanderer = new(1UL, TraderKind.None, 0L, DateTimeOffset.UnixEpoch, [], [], CanRepair: false);
 
         TradeWindowRules.BuysFromPlayers(wanderer).Should().BeFalse();
         TradeWindowRules.BuysFromPlayers(wanderer with { Kind = TraderKind.Merchant }).Should().BeTrue();

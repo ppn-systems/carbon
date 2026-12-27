@@ -85,7 +85,7 @@ internal sealed class RemoteEntityState
         NetworkId = pkt.NetworkId,
         Kind = pkt.Kind,
         ArchetypeId = pkt.ArchetypeId,
-        Rank = pkt.MonsterRank <= (byte)MonsterRank.Boss ? (MonsterRank)pkt.MonsterRank : MonsterRank.Normal,
+        Rank = pkt.MonsterRank <= MonsterRank.Boss ? pkt.MonsterRank : MonsterRank.Normal,
         Regard = pkt.Kind == EntityKind.Npc ? new VillagerRegard(pkt.NetworkId) : null,
         Repose = pkt.Kind == EntityKind.Pet ? new PetRepose() : null,
         Look = CharacterLook.TryCreate(pkt.RaceId, pkt.BodyType, pkt.AppearanceOptions, out CharacterLook look) ? look : default,

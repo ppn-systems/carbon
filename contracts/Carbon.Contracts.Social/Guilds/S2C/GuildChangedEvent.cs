@@ -30,47 +30,27 @@ public sealed partial class GuildChangedEvent : PacketBase<GuildChangedEvent>, I
     [SerializeOrder(2)]
     public GuildRank MyRank { get; set; }
 
-    /// <summary>Members' character names (at most <see cref="SocialLimits.MaxGuildMembers"/>).</summary>
+    /// <summary>The members.</summary>
     [SerializeOrder(3)]
-    public string[] MemberNames { get; set; } = [];
-
-    /// <summary><see cref="GuildRank"/> of the member at the same index.</summary>
-    [SerializeOrder(4)]
-    public byte[] MemberRanks { get; set; } = [];
-
-    /// <summary>1 when the member at the same index is online, else 0.</summary>
-    [SerializeOrder(5)]
-    public byte[] MemberOnline { get; set; } = [];
+    public GuildMemberWire[] Members { get; set; } = [];
 
     /// <summary>Gold it costs to found a guild (shown next to Create while the player is in no guild).</summary>
-    [SerializeOrder(6)]
+    [SerializeOrder(4)]
     public uint CreateCostGold { get; set; }
 
-    /// <summary>Each member's combat Power (SM) at the same index (ADR-080).</summary>
-    [SerializeOrder(7)]
-    public ulong[] MemberPowers { get; set; } = [];
-
-    /// <summary>Each member's class identifier byte at the same index (ADR-066).</summary>
-    [SerializeOrder(8)]
-    public byte[] MemberClassIds { get; set; } = [];
-
-    /// <summary>Unix timestamp in seconds when each member was last online, or 0 when online/unknown (ADR-066).</summary>
-    [SerializeOrder(9)]
-    public long[] MemberLastOnlineUnixSeconds { get; set; } = [];
-
-    /// <summary>Unix timestamp in seconds when the guild was founded, or 0 when not in a guild (ADR-066).</summary>
-    [SerializeOrder(10)]
-    public long CreatedUnixSeconds { get; set; }
+    /// <summary>When the guild was founded, or 0.</summary>
+    [SerializeOrder(5)]
+    public long CreatedAtUnixMs { get; set; }
 
     /// <summary>Guild notice / MOTD text (ADR-066).</summary>
-    [SerializeOrder(11)]
+    [SerializeOrder(6)]
     public string Notice { get; set; } = string.Empty;
 
     /// <summary>1-based leaderboard rank among all guilds, or 0 when not in a guild (ADR-066).</summary>
-    [SerializeOrder(12)]
+    [SerializeOrder(7)]
     public ushort LeaderboardRank { get; set; }
 
     /// <summary>Sum of member combat Power representing guild leaderboard power (ADR-080).</summary>
-    [SerializeOrder(13)]
+    [SerializeOrder(8)]
     public ulong TotalPower { get; set; }
 }

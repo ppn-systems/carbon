@@ -336,7 +336,7 @@ public sealed partial class FishingWorldTests
         GameConfigStore store = GameConfigStore.Load(s_configDir, ContentStep.ServerOnlyDocuments);
 
         using ConfigManifestChangedEvent manifest = store.CreateManifest();
-        manifest.Names.Should().Contain("food").And.NotContain("fishing", "bite weights and timings never reach a client (ADR-083 D3)");
+        manifest.Documents.Select(static d => d.Name).Should().Contain("food").And.NotContain("fishing", "bite weights and timings never reach a client (ADR-083 D3)");
 
         using FetchConfigDocuments request = new() { ManifestVersion = manifest.ManifestVersion, Names = ["fishing"] };
         ConfigRequestStatus status = await store.HandleFetchConfigDocumentsAsync(request, (_, _) => ValueTask.CompletedTask, CancellationToken.None).ConfigureAwait(true);

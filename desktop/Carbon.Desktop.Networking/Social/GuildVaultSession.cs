@@ -1,13 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Networking.Session;
 using System;
 using System.Threading;
+using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.GuildVault;
 using Carbon.Contracts.Social.GuildVault.C2S;
 using Carbon.Contracts.Social.GuildVault.S2C;
 using Carbon.Desktop.Abstractions.Social;
+using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Networking.Social;
@@ -124,13 +125,11 @@ internal sealed class GuildVaultSession(PacketOutbox outbox, Action reached) : I
             }
 
             ItemSlot[] slots = new ItemSlot[SocialLimits.MaxGuildVaultSlots];
-            byte[] indices = pkt.SlotIndices ?? [];
-            ItemSlotColumns columns = new(pkt.Durabilities, pkt.UpgradeLevels, pkt.EnchantLines, pkt.EnchantCounts, pkt.Sockets, pkt.FreshnessSeconds);
-            for (int i = 0; i < indices.Length; i++)
+            foreach (ItemSlotWire row in pkt.Slots ?? [])
             {
-                if (indices[i] < slots.Length && i < pkt.ItemIds.Length && i < pkt.Quantities.Length)
+                if (row.SlotIndex < slots.Length)
                 {
-                    slots[indices[i]] = columns.Read(i, pkt.ItemIds[i], pkt.Quantities[i]);
+                    slots[row.SlotIndex] = row.ToItem();
                 }
             }
 
@@ -151,12 +150,12 @@ internal sealed class GuildVaultSession(PacketOutbox outbox, Action reached) : I
                 return;
             }
 
-            string[] names = pkt.Names ?? [];
-            int count = Math.Min(names.Length, Math.Min(pkt.Kinds.Length, Math.Min(pkt.ItemIds.Length, Math.Min(pkt.Amounts.Length, pkt.UnixSeconds.Length))));
-            GuildVaultLine[] lines = new GuildVaultLine[count];
-            for (int i = 0; i < count; i++)
+            GuildVaultLogLineWire[] rows = pkt.Lines ?? [];
+            GuildVaultLine[] lines = new GuildVaultLine[rows.Length];
+            for (int i = 0; i < rows.Length; i++)
             {
-                lines[i] = new GuildVaultLine(names[i] ?? string.Empty, (GuildVaultLogKind)pkt.Kinds[i], pkt.ItemIds[i], pkt.Amounts[i], pkt.UnixSeconds[i]);
+                GuildVaultLogLineWire row = rows[i];
+                lines[i] = new GuildVaultLine(row.Name ?? string.Empty, row.Kind, row.ItemId, row.Amount, row.AtUnixMs / 1000L);
             }
 
             Volatile.Write(ref _active, _active with { Log = lines });

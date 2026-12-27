@@ -5,13 +5,15 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Entities.Death.S2C;
+using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Entities.Vitals.S2C;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Contracts.Items.Inventory.S2C;
 using Carbon.Contracts.Maps.Travel;
 using Carbon.Contracts.Maps.Travel.S2C;
-using Carbon.Host.Networking.Columns;
+using Carbon.Host.Networking.Rows;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 using Nalix.Framework.Memory.Objects;
@@ -23,12 +25,12 @@ namespace Carbon.Host.Networking.Sinks;
 internal sealed class PlayerStateSink : IPlayerStateSink
 {
     private readonly StreamSender _sender;
-    private readonly TypedObjectPool<CooldownColumns> _cooldownColumns;
+    private readonly TypedObjectPool<CooldownRows> _cooldownRows;
 
     public PlayerStateSink(StreamSender sender)
     {
         _sender = sender ?? throw new ArgumentNullException(nameof(sender));
-        _cooldownColumns = ObjectPool.Default.CreateTypedPool<CooldownColumns>();
+        _cooldownRows = ObjectPool.Default.CreateTypedPool<CooldownRows>();
     }
 
     /// <inheritdoc/>
@@ -48,18 +50,18 @@ internal sealed class PlayerStateSink : IPlayerStateSink
             return;
         }
 
-        CooldownColumns columns;
+        CooldownRows rows;
         if (cooldowns.IsEmpty)
         {
-            columns = CooldownColumns.Empty;
+            rows = CooldownRows.Empty;
         }
         else
         {
-            columns = _cooldownColumns.Get();
-            columns.CopyFrom(cooldowns);
+            rows = _cooldownRows.Get();
+            rows.CopyFrom(cooldowns);
         }
 
-        _ = DispatchPlayerStatsChangedEventAsync(conn, snapshot, columns, _cooldownColumns, _sender);
+        _ = DispatchPlayerStatsChangedEventAsync(conn, snapshot, rows, _cooldownRows, _sender);
     }
 
     /// <inheritdoc/>
@@ -156,15 +158,21 @@ internal sealed class PlayerStateSink : IPlayerStateSink
         {
             using PacketScope<InventorySlotChangedEvent> lease = PacketFactory<InventorySlotChangedEvent>.Acquire();
             InventorySlotChangedEvent pkt = lease.Value;
-            pkt.SlotIndex = slotIndex;
-            pkt.ItemId = (ushort)itemId;
-            pkt.Count = quantity;
-            pkt.Durability = durability;
-            pkt.UpgradeLevel = upgradeLevel;
-            pkt.FreshnessSeconds = freshnessSeconds;
-            pkt.EnchantLines = enchantLines;
-            pkt.EnchantCount = enchantCount;
-            pkt.Sockets = sockets;
+            pkt.Slot = new ItemSlotWire
+            {
+                SlotIndex = slotIndex,
+                Stack = new ItemStackWire
+                {
+                    ItemId = (ushort)itemId,
+                    Quantity = quantity,
+                    Durability = durability,
+                    UpgradeLevel = upgradeLevel,
+                    EnchantLines = enchantLines,
+                    EnchantCount = enchantCount,
+                    Sockets = sockets,
+                },
+                FreshnessSeconds = freshnessSeconds,
+            };
 
             await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
@@ -177,8 +185,8 @@ internal sealed class PlayerStateSink : IPlayerStateSink
     private static async Task DispatchPlayerStatsChangedEventAsync(
         IConnection connection,
         PlayerStatsSnapshot snapshot,
-        CooldownColumns cooldowns,
-        TypedObjectPool<CooldownColumns> pool,
+        CooldownRows cooldowns,
+        TypedObjectPool<CooldownRows> pool,
         StreamSender sender)
     {
         try
@@ -193,7 +201,7 @@ internal sealed class PlayerStateSink : IPlayerStateSink
             }
             finally
             {
-                ClearPlayerStatsColumns(pkt);
+                ClearPlayerStatsRows(pkt);
             }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -202,7 +210,7 @@ internal sealed class PlayerStateSink : IPlayerStateSink
         }
         finally
         {
-            if (!ReferenceEquals(cooldowns, CooldownColumns.Empty))
+            if (!ReferenceEquals(cooldowns, CooldownRows.Empty))
             {
                 pool.Return(cooldowns);
             }
@@ -212,7 +220,7 @@ internal sealed class PlayerStateSink : IPlayerStateSink
     internal static void PopulatePlayerStatsChangedEvent(
         PlayerStatsChangedEvent pkt,
         in PlayerStatsSnapshot snapshot,
-        CooldownColumns cooldowns)
+        CooldownRows cooldowns)
     {
         pkt.Power = snapshot.Power;
         pkt.Potential = snapshot.Potential;
@@ -222,20 +230,16 @@ internal sealed class PlayerStateSink : IPlayerStateSink
         pkt.MaxMana = snapshot.MaxMana;
         pkt.CurrentStamina = snapshot.CurrentStamina;
         pkt.MaxStamina = snapshot.MaxStamina;
-        pkt.Defense = snapshot.Defense;
         pkt.Traits = snapshot.Traits;
         pkt.UnlockedSkillMask = snapshot.UnlockedSkillMask;
         pkt.TrainingSkillId = snapshot.TrainingSkillId;
         pkt.TrainingTargetRank = snapshot.TrainingTargetRank;
-        pkt.TrainingFinishUtcMs = snapshot.TrainingFinishUtcMs;
+        pkt.TrainingFinishAtUnixMs = snapshot.TrainingFinishUtcMs;
         pkt.ProgressionBlob = snapshot.ProgressionBlob;
-        pkt.CooldownSkillIds = cooldowns.SkillIds;
-        pkt.CooldownRemainingSeconds = cooldowns.RemainingSeconds;
+        pkt.Cooldowns = cooldowns.Rows;
         pkt.Food = snapshot.Needs.Food;
         pkt.MaxFood = snapshot.Needs.MaxFood;
         pkt.HungerState = snapshot.Needs.HungerState;
-        pkt.Malnutrition = snapshot.Needs.Malnutrition;
-        pkt.Mood = snapshot.Needs.Mood;
         pkt.FoodPoisoned = snapshot.Needs.FoodPoisoned;
         pkt.EatProgress = snapshot.Needs.EatProgress;
         pkt.Rest = snapshot.Needs.Rest;
@@ -245,11 +249,10 @@ internal sealed class PlayerStateSink : IPlayerStateSink
         pkt.EquippedSkillIds = snapshot.EquippedSkillIds;
     }
 
-    internal static void ClearPlayerStatsColumns(PlayerStatsChangedEvent pkt)
+    internal static void ClearPlayerStatsRows(PlayerStatsChangedEvent pkt)
     {
         pkt.ProgressionBlob = ReadOnlyMemory<byte>.Empty;
-        pkt.CooldownSkillIds = ReadOnlyMemory<ushort>.Empty;
-        pkt.CooldownRemainingSeconds = ReadOnlyMemory<float>.Empty;
+        pkt.Cooldowns = ReadOnlyMemory<SkillCooldownWire>.Empty;
         pkt.EquippedSkillIds = ReadOnlyMemory<ushort>.Empty;
     }
 

@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Adventures.Towers;
 using Carbon.Contracts.Adventures.Towers.S2C;
-using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud;
@@ -68,7 +67,7 @@ public sealed class TowerHudTests
         TowerSession session = new(() => null, ended.Add);
         session.TrySend(TowerAction.Query, 1UL, 0).Should().BeFalse("offline");
 
-        using TowerChangedEvent progress = new() { IsReply = true, Status = OpStatus.Ok, HighestFloor = 10, ClaimedMask = 1, RewardGolds = [150], RewardItemIds = [1, 0], RewardItemCounts = [2, 0] };
+        using TowerChangedEvent progress = new() { IsReply = true, HighestFloor = 10, ClaimedMask = 1, Rewards = [new TowerRewardWire { Gold = 150, FirstItemId = 1, FirstItemCount = 2 }] };
         session.OnStatus(progress);
         session.View.HasProgress.Should().BeTrue();
         session.View.HighestFloor.Should().Be(10);
@@ -80,7 +79,7 @@ public sealed class TowerHudTests
         session.View.MonstersLeft.Should().Be(4);
         session.View.HighestFloor.Should().Be(10, "a push carries no progress");
 
-        using TowerChangedEvent full = new() { IsReply = true, Status = OpStatus.Conflict, Error = TowerError.Full };
+        using TowerChangedEvent full = new() { IsReply = true, Error = TowerError.Full };
         session.OnStatus(full);
         session.View.Error.Should().Be(TowerError.Full);
         session.View.Floor.Should().Be(11, "a refusal leaves the run alone");

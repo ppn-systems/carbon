@@ -4,8 +4,10 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.Presence.C2S;
 using Carbon.Contracts.Items;
@@ -18,7 +20,6 @@ using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 using Nalix.Codec.Pooling;
 using Nalix.Framework.Memory.Pools;
-using Carbon.Abstractions.Session;
 
 namespace Carbon.Handlers.Items;
 
@@ -61,15 +62,21 @@ public sealed class InventoryHandlers
                     ListInventoryReply pkt = lease.Value;
                     pkt.IsEndOfStream = false;
                     pkt.IsTerminator = false;
-                    pkt.SlotIndex = slotIndex;
-                    pkt.ItemId = (ushort)slot.ItemId;
-                    pkt.Count = slot.Quantity;
-                    pkt.Durability = slot.Durability;
-                    pkt.UpgradeLevel = slot.UpgradeLevel;
-                    pkt.FreshnessSeconds = slot.FreshnessSeconds;
-                    pkt.EnchantLines = slot.Enchantments.PackedLines;
-                    pkt.EnchantCount = slot.Enchantments.AppliedCount;
-                    pkt.Sockets = slot.Sockets.Packed;
+                    pkt.Slot = new ItemSlotWire
+                    {
+                        SlotIndex = slotIndex,
+                        Stack = new ItemStackWire
+                        {
+                            ItemId = (ushort)slot.ItemId,
+                            Quantity = slot.Quantity,
+                            Durability = slot.Durability,
+                            UpgradeLevel = slot.UpgradeLevel,
+                            EnchantLines = slot.Enchantments.PackedLines,
+                            EnchantCount = slot.Enchantments.AppliedCount,
+                            Sockets = slot.Sockets.Packed,
+                        },
+                        FreshnessSeconds = slot.FreshnessSeconds,
+                    };
                     await sender.ReplyAsync(pkt, ct).ConfigureAwait(false);
                 }
             }
@@ -83,6 +90,7 @@ public sealed class InventoryHandlers
         ListInventoryReply terminator = termLease.Value;
         terminator.IsEndOfStream = true;
         terminator.IsTerminator = true;
+        terminator.Slot = default;
         await sender.ReplyAsync(terminator, ct).ConfigureAwait(false);
     }
 

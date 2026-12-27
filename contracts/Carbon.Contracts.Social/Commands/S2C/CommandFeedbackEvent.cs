@@ -29,8 +29,4 @@ public sealed partial class CommandFeedbackEvent : PacketBase<CommandFeedbackEve
     /// <summary>Non-prose substitution arguments (identifiers, numbers, coordinates).</summary>
     [SerializeOrder(2)]
     public string[] Args { get; set; } = [];
-
-    /// <summary>Authoritative server tick when the feedback was produced.</summary>
-    [SerializeOrder(3)]
-    public ulong ServerTick { get; set; }
 }

@@ -195,10 +195,10 @@ public sealed class WindowFocusControlsTests : IDisposable
     private static IEnumerable<RectangleF> Tabs(float ox, float oy) =>
         Enumerable.Range(0, ForgeAnvilLayout.TabCount).Select(tab => ForgeAnvilLayout.GetTabRect(ox, oy, tab));
 
-    private static TraderView Trader(TraderKind kind, bool canRepair) => new(
+    private static TraderView Trader(TraderKind kind, bool canRepair) => TraderViews.Of(
         1UL, kind, 0L, DateTimeOffset.MaxValue,
-        [(ushort)StarterGameCatalog.IronSword, (ushort)StarterGameCatalog.StonePickaxe], [10, 10], [2, 2], [2, 0],
-        [(ushort)StarterGameCatalog.IronSword], [5], CanRepair: canRepair);
+        [(ushort)StarterGameCatalog.IronSword, (ushort)StarterGameCatalog.StonePickaxe], [10, 10], [2, 0],
+        [(ushort)StarterGameCatalog.IronSword], [5], canRepair: canRepair);
 
     private void OpenForge(int tab)
     {

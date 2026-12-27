@@ -51,7 +51,7 @@ public static class BuiltInCommandCatalog
         {
             if (commands[i].Descriptor.Name is "save" or "backup")
             {
-                commands[i] = new AnnouncedCommand(commands[i], deps.OutboundSink, deps.Time, () => deps.Loop.CurrentTick);
+                commands[i] = new AnnouncedCommand(commands[i], deps.OutboundSink, deps.Time);
             }
         }
 

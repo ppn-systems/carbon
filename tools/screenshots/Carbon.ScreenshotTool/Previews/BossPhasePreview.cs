@@ -32,7 +32,7 @@ internal sealed class BossPhasePreview(PreviewSeed seed) : SamplePreview(seed, S
             NetworkId = PhaseNetworkId,
             Kind = EntityKind.Monster,
             ArchetypeId = PhaseSpecies,
-            MonsterRank = (byte)MonsterRank.Boss,
+            MonsterRank = MonsterRank.Boss,
             PositionX = _place.Value.X,
             PositionY = _place.Value.Y,
             Radius = 16f,

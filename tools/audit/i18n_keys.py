@@ -132,7 +132,7 @@ def load_sources(root: str) -> dict[str, str]:
                 if f.endswith(".cs") and not f.endswith((".g.cs", ".Designer.cs")):
                     p = os.path.join(dirpath, f)
                     with open(p, encoding="utf-8", errors="replace") as fh:
-                        out[os.path.relpath(p, root)] = strip_comments(fh.read())
+                        out[os.path.relpath(p, root).replace(os.sep, "/")] = strip_comments(fh.read())
     return out
 
 
@@ -194,6 +194,15 @@ def main() -> int:
                                      f"{prefix}*{s}", where))
             else:
                 patterns.append((re.compile("^" + re.escape(prefix) + ".+$"), f"{prefix}*", where))
+        # Derived keys built by slicing a base key helper's suffix and appending another suffix
+        # (e.g. EntityNameKeys.NpcKey(spec.Name)[..^".name".Length] + ".kind" -> npc.*.kind).
+        for m in re.finditer(
+            r'\bEntityNameKeys\.NpcKey\([^)]*\)\[\s*\.\.\s*\^\s*"(\.[a-z0-9_.]+)"\.Length\s*\]\s*,\s*"(\.[a-z0-9_.]+)"',
+            text,
+        ):
+            ln = text.count("\n", 0, m.start()) + 1
+            suffix = m.group(2)
+            patterns.append((re.compile(r"^npc\.[a-z0-9_]+" + re.escape(suffix) + "$"), f"npc.*{suffix}", f"{rel}:{ln}"))
 
     def exact_ref(key: str) -> list[str]:
         refs = list(exact.get(key, []))

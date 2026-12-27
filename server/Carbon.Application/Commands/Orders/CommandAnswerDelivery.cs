@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging;
 namespace Carbon.Application.Commands.Orders;
 
 /// <summary>Sends the lines of an outcome to a connection in order, and then does what waited for the answer.</summary>
-public sealed class CommandAnswerDelivery(ICommandAnswerPort port, Func<ulong> currentTick, ILogger? logger)
+public sealed class CommandAnswerDelivery(ICommandAnswerPort port, ILogger? logger)
 {
     /// <summary>Sends <paramref name="outcome"/> to <paramref name="connectionId"/>; a failed send is logged, not thrown.</summary>
     public async Task DeliverAsync(ulong connectionId, ushort sequenceId, CommandOutcome outcome)
@@ -38,5 +38,5 @@ public sealed class CommandAnswerDelivery(ICommandAnswerPort port, Func<ulong> c
     private ValueTask SendAsync(ulong connectionId, ushort sequenceId, CommandOutcome line) =>
         line.Code == CommandFeedbackCode.None
             ? ValueTask.CompletedTask
-            : port.AnswerAsync(connectionId, sequenceId, line.Code, line.IsError, line.Args, currentTick());
+            : port.AnswerAsync(connectionId, sequenceId, line.Code, line.IsError, line.Args);
 }

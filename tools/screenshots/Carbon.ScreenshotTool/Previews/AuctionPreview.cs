@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Linq;
 using System.Numerics;
+using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Auctions.S2C;
 using Carbon.Desktop.Abstractions.Auction;
@@ -100,18 +102,17 @@ internal sealed class AuctionPreview(PreviewSeed seed) : UiPreview
         using ListAuctionsReply page = new()
         {
             Total = found == 0 ? 0 : 47,
-            ListingIds = ids,
-            Prices = prices,
-            SecondsLeft = seconds,
-            SellerNames = sellers,
-            Own = new byte[found],
-            ItemIds = items,
-            Quantities = quantities,
-            Durabilities = new float[found],
-            UpgradeLevels = levels,
-            EnchantLines = [],
-            EnchantCounts = new byte[found],
-            Sockets = [],
+            Listings =
+            [
+                .. Enumerable.Range(0, found).Select(i => new AuctionListingWire
+                {
+                    ListingId = ids[i],
+                    Price = prices[i],
+                    SecondsLeft = seconds[i],
+                    SellerName = sellers[i],
+                    Stack = new ItemStackWire { ItemId = items[i], Quantity = quantities[i], UpgradeLevel = levels[i] },
+                }),
+            ],
         };
         auction.OnPage(page);
         this.PushOwn(auction);
@@ -145,17 +146,25 @@ internal sealed class AuctionPreview(PreviewSeed seed) : UiPreview
             MinPrice = 1,
             MaxPrice = 100_000_000,
             MaxListings = 10,
-            ListingCount = (byte)listings,
-            Ids = ids,
-            Gold = gold,
-            SecondsLeft = seconds,
-            ItemIds = items,
-            Quantities = quantities,
-            Durabilities = new float[count],
-            UpgradeLevels = new byte[count],
-            EnchantLines = [],
-            EnchantCounts = new byte[count],
-            Sockets = [],
+            Listings =
+            [
+                .. Enumerable.Range(0, listings).Select(i => new OwnListingWire
+                {
+                    ListingId = ids[i],
+                    Price = gold[i],
+                    SecondsLeft = seconds[i],
+                    Stack = new ItemStackWire { ItemId = items[i], Quantity = quantities[i] },
+                }),
+            ],
+            Claims =
+            [
+                .. Enumerable.Range(listings, claims).Select(i => new AuctionClaimWire
+                {
+                    ListingId = ids[i],
+                    Gold = gold[i],
+                    Stack = new ItemStackWire { ItemId = items[i], Quantity = quantities[i] },
+                }),
+            ],
         };
         auction.OnOwnStatus(status);
     }

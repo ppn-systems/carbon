@@ -38,12 +38,7 @@ public sealed class ScheduledRainTests
         farming.Plots.Rules = s_rules;
         using FarmPlotsChangedEvent plot = new()
         {
-            TileXs = [1],
-            TileYs = [2],
-            Crops = [(byte)CropKind.Wheat],
-            PlotFlags = [0],
-            GrownSeconds = [0],
-            WateredSeconds = [0],
+            Plots = [new FarmPlotWire { TileX = 1, TileY = 2, Crop = CropKind.Wheat }],
         };
         farming.OnPlotSync(plot);
 

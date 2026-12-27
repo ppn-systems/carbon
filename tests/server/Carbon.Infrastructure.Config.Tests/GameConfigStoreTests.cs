@@ -32,12 +32,12 @@ public sealed class GameConfigStoreTests : IDisposable
         using ConfigManifestChangedEvent manifest = store.CreateManifest();
 
         manifest.ManifestVersion.Should().Be(1u);
-        manifest.Names.Should().Equal("items", "monsters");
-        manifest.Versions.Should().Equal(1u, 1u);
+        manifest.Documents.Select(static d => d.Name).Should().Equal("items", "monsters");
+        manifest.Documents.Select(static d => d.Version).Should().Equal(1u, 1u);
         string canonical = Encoding.UTF8.GetString(store.Catalog.GetUtf8("items"));
         canonical.Should().Be("[{\"id\":1,\"name\":\"stick\"}]");
-        manifest.ContentHashes[0].Should().Be(ConfigContentHash.Compute(Encoding.UTF8.GetBytes(canonical)));
-        manifest.ByteLengths[0].Should().Be(canonical.Length);
+        manifest.Documents[0].ContentHash.Should().Be(ConfigContentHash.Compute(Encoding.UTF8.GetBytes(canonical)));
+        manifest.Documents[0].ByteLength.Should().Be(canonical.Length);
     }
 
     [Fact]
@@ -214,8 +214,8 @@ public sealed class GameConfigStoreTests : IDisposable
         List<FetchConfigDocumentsReply> sent = [];
 
         using ConfigManifestChangedEvent manifest = store.CreateManifest();
-        manifest.Names.Should().Equal("items");
-        manifest.ContentHashes.Should().HaveCount(1);
+        manifest.Documents.Select(static d => d.Name).Should().Equal("items");
+        manifest.Documents.Should().HaveCount(1);
         store.Catalog.Contains("loot").Should().BeTrue("the server itself still uses it");
         (await Handle(store, 1, sent, "loot")).Should().Be(ConfigRequestStatus.UnknownName);
         sent.Should().BeEmpty();

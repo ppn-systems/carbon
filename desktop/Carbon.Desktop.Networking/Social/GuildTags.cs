@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Contracts.Social.Guilds;
 using Carbon.Contracts.Social.Guilds.S2C;
 
 namespace Carbon.Desktop.Networking.Social;
@@ -18,22 +19,20 @@ internal sealed class GuildTags
     /// <summary>Takes pushed tags.</summary>
     public void TakeLocked(GuildTagsChangedEvent pkt)
     {
-        string[] names = pkt.Names ?? [];
         if (pkt.Replace)
         {
             _tags.Clear();
         }
 
-        for (int i = 0; i < names.Length; i++)
+        foreach (GuildTagWire row in pkt.Tags ?? [])
         {
-            string tag = Column.At(pkt.Tags, i, string.Empty) ?? string.Empty;
-            if (tag.Length == 0)
+            if (string.IsNullOrEmpty(row.Tag))
             {
-                _ = _tags.Remove(names[i] ?? string.Empty);
+                _ = _tags.Remove(row.Name ?? string.Empty);
             }
-            else if (!string.IsNullOrEmpty(names[i]))
+            else if (!string.IsNullOrEmpty(row.Name))
             {
-                _tags[names[i]] = tag;
+                _tags[row.Name] = row.Tag;
             }
         }
     }
