@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Items.Rift;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
@@ -216,8 +217,8 @@ internal static class WorldSeams
 
     internal static float DetectionScaleAt(this AuthoritativeWorld world, Vector2 position) => world.Features.Rain.DetectionScaleAt(position);
 
-    internal static void BeginRift(this AuthoritativeWorld world, int zone, long partyId, IReadOnlyList<Guid> arrived) =>
-        world.Features.RiftAdmission!.BeginRift(zone, partyId, arrived);
+    internal static void BeginRift(this AuthoritativeWorld world, int zone, RiftGroup group, IReadOnlyList<Guid> arrived) =>
+        world.Features.RiftAdmission!.BeginRift(zone, group, arrived);
 
     internal static bool IsFreeForWar(this AuthoritativeWorld world, ulong connectionId) => world.Features.WarReadiness.IsFreeForWar(connectionId);
 

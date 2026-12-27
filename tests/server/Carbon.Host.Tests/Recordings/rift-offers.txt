@@ -3,102 +3,110 @@ Solo: Query 0
   <- reply: Status=Ok, IsReply=True, MaxTier=1
      at An=skyhaven Binh=skyhaven Solo=skyhaven
 Solo: Open 1
-  <- reply: Status=Forbidden, Error=NotLeader, IsReply=True
-     at An=skyhaven Binh=skyhaven Solo=skyhaven
+  -> Solo Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, MemberCount=1, Member0=Solo
+  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, MemberCount=1, Member0=Solo
+     at An=skyhaven Binh=skyhaven Solo=skyhaven[Fortified+Bodyguards]
 Solo: Agree 0
-  <- reply: Status=Invalid, Error=InvalidRequest, IsReply=True
-     at An=skyhaven Binh=skyhaven Solo=skyhaven
+  <- reply: Status=Ok, IsReply=True
+     at An=skyhaven Binh=skyhaven Solo=rift[Fortified+Bodyguards]
 Solo: Decline 0
   <- reply: Status=Invalid, Error=InvalidRequest, IsReply=True
-     at An=skyhaven Binh=skyhaven Solo=skyhaven
+     at An=skyhaven Binh=skyhaven Solo=rift[Fortified+Bodyguards]
 Solo: Leave 0
-  <- reply: Status=Invalid, Error=InvalidRequest, IsReply=True
-     at An=skyhaven Binh=skyhaven Solo=skyhaven
+  <- reply: Status=Ok, IsReply=True
+     at An=skyhaven Binh=skyhaven Solo=rift[Fortified+Bodyguards]
 Binh: Open 1
   <- reply: Status=Forbidden, Error=NotLeader, IsReply=True
-     at An=skyhaven Binh=skyhaven Solo=skyhaven
+     at An=skyhaven Binh=skyhaven Solo=rift[Fortified+Bodyguards]
 An: 9 0
   <- reply: Status=Invalid, Error=InvalidRequest, IsReply=True
-     at An=skyhaven Binh=skyhaven Solo=skyhaven
+     at An=skyhaven Binh=skyhaven Solo=rift[Fortified+Bodyguards]
 An: Open 0
   <- reply: Status=Invalid, Error=InvalidRequest, IsReply=True
-     at An=skyhaven Binh=skyhaven Solo=skyhaven
+     at An=skyhaven Binh=skyhaven Solo=rift[Fortified+Bodyguards]
 An: Open 21
   <- reply: Status=Invalid, Error=InvalidRequest, IsReply=True
-     at An=skyhaven Binh=skyhaven Solo=skyhaven
+     at An=skyhaven Binh=skyhaven Solo=rift[Fortified+Bodyguards]
 An: Open 2
   <- reply: Status=Conflict, Error=TierLocked, IsReply=True
-     at An=skyhaven Binh=skyhaven Solo=skyhaven
+     at An=skyhaven Binh=skyhaven Solo=rift[Fortified+Bodyguards]
   <- wrong npc: Status=Invalid, Error=InvalidRequest, IsReply=True
-     at An=skyhaven Binh=skyhaven Solo=skyhaven
+     at An=skyhaven Binh=skyhaven Solo=rift[Fortified+Bodyguards]
 An: Open 1
   <- reply: Status=OutOfRange, Error=OutOfRange, IsReply=True
-     at An=skyhaven Binh=skyhaven Solo=skyhaven
+     at An=skyhaven Binh=skyhaven Solo=rift[Fortified+Bodyguards]
 Binh: to overworld
 Binh: Query 0
   <- reply: Status=Invalid, Error=InvalidRequest, IsReply=True
-     at An=skyhaven Binh=overworld Solo=skyhaven
+     at An=skyhaven Binh=overworld Solo=rift[Fortified+Bodyguards]
 An: Open 1
-  <- reply: Status=Conflict, Error=NotEnoughMembers, IsReply=True
-     at An=skyhaven Binh=overworld Solo=skyhaven
+  -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Volatile, SecondModifier=Fortified, SecondsLeft=3, MaxTier=1, MemberCount=1, Member0=An
+  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Volatile, SecondModifier=Fortified, SecondsLeft=3, MaxTier=1, MemberCount=1, Member0=An
+     at An=skyhaven[Volatile+Fortified] Binh=overworld Solo=rift[Fortified+Bodyguards]
+An: Decline 0
+  -> An Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
+  .. An RiftCancelled 
+  <- reply: Status=Ok, IsReply=True, Phase=Ended, EndReason=Cancelled
+     at An=skyhaven[Volatile+Fortified] Binh=overworld Solo=rift[Fortified+Bodyguards]
 Binh: to skyhaven
 An: Open 1
   <- reply: Status=Forbidden, Error=InvalidRequest, IsReply=True
-     at An=skyhaven Binh=skyhaven Solo=skyhaven
+     at An=skyhaven[Volatile+Fortified] Binh=skyhaven Solo=rift[Fortified+Bodyguards]
 An: Query 0
   <- reply: Status=Ok, IsReply=True, MaxTier=1
-     at An=skyhaven Binh=skyhaven Solo=skyhaven
+     at An=skyhaven[Volatile+Fortified] Binh=skyhaven Solo=rift[Fortified+Bodyguards]
 An: Query 0
   <- reply: Status=Conflict, Error=Unavailable, IsReply=True
-     at An=skyhaven Binh=skyhaven Solo=skyhaven
+     at An=skyhaven[Volatile+Fortified] Binh=skyhaven Solo=rift[Fortified+Bodyguards]
 An: Open 1
   <- reply: Status=Conflict, Error=Unavailable, IsReply=True
-     at An=skyhaven Binh=skyhaven Solo=skyhaven
+     at An=skyhaven[Volatile+Fortified] Binh=skyhaven Solo=rift[Fortified+Bodyguards]
 An: Open 1
   <- reply: Status=Conflict, Error=Unavailable, IsReply=True
-     at An=skyhaven Binh=skyhaven Solo=skyhaven
+     at An=skyhaven[Volatile+Fortified] Binh=skyhaven Solo=rift[Fortified+Bodyguards]
 An: Open 1
   .. Binh RiftOffered An
-  -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, MemberCount=2, AgreedMask=1, Member0=An, Member1=Binh
-  -> Binh Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=1, MemberCount=2, AgreedMask=1, Member0=An, Member1=Binh
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, MemberCount=2, AgreedMask=1, Member0=An, Member1=Binh
-     at An=skyhaven[Fortified+Bodyguards] Binh=skyhaven[Fortified+Bodyguards] Solo=skyhaven
+  -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Volatile, SecondModifier=Fortified, SecondsLeft=3, MaxTier=1, MemberCount=2, AgreedMask=1, Member0=An, Member1=Binh
+  -> Binh Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Volatile, SecondModifier=Fortified, SecondsLeft=3, MaxTier=1, SelfIndex=1, MemberCount=2, AgreedMask=1, Member0=An, Member1=Binh
+  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Volatile, SecondModifier=Fortified, SecondsLeft=3, MaxTier=1, MemberCount=2, AgreedMask=1, Member0=An, Member1=Binh
+     at An=skyhaven[Volatile+Fortified] Binh=skyhaven[Volatile+Fortified] Solo=rift[Fortified+Bodyguards]
 An: Open 1
   <- reply: Status=Conflict, Error=InvalidRequest, IsReply=True
-     at An=skyhaven[Fortified+Bodyguards] Binh=skyhaven[Fortified+Bodyguards] Solo=skyhaven
+     at An=skyhaven[Volatile+Fortified] Binh=skyhaven[Volatile+Fortified] Solo=rift[Fortified+Bodyguards]
 Binh: Agree 0
   <- reply: Status=Forbidden, Error=InvalidRequest, IsReply=True
-     at An=skyhaven[Fortified+Bodyguards] Binh=skyhaven[Fortified+Bodyguards] Solo=skyhaven
+     at An=skyhaven[Volatile+Fortified] Binh=skyhaven[Volatile+Fortified] Solo=rift[Fortified+Bodyguards]
 Binh: Decline 0
   -> An Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
   .. An RiftCancelled 
   -> Binh Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
   .. Binh RiftCancelled 
   <- reply: Status=Ok, IsReply=True, Phase=Ended, EndReason=Cancelled
-     at An=skyhaven[Fortified+Bodyguards] Binh=skyhaven[Fortified+Bodyguards] Solo=skyhaven
+     at An=skyhaven[Volatile+Fortified] Binh=skyhaven[Volatile+Fortified] Solo=rift[Fortified+Bodyguards]
 An: Open 1
   .. Binh RiftOffered An
-  -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, MemberCount=2, AgreedMask=1, Member0=An, Member1=Binh
-  -> Binh Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=1, MemberCount=2, AgreedMask=1, Member0=An, Member1=Binh
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, MemberCount=2, AgreedMask=1, Member0=An, Member1=Binh
-     at An=skyhaven[Fortified+Bodyguards] Binh=skyhaven[Fortified+Bodyguards] Solo=skyhaven
+  -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Volatile, SecondModifier=Fortified, SecondsLeft=3, MaxTier=1, MemberCount=2, AgreedMask=1, Member0=An, Member1=Binh
+  -> Binh Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Volatile, SecondModifier=Fortified, SecondsLeft=3, MaxTier=1, SelfIndex=1, MemberCount=2, AgreedMask=1, Member0=An, Member1=Binh
+  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Volatile, SecondModifier=Fortified, SecondsLeft=3, MaxTier=1, MemberCount=2, AgreedMask=1, Member0=An, Member1=Binh
+     at An=skyhaven[Volatile+Fortified] Binh=skyhaven[Volatile+Fortified] Solo=rift[Fortified+Bodyguards]
 Binh: Agree 0
   <- reply: Status=Ok, IsReply=True
-     at An=rift[Fortified+Bodyguards] Binh=rift[Fortified+Bodyguards] Solo=skyhaven
+     at An=rift[Volatile+Fortified] Binh=rift[Volatile+Fortified] Solo=rift[Fortified+Bodyguards]
 tick 1
-  -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=120, MemberCount=2, Member0=An, Member1=Binh
-  -> Binh Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=120, SelfIndex=1, MemberCount=2, Member0=An, Member1=Binh
+  -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Volatile, SecondModifier=Fortified, Room=1, MonstersLeft=5, SecondsLeft=120, MemberCount=2, Member0=An, Member1=Binh
+  -> Binh Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Volatile, SecondModifier=Fortified, Room=1, MonstersLeft=5, SecondsLeft=120, SelfIndex=1, MemberCount=2, Member0=An, Member1=Binh
+  -> Solo Status=Ok, Phase=Ended, EndReason=Left, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, SecondsLeft=120, MemberCount=1, AwayMask=1, Member0=Solo
 An: Leave 0
   <- reply: Status=Ok, IsReply=True
-     at An=rift[Fortified+Bodyguards] Binh=rift[Fortified+Bodyguards] Solo=skyhaven
+     at An=rift[Volatile+Fortified] Binh=rift[Volatile+Fortified] Solo=skyhaven[Fortified+Bodyguards]
 tick 3
-  -> An Status=Ok, Phase=Ended, EndReason=Left, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=120, MemberCount=2, AwayMask=1, Member0=An, Member1=Binh
-  -> Binh Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=120, SelfIndex=1, MemberCount=2, AwayMask=1, Member0=An, Member1=Binh
+  -> An Status=Ok, Phase=Ended, EndReason=Left, Tier=1, Level=10, FirstModifier=Volatile, SecondModifier=Fortified, Room=1, MonstersLeft=5, SecondsLeft=120, MemberCount=2, AwayMask=1, Member0=An, Member1=Binh
+  -> Binh Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Volatile, SecondModifier=Fortified, Room=1, MonstersLeft=5, SecondsLeft=120, SelfIndex=1, MemberCount=2, AwayMask=1, Member0=An, Member1=Binh
 Binh: Leave 0
   <- reply: Status=Ok, IsReply=True
-     at An=skyhaven[Fortified+Bodyguards] Binh=rift[Fortified+Bodyguards] Solo=skyhaven
+     at An=skyhaven[Volatile+Fortified] Binh=rift[Volatile+Fortified] Solo=skyhaven[Fortified+Bodyguards]
 tick 5
-  -> Binh Status=Ok, Phase=Ended, EndReason=Left, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=120, SelfIndex=1, MemberCount=2, AwayMask=3, Member0=An, Member1=Binh
+  -> Binh Status=Ok, Phase=Ended, EndReason=Left, Tier=1, Level=10, FirstModifier=Volatile, SecondModifier=Fortified, Room=1, MonstersLeft=5, SecondsLeft=120, SelfIndex=1, MemberCount=2, AwayMask=3, Member0=An, Member1=Binh
 == 2: everyone agrees
 An: Open 1
   .. Binh RiftOffered An
