@@ -31,8 +31,7 @@ internal sealed class BagCraft(CraftingVenueQuery venues, WorldTables tables, IW
         ArgumentNullException.ThrowIfNull(recipe);
         crafted = 0;
 
-        // recipes.json rules: the station must be nearby; character level gates both unlock and skill (no crafting
-        // skills are tracked yet, so the character level stands in for the recipe's skill level).
+        // recipes.json rules: the station must be nearby; no level locks a recipe (ADR-080).
         if (!venues.IsCraftingStationAvailable(recipe.Station, position))
         {
             return OpStatus.OutOfRange;
@@ -40,7 +39,7 @@ internal sealed class BagCraft(CraftingVenueQuery venues, WorldTables tables, IW
 
         ItemRules rules = tables.ItemRules;
         CraftingCheckout? checkout = tables.Checkout;
-        CraftContext context = new(recipe.Station, ushort.MaxValue, ushort.MaxValue);
+        CraftContext context = new(recipe.Station);
         int bagLimit = Math.Min(PlayerInventoryLayout.BagLimit, state.Inventory.Capacity);
         ChestReach reach = default;
         if (storage is not null)

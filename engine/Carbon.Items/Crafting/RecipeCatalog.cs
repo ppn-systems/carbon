@@ -83,11 +83,6 @@ public sealed class RecipeCatalog
                 throw new InvalidDataException($"Recipe #{i} must have a non-zero id and a code.");
             }
 
-            if (definition.UnlockLevel < 0 || definition.SkillLevel < 0)
-            {
-                throw new InvalidDataException($"Recipe '{definition.Code}' has negative unlockLevel/skillLevel.");
-            }
-
             if (definition.Ingredients.Count == 0 || definition.Outputs.Count == 0)
             {
                 throw new InvalidDataException($"Recipe '{definition.Code}' needs at least one ingredient and one output.");
@@ -123,9 +118,6 @@ public sealed class RecipeCatalog
                 outputs[0],
                 Byproducts: outputs.Length > 1 ? outputs[1..] : null,
                 Station: definition.Station,
-                UnlockLevel: definition.UnlockLevel,
-                Skill: definition.Skill,
-                SkillLevel: definition.SkillLevel,
                 Code: definition.Code);
 
             if (!byCode.TryAdd(definition.Code, recipe))

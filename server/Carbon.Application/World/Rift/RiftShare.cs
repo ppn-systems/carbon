@@ -10,10 +10,11 @@ using Carbon.Economy.Currency;
 namespace Carbon.Application.World.Rift;
 
 /// <summary>A member's gold of a won run: into the purse, or owed until there is one with room (ADR-106 D6, ADR-120).</summary>
-internal sealed class RiftShare(RiftPayouts payouts, RewardDelivery delivery, ICharacterChanges characters, WorldChatService notices)
+internal sealed class RiftShare(
+    RiftPayouts payouts, RiftLedger ledger, RewardDelivery delivery, ICharacterChanges characters, WorldChatService notices)
 {
     /// <summary>Keeps the gold of a member who is not here.</summary>
-    public void Owe(Guid characterId, long gold) => payouts.Owe(characterId, gold);
+    public void Owe(Guid characterId, long gold) => payouts.Owe(characterId, gold, ledger);
 
     /// <summary>Pays a member who is here. Call under the world lock.</summary>
     /// <returns>The gold that went into the purse now.</returns>
@@ -28,7 +29,7 @@ internal sealed class RiftShare(RiftPayouts payouts, RewardDelivery delivery, IC
         // ADR-120: with no room the gold waits, like that of an absent member.
         if (!delivery.TryPay(state, gold, 0L, CurrencyReason.Rift))
         {
-            payouts.Owe(characterId, gold);
+            payouts.Owe(characterId, gold, ledger);
             return 0L;
         }
 

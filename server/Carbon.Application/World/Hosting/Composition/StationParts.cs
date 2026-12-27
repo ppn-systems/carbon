@@ -4,7 +4,6 @@ using Carbon.Application.World.Caverns;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Smelting;
 using Carbon.Application.World.Storage;
-using Carbon.Application.World.Treasure;
 using Carbon.Economy.Trading;
 
 namespace Carbon.Application.World.Hosting.Composition;
@@ -16,7 +15,6 @@ internal sealed class StationParts
     {
         // Read at each call: a reload of the game data swaps the configuration.
         int StageOf(ulong power) => built.Character.ProgressionService.Config.StagePower.GetEquivalentStage(power);
-        this.TreasureLedger = new TreasureHuntLedger(built.Gate, built.Dependencies.TreasureStore);
         this.SaveTurns = new Persistence.FlushTurns();
         TraderBook traderBook = new(built.Ground.Entropy.TraderStockKey);
         TraderStockMessage traderStockMessage = new(traderBook, built.Ground.Outbound, built.Ground.Time);
@@ -101,8 +99,6 @@ internal sealed class StationParts
     internal TradeService Trade { get; }
 
     internal TraderSalesLedger TraderSales { get; }
-
-    internal TreasureHuntLedger TreasureLedger { get; }
 
     /// <summary>Gets the turns every save of this world runs in.</summary>
     internal Persistence.FlushTurns SaveTurns { get; }

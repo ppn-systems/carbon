@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Rendering.World.Actors.Motion;
+using Carbon.Desktop.Rendering.World.Festivals;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -37,6 +38,10 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, FigureAnimato
     private const string WalkClip = "walk";
 
     private readonly HeldTip _rodTip = new();
+    private readonly HeadSeat _headSeat = new(FestivalHat.BrimShare);
+
+    /// <summary>Gets where the head of the last figure drawn carries a hat, or <see langword="null"/>.</summary>
+    public Vector2? HeadSeat => _headSeat.Position;
 
     public void Draw(
         GeometryBatch batch,
@@ -50,6 +55,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, FigureAnimato
         bool isNight,
         BodySigns signs)
     {
+        _headSeat.Clear();
         if (remote.Kind == EntityKind.Projectile)
         {
             ProjectileRenderer.Draw(batch, in remote, lights, animTime, new ShotSettings(plain, feel.ReduceFlashes, feel.ReduceMotion));
@@ -381,6 +387,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, FigureAnimato
                     reduceFlashes: feel.ReduceFlashes,
                     heldTipAngle: body.TipAngle,
                     heldTip: _rodTip,
+                    headSeat: _headSeat,
                     heldBend: body.Pose.Bend);
                 if (remote.Kind == EntityKind.Monster && !arriving)
                 {

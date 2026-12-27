@@ -18,15 +18,6 @@ public sealed record RecipeDefinition
     /// <summary>Gets the required station.</summary>
     public CraftingStation Station { get; set; }
 
-    /// <summary>Gets the minimum character level.</summary>
-    public int UnlockLevel { get; set; }
-
-    /// <summary>Gets the gating skill.</summary>
-    public CraftingSkill Skill { get; set; }
-
-    /// <summary>Gets the minimum skill level.</summary>
-    public int SkillLevel { get; set; }
-
     /// <summary>Gets the consumed ingredients.</summary>
     public IReadOnlyList<RecipeItemAmount> Ingredients { get; set; } = [];
 
