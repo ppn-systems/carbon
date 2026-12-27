@@ -84,7 +84,7 @@ public sealed class GameplayCommandSenderTests
 
         transport.Sent.Should().Equal(
             new Sent("tcp", null, null, $"allocate {PointAllocationKind.Skill} 12 3"),
-            new Sent("tcp", null, null, "respec 0"),
+            new Sent("tcp", null, null, "respec"),
             new Sent("tcp", null, null, "portal alpine_peaks 5 6"));
     }
 
