@@ -38,9 +38,8 @@ internal sealed class ActVoice(GameAudio audio)
             return false;
         }
 
-        // A leap of more than a tile is no walk: the hero was put somewhere else.
         Vector2 moved = now.Position - before.Position;
-        bool walking = dt > 0f && moved.LengthSquared() <= tileSize * tileSize && ActorGait.IsDrawnWalking(moved / dt);
+        bool walking = dt > 0f && !Stride.IsLeap(moved.Length(), tileSize) && ActorGait.IsDrawnWalking(moved / dt);
         return ActPicture.IsShown(action.Kind, walking, now.Aboard || now.Mount != 0 || now.Swim != SwimState.Walking);
     }
 }

@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Identity;
@@ -62,6 +64,13 @@ public sealed class FrameMakesNoGroundTests
         _ = new WorldSoundProbe().Read(session, new HudUiState(), Vector2.Zero, night: false, rain: 0f);
         world.Chunks.ActiveCount.Should().Be(loaded, "the sounds of steps");
 
+        // Others beyond the edge: one on foot, one with a horse in hand, one with a boat.
+        Vector2 beyond = hero + new Vector2(2f * tile, 0f);
+        session.Inner.RemoteEntities.Returns([Passer(2, beyond, 0), Passer(3, beyond, 440), Passer(4, beyond, 403)]);
+        new WorldSoundProbe().Read(session, new HudUiState(), hero, night: false, rain: 0f).Passers.Length.Should().Be(3);
+        world.Chunks.ActiveCount.Should().Be(loaded, "the sounds of others");
+        session.Inner.RemoteEntities.Returns([]);
+
         new WorldSceneTelemetry().Update(
             Substitute.For<IGameWindow>(), session, Substitute.For<ICharacterProfile>(), art: null, Chunk2D.Size, 8);
         world.Chunks.ActiveCount.Should().Be(loaded, "the telemetry of the hero's tile");
@@ -77,4 +86,7 @@ public sealed class FrameMakesNoGroundTests
         _ = new InteractionController(session).Refresh();
         world.Chunks.ActiveCount.Should().Be(loaded, "the key hints");
     }
+
+    private static RemoteEntityView Passer(ulong id, Vector2 at, ushort held) =>
+        new(id, EntityKind.Player, "other", at, Vector2.Zero, 8f, 100f, 100f, EquippedWeaponId: held);
 }

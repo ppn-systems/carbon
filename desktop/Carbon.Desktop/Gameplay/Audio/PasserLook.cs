@@ -56,7 +56,7 @@ internal sealed class PasserLook
             aboard,
             (remote.MaxHealth > 0f && remote.CurrentHealth <= 0f) || remote.JumpHeight > 0.01f,
             aboard ? default : world.Water.GetSwimStateAt(remote.Position),
-            world.Chunks.LoadTile(tileX, tileY).Biome,
+            world.Ground.PeekTile(tileX, tileY).Biome,
             WorldSoundProbe.FloorAt(world.Buildings, tileX, tileY));
     }
 

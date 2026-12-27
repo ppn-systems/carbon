@@ -12,7 +12,6 @@ namespace Carbon.Desktop.Audio;
 internal sealed class HeroMovementVoice(GameAudio audio)
 {
     private const float StrokeSeconds = 0.85f;
-    private const float StillUnits = 0.01f;
 
     private Stride _stride;
     private RidingCall _call;
@@ -40,13 +39,12 @@ internal sealed class HeroMovementVoice(GameAudio audio)
 
         float moved = Vector2.Distance(now.Position, before.Position);
 
-        // A leap of more than a tile is no walk: the hero was put somewhere else.
-        if (moved > tileSize)
+        if (Stride.IsLeap(moved, tileSize))
         {
             return;
         }
 
-        if (moved <= StillUnits || dead)
+        if (Stride.IsStill(moved) || dead)
         {
             this.Forget();
         }

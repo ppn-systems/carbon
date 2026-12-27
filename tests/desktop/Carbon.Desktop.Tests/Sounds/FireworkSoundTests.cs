@@ -44,4 +44,18 @@ public sealed class FireworkSoundTests
 
         harness.Sound.Started.Should().ContainSingle().Which.Should().StartWith("firework_burst");
     }
+
+    [Fact]
+    public void A_show_found_after_its_bursts_is_silent()
+    {
+        SoundHarness harness = new();
+        harness.World.Fireworks = new[]
+        {
+            new FireworkView(Vector2.Zero, 1, FireworkView.RiseSeconds + 0.5f, 3),
+            new FireworkView(Vector2.Zero, 1, 2.3f, 4),
+        };
+        harness.Run(1f);
+
+        harness.Sound.Started.Should().BeEmpty();
+    }
 }

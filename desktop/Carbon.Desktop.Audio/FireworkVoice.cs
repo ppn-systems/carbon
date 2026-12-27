@@ -6,11 +6,13 @@ using Carbon.Desktop.Abstractions.World.Seasons;
 namespace Carbon.Desktop.Audio;
 
 /// <summary>
-/// Fireworks, each heard to rise and to burst once, at any frame rate. One found high in the sky is not heard to rise.
+/// Fireworks, each heard to rise and to burst once, at any frame rate. One found high in the sky is not heard to rise, and
+/// one found after its burst is not heard at all: a show already in the sky does not sound at once on arrival.
 /// </summary>
 internal sealed class FireworkVoice(GameAudio audio)
 {
     private const float LatestRise = 0.3f;
+    private const float LatestBurst = FireworkView.RiseSeconds + 0.3f;
 
     private uint _rose;
     private uint _burst;
@@ -36,7 +38,10 @@ internal sealed class FireworkVoice(GameAudio audio)
             if (shot.Number > _burst && shot.AgeSeconds >= FireworkView.RiseSeconds)
             {
                 burst = Math.Max(burst, shot.Number);
-                audio.PlayAt(AudioCueIds.FireworkBurst, shot.Position);
+                if (shot.AgeSeconds <= LatestBurst)
+                {
+                    audio.PlayAt(AudioCueIds.FireworkBurst, shot.Position);
+                }
             }
         }
 

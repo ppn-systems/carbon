@@ -13,15 +13,21 @@ internal struct Stride
     private bool _walking;
     private float _walked;
 
+    /// <summary>Gets whether the way of one frame is too far for a walk: they were put somewhere else.</summary>
+    public static bool IsLeap(float moved, float tileSize) => moved > tileSize;
+
+    /// <summary>Gets whether the way of one frame is none at all.</summary>
+    public static bool IsStill(float moved) => moved <= StillUnits;
+
     /// <summary>Takes the way gone in a frame and says whether a step fell.</summary>
     public bool Take(float moved, float length, float tileSize)
     {
-        if (moved > tileSize)
+        if (IsLeap(moved, tileSize))
         {
             return false;
         }
 
-        if (moved <= StillUnits)
+        if (IsStill(moved))
         {
             this.Reset();
             return false;
