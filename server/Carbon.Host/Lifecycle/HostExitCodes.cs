@@ -16,7 +16,7 @@ internal static class HostExitCodes
         HostExitCode.Refused => "A setting, an argument or a config file the server does not accept; the message names it",
         HostExitCode.WorldInUse => "The local world is open in another game",
         HostExitCode.SchemaMismatch => "The database has another schema version",
-        HostExitCode.TerrainMismatch => "The database holds a world with another seed, frequency, tile size or generator",
+        HostExitCode.TerrainMismatch => "The database holds a world with another seed, frequency, tile size, generator or generator version",
         HostExitCode.SaveFailed => "The final save failed",
         HostExitCode.PortTaken => "A TCP, UDP or WebSocket port is taken; the log names it and its setting",
         _ => throw new ArgumentOutOfRangeException(nameof(code), code, "Not a code of the host."),
