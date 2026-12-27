@@ -66,6 +66,59 @@ public sealed class GemBalanceTests(ITestOutputHelper output)
         over.Should().BeEmpty("ADR-093 D5");
     }
 
+    // What the simulation reads from the gems: their effect on kill speed and survival is held by the test above.
+    private static readonly GemStat[] s_simulated =
+    [
+        GemStat.DamagePercent, GemStat.AttackSpeedPercent, GemStat.CritChancePercent, GemStat.CritDamagePercent,
+        GemStat.ExecuteDamagePercent, GemStat.ThornsPercent, GemStat.MaxHealthPercent, GemStat.ArmorPercent,
+    ];
+
+    private static readonly (GemStat Stat, float Bound)[] s_bounded =
+    [
+        (GemStat.MaxManaPercent, 32f),
+        (GemStat.StaminaRegenPercent, 24f),
+        (GemStat.HealthRegenPercent, 8f),
+        (GemStat.StaminaCostPercent, 4f),
+        (GemStat.MoveSpeedPercent, 6f),
+        (GemStat.BurnWardPercent, 32f),
+        (GemStat.PoisonWardPercent, 32f),
+        (GemStat.FrostWardPercent, 32f),
+        (GemStat.DurabilityLossPercent, 12f),
+    ];
+
+    /// <summary>ADR-198 D6: the fighting stats the simulation does not read have a bound each on what a full kit gives.</summary>
+    [Fact]
+    public void AFullKit_OfAStatTheSimulationDoesNotRead_StaysWithinItsBound()
+    {
+        foreach ((GemStat stat, float bound) in s_bounded)
+        {
+            FullKit(stat).Should().BeGreaterThan(0f).And.BeLessThanOrEqualTo(bound, "{0}", stat);
+        }
+    }
+
+    [Fact]
+    public void EveryStat_IsSimulated_Bounded_OrAGainWithoutACap()
+    {
+        GemStat[] gains = [GemStat.PowerGainPercent, GemStat.PotentialGainPercent, GemStat.GoldGainPercent];
+
+        s_simulated.Concat(s_bounded.Select(b => b.Stat)).Concat(gains).Order()
+            .Should().Equal(Enum.GetValues<GemStat>().Where(s => s != GemStat.None).Order());
+    }
+
+    // Two weapon sockets and eight armour sockets, all of the highest level of whichever kind gives the most of the stat.
+    private static float FullKit(GemStat stat)
+    {
+        GemCatalog gems = BalanceContent.LoadFromDirectory(RepositoryPaths.ConfigDirectory).Economy.ItemRules.Gems;
+        float Most(bool inWeapon) => Enum.GetValues<GemKind>()
+            .Select(kind => gems.GetEffect(Gem.Of(kind, Gem.Levels), inWeapon))
+            .Where(effect => effect.Stat == stat)
+            .Select(effect => effect.Value)
+            .DefaultIfEmpty(0f)
+            .Max();
+
+        return (2f * Most(inWeapon: true)) + (8f * Most(inWeapon: false));
+    }
+
     private static List<(int Slot, int Socket)> Sockets(BalanceContent content, CharacterLoadout hero)
     {
         List<(int Slot, int Socket)> sockets = [];

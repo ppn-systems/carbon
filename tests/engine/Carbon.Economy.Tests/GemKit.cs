@@ -16,7 +16,7 @@ internal static class GemKit
 
     public static uint Id(string code) => Economy.Items.ResolveId(code);
 
-    public static uint GemId(GemKind kind, int level) => Gem.Of(kind, level).ItemId;
+    public static uint GemId(GemKind kind, int level) => Economy.ItemRules.Gems.ItemOf(Gem.Of(kind, level));
 
     public static InventoryContainer Bag(params (int Slot, ItemSlot Item)[] items)
     {

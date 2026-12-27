@@ -60,11 +60,11 @@ public sealed class ChangedControlTests : IDisposable
         uint piece = (uint)Enumerable.Range(1, 2000).First(i => items.Rules.Gems.GetSocketCount((uint)i) > 0);
         Gem gem = new(1);
         _world.Inventory[0] = new ItemSlot(piece, 1);
-        _world.Inventory[1] = new ItemSlot(gem.ItemId, 1);
+        _world.Inventory[1] = new ItemSlot(items.Rules.Gems.ItemOf(gem), 1);
         _forge.SocketMode = true;
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
         _ = _forge.Click(Centre(ForgeAnvilLayout.GetGearCellRect(ox, oy, 0)), _world, Width, Height);
-        _ = this.ClickForge(SocketLayout.GemRect(ox, oy, gem));
+        _ = this.ClickForge(SocketLayout.KindRect(ox, oy, gem.Kind));
         _forge.Update(LaterSeconds, _world);
         this.ClickForge(ForgeAnvilLayout.GetForgeButtonRect(ox, oy))!.Action.Should().Be(SocketAction.Insert);
 
@@ -150,7 +150,7 @@ public sealed class ChangedControlTests : IDisposable
         _world.Inner.Items.Returns(items);
         uint piece = (uint)Enumerable.Range(1, 2000).First(i => items.Rules.Gems.GetSocketCount((uint)i) > 0);
         _world.Inventory[0] = new ItemSlot(piece, 1);
-        _world.Inventory[1] = new ItemSlot(new Gem(1).ItemId, 1);
+        _world.Inventory[1] = new ItemSlot(items.Rules.Gems.ItemOf(new Gem(1)), 1);
         HudUiState state = new();
         using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
             Substitute.For<IVectorArtLibrary>(), state);

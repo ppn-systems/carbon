@@ -2389,6 +2389,174 @@
       "file": "items/amethyst_3.cvg.json"
     },
     {
+      "itemId": 510,
+      "id": "citrine_1",
+      "displayName": "Citrine I",
+      "tier": 3,
+      "accentColor": "#F97316",
+      "file": "items/citrine_1.cvg.json"
+    },
+    {
+      "itemId": 511,
+      "id": "citrine_2",
+      "displayName": "Citrine II",
+      "tier": 4,
+      "accentColor": "#F97316",
+      "file": "items/citrine_2.cvg.json"
+    },
+    {
+      "itemId": 512,
+      "id": "citrine_3",
+      "displayName": "Citrine III",
+      "tier": 5,
+      "accentColor": "#F97316",
+      "file": "items/citrine_3.cvg.json"
+    },
+    {
+      "itemId": 513,
+      "id": "aquamarine_1",
+      "displayName": "Aquamarine I",
+      "tier": 3,
+      "accentColor": "#22D3EE",
+      "file": "items/aquamarine_1.cvg.json"
+    },
+    {
+      "itemId": 514,
+      "id": "aquamarine_2",
+      "displayName": "Aquamarine II",
+      "tier": 4,
+      "accentColor": "#22D3EE",
+      "file": "items/aquamarine_2.cvg.json"
+    },
+    {
+      "itemId": 515,
+      "id": "aquamarine_3",
+      "displayName": "Aquamarine III",
+      "tier": 5,
+      "accentColor": "#22D3EE",
+      "file": "items/aquamarine_3.cvg.json"
+    },
+    {
+      "itemId": 516,
+      "id": "pearl_1",
+      "displayName": "Pearl I",
+      "tier": 3,
+      "accentColor": "#E2E8F0",
+      "file": "items/pearl_1.cvg.json"
+    },
+    {
+      "itemId": 517,
+      "id": "pearl_2",
+      "displayName": "Pearl II",
+      "tier": 4,
+      "accentColor": "#E2E8F0",
+      "file": "items/pearl_2.cvg.json"
+    },
+    {
+      "itemId": 518,
+      "id": "pearl_3",
+      "displayName": "Pearl III",
+      "tier": 5,
+      "accentColor": "#E2E8F0",
+      "file": "items/pearl_3.cvg.json"
+    },
+    {
+      "itemId": 519,
+      "id": "garnet_1",
+      "displayName": "Garnet I",
+      "tier": 3,
+      "accentColor": "#9F1239",
+      "file": "items/garnet_1.cvg.json"
+    },
+    {
+      "itemId": 520,
+      "id": "garnet_2",
+      "displayName": "Garnet II",
+      "tier": 4,
+      "accentColor": "#9F1239",
+      "file": "items/garnet_2.cvg.json"
+    },
+    {
+      "itemId": 521,
+      "id": "garnet_3",
+      "displayName": "Garnet III",
+      "tier": 5,
+      "accentColor": "#9F1239",
+      "file": "items/garnet_3.cvg.json"
+    },
+    {
+      "itemId": 522,
+      "id": "turquoise_1",
+      "displayName": "Turquoise I",
+      "tier": 3,
+      "accentColor": "#0D9488",
+      "file": "items/turquoise_1.cvg.json"
+    },
+    {
+      "itemId": 523,
+      "id": "turquoise_2",
+      "displayName": "Turquoise II",
+      "tier": 4,
+      "accentColor": "#0D9488",
+      "file": "items/turquoise_2.cvg.json"
+    },
+    {
+      "itemId": 524,
+      "id": "turquoise_3",
+      "displayName": "Turquoise III",
+      "tier": 5,
+      "accentColor": "#0D9488",
+      "file": "items/turquoise_3.cvg.json"
+    },
+    {
+      "itemId": 525,
+      "id": "jade_1",
+      "displayName": "Jade I",
+      "tier": 3,
+      "accentColor": "#A7D9A0",
+      "file": "items/jade_1.cvg.json"
+    },
+    {
+      "itemId": 526,
+      "id": "jade_2",
+      "displayName": "Jade II",
+      "tier": 4,
+      "accentColor": "#A7D9A0",
+      "file": "items/jade_2.cvg.json"
+    },
+    {
+      "itemId": 527,
+      "id": "jade_3",
+      "displayName": "Jade III",
+      "tier": 5,
+      "accentColor": "#A7D9A0",
+      "file": "items/jade_3.cvg.json"
+    },
+    {
+      "itemId": 528,
+      "id": "onyx_1",
+      "displayName": "Onyx I",
+      "tier": 3,
+      "accentColor": "#3F3F5E",
+      "file": "items/onyx_1.cvg.json"
+    },
+    {
+      "itemId": 529,
+      "id": "onyx_2",
+      "displayName": "Onyx II",
+      "tier": 4,
+      "accentColor": "#3F3F5E",
+      "file": "items/onyx_2.cvg.json"
+    },
+    {
+      "itemId": 530,
+      "id": "onyx_3",
+      "displayName": "Onyx III",
+      "tier": 5,
+      "accentColor": "#3F3F5E",
+      "file": "items/onyx_3.cvg.json"
+    },
+    {
       "itemId": 403,
       "id": "wood_boat",
       "displayName": "Wooden Boat",

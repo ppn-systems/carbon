@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using System.Numerics;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Commands;
@@ -14,6 +13,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Economy.Gems;
+using Carbon.Items.Definitions;
 using Carbon.Primitives.Random;
 using Carbon.Progression.Quests;
 
@@ -74,10 +74,16 @@ internal sealed class SocketWork(
             deeds.RecordQuestDeed(state, PlayerDeed.Socket, 0U);
         }
 
-        // The cut is the only random result, so the player is told which gem came out.
+        // The cut is the only random result, so the player is told which gems came out.
         if (action == SocketAction.Cut)
         {
-            notices.QueueSystemNoticeLocked(command.ConnectionId, SystemNoticeKind.GemCut, [gem.ToString(CultureInfo.InvariantCulture)]);
+            string[] codes = new string[result.CutItems.Length];
+            for (int i = 0; i < codes.Length; i++)
+            {
+                codes[i] = tables.ItemRules.ItemCatalog.TryGet(result.CutItems[i], out ItemCatalogEntry? item) ? item.Code : string.Empty;
+            }
+
+            notices.QueueSystemNoticeLocked(command.ConnectionId, SystemNoticeKind.GemCut, codes);
         }
     }
 }

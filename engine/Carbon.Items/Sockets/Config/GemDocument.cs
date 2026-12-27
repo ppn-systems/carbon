@@ -22,6 +22,9 @@ public sealed class GemDocument
     /// <summary>Gets or sets the item code a gem is cut from.</summary>
     public string RoughGem { get; set; } = string.Empty;
 
+    /// <summary>Gets or sets how many gems one cut of a rough gem gives.</summary>
+    public int CutCount { get; set; }
+
     /// <summary>Gets or sets how many equal gems combine into one of the next level.</summary>
     public int CombineCount { get; set; }
 

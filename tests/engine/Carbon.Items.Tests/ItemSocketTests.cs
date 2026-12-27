@@ -36,7 +36,7 @@ public sealed class ItemSocketTests
         (plain with { Sockets = default(ItemSockets).With(0, new Gem(1)) }).IsStackable.Should().BeFalse();
         plain.IsStackable.Should().BeTrue();
 
-        ItemSlot gem = new(Gem.Of(GemKind.Ruby, 1).ItemId, 3);
+        ItemSlot gem = new(388U, 3);
         gem.IsStackable.Should().BeTrue("loose gems of one kind and level carry no instance data, so they stack");
     }
 }

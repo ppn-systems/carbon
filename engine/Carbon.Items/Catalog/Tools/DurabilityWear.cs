@@ -32,8 +32,9 @@ public static class DurabilityWear
             return new DurabilityWearOutcome(slot, Changed: false, Broke: false, ReachedCritical: false);
         }
 
-        // ADR-052: an Unbreaking line lowers the wear of this item (data caps it at 40%).
-        loss *= 1f - Math.Clamp(rules.Enchantments.SumEffect(in slot, EnchantEffect.DurabilityLossPercent) * 0.01f, 0f, 0.9f);
+        // ADR-052: an Unbreaking line lowers the wear of this item (data caps it at 40%); ADR-198: gems of a weapon add to it.
+        float less = rules.Enchantments.SumEffect(in slot, EnchantEffect.DurabilityLossPercent) + rules.Gems.GetWearPercent(in slot);
+        loss *= 1f - Math.Clamp(less * 0.01f, 0f, 0.9f);
         float next = slot.Durability - loss;
         if (next <= 0f)
         {

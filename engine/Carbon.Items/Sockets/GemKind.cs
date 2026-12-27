@@ -2,7 +2,7 @@
 
 namespace Carbon.Items.Sockets;
 
-/// <summary>The five gems (ADR-093 D2). The names are the <c>gems.json</c> <c>kind</c> values; never renumber one.</summary>
+/// <summary>The twelve gems (ADR-093 D2, ADR-198). The names are the <c>gems.json</c> <c>kind</c> values; never renumber one.</summary>
 public enum GemKind : byte
 {
     /// <summary>Red.</summary>
@@ -19,4 +19,25 @@ public enum GemKind : byte
 
     /// <summary>Purple.</summary>
     Amethyst = 4,
+
+    /// <summary>Orange.</summary>
+    Citrine = 5,
+
+    /// <summary>Cyan.</summary>
+    Aquamarine = 6,
+
+    /// <summary>White.</summary>
+    Pearl = 7,
+
+    /// <summary>Dark red.</summary>
+    Garnet = 8,
+
+    /// <summary>Teal.</summary>
+    Turquoise = 9,
+
+    /// <summary>Pale green.</summary>
+    Jade = 10,
+
+    /// <summary>Black.</summary>
+    Onyx = 11,
 }

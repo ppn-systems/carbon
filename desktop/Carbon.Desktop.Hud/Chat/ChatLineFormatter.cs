@@ -210,7 +210,7 @@ internal static class ChatLineFormatter
                 "gold" => GameText.Format("chat.notice.bounty_claimed", TextArg.Digits("amount", a1)),
                 _ => GameText.Format("chat.notice.bounty_claimed", TextArg.Digits("amount", a0)),
             },
-            SystemNoticeKind.GemCut => GameText.Format("chat.notice.gem_cut", new TextArg("gem", GemText.Name(a0))),
+            SystemNoticeKind.GemCut => GameText.Format("chat.notice.gem_cut", new TextArg("gems", GemText.Names(line.Args))),
             SystemNoticeKind.Unsaddled => GameText.Get("chat.notice.unsaddled"),
             SystemNoticeKind.EnteredElsewhere => GameText.Get("chat.notice.entered_elsewhere"),
             SystemNoticeKind.HomeSet => GameText.Get("chat.notice.home_set"),

@@ -7,7 +7,7 @@ namespace Carbon.Items.Sockets;
 /// <summary>The summed gem values of everything a player wields and wears, one total per <see cref="GemStat"/>, in percent.</summary>
 public struct GemBonus
 {
-    private const int Capacity = (int)GemStat.ThornsPercent + 1;
+    private const int Capacity = (int)GemStat.FrostWardPercent + 1;
 
     private Values _values;
 

@@ -2,7 +2,7 @@
 
 namespace Carbon.Items.Sockets;
 
-/// <summary>The stat a gem raises (ADR-093 D2), in percent. The names are the <c>gems.json</c> <c>stat</c> values.</summary>
+/// <summary>The stat a gem raises (ADR-093 D2, ADR-198), in percent. The names are the <c>gems.json</c> <c>stat</c> values.</summary>
 public enum GemStat : byte
 {
     /// <summary>Not a stat.</summary>
@@ -34,4 +34,37 @@ public enum GemStat : byte
 
     /// <summary>Melee damage taken reflected to the attacking monster.</summary>
     ThornsPercent,
+
+    /// <summary>Power earned from the wearer's kills.</summary>
+    PowerGainPercent,
+
+    /// <summary>Potential earned from the wearer's kills.</summary>
+    PotentialGainPercent,
+
+    /// <summary>Gold the wearer takes from what kills drop.</summary>
+    GoldGainPercent,
+
+    /// <summary>Critical damage, in percent points.</summary>
+    CritDamagePercent,
+
+    /// <summary>Shorter <c>burning</c> on the wearer.</summary>
+    BurnWardPercent,
+
+    /// <summary>Less stamina per swing.</summary>
+    StaminaCostPercent,
+
+    /// <summary>Move speed.</summary>
+    MoveSpeedPercent,
+
+    /// <summary>Health regeneration.</summary>
+    HealthRegenPercent,
+
+    /// <summary>Shorter <c>poisoned</c> on the wearer.</summary>
+    PoisonWardPercent,
+
+    /// <summary>Less wear of the weapon the gem sits in.</summary>
+    DurabilityLossPercent,
+
+    /// <summary>Shorter <c>frostbite</c> and <c>slowed</c> on the wearer.</summary>
+    FrostWardPercent,
 }

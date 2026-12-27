@@ -51,7 +51,7 @@ internal sealed class GemView
         _stage.Arrive((float)context.Now);
     }
 
-    public void DrawSkin(in ForgeFrame frame, in GemPlan plan, Gem gem)
+    public void DrawSkin(in ForgeFrame frame, in GemPlan plan, Gem shown, Gem picked)
     {
         ForgeContext forge = frame.Forge;
         Vector2? mouse = frame.Window.Mouse;
@@ -69,11 +69,9 @@ internal sealed class GemView
             }
         }
 
-        for (byte code = 1; plan.Sockets > 0 && code <= Gem.MaxCode; code++)
+        if (plan.Sockets > 0)
         {
-            RectangleF cell = GemRect(forge.Ox, forge.Oy, new Gem(code));
-            ItemCellState state = GemCells.Loose(in forge, code) with { Hover = mouse is { } m && cell.Contains(m), Chosen = gem.Code == code };
-            ItemCell.Draw(frame.Window.SpriteBatch, frame.Window.Skin, in cell, in state);
+            GemShelf.DrawSkin(in frame, shown, picked);
         }
 
         for (int i = 0; plan.Need > 0 && i <= plan.Need; i++)
@@ -95,7 +93,7 @@ internal sealed class GemView
         }
     }
 
-    public void DrawGeometry(in ForgeFrame frame, in GemPlan plan)
+    public void DrawGeometry(in ForgeFrame frame, in GemPlan plan, Gem shown)
     {
         if (plan.Target.IsEmpty)
         {
@@ -123,9 +121,9 @@ internal sealed class GemView
             Icon(in frame, in cell, GemCells.Socket(in forge, in plan, i));
         }
 
-        for (byte code = 1; plan.Sockets > 0 && code <= Gem.MaxCode; code++)
+        if (plan.Sockets > 0)
         {
-            Icon(in frame, GemRect(forge.Ox, forge.Oy, new Gem(code)), GemCells.Loose(in forge, code));
+            GemShelf.DrawGeometry(in frame, shown);
         }
 
         for (int i = 0; plan.Need > 0 && i <= plan.Need; i++)
@@ -135,19 +133,19 @@ internal sealed class GemView
     }
 
     /// <summary>Writes the gems' amounts, which have a font of their own.</summary>
-    public static void DrawCellText(in ForgeFrame frame, in GemPlan plan)
+    public static void DrawCellText(in ForgeFrame frame, in GemPlan plan, Gem shown)
     {
-        ForgeContext forge = frame.Forge;
-        for (byte code = 1; plan.Sockets > 0 && code <= Gem.MaxCode; code++)
+        if (plan.Sockets > 0)
         {
-            ItemCell.DrawText(frame.Window.SpriteBatch, frame.Window.Skin, frame.Window.Fonts, GemRect(forge.Ox, forge.Oy, new Gem(code)), GemCells.Loose(in forge, code));
+            GemShelf.DrawCellText(in frame, shown);
         }
     }
 
-    public void DrawText(in ForgeFrame frame, UiGlyphQueue signs, in GemPlan plan, Gem gem)
+    public void DrawText(in ForgeFrame frame, UiGlyphQueue signs, in GemPlan plan, Gem shown)
     {
         ForgeContext forge = frame.Forge;
-        _words.Read(forge.Rules, forge.World, in plan, gem);
+        int held = plan.Sockets > 0 ? GemPlanner.CarriedOfKind(forge.Rules, forge.Slots, shown.Kind) : 0;
+        _words.Read(forge.Rules, forge.World, in plan, shown, held);
         RectangleF name = GetNoteRect(forge.Ox, forge.Oy, 0f, 40f);
         if (plan.Target.IsEmpty)
         {
@@ -163,7 +161,10 @@ internal sealed class GemView
 
         if (plan.Sockets > 0)
         {
-            Words(in frame, _words.Effect, EffectRect(forge.Ox, forge.Oy) with { Height = 40f }, UiPalette.TextPrimary, UiMetrics.BodyScale);
+            RectangleF kind = KindWordRect(forge.Ox, forge.Oy);
+            Words(in frame, _words.Kind, kind with { Height = 40f }, UiPalette.TextWarm, UiMetrics.BodyScale);
+            Words(in frame, _words.Carried, new RectangleF(kind.X, kind.Y + 40f, kind.Width, 22f), held > 0 ? UiPalette.TextPrimary : UiPalette.TextMuted, UiMetrics.CaptionScale);
+            Words(in frame, _words.Effect, EffectRect(forge.Ox, forge.Oy), UiPalette.TextPrimary, UiMetrics.BodyScale);
         }
         else
         {
@@ -196,7 +197,7 @@ internal sealed class GemView
     }
 
     /// <summary>Gets the gem under <paramref name="mouse"/>, for its card.</summary>
-    public static bool TryHover(Vector2 mouse, in ForgeContext context, in GemPlan plan, out ItemSlot item, out RectangleF anchor)
+    public static bool TryHover(Vector2 mouse, in ForgeContext context, in GemPlan plan, Gem shown, out ItemSlot item, out RectangleF anchor)
     {
         uint id = 0U;
         anchor = default;
@@ -205,17 +206,13 @@ internal sealed class GemView
             RectangleF cell = SocketRect(context.Ox, context.Oy, i, plan.Sockets);
             if (cell.Contains(mouse) && plan.Target.Sockets[i].IsValid)
             {
-                (id, anchor) = (plan.Target.Sockets[i].ItemId, cell);
+                (id, anchor) = (context.Rules.Gems.ItemOf(plan.Target.Sockets[i]), cell);
             }
         }
 
-        for (byte code = 1; plan.Sockets > 0 && code <= Gem.MaxCode; code++)
+        if (plan.Sockets > 0 && GemShelf.TryHover(mouse, in context, shown, out uint onShelf, out RectangleF shelfCell))
         {
-            RectangleF cell = GemRect(context.Ox, context.Oy, new Gem(code));
-            if (cell.Contains(mouse))
-            {
-                (id, anchor) = (new Gem(code).ItemId, cell);
-            }
+            (id, anchor) = (onShelf, shelfCell);
         }
 
         if (plan.Need > 0)
@@ -223,7 +220,7 @@ internal sealed class GemView
             RectangleF cell = CombineRect(context.Ox, context.Oy, plan.Need, plan.Need);
             if (cell.Contains(mouse))
             {
-                (id, anchor) = (plan.Result.ItemId, cell);
+                (id, anchor) = (context.Rules.Gems.ItemOf(plan.Result), cell);
             }
         }
 
