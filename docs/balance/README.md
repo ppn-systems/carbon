@@ -1,6 +1,6 @@
 # Whole-game balance simulation (ADR-080 / ADR-081)
 
-`tools/balance-sim` plays one average character from equivalent stage 1 (`100 SM`) across the Dark Fantasy Power Realms against the shipped `resources/config`, kill by kill. It checks every progression and economy target together: uncapped `SM` + `TN` kill rewards, 9-attribute `TN` cost curves, realm-gated step caps, 7-rank timed skill mastery, loot and gold, sequential gear and accessory crafting without level locks, smelting, forge, enchant, repair, deaths and boss lairs. `balance-report.md` and the CSV files in this folder (`realms.csv`, `levels.csv`, `gold-bands.csv`, `gear-tiers.csv`, `upgrades.csv`, `builds.csv`, `ttk-by-monster.csv`, `materials.csv`, `income-sources.csv`, `violations.csv`) are its output for the standard profile.
+`tools/balance-sim` plays one average character from equivalent stage 1 across the Dark Fantasy Power Realms against the shipped `resources/config`, kill by kill. It checks every progression and economy target together: uncapped `SM` + `TN` kill rewards, attribute `TN` cost curves, realm-gated step caps, timed skill mastery, loot and gold, sequential gear and accessory crafting without level locks, smelting, forge, enchant, repair, deaths and boss lairs. `balance-report.md` and the CSV files in this folder (`realms.csv`, `levels.csv`, `gold-bands.csv`, `gear-tiers.csv`, `upgrades.csv`, `builds.csv`, `ttk-by-monster.csv`, `materials.csv`, `income-sources.csv`, `violations.csv`) are its output for the standard profile.
 
 ```bash
 dotnet run --project tools/balance-sim/Carbon.BalanceSim -c Release              # writes docs/balance
@@ -15,7 +15,7 @@ The tool exits 1, and the CI test fails, on any critical violation.
 Every rule comes from the engine. The tool loads the config through `ConfigCatalog` and then calls `GameEconomy.Load`, `CreatureContent.FromJson` and `ProgressionConfig.LoadFromJson`. It uses the following engine code:
 
 - Monsters: `MonsterScaling`, `MonsterRankPolicy` (rank roll, stats, `SM`/`TN` multiplier, bonus loot rolls) and the spawn tables with the spawner's elite-variant swap.
-- Character (`ADR-080`): kill `SM + TN` from `KillReward.ComputeRankedKillReward` and `ScaleKillReward` against `GetEquivalentStage(power)`, per-attribute escalating `TN` costs (`GetAttributeCost`) and Power Realm step caps (`GetRemainingSteps`), 7-rank timed skill training (`SkillTrainingConfig.TryGetScaled`), `LootRoller` with pity, `CharacterStatCalculator` (`effectiveLevel = ushort.MaxValue`, zero equip level lock), `MitigationConfig.Mitigate` and evasion.
+- Character (`ADR-080`): kill `SM + TN` from `KillReward.ComputeRankedKillReward` and `ScaleKillReward` against `GetEquivalentStage(power)`, per-attribute escalating `TN` costs (`GetAttributeCost`) and Power Realm step caps (`GetRemainingSteps`), timed skill training by rank (`SkillTrainingConfig.TryGetScaled`), `LootRoller` with pity, `CharacterStatCalculator` (`effectiveLevel = ushort.MaxValue`, zero equip level lock), `MitigationConfig.Mitigate` and evasion.
 - Weapons and repairs (`ADR-081` `#281`): `ToolUsagePolicy` damage and tier-scaled per-strike combat wear (`repair.json:weaponStrikeWearByTier`), `ArmorDamageMitigation` on a probe entity, `RepairTable` quotes and `DeathGoldPenalty`.
 - Gold and gear: `PriceBook` and `VendorExchange`, the recipe and smelting catalogs (no recipe `unlockLevel` gate per `ADR-080`), `ForgeEnhancer` and `Enchanter`.
 
@@ -23,24 +23,24 @@ Every gold movement goes through a real `Wallet`. The gold table is its ledger, 
 
 The server's fight rules stand in the engine, and the tool calls them:
 
-- The swing cooldown: `SwingInterval`, `0.5 s` at `30 Hz` before attack speed.
-- The bane and executioner lines: `WeaponEnchantDamage` (executioner below `25 %` health). Bane lines only count against their `enchantments.json` family (`EnchantmentCatalog.GetBaneFamily`).
+- The swing cooldown: `SwingInterval`, before attack speed.
+- The bane and executioner lines: `WeaponEnchantDamage` (executioner below its health threshold). Bane lines only count against their `enchantments.json` family (`EnchantmentCatalog.GetBaneFamily`).
 
 How close to the spawn a land boss lair can be is asked of the engine (`LandBossLairSource.NearestLairDistance`).
 
 The player's behaviour is set in `BalanceProfile` and printed at the top of the report:
 
-- `15` hours of play a week: a skill goes on training while the player is away.
-- `18 s` between fights; time split `75 %` fighting, `15 %` gathering foliage & veins, `10 %` in town.
+- Hours of play a week (`BalanceProfile.HoursPerWeek`): a skill goes on training while the player is away.
+- The time between fights (`BalanceProfile.SecondsBetweenKills`) and the split of time between fighting, gathering foliage and veins, and town (`BalanceProfile.CombatShare`, `BalanceProfile.GatherShare`).
 - Gathering goes to the ore the next kit and the forge still lack, scarcest first, and is spread over the veins worth working when nothing is missing. An hour at a vein gives the veins an hour times the yield in `props.json`.
-- Quests pay once each, in order; a week of the tower pays the milestones whose boss floor the hero clears in time; the world boss gives one turn every `2` hours played; treasure maps drop from kills. Each costs its time.
-- Gear: it wears the highest tier it can pay for now, in any slot. It farms only for the next piece of its lowest kit (`1 → 2 → … → 6`): `85 %` of fights target the monster (or vein) that drops a missing material, and low-cap biome drops are banked on the way up. A melee or bow build never upgrades to a magic focus.
-- Surplus materials above the gear reserve floor become accessories, potions, wards, station masonry, and a stock of scrolls: up to `16` minor, `40` greater and `24` ancient enchanting scrolls and `32` blessed forge scrolls.
+- Quests pay once each, in order; a week of the tower pays the milestones whose boss floor the hero clears in time; the world boss gives one turn every `world_boss.json:periodSeconds` of play; treasure maps drop from kills. Each costs its time.
+- Gear: it wears the highest tier it can pay for now, in any slot. It farms only for the next piece of its lowest kit (in tier order): most fights (`BalanceProfile.FarmShare`) target the monster (or vein) that drops a missing material, and low-cap biome drops are banked on the way up. A melee or bow build never upgrades to a magic focus.
+- Surplus materials above the gear reserve floor become accessories, potions, wards, station masonry, and a capped stock of enchanting scrolls and blessed forge scrolls (`Supplies`).
 - An enchantment takes the scroll only when the wallet can also pay the gold.
-- Repairs at the blacksmith when spare gold covers the fee (keeping a 2-repair weapon reserve), otherwise station repairs with materials.
-- Bosses: a party of four (`1/4` damage and `SM`/`TN` pool share per member), a quarter of a lair attempt per hour, prioritizing lairs that drop a needed kit catalyst.
+- Repairs at the blacksmith when spare gold covers the fee (keeping a weapon repair reserve, `Purse.WeaponRepairReserve`), otherwise station repairs with materials.
+- Bosses: a party (`BalanceProfile.BossPartySize`) in which each member does and gets an equal share of damage and `SM`/`TN` pool, a few lair attempts over hours (`BalanceProfile.BossAttemptsPerHour`), prioritizing lairs that drop a needed kit catalyst.
 - Quests are paid when their level is due, with one trip each; they never hold the run up, only the tower and the world boss do (ADR-186).
-- All **12 Dark Fantasy Power Realms** (`forsaken_stray` `0 SM` → `abyssal_elder_god` `200B SM`) are reported in `realms.csv`: realms reached during the kill-by-kill run use direct run snapshots; the hours of the others are estimated (below).
+- All Dark Fantasy Power Realms (`progression.json:powerRealms`) are reported in `realms.csv`: realms reached during the kill-by-kill run use direct run snapshots; the hours of the others are estimated (below).
 
 ## Hours above the kill-by-kill run
 
@@ -48,7 +48,7 @@ The run stops at its target stage. For each Power Realm above it, `EndgamePace` 
 
 ## The way up (ADR-186)
 
-`economy.json:designTargets.wayUp` holds the hours the last realms should take, how far a stage may stand above its neighbours, how much of it may go to veins and the hours of a kit's ore. The stage and realm rules read the median of the run keys `22, 1, 2, 3, 4` (`BalanceProfile`); the report shows key `22`. The report also prints the `farStages.growthPerStage` that meets the realm hours best.
+`economy.json:designTargets.wayUp` holds the hours the last realms should take, how far a stage may stand above its neighbours, how much of it may go to veins and the hours of a kit's ore. The stage and realm rules read the median of several run keys (`BalanceProfile.RunKey` and `BalanceProfile.OtherJudgedKeys`); the report shows `BalanceProfile.RunKey`. The report also prints the `farStages.growthPerStage` that meets the realm hours best.
 
 ## Sources the run does not count
 
@@ -58,22 +58,24 @@ Quests, the tower, the world boss and treasure maps give the character gold, ite
 
 | Rule | Severity | Check |
 | --- | --- | --- |
-| `income-source` | Critical | A repeatable source (treasure maps, fishing, bounties) brings more than `1.5×` the hunting income (looted gold and sales) of the same gold band. The quest chain is reported and, paying once, not limited. |
-| `wheel-stake` | Critical from stage 35, Warning below | A lucky wheel spin is worth more gold and sale value than the capped bounty gold, at the gold band's stage, that its ticket is rolled in place of. The prizes do not scale with the stage, so below stage 35 a rare spin is luck, not an income. |
+| `income-source` | Critical | A repeatable source (treasure maps, fishing, bounties) brings more than `IncomeSourceRow.Limit` times the hunting income (looted gold and sales) of the same gold band. The quest chain is reported and, paying once, not limited. |
+| `wheel-stake` | Critical from `LuckyWheelRewardModel.EnforcedStage`, Warning below | A lucky wheel spin is worth more gold and sale value than the capped bounty gold, at the gold band's stage, that its ticket is rolled in place of. The prizes do not scale with the stage, so below that stage a rare spin is luck, not an income. |
 | `pacing` | Critical | A stage of an hour or more takes over `stageOverNeighbours` times the mean of its neighbours, or spends over `veinShare` of its time at veins (medians of the judged keys). |
 | `realm-hours` | Critical | A realm of `realmHours` is reached outside its hours by more than `realmHoursTolerance`. |
 | `kit-ore` | Critical | The ore of a tier's kit takes over `kitOreHours` at its ore veins. |
-| `gear-missed` | Critical | A gear tier `1..6` kit is not completed during the progression run. |
+| `gear-missed` | Critical | A gear tier's kit is not completed during the progression run. |
 | `tier-skip` | Critical | A slot wears a tier while a lower tier it never wore lies below it. |
 | `gear-order` | Critical | Higher gear tiers complete out of chronological order. |
-| `rift-clock` | Critical | One member, or two, under the slowest pair of rift rules: the fighting time of any tier leaves less than `5 %` of `runSeconds`, or tier 1 with every estimated death charged overruns it (ADR-106). The report's clock with deaths is an upper bound (no potion, food or dodging), so no other tier is judged by it. The detail names how many members (ADR-189). |
+| `rift-clock` | Critical | One member, or two, under the slowest pair of rift rules: the fighting time of any tier leaves less than `RiftRewardModel.ClockMargin` of `runSeconds`, or tier 1 with every estimated death charged overruns it (ADR-106). The report's clock with deaths is an upper bound (no potion, food or dodging), so no other tier is judged by it. The detail names how many members (ADR-189). |
 | `realm-order` | Critical | Higher Dark Fantasy Power Realms fail to require strictly increasing play hours. |
-| `op-boss` | Critical | A legal build (`+0`/`+10`, no or best legal enchant) kills a same-stage land boss in under `60 s`, solo, whether or not it survives, at any stage a lair can exist. |
+| `op-boss` | Critical | A legal build (`+0`/`+10`, no or best legal enchant) kills a same-stage land boss in under `BossBuildModel.MinKillSeconds`, solo, whether or not it survives, at any stage a lair can exist. |
 | `op-ladder` | Critical | Tier `N` at `+10` with its best enchants is as strong as a `+0` tier `N+2` character at the same stage. |
 | `gold-inflation` | Critical | The wallet grows over the last three bands while endgame sinks fall below `designTargets.sinkShare`. |
-| `forge-grind`, `enchant-grind` | Critical | `+10` or a full enchant falls outside the owner's hour targets (prompts `#19` and `#16`), priced in the kill gold earned in the band. |
-| `ttk-outlier` | Warning | A biome monster takes more than `2.5×` the stage's median time-to-kill, or less than `0.4×`. |
+| `forge-grind`, `enchant-grind` | Critical | `+10` or a full enchant falls outside the owner's hour targets (`UpgradeCostModel.Check`), priced in the kill gold earned in the band. |
+| `ttk-outlier` | Warning | A biome monster takes more than `OutlierModel.Ratio` times the stage's median time-to-kill, or less than the median divided by it. |
 | `gold-sinks`, `dead-material`, `realm-survival` | Warning | Sinks are under the design share; an obtained material (`≥ 100` units) is under `5 %` used by crafts, upgrades, repairs and consumables; or normal TTK exceeds normal TTD at a realm threshold. |
+
+The reward models add rules of their own (rift, tower, world boss, season shop and signature items); each is in the `Check` of its class.
 
 ### Gear columns
 
@@ -81,7 +83,7 @@ Quests, the tower, the world boss and treasure maps give the character gold, ite
 
 | Column | Meaning |
 | --- | --- |
-| `affordable_stage` | First stage at which the wallet and the stock could pay all five pieces of the kit at once. The player buys piece by piece and spends the surplus, so a later tier usually stays `0`. |
+| `affordable_stage` | First stage at which the wallet and the stock could pay every piece of the kit at once. The player buys piece by piece and spends the surplus, so a later tier usually stays `0`. |
 | `first_piece_stage`, `complete_stage`, `complete_hours` | First piece of the tier worn; every slot has reached the tier. |
 | `skipped_slots` | Slots that passed the tier without ever wearing it (`tier-skip`). |
 | `forge_target_stage`, `full_enchant_stage` | The tier's weapon reached `+10`; it holds every enchantment line. |
@@ -106,11 +108,11 @@ Quests, the tower, the world boss and treasure maps give the character gold, ite
 
 - `dead-material`: species that go on into the far lands drop their parts for as long as a hero hunts there, far more than the recipes use. The sinks are a balance task of their own.
 - `ttk-outlier` (`bloom_moth`, `skeleton_archer`): frail species with low base health keep appearing at the high stages, next to species made for them.
-- `wheel-stake` below stage 35: see the rule above.
+- `wheel-stake` below `LuckyWheelRewardModel.EnforcedStage`: see the rule above.
 
 The loot tables of the species that go on keep their old `maxLevel`: the server does not read it when it rolls loot, but `HunterIncome.GoldPerHour` does, so the estimate of kill gold at high levels leaves these species out (issue #568).
 
-## Post-ADR-080 balance & ecosystem updates
+## Content the run depends on
 
-1. **A species at every level (`ADR-080` §4)**: a species whose `maxLevel` in `resources/config/monsters.json` is `100` or more has no upper end (`MonsterDefinition.HasLevelCap`). Every land and water table of `resources/config/spawning.json` holds such a species, so nothing is empty however far out; the deep and abyssal water begin at a later level (issue #564). Which species go on, and where each lives, is the data itself and is not listed here; `FarLandsTests` guards both.
-2. **Repeatable alchemy & workshop material sinks (`recipes.json` `169..175`)**: Added repeatable alchemy brewing and mid-game material refinement (`distill_salamander_ember_tonic`, `brew_chitin_ward_elixir`, `scribe_storm_ancient_scroll`, `condense_slime_core`, `split_shade_pelt_to_boar_hide`, `carve_wolf_fangs_from_bone_and_ectoplasm`, `carve_boar_tusks_from_yeti_and_bone`) so high-realm players can consume surplus monster parts (`salamander_scale`, `chitin_plate`, `ember_shard`, `storm_feather`, `ectoplasm`, `slime_gel`, `gold_ingot`, `arcane_dust`) and never hit gray-mob crafting deadlocks.
+1. **A species at every level (`ADR-080` §4)**: a species with a high enough `maxLevel` in `resources/config/monsters.json` has no upper end (`MonsterDefinition.HasLevelCap`). Every land and water table of `resources/config/spawning.json` holds such a species, so nothing is empty however far out; the deep and abyssal water begin at a later level (issue #564). Which species go on, and where each lives, is the data itself and is not listed here; `FarLandsTests` guards both.
+2. **Repeatable alchemy and workshop material sinks**: `recipes.json:recipes` has repeatable brewing and material refinement recipes, so that players in high realms can use up surplus monster parts and are not stuck crafting when low monsters give nothing.

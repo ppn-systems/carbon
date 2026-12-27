@@ -6,35 +6,36 @@ traders, see [villages-and-traders.md](../world/villages-and-traders.md).
 ## Asking to trade
 
 1. **Target the player.** Click another player in the world. The player target frame at the top left shows their name
-   and health, with quick action icons: **Trade**, **Whisper**, **Add friend**, and **Invite to guild**.
-   Up to three recent player targets are listed under the frame; click a row to focus that player, click the frame to
+   and health, with quick action icons: **Trade**, **Whisper**, **Add friend**, **Invite to guild**, **Duel** and
+   **Party invite**. The frame keeps your recent player targets (`PlayerTargetWidget.MaxTargets` of them, the focused one
+   counted) and lists the others under it; click a row to focus that player, click the frame to
    cycle, press **Esc** to clear the list.
 2. **Press the Trade icon.** The other player sees a small notice directly above the minimap (the minimap moves down to
    make room): a trade icon, your name
-   (it scrolls when it is too long), **Accept** and **Decline**, and a bar that runs down. The request expires after
-   **20 s**. The same request also appears in their chat (System) as a line with Accept and Decline; either one
+   (cut with dots when it is too long; the pointer on it shows the whole name), **Accept** and **Decline**, and a bar
+   that runs down. The request expires after `OfferLifetimes.TradeSeconds`. The same request also appears in their chat (System) as a line with Accept and Decline; either one
    answers it.
-3. **Accept** opens the trade window for both players. **Decline** stops you from asking that player again for **30 s**.
+3. **Accept** opens the trade window for both players. **Decline** stops you from asking that player again for `DeclineCooldowns.Seconds`.
 
 A request is refused when:
 
 | Reason | Rule |
 | :--- | :--- |
-| Too far | The players are more than **4 tiles** apart. |
-| In combat | Either player dealt or took a hit in the last **5 s**. |
-| Busy | Either player is dead, in a trade, has sent a request, or already has one waiting; also when one of the two blocks the other (neither is told which). |
-| Too many requests | More than **3 sent requests in a minute** (refused ones do not count). |
-| Wait before asking again | The player declined you less than **30 s** ago. |
+| Too far | The players are more than `PairProximity.ReachTiles` tiles apart. |
+| In combat | Either player dealt or took a hit within `PairProximity.CombatWindowSeconds`. |
+| Busy | Either player is dead, in a trade, in a duel, has sent a request, or already has a trade request or duel invitation waiting; also when one of the two blocks the other (neither is told which). |
+| Too many requests | More sent requests than `RequestLimit.PerWindow` in `RequestLimit.WindowSeconds` (refused ones do not count). |
+| Wait before asking again | The player declined you less than `DeclineCooldowns.Seconds` ago. |
 
 ## The trade window
 
 | Part | What it does |
 | :--- | :--- |
-| Left grid | Your offer: up to 9 bag lines. Click a bag item to offer the whole stack; right-click to offer one more unit. Click an offered item to take it back; right-click to take back one unit. |
+| Left grid | Your offer: up to `TradeAgreement.MaxLines` bag lines. Click a bag item to offer the whole stack; right-click to offer one more unit. Click an offered item to take it back; right-click to take back one unit. |
 | Right grid | The other player's offer. Hover any item for its full tooltip: forge level, enchant lines, durability. |
-| Gold row | The gold each side offers. The chips add 1, 10, 100 or 1,000 gold (right-click takes away); **0** clears it. You cannot offer more than you have. |
+| Gold row | The gold each side offers. The chips add fixed amounts of gold, `PlayerTradeLayout.GoldSteps` (right-click takes away); **0** clears it. You cannot offer more than you have. |
 | Lock | Lock your offer. Press again to unlock. |
-| Confirm | It opens **3 s** after both offers are locked; the button counts down. |
+| Confirm | It opens `TradeAgreement.ConfirmCountdownSeconds` after both offers are locked; the button counts down. |
 | Cancel | Cancel the trade. Closing the window also cancels it. |
 
 The caption of each grid says in words where that side stands (choosing, locked, confirmed), with a tick once it has done
@@ -51,7 +52,7 @@ sell to a trader or load a furnace until it ends.
 | :--- | :--- |
 | Both confirmed | Trade complete: the items and the gold change hands. |
 | Cancel, closing the window | Trade cancelled. |
-| Walking more than 4 tiles apart, combat, death | Too far away / In combat / Busy. |
+| Walking farther apart than `PairProximity.ReachTiles`, combat, death | Too far away / In combat / Busy. |
 | The other player logs off | Player left. A player who quit in a fight stays in the world for a while and gets no new request ([death-and-leaving.md](../gameplay/death-and-leaving.md)). |
 | Not enough room in a bag | Bag full. Nothing moved; make room and trade again. |
 | An offered item changed (used, worn, eaten) | Offer changed. Nothing moved. |
