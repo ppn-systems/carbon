@@ -41,6 +41,12 @@ A sloped roof under snow carries it over three quarters of both slopes, lit `#E8
 
 A clay roof is flat: on a rectangular house a parapet 4 art pixels wide with its lit crest, 3 art pixels of shade inside it on the top and left, a deck one value darker, beam ends every 8 art pixels under the south edge, and one cluster of roof things (awning, drying mat, jars or stair hatch) chosen by where the house stands. A room of another shape is still two flat halves with a line between them.
 
+## Houses, traces and shrines
+
+- **A shrine** is something somebody left and others still come to. It has three bodies (whole, leaning on its step, broken with ivy over the stump), all on the same worn step with moss in the lower right and what people brought before it: a bowl, candle stubs, a few flowers, no two the same. The rune is the one bright thing and lies at the same height in all three, so that the light fits.
+- **A spent shrine sleeps** until the next day: its own shapes are drawn at 0.6 of their brightness, the rune with them, and it gives no light and no spark. No disc lies over it.
+- **A prop's foot** is the lowest point of its solid shapes. A first shape that is an ellipse one can see through is its contact shadow: it stays flat on the ground while the prop falls.
+
 ## Cliffs, facings and mounts
 
 - **A ledge** reads as a step: the higher ground ends in a lit lip, its face is two courses of broad broken stones with slanted stepped edges, its foot throws a shade that follows each stone, and fallen stones lie below. A side and a corner are built of the same stones.

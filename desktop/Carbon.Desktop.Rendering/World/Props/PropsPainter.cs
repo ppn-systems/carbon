@@ -2,7 +2,6 @@
 
 using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Desktop.Rendering.Atmospherics;
-using System;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Passes;
@@ -18,8 +17,6 @@ namespace Carbon.Desktop.Rendering.World.Props;
 internal sealed class PropsPainter(
     LoadedArt art, PropsInView props, PropImpactPresenter impacts, GrassBend grass, HeroSight sight, WeatherMarks marks)
 {
-    private static readonly ColorRgba s_spentShrineShade = new(12, 16, 28, 140);
-
     public void DrawStanding(in WorldFrame frame, GeometryBatch batch, int index)
     {
         ref readonly PropPayload standing = ref props.Standing[index];
@@ -27,9 +24,8 @@ internal sealed class PropsPainter(
         float sway = grass.Sway(in standing.Prop, frame.Wind, frame.TileSize, trampled: !frame.Plain);
         VectorPropRenderer.DrawGround(
             batch, in standing.Prop, art.Library, standing.ShakeOffset, standing.HitFlash, sway,
-            standing.ScaleY, standing.Shine, this.TrunkAlpha(in standing.Prop));
+            standing.ScaleY, standing.Shine, this.TrunkAlpha(in standing.Prop), standing.Asleep ? SpentShrines.Brightness : 0f);
         marks.Caps.OnBody(batch, frame.Chunks, in standing.Prop, art.Library, standing.ShakeOffset);
-        DimSpentShrine(in frame, batch, in standing.Prop);
         this.BurnBrazier(in frame, batch, in standing.Prop);
     }
 
@@ -60,18 +56,6 @@ internal sealed class PropsPainter(
         float seed = AmbientAnimator.Hash01(911u, (int)prop.WorldPosition.X ^ (int)prop.WorldPosition.Y);
         Vector2 foot = WildPixels.Snap(prop.WorldPosition + new Vector2(0f, -8f), cell);
         SoulFlame.Draw(batch, foot, cell, frame.Time, seed, frame.Feel.ReduceMotion, colour);
-    }
-
-    // ADR-126: a shrine the player prayed at today lies in shade until the next UTC day.
-    private static void DimSpentShrine(in WorldFrame frame, GeometryBatch batch, in MapProp prop)
-    {
-        if (prop.Type == MapPropKind.AncientShrine &&
-            frame.World.Travel.Shrines.IsSpent(
-                (int)MathF.Floor(prop.WorldPositionX / frame.TileSize),
-                (int)MathF.Floor(prop.WorldPositionY / frame.TileSize)))
-        {
-            batch.FillCircle(prop.WorldPosition + new Vector2(0f, -8f), 18f * prop.Scale, s_spentShrineShade, segments: 16);
-        }
     }
 
     // A trunk that stands before the hero lets them show through.

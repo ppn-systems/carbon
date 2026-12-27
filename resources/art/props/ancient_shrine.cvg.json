@@ -19,117 +19,153 @@
   },
   "paletteVariants": [
     {
-      "stone": "#64748B",
-      "stoneShade": "#334155",
-      "stoneHi": "#94A3B8",
+      "stone": "#748094",
+      "stoneShade": "#465167",
+      "stoneHi": "#A4AFBF",
       "rune": "#38BDF8",
-      "runeCore": "#E0F2FE"
+      "runeCore": "#E0F2FE",
+      "moss": "#5C7F42",
+      "mossShade": "#35553A",
+      "mossHi": "#8BA653",
+      "clay": "#9C5B38",
+      "clayHi": "#C4825A",
+      "wax": "#D9CCA8",
+      "waxShade": "#A8987A"
     }
   ],
   "groundShapes": [
-    {
-      "kind": "ellipse",
-      "x": 2,
-      "y": 14,
-      "rx": 18.0,
-      "ry": 7.5,
-      "color": "#00000048"
-    },
-    {
-      "kind": "rect",
-      "x": -15,
-      "y": 6,
-      "w": 30,
-      "h": 9,
-      "color": "$stoneShade",
-      "outlineColor": "#1E293B",
-      "outlineThickness": 1.2
-    },
-    {
-      "kind": "rect",
-      "x": -12,
-      "y": 3,
-      "w": 24,
-      "h": 6,
-      "color": "$stone",
-      "outlineColor": "#1E293B",
-      "outlineThickness": 1.0
-    },
-    {
-      "kind": "polygon",
-      "points": [
-        [
-          -8,
-          4
-        ],
-        [
-          8,
-          4
-        ],
-        [
-          5,
-          -24
-        ],
-        [
-          0,
-          -30
-        ],
-        [
-          -5,
-          -24
-        ]
-      ],
-      "color": "$stone",
-      "outlineColor": "#1E293B",
-      "outlineThickness": 1.3
-    },
-    {
-      "kind": "polygon",
-      "points": [
-        [
-          0,
-          -30
-        ],
-        [
-          5,
-          -24
-        ],
-        [
-          8,
-          4
-        ],
-        [
-          0,
-          4
-        ]
-      ],
-      "color": "$stoneShade"
-    },
-    {
-      "kind": "ellipse",
-      "x": 0,
-      "y": -13,
-      "rx": 3.4,
-      "ry": 4.6,
-      "color": "$rune"
-    },
-    {
-      "kind": "ellipse",
-      "x": 0,
-      "y": -13,
-      "rx": 1.5,
-      "ry": 2.4,
-      "color": "$runeCore"
-    },
-    {
-      "kind": "ring",
-      "x": 0,
-      "y": -29,
-      "rx": 7.5,
-      "ry": 7.5,
-      "thickness": 1.3,
-      "color": "#38BDF8AA"
-    }
+    {"kind": "ellipse", "x": 2, "y": 13, "rx": 20, "ry": 7, "color": "#12162848", "shade": 0},
+    {"kind": "polygon", "points": [[-13, 2], [13, 2], [16, 9], [-16, 9]], "color": "$stone", "shade": 0, "outlineColor": "#0F172A", "outlineThickness": 1.2},
+    {"kind": "polygon", "points": [[-16, 9], [16, 9], [15, 15], [-15, 15]], "color": "$stoneShade", "shade": 0, "outlineColor": "#0F172A", "outlineThickness": 1.2},
+    {"kind": "polygon", "points": [[-13, 3], [9, 3], [8.6, 4.4], [-13.4, 4.4]], "color": "$stoneHi", "shade": 0},
+    {"kind": "rect", "x": -15, "y": 9, "w": 21, "h": 1.4, "color": "$stoneHi", "shade": 0},
+    {"kind": "polygon", "points": [[-6.4, 9.4], [-5.4, 9.4], [-4, 14.6], [-5, 14.6]], "color": "#1E293B", "shade": 0},
+    {"kind": "polygon", "points": [[-7.5, 6.0], [7.5, 6.0], [5.5, -23.0], [0.0, -30.0], [-5.5, -23.0]], "color": "$stone", "shade": 0, "outlineColor": "#0F172A", "outlineThickness": 1.3},
+    {"kind": "polygon", "points": [[0.0, -30.0], [5.5, -23.0], [7.5, 6.0], [1.5, 6.0]], "color": "$stoneShade", "shade": 0},
+    {"kind": "polygon", "points": [[-5.3, -22.6], [0.0, -29.0], [0.0, -27.0], [-3.8, -22.2]], "color": "$stoneHi", "shade": 0},
+    {"kind": "polygon", "points": [[-5.3, -21.0], [-3.6, -21.0], [-4.9, 3.0], [-6.7, 3.0]], "color": "$stoneHi", "shade": 0},
+    {"kind": "polygon", "points": [[-5.8, -21.6], [5.8, -21.6], [5.9, -19.8], [-5.9, -19.8]], "color": "#1E293B", "shade": 0},
+    {"kind": "ellipse", "x": 0.0, "y": -13, "rx": 4.4, "ry": 5.6, "color": "#1E293B", "shade": 0},
+    {"kind": "polygon", "points": [[0.0, -18.2], [3.4, -13], [0.0, -7.8], [-3.4, -13]], "color": "$rune", "shade": 0},
+    {"kind": "polygon", "points": [[0.0, -15.6], [1.5, -13], [0.0, -10.4], [-1.5, -13]], "color": "$runeCore", "shade": 0},
+    {"kind": "polygon", "points": [[2.6, -1.0], [7.2, -3.0], [7.6, 6.0], [2.0, 6.0]], "color": "$moss", "shade": 0},
+    {"kind": "polygon", "points": [[4.6, 1.5], [7.6, 0.0], [7.6, 6.0], [5.0, 6.0]], "color": "$mossShade", "shade": 0},
+    {"kind": "polygon", "points": [[3.0, -3.0], [5.0, -3.4], [5.0, -1.0], [3.0, -1.0]], "color": "$mossHi", "shade": 0},
+    {"kind": "polygon", "points": [[7, 7.5], [15.2, 7.5], [16, 10], [8, 10]], "color": "$moss", "shade": 0},
+    {"kind": "polygon", "points": [[10, 10], [15.6, 10], [15.2, 14.4], [11.6, 13]], "color": "$mossShade", "shade": 0},
+    {"kind": "rect", "x": 8, "y": 6.8, "w": 3.4, "h": 1.5, "color": "$mossHi", "shade": 0},
+    {"kind": "polygon", "points": [[-14, 7], [-6, 7], [-7.4, 10.6], [-12.6, 10.6]], "color": "$clay", "shade": 0, "outlineColor": "#0F172A", "outlineThickness": 0.9},
+    {"kind": "ellipse", "x": -10, "y": 7, "rx": 4, "ry": 1.3, "color": "$clayHi", "shade": 0},
+    {"kind": "ellipse", "x": -10, "y": 7.2, "rx": 2.6, "ry": 0.8, "color": "#3B2416", "shade": 0},
+    {"kind": "rect", "x": -10.6, "y": 6.4, "w": 1.4, "h": 1.0, "color": "#E9D8A6", "shade": 0},
+    {"kind": "rect", "x": 6.4, "y": 4.4, "w": 2.4, "h": 4.6, "color": "$wax", "shade": 0, "outlineColor": "#0F172A", "outlineThickness": 0.8},
+    {"kind": "rect", "x": 7.800000000000001, "y": 4.4, "w": 1, "h": 4.6, "color": "$waxShade", "shade": 0},
+    {"kind": "rect", "x": 7.1000000000000005, "y": 3.0000000000000004, "w": 1, "h": 1.4, "color": "#1E293B", "shade": 0},
+    {"kind": "rect", "x": 9.8, "y": 6.6, "w": 2.4, "h": 3, "color": "$wax", "shade": 0, "outlineColor": "#0F172A", "outlineThickness": 0.8},
+    {"kind": "rect", "x": 11.200000000000001, "y": 6.6, "w": 1, "h": 3, "color": "$waxShade", "shade": 0},
+    {"kind": "rect", "x": 10.5, "y": 5.199999999999999, "w": 1, "h": 1.4, "color": "#1E293B", "shade": 0},
+    {"kind": "rect", "x": -4.3, "y": 8.0, "w": 3.2, "h": 1.5, "color": "#E58FB6", "shade": 0},
+    {"kind": "rect", "x": -3.4, "y": 7.1000000000000005, "w": 1.4, "h": 3.3, "color": "#E58FB6", "shade": 0},
+    {"kind": "rect", "x": -3.3000000000000003, "y": 8.1, "w": 1.2, "h": 1.2, "color": "#FDE68A", "shade": 0},
+    {"kind": "rect", "x": 0.7, "y": 9.0, "w": 3.2, "h": 1.5, "color": "#E2E8F0", "shade": 0},
+    {"kind": "rect", "x": 1.5999999999999999, "y": 8.1, "w": 1.4, "h": 3.3, "color": "#E2E8F0", "shade": 0},
+    {"kind": "rect", "x": 1.7, "y": 9.1, "w": 1.2, "h": 1.2, "color": "#FDE68A", "shade": 0}
+  ],
+  "groundVariants": [
+    [
+      {"kind": "ellipse", "x": 2, "y": 13, "rx": 20, "ry": 7, "color": "#12162848", "shade": 0},
+      {"kind": "polygon", "points": [[-13, 2], [13, 2], [16, 9], [-16, 9]], "color": "$stone", "shade": 0, "outlineColor": "#0F172A", "outlineThickness": 1.2},
+      {"kind": "polygon", "points": [[-16, 9], [16, 9], [15, 15], [-15, 15]], "color": "$stoneShade", "shade": 0, "outlineColor": "#0F172A", "outlineThickness": 1.2},
+      {"kind": "polygon", "points": [[-13, 3], [9, 3], [8.6, 4.4], [-13.4, 4.4]], "color": "$stoneHi", "shade": 0},
+      {"kind": "rect", "x": -15, "y": 9, "w": 21, "h": 1.4, "color": "$stoneHi", "shade": 0},
+      {"kind": "polygon", "points": [[-6.4, 9.4], [-5.4, 9.4], [-4, 14.6], [-5, 14.6]], "color": "#1E293B", "shade": 0},
+      {"kind": "polygon", "points": [[-8.6, 4.2], [-3, 5], [-7.4, 6.6]], "color": "#1E293B", "shade": 0},
+      {"kind": "polygon", "points": [[-7.56, 4.68], [7.21, 7.29], [10.28, -21.62], [6.08, -29.47], [-0.55, -23.53]], "color": "$stone", "shade": 0, "outlineColor": "#0F172A", "outlineThickness": 1.3},
+      {"kind": "polygon", "points": [[6.08, -29.47], [10.28, -21.62], [7.21, 7.29], [1.3, 6.25]], "color": "$stoneShade", "shade": 0},
+      {"kind": "polygon", "points": [[-0.43, -23.1], [5.9, -28.48], [5.56, -26.51], [0.98, -22.45]], "color": "$stoneHi", "shade": 0},
+      {"kind": "polygon", "points": [[-0.7, -21.53], [0.97, -21.23], [-4.48, 2.18], [-6.25, 1.87]], "color": "$stoneHi", "shade": 0},
+      {"kind": "polygon", "points": [[-1.09, -22.2], [10.33, -20.19], [10.12, -18.4], [-1.5, -20.45]], "color": "#1E293B", "shade": 0},
+      {"kind": "ellipse", "x": 3.13, "y": -13, "rx": 4.4, "ry": 5.6, "color": "#1E293B", "shade": 0},
+      {"kind": "polygon", "points": [[3.13, -18.2], [6.53, -13], [3.13, -7.8], [-0.27, -13]], "color": "$rune", "shade": 0},
+      {"kind": "polygon", "points": [[3.13, -15.6], [4.63, -13], [3.13, -10.4], [1.63, -13]], "color": "$runeCore", "shade": 0},
+      {"kind": "polygon", "points": [[3.6, -0.46], [8.48, -1.63], [7.31, 7.3], [1.8, 6.33]], "color": "$moss", "shade": 0},
+      {"kind": "polygon", "points": [[5.14, 2.35], [8.35, 1.4], [7.31, 7.3], [4.75, 6.85]], "color": "$mossShade", "shade": 0},
+      {"kind": "polygon", "points": [[4.34, -2.36], [6.38, -2.4], [5.97, -0.04], [4.0, -0.39]], "color": "$mossHi", "shade": 0},
+      {"kind": "polygon", "points": [[7, 7.5], [15.2, 7.5], [16, 10], [8, 10]], "color": "$moss", "shade": 0},
+      {"kind": "polygon", "points": [[10, 10], [15.6, 10], [15.2, 14.4], [11.6, 13]], "color": "$mossShade", "shade": 0},
+      {"kind": "rect", "x": 8, "y": 6.8, "w": 3.4, "h": 1.5, "color": "$mossHi", "shade": 0},
+      {"kind": "rect", "x": -12.6, "y": 6.2, "w": 2.4, "h": 3.2, "color": "$wax", "shade": 0, "outlineColor": "#0F172A", "outlineThickness": 0.8},
+      {"kind": "rect", "x": -11.2, "y": 6.2, "w": 1, "h": 3.2, "color": "$waxShade", "shade": 0},
+      {"kind": "rect", "x": -11.9, "y": 4.800000000000001, "w": 1, "h": 1.4, "color": "#1E293B", "shade": 0},
+      {"kind": "rect", "x": -9, "y": 3.5999999999999996, "w": 2.4, "h": 5, "color": "$wax", "shade": 0, "outlineColor": "#0F172A", "outlineThickness": 0.8},
+      {"kind": "rect", "x": -7.6, "y": 3.5999999999999996, "w": 1, "h": 5, "color": "$waxShade", "shade": 0},
+      {"kind": "rect", "x": -8.3, "y": 2.1999999999999997, "w": 1, "h": 1.4, "color": "#1E293B", "shade": 0},
+      {"kind": "polygon", "points": [[5.6, 10.2], [13.6, 10.2], [12.2, 13.8], [7.0, 13.8]], "color": "$clay", "shade": 0, "outlineColor": "#0F172A", "outlineThickness": 0.9},
+      {"kind": "ellipse", "x": 9.6, "y": 10.2, "rx": 4, "ry": 1.3, "color": "$clayHi", "shade": 0},
+      {"kind": "ellipse", "x": 9.6, "y": 10.399999999999999, "rx": 2.6, "ry": 0.8, "color": "#3B2416", "shade": 0},
+      {"kind": "rect", "x": 9.0, "y": 9.6, "w": 1.4, "h": 1.0, "color": "#E9D8A6", "shade": 0},
+      {"kind": "rect", "x": -3.7, "y": 9.2, "w": 3.2, "h": 1.5, "color": "#F4C542", "shade": 0},
+      {"kind": "rect", "x": -2.8, "y": 8.299999999999999, "w": 1.4, "h": 3.3, "color": "#F4C542", "shade": 0},
+      {"kind": "rect", "x": -2.7, "y": 9.299999999999999, "w": 1.2, "h": 1.2, "color": "#FDE68A", "shade": 0},
+      {"kind": "rect", "x": -0.49999999999999994, "y": 8.0, "w": 3.2, "h": 1.5, "color": "#F4C542", "shade": 0},
+      {"kind": "rect", "x": 0.4, "y": 7.1000000000000005, "w": 1.4, "h": 3.3, "color": "#F4C542", "shade": 0},
+      {"kind": "rect", "x": 0.5, "y": 8.1, "w": 1.2, "h": 1.2, "color": "#FDE68A", "shade": 0},
+      {"kind": "rect", "x": 2.0999999999999996, "y": 9.799999999999999, "w": 3.2, "h": 1.5, "color": "#E2E8F0", "shade": 0},
+      {"kind": "rect", "x": 3.0, "y": 8.899999999999999, "w": 1.4, "h": 3.3, "color": "#E2E8F0", "shade": 0},
+      {"kind": "rect", "x": 3.0999999999999996, "y": 9.899999999999999, "w": 1.2, "h": 1.2, "color": "#FDE68A", "shade": 0}
+    ],
+    [
+      {"kind": "ellipse", "x": 2, "y": 13, "rx": 20, "ry": 7, "color": "#12162848", "shade": 0},
+      {"kind": "polygon", "points": [[-13, 2], [13, 2], [16, 9], [-16, 9]], "color": "$stone", "shade": 0, "outlineColor": "#0F172A", "outlineThickness": 1.2},
+      {"kind": "polygon", "points": [[-16, 9], [16, 9], [15, 15], [-15, 15]], "color": "$stoneShade", "shade": 0, "outlineColor": "#0F172A", "outlineThickness": 1.2},
+      {"kind": "polygon", "points": [[-13, 3], [9, 3], [8.6, 4.4], [-13.4, 4.4]], "color": "$stoneHi", "shade": 0},
+      {"kind": "rect", "x": -15, "y": 9, "w": 21, "h": 1.4, "color": "$stoneHi", "shade": 0},
+      {"kind": "polygon", "points": [[-6.4, 9.4], [-5.4, 9.4], [-4, 14.6], [-5, 14.6]], "color": "#1E293B", "shade": 0},
+      {"kind": "polygon", "points": [[-7.5, 6], [7.5, 6], [6.4, -9], [2, -17], [-6.4, -18]], "color": "$stone", "shade": 0, "outlineColor": "#0F172A", "outlineThickness": 1.3},
+      {"kind": "polygon", "points": [[2, -17], [6.4, -9], [7.5, 6], [1.5, 6]], "color": "$stoneShade", "shade": 0},
+      {"kind": "polygon", "points": [[-6.4, -17.4], [-5, -23], [-2.4, -17.4]], "color": "$stone", "shade": 0, "outlineColor": "#0F172A", "outlineThickness": 1.3},
+      {"kind": "polygon", "points": [[-6.4, -17.8], [-5, -22.4], [-5, -17.8]], "color": "$stoneHi", "shade": 0},
+      {"kind": "polygon", "points": [[-0.6, -17.2], [1.4, -19.8], [2.6, -16.6]], "color": "$stoneShade", "shade": 0, "outlineColor": "#0F172A", "outlineThickness": 1.0},
+      {"kind": "polygon", "points": [[-6, -17.4], [1.6, -16.6], [2.4, -15.2], [-6, -16]], "color": "$stoneHi", "shade": 0},
+      {"kind": "polygon", "points": [[-5.6, -16], [-4, -16], [-4.9, 3], [-6.7, 3]], "color": "$stoneHi", "shade": 0},
+      {"kind": "ellipse", "x": 0.0, "y": -13, "rx": 4.4, "ry": 5.6, "color": "#1E293B", "shade": 0},
+      {"kind": "polygon", "points": [[0.0, -18.2], [3.4, -13], [0.0, -7.8], [-3.4, -13]], "color": "$rune", "shade": 0},
+      {"kind": "polygon", "points": [[0.0, -15.6], [1.5, -13], [0.0, -10.4], [-1.5, -13]], "color": "$runeCore", "shade": 0},
+      {"kind": "polygon", "points": [[2, 6], [3.4, 0], [8.6, -1], [9.4, 6]], "color": "$mossShade", "shade": 0},
+      {"kind": "polygon", "points": [[3.4, 0], [4.4, -9], [8, -8], [8.6, -1]], "color": "$moss", "shade": 0},
+      {"kind": "polygon", "points": [[4.4, -9], [1, -18.6], [4.6, -17.6], [8, -8]], "color": "$mossShade", "shade": 0},
+      {"kind": "polygon", "points": [[-2.4, -18.4], [1, -20.6], [5, -16], [1.6, -14.6]], "color": "$moss", "shade": 0},
+      {"kind": "polygon", "points": [[2.7, 3], [4.54, 0.84], [7.3, 2.64], [5.46, 4.8]], "color": "$moss", "shade": 0},
+      {"kind": "polygon", "points": [[6.8, 1], [8.24, -0.8], [10.4, 0.7], [8.96, 2.5]], "color": "$mossHi", "shade": 0},
+      {"kind": "polygon", "points": [[2.1, -2.6], [3.62, -4.4], [5.9, -2.9], [4.38, -1.1]], "color": "$mossHi", "shade": 0},
+      {"kind": "polygon", "points": [[6.0, -5], [7.6, -7.04], [10.0, -5.34], [8.4, -3.3]], "color": "$moss", "shade": 0},
+      {"kind": "polygon", "points": [[2.8, -8.4], [4.24, -10.2], [6.4, -8.7], [4.96, -6.9]], "color": "$mossHi", "shade": 0},
+      {"kind": "polygon", "points": [[5.6, -11], [7.04, -12.8], [9.2, -11.3], [7.76, -9.5]], "color": "$moss", "shade": 0},
+      {"kind": "polygon", "points": [[-0.6, -19], [1.0, -20.8], [3.4, -19.3], [1.8, -17.5]], "color": "$mossHi", "shade": 0},
+      {"kind": "polygon", "points": [[-4.1, -18], [-2.9, -19.44], [-1.1, -18.24], [-2.3, -16.8]], "color": "$moss", "shade": 0},
+      {"kind": "polygon", "points": [[-17, 7], [-12, 3.6], [-8, 7.4], [-9, 11], [-15.6, 11.4]], "color": "$stone", "shade": 0, "outlineColor": "#0F172A", "outlineThickness": 1.1},
+      {"kind": "polygon", "points": [[-12, 3.6], [-8, 7.4], [-9, 11], [-11.6, 9]], "color": "$stoneShade", "shade": 0},
+      {"kind": "polygon", "points": [[-16, 7], [-12.2, 4.6], [-11.4, 5.8], [-14.8, 8]], "color": "$stoneHi", "shade": 0},
+      {"kind": "polygon", "points": [[7, 7.5], [15.2, 7.5], [16, 10], [8, 10]], "color": "$moss", "shade": 0},
+      {"kind": "polygon", "points": [[10, 10], [15.6, 10], [15.2, 14.4], [11.6, 13]], "color": "$mossShade", "shade": 0},
+      {"kind": "rect", "x": 8, "y": 6.8, "w": 3.4, "h": 1.5, "color": "$mossHi", "shade": 0},
+      {"kind": "ellipse", "x": -3.4, "y": 11.0, "rx": 3.6, "ry": 2.4, "color": "$clay", "shade": 0, "outlineColor": "#0F172A", "outlineThickness": 0.9},
+      {"kind": "ellipse", "x": -2.2, "y": 11.0, "rx": 1.8, "ry": 1.9, "color": "#3B2416", "shade": 0},
+      {"kind": "rect", "x": -0.19999999999999973, "y": 12.4, "w": 1.3, "h": 1.1, "color": "#E9D8A6", "shade": 0},
+      {"kind": "rect", "x": 1.6, "y": 11.8, "w": 1.2, "h": 1.0, "color": "#E9D8A6", "shade": 0},
+      {"kind": "rect", "x": 8, "y": 6.0, "w": 2.4, "h": 3.6, "color": "$wax", "shade": 0, "outlineColor": "#0F172A", "outlineThickness": 0.8},
+      {"kind": "rect", "x": 9.4, "y": 6.0, "w": 1, "h": 3.6, "color": "$waxShade", "shade": 0},
+      {"kind": "rect", "x": 8.7, "y": 4.6, "w": 1, "h": 1.4, "color": "#1E293B", "shade": 0},
+      {"kind": "rect", "x": 9, "y": 12, "w": 5.4, "h": 2.2, "color": "$wax", "shade": 0, "outlineColor": "#0F172A", "outlineThickness": 0.8},
+      {"kind": "rect", "x": 9, "y": 13.3, "w": 5.4, "h": 0.9, "color": "$waxShade", "shade": 0},
+      {"kind": "rect", "x": 14.4, "y": 12.6, "w": 1.3, "h": 0.9, "color": "#1E293B", "shade": 0},
+      {"kind": "rect", "x": 2.3, "y": 8.2, "w": 3.2, "h": 1.5, "color": "#B9A5F2", "shade": 0},
+      {"kind": "rect", "x": 3.2, "y": 7.3, "w": 1.4, "h": 3.3, "color": "#B9A5F2", "shade": 0},
+      {"kind": "rect", "x": 3.3, "y": 8.299999999999999, "w": 1.2, "h": 1.2, "color": "#FDE68A", "shade": 0},
+      {"kind": "rect", "x": -0.09999999999999998, "y": 10.4, "w": 3.2, "h": 1.5, "color": "#B9A5F2", "shade": 0},
+      {"kind": "rect", "x": 0.8, "y": 9.5, "w": 1.4, "h": 3.3, "color": "#B9A5F2", "shade": 0},
+      {"kind": "rect", "x": 0.8999999999999999, "y": 10.5, "w": 1.2, "h": 1.2, "color": "#FDE68A", "shade": 0}
+    ]
   ],
   "canopyShapes": [],
   "remnantShapes": []

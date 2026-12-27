@@ -143,7 +143,7 @@ public sealed class TownSkyTests
         IReadOnlyList<VertexColor> vertices = capture.Draw(batch =>
         {
             sky.DrawBelow(batch, world, in view);
-            sky.DrawAbove(batch, world, new List<PointLight>(64));
+            sky.DrawAbove(batch, world, new List<PointLight>(64), default);
         });
 
         vertices.Should().NotBeEmpty();
@@ -209,7 +209,7 @@ public sealed class TownSkyTests
         capture.Batch.Begin();
         sky.Advance(0.7f, 1f / 60f);
         sky.DrawBelow(capture.Batch, world, in view);
-        sky.DrawAbove(capture.Batch, world, lights);
+        sky.DrawAbove(capture.Batch, world, lights, default);
         capture.Batch.End();
     }
 
