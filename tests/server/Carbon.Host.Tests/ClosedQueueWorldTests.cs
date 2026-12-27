@@ -90,7 +90,7 @@ public sealed class ClosedQueueWorldTests
         long gold = f.State(hero).Wallet.Gold;
         f.Town.FailPendingCommands();
 
-        TowerStatusSnapshot reply = await Answer(f.SendAsync(hero, TowerAction.Claim, 5)).ConfigureAwait(true);
+        TowerStatusSnapshot reply = await Answer(f.SendAsync(hero, WorldAsks.Tower.Claim, 5)).ConfigureAwait(true);
 
         reply.Error.Should().Be(TowerError.Unavailable);
         f.State(hero).Wallet.Gold.Should().Be(gold);
