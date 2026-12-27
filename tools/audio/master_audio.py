@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Masters the shipped resources/audio/**/*.ogg in place (docs/audio.md, "Mastering").
+"""Masters the shipped resources/audio/**/*.ogg in place (docs/technical/audio.md, "Mastering").
 
 The original packs are not in the repo, so this works on the shipped files themselves. NVorbis/ffmpeg decode to float,
 so overs above 0 dBFS in the encoded music are still present and are recovered by the gain change.

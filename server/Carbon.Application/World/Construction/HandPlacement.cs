@@ -16,7 +16,7 @@ internal sealed class HandPlacement(BuildActors actors, TileReach reach, Sapling
 {
     /// <summary>
     /// A placeable kit in the active hotbar slot selects a blueprint: the primary action places it on the aimed tile.
-    /// The kit is not consumed; the blueprint's materials are (see <c>docs/building.md</c>).
+    /// The kit is not consumed; the blueprint's materials are (see <c>docs/world/building.md</c>).
     /// Returns whether anything was put down.
     /// </summary>
     public bool Place(PlayerState state, ItemArchetype archetype)

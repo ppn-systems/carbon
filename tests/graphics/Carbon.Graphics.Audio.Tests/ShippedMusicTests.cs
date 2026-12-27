@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Carbon.Graphics.Audio.Tests;
 
-/// <summary>Guards the music set of docs/audio.md, "Music": one dedicated source per file, within the size budget.</summary>
+/// <summary>Guards the music set of docs/technical/audio.md, "Music": one dedicated source per file, within the size budget.</summary>
 public sealed class ShippedMusicTests
 {
     private const long MaxMusicBytes = 25_000_000;

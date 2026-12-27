@@ -82,7 +82,7 @@ mods/
 
 ## 3. Tầng 1 — Gói Dữ Liệu Gameplay (`config/*.json`)
 
-Các tệp trong `config/` được trộn (merge) tự động lên dữ liệu gốc `resources/config/*.json`:
+Các tệp trong `config/` được trộn (merge) tự động lên dữ liệu gốc `resources/config/*.json` bằng `ConfigJsonMerger`:
 
 - **Object**: hợp nhất đệ quy từng trường; đặt `null` để xóa trường, `"$replace": true` để thay thế toàn bộ object.
 - **Mảng có khóa**: phần tử trùng khóa được sửa tại chỗ, khóa mới được thêm vào cuối, và `{"<khóa>": ..., "$remove": true}` xóa phần tử. Các khóa:
@@ -95,7 +95,7 @@ Các tệp trong `config/` được trộn (merge) tự động lên dữ liệu
 - **Nối mảng**: dùng `{"$append": [...]}` để thêm phần tử vào mảng có sẵn.
 - **Trong mảng không được có `null`**, và chỗ cần giá trị cũng vậy: tệp bị từ chối. `null` dùng để xóa khóa (ở trên) là trường hợp duy nhất.
 - **`roles.json` là của riêng người vận hành máy chủ**: overlay của nó bị bỏ qua, và log máy chủ ghi lại điều đó.
-- Client tự đồng bộ snapshot mới nhất từ server nên không bao giờ lệch dữ liệu.
+- Các tài liệu server đồng bộ được (như `items.json`, `food.json`, `recipes.json`, `status_effects.json`, `skills.json`, `npcs.json`, `worlds.json`) tự đồng bộ xuống client đang kết nối nên không bao giờ lệch dữ liệu.
 - **ID kỹ năng**: kỹ năng chủ động (mọi `effectKind` trừ nội tại, `6`) phải có id từ `1` đến `109`, là dải mà lệnh thi triển gửi được. Kỹ năng gốc dùng các số nhỏ, nên hãy đánh số kỹ năng của mod từ `109` trở xuống. `skills.json` có id cao hơn sẽ không nạp được, và lỗi nêu tên kỹ năng.
 
 ## 4. Tầng 2 — Gói Tài Nguyên Client (`assets/*`)
@@ -159,7 +159,7 @@ Hình vật phẩm có thể thêm `iconShapes`, chỉ vẽ trong icon; `heldRes
 ## 5. Tầng 3 — Kịch Bản Sự Kiện Sandbox (`scripts/*.script.json`)
 
 - **Sự kiện**: `on_world_start`, `on_player_join`, `on_command`, `on_monster_killed`, `on_night_start`, `on_blood_moon_start`.
-- **Điều kiện**: `minLevel`, `worldId`, `isNight`, `isBloodMoon`, `monsterId`, `chance`.
+- **Điều kiện**: `minLevel`, `worldId`, `isNight`, `isBloodMoon`, `monsterId`, `chance`. `monsterId` là `id` của quái trong `monsters.json` (`frost_wolf`), không phải bảng loot của nó.
 - **Hành động**: `announce`, `reply`, `grant_item`, `grant_gold`, `grant_xp`, `apply_effect`, `summon_monster`, `set_weather`, `set_night_event`.
 - **An toàn**: mod không thể chiếm quyền lệnh hệ thống có sẵn (như `/op`, `/ban`, `/stop`), và mỗi lần kích hoạt sự kiện bị giới hạn tối đa `64` bước thực thi.
 - **Mỗi lệnh thuộc về một mod.** Hai mod khai báo cùng một tên lệnh sẽ bị từ chối khi nạp, kèm tên cả hai.
@@ -170,7 +170,7 @@ Hình vật phẩm có thể thêm `iconShapes`, chỉ vẽ trong icon; `heldRes
 ## 6. Đồng Bộ Resource Pack Server → Client & Quản Lý Trong Game
 
 - Khi đăng nhập máy chủ (hoặc admin chạy `/reload`), server tự quét `assets/{art,audio,vfx,localization}`, gửi `ModAssetManifest` để client chỉ tải các tệp còn thiếu về `cache/server-packs/<hash>` (có thanh tiến trình trực tiếp), nạp tạm cho phiên chơi và tự gỡ khi ngắt kết nối (xem [ADR-071](../adr/ADR-071-mod-asset-sync-hot-reload-and-client-settings.md)).
-- Người chơi có thể bật/tắt và sắp xếp mức độ ưu tiên gói cục bộ bằng màn hình **Mod & Gói tài nguyên** 2 cột (`Khả dụng` ↔ `Đang dùng`) ngay trong **Tùy chọn** hoặc menu tạm dừng **`[ESC]`**.
+- Người chơi có thể bật/tắt và sắp xếp mức độ ưu tiên gói cục bộ bằng màn hình **Mod & Gói tài nguyên** 2 cột (khả dụng ↔ đang dùng) ngay trong **Tùy chọn** hoặc menu tạm dừng.
 
 ## 7. Công Cụ Đóng Gói & Kiểm Tra (`Carbon.ModTool`)
 

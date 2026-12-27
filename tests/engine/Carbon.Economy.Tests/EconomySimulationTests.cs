@@ -66,7 +66,7 @@ public sealed class EconomySimulationTests
         double expected = table.ExpectedGoldPerKill(context);
 
         ledger.GetMinted(CurrencyKind.Gold).Should().Be(wallet.Gold);
-        goldPerKill.Should().BeApproximately(expected, (expected * 0.06) + 0.5, "the roller must match the analytic curve documented in docs/economy.md");
+        goldPerKill.Should().BeApproximately(expected, (expected * 0.06) + 0.5, "the roller must match the analytic curve documented in docs/gameplay/economy.md");
         goldPerHour.Should().BeInRange(band.Min, band.Max, $"{tableId} L{level} gold/hour must stay in the designed band");
     }
 

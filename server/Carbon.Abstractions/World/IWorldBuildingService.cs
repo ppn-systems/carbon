@@ -10,7 +10,7 @@ public interface IWorldBuildingService
 {
     /// <summary>
     /// Queues placing a construction blueprint anchored on the tile. Materials are taken from the player's inventory
-    /// and construction work advances each tick while the player stays in reach (<c>docs/building.md</c>). Completes
+    /// and construction work advances each tick while the player stays in reach (<c>docs/world/building.md</c>). Completes
     /// after the next tick has processed it (ADR-017).
     /// </summary>
     ValueTask<WorldMutationOutcome> SubmitPlaceStructureAsync(ulong connectionId, int tileX, int tileY, StructureKind structureType, StructureRotation rotation = StructureRotation.North);
