@@ -1,7 +1,7 @@
 # ADR-189: A rift for one
 
 - **Date**: 2026-12-27
-- **Status**: Proposed
+- **Status**: Accepted (by delegation of the owner, prompt 351)
 - **Scope**: `engine/`, `server/`, `desktop/`, `contracts/`, `resources/`, `tools/`
 - **Amends**: [ADR-106](ADR-106-party-rifts.md) (D1, D2, D4 and D7)
 
