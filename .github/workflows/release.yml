@@ -1,8 +1,9 @@
-name: "Release: Build & Publish"
+name: "Release: Desktop Game"
 
-# Manual release pipeline: enter a semantic version, choose which OS/arch targets to build
-# and whether to package Desktop Client, Dedicated Server, or both (NativeAOT by default).
-# Creates or updates a GitHub Release with downloadable archives + SHA256SUMS.txt.
+# Manual desktop game release pipeline: enter a semantic version and choose which OS/arch targets
+# to build and package for the Carbon Desktop client (NativeAOT by default).
+# Creates or updates a GitHub Release with downloadable desktop archives + SHA256SUMS.txt.
+# (The dedicated server Docker image is built and published separately via release-docker.yml.)
 on:
   workflow_dispatch:
     inputs:
@@ -26,14 +27,6 @@ on:
         description: "Build macOS Intel x64 (osx-x64, NativeAOT)"
         type: boolean
         default: false
-      target:
-        description: "What to build & package"
-        type: choice
-        default: "both"
-        options:
-          - both
-          - desktop
-          - server
       publish_mode:
         description: "Compilation mode (NativeAOT recommended)"
         type: choice
@@ -51,7 +44,7 @@ on:
         default: false
 
 concurrency:
-  group: release-${{ inputs.version }}
+  group: release-desktop-${{ inputs.version }}
   cancel-in-progress: false
 
 permissions:
@@ -153,69 +146,19 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends clang zlib1g-dev
 
-      - name: Publish Carbon Server (NativeAOT)
-        if: (inputs.target == 'both' || inputs.target == 'server') && inputs.publish_mode == 'aot'
-        shell: bash
-        run: |
-          dotnet publish server/Carbon.Host/Carbon.Host.csproj -c Release -r "${{ matrix.platform.rid }}" -p:PublishAot=true -p:CopyOutputSymbolsToPublishDirectory=false -p:PublishDocumentationFiles=false -p:Version="${{ needs.plan.outputs.version }}" -p:AssemblyVersion="${{ needs.plan.outputs.assembly_version }}.0" -p:FileVersion="${{ needs.plan.outputs.assembly_version }}.0"
-
-      - name: Publish Carbon Server (Self-contained)
-        if: (inputs.target == 'both' || inputs.target == 'server') && inputs.publish_mode == 'self-contained'
-        shell: bash
-        run: |
-          dotnet publish server/Carbon.Host/Carbon.Host.csproj -c Release -r "${{ matrix.platform.rid }}" --self-contained -p:PublishAot=false -p:PublishSingleFile=true -p:CopyOutputSymbolsToPublishDirectory=false -p:PublishDocumentationFiles=false -p:Version="${{ needs.plan.outputs.version }}" -p:AssemblyVersion="${{ needs.plan.outputs.assembly_version }}.0" -p:FileVersion="${{ needs.plan.outputs.assembly_version }}.0"
-
-      - name: Verify & package Carbon Server
-        if: inputs.target == 'both' || inputs.target == 'server'
-        shell: bash
-        env:
-          RID: ${{ matrix.platform.rid }}
-          TAG: ${{ needs.plan.outputs.tag }}
-          ARCHIVE: ${{ matrix.platform.archive }}
-        run: |
-          set -euo pipefail
-          pub_dir="artifacts/publish/Carbon.Host/release_${RID}"
-          ext=""
-          if [[ "$RID" == win-* ]]; then ext=".exe"; fi
-
-          host_bin="${pub_dir}/Carbon.Host${ext}"
-          test -f "$host_bin" || { echo "::error::Missing $host_bin"; exit 1; }
-          test -d "${pub_dir}/config" || { echo "::error::Missing ${pub_dir}/config"; exit 1; }
-
-          find "$pub_dir" -type f \( -name "*.pdb" -o -name "*.xml" \) -delete
-
-          mkdir -p dist
-          out="dist/carbon-server-${TAG}-${RID}.${ARCHIVE}"
-          if [ "$ARCHIVE" = "zip" ]; then
-            pwsh -NoProfile -Command "Compress-Archive -Path '${pub_dir}/*' -DestinationPath '${out}' -Force"
-          else
-            chmod +x "$host_bin"
-            tar -czf "$out" -C "$pub_dir" .
-          fi
-          ls -lh "$out"
-
       - name: Publish Carbon Desktop (NativeAOT)
-        if: (inputs.target == 'both' || inputs.target == 'desktop') && inputs.publish_mode == 'aot'
+        if: inputs.publish_mode == 'aot'
         shell: bash
         run: |
-          staged_host_arg=()
-          if [ "${{ inputs.target }}" = "both" ]; then
-            staged_host_arg=("-p:StagedLocalHostDir=${{ github.workspace }}/artifacts/publish/Carbon.Host/release_${{ matrix.platform.rid }}")
-          fi
-          dotnet publish desktop/Carbon.Desktop/Carbon.Desktop.csproj -c Release -r "${{ matrix.platform.rid }}" -p:PublishAot=true -p:Version="${{ needs.plan.outputs.version }}" -p:AssemblyVersion="${{ needs.plan.outputs.assembly_version }}.0" -p:FileVersion="${{ needs.plan.outputs.assembly_version }}.0" "${staged_host_arg[@]}"
+          dotnet publish desktop/Carbon.Desktop/Carbon.Desktop.csproj -c Release -r "${{ matrix.platform.rid }}" -p:PublishAot=true -p:Version="${{ needs.plan.outputs.version }}" -p:AssemblyVersion="${{ needs.plan.outputs.assembly_version }}.0" -p:FileVersion="${{ needs.plan.outputs.assembly_version }}.0"
 
       - name: Publish Carbon Desktop (Self-contained)
-        if: (inputs.target == 'both' || inputs.target == 'desktop') && inputs.publish_mode == 'self-contained'
+        if: inputs.publish_mode == 'self-contained'
         shell: bash
         run: |
-          staged_host_arg=()
-          if [ "${{ inputs.target }}" = "both" ]; then
-            staged_host_arg=("-p:StagedLocalHostDir=${{ github.workspace }}/artifacts/publish/Carbon.Host/release_${{ matrix.platform.rid }}")
-          fi
-          dotnet publish desktop/Carbon.Desktop/Carbon.Desktop.csproj -c Release -r "${{ matrix.platform.rid }}" --self-contained -p:PublishAot=false -p:PublishSingleFile=true -p:Version="${{ needs.plan.outputs.version }}" -p:AssemblyVersion="${{ needs.plan.outputs.assembly_version }}.0" -p:FileVersion="${{ needs.plan.outputs.assembly_version }}.0" "${staged_host_arg[@]}"
+          dotnet publish desktop/Carbon.Desktop/Carbon.Desktop.csproj -c Release -r "${{ matrix.platform.rid }}" --self-contained -p:PublishAot=false -p:PublishSingleFile=true -p:Version="${{ needs.plan.outputs.version }}" -p:AssemblyVersion="${{ needs.plan.outputs.assembly_version }}.0" -p:FileVersion="${{ needs.plan.outputs.assembly_version }}.0"
 
       - name: Verify & package Carbon Desktop
-        if: inputs.target == 'both' || inputs.target == 'desktop'
         shell: bash
         env:
           RID: ${{ matrix.platform.rid }}
@@ -283,7 +226,7 @@ jobs:
         run: |
           set -euo pipefail
           cd dist
-          sha256sum carbon-* > SHA256SUMS.txt
+          sha256sum carbon-desktop-* > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Create or update GitHub Release
@@ -300,9 +243,9 @@ jobs:
       - name: Write release summary
         run: |
           {
-            echo "## Carbon ${{ needs.plan.outputs.tag }} (${{ inputs.publish_mode }})"
+            echo "## Carbon Desktop ${{ needs.plan.outputs.tag }} (${{ inputs.publish_mode }})"
             echo ""
-            echo "- **Target**: \`${{ inputs.target }}\`"
+            echo "- **Compilation mode**: \`${{ inputs.publish_mode }}\`"
             echo "- **Draft**: \`${{ inputs.draft }}\`"
             echo "- **Pre-release**: \`${{ needs.plan.outputs.is_prerelease }}\`"
             echo ""
