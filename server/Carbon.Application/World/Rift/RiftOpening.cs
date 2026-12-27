@@ -35,7 +35,7 @@ internal sealed class RiftOpening(
         }
 
         long? party = attendance.PartyOf(leaderId);
-        if (party is not null && !attendance.Leads(leaderId))
+        if (!RiftGroup.MayOpen(party is not null, attendance.Leads(leaderId)))
         {
             return RiftStatusSnapshot.Refused(OpStatus.Forbidden, RiftError.NotLeader);
         }

@@ -193,7 +193,7 @@ public sealed class BooksWindowAllocationTests : IDisposable
         using RiftStatus limits = new() { MaxTier = 5, BestTier = 4, RewardsToday = 1, IsReply = true };
         _world.Feature<RiftSession>().OnStatus(limits);
         RiftModalWidget widget = new();
-        widget.Company.Read(null, "An", "skyhaven");
+        widget.ReadWhoGoes(null, "An", "skyhaven");
         RectangleF panel = RiftWindowLayout.Panel(Width, Height);
         HudWindowFrame frame = this.Frame(new Vector2(panel.X + 40f, panel.Y + 160f));
 

@@ -45,8 +45,10 @@ internal static class RiftRewardModel
     /// <summary>Share of a swift monster's extra speed that costs the party time, chasing and being chased.</summary>
     private const double SwiftCost = 0.1d;
 
+    private const int Alone = 1;
+
     // Alone, and the smallest party that can go: the two sizes whose clock is tightest.
-    private static readonly int[] s_sizes = [RiftRules.MinMembers, RiftRules.PartyAgreed];
+    private static readonly int[] s_sizes = [Alone, RiftRules.PartyAgreed];
 
     /// <summary>One row per tier and measured size.</summary>
     public static IReadOnlyList<RiftRow> Measure(BalanceContent content, CombatModel combat, BuildSearch search, GearLadder ladder, SimulationResult run)
@@ -102,7 +104,7 @@ internal static class RiftRewardModel
         foreach (RiftRow row in rows)
         {
             // Every size is paid the same, so the pay is judged once a tier.
-            bool pays = row.Members == RiftRules.MinMembers;
+            bool pays = row.Members == Alone;
             string subject = string.Create(CultureInfo.InvariantCulture, $"tier {row.Tier}");
             string who = string.Create(CultureInfo.InvariantCulture, $"{row.Members} member(s)");
             if (pays && (row.Share < 1d - Tolerance || row.Share > 1d + Tolerance))

@@ -10,9 +10,6 @@ public static class RiftRules
     /// <summary>Highest tier.</summary>
     public const int MaxTier = 20;
 
-    /// <summary>Fewest members of a run (ADR-189 D1).</summary>
-    public const int MinMembers = 1;
-
     /// <summary>Fewest who must agree where two or more were asked: a leader is never sent in alone (ADR-189 D3).</summary>
     public const int PartyAgreed = 2;
 

@@ -42,13 +42,13 @@ public sealed class RiftWindow : HudWindow
     internal override bool TakesPointerOnly => true;
 
     // Who would go, from the party the client knows: the button and the page follow it at once (ADR-189 D10).
-    private void ReadCompany(IWorldReadModel world) =>
-        _widget.Company.Read(_surface.State.Party, world.ActiveCharacterName, world.WorldId);
+    private void ReadWhoGoes(IWorldReadModel world) =>
+        _widget.ReadWhoGoes(_surface.State.Party, world.ActiveCharacterName, world.WorldId);
 
     internal override void Render(in HudWindowFrame f)
     {
         f.DrawScrim(138);
-        this.ReadCompany(f.World);
+        this.ReadWhoGoes(f.World);
         _widget.Render(in f, this.Tier, _surface.State.PointerDown);
     }
 
@@ -65,8 +65,8 @@ public sealed class RiftWindow : HudWindow
         RectangleF panel = RiftWindowLayout.Panel(p.ViewportWidth, p.ViewportHeight);
         RiftView view = session.Rift.View;
         int tier = RiftModalWidget.ChosenTier(in view, this.Tier);
-        this.ReadCompany(session);
-        switch (RiftModalWidget.HitTest(in view, in panel, p.Mouse, this.Tier, _widget.Company.MayOpen))
+        this.ReadWhoGoes(session);
+        switch (RiftModalWidget.HitTest(in view, in panel, p.Mouse, this.Tier, _widget.MayOpen))
         {
             case RiftWindowAction.Close:
                 this.Registry.Close(this);
@@ -138,8 +138,8 @@ public sealed class RiftWindow : HudWindow
         {
             targets.Add(RiftWindowLayout.TierDown(in panel));
             targets.Add(RiftWindowLayout.TierUp(in panel));
-            this.ReadCompany(world);
-            if (_widget.Company.MayOpen)
+            this.ReadWhoGoes(world);
+            if (_widget.MayOpen)
             {
                 targets.Add(RiftWindowLayout.Primary(in panel));
             }

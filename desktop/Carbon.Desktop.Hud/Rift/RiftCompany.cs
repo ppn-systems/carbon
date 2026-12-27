@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Desktop.Abstractions.World.Parties;
+using Carbon.Items.Rift;
 
 namespace Carbon.Desktop.Hud.Rift;
 
@@ -40,7 +41,7 @@ internal sealed class RiftCompany
     {
         this.Count = 0;
         _leader = -1;
-        this.MayOpen = party is null || party.IsLeader;
+        this.MayOpen = RiftGroup.MayOpen(party is not null, party?.IsLeader == true);
         if (party is null)
         {
             _names[this.Count++] = hero;

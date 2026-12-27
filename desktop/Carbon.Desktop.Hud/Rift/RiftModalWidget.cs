@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Parties;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Quests;
 using Carbon.Desktop.Hud.Windows;
@@ -33,8 +34,14 @@ internal sealed class RiftModalWidget
     private readonly CachedLabel<(string Name, int State, int Version)>[] _members = CachedLabel<(string Name, int State, int Version)>.Rows(RiftWindowLayout.MemberRows);
     private readonly RewardCells _reward = new();
 
-    /// <summary>Gets who would go into a rift opened now.</summary>
-    public RiftCompany Company => _page.Company;
+    /// <summary>Gets whether the hero may open a rift, as of the last <see cref="ReadWhoGoes"/>.</summary>
+    public bool MayOpen => _page.Company.MayOpen;
+
+    /// <summary>Reads who would go into a rift opened now.</summary>
+    /// <param name="party">The hero's party, or <see langword="null"/>.</param>
+    /// <param name="hero">The hero's name.</param>
+    /// <param name="worldId">The world the hero stands in.</param>
+    public void ReadWhoGoes(PartyView? party, string hero, string worldId) => _page.Company.Read(party, hero, worldId);
 
     /// <summary>Whether the offer is for the player alone (ADR-189 D2): they alone are asked, and nothing starts by itself.</summary>
     public static bool IsAloneOffer(in RiftView view) => view.Phase == RiftPhase.Offer && view.MemberCount == 1;

@@ -13,6 +13,13 @@ public sealed class RiftGroupTests
     private static readonly Guid s_hero = new("11111111-1111-1111-1111-111111111111");
 
     [Theory]
+    [InlineData(false, false, true)]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    public void InAParty_OnlyItsLeaderMayOpen(bool inParty, bool leads, bool may) =>
+        RiftGroup.MayOpen(inParty, leads).Should().Be(may);
+
+    [Theory]
     [InlineData(null, 1, true)]
     [InlineData(7L, 1, true)]
     [InlineData(7L, 2, false)]

@@ -29,6 +29,12 @@ public readonly record struct RiftGroup
     }
 
     /// <summary>
+    /// Gets whether someone may open a rift (ADR-189 D1): anyone in no party, and in a party only its leader. The server
+    /// decides by it and the client shows it.
+    /// </summary>
+    public static bool MayOpen(bool inParty, bool leads) => !inParty || leads;
+
+    /// <summary>
     /// Gets whose rift is opened (ADR-189 D1): the party's when two or more of it were asked, otherwise the opener's own.
     /// </summary>
     /// <param name="opener">Who opens: someone in no party, or the leader of one.</param>
