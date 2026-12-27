@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -11,9 +10,11 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
+using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Contracts.Items.Inventory.S2C;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Networking.Configuration;
@@ -222,12 +223,12 @@ public sealed class BagRecordedRunTests : IAsyncDisposable
     {
         using InventorySlotChangedEvent packet = new()
         {
-            SlotIndex = slot,
-            ItemId = code is null ? (ushort)0 : this.Id(code),
-            Count = count,
-            Durability = durability,
-            UpgradeLevel = level,
-            FreshnessSeconds = freshness,
+            Slot = new ItemSlotWire
+            {
+                SlotIndex = slot,
+                Stack = new ItemStackWire { ItemId = code is null ? (ushort)0 : this.Id(code), Quantity = count, Durability = durability, UpgradeLevel = level },
+                FreshnessSeconds = freshness,
+            },
         };
         _features.Take(packet);
     }

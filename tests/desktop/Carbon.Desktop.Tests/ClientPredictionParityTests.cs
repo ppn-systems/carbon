@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -10,7 +9,9 @@ using Carbon.Combat.Statuses.Config;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Entities.Growth;
+using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Entities.Vitals.S2C;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
@@ -69,14 +70,7 @@ public sealed class ClientPredictionParityTests
 
         using (StatusEffectsChangedEvent slowedPkt = new()
         {
-            EffectIds = new ushort[] { slow.Id },
-            Stacks = new byte[] { 1 },
-            RemainingMs = new uint[] { 2000U },
-            DurationMs = new uint[] { 2000U },
-            Magnitudes = new float[] { slow.MoveSpeedMultiplier },
-            SourceKinds = new byte[] { 0 },
-            SourceIds = new ushort[] { 0 },
-            Levels = new byte[] { 2 },
+            Effects = new StatusEffectWire[] { new() { EffectId = slow.Id, Stacks = 1, RemainingMs = 2000U, DurationMs = 2000U, Magnitude = slow.MoveSpeedMultiplier, Level = 2 } },
         })
         {
             session.Feature<StatusEffectSession>().OnStatusEffectsChangedEvent(slowedPkt);
@@ -86,14 +80,7 @@ public sealed class ClientPredictionParityTests
 
         using (StatusEffectsChangedEvent stunnedPkt = new()
         {
-            EffectIds = new ushort[] { stun.Id },
-            Stacks = new byte[] { 1 },
-            RemainingMs = new uint[] { 1000U },
-            DurationMs = new uint[] { 1000U },
-            Magnitudes = new float[] { 0f },
-            SourceKinds = new byte[] { 0 },
-            SourceIds = new ushort[] { 0 },
-            Levels = new byte[] { 1 },
+            Effects = new StatusEffectWire[] { new() { EffectId = stun.Id, Stacks = 1, RemainingMs = 1000U, DurationMs = 1000U, Level = 1 } },
         })
         {
             session.Feature<StatusEffectSession>().OnStatusEffectsChangedEvent(stunnedPkt);

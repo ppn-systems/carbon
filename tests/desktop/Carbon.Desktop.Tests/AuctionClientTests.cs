@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Auctions.S2C;
 using Carbon.Desktop.Abstractions.Auction;
@@ -92,17 +93,17 @@ public sealed class AuctionClientTests
     private static ListAuctionsReply Page() => new()
     {
         Total = 1,
-        ListingIds = [42],
-        Prices = [300L],
-        SecondsLeft = [60],
-        SellerNames = ["Ann"],
-        Own = [0],
-        ItemIds = [9],
-        Quantities = [1],
-        Durabilities = [1f],
-        UpgradeLevels = [0],
-        EnchantLines = [0UL],
-        EnchantCounts = [0],
+        Listings =
+        [
+            new AuctionListingWire
+            {
+                ListingId = 42,
+                Price = 300L,
+                SecondsLeft = 60,
+                SellerName = "Ann",
+                Stack = new ItemStackWire { ItemId = 9, Quantity = 1, Durability = 1f },
+            },
+        ],
     };
 
     private static OwnAuctionsReply Own() => new()
@@ -113,15 +114,7 @@ public sealed class AuctionClientTests
         MinPrice = 1L,
         MaxPrice = 100L,
         MaxListings = 10,
-        ListingCount = 1,
-        Ids = [4, 5],
-        Gold = [500L, 950L],
-        SecondsLeft = [60, 0],
-        ItemIds = [9, 0],
-        Quantities = [1, 0],
-        Durabilities = [1f, 0f],
-        UpgradeLevels = [0, 0],
-        EnchantLines = [0UL, 0UL],
-        EnchantCounts = [0, 0],
+        Listings = [new OwnListingWire { ListingId = 4, Price = 500L, SecondsLeft = 60, Stack = new ItemStackWire { ItemId = 9, Quantity = 1, Durability = 1f } }],
+        Claims = [new AuctionClaimWire { ListingId = 5, Gold = 950L }],
     };
 }

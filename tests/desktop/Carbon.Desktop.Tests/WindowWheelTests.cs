@@ -1,17 +1,19 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Reflection;
+using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Items.Inventory.S2C;
 using Carbon.Contracts.Items.Traders;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Codex;
@@ -24,7 +26,6 @@ using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
@@ -167,7 +168,7 @@ public sealed class WindowWheelTests : IDisposable
         InventorySession inventory = _config.Parts.Carried.Inventory;
         for (int slot = 0; slot < PlayerInventoryLayout.BagLimit; slot++)
         {
-            using InventorySlotChangedEvent change = new() { SlotIndex = (ushort)slot, ItemId = (ushort)StarterGameCatalog.IronSword, Count = 1, Durability = 10f };
+            using InventorySlotChangedEvent change = new() { Slot = new ItemSlotWire { SlotIndex = (ushort)slot, Stack = new ItemStackWire { ItemId = (ushort)StarterGameCatalog.IronSword, Quantity = 1, Durability = 10f } } };
             inventory.OnSlotChanged(change);
         }
     }

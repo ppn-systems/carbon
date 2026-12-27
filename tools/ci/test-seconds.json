@@ -230,7 +230,7 @@
  "Carbon.Desktop.Tests.ItemCardTests": 0.7,
  "Carbon.Desktop.Tests.ItemCatalogConsistencyTests": 0.0,
  "Carbon.Desktop.Tests.ItemCellMarksTests": 0.1,
- "Carbon.Desktop.Tests.ItemColumnReadingTests": 0.0,
+ "Carbon.Desktop.Tests.ItemRowReadingTests": 0.0,
  "Carbon.Desktop.Tests.ItemUseRulesTests": 0.4,
  "Carbon.Desktop.Tests.JoinCardTests": 0.5,
  "Carbon.Desktop.Tests.JoinClickTests": 0.0,

@@ -3,6 +3,7 @@
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Items.Storage.S2C;
 using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Desktop.Gameplay.Interaction;
@@ -219,13 +220,13 @@ public sealed class ChestWindowTests
         TileX = x,
         TileY = y,
         Capacity = capacity,
-        SlotIndices = [slotIndex],
-        ItemIds = [itemId],
-        Quantities = [quantity],
-        Durabilities = [45f],
-        UpgradeLevels = [4],
-        FreshnessSeconds = [0f],
-        EnchantLines = [0x0201UL],
-        EnchantCounts = [1],
+        Slots =
+        [
+            new ItemSlotWire
+            {
+                SlotIndex = slotIndex,
+                Stack = new ItemStackWire { ItemId = itemId, Quantity = quantity, Durability = 45f, UpgradeLevel = 4, EnchantLines = 0x0201UL, EnchantCount = 1 },
+            },
+        ],
     };
 }

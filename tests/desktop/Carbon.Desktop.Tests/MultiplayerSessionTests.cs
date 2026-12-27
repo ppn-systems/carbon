@@ -13,7 +13,6 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Application.World;
-using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -231,18 +230,18 @@ public sealed class MultiplayerSessionTests
                 bool createdB = (await clientB.CreateCharacterAsync("herob", lookB).ConfigureAwait(true)).Succeeded;
                 createdB.Should().BeTrue();
                 IReadOnlyList<CharacterRosterEntry> freshRosterB = await clientB.ListCharactersAsync().ConfigureAwait(true);
-                freshRosterB.Should().ContainSingle(c => c.Name == "herob" && c.Class == Contracts.Identity.Characters.HeroArchetypeClass.None, "new heroes start classless (ADR-030)");
+                freshRosterB.Should().ContainSingle(c => c.Name == "herob" && c.Class == Contracts.Common.Characters.HeroArchetypeClass.None, "new heroes start classless (ADR-030)");
 
                 // herob stands in for a hero created before ADR-030: an Arcanist that kept its class and starter staff.
                 InventoryContainer arcanistKit = new(PlayerInventoryLayout.TotalCapacity);
-                StarterGameCatalog.GrantStarterLoadout(arcanistKit, (byte)Contracts.Identity.Characters.HeroArchetypeClass.Arcanist);
+                StarterGameCatalog.GrantStarterLoadout(arcanistKit, (byte)Contracts.Common.Characters.HeroArchetypeClass.Arcanist);
                 CharacterRecord? heroBRecord = await characters.FindByIdAsync(freshRosterB[0].CharacterId).ConfigureAwait(true);
-                await characters.SaveBatchAsync([heroBRecord! with { Class = Contracts.Identity.Characters.HeroArchetypeClass.Arcanist, InventoryBlob = InventoryBinaryCodec.Serialize(arcanistKit) }]).ConfigureAwait(true);
+                await characters.SaveBatchAsync([heroBRecord! with { Class = Contracts.Common.Characters.HeroArchetypeClass.Arcanist, InventoryBlob = InventoryBinaryCodec.Serialize(arcanistKit) }]).ConfigureAwait(true);
                 IReadOnlyList<CharacterRosterEntry> rosterB = await clientB.ListCharactersAsync().ConfigureAwait(true);
                 rosterB.Should().ContainSingle(c =>
                     c.Name == "herob" &&
                     c.Look == lookB &&
-                    c.Class == Contracts.Identity.Characters.HeroArchetypeClass.Arcanist);
+                    c.Class == Contracts.Common.Characters.HeroArchetypeClass.Arcanist);
 
                 float initialX = rosterA[0].PositionX;
 
@@ -251,7 +250,7 @@ public sealed class MultiplayerSessionTests
                 InventoryContainer freshBag = new(PlayerInventoryLayout.TotalCapacity);
                 InventoryBinaryCodec.TryDeserializeInto(heroARecord!.InventoryBlob, freshBag).Should().BeTrue();
                 freshBag.Slots.ToArray().Should().OnlyContain(s => s.IsEmpty, "a hero created over the wire arrives with nothing (ADR-030)");
-                heroARecord.Class.Should().Be(Contracts.Identity.Characters.HeroArchetypeClass.None);
+                heroARecord.Class.Should().Be(Contracts.Common.Characters.HeroArchetypeClass.None);
 
                 // The rest of this scenario swings tools and places walls, so HeroA gets the pre-ADR-030 Vanguard kit.
                 InventoryContainer vanguardKit = new(PlayerInventoryLayout.TotalCapacity);
@@ -292,7 +291,7 @@ public sealed class MultiplayerSessionTests
 
                 (bool enteredB, _) = await clientB.EnterWorldAsync(rosterB[0].CharacterId).ConfigureAwait(true);
                 enteredB.Should().BeTrue();
-                clientB.Growth.HeroClass.Should().Be(Contracts.Identity.Characters.HeroArchetypeClass.Arcanist);
+                clientB.Growth.HeroClass.Should().Be(Contracts.Common.Characters.HeroArchetypeClass.Arcanist);
                 clientB.LocalCharacterTraits.HasFlag(Contracts.Common.Characters.CharacterTraits.StarterLoadoutGranted).Should().BeTrue();
                 clientB.IsUdpActive.Should().BeTrue();
                 clientB.CopyInventorySlots(copiedSlots);

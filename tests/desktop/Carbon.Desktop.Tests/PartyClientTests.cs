@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Linq;
 using Carbon.Contracts.Social.Chat;
+using Carbon.Contracts.Social.Parties;
 using Carbon.Contracts.Social.Parties.S2C;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.World.Parties;
@@ -8,8 +10,8 @@ using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Party;
 using Carbon.Desktop.Networking.Parties;
-using Carbon.Graphics.Batching.Common;
 using Carbon.Desktop.Tests.Fakes;
+using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using Xunit;
 
@@ -27,7 +29,12 @@ public sealed class PartyClientTests
 
     private static void Roster(PartySession session, string[] names, bool[] online)
     {
-        using PartyChangedEvent status = new() { Names = names, Online = online, LeaderIndex = 0, SelfIndex = 0 };
+        using PartyChangedEvent status = new()
+        {
+            Members = [.. names.Zip(online, static (name, isOnline) => new PartyMemberWire { Name = name, IsOnline = isOnline })],
+            LeaderIndex = 0,
+            SelfIndex = 0,
+        };
         session.OnStatus(status);
     }
 

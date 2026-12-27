@@ -266,12 +266,7 @@ public sealed class FieldDrawingTests : IDisposable
                 CropKind crop = s_crops[i % s_crops.Length];
                 using FarmPlotsChangedEvent packet = new()
                 {
-                    TileXs = [x],
-                    TileYs = [y],
-                    Crops = [(byte)crop],
-                    PlotFlags = [0],
-                    GrownSeconds = [s_rules.GrowSeconds(crop) * (i % 4) / 3],
-                    WateredSeconds = [1800],
+                    Plots = [new FarmPlotWire { TileX = x, TileY = y, Crop = crop, GrownSeconds = s_rules.GrowSeconds(crop) * (i % 4) / 3, WateredSeconds = 1800 }],
                 };
                 store.Apply(packet, 0d);
             }

@@ -340,12 +340,7 @@ public sealed class HandReachTableTests
         {
             FarmPlotStore store = new() { Rules = _rules };
             using FarmPlotsChangedEvent packet = new();
-            packet.TileXs = [this.Thing];
-            packet.TileYs = [_y];
-            packet.Crops = new byte[1];
-            packet.PlotFlags = new byte[1];
-            packet.GrownSeconds = new int[1];
-            packet.WateredSeconds = new int[1];
+            packet.Plots = [new FarmPlotWire { TileX = this.Thing, TileY = _y }];
             store.Apply(packet, 0);
             _session.FarmPlots = store;
             _session[0] = new ItemSlot((ushort)_economy.Items.ResolveId("wheat_seed"), 4);

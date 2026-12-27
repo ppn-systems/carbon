@@ -89,13 +89,7 @@ public sealed class OwnPlaceMarkTests : IDisposable
         using ListWaystonesReply list = new()
         {
             Status = OpStatus.Ok,
-            Ids = [1UL],
-            Names = ["Old Mill"],
-            Kinds = [(byte)kind],
-            WorldIds = [worldId],
-            TileXs = [tileX],
-            TileYs = [tileY],
-            Biomes = [(byte)BiomeKind.LushPlains],
+            Destinations = [new WaystoneWire { Id = 1UL, Name = "Old Mill", Kind = kind, WorldId = worldId, TileX = tileX, TileY = tileY, Biome = (byte)BiomeKind.LushPlains }],
         };
         _world.Feature<TravelSession>().OnListWaystonesReply(list);
     }

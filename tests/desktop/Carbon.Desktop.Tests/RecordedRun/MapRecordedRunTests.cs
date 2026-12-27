@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -11,8 +10,10 @@ using System.Text;
 using System.Threading.Tasks;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
+using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Items.Inventory.S2C;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Player;
@@ -293,10 +294,11 @@ public sealed class MapRecordedRunTests : IAsyncDisposable
     {
         using InventorySlotChangedEvent packet = new()
         {
-            SlotIndex = 0,
-            ItemId = (ushort)_session.Items.Rules.ItemCatalog.ResolveId(code),
-            Count = 1,
-            Durability = 100f,
+            Slot = new ItemSlotWire
+            {
+                SlotIndex = 0,
+                Stack = new ItemStackWire { ItemId = (ushort)_session.Items.Rules.ItemCatalog.ResolveId(code), Quantity = 1, Durability = 100f },
+            },
         };
         _session.Feature<InventorySession>().OnSlotChanged(packet);
     }

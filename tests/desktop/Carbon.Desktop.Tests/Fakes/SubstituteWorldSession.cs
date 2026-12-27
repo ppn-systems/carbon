@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Common.Characters;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -370,7 +369,7 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
     {
         private global::Carbon.Desktop.Abstractions.World.IHeroGrowth Inner => owner.Inner.Growth;
 
-        public global::Carbon.Contracts.Identity.Characters.HeroArchetypeClass HeroClass => this.Inner.HeroClass;
+        public global::Carbon.Contracts.Common.Characters.HeroArchetypeClass HeroClass => this.Inner.HeroClass;
 
         public ushort RaceId => this.Inner.RaceId;
 
