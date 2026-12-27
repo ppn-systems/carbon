@@ -36,7 +36,14 @@ internal sealed class SessionInbox(
 
     public void ApplyMapStructureChanged(in WorldInboxEvent evt) => _news.ApplyMapStructureChanged(in evt);
 
-    public void ApplyConstructionMarker(ConstructionMarker marker) => _construction.ApplyConstructionMarker(marker);
+    public void ApplyConstructionMarker(ConstructionMarker marker)
+    {
+        // ADR-192: a floor laid under a piece changes no tile type, so the end of its site asks the chunk again.
+        if (_construction.ApplyConstructionMarker(marker))
+        {
+            _news.RefetchTile(marker.AnchorX, marker.AnchorY);
+        }
+    }
 
     public void ApplyZoneTransfer(in WorldInboxEvent evt) => _journey.ApplyZoneTransfer(in evt);
 }

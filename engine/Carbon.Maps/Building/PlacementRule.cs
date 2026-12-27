@@ -16,6 +16,7 @@ public sealed class PlacementRule
 {
     private readonly BuildingGrid _grid;
     private readonly GroundRule _ground;
+    private readonly UnderFloorRule _underFloor;
     private readonly SiteBook _sites;
     private readonly RecordBook _records;
     private readonly StructureCatalog _catalog;
@@ -37,6 +38,7 @@ public sealed class PlacementRule
         _environment = environment;
         _ground = new GroundRule(grid, records, environment);
         _authority = authority;
+        _underFloor = new UnderFloorRule(grid, records, catalog, authority);
     }
 
     /// <summary>Creates the rule over a streamed world, for who only asks and never builds.</summary>
@@ -138,6 +140,34 @@ public sealed class PlacementRule
         return BuildOutcomeCode.Ok;
     }
 
+    /// <summary>Judges, at work on a floor frame, whether a piece standing there now lets the actor lay it.</summary>
+    internal BuildOutcomeCode JudgeLaying(in BuildActor actor, StructureDefinition definition, int x, int y) =>
+        _grid.TryGetStructure(x, y, out StructureTile standing) && FloorUnderneath.Covers(definition, standing)
+            ? _underFloor.JudgeRight(actor, x, y)
+            : BuildOutcomeCode.Ok;
+
+    /// <summary>
+    /// Gets whose a new site is, when not its orderer's (0): a floor under a piece is the floor's owner's where one lies,
+    /// else the piece's (ADR-192 D4); a replacement is the owner's of what it replaces (ADR-136 D5).
+    /// </summary>
+    internal ulong SiteOwner(StructureDefinition definition, int x, int y, bool isReplacement)
+    {
+        if (_grid.TryGetStructure(x, y, out StructureTile standing) && FloorUnderneath.Covers(definition, standing))
+        {
+            _ = _records.TryGetRecord(x, y, out StructureRecord under);
+            return under.FloorBeneath != StructureKind.None && under.FloorOwnerId != 0UL ? under.FloorOwnerId : under.OwnerId;
+        }
+
+        if (!isReplacement)
+        {
+            return 0UL;
+        }
+
+        return definition.Category == StructureCategory.Floor ? _authority.FloorOwnerAt(x, y)
+            : _records.TryGetRecord(x, y, out StructureRecord record) ? record.OwnerId
+            : 0UL;
+    }
+
     internal bool IsAnyEntityInside(in Footprint footprint)
     {
         foreach ((int x, int y) in footprint)
@@ -181,6 +211,11 @@ public sealed class PlacementRule
         bool hasFloor = false;
         if (_grid.TryGetStructure(x, y, out StructureTile existing) && existing.IsOccupied)
         {
+            if (FloorUnderneath.Covers(definition, existing))
+            {
+                return _underFloor.Judge(definition, x, y, actor, out tileReplacement);
+            }
+
             hasFloor = existing.Category == StructureCategory.Floor && !existing.IsDestroyed;
             if (!hasFloor || definition.Category == StructureCategory.Floor)
             {
