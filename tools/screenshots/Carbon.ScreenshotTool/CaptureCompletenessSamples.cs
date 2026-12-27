@@ -3,9 +3,9 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Adventures.Codex.S2C;
+using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Items.Traders;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Trading;

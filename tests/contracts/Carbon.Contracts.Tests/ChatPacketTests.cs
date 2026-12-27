@@ -1,9 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Social;
-using Carbon.Contracts.Social.C2S;
-using Carbon.Contracts.Social.S2C;
+using Carbon.Contracts.Common.Wire;
+using Carbon.Contracts.Social.Chat;
+using Carbon.Contracts.Social.Chat.C2S;
+using Carbon.Contracts.Social.Chat.S2C;
+using Carbon.Contracts.Social.Notices;
+using Carbon.Contracts.Social.Notices.C2S;
+using Carbon.Contracts.Social.Notices.S2C;
 using Xunit;
 
 namespace Carbon.Contracts.Tests;

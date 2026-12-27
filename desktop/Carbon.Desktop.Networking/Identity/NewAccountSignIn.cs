@@ -2,10 +2,11 @@
 
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Identity;
-using Carbon.Contracts.Identity.C2S;
-using Carbon.Contracts.Identity.S2C;
+using Carbon.Contracts.Common.Wire;
+using Carbon.Contracts.Identity.Characters;
+using Carbon.Contracts.Identity.Passwords;
+using Carbon.Contracts.Identity.SignIn.C2S;
+using Carbon.Contracts.Identity.SignIn.S2C;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Networking.Connection;
 using Nalix.Codec.Pooling;

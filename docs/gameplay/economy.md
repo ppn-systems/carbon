@@ -19,7 +19,7 @@ Stored in `Wallet` (not inventory slots): **Gold** (cap `2,000,000,000`) and **D
 - Balances are non-negative `long`; over-cap credits reject in full.
 - While a mail, auction house or guild vault request waits for its commit, the wallet reserves room for the gold the
   request may bring in or give back, and credits see only the rest.
-- Every change increments gap-free `Sequence`, emits `CurrencyLedgerEntry`, and syncs via `WalletSync` (`0x1237`).
+- Every change increments gap-free `Sequence`, emits `CurrencyLedgerEntry`, and syncs via `WalletSync` (`0x4881`).
 
 ## 3. Loot, Gold & Diamond Faucets (`Carbon.Economy.Loot`)
 
@@ -156,7 +156,7 @@ The accessory row names one crafted piece per tier. `slime_ring` (tier 2, 2/14/0
 
 ## 7. Lucky Wheel (`lucky_wheel.json` + server-only `lucky_wheel_odds.json`, [ADR-082](../adr/ADR-082-lucky-wheel-fortune-teller-and-multi-tier-prize-pool.md))
 
-The **Fortune Teller** (`id: 210`, `NpcCapabilities.LuckyWheel`) in Skyhaven Sanctuary and Overworld village plazas redeems `lucky_spin_ticket` (`id: 369`, awarded from daily bounties and Boss Crypts) for server-authoritative rolls (`0x40F0`/`0x40F1`, `GameplayDomain.LuckyWheel`) across a 16-wedge multi-tier prize pool (`TotalWeight = 10,000`). Only the visual wedge layout (`lucky_wheel.json`) syncs to clients; roll weights live exclusively in server-only `lucky_wheel_odds.json`:
+The **Fortune Teller** (`id: 210`, `NpcCapabilities.LuckyWheel`) in Skyhaven Sanctuary and Overworld village plazas redeems `lucky_spin_ticket` (`id: 369`, awarded from daily bounties and Boss Crypts) for server-authoritative rolls (`0x60E0`/`0x60E1`, `GameplayDomain.LuckyWheel`) across a 16-wedge multi-tier prize pool (`TotalWeight = 10,000`). Only the visual wedge layout (`lucky_wheel.json`) syncs to clients; roll weights live exclusively in server-only `lucky_wheel_odds.json`:
 - **Spin modes**: `1×` (`1` ticket) and `10×` (`10` tickets). Pre-roll capacity checks verify `freeBagSlots >= spinCount` (after ticket deduction) and wallet headroom (`MaxGoldPerSpin × spinCount`, `MaxDiamondsPerSpin × spinCount`) before drawing entropy so every possible roll fits atomically with zero reroll bias.
 - **Server prize distribution**: Uncommon (`49.0%`: `greater_health_potion ×4`, `1,000` Gold pouches, `dungeon_ward_elixir ×2`, `forge_ward_scroll ×2`, `enchant_scroll_minor ×2`), Rare (`32.0%`: `ember_tonic ×2`, `rough_gem ×3`, `cleansing_scroll ×2`, `reroll_scroll ×2`, `blessed_forge_scroll ×2`), Epic (`14.5%`: `enchant_scroll_greater ×1`, `emberite_ingot ×3`, `30` Diamond caches, `marrow_cleansing_elixir ×1`), and Legendary Jackpots (`4.5%`: `starfall_ingot ×3` and `enchant_scroll_ancient ×1`).
 

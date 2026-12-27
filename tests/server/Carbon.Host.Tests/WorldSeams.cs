@@ -22,7 +22,7 @@ using Carbon.Application.World.Treasure;
 using Carbon.Application.World.War;
 using Carbon.Application.World.WorldBoss;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Maps.Environment;
 using Carbon.Economy.Loot;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;

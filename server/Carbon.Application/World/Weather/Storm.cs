@@ -5,7 +5,7 @@ using System.Numerics;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Maps.S2C;
+using Carbon.Contracts.Maps.Environment.S2C;
 using Carbon.Maps.Weather;
 using Carbon.Primitives.Random;
 using Carbon.Primitives.Time;

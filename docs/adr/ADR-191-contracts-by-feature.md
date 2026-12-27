@@ -1,0 +1,33 @@
+# ADR-191: Contracts by feature
+
+- **Date**: 2026-12-27
+- **Status**: Accepted (by the owner's delegation of prompt 353)
+- **Amends**: [ADR-038](ADR-038-retire-dead-wire-opcodes-and-fields.md) (how a number is retired), [ADR-070](ADR-070-contract-band-realignment-and-progression-module-split.md) (opcode bands)
+- **Scope**: `contracts/`, its callers, `tests/contracts/`
+
+## Context
+
+`contracts/` had one `C2S/` and one `S2C/` folder per module with every other type loose beside them. `Items` held auctions, mail, quests, bounties, rifts, towers, fishing and seasons beside items. Opcodes sat in bands of 0x100 with pairs scattered and retired holes, and no file showed a change of the wire at a glance. No older client, server or save has to be read (ADR-119).
+
+## Decision
+
+- **D1 — Folders.** A type lives in `contracts/Carbon.Contracts.<Module>/<Feature>/`, a packet in its `C2S/` or `S2C/` below it, and the namespace is the folder. A module's root holds its `*OpCode` class, and a type that three or more of its features use. A type that two features use stands in the feature that gives it its meaning (`ConfigProtocolLimits` in `Config.Documents`). `MutationResult` stays at the root of `Common`. `Common` holds only what two modules share. `Adventures` is a new module for what is played beside items: bounties, quests, codex, achievements and titles, fishing, treasure, the season exchange, the lucky wheel, rifts, towers, base defence and world bosses. A module depends on `Common` only.
+- **D2 — Numbers.** Bands: `Common` `0x0100-0x01FF`, `Config` `0x1000`, `Identity` `0x2000`, `Maps` `0x3000`, `Entities` `0x4000`, `Items` `0x5000`, `Adventures` `0x6000`, `Social` `0x7000`, each 0x1000 wide. `0x0000-0x00FF` belongs to Nalix. A feature has a block of 0x20 or more. A request is even. The packet that answers only that request is the request + 1. Every other server packet (pushed, both answered and pushed, or the answer of more than one request) is in the upper half of the band (band + 0x800, and `0x0180` for `Common`), in the same order of features. All numbers are given anew once, and the notes on retired numbers go. From here on ADR-038 D3 holds again: a retired number stays as a comment and is never reused.
+- **D3 — Golden files.** `tests/contracts/Carbon.Contracts.Tests` holds `wire-manifest.v1.txt` (each packet by opcode with the order, name and type of each field) and `wire-dto-manifest.v1.txt` (rows and public enums). A test prints the lines that differ; `CARBON_WRITE_WIRE_GOLDEN=1` writes the files. Guards hold D1 and D2.
+- **D4 — Projects.** What every contract project repeats stands in `contracts/Directory.Build.props`; a project file keeps its references.
+- **D5 — Names.** A server packet ends in `Reply` (answers one request, never pushed) or `Event` (all else). A client packet is a verb with its object. The opcode constant, the packet and its file have one name. A row ends in `Wire`.
+- **D6 — Bounds.** Every text and array of a client packet, and of a row in it, has a `Max<Property>` constant, and the packet implements `IPacketValidatable`; the dispatcher refuses a packet that does not pass, and the player reads a refusal. A handler no longer checks what the packet has checked. A third golden file holds the bounds.
+- **D7 — Rows.** Arrays in step become one array of a row type. Columns stay only where a packet goes out on the tick or in bulk and a test holds its cost. Every field of a server packet is read by the client and every field of a client packet by the server.
+- **D8 — Verbs.** One client packet per verb, with the fields that verb needs. The budget of a player does not grow by the split.
+
+D1 to D4 stand with the change that adds this record; D5 to D8 follow, one change each.
+
+## Alternatives considered
+
+- **Keep the numbers and only move the files:** the bands of 0x100 have no room for one packet per verb.
+- **One module for items and adventures:** one assembly for two bounded contexts, and one band for both.
+
+## Consequences
+
+- Client and server are updated together. `WireProtocol.Version` stays 1 (ADR-073), so nothing refuses a client of before at the handshake: it connects, but its sign-in opcode is unknown and it cannot sign in.
+- A change of the wire shows in the golden files.

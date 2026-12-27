@@ -87,7 +87,7 @@ internal sealed class WeatherMarks
     public void DrawAir(in WorldFrame frame, GeometryBatch batch, Houses? houses)
     {
         SkyFrame sky = frame.Sky;
-        if (!sky.Rich || frame.World.WorldKind == Carbon.Contracts.Common.WorldKind.Dungeon)
+        if (!sky.Rich || frame.World.WorldKind == Carbon.Contracts.Common.Worlds.WorldKind.Dungeon)
         {
             return;
         }

@@ -5,7 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
-using Carbon.Contracts.Maps.C2S;
+using Carbon.Contracts.Maps.Building.C2S;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.Session;

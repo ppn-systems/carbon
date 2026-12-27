@@ -3,7 +3,7 @@
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Numerics;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Adventures.Quests.S2C;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Quests;
 using Carbon.Desktop.Hud.Windows;

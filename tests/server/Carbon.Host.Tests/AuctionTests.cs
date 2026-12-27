@@ -7,7 +7,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.Persistence;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Auctions;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;

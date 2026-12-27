@@ -2,7 +2,8 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Contracts.Social.S2C;
+using Carbon.Contracts.Social.Chat.S2C;
+using Carbon.Contracts.Social.Friends.S2C;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Networking.Player;
 

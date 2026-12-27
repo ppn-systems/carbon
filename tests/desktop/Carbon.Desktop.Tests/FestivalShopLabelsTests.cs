@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Seasons;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Hud.Festivals;
 using Carbon.Economy.Seasons;

@@ -3,7 +3,7 @@
 using System;
 using System.Diagnostics;
 using System.Numerics;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Maps.Props;
 

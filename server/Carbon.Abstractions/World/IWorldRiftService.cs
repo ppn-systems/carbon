@@ -11,5 +11,5 @@ public interface IWorldRiftService
     /// Queries, opens, answers or leaves a rift offer or run (ADR-106) next to the Rift Keeper
     /// <paramref name="npcNetworkId"/>.
     /// </summary>
-    ValueTask<Snapshots.RiftStatusSnapshot> SubmitRiftCommandAsync(ulong connectionId, Carbon.Contracts.Items.RiftAction action, ulong npcNetworkId, byte tier);
+    ValueTask<Snapshots.RiftStatusSnapshot> SubmitRiftCommandAsync(ulong connectionId, Carbon.Contracts.Adventures.Rifts.RiftAction action, ulong npcNetworkId, byte tier);
 }

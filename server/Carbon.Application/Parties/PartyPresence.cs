@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Abstractions.World;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Notices;
 
 namespace Carbon.Application.Parties;
 

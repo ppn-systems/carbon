@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Identity;
+using Carbon.Contracts.Identity.Passwords;
 using Carbon.Desktop.Abstractions.Localization;
 using FluentAssertions;
 using Xunit;

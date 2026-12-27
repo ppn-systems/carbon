@@ -3,7 +3,7 @@
 using System;
 using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Rifts;
 
 namespace Carbon.Application.World.Rift;
 

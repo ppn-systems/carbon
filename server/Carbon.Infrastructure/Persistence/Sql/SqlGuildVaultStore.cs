@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
 using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.GuildVault;
 using Carbon.Items.Containers;
 using Carbon.Infrastructure.Persistence.Caching;
 

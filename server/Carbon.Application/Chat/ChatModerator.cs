@@ -7,7 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
 using Carbon.Application.Social;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Chat;
 
 namespace Carbon.Application.Chat;
 

@@ -6,10 +6,11 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Commerce;
+using Carbon.Contracts.Adventures;
+using Carbon.Contracts.Adventures.Bounties;
+using Carbon.Contracts.Adventures.Bounties.C2S;
+using Carbon.Contracts.Adventures.Bounties.S2C;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.C2S;
-using Carbon.Contracts.Items.S2C;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 using Nalix.Codec.Pooling;
@@ -33,8 +34,8 @@ public sealed class BountyHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x40E0</c>. Queries, accepts, claims, or abandons a daily bounty contract (ADR-077).</summary>
-    [PacketOpcode(ItemOpCode.BountyAction)]
+    /// <summary>Opcode <c>0x6000</c>. Queries, accepts, claims, or abandons a daily bounty contract (ADR-077).</summary>
+    [PacketOpcode(AdventureOpCode.BountyAction)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 10)]
     public async ValueTask HandleBountyActionAsync(IPacketContext<BountyBoardAction> context)

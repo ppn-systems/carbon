@@ -13,7 +13,7 @@ using Carbon.Desktop.Hud.Quests;
 using Carbon.Desktop.Hud.Rift;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Quests;
 using Carbon.Progression.Quests;
 
 namespace Carbon.Desktop.Hud.Windows;

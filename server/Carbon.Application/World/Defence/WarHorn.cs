@@ -2,7 +2,7 @@
 
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Defence;
 
 namespace Carbon.Application.World.Defence;
 

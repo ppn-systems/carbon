@@ -12,7 +12,7 @@ using Carbon.Application.World.Parties;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Worlds;
 using Carbon.Items.Catalog;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;

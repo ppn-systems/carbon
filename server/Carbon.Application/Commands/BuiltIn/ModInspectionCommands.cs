@@ -8,7 +8,7 @@ using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Modding;
 using Carbon.Abstractions.Permissions;
 using Carbon.Configuration.Modding;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Commands;
 using Carbon.Application.Commands.Binding;
 
 namespace Carbon.Application.Commands.BuiltIn;

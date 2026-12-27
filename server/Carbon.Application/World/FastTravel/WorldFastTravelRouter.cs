@@ -9,7 +9,8 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Common.Worlds;
+using Carbon.Contracts.Maps.Travel;
 using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Application.World.FastTravel;

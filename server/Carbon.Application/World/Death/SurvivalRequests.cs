@@ -5,7 +5,7 @@ using Carbon.Application.World.Commands;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Death;
 using Carbon.Simulation.World;
 using System;
 using System.Threading;

@@ -4,7 +4,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Numerics;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Worlds;
 using Carbon.Maps.Travel;
 using Carbon.Maps.Worlds;
 using FluentAssertions;

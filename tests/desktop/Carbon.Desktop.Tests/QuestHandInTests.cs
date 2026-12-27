@@ -2,7 +2,7 @@
 
 using System;
 using System.Linq;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Quests;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World.Quests;
 using Carbon.Desktop.Hud.ItemCells;

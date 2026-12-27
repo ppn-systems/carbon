@@ -34,5 +34,5 @@ A firework is used up when lit, is only for the eyes and is seen by nearby playe
 
 | Packet | Direction | Opcode |
 | :--- | :--- | :--- |
-| `SeasonStatus` (event, end time) | server to client | `0x1139` |
-| `SeasonExchange` (keeper, item, quantity) | client to server | `0x4076` |
+| `SeasonStatus` (event, end time) | server to client | `0x38E2` |
+| `SeasonExchange` (keeper, item, quantity) | client to server | `0x60C0` |

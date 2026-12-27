@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Worlds;
 
 namespace Carbon.Desktop.Audio;
 

@@ -2,7 +2,7 @@
 
 using System;
 using System.Linq;
-using Carbon.Contracts.Maps.S2C;
+using Carbon.Contracts.Maps.Chunks.S2C;
 using Carbon.Maps.Data;
 using Carbon.Maps.Networking;
 using Carbon.Maps.Props;

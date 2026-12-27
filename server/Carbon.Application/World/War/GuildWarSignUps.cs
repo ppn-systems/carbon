@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Abstractions.Social;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.GuildWars;
 
 namespace Carbon.Application.World.War;
 

@@ -5,10 +5,20 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Nalix.Abstractions.Networking.Datagrams;
 using Nalix.Codec.Pooling;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Entities.C2S;
-using Carbon.Contracts.Items.C2S;
-using Carbon.Contracts.Maps.C2S;
+using Carbon.Contracts.Entities.Attacks.C2S;
+using Carbon.Contracts.Entities.Growth;
+using Carbon.Contracts.Entities.Growth.C2S;
+using Carbon.Contracts.Entities.Movement.C2S;
+using Carbon.Contracts.Entities.Presence.C2S;
+using Carbon.Contracts.Entities.Skills.C2S;
+using Carbon.Contracts.Entities.Vitals.C2S;
+using Carbon.Contracts.Items.Crafting.C2S;
+using Carbon.Contracts.Items.Creative.C2S;
+using Carbon.Contracts.Items.Inventory.C2S;
+using Carbon.Contracts.Maps.Building.C2S;
+using Carbon.Contracts.Maps.Doors.C2S;
+using Carbon.Contracts.Maps.Harvesting.C2S;
+using Carbon.Contracts.Maps.Travel.C2S;
 using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Desktop.Networking.Session;
@@ -104,7 +114,7 @@ internal sealed class GameplayCommandSender(IGameplayPacketTransport transport)
         await _transport.SendTcpAsync(p).ConfigureAwait(false);
     }
 
-    public async Task SendCreativeSpawnItemAsync(ushort itemId, ushort quantity, ushort targetSlot, Carbon.Contracts.Items.CreativeInventoryOp operation)
+    public async Task SendCreativeSpawnItemAsync(ushort itemId, ushort quantity, ushort targetSlot, Carbon.Contracts.Items.Creative.CreativeInventoryOp operation)
     {
         using PacketScope<CreativeSpawnItem> lease = PacketFactory<CreativeSpawnItem>.Acquire();
         CreativeSpawnItem p = lease.Value;

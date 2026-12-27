@@ -2,7 +2,7 @@
 
 using System;
 using System.IO;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Seasons;
 using Carbon.Economy.Seasons;
 using Carbon.Items.Containers;
 using FluentAssertions;

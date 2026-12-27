@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Application.Permissions;
-using Carbon.Contracts.Identity;
+using Carbon.Contracts.Identity.Characters;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Host.Identity;

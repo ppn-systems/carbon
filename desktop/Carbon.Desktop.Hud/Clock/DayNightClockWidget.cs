@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Maps.Environment;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Ui.Skin;

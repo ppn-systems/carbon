@@ -6,7 +6,7 @@ using Carbon.Application.World.Actions;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Projectiles;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Attacks;
 using Carbon.Items.Catalog.Tools;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;

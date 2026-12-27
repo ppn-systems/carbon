@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;

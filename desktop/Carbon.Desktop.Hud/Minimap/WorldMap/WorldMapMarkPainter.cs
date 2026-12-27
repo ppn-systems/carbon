@@ -3,7 +3,7 @@
 using Carbon.Desktop.Ui.Skin;
 using System;
 using System.Numerics;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Parties;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Quests;
 using Carbon.Desktop.Hud.Bosses;

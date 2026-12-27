@@ -4,9 +4,10 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
+using Carbon.Contracts.Adventures;
+using Carbon.Contracts.Adventures.Quests;
+using Carbon.Contracts.Adventures.Quests.C2S;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.C2S;
 using Carbon.Handlers.Internal;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
@@ -27,13 +28,13 @@ public sealed class QuestHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x408C</c>. Accepts, turns in, tracks or skips the current quest (ADR-107, ADR-121).</summary>
-    [PacketOpcode(ItemOpCode.QuestCommand)]
+    /// <summary>Opcode <c>0x6020</c>. Accepts, turns in, tracks or skips the current quest (ADR-107, ADR-121).</summary>
+    [PacketOpcode(AdventureOpCode.QuestCommand)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
     [PacketTimeout(5_000)]
     public ValueTask HandleQuestCommandAsync(IPacketContext<QuestCommand> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.QuestCommand, (connId, req) => req.Action switch
+        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.QuestCommand, (connId, req) => req.Action switch
         {
             QuestAction.Accept => _quests.Resolve(connId).SubmitQuestAcceptAsync(connId),
             QuestAction.TurnIn => _quests.Resolve(connId).SubmitQuestTurnInAsync(connId, req.NpcNetworkId),

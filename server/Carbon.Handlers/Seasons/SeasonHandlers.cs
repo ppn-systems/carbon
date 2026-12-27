@@ -4,8 +4,8 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.C2S;
+using Carbon.Contracts.Adventures;
+using Carbon.Contracts.Adventures.Seasons.C2S;
 using Carbon.Handlers.Internal;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
@@ -26,12 +26,12 @@ public sealed class SeasonHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x4076</c>. Trades event tokens at the festival keeper (ADR-109).</summary>
-    [PacketOpcode(ItemOpCode.SeasonExchange)]
+    /// <summary>Opcode <c>0x60C0</c>. Trades event tokens at the festival keeper (ADR-109).</summary>
+    [PacketOpcode(AdventureOpCode.SeasonExchange)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
     [PacketTimeout(5_000)]
     public ValueTask HandleSeasonExchangeAsync(IPacketContext<SeasonExchange> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.SeasonExchange, (connId, req) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.SeasonExchange, (connId, req) =>
             _seasons.Resolve(connId).SubmitSeasonExchangeAsync(connId, req.KeeperNetworkId, req.ItemId, req.Quantity));
 }

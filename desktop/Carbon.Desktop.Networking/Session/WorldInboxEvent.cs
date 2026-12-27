@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Worlds;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Maps.Streaming;
 using Carbon.Maps.Props.Growth;

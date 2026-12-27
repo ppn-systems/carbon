@@ -6,7 +6,7 @@ using System.Numerics;
 using System.Threading;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Items.Rift;
 
 namespace Carbon.Application.World.Rift;

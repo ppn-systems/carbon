@@ -5,7 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Exchange;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.PlayerTrade;

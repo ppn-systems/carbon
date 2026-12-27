@@ -9,7 +9,7 @@ using Carbon.Application.World.Combat;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Projectiles;
 using Carbon.Combat.Statuses;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Attacks;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Progression.Characters;

@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Economy;
 using Carbon.Items.LuckyWheel;
 

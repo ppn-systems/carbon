@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Worlds;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
 

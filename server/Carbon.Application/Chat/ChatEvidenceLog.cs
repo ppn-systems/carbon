@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using System.Threading;
 using Carbon.Abstractions.Chat;
 using Carbon.Application.Social;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Chat;
 
 namespace Carbon.Application.Chat;
 

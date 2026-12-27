@@ -2,7 +2,7 @@
 
 using System;
 using System.IO;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Sidecar;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;

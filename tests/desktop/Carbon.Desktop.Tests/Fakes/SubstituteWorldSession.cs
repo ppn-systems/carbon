@@ -144,15 +144,15 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
 
     global::System.Threading.Tasks.Task<global::System.Collections.Generic.IReadOnlyList<global::Carbon.Desktop.Abstractions.Identity.CharacterRosterEntry>> global::Carbon.Desktop.Abstractions.Identity.ICharacterRosterGateway.ListCharactersAsync(global::System.Threading.CancellationToken ct) => this.Inner.ListCharactersAsync(ct);
 
-    global::System.Threading.Tasks.Task<global::Carbon.Desktop.Abstractions.Identity.CharacterCreationOutcome> global::Carbon.Desktop.Abstractions.Identity.ICharacterRosterGateway.CreateCharacterAsync(global::System.String characterName, global::Carbon.Contracts.Identity.CharacterLook look, global::System.Threading.CancellationToken ct) => this.Inner.CreateCharacterAsync(characterName, look, ct);
+    global::System.Threading.Tasks.Task<global::Carbon.Desktop.Abstractions.Identity.CharacterCreationOutcome> global::Carbon.Desktop.Abstractions.Identity.ICharacterRosterGateway.CreateCharacterAsync(global::System.String characterName, global::Carbon.Contracts.Identity.Characters.CharacterLook look, global::System.Threading.CancellationToken ct) => this.Inner.CreateCharacterAsync(characterName, look, ct);
 
-    global::System.Threading.Tasks.Task<(global::System.Boolean, global::System.String)> global::Carbon.Desktop.Abstractions.Identity.ICharacterRosterGateway.EnterWorldAsync(global::System.Guid characterId, global::Carbon.Contracts.Identity.CharacterLook? look, global::System.Threading.CancellationToken ct) => this.Inner.EnterWorldAsync(characterId, look, ct);
+    global::System.Threading.Tasks.Task<(global::System.Boolean, global::System.String)> global::Carbon.Desktop.Abstractions.Identity.ICharacterRosterGateway.EnterWorldAsync(global::System.Guid characterId, global::Carbon.Contracts.Identity.Characters.CharacterLook? look, global::System.Threading.CancellationToken ct) => this.Inner.EnterWorldAsync(characterId, look, ct);
 
     global::System.Guid global::Carbon.Desktop.Abstractions.Identity.ICharacterProfile.ActiveCharacterId => this.Inner.ActiveCharacterId;
 
     global::System.String global::Carbon.Desktop.Abstractions.Identity.ICharacterProfile.ActiveCharacterName => this.Inner.ActiveCharacterName;
 
-    global::Carbon.Contracts.Identity.CharacterLook global::Carbon.Desktop.Abstractions.Identity.ICharacterProfile.LocalPlayerLook => this.Inner.LocalPlayerLook;
+    global::Carbon.Contracts.Identity.Characters.CharacterLook global::Carbon.Desktop.Abstractions.Identity.ICharacterProfile.LocalPlayerLook => this.Inner.LocalPlayerLook;
     global::Carbon.Desktop.Abstractions.Configuration.Synced.SyncedRaceCatalog global::Carbon.Desktop.Abstractions.Identity.ICharacterProfile.Races => this.Inner.Races;
 
     global::Carbon.Desktop.Abstractions.Configuration.Synced.SyncedItemCatalog global::Carbon.Desktop.Abstractions.World.IWorldInventoryView.Items => this.Inner.Items;
@@ -199,7 +199,7 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
 
     global::System.Int64 global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.LocalPlayerDiamonds => this.Inner.LocalPlayerDiamonds;
 
-    global::Carbon.Contracts.Common.CharacterTraits global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalCharacterTraits => this.Inner.LocalCharacterTraits;
+    global::Carbon.Contracts.Common.Characters.CharacterTraits global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalCharacterTraits => this.Inner.LocalCharacterTraits;
 
     global::System.Byte global::Carbon.Desktop.Abstractions.World.IWorldInventoryView.SelectedHotbarSlot => this.Inner.SelectedHotbarSlot;
 
@@ -232,7 +232,7 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.IsNearForgeStation(global::System.Single maxDistance) => this.Inner.IsNearForgeStation(maxDistance);
 
-    global::System.Int32 global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.GetRepairStationTier(global::Carbon.Contracts.Common.RepairVenue venue) => this.Inner.GetRepairStationTier(venue);
+    global::System.Int32 global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.GetRepairStationTier(global::Carbon.Contracts.Items.Forge.RepairVenue venue) => this.Inner.GetRepairStationTier(venue);
 
     void global::Carbon.Desktop.Abstractions.World.IWorldConstructionView.CopyConstructionMarkers(global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.World.Construction.ConstructionMarker> destination) => this.Inner.CopyConstructionMarkers(destination);
 
@@ -352,7 +352,7 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
 
         public bool TryGetMarker(out global::Carbon.Desktop.Abstractions.World.Quests.QuestMarker marker) => owner.Inner.Quests.TryGetMarker(out marker);
 
-        public bool TrySend(global::Carbon.Contracts.Items.QuestAction action, ulong npcNetworkId, bool tracked) =>
+        public bool TrySend(global::Carbon.Contracts.Adventures.Quests.QuestAction action, ulong npcNetworkId, bool tracked) =>
             owner.Inner.Quests.TrySend(action, npcNetworkId, tracked);
     }
 
@@ -369,11 +369,11 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
     {
         private global::Carbon.Desktop.Abstractions.World.IHeroGrowth Inner => owner.Inner.Growth;
 
-        public global::Carbon.Contracts.Identity.HeroArchetypeClass HeroClass => this.Inner.HeroClass;
+        public global::Carbon.Contracts.Identity.Characters.HeroArchetypeClass HeroClass => this.Inner.HeroClass;
 
         public ushort RaceId => this.Inner.RaceId;
 
-        public global::Carbon.Contracts.Entities.CharacterSkillMask UnlockedSkillMask => this.Inner.UnlockedSkillMask;
+        public global::Carbon.Contracts.Entities.Skills.CharacterSkillMask UnlockedSkillMask => this.Inner.UnlockedSkillMask;
 
         public ushort TrainingSkillId => this.Inner.TrainingSkillId;
 
@@ -381,19 +381,19 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
 
         public long TrainingFinishUtcMs => this.Inner.TrainingFinishUtcMs;
 
-        public uint GetAttributePoints(global::Carbon.Contracts.Entities.PrimaryAttributeId attribute) => this.Inner.GetAttributePoints(attribute);
+        public uint GetAttributePoints(global::Carbon.Contracts.Entities.Growth.PrimaryAttributeId attribute) => this.Inner.GetAttributePoints(attribute);
 
         public byte GetSkillRank(ushort skillId) => this.Inner.GetSkillRank(skillId);
 
         public void CopyEquippedSkillSlots(global::System.Span<ushort> destination) =>
             owner.EquippedSkills.AsSpan(0, global::System.Math.Min(owner.EquippedSkills.Length, destination.Length)).CopyTo(destination);
 
-        public bool TryAllocateCharacterPoint(global::Carbon.Contracts.Entities.PointAllocationKind kind, ushort targetId, ushort amount = 1) =>
+        public bool TryAllocateCharacterPoint(global::Carbon.Contracts.Entities.Growth.PointAllocationKind kind, ushort targetId, ushort amount = 1) =>
             this.Inner.TryAllocateCharacterPoint(kind, targetId, amount);
 
         public bool TryRespecAttributes() => this.Inner.TryRespecAttributes();
 
-        public bool TrySkillTraining(ulong npcNetworkId, ushort skillId, global::Carbon.Contracts.Entities.SkillTrainingOp operation) =>
+        public bool TrySkillTraining(ulong npcNetworkId, ushort skillId, global::Carbon.Contracts.Entities.Growth.SkillTrainingOp operation) =>
             this.Inner.TrySkillTraining(npcNetworkId, skillId, operation);
 
         public bool TryEquipSkillSlot(byte slotIndex, ushort skillId) => this.Inner.TryEquipSkillSlot(slotIndex, skillId);

@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities.Death;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
 using FluentAssertions;

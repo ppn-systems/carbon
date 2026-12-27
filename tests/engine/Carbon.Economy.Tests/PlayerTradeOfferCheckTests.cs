@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Exchange;
 using Carbon.Economy.Trading;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;

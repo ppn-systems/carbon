@@ -3,7 +3,7 @@
 namespace Carbon.Configuration;
 
 /// <summary>One document of a config manifest.</summary>
-/// <param name="Name">Document name (see <see cref="Contracts.Config.ConfigDocumentName"/>).</param>
+/// <param name="Name">Document name (see <see cref="Contracts.Config.Documents.ConfigDocumentName"/>).</param>
 /// <param name="ContentHash">Hash of the canonical bytes (<see cref="ConfigContentHash"/>).</param>
 /// <param name="ByteLength">Canonical byte length.</param>
 /// <param name="Version">Per-document revision.</param>

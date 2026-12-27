@@ -8,8 +8,10 @@ using Carbon.Abstractions.Achievements;
 using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Social;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Adventures.Achievements;
+using Carbon.Contracts.Items.Auctions;
+using Carbon.Contracts.Items.Mail;
+using Carbon.Contracts.Social.Parties;
 
 namespace Carbon.Host.Tests.ScriptedRun;
 

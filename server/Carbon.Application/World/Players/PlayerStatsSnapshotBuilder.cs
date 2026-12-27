@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using Carbon.Application.World.Combat;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Progression;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Attacks;
 using Carbon.Data.Registry;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;

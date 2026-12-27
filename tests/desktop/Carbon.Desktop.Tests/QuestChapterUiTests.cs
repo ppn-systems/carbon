@@ -2,7 +2,7 @@
 
 using Carbon.Desktop.Tests.Fakes;
 using System;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Quests;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Quests;

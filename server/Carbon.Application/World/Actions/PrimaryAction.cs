@@ -4,7 +4,7 @@ using System;
 using Carbon.Application.World.Combat;
 using Carbon.Application.World.Players;
 using Carbon.Combat.Attacks;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Attacks;
 using Carbon.Items.Containers;
 
 namespace Carbon.Application.World.Actions;

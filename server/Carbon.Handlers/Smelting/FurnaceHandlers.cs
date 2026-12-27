@@ -8,7 +8,7 @@ using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.C2S;
+using Carbon.Contracts.Items.Smelting.C2S;
 using Carbon.Handlers.Internal;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
@@ -33,7 +33,7 @@ public sealed class FurnaceHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x40B0</c>. Opens or closes a furnace window; replies with <c>MutationResult</c> only on failure.</summary>
+    /// <summary>Opcode <c>0x5060</c>. Opens or closes a furnace window; replies with <c>MutationResult</c> only on failure.</summary>
     [PacketOpcode(ItemOpCode.FurnaceOpen)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
@@ -53,7 +53,7 @@ public sealed class FurnaceHandlers
         }
     }
 
-    /// <summary>Opcode <c>0x40B1</c>. Moves items between the bag and a furnace slot; replies with <c>MutationResult</c> only on failure.</summary>
+    /// <summary>Opcode <c>0x5062</c>. Moves items between the bag and a furnace slot; replies with <c>MutationResult</c> only on failure.</summary>
     [PacketOpcode(ItemOpCode.FurnaceTransfer)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(30, 5)]

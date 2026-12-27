@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Maps.Travel;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Travel;
 using Carbon.Desktop.Rendering.Atmospherics;

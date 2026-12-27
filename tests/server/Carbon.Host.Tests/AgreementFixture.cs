@@ -10,6 +10,7 @@ using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Players;
 using Carbon.Combat.Statuses;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Worlds;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Testing;
 using FluentAssertions;

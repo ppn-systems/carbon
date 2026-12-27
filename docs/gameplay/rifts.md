@@ -80,5 +80,5 @@ Each band of five tiers has its own boss: Gnoll Warchief (1–5), Glacial Titan 
 
 - `resources/config/rift.json` is server-only: the clock, the waits, the daily limit, the gold of each tier and the monsters of each band of five tiers.
 - Table `rift_progress` keeps, per character, the best tier and the day's reward count; it is written before a reward letter is sent. Offers and runs are not stored.
-- Packets: `RiftCommand` (`0x4084`, client) and `RiftStatus` (`0x4085`, server).
+- Packets: `RiftCommand` (`0x6100`, client) and `RiftStatus` (`0x6900`, server).
 - Balance: the "Rifts" table of [the balance report](../balance/balance-report.md).

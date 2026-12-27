@@ -9,7 +9,7 @@ using Xunit;
 using Xunit.Abstractions;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Host.Networking.Columns;
-using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Entities.Vitals.S2C;
 
 namespace Carbon.Host.Tests;
 

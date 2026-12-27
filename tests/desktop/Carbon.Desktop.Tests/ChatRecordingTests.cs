@@ -3,7 +3,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Chat;
+using Carbon.Contracts.Social.Notices;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Hud.Chat;
 using FluentAssertions;

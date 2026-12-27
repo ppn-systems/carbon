@@ -4,7 +4,7 @@ using Carbon.Host.Networking.Sinks;
 using Carbon.Desktop.Tests.Fakes;
 using System;
 using Carbon.Abstractions.Auction;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Items.Auctions.S2C;
 using Carbon.Desktop.Networking.Auction;
 using Carbon.Items.Containers;
 using Carbon.Items.Sockets;

@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Items.Mail;
+using Carbon.Contracts.Items.Mail.S2C;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Networking.Mail;
 using Xunit;

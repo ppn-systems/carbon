@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Pets;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 
 namespace Carbon.Application.World.Combat;
 

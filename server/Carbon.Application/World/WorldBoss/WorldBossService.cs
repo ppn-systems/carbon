@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Application.World.Hosting;
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Adventures.WorldBosses;
 using Carbon.Economy.WorldBoss;
 
 namespace Carbon.Application.World.WorldBoss;

@@ -3,8 +3,8 @@
 using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Auction;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Items.Auctions;
+using Carbon.Contracts.Items.Auctions.S2C;
 using Carbon.Host.Networking.Columns;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;

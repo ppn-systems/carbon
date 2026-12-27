@@ -6,7 +6,7 @@ using System.IO;
 using System.Text;
 using Carbon.Configuration.Modding.Assets;
 using Carbon.Configuration.Sync;
-using Carbon.Contracts.Config.S2C;
+using Carbon.Contracts.Config.ModAssets.S2C;
 using FluentAssertions;
 using Xunit;
 

@@ -2,7 +2,7 @@
 
 using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Towers;
 
 namespace Carbon.Application.World.Tower;
 

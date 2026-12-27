@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using Carbon.Abstractions.Commands;
 using Carbon.Application.Modding;
 using Carbon.Configuration.Modding.Scripting;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Commands;
 using Carbon.Maps.Generators;
 using Carbon.Primitives.Random;
 using Carbon.Abstractions.World.Snapshots;

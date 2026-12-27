@@ -3,7 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Attacks;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World;
 
 namespace Carbon.ScreenshotTool.Drivers;

@@ -6,7 +6,7 @@ using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Parties;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Economy.Loot;
 using Carbon.Items.Containers;
 using Carbon.Primitives.Random;

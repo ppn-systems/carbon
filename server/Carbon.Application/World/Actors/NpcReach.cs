@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Maps.Building;
 using Carbon.Progression.Actors;
 using Carbon.Simulation.ECS;

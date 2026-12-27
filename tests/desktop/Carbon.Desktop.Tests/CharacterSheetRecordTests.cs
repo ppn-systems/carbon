@@ -7,7 +7,7 @@ using System.Numerics;
 using System.Text;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Growth;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;

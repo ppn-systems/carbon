@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Items.Forge;
 using Carbon.Economy.Vendor;
 using Carbon.Items.Crafting;
 using Carbon.Items.Repair;

@@ -13,7 +13,7 @@ public interface IWorldTravelService
     /// <summary>Lists the destinations of the waystone on the tile, or renames it first (ADR-126).</summary>
     ValueTask<WaystoneListOutcome> SubmitWaystoneCommandAsync(
         ulong connectionId,
-        Carbon.Contracts.Maps.WaystoneCommandKind kind,
+        Carbon.Contracts.Maps.Travel.WaystoneCommandKind kind,
         int tileX,
         int tileY,
         string name);

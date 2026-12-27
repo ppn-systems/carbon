@@ -5,7 +5,7 @@ using Carbon.Abstractions.Configuration;
 #if DEBUG
 using System.Globalization;
 using System.Linq;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Seasons;
 using Carbon.Economy.Seasons;
 using Carbon.Items.Rift;
 #endif

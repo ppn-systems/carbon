@@ -10,7 +10,9 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Application.World.Actors;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Maps.S2C;
+using Carbon.Contracts.Common.Characters;
+using Carbon.Contracts.Items.Forge;
+using Carbon.Contracts.Maps.Chunks.S2C;
 using Carbon.Creatures;
 using Carbon.Items.Catalog;
 using Carbon.Simulation.ECS;
@@ -377,7 +379,7 @@ public sealed partial class WorldMessageStreamTests
             this.Sink.Note("enter", directory.TryEnterWorld(Hero, this.Crafter(
                 "Patron", "skyhaven", new Vector2(16f, 80f), (0, Item("emberite_saber", wear: 0.3f)), (9, Item("emberite_ingot", 50)), (10, Item("iron_ingot", 50)))));
             Step(TickRate);
-            foreach (KeyValuePair<ulong, NpcActorProfile> npc in WorldProbe.Actors(town).Where(a => a.Value.Kind == Carbon.Contracts.Entities.EntityKind.Npc).OrderBy(a => a.Key).ToArray())
+            foreach (KeyValuePair<ulong, NpcActorProfile> npc in WorldProbe.Actors(town).Where(a => a.Value.Kind == Carbon.Contracts.Entities.Presence.EntityKind.Npc).OrderBy(a => a.Key).ToArray())
             {
                 Move(town, State(town, Hero).Entity, NpcPosition(town, npc.Key));
                 WorldMutationOutcome repair = town.TryRepairItem(Hero, 0, (ushort)Id("emberite_saber"), 1, RepairVenue.Blacksmith);

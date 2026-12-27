@@ -4,7 +4,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Identity.C2S;
+using Carbon.Contracts.Identity.SignIn.C2S;
 using Carbon.Desktop.Networking.Session;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Options;

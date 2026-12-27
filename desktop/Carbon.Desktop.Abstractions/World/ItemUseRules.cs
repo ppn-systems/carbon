@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Common.Worlds;
+using Carbon.Contracts.Entities.Attacks;
 using System;
 using System.Collections.Generic;
 using Carbon.Combat.Statuses.Config;
-using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;

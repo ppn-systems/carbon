@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
@@ -37,7 +37,7 @@ internal sealed class Walkers
     {
         ArgumentNullException.ThrowIfNull(world);
         this.Count = 0;
-        if (world.WorldKind == Carbon.Contracts.Common.WorldKind.Dungeon)
+        if (world.WorldKind == Carbon.Contracts.Common.Worlds.WorldKind.Dungeon)
         {
             return;
         }

@@ -1,6 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Social.GuildWars;
+using Carbon.Contracts.Social.Guilds;
 using Carbon.Progression.Actors;
 using System;
 using System.Collections.Generic;
@@ -17,8 +20,6 @@ using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.War;
 using Carbon.Combat.War;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Social;
 using Carbon.Economy;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;

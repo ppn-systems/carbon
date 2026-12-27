@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Text;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Adventures.Codex.S2C;
 using Carbon.Creatures.Definitions;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Windows;

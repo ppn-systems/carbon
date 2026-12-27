@@ -2,23 +2,34 @@
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Reflection;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Config;
+using Carbon.Contracts.Common.Characters;
+using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Entities;
-using Carbon.Contracts.Entities.C2S;
-using Carbon.Contracts.Entities.S2C;
-using Carbon.Contracts.Identity;
-using Carbon.Contracts.Identity.C2S;
-using Carbon.Contracts.Identity.S2C;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.C2S;
-using Carbon.Contracts.Items.S2C;
-using Carbon.Contracts.Maps;
-using Carbon.Contracts.Social;
-using Nalix.Abstractions.Networking.Packets;
+using Carbon.Contracts.Entities.Attacks;
+using Carbon.Contracts.Entities.Attacks.S2C;
+using Carbon.Contracts.Entities.Death;
+using Carbon.Contracts.Entities.Death.C2S;
+using Carbon.Contracts.Entities.Death.S2C;
+using Carbon.Contracts.Entities.Growth;
+using Carbon.Contracts.Entities.Growth.C2S;
+using Carbon.Contracts.Entities.Presence.C2S;
+using Carbon.Contracts.Entities.Presence.S2C;
+using Carbon.Contracts.Entities.Skills;
+using Carbon.Contracts.Entities.Skills.S2C;
+using Carbon.Contracts.Entities.Vitals;
+using Carbon.Contracts.Entities.Vitals.C2S;
+using Carbon.Contracts.Entities.Vitals.S2C;
+using Carbon.Contracts.Identity.Characters;
+using Carbon.Contracts.Identity.Characters.C2S;
+using Carbon.Contracts.Identity.Characters.S2C;
+using Carbon.Contracts.Identity.SignIn.C2S;
+using Carbon.Contracts.Items.Forge.C2S;
+using Carbon.Contracts.Items.Inventory;
+using Carbon.Contracts.Items.Inventory.C2S;
+using Carbon.Contracts.Items.Inventory.S2C;
 using Nalix.Abstractions.Serialization;
 using Xunit;
 
@@ -26,124 +37,26 @@ namespace Carbon.Contracts.Tests;
 
 public sealed class ProtocolContractGuardTests
 {
-    private static readonly Assembly[] s_contractAssemblies =
-    [
-        typeof(SharedOpCode).Assembly,
-        typeof(ConfigOpCode).Assembly,
-        typeof(IdentityOpCode).Assembly,
-        typeof(MapOpCode).Assembly,
-        typeof(EntityOpCode).Assembly,
-        typeof(ItemOpCode).Assembly,
-        typeof(SocialOpCode).Assembly,
-    ];
-
-    public static TheoryData<Type, ushort, ushort> ModuleBands => new()
-    {
-        { typeof(IdentityOpCode), 0x0100, 0x01FF },
-        { typeof(ConfigOpCode), 0x0200, 0x02FF },
-        { typeof(MapOpCode), 0x1100, 0x11FF },
-        { typeof(EntityOpCode), 0x1200, 0x12FF },
-        { typeof(ItemOpCode), 0x4000, 0x40FF },
-        { typeof(SocialOpCode), 0x5000, 0x50FF },
-    };
-
-    [Fact]
-    public void AllContractAssemblies_OpCodes_AreGloballyUnique()
-    {
-        List<(Type Type, ushort OpCode)> all = [];
-        for (int i = 0; i < s_contractAssemblies.Length; i++)
-        {
-            all.AddRange(PacketOpCodes(s_contractAssemblies[i]));
-        }
-
-        IGrouping<ushort, (Type Type, ushort OpCode)>? duplicate = all.GroupBy(static p => p.OpCode).FirstOrDefault(static g => g.Count() > 1);
-        Assert.True(duplicate is null, $"Duplicate opcode 0x{duplicate?.Key:X4}: {string.Join(", ", duplicate?.Select(static p => p.Type.Name) ?? [])}");
-    }
-
-    [Fact]
-    public void AllOpCodeClasses_DeclaredConstants_AreGloballyUnique()
-    {
-        // Discover every contracts module next to the test binaries (not a hand-maintained list), so a new module or a
-        // constant reused across modules fails CI even before a packet binds it.
-        string[] modules = Directory.GetFiles(AppContext.BaseDirectory, "Carbon.Contracts.*.dll");
-        string contractsRoot = Path.Combine(FindRepoRoot(), "contracts");
-        string[] projects = Directory.GetDirectories(contractsRoot, "Carbon.Contracts.*");
-        Assert.True(
-            projects.Length <= modules.Length,
-            $"Every contracts project must be referenced by Carbon.Contracts.Tests ({projects.Length} projects, {modules.Length} assemblies).");
-
-        List<(string Name, ushort OpCode)> constants = [];
-        foreach (string module in modules)
-        {
-            Assembly assembly = Assembly.LoadFrom(module);
-            foreach (Type type in assembly.GetTypes().Where(static t => t.IsClass && t.IsAbstract && t.IsSealed && t.Name.EndsWith("OpCode", StringComparison.Ordinal)))
-            {
-                constants.AddRange(type
-                    .GetFields(BindingFlags.Public | BindingFlags.Static)
-                    .Where(static f => f.IsLiteral && f.FieldType == typeof(ushort))
-                    .Select(f => ($"{type.Name}.{f.Name}", (ushort)f.GetValue(null)!)));
-            }
-        }
-
-        Assert.NotEmpty(constants);
-        string[] duplicates =
-        [
-            .. constants
-                .GroupBy(static c => c.OpCode)
-                .Where(static g => g.Count() > 1)
-                .Select(static g => $"0x{g.Key:X4}: {string.Join(", ", g.Select(static c => c.Name))}"),
-        ];
-        Assert.True(duplicates.Length == 0, $"Opcode collision(s): {string.Join("; ", duplicates)}");
-    }
-
-    [Theory]
-    [MemberData(nameof(ModuleBands))]
-    public void ContractModule_OpCodes_StayWithinBandAndBindEveryConstant(Type opCodeClass, ushort rangeStart, ushort rangeEnd)
-    {
-        ArgumentNullException.ThrowIfNull(opCodeClass);
-
-        (Type Type, ushort OpCode)[] packets = [.. PacketOpCodes(opCodeClass.Assembly)];
-        Assert.NotEmpty(packets);
-
-        foreach ((Type type, ushort opCode) in packets)
-        {
-            Assert.True(
-                opCode >= rangeStart && opCode <= rangeEnd,
-                $"{type.Name} uses 0x{opCode:X4}, outside 0x{rangeStart:X4}-0x{rangeEnd:X4}.");
-        }
-
-        HashSet<ushort> used = [.. packets.Select(static p => p.OpCode)];
-        IEnumerable<ushort> declared = opCodeClass
-            .GetFields(BindingFlags.Public | BindingFlags.Static)
-            .Where(static f => f.FieldType == typeof(ushort))
-            .Select(static f => (ushort)f.GetValue(null)!);
-
-        Assert.All(declared, op => Assert.Contains(op, used));
-    }
-
     [Fact]
     public void AllPackets_SerializeOrders_AreContiguousFromZero()
     {
-        for (int i = 0; i < s_contractAssemblies.Length; i++)
+        foreach (Type packetType in ContractAssemblies.Packets)
         {
-            foreach (Type packetType in s_contractAssemblies[i].GetTypes().Where(IsPacketType))
+            List<int> orders = [];
+            foreach (PropertyInfo prop in packetType.GetProperties(BindingFlags.Public | BindingFlags.Instance))
             {
-                List<int> orders = [];
-                foreach (PropertyInfo prop in packetType.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+                SerializeOrderAttribute? attr = prop.GetCustomAttribute<SerializeOrderAttribute>();
+                if (attr is not null)
                 {
-                    SerializeOrderAttribute? attr = prop.GetCustomAttribute<SerializeOrderAttribute>();
-                    if (attr is not null)
-                    {
-                        orders.Add(attr.Order);
-                    }
+                    orders.Add(attr.Order);
                 }
-
-                int[] sorted = [.. orders.OrderBy(static o => o)];
-                int[] expected = [.. Enumerable.Range(0, sorted.Length)];
-                Assert.True(
-                    sorted.SequenceEqual(expected),
-                    $"Packet {packetType.Name} must have unique contiguous [SerializeOrder] values 0..{Math.Max(0, sorted.Length - 1)}, found [{string.Join(", ", sorted)}].");
             }
+
+            int[] sorted = [.. orders.OrderBy(static o => o)];
+            int[] expected = [.. Enumerable.Range(0, sorted.Length)];
+            Assert.True(
+                sorted.SequenceEqual(expected),
+                $"Packet {packetType.Name} must have unique contiguous [SerializeOrder] values 0..{Math.Max(0, sorted.Length - 1)}, found [{string.Join(", ", sorted)}].");
         }
     }
 
@@ -483,8 +396,6 @@ public sealed class ProtocolContractGuardTests
 
         Assert.Equal(DeathCause.Monster, copy.Cause);
         Assert.Equal((ushort)40, copy.KillerArchetypeId);
-        Assert.Equal((ushort)0x123A, PlayerDeath.StaticOpCode);
-        Assert.Equal((ushort)0x1207, RespawnRequest.StaticOpCode);
 
         using RespawnRequest req = new() { Mode = RespawnMode.InPlaceWithDiamond };
         using RespawnRequest reqCopy = RespawnRequest.Deserialize(req.Serialize());
@@ -505,7 +416,6 @@ public sealed class ProtocolContractGuardTests
         Assert.Equal(DurabilityAlertKind.Broke, copy.Kind);
         Assert.Equal((ushort)18, copy.ItemId);
         Assert.Equal((byte)7, copy.UpgradeLevel);
-        Assert.Equal((ushort)0x4090, ItemDurabilityAlert.StaticOpCode);
         Assert.Equal((byte)1, (byte)DurabilityAlertKind.AboutToBreak);
         Assert.Equal((byte)2, (byte)DurabilityAlertKind.Broke);
 
@@ -514,23 +424,4 @@ public sealed class ProtocolContractGuardTests
         Assert.Equal((byte)0, respecCopy.Reserved);
         Assert.Equal(EntityOpCode.CharacterRespecRequest, CharacterRespecRequest.StaticOpCode);
     }
-
-    private static bool IsPacketType(Type t) =>
-        t is { IsClass: true, IsAbstract: false } && typeof(IPacketStaticOpcode).IsAssignableFrom(t);
-
-    private static string FindRepoRoot()
-    {
-        DirectoryInfo? dir = new(AppContext.BaseDirectory);
-        while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "contracts")))
-        {
-            dir = dir.Parent;
-        }
-
-        return dir?.FullName ?? throw new DirectoryNotFoundException("repository root (contracts/) not found");
-    }
-
-    private static IEnumerable<(Type Type, ushort OpCode)> PacketOpCodes(Assembly assembly) =>
-        assembly.GetTypes()
-            .Where(IsPacketType)
-            .Select(static t => (t, (ushort)t.GetProperty("StaticOpCode", BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!));
 }

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Defence;
 using Carbon.Maps.Building.Defence;
 
 namespace Carbon.Application.World.Defence;

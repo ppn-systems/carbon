@@ -2,8 +2,8 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Entities.S2C;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Adventures.Fishing.S2C;
+using Carbon.Contracts.Entities.Presence.S2C;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;

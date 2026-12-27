@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Carbon.Abstractions.Social;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Guilds;
 using Carbon.Social.Guilds;
 
 namespace Carbon.Application.Social.Membership;

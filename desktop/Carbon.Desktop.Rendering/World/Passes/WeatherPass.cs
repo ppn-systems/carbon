@@ -29,7 +29,7 @@ internal sealed class WeatherPass(LoadedArt art, WorldSky sky)
 
         // The weather joins the scene batch, before the lighting: it is lit like the rest of the world, and it needs no
         // overlay batch (one draw call) of its own.
-        if (world.WorldKind != Contracts.Common.WorldKind.Dungeon && frame.Camera.InteriorBlend < 0.5f)
+        if (world.WorldKind != Contracts.Common.Worlds.WorldKind.Dungeon && frame.Camera.InteriorBlend < 0.5f)
         {
             SkyFrame skyFrame = frame.Sky;
             bool birds = AmbientLife.Flocks(sky.Overhead, world.WorldKind, water.SwimState) is not null;

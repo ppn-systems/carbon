@@ -2,7 +2,7 @@
 
 using System;
 using BenchmarkDotNet.Attributes;
-using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Entities.Presence.S2C;
 
 namespace Carbon.Benchmarks;
 

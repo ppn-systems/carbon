@@ -2,9 +2,14 @@
 
 using System;
 using System.Threading;
-using Carbon.Contracts.Social;
-using Carbon.Contracts.Social.C2S;
-using Carbon.Contracts.Social.S2C;
+using Carbon.Contracts.Social.Chat.S2C;
+using Carbon.Contracts.Social.Friends;
+using Carbon.Contracts.Social.Friends.C2S;
+using Carbon.Contracts.Social.Friends.S2C;
+using Carbon.Contracts.Social.GuildVault.S2C;
+using Carbon.Contracts.Social.Guilds;
+using Carbon.Contracts.Social.Guilds.C2S;
+using Carbon.Contracts.Social.Guilds.S2C;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Networking.Session;
 using Nalix.SDK.Transport;

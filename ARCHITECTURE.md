@@ -28,7 +28,7 @@ flowchart LR
 
 | Layer | Solution | Projects |
 | :--- | :--- | :--- |
-| `contracts/` | `contracts/Carbon.Contracts.slnx` | `Carbon.Contracts.Common`, `Carbon.Contracts.Config`, `Carbon.Contracts.Entities`, `Carbon.Contracts.Identity`, `Carbon.Contracts.Items`, `Carbon.Contracts.Maps`, `Carbon.Contracts.Social` |
+| `contracts/` | `contracts/Carbon.Contracts.slnx` | `Carbon.Contracts.Adventures`, `Carbon.Contracts.Common`, `Carbon.Contracts.Config`, `Carbon.Contracts.Entities`, `Carbon.Contracts.Identity`, `Carbon.Contracts.Items`, `Carbon.Contracts.Maps`, `Carbon.Contracts.Social` |
 | `engine/` | `engine/Carbon.Engine.slnx` | `Carbon.Primitives`, `Carbon.Physics`, `Carbon.Simulation`, `Carbon.Maps`, `Carbon.Combat`, `Carbon.AI`, `Carbon.Creatures`, `Carbon.Items`, `Carbon.Progression`, `Carbon.Economy`, `Carbon.Survival`, `Carbon.Prediction`, `Carbon.Data`, `Carbon.Configuration`, `Carbon.Social` |
 | `graphics/` | `graphics/Carbon.Graphics.slnx` | `Carbon.Graphics.Animation`, `Carbon.Graphics.Assets`, `Carbon.Graphics.Audio`, `Carbon.Graphics.Batching`, `Carbon.Graphics.Fonts`, `Carbon.Graphics.OpenGL`, `Carbon.Graphics.Scenes`, `Carbon.Graphics.Ui`, `Carbon.Graphics.Windowing` |
 | `server/` | `server/Carbon.Host.slnx`, `server/Carbon.Server.slnx` | `Carbon.Abstractions`, `Carbon.Application`, `Carbon.Infrastructure`, `Carbon.Infrastructure.Config`, `Carbon.Handlers`, `Carbon.Host` |
@@ -173,7 +173,7 @@ sequenceDiagram
 
     C->>T: X25519 ECDH handshake
     T-->>C: Session key (AEAD)
-    C->>T: Config manifest & .cpack mod sync (0x0200-0x02FF)
+    C->>T: Config manifest & .cpack mod sync (0x1000-0x1FFF)
     C->>T: ProfileStatusRequest, then AuthLogin, AuthRegister or TokenSignInRequest
     C->>T: CharacterSelect
     T-->>C: CharacterEnterWorld
@@ -188,13 +188,14 @@ The host can also listen on WebSocket (port 57206); the desktop client does not 
 
 | Range | Contract | Scope |
 | :--- | :--- | :--- |
-| `0x00F0–0x00FF` | `Carbon.Contracts.Common` | The result of a write (`MutationResult`) |
-| `0x0100–0x01FF` | `Carbon.Contracts.Identity` | Profile probe, auth, remember-me tokens, character entry |
-| `0x0200–0x02FF` | `Carbon.Contracts.Config` | Signed config manifests and `.cpack` mod asset sync |
-| `0x1100–0x11FF` | `Carbon.Contracts.Maps` | Chunk streaming, deltas, structures, portals |
-| `0x1200–0x12FF` | `Carbon.Contracts.Entities` | Movement, spawns, delta batches, combat, skills, duels |
-| `0x4000–0x40FF` | `Carbon.Contracts.Items` | Inventory, crafting, forge, repair, chests, auctions, bounties |
-| `0x5000–0x50FF` | `Carbon.Contracts.Social` | Multi-channel chat, friends, guilds, guild war, mail |
+| `0x0100–0x01FF` | `Carbon.Contracts.Common` | The result every module shares |
+| `0x1000–0x1FFF` | `Carbon.Contracts.Config` | Signed config manifests and `.cpack` mod asset sync |
+| `0x2000–0x2FFF` | `Carbon.Contracts.Identity` | Profile probe, auth, remember-me tokens, character entry |
+| `0x3000–0x3FFF` | `Carbon.Contracts.Maps` | Chunk streaming, deltas, structures, portals |
+| `0x4000–0x4FFF` | `Carbon.Contracts.Entities` | Movement, spawns, delta batches, combat, skills, duels |
+| `0x5000–0x5FFF` | `Carbon.Contracts.Items` | Inventory, crafting, forge, repair, chests, auctions, mail |
+| `0x6000–0x6FFF` | `Carbon.Contracts.Adventures` | Bounties, quests, codex, achievements, fishing, rifts, towers, world boss |
+| `0x7000–0x7FFF` | `Carbon.Contracts.Social` | Multi-channel chat, friends, guilds, guild war |
 
 ---
 

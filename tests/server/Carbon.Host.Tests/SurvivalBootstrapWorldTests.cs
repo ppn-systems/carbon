@@ -10,7 +10,8 @@ using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Common.Wire;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
@@ -41,13 +42,13 @@ public sealed class SurvivalBootstrapWorldTests
     private const ulong Connection = 811UL;
 
     /// <summary>
-    /// The shipped forage delay, with a felled oak's stump grown back to a full tree after 30 s instead of 45 min, so the
+    /// Short delays, with a felled oak's stump grown back to a full tree after 30 s instead of 45 min, so the
     /// axe can be compared with bare hands on the same tree.
     /// </summary>
     private static readonly PropRegrowthRules s_regrowth = PropRegrowthRules.LoadFromJson(
         """
         {
-          "spawnForage": { "respawnSeconds": 45 },
+          "unseenWithinTiles": 64,
           "blockedRetrySeconds": 1,
           "regrowSeconds": { "dryBush": 5 },
           "trees": {

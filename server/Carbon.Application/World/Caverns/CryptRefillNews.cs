@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.WorldChat;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Notices;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Caverns;

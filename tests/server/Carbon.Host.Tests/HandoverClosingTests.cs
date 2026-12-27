@@ -2,7 +2,8 @@
 
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Auctions;
+using Carbon.Contracts.Items.Mail;
 using Carbon.Items.Containers;
 using Carbon.Testing;
 using FluentAssertions;

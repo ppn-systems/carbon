@@ -2,7 +2,7 @@
 
 using System.Collections.Generic;
 using Carbon.Abstractions.Commands;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Commands;
 
 namespace Carbon.Application.Commands.Binding;
 

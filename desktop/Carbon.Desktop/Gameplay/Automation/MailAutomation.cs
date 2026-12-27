@@ -3,7 +3,7 @@
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Session;

@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Maps.Hydrology;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.Networking;

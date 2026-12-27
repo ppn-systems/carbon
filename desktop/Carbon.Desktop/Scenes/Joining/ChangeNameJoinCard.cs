@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Identity;
+using Carbon.Contracts.Identity.Characters;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Menu.Joining;
 using Carbon.Desktop.Ui.Menu.Forms;

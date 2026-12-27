@@ -2,7 +2,8 @@
 
 using System;
 using Carbon.Combat.War;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.GuildWars;
+using Carbon.Contracts.Social.Guilds;
 using FluentAssertions;
 using Xunit;
 

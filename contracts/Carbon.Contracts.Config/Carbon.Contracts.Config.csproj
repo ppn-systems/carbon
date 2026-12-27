@@ -1,17 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
-    <PropertyGroup>
-        <RootNamespace>Carbon.Contracts.Config</RootNamespace>
-        <AssemblyName>Carbon.Contracts.Config</AssemblyName>
-        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-        <IsPackable>false</IsPackable>
-    </PropertyGroup>
-
     <ItemGroup>
-        <!-- Copied verbatim from Carbon.Contracts.Common: the source generator only runs in this
-             assembly when Nalix.Abstractions is referenced directly. -->
-        <PackageReference Include="Nalix.Abstractions" />
-        <PackageReference Include="Nalix.Codec" />
+        <ProjectReference Include="..\Carbon.Contracts.Common\Carbon.Contracts.Common.csproj" />
     </ItemGroup>
 
 </Project>

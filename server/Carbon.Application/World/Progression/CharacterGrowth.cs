@@ -4,7 +4,7 @@ using Carbon.Application.World.Actors;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Growth;
 using Carbon.Progression.Actors;
 using Carbon.Progression.Characters;
 using Carbon.Simulation.ECS;

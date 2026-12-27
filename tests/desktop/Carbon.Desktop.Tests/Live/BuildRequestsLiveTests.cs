@@ -8,9 +8,10 @@ using System.Linq;
 using System.Numerics;
 using System.Reflection;
 using System.Threading.Tasks;
-using Carbon.Contracts.Maps;
-using Carbon.Contracts.Maps.C2S;
-using Carbon.Contracts.Maps.S2C;
+using Carbon.Contracts.Adventures.WorldBosses;
+using Carbon.Contracts.Adventures.WorldBosses.S2C;
+using Carbon.Contracts.Maps.Building.C2S;
+using Carbon.Contracts.Maps.Chunks.C2S;
 using Carbon.Desktop.Networking.Bosses;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Containers;
@@ -159,7 +160,8 @@ public sealed class BuildRequestsLiveTests
         {
             object packet = context.Packet;
             Type type = packet.GetType();
-            if (type.Namespace == typeof(MapStructurePlace).Namespace && type != typeof(MapChunkRequest))
+            if (type.Assembly == typeof(MapStructurePlace).Assembly && type.Namespace!.EndsWith(".C2S", StringComparison.Ordinal) &&
+                type != typeof(MapChunkRequest))
             {
                 IEnumerable<string> members = type.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
                     .Where(static p => p.Name is not ("StaticOpCode" or "Header" or "Length"))

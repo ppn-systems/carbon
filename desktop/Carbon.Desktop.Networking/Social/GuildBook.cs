@@ -2,7 +2,8 @@
 
 using System;
 using Carbon.Contracts.Social;
-using Carbon.Contracts.Social.S2C;
+using Carbon.Contracts.Social.Guilds;
+using Carbon.Contracts.Social.Guilds.S2C;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Networking.Player;
 

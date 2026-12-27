@@ -2,8 +2,9 @@
 
 using System.Linq;
 using System.Threading.Tasks;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Items.C2S;
+using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Items.Crafting.C2S;
+using Carbon.Contracts.Items.Inventory.C2S;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;

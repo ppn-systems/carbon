@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.Configuration.Synced;

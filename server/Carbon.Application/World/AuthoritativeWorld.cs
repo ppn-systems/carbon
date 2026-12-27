@@ -21,7 +21,8 @@ using Carbon.Application.World.StatusEffects;
 using Carbon.Application.World.Storage;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Identity;
+using Carbon.Contracts.Common.Worlds;
+using Carbon.Contracts.Identity.Characters;
 using Carbon.Creatures;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
@@ -809,7 +810,7 @@ public sealed class AuthoritativeWorld
                 DebugMeeting.Stage(_parts.VillagerSpawner, spawnX, spawnY);
             }
 
-            if (Carbon.Economy.Seasons.SeasonCodes.TryParse(overrides.Season, out Carbon.Contracts.Common.SeasonKind forced))
+            if (Carbon.Economy.Seasons.SeasonCodes.TryParse(overrides.Season, out Carbon.Contracts.Common.Seasons.SeasonKind forced))
             {
                 _parts.Shared.SeasonSwitch.Force(forced);
             }

@@ -2,7 +2,7 @@
 
 using Carbon.Application.World.Fishing;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Survival.Events;
 
 namespace Carbon.Application.World.Needs;

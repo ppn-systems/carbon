@@ -3,8 +3,8 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Contracts.Items.C2S;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Items.Inventory.C2S;
+using Carbon.Contracts.Items.Inventory.S2C;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Containers;
 using Nalix.Codec.Pooling;

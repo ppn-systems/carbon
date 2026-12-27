@@ -2,8 +2,8 @@
 
 using System;
 using System.Threading;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Entities.Attacks;
+using Carbon.Contracts.Entities.Vitals.S2C;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Abstractions.World;
 using FluentAssertions;

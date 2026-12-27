@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Abstractions.Mail;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Mail;
 
 namespace Carbon.Application.Mail;
 

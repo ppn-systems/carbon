@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities.Death;
+using Carbon.Contracts.Items.Exchange;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.Auction;

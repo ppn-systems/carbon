@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <ItemGroup>
+        <ProjectReference Include="..\Carbon.Contracts.Common\Carbon.Contracts.Common.csproj" />
+    </ItemGroup>
+
+</Project>

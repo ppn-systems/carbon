@@ -4,7 +4,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Commands;
 
 namespace Carbon.Application.Commands.Orders;
 

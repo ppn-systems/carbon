@@ -7,9 +7,11 @@ using System.Globalization;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.C2S;
+using Carbon.Contracts.Common.Characters;
+using Carbon.Contracts.Items.Crafting.C2S;
+using Carbon.Contracts.Items.Creative;
+using Carbon.Contracts.Items.Creative.C2S;
+using Carbon.Contracts.Items.Inventory.C2S;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
@@ -136,7 +138,7 @@ public sealed class BagRequestsLiveTests
         {
             object packet = context.Packet;
             Type type = packet.GetType();
-            if (type.Namespace == typeof(SortInventory).Namespace)
+            if (type.Assembly == typeof(SortInventory).Assembly && type.Namespace!.EndsWith(".C2S", StringComparison.Ordinal))
             {
                 IEnumerable<string> members = type.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
                     .Where(static p => p.Name is not ("StaticOpCode" or "Header" or "Length"))

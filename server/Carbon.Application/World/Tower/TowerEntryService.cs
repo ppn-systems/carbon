@@ -8,8 +8,8 @@ using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Hosting;
+using Carbon.Contracts.Adventures.Towers;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
 using Carbon.Items.Tower;
 
 namespace Carbon.Application.World.Tower;

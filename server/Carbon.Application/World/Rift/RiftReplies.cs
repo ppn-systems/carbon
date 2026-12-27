@@ -2,8 +2,8 @@
 
 using System;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
 using Carbon.Items.Rift;
 
 namespace Carbon.Application.World.Rift;

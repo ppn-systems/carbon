@@ -6,7 +6,7 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Adventures.WorldBosses;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 using Carbon.Primitives.Time;

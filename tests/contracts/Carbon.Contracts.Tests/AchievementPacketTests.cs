@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Social;
-using Carbon.Contracts.Social.C2S;
-using Carbon.Contracts.Social.S2C;
+using Carbon.Contracts.Adventures.Achievements;
+using Carbon.Contracts.Adventures.Achievements.C2S;
+using Carbon.Contracts.Adventures.Achievements.S2C;
 using Xunit;
 
 namespace Carbon.Contracts.Tests;

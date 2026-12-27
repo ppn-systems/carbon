@@ -3,9 +3,10 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Common.Worlds;
+using Carbon.Contracts.Entities.Pets;
+using Carbon.Contracts.Items.Forge;
+using Carbon.Contracts.Social.GuildWars;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Desktop.Abstractions.Identity;
@@ -175,7 +176,7 @@ public sealed class CoveredScreenTests : IDisposable
         this.Press((Key)_scene.Settings.Keys.Bindings[GameAction.Inventory].Key);
         this.Draw();
 
-        this.Hud.Chat.Add(new Carbon.Desktop.Abstractions.Chat.ChatLine { Channel = Contracts.Social.ChatChannel.World, SenderName = "Bo", Text = "hello" });
+        this.Hud.Chat.Add(new Carbon.Desktop.Abstractions.Chat.ChatLine { Channel = Contracts.Social.Chat.ChatChannel.World, SenderName = "Bo", Text = "hello" });
         this.Frame();
 
         this.Hud.Chat.Log.Unread(Carbon.Desktop.Abstractions.Chat.ChatTab.World).Should().Be(1);

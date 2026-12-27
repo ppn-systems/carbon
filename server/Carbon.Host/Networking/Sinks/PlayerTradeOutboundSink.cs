@@ -4,7 +4,7 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Abstractions.World.Sinks;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Items.Exchange.S2C;
 using Carbon.Host.Networking.Columns;
 using Carbon.Items.Containers;
 using Nalix.Abstractions.Networking;

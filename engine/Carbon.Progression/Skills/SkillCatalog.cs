@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Skills;
 using Carbon.Data.Registry;
 
 namespace Carbon.Progression.Skills;

@@ -5,7 +5,7 @@ using System.Globalization;
 using System.Numerics;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Creatures;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;

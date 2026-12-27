@@ -5,7 +5,7 @@ using System.Numerics;
 using FluentAssertions;
 using Xunit;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Desktop.Gameplay.Interaction;

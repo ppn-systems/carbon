@@ -3,8 +3,8 @@
 using System;
 using System.Globalization;
 using Carbon.Application.World.Entropy;
-using Carbon.Contracts.Maps;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Adventures.WorldBosses;
+using Carbon.Contracts.Social.Notices;
 using Carbon.Creatures.Definitions;
 using Carbon.Economy.WorldBoss;
 using Microsoft.Extensions.Logging;

@@ -3,7 +3,7 @@
 using System;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Codex;
 using Carbon.Creatures;
 using Carbon.Items.Containers;
 using Carbon.Maps.Biomes;

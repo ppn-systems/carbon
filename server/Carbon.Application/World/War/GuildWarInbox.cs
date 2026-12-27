@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Commands;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.GuildWars;
 
 namespace Carbon.Application.World.War;
 

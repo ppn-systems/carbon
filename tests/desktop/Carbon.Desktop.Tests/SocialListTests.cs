@@ -3,7 +3,9 @@
 using System;
 using System.Linq;
 using System.Numerics;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Chat;
+using Carbon.Contracts.Social.Guilds;
+using Carbon.Contracts.Social.Notices;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Hud.Chat;

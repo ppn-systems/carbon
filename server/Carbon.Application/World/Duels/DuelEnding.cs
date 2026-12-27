@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Deeds;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Duels;
 
 namespace Carbon.Application.World.Duels;
 

@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Spawning.Config;
 using Carbon.Items.Catalog;

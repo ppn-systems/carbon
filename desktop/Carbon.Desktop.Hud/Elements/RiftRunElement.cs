@@ -7,7 +7,7 @@ using Carbon.Graphics.Batching.Sprites;
 using System;
 using System.Diagnostics;
 using System.Numerics;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.Elements;

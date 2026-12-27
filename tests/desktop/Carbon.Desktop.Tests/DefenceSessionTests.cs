@@ -3,8 +3,8 @@
 using System.Collections.Generic;
 using Carbon.Desktop.Hud.Elements;
 using System.Linq;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Adventures.Defence;
+using Carbon.Contracts.Adventures.Defence.S2C;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Banners;

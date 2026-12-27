@@ -8,7 +8,7 @@ using Carbon.Application.World;
 using Carbon.Application.World.Replication;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Combat.Statuses;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;

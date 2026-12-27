@@ -2,8 +2,8 @@
 
 using System;
 using Carbon.Application.World.Duels;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Common.Worlds;
+using Carbon.Contracts.Entities.Duels;
 using FluentAssertions;
 using Xunit;
 using static Carbon.Host.Tests.AgreementFixture;

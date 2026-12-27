@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Maps.S2C;
+using Carbon.Contracts.Maps.Chunks.S2C;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
@@ -25,7 +25,7 @@ public sealed class PlantingTests
     private const int TickRate = 10;
 
     private static readonly PropRegrowthRules s_rules = PropRegrowthRules.LoadFromJson(
-        """{ "spawnForage": { "respawnSeconds": 45 }, "blockedRetrySeconds": 5, "regrowSeconds": {}, """ + PropRegrowthTests.TreesJson + "}");
+        """{ "unseenWithinTiles": 64, "blockedRetrySeconds": 5, "regrowSeconds": {}, """ + PropRegrowthTests.TreesJson + "}");
 
     [Fact]
     public void TryPlantTree_OpenGround_PlantsASaplingThatGrowsIntoTheBiomeTree()

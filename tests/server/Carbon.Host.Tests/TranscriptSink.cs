@@ -1,16 +1,22 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Maps;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Fishing;
+using Carbon.Contracts.Adventures.Treasure;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Seasons;
+using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Items.Forge;
+using Carbon.Contracts.Items.Inventory;
+using Carbon.Contracts.Maps.Shrines;
+using Carbon.Contracts.Social.Chat;
+using Carbon.Contracts.Social.Commands;
+using Carbon.Contracts.Social.Notices;
 using System;
 using System.Collections;
 using System.Globalization;
 using System.Reflection;
 using System.Text;
 using Carbon.Abstractions.World;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Social;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Testing;
 using Carbon.Abstractions.World.Commerce;
@@ -185,7 +191,7 @@ internal sealed class TranscriptSink : TestSinks
     public override void SendCodexStatus(ulong connectionId, in Carbon.Abstractions.World.Codex.WorldCodexOutcome snapshot) =>
         this.Record(nameof(SendCodexStatus), connectionId, snapshot);
 
-    public override void SendCodexProgress(ulong connectionId, Carbon.Contracts.Items.CodexProgressKind kind, ushort targetId, uint newCount, ushort[] unlockedDropItemIds) =>
+    public override void SendCodexProgress(ulong connectionId, Carbon.Contracts.Adventures.Codex.CodexProgressKind kind, ushort targetId, uint newCount, ushort[] unlockedDropItemIds) =>
         this.Record(nameof(SendCodexProgress), connectionId, kind, targetId, newCount, unlockedDropItemIds);
 
     public override void SendEnhancementAnnouncement(ReadOnlySpan<ulong> recipientConnectionIds, string playerName, ushort itemId, EnhancementOutcome outcome, byte level) =>

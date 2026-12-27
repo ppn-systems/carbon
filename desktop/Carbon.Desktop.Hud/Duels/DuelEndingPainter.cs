@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Duels;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Ui.Skin;

@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Contracts.Social.S2C;
+using Carbon.Contracts.Social.Guilds.S2C;
 
 namespace Carbon.Desktop.Networking.Social;
 

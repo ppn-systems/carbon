@@ -11,6 +11,8 @@ using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Characters;
+using Carbon.Contracts.Common.Worlds;
 using Carbon.Items.Catalog;
 using Carbon.Economy;
 using Carbon.Items.Containers;
@@ -166,7 +168,7 @@ internal sealed class WorldBossFixture
     {
         this.At(-600);
         this.At(0);
-        this.World.BossFight.Phase.Should().Be(Carbon.Contracts.Maps.WorldBossPhase.Active);
+        this.World.BossFight.Phase.Should().Be(Carbon.Contracts.Adventures.WorldBosses.WorldBossPhase.Active);
         this.Protect();
     }
 

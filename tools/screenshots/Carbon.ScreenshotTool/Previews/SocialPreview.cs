@@ -2,7 +2,8 @@
 
 using Carbon.Desktop.Hud.Windows;
 using System;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Chat;
+using Carbon.Contracts.Social.Notices;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Hud.Social;

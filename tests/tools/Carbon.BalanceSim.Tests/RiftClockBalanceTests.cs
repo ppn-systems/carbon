@@ -2,7 +2,7 @@
 
 using System.Collections.Generic;
 using System.Linq;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Items.Rift;
 using FluentAssertions;
 using Xunit;

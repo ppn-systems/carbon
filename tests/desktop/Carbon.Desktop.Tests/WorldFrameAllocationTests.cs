@@ -1,13 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Maps.Environment;
+using Carbon.Contracts.Social.GuildWars;
 using System;
 using System.Numerics;
-using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Contracts.Maps;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.World;

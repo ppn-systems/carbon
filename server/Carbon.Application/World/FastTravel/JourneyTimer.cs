@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Application.World.Hosting;
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Maps.Travel;
 using Carbon.Maps.Travel;
 
 namespace Carbon.Application.World.FastTravel;

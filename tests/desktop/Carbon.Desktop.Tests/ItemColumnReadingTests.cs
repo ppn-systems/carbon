@@ -3,8 +3,11 @@
 using System;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items.S2C;
-using Carbon.Contracts.Social.S2C;
+using Carbon.Contracts.Items.Auctions.S2C;
+using Carbon.Contracts.Items.Exchange.S2C;
+using Carbon.Contracts.Items.Mail.S2C;
+using Carbon.Contracts.Items.Storage.S2C;
+using Carbon.Contracts.Social.GuildVault.S2C;
 using Carbon.Desktop.Networking.Auction;
 using Carbon.Desktop.Networking.Mail;
 using Carbon.Desktop.Networking.PlayerTrade;

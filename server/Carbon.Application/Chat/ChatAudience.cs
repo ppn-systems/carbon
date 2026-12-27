@@ -5,7 +5,7 @@ using System.Buffers;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Carbon.Abstractions.Chat;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Chat;
 
 namespace Carbon.Application.Chat;
 

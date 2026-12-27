@@ -4,7 +4,8 @@ using System.Collections.Frozen;
 using System.Collections.Generic;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Pets;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Pets;
 

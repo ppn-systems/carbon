@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Defence;
 
 namespace Carbon.Application.World.Defence;
 

@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Contracts.Maps.S2C;
+using Carbon.Contracts.Maps.Building.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;

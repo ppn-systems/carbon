@@ -1,7 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 
-using Carbon.Contracts.Identity;
+using Carbon.Contracts.Identity.Characters;
+using Carbon.Contracts.Identity.Passwords;
 
 namespace Carbon.Desktop.Ui.Menu.Forms;
 

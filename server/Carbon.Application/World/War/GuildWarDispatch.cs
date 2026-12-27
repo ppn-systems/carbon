@@ -5,7 +5,8 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Carbon.Combat.War;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.GuildWars;
+using Carbon.Contracts.Social.Notices;
 
 namespace Carbon.Application.World.War;
 

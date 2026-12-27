@@ -6,7 +6,7 @@ using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Maps.Travel;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Travel;

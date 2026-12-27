@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Rendering.World.Fishing;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Rendering;

@@ -4,9 +4,13 @@ using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Chat;
+using Carbon.Contracts.Social.GuildWars;
+using Carbon.Contracts.Social.Guilds;
+using Carbon.Contracts.Social.Notices;
+using Carbon.Contracts.Social.Notices.S2C;
+using Carbon.Contracts.Social.Parties;
 using Carbon.Desktop.Networking.Chat;
-using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Parties;
@@ -28,7 +32,7 @@ using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
-using GuildWarStatus = Carbon.Contracts.Social.S2C.GuildWarStatus;
+using GuildWarStatus = Carbon.Contracts.Social.GuildWars.S2C.GuildWarStatus;
 
 namespace Carbon.Desktop.Tests;
 

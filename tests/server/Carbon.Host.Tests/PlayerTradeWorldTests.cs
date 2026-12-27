@@ -13,7 +13,7 @@ using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.PlayerTrade;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Exchange;
 using Carbon.Economy;
 using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;
@@ -177,7 +177,7 @@ public sealed class PlayerTradeWorldTests
         (await f.RequestAsync(ConnA).ConfigureAwait(true)).Should().Be(PlayerTradeResult.None);
         RecordingNotices.Entry offer = notices.Offers.Should().ContainSingle().Which;
         offer.ConnectionId.Should().Be(ConnB, "the invited player gets the line");
-        offer.Kind.Should().Be(Carbon.Contracts.Social.SystemNoticeKind.TradeInvite);
+        offer.Kind.Should().Be(Carbon.Contracts.Social.Notices.SystemNoticeKind.TradeInvite);
         offer.Args.Should().Equal(["Alice"]);
         offer.Lifetime.Should().Be(TimeSpan.FromSeconds(PlayerTradeTable.RequestTimeoutSeconds));
         notices.OfferedUnderWorldLock.Should().BeFalse("chat lines leave the world after the tick releases its lock");
@@ -547,7 +547,7 @@ public sealed class PlayerTradeWorldTests
 
         public bool OfferedUnderWorldLock { get; private set; }
 
-        public void Notify(ulong connectionId, Carbon.Contracts.Social.SystemNoticeKind kind, params string[] args)
+        public void Notify(ulong connectionId, Carbon.Contracts.Social.Notices.SystemNoticeKind kind, params string[] args)
         {
         }
 
@@ -555,14 +555,14 @@ public sealed class PlayerTradeWorldTests
         {
         }
 
-        public uint Offer(ulong connectionId, Carbon.Contracts.Social.SystemNoticeKind kind, TimeSpan lifetime, Action<bool> onAnswer, params string[] args)
+        public uint Offer(ulong connectionId, Carbon.Contracts.Social.Notices.SystemNoticeKind kind, TimeSpan lifetime, Action<bool> onAnswer, params string[] args)
         {
             this.OfferedUnderWorldLock |= this.World?.IsLockHeldByCurrentThread == true;
             this.Offers.Add(new Entry(connectionId, kind, lifetime, onAnswer, args));
             return (uint)this.Offers.Count;
         }
 
-        public sealed record Entry(ulong ConnectionId, Carbon.Contracts.Social.SystemNoticeKind Kind, TimeSpan Lifetime, Action<bool> OnAnswer, string[] Args);
+        public sealed record Entry(ulong ConnectionId, Carbon.Contracts.Social.Notices.SystemNoticeKind Kind, TimeSpan Lifetime, Action<bool> OnAnswer, string[] Args);
     }
 
     private sealed class Fixture : IDisposable

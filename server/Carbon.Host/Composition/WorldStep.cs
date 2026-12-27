@@ -8,7 +8,7 @@ using Carbon.Application.World;
 using Carbon.Application.World.Bounties;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Hosting;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Sidecar;
 using Carbon.Host.Configuration;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Configuration;

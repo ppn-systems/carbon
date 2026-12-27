@@ -7,13 +7,14 @@ using System.Numerics;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Contracts.Adventures.Achievements.C2S;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Identity.C2S;
-using Carbon.Contracts.Identity.S2C;
-using Carbon.Contracts.Items.C2S;
-using Carbon.Contracts.Items.S2C;
-using Carbon.Contracts.Maps.S2C;
-using Carbon.Contracts.Social.C2S;
+using Carbon.Contracts.Common.Worlds;
+using Carbon.Contracts.Identity.Characters.C2S;
+using Carbon.Contracts.Identity.Characters.S2C;
+using Carbon.Contracts.Items.Inventory.C2S;
+using Carbon.Contracts.Items.Inventory.S2C;
+using Carbon.Contracts.Maps.Travel.S2C;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Testing;
 using FluentAssertions;
@@ -136,7 +137,7 @@ public sealed class JoinRecordedRunTests : IAsyncDisposable
     private async Task RefusedAsync(string step, OpStatus status)
     {
         _state.Fill();
-        Task<(bool Succeeded, string Message)> entering = _session.EnterWorldAsync(s_second, new Contracts.Identity.CharacterLook(1, 0, [0, 0, 0, 0]));
+        Task<(bool Succeeded, string Message)> entering = _session.EnterWorldAsync(s_second, new Contracts.Identity.Characters.CharacterLook(1, 0, [0, 0, 0, 0]));
         CharacterSelect select = await _server.ExpectAsync<CharacterSelect>().ConfigureAwait(true);
         _state.Write(_text, $"{step}: asked, look {select.HasLook}");
         await _server.AnswerAsync<CharacterEnterWorld>(select, enter => enter.Status = status).ConfigureAwait(true);

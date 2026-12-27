@@ -3,7 +3,7 @@
 using System;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Pets;
 using Carbon.Creatures.Pets;
 using Carbon.Maps.Hydrology;
 

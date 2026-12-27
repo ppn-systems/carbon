@@ -20,7 +20,7 @@ using Carbon.Graphics.OpenGL.Abstractions;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
-using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Entities.Vitals.S2C;
 
 namespace Carbon.Desktop.Tests;
 

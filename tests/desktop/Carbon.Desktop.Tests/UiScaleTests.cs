@@ -68,7 +68,7 @@ public sealed class UiScaleTests : IDisposable
         this.Resize(1920, 1080);
         _session.ListCharactersAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<CharacterRosterEntry>>([]));
         _session.CheckProfileStatusAsync(Arg.Any<string>(), Arg.Any<ushort>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new Carbon.Desktop.Abstractions.Identity.ProfileStatusOutcome(true, Carbon.Contracts.Identity.ProfileAvailability.Available)));
+            .Returns(Task.FromResult(new Carbon.Desktop.Abstractions.Identity.ProfileStatusOutcome(true, Carbon.Contracts.Identity.Profiles.ProfileAvailability.Available)));
         _session.Races.Returns(TestRaces.Synced());
         _scenes.When(m => m.ChangeScene(Arg.Any<IScene>(), Arg.Any<SceneTransitionPayload?>(), Arg.Any<float>()))
             .Do(call => _changes.Add(call.Arg<IScene>()));

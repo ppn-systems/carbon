@@ -3,7 +3,7 @@
 using System;
 using System.Globalization;
 using System.IO;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Sidecar;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Singleplayer;
 

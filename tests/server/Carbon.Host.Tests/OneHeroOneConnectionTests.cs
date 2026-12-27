@@ -13,7 +13,7 @@ using Carbon.Application.Chat;
 using Carbon.Application.World;
 using Carbon.Application.World.Persistence;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Chat;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;

@@ -13,7 +13,7 @@ namespace Carbon.Abstractions.World.Snapshots;
 /// <param name="VelocityY">Linear Y velocity.</param>
 /// <param name="CurrentHealth">Current health points.</param>
 /// <param name="JumpHeight">Current visual airborne height offset above ground.</param>
-/// <param name="VisualEffects">Packed <see cref="Carbon.Contracts.Entities.ActorVisualEffectMask"/> visual flags.</param>
+/// <param name="VisualEffects">Packed <see cref="Carbon.Contracts.Entities.Presence.ActorVisualEffectMask"/> visual flags.</param>
 public readonly record struct EntityDeltaEntry(
     ulong NetworkId,
     float PositionX,

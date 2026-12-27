@@ -6,8 +6,9 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Session;
 using Carbon.Contracts.Identity;
-using Carbon.Contracts.Identity.C2S;
-using Carbon.Contracts.Identity.S2C;
+using Carbon.Contracts.Identity.Passwords;
+using Carbon.Contracts.Identity.Passwords.C2S;
+using Carbon.Contracts.Identity.Passwords.S2C;
 using Carbon.Handlers.Session;
 using Nalix.Abstractions.Networking;
 using Nalix.Abstractions.Networking.Packets;
@@ -33,7 +34,7 @@ public sealed class PasswordHandlers
         _passwords = passwords;
     }
 
-    /// <summary>Opcode <c>0x010B</c>. Changes the password, or only signs every other device out.</summary>
+    /// <summary>Opcode <c>0x2040</c>. Changes the password, or only signs every other device out.</summary>
     [PacketOpcode(IdentityOpCode.PasswordChange)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketEncryption(true)]

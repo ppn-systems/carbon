@@ -10,18 +10,20 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Admin;
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Adventures.Treasure;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Characters;
+using Carbon.Contracts.Common.Worlds;
+using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Maps.Environment;
 using Carbon.Maps.Weather;
 using Carbon.Application.World;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Players;
 using Carbon.Combat.Statuses;
 using Carbon.Application.World.Treasure;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
 using Carbon.Creatures;
 using Carbon.Economy;
-using Carbon.Contracts.Entities;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
 using Carbon.Maps.Biomes;
@@ -120,8 +122,8 @@ public sealed class TreasureWorldTests
 
         offsets.Should().OnlyContain(o => o < 24f);
         offsets.Distinct().Count().Should().BeGreaterThan(3, "a fixed offset length would give the tile away");
-        typeof(Carbon.Contracts.Items.S2C.TreasureStatus).GetProperties()
-            .Where(p => p.DeclaringType == typeof(Carbon.Contracts.Items.S2C.TreasureStatus) && p.Name is not ("StaticOpCode" or "Length"))
+        typeof(Carbon.Contracts.Adventures.Treasure.S2C.TreasureStatus).GetProperties()
+            .Where(p => p.DeclaringType == typeof(Carbon.Contracts.Adventures.Treasure.S2C.TreasureStatus) && p.Name is not ("StaticOpCode" or "Length"))
             .Select(p => p.Name)
             .Should().BeEquivalentTo("Event", "Tier", "CentreX", "CentreY", "RadiusTiles");
     }

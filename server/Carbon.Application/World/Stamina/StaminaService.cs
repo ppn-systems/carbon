@@ -168,7 +168,7 @@ internal sealed class StaminaService
             wantsSprint,
             isSwimming,
             isMoving,
-            state.RestMode != Contracts.Entities.RestMode.None,
+            state.RestMode != Contracts.Entities.Vitals.RestMode.None,
             fatigue,
             hunger,
             effectScale,

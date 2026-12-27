@@ -3,16 +3,18 @@
 using System;
 using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Desktop.Abstractions.World.Farming;
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Common.Characters;
+using Carbon.Contracts.Entities.Death;
+using Carbon.Contracts.Entities.Growth;
+using Carbon.Contracts.Entities.Skills;
+using Carbon.Contracts.Identity.Characters;
+using Carbon.Contracts.Maps.Farming;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Configuration.Catalog;
 using Carbon.Configuration.Modding.Assets;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
@@ -248,7 +250,7 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
     public global::Carbon.Desktop.Abstractions.World.Towers.ITowerSession Tower => QuietFeatures.Instance;
 
-    public int GetRepairStationTier(global::Carbon.Contracts.Common.RepairVenue venue) => 0;
+    public int GetRepairStationTier(global::Carbon.Contracts.Items.Forge.RepairVenue venue) => 0;
 
     public System.Threading.Tasks.Task RequestPortalInteractAsync(string targetWorldId, int portalTileX, int portalTileY) =>
         System.Threading.Tasks.Task.CompletedTask;
@@ -336,7 +338,7 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
     public bool CycleNearestHostileTarget(float maxRange = 340f) => Unused<bool>();
     public bool IsLocalPlayerCreative => false;
     public bool IsLocalPlayerCreativeFlying => false;
-    public bool TryCreativeSpawnItem(ushort itemId, ushort quantity, ushort targetSlot, Carbon.Contracts.Items.CreativeInventoryOp operation) => this.Record($"Creative({operation})");
+    public bool TryCreativeSpawnItem(ushort itemId, ushort quantity, ushort targetSlot, Carbon.Contracts.Items.Creative.CreativeInventoryOp operation) => this.Record($"Creative({operation})");
     public bool TrySetCreativeFlight(bool isFlying) => Unused<bool>();
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
@@ -372,7 +374,7 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
         public bool TryRespecAttributes() => Unused<bool>();
 
-        public bool TrySkillTraining(ulong npcNetworkId, ushort skillId, global::Carbon.Contracts.Entities.SkillTrainingOp operation) => false;
+        public bool TrySkillTraining(ulong npcNetworkId, ushort skillId, global::Carbon.Contracts.Entities.Growth.SkillTrainingOp operation) => false;
 
         public bool TryEquipSkillSlot(byte slotIndex, ushort skillId) => false;
 
@@ -414,17 +416,17 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
         public bool? IsNight => null;
 
-        public global::Carbon.Contracts.Maps.WeatherKind? Weather => null;
+        public global::Carbon.Contracts.Maps.Environment.WeatherKind? Weather => null;
 
         public float? RainIntensity => null;
 
         public int? DayNumber => owner.DayNumber;
 
-        public global::Carbon.Contracts.Maps.MoonPhase? MoonPhase => null;
+        public global::Carbon.Contracts.Maps.Environment.MoonPhase? MoonPhase => null;
 
-        public global::Carbon.Contracts.Maps.NightEventKind NightEvent => default;
+        public global::Carbon.Contracts.Maps.Environment.NightEventKind NightEvent => default;
 
-        public global::Carbon.Contracts.Maps.NightEventPhase NightEventPhase => default;
+        public global::Carbon.Contracts.Maps.Environment.NightEventPhase NightEventPhase => default;
     }
 
     private sealed class UnusedWaits : global::Carbon.Desktop.Abstractions.World.ISkillWaitsView
@@ -480,7 +482,7 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
         public global::Carbon.Desktop.Abstractions.World.Travel.ShrineView Shrines => owner.Shrines;
 
-        public bool TrySendWaystoneCommand(global::Carbon.Contracts.Maps.WaystoneCommandKind kind, int tileX, int tileY, string name) => false;
+        public bool TrySendWaystoneCommand(global::Carbon.Contracts.Maps.Travel.WaystoneCommandKind kind, int tileX, int tileY, string name) => false;
 
         public bool TryPray(int tileX, int tileY) => false;
     }
@@ -489,7 +491,7 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
     {
         public float FeedbackTimer => Unused<float>();
 
-        public global::Carbon.Contracts.Common.EnhancementOutcome LastOutcome => global::Carbon.Contracts.Common.EnhancementOutcome.None;
+        public global::Carbon.Contracts.Items.Forge.EnhancementOutcome LastOutcome => global::Carbon.Contracts.Items.Forge.EnhancementOutcome.None;
 
         public byte LastNewLevel => 0;
 
@@ -501,8 +503,8 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
         public bool TryUpgrade(ushort slotIndex, ushort protectionItemId = 0) => owner.Record($"Upgrade({slotIndex},{protectionItemId})");
 
-        public bool TryEnchant(ushort slotIndex, global::Carbon.Contracts.Common.EnchantAction action, ushort scrollItemId, byte lineIndex) => false;
+        public bool TryEnchant(ushort slotIndex, global::Carbon.Contracts.Items.Forge.EnchantAction action, ushort scrollItemId, byte lineIndex) => false;
 
-        public bool TrySocket(global::Carbon.Contracts.Common.SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex) => false;
+        public bool TrySocket(global::Carbon.Contracts.Items.Forge.SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex) => false;
     }
 }

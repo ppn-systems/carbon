@@ -5,7 +5,7 @@ using System.Threading;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
-using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Entities.Vitals.S2C;
 
 namespace Carbon.Desktop.Networking.Player;
 

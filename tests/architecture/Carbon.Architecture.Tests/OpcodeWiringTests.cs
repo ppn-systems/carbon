@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using Carbon.Contracts.Adventures;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Config;
 using Carbon.Contracts.Entities;
@@ -41,6 +42,7 @@ public sealed class OpcodeWiringTests
         typeof(EntityOpCode).Assembly,
         typeof(ItemOpCode).Assembly,
         typeof(SocialOpCode).Assembly,
+        typeof(AdventureOpCode).Assembly,
     ];
 
     private static readonly string[] s_clientReceiveMethods = ["On", "RequestAsync", "StreamAsync", "StreamAnsweredAsync"];

@@ -3,7 +3,8 @@
 using System;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Items.Inventory;
+using Carbon.Contracts.Maps.Travel;
 
 namespace Carbon.Abstractions.World.Sinks;
 

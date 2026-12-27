@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Exchange;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Abstractions.World.PlayerTrade;

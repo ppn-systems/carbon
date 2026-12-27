@@ -11,7 +11,8 @@ using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World;
 using Carbon.Application.World.Commerce;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Items.Traders;
+using Carbon.Contracts.Social.Notices;
 using Carbon.Economy.Trading;
 using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence;
@@ -32,10 +33,10 @@ namespace Carbon.Host.Tests;
 public sealed partial class TraderWorldTests
 {
     [Theory]
-    [InlineData("wanderer", Carbon.Contracts.Items.TraderKind.None)]
-    [InlineData("general", Carbon.Contracts.Items.TraderKind.General)]
-    [InlineData("modded_fishmonger", Carbon.Contracts.Items.TraderKind.General)]
-    public void KindOf_OnlyTheWandererHasNoKind(string profileId, Carbon.Contracts.Items.TraderKind expected) =>
+    [InlineData("wanderer", Carbon.Contracts.Items.Traders.TraderKind.None)]
+    [InlineData("general", Carbon.Contracts.Items.Traders.TraderKind.General)]
+    [InlineData("modded_fishmonger", Carbon.Contracts.Items.Traders.TraderKind.General)]
+    public void KindOf_OnlyTheWandererHasNoKind(string profileId, Carbon.Contracts.Items.Traders.TraderKind expected) =>
         TraderStockMessage.KindOf(profileId).Should().Be(expected);
 
     private const int Window = 2 * 60 * 60;

@@ -3,8 +3,8 @@
 using System;
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.Contracts.Adventures.LuckyWheel;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;

@@ -6,8 +6,8 @@ using System.Collections.Immutable;
 using System.Data.Common;
 using System.Linq;
 using Carbon.Abstractions.Persistence;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Identity;
+using Carbon.Contracts.Common.Characters;
+using Carbon.Contracts.Identity.Characters;
 using Carbon.Progression.Quests;
 using Carbon.Progression.Races;
 

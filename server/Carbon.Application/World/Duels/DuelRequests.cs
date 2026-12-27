@@ -2,7 +2,7 @@
 
 using Carbon.Application.World.Pairs;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Duels;
 using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World.Duels;

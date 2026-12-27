@@ -10,7 +10,7 @@ using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Notices;
 using Carbon.Progression.Achievements;
 
 namespace Carbon.Host.Tests;

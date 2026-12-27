@@ -6,7 +6,7 @@ using System.Numerics;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.ScreenshotTool;
@@ -246,5 +246,5 @@ public sealed class HudUiStateRulesTests : IDisposable
         throw new InvalidOperationException("No minimap point found.");
     }
 
-    private static TraderView Trader() => new(1UL, Carbon.Contracts.Items.TraderKind.None, 0L, DateTimeOffset.UnixEpoch, [], [], [], [], [], [], CanRepair: false);
+    private static TraderView Trader() => new(1UL, Carbon.Contracts.Items.Traders.TraderKind.None, 0L, DateTimeOffset.UnixEpoch, [], [], [], [], [], [], CanRepair: false);
 }

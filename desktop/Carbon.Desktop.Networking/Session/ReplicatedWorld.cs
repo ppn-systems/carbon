@@ -3,7 +3,7 @@
 using Carbon.Maps.Generators;
 using System.Collections.Concurrent;
 using System.Threading;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Worlds;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;

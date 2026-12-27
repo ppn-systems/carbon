@@ -4,7 +4,7 @@ using System;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
-using Carbon.Contracts.Maps.S2C;
+using Carbon.Contracts.Maps.Farming.S2C;
 using Carbon.Maps.Farming;
 
 namespace Carbon.Application.World.Farming;

@@ -3,8 +3,8 @@
 using System;
 using System.Linq;
 using System.Numerics;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Fishing;
+using Carbon.Contracts.Entities.Vitals;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;

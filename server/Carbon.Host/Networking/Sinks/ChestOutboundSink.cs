@@ -4,7 +4,7 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Items.Storage.S2C;
 using Carbon.Host.Networking.Columns;
 using Carbon.Maps.Building.Storage;
 using Nalix.Abstractions.Networking;

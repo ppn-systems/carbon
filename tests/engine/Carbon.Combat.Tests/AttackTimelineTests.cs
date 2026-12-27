@@ -2,7 +2,7 @@
 
 using System.Collections.Generic;
 using Carbon.Combat.Attacks;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Attacks;
 using FluentAssertions;
 using Xunit;
 

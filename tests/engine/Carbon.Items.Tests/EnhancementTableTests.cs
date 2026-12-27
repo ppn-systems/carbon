@@ -3,7 +3,7 @@
 using System;
 using System.IO;
 using System.Text.Json;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Items.Forge;
 using Carbon.Items.Catalog;
 using Carbon.Items.Enhancement;
 using Carbon.Items.Serialization;

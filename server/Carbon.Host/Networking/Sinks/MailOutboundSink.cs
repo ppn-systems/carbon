@@ -2,8 +2,8 @@
 
 using System;
 using Carbon.Abstractions.Mail;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Items.Mail;
+using Carbon.Contracts.Items.Mail.S2C;
 using Carbon.Host.Networking.Columns;
 using Carbon.Items.Containers;
 using Nalix.Abstractions.Networking;

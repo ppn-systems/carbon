@@ -3,7 +3,7 @@
 using System;
 using System.Globalization;
 using Carbon.Abstractions.Persistence;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Sidecar;
 using Carbon.Simulation.Clock;
 
 namespace Carbon.Infrastructure.Configuration;

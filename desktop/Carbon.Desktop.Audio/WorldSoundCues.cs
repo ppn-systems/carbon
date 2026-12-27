@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Common.Worlds;
+using Carbon.Contracts.Entities.Attacks;
 using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Maps.Biomes;

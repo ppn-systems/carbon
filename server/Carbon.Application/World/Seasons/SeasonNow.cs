@@ -3,6 +3,7 @@
 using System;
 using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Seasons;
 using Carbon.Economy.Seasons;
 
 namespace Carbon.Application.World.Seasons;

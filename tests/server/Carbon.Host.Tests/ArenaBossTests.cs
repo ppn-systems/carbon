@@ -12,7 +12,8 @@ using Carbon.Application.World.Actors;
 using Carbon.Application.World.Arenas;
 using Carbon.Combat.Attacks;
 using Carbon.Creatures;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Attacks;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
 using Carbon.Items.Tower;
@@ -149,7 +150,7 @@ public sealed class ArenaBossTests
 
         f.Step(2);
         f.LastStatus(climber).Floor.Should().Be((byte)floor);
-        f.LastStatus(climber).Phase.Should().Be(Carbon.Contracts.Items.TowerPhase.Fighting);
+        f.LastStatus(climber).Phase.Should().Be(Carbon.Contracts.Adventures.Towers.TowerPhase.Fighting);
         f.LastStatus(climber).MonstersLeft.Should().Be((byte)called.Count);
     }
 

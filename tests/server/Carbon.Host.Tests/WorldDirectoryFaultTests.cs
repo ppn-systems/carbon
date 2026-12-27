@@ -10,7 +10,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Maps.S2C;
+using Carbon.Contracts.Maps.Farming.S2C;
 using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
