@@ -2,14 +2,18 @@
 
 using System;
 using System.IO;
+using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Rendering.Atmospherics;
-using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Desktop.Rendering.PostProcessing;
-using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.Rendering.World.Underground;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt.Compilation;
+using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Items.Catalog;
+using Carbon.Items.Definitions;
 using FluentAssertions;
 using Xunit;
 
@@ -106,6 +110,43 @@ public sealed class UndergroundLightTests
         arrival.Advance(new UndergroundSpot(UndergroundPlace.RiftRoom, 1), 0.1f);
         arrival.Advance(new UndergroundSpot(UndergroundPlace.RiftRoom, 2), 0.1f);
         arrival.Age.Should().Be(0f);
+    }
+
+    [Fact]
+    public void A_cave_is_darker_than_an_arena_which_is_darker_than_night_vision()
+    {
+        Vector3 cave = SkyLightRule.For(Under(12f, arena: false)).Ambient;
+        Vector3 arena = SkyLightRule.For(Under(12f, arena: true)).Ambient;
+        Vector3 nightVision = SkyLightRule.For(Under(12f, arena: false) with { NightVision = true }).Ambient;
+
+        cave.X.Should().BeInRange(0.08f, arena.X - 0.05f);
+        arena.X.Should().BeLessThan(nightVision.X);
+        cave.Z.Should().BeGreaterThan(cave.X);
+    }
+
+    [Fact]
+    public void Empty_hands_give_more_under_the_ground_and_every_item_light_more_still()
+    {
+        StillWorld world = new();
+
+        PlayerLightProfile above = PlayerLightResolver.Resolve(world, world);
+        PlayerLightProfile below = PlayerLightResolver.Resolve(world, world, underground: true);
+
+        (below.Radius, below.Intensity).Should().Be((130f, 0.6f));
+        below.Radius.Should().BeGreaterThan(above.Radius);
+        below.Intensity.Should().BeGreaterThan(above.Intensity);
+        int lights = 0;
+        foreach (ItemArchetype item in ItemRules.LoadShippedDefaults().Items.All)
+        {
+            if (item.Light.EmitsLight)
+            {
+                lights++;
+                item.Light.Radius.Should().BeGreaterThan(below.Radius);
+                item.Light.Intensity.Should().BeGreaterThan(below.Intensity);
+            }
+        }
+
+        lights.Should().BeGreaterThan(0);
     }
 
     [Fact]

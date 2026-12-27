@@ -34,3 +34,7 @@ Previously:
 
 - Every night feels atmospherically distinct depending on moon phase and weather, while keeping twilight gradual and gameplay readable.
 - Blood Moons create an exciting Overworld risk-reward loop announced ahead of dusk, visible on the HUD clock, event banner, crimson lighting, and server-authoritative combat rewards.
+
+## Amendments
+
+- 2026-12-27: under the ground the dark is that of [ADR-076](ADR-076-procedural-cave-entrances-and-underground-caverns.md) as amended the same day (about twice as light in a cave as before, still the darkest place without night vision).
