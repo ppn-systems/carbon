@@ -7,6 +7,7 @@ COPY .editorconfig global.json Directory.Build.props Directory.Packages.props ./
 COPY contracts ./contracts
 COPY engine ./engine
 COPY server ./server
+COPY library ./library
 COPY resources/config ./resources/config
 # Embedded into Carbon.Maps, and the host's icon.
 COPY resources/maps ./resources/maps
