@@ -24,7 +24,7 @@ internal sealed class QuestReward
     /// <summary>Puts the quest's items into the cells; call before any drawing.</summary>
     public void Fill(in HudWindowFrame f, QuestDefinition quest, in RectangleF line)
     {
-        this.Cells.Begin(in line, ItemCellSize.Medium);
+        this.Cells.Begin(in line, ItemCellSize.Large);
         for (int i = 0; i < quest.Items.Count; i++)
         {
             // The item names and art come from the world's catalog, which arrives with the config.

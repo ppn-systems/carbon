@@ -18,6 +18,7 @@ internal sealed class QuestLog
     private QuestCatalog? _catalog;
     private int _completed = -1;
     private int? _chosen;
+    private int? _held;
     private bool _reveal;
 
     public ScrollRange Range { get; } = new();
@@ -27,7 +28,10 @@ internal sealed class QuestLog
     public IReadOnlyList<QuestLogEntry> Entries => _entries;
 
     /// <summary>Gets the quest that is read, or -1 when there is none.</summary>
-    public int Chosen => _chosen ?? Math.Min(_completed, (_catalog?.Count ?? 0) - 1);
+    public int Chosen => _held ?? _chosen ?? Math.Min(_completed, (_catalog?.Count ?? 0) - 1);
+
+    /// <summary>Keeps <paramref name="quest"/> read while its moment lasts, whatever else is chosen; null lets go.</summary>
+    public void Hold(int? quest) => _held = quest;
 
     /// <summary>Gets the rows in the list's rectangle.</summary>
     public UiRowList Rows(in Carbon.Graphics.Batching.Common.RectangleF list) =>
@@ -59,6 +63,7 @@ internal sealed class QuestLog
     public void Reset()
     {
         _chosen = null;
+        _held = null;
         _reveal = true;
     }
 
