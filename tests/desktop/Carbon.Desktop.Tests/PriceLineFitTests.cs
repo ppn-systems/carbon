@@ -12,6 +12,7 @@ using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.LuckyWheel;
+using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Mail;
 using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Hud.Social.Tabs;
@@ -140,19 +141,16 @@ public sealed class PriceLineFitTests : IDisposable
         {
             _ = GameText.Initialize(code);
             using BitmapFont font = Bake(code);
-            string time = DurationTextFormatter.Format((48 * 3600) - 1);
-            float timeEnd = AuctionLayout.TimeX + font.MeasureString(time, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width;
+            string time = DurationTextFormatter.Format((48 * 3600) - 1) + " · ";
 
-            // The price ends 8 units before Buy, with its coin before it.
+            // The second line leads with the time, so a long seller's name is what is cut: after the cell and before the price.
             AuctionLayout layout = AuctionLayout.For(1280, 720);
-            float priceEnd = layout.Buy(0).X - layout.FoundRow(0).X - 8f;
             float coin = 14f;
-            float priceStart = priceEnd - font.MeasureString(MaxPrice.ToString("N0", CultureInfo.InvariantCulture), TextLayoutOptions.Default, Body).Width - coin;
+            float price = font.MeasureString(MaxPrice.ToString("N0", CultureInfo.InvariantCulture), TextLayoutOptions.Default, Body).Width + coin;
+            float room = layout.Found(0).Width - ItemCell.Small - (3f * UiMetrics.Space3) - price;
 
-            timeEnd.Should().BeLessThan(priceStart, $"'{time}' is read whole beside the highest price");
-            (AuctionLayout.SellerX + AuctionLayout.SellerWidth).Should().BeLessThan(AuctionLayout.TimeX);
-            AuctionLayout.NameRight.Should().BeLessThan(AuctionLayout.AmountRight);
-            AuctionLayout.AmountRight.Should().BeLessThan(AuctionLayout.SellerX);
+            font.MeasureString(time, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width
+                .Should().BeLessThanOrEqualTo(room, $"'{time}' is read whole beside the highest price");
         }
         finally
         {
@@ -232,13 +230,13 @@ public sealed class PriceLineFitTests : IDisposable
     private static IEnumerable<(string Text, float Room, float Scale)> Lines()
     {
         // Label left, the amount with its coin right.
-        float sell = AuctionLayout.For(1280, 720).SaleLine(0).Width - 90f;
-        yield return (GameText.Get("auction.sell.fee"), sell, UiMetrics.CaptionScale);
-        yield return (GameText.Get("auction.sell.tax"), sell, UiMetrics.CaptionScale);
-        yield return (GameText.Get("auction.sell.proceeds"), sell, UiMetrics.CaptionScale);
-        yield return (GameText.Get("auction.sell.need_item"), AuctionLayout.For(1280, 720).Price.Width, Body);
-        yield return (GameText.Get("auction.sell.need_price"), AuctionLayout.For(1280, 720).Price.Width, Body);
-        yield return (GameText.Get("auction.error.price_out_of_range"), AuctionLayout.For(1280, 720).Price.Width, Body);
+        float sell = AuctionLayout.For(1280, 720).Price.Width - 90f;
+        yield return (GameText.Get("auction.sell.fee"), sell, Body);
+        yield return (GameText.Get("auction.sell.tax"), sell, Body);
+        yield return (GameText.Get("auction.sell.proceeds"), sell, Body);
+        yield return (GameText.Get("auction.sell.need_item"), AuctionLayout.For(1280, 720).PaneReason.Width, Body);
+        yield return (GameText.Get("auction.sell.need_price"), AuctionLayout.For(1280, 720).PaneReason.Width, Body);
+        yield return (GameText.Get("auction.error.price_out_of_range"), AuctionLayout.For(1280, 720).PaneReason.Width, Body);
 
         // Label left, the amount with its coin right.
         float cost = MailLayout.For(1280, 720).Cost(0).Width - 110f;

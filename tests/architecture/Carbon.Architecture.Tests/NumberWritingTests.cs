@@ -43,7 +43,7 @@ public sealed partial class NumberWritingTests
         ["desktop/Carbon.Desktop.Abstractions/Singleplayer/FileLocalWorldStore.cs"] = "world file",
         ["desktop/Carbon.Desktop.Abstractions/Singleplayer/WorldSeed.cs"] = "reads a typed seed",
         ["desktop/Carbon.Desktop.Hud/Auction/AuctionSale.cs"] = "reads a typed price",
-        ["desktop/Carbon.Desktop.Hud/Auction/AuctionClicks.cs"] = "compares strings",
+        ["desktop/Carbon.Desktop.Hud/Auction/AuctionBrowsing.cs"] = "compares strings",
         ["desktop/Carbon.Desktop.Hud/Bounties/BountyTextFormatter.cs"] = "id of an unnamed target",
         ["desktop/Carbon.Desktop.Hud/Character/SkillGlyphRenderer.cs"] = "reads a colour",
         ["desktop/Carbon.Desktop.Hud/Chat/Autocomplete/CoordinateSource.cs"] = "reads a typed coordinate",
