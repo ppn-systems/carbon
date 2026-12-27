@@ -519,6 +519,7 @@
  "Carbon.Host.Tests.AchievementWorldTests": 2.1,
  "Carbon.Host.Tests.AdminRepairWorldTests": 0.3,
  "Carbon.Host.Tests.AgreementPartsTests": 1.1,
+ "Carbon.Host.Tests.AnsweredQueueGuardTests": 0.5,
  "Carbon.Host.Tests.AnsweredQueueTests": 0.2,
  "Carbon.Host.Tests.AoiReplicatorTests": 0.1,
  "Carbon.Host.Tests.ArenaBossTests": 5.2,
