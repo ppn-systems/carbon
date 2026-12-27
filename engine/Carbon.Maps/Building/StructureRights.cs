@@ -72,21 +72,8 @@ public sealed class StructureRights
             : _roofRight.Judge(actor, worldTileX, worldTileY);
 
     /// <summary>Finds the completed structure covering a tile: its footprint, record and definition.</summary>
-    internal bool TryResolve(int worldTileX, int worldTileY, out ResolvedStructure resolved)
-    {
-        resolved = default;
-        if (!_grid.TryGetStructure(worldTileX, worldTileY, out StructureTile tile) || !tile.IsOccupied)
-        {
-            return false;
-        }
-
-        // Structures without a record (world-generated) are unowned single tiles.
-        bool hasRecord = _records.TryGetRecord(worldTileX, worldTileY, out StructureRecord record);
-        StructureDefinition? definition = _catalog.TryGet(tile.Type, out StructureDefinition def) ? def : null;
-        (int width, int height) = definition is not null && hasRecord ? definition.GetFootprint(record.Rotation) : (1, 1);
-        resolved = new ResolvedStructure(new Footprint(worldTileX - record.AnchorOffsetX, worldTileY - record.AnchorOffsetY, width, height), record, definition);
-        return true;
-    }
+    internal bool TryResolve(int worldTileX, int worldTileY, out ResolvedStructure resolved) =>
+        ResolvedStructure.TryFind(_grid, _records, _catalog, worldTileX, worldTileY, out resolved);
 
     /// <summary>Finds the site covering a tile, when the actor may work on it and reaches it.</summary>
     internal bool TryResolveSite(

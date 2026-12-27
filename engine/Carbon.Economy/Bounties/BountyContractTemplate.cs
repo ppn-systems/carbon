@@ -14,6 +14,7 @@ namespace Carbon.Economy.Bounties;
 /// <param name="RewardItemId">Bonus reward item id (0 if none).</param>
 /// <param name="RewardItemCount">Bonus reward item stack count.</param>
 /// <param name="RewardDiamonds">Diamonds granted when claimed (ADR-080).</param>
+/// <param name="TicketFallbackGold">Deterministic gold payout used when a ticket roll is claimed below <c>bounty.minTicketStage</c> (ADR-195).</param>
 public readonly record struct BountyContractTemplate(
     BountyObjectiveKind ObjectiveKind,
     ushort TargetId,
@@ -21,4 +22,5 @@ public readonly record struct BountyContractTemplate(
     int RewardGold,
     ushort RewardItemId,
     ushort RewardItemCount,
-    int RewardDiamonds = 0);
+    int RewardDiamonds = 0,
+    int TicketFallbackGold = 0);

@@ -3,6 +3,8 @@
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Placement;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Farming;
 
 namespace Carbon.Desktop.Abstractions.World.Construction;
 
@@ -12,6 +14,12 @@ namespace Carbon.Desktop.Abstractions.World.Construction;
 /// </summary>
 public static class BuildOutcomeText
 {
+    /// <summary>Describes why a piece of this kind cannot be placed: soil pieces ask for soil, not for a floor.</summary>
+    public static string DescribeFor(BuildOutcomeCode code, StructureKind type) =>
+        code == BuildOutcomeCode.InsufficientAffordance && FarmingRules.IsFarmStructure(type)
+            ? GameText.Get("build.result.not_farmland")
+            : Describe(code);
+
     /// <summary>Describes a placement / construction outcome.</summary>
     /// <param name="code">The result code.</param>
     /// <returns>A short localized label (allocation-free).</returns>

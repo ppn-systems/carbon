@@ -36,7 +36,7 @@ internal sealed class AimPass(LoadedArt art)
     }
 
     public void DrawSites(in WorldFrame frame, GeometryBatch batch, RoofCover? cover) =>
-        _sites.DrawMarkers(batch, art.Library, frame.TileSize, frame.View, frame.Time, cover);
+        _sites.DrawMarkers(batch, art.Library, frame.TileSize, frame.View, frame.Time, cover, frame.World.ChunkWorld);
 
     /// <summary>Draws the bars of the sites on the screen, under their labels.</summary>
     public void DrawBars(in WorldFrame frame, GeometryBatch batch, OverlayScale scale) =>
