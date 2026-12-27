@@ -49,6 +49,12 @@ public static class RiftRules
     /// </summary>
     public const float SoloHealth = 0.8f;
 
+    /// <summary>
+    /// Monster damage of a run for one, as a share of the base (ADR-189 D5): the blows of a whole room fall on one
+    /// person, and set by the balance simulation so that one clears every tier within the clock.
+    /// </summary>
+    public const float SoloDamage = 0.55f;
+
     /// <summary>Extra monster health for each member above one, as a share of the base.</summary>
     public const float HealthPerExtraMember = 0.6f;
 
@@ -122,6 +128,9 @@ public static class RiftRules
 
     /// <summary>Gets the monster health multiplier for a run of <paramref name="members"/>.</summary>
     public static float HealthFor(int members) => members <= 1 ? SoloHealth : 1f + (HealthPerExtraMember * (members - 1));
+
+    /// <summary>Gets the monster damage multiplier for a run of <paramref name="members"/>.</summary>
+    public static float DamageFor(int members) => members <= 1 ? SoloDamage : 1f;
 
     /// <summary>Gets how many of those asked must agree and set out: one who was asked alone, else at least two.</summary>
     public static int AgreedNeeded(int asked) => Math.Min(asked, PartyAgreed);

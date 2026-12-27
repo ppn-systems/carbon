@@ -661,6 +661,16 @@ public sealed class RiftWorldTests
     }
 
     [Fact]
+    public async Task Monsters_HitOneAlone_LessHardThanThoseOfARunForTwo()
+    {
+        float one = await DamageOfAsync(1);
+        float two = await DamageOfAsync(2);
+
+        // Whole numbers of damage, rounded on each monster.
+        (one / two).Should().BeApproximately(RiftRules.SoloDamage, 0.03f);
+    }
+
+    [Fact]
     public async Task Modifier_Volatile_HurtsThoseBesideADyingMonster()
     {
         (RiftWorldFixture f, Hero[] party) = await RunningAsync(RiftModifier.Volatile);
@@ -830,7 +840,12 @@ public sealed class RiftWorldTests
         return (f, party);
     }
 
-    private static async Task<float> HealthOfAsync(int members)
+    private static async Task<float> HealthOfAsync(int members) => (await RoomOfAsync(members).ConfigureAwait(false)).Health;
+
+    private static async Task<float> DamageOfAsync(int members) => (await RoomOfAsync(members).ConfigureAwait(false)).Damage;
+
+    // The mean health and damage of the first room's monsters for a party of that many.
+    private static async Task<(float Health, float Damage)> RoomOfAsync(int members)
     {
         using RiftWorldFixture f = new();
 
@@ -846,7 +861,9 @@ public sealed class RiftWorldTests
         f.Step(4 - members);
         f.Force(party, RiftModifier.Withering, RiftModifier.ToxicFloor);
         await f.StartAsync(party).ConfigureAwait(false);
-        return f.Monsters().Average(m => f.Rift.Simulation.Entities.GetHealth(m.Entity).Max);
+        return (
+            f.Monsters().Average(m => f.Rift.Simulation.Entities.GetHealth(m.Entity).Max),
+            f.Monsters().Average(m => (float)f.Rift.Simulation.Entities.GetComponent<MonsterComponent>(m.Entity).Damage));
     }
 
     // The first room's monsters, then the ranks standing in the boss room.

@@ -18,9 +18,9 @@ using Carbon.Progression.Characters;
 namespace Carbon.BalanceSim;
 
 /// <summary>
-/// Party rifts (ADR-106): the reward of a tier against 20 minutes of hunting at its level, and whether two members, the
-/// smallest party, clear it under the slowest pair of rules with time to spare. The clock with deaths is an upper bound:
-/// they are estimated without potions, food or dodging, so only beginners are held to it.
+/// Rifts (ADR-106, ADR-189): the reward of a tier against 20 minutes of hunting at its level, and whether one member and
+/// two clear it under the slowest pair of rules with time to spare. The clock with deaths is an upper bound: they are
+/// estimated without potions, food or dodging, so only beginners are held to it.
 /// </summary>
 internal static class RiftRewardModel
 {
@@ -45,7 +45,10 @@ internal static class RiftRewardModel
     /// <summary>Share of a swift monster's extra speed that costs the party time, chasing and being chased.</summary>
     private const double SwiftCost = 0.1d;
 
-    /// <summary>One row per tier.</summary>
+    // Alone, and the smallest party that can go: the two sizes whose clock is tightest.
+    private static readonly int[] s_sizes = [RiftRules.MinMembers, RiftRules.PartyAgreed];
+
+    /// <summary>One row per tier and measured size.</summary>
     public static IReadOnlyList<RiftRow> Measure(BalanceContent content, CombatModel combat, BuildSearch search, GearLadder ladder, SimulationResult run)
     {
         if (content.Economy.Rift is not { } table)
@@ -54,7 +57,7 @@ internal static class RiftRewardModel
         }
 
         double perShard = ShardSaleValue(content.Economy);
-        List<RiftRow> rows = new(RiftRules.MaxTier);
+        List<RiftRow> rows = new(RiftRules.MaxTier * s_sizes.Length);
         for (int tier = 1; tier <= RiftRules.MaxTier; tier++)
         {
             int level = RiftRules.LevelOf(tier);
@@ -63,28 +66,31 @@ internal static class RiftRewardModel
                 : search.Dress(ladder.TierAt(level), level, forge: 0, enchant: false);
             DerivedCharacterStats stats = combat.Stats(hero);
 
-            double worst = 0d;
-            double slowestFight = 0d;
-            (RiftModifier First, RiftModifier Second) pair = default;
-            for (RiftModifier first = RiftModifier.Volatile; first <= RiftModifier.Swarming; first++)
+            double hunting = HuntingHours * content.Economy.HunterIncome.GoldPerHour(level, level);
+            foreach (int members in s_sizes)
             {
-                for (RiftModifier second = first + 1; second <= RiftModifier.Swarming; second++)
+                double worst = 0d;
+                double slowestFight = 0d;
+                (RiftModifier First, RiftModifier Second) pair = default;
+                for (RiftModifier first = RiftModifier.Volatile; first <= RiftModifier.Swarming; first++)
                 {
-                    (double fought, double seconds) = Clock(content, combat, hero, in stats, table, tier, first, second);
-                    slowestFight = Math.Max(slowestFight, fought);
-                    if (seconds > worst)
+                    for (RiftModifier second = first + 1; second <= RiftModifier.Swarming; second++)
                     {
-                        worst = seconds;
-                        pair = (first, second);
+                        (double fought, double seconds) = Clock(content, combat, hero, in stats, table, tier, members, first, second);
+                        slowestFight = Math.Max(slowestFight, fought);
+                        if (seconds > worst)
+                        {
+                            worst = seconds;
+                            pair = (first, second);
+                        }
                     }
                 }
-            }
 
-            double hunting = HuntingHours * content.Economy.HunterIncome.GoldPerHour(level, level);
-            rows.Add(new RiftRow(tier, level, table.GetGold(tier, 0), hunting, pair.First, pair.Second, slowestFight, worst, table.RunSeconds)
-            {
-                ShardValue = perShard * RiftRules.ShardsFor(tier),
-            });
+                rows.Add(new RiftRow(tier, members, level, table.GetGold(tier, 0), hunting, pair.First, pair.Second, slowestFight, worst, table.RunSeconds)
+                {
+                    ShardValue = perShard * RiftRules.ShardsFor(tier),
+                });
+            }
         }
 
         return rows;
@@ -95,13 +101,16 @@ internal static class RiftRewardModel
     {
         foreach (RiftRow row in rows)
         {
+            // Every size is paid the same, so the pay is judged once a tier.
+            bool pays = row.Members == RiftRules.MinMembers;
             string subject = string.Create(CultureInfo.InvariantCulture, $"tier {row.Tier}");
-            if (row.Share < 1d - Tolerance || row.Share > 1d + Tolerance)
+            string who = string.Create(CultureInfo.InvariantCulture, $"{row.Members} member(s)");
+            if (pays && (row.Share < 1d - Tolerance || row.Share > 1d + Tolerance))
             {
                 violations.Add(new Violation(Severity.Critical, "rift-reward", subject, string.Create(CultureInfo.InvariantCulture, $"{row.Gold:N0} gold is {row.Share:P0} of 20 minutes of hunting at level {row.Level} ({row.HuntingValue:N0})")));
             }
 
-            if (row.ShardValue > row.Gold * ShardShareLimit)
+            if (pays && row.ShardValue > row.Gold * ShardShareLimit)
             {
                 violations.Add(new Violation(Severity.Critical, "rift-shards", subject, string.Create(CultureInfo.InvariantCulture, $"the shards of a paid run sell for {row.ShardValue:N0}, over {ShardShareLimit:P0} of its {row.Gold:N0} gold")));
             }
@@ -109,12 +118,12 @@ internal static class RiftRewardModel
             double fightLimit = row.LimitSeconds * (1d - ClockMargin);
             if (row.FightSeconds > fightLimit)
             {
-                violations.Add(new Violation(Severity.Critical, "rift-clock", subject, string.Create(CultureInfo.InvariantCulture, $"two members fight for {row.FightSeconds:0} s under the slowest pair of rules, over {fightLimit:0} s of the {row.LimitSeconds} s clock")));
+                violations.Add(new Violation(Severity.Critical, "rift-clock", subject, string.Create(CultureInfo.InvariantCulture, $"{who} fight for {row.FightSeconds:0} s under the slowest pair of rules, over {fightLimit:0} s of the {row.LimitSeconds} s clock")));
             }
 
             if (row.Tier == 1 && row.WorstSeconds > row.LimitSeconds)
             {
-                violations.Add(new Violation(Severity.Critical, "rift-clock", subject, string.Create(CultureInfo.InvariantCulture, $"two members under {row.First} and {row.Second} need {row.WorstSeconds:0} s with their deaths, over the {row.LimitSeconds} s clock")));
+                violations.Add(new Violation(Severity.Critical, "rift-clock", subject, string.Create(CultureInfo.InvariantCulture, $"{who} under {row.First} and {row.Second} need {row.WorstSeconds:0} s with their deaths, over the {row.LimitSeconds} s clock")));
             }
         }
     }
@@ -154,7 +163,7 @@ internal static class RiftRewardModel
         return best;
     }
 
-    // The fighting two members need, and the clock they spend once each death is charged (penalty and wait to stand again).
+    // The fighting that many members need, and the clock they spend once each death is charged (penalty and wait to stand again).
     private static (double Fight, double Clock) Clock(
         BalanceContent content,
         CombatModel combat,
@@ -162,30 +171,30 @@ internal static class RiftRewardModel
         in DerivedCharacterStats stats,
         RiftTable table,
         int tier,
+        int members,
         RiftModifier first,
         RiftModifier second)
     {
-        const int Members = RiftRules.MinMembers;
         DerivedCharacterStats sheet = stats;
         bool Has(RiftModifier rule) => first == rule || second == rule;
 
         RiftBandEntry band = table.GetBand(tier);
         int level = RiftRules.LevelOf(tier);
         MonsterCatalog catalog = content.Creatures.Catalog;
-        double healthScale = RiftRules.HealthFor(Members) * (Has(RiftModifier.Fortified) ? RiftRules.FortifiedHealth : 1f);
-        double damageScale = Has(RiftModifier.Frenzied) ? RiftRules.FrenziedDamage : 1d;
+        double healthScale = RiftRules.HealthFor(members) * (Has(RiftModifier.Fortified) ? RiftRules.FortifiedHealth : 1f);
+        double damageScale = RiftRules.DamageFor(members) * (Has(RiftModifier.Frenzied) ? RiftRules.FrenziedDamage : 1d);
         double swarm = Has(RiftModifier.Swarming) ? RiftRules.SwarmingCount : 1d;
 
         double fight = 0d;
         double taken = 0d;
         double kills = 0d;
 
-        // A room of `count` monsters of one kind, killed one after another, both members on the same one.
+        // A room of `count` monsters of one kind, killed one after another, every member on the same one.
         void Fight(MonsterDefinition def, MonsterRank rank, double count, double alive, float bandHealth = 1f)
         {
             ScaledMonsterStats monster = combat.Monster(def, level, isNight: false, rank);
             double solo = combat.TimeToKill(hero, in sheet, def, in monster);
-            double dps = Members * monster.MaxHealth / Math.Max(1e-3, solo);
+            double dps = members * monster.MaxHealth / Math.Max(1e-3, solo);
             double health = monster.MaxHealth * healthScale * bandHealth;
             double incoming = combat.IncomingDamagePerSecond(def, in monster, rank, in sheet) * damageScale;
             if (Has(RiftModifier.Regenerating))
@@ -245,7 +254,7 @@ internal static class RiftRewardModel
 
         if (Has(RiftModifier.ToxicFloor))
         {
-            taken += Members * fight * PoolShareOfTime * RiftRules.PoolShare * stats.MaxHealth;
+            taken += members * fight * PoolShareOfTime * RiftRules.PoolShare * stats.MaxHealth;
         }
 
         if (Has(RiftModifier.Volatile))
@@ -255,9 +264,9 @@ internal static class RiftRewardModel
         }
 
         // Without potions or food: a full health bar is one death. Withering halves what would have been healed back.
-        double healed = stats.HealthRegenPerSecond * Members * fight * 0.25d * (Has(RiftModifier.Withering) ? RiftRules.WitheredHealing : 1d);
+        double healed = stats.HealthRegenPerSecond * members * fight * 0.25d * (Has(RiftModifier.Withering) ? RiftRules.WitheredHealing : 1d);
         double deaths = Math.Max(0d, taken - healed) / Math.Max(1d, stats.MaxHealth);
-        double lost = deaths * (table.DeathPenaltySeconds + (table.RespawnSeconds / (double)Members));
+        double lost = deaths * (table.DeathPenaltySeconds + (table.RespawnSeconds / (double)members));
         return (fight, fight + lost);
     }
 }
