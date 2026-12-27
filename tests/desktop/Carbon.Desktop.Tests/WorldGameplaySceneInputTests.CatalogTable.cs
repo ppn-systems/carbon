@@ -116,7 +116,7 @@ public sealed partial class WorldGameplaySceneInputTests
             if (name.StartsWith("Try", StringComparison.Ordinal) && !name.StartsWith("TryTake", StringComparison.Ordinal))
             {
                 object?[] arguments = call.GetArguments();
-                if (name == "TryCreativeSpawnItem")
+                if (name is "TryCreativeAdd" or "TryCreativeSetSlot")
                 {
                     ushort id = (ushort)arguments[0]!;
                     arguments[0] = id == first ? "first" : id == first + 1 ? "other" : id;

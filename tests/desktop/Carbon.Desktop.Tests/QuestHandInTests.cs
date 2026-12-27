@@ -2,7 +2,6 @@
 
 using System;
 using System.Linq;
-using Carbon.Contracts.Adventures.Quests;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World.Quests;
 using Carbon.Desktop.Hud.ItemCells;
@@ -34,7 +33,8 @@ public sealed class QuestHandInTests : IDisposable
         _ = _stage.World.Inner.Quests.Catalog.Returns(s_quests);
         _ = _stage.World.Inner.ChunkWorld.Returns(new ChunkWorld2D(new ProceduralWorldGenerator(9001UL), 32f));
         _ = _stage.World.Inner.Monsters.Returns(new SyncedMonsterCatalog());
-        _ = _stage.World.Inner.Quests.TrySend(default, default, default).ReturnsForAnyArgs(true);
+        _ = _stage.World.Inner.Quests.TryAccept().Returns(true);
+        _ = _stage.World.Inner.Quests.TryTurnIn(default).ReturnsForAnyArgs(true);
         this.Stand(s_gather, progress: s_quests[s_gather].Count);
         this.Window.Open(0UL);
     }
@@ -70,7 +70,10 @@ public sealed class QuestHandInTests : IDisposable
         _stage.Draw(this.Window, Width, Height, at: 2.1f);
 
         this.Window.Log.Chosen.Should().Be(s_gather + 1);
-        _ = _stage.World.Inner.Quests.DidNotReceiveWithAnyArgs().TrySend(default, default, default);
+        _ = _stage.World.Inner.Quests.DidNotReceiveWithAnyArgs().TryAccept();
+        _ = _stage.World.Inner.Quests.DidNotReceiveWithAnyArgs().TryTurnIn(default);
+        _ = _stage.World.Inner.Quests.DidNotReceiveWithAnyArgs().TryTrack(default);
+        _ = _stage.World.Inner.Quests.DidNotReceiveWithAnyArgs().TrySkip();
     }
 
     [Fact]
@@ -86,7 +89,7 @@ public sealed class QuestHandInTests : IDisposable
     {
         _stage.Draw(this.Window, Width, Height, at: 1f);
         this.Press(QuestWindowLayout.Primary(QuestWindowLayout.Panel(Width, Height)));
-        _ = _stage.World.Inner.Quests.Received(1).TrySend(QuestAction.TurnIn, 0UL, false);
+        _ = _stage.World.Inner.Quests.Received(1).TryTurnIn(0UL);
     }
 
     private void Press(RectangleF rect)

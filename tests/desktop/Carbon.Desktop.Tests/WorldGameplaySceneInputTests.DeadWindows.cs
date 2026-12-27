@@ -78,7 +78,7 @@ public sealed partial class WorldGameplaySceneInputTests
         _session.PlayerTrade.Returns(trade);
         PlayerTradeView open = TradeOf(1U);
         trade.Active.Returns(open);
-        trade.TrySend(default!, default).ReturnsForAnyArgs(true);
+        trade.TryCancel(default!).ReturnsForAnyArgs(true);
         _scene.HudRenderer!.PlayerTradeWindow.Show(open);
 
         this.Die();
@@ -87,7 +87,7 @@ public sealed partial class WorldGameplaySceneInputTests
             this.Frame();
         }
 
-        trade.Received(1).TrySend(open, PlayerTradeAction.Cancel);
+        trade.Received(1).TryCancel(open);
 
         // The next one, asked for while the hero lies there, is cancelled as well.
         PlayerTradeView next = TradeOf(2U);
@@ -95,7 +95,7 @@ public sealed partial class WorldGameplaySceneInputTests
         this.Frame();
         this.Frame();
 
-        trade.Received(1).TrySend(next, PlayerTradeAction.Cancel);
+        trade.Received(1).TryCancel(next);
     }
 
     private static PlayerTradeView TradeOf(uint id) => new(

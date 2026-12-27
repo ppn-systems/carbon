@@ -17,12 +17,4 @@ public sealed partial class ListBounties : PacketBase<ListBounties>, IPacketStat
 {
     /// <inheritdoc/>
     public static ushort StaticOpCode => AdventureOpCode.ListBounties;
-
-    /// <summary>Tile X of the board used; 0 with <see cref="TileY"/> from the bounty window.</summary>
-    [SerializeOrder(0)]
-    public int TileX { get; set; }
-
-    /// <summary>Tile Y of the board used.</summary>
-    [SerializeOrder(1)]
-    public int TileY { get; set; }
 }

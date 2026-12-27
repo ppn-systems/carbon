@@ -11,7 +11,6 @@ using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
-using Carbon.Contracts.Adventures.Quests;
 using Carbon.Contracts.Adventures.Quests.C2S;
 using Carbon.Contracts.Adventures.Quests.S2C;
 using Carbon.Contracts.Common;
@@ -92,7 +91,7 @@ public sealed class HostRestartStateTests
                     await CommandAsync(tcp, "/give wood_log 10").ConfigureAwait(true);
 
                     // A new character already holds the first quest, to gather wood; turning it in pays and closes it.
-                    using QuestCommand turnIn = new() { Action = QuestAction.TurnIn };
+                    using TurnInQuest turnIn = new();
                     using MutationResult turnedIn = await tcp.RequestAsync<MutationResult>(turnIn, s_request).ConfigureAwait(true);
                     turnedIn.Status.Should().Be(OpStatus.Ok);
                     await Eventually.UntilAsync(() => pushes.Quest.Completed == 1, "the quest is closed").ConfigureAwait(true);

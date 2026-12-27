@@ -11,7 +11,6 @@ using Carbon.Application.World;
 using Carbon.Application.World.PlayerTrade;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Worlds;
-using Carbon.Contracts.Items.Exchange;
 using Carbon.Contracts.Items.Smelting;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Economy;

@@ -1,47 +1,46 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Windows;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using Carbon.Testing;
-using FluentAssertions;
-using NSubstitute;
-using Xunit;
 using Carbon.Contracts.Adventures.Rifts;
-using Carbon.Contracts.Adventures.Towers;
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Contracts.Items.Exchange;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Items.Traders;
-using Carbon.Desktop.Hud.Storage;
-using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Abstractions.Auction;
-using Carbon.Desktop.Abstractions.Mail;
-using Carbon.Desktop.Abstractions.World.Seasons;
-using Carbon.Economy.Seasons;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
+using Carbon.Desktop.Abstractions.World.Seasons;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Hud;
-using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Settings;
+using Carbon.Desktop.Hud.Social;
+using Carbon.Desktop.Hud.Storage;
+using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
+using Carbon.Economy.Seasons;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Testing;
+using FluentAssertions;
+using NSubstitute;
+using Xunit;
 
 namespace Carbon.Desktop.Tests;
 
@@ -383,7 +382,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
             }
         }
 
-        _fake.Inner.Tower.Received(1).TrySend(TowerAction.Enter, 7UL, 6);
+        _fake.Inner.Tower.Received(1).TryEnter(7UL, 6);
     }
 
     [Fact]
@@ -403,7 +402,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
             }
         }
 
-        _fake.Inner.Rift.Received(1).TrySend(RiftAction.Agree, 0UL, 0);
+        _fake.Inner.Rift.Received(1).TryAnswer(true);
     }
 
     [Fact]
@@ -603,7 +602,13 @@ public sealed class WindowKeyboardContractTests : IDisposable
         public bool TrySetOffer(PlayerTradeView shown, long gold, ReadOnlySpan<PlayerTradeLine> lines) =>
             this.Record(lines.Length == 1 ? $"offer {lines[0].BagSlot}x{lines[0].Item.Quantity}" : "offer");
 
-        public bool TrySend(PlayerTradeView shown, PlayerTradeAction action) => this.Record(action.ToString());
+        public bool TryLock(PlayerTradeView shown) => this.Record("Lock");
+
+        public bool TryUnlock(PlayerTradeView shown) => this.Record("Unlock");
+
+        public bool TryConfirm(PlayerTradeView shown) => this.Record("Confirm");
+
+        public bool TryCancel(PlayerTradeView shown) => this.Record("Cancel");
 
         private bool Record(string call)
         {

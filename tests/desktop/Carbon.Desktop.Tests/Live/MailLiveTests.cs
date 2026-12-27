@@ -50,7 +50,7 @@ public sealed class MailLiveTests
             bob.Client.Mail.TryClaim(letter.Id).Should().BeTrue();
             await live.UntilAsync(() => bob.Count(log) == 10 && bob.Client.LocalPlayerGold == 100, "bob has the parcel").ConfigureAwait(true);
 
-            live.ShouldHaveSent(typeof(ListMail), typeof(SendMail), typeof(MailCommand));
+            live.ShouldHaveSent(typeof(ListMail), typeof(SendMail), typeof(ClaimMail));
         }
     }
 

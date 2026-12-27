@@ -626,20 +626,20 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
         int y = (int)MathF.Floor(feet.Y / 32f);
         f.World.Chunks.Buildings.ForcePlaceStructure(x, y, StructureKind.BountyBoard);
         const byte Board = 7;
-        BountyContractEntry Contract(BountyActionKind action)
+        BountyContractEntry Contract(WorldAsks.Bounty action)
         {
-            ValueTask<WorldBountyOutcome> pending = f.World.Bounties.SubmitBountyActionAsync(1UL, action, Board, x, y);
+            ValueTask<WorldBountyOutcome> pending = f.World.Bounties.AskBountyAsync(1UL, action, Board, x, y);
             f.Step(2);
             return pending.AsTask().GetAwaiter().GetResult().Entries[Board];
         }
 
-        Contract(BountyActionKind.Accept).TargetId.Should().Be(kind);
+        Contract(WorldAsks.Bounty.Accept).TargetId.Should().Be(kind);
 
         f.World.LandBlowOnWorldBoss(1UL, f.BossMaxHealth);
         f.Step(2 * 30);
 
         f.Player(1UL).Codex.GetKillCount(kind).Should().Be(1U);
-        Contract(BountyActionKind.Query).CurrentCount.Should().Be(1);
+        Contract(WorldAsks.Bounty.Query).CurrentCount.Should().Be(1);
         f.Player(2UL).Codex.GetKillCount(kind).Should().Be(0U, "no share, no kill");
     }
 

@@ -71,50 +71,50 @@ public sealed class RiftOfferRecordingTests
         s.Know(solo);
         Hero an = s.Party[0];
         Hero binh = s.Party[1];
-        await s.SendAsync(solo, RiftAction.Query).ConfigureAwait(true);
-        await s.SendAsync(solo, RiftAction.Open, 1).ConfigureAwait(true);
-        await s.SendAsync(solo, RiftAction.Agree).ConfigureAwait(true);
-        await s.SendAsync(solo, RiftAction.Decline).ConfigureAwait(true);
-        await s.SendAsync(solo, RiftAction.Leave).ConfigureAwait(true);
-        await s.SendAsync(binh, RiftAction.Open, 1).ConfigureAwait(true);
-        await s.SendAsync(an, (RiftAction)9).ConfigureAwait(true);
-        await s.SendAsync(an, RiftAction.Open, 0).ConfigureAwait(true);
-        await s.SendAsync(an, RiftAction.Open, 21).ConfigureAwait(true);
-        await s.SendAsync(an, RiftAction.Open, 2).ConfigureAwait(true);
-        s.Note("wrong npc", await s.Fixture.Directory.SubmitRiftCommandAsync(an.Connection, RiftAction.Open, 1UL, 1).ConfigureAwait(true));
+        await s.SendAsync(solo, WorldAsks.Rift.Query).ConfigureAwait(true);
+        await s.SendAsync(solo, WorldAsks.Rift.Open, 1).ConfigureAwait(true);
+        await s.SendAsync(solo, WorldAsks.Rift.Agree).ConfigureAwait(true);
+        await s.SendAsync(solo, WorldAsks.Rift.Decline).ConfigureAwait(true);
+        await s.SendAsync(solo, WorldAsks.Rift.Leave).ConfigureAwait(true);
+        await s.SendAsync(binh, WorldAsks.Rift.Open, 1).ConfigureAwait(true);
+        await s.SendAsync(an, (WorldAsks.Rift)9).ConfigureAwait(true);
+        await s.SendAsync(an, WorldAsks.Rift.Open, 0).ConfigureAwait(true);
+        await s.SendAsync(an, WorldAsks.Rift.Open, 21).ConfigureAwait(true);
+        await s.SendAsync(an, WorldAsks.Rift.Open, 2).ConfigureAwait(true);
+        s.Note("wrong npc", await s.Fixture.Directory.SubmitRiftCommandAsync(an.Connection, WorldAsks.Rift.Open, 1UL, 1).ConfigureAwait(true));
         s.Fixture.Move(an, new Vector2(0f, 2000f));
-        await s.SendAsync(an, RiftAction.Open, 1).ConfigureAwait(true);
+        await s.SendAsync(an, WorldAsks.Rift.Open, 1).ConfigureAwait(true);
         s.Fixture.StandByKeeper(an);
         await s.TravelAsync(binh, "overworld").ConfigureAwait(true);
-        await s.SendAsync(binh, RiftAction.Query).ConfigureAwait(true);
+        await s.SendAsync(binh, WorldAsks.Rift.Query).ConfigureAwait(true);
         // Nobody else in Skyhaven: the leader is offered a rift for one, and puts it off (ADR-189).
-        await s.SendAsync(an, RiftAction.Open, 1).ConfigureAwait(true);
-        await s.SendAsync(an, RiftAction.Decline).ConfigureAwait(true);
+        await s.SendAsync(an, WorldAsks.Rift.Open, 1).ConfigureAwait(true);
+        await s.SendAsync(an, WorldAsks.Rift.Decline).ConfigureAwait(true);
         await s.TravelAsync(binh, "skyhaven").ConfigureAwait(true);
         s.Fixture.StandByKeeper(binh);
         s.Fixture.Directory.Doors.IsClosed = true;
-        await s.SendAsync(an, RiftAction.Open, 1).ConfigureAwait(true);
-        await s.SendAsync(an, RiftAction.Query).ConfigureAwait(true);
+        await s.SendAsync(an, WorldAsks.Rift.Open, 1).ConfigureAwait(true);
+        await s.SendAsync(an, WorldAsks.Rift.Query).ConfigureAwait(true);
         s.Fixture.Directory.Doors.IsClosed = false;
         s.Store.Fails = true;
-        await s.SendAsync(an, RiftAction.Query).ConfigureAwait(true);
-        await s.SendAsync(an, RiftAction.Open, 1).ConfigureAwait(true);
+        await s.SendAsync(an, WorldAsks.Rift.Query).ConfigureAwait(true);
+        await s.SendAsync(an, WorldAsks.Rift.Open, 1).ConfigureAwait(true);
         s.Store.Fails = false;
         s.Store.FailsFor = binh.Record.Id;
-        await s.SendAsync(an, RiftAction.Open, 1).ConfigureAwait(true);
+        await s.SendAsync(an, WorldAsks.Rift.Open, 1).ConfigureAwait(true);
         s.Store.FailsFor = null;
-        await s.SendAsync(an, RiftAction.Open, 1).ConfigureAwait(true);
-        await s.SendAsync(an, RiftAction.Open, 1).ConfigureAwait(true);
+        await s.SendAsync(an, WorldAsks.Rift.Open, 1).ConfigureAwait(true);
+        await s.SendAsync(an, WorldAsks.Rift.Open, 1).ConfigureAwait(true);
         s.Fixture.Directory.Doors.IsClosed = true;
-        await s.SendAsync(binh, RiftAction.Agree).ConfigureAwait(true);
-        await s.SendAsync(binh, RiftAction.Decline).ConfigureAwait(true);
+        await s.SendAsync(binh, WorldAsks.Rift.Agree).ConfigureAwait(true);
+        await s.SendAsync(binh, WorldAsks.Rift.Decline).ConfigureAwait(true);
         s.Fixture.Directory.Doors.IsClosed = false;
-        await s.SendAsync(an, RiftAction.Open, 1).ConfigureAwait(true);
-        await s.SendAsync(binh, RiftAction.Agree).ConfigureAwait(true);
+        await s.SendAsync(an, WorldAsks.Rift.Open, 1).ConfigureAwait(true);
+        await s.SendAsync(binh, WorldAsks.Rift.Agree).ConfigureAwait(true);
         s.Ticks(2);
-        await s.SendAsync(an, RiftAction.Leave).ConfigureAwait(true);
+        await s.SendAsync(an, WorldAsks.Rift.Leave).ConfigureAwait(true);
         s.Ticks(2);
-        await s.SendAsync(binh, RiftAction.Leave).ConfigureAwait(true);
+        await s.SendAsync(binh, WorldAsks.Rift.Leave).ConfigureAwait(true);
         s.Ticks(3);
     }
 
@@ -125,8 +125,8 @@ public sealed class RiftOfferRecordingTests
         await s.OpenAsync().ConfigureAwait(true);
         for (int i = 1; i < size; i++)
         {
-            await s.SendAsync(s.Party[i], RiftAction.Query).ConfigureAwait(true);
-            await s.SendAsync(s.Party[i], RiftAction.Agree).ConfigureAwait(true);
+            await s.SendAsync(s.Party[i], WorldAsks.Rift.Query).ConfigureAwait(true);
+            await s.SendAsync(s.Party[i], WorldAsks.Rift.Agree).ConfigureAwait(true);
             s.Ticks(1);
         }
 
@@ -136,34 +136,34 @@ public sealed class RiftOfferRecordingTests
         await s.OpenAsync().ConfigureAwait(true);
         if (size > 2)
         {
-            await s.SendAsync(s.Party[1], RiftAction.Agree).ConfigureAwait(true);
-            await s.SendAsync(s.Party[1], RiftAction.Decline).ConfigureAwait(true);
-            await s.SendAsync(s.Party[1], RiftAction.Agree).ConfigureAwait(true);
+            await s.SendAsync(s.Party[1], WorldAsks.Rift.Agree).ConfigureAwait(true);
+            await s.SendAsync(s.Party[1], WorldAsks.Rift.Decline).ConfigureAwait(true);
+            await s.SendAsync(s.Party[1], WorldAsks.Rift.Agree).ConfigureAwait(true);
             s.Ticks(1);
         }
 
         for (int i = size > 2 ? 2 : 1; i < size; i++)
         {
-            await s.SendAsync(s.Party[i], RiftAction.Decline).ConfigureAwait(true);
+            await s.SendAsync(s.Party[i], WorldAsks.Rift.Decline).ConfigureAwait(true);
             s.Ticks(1);
         }
 
         s.Ticks(2);
-        await s.SendAsync(s.Party[1], RiftAction.Query).ConfigureAwait(true);
+        await s.SendAsync(s.Party[1], WorldAsks.Rift.Query).ConfigureAwait(true);
 
         s = new Script(text, $"{size}: everyone declines", size);
         await s.OpenAsync().ConfigureAwait(true);
         for (int i = 1; i < size; i++)
         {
-            await s.SendAsync(s.Party[i], RiftAction.Decline).ConfigureAwait(true);
+            await s.SendAsync(s.Party[i], WorldAsks.Rift.Decline).ConfigureAwait(true);
         }
 
         s.Ticks(2);
 
         s = new Script(text, $"{size}: the leader declines", size);
         await s.OpenAsync().ConfigureAwait(true);
-        await s.SendAsync(s.Party[1], RiftAction.Agree).ConfigureAwait(true);
-        await s.SendAsync(s.Party[0], RiftAction.Decline).ConfigureAwait(true);
+        await s.SendAsync(s.Party[1], WorldAsks.Rift.Agree).ConfigureAwait(true);
+        await s.SendAsync(s.Party[0], WorldAsks.Rift.Decline).ConfigureAwait(true);
         s.Ticks(2);
     }
 
@@ -180,20 +180,20 @@ public sealed class RiftOfferRecordingTests
                 // In a party of two the member's agreement would set out at once.
                 if (agreedFirst && size > 2)
                 {
-                    await s.SendAsync(member, RiftAction.Agree).ConfigureAwait(true);
+                    await s.SendAsync(member, WorldAsks.Rift.Agree).ConfigureAwait(true);
                 }
 
                 member = await s.ApplyAsync(member, change).ConfigureAwait(true);
                 s.Ticks(2);
                 if (change is "comes back" or "dies" or "trades")
                 {
-                    await s.SendAsync(member, RiftAction.Agree).ConfigureAwait(true);
+                    await s.SendAsync(member, WorldAsks.Rift.Agree).ConfigureAwait(true);
                     s.Ticks(1);
                 }
 
                 for (int i = 2; i < size; i++)
                 {
-                    await s.SendAsync(s.Party[i], RiftAction.Agree).ConfigureAwait(true);
+                    await s.SendAsync(s.Party[i], WorldAsks.Rift.Agree).ConfigureAwait(true);
                 }
 
                 s.Ticks(2);
@@ -212,7 +212,7 @@ public sealed class RiftOfferRecordingTests
             // The last of them to agree would set a full party out at once.
             for (int i = 1; i < agreed && i < size - 1; i++)
             {
-                await s.SendAsync(s.Party[i], RiftAction.Agree).ConfigureAwait(true);
+                await s.SendAsync(s.Party[i], WorldAsks.Rift.Agree).ConfigureAwait(true);
             }
 
             s.TimeUp();
@@ -224,10 +224,10 @@ public sealed class RiftOfferRecordingTests
             await s.OpenAsync().ConfigureAwait(true);
             for (int i = 1; i < 4; i++)
             {
-                await s.SendAsync(s.Party[i], RiftAction.Agree).ConfigureAwait(true);
+                await s.SendAsync(s.Party[i], WorldAsks.Rift.Agree).ConfigureAwait(true);
             }
 
-            await s.SendAsync(s.Party[4], RiftAction.Agree).ConfigureAwait(true);
+            await s.SendAsync(s.Party[4], WorldAsks.Rift.Agree).ConfigureAwait(true);
             s.Ticks(3);
         }
     }
@@ -240,12 +240,12 @@ public sealed class RiftOfferRecordingTests
             await s.OpenAsync().ConfigureAwait(true);
             if (size > 2)
             {
-                await s.SendAsync(s.Party[1], RiftAction.Agree).ConfigureAwait(true);
+                await s.SendAsync(s.Party[1], WorldAsks.Rift.Agree).ConfigureAwait(true);
             }
 
             _ = await s.ApplyAsync(s.Party[0], change).ConfigureAwait(true);
             s.Ticks(2);
-            await s.SendAsync(s.Party[1], RiftAction.Query).ConfigureAwait(true);
+            await s.SendAsync(s.Party[1], WorldAsks.Rift.Query).ConfigureAwait(true);
             s.TimeUp();
         }
     }
@@ -255,12 +255,12 @@ public sealed class RiftOfferRecordingTests
         Script s = new(text, "every zone taken, at the last agree and at time up", 2);
         s.Fixture.FillZones();
         await s.OpenAsync().ConfigureAwait(true);
-        await s.SendAsync(s.Party[1], RiftAction.Agree).ConfigureAwait(true);
+        await s.SendAsync(s.Party[1], WorldAsks.Rift.Agree).ConfigureAwait(true);
         s.Ticks(2);
 
         s = new Script(text, "every zone taken at time up", 3);
         await s.OpenAsync().ConfigureAwait(true);
-        await s.SendAsync(s.Party[1], RiftAction.Agree).ConfigureAwait(true);
+        await s.SendAsync(s.Party[1], WorldAsks.Rift.Agree).ConfigureAwait(true);
         s.Fixture.FillZones();
         s.TimeUp();
     }
@@ -274,16 +274,16 @@ public sealed class RiftOfferRecordingTests
         s.Command(leader, PartyAction.Invite, "Binh");
         s.Fixture.Notices.Answer(moved.Connection, accept: true);
         s.Ticks(1);
-        await s.SendAsync(leader, RiftAction.Open, 1).ConfigureAwait(true);
-        await s.SendAsync(moved, RiftAction.Query).ConfigureAwait(true);
-        await s.SendAsync(moved, RiftAction.Agree).ConfigureAwait(true);
+        await s.SendAsync(leader, WorldAsks.Rift.Open, 1).ConfigureAwait(true);
+        await s.SendAsync(moved, WorldAsks.Rift.Query).ConfigureAwait(true);
+        await s.SendAsync(moved, WorldAsks.Rift.Agree).ConfigureAwait(true);
         s.Ticks(3);
     }
 
     private static async Task ClosedDoorsAsync(Script s)
     {
         await s.OpenAsync().ConfigureAwait(true);
-        await s.SendAsync(s.Party[1], RiftAction.Agree).ConfigureAwait(true);
+        await s.SendAsync(s.Party[1], WorldAsks.Rift.Agree).ConfigureAwait(true);
         s.Fixture.Directory.Doors.IsClosed = true;
         s.Note("doors closed");
         s.Ticks(2);
@@ -337,9 +337,9 @@ public sealed class RiftOfferRecordingTests
             this.State();
         }
 
-        public async Task OpenAsync() => await this.SendAsync(this.Party[0], RiftAction.Open, 1).ConfigureAwait(false);
+        public async Task OpenAsync() => await this.SendAsync(this.Party[0], WorldAsks.Rift.Open, 1).ConfigureAwait(false);
 
-        public async Task SendAsync(Hero hero, RiftAction action, int tier = 0)
+        public async Task SendAsync(Hero hero, WorldAsks.Rift action, int tier = 0)
         {
             this.Line($"{hero.Record.Name}: {action} {tier}");
             this.Note("reply", await this.Fixture.SendAsync(hero, action, tier).ConfigureAwait(false));

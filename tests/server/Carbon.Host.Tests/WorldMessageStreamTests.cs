@@ -15,8 +15,6 @@ using Carbon.Application.World.Actors;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Adventures.Rifts;
-using Carbon.Contracts.Adventures.Towers;
-using Carbon.Contracts.Adventures.Treasure;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Maps.Building;
@@ -376,11 +374,11 @@ public sealed partial class WorldMessageStreamTests
             Vector2 centre = new((record.TileX + 0.5f) * 32f, (record.TileY + 0.5f) * 32f);
             Move(world, State(world, Hero).Entity, centre + new Vector2(20f * 32f, 0f));
             Step(5);
-            this.Sink.Note("dig", world.TryTreasureAction(Hero, TreasureAction.Dig));
+            this.Sink.Note("dig", world.TryTreasureAction(Hero, WorldAsks.Treasure.Dig));
             Step(8 * TickRate);
             Move(world, State(world, Hero).Entity, centre);
             Step(2);
-            this.Sink.Note("dig", world.TryTreasureAction(Hero, TreasureAction.Dig));
+            this.Sink.Note("dig", world.TryTreasureAction(Hero, WorldAsks.Treasure.Dig));
             for (int i = 0; i < 8 * TickRate && !world.Hunts.Find(hero.Id)!.IsGuarded; i++)
             {
                 Step(1);
@@ -396,7 +394,7 @@ public sealed partial class WorldMessageStreamTests
             Step(3);
             this.NoteSaved();
             await this.HuntAsync(world, Hero, Step).ConfigureAwait(true);
-            this.Sink.Note("give up", world.TryTreasureAction(Hero, TreasureAction.GiveUp));
+            this.Sink.Note("give up", world.TryTreasureAction(Hero, WorldAsks.Treasure.GiveUp));
             Step(2);
 
             // Elite and boss kills during an event: season tokens and treasure maps.
@@ -580,11 +578,11 @@ public sealed partial class WorldMessageStreamTests
                 Step(2);
             }
 
-            async Task SendAsync(TowerAction action, int floor)
+            async Task SendAsync(WorldAsks.Tower action, int floor)
             {
                 ValueTask<Carbon.Abstractions.World.Snapshots.TowerStatusSnapshot> reply =
                     directory.SubmitTowerCommandAsync(Hero, action, keeper, (byte)floor);
-                if (action == TowerAction.Claim)
+                if (action == WorldAsks.Tower.Claim)
                 {
                     Step(1);
                 }
@@ -603,8 +601,8 @@ public sealed partial class WorldMessageStreamTests
             }
 
             ToKeeper();
-            await SendAsync(TowerAction.Query, 0).ConfigureAwait(true);
-            await SendAsync(TowerAction.Enter, 1).ConfigureAwait(true);
+            await SendAsync(WorldAsks.Tower.Query, 0).ConfigureAwait(true);
+            await SendAsync(WorldAsks.Tower.Enter, 1).ConfigureAwait(true);
             Step(2 * TickRate);
             this.Strike(tower!, Hero, Monsters(tower!)[0], Step);
             for (int floor = 0; floor < 5; floor++)
@@ -612,17 +610,17 @@ public sealed partial class WorldMessageStreamTests
                 ClimbOneFloor();
             }
 
-            await SendAsync(TowerAction.Leave, 0).ConfigureAwait(true);
+            await SendAsync(WorldAsks.Tower.Leave, 0).ConfigureAwait(true);
             Step(TickRate);
             ToKeeper();
-            await SendAsync(TowerAction.Claim, 5).ConfigureAwait(true);
-            await SendAsync(TowerAction.Claim, 5).ConfigureAwait(true);
+            await SendAsync(WorldAsks.Tower.Claim, 5).ConfigureAwait(true);
+            await SendAsync(WorldAsks.Tower.Claim, 5).ConfigureAwait(true);
 
             // Timed out, then killed by the server's own death path.
-            await SendAsync(TowerAction.Enter, 1).ConfigureAwait(true);
+            await SendAsync(WorldAsks.Tower.Enter, 1).ConfigureAwait(true);
             Step(182 * TickRate);
             ToKeeper();
-            await SendAsync(TowerAction.Enter, 6).ConfigureAwait(true);
+            await SendAsync(WorldAsks.Tower.Enter, 6).ConfigureAwait(true);
             Step(TickRate);
             WorldProbe.Kill(tower!, State(tower!, Hero));
             Step(TickRate);
@@ -677,10 +675,10 @@ public sealed partial class WorldMessageStreamTests
                 }
 
                 Step(2);
-                this.Sink.Note("open", await directory.SubmitRiftCommandAsync(party[0], RiftAction.Open, keeper, 1).ConfigureAwait(true));
+                this.Sink.Note("open", await directory.SubmitRiftCommandAsync(party[0], WorldAsks.Rift.Open, keeper, 1).ConfigureAwait(true));
                 for (int i = 1; i < count; i++)
                 {
-                    this.Sink.Note("agree", await directory.SubmitRiftCommandAsync(party[i], RiftAction.Agree, keeper, 1).ConfigureAwait(true));
+                    this.Sink.Note("agree", await directory.SubmitRiftCommandAsync(party[i], WorldAsks.Rift.Agree, keeper, 1).ConfigureAwait(true));
                 }
 
                 Step(3);
@@ -752,7 +750,7 @@ public sealed partial class WorldMessageStreamTests
             // One member leaves, one disconnects past the limit, and the rest run out of time.
             await StartAsync(3).ConfigureAwait(true);
             Step(2 * TickRate);
-            this.Sink.Note("leave rift", await directory.SubmitRiftCommandAsync(party[2], RiftAction.Leave, keeper, 0).ConfigureAwait(true));
+            this.Sink.Note("leave rift", await directory.SubmitRiftCommandAsync(party[2], WorldAsks.Rift.Leave, keeper, 0).ConfigureAwait(true));
             Step(TickRate);
             this.Sink.Note("disconnect", directory.LeaveWorld(party[1]));
             parties.Presence.OnPlayerLeft(party[1]);

@@ -71,7 +71,7 @@ public sealed class BountyAndWaystoneTests
         BountyTierSpec woodSpec = BountyTierCatalog.ForSlot(0);
 
         // Query while Available: all 8 tiers must mask TargetId and RequiredCount to 0.
-        WorldBountyOutcome initial = await board.ActAsync(BountyActionKind.Query);
+        WorldBountyOutcome initial = await board.ActAsync(WorldAsks.Bounty.Query);
         initial.DailyTurnsUsed.Should().Be(0);
         initial.Entries.Should().HaveCount(8);
         foreach (BountyContractEntry entry in initial.Entries)
@@ -82,14 +82,14 @@ public sealed class BountyAndWaystoneTests
         }
 
         // Accepting slot 0 (Wood) unseals its randomized monster and count within Wood range, consuming turn 1.
-        WorldBountyOutcome accepted = await board.ActAsync(BountyActionKind.Accept, 0);
+        WorldBountyOutcome accepted = await board.ActAsync(WorldAsks.Bounty.Accept, 0);
         accepted.Status.Should().Be(OpStatus.Ok);
         accepted.Entries[0].State.Should().Be(BountySlotState.Accepted);
         accepted.Entries[0].TargetId.Should().NotBe(0);
         accepted.Entries[0].RequiredCount.Should().BeInRange(woodSpec.MinCount, woodSpec.MaxCount);
 
         // Attempting to accept a second contract (slot 1) while slot 0 is active is refused.
-        (await board.ActAsync(BountyActionKind.Accept, 1)).Status.Should().Be(OpStatus.Conflict);
+        (await board.ActAsync(WorldAsks.Bounty.Accept, 1)).Status.Should().Be(OpStatus.Conflict);
 
         // Every kill of the unsealed target counts; the last completes slot 0, still blocking slot 1 until claimed.
         ushort targetId = accepted.Entries[0].TargetId;
@@ -97,32 +97,32 @@ public sealed class BountyAndWaystoneTests
         for (int i = 1; i <= reqCount; i++)
         {
             board.Kill(targetId);
-            BountyContractEntry after = (await board.ActAsync(BountyActionKind.Query)).Entries[0];
+            BountyContractEntry after = (await board.ActAsync(WorldAsks.Bounty.Query)).Entries[0];
             after.CurrentCount.Should().Be((ushort)i);
             after.State.Should().Be(i < reqCount ? BountySlotState.Accepted : BountySlotState.Completed);
         }
 
-        (await board.ActAsync(BountyActionKind.Accept, 1)).Status.Should().Be(OpStatus.Conflict);
+        (await board.ActAsync(WorldAsks.Bounty.Accept, 1)).Status.Should().Be(OpStatus.Conflict);
 
-        WorldBountyOutcome claimed = await board.ActAsync(BountyActionKind.Claim, 0);
+        WorldBountyOutcome claimed = await board.ActAsync(WorldAsks.Bounty.Claim, 0);
         claimed.Status.Should().Be(OpStatus.Ok);
         claimed.Entries[0].State.Should().Be(BountySlotState.Available, "claimed slot resets to Available so any rank can be repeated");
         AssertExclusiveMysteryReward(woodSpec, board.Service.GetCharacterContracts(board.HeroId, accepted.DayNumber, turnNumber: 1)[0]);
 
         // Slot 0 can be accepted again (turn 2), and abandoning consumes the turn without refunding it.
-        (await board.ActAsync(BountyActionKind.Accept, 0)).Status.Should().Be(OpStatus.Ok);
-        (await board.ActAsync(BountyActionKind.Abandon, 0)).Status.Should().Be(OpStatus.Ok);
+        (await board.ActAsync(WorldAsks.Bounty.Accept, 0)).Status.Should().Be(OpStatus.Ok);
+        (await board.ActAsync(WorldAsks.Bounty.Abandon, 0)).Status.Should().Be(OpStatus.Ok);
 
         // Consume remaining turns (turns 3..10) via accept + abandon; 11th accept must be rejected.
         for (int turn = 3; turn <= BountyDay.MaxTurns; turn++)
         {
             byte slot = (byte)(turn % BountyDay.SlotCount);
-            (await board.ActAsync(BountyActionKind.Accept, slot)).Status.Should().Be(OpStatus.Ok);
-            (await board.ActAsync(BountyActionKind.Abandon, slot)).Status.Should().Be(OpStatus.Ok);
+            (await board.ActAsync(WorldAsks.Bounty.Accept, slot)).Status.Should().Be(OpStatus.Ok);
+            (await board.ActAsync(WorldAsks.Bounty.Abandon, slot)).Status.Should().Be(OpStatus.Ok);
         }
 
-        (await board.ActAsync(BountyActionKind.Query)).DailyTurnsUsed.Should().Be(BountyDay.MaxTurns);
-        (await board.ActAsync(BountyActionKind.Accept, 0)).Status.Should().Be(OpStatus.Conflict);
+        (await board.ActAsync(WorldAsks.Bounty.Query)).DailyTurnsUsed.Should().Be(BountyDay.MaxTurns);
+        (await board.ActAsync(WorldAsks.Bounty.Accept, 0)).Status.Should().Be(OpStatus.Conflict);
     }
 
     [Fact]
@@ -134,25 +134,25 @@ public sealed class BountyAndWaystoneTests
         BountyTierSpec spec = BountyTierCatalog.ForSlot(0);
         cap.Should().BeLessThan(spec.MinGold, "the case must cap the roll");
 
-        WorldBountyOutcome initial = await board.ActAsync(BountyActionKind.Query);
+        WorldBountyOutcome initial = await board.ActAsync(WorldAsks.Bounty.Query);
         initial.Entries[0].RewardGold.Should().Be((int)cap);
 
         int turn = 1;
         while (board.Service.GetCharacterContracts(board.HeroId, initial.DayNumber, turn)[0].RewardGold == 0)
         {
-            (await board.ActAsync(BountyActionKind.Accept, 0)).Status.Should().Be(OpStatus.Ok);
-            (await board.ActAsync(BountyActionKind.Abandon, 0)).Status.Should().Be(OpStatus.Ok);
+            (await board.ActAsync(WorldAsks.Bounty.Accept, 0)).Status.Should().Be(OpStatus.Ok);
+            (await board.ActAsync(WorldAsks.Bounty.Abandon, 0)).Status.Should().Be(OpStatus.Ok);
             turn++;
         }
 
-        BountyContractEntry accepted = (await board.ActAsync(BountyActionKind.Accept, 0)).Entries[0];
+        BountyContractEntry accepted = (await board.ActAsync(WorldAsks.Bounty.Accept, 0)).Entries[0];
         for (int i = 0; i < accepted.RequiredCount; i++)
         {
             board.Kill(accepted.TargetId);
         }
 
         long before = board.Hero.Wallet.Gold;
-        (await board.ActAsync(BountyActionKind.Claim, 0)).Status.Should().Be(OpStatus.Ok);
+        (await board.ActAsync(WorldAsks.Bounty.Claim, 0)).Status.Should().Be(OpStatus.Ok);
 
         (board.Hero.Wallet.Gold - before).Should().Be(cap);
     }
@@ -170,14 +170,14 @@ public sealed class BountyAndWaystoneTests
         BountyContractTemplate ticketContract = board.Service.GetCharacterContracts(board.HeroId, 1, turnNumber: 1)[0];
         ticketContract.RewardItemId.Should().Be(369, "slot 0 of the fixture hero on day 1 rolls a ticket");
 
-        BountyContractEntry accepted = (await board.ActAsync(BountyActionKind.Accept, 0)).Entries[0];
+        BountyContractEntry accepted = (await board.ActAsync(WorldAsks.Bounty.Accept, 0)).Entries[0];
         for (int i = 0; i < accepted.RequiredCount; i++)
         {
             board.Kill(accepted.TargetId);
         }
 
         long goldBefore = board.Hero.Wallet.Gold;
-        (await board.ActAsync(BountyActionKind.Claim, 0)).Status.Should().Be(OpStatus.Ok);
+        (await board.ActAsync(WorldAsks.Bounty.Claim, 0)).Status.Should().Be(OpStatus.Ok);
 
         int tickets = System.Linq.Enumerable.Sum(board.Hero.Inventory.Slots.ToArray(), s => s.ItemId == 369U ? s.Quantity : 0);
         long goldPaid = board.Hero.Wallet.Gold - goldBefore;
@@ -201,7 +201,7 @@ public sealed class BountyAndWaystoneTests
     [Fact]
     public async Task BountyGold_OfAnOpenSlot_IsTheMostItsRankPays()
     {
-        WorldBountyOutcome outcome = await new BountyBoardFixture().ActAsync(BountyActionKind.Query);
+        WorldBountyOutcome outcome = await new BountyBoardFixture().ActAsync(WorldAsks.Bounty.Query);
 
         outcome.Entries[0].RewardGold.Should().Be(BountyTierCatalog.ForSlot(0).MaxGold);
     }
@@ -272,14 +272,14 @@ public sealed class BountyAndWaystoneTests
     public async Task BountyTickets_WithAFullBag_NeverFillTheWornSlots_AndLieThereForTheirOwner()
     {
         BountyBoardFixture board = new(fullBag: true);
-        BountyContractEntry accepted = (await board.ActAsync(BountyActionKind.Accept, 0)).Entries[0];
-        int day = (await board.ActAsync(BountyActionKind.Query)).DayNumber;
+        BountyContractEntry accepted = (await board.ActAsync(WorldAsks.Bounty.Accept, 0)).Entries[0];
+        int day = (await board.ActAsync(WorldAsks.Bounty.Query)).DayNumber;
         for (int i = 0; i < accepted.RequiredCount; i++)
         {
             board.Kill(accepted.TargetId);
         }
 
-        (await board.ActAsync(BountyActionKind.Claim, 0)).Status.Should().Be(OpStatus.Ok);
+        (await board.ActAsync(WorldAsks.Bounty.Claim, 0)).Status.Should().Be(OpStatus.Ok);
 
         board.Loot.Count.Should().BePositive("the first contract of this hero pays a ticket");
         board.Loot.Entries.Should().OnlyContain(e => e.OwnerCharacterId == board.HeroId && e.ProtectedUntilTick > 0UL);
@@ -295,13 +295,13 @@ public sealed class BountyAndWaystoneTests
     public async Task Claim_Table(string bag, string expected)
     {
         BountyBoardFixture board = new();
-        BountyContractEntry accepted = (await board.ActAsync(BountyActionKind.Accept, 0)).Entries[0];
+        BountyContractEntry accepted = (await board.ActAsync(WorldAsks.Bounty.Accept, 0)).Entries[0];
         for (int i = 0; i < accepted.RequiredCount; i++)
         {
             board.Kill(accepted.TargetId);
         }
 
-        await board.ActAsync(BountyActionKind.Query);
+        await board.ActAsync(WorldAsks.Bounty.Query);
         if (bag == "locked")
         {
             PaymentPicture.Lock(board.World, board.Hero);
@@ -317,7 +317,7 @@ public sealed class BountyAndWaystoneTests
 
         PaymentPicture picture = PaymentPicture.Take(board.Hero, board.Sink);
 
-        OpStatus status = (await board.ActAsync(BountyActionKind.Claim, 0)).Status;
+        OpStatus status = (await board.ActAsync(WorldAsks.Bounty.Claim, 0)).Status;
         board.Step();
 
         $"{status} {picture.Read()} ground {board.Loot.Count}".Should().Be(expected);
@@ -330,13 +330,13 @@ public sealed class BountyAndWaystoneTests
     public async Task ClaimOfMoney_Table(string purse, string expected)
     {
         BountyBoardFixture board = new();
-        BountyContractEntry accepted = (await board.ActAsync(BountyActionKind.Accept, 1)).Entries[1];
+        BountyContractEntry accepted = (await board.ActAsync(WorldAsks.Bounty.Accept, 1)).Entries[1];
         for (int i = 0; i < accepted.RequiredCount; i++)
         {
             board.Kill(accepted.TargetId);
         }
 
-        await board.ActAsync(BountyActionKind.Query);
+        await board.ActAsync(WorldAsks.Bounty.Query);
         if (purse == "cap")
         {
             PaymentPicture.FillPurse(board.Hero);
@@ -344,7 +344,7 @@ public sealed class BountyAndWaystoneTests
 
         PaymentPicture picture = PaymentPicture.Take(board.Hero, board.Sink);
 
-        OpStatus status = (await board.ActAsync(BountyActionKind.Claim, 1)).Status;
+        OpStatus status = (await board.ActAsync(WorldAsks.Bounty.Claim, 1)).Status;
         board.Step();
 
         $"{status} {picture.Read()} ground {board.Loot.Count}".Should().Be(expected);
@@ -394,14 +394,14 @@ public sealed class BountyAndWaystoneTests
             AssertExclusiveMysteryReward(spec, templatesA[i]);
         }
 
-        (await board.ActAsync(BountyActionKind.Accept, 2)).Status.Should().Be(OpStatus.Ok);
+        (await board.ActAsync(WorldAsks.Bounty.Accept, 2)).Status.Should().Be(OpStatus.Ok);
 
-        WorldBountyOutcome abandoned = await board.ActAsync(BountyActionKind.Abandon, 2);
+        WorldBountyOutcome abandoned = await board.ActAsync(WorldAsks.Bounty.Abandon, 2);
         abandoned.Status.Should().Be(OpStatus.Ok);
         abandoned.Entries[2].State.Should().Be(BountySlotState.Available);
         abandoned.Entries[2].TargetId.Should().Be(0);
 
-        WorldBountyOutcome other = await board.ActAsync(BountyActionKind.Accept, 3);
+        WorldBountyOutcome other = await board.ActAsync(WorldAsks.Bounty.Accept, 3);
         other.Status.Should().Be(OpStatus.Ok);
         other.Entries[3].State.Should().Be(BountySlotState.Accepted);
         other.Entries[3].TargetId.Should().NotBe(0);

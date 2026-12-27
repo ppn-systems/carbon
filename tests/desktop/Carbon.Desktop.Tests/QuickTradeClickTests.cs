@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Testing;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -16,6 +15,7 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -119,6 +119,12 @@ public sealed class QuickTradeClickTests : IDisposable
             return true;
         }
 
-        public bool TrySend(PlayerTradeView shown, PlayerTradeAction action) => false;
+        public bool TryLock(PlayerTradeView shown) => false;
+
+        public bool TryUnlock(PlayerTradeView shown) => false;
+
+        public bool TryConfirm(PlayerTradeView shown) => false;
+
+        public bool TryCancel(PlayerTradeView shown) => false;
     }
 }

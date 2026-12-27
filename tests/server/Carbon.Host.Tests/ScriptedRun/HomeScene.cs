@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Adventures.Achievements;
 using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Contracts.Entities.Growth;
 using Carbon.Contracts.Items.Smelting;
@@ -110,7 +109,7 @@ internal sealed class HomeScene(TranscriptSink text, ManualClock clock, GameEcon
         WorldMutationOutcome respec = await stage.AnswerAsync(world.SubmitCharacterRespecAsync(Keeper)).ConfigureAwait(false);
         text.Note($"respec {respec.Status}", respec);
         stage.Step(2);
-        achievements.Handle(Keeper, AchievementAction.Refresh, string.Empty);
+        achievements.Refresh(Keeper);
         _services.Flush();
         stage.Step(2);
         text.Note("leave", world.LeaveWorld(Friend), world.LeaveWorld(Keeper));
@@ -155,17 +154,17 @@ internal sealed class HomeScene(TranscriptSink text, ManualClock clock, GameEcon
     {
         world.Chunks.Buildings.ForcePlaceStructure(x, y, StructureKind.BountyBoard);
 
-        async Task<WorldBountyOutcome> ActAsync(BountyActionKind action, byte slot)
+        async Task<WorldBountyOutcome> ActAsync(WorldAsks.Bounty action, byte slot)
         {
             WorldBountyOutcome outcome =
-                await stage.AnswerAsync(world.Bounties.SubmitBountyActionAsync(Keeper, action, slot, x, y)).ConfigureAwait(false);
+                await stage.AnswerAsync(world.Bounties.AskBountyAsync(Keeper, action, slot, x, y)).ConfigureAwait(false);
             text.Note($"bounty {action} {outcome.Status}", outcome);
             return outcome;
         }
 
-        _ = await ActAsync(BountyActionKind.Query, 0).ConfigureAwait(false);
+        _ = await ActAsync(WorldAsks.Bounty.Query, 0).ConfigureAwait(false);
         const byte contract = 0;
-        BountyContractEntry entry = (await ActAsync(BountyActionKind.Accept, contract).ConfigureAwait(false)).Entries[contract];
+        BountyContractEntry entry = (await ActAsync(WorldAsks.Bounty.Accept, contract).ConfigureAwait(false)).Entries[contract];
         MonsterScaling scaling = new(_creatures.Spawning);
         ushort kind = 0;
         while (_creatures.Catalog.GetDefinition(kind).ArchetypeId != entry.TargetId)
@@ -186,7 +185,7 @@ internal sealed class HomeScene(TranscriptSink text, ManualClock clock, GameEcon
         }
 
         stage.Step(TestWorld.TickRate);
-        _ = await ActAsync(BountyActionKind.Claim, contract).ConfigureAwait(false);
+        _ = await ActAsync(WorldAsks.Bounty.Claim, contract).ConfigureAwait(false);
     }
 
     // A real swing at a monster left one hit from death, so the kill takes the path every kill takes.

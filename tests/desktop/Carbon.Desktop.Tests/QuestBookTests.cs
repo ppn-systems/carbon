@@ -2,7 +2,6 @@
 
 using Carbon.Desktop.Tests.Fakes;
 using System.Linq;
-using Carbon.Contracts.Adventures.Quests;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
@@ -98,7 +97,10 @@ public sealed class QuestBookTests : System.IDisposable
             _ = window.HandlePointer(world, in press);
         }
 
-        world.Quests.DidNotReceiveWithAnyArgs().TrySend(default, default, default);
+        world.Quests.DidNotReceiveWithAnyArgs().TryAccept();
+        world.Quests.DidNotReceiveWithAnyArgs().TryTurnIn(default);
+        world.Quests.DidNotReceiveWithAnyArgs().TryTrack(default);
+        world.Quests.DidNotReceiveWithAnyArgs().TrySkip();
         HudFocusTargetsContain(window, world, QuestWindowLayout.Primary(in panel)).Should().BeFalse();
     }
 
@@ -141,7 +143,7 @@ public sealed class QuestBookTests : System.IDisposable
 
         QuestOffer.CanTurnIn(world, npc).Should().Be(turnsIn);
         QuestOffer.BlockedKey(world, npc).Should().Be(turnsIn ? null : "quest.talk_hint");
-        world.Quests.Received(turnsIn ? 1 : 0).TrySend(QuestAction.TurnIn, npc, false);
+        world.Quests.Received(turnsIn ? 1 : 0).TryTurnIn(npc);
     }
 
     // The first talk quest, accepted, with the character it names and another one in sight.

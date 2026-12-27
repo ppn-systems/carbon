@@ -42,8 +42,7 @@ internal sealed class BountySession(PacketOutbox outbox, BountyClock clock) : Se
     public BountyBoardView Board => Volatile.Read(ref _snapshot).View;
 
     /// <inheritdoc/>
-    public bool TryQuery(int tileX = 0, int tileY = 0) =>
-        this.Send<ListBounties>(p => (p.TileX, p.TileY) = (tileX, tileY), changes: false);
+    public bool TryQuery() => this.Send<ListBounties>(static _ => { }, changes: false);
 
     public bool TryAccept(byte slotIndex, int tileX = 0, int tileY = 0) =>
         this.Send<AcceptBounty>(p => (p.SlotIndex, p.TileX, p.TileY) = (slotIndex, tileX, tileY), changes: true);

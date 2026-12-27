@@ -71,7 +71,7 @@ public sealed class WorldJourneyRiftFaultTests
         using RiftWorldFixture f = new(riftTime: time);
         Hero[] party = f.Party("Ash", "Birch", "Cedar");
 
-        (await f.SendAsync(party[0], RiftAction.Open, 1)).Error.Should().Be(RiftError.None);
+        (await f.SendAsync(party[0], WorldAsks.Rift.Open, 1)).Error.Should().Be(RiftError.None);
         time.Reading = () => // Ash has arrived; Birch has left Skyhaven and is entering.
         {
             if (f.WorldOf(party[0]).WorldId == "rift" && !f.Town.TryGetSessionByConnection(party[1].Connection, out _))
@@ -80,8 +80,8 @@ public sealed class WorldJourneyRiftFaultTests
                 throw new InvalidOperationException("the world cannot take anyone");
             }
         };
-        (await f.SendAsync(party[1], RiftAction.Agree)).Error.Should().Be(RiftError.None);
-        (await f.SendAsync(party[2], RiftAction.Agree)).Error.Should().Be(RiftError.None);
+        (await f.SendAsync(party[1], WorldAsks.Rift.Agree)).Error.Should().Be(RiftError.None);
+        (await f.SendAsync(party[2], WorldAsks.Rift.Agree)).Error.Should().Be(RiftError.None);
         f.Step(3);
 
         time.Reading.Should().BeNull("the entry of the second member threw");

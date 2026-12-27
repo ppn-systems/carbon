@@ -31,6 +31,7 @@
     </ItemGroup>
     <ItemGroup>
         <Compile Include="..\..\server\Carbon.Host.Tests\WorldActions.cs" Link="Doubles\WorldActions.cs" />
+        <Compile Include="..\..\server\Carbon.Host.Tests\WorldAsks.cs" Link="Doubles\WorldAsks.cs" />
         <Compile Include="..\..\server\Carbon.Host.Tests\WorldSeams.cs" Link="Doubles\WorldSeams.cs" />
         <Compile Include="..\..\server\Carbon.Host.Tests\TestAccounts.cs" Link="Doubles\TestAccounts.cs" />
     </ItemGroup>

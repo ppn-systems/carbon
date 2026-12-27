@@ -18,7 +18,6 @@ using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Growth;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Auctions;
-using Carbon.Contracts.Maps.Farming;
 using Carbon.Contracts.Social.GuildVault;
 using Carbon.Progression.Actors;
 using Carbon.Simulation.ECS;

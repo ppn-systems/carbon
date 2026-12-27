@@ -16,7 +16,6 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Duels;
-using Carbon.Contracts.Items.Exchange;
 using Carbon.Contracts.Social.GuildVault;
 using Carbon.Contracts.Social.Guilds;
 using Carbon.Contracts.Social.Notices;

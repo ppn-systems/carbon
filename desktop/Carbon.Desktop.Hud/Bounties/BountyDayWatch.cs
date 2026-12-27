@@ -25,9 +25,8 @@ internal sealed class BountyDayWatch(IWorldSession session, Func<double>? delayS
 
     /// <summary>Follows the day, once per frame.</summary>
     /// <param name="boardOpen">Whether the board is on screen.</param>
-    /// <param name="tile">The tile of the open board.</param>
     /// <param name="now">A monotonic clock in seconds.</param>
-    public void Update(bool boardOpen, (int X, int Y) tile, double now)
+    public void Update(bool boardOpen, double now)
     {
         if (_session.Bounties.ClockDay is not int day)
         {
@@ -43,7 +42,7 @@ internal sealed class BountyDayWatch(IWorldSession session, Func<double>? delayS
         if (now >= _askAt)
         {
             _askAt = null;
-            _ = _session.Bounties.TryQuery(tile.X, tile.Y);
+            _ = _session.Bounties.TryQuery();
         }
     }
 }

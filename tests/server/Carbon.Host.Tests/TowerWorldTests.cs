@@ -108,7 +108,7 @@ public sealed class TowerWorldTests
         TowerWorldFixture.Climber hero = f.Join();
         await f.Store.SaveHighestFloorAsync(hero.Record.Id, highest);
 
-        TowerStatusSnapshot reply = await f.SendAsync(hero, TowerAction.Enter, floor);
+        TowerStatusSnapshot reply = await f.SendAsync(hero, WorldAsks.Tower.Enter, floor);
 
         reply.Error.Should().Be(allowed ? TowerError.None : TowerError.FloorLocked);
         f.WorldOf(hero).Should().BeSameAs(allowed ? f.Tower : f.Town);
@@ -159,7 +159,7 @@ public sealed class TowerWorldTests
         await f.EnterAsync(hero);
         List<ulong> first = f.Monsters().ConvertAll(m => m.NetworkId);
 
-        (await f.SendAsync(hero, TowerAction.Leave)).Error.Should().Be(TowerError.None);
+        (await f.SendAsync(hero, WorldAsks.Tower.Leave)).Error.Should().Be(TowerError.None);
         f.Step(1);
 
         AssertReturnedAlive(f, hero, TowerEndReason.Left);
@@ -246,14 +246,14 @@ public sealed class TowerWorldTests
         }
 
         TowerWorldFixture.Climber late = f.Join("Late");
-        TowerStatusSnapshot refused = await f.SendAsync(late, TowerAction.Enter, 1);
+        TowerStatusSnapshot refused = await f.SendAsync(late, WorldAsks.Tower.Enter, 1);
         refused.Error.Should().Be(TowerError.Full);
         f.WorldOf(late).Should().BeSameAs(f.Town);
 
-        _ = await f.SendAsync(climbers[3], TowerAction.Leave);
+        _ = await f.SendAsync(climbers[3], WorldAsks.Tower.Leave);
         f.Step(1);
 
-        (await f.SendAsync(late, TowerAction.Enter, 1)).Error.Should().Be(TowerError.None);
+        (await f.SendAsync(late, WorldAsks.Tower.Enter, 1)).Error.Should().Be(TowerError.None);
     }
 
     [Fact]
@@ -406,8 +406,8 @@ public sealed class TowerWorldTests
         await f.EnterAsync(climber);
         long climberGold = f.State(climber).Wallet.Gold;
         long claimerGold = f.State(claimer).Wallet.Gold;
-        (await f.SendAsync(climber, TowerAction.Leave)).Error.Should().Be(TowerError.None);
-        Task<TowerStatusSnapshot> claim = f.SendAsync(claimer, TowerAction.Claim, 5);
+        (await f.SendAsync(climber, WorldAsks.Tower.Leave)).Error.Should().Be(TowerError.None);
+        Task<TowerStatusSnapshot> claim = f.SendAsync(claimer, WorldAsks.Tower.Claim, 5);
 
         f.Step(1);
         f.Town.StepFixedTick();
@@ -432,15 +432,15 @@ public sealed class TowerWorldTests
             f.ClimbOneFloor();
         }
 
-        _ = await f.SendAsync(hero, TowerAction.Leave);
+        _ = await f.SendAsync(hero, WorldAsks.Tower.Leave);
         f.Step(1);
         f.WorldOf(hero).Should().BeSameAs(f.Town);
         f.MoveInTown(hero, atKeeper);
         (await store.LoadAsync(hero.Record.Id)).HighestFloor.Should().Be(0, "the store takes no floor");
 
-        (await f.SendAsync(hero, TowerAction.Query)).HighestFloor.Should().Be(5);
+        (await f.SendAsync(hero, WorldAsks.Tower.Query)).HighestFloor.Should().Be(5);
         (await f.ClaimAsync(hero, 5)).Error.Should().Be(TowerError.None);
-        (await f.SendAsync(hero, TowerAction.Enter, 6)).Error.Should().Be(TowerError.None);
+        (await f.SendAsync(hero, WorldAsks.Tower.Enter, 6)).Error.Should().Be(TowerError.None);
     }
 
     [Theory]
@@ -454,7 +454,7 @@ public sealed class TowerWorldTests
         await f.Store.SaveHighestFloorAsync(hero.Record.Id, 5);
         PlayerState state = f.State(hero);
 
-        Task<TowerStatusSnapshot> claim = f.SendAsync(hero, TowerAction.Claim, 5);
+        Task<TowerStatusSnapshot> claim = f.SendAsync(hero, WorldAsks.Tower.Claim, 5);
         (await f.Store.LoadAsync(hero.Record.Id)).ClaimedMask.Should().Be(1, "the claim is marked before it is paid");
         if (bag == "locked")
         {
@@ -483,8 +483,8 @@ public sealed class TowerWorldTests
         await f.Store.SaveHighestFloorAsync(hero.Record.Id, 5);
         long gold = f.State(hero).Wallet.Gold;
 
-        Task<TowerStatusSnapshot> first = f.SendAsync(hero, TowerAction.Claim, 5);
-        Task<TowerStatusSnapshot> second = f.SendAsync(hero, TowerAction.Claim, 5);
+        Task<TowerStatusSnapshot> first = f.SendAsync(hero, WorldAsks.Tower.Claim, 5);
+        Task<TowerStatusSnapshot> second = f.SendAsync(hero, WorldAsks.Tower.Claim, 5);
         f.Town.StepFixedTick();
         TowerStatusSnapshot[] replies = await Task.WhenAll(first, second);
 
@@ -584,7 +584,7 @@ public sealed class TowerWorldTests
         long gold = f.State(hero).Wallet.Gold;
 
         (await f.ClaimAsync(hero, 5)).Error.Should().Be(TowerError.BagFrozen);
-        (await f.SendAsync(hero, TowerAction.Enter, 1)).Error.Should().Be(TowerError.BagFrozen);
+        (await f.SendAsync(hero, WorldAsks.Tower.Enter, 1)).Error.Should().Be(TowerError.BagFrozen);
 
         f.State(hero).Wallet.Gold.Should().Be(gold);
         f.WorldOf(hero).Should().BeSameAs(f.Town);
@@ -603,7 +603,7 @@ public sealed class TowerWorldTests
         TowerWorldFixture.Climber hero = f.Join();
         await f.Store.SaveHighestFloorAsync(hero.Record.Id, 5);
 
-        Task<TowerStatusSnapshot> claim = f.SendAsync(hero, TowerAction.Claim, 5);
+        Task<TowerStatusSnapshot> claim = f.SendAsync(hero, WorldAsks.Tower.Claim, 5);
         f.Directory.LeaveWorld(hero.Connection).Should().BeTrue();
         f.Town.StepFixedTick();
 
@@ -662,7 +662,7 @@ public sealed class TowerWorldTests
         TowerWorldFixture.Climber hero = f.Join();
         f.Directory.Doors.IsClosed = true;
 
-        TowerStatusSnapshot refused = await f.SendAsync(hero, TowerAction.Enter, 1);
+        TowerStatusSnapshot refused = await f.SendAsync(hero, WorldAsks.Tower.Enter, 1);
 
         refused.Status.Should().Be(OpStatus.Forbidden);
         refused.Error.Should().Be(TowerError.InvalidRequest);
@@ -717,7 +717,7 @@ public sealed class TowerWorldTests
         await f.EnterAsync(hero);
         f.ClimbOneFloor();
         f.ClimbOneFloor();
-        _ = await f.SendAsync(hero, TowerAction.Leave);
+        _ = await f.SendAsync(hero, WorldAsks.Tower.Leave);
         f.Step(1);
         f.State(hero).Quest = QuestWorldFixture.QuestAt("tower_five", accepted: false);
 

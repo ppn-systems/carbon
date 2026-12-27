@@ -35,7 +35,9 @@ public sealed class RefusalNoticesTests
 
     public static TheoryData<ushort> Requests => new(
         ItemOpCode.CraftItem,
-        ItemOpCode.CreativeSpawnItem,
+        ItemOpCode.AddCreativeItem,
+        ItemOpCode.SetCreativeSlot,
+        ItemOpCode.ClearCreativeBackpack,
         ItemOpCode.MoveInventorySlot,
         ItemOpCode.SplitInventorySlot,
         ItemOpCode.SortInventory,
@@ -47,7 +49,10 @@ public sealed class RefusalNoticesTests
         ItemOpCode.RequestPlayerTrade,
         ItemOpCode.AnswerPlayerTrade,
         ItemOpCode.SetPlayerTradeOffer,
-        ItemOpCode.PlayerTradeCommand,
+        ItemOpCode.LockPlayerTrade,
+        ItemOpCode.UnlockPlayerTrade,
+        ItemOpCode.ConfirmPlayerTrade,
+        ItemOpCode.CancelPlayerTrade,
         ItemOpCode.QuickStackItems,
         ItemOpCode.OpenFurnace,
         ItemOpCode.TransferFurnaceItem,
@@ -160,7 +165,7 @@ public sealed class RefusalNoticesTests
     [Fact]
     public void OnResult_ACreativeAddWithAFullBag_SaysTheBagIsFull()
     {
-        this.Refuse(this.Notices(), ItemOpCode.CreativeSpawnItem, OpStatus.InventoryFull);
+        this.Refuse(this.Notices(), ItemOpCode.AddCreativeItem, OpStatus.InventoryFull);
 
         _shown.Should().Equal(HudNotice.Warning(GameText.Get("refusal.bag_full")));
     }
@@ -168,7 +173,7 @@ public sealed class RefusalNoticesTests
     [Fact]
     public void OnResult_AReplySomebodyElseAwaits_IsLeftAlone()
     {
-        this.Refuse(this.Notices(), MapOpCode.FarmAction, OpStatus.Forbidden);
+        this.Refuse(this.Notices(), MapOpCode.PlantCrop, OpStatus.Forbidden);
 
         _shown.Should().BeEmpty();
     }

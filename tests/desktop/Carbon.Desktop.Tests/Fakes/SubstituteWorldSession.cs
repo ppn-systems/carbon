@@ -352,8 +352,13 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
 
         public bool TryGetMarker(out global::Carbon.Desktop.Abstractions.World.Quests.QuestMarker marker) => owner.Inner.Quests.TryGetMarker(out marker);
 
-        public bool TrySend(global::Carbon.Contracts.Adventures.Quests.QuestAction action, ulong npcNetworkId, bool tracked) =>
-            owner.Inner.Quests.TrySend(action, npcNetworkId, tracked);
+        public bool TryAccept() => owner.Inner.Quests.TryAccept();
+
+        public bool TryTurnIn(ulong npcNetworkId) => owner.Inner.Quests.TryTurnIn(npcNetworkId);
+
+        public bool TryTrack(bool tracked) => owner.Inner.Quests.TryTrack(tracked);
+
+        public bool TrySkip() => owner.Inner.Quests.TrySkip();
     }
 
     global::Carbon.Desktop.Abstractions.World.IHeroGrowth global::Carbon.Desktop.Abstractions.World.IWorldCombatView.Growth => _growth ??= new Growth(this);

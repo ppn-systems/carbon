@@ -278,7 +278,13 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
 
     RiftView global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession.View => this.RiftState;
 
-    bool global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession.TrySend(global::Carbon.Contracts.Adventures.Rifts.RiftAction action, ulong npcNetworkId, byte tier) => false;
+    bool global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession.TryView(ulong npcNetworkId) => false;
+
+    bool global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession.TryOpen(ulong npcNetworkId, byte tier) => false;
+
+    bool global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession.TryAnswer(bool accept) => false;
+
+    bool global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession.TryLeave() => false;
 
     public global::Carbon.Desktop.Abstractions.World.Towers.ITowerSession Tower => QuietFeatures.Instance;
 

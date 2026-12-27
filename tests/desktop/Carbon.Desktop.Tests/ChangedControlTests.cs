@@ -3,7 +3,6 @@
 using System;
 using System.Linq;
 using System.Numerics;
-using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Guilds;
 using Carbon.Contracts.Social.Notices;
@@ -17,6 +16,7 @@ using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Hud.Social.Tabs;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
+using Carbon.Economy.Gems;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Items.Containers;

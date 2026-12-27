@@ -23,7 +23,10 @@ public sealed class PlayerTradePacketTests
     {
         // The client names slots, items and counts; the server decides everything else.
         Assert.Equal(["SessionId", "Gold", "Items"], Fields<SetPlayerTradeOffer>());
-        Assert.Equal(["SessionId", "Action", "Revision"], Fields<PlayerTradeCommand>());
+        Assert.Equal(["SessionId", "Revision"], Fields<LockPlayerTrade>());
+        Assert.Equal(["SessionId"], Fields<UnlockPlayerTrade>());
+        Assert.Equal(["SessionId", "Revision"], Fields<ConfirmPlayerTrade>());
+        Assert.Equal(["SessionId"], Fields<CancelPlayerTrade>());
 
         using SetPlayerTradeOffer offer = new() { SessionId = 4, Gold = 250, Items = [new BagItemWire { Slot = 1, ItemId = 3, Quantity = 1 }, new BagItemWire { Slot = 9, ItemId = 4, Quantity = 40 }] };
         using SetPlayerTradeOffer offerCopy = SetPlayerTradeOffer.Deserialize(offer.Serialize());
@@ -31,10 +34,9 @@ public sealed class PlayerTradePacketTests
         Assert.Equal(250L, offerCopy.Gold);
         Assert.Equal([(1, 3, 1), (9, 4, 40)], offerCopy.Items.Select(static i => ((int)i.Slot, (int)i.ItemId, (int)i.Quantity)));
 
-        using PlayerTradeCommand command = new() { SessionId = 4, Action = PlayerTradeAction.Confirm, Revision = 7 };
-        using PlayerTradeCommand commandCopy = PlayerTradeCommand.Deserialize(command.Serialize());
-        Assert.Equal(PlayerTradeAction.Confirm, commandCopy.Action);
-        Assert.Equal((uint)7, commandCopy.Revision);
+        using ConfirmPlayerTrade confirm = new() { SessionId = 4, Revision = 7 };
+        using ConfirmPlayerTrade confirmCopy = ConfirmPlayerTrade.Deserialize(confirm.Serialize());
+        Assert.Equal(((uint)4, (uint)7), (confirmCopy.SessionId, confirmCopy.Revision));
 
         using AnswerPlayerTrade respond = new() { RequesterNetworkId = 99, Accept = true };
         using AnswerPlayerTrade respondCopy = AnswerPlayerTrade.Deserialize(respond.Serialize());

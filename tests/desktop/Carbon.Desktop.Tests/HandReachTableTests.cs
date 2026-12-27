@@ -16,7 +16,6 @@ using Carbon.Application.World.Actors;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Entities.Presence;
@@ -258,7 +257,7 @@ public sealed class HandReachTableTests
                     this.Build(StructureKind.BountyBoard);
                     answers.Add(("key", this.Hint() == InteractionKind.BountyBoard));
                     answers.Add(("window", StationWindowReach.CanStillReach(_session, this.Thing, _y, InteractionReach.Of(StructureKind.BountyBoard))));
-                    ValueTask<WorldBountyOutcome> accept = _world.Features.WorldBounties.SubmitBountyActionAsync(Conn, BountyActionKind.Accept, 0, this.Thing, _y);
+                    ValueTask<WorldBountyOutcome> accept = _world.Features.WorldBounties.AcceptBountyAsync(Conn, 0, this.Thing, _y);
                     Task<WorldBountyOutcome> accepted = accept.AsTask();
                     while (!accepted.IsCompleted)
                     {

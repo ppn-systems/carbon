@@ -132,7 +132,7 @@ public sealed class RiftFarewellTests
         }
         else
         {
-            _ = await f.SendAsync(party[0], RiftAction.Leave);
+            _ = await f.SendAsync(party[0], WorldAsks.Rift.Leave);
             f.Step(2);
             f.WorldOf(party[1]).Should().BeSameAs(f.Rift);
         }

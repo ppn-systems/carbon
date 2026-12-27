@@ -15,7 +15,6 @@ using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Contracts.Maps.Farming;
 using Carbon.Economy.Currency;
 using Carbon.Economy;
 using Carbon.Items.Catalog;

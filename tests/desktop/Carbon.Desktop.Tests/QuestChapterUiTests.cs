@@ -2,7 +2,6 @@
 
 using Carbon.Desktop.Tests.Fakes;
 using System;
-using Carbon.Contracts.Adventures.Quests;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Quests;
@@ -108,13 +107,16 @@ public sealed class QuestChapterUiTests
         clock.Advance(TimeSpan.FromSeconds(0.1));
         _ = window.HandlePointer(world, in press);
 
-        world.Quests.DidNotReceiveWithAnyArgs().TrySend(default, default, default);
+        world.Quests.DidNotReceiveWithAnyArgs().TryAccept();
+        world.Quests.DidNotReceiveWithAnyArgs().TryTurnIn(default);
+        world.Quests.DidNotReceiveWithAnyArgs().TryTrack(default);
+        world.Quests.DidNotReceiveWithAnyArgs().TrySkip();
         window.IsAskingToSkip(world).Should().BeTrue();
 
         clock.Advance(TimeSpan.FromSeconds(1.0));
         _ = window.HandlePointer(world, in press);
 
-        world.Quests.Received(1).TrySend(QuestAction.Skip, 0UL, false);
+        world.Quests.Received(1).TrySkip();
     }
 
     private static void Use(string language)

@@ -6,6 +6,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Duels;
+using Carbon.Application.World.PlayerTrade;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Exchange;

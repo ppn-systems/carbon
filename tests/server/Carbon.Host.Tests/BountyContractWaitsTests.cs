@@ -43,7 +43,7 @@ public sealed class BountyContractWaitsTests
 
         Server second = await Server.StartAsync(store, bootSalt: 2UL).ConfigureAwait(true);
         second.Enter(second.Home);
-        WorldBountyOutcome board = await second.ActAsync(second.Home, BountyActionKind.Query).ConfigureAwait(true);
+        WorldBountyOutcome board = await second.ActAsync(second.Home, WorldAsks.Bounty.Query).ConfigureAwait(true);
 
         board.DayNumber.Should().Be(5);
         board.DailyTurnsUsed.Should().Be(1);
@@ -56,9 +56,9 @@ public sealed class BountyContractWaitsTests
             second.Kill(second.Away, accepted.TargetId);
         }
 
-        (await second.ActAsync(second.Away, BountyActionKind.Query).ConfigureAwait(true))
+        (await second.ActAsync(second.Away, WorldAsks.Bounty.Query).ConfigureAwait(true))
             .Entries[slot].State.Should().Be(BountySlotState.Completed);
-        WorldBountyOutcome claimed = await second.ActAsync(second.Away, BountyActionKind.Claim, slot).ConfigureAwait(true);
+        WorldBountyOutcome claimed = await second.ActAsync(second.Away, WorldAsks.Bounty.Claim, slot).ConfigureAwait(true);
 
         claimed.Status.Should().Be(OpStatus.Ok);
         claimed.DayNumber.Should().Be(7);
@@ -79,12 +79,12 @@ public sealed class BountyContractWaitsTests
         }
 
         s.WindToDay(7);
-        WorldBountyOutcome board = await s.ActAsync(s.Home, BountyActionKind.Query).ConfigureAwait(true);
+        WorldBountyOutcome board = await s.ActAsync(s.Home, WorldAsks.Bounty.Query).ConfigureAwait(true);
         board.DayNumber.Should().Be(5);
         board.Entries[slot].State.Should().Be(BountySlotState.Completed);
 
-        WorldBountyOutcome claimed = await s.ActAsync(s.Home, BountyActionKind.Claim, slot).ConfigureAwait(true);
-        WorldBountyOutcome again = await s.ActAsync(s.Home, BountyActionKind.Claim, slot).ConfigureAwait(true);
+        WorldBountyOutcome claimed = await s.ActAsync(s.Home, WorldAsks.Bounty.Claim, slot).ConfigureAwait(true);
+        WorldBountyOutcome again = await s.ActAsync(s.Home, WorldAsks.Bounty.Claim, slot).ConfigureAwait(true);
 
         claimed.Status.Should().Be(OpStatus.Ok);
         claimed.DayNumber.Should().Be(7);
@@ -100,12 +100,12 @@ public sealed class BountyContractWaitsTests
         (byte slot, _) = await s.AcceptHuntAsync(s.Home, kills: 1).ConfigureAwait(true);
         s.WindToDay(7);
 
-        WorldBountyOutcome given = await s.ActAsync(s.Home, BountyActionKind.Abandon, slot).ConfigureAwait(true);
+        WorldBountyOutcome given = await s.ActAsync(s.Home, WorldAsks.Bounty.Abandon, slot).ConfigureAwait(true);
 
         given.Status.Should().Be(OpStatus.Ok);
         given.DayNumber.Should().Be(7);
         given.DailyTurnsUsed.Should().Be(0);
-        (await s.ActAsync(s.Home, BountyActionKind.Accept, slot).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+        (await s.ActAsync(s.Home, WorldAsks.Bounty.Accept, slot).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
     }
 
     [Fact]
@@ -124,12 +124,12 @@ public sealed class BountyContractWaitsTests
         await first.SignOutAsync(first.Home).ConfigureAwait(true);
         Server second = await Server.StartAsync(store).ConfigureAwait(true);
         second.Enter(second.Home);
-        (await second.ActAsync(second.Home, BountyActionKind.Claim, slot).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+        (await second.ActAsync(second.Home, WorldAsks.Bounty.Claim, slot).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
         await second.SignOutAsync(second.Home).ConfigureAwait(true);
 
         second.WindToDay(5);
         second.Enter(second.Home);
-        WorldBountyOutcome board = await second.ActAsync(second.Home, BountyActionKind.Query).ConfigureAwait(true);
+        WorldBountyOutcome board = await second.ActAsync(second.Home, WorldAsks.Bounty.Query).ConfigureAwait(true);
 
         board.DayNumber.Should().Be(5);
         board.DailyTurnsUsed.Should().Be(0);
@@ -143,9 +143,9 @@ public sealed class BountyContractWaitsTests
         s.Enter(s.Home);
         WorldProbe.Environment(s.Home).AddTimeTicks(3L * Server.TicksPerDay, TestWorld.TickRate);
 
-        WorldBountyOutcome home = await s.ActAsync(s.Home, BountyActionKind.Query).ConfigureAwait(true);
+        WorldBountyOutcome home = await s.ActAsync(s.Home, WorldAsks.Bounty.Query).ConfigureAwait(true);
         await s.TravelAsync(s.Home, s.Away).ConfigureAwait(true);
-        WorldBountyOutcome away = await s.ActAsync(s.Away, BountyActionKind.Query).ConfigureAwait(true);
+        WorldBountyOutcome away = await s.ActAsync(s.Away, WorldAsks.Bounty.Query).ConfigureAwait(true);
 
         home.DayNumber.Should().Be(1);
         away.DayNumber.Should().Be(1);
@@ -168,7 +168,7 @@ public sealed class BountyContractWaitsTests
         TaskCompletionSource write = store.HoldNextWrite();
         Task completion = s.Home.BountyBook.Writer.FlushAsync();
         s.WindToDay(7);
-        Task<WorldBountyOutcome> claim = s.ActAsync(s.Home, BountyActionKind.Claim, slot);
+        Task<WorldBountyOutcome> claim = s.ActAsync(s.Home, WorldAsks.Bounty.Claim, slot);
         write.SetException(new IOException("the store is down"));
 
         await completion.Invoking(t => t).Should().ThrowAsync<IOException>().ConfigureAwait(true);
@@ -177,7 +177,7 @@ public sealed class BountyContractWaitsTests
         Server next = await Server.StartAsync(store).ConfigureAwait(true);
         next.Enter(next.Home);
 
-        WorldBountyOutcome again = await next.ActAsync(next.Home, BountyActionKind.Claim, slot).ConfigureAwait(true);
+        WorldBountyOutcome again = await next.ActAsync(next.Home, WorldAsks.Bounty.Claim, slot).ConfigureAwait(true);
 
         again.Status.Should().Be(OpStatus.Conflict);
     }
@@ -195,7 +195,7 @@ public sealed class BountyContractWaitsTests
         second.UsePool(9999);
         second.Enter(second.Home);
 
-        WorldBountyOutcome board = await second.ActAsync(second.Home, BountyActionKind.Query).ConfigureAwait(true);
+        WorldBountyOutcome board = await second.ActAsync(second.Home, WorldAsks.Bounty.Query).ConfigureAwait(true);
 
         board.Entries[slot].TargetId.Should().Be(accepted.TargetId);
         board.Entries[slot].RequiredCount.Should().Be(accepted.RequiredCount);
@@ -210,7 +210,7 @@ public sealed class BountyContractWaitsTests
         s.UsePool(9999);
         s.Enter(s.Home);
 
-        WorldBountyOutcome board = await s.ActAsync(s.Home, BountyActionKind.Query).ConfigureAwait(true);
+        WorldBountyOutcome board = await s.ActAsync(s.Home, WorldAsks.Bounty.Query).ConfigureAwait(true);
 
         board.Entries.Select(e => e.ObjectiveKind).Should()
             .Equal(board.Entries.Select(e => BountyTierCatalog.ForSlot(e.SlotIndex).ObjectiveKind));
@@ -337,24 +337,24 @@ public sealed class BountyContractWaitsTests
         {
             for (byte slot = 0; ; slot++)
             {
-                WorldBountyOutcome outcome = await this.ActAsync(world, BountyActionKind.Accept, slot).ConfigureAwait(true);
+                WorldBountyOutcome outcome = await this.ActAsync(world, WorldAsks.Bounty.Accept, slot).ConfigureAwait(true);
                 outcome.Status.Should().Be(OpStatus.Ok);
                 if (outcome.Entries[slot].RequiredCount >= kills)
                 {
                     return (slot, outcome.Entries[slot]);
                 }
 
-                _ = await this.ActAsync(world, BountyActionKind.Abandon, slot).ConfigureAwait(true);
+                _ = await this.ActAsync(world, WorldAsks.Bounty.Abandon, slot).ConfigureAwait(true);
             }
         }
 
-        public async Task<WorldBountyOutcome> ActAsync(AuthoritativeWorld world, BountyActionKind action, byte slot = 0)
+        public async Task<WorldBountyOutcome> ActAsync(AuthoritativeWorld world, WorldAsks.Bounty action, byte slot = 0)
         {
             Vector2 at = world.DefaultSpawnWorldPosition;
             int x = (int)MathF.Floor(at.X / world.TileSize) + 1;
             int y = (int)MathF.Floor(at.Y / world.TileSize);
             world.Chunks.Buildings.ForcePlaceStructure(x, y, StructureKind.BountyBoard);
-            return await BountyRequests.AnswerAsync(world, world.Bounties.SubmitBountyActionAsync(Connection, action, slot, x, y)).ConfigureAwait(true);
+            return await BountyRequests.AnswerAsync(world, world.Bounties.AskBountyAsync(Connection, action, slot, x, y)).ConfigureAwait(true);
         }
 
         private CharacterRecord Leave(AuthoritativeWorld world)

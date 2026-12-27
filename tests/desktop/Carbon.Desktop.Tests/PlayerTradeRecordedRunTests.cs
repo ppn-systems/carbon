@@ -426,7 +426,13 @@ public sealed class PlayerTradeRecordedRunTests : IDisposable
             return this.Sent($"Offer({gold}g{offer})");
         }
 
-        public bool TrySend(PlayerTradeView shown, PlayerTradeAction action) => this.Sent($"Send({action})");
+        public bool TryLock(PlayerTradeView shown) => this.Sent("Send(Lock)");
+
+        public bool TryUnlock(PlayerTradeView shown) => this.Sent("Send(Unlock)");
+
+        public bool TryConfirm(PlayerTradeView shown) => this.Sent("Send(Confirm)");
+
+        public bool TryCancel(PlayerTradeView shown) => this.Sent("Send(Cancel)");
 
         private bool Sent(string call)
         {
