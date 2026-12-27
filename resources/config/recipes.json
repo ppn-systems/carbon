@@ -5916,9 +5916,6 @@
       "id": 261,
       "code": "brew_bone_moth_health_potion",
       "station": "alchemy",
-      "unlockLevel": 1,
-      "skill": "alchemy",
-      "skillLevel": 1,
       "ingredients": [
         { "item": "bone", "qty": 8 },
         { "item": "bone_dust", "qty": 4 },
@@ -5932,9 +5929,6 @@
       "id": 262,
       "code": "assemble_iron_ward_seal",
       "station": "workbench",
-      "unlockLevel": 1,
-      "skill": "smithing",
-      "skillLevel": 1,
       "ingredients": [
         { "item": "stone_brick", "qty": 4 },
         { "item": "iron_ingot", "qty": 4 }
@@ -5947,9 +5941,6 @@
       "id": 263,
       "code": "copper_bone_hand_torch",
       "station": "workbench",
-      "unlockLevel": 1,
-      "skill": "carpentry",
-      "skillLevel": 1,
       "ingredients": [
         { "item": "copper_ingot", "qty": 1 },
         { "item": "bone", "qty": 2 }
@@ -5962,9 +5953,6 @@
       "id": 264,
       "code": "carve_gilded_soul_lantern",
       "station": "alchemy",
-      "unlockLevel": 1,
-      "skill": "alchemy",
-      "skillLevel": 1,
       "ingredients": [
         { "item": "gold_ingot", "qty": 3 },
         { "item": "heartwood", "qty": 3 },
@@ -5978,9 +5966,6 @@
       "id": 265,
       "code": "bind_lurker_recall_scroll",
       "station": "workbench",
-      "unlockLevel": 1,
-      "skill": "tailoring",
-      "skillLevel": 1,
       "ingredients": [
         { "item": "lurker_hide", "qty": 3 },
         { "item": "beast_pelt", "qty": 2 },
@@ -5994,9 +5979,6 @@
       "id": 266,
       "code": "distill_tusk_ember_tonic",
       "station": "alchemy",
-      "unlockLevel": 1,
-      "skill": "alchemy",
-      "skillLevel": 1,
       "ingredients": [
         { "item": "orc_tusk", "qty": 3 },
         { "item": "gnoll_hide", "qty": 3 },
@@ -6011,9 +5993,6 @@
       "id": 267,
       "code": "stitch_yeti_fur_salve",
       "station": "workbench",
-      "unlockLevel": 1,
-      "skill": "tailoring",
-      "skillLevel": 1,
       "ingredients": [
         { "item": "yeti_fur", "qty": 1 },
         { "item": "amber_sap", "qty": 1 }
@@ -6026,9 +6005,6 @@
       "id": 268,
       "code": "weave_silk_reaver_bandage",
       "station": "workbench",
-      "unlockLevel": 1,
-      "skill": "tailoring",
-      "skillLevel": 1,
       "ingredients": [
         { "item": "silk_thread", "qty": 1 },
         { "item": "reaver_shell", "qty": 1 }
@@ -6041,9 +6017,6 @@
       "id": 269,
       "code": "braid_rope_hand_torch",
       "station": "workbench",
-      "unlockLevel": 1,
-      "skill": "carpentry",
-      "skillLevel": 1,
       "ingredients": [
         { "item": "rope", "qty": 2 },
         { "item": "stone_brick", "qty": 1 }
@@ -6056,9 +6029,6 @@
       "id": 270,
       "code": "transmute_minor_enchant_scroll",
       "station": "alchemy",
-      "unlockLevel": 1,
-      "skill": "alchemy",
-      "skillLevel": 1,
       "ingredients": [
         { "item": "enchant_scroll_minor", "qty": 3 },
         { "item": "moth_dust", "qty": 4 },
@@ -6072,9 +6042,6 @@
       "id": 271,
       "code": "distill_swamp_venom_draught",
       "station": "alchemy",
-      "unlockLevel": 1,
-      "skill": "alchemy",
-      "skillLevel": 1,
       "ingredients": [
         { "item": "swamp_toxin", "qty": 2 },
         { "item": "bone_dust", "qty": 1 }
