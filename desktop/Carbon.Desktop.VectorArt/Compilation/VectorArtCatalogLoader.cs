@@ -101,7 +101,7 @@ internal static class VectorArtCatalogLoader
             if (!compiledCache.TryGetValue(fullPath, out CompiledVectorRig? compiled))
             {
                 compiled = RigCompiler.Compile(fullPath, entry.Title, 1, entry.AccentColor, builds: target.Builds);
-                RequireBuild(compiled, "Character", entry.File, fullPath);
+                RequireBuild(compiled, entry.File, fullPath);
                 compiledCache[fullPath] = compiled;
             }
 
@@ -118,7 +118,7 @@ internal static class VectorArtCatalogLoader
                 entry.AccentColor,
                 entry.Elite,
                 target.Builds);
-            RequireBuild(compiled, "Monster", entry.File, Path.Combine(artDirectory, entry.File));
+            RequireBuild(compiled, entry.File, Path.Combine(artDirectory, entry.File));
             if (compiled.Arrival is null)
             {
                 throw new InvalidDataException(
@@ -142,12 +142,12 @@ internal static class VectorArtCatalogLoader
         }
     }
 
-    private static void RequireBuild(CompiledVectorRig rig, string role, string file, string path)
+    private static void RequireBuild(CompiledVectorRig rig, string file, string path)
     {
         if (rig.Build is null)
         {
             throw new InvalidDataException(
-                $"{role} rig '{file}' names no build (person, giant, beast, crawler, flyer, swimmer or ooze) in {path}");
+                $"Rig '{file}' names no build (person, giant, beast, crawler, flyer, swimmer or ooze) in {path}");
         }
     }
 
