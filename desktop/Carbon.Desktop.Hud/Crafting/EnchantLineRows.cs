@@ -2,10 +2,10 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Economy.Enchanting;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;

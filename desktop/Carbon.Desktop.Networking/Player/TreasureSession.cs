@@ -1,16 +1,19 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Nalix.Codec.Pooling;
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Diagnostics.CodeAnalysis;
 using Carbon.Contracts.Adventures.Treasure;
 using Carbon.Contracts.Adventures.Treasure.C2S;
 using Carbon.Contracts.Adventures.Treasure.S2C;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Presence;
-using System.Threading.Tasks;
-using System;
-using System.Threading;
 using Carbon.Desktop.Abstractions.World.Treasure;
 using Carbon.Desktop.Networking.Session;
+using Nalix.Abstractions.Networking.Packets;
+using Nalix.Codec.DataFrames;
+using Nalix.Codec.Pooling;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 
@@ -49,7 +52,7 @@ internal sealed class TreasureSession(Func<TcpSession?> tcp, Action<string> answ
         }
 
         _began(PlayerAct.Dig);
-        _ = this.SendAsync(TreasureAction.Dig);
+        _ = this.SendAsync<DigTreasure>(MutationReplies.DigTreasure);
         return true;
     }
 
@@ -61,16 +64,16 @@ internal sealed class TreasureSession(Func<TcpSession?> tcp, Action<string> answ
             return false;
         }
 
-        _ = this.SendAsync(TreasureAction.GiveUp);
+        _ = this.SendAsync<AbandonTreasureHunt>(MutationReplies.AbandonTreasureHunt);
         return true;
     }
 
     // What happens next arrives as a push; only a refusal is worth a word of its own.
-    private async Task SendAsync(TreasureAction action)
+    private async Task SendAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(Func<MutationResult, bool> reply)
+        where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
     {
-        using PacketScope<TreasureDig> lease = PacketFactory<TreasureDig>.Acquire();
-        lease.Value.Action = action;
-        this.OnAnswer(await MutationRequests.SendAsync(_tcp(), lease.Value, MutationReplies.TreasureDig).ConfigureAwait(false));
+        using PacketScope<TPacket> lease = PacketFactory<TPacket>.Acquire();
+        this.OnAnswer(await MutationRequests.SendAsync(_tcp(), lease.Value, reply).ConfigureAwait(false));
     }
 
     /// <summary>Takes the server's answer to a request of the tracker (network thread).</summary>

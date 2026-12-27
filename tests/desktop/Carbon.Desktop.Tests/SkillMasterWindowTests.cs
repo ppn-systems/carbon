@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Progression.Characters;
 using Carbon.Desktop.Hud.Character.Skills;
 using Carbon.Desktop.Hud.Windows;
 using System;
@@ -7,7 +8,6 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Gameplay.Input;
 using System.Numerics;
-using Carbon.Contracts.Entities.Growth;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
@@ -95,11 +95,11 @@ public sealed class SkillMasterWindowTests
         }
 
         Press(cancel);
-        _world.Growth.DidNotReceiveWithAnyArgs().TrySkillTraining(default, default, default);
+        _world.Growth.DidNotReceiveWithAnyArgs().TryCancelSkillTraining(default);
         clock.Advance(TimeSpan.FromSeconds(1.0));
         Press(confirm);
 
-        _ = _world.Growth.Received(1).TrySkillTraining(9UL, SkillCatalog.WhirlwindId, SkillTrainingOp.Cancel);
+        _ = _world.Growth.Received(1).TryCancelSkillTraining(9UL);
     }
 
     [Fact]

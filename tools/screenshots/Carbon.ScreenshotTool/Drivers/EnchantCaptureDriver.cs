@@ -3,7 +3,6 @@
 using System;
 using System.Globalization;
 using System.Numerics;
-using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
@@ -82,7 +81,7 @@ internal sealed class EnchantCaptureDriver(CaptureSetup setup) : CaptureDriver
         }
 
         uint scroll = _session.Items.Rules.Enchantments.GetScrollItemId(ScrollGrade.Minor);
-        if (_session.Forge.TryEnchant((ushort)_slot, EnchantAction.Enchant, (ushort)scroll, 0))
+        if (_session.Forge.TryEnchant((ushort)_slot, (ushort)scroll))
         {
             _hud.ForgeWindow.BeginEnchantPending();
         }

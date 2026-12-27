@@ -44,13 +44,13 @@ public sealed class BountyDayTests
         session.BountyBoard = new BountyBoardView(1, holdsContract ? [s_accepted] : []);
         session.BountyClockDay = 1;
         BountyDayWatch watch = new(session, static () => 5.0);
-        watch.Update(boardOpen, (0, 0), 100.0);
+        watch.Update(boardOpen, 100.0);
         session.BountyClockDay = 2;
-        watch.Update(boardOpen, (0, 0), 101.0);
+        watch.Update(boardOpen, 101.0);
         session.Commands.Should().BeEmpty("it waits first");
 
-        watch.Update(boardOpen, (0, 0), 106.0);
-        watch.Update(boardOpen, (0, 0), 120.0);
+        watch.Update(boardOpen, 106.0);
+        watch.Update(boardOpen, 120.0);
 
         session.Commands.Should().HaveCount(asks ? 1 : 0);
     }

@@ -79,22 +79,11 @@ public sealed class MailService : IMailService
     }
 
     /// <inheritdoc/>
-    public ValueTask CommandAsync(ulong connectionId, MailRequestKind action, long mailId)
-    {
-        switch (action)
-        {
-            case MailRequestKind.Claim:
-                return _mailbox.ClaimAsync(connectionId, mailId);
-            case MailRequestKind.Delete:
-                return _mailbox.DeleteAsync(connectionId, mailId);
-            case MailRequestKind.Read:
-                return _mailbox.ReadAsync(connectionId, mailId);
-            case MailRequestKind.Query:
-            case MailRequestKind.Send:
-            case MailRequestKind.Arrived:
-            default:
-                _news.Notice(connectionId, action, MailResultCode.Invalid);
-                return ValueTask.CompletedTask;
-        }
-    }
+    public ValueTask ClaimAsync(ulong connectionId, long mailId) => _mailbox.ClaimAsync(connectionId, mailId);
+
+    /// <inheritdoc/>
+    public ValueTask DeleteAsync(ulong connectionId, long mailId) => _mailbox.DeleteAsync(connectionId, mailId);
+
+    /// <inheritdoc/>
+    public ValueTask MarkReadAsync(ulong connectionId, long mailId) => _mailbox.ReadAsync(connectionId, mailId);
 }

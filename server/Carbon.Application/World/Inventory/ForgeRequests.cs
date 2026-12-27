@@ -4,6 +4,8 @@ using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World.Commands;
 using Carbon.Contracts.Items.Forge;
+using Carbon.Economy.Enchanting;
+using Carbon.Economy.Gems;
 using Carbon.Economy.Enhancement;
 using System.Threading.Tasks;
 
@@ -27,10 +29,38 @@ internal sealed class ForgeRequests(WorldCommandQueue commands) : IWorldForgeSer
         commands.SubmitAsync(WorldCommandKind.RepairItem, connectionId, slotIndex, expectedItemId, steps, (ushort)venue);
 
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitEnchantItemAsync(ulong connectionId, ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex) =>
-        commands.SubmitAsync(WorldCommandKind.EnchantItem, connectionId, slotIndex, expectedItemId, (byte)action | (lineIndex << 8), scrollItemId);
+    public ValueTask<WorldMutationOutcome> SubmitEnchantAsync(ulong connectionId, ushort slotIndex, ushort expectedItemId, ushort scrollItemId) =>
+        this.EnchantingAsync(connectionId, slotIndex, expectedItemId, EnchantAction.Enchant, scrollItemId, 0);
 
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitSocketItemAsync(ulong connectionId, SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex) =>
+    public ValueTask<WorldMutationOutcome> SubmitCleanseAsync(ulong connectionId, ushort slotIndex, ushort expectedItemId, ushort scrollItemId, byte lineIndex) =>
+        this.EnchantingAsync(connectionId, slotIndex, expectedItemId, EnchantAction.Cleanse, scrollItemId, lineIndex);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitRerollAsync(ulong connectionId, ushort slotIndex, ushort expectedItemId, ushort scrollItemId, byte lineIndex) =>
+        this.EnchantingAsync(connectionId, slotIndex, expectedItemId, EnchantAction.Reroll, scrollItemId, lineIndex);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitSetGemAsync(ulong connectionId, ushort slotIndex, byte socketIndex, ushort gemSlotIndex) =>
+        this.SocketingAsync(connectionId, SocketAction.Insert, slotIndex, socketIndex, gemSlotIndex);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitRemoveGemAsync(ulong connectionId, ushort slotIndex, byte socketIndex) =>
+        this.SocketingAsync(connectionId, SocketAction.Remove, slotIndex, socketIndex, 0);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitCutGemAsync(ulong connectionId, ushort slotIndex) =>
+        this.SocketingAsync(connectionId, SocketAction.Cut, slotIndex, 0, 0);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitCombineGemsAsync(ulong connectionId, ushort slotIndex) =>
+        this.SocketingAsync(connectionId, SocketAction.Combine, slotIndex, 0, 0);
+
+    // How the world's own command holds the work; the tick reads it back.
+    private ValueTask<WorldMutationOutcome> EnchantingAsync(
+        ulong connectionId, ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex) =>
+        commands.SubmitAsync(WorldCommandKind.EnchantItem, connectionId, slotIndex, expectedItemId, (byte)action | (lineIndex << 8), scrollItemId);
+
+    private ValueTask<WorldMutationOutcome> SocketingAsync(ulong connectionId, SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex) =>
         commands.SubmitAsync(WorldCommandKind.SocketItem, connectionId, slotIndex, gemSlotIndex, (byte)action | (socketIndex << 8));
 }

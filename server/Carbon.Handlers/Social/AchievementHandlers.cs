@@ -4,7 +4,6 @@ using System;
 using Carbon.Abstractions.Achievements;
 using Carbon.Abstractions.Session;
 using Carbon.Contracts.Adventures;
-using Carbon.Contracts.Adventures.Achievements;
 using Carbon.Contracts.Adventures.Achievements.C2S;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
@@ -15,6 +14,8 @@ namespace Carbon.Handlers.Social;
 [PacketHandler("Carbon.Social.Achievements")]
 public sealed class AchievementHandlers
 {
+    private const string Budget = "adventures:achievements";
+
     private readonly IAchievementService _achievements;
     private readonly ISessionTransportRegistry _transports;
 
@@ -27,22 +28,27 @@ public sealed class AchievementHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x6060</c>. Sends progress or chooses the shown title.</summary>
+    /// <summary>Sends the player its progress.</summary>
     /// <param name="context">The packet context.</param>
-    [PacketOpcode(AdventureOpCode.AchievementCommand)]
+    [PacketOpcode(AdventureOpCode.ListAchievements)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5)]
-    public void HandleAchievementCommand(IPacketContext<AchievementCommand> context)
+    [PacketRateLimit(10, 5, PolicyId = Budget)]
+    public void HandleListAchievements(IPacketContext<ListAchievements> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        AchievementAction action = context.Packet.Action;
-        string titleId = context.Packet.TitleId;
-        if (action is > AchievementAction.SelectTitle)
-        {
-            return;
-        }
+        _achievements.Refresh(_transports.ResolveLogicalConnectionId(context.Connection));
+    }
 
-        _achievements.Handle(_transports.ResolveLogicalConnectionId(context.Connection), action, titleId);
+    /// <summary>Chooses the shown title.</summary>
+    /// <param name="context">The packet context.</param>
+    [PacketOpcode(AdventureOpCode.SelectTitle)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5, PolicyId = Budget)]
+    public void HandleSelectTitle(IPacketContext<SelectTitle> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        _achievements.SelectTitle(_transports.ResolveLogicalConnectionId(context.Connection), context.Packet.TitleId);
     }
 }

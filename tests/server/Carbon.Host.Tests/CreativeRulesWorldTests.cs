@@ -10,11 +10,11 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.Permissions;
 using Carbon.Application.World;
+using Carbon.Application.World.Creative;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Common.Sidecar;
-using Carbon.Contracts.Items.Creative;
 using Carbon.Economy;
 using Carbon.Host.Tests.ScriptedRun;
 using Carbon.Items.Catalog;
@@ -179,19 +179,18 @@ public sealed class CreativeRulesWorldTests
     }
 
     [Theory]
-    [InlineData(CreativeInventoryOp.AddToBag, "none", 0)]
-    [InlineData(CreativeInventoryOp.AddToBag, "unknown", 0)]
-    [InlineData(CreativeInventoryOp.SetSlot, "unknown", 0)]
-    [InlineData(CreativeInventoryOp.SetSlot, "wood_log", PlayerInventoryLayout.TotalCapacity)]
-    [InlineData(CreativeInventoryOp.SetSlot, "wood_log", PlayerInventoryLayout.HeadSlot)]
-    [InlineData((CreativeInventoryOp)99, "wood_log", 0)]
-    public async Task ACreativeCommandThatCannotBeDone_IsInvalidAndChangesNothing(CreativeInventoryOp operation, string item, int slot)
+    [InlineData((int)CreativeInventoryOp.AddToBag, "none", 0)]
+    [InlineData((int)CreativeInventoryOp.AddToBag, "unknown", 0)]
+    [InlineData((int)CreativeInventoryOp.SetSlot, "unknown", 0)]
+    [InlineData((int)CreativeInventoryOp.SetSlot, "wood_log", PlayerInventoryLayout.TotalCapacity)]
+    [InlineData((int)CreativeInventoryOp.SetSlot, "wood_log", PlayerInventoryLayout.HeadSlot)]
+    public async Task ACreativeCommandThatCannotBeDone_IsInvalidAndChangesNothing(int operation, string item, int slot)
     {
         Fixture f = new(singleplayer: true, cheats: true, GameMode.Creative);
         uint itemId = item switch { "none" => 0U, "unknown" => 60000U, _ => f.Id(item) };
         _ = f.Enter(Conn, Creative);
 
-        (await f.CreativeAsync(itemId, 1, (ushort)slot, operation).ConfigureAwait(true)).Should().Be(OpStatus.Invalid);
+        (await f.CreativeAsync(itemId, 1, (ushort)slot, (CreativeInventoryOp)operation).ConfigureAwait(true)).Should().Be(OpStatus.Invalid);
 
         f.Told().Should().BeEmpty();
     }

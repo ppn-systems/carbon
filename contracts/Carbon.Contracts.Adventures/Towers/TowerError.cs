@@ -1,10 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Adventures.Towers.C2S;
 
 namespace Carbon.Contracts.Adventures.Towers;
 
-/// <summary>Why a <see cref="TowerCommand"/> was refused.</summary>
+/// <summary>Why a tower request was refused.</summary>
 public enum TowerError : byte
 {
     /// <summary>Not refused.</summary>

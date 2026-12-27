@@ -129,13 +129,6 @@ send 1g, 0 stacks, 0 letters of text to 'Bob' by Ann
    Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
    Rich 2000000000g [] 0
 -- Bob is not muted, blocks 
-Send 0 by Bob
- > Bob: Send Invalid unread 0
-   Ann 5000g [0:189x1/4242/7.5/3 1:4x5/0/0/0 3:121x2/0/0/0] 3
-   Bob 100g [] 0
-   Cat 100g [] 0
-   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
-   Rich 2000000000g [] 0
 Read 5 by Bob
  > Bob: Read MailGone unread 0
    Ann 5000g [0:189x1/4242/7.5/3 1:4x5/0/0/0 3:121x2/0/0/0] 3

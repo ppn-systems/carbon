@@ -8,16 +8,14 @@ namespace Carbon.Abstractions.World;
 /// <summary>What a player asks of creative mode.</summary>
 public interface IWorldCreativeService
 {
-    /// <summary>
-    /// Queues a Creative Mode catalog spawn, direct slot set, or backpack clear (ADR-078); rejected with
-    /// <see cref="Carbon.Contracts.Common.OpStatus.Forbidden"/> unless the player is in Creative Mode.
-    /// </summary>
-    ValueTask<WorldMutationOutcome> SubmitCreativeSpawnItemAsync(
-        ulong connectionId,
-        ushort itemId,
-        ushort quantity,
-        ushort targetSlot,
-        Carbon.Contracts.Items.Creative.CreativeInventoryOp operation);
+    /// <summary>Puts an item of the catalog into the bag (ADR-078).</summary>
+    ValueTask<WorldMutationOutcome> SubmitCreativeAddAsync(ulong connectionId, ushort itemId, ushort quantity);
+
+    /// <summary>Puts a stack into one slot, or empties it.</summary>
+    ValueTask<WorldMutationOutcome> SubmitCreativeSetSlotAsync(ulong connectionId, ushort itemId, ushort quantity, ushort targetSlot);
+
+    /// <summary>Empties the backpack.</summary>
+    ValueTask<WorldMutationOutcome> SubmitCreativeClearAsync(ulong connectionId);
 
     /// <summary>
     /// Queues toggling Creative Mode flight and no-clip locomotion (ADR-078); rejected with

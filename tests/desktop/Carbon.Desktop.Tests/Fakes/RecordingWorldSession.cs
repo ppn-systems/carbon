@@ -1,27 +1,29 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.World.Bounties;
-using Carbon.Desktop.Abstractions.World.Farming;
-using Carbon.Contracts.Common.Characters;
-using Carbon.Contracts.Entities.Death;
-using Carbon.Contracts.Entities.Growth;
-using Carbon.Contracts.Entities.Skills;
-using Carbon.Contracts.Identity.Characters;
-using Carbon.Contracts.Maps.Farming;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Configuration.Catalog;
 using Carbon.Configuration.Modding.Assets;
+using Carbon.Contracts.Common.Characters;
+using Carbon.Contracts.Entities.Death;
+using Carbon.Contracts.Entities.Growth;
+using Carbon.Contracts.Entities.Skills;
+using Carbon.Contracts.Identity.Characters;
+using Carbon.Contracts.Maps.Building;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Events;
+using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Abstractions.World.Construction;
+using Carbon.Desktop.Abstractions.World.Farming;
+using Carbon.Desktop.Abstractions.World.Repair;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -29,12 +31,9 @@ using Carbon.Maps.Building;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
+using Carbon.Progression.Actors;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
-using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.World.Repair;
-using Carbon.Progression.Actors;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
 
 namespace Carbon.Desktop.Tests.Fakes;
 
@@ -175,7 +174,10 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
     public Carbon.Desktop.Abstractions.World.Bosses.IWorldBossSession WorldBoss => QuietFeatures.Instance;
 
-    public bool TryFarm(FarmActionKind action, int tileX, int tileY) => this.Record($"Farm({action},{tileX},{tileY})");
+    public bool TryPlant(int tileX, int tileY) => this.Record($"Plant({tileX},{tileY})");
+    public bool TryWater(int tileX, int tileY) => this.Record($"Water({tileX},{tileY})");
+    public bool TryHarvest(int tileX, int tileY) => this.Record($"Harvest({tileX},{tileY})");
+    public bool TryClearPlot(int tileX, int tileY) => this.Record($"ClearPlot({tileX},{tileY})");
 
     public Carbon.Desktop.Abstractions.World.ISkyView Sky => new RecordingSky(this);
 
@@ -339,7 +341,9 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
     public bool CycleNearestHostileTarget(float maxRange = 340f) => Unused<bool>();
     public bool IsLocalPlayerCreative => false;
     public bool IsLocalPlayerCreativeFlying => false;
-    public bool TryCreativeSpawnItem(ushort itemId, ushort quantity, ushort targetSlot, Carbon.Contracts.Items.Creative.CreativeInventoryOp operation) => this.Record($"Creative({operation})");
+    public bool TryCreativeAdd(ushort itemId, ushort quantity) => this.Record("Creative(AddToBag)");
+    public bool TryCreativeSetSlot(ushort itemId, ushort quantity, ushort targetSlot) => this.Record("Creative(SetSlot)");
+    public bool TryCreativeClear() => this.Record("Creative(ClearBackpack)");
     public bool TrySetCreativeFlight(bool isFlying) => Unused<bool>();
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
@@ -375,7 +379,11 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
         public bool TryRespecAttributes() => Unused<bool>();
 
-        public bool TrySkillTraining(ulong npcNetworkId, ushort skillId, global::Carbon.Contracts.Entities.Growth.SkillTrainingOp operation) => false;
+        public bool TryStartSkillTraining(ulong npcNetworkId, ushort skillId) => false;
+
+        public bool TrySkipSkillTraining(ulong npcNetworkId) => false;
+
+        public bool TryCancelSkillTraining(ulong npcNetworkId) => false;
 
         public bool TryEquipSkillSlot(byte slotIndex, ushort skillId) => false;
 
@@ -441,7 +449,7 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
     private sealed class RecordingBounties(RecordingWorldSession owner) : IBountySession
     {
-        public bool TryQuery(int tileX = 0, int tileY = 0) => owner.Record($"Query({tileX},{tileY})");
+        public bool TryQuery() => owner.Record("Query()");
 
         public bool TryAccept(byte slotIndex, int tileX = 0, int tileY = 0) => owner.Record($"Accept({slotIndex})");
 
@@ -483,7 +491,9 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
         public global::Carbon.Desktop.Abstractions.World.Travel.ShrineView Shrines => owner.Shrines;
 
-        public bool TrySendWaystoneCommand(global::Carbon.Contracts.Maps.Travel.WaystoneCommandKind kind, int tileX, int tileY, string name) => false;
+        public bool TryListWaystones(int tileX, int tileY) => false;
+
+        public bool TryRenameWaystone(int tileX, int tileY, string name) => false;
 
         public bool TryPray(int tileX, int tileY) => false;
     }
@@ -512,8 +522,18 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
         public bool TryDrill(ushort slotIndex, byte attempts) => owner.Record($"Drill({slotIndex},{attempts})");
 
-        public bool TryEnchant(ushort slotIndex, global::Carbon.Contracts.Items.Forge.EnchantAction action, ushort scrollItemId, byte lineIndex) => false;
+        public bool TryEnchant(ushort slotIndex, ushort scrollItemId) => false;
 
-        public bool TrySocket(global::Carbon.Contracts.Items.Forge.SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex) => false;
+        public bool TryCleanse(ushort slotIndex, ushort scrollItemId, byte lineIndex) => false;
+
+        public bool TryReroll(ushort slotIndex, ushort scrollItemId, byte lineIndex) => false;
+
+        public bool TrySetGem(ushort slotIndex, byte socketIndex, ushort gemSlotIndex) => false;
+
+        public bool TryRemoveGem(ushort slotIndex, byte socketIndex) => false;
+
+        public bool TryCutGem(ushort slotIndex) => false;
+
+        public bool TryCombineGems(ushort slotIndex) => false;
     }
 }

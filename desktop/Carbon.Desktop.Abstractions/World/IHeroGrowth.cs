@@ -43,7 +43,13 @@ public interface IHeroGrowth
     bool TryRespecAttributes();
 
     /// <summary>Starts, skips with Diamonds, or cancels timed skill training at a Skill Master NPC (ADR-080).</summary>
-    bool TrySkillTraining(ulong npcNetworkId, ushort skillId, SkillTrainingOp operation);
+    bool TryStartSkillTraining(ulong npcNetworkId, ushort skillId);
+
+    /// <summary>Asks to finish the running training for Diamonds (ADR-080).</summary>
+    bool TrySkipSkillTraining(ulong npcNetworkId);
+
+    /// <summary>Asks to cancel the running training (ADR-080).</summary>
+    bool TryCancelSkillTraining(ulong npcNetworkId);
 
     /// <summary>Assigns or clears an active skill bar slot (<c>0..4</c>) (ADR-048).</summary>
     bool TryEquipSkillSlot(byte slotIndex, ushort skillId);

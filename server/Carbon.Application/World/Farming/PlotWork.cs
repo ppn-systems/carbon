@@ -3,7 +3,6 @@
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Maps.Farming;
 using System;
 using Carbon.Application.World.Players;
 using Carbon.Items.Containers;

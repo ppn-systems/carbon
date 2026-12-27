@@ -35,7 +35,7 @@ public sealed class TowerFarewellTests
         }
         else if (how == "leave")
         {
-            _ = await f.SendAsync(hero, TowerAction.Leave);
+            _ = await f.SendAsync(hero, WorldAsks.Tower.Leave);
         }
 
         f.Step(2);

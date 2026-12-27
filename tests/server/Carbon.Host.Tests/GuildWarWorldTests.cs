@@ -11,7 +11,6 @@ using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Combat.Statuses;
 using Carbon.Combat.War;
-using Carbon.Contracts.Adventures.Towers;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social.GuildWars;
 using Carbon.Items.Containers;
@@ -491,7 +490,7 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
         // Beside the Tower Keeper of Skyhaven.
         f.Place(a[3], new Vector2(-7.5f * 32f, -4.5f * 32f));
         f.Step(1);
-        TowerStatusSnapshot run = await f.Directory.SubmitTowerCommandAsync(a[3], TowerAction.Enter, f.TowerKeeperNetworkId, 1).ConfigureAwait(true);
+        TowerStatusSnapshot run = await f.Directory.SubmitTowerCommandAsync(a[3], WorldAsks.Tower.Enter, f.TowerKeeperNetworkId, 1).ConfigureAwait(true);
         run.Status.Should().Be(OpStatus.Ok, run.Error.ToString());
         f.StepSeconds(GuildWarRules.SignUpSeconds);
         f.StepSeconds(GuildWarRules.DeploySeconds + 1);

@@ -183,7 +183,7 @@ internal sealed class KeepingScene(TranscriptSink text, ManualClock clock, GameE
             text.Note("waystone", wild.Chunks.ImportDelta(delta));
         }
 
-        async Task<WaystoneListOutcome> CommandAsync(string label, ulong who, WaystoneCommandKind kind, int stoneX, string name = "")
+        async Task<WaystoneListOutcome> CommandAsync(string label, ulong who, WorldAsks.Waystone kind, int stoneX, string name = "")
         {
             ValueTask<WaystoneListOutcome> pending = directory.SubmitWaystoneCommandAsync(who, kind, stoneX, y, name);
             WaystoneListOutcome outcome = await stage.AnswerAsync(pending).ConfigureAwait(false);
@@ -191,14 +191,14 @@ internal sealed class KeepingScene(TranscriptSink text, ManualClock clock, GameE
             return outcome;
         }
 
-        await CommandAsync("list", Ann, WaystoneCommandKind.List, x + 2).ConfigureAwait(false);
-        await CommandAsync("rename", Ann, WaystoneCommandKind.Rename, x + 2, "bad").ConfigureAwait(false);
-        await CommandAsync("rename", Ann, WaystoneCommandKind.Rename, x + 2, "My Farm").ConfigureAwait(false);
-        await CommandAsync("rename", Ann, WaystoneCommandKind.Rename, x + 16, "far").ConfigureAwait(false);
-        await CommandAsync("rename", Ann, WaystoneCommandKind.Rename, x + 3, "grass").ConfigureAwait(false);
-        WaystoneListOutcome named = await CommandAsync("rename", Ann, WaystoneCommandKind.Rename, x + 2, "farm2").ConfigureAwait(false);
-        await CommandAsync("stranger rename", Cy, WaystoneCommandKind.Rename, x + 2, "mine").ConfigureAwait(false);
-        await CommandAsync("stranger list", Cy, WaystoneCommandKind.List, x + 2).ConfigureAwait(false);
+        await CommandAsync("list", Ann, WorldAsks.Waystone.List, x + 2).ConfigureAwait(false);
+        await CommandAsync("rename", Ann, WorldAsks.Waystone.Rename, x + 2, "bad").ConfigureAwait(false);
+        await CommandAsync("rename", Ann, WorldAsks.Waystone.Rename, x + 2, "My Farm").ConfigureAwait(false);
+        await CommandAsync("rename", Ann, WorldAsks.Waystone.Rename, x + 16, "far").ConfigureAwait(false);
+        await CommandAsync("rename", Ann, WorldAsks.Waystone.Rename, x + 3, "grass").ConfigureAwait(false);
+        WaystoneListOutcome named = await CommandAsync("rename", Ann, WorldAsks.Waystone.Rename, x + 2, "farm2").ConfigureAwait(false);
+        await CommandAsync("stranger rename", Cy, WorldAsks.Waystone.Rename, x + 2, "mine").ConfigureAwait(false);
+        await CommandAsync("stranger list", Cy, WorldAsks.Waystone.List, x + 2).ConfigureAwait(false);
         ulong stone = named.Entries![0].Id;
         WorldTransferOutcome stranger = await directory.SubmitPortalInteractAsync(
             Cy, WorldPortalTargets.WaystoneTravelPrefix + stone.ToString(CultureInfo.InvariantCulture), x + 2, y).ConfigureAwait(false);

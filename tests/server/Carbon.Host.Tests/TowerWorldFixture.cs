@@ -123,13 +123,13 @@ internal sealed class TowerWorldFixture : IDisposable
         }
     }
 
-    public async Task<TowerStatusSnapshot> SendAsync(Climber climber, TowerAction action, int floor = 0) =>
+    public async Task<TowerStatusSnapshot> SendAsync(Climber climber, WorldAsks.Tower action, int floor = 0) =>
         await this.Directory.SubmitTowerCommandAsync(climber.Connection, action, this.KeeperNetworkId, (byte)floor).ConfigureAwait(false);
 
     /// <summary>Claims a milestone and runs the tick that pays it.</summary>
     public async Task<TowerStatusSnapshot> ClaimAsync(Climber climber, int floor)
     {
-        Task<TowerStatusSnapshot> claim = this.SendAsync(climber, TowerAction.Claim, floor);
+        Task<TowerStatusSnapshot> claim = this.SendAsync(climber, WorldAsks.Tower.Claim, floor);
         this.Town.StepFixedTick();
         return await claim.ConfigureAwait(false);
     }
@@ -137,7 +137,7 @@ internal sealed class TowerWorldFixture : IDisposable
     /// <summary>Enters at <paramref name="floor"/> and ticks until its wave stands.</summary>
     public async Task EnterAsync(Climber climber, int floor = 1)
     {
-        TowerStatusSnapshot reply = await this.SendAsync(climber, TowerAction.Enter, floor).ConfigureAwait(false);
+        TowerStatusSnapshot reply = await this.SendAsync(climber, WorldAsks.Tower.Enter, floor).ConfigureAwait(false);
         reply.Error.Should().Be(TowerError.None);
         this.Step(1);
     }

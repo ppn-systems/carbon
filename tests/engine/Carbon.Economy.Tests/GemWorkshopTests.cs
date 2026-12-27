@@ -2,7 +2,6 @@
 
 using System.Collections.Generic;
 using System.Linq;
-using Carbon.Contracts.Items.Forge;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Gems;
 using Carbon.Items.Catalog;

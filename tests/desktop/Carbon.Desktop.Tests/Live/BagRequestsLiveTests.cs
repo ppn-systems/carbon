@@ -9,7 +9,6 @@ using System.Reflection;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Items.Crafting.C2S;
-using Carbon.Contracts.Items.Creative;
 using Carbon.Contracts.Items.Creative.C2S;
 using Carbon.Contracts.Items.Inventory.C2S;
 using Carbon.Desktop.Networking.Session;
@@ -76,9 +75,9 @@ public sealed class BagRequestsLiveTests
             this.Held("craft of an unknown recipe", () => hero.Client.Bag.TryCraftRecipe(9999));
             this.Held("craft of none", () => hero.Client.Bag.TryCraftRecipe((ushort)planks!.Id, 0));
             await this.AskAsync(
-                live, "creative add", () => creator.Client.Bag.TryCreativeSpawnItem((ushort)log, 1, 0, CreativeInventoryOp.AddToBag), 1)
+                live, "creative add", () => creator.Client.Bag.TryCreativeAdd((ushort)log, 1), 1)
                 .ConfigureAwait(true);
-            this.Held("creative without the trait", () => hero.Client.Bag.TryCreativeSpawnItem((ushort)log, 1, 0, CreativeInventoryOp.AddToBag));
+            this.Held("creative without the trait", () => hero.Client.Bag.TryCreativeAdd((ushort)log, 1));
 
             MultiplayerSession device = await live.SignInAgainAsync(0).ConfigureAwait(true);
             this.Held("move outside the world", () => device.Bag.TryMoveInventorySlot(0, 1));
@@ -87,7 +86,7 @@ public sealed class BagRequestsLiveTests
             this.Held("drop outside the world", () => device.Bag.TryDropInventoryItem(0, 1));
             this.Held("sort outside the world", device.Bag.TrySortInventory);
             this.Held("destroy outside the world", () => device.Bag.TryDestroyInventoryItem(0, 1));
-            this.Held("creative outside the world", () => device.Bag.TryCreativeSpawnItem((ushort)log, 1, 0, CreativeInventoryOp.AddToBag));
+            this.Held("creative outside the world", () => device.Bag.TryCreativeAdd((ushort)log, 1));
             this.Held("craft outside the world", () => device.Bag.TryCraftRecipe((ushort)planks!.Id));
             await this.AskAsync(live, "sort at the end", creator.Client.Bag.TrySortInventory, 1).ConfigureAwait(true);
 
@@ -128,7 +127,7 @@ public sealed class BagRequestsLiveTests
                 "SortInventory SequenceId=5",
                 $"DestroyInventoryItem SlotIndex=1 Quantity=0 ExpectedItemId={sword} SequenceId=6",
                 $"CraftItem RecipeId={planks!.Id} Quantity=1",
-                $"CreativeSpawnItem ItemId={log} Quantity=1 TargetSlot=0 Operation=AddToBag",
+                $"AddCreativeItem ItemId={log} Quantity=1",
                 "SortInventory SequenceId=1");
         }
     }
@@ -146,7 +145,7 @@ public sealed class BagRequestsLiveTests
                     .Select(p => string.Create(CultureInfo.InvariantCulture, $"{p.Name}={p.GetValue(packet)}"));
                 // The number of an item request travels in the packet's header.
                 ushort number = context.Packet.Header.SequenceId;
-                IEnumerable<string> numbered = type == typeof(SelectHotbarSlot) || type == typeof(CraftItem) || type == typeof(CreativeSpawnItem)
+                IEnumerable<string> numbered = type == typeof(SelectHotbarSlot) || type == typeof(CraftItem) || type == typeof(AddCreativeItem)
                     ? members
                     : members.Append(string.Create(CultureInfo.InvariantCulture, $"SequenceId={number}"));
                 _got.Enqueue(string.Join(' ', numbered.Prepend(type.Name)));

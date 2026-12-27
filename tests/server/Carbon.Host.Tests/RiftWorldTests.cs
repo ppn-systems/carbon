@@ -39,7 +39,7 @@ public sealed class RiftWorldTests
         using RiftWorldFixture f = new();
         Hero[] party = f.Party("An", "Binh", "Chi");
 
-        RiftStatusSnapshot offer = await f.SendAsync(party[0], RiftAction.Open, 1);
+        RiftStatusSnapshot offer = await f.SendAsync(party[0], WorldAsks.Rift.Open, 1);
 
         offer.Phase.Should().Be(RiftPhase.Offer);
         offer.Level.Should().Be(10);
@@ -50,9 +50,9 @@ public sealed class RiftWorldTests
         f.LastStatus(party[1]).Member1.Should().Be("Binh");
         f.Notices.Lines.Count(l => l.Kind == SystemNoticeKind.RiftOffered).Should().Be(2);
 
-        (await f.SendAsync(party[1], RiftAction.Agree)).AgreedMask.Should().Be(0b011);
+        (await f.SendAsync(party[1], WorldAsks.Rift.Agree)).AgreedMask.Should().Be(0b011);
         f.WorldOf(party[0]).Should().BeSameAs(f.Town, "one member has not answered");
-        await f.SendAsync(party[2], RiftAction.Agree);
+        await f.SendAsync(party[2], WorldAsks.Rift.Agree);
         f.Step(2);
 
         party.Should().OnlyContain(h => f.WorldOf(h) == f.Rift);
@@ -66,8 +66,8 @@ public sealed class RiftWorldTests
     {
         using RiftWorldFixture f = new();
         Hero[] party = f.Party("An", "Binh", "Chi");
-        await f.SendAsync(party[0], RiftAction.Open, 1);
-        await f.SendAsync(party[1], RiftAction.Agree);
+        await f.SendAsync(party[0], WorldAsks.Rift.Open, 1);
+        await f.SendAsync(party[1], WorldAsks.Rift.Agree);
 
         f.StepSeconds(RiftWorldFixture.OfferSeconds + 1);
 
@@ -86,15 +86,15 @@ public sealed class RiftWorldTests
     {
         using RiftWorldFixture f = new();
         Hero[] party = f.Party("An", "Binh");
-        await f.SendAsync(party[0], RiftAction.Open, 1);
+        await f.SendAsync(party[0], WorldAsks.Rift.Open, 1);
 
         switch (how)
         {
             case "leader-declines":
-                await f.SendAsync(party[0], RiftAction.Decline);
+                await f.SendAsync(party[0], WorldAsks.Rift.Decline);
                 break;
             case "member-declines":
-                await f.SendAsync(party[1], RiftAction.Decline);
+                await f.SendAsync(party[1], WorldAsks.Rift.Decline);
                 break;
             case "disbanded":
                 f.Parties.Service.Command(party[0].Connection, PartyVerb.Disband, null);
@@ -108,7 +108,7 @@ public sealed class RiftWorldTests
         f.LastStatus(party[1]).Phase.Should().Be(RiftPhase.Ended);
         f.LastStatus(party[1]).EndReason.Should().Be(reason);
         party.Should().OnlyContain(h => f.WorldOf(h) == f.Town);
-        (await f.SendAsync(party[1], RiftAction.Agree)).Error.Should().Be(RiftError.InvalidRequest);
+        (await f.SendAsync(party[1], WorldAsks.Rift.Agree)).Error.Should().Be(RiftError.InvalidRequest);
     }
 
     [Fact]
@@ -118,14 +118,14 @@ public sealed class RiftWorldTests
         Hero[] party = f.Party("An", "Binh");
         f.Directory.Doors.IsClosed = true;
 
-        RiftStatusSnapshot refused = await f.SendAsync(party[0], RiftAction.Open, 1);
+        RiftStatusSnapshot refused = await f.SendAsync(party[0], WorldAsks.Rift.Open, 1);
         refused.Status.Should().Be(OpStatus.Forbidden);
         refused.Error.Should().Be(RiftError.InvalidRequest);
 
         f.Directory.Doors.IsClosed = false;
-        (await f.SendAsync(party[0], RiftAction.Open, 1)).Status.Should().Be(OpStatus.Ok);
+        (await f.SendAsync(party[0], WorldAsks.Rift.Open, 1)).Status.Should().Be(OpStatus.Ok);
         f.Directory.Doors.IsClosed = true;
-        (await f.SendAsync(party[1], RiftAction.Agree)).Status.Should().Be(OpStatus.Forbidden);
+        (await f.SendAsync(party[1], WorldAsks.Rift.Agree)).Status.Should().Be(OpStatus.Forbidden);
         f.Step(2);
         party.Should().OnlyContain(hero => f.WorldOf(hero) == f.Town);
     }
@@ -135,8 +135,8 @@ public sealed class RiftWorldTests
     {
         using RiftWorldFixture f = new();
         Hero[] party = f.Party("An", "Binh", "Chi");
-        await f.SendAsync(party[0], RiftAction.Open, 1);
-        await f.SendAsync(party[1], RiftAction.Agree);
+        await f.SendAsync(party[0], WorldAsks.Rift.Open, 1);
+        await f.SendAsync(party[1], WorldAsks.Rift.Agree);
         CharacterRecord saved = await f.DisconnectAsync(party[1]);
         Hero back = f.Join("Binh", saved);
 
@@ -151,9 +151,9 @@ public sealed class RiftWorldTests
     {
         using RiftWorldFixture f = new();
         Hero[] party = f.Party("An", "Binh");
-        (await f.SendAsync(party[1], RiftAction.Open, 1)).Error.Should().Be(RiftError.NotLeader);
+        (await f.SendAsync(party[1], WorldAsks.Rift.Open, 1)).Error.Should().Be(RiftError.NotLeader);
         f.Move(party[0], new Vector2(0f, 2000f));
-        (await f.SendAsync(party[0], RiftAction.Open, 1)).Error.Should().Be(RiftError.OutOfRange);
+        (await f.SendAsync(party[0], WorldAsks.Rift.Open, 1)).Error.Should().Be(RiftError.OutOfRange);
     }
 
     [Theory]
@@ -164,21 +164,21 @@ public sealed class RiftWorldTests
     {
         using RiftWorldFixture f = new();
         Hero[] party = f.Party("An", "Binh");
-        RiftStatusSnapshot first = await f.SendAsync(party[0], RiftAction.Open, 1);
+        RiftStatusSnapshot first = await f.SendAsync(party[0], WorldAsks.Rift.Open, 1);
         Hero companion = party[1];
         if (how == "leave")
         {
-            await f.SendAsync(party[1], RiftAction.Agree);
+            await f.SendAsync(party[1], WorldAsks.Rift.Agree);
             f.Step(2);
-            await f.SendAsync(party[0], RiftAction.Leave);
-            await f.SendAsync(party[1], RiftAction.Leave);
+            await f.SendAsync(party[0], WorldAsks.Rift.Leave);
+            await f.SendAsync(party[1], WorldAsks.Rift.Leave);
             f.Step(3);
             party.Should().OnlyContain(h => f.WorldOf(h) == f.Town);
             f.StandByKeeper(party[0]);
         }
         else
         {
-            await f.SendAsync(party[1], RiftAction.Decline);
+            await f.SendAsync(party[1], WorldAsks.Rift.Decline);
         }
 
         if (how == "new-companion")
@@ -192,9 +192,9 @@ public sealed class RiftWorldTests
         for (int i = 0; i < 4; i++)
         {
             f.Time.Now += TimeSpan.FromMinutes(2);
-            RiftStatusSnapshot again = await f.SendAsync(party[0], RiftAction.Open, 1);
+            RiftStatusSnapshot again = await f.SendAsync(party[0], WorldAsks.Rift.Open, 1);
             (again.FirstModifier, again.SecondModifier).Should().Be((first.FirstModifier, first.SecondModifier));
-            await f.SendAsync(companion, RiftAction.Decline);
+            await f.SendAsync(companion, WorldAsks.Rift.Decline);
         }
 
         f.Time.Now += TimeSpan.FromMinutes(3);
@@ -210,11 +210,11 @@ public sealed class RiftWorldTests
         await f.Store.SaveAsync(party[1].Record.Id, new RiftProgressRecord(2, 0, 0));
         await f.Store.SaveAsync(party[2].Record.Id, new RiftProgressRecord(3, 0, 0));
 
-        RiftStatusSnapshot offer = await f.SendAsync(party[0], RiftAction.Open, 4);
+        RiftStatusSnapshot offer = await f.SendAsync(party[0], WorldAsks.Rift.Open, 4);
 
         offer.MaxTier.Should().Be(20);
-        (await f.SendAsync(party[1], RiftAction.Agree)).Error.Should().Be(RiftError.TierLocked, "tier 4 is above 2 + 1");
-        (await f.SendAsync(party[2], RiftAction.Agree)).Error.Should().Be(RiftError.None);
+        (await f.SendAsync(party[1], WorldAsks.Rift.Agree)).Error.Should().Be(RiftError.TierLocked, "tier 4 is above 2 + 1");
+        (await f.SendAsync(party[2], WorldAsks.Rift.Agree)).Error.Should().Be(RiftError.None);
         f.StepSeconds(RiftWorldFixture.OfferSeconds + 1);
         f.WorldOf(party[1]).Should().BeSameAs(f.Town);
         f.WorldOf(party[2]).Should().BeSameAs(f.Rift);
@@ -299,8 +299,8 @@ public sealed class RiftWorldTests
                 f.StepSeconds(RiftWorldFixture.RunSeconds + 1);
                 break;
             case "leave":
-                await f.SendAsync(party[0], RiftAction.Leave);
-                await f.SendAsync(party[1], RiftAction.Leave);
+                await f.SendAsync(party[0], WorldAsks.Rift.Leave);
+                await f.SendAsync(party[1], WorldAsks.Rift.Leave);
                 f.Step(3);
                 break;
             case "disbanded":

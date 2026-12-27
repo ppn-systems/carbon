@@ -42,7 +42,7 @@ public sealed class RewardsThatArriveTests
         long diamonds = wallet.Diamonds;
         ItemSlot[] bag = board.Hero.Inventory.Slots.ToArray();
 
-        WorldBountyOutcome refused = await board.ActAsync(BountyActionKind.Claim, slot);
+        WorldBountyOutcome refused = await board.ActAsync(WorldAsks.Bounty.Claim, slot);
 
         refused.Status.Should().Be(OpStatus.Conflict);
         refused.Entries[slot].State.Should().Be(BountySlotState.Completed, "the contract is kept");
@@ -53,7 +53,7 @@ public sealed class RewardsThatArriveTests
             .Which.Should().Equal(currency == CurrencyKind.Gold ? "gold" : "diamond", amount.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
         wallet.Restore(0L, 0L, wallet.Sequence);
-        (await board.ActAsync(BountyActionKind.Claim, slot)).Status.Should().Be(OpStatus.Ok);
+        (await board.ActAsync(WorldAsks.Bounty.Claim, slot)).Status.Should().Be(OpStatus.Ok);
 
         wallet.GetBalance(currency).Should().Be(amount);
     }
@@ -156,7 +156,7 @@ public sealed class RewardsThatArriveTests
     {
         (BountyBoardFixture board, byte slot, BountyContractTemplate contract) = await ReadyContractAsync(currency).ConfigureAwait(true);
 
-        (await board.ActAsync(BountyActionKind.Claim, slot).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+        (await board.ActAsync(WorldAsks.Bounty.Claim, slot).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
         board.Step();
 
         long amount = currency == CurrencyKind.Gold ? Math.Min(contract.RewardGold, board.Hero.Wallet.Gold) : contract.RewardDiamonds;
@@ -189,7 +189,7 @@ public sealed class RewardsThatArriveTests
                     continue;
                 }
 
-                WorldBountyOutcome accepted = await board.ActAsync(BountyActionKind.Accept, slot).ConfigureAwait(true);
+                WorldBountyOutcome accepted = await board.ActAsync(WorldAsks.Bounty.Accept, slot).ConfigureAwait(true);
                 accepted.Status.Should().Be(OpStatus.Ok);
                 accepted.DayNumber.Should().Be(1);
                 for (int i = 0; i < contract.RequiredCount; i++)

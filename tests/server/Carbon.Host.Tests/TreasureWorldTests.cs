@@ -116,7 +116,7 @@ public sealed class TreasureWorldTests
             await f.StartHuntAsync().ConfigureAwait(true);
             TreasureHuntRecord record = f.Hunt!.Record;
             offsets.Add(Vector2.Distance(new Vector2(record.CentreX, record.CentreY), new Vector2(record.TileX, record.TileY)));
-            f.World.TryTreasureAction(Conn, TreasureAction.GiveUp).Should().Be(OpStatus.Ok);
+            f.World.TryTreasureAction(Conn, WorldAsks.Treasure.GiveUp).Should().Be(OpStatus.Ok);
             f.Step(1);
         }
 
@@ -139,8 +139,8 @@ public sealed class TreasureWorldTests
         await f.StartHuntAsync().ConfigureAwait(true);
         f.StandFromTreasure(tiles);
 
-        f.World.TryTreasureAction(Conn, TreasureAction.Dig).Should().Be(OpStatus.Ok);
-        f.World.TryTreasureAction(Conn, TreasureAction.Dig).Should().Be(OpStatus.Conflict);
+        f.World.TryTreasureAction(Conn, WorldAsks.Treasure.Dig).Should().Be(OpStatus.Ok);
+        f.World.TryTreasureAction(Conn, WorldAsks.Treasure.Dig).Should().Be(OpStatus.Conflict);
         f.Step(DigTicks - 1);
         f.Statuses[^1].Event.Should().Be(TreasureEvent.Digging, "no band answers early");
         f.Step(2);
@@ -157,7 +157,7 @@ public sealed class TreasureWorldTests
         Fixture f = new();
         await f.StartHuntAsync().ConfigureAwait(true);
         f.StandFromTreasure(0f);
-        f.World.TryTreasureAction(Conn, TreasureAction.Dig).Should().Be(OpStatus.Ok);
+        f.World.TryTreasureAction(Conn, WorldAsks.Treasure.Dig).Should().Be(OpStatus.Ok);
         f.Step(10);
 
         switch (cause)
@@ -613,10 +613,10 @@ public sealed class TreasureWorldTests
         await f.StartHuntAsync().ConfigureAwait(true);
         f.StandFromTreasure(0f);
         f.World.SaveHolds.Hold(f.CharacterId);
-        f.World.TryTreasureAction(Conn, TreasureAction.Dig).Should().Be(OpStatus.Conflict);
+        f.World.TryTreasureAction(Conn, WorldAsks.Treasure.Dig).Should().Be(OpStatus.Conflict);
 
         f.World.SaveHolds.Release(f.CharacterId);
-        f.World.TryTreasureAction(Conn, TreasureAction.Dig).Should().Be(OpStatus.Ok);
+        f.World.TryTreasureAction(Conn, WorldAsks.Treasure.Dig).Should().Be(OpStatus.Ok);
         f.World.SaveHolds.Hold(f.CharacterId);
         f.Step(DigTicks + 1);
 
@@ -995,7 +995,7 @@ public sealed class TreasureWorldTests
             }
 
             this.StandFromTreasure(0f);
-            this.World.TryTreasureAction(Conn, TreasureAction.Dig).Should().Be(OpStatus.Ok);
+            this.World.TryTreasureAction(Conn, WorldAsks.Treasure.Dig).Should().Be(OpStatus.Ok);
             this.Step(DigTicks + 1);
             this.Statuses[^1].Event.Should().Be(TreasureEvent.Guarded);
         }

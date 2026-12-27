@@ -1,7 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Adventures.Treasure;
+using Carbon.Economy.Treasure;
 using Carbon.Contracts.Common;
+using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
@@ -24,21 +25,28 @@ internal sealed class TreasureRequests(
     WorldCommandQueue commands) : IWorldTreasureService, IWorldCommandHandler
 {
     /// <summary>
-    /// Digs or gives the hunt up. Synchronous form used by the tick and tests; handlers queue it for the tick. A refused
+    /// Digs for the treasure. Synchronous form used by the tick and tests; handlers queue it for the tick. A refused
     /// request changes nothing.
     /// </summary>
-    public OpStatus TryTreasureAction(ulong connectionId, TreasureAction action)
+    public OpStatus TryDig(ulong connectionId)
     {
         lock (gate)
         {
-            if (action is not (TreasureAction.Dig or TreasureAction.GiveUp))
+            if (!this.TryResolveLocked(connectionId, out PlayerState? state, out TreasureTable? table))
             {
-                return OpStatus.Invalid;
+                return OpStatus.Forbidden;
             }
 
-            if (tables.Treasure is not { } table ||
-                !players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                !simulation.Entities.HasTransform(state.Entity) || !simulation.Entities.HasHealth(state.Entity))
+            return hunts.Find(state.SourceCharacter.Id) is { } hunt ? dig.TryStartLocked(table, state, hunt) : OpStatus.NotFound;
+        }
+    }
+
+    /// <summary>Gives the hunt up, on the tick as <see cref="TryDig"/>.</summary>
+    public OpStatus TryGiveUp(ulong connectionId)
+    {
+        lock (gate)
+        {
+            if (!this.TryResolveLocked(connectionId, out PlayerState? state, out _))
             {
                 return OpStatus.Forbidden;
             }
@@ -48,24 +56,29 @@ internal sealed class TreasureRequests(
                 return OpStatus.NotFound;
             }
 
-            if (action == TreasureAction.GiveUp)
-            {
-                hunts.GiveUpLocked(state, hunt);
-                return OpStatus.Ok;
-            }
-
-            return dig.TryStartLocked(table, state, hunt);
+            hunts.GiveUpLocked(state, hunt);
+            return OpStatus.Ok;
         }
     }
 
+    private bool TryResolveLocked(ulong connectionId, [NotNullWhen(true)] out PlayerState? state, [NotNullWhen(true)] out TreasureTable? table)
+    {
+        state = null;
+        table = tables.Treasure;
+        return table is not null && players.TryGetByConnection(connectionId, out state) &&
+            simulation.Entities.HasTransform(state.Entity) && simulation.Entities.HasHealth(state.Entity);
+    }
 
     /// <inheritdoc/>
-    public ReadOnlySpan<WorldCommandKind> Kinds => [WorldCommandKind.TreasureDig];
+    public ReadOnlySpan<WorldCommandKind> Kinds => [WorldCommandKind.TreasureDig, WorldCommandKind.TreasureGiveUp];
 
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitTreasureActionAsync(ulong connectionId, TreasureAction action) =>
-        commands.SubmitAsync(WorldCommandKind.TreasureDig, connectionId, arg0: (ushort)action);
+    public ValueTask<WorldMutationOutcome> SubmitDigAsync(ulong connectionId) => commands.SubmitAsync(WorldCommandKind.TreasureDig, connectionId, arg0: 0);
 
     /// <inheritdoc/>
-    public WorldMutationOutcome Run(in WorldCommand command) => new(this.TryTreasureAction(command.ConnectionId, (TreasureAction)command.Arg0), 0);
+    public ValueTask<WorldMutationOutcome> SubmitGiveUpAsync(ulong connectionId) => commands.SubmitAsync(WorldCommandKind.TreasureGiveUp, connectionId, arg0: 0);
+
+    /// <inheritdoc/>
+    public WorldMutationOutcome Run(in WorldCommand command) => new(
+        command.Kind == WorldCommandKind.TreasureGiveUp ? this.TryGiveUp(command.ConnectionId) : this.TryDig(command.ConnectionId), 0);
 }

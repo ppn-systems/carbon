@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Contracts.Maps.Farming;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Interaction;
 
@@ -87,15 +86,18 @@ internal sealed class FarmRepeat(IWorldSession session)
         }
 
         InteractionTarget next = InteractionTargeting.SelectNearest(_session.LocalPlayerInterpolatedPosition, candidates[..kept]);
-        FarmActionKind action = _kind == InteractionKind.FarmPlant ? FarmActionKind.Plant :
-            _kind == InteractionKind.FarmWater ? FarmActionKind.Water : FarmActionKind.Harvest;
-
         // With nothing in reach the hold goes on: walking brings the next plot.
-        if (next.Exists && _session.Farming.TryFarm(action, next.TileX, next.TileY))
+        if (next.Exists && this.Ask(next.TileX, next.TileY))
         {
             _ = _done.Add((next.TileX, next.TileY));
             _answersDue++;
             _nextAt = now + IntervalSeconds;
         }
     }
+
+    // The verb of the run that is held down.
+    private bool Ask(int tileX, int tileY) =>
+        _kind == InteractionKind.FarmPlant ? _session.Farming.TryPlant(tileX, tileY)
+        : _kind == InteractionKind.FarmWater ? _session.Farming.TryWater(tileX, tileY)
+        : _session.Farming.TryHarvest(tileX, tileY);
 }

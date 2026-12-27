@@ -26,13 +26,17 @@ public sealed class MailPacketTests
             Items = [new BagItemWire { Slot = 0, ItemId = 9, Quantity = 1 }, new BagItemWire { Slot = 35, ItemId = 1234, Quantity = 99 }],
         };
         using SendMail sent = SendMail.Deserialize(send.Serialize());
-        using MailCommand command = new() { Action = MailRequestKind.Claim, Id = ulong.MaxValue / 3 };
-        using MailCommand commanded = MailCommand.Deserialize(command.Serialize());
+        using ClaimMail claim = new() { MailId = ulong.MaxValue / 3 };
+        using ClaimMail claimed = ClaimMail.Deserialize(claim.Serialize());
+        using DeleteMail delete = new() { MailId = 41UL };
+        using DeleteMail deleted = DeleteMail.Deserialize(delete.Serialize());
+        using MarkMailRead read = new() { MailId = 42UL };
+        using MarkMailRead marked = MarkMailRead.Deserialize(read.Serialize());
 
         Assert.Equal((query.Open, query.Page), (queried.Open, queried.Page));
         Assert.Equal((send.Recipient, send.Text, send.Gold), (sent.Recipient, sent.Text, sent.Gold));
         Assert.Equal(send.Items.Select(static i => (i.Slot, i.ItemId, i.Quantity)), sent.Items.Select(static i => (i.Slot, i.ItemId, i.Quantity)));
-        Assert.Equal((command.Action, command.Id), (commanded.Action, commanded.Id));
+        Assert.Equal((claim.MailId, delete.MailId, read.MailId), (claimed.MailId, deleted.MailId, marked.MailId));
     }
 
     [Fact]

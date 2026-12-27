@@ -635,7 +635,6 @@ public sealed partial class FarmingWorldTests
         sink.SystemNotices.Should().Contain(n => n.Kind == SystemNoticeKind.FarmGroundUnsuitable);
         f.Act(FarmActionKind.Plant, x, y, Fixture.SeedSlot).Should().Be(OpStatus.Forbidden);
         f.World.StepFixedTick();
-        (await f.World.SubmitFarmActionAsync(Owner, FarmActionKind.None, x, y).ConfigureAwait(true)).Status.Should().Be(OpStatus.Invalid);
         using FarmPlotsChangedEvent packet = new();
         f.World.TryPopulateFarmPlotSync(Owner, Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), 0, packet).Should().BeFalse();
         await f.Flush().ConfigureAwait(true);

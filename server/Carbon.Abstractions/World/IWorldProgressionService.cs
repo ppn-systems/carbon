@@ -17,14 +17,14 @@ public interface IWorldProgressionService
         ushort targetId,
         ushort amount = 1);
 
-    /// <summary>
-    /// Queues starting, skipping with Diamonds, or cancelling timed skill training at a Skill Master NPC (ADR-080).
-    /// </summary>
-    ValueTask<WorldMutationOutcome> SubmitSkillTrainingAsync(
-        ulong connectionId,
-        ulong npcNetworkId,
-        ushort skillId,
-        Contracts.Entities.Growth.SkillTrainingOp operation);
+    /// <summary>Queues the start of a skill's next rank at a skill master (ADR-080); completes after the next tick (ADR-017).</summary>
+    ValueTask<WorldMutationOutcome> SubmitStartSkillTrainingAsync(ulong connectionId, ulong npcNetworkId, ushort skillId);
+
+    /// <summary>Queues the finishing of the running training for Diamonds (ADR-080).</summary>
+    ValueTask<WorldMutationOutcome> SubmitSkipSkillTrainingAsync(ulong connectionId, ulong npcNetworkId);
+
+    /// <summary>Queues the cancelling of the running training (ADR-080).</summary>
+    ValueTask<WorldMutationOutcome> SubmitCancelSkillTrainingAsync(ulong connectionId, ulong npcNetworkId);
 
     /// <summary>
     /// Queues assigning or clearing one of the 9 active HUD skill bar slots (ADR-048).

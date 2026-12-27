@@ -29,13 +29,25 @@ internal sealed class BountyBoardService(
     ILogger logger)
     : IWorldBountyService
 {
-    public async ValueTask<WorldBountyOutcome> SubmitBountyActionAsync(
-        ulong connectionId,
-        BountyActionKind action,
-        byte slotIndex,
-        int tileX,
-        int tileY,
-        CancellationToken ct = default)
+    /// <inheritdoc/>
+    public ValueTask<WorldBountyOutcome> ListBountiesAsync(ulong connectionId, CancellationToken ct = default) =>
+        this.ServeAsync(connectionId, command: null, 0, 0, 0, ct);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldBountyOutcome> AcceptBountyAsync(ulong connectionId, byte slotIndex, int tileX, int tileY, CancellationToken ct = default) =>
+        this.ServeAsync(connectionId, WorldCommandKind.BountyAccept, slotIndex, tileX, tileY, ct);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldBountyOutcome> ClaimBountyAsync(ulong connectionId, byte slotIndex, int tileX, int tileY, CancellationToken ct = default) =>
+        this.ServeAsync(connectionId, WorldCommandKind.BountyClaim, slotIndex, tileX, tileY, ct);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldBountyOutcome> AbandonBountyAsync(ulong connectionId, byte slotIndex, int tileX, int tileY, CancellationToken ct = default) =>
+        this.ServeAsync(connectionId, WorldCommandKind.BountyAbandon, slotIndex, tileX, tileY, ct);
+
+    // Loads the day's board, runs what changes it on the tick, and answers with the board as it is then.
+    private async ValueTask<WorldBountyOutcome> ServeAsync(
+        ulong connectionId, WorldCommandKind? command, byte slotIndex, int tileX, int tileY, CancellationToken ct)
     {
         Guid characterId;
         int dayNumber;
@@ -60,17 +72,12 @@ internal sealed class BountyBoardService(
             return new WorldBountyOutcome(OpStatus.NotFound, dayNumber, []);
         }
 
-        OpStatus status = action switch
-        {
-            BountyActionKind.Query => OpStatus.Ok,
-            BountyActionKind.Accept => await this.RunOnTickAsync(WorldCommandKind.BountyAccept, connectionId, slotIndex, tileX, tileY, dayNumber).ConfigureAwait(false),
-            BountyActionKind.Abandon => await this.RunOnTickAsync(WorldCommandKind.BountyAbandon, connectionId, slotIndex, tileX, tileY, dayNumber).ConfigureAwait(false),
-            BountyActionKind.Claim => await this.RunOnTickAsync(WorldCommandKind.BountyClaim, connectionId, slotIndex, tileX, tileY, dayNumber).ConfigureAwait(false),
-            BountyActionKind.None or _ => OpStatus.Invalid,
-        };
+        OpStatus status = command is { } kind
+            ? await this.RunOnTickAsync(kind, connectionId, slotIndex, tileX, tileY, dayNumber).ConfigureAwait(false)
+            : OpStatus.Ok;
 
         // A claim is not written here: its board is saved with the pay, by the world's save (ADR-175 D7).
-        if (status == OpStatus.Ok && action is BountyActionKind.Accept or BountyActionKind.Abandon)
+        if (status == OpStatus.Ok && command is WorldCommandKind.BountyAccept or WorldCommandKind.BountyAbandon)
         {
             try
             {

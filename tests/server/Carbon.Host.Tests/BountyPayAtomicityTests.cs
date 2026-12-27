@@ -70,7 +70,7 @@ public sealed class BountyPayAtomicityTests
         f.Power.FailsOnce = failsOnce;
         f.Power.WritesLeft = writes;
         long before = Hero(f).Wallet.Gold;
-        (await BoardAsync(f, BountyActionKind.Claim, slot).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+        (await BoardAsync(f, WorldAsks.Bounty.Claim, slot).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
         long reward = Hero(f).Wallet.Gold - before;
         reward.Should().BePositive().And.NotBe(ListingFee).And.NotBe(Postage);
 
@@ -113,7 +113,7 @@ public sealed class BountyPayAtomicityTests
         // The completed contract, not yet claimed, is on its way to the store.
         Task older = f.TownWorld.FlushDirtyPersistenceAsync();
         await f.PumpAsync(f.Power.BoardsWaiting.Task).ConfigureAwait(true);
-        (await BoardAsync(f, BountyActionKind.Claim, slot).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+        (await BoardAsync(f, WorldAsks.Bounty.Claim, slot).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
         Task paid = f.TownWorld.FlushDirtyPersistenceAsync();
         release.SetResult();
         await f.PumpAsync(Task.WhenAll(older, paid)).ConfigureAwait(true);
@@ -130,7 +130,7 @@ public sealed class BountyPayAtomicityTests
         int slot = await CompleteAContractAsync(f).ConfigureAwait(true);
         await f.TryFlushAsync().ConfigureAwait(true);
 
-        (await BoardAsync(f, BountyActionKind.Claim, slot).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+        (await BoardAsync(f, WorldAsks.Bounty.Claim, slot).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
 
         // The board still holds the contract: the next save writes both.
         (await f.SavedContractAsync(alda.Id).ConfigureAwait(true)).Should().NotBeNull();
@@ -175,7 +175,7 @@ public sealed class BountyPayAtomicityTests
         await f.TownWorld.BountyBook.Loader.WaitForPendingAsync().ConfigureAwait(true);
         for (int slot = 0; slot < BountyDay.SlotCount; slot++)
         {
-            WorldBountyOutcome accepted = await BoardAsync(f, BountyActionKind.Accept, slot).ConfigureAwait(true);
+            WorldBountyOutcome accepted = await BoardAsync(f, WorldAsks.Bounty.Accept, slot).ConfigureAwait(true);
             accepted.Status.Should().Be(OpStatus.Ok);
             BountyContractEntry entry = accepted.Entries[slot];
             if (f.RewardGold(Hero(f), accepted, slot) > Postage)
@@ -188,17 +188,17 @@ public sealed class BountyPayAtomicityTests
                 return slot;
             }
 
-            (await BoardAsync(f, BountyActionKind.Abandon, slot).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+            (await BoardAsync(f, WorldAsks.Bounty.Abandon, slot).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
         }
 
         throw new InvalidOperationException("No contract of the day pays enough gold.");
     }
 
-    private static async Task<WorldBountyOutcome> BoardAsync(F f, BountyActionKind action, int slot)
+    private static async Task<WorldBountyOutcome> BoardAsync(F f, WorldAsks.Bounty action, int slot)
     {
         AuthoritativeWorld town = f.TownWorld;
         town.Chunks.Buildings.ForcePlaceStructure(f.ChestX, f.ChestY + 1, StructureKind.BountyBoard);
-        Task<WorldBountyOutcome> request = town.Bounties.SubmitBountyActionAsync(ConnA, action, (byte)slot, f.ChestX, f.ChestY + 1).AsTask();
+        Task<WorldBountyOutcome> request = town.Bounties.AskBountyAsync(ConnA, action, (byte)slot, f.ChestX, f.ChestY + 1).AsTask();
         await f.PumpAsync(request).ConfigureAwait(true);
         return await request.ConfigureAwait(true);
     }

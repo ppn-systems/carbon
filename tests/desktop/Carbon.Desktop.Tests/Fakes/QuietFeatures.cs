@@ -1,34 +1,29 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.World.Travel;
-using Carbon.Desktop.Abstractions.World.Towers;
-using Carbon.Desktop.Abstractions.World.Rifts;
-using Carbon.Desktop.Abstractions.World.Crafting;
-using Carbon.Contracts.Adventures.Quests;
-using Carbon.Contracts.Adventures.Rifts;
-using Carbon.Contracts.Adventures.Towers;
-using Carbon.Contracts.Entities.Death;
-using Carbon.Contracts.Items.Forge;
-using Carbon.Contracts.Maps.Farming;
-using Carbon.Contracts.Maps.Travel;
-using Carbon.Desktop.Abstractions.World.Seasons;
-using Carbon.Desktop.Abstractions.World.Quests;
-using Carbon.Desktop.Abstractions.World.Pets;
-using Carbon.Desktop.Abstractions.World.Codex;
-using Carbon.Desktop.Abstractions.World.Bounties;
-using Carbon.Desktop.Abstractions.World.Achievements;
-using Carbon.Progression.Achievements;
-using Carbon.Progression.Quests;
-using Carbon.Economy.Seasons;
 using System;
 using System.Numerics;
+using Carbon.Contracts.Entities.Death;
+using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Achievements;
 using Carbon.Desktop.Abstractions.World.Bosses;
+using Carbon.Desktop.Abstractions.World.Bounties;
+using Carbon.Desktop.Abstractions.World.Codex;
+using Carbon.Desktop.Abstractions.World.Crafting;
 using Carbon.Desktop.Abstractions.World.Defence;
 using Carbon.Desktop.Abstractions.World.Farming;
 using Carbon.Desktop.Abstractions.World.Fishing;
 using Carbon.Desktop.Abstractions.World.Lightning;
+using Carbon.Desktop.Abstractions.World.Pets;
+using Carbon.Desktop.Abstractions.World.Quests;
+using Carbon.Desktop.Abstractions.World.Rifts;
+using Carbon.Desktop.Abstractions.World.Seasons;
+using Carbon.Desktop.Abstractions.World.Towers;
+using Carbon.Desktop.Abstractions.World.Travel;
 using Carbon.Desktop.Abstractions.World.Treasure;
+using Carbon.Economy.Seasons;
+using Carbon.Progression.Achievements;
+using Carbon.Progression.Quests;
 
 namespace Carbon.Desktop.Tests.Fakes;
 
@@ -62,7 +57,10 @@ internal sealed class QuietFeatures :
 
     FarmPlotStore? IFarmingSession.Plots => null;
 
-    bool IFarmingSession.TryFarm(FarmActionKind action, int tileX, int tileY) => false;
+    bool IFarmingSession.TryPlant(int tileX, int tileY) => false;
+    bool IFarmingSession.TryWater(int tileX, int tileY) => false;
+    bool IFarmingSession.TryHarvest(int tileX, int tileY) => false;
+    bool IFarmingSession.TryClearPlot(int tileX, int tileY) => false;
 
     TreasureView ITreasureSession.View => default;
 
@@ -104,7 +102,13 @@ internal sealed class QuietFeatures :
         return false;
     }
 
-    bool IQuestSession.TrySend(QuestAction action, ulong npcNetworkId, bool tracked) => false;
+    bool IQuestSession.TryAccept() => false;
+
+    bool IQuestSession.TryTurnIn(ulong npcNetworkId) => false;
+
+    bool IQuestSession.TryTrack(bool tracked) => false;
+
+    bool IQuestSession.TrySkip() => false;
 
     PetView IPetSession.View => PetView.Empty;
 
@@ -124,7 +128,7 @@ internal sealed class QuietFeatures :
 
     float? IBountySession.ClockHour => null;
 
-    bool IBountySession.TryQuery(int tileX, int tileY) => false;
+    bool IBountySession.TryQuery() => false;
 
     bool IBountySession.TryAccept(byte slotIndex, int tileX, int tileY) => false;
 
@@ -166,9 +170,14 @@ internal sealed class QuietFeatures :
 
     uint IForgeSession.DrillResultSerial => 0U;
 
-    bool IForgeSession.TryEnchant(ushort slotIndex, EnchantAction action, ushort scrollItemId, byte lineIndex) => false;
+    bool IForgeSession.TryEnchant(ushort slotIndex, ushort scrollItemId) => false;
+    bool IForgeSession.TryCleanse(ushort slotIndex, ushort scrollItemId, byte lineIndex) => false;
+    bool IForgeSession.TryReroll(ushort slotIndex, ushort scrollItemId, byte lineIndex) => false;
 
-    bool IForgeSession.TrySocket(SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex) => false;
+    bool IForgeSession.TrySetGem(ushort slotIndex, byte socketIndex, ushort gemSlotIndex) => false;
+    bool IForgeSession.TryRemoveGem(ushort slotIndex, byte socketIndex) => false;
+    bool IForgeSession.TryCutGem(ushort slotIndex) => false;
+    bool IForgeSession.TryCombineGems(ushort slotIndex) => false;
 
     float IForgeSession.FeedbackTimer => 0f;
 
@@ -192,11 +201,23 @@ internal sealed class QuietFeatures :
 
     RiftView IRiftSession.View => default;
 
-    bool IRiftSession.TrySend(RiftAction action, ulong npcNetworkId, byte tier) => false;
+    bool IRiftSession.TryView(ulong npcNetworkId) => false;
+
+    bool IRiftSession.TryOpen(ulong npcNetworkId, byte tier) => false;
+
+    bool IRiftSession.TryAnswer(bool accept) => false;
+
+    bool IRiftSession.TryLeave() => false;
 
     TowerView ITowerSession.View => default;
 
-    bool ITowerSession.TrySend(TowerAction action, ulong npcNetworkId, byte floor) => false;
+    bool ITowerSession.TryView(ulong npcNetworkId) => false;
+
+    bool ITowerSession.TryEnter(ulong npcNetworkId, byte floor) => false;
+
+    bool ITowerSession.TryLeave() => false;
+
+    bool ITowerSession.TryClaimReward(ulong npcNetworkId, byte floor) => false;
 
     WaystoneView ITravelSession.Waystones => default;
 
@@ -204,7 +225,9 @@ internal sealed class QuietFeatures :
 
     JourneyView ITravelSession.Journey => default;
 
-    bool ITravelSession.TrySendWaystoneCommand(WaystoneCommandKind kind, int tileX, int tileY, string name) => false;
+    bool ITravelSession.TryListWaystones(int tileX, int tileY) => false;
+
+    bool ITravelSession.TryRenameWaystone(int tileX, int tileY, string name) => false;
 
     bool ITravelSession.TryPray(int tileX, int tileY) => false;
 }

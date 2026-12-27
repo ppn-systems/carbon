@@ -385,6 +385,10 @@ public sealed class AuctionTests
         (await f.RunAsync(Cid, AuctionRequestKind.Buy, id, 100L).ConfigureAwait(true)).Should().Be(AuctionResultCode.OwnListing);
         (await f.RunAsync(Cid, AuctionRequestKind.Cancel, id).ConfigureAwait(true)).Should().Be(AuctionResultCode.ListingGone);
         f.Gold(Cid).Should().Be(1000L);
+        // A category this server does not know is refused, not searched as if it were one.
+        AuctionFilter unknown = new(0, (ItemCategory)250, AuctionLimits.Any, AuctionSort.EndingSoon, []);
+        await f.PumpAsync(f.Auction.QueryAsync(Cid, unknown).AsTask()).ConfigureAwait(true);
+        (f.Sink.Last(Cid).Request, f.Sink.Last(Cid).Result).Should().Be((AuctionRequestKind.Query, AuctionResultCode.Invalid));
 
         await f.JoinAsync(Bob, "Bob", 1000L).ConfigureAwait(true);
         (await f.RunAsync(Bob, AuctionRequestKind.Buy, id, 99L).ConfigureAwait(true)).Should().Be(AuctionResultCode.PriceChanged);

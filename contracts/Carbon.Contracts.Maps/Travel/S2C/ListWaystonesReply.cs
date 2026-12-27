@@ -9,7 +9,7 @@ using Nalix.Codec.DataFrames;
 namespace Carbon.Contracts.Maps.Travel.S2C;
 
 /// <summary>
-/// The answer to <see cref="WaystoneCommand"/>: where the traveller can go from the waystone used (ADR-126 D6).
+/// The answer to <c>ListWaystones</c> and <c>RenameWaystone</c>: where the traveller can go from the waystone used (ADR-126 D6).
 /// Travel is a <see cref="UsePortal"/> to
 /// <see cref="WorldPortalTargets.WaystoneTravelPrefix"/> followed by the id.
 /// </summary>

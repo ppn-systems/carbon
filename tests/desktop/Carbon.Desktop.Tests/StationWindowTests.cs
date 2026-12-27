@@ -311,7 +311,7 @@ public sealed class StationWindowTests : IDisposable
     {
         _hud.BountyBoardWindow.Open(_session, _tileX, _tileY);
 
-        _ = _session.Inner.Bounties.Received(1).TryQuery(_tileX, _tileY);
+        _ = _session.Inner.Bounties.Received(1).TryQuery();
     }
 
     [Fact]

@@ -47,41 +47,52 @@ internal sealed class TowerEntryService
         _doors = doors;
     }
 
-    /// <summary>Answers one request of a player about the tower.</summary>
-    public async ValueTask<TowerStatusSnapshot> SubmitAsync(ulong connectionId, TowerAction action, ulong npcNetworkId, byte floor)
+    /// <summary>Answers with the player's progress and rewards, at the keeper.</summary>
+    public async ValueTask<TowerStatusSnapshot> ViewAsync(ulong connectionId, ulong npcNetworkId) =>
+        this.TryAtKeeper(connectionId, npcNetworkId, out TowerKeeperService keeper, out Guid characterId, out TowerStatusSnapshot refused)
+            ? await keeper.QueryTowerAsync(characterId).ConfigureAwait(false)
+            : refused;
+
+    /// <summary>Starts a run on <paramref name="floor"/>.</summary>
+    public async ValueTask<TowerStatusSnapshot> EnterAsync(ulong connectionId, ulong npcNetworkId, byte floor) =>
+        this.TryAtKeeper(connectionId, npcNetworkId, out TowerKeeperService keeper, out Guid characterId, out TowerStatusSnapshot refused)
+            ? await this.StartAsync(keeper, connectionId, characterId, floor).ConfigureAwait(false)
+            : refused;
+
+    /// <summary>Claims the reward of a milestone floor.</summary>
+    public async ValueTask<TowerStatusSnapshot> ClaimAsync(ulong connectionId, ulong npcNetworkId, byte floor) =>
+        this.TryAtKeeper(connectionId, npcNetworkId, out TowerKeeperService keeper, out _, out TowerStatusSnapshot refused)
+            ? await keeper.ClaimTowerRewardAsync(connectionId, npcNetworkId, floor).ConfigureAwait(false)
+            : refused;
+
+    /// <summary>Takes the player out of its run.</summary>
+    public TowerStatusSnapshot Leave(ulong connectionId) =>
+        this.IsInTower(_journeys.WorldIdOf(connectionId)) && _tower.TryLeaveTower(connectionId)
+            ? new TowerStatusSnapshot(OpStatus.Ok, TowerError.None, IsReply: true, TowerPhase.Ended, TowerEndReason.Left, 0, 0, 0)
+            : TowerStatusSnapshot.Refused(OpStatus.Invalid, TowerError.InvalidRequest);
+
+    private bool IsInTower(string worldId) => string.Equals(worldId, _towerWorldId, StringComparison.OrdinalIgnoreCase);
+
+    // Asked from outside the tower, in reach of its keeper.
+    private bool TryAtKeeper(ulong connectionId, ulong npcNetworkId, out TowerKeeperService keeper, out Guid characterId, out TowerStatusSnapshot refused)
     {
         string sourceId = _journeys.WorldIdOf(connectionId);
-        TowerKeeperService keeper = _keepers[sourceId];
-        bool inTower = string.Equals(sourceId, _towerWorldId, StringComparison.OrdinalIgnoreCase);
-        if (action == TowerAction.Leave)
+        keeper = _keepers[sourceId];
+        characterId = default;
+        if (this.IsInTower(sourceId))
         {
-            return inTower && _tower.TryLeaveTower(connectionId)
-                ? new TowerStatusSnapshot(OpStatus.Ok, TowerError.None, IsReply: true, TowerPhase.Ended, TowerEndReason.Left, 0, 0, 0)
-                : TowerStatusSnapshot.Refused(OpStatus.Invalid, TowerError.InvalidRequest);
+            refused = TowerStatusSnapshot.Refused(OpStatus.Invalid, TowerError.InvalidRequest);
+            return false;
         }
 
-        if (action is not (TowerAction.Query or TowerAction.Enter or TowerAction.Claim) || inTower)
-        {
-            return TowerStatusSnapshot.Refused(OpStatus.Invalid, TowerError.InvalidRequest);
-        }
-
-        TowerError error = keeper.ValidateTowerKeeper(connectionId, npcNetworkId, out Guid characterId);
-        if (error != TowerError.None)
-        {
-            return TowerStatusSnapshot.Refused(error == TowerError.OutOfRange ? OpStatus.OutOfRange : OpStatus.Invalid, error);
-        }
-
-        if (action == TowerAction.Claim)
-        {
-            return await keeper.ClaimTowerRewardAsync(connectionId, npcNetworkId, floor).ConfigureAwait(false);
-        }
-
-        return action == TowerAction.Enter
-            ? await this.EnterTowerAsync(keeper, connectionId, characterId, floor).ConfigureAwait(false)
-            : await keeper.QueryTowerAsync(characterId).ConfigureAwait(false);
+        TowerError error = keeper.ValidateTowerKeeper(connectionId, npcNetworkId, out characterId);
+        refused = error == TowerError.None
+            ? default
+            : TowerStatusSnapshot.Refused(error == TowerError.OutOfRange ? OpStatus.OutOfRange : OpStatus.Invalid, error);
+        return error == TowerError.None;
     }
 
-    private async ValueTask<TowerStatusSnapshot> EnterTowerAsync(
+    private async ValueTask<TowerStatusSnapshot> StartAsync(
         TowerKeeperService keeper,
         ulong connectionId,
         Guid characterId,

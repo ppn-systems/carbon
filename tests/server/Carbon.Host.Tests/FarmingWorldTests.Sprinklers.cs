@@ -10,6 +10,7 @@ using Carbon.Contracts.Maps.Farming.S2C;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Data;
+using Carbon.Maps.Farming;
 using FluentAssertions;
 using Xunit;
 

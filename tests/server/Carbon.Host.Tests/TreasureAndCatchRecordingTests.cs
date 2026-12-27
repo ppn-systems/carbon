@@ -6,7 +6,6 @@ using System.IO;
 using System.Numerics;
 using System.Text;
 using System.Threading.Tasks;
-using Carbon.Contracts.Adventures.Treasure;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Economy;
 using Carbon.Maps.Data;
@@ -166,7 +165,7 @@ public sealed partial class TreasureAndCatchRecordingTests
             await far.StepAsync(DigTicks + 1, $"dug {tiles} tiles away").ConfigureAwait(true);
         }
 
-        far.Note($"give up {far.World.TryTreasureAction(Conn, TreasureAction.GiveUp)}");
+        far.Note($"give up {far.World.TryTreasureAction(Conn, WorldAsks.Treasure.GiveUp)}");
         await far.StepAsync(1, "given up").ConfigureAwait(true);
         await far.FlushAsync("flushed").ConfigureAwait(true);
         Verify("hunts-left", text);

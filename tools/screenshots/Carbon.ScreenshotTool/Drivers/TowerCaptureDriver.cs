@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Contracts.Adventures.Towers;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
@@ -54,7 +53,7 @@ internal sealed class TowerCaptureDriver(CaptureSetup setup) : CaptureDriver
             if (keeper != 0UL)
             {
                 _nextAsk = frame + 120;
-                _ = _session.Tower.TrySend(TowerAction.Enter, keeper, _floor);
+                _ = _session.Tower.TryEnter(keeper, _floor);
             }
         }
     }

@@ -277,7 +277,7 @@ internal sealed class HeroActsRun : IAsyncDisposable
     // A sentinel after what the client sent says that all of it has arrived: one link keeps the order.
     private async Task SentAsync()
     {
-        using (PacketScope<AchievementCommand> lease = PacketFactory<AchievementCommand>.Acquire())
+        using (PacketScope<SelectTitle> lease = PacketFactory<SelectTitle>.Acquire())
         {
             lease.Value.TitleId = "sentinel";
             await _server.Client.SendAsync(lease.Value, false, CancellationToken.None).ConfigureAwait(false);
@@ -303,7 +303,7 @@ internal sealed class HeroActsRun : IAsyncDisposable
                 movement = null;
             }
 
-            if (packet is AchievementCommand { TitleId: "sentinel" })
+            if (packet is SelectTitle { TitleId: "sentinel" })
             {
                 break;
             }

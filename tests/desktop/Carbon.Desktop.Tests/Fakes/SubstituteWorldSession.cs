@@ -352,8 +352,13 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
 
         public bool TryGetMarker(out global::Carbon.Desktop.Abstractions.World.Quests.QuestMarker marker) => owner.Inner.Quests.TryGetMarker(out marker);
 
-        public bool TrySend(global::Carbon.Contracts.Adventures.Quests.QuestAction action, ulong npcNetworkId, bool tracked) =>
-            owner.Inner.Quests.TrySend(action, npcNetworkId, tracked);
+        public bool TryAccept() => owner.Inner.Quests.TryAccept();
+
+        public bool TryTurnIn(ulong npcNetworkId) => owner.Inner.Quests.TryTurnIn(npcNetworkId);
+
+        public bool TryTrack(bool tracked) => owner.Inner.Quests.TryTrack(tracked);
+
+        public bool TrySkip() => owner.Inner.Quests.TrySkip();
     }
 
     global::Carbon.Desktop.Abstractions.World.IHeroGrowth global::Carbon.Desktop.Abstractions.World.IWorldCombatView.Growth => _growth ??= new Growth(this);
@@ -393,8 +398,11 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
 
         public bool TryRespecAttributes() => this.Inner.TryRespecAttributes();
 
-        public bool TrySkillTraining(ulong npcNetworkId, ushort skillId, global::Carbon.Contracts.Entities.Growth.SkillTrainingOp operation) =>
-            this.Inner.TrySkillTraining(npcNetworkId, skillId, operation);
+        public bool TryStartSkillTraining(ulong npcNetworkId, ushort skillId) => this.Inner.TryStartSkillTraining(npcNetworkId, skillId);
+
+        public bool TrySkipSkillTraining(ulong npcNetworkId) => this.Inner.TrySkipSkillTraining(npcNetworkId);
+
+        public bool TryCancelSkillTraining(ulong npcNetworkId) => this.Inner.TryCancelSkillTraining(npcNetworkId);
 
         public bool TryEquipSkillSlot(byte slotIndex, ushort skillId) => this.Inner.TryEquipSkillSlot(slotIndex, skillId);
 

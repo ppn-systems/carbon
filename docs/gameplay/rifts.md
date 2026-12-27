@@ -80,5 +80,5 @@ Each band of tiers has its own boss (`rift.json:bands.boss`). Minions a boss cal
 
 - `resources/config/rift.json` is server-only: the clock, the waits, the daily limit, the gold of each tier and the monsters of each band of tiers.
 - Table `rift_progress` keeps, per character, the best tier and the day's reward count; it is written before a reward letter is sent and before the bag and wallet it paid into. While it cannot be written, the character is not saved and waiting gold is not paid, so a restart can lose a reward but never pays it twice. Offers and runs are not stored.
-- Packets: `RiftCommand` (`0x6100`, client) and `RiftChangedEvent` (`0x6900`, server).
+- Packets: `ViewRift` (`0x6102`), `OpenRift` (`0x6104`), `AnswerRift` (`0x6106`) and `LeaveRift` (`0x6108`, all client) and `RiftChangedEvent` (`0x6900`, server).
 - Balance: the "Rifts" table of [the balance report](../balance/balance-report.md).

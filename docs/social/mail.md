@@ -54,7 +54,7 @@ A rift reward that could not go into the bag ([ADR-120](../adr/ADR-120-lasting-r
 
 ## Server
 
-Opcodes `0x5120`, `0x5122`, `0x5124` (client) and `0x5121`, `0x5920` (server). Send and claim hold the character, wait for older saves,
+Opcodes `0x5120`, `0x5122`, `0x5126`, `0x5128`, `0x512A` (client) and `0x5121`, `0x5920` (server). Send and claim hold the character, wait for older saves,
 and commit the letter, bag and wallet in one database transaction on the same path as the guild
 vault. A claim is one conditional update, so two claims cannot both succeed. When the answer to a commit is lost, the
 operation id is looked up before anything is given back. Database work runs outside the world lock. Each completed send

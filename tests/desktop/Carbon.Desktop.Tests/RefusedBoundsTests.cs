@@ -9,10 +9,10 @@ using System.Threading.Tasks;
 using Carbon.Contracts.Adventures.Achievements.C2S;
 using Carbon.Contracts.Config.Documents.C2S;
 using Carbon.Contracts.Config.ModAssets.C2S;
+using Carbon.Contracts.Identity.Profiles.C2S;
 using Carbon.Contracts.Identity.SignIn.C2S;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.Mail.C2S;
-using Carbon.Contracts.Identity.Profiles.C2S;
 using Carbon.Contracts.Items.Traders.C2S;
 using Carbon.Contracts.Maps.Travel.C2S;
 using Carbon.Contracts.Social.Chat;
@@ -73,7 +73,7 @@ public sealed class RefusedBoundsTests
         await IsMalformedAsync<SellItemsToTrader>(tcp, p => p.Items = Lines(SellItemsToTrader.MaxItems + 1)).ConfigureAwait(true);
 
         // Adventures.
-        await IsMalformedAsync<AchievementCommand>(tcp, p => p.TitleId = new string('é', AchievementCommand.MaxTitleId)).ConfigureAwait(true);
+        await IsMalformedAsync<SelectTitle>(tcp, p => p.TitleId = new string('é', SelectTitle.MaxTitleId)).ConfigureAwait(true);
 
         // Social: a line too long for chat.
         await IsMalformedAsync<SendChatLine>(tcp, p => (p.TargetName, p.Text) = (string.Empty, new string('a', SendChatLine.MaxText + 1))).ConfigureAwait(true);

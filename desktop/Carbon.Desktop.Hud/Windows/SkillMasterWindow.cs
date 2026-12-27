@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Entities.Growth;
-using Carbon.Desktop.Abstractions.Session;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Character.Skills;
 using Carbon.Desktop.Hud.Elements;
+using Carbon.Progression.Characters;
 
 namespace Carbon.Desktop.Hud.Windows;
 
@@ -81,7 +81,9 @@ public sealed class SkillMasterWindow : HudWindow
         {
             if (_confirm.Click(session, p.Mouse, p.ViewportWidth, p.ViewportHeight, this.Now))
             {
-                _ = session.Growth.TrySkillTraining(this.NpcNetworkId, _confirm.SkillId, _confirm.Operation);
+                _ = _confirm.Operation == SkillTrainingOp.SkipWithDiamonds
+                    ? session.Growth.TrySkipSkillTraining(this.NpcNetworkId)
+                    : session.Growth.TryCancelSkillTraining(this.NpcNetworkId);
             }
 
             return true;
@@ -98,7 +100,7 @@ public sealed class SkillMasterWindow : HudWindow
         switch (action)
         {
             case SkillMasterModalWidget.ActionKind.StartTraining:
-                _ = session.Growth.TrySkillTraining(this.NpcNetworkId, skillId, SkillTrainingOp.Start);
+                _ = session.Growth.TryStartSkillTraining(this.NpcNetworkId, skillId);
                 return true;
             case SkillMasterModalWidget.ActionKind.SkipWithDiamonds:
                 _confirm.Open(SkillTrainingOp.SkipWithDiamonds, skillId, this.Now);

@@ -15,7 +15,6 @@ using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Treasure;
 using Carbon.Contracts.Adventures.Fishing;
-using Carbon.Contracts.Adventures.Treasure;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Entities.Presence;
@@ -173,7 +172,7 @@ public sealed partial class TreasureAndCatchRecordingTests
 
         public OpStatus Cast() => this.World.TryFishingCast(Conn, this.StandX + 3, this.StandY);
 
-        public OpStatus Dig() => this.World.TryTreasureAction(Conn, TreasureAction.Dig);
+        public OpStatus Dig() => this.World.TryTreasureAction(Conn, WorldAsks.Treasure.Dig);
 
         public void Move(Vector2 position)
         {

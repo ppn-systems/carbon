@@ -18,8 +18,8 @@ public sealed class WorldJourneyPartyTests
         Hero[] party = f.Party("Ash", "Birch", "Cedar");
         _ = await f.DisconnectAsync(party[2]);
 
-        (await f.SendAsync(party[0], RiftAction.Open, 1)).Error.Should().Be(RiftError.None);
-        (await f.SendAsync(party[1], RiftAction.Agree)).Error.Should().Be(RiftError.None);
+        (await f.SendAsync(party[0], WorldAsks.Rift.Open, 1)).Error.Should().Be(RiftError.None);
+        (await f.SendAsync(party[1], WorldAsks.Rift.Agree)).Error.Should().Be(RiftError.None);
         f.Step(3);
 
         f.WorldOf(party[0]).Should().BeSameAs(f.Rift);

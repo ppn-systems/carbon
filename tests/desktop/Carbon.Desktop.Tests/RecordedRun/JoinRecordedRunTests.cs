@@ -238,18 +238,18 @@ public sealed class JoinRecordedRunTests : IAsyncDisposable
     // A last packet of our own, so that everything sent before it has arrived.
     private async Task SentAsync()
     {
-        using (PacketScope<AchievementCommand> lease = PacketFactory<AchievementCommand>.Acquire())
+        using (PacketScope<SelectTitle> lease = PacketFactory<SelectTitle>.Acquire())
         {
             lease.Value.TitleId = "sentinel";
             await _server.Client.SendAsync(lease.Value, false, CancellationToken.None).ConfigureAwait(true);
         }
 
-        while ((await _server.ExpectAsync<AchievementCommand>().ConfigureAwait(true)).TitleId != "sentinel")
+        while ((await _server.ExpectAsync<SelectTitle>().ConfigureAwait(true)).TitleId != "sentinel")
         {
         }
 
         string sent = _server.TakeReceived();
-        sent = sent.EndsWith("AchievementCommand", StringComparison.Ordinal) ? sent[..^"AchievementCommand".Length].TrimEnd() : sent;
+        sent = sent.EndsWith("SelectTitle", StringComparison.Ordinal) ? sent[..^"SelectTitle".Length].TrimEnd() : sent;
         _ = _text.Append("sent ").Append(sent).Append('\n');
     }
 

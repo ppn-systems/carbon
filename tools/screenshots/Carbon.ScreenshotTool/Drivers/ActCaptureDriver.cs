@@ -4,7 +4,6 @@ using System;
 using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Contracts.Maps.Farming;
 using Carbon.Desktop.Abstractions.Session;
 
 namespace Carbon.ScreenshotTool.Drivers;
@@ -95,18 +94,18 @@ internal sealed class ActCaptureDriver : CaptureDriver
     private bool Send(int step) => _work switch
     {
         "till" => this.Till(),
-        "sow" => step == 0 ? this.Till() : this.Farm(1, FarmActionKind.Plant),
-        "water" => step == 0 ? this.Till() : step == 1 ? this.Farm(1, FarmActionKind.Plant) : this.Farm(2, FarmActionKind.Water),
+        "sow" => step == 0 ? this.Till() : this.Farm(1, _session.Farming.TryPlant),
+        "water" => step == 0 ? this.Till() : step == 1 ? this.Farm(1, _session.Farming.TryPlant) : this.Farm(2, _session.Farming.TryWater),
         "build" => this.Build(),
         "place" => this.Place(0, _piece),
         "fell" => step == 0 ? this.Build() : this.Fell(),
         _ => this.Door(),
     };
 
-    private bool Farm(int slot, FarmActionKind action)
+    private bool Farm(int slot, Func<int, int, bool> verb)
     {
         _session.Bag.SelectHotbarSlot((byte)slot);
-        return _session.Farming.TryFarm(action, _tileX, _tileY);
+        return verb(_tileX, _tileY);
     }
 
     private bool Till() => this.Place(0, StructureKind.FarmPlot);

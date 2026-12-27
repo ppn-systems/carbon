@@ -19,25 +19,14 @@ namespace Carbon.Contracts.Tests;
 public sealed class ContractNameTests
 {
     /// <summary>
-    /// The client packets that carry an action and keep their names until part 5 of prompt 353 splits them into one
-    /// packet per verb (ADR-191 D8). This list only shrinks.
-    /// </summary>
-    private static readonly string[] s_splitByVerbLater =
-    [
-        "AchievementCommand", "AuctionCommand", "BountyBoardAction", "CreativeSpawnItem", "EnchantItemRequest",
-        "FarmAction", "MailCommand", "PlayerTradeCommand", "QuestCommand", "RiftCommand",
-        "SkillTrainingRequest", "SocketItemRequest", "TowerCommand", "TreasureDig", "WaystoneCommand",
-    ];
-
-    /// <summary>
     /// The replies that are not at the number of a request + 1. Several requests share each but the last, so ADR-191 D2
     /// numbered them in the upper half. <c>IssueRememberTokenReply</c> answers one request: D2 misplaced it, and a
     /// number is not given twice.
     /// </summary>
     private static readonly string[] s_repliesInTheUpperHalf =
     [
-        "AuctionOutcomeReply", "ListGuildsReply", "OpenTraderReply", "OwnAuctionsReply", "SignInReply", "TradeWithTraderReply",
-        "IssueRememberTokenReply",
+        "AuctionOutcomeReply", "BountyBoardReply", "EnchantItemReply", "ListGuildsReply", "ListWaystonesReply", "OpenTraderReply",
+        "OwnAuctionsReply", "SignInReply", "TradeWithTraderReply", "IssueRememberTokenReply",
     ];
 
     /// <summary>The one answer every module shares keeps its name (ADR-191 D5).</summary>
@@ -53,17 +42,9 @@ public sealed class ContractNameTests
             .. ContractAssemblies.Packets
                 .Where(IsFromTheClient)
                 .Select(static t => t.Name)
-                .Where(static name => !s_splitByVerbLater.Contains(name) && !IsClientName(name)),
+                .Where(static name => !IsClientName(name)),
         ];
         Assert.Empty(wrong);
-    }
-
-    [Fact]
-    public void SplitByVerbLater_ShouldNameOnlyClientPacketsThatStillExist()
-    {
-        Assert.Subset(
-            ContractAssemblies.Packets.Where(IsFromTheClient).Select(static t => t.Name).ToHashSet(StringComparer.Ordinal),
-            s_splitByVerbLater.ToHashSet(StringComparer.Ordinal));
     }
 
     [Fact]
