@@ -6,11 +6,16 @@ using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
+using Carbon.Maps.Biomes;
+using Carbon.Maps.Building.Structures;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.World.Weathering;
 
-/// <summary>The players and villagers of the view that stand in snow land, nearest to the hero first. Allocation-free.</summary>
+/// <summary>
+/// The players and villagers of the view that stand in the open on ground that keeps a print or in a snow land, nearest
+/// to the hero first. Allocation-free.
+/// </summary>
 internal sealed class Walkers
 {
     public const int Most = 16;
@@ -41,7 +46,7 @@ internal sealed class Walkers
         if (ActorFooting.TryLocal(world, world.LocalPlayer, art, previewDowned, time, out ActorFooting own))
         {
             bool fallen = previewDowned || WorldActorRenderer.IsLocalFallen(world);
-            this.Add(world, Hero, in own, world.Pose.Facing, player: true, fallen, 0f);
+            this.Add(world, Hero, in own, world.Pose.Facing, fallen, 0f);
         }
 
         for (int i = 0; i < world.RemoteEntities.Count; i++)
@@ -54,29 +59,32 @@ internal sealed class Walkers
 
             ActorFooting footing = ActorFooting.Remote(world, in remote, art);
             bool fallen = remote.MaxHealth > 0f && remote.CurrentHealth <= 0f;
-            this.Add(world, remote.NetworkId, in footing, remote.FacingDirection, remote.Kind == EntityKind.Player, fallen,
-                Vector2.DistanceSquared(hero, remote.Position));
+            this.Add(world, remote.NetworkId, in footing, remote.FacingDirection, fallen, Vector2.DistanceSquared(hero, remote.Position));
         }
     }
 
-    private void Add(
-        IWorldReadModel world, ulong id, in ActorFooting footing, Vector2 facing, bool player, bool fallen, float distance)
+    private void Add(IWorldReadModel world, ulong id, in ActorFooting footing, Vector2 facing, bool fallen, float distance)
     {
         int tx = (int)MathF.Floor(footing.Foot.X / world.ChunkWorld.TileSize);
         int ty = (int)MathF.Floor(footing.Foot.Y / world.ChunkWorld.TileSize);
-        if (!SnowLand.Is(world.ChunkWorld.Ground.PeekTile(tx, ty).Biome) || world.ChunkWorld.Buildings.Roofs.IsRoofedAt(tx, ty))
+        BiomeKind biome = world.ChunkWorld.Ground.PeekTile(tx, ty).Biome;
+        bool snow = SnowLand.Is(biome);
+        Soil soil = SoilRule.Of(biome);
+        if (soil == Soil.None || world.ChunkWorld.Buildings.Roofs.IsRoofedAt(tx, ty))
         {
             return;
         }
 
-        bool onFoot = player && !fallen && footing.IsGrounded && !footing.IsRiding && footing.Jump <= 0.5f && !footing.OnWaterTile;
+        // A floor laid on the land keeps no print of it.
+        bool laid = world.ChunkWorld.Buildings.TryGetStructure(tx, ty, out StructureTile under) && under.Category == StructureCategory.Floor;
         Walker walker = new(
             id,
             footing.Foot,
             footing.Foot - new Vector2(0f, (footing.Height * MouthShare) + footing.Jump),
             facing,
-            onFoot,
-            !fallen);
+            TreadOf(in footing, fallen),
+            laid ? Soil.None : soil,
+            snow && !fallen);
 
         int at = this.Count;
         while (at > 0 && _distances[at - 1] > distance)
@@ -98,6 +106,17 @@ internal sealed class Walkers
 
         _walkers[at] = walker;
         _distances[at] = distance;
+    }
+
+    // Nobody who swims, wades, jumps or flies touches the ground; who rides touches it with their mount's hooves.
+    private static Tread TreadOf(in ActorFooting footing, bool fallen)
+    {
+        if (fallen || !footing.IsGrounded || footing.Jump > 0.5f || footing.OnWaterTile || footing.Wade.IsWading)
+        {
+            return Tread.None;
+        }
+
+        return footing.IsRiding ? Tread.Hoof : Tread.Foot;
     }
 
     private static bool Contains(in RectangleF view, Vector2 at) =>

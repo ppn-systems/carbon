@@ -18,12 +18,15 @@ namespace Carbon.Desktop.Rendering.World.Weathering;
 /// </summary>
 internal sealed class WeatherMarks
 {
+    // Sand wetter than this still holds a print as wet sand does.
+    private const float WetSand = 0.2f;
+
     private readonly Walkers _walkers = new();
 
     /// <summary>Gets the puddles.</summary>
     public PuddleLayer Puddles { get; } = new();
 
-    /// <summary>Gets the prints in the snow.</summary>
+    /// <summary>Gets the prints in snow, sand and mud.</summary>
     public PrintTrail Prints { get; } = new();
 
     /// <summary>Gets the drips.</summary>
@@ -39,7 +42,7 @@ internal sealed class WeatherMarks
         this.Drips.Begin(default, float.PositiveInfinity);
     }
 
-    /// <summary>Finds who stands in the snow and fills the trail, before anything of the frame is drawn.</summary>
+    /// <summary>Finds who walks the soft ground or the snow and fills the trail, before anything of the frame is drawn.</summary>
     public void Advance(in WorldFrame frame, IVectorArtLibrary? art)
     {
         SkyFrame sky = frame.Sky;
@@ -50,7 +53,7 @@ internal sealed class WeatherMarks
         this.Caps.Snow = sky.Ground.Snow;
         if (sky.Rich)
         {
-            this.Prints.Step(_walkers.All, frame.Dt, sky.Ground.SinceRain <= 0f);
+            this.Prints.Step(_walkers.All, frame.Dt, sky.Ground.SinceRain <= 0f, sky.Ground.Sand > WetSand, view);
         }
     }
 
