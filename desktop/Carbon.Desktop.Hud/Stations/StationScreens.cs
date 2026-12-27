@@ -1,0 +1,37 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Contracts.Items.Forge;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Windows;
+using Carbon.Economy.Vendor;
+using Carbon.Maps.Building;
+
+namespace Carbon.Desktop.Hud.Stations;
+
+/// <summary>What the client reads of the place, for <see cref="StationOffer"/> to rule on, and which screen that serves.</summary>
+internal static class StationScreens
+{
+    /// <summary>
+    /// Reads what stands within reach while <paramref name="shown"/> is open. The open forge window reads at the reach it
+    /// stays open at, so its own button does not vanish under it.
+    /// </summary>
+    public static StationOffer Read(IWorldEconomyView world, StationScreen shown)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        float forgeReach = shown == StationScreen.Enhance ? ForgeWindow.StayReach : InteractionReach.TalkPx;
+        return StationOffer.Serving(
+            world.IsNearForgeStation(forgeReach),
+            world.GetRepairStationTier(RepairVenue.Station) > 0,
+            world.GetRepairStationTier(RepairVenue.Blacksmith) > 0);
+    }
+
+    /// <summary>Gets whether <paramref name="screen"/> is served.</summary>
+    public static bool Serves(this in StationOffer offer, StationScreen screen) => screen switch
+    {
+        StationScreen.Craft => offer.Craft,
+        StationScreen.Enhance => offer.Enhance,
+        StationScreen.Repair => offer.Repair,
+        _ => false,
+    };
+}

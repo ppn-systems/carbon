@@ -33,6 +33,30 @@ public sealed class CraftingWindowTests : IDisposable
 
     public void Dispose() => ((IAsyncDisposable)_world).DisposeAsync().AsTask().GetAwaiter().GetResult();
 
+    [Theory]
+    [InlineData(CraftingStation.Forge)]
+    [InlineData(CraftingStation.Workbench)]
+    [InlineData(CraftingStation.Stove)]
+    [InlineData(CraftingStation.Alchemy)]
+    public void ShowStation_ListsItsRecipesAloneAndEveryRecipeAgain(CraftingStation station)
+    {
+        this.Open();
+        int everything = _browser.List.Count;
+
+        _browser.ShowStation(station);
+        this.Open();
+
+        _browser.List.Count.Should().Be(RecipeBrowser.Total(_items.Rules, station)).And.BePositive().And.BeLessThan(everything);
+        for (int row = 0; row < _browser.List.Count; row++)
+        {
+            this.Listed(row).Station.Should().Be(station);
+        }
+
+        _browser.ShowStation(null);
+        this.Open();
+        _browser.List.Count.Should().Be(everything);
+    }
+
     [Fact]
     public void Open_WithMaterialsForOneRecipe_PutsItFirstAndShowsIt()
     {

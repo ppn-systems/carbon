@@ -7,6 +7,8 @@ using System.Text;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Crafting;
+using Carbon.Desktop.Hud.Stations;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Skin;
@@ -254,6 +256,10 @@ public sealed class ForgeWindowRecordTests : IDisposable
 
         names[ActionButton] = "action";
         names[Close] = "close";
+        (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
+        RectangleF window = ForgeAnvilLayout.GetWindowRect(ox, oy);
+        names[StationSwitchLayout.Button(in window, 0, 2)] = "toCrafting";
+        names[StationSwitchLayout.Button(in window, 1, 2)] = "toForge";
         return names;
     }
 
@@ -266,7 +272,7 @@ public sealed class ForgeWindowRecordTests : IDisposable
         "no scroll chip: slot 0\n" +
         "third piece: slot 1\n" +
         "action: TryUpgrade(1,0) slot 1\n" +
-        "keys: tab0 tab1 tab2 piece0 piece1 piece2 scroll-1 scroll0 action close\n" +
+        "keys: tab0 tab1 tab2 piece0 piece1 piece2 scroll-1 scroll0 action close toCrafting toForge\n" +
         "action: TryUpgrade(1,0) slot 1\n" +
         "action during the work: slot 1\n" +
         "close: closed\n";
@@ -278,7 +284,7 @@ public sealed class ForgeWindowRecordTests : IDisposable
         "action without a line: slot 0\n" +
         "second line: slot 0\n" +
         "action: TryEnchant(0,Cleanse,263,1) slot 0\n" +
-        "keys: tab0 tab1 tab2 piece0 choice0 choice1 choice2 choice3 choice4 line0 line1 action close\n" +
+        "keys: tab0 tab1 tab2 piece0 choice0 choice1 choice2 choice3 choice4 line0 line1 action close toCrafting toForge\n" +
         "reroll scroll, not carried: slot 0\n" +
         "action: slot 0\n";
 
@@ -289,7 +295,7 @@ public sealed class ForgeWindowRecordTests : IDisposable
         "insert: TrySocket(Insert,0,0,1) slot 0\n" +
         "set socket: slot 0\n" +
         "remove: TrySocket(Remove,0,1,0) slot 0\n" +
-        "keys: tab0 tab1 tab2 piece0 piece1 piece2 socket0 socket1 gem1 gem2 gem3 gem4 gem5 gem6 gem7 gem8 gem9 gem10 gem11 gem12 gem13 gem14 gem15 action close\n" +
+        "keys: tab0 tab1 tab2 piece0 piece1 piece2 socket0 socket1 gem1 gem2 gem3 gem4 gem5 gem6 gem7 gem8 gem9 gem10 gem11 gem12 gem13 gem14 gem15 action close toCrafting toForge\n" +
         "ruby in the list: slot 1\n" +
         "combine: TrySocket(Combine,1,0,0) slot 1\n" +
         "rough gem in the list: slot 2\n" +

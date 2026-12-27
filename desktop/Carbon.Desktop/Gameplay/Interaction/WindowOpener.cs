@@ -78,6 +78,11 @@ internal sealed class WindowOpener(IWorldSession session, HudOverlayRenderer hud
             case InteractionKind.Waystone:
                 _hud.WaystoneWindow.Open(_session, _session.WorldId, target.TileX, target.TileY);
                 return true;
+            case InteractionKind.Craft:
+            case InteractionKind.Cook:
+            case InteractionKind.Brew:
+                _hud.PlayerWindow.OpenCraftingAt(_session, StationAct.StationOf(target.Kind));
+                return true;
             case InteractionKind.None:
             case InteractionKind.PickUp:
             case InteractionKind.PickUpFull:

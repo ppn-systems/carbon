@@ -23,6 +23,7 @@ internal sealed class BuildInspectorStrip
 
     private readonly CachedText[] _costs = CachedText.CreateArray(BuildSnapshot.MaxCosts);
     private readonly CachedText _need = new();
+    private readonly CachedText _decoration = new();
 
     public void DrawText(SpriteBatch spriteBatch, BitmapFont font, BuildSnapshot snapshot, IWorldInventoryView inventory, in RectangleF panel)
     {
@@ -36,7 +37,7 @@ internal sealed class BuildInspectorStrip
 
         ColorRgba outline = UiPalette.TextOutline;
         string title = GameText.StructureName(piece.Type);
-        string hint = GameText.StructureHint(piece.Type);
+        string hint = HintOf(piece, _decoration);
         string? need = snapshot.InspectedHasHammer
             ? null
             : _need.Format("build.palette.need_hammer", new TextArg("tier", ItemRules.RequiredBuildToolTier(piece.ToolTier)));
@@ -58,6 +59,17 @@ internal sealed class BuildInspectorStrip
             UiText.DrawTruncatedOutlinedString(
                 spriteBatch, font, hint, new Vector2(strip.X + Pad, strip.Y + 22f), strip.Width - (Pad * 2f) - needWidth, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
         }
+    }
+
+    /// <summary>Gets what the strip says of <paramref name="piece"/>: what it does, or what a decoration adds to a room.</summary>
+    internal static string HintOf(StructureDefinition piece, CachedText decoration)
+    {
+        ArgumentNullException.ThrowIfNull(piece);
+        ArgumentNullException.ThrowIfNull(decoration);
+        string hint = GameText.StructureHint(piece.Type);
+        return hint.Length == 0 && piece.Cosiness > 0
+            ? decoration.Format("build.palette.decoration", new TextArg("n", piece.Cosiness))
+            : hint;
     }
 
     // Right-aligned, last material first; a cost that would run into the name is left out.

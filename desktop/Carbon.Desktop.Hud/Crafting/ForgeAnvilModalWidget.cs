@@ -130,6 +130,21 @@ internal sealed class ForgeAnvilModalWidget
         return _work.IsHeld ? _work.Slot : _work.Broken.IsEmpty ? chosen : -1;
     }
 
+    /// <summary>Picks the first piece with <paramref name="itemId"/> that the shown tab lists, if any.</summary>
+    public void Choose(IWorldInventoryView world, uint itemId)
+    {
+        this.Read(world);
+        foreach (ushort slot in _gear.Eligible)
+        {
+            if (_slots[slot].ItemId == itemId)
+            {
+                _selection.Pick(slot, _slots);
+                _work.Chosen(slot);
+                return;
+            }
+        }
+    }
+
     public void Scroll(int rows) => _ = _gear.Range.Step(rows);
 
     /// <summary>A new press, wherever it lands, ends the drag of the gear grid.</summary>

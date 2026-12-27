@@ -12,7 +12,7 @@ namespace Carbon.ScreenshotTool.Drivers;
 /// <summary>
 /// Does a piece of work before a capture (<c>CARBON_CAPTURE_ACT=&lt;work&gt;[:frames][*]</c>), so the act is on screen: ordinary
 /// requests, so the server decides what happens. The work is <c>till</c>, <c>sow</c>, <c>water</c>, <c>build</c>, <c>fell</c>
-/// or <c>door</c>; <c>:frames</c> is how long after the last request the capture is taken, and <c>*</c> keeps doing the work
+/// or <c>door</c>; <c>place.&lt;StructureKind&gt;</c> puts that piece on the tile east, with the hammer in slot 1; <c>:frames</c> is how long after the last request the capture is taken, and <c>*</c> keeps doing the work
 /// on further tiles, for a companion; <c>-north</c> after the work does it to the tile north. The hotbar holds the hoe, the seeds, the can and the hammer in slots 1 to 4.
 /// </summary>
 internal sealed class ActCaptureDriver : CaptureDriver
@@ -30,6 +30,7 @@ internal sealed class ActCaptureDriver : CaptureDriver
     private readonly int _delay;
     private readonly bool _again;
     private readonly bool _north;
+    private readonly StructureKind _piece;
     private readonly int _steps;
     private int _done;
     private int _last = -1;
@@ -44,10 +45,16 @@ internal sealed class ActCaptureDriver : CaptureDriver
         string[] parts = value.TrimEnd('*').Split(':');
         _north = parts[0].EndsWith("-north", StringComparison.Ordinal);
         _work = _north ? parts[0][..^"-north".Length] : parts[0];
+        if (_work.StartsWith("place.", StringComparison.Ordinal))
+        {
+            _piece = Enum.Parse<StructureKind>(_work["place.".Length..]);
+            _work = "place";
+        }
+
         _delay = parts.Length > 1 ? int.Parse(parts[1], CultureInfo.InvariantCulture) : 9;
         _steps = _work switch
         {
-            "till" or "build" or "door" => 1,
+            "till" or "build" or "door" or "place" => 1,
             "sow" or "fell" => 2,
             "water" => 3,
             "" => 0,
@@ -91,6 +98,7 @@ internal sealed class ActCaptureDriver : CaptureDriver
         "sow" => step == 0 ? this.Till() : this.Farm(1, FarmActionKind.Plant),
         "water" => step == 0 ? this.Till() : step == 1 ? this.Farm(1, FarmActionKind.Plant) : this.Farm(2, FarmActionKind.Water),
         "build" => this.Build(),
+        "place" => this.Place(0, _piece),
         "fell" => step == 0 ? this.Build() : this.Fell(),
         _ => this.Door(),
     };

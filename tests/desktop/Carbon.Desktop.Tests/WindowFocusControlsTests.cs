@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Crafting;
+using Carbon.Desktop.Hud.Stations;
 using Carbon.Desktop.Hud.Trade;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Hud.Windows;
@@ -75,6 +76,7 @@ public sealed class WindowFocusControlsTests : IDisposable
             EnchantingLayout.LineRect(ox, oy, 1),
             .. Enumerable.Range(0, EnchantingLayout.ChoiceCount).Select(i => EnchantingLayout.ChoiceRect(ox, oy, i)),
             ForgeAnvilLayout.GetCloseButtonRect(ox, oy),
+            .. Switch(ox, oy),
         ];
 
         this.ForgeControls().Should().BeEquivalentTo(always, "no scroll is carried, so the action button is off");
@@ -102,6 +104,7 @@ public sealed class WindowFocusControlsTests : IDisposable
             EnhanceLayout.GetProtectionRect(ox, oy, -1, table.Protections.Length),
             EnhanceLayout.GetProtectionRect(ox, oy, choice, table.Protections.Length),
             ForgeAnvilLayout.GetCloseButtonRect(ox, oy),
+            .. Switch(ox, oy),
         ];
 
         this.ForgeControls().Should().BeEquivalentTo(expected, "the materials are missing, so the forge button is off");
@@ -121,6 +124,7 @@ public sealed class WindowFocusControlsTests : IDisposable
             SocketLayout.SocketRect(ox, oy, 0, 1),
             .. Enumerable.Range(1, Gem.MaxCode).Select(code => SocketLayout.GemRect(ox, oy, new Gem((byte)code))),
             ForgeAnvilLayout.GetCloseButtonRect(ox, oy),
+            .. Switch(ox, oy),
         ];
 
         this.ForgeControls().Should().BeEquivalentTo(always, "no gem is chosen, so the action button is off");
@@ -132,7 +136,7 @@ public sealed class WindowFocusControlsTests : IDisposable
         this.OpenForge(tab: 0);
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
 
-        this.ForgeControls().Should().BeEquivalentTo([.. Tabs(ox, oy), ForgeAnvilLayout.GetCloseButtonRect(ox, oy)], "an empty forge draws no row");
+        this.ForgeControls().Should().BeEquivalentTo([.. Tabs(ox, oy), ForgeAnvilLayout.GetCloseButtonRect(ox, oy), .. Switch(ox, oy)], "an empty forge draws no row");
 
         for (int i = 0; i <= ForgeAnvilLayout.GearRows * ForgeAnvilLayout.GearColumns; i++)
         {
@@ -210,6 +214,13 @@ public sealed class WindowFocusControlsTests : IDisposable
     {
         _hud.State.Windows.Close(_hud.ForgeWindow);
         _hud.TradeWindow.Show(trader);
+    }
+
+    // The anvil in reach serves crafting and the forge; no repair station stands here.
+    private static IEnumerable<RectangleF> Switch(float ox, float oy)
+    {
+        RectangleF window = ForgeAnvilLayout.GetWindowRect(ox, oy);
+        return [StationSwitchLayout.Button(in window, 0, 2), StationSwitchLayout.Button(in window, 1, 2)];
     }
 
     private IEnumerable<RectangleF> ForgeControls() => this.Controls(_hud.ForgeWindow);

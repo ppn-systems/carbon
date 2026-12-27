@@ -16,4 +16,8 @@ internal readonly record struct ForgeFrame(
     ForgeContext Forge,
     bool PointerDown,
     bool ReduceFlashes,
-    GraphicsQuality Sheen);
+    GraphicsQuality Sheen)
+{
+    /// <summary>Gets the left edge of what stands on the right of the header; the title stops before it.</summary>
+    public float HeaderRight { get; init; }
+}
