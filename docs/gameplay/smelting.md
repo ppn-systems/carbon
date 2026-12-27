@@ -13,18 +13,18 @@ Every metal weapon, armour piece and tool takes ingots of its own tier, never ra
 
 | Station | Recipes | How it runs |
 | :--- | :--- | :--- |
-| Furnace (`furnace`) | ore → ingot, iron → steel, log → charcoal | Over time, burning fuel. Open it with **E**. |
+| Furnace (`furnace`) | ore → ingot, iron → steel, log → charcoal | Over time, burning fuel. Open it with `GameAction.Interact`. |
 | Anvil (`forge`) | ingots → weapons, armour and tools | Instant craft from the crafting book, near an anvil or blacksmith. |
 
-Build a furnace from the build palette: 10 stone bricks and 6 stone, tool tier 1, 1 × 1. The forge anvil now costs
-3 iron ingots and 10 stone instead of raw ore.
+Build a furnace and a forge anvil from the build palette (`structures.json:structures`). The anvil takes ingots, not
+raw ore.
 
 ## The furnace
 
 - **Ore slot**: one stack of a smeltable item. The furnace smelts it one ingot at a time.
 - **Fuel slot**: one stack of fuel. When a smelt starts, the furnace burns whole fuel units until it has enough
-  charge. The flame meter shows the charge that is burned but not yet spent, and drains over each smelt. Every fuel,
-  coal included, is only fuel: no recipe takes it as an ingredient.
+  charge. The flame meter shows the charge that is burned but not yet spent, and drains over each smelt. What lies in the
+  fuel slot only burns: no smelt, steel included, needs coal as an ingredient.
 - **Ingot slot**: the furnace adds each finished ingot here. When the slot holds another item, or one more ingot would
   pass the stack size, the furnace pauses. It loses nothing and resumes when you take the ingots.
 - **Lit**: a furnace is lit while it smelts. It glows and lights its surroundings for everyone nearby. It goes out when
@@ -39,37 +39,35 @@ and use it, and anybody else is refused. A village furnace, or one nobody owns, 
 In the window, click a bag item to load it into the slot it belongs in (ore on top, fuel below), drag it onto a slot,
 or click a furnace slot to take the stack back into the bag.
 
-Each slot of the window says what it takes when the pointer is on it. When a cold furnace cannot work it says why (nothing to smelt, out of fuel, ingot
+An empty ore or fuel slot says what it takes when the pointer is on it. When a cold furnace cannot work it says why (nothing to smelt, out of fuel, ingot
 slot full or holding other ingots), and a transfer that cannot happen says why instead of doing nothing.
 
 ## Fuel
 
-Fuel is counted in **fuel units**. Each ingot burns a number of units that grows with the ore's tier, so one coal (8 units)
-lasts 8 copper ingots but only 2 starfall ingots. The flame meter drains by that amount over each smelt.
-
-| Fuel | Fuel units per item |
-| :--- | ---: |
-| Wood plank | 1 |
-| Wood log | 2 |
-| Charcoal (smelted from 1 wood log in 4 s) | 6 |
-| Coal | 8 |
+Fuel is counted in **fuel units**. Each ingot burns a number of units that grows with the ore's tier, so one coal lasts
+for many copper ingots but only a few starfall ingots. The flame meter drains by that amount over each smelt. Wood and
+coal are fuel, and charcoal, smelted from a log, is better than the log it came from
+(`recipes.json:fuels`).
 
 ## Ore ladder
 
-One metal per gear tier. Every smelt turns **1 ore into 1 ingot**. Higher tiers take longer and burn more fuel (both are data: `smeltSeconds` and `fuelSmelts` in `recipes.json`).
+One metal per gear tier: copper, iron, steel (a furnace alloy of iron), silverthorn, emberite and starfall. Every smelt
+turns one ore into one ingot. Higher tiers take longer and burn more fuel (`smeltSeconds` and `fuelSmelts` in
+`recipes.json`), and their veins need a better pickaxe. Later metals grow in harsher lands, and starfall only far from
+the origin. Gold ore smelts into gold ingots for jewellery and accessories, which sell well. Crude iron from monsters
+smelts into iron.
 
-| Tier | Ore → Ingot | Time per ingot | Fuel units per ingot | Vein | Where it spawns | Pickaxe tier |
-| :---: | :--- | ---: | ---: | :--- | :--- | :---: |
-| 1 | copper ore → copper ingot | 5 s | 1 | Copper Vein | Lush Plains, Red Mesa, Jungle, Savanna, Blossom Woods | 1 (wood pickaxe) |
-| 2 | iron ore → iron ingot | 8 s | 1 | Iron Vein | Ancient Forest, Misty Swamp, Red Mesa, Savanna | 2 (stone pickaxe) |
-| 3 | iron ingot → steel ingot | 14 s | 2 | — (furnace alloy) | — | — |
-| 4 | silverthorn ore → silverthorn ingot | 18 s | 2 | Silverthorn Vein | Frozen Tundra, Alpine Peaks | 3 (crystal pickaxe) |
-| 5 | emberite ore → emberite ingot | 24 s | 3 | Emberite Vein | Volcanic Ashland, Red Mesa | 4 (silverthorn pickaxe) |
-| 6 | starfall ore → starfall ingot | 32 s | 4 | Starfall Vein | Any land biome, 2500+ tiles from the origin, rare | 5 (emberite pickaxe) |
-| — | gold ore → gold ingot | 12 s | 2 | Gold Vein (also a 15 % rough gem bonus) | Dune Desert, Red Mesa, Volcanic Ashland | 3 (crystal pickaxe) |
-| — | crude iron → iron ingot | 8 s | 1 | (monster drop) | — | — |
+| Tier | Ore → Ingot | Vein | Where it spawns | Pickaxe tier |
+| :---: | :--- | :--- | :--- | :---: |
+| 1 | copper ore → copper ingot | Copper Vein | Lush Plains, Red Mesa, Jungle, Savanna, Blossom Woods | 1 (wood pickaxe) |
+| 2 | iron ore → iron ingot | Iron Vein | Ancient Forest, Misty Swamp, Red Mesa, Savanna | 2 (stone pickaxe) |
+| 3 | iron ingot → steel ingot | — (furnace alloy) | — | — |
+| 4 | silverthorn ore → silverthorn ingot | Silverthorn Vein | Frozen Tundra, Alpine Peaks | 3 (crystal pickaxe) |
+| 5 | emberite ore → emberite ingot | Emberite Vein | Volcanic Ashland, Red Mesa | 4 (silverthorn pickaxe) |
+| 6 | starfall ore → starfall ingot | Starfall Vein | Any land biome, beyond `BiomePropResolver.StarfallBandTiles` from the origin, rare | 5 (emberite pickaxe) |
+| — | gold ore → gold ingot | Gold Vein (sometimes a rough gem too, `props.json`) | Dune Desert, Red Mesa, Volcanic Ashland | 3 (crystal pickaxe) |
 
-Gold ingots go into jewellery and accessories (the blood amulet), and they sell well.
+Caves hold veins too, picked by the danger tier of the cave rather than by biome (`CavernPropPopulator`).
 
 ## Data
 
