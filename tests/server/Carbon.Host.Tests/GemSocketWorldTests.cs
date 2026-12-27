@@ -74,6 +74,23 @@ public sealed class GemSocketWorldTests
     }
 
     [Fact]
+    public async Task SocketingACitrine_RaisesWhatTheWearersKillsPay_FromThatTickOn()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        uint citrine = f.Economy.ItemRules.Gems.ItemOf(Gem.Of(GemKind.Citrine, 3));
+        CharacterRecord smith = await f.CreateAsync("Hunter", gold: 10_000, (SwordSlot, f.Saber()), (GemSlot, new ItemSlot(citrine, 1))).ConfigureAwait(true);
+        f.World.TryEnterWorld(Player, smith).Status.Should().Be(OpStatus.Ok);
+        f.World.Players.TryGetByConnection(Player, out PlayerState? hunter).Should().BeTrue();
+        hunter!.KillGains.IsEmpty.Should().BeTrue();
+
+        f.World.TrySocketItem(Player, SocketAction.Insert, SwordSlot, 0, GemSlot).Status.Should().Be(OpStatus.Ok);
+        f.World.StepFixedTick();
+
+        hunter.KillGains.PowerPercent.Should().Be(6f);
+        hunter.KillGains.PotentialPercent.Should().Be(0f);
+    }
+
+    [Fact]
     public async Task Socketing_WithoutAForgeInReach_IsRefusedAndChangesNothing()
     {
         using Fixture f = await Fixture.CreateAsync(forge: false).ConfigureAwait(true);

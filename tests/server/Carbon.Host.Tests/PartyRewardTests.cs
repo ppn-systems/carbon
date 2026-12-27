@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Currency;
+using Carbon.Items.Sockets;
 using FluentAssertions;
 using Xunit;
 
@@ -217,5 +218,60 @@ public sealed class PartyRewardTests
         game.PickUpGold(party[0], 100L);
 
         party.Select((c, i) => game.Game.Player(c).Wallet.Gold - before[i]).Should().Equal(34L, 33L, 33L, 0L);
+    }
+
+    [Fact]
+    public async Task Kill_InAParty_RaisesOnlyTheWearersOwnShare_ByTheirGems()
+    {
+        using PartyFixture game = await PartyFixture.CreateAsync();
+        ulong[] party = await game.PartyAsync("An", "Binh");
+        Wear(game, party[0], (GemStat.PowerGainPercent, 10f), (GemStat.PotentialGainPercent, 20f));
+        ulong[] power = [.. party.Select(c => Power(game, c))];
+        ulong[] potential = [.. party.Select(c => Potential(game, c))];
+
+        game.Kill(party[0], Reward);
+
+        party.Select((c, i) => Power(game, c) - power[i]).Should().Equal(605UL, 550UL);
+        party.Select((c, i) => Potential(game, c) - potential[i]).Should().Equal(660UL, 550UL);
+    }
+
+    [Fact]
+    public async Task GoldPile_RaisesEachTakersPart_ByTheirOwnPearls()
+    {
+        using PartyFixture game = await PartyFixture.CreateAsync();
+        ulong[] party = await game.PartyAsync("An", "Binh");
+        Wear(game, party[1], (GemStat.GoldGainPercent, 20f));
+        long[] before = [.. party.Select(c => game.Game.Player(c).Wallet.Gold)];
+
+        game.PickUpGold(party[0], 100L);
+
+        party.Select((c, i) => game.Game.Player(c).Wallet.Gold - before[i]).Should().Equal(50L, 60L);
+    }
+
+    [Fact]
+    public async Task GoldPile_OfALonePlayer_IsRaisedByTheirPearls_AndKeepsWhatIsLeftOfACoin()
+    {
+        using PartyFixture game = await PartyFixture.CreateAsync();
+        ulong lone = await game.EnterAsync("Alone");
+        Wear(game, lone, (GemStat.GoldGainPercent, 3f));
+        long before = game.Game.Player(lone).Wallet.Gold;
+
+        for (int i = 0; i < 4; i++)
+        {
+            game.PickUpGold(lone, 25L);
+        }
+
+        (game.Game.Player(lone).Wallet.Gold - before).Should().Be(103L, "3% of a hundred coins, a quarter at a time");
+    }
+
+    private static void Wear(PartyFixture game, ulong connection, params (GemStat Stat, float Percent)[] gains)
+    {
+        GemBonus bonus = default;
+        foreach ((GemStat stat, float percent) in gains)
+        {
+            bonus.Add(stat, percent);
+        }
+
+        game.Game.Player(connection).KillGains.Follow(in bonus);
     }
 }
