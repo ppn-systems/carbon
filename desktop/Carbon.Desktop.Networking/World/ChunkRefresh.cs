@@ -73,6 +73,12 @@ internal sealed class ChunkRefresh(ReplicatedWorld world)
                 _world.Changed.QueueMeshesAround(x, y, 1);
             }
 
+            // A floor being laid under a piece is baked beneath it.
+            if (FloorSitesUnderPieces.StageAt(world, x, y) != FloorSitesUnderPieces.StageOf(world, in sent, site))
+            {
+                _world.Changed.QueueMeshesAround(x, y, 1);
+            }
+
             TileDrawing before = TileDrawing.Read(world, x, y);
             TileDrawing after = TileDrawing.Of(has, in sent, in record);
             if (before.LooksAs(in after) && world.Buildings.Roofs.IsNoRoofAt(x, y) == delta.Buildings.NoRoofTiles.Contains(index))
