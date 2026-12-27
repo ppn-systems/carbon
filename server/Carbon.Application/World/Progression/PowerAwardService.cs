@@ -34,7 +34,7 @@ internal sealed class PowerAwardService
     /// the world lock.
     /// </summary>
     public void GrantKill(PlayerState state, ulong amount) =>
-        this.Add(state, state.KillGains.Power(amount), state.KillGains.Potential(amount));
+        this.Add(state, state.Gains.Power(amount), state.Gains.Potential(amount));
 
     private void Add(PlayerState state, ulong power, ulong potential)
     {

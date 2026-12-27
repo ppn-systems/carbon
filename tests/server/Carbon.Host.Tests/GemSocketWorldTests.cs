@@ -81,13 +81,13 @@ public sealed class GemSocketWorldTests
         CharacterRecord smith = await f.CreateAsync("Hunter", gold: 10_000, (SwordSlot, f.Saber()), (GemSlot, new ItemSlot(citrine, 1))).ConfigureAwait(true);
         f.World.TryEnterWorld(Player, smith).Status.Should().Be(OpStatus.Ok);
         f.World.Players.TryGetByConnection(Player, out PlayerState? hunter).Should().BeTrue();
-        hunter!.KillGains.IsEmpty.Should().BeTrue();
+        hunter!.Gains.Current.IsEmpty.Should().BeTrue();
 
         f.World.TrySocketItem(Player, SocketAction.Insert, SwordSlot, 0, GemSlot).Status.Should().Be(OpStatus.Ok);
         f.World.StepFixedTick();
 
-        hunter.KillGains.PowerPercent.Should().Be(6f);
-        hunter.KillGains.PotentialPercent.Should().Be(0f);
+        hunter.Gains.Current.PowerPercent.Should().Be(6f);
+        hunter.Gains.Current.PotentialPercent.Should().Be(0f);
     }
 
     [Fact]

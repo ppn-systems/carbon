@@ -7,7 +7,6 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Loot;
-using Carbon.Progression.Rewards;
 
 namespace Carbon.Application.World.Loot;
 
@@ -48,18 +47,16 @@ internal sealed class WalletPickup
     {
         ArgumentNullException.ThrowIfNull(state);
         GroundDrop pile = located.Drop;
-        // A monster's gold is split first, then each who takes a part adds what their own pearls give (ADR-198). The
-        // carry of the gems is kept only when the wallet takes the gold.
-        KillGains gains = state.KillGains;
-        long credit = pile.Currency == CurrencyKind.Gold && pile.CreditReason == CurrencyReason.MonsterLoot
-            ? gains.Gold(_gold.ShareLocked(state, located.Position, pile.CurrencyAmount))
-            : pile.CurrencyAmount;
-        if (!state.Wallet.TryCredit(pile.Currency, credit, pile.CreditReason, _clock.CurrentTick).IsOk)
+        // A monster's gold is split first, then each who takes a part adds what their own pearls give (ADR-198).
+        bool taken = pile.Currency == CurrencyKind.Gold && pile.CreditReason == CurrencyReason.MonsterLoot
+            ? state.Gains.TryCreditGold(
+                state.Wallet, _gold.ShareLocked(state, located.Position, pile.CurrencyAmount), pile.CreditReason, _clock.CurrentTick)
+            : state.Wallet.TryCredit(pile.Currency, pile.CurrencyAmount, pile.CreditReason, _clock.CurrentTick).IsOk;
+        if (!taken)
         {
             return false;
         }
 
-        state.KillGains = gains;
         _replicator.StageWallet(state);
         _changes.MarkDirty(state, inventoryChanged: true); // the new balance is saved with the character (ADR-012 D2)
         _book.Take(in located, 0);

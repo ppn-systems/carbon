@@ -19,7 +19,7 @@ vàng. Mã vật phẩm của ngọc lại được tính từ một mã đầu 
 | Thạch anh cam (`citrine`) | SM từ hạ quái +3 / 4,5 / 6 % | SM từ hạ quái +1 / 1,5 / 2,5 % |
 | Hải ngọc (`aquamarine`) | TN từ hạ quái +4 / 6 / 8 % | TN từ hạ quái +1,5 / 2,5 / 3,5 % |
 | Trân châu (`pearl`) | Vàng từ hạ quái +3 / 4,5 / 6 % | Vàng từ hạ quái +1 / 1,5 / 2,5 % |
-| Thạch lựu (`garnet`) | Tỉ lệ gây chảy máu +0,04 / 0,07 / 0,1 % | Bỏng ngắn hơn 2 / 3 / 4 % |
+| Thạch lựu (`garnet`) | Sát thương chí mạng +4 / 6 / 8 % | Bỏng ngắn hơn 2 / 3 / 4 % |
 | Tùng thạch (`turquoise`) | Thể lực mỗi đòn −1 / 1,5 / 2 % | Tốc độ chạy +0,3 / 0,5 / 0,7 % |
 | Cẩm thạch (`jade`) | Hồi máu +2 / 3 / 4 % | Độc ngắn hơn 2 / 3 / 4 % |
 | Mã não đen (`onyx`) | Hao mòn vũ khí −3 / 4,5 / 6 % | Băng giá và làm chậm ngắn hơn 2 / 3 / 4 % |
@@ -33,12 +33,17 @@ vàng. Mã vật phẩm của ngọc lại được tính từ một mã đầu 
 - **D4 — Thưởng hạ quái.** Ngọc SM, TN, vàng chỉ tăng phần của chính người đeo, sau khi nhóm đã chia, mỗi loại theo tỉ
   lệ riêng. SM và TN tính khi trả thưởng hạ quái (kể cả phần của trùm thế giới, vì đó cũng là hạ quái). Vàng tính khi
   **nhặt** đống vàng của quái, theo ngọc của từng người được chia. Nhiệm vụ, chế tạo, thu hoạch và quyền quản trị không
-  đổi. Phần lẻ được **cộng dồn sang lần sau** (đơn vị một phần vạn), nên không mất và không làm tròn lên.
+  đổi. Phần lẻ được **cộng dồn sang lần sau** (đơn vị một phần vạn), nên không mất và không làm tròn lên. Phần dồn
+  chỉ giữ trong lúc người chơi trực tuyến (thoát ra mất chưa tới một đơn vị). Gần trần vàng, khi ví chứa được phần gốc
+  nhưng không chứa được phần thêm, người chơi nhận phần gốc: ngọc không bao giờ làm một đống vàng bị từ chối.
 - **D5 — Không trần.** Cả ba không có giới hạn. Một bộ cắm toàn một loại (2 lỗ vũ khí, 8 lỗ giáp cấp 3) được: thạch anh
   cam **+32 % SM**, hải ngọc **+44 % TN**, trân châu **+32 % vàng**.
-- **D6 — Trần 8 % giữ nguyên.** Trị số chiến đấu nhường cho trần của ADR-093 D5 với cả mười hai loại. Chảy máu lấy một
-  phần máu tối đa mỗi giây (`status_effects.json`), nên tỉ lệ 1 / 1,5 / 2 % dự kiến cho tốc độ hạ quái tới +87,7 %.
-  Thạch lựu vì vậy còn 0,04 / 0,07 / 0,1 %. Mô phỏng nay tính chảy máu của ngọc (trung bình số tầng duy trì, là cận trên).
+- **D6 — Trần 8 % giữ nguyên.** Trị số chiến đấu nhường cho trần của ADR-093 D5. Mô phỏng cân bằng **chỉ đo** sát
+  thương, tốc độ đánh, tỉ lệ và sát thương chí mạng, sát thương kết liễu, phản đòn, máu tối đa và giáp. Các chỉ số còn
+  lại (mana, hồi thể lực, hồi máu, thể lực mỗi đòn, tốc độ chạy, ba loại giảm hiệu ứng, hao mòn) không nằm trong phép đo;
+  mỗi chỉ số có một **giới hạn riêng** cho một bộ cắm đầy trong `GemBalanceTests`. Thạch lựu trong vũ khí cho sát
+  thương chí mạng thay cho chảy máu: chảy máu lấy một phần máu tối đa mỗi giây, nên trị số đủ thấy thì phá trần, còn trị
+  số giữ được trần thì không ai cảm nhận được.
 
 ## Measured
 
@@ -50,8 +55,6 @@ vàng. Mã vật phẩm của ngọc lại được tính từ một mã đầu 
 | 4 | 5 | +4,1 / +3,6 % | +3,6 / +3,6 % | +4,1 / +3,7 % | +3,6 / +3,6 % |
 | 5 | 10 | +7,6 / +6,8 % | +7,2 / +7,2 % | +7,7 / +6,9 % | +7,2 / +7,2 % |
 | 6 | 10 | +7,3 / +6,6 % | +7,2 / +7,2 % | +7,3 / +6,6 % | +7,2 / +7,2 % |
-
-Hồi máu (ngoài giao tranh) và các loại giảm thời gian hiệu ứng không nằm trong phép đo này.
 
 **Giờ lên cảnh giới** đã chấm (ADR-186) là của người không đeo ngọc này và không đổi. Để tham khảo, với thạch anh cam đầy
 đủ, giờ từ `realms.csv` chia cho 1,32 (cận dưới, vì các chặng đầu chưa đủ lỗ): cảnh giới 9 từ 819 còn khoảng 620 giờ,
@@ -65,7 +68,7 @@ cảnh giới 10 từ 1 540 còn 1 167, cảnh giới 11 từ 2 419 còn 1 832, 
 - **Trần cho SM, TN, vàng.** Bỏ: chủ dự án muốn người cắm đủ được hưởng đủ.
 - **Áp vàng lúc quái chết.** Bỏ: đống vàng chưa có chủ cuối cùng, và nhóm chia lúc nhặt.
 - **Làm tròn mỗi lần.** Bỏ: thưởng nhỏ sẽ mất hẳn hoặc bị thổi phồng.
-- **Giới hạn riêng cho chảy máu của ngọc.** Bỏ: thêm một quy tắc mới, trong khi trị số đã đủ giữ trần.
+- **Chảy máu trong vũ khí.** Bỏ: 1–2 % cho tốc độ hạ quái tới +87,7 %, còn 0,04–0,1 % thì hiển thị thành +0,0 %.
 
 ## Consequences
 

@@ -49,8 +49,8 @@ public sealed class GemReachTests
             GemStat.PowerGainPercent or GemStat.PotentialGainPercent or GemStat.GoldGainPercent => Paid * value * 0.01f,
             GemStat.DurabilityLossPercent => Loss * value * 0.01f,
             GemStat.DamagePercent or GemStat.MaxHealthPercent or GemStat.MaxManaPercent or GemStat.AttackSpeedPercent or
-                GemStat.CritChancePercent or GemStat.MoveSpeedPercent or GemStat.HealthRegenPercent => value * 0.01f,
-            GemStat.StaminaRegenPercent or GemStat.ThornsPercent or GemStat.ExecuteDamagePercent or GemStat.BleedChancePercent or
+                GemStat.CritChancePercent or GemStat.CritDamagePercent or GemStat.MoveSpeedPercent or GemStat.HealthRegenPercent => value * 0.01f,
+            GemStat.StaminaRegenPercent or GemStat.ThornsPercent or GemStat.ExecuteDamagePercent or
                 GemStat.StaminaCostPercent or GemStat.PoisonWardPercent or GemStat.BurnWardPercent or GemStat.FrostWardPercent => value,
             GemStat.None or _ => throw new InvalidOperationException("A gem without a stat."),
         };
@@ -92,13 +92,13 @@ public sealed class GemReachTests
             GemStat.MaxManaPercent => gear.MaxManaBonus,
             GemStat.AttackSpeedPercent => gear.AttackSpeed,
             GemStat.CritChancePercent => gear.CritChance,
+            GemStat.CritDamagePercent => gear.CritDamage,
             GemStat.ArmorPercent => gear.Defense,
             GemStat.MoveSpeedPercent => gear.MoveSpeed,
             GemStat.HealthRegenPercent => gear.HealthRegenBonus,
             GemStat.StaminaRegenPercent => profile[EnchantEffect.StaminaRegenPercent],
             GemStat.ThornsPercent => profile[EnchantEffect.ThornsPercent],
             GemStat.ExecuteDamagePercent => profile[EnchantEffect.ExecuteDamagePercent],
-            GemStat.BleedChancePercent => profile[EnchantEffect.BleedChancePercent],
             GemStat.StaminaCostPercent => profile[EnchantEffect.StaminaCostPercent],
             GemStat.PoisonWardPercent => profile[EnchantEffect.PoisonWardPercent],
             GemStat.BurnWardPercent => profile[EnchantEffect.BurnWardPercent],

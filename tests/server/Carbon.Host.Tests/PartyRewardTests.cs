@@ -5,6 +5,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Currency;
 using Carbon.Items.Sockets;
@@ -264,6 +265,22 @@ public sealed class PartyRewardTests
         (game.Game.Player(lone).Wallet.Gold - before).Should().Be(103L, "3% of a hundred coins, a quarter at a time");
     }
 
+    [Fact]
+    public void AWalletWithRoomForTheShareOnly_TakesTheShare_WithoutThePearlsAddition()
+    {
+        GearGains gains = new();
+        GemBonus bonus = default;
+        bonus.Add(GemStat.GoldGainPercent, 50f);
+        gains.Follow(in bonus);
+        Wallet wallet = new(1UL, goldCap: 100L);
+
+        gains.TryCreditGold(wallet, 80L, CurrencyReason.MonsterLoot, 0UL).Should().BeTrue("the pile fits without the pearls");
+
+        wallet.Gold.Should().Be(80L);
+        gains.TryCreditGold(wallet, 30L, CurrencyReason.MonsterLoot, 0UL).Should().BeFalse("not even the share fits");
+        wallet.Gold.Should().Be(80L);
+    }
+
     private static void Wear(PartyFixture game, ulong connection, params (GemStat Stat, float Percent)[] gains)
     {
         GemBonus bonus = default;
@@ -272,6 +289,6 @@ public sealed class PartyRewardTests
             bonus.Add(stat, percent);
         }
 
-        game.Game.Player(connection).KillGains.Follow(in bonus);
+        game.Game.Player(connection).Gains.Follow(in bonus);
     }
 }

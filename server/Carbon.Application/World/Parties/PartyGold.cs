@@ -5,7 +5,6 @@ using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Economy.Currency;
-using Carbon.Progression.Rewards;
 
 namespace Carbon.Application.World.Parties;
 
@@ -27,8 +26,7 @@ internal sealed class PartyGold(PartyNearby nearby, ICharacterChanges characters
 
         long part = amount / share.Count;
         long kept = amount;
-        KillGains whole = picker.KillGains;
-        if (part <= 0L || !picker.Wallet.CanReceive(CurrencyKind.Gold, whole.Gold(amount)))
+        if (part <= 0L || !picker.Wallet.CanReceive(CurrencyKind.Gold, amount))
         {
             return amount;
         }
@@ -41,13 +39,11 @@ internal sealed class PartyGold(PartyNearby nearby, ICharacterChanges characters
                 continue;
             }
 
-            KillGains gains = member.KillGains;
-            if (!member.Wallet.TryCredit(CurrencyKind.Gold, gains.Gold(part), CurrencyReason.PartyShare, clock.CurrentTick).IsOk)
+            if (!member.Gains.TryCreditGold(member.Wallet, part, CurrencyReason.PartyShare, clock.CurrentTick))
             {
                 continue;
             }
 
-            member.KillGains = gains;
             kept -= part;
             characters.MarkDirty(member, inventoryChanged: true);
             replicator.StageWallet(member);

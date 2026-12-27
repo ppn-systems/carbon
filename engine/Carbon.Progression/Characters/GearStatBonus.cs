@@ -22,6 +22,9 @@ public readonly record struct GearStatBonus(float MaxHealth, float MaxMana, floa
     /// <summary>Gets the weapon and skill damage added by set bonuses, as a fraction.</summary>
     public float DamageBonus { get; init; }
 
+    /// <summary>Gets the critical damage added by gems (ADR-198), as a fraction of a blow.</summary>
+    public float CritDamage { get; init; }
+
     /// <summary>Gets the health regeneration added by gems (ADR-198), as a fraction.</summary>
     public float HealthRegenBonus { get; init; }
 }

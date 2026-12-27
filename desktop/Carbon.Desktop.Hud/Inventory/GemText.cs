@@ -55,7 +55,7 @@ internal static class GemText
             GemStat.PowerGainPercent => "gem.stat.power_gain",
             GemStat.PotentialGainPercent => "gem.stat.potential_gain",
             GemStat.GoldGainPercent => "gem.stat.gold_gain",
-            GemStat.BleedChancePercent => "gem.stat.bleed",
+            GemStat.CritDamagePercent => "gem.stat.crit_damage",
             GemStat.BurnWardPercent => "gem.stat.burn_ward",
             GemStat.StaminaCostPercent => "gem.stat.stamina_cost",
             GemStat.MoveSpeedPercent => "gem.stat.move_speed",

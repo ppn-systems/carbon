@@ -110,7 +110,6 @@ public struct EnchantProfile
         profile.Add(EnchantEffect.StaminaRegenPercent, gems[GemStat.StaminaRegenPercent]);
         profile.Add(EnchantEffect.ThornsPercent, gems[GemStat.ThornsPercent]);
         profile.Add(EnchantEffect.ExecuteDamagePercent, gems[GemStat.ExecuteDamagePercent]);
-        profile.Add(EnchantEffect.BleedChancePercent, gems[GemStat.BleedChancePercent]);
         profile.Add(EnchantEffect.StaminaCostPercent, gems[GemStat.StaminaCostPercent]);
         profile.Add(EnchantEffect.PoisonWardPercent, gems[GemStat.PoisonWardPercent]);
         profile.Add(EnchantEffect.BurnWardPercent, gems[GemStat.BurnWardPercent]);

@@ -82,6 +82,7 @@ public static class CharacterStatCalculator
         acc.Defense += gear.Defense;
         acc.MagicResist += gear.Defense * config.ArmorMagicResistFraction;
         acc.CritChance += gear.CritChance;
+        acc.CritDamage += gear.CritDamage;
         acc.AttackSpeed += gear.AttackSpeed;
         acc.MoveSpeed += gear.MoveSpeed;
         acc.MaxHealth *= 1f + gear.MaxHealthBonus;
@@ -170,6 +171,7 @@ public static class CharacterStatCalculator
             MaxHealthBonus = (sets.MaxHealthPercent + gems[GemStat.MaxHealthPercent]) * 0.01f,
             MaxManaBonus = (sets.MaxManaPercent + gems[GemStat.MaxManaPercent]) * 0.01f,
             DamageBonus = (sets.DamagePercent + gems[GemStat.DamagePercent]) * 0.01f,
+            CritDamage = gems[GemStat.CritDamagePercent] * 0.01f,
             HealthRegenBonus = gems[GemStat.HealthRegenPercent] * 0.01f,
         };
     }

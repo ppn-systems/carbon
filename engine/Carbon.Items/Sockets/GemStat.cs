@@ -44,8 +44,8 @@ public enum GemStat : byte
     /// <summary>Gold the wearer takes from what kills drop.</summary>
     GoldGainPercent,
 
-    /// <summary>Chance a weapon hit applies the existing <c>bleeding</c> status.</summary>
-    BleedChancePercent,
+    /// <summary>Critical damage, in percent points.</summary>
+    CritDamagePercent,
 
     /// <summary>Shorter <c>burning</c> on the wearer.</summary>
     BurnWardPercent,
