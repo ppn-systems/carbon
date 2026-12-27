@@ -39,7 +39,7 @@ and use it, and anybody else is refused. A village furnace, or one nobody owns, 
 In the window, click a bag item to load it into the slot it belongs in (ore on top, fuel below), drag it onto a slot,
 or click a furnace slot to take the stack back into the bag.
 
-Each slot of the window says what it takes when the pointer is on it. When a cold furnace cannot work it says why (nothing to smelt, out of fuel, ingot
+An empty ore or fuel slot says what it takes when the pointer is on it. When a cold furnace cannot work it says why (nothing to smelt, out of fuel, ingot
 slot full or holding other ingots), and a transfer that cannot happen says why instead of doing nothing.
 
 ## Fuel
@@ -66,6 +66,8 @@ smelts into iron.
 | 5 | emberite ore → emberite ingot | Emberite Vein | Volcanic Ashland, Red Mesa | 4 (silverthorn pickaxe) |
 | 6 | starfall ore → starfall ingot | Starfall Vein | Any land biome, beyond `BiomePropResolver.StarfallBandTiles` from the origin, rare | 5 (emberite pickaxe) |
 | — | gold ore → gold ingot | Gold Vein (sometimes a rough gem too, `props.json`) | Dune Desert, Red Mesa, Volcanic Ashland | 3 (crystal pickaxe) |
+
+Caves hold veins too, picked by the danger tier of the cave rather than by biome (`CavernPropPopulator`).
 
 ## Data
 

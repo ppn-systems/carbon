@@ -30,21 +30,23 @@ it, not where the drop ends: a species without an upper end rolls its table at e
 Everything thrown to the ground (kills and their bonus rolls, defence rewards, treasure, maps, festival tokens, death gold and a stack thrown out of a bag) lies only where one could step from the place it is thrown from; otherwise it lies at that place.
 
 1. **Guaranteed** entries matching `[minLevel, maxLevel]`.
-2. **Weighted** draws (`rolls`, plus `eliteExtraRolls` or `bossExtraRolls`, plus rank bonus rolls) against eligible entries and `nothingWeight`.
+2. **Weighted** draws (`rolls`, plus `eliteExtraRolls` or `bossExtraRolls`) against eligible entries and `nothingWeight`.
 3. **Gold** (numbers in `economy.json:gold`):
    ```
    mean(level) = round(goldBase × level^levelExponent)       (≥ 1 if goldBase > 0)
-   multiplier  = eliteMultiplier or bossMultiplier, × distance bonus, × lowLevelMultiplierPercent if trivial
+   multiplier  = eliteMultiplier or bossMultiplier, × lowLevelMultiplierPercent if trivial
    gold        = mean × multiplier × a random spread of variancePercent
    ```
-   A normal monster drops gold only part of the time (`dropChancePercent`), an elite or a boss always. In a [party](../social/party.md), monster gold is split at pickup among the members near the pile.
+   A normal monster drops gold only part of the time (`dropChancePercent`), an elite or a boss always unless the kill is trivial. In a [party](../social/party.md), monster gold is split at pickup among the members near the pile.
 4. **Diamonds** (numbers in `economy.json:diamond`):
    ```
    ppm(level) = diamondBasePpm × (100 + levelBonusPercentPerLevel × level) / 100
-   chance     = ppm × eliteMultiplier or bossMultiplier, × distance bonus, at most maxChancePpm, 0 if trivial
+   chance     = ppm × eliteMultiplier or bossMultiplier, at most maxChancePpm, 0 if trivial
    ```
    - **Soft pity (`LootPityState`)**: after `economy.json:diamond.pity.softStartKills` dry kills the chance rises with each kill; a Diamond is certain at `economy.json:diamond.pity.hardCapKills`.
    - **Diamond sinks**: In-place revive ([ADR-031](../adr/ADR-031-player-death-state-respawn-and-gold-drop.md)), the World chat fee for each sent line ([ADR-058](../adr/ADR-058-chat.md)), the Skill Tome Shop (`scroll_merchant`, including `marrow_cleansing_elixir` via `diamondPrice`, [ADR-081](../adr/ADR-081-tier-weapon-wear-band-upgrade-income-and-potential-respec.md)), and finishing a timed skill training at once (`SkillTrainingOp.SkipWithDiamonds`, [ADR-080](../adr/ADR-080-power-potential-progression-and-timed-skill-mastery.md)).
+
+A bonus roll, from a monster's rank (`spawning.json:ranks`) or a Blood Moon (`spawning.json:bloodMoon.bonusLootRolls`), runs these steps again for the same kill. The config and the code also hold a distance bonus (`economy.json:gold.distanceBonusPercentPerTier`, `economy.json:diamond.distanceBonusPercentPerTier`), but no kill passes a distance tier, so it never applies.
 
 **Fishing** is a second source of food and a small one of gold: fish come out of the water, not from a loot table, and selling them stays under half of hunting gold from the stage where a hero can come by the rod ([fishing.md](../world/fishing.md), [ADR-083](../adr/ADR-083-fishing.md)).
 
@@ -69,7 +71,7 @@ A piece is only a little stronger than the best crafted one of its tier and kind
 ## 4. Crafting & Smelting (`Carbon.Items.Crafting`)
 
 Instant server-side craft on the world tick (`BagCraft.CraftLocked` → `CraftingCheckout.TryCraft`):
-- **Stations**: `none` (hand), `workbench`, `forge` (anvil / blacksmith), `stove` (or campfire), `alchemy` (Alchemy Bench / Shrine Keeper; the client names the station after the bench and adds the keeper only where a brew is blocked). Reach: `InteractionReach.Station`, with no rock, wall, door or step in height between ([ADR-174](../adr/ADR-174-what-the-hand-reaches.md)).
+- **Stations**: `none` (hand), `workbench`, `forge` (anvil / blacksmith), `stove` (or campfire or cooking pot), `alchemy` (Alchemy Bench / Shrine Keeper; the client names the station after the bench and adds the keeper only where a brew is blocked). Reach: `InteractionReach.Station` to a built station, with no rock, wall, door or step in height between ([ADR-174](../adr/ADR-174-what-the-hand-reaches.md)); `InteractionReach.TalkPx` to a smith or keeper who serves it.
 - **No player level lock ([ADR-080](../adr/ADR-080-power-potential-progression-and-timed-skill-mastery.md))**: Any player with the station, materials, and fee can craft and equip any tier; `unlockLevel` / `requiredLevel` serve solely as tier-band metadata.
 - **Multi-output**: `outputs[0]` primary + optional byproducts.
 - **Plain goods only**: ingredients, fees and materials are counted and taken from plain slots, those without a forge level, enchantment, gem or identity of their own (`ItemSlot.IsPlain`). The order of the slots does not matter.
@@ -104,7 +106,7 @@ Seasonal event tokens are a separate, non-gold currency: they drop from same-sta
 
 ## 6. Gear Tiers, Stat Curve & Grind Targets
 
-`GearEconomyTests` (`GearGrindModel`) enforces rising tier budgets (`2 × DEF + 0.5 × (HP + MP)`), rare catalysts on the top tiers, and the farming hours of each tier's kit. The sets, weapons and accessories and their stats are in `items.json`, their materials in `recipes.json`, and the measured hours in [the balance report](../balance/balance-report.md). Every accessory gives defence, health, mana or light (`EveryShippedAccessory_GivesDefenceHealthManaOrLight`).
+`GearEconomyTests` (`GearGrindModel`) enforces rising tier budgets (`GearGrindModel.StatBudget`, which weighs defence above health and mana), rare catalysts on the top tiers, and the farming hours of each tier's kit. The sets, weapons and accessories and their stats are in `items.json`, their materials in `recipes.json`, and the measured hours in [the balance report](../balance/balance-report.md). Every accessory gives defence, health, mana or light (`EveryShippedAccessory_GivesDefenceHealthManaOrLight`).
 
 **Material reachability & sinks**: `Loot_EveryDroppedResource_HasTwoRecipeUses` and `Loot_EveryDroppedResource_IsSellableToATrader` verify that every dropped resource feeds at least two crafting/alchemy recipes (including late-game alchemy transmutations for capped biome reagents) and sells to a tagged village trader (`traders.json`). End-to-end lifetime material consumption is tracked in [`docs/balance/materials.csv`](../balance/materials.csv).
 

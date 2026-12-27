@@ -1,8 +1,8 @@
 # Enchanting
 
 Server-authoritative per-item enchantments at a Forge Anvil or Master Blacksmith ([ADR-052](../adr/ADR-052-enchanting.md)).
-Each use of the **Enchant** tab of the forge window (`GameAction.Forge`) spends one Enchanting Scroll and gold and adds **exactly one**
-random line with a random rank (I-V). Rules live in [`resources/config/enchantments.json`](../../resources/config/enchantments.json)
+Each enchant on the **Enchant** tab of the forge window (`GameAction.Forge`) spends one Enchanting Scroll and gold and adds **exactly one**
+random line with a random rank. Rules live in [`resources/config/enchantments.json`](../../resources/config/enchantments.json)
 (synced to clients). Enchanting is a separate axis from [Forge enhancement](enhancement.md): small utility and
 conditional lines, never another big flat multiplier.
 
@@ -28,11 +28,11 @@ conditional lines, never another big flat multiplier.
 - A **Reroll Scroll** (`reroll_scroll`) re-rolls the rank of one chosen line (`enchantments.json:services.rerollWeights`).
 
 Scrolls and **Arcane Dust** (`arcane_dust`) come from alchemy (`recipes.json`), drops (`loot.json`) and the wandering
-trader (`traders.json`); the stronger scrolls are never sold. The Gatherer's Luck tool line also finds dust.
+trader (`traders.json`); the stronger scrolls are never sold. Treasure maps, the lucky wheel and the tower also give scrolls. The Gatherer's Luck tool line also finds dust.
 
 ## 3. Gold Cost — a Long-Term Grind
 
-`gold = enchantments.json:cost.baseGoldByTier × enchantments.json:cost.growthPercent ^ n`, where `n` is the number of
+`gold = enchantments.json:cost.baseGoldByTier × (enchantments.json:cost.growthPercent / 100) ^ n`, where `n` is the number of
 enchants ever applied to the item; the growth stops at `enchantments.json:cost.maxGrowthMultiplier`. The counter survives
 a cleanse. A cleanse or a reroll pays the item's **current** grown cost (`enchantments.json:cost.serviceGoldPercent`), so
 cleanse-and-retry loops get very expensive. Every action also spends its scroll.
@@ -64,18 +64,18 @@ health and mana in `CharacterStatCalculator`; durability loss in `DurabilityWear
 hit and the bleed proc on basic weapon hits (melee swings and weapon shots, not skills) in `EnchantStrikeHooks`; reflect
 on physical hits taken (never finishes a monster; shares under a point add up until whole points are reflected), and
 lifesteal counts only the health a hit took; ward durations in `MonsterHitStatuses.OnMonsterHit`; stamina regen
-and swing cost in `StaminaService`; extra drop and Arcane Dust find in `PropYield`; Renewal Weave once a
+and swing cost in `StaminaService`; projectile speed in `WeaponShot`; extra drop and Arcane Dust find in `PropYield`; Renewal Weave once a
 minute on worn and held gear.
 
 ## 5. Server & Desktop Flow
 
 1. Client sends `EnchantItemRequest` (`0x50A6`: slot, expected item, action, scroll, line), queued via ADR-017.
-2. `Enchanter.TryApply` checks forge reach, item kind, scroll grade vs tier, line cap, pool, scroll and gold before
+2. The server checks forge reach; `Enchanter.TryApply` checks item kind, scroll grade vs tier, line cap, pool, scroll and gold before
    spending; then takes the gold (`CurrencyReason.Enchanting`) and the scroll and rolls on `GameplayDomain.Enchant`
    (ADR-026).
 3. The server sends the changed slots (`InventorySlotChanged` with `EnchantLines` / `EnchantCount`), the stats and the
    wallet, then `EnchantItemResult` (`0x50A7`); others see the held weapon's enchant aura through `EntityEquipmentChanged` (line count and dominant category packed in `WeaponEnchantLines`, see [Forge Enhancement §4](enhancement.md#4-visuals-forge-sheen-vs-enchant-aura)).
-4. The client (the forge window's Enchant tab) plays the rune effect, flashes the changed line and floats the new
-   line's name; a refusal shakes the item and flashes the button red. The piece stands on a stage, the carried scrolls
+4. The client (the forge window's Enchant tab) plays the rune effect and lights the changed line; a refusal
+   shakes the button and throws red sparks around the item. The piece stands on a stage, the carried scrolls
    are cells and each line shows its name and its effect. The reason a scroll cannot be used stands beside the button
-   and no HUD sentence is raised. Item tooltips list `Keen Edge III (+6% damage)`.
+   and no HUD sentence is raised. Item tooltips list each line with its rank and effect.

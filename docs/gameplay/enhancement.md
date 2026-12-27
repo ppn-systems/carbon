@@ -12,7 +12,7 @@ Server-authoritative gear enhancement at a Forge Anvil or Master Blacksmith ([AD
 
 The odds of each level are in `enhancement.json:levels` and are the same for every tier. Low levels cannot lose anything. From `enhancement.json:downgradeMinLevel` a failed attempt can drop a level, and from `enhancement.json:destroyMinLevel` it can destroy the item.
 
-**Cost of one attempt**: the level's gold times the item tier's `goldMultiplier`, plus one of the tier's ingot (smelting, [ADR-053](../adr/ADR-053-smelting-furnace.md)). The last levels also take the tier's rare catalyst drop. Ingot and catalyst of each tier are in `enhancement.json:tiers`; the higher tiers ask for a boss drop.
+**Cost of one attempt**: the level's gold times the item tier's `goldMultiplier`, plus the tier's ingot (smelting, [ADR-053](../adr/ADR-053-smelting-furnace.md)). The last levels also take the tier's rare catalyst drop. Ingot and catalyst of each tier are in `enhancement.json:tiers`; the higher tiers ask for a boss drop.
 
 - **Protection scrolls**: `forge_ward_scroll` turns Drop −1 into No change; `blessed_forge_scroll` turns Drop −1 or Destroyed into No change. A scroll is refused on a level where it has no effect.
 
@@ -24,15 +24,17 @@ A full +10 is a long grind that grows with the tier. `ForgeCost_HoursToPlusTen_M
 
 Forge changes the item itself; Enchant surrounds it. Both are drawn by the same code on inventory, hotbar, tooltip, forge and enchant icons, ground loot and the held weapon (`GearIcon`, `ForgeSheen`, `EnchantAura`) and animate without allocating.
 
-Only the metal changes: fills with a saturation under 0.35 take a three-value ramp on their authored luminance (shade under 0.6, middle under 0.87, light above), so blade, guard and grip stay apart. Wood, leather, gems and the dark outline keep their authored colours.
+Only the metal changes: fills with a saturation under `ItemArtTint.MetalSaturation` take a three-value ramp on their authored luminance (shade under `ItemArtTint.ShadeBelow`, light from `ItemArtTint.LightFrom`, middle between), so blade, guard and grip stay apart. Wood, leather, gems and the dark outline keep their authored colours.
 
-| Forge level | The item (shade, middle, light) | Around it |
+The colours of each band are in `EnhancementTierStyles`.
+
+| Forge level | The item | Around it |
 | :--- | :--- | :--- |
-| +1..+3 | authored metal with a whiter light value `#F8FCFF` | nothing |
-| +4..+6 | steel blue `#2E4A78`, `#6FA0E8`, `#D6E8FF` | a faint rim |
-| +7..+8 | violet `#3F2A6B`, `#9A6BE0`, `#EAD9FF` | a rim and a slow light sweep |
-| +9 | amber `#6B3410`, `#E08A2C`, `#FFE0A8` | rim and sweep |
-| +10 | gold `#6E4A0A`, `#F2BE3A`, `#FFF6C8` | a breathing rim, a quicker sweep, 3 sparkle pixels |
+| +1..+3 | authored metal with a whiter light value | nothing |
+| +4..+6 | steel blue | a faint rim |
+| +7..+8 | violet | a rim and a slow light sweep |
+| +9 | amber | rim and sweep |
+| +10 | gold | a breathing rim, a quicker sweep, 3 sparkle pixels |
 
 The slot shows the `+N` badge in the band colour and no frame of its own; its border stays the rarity.
 
@@ -47,8 +49,8 @@ Review with `Carbon.ScreenshotTool --showcase <dir>` (`gear_effects_icons.bmp`, 
 ## 5. Server & Desktop Flow
 
 1. Client sends `0x50A0` (`SlotIndex`, `ProtectionItemId`), queued via ADR-017.
-2. `ForgeEnhancer.TryEnhance` validates forge reach, materials, scroll, and gold atomically, then rolls via `ForgeEnhancer.CreateRandom` using the ADR-026 secret key.
-3. Writes slot + wallet (`CurrencyReason.Enhancement`), sends `EnhancementResult` (`0x50A1`), and broadcasts `EnhancementAnnouncement` (`0x58A0`) on +7+ success or destruction.
+2. The server checks forge reach; `ForgeEnhancer.TryEnhance` validates materials, scroll, and gold atomically, then rolls via `ForgeEnhancer.CreateRandom` using the ADR-026 secret key.
+3. Writes slot + wallet (`CurrencyReason.Enhancement`), sends `EnhancementResult` (`0x50A1`), and broadcasts `EnhancementAnnouncement` (`0x58A0`) on the outcomes that `enhancement.json:announce` names.
 4. Client (`ForgeAnvilModalWidget`, `GameAction.Forge`, + `ForgeEnhancementVfx`) plays charge-up and outcome VFX from `LastOutcome` only.
 
 ## 6. Enchanting
