@@ -69,7 +69,7 @@ internal sealed class ScriptedMap
         {
             for (int x = -90; x < 90; x++)
             {
-                if (_world.TryGetPropAt(x, y, out MapProp prop) && matches(prop))
+                if (_world.Props.TryGetPropAt(x, y, out MapProp prop) && matches(prop))
                 {
                     return (x, y);
                 }
@@ -93,24 +93,24 @@ internal static class SessionDrains
         List<(int ChunkX, int ChunkY)> maps = [];
         List<(int ChunkX, int ChunkY)> meshes = [];
         List<(int ChunkX, int ChunkY)> tiles = [];
-        session.DrainDirtyChunks(whole);
-        session.DrainChangedChunks(maps, meshes, tiles);
+        session.ChunkChanges.DrainDirtyChunks(whole);
+        session.ChunkChanges.DrainChangedChunks(maps, meshes, tiles);
         Add(lines, "chunks", whole);
         Add(lines, "maps", maps);
         Add(lines, "meshes", meshes);
         Add(lines, "tiles", tiles);
 
         List<PropImpactEvent> impacts = [];
-        session.DrainPropImpactEvents(impacts);
+        session.Events.DrainPropImpactEvents(impacts);
         lines.AddRange(impacts.Select(static i => string.Create(CultureInfo.InvariantCulture,
             $"impact {i.TileX} {i.TileY} {i.PropType} {i.Category} dealt {i.DamageDealt:0.##} left {i.CurrentDurability:0.##}/{i.MaxDurability:0.##} tier {i.HarvestTier}{(i.IsDestroyed ? " destroyed" : string.Empty)}{(i.WasTierBlocked ? " blocked" : string.Empty)} {i.Structure} {i.Material}")));
 
         List<HudNotice> notices = [];
-        session.DrainHudNotifications(notices);
+        session.Events.DrainHudNotifications(notices);
         lines.AddRange(notices.Select(static n => $"notice {n.Tone} {n.Text}"));
 
         List<CombatFeedbackEvent> numbers = [];
-        session.DrainCombatEvents(numbers);
+        session.Events.DrainCombatEvents(numbers);
         lines.AddRange(numbers.Select(static n => string.Create(CultureInfo.InvariantCulture,
             $"number {n.Label} {n.Amount} at {n.WorldPosition.X} {n.WorldPosition.Y}")));
         return lines;

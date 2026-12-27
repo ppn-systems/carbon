@@ -10,6 +10,7 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
+using Carbon.Maps.Landmarks.Balloons;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Hud.Minimap;
@@ -153,7 +154,7 @@ internal sealed class ExploredChunks
                 }
 
                 // A bake reads the neighbours' edge tiles, and the outer ring streams in over several frames.
-                if (!world.TryGetChunk(cx, cy, out Chunk2D? chunk) || chunk is null || ChunkSides.LoadedAround(world, cx, cy) != LoadedSides.All)
+                if (!world.Chunks.TryGet(cx, cy, out Chunk2D? chunk) || chunk is null || ChunkSides.LoadedAround(world, cx, cy) != LoadedSides.All)
                 {
                     allCompleted = false;
                     continue;
@@ -204,6 +205,8 @@ internal sealed class ExploredChunks
             }
         }
 
+        this.RecordBalloon(chunk, world);
+
         MapLandmarkKind caveKind = MapLandmarkMapper.FromCavePortal(world.Generator.CavePortalKind);
         if (caveKind != MapLandmarkKind.None && world.Generator.Caves is { } caves)
         {
@@ -213,6 +216,21 @@ internal sealed class ExploredChunks
             {
                 _map.AddPoi(site.TileX, site.TileY, caveKind);
             }
+        }
+    }
+
+    private void RecordBalloon(Chunk2D chunk, ChunkWorld2D world)
+    {
+        if (world.Generator is not IWildBalloonSites { Balloons: { } balloons })
+        {
+            return;
+        }
+
+        int x = chunk.ChunkX * Chunk2D.Size;
+        int y = chunk.ChunkY * Chunk2D.Size;
+        if (balloons.TryPeekSiteIn(x, y, x + Chunk2D.Size - 1, y + Chunk2D.Size - 1, out WildBalloonSite site))
+        {
+            _map.AddPoi(site.TileX, site.TileY, MapLandmarkKind.Balloon);
         }
     }
 }

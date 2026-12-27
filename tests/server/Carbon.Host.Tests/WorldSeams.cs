@@ -131,7 +131,9 @@ internal static class WorldSeams
 
         internal Application.World.FastTravel.TravelPlaces TravelPlaces => world.Features.TravelPlaces;
 
-        internal Application.World.Caverns.CavernCryptCoordinator Crypts => world.Features.Crypts;
+        internal Application.World.Caverns.CryptChestFill CryptFill => world.Features.CryptFill;
+
+        internal Application.World.Caverns.CryptRefill CryptRefill => world.Features.CryptRefill;
 
         internal StructureCatalog StructureCatalog => world.Features.Construction.Catalog;
 
@@ -185,7 +187,7 @@ internal static class WorldSeams
             {
                 lock (world.Gate)
                 {
-                    return world.Features.ChunkWorld.WaterRules;
+                    return world.Features.ChunkWorld.Water.Rules;
                 }
             }
         }
@@ -219,8 +221,16 @@ internal static class WorldSeams
 
     internal static bool IsFreeForWar(this AuthoritativeWorld world, ulong connectionId) => world.Features.WarReadiness.IsFreeForWar(connectionId);
 
-    internal static OpStatus TryPlantSapling(this AuthoritativeWorld world, ulong connectionId, int tileX, int tileY) =>
-        world.Features.Saplings.TryPlantSapling(connectionId, tileX, tileY);
+    // A player plants with the hand, inside the tick: here the same planting under the world lock, outside a step.
+    internal static OpStatus TryPlantSapling(this AuthoritativeWorld world, ulong connectionId, int tileX, int tileY)
+    {
+        lock (world.Gate)
+        {
+            return world.Features.Players.TryGetByConnection(connectionId, out PlayerState? state)
+                ? world.Features.Saplings.PlantSapling(state, tileX, tileY)
+                : OpStatus.Forbidden;
+        }
+    }
 
     internal static bool TryReadPartyVitals(this AuthoritativeWorld world, ulong connectionId, out PartyVitalsSnapshot vitals) =>
         world.Features.PartyVitals.TryRead(connectionId, out vitals);

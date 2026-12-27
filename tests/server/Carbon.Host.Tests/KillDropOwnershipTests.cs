@@ -102,13 +102,13 @@ public sealed class KillDropOwnershipTests
             f.Hero.Inventory.SetSlot(slot, new ItemSlot(sword, 1, InstanceId: (ulong)slot + 1UL, Durability: 10f));
         }
 
-        HeldCharacterSettlement settlement = WorldProbe.Parts(f.World).Settlement;
+        GoodsDelivery delivery = WorldProbe.Parts(f.World).Handovers.Delivery;
         if (offline)
         {
             f.World.LeaveWorld(PetWorldFixture.Conn).Should().BeTrue();
         }
 
-        settlement.Settle(owner, new ItemSlot(sword, 1), -1, 0L, CurrencyReason.MonsterLoot);
+        delivery.Deliver(owner, new ItemSlot(sword, 1), -1, 0L, CurrencyReason.MonsterLoot);
 
         GroundDrop rest = f.World.LyingLoot.Entries.Should().ContainSingle().Subject;
         rest.OwnerCharacterId.Should().Be(owner);

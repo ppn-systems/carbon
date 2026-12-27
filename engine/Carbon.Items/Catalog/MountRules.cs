@@ -67,6 +67,6 @@ public static class MountRules
         ArgumentNullException.ThrowIfNull(world);
         return kind != WorldKind.Dungeon &&
             !string.Equals(generatorKind, WorldGeneratorFactory.WarfieldKind, StringComparison.OrdinalIgnoreCase) &&
-            world.GetWaterTierAt(position) == WaterDepthTier.Dry;
+            world.Water.GetWaterTierAt(position) == WaterDepthTier.Dry;
     }
 }

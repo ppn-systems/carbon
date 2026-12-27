@@ -15,7 +15,6 @@ using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Physics.Obstacles;
-using Carbon.Prediction.Reconciliation;
 using Carbon.Progression.Config;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
@@ -45,7 +44,7 @@ public sealed class ClientPredictionParityTests
         byte[] bytes = Encoding.UTF8.GetBytes(json);
         session.Feature<GameConfigSession>().Apply(new ConfigCatalog(1, [new ConfigCatalogEntry(ProgressionConfig.DocumentName, ConfigContentHash.Compute(bytes), 1, bytes)]));
 
-        LocalPlayerState local = (LocalPlayerState)typeof(MultiplayerSession).GetField("_local", Private)!.GetValue(session)!;
+        LocalPlayerState local = session.Parts.Core.Local;
         local.Growth.Progression.AddAttribute(PrimaryAttributeId.MaxHealth, 10);
         local.Growth.Progression.AddAttribute(PrimaryAttributeId.MaxMana, 10);
 
@@ -113,32 +112,32 @@ public sealed class ClientPredictionParityTests
         Entity player = sim.SpawnEntity(new System.Numerics.Vector2(57f, 48f), radius: 7f);
         sim.Entities.SetVelocity(player, new Velocity2D(0f, 0f));
 
-        ReplicatedWorld world = (ReplicatedWorld)typeof(MultiplayerSession).GetField("_world", Private)!.GetValue(session)!;
+        ReplicatedWorld world = session.Parts.Core.World;
         world.Simulation = sim;
-        ((LocalAvatar)typeof(MultiplayerSession).GetField("_avatar", Private)!.GetValue(session)!).Entity = player;
+        session.Parts.Core.Avatar.Entity = player;
         world.ChunkWorld = new Carbon.Maps.Streaming.ChunkWorld2D(
             new Carbon.Maps.Generators.ProceduralWorldGenerator(1337UL),
             tileSize: 32f);
 
         // Frame 1 (60 Hz = 16.67ms): accumulator hasn't reached 33.3ms (0 ticks), so jump must stay latched.
         session.Update(1.0 / 60.0, System.Numerics.Vector2.UnitX, sprint: false, jump: true);
-        PredictionReconciler reconciler = Part<CorrectionReplay>(Movement(session), "_replay").Reconciler;
-        reconciler.BufferedTickCount.Should().Be(0);
+        CorrectionReplay replay = session.Parts.Hero.Replay;
+        replay.BufferedTickCount.Should().Be(0);
         TerrainMask.IsJumping(sim.Entities.GetCollider(player).Mask).Should().BeFalse();
 
         // Frame 2 (60 Hz = 16.67ms): tick executes -> latched jump starts, moves player, and records predicted jump tick.
         session.Update(1.0 / 60.0, System.Numerics.Vector2.UnitX, sprint: false, jump: false);
-        reconciler.BufferedTickCount.Should().Be(1);
+        replay.BufferedTickCount.Should().Be(1);
         TerrainMask.IsJumping(sim.Entities.GetCollider(player).Mask).Should().BeTrue();
         sim.Entities.GetComponent<JumpComponent>(player).IsAirborne.Should().BeTrue();
     }
 
-    private static MovementSession Movement(MultiplayerSession session) => Part<MovementSession>(session, "_movement");
+    private static MovementSession Movement(MultiplayerSession session) => session.Parts.Hero.Movement;
 
     private static PaceForecast Forecast(MultiplayerSession session) => Part<PaceForecast>(Movement(session), "_forecast");
 
     private static T Part<T>(object of, string field) => (T)of.GetType().GetField(field, Private)!.GetValue(of)!;
 
     private static float MoveScale(MultiplayerSession session) =>
-        ((StatusEffectState)typeof(MultiplayerSession).GetField("_statusEffects", Private)!.GetValue(session)!).MoveScale();
+        session.Parts.Core.StatusEffects.MoveScale();
 }

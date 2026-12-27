@@ -49,7 +49,7 @@ internal static class SkyReachRule
                         continue;
                     }
 
-                    MapTile beside = world.PeekTileAtWorld(tx + dx, ty + dy);
+                    MapTile beside = world.Ground.PeekTile(tx + dx, ty + dy);
                     if (!WaterWading.IsWater(beside.Biome) && beside.Biome != BiomeKind.Cavern)
                     {
                         return Of(in beside, roofed: false);

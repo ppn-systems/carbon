@@ -23,4 +23,11 @@ internal sealed class BagLocks(PlayerRegistry players, PlayerTradeTable trades, 
     public bool IsBagLocked(ulong connectionId) =>
         trades.IsBagFrozen(connectionId) ||
         (players.TryGetByConnection(connectionId, out PlayerState? state) && (state.Bout is not null || holds.IsHeldOrOwedElsewhere(state.SourceCharacter.Id)));
+
+    /// <summary>
+    /// Gets whether the character trades or a commit holds its saves: it may then neither start a duel nor be taken to a war.
+    /// </summary>
+    public bool TradesOrIsHeld(ulong connectionId) =>
+        trades.TryGet(connectionId, out _) ||
+        (players.TryGetByConnection(connectionId, out PlayerState? state) && holds.IsHeld(state.SourceCharacter.Id));
 }

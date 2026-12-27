@@ -10,12 +10,12 @@ namespace Carbon.Maps.Streaming;
 /// <summary>Stops a body at what was built: walls, closed doors, pillars and furniture.</summary>
 internal sealed class BuildingCollision
 {
-    private readonly BuildingGrid _buildings;
+    private readonly PieceStore _pieces;
     private readonly float _tileSize;
 
-    public BuildingCollision(BuildingGrid buildings, float tileSize)
+    public BuildingCollision(PieceStore pieces, float tileSize)
     {
-        _buildings = buildings;
+        _pieces = pieces;
         _tileSize = tileSize;
     }
 
@@ -26,7 +26,7 @@ internal sealed class BuildingCollision
     public bool Push(ref Vector2 position, float radius, out Vector2 pushNormal)
     {
         pushNormal = Vector2.Zero;
-        if (_buildings.StructureCount == 0)
+        if (_pieces.Count == 0)
         {
             return false;
         }
@@ -41,7 +41,7 @@ internal sealed class BuildingCollision
         {
             for (int tx = minTx; tx <= maxTx; tx++)
             {
-                if (!_buildings.IsSolidAt(tx, ty))
+                if (!_pieces.IsSolidAt(tx, ty))
                 {
                     continue;
                 }

@@ -34,7 +34,7 @@ internal sealed class DamageVignetteWidget
         IWorldCombatView world, float animTime, float lowHealth = 0f)
     {
         ArgumentNullException.ThrowIfNull(world);
-        float hit = Math.Clamp(world.LocalDamageVignetteTimer / IWorldCombatView.HitVignetteFadeSeconds, 0f, 1f);
+        float hit = Math.Clamp(world.Pose.VignetteTimer / IHeroPose.HitVignetteFadeSeconds, 0f, 1f);
         if (hit > 0f)
         {
             return (s_hit, 150f * hit);

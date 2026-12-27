@@ -64,7 +64,10 @@ public static class HandCraftedMapCatalog
         Dictionary<long, List<HandCraftedPropPlacement>> propsByChunk = ParsePropsByChunk(root, originX, originY, width, height, propLegend);
         List<HandCraftedNpcPlacement> npcs = ParseNpcs(root);
 
-        return new HandCraftedMapTemplate(mapId, originX, originY, width, height, spawnTile, dockTile, tiles, structures, propsByChunk, npcs);
+        return new HandCraftedMapTemplate(mapId, originX, originY, width, height, spawnTile, dockTile, tiles, structures, propsByChunk, npcs)
+        {
+            GuildVaultTile = root.TryGetProperty("guildVaultTile", out JsonElement vault) ? ReadCoordPair(vault) : null,
+        };
     }
 
     private static (int X, int Y) ReadCoordPair(JsonElement pair) => (pair[0].GetInt32(), pair[1].GetInt32());

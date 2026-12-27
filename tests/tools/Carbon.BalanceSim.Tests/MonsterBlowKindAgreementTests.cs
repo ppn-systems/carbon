@@ -10,6 +10,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
 using Carbon.Maps.Props;
+using Carbon.Maps.Props.Growth;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.Clock;
 using Carbon.Progression.Characters;
@@ -73,7 +74,8 @@ public sealed class MonsterBlowKindAgreementTests
         content.Progression,
         content.Creatures.Catalog,
         new WorldTables(
-            content.Economy.ItemRules, content.Economy, content.Skills, RaceCatalog.LoadShippedDefaults(), PropHarvestTable.LoadEmbedded()),
+            content.Economy.ItemRules, content.Economy, content.Skills, RaceCatalog.LoadShippedDefaults(), PropHarvestTable.LoadEmbedded(),
+            PropRegrowthRules.LoadEmbedded()),
         new WorldTickClock(),
         static _ => { },
         static _ => { },

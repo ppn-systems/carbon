@@ -5,7 +5,6 @@ using Carbon.Host.Tests;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
@@ -30,7 +29,6 @@ namespace Carbon.Desktop.Tests;
 /// <summary>A standing player that the server moves sees it with the next state, although no tick is left to compare.</summary>
 public sealed class StandingDisplacementTests
 {
-    private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
     private const ulong Conn = 1UL;
     private const ulong Seed = 42UL;
     private const float Tile = 32f;
@@ -62,17 +60,17 @@ public sealed class StandingDisplacementTests
             [], DateTimeOffset.UnixEpoch));
         server.Players.TryGetByConnection(Conn, out PlayerState? state).Should().BeTrue();
 
-        WorldSimulation sim = new(tickRate: 30) { WorldPhysics = map };
+        WorldSimulation sim = new(tickRate: 30) { WorldPhysics = map.Physics };
         Entity player = sim.SpawnEntity(start, radius: 7f);
         sim.Entities.SetVelocity(player, new Velocity2D(0f, 0f, 5f));
-        ReplicatedWorld world = (ReplicatedWorld)Field("_world").GetValue(client)!;
+        ReplicatedWorld world = client.Parts.Core.World;
         world.Simulation = sim;
         world.ChunkWorld = map;
         world.Kind = WorldKind.Overworld;
         world.GeneratorKind = "procedural";
-        LocalAvatar avatar = (LocalAvatar)Field("_avatar").GetValue(client)!;
+        LocalAvatar avatar = client.Parts.Core.Avatar;
         avatar.Entity = player;
-        PendingCorrection correction = (PendingCorrection)Field("_correction").GetValue(client)!;
+        PendingCorrection correction = client.Parts.Core.Correction;
 
         double dt = sim.Clock.DeltaTime;
         uint tick = 0U;
@@ -138,8 +136,6 @@ public sealed class StandingDisplacementTests
         corrections.Should().Be(1);
         Vector2.Distance(ClientAt(), shoved).Should().BeLessThan(0.5f);
     }
-
-    private static FieldInfo Field(string name) => typeof(MultiplayerSession).GetField(name, Private)!;
 
     private static void Clear(WorldSimulation simulation, Entity walker)
     {

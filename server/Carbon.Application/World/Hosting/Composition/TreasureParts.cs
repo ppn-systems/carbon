@@ -33,23 +33,21 @@ internal sealed class TreasureParts
         Treasure.TreasureLoot treasureLoot = new(built.Creature.GroundLoot, built.Ground.Tables, built.Ground.Clock, built.Dependencies.TickRate);
         this.PrizeDrop = new Treasure.PrizeDrop(built.Station.TreasureLedger, built.Ground.Tables, treasureRolls, built.Ground.Players, treasureLoot, huntingGround, treasureStatuses);
         this.MapSources = new Treasure.MapSources(built.Ground.Tables, treasureRolls, built.Character.Commerce, built.Ground.PartyShare, built.Creature.Creatures, treasureLoot, huntingGround);
-        this.Crypts = new CavernCryptCoordinator(
-            this.MapSources,
-            built.Ground.ChunkWorld,
-            built.Ground.Players,
-            built.Character.Chat,
+        this.CryptFill = new CryptChestFill(
+            this.MapSources, built.Ground.Tables, built.Ground.Time, built.Station.ChestContents, built.Ground.Entropy, built.Ground.Clock);
+        this.CryptRefill = new CryptRefill(
             built.Creature.MonsterIdByArchetype,
             built.Ground.Tables,
             built.Ground.Time,
-            built.Ground.Simulation,
-            built.Ground.ActorsByNetworkId,
+            built.Ground.ChunkWorld,
             built.Station.ChestContents,
-            built.Ground.Entropy,
-            built.Ground.Clock,
-            built.Dependencies.TileSize);
+            this.CryptFill,
+            new CryptRefillNews(built.Ground.Players, built.Ground.Simulation, built.Character.Chat, built.Dependencies.TileSize));
     }
 
-    internal CavernCryptCoordinator Crypts { get; }
+    internal CryptChestFill CryptFill { get; }
+
+    internal CryptRefill CryptRefill { get; }
 
     internal HuntFlush HuntFlush { get; }
 

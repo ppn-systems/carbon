@@ -30,7 +30,7 @@ public sealed class CliffCollisionAlignmentTests
         for (int step = 0; step < 30; step++)
         {
             pos.Y += 2f;
-            _ = world.ResolveCircleCollision(ref pos, EntityRadius, uint.MaxValue, out _);
+            _ = world.Physics.ResolveCircleCollision(ref pos, EntityRadius, uint.MaxValue, out _);
         }
 
         float expectedLipY = (6 * TileSize) - TopographyRules.CliffFaceHeight;
@@ -55,7 +55,7 @@ public sealed class CliffCollisionAlignmentTests
         for (int step = 0; step < 30; step++)
         {
             insideStart += new Vector2(-1.5f, 1.5f);
-            _ = world.ResolveCircleCollision(ref insideStart, EntityRadius, uint.MaxValue, out _);
+            _ = world.Physics.ResolveCircleCollision(ref insideStart, EntityRadius, uint.MaxValue, out _);
             float distFromLip = Vector2.Dot(insideStart - p0, lipNormal);
             Assert.True(
                 distFromLip >= EntityRadius - 1e-3f,
@@ -67,7 +67,7 @@ public sealed class CliffCollisionAlignmentTests
         for (int step = 0; step < 25; step++)
         {
             northApproach += new Vector2(0f, 1.5f);
-            _ = world.ResolveCircleCollision(ref northApproach, EntityRadius, uint.MaxValue, out _);
+            _ = world.Physics.ResolveCircleCollision(ref northApproach, EntityRadius, uint.MaxValue, out _);
             float distFromLip = Vector2.Dot(northApproach - p0, lipNormal);
             Assert.True(
                 distFromLip >= EntityRadius - 1e-3f,
@@ -89,7 +89,7 @@ public sealed class CliffCollisionAlignmentTests
         for (int step = 0; step < 30; step++)
         {
             pos += new Vector2(1.5f, 1.5f);
-            _ = world.ResolveCircleCollision(ref pos, EntityRadius, uint.MaxValue, out _);
+            _ = world.Physics.ResolveCircleCollision(ref pos, EntityRadius, uint.MaxValue, out _);
             float distFromLip = Vector2.Dot(pos - p0, lipNormal);
             Assert.True(
                 distFromLip >= EntityRadius - 1e-3f,
@@ -103,7 +103,7 @@ public sealed class CliffCollisionAlignmentTests
         // Case 1: Straight South cliff band
         ChunkWorld2D straightWorld = CreateWorld((tx, ty) => (byte)(ty <= 5 ? 1 : 0));
         Vector2 inSouthFace = new((5 * TileSize) + 16f, (6 * TileSize) - 6f);
-        bool straightCollided = straightWorld.ResolveCircleCollision(ref inSouthFace, EntityRadius, uint.MaxValue, out _);
+        bool straightCollided = straightWorld.Physics.ResolveCircleCollision(ref inSouthFace, EntityRadius, uint.MaxValue, out _);
 
         Assert.True(straightCollided);
         Assert.True(inSouthFace.Y + EntityRadius <= (6 * TileSize) - TopographyRules.CliffFaceHeight + 1e-3f);
@@ -113,7 +113,7 @@ public sealed class CliffCollisionAlignmentTests
         Vector2 p0 = new(5 * TileSize, (5 * TileSize) - TopographyRules.CliffFaceHeight);
         Vector2 lipNormal = new(InvSqrt2, -InvSqrt2);
         Vector2 inChamfer = new((5 * TileSize) + 18f, (5 * TileSize) + 12f);
-        bool chamferCollided = swWorld.ResolveCircleCollision(ref inChamfer, EntityRadius, uint.MaxValue, out _);
+        bool chamferCollided = swWorld.Physics.ResolveCircleCollision(ref inChamfer, EntityRadius, uint.MaxValue, out _);
 
         Assert.True(chamferCollided);
         Assert.True(Vector2.Dot(inChamfer - p0, lipNormal) >= EntityRadius - 1e-3f);
@@ -130,7 +130,7 @@ public sealed class CliffCollisionAlignmentTests
         for (int step = 0; step < 15; step++)
         {
             southJump.Y += 2f;
-            bool hit = straightWorld.ResolveCircleCollision(ref southJump, EntityRadius, jumpMask, out _);
+            bool hit = straightWorld.Physics.ResolveCircleCollision(ref southJump, EntityRadius, jumpMask, out _);
             Assert.False(hit);
         }
 
@@ -141,7 +141,7 @@ public sealed class CliffCollisionAlignmentTests
         for (int step = 0; step < 15; step++)
         {
             diagJump += new Vector2(-1.5f, 1.5f);
-            bool hit = swWorld.ResolveCircleCollision(ref diagJump, EntityRadius, jumpMask, out _);
+            bool hit = swWorld.Physics.ResolveCircleCollision(ref diagJump, EntityRadius, jumpMask, out _);
             Assert.False(hit);
         }
 
@@ -160,12 +160,12 @@ public sealed class CliffCollisionAlignmentTests
         for (int step = 0; step < 20; step++)
         {
             lowPos.X += 1.5f;
-            _ = swWorld.ResolveCircleCollision(ref lowPos, EntityRadius, uint.MaxValue, out _);
+            _ = swWorld.Physics.ResolveCircleCollision(ref lowPos, EntityRadius, uint.MaxValue, out _);
             float u = lowPos.X - tileOriginX;
             float v = lowPos.Y - tileOriginY;
             float distFromDiag = (v - u) * InvSqrt2;
             Assert.True(distFromDiag >= EntityRadius - 1e-3f, $"Step {step}: crossed SW diagonal foot ({distFromDiag:0.000}).");
-            Assert.Equal((byte)0, swWorld.SampleSurfaceHeightLevel(lowPos));
+            Assert.Equal((byte)0, swWorld.Surface.HeightLevelAt(lowPos));
         }
 
         Assert.True(lowPos.X > tileOriginX, "Low-ground entity should enter the open lower-left cut-away grass.");
@@ -174,7 +174,7 @@ public sealed class CliffCollisionAlignmentTests
         for (int step = 0; step < 20; step++)
         {
             lowPos.X -= 1.5f;
-            _ = swWorld.ResolveCircleCollision(ref lowPos, EntityRadius, uint.MaxValue, out _);
+            _ = swWorld.Physics.ResolveCircleCollision(ref lowPos, EntityRadius, uint.MaxValue, out _);
         }
 
         Assert.True(lowPos.X < tileOriginX);
@@ -184,7 +184,7 @@ public sealed class CliffCollisionAlignmentTests
         for (int step = 0; step < 12; step++)
         {
             southWalk.Y += 1.5f;
-            _ = swWorld.ResolveCircleCollision(ref southWalk, EntityRadius, uint.MaxValue, out _);
+            _ = swWorld.Physics.ResolveCircleCollision(ref southWalk, EntityRadius, uint.MaxValue, out _);
         }
 
         Assert.True(southWalk.Y > (6 * TileSize));
@@ -202,12 +202,12 @@ public sealed class CliffCollisionAlignmentTests
         for (int step = 0; step < 20; step++)
         {
             lowPos.X -= 1.5f;
-            _ = seWorld.ResolveCircleCollision(ref lowPos, EntityRadius, uint.MaxValue, out _);
+            _ = seWorld.Physics.ResolveCircleCollision(ref lowPos, EntityRadius, uint.MaxValue, out _);
             float u = lowPos.X - tileOriginX;
             float v = lowPos.Y - tileOriginY;
             float distFromDiag = (u + v - TileSize) * InvSqrt2;
             Assert.True(distFromDiag >= EntityRadius - 1e-3f, $"Step {step}: crossed SE diagonal foot ({distFromDiag:0.000}).");
-            Assert.Equal((byte)0, seWorld.SampleSurfaceHeightLevel(lowPos));
+            Assert.Equal((byte)0, seWorld.Surface.HeightLevelAt(lowPos));
         }
 
         Assert.True(lowPos.X < 6 * TileSize, "Low-ground entity should enter the open lower-right cut-away grass.");
@@ -216,7 +216,7 @@ public sealed class CliffCollisionAlignmentTests
         for (int step = 0; step < 20; step++)
         {
             lowPos.X += 1.5f;
-            _ = seWorld.ResolveCircleCollision(ref lowPos, EntityRadius, uint.MaxValue, out _);
+            _ = seWorld.Physics.ResolveCircleCollision(ref lowPos, EntityRadius, uint.MaxValue, out _);
         }
 
         Assert.True(lowPos.X > 6 * TileSize);
@@ -228,16 +228,16 @@ public sealed class CliffCollisionAlignmentTests
         uint jumpMask = uint.MaxValue & ~TerrainMask.Grounded;
         ChunkWorld2D swWorld = CreateWorld((tx, ty) => (byte)(tx >= 5 && ty <= 5 ? 1 : 0));
         Vector2 jumpPos = new((5 * TileSize) + 4f, (5 * TileSize) + 26f);
-        Assert.Equal((byte)0, swWorld.SampleSurfaceHeightLevel(jumpPos));
+        Assert.Equal((byte)0, swWorld.Surface.HeightLevelAt(jumpPos));
 
         for (int step = 0; step < 15; step++)
         {
             jumpPos += new Vector2(1.5f, -1.5f);
-            bool hit = swWorld.ResolveCircleCollision(ref jumpPos, EntityRadius, jumpMask, out _);
+            bool hit = swWorld.Physics.ResolveCircleCollision(ref jumpPos, EntityRadius, jumpMask, out _);
             Assert.False(hit);
         }
 
-        Assert.Equal((byte)1, swWorld.SampleSurfaceHeightLevel(jumpPos));
+        Assert.Equal((byte)1, swWorld.Surface.HeightLevelAt(jumpPos));
     }
 
     [Fact]
@@ -246,7 +246,7 @@ public sealed class CliffCollisionAlignmentTests
         ChunkWorld2D ridgeWorld = CreateWorld((tx, ty) => (byte)(ty == 5 ? 1 : 0));
         Vector2 pos = new((5 * TileSize) + 16f, (5 * TileSize) + 16f);
 
-        _ = ridgeWorld.ResolveCircleCollision(ref pos, radius: 16f, uint.MaxValue, out _);
+        _ = ridgeWorld.Physics.ResolveCircleCollision(ref pos, radius: 16f, uint.MaxValue, out _);
 
         int resolvedTileY = (int)MathF.Floor(pos.Y / TileSize);
         Assert.Equal(5, resolvedTileY);

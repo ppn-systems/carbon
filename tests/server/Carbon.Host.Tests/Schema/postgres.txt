@@ -216,6 +216,7 @@ column world_chunk_deltas.revision int8 not null
 column world_chunk_deltas.world_id text not null
 column world_settings.frequency float4 not null
 column world_settings.generator text not null
+column world_settings.generator_version int4 not null
 column world_settings.seed int8 not null
 column world_settings.tile_size float4 not null
 column world_settings.world_id text not null

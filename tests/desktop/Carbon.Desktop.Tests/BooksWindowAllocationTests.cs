@@ -1,10 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Bounties;
+using Carbon.Progression.Quests;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.IO;
 using System.Numerics;
-using System.Reflection;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Contracts.Items;
@@ -19,11 +20,8 @@ using Carbon.Desktop.Hud.Rift;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Hud.Tower;
 using Carbon.Desktop.Hud.Windows;
-using Carbon.Desktop.Networking.Bounties;
 using Carbon.Desktop.Networking.Commerce;
 using Carbon.Desktop.Networking.Configuration;
-using Carbon.Desktop.Networking.Pets;
-using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Fonts;
@@ -99,22 +97,30 @@ public sealed class BooksWindowAllocationTests : IDisposable
         File.Delete(_settingsPath);
     }
 
-    [Fact]
-    public void QuestBook_WithAHoveredRow_AllocatesNothing()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void QuestBook_WithAHoveredRow_AllocatesNothing(bool duringItsMoment)
     {
         using QuestStatus status = new() { Completed = 3, Accepted = true, Progress = 1, Tracked = true };
-        this.Private<QuestSession>("_quests").OnStatus(status);
+        this._world.Parts.Services.Quests.OnStatus(status);
         QuestLog log = new();
         QuestModalWidget widget = new();
         RectangleF panel = QuestWindowLayout.Panel(Width, Height);
         RectangleF list = QuestWindowLayout.List(in panel);
-        HudWindowFrame frame = this.Frame(new Vector2(list.X + 20f, list.Y + 12f));
+        HudWindowFrame frame = this.Frame(new Vector2(list.X + 20f, list.Y + 12f)) with { AnimTime = 0.5f };
+        QuestCatalog catalog = _world.Quests.Catalog;
+        QuestPage? page = new QuestPage(
+            catalog[duringItsMoment ? 2 : 3], !duringItsMoment, 0UL, PointerDown: false, AskingToSkip: false, default,
+            duringItsMoment ? 0.2f : null, default, 0);
 
-        this.Allocated(() => widget.Render(in frame, log, 0UL, pointerDown: false, askingToSkip: false)).Should().Be(0L);
+        this.Allocated(() => widget.Render(in frame, log, 0UL, pointerDown: false, in page)).Should().Be(0L);
     }
 
-    [Fact]
-    public void BountyBoard_WithAHoveredCard_AllocatesNothing()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void BountyBoard_WithAHoveredPoster_AllocatesNothing(bool duringItsMoment)
     {
         using BountyStatusSync status = new()
         {
@@ -129,13 +135,19 @@ public sealed class BooksWindowAllocationTests : IDisposable
             DailyTurnsUsed = 3,
             MaxDailyTurns = 10,
         };
-        this.Private<BountySession>("_bounties").OnStatus(status);
+        this._world.Parts.Services.Bounties.OnStatus(status);
         BountyBoardModalWidget widget = new();
-        (float ox, float oy) = BountyBoardLayout.Origin(Width, Height);
-        RectangleF card = BountyBoardLayout.CardRect(ox, oy, 1);
-        Vector2 mouse = new(card.X + 20f, card.Y + 20f);
+        RectangleF panel = BountyBoardLayout.Panel(Width, Height);
+        RectangleF poster = BountyBoardLayout.Poster(in panel, 1);
+        HudWindowFrame frame = this.Frame(new Vector2(poster.X + 20f, poster.Y + 20f)) with { AnimTime = 0.5f };
+        BountyBoardView board = _world.Bounties.Board;
+        BountyPage page = BountyPage.Of(in board, new BountyChoice(), new BountyHandIn());
+        if (duringItsMoment)
+        {
+            page = page with { Pane = BountyPaneKind.Paid, Button = null };
+        }
 
-        this.Allocated(() => widget.Render(_sprites, _geometry, _skin, _font, Matrix4x4.Identity, _world, Width, Height, mouse)).Should().Be(0L);
+        this.Allocated(() => widget.Render(in frame, in page, default, paidSince: 0.2f, pointerDown: false)).Should().Be(0L);
     }
 
     [Fact]
@@ -207,7 +219,7 @@ public sealed class BooksWindowAllocationTests : IDisposable
             Health = "ZZ"u8.ToArray(),
             KnockedOutMs = new uint[] { 0, 0 },
         };
-        this.Private<PetSession>("_pets").OnStatus(status);
+        this._world.Parts.Services.Pets.OnStatus(status);
         PetWindowWidget widget = new();
         widget.OnOpened(_world);
         RectangleF row = PetWindowLayout.Row(Width, Height, 1);
@@ -272,9 +284,6 @@ public sealed class BooksWindowAllocationTests : IDisposable
 
     private HudWindowFrame Frame(Vector2 mouse) =>
         new(_world, null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, mouse, 0f, 1f);
-
-    private T Private<T>(string field) =>
-        (T)typeof(MultiplayerSession).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_world)!;
 
     // What 50 frames allocate once the window is in steady state.
     private long Allocated(Action frame) => AllocationProbe.Measure(50, warmupIterations: 50, _ => frame()).Bytes;

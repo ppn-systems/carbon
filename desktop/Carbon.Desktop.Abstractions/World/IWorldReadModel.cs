@@ -24,7 +24,6 @@ public interface IWorldReadModel :
     INpcCapabilityLookup,
     IWorldTerrainView,
     IWorldCombatView,
-    ICombatEventFeed,
     IWorldInventoryView,
     IWorldEconomyView,
     IWorldConstructionView,
@@ -43,6 +42,9 @@ public interface IWorldReadModel :
 
     /// <summary>Gets the quest feature.</summary>
     IQuestSession Quests { get; }
+
+    /// <summary>Gets what waits for the frame to show it.</summary>
+    ICombatEventFeed Events { get; }
 
     /// <summary>Gets the pet feature.</summary>
     IPetSession Pets { get; }

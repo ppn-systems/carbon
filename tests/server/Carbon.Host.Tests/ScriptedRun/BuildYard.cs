@@ -139,7 +139,7 @@ internal sealed class BuildYard(TranscriptSink text, ManualClock clock, GameEcon
         {
             for (int x = left; x < left + width; x++)
             {
-                if (this.World.Chunks.TryGetPropAt(x, y, out _) || this.World.Chunks.Buildings.TryGetStructure(x, y, out _))
+                if (this.World.Chunks.Props.TryGetPropAt(x, y, out _) || this.World.Chunks.Buildings.TryGetStructure(x, y, out _))
                 {
                     return false;
                 }

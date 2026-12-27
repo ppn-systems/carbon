@@ -346,12 +346,12 @@ public sealed class NothingOnTheHeroTests
         world.StandHero(water);
         world.Entities.Clear();
         world.Hold(404);
-        world.LocalFacingDirection = new Vector2(faceX, faceY);
+        world.Facing = new Vector2(faceX, faceY);
 
         OverlayLayout layout = LayOut(world, out CameraRig2D camera, frames: 3);
 
         _ = HeroArt.Library.TryGetRide(404, out CompiledRideArt? boat);
-        RectangleF sail = SailOutline.World(boat!, water, DirectionExtensions.FromVector(world.LocalFacingDirection, Direction8.South));
+        RectangleF sail = SailOutline.World(boat!, water, DirectionExtensions.FromVector(world.Pose.Facing, Direction8.South));
         sail.Width.Should().BeGreaterThan(0f);
         float left = camera.Camera.WorldToScreen(new Vector2(sail.X, sail.Y)).X;
         float right = camera.Camera.WorldToScreen(new Vector2(sail.X + sail.Width, sail.Y)).X;

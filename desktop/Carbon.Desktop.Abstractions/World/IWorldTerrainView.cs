@@ -34,9 +34,6 @@ public interface IWorldTerrainView
     /// <summary>Gets the frame-interpolated local player vertical jump offset in world units.</summary>
     float LocalPlayerJumpHeight => 0f;
 
-    /// <summary>Gets the normalized facing direction of the local player.</summary>
-    Vector2 LocalFacingDirection { get; }
-
     /// <summary>Gets the remote players, monsters, and NPCs currently visible in the Area of Interest.</summary>
     IReadOnlyList<RemoteEntityView> RemoteEntities { get; }
 
@@ -61,22 +58,14 @@ public interface IWorldTerrainView
     /// <summary>Gets the server's sky: time of day, day and moon, weather and night events.</summary>
     ISkyView Sky { get; }
 
-    /// <summary>Drains chunk coordinates invalidated by incoming network prop/structure/delta updates.</summary>
-    void DrainDirtyChunks(List<(int ChunkX, int ChunkY)> destination);
-
-    /// <summary>
-    /// Drains what live changes altered: chunks whose map picture changed, chunks whose terrain mesh, and no
-    /// neighbour's, has to be baked again, and those of the latter in which a drawn tile itself changed.
-    /// </summary>
-    void DrainChangedChunks(List<(int ChunkX, int ChunkY)> maps, List<(int ChunkX, int ChunkY)> meshes, List<(int ChunkX, int ChunkY)> tiles)
-    {
-    }
-
     /// <summary>Gets the world danger-zone tier at world tile (<paramref name="tileX"/>, <paramref name="tileY"/>).</summary>
     /// <param name="tileX">World tile X.</param>
     /// <param name="tileY">World tile Y.</param>
     /// <returns>Danger-zone tier index.</returns>
     byte GetZoneTier(int tileX, int tileY) => 0;
+
+    /// <summary>Gets the chunks that have to be drawn again.</summary>
+    IChunkChanges ChunkChanges { get; }
 
     /// <summary>Gets the fishing feature.</summary>
     IFishingSession Fishing { get; }

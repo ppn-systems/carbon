@@ -55,7 +55,7 @@ internal sealed class WorldSoundProbe
         HudWindow? window = hud.Windows.Current;
         FishingView line = session.Fishing.View;
         (uint strikes, Vector2 struck) = session.Lightning.Landed();
-        BiomeKind ground = world.GetTileAtWorld(ptx, pty).Biome;
+        BiomeKind ground = world.Chunks.LoadTile(ptx, pty).Biome;
         return new WorldSoundFrame
         {
             Listener = listener,
@@ -65,8 +65,8 @@ internal sealed class WorldSoundProbe
                 session.LocalWater.SwimState,
                 ground,
                 FloorAt(buildings, ptx, pty),
-                session.CurrentAction,
-                SoundOf(session, session.CurrentAction.EquippedItemId),
+                session.Pose.Action,
+                SoundOf(session, session.Pose.Action.EquippedItemId),
                 EffectsOn(session),
                 BoatAboard.IsLocal(session)),
             Health = new HeroHealth(session.LocalPlayerHealth, session.LocalPlayerMaxHealth, session.Death.View is not null),

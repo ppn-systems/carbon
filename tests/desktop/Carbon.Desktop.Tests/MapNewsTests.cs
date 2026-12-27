@@ -103,7 +103,7 @@ public sealed class MapNewsTests
 
         this.ApplyProp(x, y, before - 10f, isDestroyed: false);
 
-        _world.TryGetPropAt(x, y, out MapProp after).Should().BeTrue();
+        _world.Props.TryGetPropAt(x, y, out MapProp after).Should().BeTrue();
         after.Destructibility.CurrentDurability.Should().Be(before - 10f);
         this.QueuedMaps.Should().BeEmpty();
         PropImpactEvent impact = this.Impacts.Should().ContainSingle().Subject;
@@ -125,7 +125,7 @@ public sealed class MapNewsTests
 
         this.ApplyProp(x, y, durability: 0f, isDestroyed: true);
 
-        _world.TryGetPropAt(x, y, out MapProp after).Should().BeTrue();
+        _world.Props.TryGetPropAt(x, y, out MapProp after).Should().BeTrue();
         after.Destructibility.IsDestroyed.Should().BeTrue();
         PropImpactEvent impact = this.Impacts.Should().ContainSingle().Subject;
         impact.IsDestroyed.Should().BeTrue();
@@ -143,7 +143,7 @@ public sealed class MapNewsTests
 
         _applier.ApplyPropChanged(x, y, 30f, isDestroyed: false, TreeGrowthStage.Stump, heroCouldStrike: true);
 
-        _world.TryGetPropAt(x, y, out MapProp stump).Should().BeTrue();
+        _world.Props.TryGetPropAt(x, y, out MapProp stump).Should().BeTrue();
         stump.GrowthStage.Should().Be(TreeGrowthStage.Stump, "ADR-040: a felled tree is a stump the client draws");
         stump.Destructibility.IsDestroyed.Should().BeFalse();
         stump.Destructibility.CurrentDurability.Should().Be(30f, "the stump has its own durability scale");
@@ -162,7 +162,7 @@ public sealed class MapNewsTests
 
         _applier.ApplyPropChanged(x, y, 10f, isDestroyed: false, TreeGrowthStage.Sapling, heroCouldStrike: true);
 
-        _world.TryGetPropAt(x, y, out MapProp sapling).Should().BeTrue();
+        _world.Props.TryGetPropAt(x, y, out MapProp sapling).Should().BeTrue();
         sapling.GrowthStage.Should().Be(TreeGrowthStage.Sapling);
         sapling.Type.Should().Be(tree.Type);
         this.Impacts.Should().BeEmpty("growth is not a hit");
@@ -233,7 +233,7 @@ public sealed class MapNewsTests
 
         this.Hud.Should().BeEmpty();
         this.Combat.Should().NotContain(e => e.Label != null);
-        _world.TryGetPropAt(x, y, out MapProp after).Should().BeTrue();
+        _world.Props.TryGetPropAt(x, y, out MapProp after).Should().BeTrue();
         after.Destructibility.CurrentDurability.Should().Be(durability);
     }
 
@@ -462,7 +462,7 @@ public sealed class MapNewsTests
     private ChunkDelta ServerDelta(Action<ChunkWorld2D> change)
     {
         ChunkWorld2D server = new(new ProceduralWorldGenerator(1337UL));
-        _ = server.GetOrCreateChunk(0, 0);
+        _ = server.Chunks.GetOrCreate(0, 0);
         if (_world.TryGetDelta(0, 0, out ChunkDelta? held) && held is not null)
         {
             _ = server.ImportDelta(ChunkDelta.Deserialize(held.Serialize(0UL), 0UL, StructureCatalog.LoadEmbedded()));
@@ -482,7 +482,7 @@ public sealed class MapNewsTests
             for (int cx = -1; cx <= 1; cx++)
             {
                 ChunkMeshBuilder builder = new();
-                baker.Bake(builder, _world.GetOrCreateChunk(cx, cy), _world, art: null);
+                baker.Bake(builder, _world.Chunks.GetOrCreate(cx, cy), _world, art: null);
                 meshes[(cx, cy)] = builder.Vertices.ToArray();
             }
         }
@@ -643,7 +643,7 @@ public sealed class MapNewsTests
         {
             for (int x = -48; x < 48; x++)
             {
-                if (_world.TryGetPropAt(x, y, out MapProp prop) &&
+                if (_world.Props.TryGetPropAt(x, y, out MapProp prop) &&
                     prop.Category == category &&
                     prop.Destructibility is { IsDestructible: true, IsDestroyed: false, CurrentDurability: > 20f } d &&
                     d.HarvestTier >= minTier)
@@ -662,7 +662,7 @@ public sealed class MapNewsTests
         {
             for (int x = -48; x < 48; x++)
             {
-                if (_world.TryGetPropAt(x, y, out MapProp prop) && MapProp.IsTree(prop.Type))
+                if (_world.Props.TryGetPropAt(x, y, out MapProp prop) && MapProp.IsTree(prop.Type))
                 {
                     return (x, y, prop);
                 }
@@ -723,7 +723,7 @@ public sealed class MapNewsTests
         {
             for (int x = -48; x < 48; x++)
             {
-                if (!_world.TryGetPropAt(x, y, out _) && !_world.Buildings.TryGetStructure(x, y, out _))
+                if (!_world.Props.TryGetPropAt(x, y, out _) && !_world.Buildings.TryGetStructure(x, y, out _))
                 {
                     return (x, y);
                 }

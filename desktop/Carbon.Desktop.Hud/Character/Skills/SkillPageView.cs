@@ -39,7 +39,7 @@ internal sealed class SkillPageView
     public void DrawGeometry(
         in HudWindowFrame f, in SkillWindowLayout layout, SkillDefinition skill, RankMoments moments, in SkillMomentStyle style)
     {
-        byte rank = f.World.GetSkillRank(skill.Id);
+        byte rank = f.World.Growth.GetSkillRank(skill.Id);
         ColorRgba accent = SkillGlyphRenderer.ResolveAccentColor(skill);
         RectangleF well = layout.Well;
         Vector2 center = new(well.X + MathF.Round(well.Width * 0.5f), well.Y + MathF.Round(well.Height * 0.5f));
@@ -57,7 +57,7 @@ internal sealed class SkillPageView
 
     public void DrawText(in HudWindowFrame f, in SkillWindowLayout layout, SkillDefinition skill, in SkillDrill drill)
     {
-        byte rank = f.World.GetSkillRank(skill.Id);
+        byte rank = f.World.Growth.GetSkillRank(skill.Id);
         RectangleF name = layout.Name;
         _ = TwoLineText.Draw(
             f.SpriteBatch, f.Font, _names.Text(skill.Code, skill.DisplayName), in name, rank > 0 ? UiPalette.TextWarm : UiPalette.TextPrimary,

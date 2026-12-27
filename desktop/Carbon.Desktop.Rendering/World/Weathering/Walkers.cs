@@ -41,7 +41,7 @@ internal sealed class Walkers
         if (ActorFooting.TryLocal(world, world.LocalPlayer, art, previewDowned, time, out ActorFooting own))
         {
             bool fallen = previewDowned || WorldActorRenderer.IsLocalFallen(world);
-            this.Add(world, Hero, in own, world.LocalFacingDirection, player: true, fallen, 0f);
+            this.Add(world, Hero, in own, world.Pose.Facing, player: true, fallen, 0f);
         }
 
         for (int i = 0; i < world.RemoteEntities.Count; i++)
@@ -64,7 +64,7 @@ internal sealed class Walkers
     {
         int tx = (int)MathF.Floor(footing.Foot.X / world.ChunkWorld.TileSize);
         int ty = (int)MathF.Floor(footing.Foot.Y / world.ChunkWorld.TileSize);
-        if (!SnowLand.Is(world.ChunkWorld.PeekTileAtWorld(tx, ty).Biome) || world.ChunkWorld.Buildings.Roofs.IsRoofedAt(tx, ty))
+        if (!SnowLand.Is(world.ChunkWorld.Ground.PeekTile(tx, ty).Biome) || world.ChunkWorld.Buildings.Roofs.IsRoofedAt(tx, ty))
         {
             return;
         }

@@ -91,7 +91,7 @@ public sealed class HudAtAGlanceTests : IAsyncDisposable
     {
         ushort skill = SkillBookCatalog.Embedded.All.ToArray()[0].Id;
         _window.EquippedSkills[0] = skill;
-        _window.Inner.GetSkillRank(skill).Returns((byte)3);
+        _window.Inner.Growth.GetSkillRank(skill).Returns((byte)3);
         _window.Inner.Waits.Cooldown(skill).Returns(4.2f);
         SyncedSkillCatalog skills = new();
         _window.Inner.Skills.Returns(skills);

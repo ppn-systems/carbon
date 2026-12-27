@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Desktop.Networking.Crafting;
@@ -25,9 +24,9 @@ public sealed class FrameTimerLockTests
         await using (hero.ConfigureAwait(true))
         {
             MultiplayerSession client = hero.Client;
-            ReplicatedWorld world = Private<ReplicatedWorld>(client, "_world");
-            LocalActionState action = Private<LocalActionState>(client, "_action");
-            ForgeResults forge = Private<ForgeResults>(client, "_forgeResults");
+            ReplicatedWorld world = client.Parts.Core.World;
+            LocalActionState action = client.Parts.Carried.Action;
+            ForgeResults forge = client.Parts.Hero.ForgeResults;
             typeof(ForgeResults).GetProperty(nameof(ForgeResults.FeedbackTimer))!.SetValue(forge, 1f);
             action.HitFlashTimer = 1f;
             float flashWhileHeld;
@@ -50,7 +49,4 @@ public sealed class FrameTimerLockTests
             forge.FeedbackTimer.Should().BeLessThan(1f);
         }
     }
-
-    private static T Private<T>(MultiplayerSession client, string field) =>
-        (T)typeof(MultiplayerSession).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(client)!;
 }

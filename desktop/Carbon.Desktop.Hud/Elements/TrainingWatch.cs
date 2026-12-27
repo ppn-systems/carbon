@@ -26,15 +26,15 @@ internal sealed class TrainingWatch(HeroStore heroes, ToastFeedWidget feed)
             return;
         }
 
-        ushort training = world.LocalTrainingSkillId;
-        byte target = world.LocalTrainingTargetRank;
+        ushort training = world.Growth.TrainingSkillId;
+        byte target = world.Growth.TrainingTargetRank;
         bool remembered = heroes.Trainings.TryGet(characterId, out PendingTraining pending);
         if (remembered ? pending == new PendingTraining(training, target) : training == 0)
         {
             return;
         }
 
-        if (remembered && world.GetSkillRank(pending.SkillId) >= pending.Rank &&
+        if (remembered && world.Growth.GetSkillRank(pending.SkillId) >= pending.Rank &&
             world.Skills.Current.TryGet(pending.SkillId, out SkillDefinition? skill))
         {
             feed.Push(

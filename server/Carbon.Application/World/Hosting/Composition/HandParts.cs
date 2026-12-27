@@ -19,10 +19,12 @@ internal sealed class HandParts
     public HandParts(WorldBlueprint built)
     {
         this.Reach = new Construction.TileReach(built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.StructureCatalog, built.Character.Combat, built.Dependencies.TileSize);
-        this.PropNotice = new(built.Ground.Outbound, built.Ground.Area.AppendTileRecipients);
-        this.PropRegrowth = new PropRegrowthService(
-            built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.PropRegrowth, built.Dependencies.TileSize, built.Dependencies.TickRate,
-            built.Ground.Tables, built.Ground.BagReplicator, built.Ground.Flusher.MarkTileDirty, this.PropNotice, this.Reach.IsWithinRange, built.Ground.Clock, built.Character.Changes);
+        this.PropNotice = new(built.Ground.Outbound, built.Ground.Area.AppendTileRecipients, built.Ground.Flusher.MarkTileDirty);
+        this.Trees = new TreeGround(built.Ground.ChunkWorld, built.Ground.Tables, built.Ground.Clock, built.Dependencies.TickRate);
+        this.PropRegrowth = new PropRegrowth(
+            built.Ground.ChunkWorld, built.Ground.Tables, built.Ground.Clock, built.Dependencies.TickRate,
+            new TilePresence(built.Ground.Players, built.Ground.Simulation, built.Dependencies.TileSize), this.PropNotice);
+        this.PropScenes = new PropDebugScenes(built.Ground.ChunkWorld, this.Trees);
         this.Gear = new WornGear(built.Character.ProgressionService, built.Ground.Simulation, built.Character.Updates);
         this.Wear = new EquipmentWearService(built.Ground.Tables, built.Ground.Outbound, built.Ground.BagReplicator, built.Character.Changes, this.Gear);
         this.Boats = new Boats.BoatService(built.Ground.Simulation, built.Ground.ChunkWorld, built.Ground.BagReplicator, built.Ground.Tables, this.Wear);
@@ -31,11 +33,8 @@ internal sealed class HandParts
             built.Ground.Simulation, built.Ground.ChunkWorld, built.Character.StatusEffects, built.Ground.BagReplicator, built.Ground.Tables, built.Dependencies.WorldKind, built.Dependencies.GeneratorKind, this.Wear, built.Character.Chat);
         this.Vehicles = new PlayerVehicles(this.Boats, this.Mounts);
         this.SwingTarget = new(built.Ground.ChunkWorld, built.Dependencies.TileSize, this.Reach.IsInSight);
-        this.PropStrikes = new(
-            new PropDamage(
-                built.Ground.ChunkWorld, () => this.PropRegrowth.Rules.Trees, this.PropRegrowth.PropRegrowDelayTicksLocked, built.Ground.Clock, built.Dependencies.TickRate,
-                built.Ground.Flusher.DirtyChunks),
-            () => this.PropRegrowth.Rules.Trees,
+        PropStrikeService strikes = new(
+            new PropDamage(built.Ground.ChunkWorld, built.Ground.Tables, built.Ground.Clock, built.Dependencies.TickRate, built.Ground.Flusher.DirtyChunks),
             built.Ground.Tables,
             this.Wear,
             new PropHarvestReward(
@@ -47,7 +46,8 @@ internal sealed class HandParts
                 state => built.Character.StatusEffects.TryGetBuffer(state.Entity, out StatusEffectBuffer held)
                     ? held.HarvestYieldMultiplier(built.Character.StatusEffects.Catalog)
                     : 1f));
-        this.Projectiles = new ProjectileService(built.Ground.Simulation, built.Ground.ChunkWorld, WorldLayers.Monster, built.Ground.Ids);
+        this.PropBlow = new PropBlow(strikes, this.PropNotice, built.Ground.BagReplicator);
+        this.Projectiles = new ProjectileService(built.Ground.Simulation, built.Ground.ChunkWorld.Physics, WorldLayers.Monster, built.Ground.Ids);
 
         this.Cadence = new Combat.SwingCadence(built.Ground.Cooldowns, built.Character.Needs, built.Dependencies.TickRate);
         this.Stamina = new StaminaService(built.Ground.Simulation, built.Dependencies.Stamina, built.Ground.Outbound);
@@ -80,11 +80,15 @@ internal sealed class HandParts
 
     internal ProjectileService Projectiles { get; }
 
-    internal PropRegrowthService PropRegrowth { get; }
+    internal PropBlow PropBlow { get; }
+
+    internal PropDebugScenes PropScenes { get; }
+
+    internal PropRegrowth PropRegrowth { get; }
+
+    internal TreeGround Trees { get; }
 
     internal PropChangeNotice PropNotice { get; }
-
-    internal PropStrikeService PropStrikes { get; }
 
     internal PropSwingTarget SwingTarget { get; }
 

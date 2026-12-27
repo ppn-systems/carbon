@@ -35,7 +35,7 @@ internal sealed class SkillCasting(IWorldSession session)
     public void CastSlot(byte slot, Vector2 aim)
     {
         Span<ushort> equipped = stackalloc ushort[CharacterProgressionState.MaxEquippedSkillSlots];
-        session.CopyEquippedSkillSlots(equipped);
+        session.Growth.CopyEquippedSkillSlots(equipped);
         if (slot < equipped.Length && equipped[slot] != 0)
         {
             _ = session.TryCastSkill(equipped[slot], aim);

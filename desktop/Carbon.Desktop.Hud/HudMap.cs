@@ -26,7 +26,7 @@ internal sealed class HudMap : IDisposable
         _toasts = toasts;
         _exploration = new WorldExplorationTracker(mapsDirectory);
         this.Villages = new KnownVillages(_exploration.Map);
-        this.Minimap = new MinimapRadarWidget(surface.Resources.Device);
+        this.Minimap = new MinimapRadarWidget(surface.Resources.Device) { Explored = _exploration.Map.Chunks };
         this.WorldMap = new WorldMapModalWidget(surface.Resources.Device);
         this.Window = new WorldMapWindow(surface, this.WorldMap, _exploration);
     }

@@ -4,7 +4,6 @@ using System;
 using System.Numerics;
 using Carbon.Application.World.Construction;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Replication;
 using Carbon.Items.Catalog.Tools;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Structures;
@@ -21,31 +20,27 @@ internal sealed class PropSwing
 {
     private readonly WorldSimulation _simulation;
     private readonly PropSwingTarget _target;
-    private readonly PropStrikeService _strikes;
+    private readonly PropBlow _blow;
     private readonly PropChangeNotice _notice;
-    private readonly BagReplicator _replicator;
     private readonly StructureBlowService _structureBlows;
 
     /// <summary>Initializes a new instance of the <see cref="PropSwing"/> class.</summary>
     /// <param name="simulation">The world simulation that holds the players.</param>
     /// <param name="target">What a swing can meet.</param>
-    /// <param name="strikes">Strikes a prop.</param>
+    /// <param name="blow">Strikes a prop and tells it.</param>
     /// <param name="notice">Tells a prop's change.</param>
-    /// <param name="replicator">Tells the worn slot.</param>
     /// <param name="structureBlows">Damages structures.</param>
     public PropSwing(
         WorldSimulation simulation,
         PropSwingTarget target,
-        PropStrikeService strikes,
+        PropBlow blow,
         PropChangeNotice notice,
-        BagReplicator replicator,
         StructureBlowService structureBlows)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _target = target ?? throw new ArgumentNullException(nameof(target));
-        _strikes = strikes ?? throw new ArgumentNullException(nameof(strikes));
+        _blow = blow ?? throw new ArgumentNullException(nameof(blow));
         _notice = notice ?? throw new ArgumentNullException(nameof(notice));
-        _replicator = replicator;
         _structureBlows = structureBlows ?? throw new ArgumentNullException(nameof(structureBlows));
     }
 
@@ -114,12 +109,7 @@ internal sealed class PropSwing
             return false;
         }
 
-        PropStrikeOutcome strike = _strikes.Strike(state, wx, wy, in existing, in heldSlot, out ItemSlot? toolWear);
-        if (toolWear is not null)
-        {
-            _replicator.StageSlot(state, state.Session.SelectedHotbarSlot);
-        }
-
+        PropStrikeOutcome strike = _blow.Deal(state, wx, wy, in existing, in heldSlot);
         if (!strike.Damaged)
         {
             if (strike.Evaluation.Outcome != ToolStrikeOutcome.Optimal || strike.Evaluation.EffectiveTier < existing.Destructibility.HarvestTier)
@@ -130,7 +120,6 @@ internal sealed class PropSwing
             return false;
         }
 
-        _notice.Tell(wx, wy, strike.Prop.Destructibility.CurrentDurability, strike.Prop.Destructibility.IsDestroyed, strike.Prop.GrowthStage);
         return true;
     }
 }

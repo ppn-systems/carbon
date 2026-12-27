@@ -306,7 +306,7 @@ public sealed class TerrainGroundAndShoreTests
                 (_, y) => y >= 16 ? height : (byte)0),
             tileSize: TileSize);
         ChunkGroundSampler ground = new();
-        ground.Fill(world.GetOrCreateChunk(0, 0), world);
+        ground.Fill(world.Chunks.GetOrCreate(0, 0), world);
         ShoreBaker shore = new(ground, new ShoreEdgeFinder(ground));
         shore.Find(0, 0, TileSize, art: null);
         ChunkMeshBuilder builder = new();
@@ -323,7 +323,7 @@ public sealed class TerrainGroundAndShoreTests
         ChunkWorld2D world = new(
             new BiomeGridGenerator((x, y) => x < 16 && y < 16 ? BiomeKind.BeachSand : BiomeKind.ShallowWater), tileSize: TileSize);
         ChunkGroundSampler ground = new();
-        ground.Fill(world.GetOrCreateChunk(0, 0), world);
+        ground.Fill(world.Chunks.GetOrCreate(0, 0), world);
         ShoreBaker shore = new(ground, new ShoreEdgeFinder(ground));
         shore.Find(0, 0, TileSize, art: null);
         ChunkMeshBuilder builder = new();
@@ -343,7 +343,7 @@ public sealed class TerrainGroundAndShoreTests
             new BiomeGridGenerator((x, y) => TerrainSurface.Hash(x / 2, y / 2, 7u) % 2 == 0 ? BiomeKind.LushPlains : BiomeKind.BeachSand),
             tileSize: TileSize);
         ChunkGroundSampler ground = new();
-        ground.Fill(world.GetOrCreateChunk(0, 0), world);
+        ground.Fill(world.Chunks.GetOrCreate(0, 0), world);
         SeamEdges seams = new();
         seams.Find(ground, 0, 0, TileSize, art: null);
         List<(int Left, int Top, int Right, int Bottom)> covered = [];
@@ -413,7 +413,7 @@ public sealed class TerrainGroundAndShoreTests
             tileSize: TileSize);
         ChunkMeshBuilder builder = new();
 
-        new ChunkGeometryBaker().Bake(builder, world.GetOrCreateChunk(0, 0), world, art: null);
+        new ChunkGeometryBaker().Bake(builder, world.Chunks.GetOrCreate(0, 0), world, art: null);
 
         (builder.VertexCount == 4).Should().Be(sheet);
     }
@@ -471,7 +471,7 @@ public sealed class TerrainGroundAndShoreTests
         ChunkWorld2D world = new(new BiomeGridGenerator((x, y) => x == 8 && y == 8 ? BiomeKind.BeachSand : BiomeKind.ShallowWater), tileSize: TileSize);
         ChunkGeometryBaker baker = new();
 
-        baker.Bake(new ChunkMeshBuilder(), world.GetOrCreateChunk(0, 0), world, art: null);
+        baker.Bake(new ChunkMeshBuilder(), world.Chunks.GetOrCreate(0, 0), world, art: null);
 
         List<ChunkTerrainRenderer.ShoreSpot> cuts = [.. baker.ShoreSpots.Where(s => s.Centre.X is > 8 * TileSize and < 9 * TileSize && s.Centre.Y is > 8 * TileSize and < 9 * TileSize)];
         cuts.Should().HaveCount(4);
@@ -517,8 +517,8 @@ public sealed class TerrainGroundAndShoreTests
         ChunkMeshBuilder all = new();
         ChunkMeshBuilder fewer = new();
 
-        new ChunkGeometryBaker().Bake(all, world.GetOrCreateChunk(0, 0), world, art: null);
-        new ChunkGeometryBaker { DrawsSeamDetail = false }.Bake(fewer, world.GetOrCreateChunk(0, 0), world, art: null);
+        new ChunkGeometryBaker().Bake(all, world.Chunks.GetOrCreate(0, 0), world, art: null);
+        new ChunkGeometryBaker { DrawsSeamDetail = false }.Bake(fewer, world.Chunks.GetOrCreate(0, 0), world, art: null);
 
         fewer.VertexCount.Should().BeLessThan(all.VertexCount).And.BeGreaterThan(GroundVertices);
     }
@@ -619,7 +619,7 @@ public sealed class TerrainGroundAndShoreTests
     {
         ChunkWorld2D world = new(new BiomeGridGenerator(biomeAt), tileSize: TileSize);
         ChunkMeshBuilder builder = new();
-        new ChunkGeometryBaker { DrawsSeamDetail = detail }.Bake(builder, world.GetOrCreateChunk(chunkX, 0), world, art: null);
+        new ChunkGeometryBaker { DrawsSeamDetail = detail }.Bake(builder, world.Chunks.GetOrCreate(chunkX, 0), world, art: null);
         return builder.Vertices.ToArray();
     }
 
@@ -628,7 +628,7 @@ public sealed class TerrainGroundAndShoreTests
     {
         ChunkWorld2D world = new(new BiomeGridGenerator(biomeAt), tileSize: TileSize);
         ChunkMeshBuilder builder = new();
-        new ChunkGeometryBaker { DrawsSeamDetail = false }.Bake(builder, world.GetOrCreateChunk(chunkX, 0), world, art: null);
+        new ChunkGeometryBaker { DrawsSeamDetail = false }.Bake(builder, world.Chunks.GetOrCreate(chunkX, 0), world, art: null);
         GroundVertex[] vertices = builder.Vertices.ToArray();
         return [.. builder.Indices.ToArray().Select(i => vertices[i])];
     }

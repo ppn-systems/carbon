@@ -561,8 +561,8 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
                 {
                     if ((dx * dx) + (dy * dy) <= 64)
                     {
-                        f.World.Chunks.GetTileAtWorld(tx + dx, ty + dy).IsSolid.Should().BeFalse($"seed {seed}");
-                        f.World.Chunks.HasSolidPropAt(tx + dx, ty + dy).Should().BeFalse($"seed {seed}: open ground at {dx},{dy}");
+                        f.World.Chunks.Chunks.LoadTile(tx + dx, ty + dy).IsSolid.Should().BeFalse($"seed {seed}");
+                        f.World.Chunks.Props.HasSolidPropAt(tx + dx, ty + dy).Should().BeFalse($"seed {seed}: open ground at {dx},{dy}");
                     }
                 }
             }

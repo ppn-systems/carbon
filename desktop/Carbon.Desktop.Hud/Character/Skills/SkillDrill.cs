@@ -20,14 +20,14 @@ internal readonly record struct SkillDrill(ushort SkillId, byte Rank, int Second
 
     public static SkillDrill Of(IWorldReadModel world)
     {
-        ushort skillId = world.LocalTrainingSkillId;
+        ushort skillId = world.Growth.TrainingSkillId;
         if (skillId == 0)
         {
             return default;
         }
 
-        byte rank = world.LocalTrainingTargetRank;
-        long left = Math.Max(0L, world.LocalTrainingFinishUtcMs - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        byte rank = world.Growth.TrainingTargetRank;
+        long left = Math.Max(0L, world.Growth.TrainingFinishUtcMs - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         float share = 0f;
         int diamonds = 0;
         ProgressionConfig? cfg = world.Progression?.Current;

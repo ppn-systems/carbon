@@ -31,6 +31,9 @@ internal sealed class SkillWaits(Lock gate) : ISkillWaitsView
     /// <summary>Gets the full duration of the current active-skill cast lock in seconds.</summary>
     public float LockDuration { get; private set; }
 
+    /// <summary>Gets whether the lock still holds back the next action; its last 0.02 s let one through.</summary>
+    public bool IsLocked => this.LockRemaining > 0.02f;
+
     /// <summary>Gets whether a predicted cast may not have reached the server yet.</summary>
     public bool InGrace => _graceSeconds > 0f;
 

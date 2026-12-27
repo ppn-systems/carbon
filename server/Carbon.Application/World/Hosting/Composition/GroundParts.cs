@@ -58,14 +58,14 @@ internal sealed class GroundParts
         this.Time = built.Dependencies.Time;
         this.Tables = new WorldTables(
             built.Dependencies.Economy?.ItemRules ?? ItemRules.LoadShippedDefaults(), built.Dependencies.Economy, built.Dependencies.Skills,
-            built.Dependencies.Races, built.Dependencies.PropHarvest);
+            built.Dependencies.Races, built.Dependencies.PropHarvest, built.Dependencies.PropRegrowth);
 
         this.Shared = built.Dependencies.Shared;
         this.PartyShare = new PartyShare(this.Shared.Parties);
         this.Notices = new Hosting.NoticeBoard(this.Shared.Notices);
         this.Generator = WorldTerrain.Generator(built.Dependencies, this.Traits.IsCavern ? this.Shared.CaveEntrances.Find(built.Dependencies.WorldSeed, built.Dependencies.Frequency, built.Dependencies.TileSize) : null);
         this.ChunkWorld = WorldTerrain.Ground(this.Generator, built.Dependencies);
-        this.ChunkWorld.WaterRules = built.Dependencies.Water;
+        this.ChunkWorld.Water.Rules = built.Dependencies.Water;
         this.Rain = new(built.Dependencies.Weather, this.Environment, this.ChunkWorld, built.Dependencies.WorldKind == WorldKind.Overworld);
         this.EnvironmentBroadcast = new(this.Players, this.Outbound);
         this.FarmBook = new();
@@ -80,7 +80,7 @@ internal sealed class GroundParts
 
         this.Simulation = new WorldSimulation(built.Dependencies.TickRate, built.Dependencies.TileSize)
         {
-            WorldPhysics = this.ChunkWorld,
+            WorldPhysics = this.ChunkWorld.Physics,
         };
         this.LivingPlayers = new(this.Players, this.Simulation);
         this.RewardDelivery = new(this.BagReplicator, this.Tables, this.Clock);

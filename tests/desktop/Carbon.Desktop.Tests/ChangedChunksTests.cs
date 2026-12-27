@@ -10,7 +10,7 @@ namespace Carbon.Desktop.Tests;
 /// <summary>The chunks to draw again, on their own: which a tile touches, and each listed once until drained.</summary>
 public sealed class ChangedChunksTests
 {
-    private readonly ChangedChunks _changed = new();
+    private readonly ChangedChunks _changed = new(new System.Threading.Lock());
 
     [Theory]
     [InlineData(16, 16, 1)]
@@ -33,7 +33,7 @@ public sealed class ChangedChunksTests
     }
 
     [Fact]
-    public void DrainLiveInto_HandsEachListOnceAndLeavesTheWholeChunks()
+    public void DrainChangedChunks_HandsEachListOnceAndLeavesTheWholeChunks()
     {
         _changed.AddWhole(4, 4);
         _changed.AddMap(1, 0);
@@ -42,7 +42,7 @@ public sealed class ChangedChunksTests
         List<(int ChunkX, int ChunkY)> meshes = [];
         List<(int ChunkX, int ChunkY)> tiles = [];
 
-        _changed.DrainLiveInto(maps, meshes, tiles);
+        _changed.DrainChangedChunks(maps, meshes, tiles);
 
         maps.Should().Equal((1, 0));
         meshes.Should().BeEmpty();

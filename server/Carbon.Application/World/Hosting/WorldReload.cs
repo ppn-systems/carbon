@@ -6,7 +6,6 @@ using Carbon.Application.World.Combat;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
-using Carbon.Application.World.Props;
 using Carbon.Application.World.Stamina;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Creatures.Definitions;
@@ -26,7 +25,6 @@ internal sealed class WorldReload(
     MonsterHitStatuses monsterHits,
     StaminaService stamina,
     ChunkWorld2D chunkWorld,
-    PropRegrowthService propRegrowth,
     CodexCatalogMetadata codex,
     MonsterCatalog monsters)
 {
@@ -70,12 +68,12 @@ internal sealed class WorldReload(
 
         if (snapshot.Water is not null)
         {
-            chunkWorld.WaterRules = snapshot.Water;
+            chunkWorld.Water.Rules = snapshot.Water;
         }
 
         if (snapshot.PropRegrowth is not null)
         {
-            propRegrowth.Rules = snapshot.PropRegrowth;
+            tables.SwapPropRegrowth(snapshot.PropRegrowth);
         }
 
         if (snapshot.PropHarvest is not null)

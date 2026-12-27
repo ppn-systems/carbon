@@ -2,7 +2,6 @@
 
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System.Collections.Generic;
-using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
@@ -20,8 +19,6 @@ namespace Carbon.Desktop.Tests;
 [Collection("GameText")]
 public sealed class ForgeGainWiringTests
 {
-    private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
-
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -29,12 +26,12 @@ public sealed class ForgeGainWiringTests
     {
         MultiplayerSession client = new(new ServerOptions(), new PathOptions());
         await using ConfiguredAsyncDisposable scope = client.ConfigureAwait(false);
-        InventorySession inventory = (InventorySession)typeof(MultiplayerSession).GetField("_inventory", Private)!.GetValue(client)!;
-        ForgeResults forge = (ForgeResults)typeof(MultiplayerSession).GetField("_forgeResults", Private)!.GetValue(client)!;
+        InventorySession inventory = client.Parts.Carried.Inventory;
+        ForgeResults forge = client.Parts.Hero.ForgeResults;
         using InventorySlotChanged plain = Slot(level: 0);
         using InventorySlotChanged raised = Slot(level: 1);
-        InventoryBag bag = (InventoryBag)typeof(MultiplayerSession).GetField("_bag", Private)!.GetValue(client)!;
-        InventoryGainTracker gains = (InventoryGainTracker)typeof(MultiplayerSession).GetField("_gains", Private)!.GetValue(client)!;
+        InventoryBag bag = client.Parts.Carried.Bag;
+        InventoryGainTracker gains = client.Parts.Carried.Gains;
         inventory.OnSlotChanged(plain);
         bag.ReplaceLocked(bag.Container);
         gains.RebaseLocked();
@@ -47,7 +44,7 @@ public sealed class ForgeGainWiringTests
 
         gains.StepLocked(1f);
         List<HudNotice> notices = [];
-        client.DrainHudNotifications(notices);
+        client.Events.DrainHudNotifications(notices);
 
         HudNotice gain = notices.Find(n => n.Text.StartsWith("+1 ", System.StringComparison.Ordinal));
         gain.Text.EndsWith('!').Should().Be(replied, "without the reply it is an ordinary gain");

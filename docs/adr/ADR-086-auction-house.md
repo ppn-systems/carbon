@@ -5,6 +5,7 @@
 - **Builds on**: [ADR-012](ADR-012-server-authoritative-wallet-persistence-and-sync.md), [ADR-059](ADR-059-p2p-trade.md), [ADR-085](ADR-085-guild-vault-and-levels.md) D5
 - **Scope**: `contracts/Carbon.Contracts.Items/`, `engine/Carbon.Economy/`, `server/`, `desktop/`, `resources/config/`, `resources/localization/`
 - **Amended**: 2026-12-26, [ADR-175](ADR-175-what-a-server-keeps-and-how-it-ends.md) D6: closed listings and collected claims are deleted after 7 days.
+- **Amended**: 2026-12-26, [ADR-182](ADR-182-goods-change-hands-in-one-way.md): D7 is kept by one way through the world for all three.
 
 ## Context
 

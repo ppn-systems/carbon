@@ -169,7 +169,7 @@ public sealed class CharacterStatsPreviewTests
         try
         {
             world.Inner.Races.Returns(races);
-            world.Inner.LocalPlayerRaceId.Returns(raceId);
+            world.Inner.Growth.RaceId.Returns(raceId);
             world.Inner.Items.Returns(new SyncedItemCatalog());
             CharacterStatsPreview preview = new();
             preview.Update(world, s_config, null).Should().BeTrue();

@@ -17,30 +17,26 @@ namespace Carbon.Application.World.Props;
 internal sealed class PropDamage
 {
     private readonly ChunkWorld2D _chunkWorld;
-    private readonly Func<TreeGrowthRules> _treeRules;
-    private readonly Func<MapPropKind, ulong> _regrowDelayTicks;
+    private readonly WorldTables _tables;
     private readonly IWorldClock _clock;
     private readonly int _tickRate;
     private readonly HashSet<long> _dirtyChunks;
 
     /// <summary>Initializes a new instance of the <see cref="PropDamage"/> class.</summary>
     /// <param name="chunkWorld">The world's tiles.</param>
-    /// <param name="treeRules">The growth stages of trees as they are when read.</param>
-    /// <param name="regrowDelayTicks">Ticks until a destroyed prop comes back; 0 never.</param>
+    /// <param name="tables">The tables as they are when read.</param>
     /// <param name="clock">The world clock.</param>
     /// <param name="tickRate">World ticks per second.</param>
     /// <param name="dirtyChunks">Chunks to save.</param>
     public PropDamage(
         ChunkWorld2D chunkWorld,
-        Func<TreeGrowthRules> treeRules,
-        Func<MapPropKind, ulong> regrowDelayTicks,
+        WorldTables tables,
         IWorldClock clock,
         int tickRate,
         HashSet<long> dirtyChunks)
     {
         _chunkWorld = chunkWorld ?? throw new ArgumentNullException(nameof(chunkWorld));
-        _treeRules = treeRules ?? throw new ArgumentNullException(nameof(treeRules));
-        _regrowDelayTicks = regrowDelayTicks ?? throw new ArgumentNullException(nameof(regrowDelayTicks));
+        _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _tickRate = tickRate;
         _dirtyChunks = dirtyChunks ?? throw new ArgumentNullException(nameof(dirtyChunks));
@@ -58,7 +54,7 @@ internal sealed class PropDamage
     /// </summary>
     public bool TryDamage(int tileX, int tileY, MapPropKind type, float damage, byte tier, out MapProp updated)
     {
-        ulong delay = MapProp.IsTree(type) ? 0UL : _regrowDelayTicks(type);
+        ulong delay = MapProp.IsTree(type) ? 0UL : _tables.PropRegrowth.DelayTicks(type, _tickRate);
         ulong respawnAt = delay > 0UL ? _clock.CurrentTick + delay : 0UL;
         return this.Damage(tileX, tileY, damage, tier, respawnAt, out updated);
     }
@@ -72,7 +68,7 @@ internal sealed class PropDamage
         }
 
         if (MapProp.IsTree(existing.Type) && existing.GrowthStage == TreeGrowthStage.Mature && updated.Destructibility.IsDestroyed &&
-            _chunkWorld.TrySetTreeStageAt(tileX, tileY, TreeGrowthStage.Stump, updated.Destructibility, nextStageTick: 0UL, out MapProp cleared))
+            _chunkWorld.PropEdits.Trees.TrySetTreeStageAt(tileX, tileY, TreeGrowthStage.Stump, updated.Destructibility, nextStageTick: 0UL, out MapProp cleared))
         {
             updated = cleared;
         }
@@ -87,13 +83,13 @@ internal sealed class PropDamage
     public MapProp LeaveWhatStands(int tileX, int tileY, in MapProp existing, in MapProp broken)
     {
         (TreeGrowthStage stage, PropDestructibility state, ulong growsAt) =
-            _treeRules().AfterBreaking(existing.Type, existing.GrowthStage, broken.Destructibility, _clock.CurrentTick, _tickRate);
-        return _chunkWorld.TrySetTreeStageAt(tileX, tileY, stage, state, growsAt, out MapProp after) ? after : broken;
+            _tables.PropRegrowth.Trees.AfterBreaking(existing.Type, existing.GrowthStage, broken.Destructibility, _clock.CurrentTick, _tickRate);
+        return _chunkWorld.PropEdits.Trees.TrySetTreeStageAt(tileX, tileY, stage, state, growsAt, out MapProp after) ? after : broken;
     }
 
     private bool Damage(int tileX, int tileY, float damage, byte tier, ulong respawnAt, out MapProp updated)
     {
-        if (!_chunkWorld.TryDamagePropAt(tileX, tileY, damage, tier, respawnAt, out updated))
+        if (!_chunkWorld.PropEdits.Strikes.TryDamagePropAt(tileX, tileY, damage, tier, respawnAt, out updated))
         {
             return false;
         }

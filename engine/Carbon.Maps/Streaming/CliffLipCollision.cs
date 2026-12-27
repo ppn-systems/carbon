@@ -2,7 +2,9 @@
 
 using System;
 using System.Numerics;
+using Carbon.Maps.Building;
 using Carbon.Maps.Data;
+using Carbon.Maps.Navigation;
 using Carbon.Maps.Topography;
 using Carbon.Physics.Obstacles;
 using Carbon.Physics.Separation;
@@ -17,15 +19,19 @@ internal sealed class CliffLipCollision
 {
     private const float InvSqrt2 = 0.70710678f;
 
-    private readonly ChunkWorld2D _world;
+    private readonly TileGround _ground;
+    private readonly BridgeDecks _decks;
+    private readonly TileWalkabilityGrid _walkability;
     private readonly CliffSurface _surface;
     private readonly float _tileSize;
 
-    public CliffLipCollision(ChunkWorld2D world, CliffSurface surface)
+    public CliffLipCollision(TileGround ground, BridgeDecks decks, TileWalkabilityGrid walkability, CliffSurface surface)
     {
-        _world = world;
+        _ground = ground;
+        _decks = decks;
+        _walkability = walkability;
         _surface = surface;
-        _tileSize = world.TileSize;
+        _tileSize = ground.TileSize;
     }
 
     /// <summary>Pushes a circle back from the lips around it; a water creature has no deck to stand on.</summary>
@@ -34,7 +40,7 @@ internal sealed class CliffLipCollision
         int currentTileX = (int)MathF.Floor(position.X / _tileSize);
         int currentTileY = (int)MathF.Floor(position.Y / _tileSize);
         byte currentHeight = _surface.HeightLevelAt(position);
-        if (currentHeight == 0 || (!waterBound && _world.IsBridgeAtWorld(currentTileX, currentTileY)))
+        if (currentHeight == 0 || (!waterBound && _decks.IsBridgeAt(currentTileX, currentTileY)))
         {
             return false;
         }
@@ -50,14 +56,14 @@ internal sealed class CliffLipCollision
         {
             for (int tx = minTx; tx <= maxTx; tx++)
             {
-                MapTile tile = _world.PeekTileAtWorld(tx, ty);
-                if (tile.HeightLevel != currentHeight || (!waterBound && _world.IsBridgeAtWorld(tx, ty)))
+                MapTile tile = _ground.PeekTile(tx, ty);
+                if (tile.HeightLevel != currentHeight || (!waterBound && _decks.IsBridgeAt(tx, ty)))
                 {
                     continue;
                 }
 
-                byte southHeight = _world.PeekTileAtWorld(tx, ty + 1).HeightLevel;
-                if (southHeight >= currentHeight || _world.NavGrid.CanTraverse(tx, ty, tx, ty + 1, terrainMask))
+                byte southHeight = _ground.PeekTile(tx, ty + 1).HeightLevel;
+                if (southHeight >= currentHeight || _walkability.CanTraverse(tx, ty, tx, ty + 1, terrainMask))
                 {
                     continue;
                 }
@@ -80,13 +86,13 @@ internal sealed class CliffLipCollision
         float cliffH,
         ref Vector2 pushNormal)
     {
-        byte northHeight = _world.PeekTileAtWorld(tx, ty - 1).HeightLevel;
-        byte eastHeight = _world.PeekTileAtWorld(tx + 1, ty).HeightLevel;
-        byte westHeight = _world.PeekTileAtWorld(tx - 1, ty).HeightLevel;
+        byte northHeight = _ground.PeekTile(tx, ty - 1).HeightLevel;
+        byte eastHeight = _ground.PeekTile(tx + 1, ty).HeightLevel;
+        byte westHeight = _ground.PeekTile(tx - 1, ty).HeightLevel;
         // The lip is drawn by height alone: only a jumper takes a step for none. A walker onto a deck does not.
         bool jumping = TerrainMask.IsJumping(terrainMask);
-        bool eastDrop = eastHeight < height && !(jumping && _world.NavGrid.CanTraverse(tx, ty, tx + 1, ty, terrainMask));
-        bool westDrop = westHeight < height && !(jumping && _world.NavGrid.CanTraverse(tx, ty, tx - 1, ty, terrainMask));
+        bool eastDrop = eastHeight < height && !(jumping && _walkability.CanTraverse(tx, ty, tx + 1, ty, terrainMask));
+        bool westDrop = westHeight < height && !(jumping && _walkability.CanTraverse(tx, ty, tx - 1, ty, terrainMask));
 
         float x = tx * _tileSize;
         float y = ty * _tileSize;

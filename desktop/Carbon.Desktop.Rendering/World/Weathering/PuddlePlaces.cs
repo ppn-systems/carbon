@@ -44,7 +44,7 @@ internal static class PuddlePlaces
 
         int middleX = (int)MathF.Floor(spot.Middle.X / tileSize);
         int middleY = (int)MathF.Floor(spot.Middle.Y / tileSize);
-        MapTile middle = world.PeekTileAtWorld(middleX, middleY);
+        MapTile middle = world.Ground.PeekTile(middleX, middleY);
         // A swamp holds one in every square.
         if (WeatherHash.Share(sx, sy, 10u) >= (middle.Biome == BiomeKind.MistySwamp ? 1f : ShareOfSquares))
         {
@@ -73,7 +73,7 @@ internal static class PuddlePlaces
 
     private static bool Holds(ChunkWorld2D world, int tx, int ty, byte level)
     {
-        MapTile tile = world.PeekTileAtWorld(tx, ty);
+        MapTile tile = world.Ground.PeekTile(tx, ty);
         if (!tile.IsDryGround || tile.HeightLevel != level || SnowLand.Is(tile.Biome)
             || tile.Biome is BiomeKind.DuneDesert or BiomeKind.BeachSand or BiomeKind.VolcanicAshland or BiomeKind.Cavern)
         {

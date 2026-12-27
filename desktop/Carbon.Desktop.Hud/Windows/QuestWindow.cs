@@ -2,28 +2,29 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Quests;
+using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Quests;
 using Carbon.Desktop.Hud.Rift;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Contracts.Items;
+using Carbon.Progression.Quests;
 
 namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>The quest book (ADR-107): pointer, wheel and focus of the list and the letter.</summary>
 public sealed class QuestWindow : HudWindow
 {
-    // The book is opened anew when it was not drawn for this long.
-    private const float ReopenedSeconds = 0.25f;
-
     private readonly HudSurface _surface;
     private readonly QuestModalWidget _widget = new();
+    private readonly QuestSubjects _subjects = new();
     private readonly AskFirst<string> _skip = new(LeaveConfirm.MaxSeconds);
-    private float _drawnAt = float.NegativeInfinity;
 
     internal QuestWindow(HudSurface surface) => _surface = surface;
 
@@ -44,16 +45,23 @@ public sealed class QuestWindow : HudWindow
 
     internal QuestLog Log { get; } = new();
 
+    /// <summary>Gets the moment of a finished letter.</summary>
+    internal QuestHandIn HandIn { get; } = new();
+
     private double Now => this.Time.GetElapsedTime(0).TotalSeconds;
+
+    internal override void OnOpened()
+    {
+        this.Log.Reset();
+        this.HandIn.Reset();
+    }
 
     internal override void Render(in HudWindowFrame f)
     {
-        if (f.AnimTime - _drawnAt > ReopenedSeconds)
-        {
-            this.Log.Reset();
-        }
+        QuestView view = f.World.Quests.View;
+        this.HandIn.Follow(view.Received ? view.Completed : 0, f.AnimTime);
+        this.Log.Hold(this.HandIn.Shown);
 
-        _drawnAt = f.AnimTime;
         // The book takes only clicks, so a held scroll bar follows the pointer from here.
         if (f.Mouse is { } held)
         {
@@ -63,7 +71,38 @@ public sealed class QuestWindow : HudWindow
         }
 
         f.DrawScrim(138);
-        _widget.Render(in f, this.Log, this.NpcNetworkId, _surface.State.PointerDown, this.IsAskingToSkip(f.World));
+        QuestPage? page = this.PageOf(in f);
+        _widget.Render(in f, this.Log, this.NpcNetworkId, _surface.State.PointerDown, in page);
+    }
+
+    // What the page is about: the quest that is read, with its buttons when it is the one the player is on.
+    private QuestPage? PageOf(in HudWindowFrame f)
+    {
+        QuestView view = f.World.Quests.View;
+        QuestCatalog quests = f.World.Quests.Catalog;
+        RectangleF panel = QuestWindowLayout.Panel(f.ViewportWidth, f.ViewportHeight);
+        this.Sync(f.World, in panel);
+        int chosen = view.Received ? this.Log.Chosen : -1;
+        if (chosen < 0)
+        {
+            return null;
+        }
+
+        DisplaySettings display = _surface.Settings.Display;
+        ThingStageStyle style = ThingStageStyle.Of(in f, display, _surface.QualityInUse);
+        float? finished = this.HandIn.Shown is null ? null : this.HandIn.Since;
+        QuestDefinition quest = quests[chosen];
+        QuestSubject subject = _subjects.Of(f.World, quest);
+        return new QuestPage(
+            quest, chosen == view.Completed, this.NpcNetworkId, _surface.State.PointerDown, this.IsAskingToSkip(f.World), style, finished,
+            subject, QuestLetter.Portrayed(QuestOffer.SpeakerOf(f.World, this.NpcNetworkId), subject));
+    }
+
+    // Enter without a focused control ends the moment, as a click does.
+    internal override bool TryGetDefaultConfirm(int width, int height, out Vector2 point)
+    {
+        point = QuestWindowLayout.Panel(width, height).Center;
+        return this.HandIn.Shown is not null;
     }
 
     internal bool IsAskingToSkip(IWorldReadModel world) =>
@@ -90,6 +129,11 @@ public sealed class QuestWindow : HudWindow
             return true;
         }
 
+        // A click during the moment of a finished letter ends it, and does nothing else but choose a row: the buttons of the
+        // next letter were not seen yet.
+        bool ending = this.HandIn.Shown is not null;
+        this.HandIn.End();
+        this.Log.Hold(null);
         this.Sync(session, in panel);
         RectangleF track = QuestWindowLayout.ScrollTrack(in panel);
         if (this.Log.ScrollBar.HandlePointer(in track, this.Log.Range, p.Mouse, pressed: true, down: true))
@@ -104,7 +148,7 @@ public sealed class QuestWindow : HudWindow
         }
 
         // A finished quest is only read.
-        if (!this.ReadsCurrent(session))
+        if (ending || !this.ReadsCurrent(session))
         {
             return true;
         }
@@ -118,7 +162,12 @@ public sealed class QuestWindow : HudWindow
             }
             else if (QuestOffer.CanTurnIn(session, npc))
             {
-                _ = session.Quests.TrySend(QuestAction.TurnIn, npc, tracked: false);
+                // Read before the send: the answer moves the count past the quest that was asked about.
+                int completed = session.Quests.View.Completed;
+                if (session.Quests.TrySend(QuestAction.TurnIn, npc, tracked: false))
+                {
+                    this.HandIn.Asked(completed);
+                }
             }
         }
         else if (QuestWindowLayout.Track(in panel).Contains(p.Mouse))
@@ -129,6 +178,7 @@ public sealed class QuestWindow : HudWindow
             _skip.Press(session.Quests.Catalog[session.Quests.View.Completed].Id, this.Now))
         {
             // The reward is gone for good, so the first press only asked.
+            this.HandIn.Forget();
             _ = session.Quests.TrySend(QuestAction.Skip, npc, tracked: false);
         }
 

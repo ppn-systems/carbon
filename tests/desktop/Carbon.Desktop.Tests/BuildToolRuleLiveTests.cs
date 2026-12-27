@@ -4,7 +4,6 @@ using Carbon.Maps.Building.Construction;
 using Carbon.Desktop.Abstractions.World.Construction;
 using System;
 using System.Numerics;
-using System.Reflection;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
 using Carbon.Maps.Building.Structures;
@@ -45,8 +44,7 @@ public sealed class BuildToolRuleLiveTests
         {
             (int x, int y) = Beside(hero.Client);
             hero.Client.Building.TryPlaceStructure(x, y, StructureKind.WoodWall).Should().BeFalse("survival asks for a hammer");
-            LocalPlayerState local = (LocalPlayerState)typeof(MultiplayerSession)
-                .GetField("_local", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(hero.Client)!;
+            LocalPlayerState local = hero.Client.Parts.Core.Local;
             typeof(HeroGrowth).GetProperty(nameof(HeroGrowth.Traits))!
                 .SetValue(local.Growth, local.Growth.Traits | CharacterTraits.CreativeMode);
 

@@ -98,7 +98,7 @@ internal sealed class ChunkRingStreamer
         {
             for (int x = _centreX - LoadRadius; x <= _centreX + LoadRadius; x++)
             {
-                if (world.TryGetChunk(x, y, out _))
+                if (world.Chunks.TryGet(x, y, out _))
                 {
                     continue;
                 }
@@ -115,7 +115,7 @@ internal sealed class ChunkRingStreamer
 
         if (missing > 0)
         {
-            _ = world.GetOrCreateChunk(next.X, next.Y);
+            _ = world.Chunks.GetOrCreate(next.X, next.Y);
         }
 
         return missing > 1;

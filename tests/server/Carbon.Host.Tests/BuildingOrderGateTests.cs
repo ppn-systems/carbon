@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
@@ -11,8 +12,10 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Serialization;
+using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Testing;
 using FluentAssertions;
@@ -77,6 +80,25 @@ public sealed class BuildingOrderGateTests
         world.StepFixedTick();
 
         world.Chunks.SiteBook.TryGetSiteAt(x, y, out _, out _, out _).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task WorldWithoutBuilding_ASaplingFromTheHand_IsNeitherPlantedNorConsumed()
+    {
+        AuthoritativeWorld world = Arena();
+        await world.InitializeFromStoreAsync().ConfigureAwait(true);
+        world.ItemRules.ItemCatalog.TryGetByCode("sapling", out ItemCatalogEntry? sapling).Should().BeTrue();
+        _ = Enter(world, world.DefaultSpawnWorldPosition, new ItemSlot(sapling!.Id, 1));
+        (int x, int y) = OpenTileBeside(world);
+        world.Chunks.LayTile(x, y, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
+
+        world.EnqueueAttackInput(Conn, 0UL, Centre(x, y), 0).Should().Be(OpStatus.Ok);
+        world.StepFixedTick();
+
+        world.Chunks.Props.TryGetPropAt(x, y, out _).Should().BeFalse("nothing is planted where building is forbidden");
+        List<(ushort SlotIndex, ItemSlot Slot)> slots = [];
+        world.TryGetInventorySnapshot(Conn, slots).Should().BeTrue();
+        slots.Should().ContainSingle(s => s.Slot.ItemId == sapling.Id).Which.Slot.Quantity.Should().Be(1, "the sapling stays in the hand");
     }
 
     private static AuthoritativeWorld Arena() => TestWorld.Create(new RecordingOutboundSink(), d => d with

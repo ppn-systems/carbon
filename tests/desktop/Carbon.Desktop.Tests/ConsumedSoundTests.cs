@@ -33,7 +33,7 @@ public sealed class ConsumedSoundTests
         await using (hero.ConfigureAwait(true))
         {
             _ = hero.Client.TryTriggerPrimaryAction(hero.Client.LocalPlayerInterpolatedPosition + new Vector2(32f, 0f));
-            hero.Client.CurrentAction.EquippedItemId.Should().Be(item!.Id, "the use is played");
+            hero.Client.Pose.Action.EquippedItemId.Should().Be(item!.Id, "the use is played");
 
             WorldSoundFrame frame = new WorldSoundProbe().Read(hero.Client, new HudUiState(), Vector2.Zero, false, 0f);
 

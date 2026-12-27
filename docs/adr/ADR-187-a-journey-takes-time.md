@@ -21,7 +21,7 @@ A waystone, the recall scroll and the balloon moved their traveller at once. The
 - **D8.** Arriving in Skyhaven by any of the three puts the traveller beside the balloon's dock, facing the town. New characters and signing in keep the plaza.
 - **D9.** A waystone costs two `stone_core` more.
 - **D10** (part 2). A moored balloon is a rare landmark of the overworld, placed by the generator from the public seed by cells of its own, whatever villages do, and the same in every order of chunk generation. Two balloons, the spawn's counted, stand at least 600 tiles apart. Players never build one.
-- **D11** (part 2). It stands on a flat, dry 3 x 3 pad under open sky, outside every village, where one can walk. A cell tries a fixed number of hashed places; with none fit it has no balloon. Its version of the generator is raised.
+- **D11** (part 2). It stands on a flat, dry 7 x 7 pad under open sky, outside every village, where one can walk. A cell tries a fixed number of hashed places; with none fit it has no balloon. Its version of the generator is raised.
 - **D12** (part 2). The world owns it like the spawn's balloon (ADR-136): nobody takes it down, builds on its pad or walls it in, and nothing harms it. Anyone boards it with the preparation of D1, and comes back from Skyhaven to the balloon boarded.
 - **D13** (part 2). It shows on the world map and minimap only once the player has seen it.
 

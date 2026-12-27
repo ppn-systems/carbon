@@ -43,7 +43,7 @@ internal sealed class SkillBook
             (this.All[i].IsPassive ? this.Passive : this.Active).Add(this.All[i]);
         }
 
-        this.Chosen = this.Find(_chosen) ?? this.Find(world.LocalTrainingSkillId) ?? FirstLearned(world, this.Active) ?? FirstLearned(world, this.Passive) ??
+        this.Chosen = this.Find(_chosen) ?? this.Find(world.Growth.TrainingSkillId) ?? FirstLearned(world, this.Active) ?? FirstLearned(world, this.Passive) ??
             (this.Active.Count > 0 ? this.Active[0] : this.All.Count > 0 ? this.All[0] : null);
         _chosen = this.Chosen?.Id ?? 0;
     }
@@ -65,7 +65,7 @@ internal sealed class SkillBook
     {
         for (int i = 0; i < skills.Count; i++)
         {
-            if (world.GetSkillRank(skills[i].Id) > 0)
+            if (world.Growth.GetSkillRank(skills[i].Id) > 0)
             {
                 return skills[i];
             }

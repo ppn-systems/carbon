@@ -23,7 +23,7 @@ internal sealed class CastTarget(ChunkWorld2D chunkWorld, CombatService combat, 
             return OpStatus.OutOfRange;
         }
 
-        if (chunkWorld.GetWaterTierAt(tileX, tileY) == WaterDepthTier.Dry)
+        if (chunkWorld.Water.GetWaterTierAt(tileX, tileY) == WaterDepthTier.Dry)
         {
             return OpStatus.Invalid;
         }
@@ -34,5 +34,5 @@ internal sealed class CastTarget(ChunkWorld2D chunkWorld, CombatService combat, 
 
     /// <summary>The biome under the fisher's feet, which decides what can bite.</summary>
     public BiomeKind BiomeUnder(Vector2 position) =>
-        chunkWorld.GetTileAtWorld((int)MathF.Floor(position.X / tileSize), (int)MathF.Floor(position.Y / tileSize)).Biome;
+        chunkWorld.Chunks.LoadTile((int)MathF.Floor(position.X / tileSize), (int)MathF.Floor(position.Y / tileSize)).Biome;
 }

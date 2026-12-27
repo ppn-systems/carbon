@@ -47,7 +47,7 @@ public sealed class HarvestAnswerTests : IAsyncDisposable
         _features = new JoinRunFeatures(_session);
     }
 
-    private IWorldInboxSink Sink => _session;
+    private IWorldInboxSink Sink => _session.Parts.Scene.Inbox;
 
     public async ValueTask DisposeAsync()
     {
@@ -96,7 +96,7 @@ public sealed class HarvestAnswerTests : IAsyncDisposable
             _features.Take(transfer);
         }
 
-        _session.ReplicatedWorld.Drain(_session);
+        _session.ReplicatedWorld.Drain(_session.Parts.Scene.Inbox);
         this.StandFarOff();
         this.News();
 
@@ -127,7 +127,7 @@ public sealed class HarvestAnswerTests : IAsyncDisposable
         this.Enter(new Vector2(16f, 16f));
         (_x, _y) = this.FindHardStone();
         this.Enter(this.Stone);
-        _session.ChunkWorld.TryGetPropAt(_x, _y, out MapProp prop).Should().BeTrue();
+        _session.ChunkWorld.Props.TryGetPropAt(_x, _y, out MapProp prop).Should().BeTrue();
         _full = prop.Destructibility.CurrentDurability;
         using (InventorySlotChanged held = new()
         {
@@ -163,7 +163,7 @@ public sealed class HarvestAnswerTests : IAsyncDisposable
         {
             for (int x = 4; x < 400; x++)
             {
-                if (_session.ChunkWorld.TryGetPropAt(x, y, out MapProp prop) &&
+                if (_session.ChunkWorld.Props.TryGetPropAt(x, y, out MapProp prop) &&
                     prop.Category == PropCategory.Mineral && prop.Destructibility.HarvestTier >= 2)
                 {
                     return (x, y);
@@ -177,7 +177,7 @@ public sealed class HarvestAnswerTests : IAsyncDisposable
     // Far past a swing's reach: only the harvest key's strike makes the news the hero's.
     private void StandFarOff()
     {
-        object avatar = JoinRunFeatures.Field(_session, "_avatar");
+        object avatar = _session.Parts.Core.Avatar;
         PropertyInfo offset = avatar.GetType().GetProperty("VisualOffset")!;
         offset.SetValue(avatar, new Vector2(40f * _session.ChunkWorld.TileSize, 0f));
     }

@@ -29,17 +29,17 @@ internal static class SkyRim
     private static bool TryShape(ChunkWorld2D world, int x, int y, out RimShape shape, out BiomeKind biome)
     {
         shape = RimShape.Straight;
-        MapTile tile = world.PeekTileAtWorld(x, y);
+        MapTile tile = world.Ground.PeekTile(x, y);
         biome = tile.Biome;
-        if (biome is BiomeKind.SkyAbyss or BiomeKind.DeepOcean || world.PeekTileAtWorld(x, y + 1).Biome != BiomeKind.SkyAbyss)
+        if (biome is BiomeKind.SkyAbyss or BiomeKind.DeepOcean || world.Ground.PeekTile(x, y + 1).Biome != BiomeKind.SkyAbyss)
         {
             return false;
         }
 
-        if (world.PeekTileAtWorld(x, y - 1).HeightLevel == tile.HeightLevel)
+        if (world.Ground.PeekTile(x, y - 1).HeightLevel == tile.HeightLevel)
         {
-            bool east = world.PeekTileAtWorld(x + 1, y).HeightLevel < tile.HeightLevel;
-            bool west = world.PeekTileAtWorld(x - 1, y).HeightLevel < tile.HeightLevel;
+            bool east = world.Ground.PeekTile(x + 1, y).HeightLevel < tile.HeightLevel;
+            bool west = world.Ground.PeekTile(x - 1, y).HeightLevel < tile.HeightLevel;
             shape = east == west ? RimShape.Straight : east ? RimShape.SlopeEast : RimShape.SlopeWest;
         }
 

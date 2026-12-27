@@ -127,7 +127,7 @@ public sealed class MmorpgWorldGenV12Tests
         {
             for (int cx = -1; cx <= 1 && !hasProp; cx++)
             {
-                Chunk2D chunk = world.GetOrCreateChunk(cx, cy);
+                Chunk2D chunk = world.Chunks.GetOrCreate(cx, cy);
                 for (int i = 0; i < chunk.Props.Count; i++)
                 {
                     MapProp candidate = chunk.Props[i];
@@ -150,16 +150,16 @@ public sealed class MmorpgWorldGenV12Tests
         Assert.True(hasProp, "Expected at least one harvestable natural prop near origin.");
 
         byte weakTier = (byte)(found.Destructibility.HarvestTier - 1);
-        Assert.False(world.TryDamagePropAt(targetWorldX, targetWorldY, 500f, weakTier, respawnAtTick: 0UL, out MapProp blocked));
+        Assert.False(world.PropEdits.Strikes.TryDamagePropAt(targetWorldX, targetWorldY, 500f, weakTier, respawnAtTick: 0UL, out MapProp blocked));
         Assert.False(blocked.Destructibility.IsDestroyed);
 
-        Assert.True(world.TryDamagePropAt(targetWorldX, targetWorldY, 10_000f, found.Destructibility.HarvestTier, respawnAtTick: 120UL, out MapProp destroyed));
+        Assert.True(world.PropEdits.Strikes.TryDamagePropAt(targetWorldX, targetWorldY, 10_000f, found.Destructibility.HarvestTier, respawnAtTick: 120UL, out MapProp destroyed));
         Assert.True(destroyed.Destructibility.IsDestroyed);
 
-        Assert.Equal(0, world.ProcessPropRespawns(119UL, s_regrowth, 30, null, null, null));
-        Assert.Equal(1, world.ProcessPropRespawns(120UL, s_regrowth, 30, null, null, null));
+        Assert.Equal(0, world.PropEdits.Regrowth.ProcessPropRespawns(119UL, s_regrowth, 30, null, null, null));
+        Assert.Equal(1, world.PropEdits.Regrowth.ProcessPropRespawns(120UL, s_regrowth, 30, null, null, null));
 
-        Chunk2D rebuilt = world.GetOrCreateChunk(targetChunkX, targetChunkY);
+        Chunk2D rebuilt = world.Chunks.GetOrCreate(targetChunkX, targetChunkY);
         int idx = rebuilt.Props.FindIndexAt(targetLocalX, targetLocalY);
         Assert.True(idx >= 0);
         Assert.False(rebuilt.Props[idx].Destructibility.IsDestroyed);
@@ -189,18 +189,18 @@ public sealed class MmorpgWorldGenV12Tests
         ChunkWorld2D world = new(new ProceduralWorldGenerator(99UL), tileSize: 32f);
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
 
-        Chunk2D chunk = world.GetOrCreateChunk(0, 0);
+        Chunk2D chunk = world.Chunks.GetOrCreate(0, 0);
         _ = chunk.Props.RemoveAll(static p => p.LocalTileX == 10 && p.LocalTileY == 10);
         chunk.SetTile(10, 10, new MapTile(BiomeKind.ShallowWater, 0.10f, 0.5f, 0.5f, false, 0));
         StructureTile bridge = TestStructures.Blueprint(StructureKind.WoodBridge);
         world.Buildings.PlaceStructure(10, 10, in bridge);
 
-        Assert.True(world.IsBridgeAtWorld(10, 10));
+        Assert.True(world.Buildings.Bridges.IsBridgeAt(10, 10));
         Assert.Equal(TileWalkability.WalkableFast, world.NavGrid.GetWalkability(10, 10));
 
         Vector2 bridgeCenter = new(10.5f * 32f, 10.5f * 32f);
-        Assert.Equal(1.0f, world.GetMoveSpeedMultiplier(bridgeCenter));
-        Assert.False(world.ResolveCircleCollision(ref bridgeCenter, 8f, uint.MaxValue, out _));
+        Assert.Equal(1.0f, world.Physics.GetMoveSpeedMultiplier(bridgeCenter));
+        Assert.False(world.Physics.ResolveCircleCollision(ref bridgeCenter, 8f, uint.MaxValue, out _));
     }
 
     [Fact]
