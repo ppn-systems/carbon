@@ -53,7 +53,7 @@ public sealed class ServerTextNeutralityTests
         "ChatMessageEvent.Text",
 
         // System notice arguments (ADR-058): player names, numbers, monster ids and operator announcements; the client
-        // localizes the sentence from SystemNotice.Kind.
+        // localizes the sentence from SystemNoticeEvent.Kind.
         "SystemNoticeEvent.Args",
 
         // Friends and guilds (ADR-060, ADR-066): character names, guild names/tags/notices chosen by players.

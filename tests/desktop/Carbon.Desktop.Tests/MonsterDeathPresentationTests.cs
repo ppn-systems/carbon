@@ -96,7 +96,7 @@ public sealed class MonsterDeathPresentationTests
         mob.PositionY = 180f;
         session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(mob);
 
-        // Race 1: TCP EntityLeftViewEvent arrives before UDP CombatHit(isKilled: true) while client sees full health.
+        // Race 1: TCP EntityLeftViewEvent arrives before UDP CombatHitEvent(isKilled: true) while client sees full health.
         using EntityLeftViewEvent despawn = new() { NetworkId = 930 };
         session.Feature<RemoteEntitySession>().OnEntityLeftViewEvent(despawn);
         session.CopyDyingMonstersTo(new DyingMonsterView[32]).Should().Be(0, "healthy-looking despawn waits briefly before deciding");
@@ -133,7 +133,7 @@ public sealed class MonsterDeathPresentationTests
         mob.PositionY = 120f;
         session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(mob);
 
-        // Moving monster hit kills it immediately; CombatHit arrives before stale delta & TCP despawn.
+        // Moving monster hit kills it immediately; CombatHitEvent arrives before stale delta & TCP despawn.
         using CombatHitEvent killHit = new()
         {
             AttackerNetworkId = 1UL,
