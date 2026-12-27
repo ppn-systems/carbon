@@ -27,7 +27,7 @@ internal static class ActSpot
             if (world.Buildings.TryGetStructure((int)MathF.Floor(at.X / size), (int)MathF.Floor(at.Y / size), out StructureTile tile) &&
                 tile.IsOccupied)
             {
-                return tile.Type is StructureKind.WoodChest or StructureKind.CryptChest;
+                return tile.Type is StructureKind.WoodChest or StructureKind.CryptChest or StructureKind.MinerCache;
             }
         }
 

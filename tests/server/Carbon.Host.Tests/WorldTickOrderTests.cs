@@ -54,6 +54,7 @@ public sealed class WorldTickOrderTests
         "map-study",
         "treasure-hunts",
         "treasure-prizes",
+        "miner-caches",
         "base-defence",
         "world-boss",
         "world-boss-claims",

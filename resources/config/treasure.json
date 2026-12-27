@@ -64,5 +64,98 @@
       "scroll": "enchant_scroll_ancient",
       "nextMapChance": 0
     }
+  ],
+  "mineBands": [
+    {
+      "minTier": 0,
+      "minTiles": 0,
+      "crypt": [
+        { "item": "copper_ingot", "weight": 24, "min": 4, "max": 8 },
+        { "item": "coal", "weight": 20, "min": 4, "max": 8 },
+        { "item": "iron_ingot", "weight": 18, "min": 2, "max": 4 },
+        { "item": "bone_shard", "weight": 14, "min": 3, "max": 6 },
+        { "item": "mana_crystal", "weight": 10, "min": 1, "max": 3 },
+        { "item": "rough_gem", "weight": 10, "min": 1, "max": 1 },
+        { "item": "small_health_potion", "weight": 14, "min": 2, "max": 4 },
+        { "item": "night_vision_potion", "weight": 8, "min": 1, "max": 2 },
+        { "item": "home_recall_scroll", "weight": 8, "min": 1, "max": 1 }
+      ],
+      "cache": [
+        { "item": "coal", "weight": 30, "min": 2, "max": 5 },
+        { "item": "copper_ore", "weight": 28, "min": 3, "max": 6 },
+        { "item": "iron_ore", "weight": 18, "min": 2, "max": 4 },
+        { "item": "bread", "weight": 14, "min": 1, "max": 3 },
+        { "item": "small_health_potion", "weight": 10, "min": 1, "max": 2 },
+        { "item": "hand_torch", "weight": 4, "min": 1, "max": 1 }
+      ]
+    },
+    {
+      "minTier": 1,
+      "minTiles": 0,
+      "crypt": [
+        { "item": "gold_ore", "weight": 24, "min": 2, "max": 5 },
+        { "item": "iron_ingot", "weight": 22, "min": 2, "max": 4 },
+        { "item": "mana_crystal", "weight": 20, "min": 2, "max": 4 },
+        { "item": "rough_gem", "weight": 16, "min": 1, "max": 3 },
+        { "item": "greater_health_potion", "weight": 14, "min": 1, "max": 2 },
+        { "item": "bone_shard", "weight": 14, "min": 3, "max": 6 },
+        { "item": "soul_lantern", "weight": 8, "min": 1, "max": 1 },
+        { "item": "dungeon_ward_elixir", "weight": 12, "min": 1, "max": 2 },
+        { "item": "night_vision_potion", "weight": 12, "min": 1, "max": 2 },
+        { "item": "home_recall_scroll", "weight": 10, "min": 1, "max": 1 },
+        { "item": "marrow_cleansing_elixir", "weight": 6, "min": 1, "max": 1 }
+      ],
+      "cache": [
+        { "item": "iron_ore", "weight": 30, "min": 2, "max": 5 },
+        { "item": "coal", "weight": 22, "min": 3, "max": 6 },
+        { "item": "silverthorn_ore", "weight": 14, "min": 1, "max": 2 },
+        { "item": "gold_ore", "weight": 12, "min": 1, "max": 2 },
+        { "item": "mana_crystal", "weight": 12, "min": 1, "max": 2 },
+        { "item": "small_health_potion", "weight": 10, "min": 1, "max": 2 },
+        { "item": "iron_lantern", "weight": 2, "min": 1, "max": 1 }
+      ]
+    },
+    {
+      "minTier": 3,
+      "minTiles": 0,
+      "crypt": [
+        { "item": "silverthorn_ingot", "weight": 22, "min": 1, "max": 3 },
+        { "item": "gold_ingot", "weight": 18, "min": 1, "max": 3 },
+        { "item": "mana_crystal", "weight": 18, "min": 2, "max": 4 },
+        { "item": "rough_gem", "weight": 18, "min": 1, "max": 3 },
+        { "item": "greater_health_potion", "weight": 14, "min": 1, "max": 3 },
+        { "item": "dungeon_ward_elixir", "weight": 10, "min": 1, "max": 2 },
+        { "item": "soul_lantern", "weight": 6, "min": 1, "max": 1 },
+        { "item": "marrow_cleansing_elixir", "weight": 6, "min": 1, "max": 1 }
+      ],
+      "cache": [
+        { "item": "silverthorn_ore", "weight": 28, "min": 1, "max": 3 },
+        { "item": "gold_ore", "weight": 22, "min": 1, "max": 3 },
+        { "item": "mana_crystal", "weight": 18, "min": 2, "max": 3 },
+        { "item": "emberite_ore", "weight": 8, "min": 1, "max": 1 },
+        { "item": "greater_health_potion", "weight": 8, "min": 1, "max": 1 },
+        { "item": "coal", "weight": 14, "min": 4, "max": 8 }
+      ]
+    },
+    {
+      "minTier": 3,
+      "minTiles": 4000,
+      "crypt": [
+        { "item": "emberite_ingot", "weight": 6, "min": 1, "max": 1 },
+        { "item": "starfall_ore", "weight": 3, "min": 1, "max": 1 },
+        { "item": "gold_ingot", "weight": 22, "min": 1, "max": 2 },
+        { "item": "rough_gem", "weight": 14, "min": 1, "max": 2 },
+        { "item": "greater_health_potion", "weight": 18, "min": 1, "max": 1 },
+        { "item": "dungeon_ward_elixir", "weight": 8, "min": 1, "max": 2 },
+        { "item": "marrow_cleansing_elixir", "weight": 4, "min": 1, "max": 1 }
+      ],
+      "cache": [
+        { "item": "emberite_ore", "weight": 10, "min": 1, "max": 1 },
+        { "item": "gold_ore", "weight": 28, "min": 1, "max": 2 },
+        { "item": "silverthorn_ore", "weight": 22, "min": 1, "max": 2 },
+        { "item": "starfall_ore", "weight": 2, "min": 1, "max": 1 },
+        { "item": "greater_health_potion", "weight": 14, "min": 1, "max": 2 }
+      ]
+    }
   ]
 }

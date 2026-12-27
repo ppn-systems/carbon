@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
@@ -18,8 +19,8 @@ namespace Carbon.Maps.Caverns;
 /// </summary>
 public sealed class CaveEntranceResolver
 {
-    /// <summary>Edge of a cave cell in tiles (14 × 14 chunks).</summary>
-    public const int CellSize = 448;
+    /// <summary>Edge of a cave cell in tiles (10 × 10 chunks).</summary>
+    public const int CellSize = 320;
 
     /// <summary>Minimum distance in tiles from any cell border, keeping bounded cavern pockets inside their cell.</summary>
     public const int CellMargin = 96;
@@ -32,8 +33,8 @@ public sealed class CaveEntranceResolver
 
     private const int EntranceSpan = CellSize - (2 * CellMargin);
     private const int Candidates = 24;
-    private const uint SpawnChancePercent = 58;
-    private const int MaxCachedCells = 2048;
+    private const uint SpawnChancePercent = 66;
+    private const int MaxCachedCells = 4096;
 
     private readonly ulong _seed;
     private readonly ITileSource _tiles;
@@ -57,6 +58,20 @@ public sealed class CaveEntranceResolver
     /// <summary>Computes the owning cell coordinates for a world tile.</summary>
     public static (int CellX, int CellY) CellOfTile(int worldTileX, int worldTileY) =>
         (DeterministicMath.FloorDiv(worldTileX, CellSize), DeterministicMath.FloorDiv(worldTileY, CellSize));
+
+    /// <summary>Gets the entrance of the cell a tile lies in, above or under the ground.</summary>
+    public CaveEntranceSite SiteOfTile(int worldTileX, int worldTileY)
+    {
+        (int cellX, int cellY) = CellOfTile(worldTileX, worldTileY);
+        return this.GetCell(cellX, cellY);
+    }
+
+    /// <summary>Gets the kind of mine of the cell a tile lies in; <see cref="MineKind.Stone"/> where it has none.</summary>
+    public MineKind MineOfTile(int worldTileX, int worldTileY)
+    {
+        CaveEntranceSite site = this.SiteOfTile(worldTileX, worldTileY);
+        return site.Exists ? MineCatalog.Shipped.KindOf(site.SurfaceBiome) : MineKind.Stone;
+    }
 
     /// <summary>Computes the owning cell coordinates for a chunk origin.</summary>
     public static (int CellX, int CellY) CellOfChunk(int chunkX, int chunkY) =>

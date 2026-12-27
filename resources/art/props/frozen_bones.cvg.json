@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 2,
+  "propType": 36,
+  "id": "frozen_bones",
+  "displayName": "Frozen Bones",
+  "designRadius": 16,
+  "hasCanopy": false,
+  "allowMirror": true,
+  "isWoody": false,
+  "isIcy": true,
+  "paletteVariants": [
+    {
+      "bone": "#DCE7F0",
+      "boneShade": "#8FA5BC",
+      "hollow": "#14233A",
+      "slab": "#46638A",
+      "slabEdge": "#243650",
+      "sheen": "#BFE6FF2E",
+      "snow": "#F2FAFF",
+      "ice": "#9CCBEA",
+      "iceShade": "#5B86B8"
+    },
+    {
+      "bone": "#CFD9E4",
+      "boneShade": "#7C90A8",
+      "hollow": "#101C30",
+      "slab": "#3C587E",
+      "slabEdge": "#1E2E48",
+      "sheen": "#A8DCFF30",
+      "snow": "#E6F4FF",
+      "ice": "#86BADD",
+      "iceShade": "#4A73A4"
+    }
+  ],
+  "groundShapes": [
+    {"kind": "ellipse", "x": 1, "y": 5, "rx": 15, "ry": 6, "color": "#00000048"},
+    {"kind": "ellipse", "x": 0, "y": 3, "rx": 14, "ry": 7, "color": "$slab", "outlineColor": "$slabEdge", "outlineThickness": 1.0},
+    {"kind": "capsule", "x": -9, "y": 6, "x2": 5, "y2": 0, "thickness": 2.6, "color": "$bone", "outlineColor": "#0F172A"},
+    {"kind": "capsule", "x": -4, "y": 1, "x2": 9, "y2": 7, "thickness": 2.4, "color": "$boneShade", "outlineColor": "#0F172A"},
+    {"kind": "line", "x": -2, "y": -1.0, "x2": 1, "y2": -6.0, "thickness": 1.6, "color": "$bone"},
+    {"kind": "line", "x": 1, "y": -6.0, "x2": 4, "y2": -1, "thickness": 1.4, "color": "$boneShade"},
+    {"kind": "line", "x": 2, "y": -1.5, "x2": 5, "y2": -6.3, "thickness": 1.6, "color": "$bone"},
+    {"kind": "line", "x": 5, "y": -6.3, "x2": 8, "y2": -1, "thickness": 1.4, "color": "$boneShade"},
+    {"kind": "line", "x": 6, "y": -2.0, "x2": 9, "y2": -6.6, "thickness": 1.6, "color": "$bone"},
+    {"kind": "line", "x": 9, "y": -6.6, "x2": 12, "y2": -1, "thickness": 1.4, "color": "$boneShade"},
+    {"kind": "ellipse", "x": -7, "y": -1, "rx": 4.6, "ry": 4.6, "color": "$bone", "outlineColor": "#0F172A", "outlineThickness": 1.0},
+    {"kind": "rect", "x": -9.5, "y": 1.5, "w": 5, "h": 2.6, "color": "$bone", "outlineColor": "#0F172A", "outlineThickness": 0.8},
+    {"kind": "ellipse", "x": -8.6, "y": -1.2, "rx": 1.2, "ry": 1.2, "color": "$hollow"},
+    {"kind": "ellipse", "x": -5.4, "y": -1.2, "rx": 1.2, "ry": 1.2, "color": "$hollow"},
+    {"kind": "ellipse", "x": -7, "y": -4.5, "rx": 3.6, "ry": 1.6, "color": "$snow"},
+    {"kind": "ellipse", "x": 6, "y": 6, "rx": 6, "ry": 2.2, "color": "$snow"},
+    {"kind": "ellipse", "x": 1, "y": 3, "rx": 12, "ry": 5.5, "color": "$sheen"},
+    {"kind": "polygon", "points": [[8.8, 6], [13.2, 6], [12, -3]], "color": "$ice", "outlineColor": "#0F172A", "outlineThickness": 1.0},
+    {"kind": "polygon", "points": [[11, 6], [13.2, 6], [12, -3]], "color": "$iceShade"},
+    {"kind": "line", "x": 10.01, "y": 4.5, "x2": 11.479999999999999, "y2": -0.47999999999999954, "thickness": 1.2, "color": "$snow"}
+  ],
+  "canopyShapes": [],
+  "remnantShapes": []
+}

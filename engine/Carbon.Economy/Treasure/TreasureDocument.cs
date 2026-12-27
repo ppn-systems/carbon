@@ -60,4 +60,7 @@ public sealed record TreasureDocument
 
     /// <summary>Gets or sets the maps, lowest first.</summary>
     public IReadOnlyList<TreasureMapEntry> Maps { get; set; } = [];
+
+    /// <summary>Gets or sets the chest loot of the mines, weakest band first (ADR-194 D5).</summary>
+    public IReadOnlyList<MineBandEntry> MineBands { get; set; } = [];
 }

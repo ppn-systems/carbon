@@ -7,6 +7,7 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Caverns;
+using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
 
@@ -19,7 +20,7 @@ namespace Carbon.Maps.Generators;
 /// </summary>
 public sealed class CavernWorldGenerator : IWorldGenerator, ICavernPocketSites
 {
-    private const int MaxCachedPockets = 256;
+    private const int MaxCachedPockets = 384;
 
     private static readonly MapTile s_solidBedrock = new(
         BiomeKind.Cavern,
@@ -63,7 +64,7 @@ public sealed class CavernWorldGenerator : IWorldGenerator, ICavernPocketSites
         }
 
         _spawnTile = new Lazy<(int X, int Y)>(() =>
-            _caves.TryFindNearest(0, 0, maxCellRadius: 6, out CaveEntranceSite s) ? s.UndergroundSpawnTile : (0, 0));
+            _caves.TryFindNearest(0, 0, maxCellRadius: 9, out CaveEntranceSite s) ? s.UndergroundSpawnTile : (0, 0));
     }
 
     /// <inheritdoc/>
@@ -112,6 +113,10 @@ public sealed class CavernWorldGenerator : IWorldGenerator, ICavernPocketSites
         chestTile = default;
         return false;
     }
+
+    /// <inheritdoc/>
+    public ReadOnlySpan<(int TileX, int TileY)> MinerCachesOf(int cellX, int cellY) =>
+        this.TryGetPocket(cellX, cellY) is { } pocket ? pocket.MinerCaches : default;
 
     /// <inheritdoc/>
     public void PrewarmHydrology(int worldTileX, int worldTileY, int radiusTiles, ulong stream = 0) =>
@@ -218,7 +223,7 @@ public sealed class CavernWorldGenerator : IWorldGenerator, ICavernPocketSites
             }
 
             this.TrimQueueLocked();
-            CavernPocketPlan built = CavernPocketPlan.Build(this.Seed, in site, this.Settings.TileSize);
+            CavernPocketPlan built = CavernPocketPlan.Build(this.Seed, in site, this.Settings.TileSize, MineCatalog.Shipped);
             if (_pockets.TryAdd(key, built))
             {
                 _ = Interlocked.Increment(ref _pocketCount);

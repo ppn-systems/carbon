@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common.Worlds;
+using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
 
@@ -17,7 +18,8 @@ internal sealed class CavernHazardStep(
     float tileSize,
     ChunkWorld2D chunkWorld,
     WorldSimulation simulation,
-    CavernHazardStrike strike)
+    CavernHazardStrike strike,
+    MineStrength strength)
 {
     /// <summary>Checks one player; only a dungeon has hazards.</summary>
     public void StepLocked(PlayerState state)
@@ -42,7 +44,10 @@ internal sealed class CavernHazardStep(
         long nextTrapTick = state.NextTrapTriggerTick;
         CavernHazardEffect effect = CavernHazardService.TryTriggerEffectAtPlayerPosition(
             chunkWorld,
+            MineCatalog.Shipped,
             pos,
+            simulation.Entities.GetHealth(state.Entity).Max,
+            strength.At(tileX, tileY).Tier,
             (long)clock.CurrentTick,
             ref nextTrapTick);
         state.NextTrapTriggerTick = nextTrapTick;
