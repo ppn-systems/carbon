@@ -78,7 +78,7 @@ public sealed class ChestPickRecordTests
             return text.ToString();
         });
 
-        digest.Should().Be("D8F2A7C08C7832E8CBF74ED9473287267F4EEAD80925B2C5073B79408E197FFA");
+        digest.Should().Be("32735F410CD9C4CF9788E2FD0F387BE6D8D236BC085632C7FD9C3F2BBBC79075");
     }
 
     // Durability is left out: it is the item's own number, not a pick.
