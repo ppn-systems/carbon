@@ -4,8 +4,10 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Numerics;
+using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
+using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Maps.Building;
@@ -84,6 +86,24 @@ public sealed class MinerCacheRefillTests
         f.Chest!.IsEmpty.Should().BeTrue();
     }
 
+    [Fact]
+    public async Task Deposit_IntoAMinersCache_IsRefused()
+    {
+        Fixture f = new();
+        f.Lay(tilesAway: 2);
+        f.Empty();
+        f.Hero.Inventory.SetSlot(1, new ItemSlot(362U, 1));
+        (await f.RunAsync(f.World.Storage.SubmitChestOpenAsync(Conn, f.CacheX, f.CacheY, true)).ConfigureAwait(true))
+            .Should().Be(OpStatus.Ok);
+
+        OpStatus put = await f.RunAsync(f.World.Storage.SubmitChestTransferAsync(Conn, f.CacheX, f.CacheY, 0, take: false, 1, 1, 362))
+            .ConfigureAwait(true);
+
+        put.Should().Be(OpStatus.Forbidden, "junk left in a cache would stop it from ever filling again");
+        f.Chest!.IsEmpty.Should().BeTrue();
+        f.Hero.Inventory.CountItem(362U).Should().Be(1);
+    }
+
     private sealed class Fixture
     {
         public Fixture()
@@ -108,6 +128,21 @@ public sealed class MinerCacheRefillTests
         }
 
         public AuthoritativeWorld World { get; }
+
+        public PlayerState Hero
+        {
+            get
+            {
+                this.World.Players.TryGetByConnection(Conn, out PlayerState? state).Should().BeTrue();
+                return state!;
+            }
+        }
+
+        public async Task<OpStatus> RunAsync(ValueTask<Carbon.Abstractions.World.WorldMutationOutcome> pending)
+        {
+            this.World.StepFixedTick();
+            return (await pending.ConfigureAwait(true)).Status;
+        }
 
         public ManualClock Time { get; } = new(new DateTimeOffset(2026, 3, 1, 12, 0, 0, TimeSpan.Zero));
 

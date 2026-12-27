@@ -4,12 +4,10 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Caverns;
 using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
-using Carbon.Primitives.Math;
 
 namespace Carbon.Creatures.Spawning;
 
@@ -58,17 +56,8 @@ public sealed class ChunkWorldSpawnSurface : ISpawnSurface
     }
 
     /// <inheritdoc/>
-    public MineKind MineAt(Vector2 worldPosition)
-    {
-        if (_world.Generator is not ICavernPocketSites mines)
-        {
-            return MineKind.Stone;
-        }
-
-        return mines.MineOf(
-            DeterministicMath.FloorDiv((int)MathF.Floor(worldPosition.X / _world.TileSize), mines.PocketStride),
-            DeterministicMath.FloorDiv((int)MathF.Floor(worldPosition.Y / _world.TileSize), mines.PocketStride));
-    }
+    public MineKind MineAt(Vector2 worldPosition) => _world.Generator.Caves?.MineOfTile(
+        (int)MathF.Floor(worldPosition.X / _world.TileSize), (int)MathF.Floor(worldPosition.Y / _world.TileSize)) ?? MineKind.Stone;
 
     /// <inheritdoc/>
     public bool TrySampleSpawnWater(Vector2 worldPosition, out WaterDepthTier tier)

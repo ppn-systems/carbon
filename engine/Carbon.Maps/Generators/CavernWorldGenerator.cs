@@ -95,13 +95,6 @@ public sealed class CavernWorldGenerator : IWorldGenerator, ICavernPocketSites
     public (int X, int Y) SpawnTile => _spawnTile.Value;
 
     /// <inheritdoc/>
-    public MineKind MineOf(int cellX, int cellY)
-    {
-        CaveEntranceSite site = _caves.GetCell(cellX, cellY);
-        return site.Exists ? MineCatalog.Shipped.KindOf(site.SurfaceBiome) : MineKind.Stone;
-    }
-
-    /// <inheritdoc/>
     public bool TryGetPocketGrandHall(
         int cellX,
         int cellY,

@@ -17,8 +17,7 @@ internal sealed class MineStrength(ChunkWorld2D chunkWorld)
             return (0, 0d);
         }
 
-        (int cellX, int cellY) = CaveEntranceResolver.CellOfTile(tileX, tileY);
-        CaveEntranceSite site = caves.GetCell(cellX, cellY);
+        CaveEntranceSite site = caves.SiteOfTile(tileX, tileY);
         return site.Exists
             ? (site.ZoneTier, Math.Sqrt(((double)site.TileX * site.TileX) + ((double)site.TileY * site.TileY)))
             : (0, 0d);

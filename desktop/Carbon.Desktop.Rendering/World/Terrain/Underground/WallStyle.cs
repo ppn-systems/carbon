@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Caverns.Kinds;
 
@@ -19,7 +20,7 @@ internal readonly record struct WallStyle(
     ColorRgba Foot)
 {
     /// <summary>Gets the rough rock of a cave of a kind of mine.</summary>
-    public static WallStyle Rough(MineKind mine) => MineStones.Wall(mine);
+    public static WallStyle Rough(MineKind mine) => MineLooks.Of(mine).Wall;
 
     /// <summary>Gets the cut stone of an arena and of the crypt, which takes a shade of its mine.</summary>
     public static WallStyle Ashlar(MineKind mine) => MineStones.Tint(

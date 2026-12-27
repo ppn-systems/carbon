@@ -34,8 +34,7 @@ internal static class UndergroundPlaces
 
         if (generator is ICavernPocketSites caves)
         {
-            MineKind mine = caves.MineOf(
-                DeterministicMath.FloorDiv(tileX, caves.PocketStride), DeterministicMath.FloorDiv(tileY, caves.PocketStride));
+            MineKind mine = generator.Caves?.MineOfTile(tileX, tileY) ?? MineKind.Stone;
             return new UndergroundSpot(IsCrypt(caves, tileX, tileY) ? UndergroundPlace.Crypt : UndergroundPlace.Cave, 0, mine);
         }
 

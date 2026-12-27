@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
@@ -57,6 +58,20 @@ public sealed class CaveEntranceResolver
     /// <summary>Computes the owning cell coordinates for a world tile.</summary>
     public static (int CellX, int CellY) CellOfTile(int worldTileX, int worldTileY) =>
         (DeterministicMath.FloorDiv(worldTileX, CellSize), DeterministicMath.FloorDiv(worldTileY, CellSize));
+
+    /// <summary>Gets the entrance of the cell a tile lies in, above or under the ground.</summary>
+    public CaveEntranceSite SiteOfTile(int worldTileX, int worldTileY)
+    {
+        (int cellX, int cellY) = CellOfTile(worldTileX, worldTileY);
+        return this.GetCell(cellX, cellY);
+    }
+
+    /// <summary>Gets the kind of mine of the cell a tile lies in; <see cref="MineKind.Stone"/> where it has none.</summary>
+    public MineKind MineOfTile(int worldTileX, int worldTileY)
+    {
+        CaveEntranceSite site = this.SiteOfTile(worldTileX, worldTileY);
+        return site.Exists ? MineCatalog.Shipped.KindOf(site.SurfaceBiome) : MineKind.Stone;
+    }
 
     /// <summary>Computes the owning cell coordinates for a chunk origin.</summary>
     public static (int CellX, int CellY) CellOfChunk(int chunkX, int chunkY) =>
