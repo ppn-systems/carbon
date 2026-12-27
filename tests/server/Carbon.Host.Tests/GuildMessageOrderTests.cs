@@ -11,13 +11,14 @@ using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.Chat;
 using Carbon.Application.Social;
 using Carbon.Contracts.Social.Chat;
+using Carbon.Contracts.Social.Friends;
 using Carbon.Contracts.Social.Guilds;
 using Carbon.Contracts.Social.Notices;
+using Carbon.Social.Guilds;
 using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
-using Carbon.Social.Guilds;
 
 namespace Carbon.Host.Tests;
 
@@ -349,16 +350,16 @@ public sealed class GuildMessageOrderTests
             {
             }
 
-            public void SendFriendPresenceChangedEvent(ReadOnlySpan<ulong> recipientConnectionIds, string name, bool online, ulong power, byte classId, long lastOnlineUnixSeconds)
+            public void SendFriendPresenceChangedEvent(ReadOnlySpan<ulong> recipientConnectionIds, FriendWire shown)
             {
             }
 
             public void SendGuildChangedEvent(ulong connectionId, GuildInfoView info) => script.Log.Add(info.Name.Length == 0
                 ? $"info[{connectionId}] none"
-                : $"info[{connectionId}] {info.Name} {info.MyRank}: {string.Join(',', info.MemberNames.Zip(info.MemberRanks, (n, r) => $"{n}={(GuildRank)r}"))}");
+                : $"info[{connectionId}] {info.Name} {info.MyRank}: {string.Join(',', info.Members.Select(static m => $"{m.Name}={m.Rank}"))}");
 
-            public void SendGuildTags(ReadOnlySpan<ulong> recipientConnectionIds, bool replace, string[] names, string[] tags) =>
-                script.Log.Add($"tags[{List(recipientConnectionIds)}] {string.Join(',', names.Zip(tags, (n, t) => $"{n}={t}"))}");
+            public void SendGuildTags(ReadOnlySpan<ulong> recipientConnectionIds, bool replace, GuildTagWire[] tags) =>
+                script.Log.Add($"tags[{List(recipientConnectionIds)}] {string.Join(',', tags.Select(static t => $"{t.Name}={t.Tag}"))}");
 
             public void SendGuildDirectory(ulong connectionId, GuildDirectoryView view)
             {
@@ -373,7 +374,7 @@ public sealed class GuildMessageOrderTests
             }
 
             public void SendGuildApplications(ReadOnlySpan<ulong> recipientConnectionIds, GuildApplicationsView view) =>
-                script.Log.Add($"apps[{List(recipientConnectionIds)}] {(view.ApplicantNames.Length == 0 ? "-" : string.Join(',', view.ApplicantNames))}");
+                script.Log.Add($"apps[{List(recipientConnectionIds)}] {(view.Applicants.Length == 0 ? "-" : string.Join(',', view.Applicants.Select(static a => a.Name)))}");
 
             public Task<IReadOnlyList<FriendRecord>> LoadFriendsAsync(Guid characterId, CancellationToken ct = default) =>
                 Task.FromResult<IReadOnlyList<FriendRecord>>([]);

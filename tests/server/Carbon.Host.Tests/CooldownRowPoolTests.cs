@@ -2,6 +2,8 @@
 
 using Carbon.Host.Networking.Sinks;
 using System;
+using System.Linq;
+using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Entities.Vitals.S2C;
 using Carbon.Testing;
 using FluentAssertions;
@@ -9,30 +11,29 @@ using Nalix.Framework.Memory.Objects;
 using Xunit;
 using Xunit.Abstractions;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Host.Networking.Columns;
+using Carbon.Host.Networking.Rows;
 
 namespace Carbon.Host.Tests;
 
 /// <summary>
-/// <see cref="CooldownColumns"/> uses Nalix <see cref="TypedObjectPool{T}"/> with
+/// <see cref="CooldownRows"/> uses Nalix <see cref="TypedObjectPool{T}"/> with
 /// <see cref="Nalix.Abstractions.IPoolable"/> and <see cref="Nalix.Abstractions.IPoolStateTracked"/>, exposing exact-length
 /// <see cref="ReadOnlyMemory{T}"/> slices so 3Hz <c>PlayerStatsChangedEvent</c> cooldown dispatches allocate nothing in steady state.
 /// </summary>
-public sealed class CooldownColumnPoolTests(ITestOutputHelper output)
+public sealed class CooldownRowPoolTests(ITestOutputHelper output)
 {
     [Fact]
     public void CopyFrom_CopiesEveryEntryIntoExactLengthSlices()
     {
         using ObjectPoolManager manager = new();
-        TypedObjectPool<CooldownColumns> pool = manager.GetTypedPool<CooldownColumns>();
+        TypedObjectPool<CooldownRows> pool = manager.GetTypedPool<CooldownRows>();
         CooldownEntry[] entries = Entries(3);
 
-        CooldownColumns columns = pool.Get();
+        CooldownRows columns = pool.Get();
         columns.CopyFrom(entries);
 
         columns.Count.Should().Be(3);
-        columns.SkillIds.ToArray().Should().Equal(entries[0].SkillId, entries[1].SkillId, entries[2].SkillId);
-        columns.RemainingSeconds.ToArray().Should().Equal(entries[0].RemainingSeconds, entries[1].RemainingSeconds, entries[2].RemainingSeconds);
+        columns.Rows.ToArray().Should().Equal(entries.Select(static e => new SkillCooldownWire { SkillId = e.SkillId, RemainingSeconds = e.RemainingSeconds }));
         pool.Return(columns);
     }
 
@@ -41,20 +42,20 @@ public sealed class CooldownColumnPoolTests(ITestOutputHelper output)
     public void Return_ThenGetForDifferentCountWithinCapacity_ReusesInstanceAndShrinksSlices()
     {
         using ObjectPoolManager manager = new();
-        TypedObjectPool<CooldownColumns> pool = manager.GetTypedPool<CooldownColumns>();
+        TypedObjectPool<CooldownRows> pool = manager.GetTypedPool<CooldownRows>();
 
-        CooldownColumns first = pool.Get();
+        CooldownRows first = pool.Get();
         first.CopyFrom(Entries(3));
         int initialCapacity = first.Capacity;
         pool.Return(first);
 
-        CooldownColumns second = pool.Get();
+        CooldownRows second = pool.Get();
         second.CopyFrom(Entries(5, seed: 7));
 
         second.Should().BeSameAs(first);
         second.Capacity.Should().Be(initialCapacity);
         second.Count.Should().Be(5);
-        second.SkillIds.Span[0].Should().Be(Entries(5, seed: 7)[0].SkillId);
+        second.Rows.Span[0].SkillId.Should().Be(Entries(5, seed: 7)[0].SkillId);
         pool.Return(second);
     }
 
@@ -62,15 +63,15 @@ public sealed class CooldownColumnPoolTests(ITestOutputHelper output)
     public void ResetForPool_OversizedColumns_ReleasesOversizedBackingArrays()
     {
         using ObjectPoolManager manager = new();
-        TypedObjectPool<CooldownColumns> pool = manager.GetTypedPool<CooldownColumns>();
+        TypedObjectPool<CooldownRows> pool = manager.GetTypedPool<CooldownRows>();
 
-        CooldownColumns large = pool.Get();
-        large.CopyFrom(Entries(CooldownColumns.MaxRetainedCapacity + 16));
-        large.Capacity.Should().BeGreaterThan(CooldownColumns.MaxRetainedCapacity);
+        CooldownRows large = pool.Get();
+        large.CopyFrom(Entries(CooldownRows.MaxRetainedCapacity + 16));
+        large.Capacity.Should().BeGreaterThan(CooldownRows.MaxRetainedCapacity);
 
         pool.Return(large);
 
-        CooldownColumns reused = pool.Get();
+        CooldownRows reused = pool.Get();
         reused.Should().BeSameAs(large);
         reused.Count.Should().Be(0);
         reused.Capacity.Should().Be(0);
@@ -81,14 +82,14 @@ public sealed class CooldownColumnPoolTests(ITestOutputHelper output)
     public void Return_SameInstanceTwice_IsRejectedByNalixPoolStateTracking()
     {
         using ObjectPoolManager manager = new();
-        TypedObjectPool<CooldownColumns> pool = manager.GetTypedPool<CooldownColumns>();
+        TypedObjectPool<CooldownRows> pool = manager.GetTypedPool<CooldownRows>();
 
-        CooldownColumns instance = pool.Get();
+        CooldownRows instance = pool.Get();
         pool.Return(instance);
         pool.Return(instance);
 
-        CooldownColumns a = pool.Get();
-        CooldownColumns b = pool.Get();
+        CooldownRows a = pool.Get();
+        CooldownRows b = pool.Get();
         b.Should().NotBeSameAs(a);
         pool.Return(a);
         pool.Return(b);
@@ -99,7 +100,7 @@ public sealed class CooldownColumnPoolTests(ITestOutputHelper output)
     public void PopulateAndClear_SteadyState_AllocatesNothing()
     {
         using ObjectPoolManager manager = new();
-        TypedObjectPool<CooldownColumns> pool = manager.GetTypedPool<CooldownColumns>();
+        TypedObjectPool<CooldownRows> pool = manager.GetTypedPool<CooldownRows>();
         using PlayerStatsChangedEvent packet = new();
         PlayerStatsSnapshot snapshot = new(
             Power: 4_000UL,
@@ -123,17 +124,17 @@ public sealed class CooldownColumnPoolTests(ITestOutputHelper output)
     }
 
     private static void SendOnce(
-        TypedObjectPool<CooldownColumns> pool,
+        TypedObjectPool<CooldownRows> pool,
         PlayerStatsChangedEvent packet,
         in PlayerStatsSnapshot snapshot,
         CooldownEntry[][] sets)
     {
         foreach (CooldownEntry[] entries in sets)
         {
-            CooldownColumns columns = pool.Get();
+            CooldownRows columns = pool.Get();
             columns.CopyFrom(entries);
             PlayerStateSink.PopulatePlayerStatsChangedEvent(packet, in snapshot, columns);
-            PlayerStateSink.ClearPlayerStatsColumns(packet);
+            PlayerStateSink.ClearPlayerStatsRows(packet);
             pool.Return(columns);
         }
     }

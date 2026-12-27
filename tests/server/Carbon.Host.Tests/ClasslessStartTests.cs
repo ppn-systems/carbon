@@ -11,7 +11,6 @@ using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Common.Wire;
-using Carbon.Contracts.Identity.Characters;
 using Carbon.Contracts.Identity.SignIn;
 using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;

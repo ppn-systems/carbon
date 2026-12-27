@@ -20,7 +20,6 @@ using Carbon.Contracts.Entities.Growth;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Entities.Skills;
 using Carbon.Contracts.Entities.Vitals;
-using Carbon.Contracts.Identity.Characters;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Creatures;
 using Carbon.Economy;

@@ -157,8 +157,7 @@ public sealed partial class FarmingWorldTests
         {
             using FarmPlotsChangedEvent packet = new();
             this.World.TryPopulateFarmPlotSync(Owner, Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), 0, packet).Should().BeTrue();
-            int i = Enumerable.Range(0, packet.TileXs.Length).Single(n => packet.TileXs[n] == x && packet.TileYs[n] == y);
-            return (packet.PlotFlags[i] & FarmPlotsChangedEvent.FlagSprinkled) != 0;
+            return packet.Plots.Single(p => p.TileX == x && p.TileY == y).Marks.HasFlag(FarmPlotMarks.Sprinkled);
         }
     }
 }

@@ -3,11 +3,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.Chat;
 using Carbon.Application.Social;
 using Carbon.Contracts.Social;
@@ -15,15 +17,13 @@ using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Friends;
 using Carbon.Contracts.Social.Guilds;
 using Carbon.Contracts.Social.Notices;
+using Carbon.Progression.Achievements;
+using Carbon.Social.Guilds;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
 using Xunit;
-using Carbon.Abstractions.World.Commerce;
-using Carbon.Progression.Achievements;
-using System.Threading;
-using Carbon.Social.Guilds;
 
 namespace Carbon.Host.Tests;
 
@@ -46,8 +46,8 @@ public sealed class SocialServiceTests
         h.Answer(Bob, SystemNoticeKind.FriendInvite, accept: true);
         await h.Social.Flushing.FlushAsync().ConfigureAwait(true);
 
-        h.SocialSink.LastFriendList(Ann).Should().BeEquivalentTo(new SentFriendList(["Bob"], [1]));
-        h.SocialSink.LastFriendList(Bob).Should().BeEquivalentTo(new SentFriendList(["Ann"], [1]));
+        h.SocialSink.LastFriendList(Ann).Should().BeEquivalentTo(new SentFriendList(["Bob"], [true]));
+        h.SocialSink.LastFriendList(Bob).Should().BeEquivalentTo(new SentFriendList(["Ann"], [true]));
         h.ExpectNotice(Ann, SystemNoticeKind.FriendAdded, "Bob");
         (await h.Store.LoadFriendsAsync(h.Id(Ann)).ConfigureAwait(true)).Should().ContainSingle().Which.FriendName.Should().Be("Bob");
         (await h.Store.LoadFriendsAsync(h.Id(Bob)).ConfigureAwait(true)).Should().ContainSingle().Which.FriendName.Should().Be("Ann");
@@ -124,7 +124,7 @@ public sealed class SocialServiceTests
 
         h.Enter(Bob);
         h.SocialSink.Presence.Last().Should().BeEquivalentTo(new SentPresence([Ann], "Bob", true));
-        h.SocialSink.LastFriendList(Bob).Should().BeEquivalentTo(new SentFriendList(["Ann"], [1]));
+        h.SocialSink.LastFriendList(Bob).Should().BeEquivalentTo(new SentFriendList(["Ann"], [true]));
 
         int before = h.SocialSink.Presence.Count;
         h.Social.Presence.OnPlayerEntered(Bob, h.Id(Bob), "Bob", 999UL); // zone transfer: same character, new entity id
@@ -159,7 +159,7 @@ public sealed class SocialServiceTests
         GuildInfoView info = h.SocialSink.LastGuildInfo(Ann);
         info.Name.Should().Be("Dragon Riders");
         info.MyRank.Should().Be(GuildRank.Leader);
-        info.MemberNames.Should().Equal("Ann");
+        info.Members.Select(static m => m.Name).Should().Equal("Ann");
         h.SocialSink.Tags.Last().Should().BeEquivalentTo(new SentTags([Ann, Bob, Cid], false, ["Ann"], ["DR"]));
         (await h.Store.LoadGuildsAsync().ConfigureAwait(true)).Should().ContainSingle().Which.Tag.Should().Be("DR");
         (await achievements.CountAsync(h.Id(Ann), AchievementCounter.GuildJoined).ConfigureAwait(true)).Should().Be(1U);
@@ -230,8 +230,8 @@ public sealed class SocialServiceTests
         h.ExpectNotice(Ann, SystemNoticeKind.GuildJoined, "Bob");
         GuildInfoView info = h.SocialSink.LastGuildInfo(Bob);
         info.MyRank.Should().Be(GuildRank.Member);
-        info.MemberNames.Should().Equal("Ann", "Bob");
-        info.MemberOnline.Should().Equal(1, 1);
+        info.Members.Select(static m => m.Name).Should().Equal("Ann", "Bob");
+        info.Members.Select(static m => m.IsOnline).Should().Equal(true, true);
         (await h.Store.LoadGuildsAsync().ConfigureAwait(true)).Single().Members.Should().HaveCount(2);
     }
 
@@ -246,7 +246,7 @@ public sealed class SocialServiceTests
         h.Answer(Bob, SystemNoticeKind.GuildInvite, accept: true);
 
         h.LastNotice(Bob).Kind.Should().Be(SystemNoticeKind.OfferExpired);
-        h.SocialSink.LastGuildInfo(Ann).MemberNames.Should().Equal("Ann");
+        h.SocialSink.LastGuildInfo(Ann).Members.Select(static m => m.Name).Should().Equal("Ann");
     }
 
     [Fact]
@@ -315,7 +315,7 @@ public sealed class SocialServiceTests
 
         await h.Social.Requests.GuildAsync(Ann, GuildAction.Leave, null, null, null).ConfigureAwait(true);
         h.SocialSink.LastGuildInfo(Ann).Name.Should().BeEmpty();
-        h.SocialSink.LastGuildInfo(Bob).MemberNames.Should().Equal("Bob");
+        h.SocialSink.LastGuildInfo(Bob).Members.Select(static m => m.Name).Should().Equal("Bob");
     }
 
     [Fact]
@@ -485,8 +485,8 @@ public sealed class SocialServiceTests
 
         GuildInfoView info = restarted.SocialSink.LastGuildInfo(Bob);
         info.Name.Should().Be("Knights");
-        info.MemberNames.Should().Equal("Ann", "Bob");
-        info.MemberRanks.Should().Equal((byte)GuildRank.Leader, (byte)GuildRank.Member);
+        info.Members.Select(static m => m.Name).Should().Equal("Ann", "Bob");
+        info.Members.Select(static m => m.Rank).Should().Equal(GuildRank.Leader, GuildRank.Member);
         restarted.SocialSink.LastFriendList(Cid).Names.Should().Equal("Ann");
         restarted.SocialSink.Tags.First(t => t.Replace && t.Recipients.SequenceEqual([Cid])).Names.Should().BeEquivalentTo(["Ann", "Bob"]);
     }
@@ -570,8 +570,8 @@ public sealed class SocialServiceTests
         h.Leave(Bob);
 
         GuildInfoView info = h.SocialSink.LastGuildInfo(Ann);
-        info.MemberNames.Should().Equal("Ann", "Bob");
-        info.MemberOnline.Should().Equal(1, 0);
+        info.Members.Select(static m => m.Name).Should().Equal("Ann", "Bob");
+        info.Members.Select(static m => m.IsOnline).Should().Equal(true, false);
         h.Social.GuildChannel.TryCollectGuildRecipients(Bob, []).Should().BeFalse("a player who left has no guild channel");
     }
 
@@ -587,16 +587,16 @@ public sealed class SocialServiceTests
         h.Social.Presence.OnPlayerLevelChanged(Bob, h.Id(Bob), 4_200UL);
         h.SocialSink.LastPresenceMeta.Power.Should().Be(4_200UL);
         GuildInfoView afterLv = h.SocialSink.LastGuildInfo(Ann);
-        afterLv.CreatedUnixSeconds.Should().Be(h.Time.Now.ToUnixTimeSeconds());
+        afterLv.CreatedAtUnixMs.Should().Be(h.Time.Now.ToUnixTimeSeconds() * 1000L);
         afterLv.LeaderboardRank.Should().Be(1);
         afterLv.TotalPower.Should().Be(4_300UL);
 
         // Offline friend & member stamps LastOnlineUnixSeconds immediately.
         h.Time.Advance(TimeSpan.FromSeconds(120));
-        long expectedLast = h.Time.Now.ToUnixTimeSeconds();
+        long expectedLast = h.Time.Now.ToUnixTimeSeconds() * 1000L;
         h.Leave(Bob);
         h.SocialSink.LastPresenceMeta.Online.Should().BeFalse();
-        h.SocialSink.LastPresenceMeta.LastOnlineUnixSeconds.Should().Be(expectedLast);
+        h.SocialSink.LastPresenceMeta.LastOnlineAtUnixMs.Should().Be(expectedLast);
 
         // Leader edits guild notice (profanity masked); member cannot edit notice.
         await h.Social.Requests.GuildAsync(Ann, GuildAction.SetNotice, null, notice: "  Raid fuck at 20:00  ").ConfigureAwait(true);
@@ -619,14 +619,14 @@ public sealed class SocialServiceTests
         await h.Social.Requests.RequestGuildDirectoryAsync(Cid, string.Empty, GuildDirectorySort.Rank, 0).ConfigureAwait(true);
         GuildDirectoryView dir = h.SocialSink.LastDirectory(Cid);
         dir.TotalAllGuilds.Should().Be(2);
-        dir.Ranks.Should().Equal(1, 2);
-        dir.Tags.Should().Equal("RL", "ALP");
-        dir.TotalPowers.Should().Equal(2_500UL, 1_000UL);
+        dir.Guilds.Select(static g => g.Rank).Should().Equal(1, 2);
+        dir.Guilds.Select(static g => g.Tag).Should().Equal("RL", "ALP");
+        dir.Guilds.Select(static g => g.TotalPower).Should().Equal(2_500UL, 1_000UL);
 
         await h.Social.Requests.RequestGuildDirectoryAsync(Cid, "alp", GuildDirectorySort.Rank, 0).ConfigureAwait(true);
         GuildDirectoryView filtered = h.SocialSink.LastDirectory(Cid);
         filtered.TotalGuilds.Should().Be(1);
-        filtered.Tags.Should().Equal("ALP");
+        filtered.Guilds.Select(static g => g.Tag).Should().Equal("ALP");
     }
 
     [Fact]
@@ -639,28 +639,28 @@ public sealed class SocialServiceTests
         // Cid applies to KN and RL, cancels RL.
         await h.Social.Requests.GuildAsync(Cid, GuildAction.Apply, null, guildTag: "KN").ConfigureAwait(true);
         h.LastNotice(Cid).Kind.Should().Be(SystemNoticeKind.GuildApplicationSent);
-        h.SocialSink.LastApplications(Ann).ApplicantNames.Should().Equal("Cid");
+        h.SocialSink.LastApplications(Ann).Applicants.Select(static a => a.Name).Should().Equal("Cid");
 
         await h.Social.Requests.GuildAsync(Cid, GuildAction.Apply, null, guildTag: "rl").ConfigureAwait(true);
         await h.Social.Requests.GuildAsync(Cid, GuildAction.CancelApplication, null, guildTag: "RL").ConfigureAwait(true);
         h.LastNotice(Cid).Kind.Should().Be(SystemNoticeKind.GuildApplicationCancelled);
-        h.SocialSink.LastApplications(Bob).ApplicantNames.Should().BeEmpty();
+        h.SocialSink.LastApplications(Bob).Applicants.Select(static a => a.Name).Should().BeEmpty();
 
         // Cid logs off -> Ann still accepts Cid's application while Cid is offline!
         h.Leave(Cid);
         await h.Social.Requests.GuildAsync(Ann, GuildAction.AcceptApplication, "Cid").ConfigureAwait(true);
         await h.Social.Flushing.FlushAsync().ConfigureAwait(true);
 
-        h.SocialSink.LastApplications(Ann).ApplicantNames.Should().BeEmpty();
-        h.SocialSink.LastGuildInfo(Ann).MemberNames.Should().BeEquivalentTo("Ann", "Cid");
+        h.SocialSink.LastApplications(Ann).Applicants.Select(static a => a.Name).Should().BeEmpty();
+        h.SocialSink.LastGuildInfo(Ann).Members.Select(static m => m.Name).Should().BeEquivalentTo("Ann", "Cid");
         (await h.Store.LoadGuildApplicationsAsync().ConfigureAwait(true)).Should().BeEmpty();
     }
 
-    private sealed record SentFriendList(string[] Names, byte[] Online);
+    private sealed record SentFriendList(string[] Names, bool[] Online);
 
     private sealed record SentPresence(ulong[] Recipients, string Name, bool Online);
 
-    private sealed record SentPresenceMeta(string Name, bool Online, ulong Power, byte ClassId, long LastOnlineUnixSeconds);
+    private sealed record SentPresenceMeta(string Name, bool Online, ulong Power, byte ClassId, long LastOnlineAtUnixMs);
 
     private sealed record SentTags(ulong[] Recipients, bool Replace, string[] Names, string[] Tags);
 
@@ -694,7 +694,7 @@ public sealed class SocialServiceTests
         Harness h = Harness.Create();
         await h.CreateGuildAsync(Ann).ConfigureAwait(true);
         await h.Social.Requests.GuildAsync(Bob, GuildAction.Apply, null, null, "KN").ConfigureAwait(true);
-        long applied = h.Time.Now.ToUnixTimeSeconds();
+        long applied = h.Time.Now.ToUnixTimeSeconds() * 1000L;
         h.Leave(Bob);
         h.Time.Advance(TimeSpan.FromHours(1));
 
@@ -704,7 +704,7 @@ public sealed class SocialServiceTests
     }
 
     private static long LastOnlineOf(GuildInfoView info, string name) =>
-        info.MemberLastOnlineUnixSeconds[Array.IndexOf(info.MemberNames, name)];
+        info.Members.Single(m => m.Name == name).LastOnlineAtUnixMs;
 
     [Fact]
     public async Task ReviewApplication_AcceptedWhileOffline_ShowsTheTimeOfTheSavedCharacter()
@@ -720,7 +720,7 @@ public sealed class SocialServiceTests
 
         await h.Social.Requests.GuildAsync(Ann, GuildAction.AcceptApplication, "Bob", null, null).ConfigureAwait(true);
 
-        LastOnlineOf(h.SocialSink.LastGuildInfo(Ann), "Bob").Should().Be(seen);
+        LastOnlineOf(h.SocialSink.LastGuildInfo(Ann), "Bob").Should().Be(seen * 1000L);
     }
 
     private sealed class RecordingSocialSink : ISocialOutboundSink
@@ -740,24 +740,18 @@ public sealed class SocialServiceTests
         public List<(ulong Connection, GuildApplicationsView View)> Applications { get; } = [];
 
         public void SendFriendListChangedEvent(ulong connectionId, FriendListView view) =>
-            this.FriendLists.Add((connectionId, new SentFriendList(view.Names, view.Online)));
+            this.FriendLists.Add((connectionId, new SentFriendList([.. view.Friends.Select(static f => f.Name)], [.. view.Friends.Select(static f => f.IsOnline)])));
 
-        public void SendFriendPresenceChangedEvent(
-            ReadOnlySpan<ulong> recipientConnectionIds,
-            string name,
-            bool online,
-            ulong power,
-            byte classId,
-            long lastOnlineUnixSeconds)
+        public void SendFriendPresenceChangedEvent(ReadOnlySpan<ulong> recipientConnectionIds, FriendWire shown)
         {
-            this.LastPresenceMeta = new SentPresenceMeta(name, online, power, classId, lastOnlineUnixSeconds);
-            this.Presence.Add(new SentPresence(recipientConnectionIds.ToArray(), name, online));
+            this.LastPresenceMeta = new SentPresenceMeta(shown.Name, shown.IsOnline, shown.Power, (byte)shown.ClassId, shown.LastOnlineAtUnixMs);
+            this.Presence.Add(new SentPresence(recipientConnectionIds.ToArray(), shown.Name, shown.IsOnline));
         }
 
         public void SendGuildChangedEvent(ulong connectionId, GuildInfoView info) => this.GuildInfos.Add((connectionId, info));
 
-        public void SendGuildTags(ReadOnlySpan<ulong> recipientConnectionIds, bool replace, string[] names, string[] tags) =>
-            this.Tags.Add(new SentTags(recipientConnectionIds.ToArray(), replace, names, tags));
+        public void SendGuildTags(ReadOnlySpan<ulong> recipientConnectionIds, bool replace, GuildTagWire[] tags) =>
+            this.Tags.Add(new SentTags(recipientConnectionIds.ToArray(), replace, [.. tags.Select(static t => t.Name)], [.. tags.Select(static t => t.Tag)]));
 
         public void SendGuildDirectory(ulong connectionId, GuildDirectoryView view) =>
             this.Directories.Add((connectionId, view));

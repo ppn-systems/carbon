@@ -200,7 +200,7 @@ public sealed class NearbyStorageTests
 
         await f.WatchAsync(Owner, watch: true).ConfigureAwait(true);
 
-        f.Sink.NearbyStorages.Should().ContainSingle().Which.Totals.Should().Equal(1);
+        f.Sink.NearbyStorages.Should().ContainSingle().Which.Items.Select(static i => i.Total).Should().Equal(1);
     }
 
     [Fact]
@@ -289,8 +289,8 @@ public sealed class NearbyStorageTests
 
         await f.WatchAsync(Owner, watch: true).ConfigureAwait(true);
 
-        (ulong _, ushort[] ids, int[] totals) = f.Sink.NearbyStorages.Should().ContainSingle().Subject;
-        ids.Zip(totals).Should().BeEquivalentTo([((ushort)f.Log, 10), ((ushort)f.Rope, 2)]);
+        (ulong _, NearbyItemWire[] items) = f.Sink.NearbyStorages.Should().ContainSingle().Subject;
+        items.Select(static i => (i.ItemId, i.Total)).Should().BeEquivalentTo([((ushort)f.Log, 10), ((ushort)f.Rope, 2)]);
 
         f.Step(60);
         f.Sink.NearbyStorages.Should().HaveCount(1, "nothing changed");
@@ -407,7 +407,7 @@ public sealed class NearbyStorageTests
 
         await f.WatchAsync(Owner, watch: true, purpose).ConfigureAwait(true);
 
-        f.Sink.NearbyStorages.Should().ContainSingle().Which.ItemIds.Should().HaveCount(entries);
+        f.Sink.NearbyStorages.Should().ContainSingle().Which.Items.Should().HaveCount(entries);
     }
 
     private sealed class Fixture : IDisposable

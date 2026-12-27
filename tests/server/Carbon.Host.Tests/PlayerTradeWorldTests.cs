@@ -266,7 +266,7 @@ public sealed class PlayerTradeWorldTests
         await f.OfferAsync(ConnA, id, 0, (0, f.Log, 1)).ConfigureAwait(true);
         PlayerTradeStatusSnapshot b = f.LastStatus(ConnB);
         b.Phase.Should().Be(PlayerTradePhase.Open);
-        b.Flags.Should().Be(0, "both locks and A's confirmation were cleared");
+        b.Consent.Should().Be(TradeConsent.None, "both locks and A's confirmation were cleared");
         b.Revision.Should().BeGreaterThan(revision);
         (await f.CommandAsync(ConnB, id, PlayerTradeAction.Lock, revision).ConfigureAwait(true)).Should().Be(PlayerTradeResult.Invalid, "a lock on the old offer is refused");
 

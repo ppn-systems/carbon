@@ -40,7 +40,6 @@ public sealed class ChatServiceTests
         line.SenderName.Should().Be("Ann");
         line.SenderId.Should().Be(101UL);
         line.Text.Should().Be("hello world");
-        line.ServerTick.Should().Be(42UL);
         line.Recipients.Should().BeEquivalentTo([Ann, Bob, Cid]);
     }
 
@@ -52,8 +51,8 @@ public sealed class ChatServiceTests
         await h.Router.SubmitAsync(Ann, ChatChannel.Whisper, "bob", "psst").ConfigureAwait(true);
 
         h.Sink.Lines.Should().HaveCount(2);
-        h.Sink.Lines[0].Should().BeEquivalentTo(new SentLine([Bob], ChatChannel.Whisper, 101UL, "Ann", "psst", 42UL, IsOutgoing: false));
-        h.Sink.Lines[1].Should().BeEquivalentTo(new SentLine([Ann], ChatChannel.Whisper, 102UL, "Bob", "psst", 42UL, IsOutgoing: true));
+        h.Sink.Lines[0].Should().BeEquivalentTo(new SentLine([Bob], ChatChannel.Whisper, 101UL, "Ann", "psst", IsOutgoing: false));
+        h.Sink.Lines[1].Should().BeEquivalentTo(new SentLine([Ann], ChatChannel.Whisper, 102UL, "Bob", "psst", IsOutgoing: true));
     }
 
     [Fact]
@@ -389,7 +388,7 @@ public sealed class ChatServiceTests
         h.Sink.BlockedLists.Should().ContainSingle(b => b.ConnectionId == Ann).Which.Names.Should().Equal("Cid");
     }
 
-    private sealed record SentLine(ulong[] Recipients, ChatChannel Channel, ulong SenderId, string SenderName, string Text, ulong ServerTick, bool IsOutgoing);
+    private sealed record SentLine(ulong[] Recipients, ChatChannel Channel, ulong SenderId, string SenderName, string Text, bool IsOutgoing);
 
     private sealed record SentNotice(ulong[] Recipients, SystemNoticeKind Kind, string[] Args, uint NoticeId);
 

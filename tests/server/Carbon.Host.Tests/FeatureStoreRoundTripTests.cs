@@ -8,7 +8,6 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.Social;
 using Carbon.Contracts.Common.Characters;
-using Carbon.Contracts.Identity.Characters;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Mail;
 using Carbon.Contracts.Social.GuildVault;

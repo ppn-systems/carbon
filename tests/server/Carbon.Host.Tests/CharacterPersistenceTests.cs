@@ -13,7 +13,6 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Statuses;
 using Carbon.Contracts.Common.Characters;
-using Carbon.Contracts.Identity.Characters;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;

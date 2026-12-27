@@ -230,11 +230,11 @@ internal sealed class AuctionFixture : IDisposable
     internal sealed class AuctionSink : IAuctionOutboundSink
     {
         private readonly Lock _gate = new();
-        private readonly List<(ulong Connection, AuctionRequestKind Request, AuctionResultCode Result, long Id)> _results = [];
+        private readonly List<(ulong Connection, AuctionRequestKind Request, AuctionResultCode Result)> _results = [];
         private readonly List<(ulong Connection, AuctionSearchResult Page)> _pages = [];
         private readonly List<(ulong Connection, AuctionOwnView View)> _own = [];
 
-        public (ulong Connection, AuctionRequestKind Request, AuctionResultCode Result, long Id) Last(ulong connectionId)
+        public (ulong Connection, AuctionRequestKind Request, AuctionResultCode Result) Last(ulong connectionId)
         {
             lock (_gate)
             {
@@ -278,7 +278,7 @@ internal sealed class AuctionFixture : IDisposable
         {
             lock (_gate)
             {
-                _results.Add((connectionId, request, result, id));
+                _results.Add((connectionId, request, result));
             }
         }
     }

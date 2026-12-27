@@ -64,7 +64,7 @@ internal sealed class CommandHarness
             });
 
         AnnouncementSink chatSink = new(this.Effects);
-        ChatParts chat = new(new ChatRules(), chatSink, null, () => 100UL);
+        ChatParts chat = new(new ChatRules(), chatSink, null);
         InMemoryAccountStore accounts = new();
 
         CommandCaller Join(ulong connection, string name, string role)

@@ -255,13 +255,13 @@ internal sealed class MailFixture : IDisposable
     internal sealed class MailSink : IMailOutboundSink
     {
         private readonly Lock _gate = new();
-        private readonly List<(ulong Connection, MailRequestKind Request, MailResultCode Result, long Id, int Unread)> _notices = [];
+        private readonly List<(ulong Connection, MailRequestKind Request, MailResultCode Result, int Unread)> _notices = [];
         private readonly List<(ulong Connection, MailInbox Inbox)> _pages = [];
 
         /// <summary>Gets or sets who hears every page and notice, in the order they go out.</summary>
         public ISent? Hears { get; set; }
 
-        public (ulong Connection, MailRequestKind Request, MailResultCode Result, long Id, int Unread) Last(ulong connectionId)
+        public (ulong Connection, MailRequestKind Request, MailResultCode Result, int Unread) Last(ulong connectionId)
         {
             lock (_gate)
             {
@@ -290,8 +290,8 @@ internal sealed class MailFixture : IDisposable
         {
             lock (_gate)
             {
-                _notices.Add((connectionId, request, result, mailId, unread));
-                this.Hears?.Notice(connectionId, request, result, mailId, unread);
+                _notices.Add((connectionId, request, result, unread));
+                this.Hears?.Notice(connectionId, request, result, unread);
             }
         }
     }

@@ -1,5 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using Carbon.Contracts.Items.Storage;
+using System.Collections;
+using System.Globalization;
+using System.Reflection;
+using System.Text;
+using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Commerce;
+using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Adventures.Treasure;
 using Carbon.Contracts.Common;
@@ -7,20 +16,13 @@ using Carbon.Contracts.Common.Seasons;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Items.Inventory;
+using Carbon.Contracts.Maps.Farming;
 using Carbon.Contracts.Maps.Shrines;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Commands;
 using Carbon.Contracts.Social.Notices;
-using System;
-using System.Collections;
-using System.Globalization;
-using System.Reflection;
-using System.Text;
-using Carbon.Abstractions.World;
-using Carbon.Abstractions.World.Snapshots;
-using Carbon.Testing;
-using Carbon.Abstractions.World.Commerce;
 using Carbon.Progression.Quests;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -60,8 +62,8 @@ internal sealed class TranscriptSink : TestSinks
     public override void SendEntityLeftViewEvent(ulong connectionId, ulong networkId) =>
         this.Record(nameof(SendEntityLeftViewEvent), connectionId, networkId);
 
-    public override void SendEntityDeltaBatchEvent(ulong connectionId, uint lastProcessedClientTick, float selfX, float selfY, ReadOnlySpan<EntityDeltaEntry> entries) =>
-        this.Record(nameof(SendEntityDeltaBatchEvent), connectionId, lastProcessedClientTick, selfX, selfY, entries.ToArray());
+    public override void SendEntityDeltaBatchEvent(ulong connectionId, ulong serverTick, uint lastProcessedClientTick, float selfX, float selfY, ReadOnlySpan<EntityDeltaEntry> entries) =>
+        this.Record(nameof(SendEntityDeltaBatchEvent), connectionId, serverTick, lastProcessedClientTick, selfX, selfY, entries.ToArray());
 
     public override void SendPropChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, float durability, bool isDestroyed, byte growthStage) =>
         this.Record(nameof(SendPropChanged), recipientConnectionIds.ToArray(), tileX, tileY, durability, isDestroyed, growthStage);
@@ -99,7 +101,7 @@ internal sealed class TranscriptSink : TestSinks
     public override void SendDefenceChangedEvent(ulong connectionId, in DefenceSnapshot status) =>
         this.Record(nameof(SendDefenceChangedEvent), connectionId, status);
 
-    public override void SendFarmPlot(ReadOnlySpan<ulong> recipientConnectionIds, Carbon.Abstractions.World.Snapshots.FarmPlotSnapshot plot) =>
+    public override void SendFarmPlot(ReadOnlySpan<ulong> recipientConnectionIds, FarmPlotWire plot) =>
         this.Record(nameof(SendFarmPlot), recipientConnectionIds.ToArray(), plot);
 
     public override void SendShrineChangedEvent(ulong connectionId, ShrinePhase phase, ShrineTileWire[] used) =>
@@ -138,8 +140,8 @@ internal sealed class TranscriptSink : TestSinks
     public override void SendQuickStack(ulong connectionId, int moved) =>
         this.Record(nameof(SendQuickStack), connectionId, moved);
 
-    public override void SendNearbyStorageChangedEvent(ulong connectionId, ushort[] itemIds, int[] totals) =>
-        this.Record(nameof(SendNearbyStorageChangedEvent), connectionId, itemIds, totals);
+    public override void SendNearbyStorageChangedEvent(ulong connectionId, NearbyItemWire[] items) =>
+        this.Record(nameof(SendNearbyStorageChangedEvent), connectionId, items);
 
     public override void SendChestChangedEvent(ulong connectionId, in ChestStatusSnapshot status) =>
         this.Record(nameof(SendChestChangedEvent), connectionId, status);

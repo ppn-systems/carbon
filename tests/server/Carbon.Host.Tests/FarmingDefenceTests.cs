@@ -182,7 +182,7 @@ public sealed class FarmingDefenceTests
     {
         using FarmPlotsChangedEvent packet = new();
         f.World.TryPopulateFarmPlotSync(Conn, Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), 0, packet).Should().BeTrue();
-        int i = Enumerable.Range(0, packet.TileXs.Length).Single(n => packet.TileXs[n] == x && packet.TileYs[n] == y);
-        return ((CropKind)packet.Crops[i], packet.GrownSeconds[i], (packet.PlotFlags[i] & FarmPlotsChangedEvent.FlagRemoved) != 0);
+        FarmPlotWire plot = packet.Plots.Single(p => p.TileX == x && p.TileY == y);
+        return (plot.Crop, plot.GrownSeconds, plot.Marks.HasFlag(FarmPlotMarks.Removed));
     }
 }

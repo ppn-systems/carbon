@@ -14,6 +14,8 @@ using Carbon.Contracts.Common.Seasons;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Items.Inventory;
+using Carbon.Contracts.Items.Storage;
+using Carbon.Contracts.Maps.Farming;
 using Carbon.Contracts.Maps.Shrines;
 using Carbon.Contracts.Maps.Travel;
 using Carbon.Contracts.Social.Chat;
@@ -128,7 +130,7 @@ internal class TestSinks :
 
     public virtual void SendDefenceChangedEvent(ulong connectionId, in DefenceSnapshot status) => this.OnSend();
 
-    public virtual void SendFarmPlot(ReadOnlySpan<ulong> recipientConnectionIds, Carbon.Abstractions.World.Snapshots.FarmPlotSnapshot plot) => this.OnSend();
+    public virtual void SendFarmPlot(ReadOnlySpan<ulong> recipientConnectionIds, FarmPlotWire plot) => this.OnSend();
 
     public virtual void SendJourneyChangedEvent(ulong connectionId, JourneyPhase phase, JourneyKind kind, JourneyStop reason, JourneyGoal goal, ulong goalId, uint milliseconds) => this.OnSend();
 
@@ -156,7 +158,7 @@ internal class TestSinks :
 
     public virtual void SendQuickStack(ulong connectionId, int moved) => this.OnSend();
 
-    public virtual void SendNearbyStorageChangedEvent(ulong connectionId, ushort[] itemIds, int[] totals) => this.OnSend();
+    public virtual void SendNearbyStorageChangedEvent(ulong connectionId, NearbyItemWire[] items) => this.OnSend();
 
     public virtual void SendChestChangedEvent(ulong connectionId, in ChestStatusSnapshot status) => this.OnSend();
 
@@ -168,9 +170,9 @@ internal class TestSinks :
 
     public virtual void SendPlayerTradeChangedEvent(ulong connectionId, in PlayerTradeStatusSnapshot status) => this.OnSend();
 
-    public virtual void SendChatMessageEvent(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, ulong serverTick, bool isOutgoing) => this.OnSend();
+    public virtual void SendChatMessageEvent(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, bool isOutgoing) => this.OnSend();
 
-    public virtual void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick) => this.OnSend();
+    public virtual void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId) => this.OnSend();
 
     public virtual void SendSeasonChangedEvent(ulong connectionId, SeasonKind season, long endsAtUnixSeconds) => this.OnSend();
 
@@ -192,7 +194,7 @@ internal class TestSinks :
 
     public virtual void SendCommandTree(ulong connectionId, string[] entries) => this.OnSend();
 
-    public virtual void SendCommandFeedbackEvent(ulong connectionId, CommandFeedbackCode code, bool isError, string[] args, ulong serverTick) => this.OnSend();
+    public virtual void SendCommandFeedbackEvent(ulong connectionId, CommandFeedbackCode code, bool isError, string[] args) => this.OnSend();
 
     public virtual void SendWorldEnvironment(ulong connectionId, in WorldEnvironmentSnapshot environment) => this.OnSend();
 

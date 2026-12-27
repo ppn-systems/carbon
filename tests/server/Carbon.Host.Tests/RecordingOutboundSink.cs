@@ -12,6 +12,7 @@ using Carbon.Contracts.Maps.Shrines;
 using Carbon.Contracts.Maps.Travel;
 using Carbon.Contracts.Social.Notices;
 using System;
+using Carbon.Contracts.Items.Storage;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Abstractions.World;
@@ -70,11 +71,11 @@ internal sealed class RecordingOutboundSink : TestSinks
 
     public List<(ulong ConnectionId, int Moved)> QuickStacks { get; } = [];
 
-    public List<(ulong ConnectionId, ushort[] ItemIds, int[] Totals)> NearbyStorages { get; } = [];
+    public List<(ulong ConnectionId, NearbyItemWire[] Items)> NearbyStorages { get; } = [];
 
     public override void SendQuickStack(ulong connectionId, int moved) => this.QuickStacks.Add((connectionId, moved));
 
-    public override void SendNearbyStorageChangedEvent(ulong connectionId, ushort[] itemIds, int[] totals) => this.NearbyStorages.Add((connectionId, itemIds, totals));
+    public override void SendNearbyStorageChangedEvent(ulong connectionId, NearbyItemWire[] items) => this.NearbyStorages.Add((connectionId, items));
 
     public List<(ulong ConnectionId, ChestStatusSnapshot Status)> ChestStatuses { get; } = [];
 
@@ -154,6 +155,7 @@ internal sealed class RecordingOutboundSink : TestSinks
 
     public override void SendEntityDeltaBatchEvent(
         ulong connectionId,
+        ulong serverTick,
         uint lastProcessedClientTick,
         float selfX,
         float selfY,
@@ -264,7 +266,7 @@ internal sealed class RecordingOutboundSink : TestSinks
 
     public List<(ulong ConnectionId, CharacterQuest Quest)> QuestStatuses { get; } = [];
 
-    public List<(ulong ConnectionId, ShrinePhase Phase, ushort BlessingId, int[] TileXs, int[] TileYs)> ShrineStatuses { get; } = [];
+    public List<(ulong ConnectionId, ShrinePhase Phase, ShrineTileWire[] Used)> ShrineStatuses { get; } = [];
 
     public override void SendShrineChangedEvent(ulong connectionId, ShrinePhase phase, ShrineTileWire[] used) =>
         this.ShrineStatuses.Add((connectionId, phase, used));

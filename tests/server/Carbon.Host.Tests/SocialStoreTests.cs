@@ -7,7 +7,6 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.Social;
 using Carbon.Contracts.Common.Characters;
-using Carbon.Contracts.Identity.Characters;
 using Carbon.Contracts.Social.Guilds;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Social.Guilds;

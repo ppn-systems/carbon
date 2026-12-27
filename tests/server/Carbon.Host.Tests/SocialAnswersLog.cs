@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Social;
 using Carbon.Contracts.Social.Chat;
+using Carbon.Contracts.Social.Friends;
 using Carbon.Contracts.Social.Guilds;
 using Carbon.Contracts.Social.Notices;
 
@@ -82,38 +83,38 @@ internal sealed class SocialAnswersLog : ISocialOutboundSink, IChatOutboundSink,
     }
 
     public void SendFriendListChangedEvent(ulong connectionId, FriendListView view) =>
-        this.Add($"friends [{this.To(connectionId)}] {Rows(view.Names, i => $"{view.Names[i]}:{view.Online[i]}:{view.Powers[i]}:{view.ClassIds[i]}:{view.LastOnlineUnixSeconds[i]}")}");
+        this.Add($"friends [{this.To(connectionId)}] {Rows(view.Friends, static f => Friend(f, ":"))}");
 
-    public void SendFriendPresenceChangedEvent(ReadOnlySpan<ulong> recipientConnectionIds, string name, bool online, ulong power, byte classId, long lastOnlineUnixSeconds) =>
-        this.Add($"presence [{this.To(recipientConnectionIds)}] {name} {(online ? "on" : "off")} {power} {classId} {lastOnlineUnixSeconds}");
+    public void SendFriendPresenceChangedEvent(ReadOnlySpan<ulong> recipientConnectionIds, FriendWire shown) =>
+        this.Add($"presence [{this.To(recipientConnectionIds)}] {shown.Name} {(shown.IsOnline ? "on" : "off")} {shown.Power} {(byte)shown.ClassId} {shown.LastOnlineAtUnixMs / 1000}");
 
     public void SendGuildChangedEvent(ulong connectionId, GuildInfoView info)
     {
         string members = Rows(
-            info.MemberNames,
-            i => $"{info.MemberNames[i]}:{(GuildRank)info.MemberRanks[i]}:{info.MemberOnline[i]}:{info.MemberPowers[i]}:{info.MemberClassIds[i]}:{info.MemberLastOnlineUnixSeconds[i]}");
+            info.Members,
+            static m => $"{m.Name}:{m.Rank}:{(m.IsOnline ? 1 : 0)}:{m.Power}:{(byte)m.ClassId}:{m.LastOnlineAtUnixMs / 1000}");
         this.Add(info.Name.Length == 0
             ? $"info [{this.To(connectionId)}] none cost={info.CreateCostGold}"
-            : $"info [{this.To(connectionId)}] {info.Name}/{info.Tag} {info.MyRank} cost={info.CreateCostGold} created={info.CreatedUnixSeconds} "
+            : $"info [{this.To(connectionId)}] {info.Name}/{info.Tag} {info.MyRank} cost={info.CreateCostGold} created={info.CreatedAtUnixMs / 1000} "
                 + $"rank={info.LeaderboardRank} total={info.TotalPower} notice='{info.Notice}' {members}");
     }
 
-    public void SendGuildTags(ReadOnlySpan<ulong> recipientConnectionIds, bool replace, string[] names, string[] tags) =>
-        this.Add($"tags [{this.To(recipientConnectionIds)}]{(replace ? " replace" : string.Empty)} {Rows(names, i => $"{names[i]}={tags[i]}")}");
+    public void SendGuildTags(ReadOnlySpan<ulong> recipientConnectionIds, bool replace, GuildTagWire[] tags) =>
+        this.Add($"tags [{this.To(recipientConnectionIds)}]{(replace ? " replace" : string.Empty)} {Rows(tags, static t => $"{t.Name}={t.Tag}")}");
 
     public void SendGuildDirectory(ulong connectionId, GuildDirectoryView view)
     {
         string rows = Rows(
-            view.Names,
-            i => $"{view.Ranks[i]}.{view.Names[i]}/{view.Tags[i]} {view.LeaderNames[i]} {view.MemberCounts[i]}/{view.MaxMembers[i]} on={view.OnlineCounts[i]} "
-                + $"total={view.TotalPowers[i]} avg={view.AveragePowers[i]} created={view.CreatedUnixSeconds[i]} notice='{view.Notices[i]}' renown={view.Renowns[i]}");
+            view.Guilds,
+            static g => $"{g.Rank}.{g.Name}/{g.Tag} {g.LeaderName} {g.MemberCount}/{g.MaxMembers} on={g.OnlineCount} "
+                + $"total={g.TotalPower} avg={g.AveragePower} created={g.CreatedAtUnixMs / 1000} notice='{g.Notice}' renown={g.Renown}");
         this.Add($"directory [{this.To(connectionId)}] page={view.Page} matching={view.TotalGuilds} all={view.TotalAllGuilds} sort={view.Sort} applied={string.Join('+', view.AppliedGuildTags)} {rows}");
     }
 
     public void SendGuildApplications(ReadOnlySpan<ulong> recipientConnectionIds, GuildApplicationsView view) =>
         this.Add($"applications [{this.To(recipientConnectionIds)}] " + Rows(
-            view.ApplicantNames,
-            i => $"{view.ApplicantNames[i]}:{view.ApplicantPowers[i]}:{view.ApplicantClassIds[i]}:{view.ApplicantOnline[i]}:{view.AppliedUnixSeconds[i]}"));
+            view.Applicants,
+            static a => $"{a.Name}:{a.Power}:{(byte)a.ClassId}:{(a.IsOnline ? 1 : 0)}:{a.AppliedAtUnixMs / 1000}"));
 
     public void SendGuildVaultChangedEvent(ulong connectionId, GuildVaultView view) => this.Add($"vault [{this.To(connectionId)}] {view.Action} {view.Result}");
 
@@ -174,8 +175,10 @@ internal sealed class SocialAnswersLog : ISocialOutboundSink, IChatOutboundSink,
 
     public void Add(string line) => _lines.Add(line);
 
-    private static string Rows(string[] names, Func<int, string> row) =>
-        names.Length == 0 ? "-" : string.Join(',', Enumerable.Range(0, names.Length).Select(row));
+    private static string Rows<T>(T[] rows, Func<T, string> row) => rows.Length == 0 ? "-" : string.Join(',', rows.Select(row));
+
+    private static string Friend(FriendWire f, string gap) =>
+        string.Join(gap, f.Name, f.IsOnline ? "1" : "0", f.Power.ToString(CultureInfo.InvariantCulture), ((byte)f.ClassId).ToString(CultureInfo.InvariantCulture), (f.LastOnlineAtUnixMs / 1000).ToString(CultureInfo.InvariantCulture));
 
     private string Who(Guid id) => _characters.GetValueOrDefault(id, "?");
 

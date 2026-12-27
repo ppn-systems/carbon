@@ -196,7 +196,7 @@ public sealed class CommandDispatcherTests
             world.CurrentTick.Returns(100UL);
             world.FlushDirtyPersistenceAsync(default).ReturnsForAnyArgs(Task.CompletedTask);
 
-            ChatParts chat = new(new ChatRules(), sink, null, () => 100UL);
+            ChatParts chat = new(new ChatRules(), sink, null);
 
             Guid playerAcctId = Guid.NewGuid();
             Guid modAcctId = Guid.NewGuid();

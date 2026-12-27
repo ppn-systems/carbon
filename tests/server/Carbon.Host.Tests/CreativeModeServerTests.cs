@@ -78,7 +78,7 @@ public sealed class CreativeModeServerTests
         RoleCatalog roles = RoleCatalog.CreateDefault();
         RoleCommandAuthorization auth = new(roles);
         ConnectionRoleTracker tracker = new(auth);
-        ChatParts chat = new(new ChatRules(), world.Sinks.Chat, null, () => world.CurrentTick);
+        ChatParts chat = new(new ChatRules(), world.Sinks.Chat, null);
         Guid accountId = Guid.NewGuid();
         CompiledRole playerRole = tracker.RegisterSession(connId, accountId, player!.SourceCharacter.Name, "player");
         CompiledRole gmRole = tracker.RegisterSession(connId + 1UL, Guid.NewGuid(), "GMTest", "gm");

@@ -202,7 +202,7 @@ public sealed partial class TraderWorldTests
                 time.Advance(TimeSpan.FromSeconds(Window));
             }
 
-            AllocationResult quiet = AllocationProbe.Measure(1_000, warmupIterations: 100, i => world.Wanderer.UpdateLocked((ulong)i));
+            AllocationResult quiet = AllocationProbe.Measure(1_000, warmupIterations: 100, _ => world.Wanderer.UpdateLocked());
             quiet.Bytes.Should().Be(0, quiet.ToString());
         }
         finally

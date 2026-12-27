@@ -127,7 +127,7 @@ public sealed class CommandExecutionTests
         RoleCommandAuthorization auth = new(roles);
         ConnectionRoleTracker tracker = new(auth);
         CompiledRole gm = tracker.RegisterSession(77UL, hero.AccountId, "traveler", "gm");
-        ChatParts chat = new(new ChatRules(), sink, null, () => directory.CurrentTick);
+        ChatParts chat = new(new ChatRules(), sink, null);
         chat.Presence.OnPlayerEntered(77UL, hero.Id, hero.Name, 1001UL);
 
         CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies

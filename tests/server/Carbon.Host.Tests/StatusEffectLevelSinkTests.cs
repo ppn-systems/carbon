@@ -6,6 +6,7 @@ using Carbon.Contracts.Entities.Vitals.S2C;
 using FluentAssertions;
 using Xunit;
 using Carbon.Abstractions.World.Snapshots;
+using System.Linq;
 
 namespace Carbon.Host.Tests;
 
@@ -24,9 +25,9 @@ public sealed class StatusEffectLevelSinkTests
 
         StatusEffectSink.PopulateStatusEffectsChangedEvent(pkt, entries);
 
-        pkt.Levels.ToArray().Should().Equal([3, 1], "a derived effect is level I");
-        pkt.EffectIds.ToArray().Should().Equal([1, 5]);
-        pkt.SourceIds.ToArray().Should().Equal([104, 0]);
+        pkt.Effects.ToArray().Select(static e => e.Level).Should().Equal([3, 1], "a derived effect is level I");
+        pkt.Effects.ToArray().Select(static e => e.EffectId).Should().Equal([1, 5]);
+        pkt.Effects.ToArray().Select(static e => e.SourceId).Should().Equal([104, 0]);
     }
 
     [Fact]

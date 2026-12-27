@@ -134,7 +134,7 @@ public sealed class ShrineWorldTests
         f.Step(1);
 
         f.Sink.ShrineStatuses.Where(s => s.ConnectionId == 5_000UL && s.Phase == ShrinePhase.Snapshot)
-            .Should().ContainSingle().Which.TileXs.Should().Equal(f.ShrineX);
+            .Should().ContainSingle().Which.Used.Select(static t => t.TileX).Should().Equal(f.ShrineX);
     }
 
     [Fact]
@@ -161,10 +161,10 @@ public sealed class ShrineWorldTests
         f.Time.Advance(TimeSpan.FromDays(1));
         f.Step(3);
 
-        (ulong connectionId, ShrinePhase phase, _, int[] tileXs, _) = f.Sink.ShrineStatuses.Should().ContainSingle().Subject;
+        (ulong connectionId, ShrinePhase phase, ShrineTileWire[] used) = f.Sink.ShrineStatuses.Should().ContainSingle().Subject;
         connectionId.Should().Be(Conn);
         phase.Should().Be(ShrinePhase.Snapshot);
-        tileXs.Should().BeEmpty();
+        used.Should().BeEmpty();
     }
 
     [Fact]
