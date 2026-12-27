@@ -22,7 +22,7 @@ namespace Carbon.Economy.Tests;
 /// <c>recipes.json</c> quantities, crafting fees and smelting time, and <c>spawning.json</c> elite and boss frequency.
 /// </summary>
 /// <remarks>
-/// Model (documented in <c>docs/economy.md</c>):
+/// Model (documented in <c>docs/gameplay/economy.md</c>):
 /// <list type="bullet">
 /// <item>The player farms a tier's kit at the middle level of its band (tier 4: 35..54 → 44). Every monster table whose
 /// minimum level is at most 3 above that is reachable, and the player farms each one at the best level up to that middle
@@ -36,7 +36,7 @@ namespace Carbon.Economy.Tests;
 /// </remarks>
 internal sealed class GearGrindModel
 {
-    /// <summary>Tier → required level (docs/progression.md), with the level after the cap closing tier 6.</summary>
+    /// <summary>Tier → required level (docs/gameplay/progression.md), with the level after the cap closing tier 6.</summary>
     public static readonly int[] TierLevels = [1, 8, 20, 35, 55, 75, 100];
 
     /// <summary>Hours of play per tier kit the owner targets: tiers 1–2, 3–4 and 5–6.</summary>

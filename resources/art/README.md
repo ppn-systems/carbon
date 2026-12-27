@@ -1,53 +1,131 @@
-# Carbon Declarative Vector Art (`resources/art/`)
+# Declarative vector art (`resources/art/`)
 
-Thư mục này chứa toàn bộ bản vẽ vector 2D khai báo bằng JSON (`.cvg.json`) cho **nhân vật, quái vật, NPC, vật phẩm, cây cối/tài nguyên, quần xã (biome) và công trình** — **0% ảnh raster (`.png`/`.jpg`)**, biên dịch trực tiếp thành bảng tra `O(1)` khi khởi động và bake tĩnh vào terrain/vẽ qua `GeometryBatch`.
+The 2D art of characters, monsters, NPCs, items, props, biomes, structures and the things of houses is drawn as JSON (`.cvg.json`). The game
+uses no raster image (`.png`, `.jpg`). The art is compiled into lookup tables at start, then baked into the terrain or
+drawn through `GeometryBatch`.
 
-## Cấu trúc thư mục
-- `catalog.cvg.json` (`schemaVersion: 2`): Bảng ánh xạ ID toàn cục cho `characters`, `monsters`, `npcs`, `items`, `props`, `biomes`, `structures` và `houses`. Danh sách ID và số lượng chỉ nằm ở file này.
-- `characters/base_hero.cvg.json`: Rig cơ sở duy nhất cho người chơi (`supportsModularHuman`, tag `role`).
-  Các clip đòn đánh (`jab`, `hook`, `slash_fore`, `slash_back`, `thrust`, `overhead`, `bow_shot`, `staff_cast`) đặt keyframe đúng ranh giới chuẩn bị / ra đòn / thu đòn của `HeroAttackTiming` (`phaseMarks`), xem `docs/art/combat-animation.md`. Mỗi keyframe có thể khai báo `ease` (`linear`, `in`, `out`, `inOut`, `back` = vượt quá rồi dừng đúng key, `hold` = giữ nguyên tư thế đến key sau; mặc định `inOut` = smoothstep) cho đoạn chuyển động đi ra từ key đó.
-  Mỗi clip có thể khai báo `blendIn` (giây): khi actor chuyển sang clip này, tư thế của clip trước mờ dần trong khoảng đó (mặc định 0.1 s cho clip lặp, 0.04 s cho clip một lần như đòn đánh). Đòn đánh bị cắt trước khi hết pha active thì chuyển ngay, không trộn (ADR-063).
-  Clip `walk` (và `run` nếu có) khai báo `strideLength`: số đơn vị thế giới actor đi được trong một vòng clip. Nhịp bước chạy theo quãng đường thực tế nên chân không trượt khi bị làm chậm, lội nước hay chạy nhanh; thiếu `strideLength` thì lấy 2.5 × `worldHeight`. `strideLength` đặt theo tốc độ tuần tra (0.6 × `speed` trong `monsters.json`) và co theo chiều cao được vẽ. Quái và thú cưng nhanh hơn 1.3 lần tốc độ tuần tra (người: 1.3 lần tốc độ của `walk`) phát `run` nếu có, nếu không thì bước rộng gấp 1.4 và ngả người.
-  Rig người chơi và quái phải khai `"build"`: `person`, `giant`, `beast`, `crawler`, `flyer`, `swimmer` hoặc `ooze` (file `builds/*.cvg.json`, liệt kê ở mục `builds` của `catalog.cvg.json`). Build nói xương nào là chân (`legs`), cách nhấc bước và dừng (`weight`) và hai động tác nhỏ khi đứng đợi (`acts`, `gestures` — clip cộng thêm; clip cùng tên của rig được ưu tiên). Thiếu hoặc sai từ thì gói bị từ chối, kèm tên file; dân làng mặc định là `person` (ADR-179).
-  Clip đòn đánh cầm vũ khí có thể khai báo `wrist`: 5 góc (độ) của vũ khí so với cánh tay tại các key apex, cock, impact, follow-through, settle. Cuốc chim dùng clip `overhead_pick` với cùng mốc thời gian của `overhead`.
-  Rig có thể có clip `hurt`: key đầu tiên là tư thế bị đánh mạnh nhất, cộng thêm lên clip đang chạy khi trúng đòn; thiếu clip này thì dùng tư thế dựng sẵn trong code (đầu và thân ngả ra sau).
-  `"secondary": { "cape": {...}, "tail": {...} }` ở cấp rig gắn lò xo cho xương `cape`/`tail` (`stiffness`, `damping`, `velocityGain` rad trên mỗi đơn vị/giây, dấu chọn phía vung): áo choàng và đuôi trễ theo chuyển động và vung tiếp khi dừng lại.
-  Rig quái có thể khai báo `deathStyle`: `collapse` (mặc định, sụp xuống và nghiêng), `splat` (bẹp thành vũng), `dissolve` (mảnh dần và bay lên), `topple` (đổ nghiêng sang một bên).
-  Rig quái có thể khai báo `phasePalettes` với khóa `phase2` và `rage`: mỗi mục đổi màu của tên trong `palette` khi boss sang pha đó (`eye` đổi cả ánh mắt ban đêm; dùng `#FFB020` cho pha 2, `#FF3B30` và lõi `#FFD5A0` cho cuồng nộ). Hình có `tag` `phase2` hiện từ pha 2, `rage` chỉ hiện khi cuồng nộ, `intact` ẩn khi cuồng nộ; thẻ khác làm rig không nạp được. Đồ họa thấp chỉ đổi màu. Hạng quái hiện trên thân (mực viền, sừng, mảnh bay) chứ không bằng vòng quanh người.
-  Rig quái có một clip cho mỗi cách nó đánh (ADR-158): `attack` (hoặc `meleeClip`) cho vung, `attack_slam` cho dậm, `attack_bow` hoặc `attack_cast` cho bắn, `attack_spell` cho phép, `attack_leap` cho vồ. Quái đi kèm game không được thiếu clip nào; rig của mod thiếu thì dùng `attack`.
-  Rig quái có thể khai báo `meleeClip` (clip đòn cận chiến, mặc định `attack`) và `windupTremble` (biên độ rung, đơn vị thế giới, trong 20 % cuối pha chuẩn bị đòn).
-  Rig nhân vật có thể khai báo `skillClips`: map từ loại hành động kỹ năng (lower_snake, ví dụ `spin_slash`, `volley_shot`) sang tên clip; kỹ năng không có trong map dùng clip chung `slash` hoặc `cast`.
-- `monsters/*.cvg.json`: mỗi quái vật trong catalog kèm keyframe animation `idle`, `walk`, `attack`. Sáu loài thuần được có thêm `rest` (ngồi hoặc nằm nghỉ, `rest_side` cho hướng ngang khi dáng khác) và `shake` (giũ nước).
-- `npcs/*.cvg.json`: mỗi NPC của `resources/config/npcs.json` một rig riêng (gắn theo `archetypeId`), chỉ có clip `idle` và `walk`. Trời tối, rig có `afterDark` (`shapes` thêm vào, `lights` thay cho đèn thường) đổi đồ: lính canh cầm đèn lồng, hình `tag` `day` cất đi. Hình `tag` `spark` (tia lửa thợ rèn) không vẽ ở đồ họa thấp. Chân dung (bust) bỏ chân, `spark` và hình `tag` `beside` (vật đứng dưới đất cạnh người, như cái đe).
-  Rig của người có thể khai báo `look` (`skin`, `skinShadow`, `hair`, `hairHighlight`, `iris` dạng `#RRGGBB`; `hairPart`, `eyeStyle` là chỉ số tùy chọn chủng tộc; `hairLine` theo đơn vị thiết kế): game vẽ mặt (có chớp mắt) và tóc như nhân vật người chơi, shape thuộc xương `headgear` vẽ sau cùng.
-  Rig khai báo `animationsFrom` mượn clip của file khác và có thể có thêm clip riêng; clip riêng được ưu tiên (người trong làng mượn `walk` của `village_merchant`).
-  Trong `idle`, dụng cụ nằm ở xương `aura`/`tail` hoặc ở tay, và key đầu tiên đặt nó trong tay (`ReduceMotion` giữ tư thế đầu).
-- `items/*.cvg.json`: vật phẩm, công cụ, vũ khí, tài nguyên và trang bị.
-- `props/*.cvg.json`: 24 cây cối, bụi rậm (kể cả bụi khô sa mạc `dry_bush` và cỏ đụn cát `dune_grass`), xương rồng, nấm (kèm biến thể phát quang hiếm), mỏ khoáng sản, tinh thể và đền cổ (`groundShapes`, `canopyShapes`, `remnantShapes`, `paletteVariants`, `light`). Gốc tọa độ `(0, 0)` tại chân prop.
-- `biomes/*.cvg.json`: 14 biome chuẩn hóa `displayName` tiếng Anh sạch đẹp, bảng màu mặt đất/minimap/vách đá 4 sắc độ (`cliffBase`, `cliffStrata`, `cliffHighlight`, `cliffShadow`) và 3 biến thể chi tiết bề mặt `detailVariants` trong không gian tile `[0..32]`. Khối `surface` mô tả trường màu mặt đất liên tục (`pattern`: `patches`, `dunes`, `strata`, `drifts`, `peat`, `rock`, `water`; `colors`, `accent`, `variation`, `grain`) và danh sách `decals` (lớp trang trí rải ngẫu nhiên trong tile: `chance`, `maxCount`, `placement` = `any`/`dry`/`shore`, `jitter`, `variants`; `field` = `flora`/`litter`/`drift` gom lớp thành từng cụm theo một trường nhiễu, mặc định rải đều), shape có `bend: true` thì phần trên đung đưa theo gió (cỏ, lau, đầu hoa); tất cả được bake tĩnh vào mesh chunk.
-- `structures/*.cvg.json`: 8 công trình xây dựng (`WoodWall`, `StoneWall`, `WoodDoor`, `StoneDoor`, `WoodFloor`, `StoneFloor`, `RoofPillar`, `ForgeAnvil`) trong không gian tile `[0..32]`, hỗ trợ riêng `openShapes` cho trạng thái cửa mở. Art có thể tự vẽ từng hướng: `shapes` là mặt nhìn về nam, `northShapes`, `eastShapes`, `westShapes` là mặt nhìn về bắc, đông, tây (đủ cả ba hoặc không có cái nào). Hướng là nơi mặt trước nhìn tới: `StructureRotation.North` vẽ mặt nam, `East` (quay 90° theo chiều kim đồng hồ) vẽ mặt tây, `South` vẽ mặt bắc, `West` vẽ mặt đông. `northShapes` vẽ trên footprint gốc, `eastShapes`/`westShapes` trên footprint đã hoán đổi rộng và cao. Art có bản vẽ riêng không bao giờ bị xoay; không có thì xoay theo record. Bóng tiếp xúc, ghost và công trường dùng cùng bản vẽ. Shape có `hangs: true` là vải treo và những gì nằm trên nó (sọc, huy hiệu): đường treo phía trên (điểm cao nhất của các shape `hangs` trong bản vẽ) đứng yên, gấu vải bị gió đẩy về đông nhiều nhất hai art pixel; dưới mái và trong hang vải đứng yên.
-- `structures/*.cvg.json` có thể khai báo `traces`: vết để lại trên nền quanh công trình (vảy sắt, mùn cưa, vòng tro, rơm, than), tối đa 12 hình `rect` với `shade: 0`, không viền, tối đa 3 màu, không xa hơn một ô tính từ footprint. Mỗi ô chỉ vẽ phần vết rơi trong chính nó; không có vết trên mặt nước, ở công trình đã hỏng, hay xuyên tường từ trong mái ra ngoài. Đồ họa thấp không vẽ.
-- `houses/*.cvg.json`: đồ vật của một nhà, liệt kê ở mục `houses` của `catalog.cvg.json` (`id`, `file`); gói mod thay một món bằng cách khai cùng `id`. `on` là `wall` (mặt tiền, hộp rộng tối đa 48, cao 30, chân ở `y = 30`) hoặc `deck` (mái đất nện, hộp tối đa 21 × 15); `homes` là `home`, `smithy`, `shop`; `walls` là `plaster`, `stone`, `clay`. Chỉ nhận hình `rect` với `shade: 0`, không viền, tối đa 14 hình (một hình là một quad); sai thì gói bị từ chối, kèm tên món. Một nhà lấy hai loại đồ treo tường và lặp lại chúng.
+## Layout
 
-## Quy ước & Kiểm tra
-1. Mọi `polygon` phải **lồi (convex)** và có từ **3 đến 12 đỉnh**.
-2. Toàn bộ DTO JSON được sinh mã nguồn Native-AOT thông qua `CvgJsonContext`.
-3. Chạy `dotnet test tests/desktop/Carbon.Desktop.Tests/Carbon.Desktop.Tests.csproj` để xác thực đủ 100% file và đảm bảo `RasterImagesFound == 0`.
+- `catalog.cvg.json`: maps the ids of `characters`, `monsters`, `npcs`, `items`, `props`, `biomes`, `structures` and
+  `houses` to their files. The list of ids lives only here.
+- `characters/base_hero.cvg.json`: the one base rig for players (`supportsModularHuman`, tag `role`).
+  - The attack clips (`jab`, `hook`, `slash_fore`, `slash_back`, `thrust`, `overhead`, `bow_shot`, `staff_cast`) put
+    their keyframes on the windup, active and recovery bounds of `HeroAttackTiming` (`phaseMarks`), see
+    `docs/art/combat-animation.md`. A keyframe may set `ease` for the motion that leaves it: `linear`, `in`, `out`,
+    `inOut` (the default, a smoothstep), `back` (overshoots, then stops on the key) or `hold` (keeps the pose until the
+    next key).
+  - A clip may set `blendIn` in seconds: the pose of the clip before it fades out over that time
+    (`CompiledVectorAnimation.DefaultLoopBlendInSeconds` and `DefaultOneShotBlendInSeconds` when unset). An attack cut
+    before its active phase ends switches at once, with no blend ([ADR-063](../../docs/adr/ADR-063-rig-animation-layering-model.md)).
+  - The `walk` clip (and `run`, if there is one) sets `strideLength`: the world units the actor covers in one loop. The
+    step follows the distance covered, so feet do not slide when the actor is slowed, wading or fast. Set it for the
+    patrol speed and scale it with the drawn height. When it is missing, and when an actor runs, `Stride` holds the
+    numbers.
+  - A player or monster rig names its `"build"`: `person`, `giant`, `beast`, `crawler`, `flyer`, `swimmer` or `ooze`
+    (the `builds/*.cvg.json` files, listed under `builds` in `catalog.cvg.json`). A build says which bones are legs
+    (`legs`), how a step lifts and stops (`weight`) and two small acts for standing idle (`acts`, `gestures`: added
+    clips; a clip of the same name in the rig wins). A missing or unknown word refuses the pack with the file name.
+    Villagers are `person` by default ([ADR-179](../../docs/adr/ADR-179-bodies-that-move-well.md)).
+  - A clip that attacks with a weapon may set `wrist`: the angles of the weapon against the arm, in degrees, at the apex,
+    cock, impact, follow-through and settle keys. A pickaxe uses `overhead_pick` with the time marks of `overhead`.
+  - A rig may have a `hurt` clip. Its first key is the hardest pose of a hit, added on top of the running clip. Without
+    the clip, the code leans the head and the body back.
+  - `"secondary": { "cape": {...}, "tail": {...} }` on the rig puts a spring on the `cape` or `tail` bone (`stiffness`,
+    `damping`, `velocityGain`, whose sign picks the side it swings to): it trails the movement and swings on at a stop.
+  - A monster rig may set `deathStyle`: `collapse` (the default), `splat`, `dissolve` or `topple`.
+  - A monster rig may set `phasePalettes` with the keys `phase2` and `rage`: each changes colours of names in `palette`
+    when the boss enters that phase (`eye` changes the night glow too). Shapes with the `tag` `phase2` show from phase 2,
+    `rage` shapes only in rage, `intact` shapes hide in rage; another tag makes the rig fail to load. Low quality only
+    changes colours. The rank of a monster shows on its body (ink outline, horns, loose pieces), not as a ring around it.
+  - A monster rig has one clip for each way it attacks ([ADR-158](../../docs/adr/ADR-158-a-blow-is-told-before-it-lands.md)):
+    `attack` (or `meleeClip`) for a swing, `attack_slam` for a stomp, `attack_bow` or `attack_cast` for a shot,
+    `attack_spell` for a spell, `attack_leap` for a pounce. No shipped monster may lack one; a mod rig that lacks one uses
+    `attack`.
+  - A monster rig may set `meleeClip` (the melee clip, `attack` by default) and `windupTremble` (how far it shakes at the
+    end of the windup, in world units).
+  - A character rig may set `skillClips`: a map from the kind of skill action (lower_snake, such as `spin_slash` or
+    `volley_shot`) to a clip name. A skill that is not in the map uses the shared `slash` or `cast` clip.
+- `monsters/*.cvg.json`: each monster of the catalogue with the `idle`, `walk` and `attack` clips. A species that can be
+  tamed also has `rest` (sitting or lying; `rest_side` for the side view when it differs) and `shake`.
+- `npcs/*.cvg.json`: one rig for each NPC of `resources/config/npcs.json` (by `archetypeId`), with `idle` and `walk` only.
+  After dark a rig's `afterDark` (added `shapes`, and `lights` in place of the usual ones) changes its outfit: a guard
+  carries a lantern, shapes with the `tag` `day` are put away. Shapes with the `tag` `spark` are not drawn at low quality.
+  A bust leaves out the legs, the `spark` shapes and shapes with the `tag` `beside` (a thing on the ground next to the
+  person, such as an anvil).
+  - A person's rig may set `look` (`skin`, `skinShadow`, `hair`, `hairHighlight`, `iris` as `#RRGGBB`; `hairPart` and
+    `eyeStyle` as option indexes of the race; `hairLine` in design units): the game draws the face, with blinking, and the
+    hair as for a player. Shapes on the `headgear` bone are drawn last.
+  - A rig with `animationsFrom` borrows the clips of another file and may add its own, which win.
+  - In `idle`, a tool sits on the `aura` or `tail` bone or in the hand, and the first key puts it in the hand
+    (`ReduceMotion` holds the first pose).
+- `items/*.cvg.json`: items, tools, weapons, materials and gear.
+- `props/*.cvg.json`: trees, bushes, cacti, mushrooms, ore veins, crystals and shrines (`groundShapes`, `canopyShapes`,
+  `remnantShapes`, `paletteVariants`, `light`). The origin `(0, 0)` is at the foot of the prop.
+- `biomes/*.cvg.json`: the `displayName`, the colours of ground, minimap and cliff (`cliffBase`, `cliffStrata`,
+  `cliffShadow`) and the `detailVariants` of the ground in tile space `[0..32]`. The `surface` block describes the
+  continuous colour field of the ground (`pattern`: `patches`, `dunes`, `strata`, `drifts`, `peat`, `rock`, `water`;
+  `colors`, `accent`, `variation`, `grain`) and its `decals`, scattered in each tile (`chance`, `maxCount`, `placement` =
+  `any`, `dry` or `shore`, `jitter`, `variants`; `field` = `flora`, `litter` or `drift` gathers them in patches by a noise
+  field). A shape with `bend: true` sways its top in the wind. All of it is baked into the chunk mesh.
+- `structures/*.cvg.json`: the built structures, in tile space `[0..32]`, with `openShapes` for an open door. A drawing
+  may give each facing: `shapes` is the face seen from the south; `northShapes`, `eastShapes` and `westShapes` are the
+  faces seen from the other sides (all three or none). The facing is where the front looks: `StructureRotation.North`
+  draws the south face, `East` (a quarter turn clockwise) the west face, `South` the north face, `West` the east face.
+  `northShapes` are drawn on the base footprint, `eastShapes` and `westShapes` on the footprint with width and height
+  swapped. A drawing with its own faces is never rotated; one without is rotated by its record. Contact shadows, the
+  placement ghost and building sites use the same drawing. A shape with `hangs: true` is hanging cloth and what lies on
+  it: the line it hangs from (the highest point of the `hangs` shapes) stays still and the wind pushes the hem east. Under
+  a roof and in a cave the cloth is still.
+  - A structure may set `traces`: marks it leaves on the ground around it (scale, shavings, an ash ring, straw, coal
+    dust). At most 12 `rect` shapes with `shade: 0` and no outline, at most 3 colours, no further than one tile from the
+    footprint. Each tile draws only the part that falls in it. There are none on water, from a wreck, or through a wall
+    from under a roof into the open. Low quality draws none.
+- `houses/*.cvg.json`: the things of a house, listed under `houses` in `catalog.cvg.json` (`id`, `file`); a mod pack
+  replaces one by giving the same `id`. `on` is `wall` (the front, a box at most 48 wide and 30 high, its foot at
+  `y = 30`) or `deck` (a flat clay roof, at most 21 × 15); `homes` holds `home`, `smithy` or `shop`; `walls` holds
+  `plaster`, `stone` or `clay`. Only `rect` shapes with `shade: 0` and no outline, at most 14 (one shape is one quad);
+  anything else refuses the pack with the name of the thing. A house takes two kinds of wall thing and repeats them.
 
-## Phong cách icon vật phẩm (`items/`)
-Icon được vẽ trong hộp thiết kế `[-10..10]` (20 đơn vị, `VectorRigRenderer.DrawItemIcon`) theo phong cách pixel-art sắc nét: silhouette đậm, tương phản sáng/tối rõ, mỗi vật liệu một bảng màu hẹp, khối highlight/shadow phẳng (không gradient).
+## Rules and checks
 
-1. **Viền:** mỗi phần chính có `outlineColor` `#0F172A`, `outlineThickness` `1.0`. Khối highlight, shadow và chi tiết nhỏ không có viền.
-2. **Ánh sáng từ trên-trái:** mỗi phần chính = 1 polygon nền + 1 khối **highlight** (nền sáng thêm 25 điểm lightness HSL, đặt phía trên-trái, thụt vào ~0.75 để viền vẫn lộ) + 1 khối **shadow** (nền tối đi 25 điểm, đặt phía dưới-phải; với nền rất tối thì giảm bớt để shadow không lẫn vào màu viền). Phần nằm ngang lấy sáng từ trên, phần đứng lấy sáng từ trái.
-3. **Kim loại:** lưỡi kim loại có một `line` trắng `#FFFFFF` dày `0.7` dọc theo cạnh sắc.
-4. **Đá quý/tinh thể:** thêm một chấm specular trắng nhỏ (`ellipse` bán kính ~0.4–0.6, không viền) ở góc trên-trái.
-5. **Kích thước:** cạnh dài của bounding box (phần fill, không tính viền) chiếm ≥ 87% hộp thiết kế 20 đơn vị, và icon không cầm tay đặt tâm ở `(0, 0)`. Widget vẽ icon đủ lớn để phần hiển thị chiếm ≥ 65% cạnh ô (hotbar 42/54 px, túi đồ 44/56 px, trang bị 33/42 px; `HotbarWidget.IconSize`, `InventoryModalLayout.BaseBagIconSize`/`BaseEquipIconSize`). Toàn bộ fill nằm trong `[-10..10]`; `ItemArtShapeTests` đo và liệt kê những file cũ còn lệch (`s_offTheBox`, chỉ được ngắn đi). Vũ khí/công cụ/giáp ≥ 6 shape, vật liệu/thức ăn ≥ 4 shape.
-6. **Không đổi khi vẽ lại:** `itemId`, `id`, `gripX/gripY`, `restAngleDeg`, `worldScale`, `heldVisible` (vũ khí cầm tay: tay nắm tại điểm grip).
-7. **Mỗi thứ một dáng:** thỏi, quặng, hạt giống và cuộn kỹ năng phân biệt được khi tô đen (đồng là thỏi đúc mặt trên phẳng và thu hẹp xuống đáy, sắt là hình thang, vàng là ba thỏi xếp chồng, thép là thanh dài vát cạnh; hạt giống mang cây trồng của nó; cuộn mang dấu kỹ năng lồi ra ngoài). Hai file không dùng chung hình học. Hình dáng phải tự nói ra món đồ: `ItemArtShapeTests` tô đen mọi icon đúng như game vẽ và từ chối hai món trùng nhau từ 95% trở lên. Đá quý đếm được bậc khi tô đen: một, hai, ba viên.
-8. **Gọn và đọc được:** nhiều nhất 24 shape một file, 12 góc một polygon (`s_overTheLimit` là những file cũ còn vượt, chỉ được ngắn đi). Vòng và dây (`ring`) có một vòng tối `#0F172A` rộng hơn nằm dưới, vì `ring` không có viền.
-9. **Đồ rèn:** không vẽ màu cấp rèn vào file. `ForgeSheen` chỉ đổi phần kim loại (saturation < 0.35) theo luminance gốc, nên giữ ba mức rõ ràng: shade < 0.6, nền 0.6–0.87, highlight ≥ 0.87 (`docs/gameplay/enhancement.md` §4).
+1. Every `polygon` is convex and has 3 to 12 corners.
+2. The JSON types are source generated for Native AOT through `CvgJsonContext`.
+3. `dotnet test tests/desktop/Carbon.Desktop.Tests/Carbon.Desktop.Tests.csproj` loads every file and checks that no
+   raster image was found.
 
-| Vật liệu | Nền | Highlight | Shadow |
+## Item icons (`items/`)
+
+An icon is drawn in the design box `[-10..10]` (`VectorRigRenderer.DrawItemIcon`) in a sharp pixel-art style: a strong
+silhouette, clear light and dark, a narrow palette for each material and flat highlights and shadows with no gradient.
+
+1. **Outline:** each main part has `outlineColor` `#0F172A` and `outlineThickness` `1.0`. Highlights, shadows and small
+   details have none.
+2. **Light from the top left:** each main part is one base polygon, one highlight (the base with 25 more points of HSL
+   lightness, top left, inset about 0.75 so the outline stays) and one shadow (25 points darker, bottom right; less on a
+   very dark base so it does not merge with the outline). A lying part takes light from the top, a standing part from the
+   left.
+3. **Metal:** a metal blade has a white `line` (`#FFFFFF`, `0.7` thick) along its sharp edge.
+4. **Gems and crystals:** add a small white specular dot (an `ellipse` of radius about 0.4 to 0.6, no outline) at the top
+   left.
+5. **Size:** the longer side of the fill's bounding box takes at least 87% of the design box, and an icon that is not held
+   is centred on `(0, 0)`. A widget draws the icon large enough to take at least 65% of its cell (`ItemCell.IconSide`,
+   `HotbarWidget.IconSize`). All fill stays in the box; `ItemArtShapeTests` measures it. A weapon, tool or armour has at
+   least 6 shapes, a material or food at least 4.
+6. **Never change when you redraw:** `itemId`, `id`, `gripX`, `gripY`, `restAngleDeg`, `worldScale` and `heldVisible` (a
+   held weapon sits in the hand at its grip point).
+7. **One shape for each thing:** ingots, ores, seeds and skill scrolls stay apart when filled black (copper is a cast
+   ingot, flat on top and narrower below; iron a trapezoid; gold a stack; steel a long bevelled bar; a seed shows its
+   crop; a scroll shows its skill mark). Two files do not share geometry. The shape says what the thing is:
+   `ItemArtShapeTests` fills each icon black as the game draws it and refuses two that look nearly the same. A gem shows
+   its grade by the number of stones.
+8. **Compact and readable:** `ItemArtShapeTests` limits the shapes of a file and the corners of a polygon. A `ring` has no
+   outline, so put a wider dark ring (`#0F172A`) under it.
+9. **Forged gear:** do not paint the colour of an enhancement level into the file. `ForgeSheen` changes only metal (the
+   saturation of `ItemArtTint.MetalSaturation`) by its base luminance, so keep three clear levels: shade below
+   `ItemArtTint.ShadeBelow`, highlight from `ItemArtTint.LightFrom`, base between them
+   (`docs/gameplay/enhancement.md` §4).
+
+| Material | Base | Highlight | Shadow |
 | :--- | :--- | :--- | :--- |
 | wood | `#9A6232` | `#D3A278` | `#55361C` |
 | iron | `#94A3B8` | `#E1E5EB` | `#52637B` |
@@ -58,6 +136,9 @@ Icon được vẽ trong hộp thiết kế `[-10..10]` (20 đơn vị, `VectorR
 | leather | `#8B5A34` | `#CB9A74` | `#4C321D` |
 | cloth | `#D9CBB0` | `#FFFFFF` | `#B0925A` |
 
-Icon kỹ năng không nằm ở đây: mỗi loại hoạt ảnh kỹ năng có một bảng 16×16 ô trong `desktop/Carbon.Desktop.Hud/Character/SkillIconPixels.cs` (viền `#0F172A`, ba mức sáng theo hue của kỹ năng, tối đa 60 run).
+Skill icons are not here: each kind of skill animation has a pixel grid in
+`desktop/Carbon.Desktop.Hud/Character/SkillIconPixels.cs`.
 
-Ô vật phẩm (`Hud/ItemCells/ItemCell.cs`) không vẽ nền theo tier: độ hiếm là vạch ở chân ô. `tests/desktop/Carbon.Desktop.Tests/ItemArtQualityTests.cs` kiểm tra số shape, độ phủ bounding box và grip/scale so với baseline.
+An item cell (`desktop/Carbon.Desktop.Hud/ItemCells/ItemCell.cs`) draws no background by tier: the rarity is a bar at the
+foot of the cell. `tests/desktop/Carbon.Desktop.Tests/ItemArtQualityTests.cs` checks the number of shapes, the cover of
+the bounding box and the grip and scale against a baseline.

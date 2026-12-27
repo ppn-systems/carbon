@@ -1,6 +1,6 @@
 # Prompt template
 
-Copy the block into `docs/execution/<N>-<slug>.md` and fill every placeholder. Add a section when the work needs one (for example a wire layout or a target folder tree). Leave `Verification` out only when the prompt changes no code.
+Copy the block into `docs/execution/<N>-<slug>.md` and fill every placeholder. Add a section when the work needs one (for example a wire layout or a target folder tree). Leave the Verification section out only when the prompt changes no code.
 
 ````markdown
 # <N> — <imperative title>

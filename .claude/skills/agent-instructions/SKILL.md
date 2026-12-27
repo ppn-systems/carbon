@@ -20,8 +20,9 @@ description: >-
 - `.claude/skills/<name>/SKILL.md` with `name` equal to the folder and a folded `description` (`>-`): what it covers and when to use it, in words a task would contain.
 - Every skill has a row in the table in `AGENTS.md`.
 
-CI does not run for these files, so check them yourself:
+A PR of these files alone starts no CI run, so check them yourself:
 
 ```bash
 python3 -I tools/audit/stale_doc_refs.py --instructions
+dotnet test tests/Carbon.Architecture.Tests.slnx -c Release
 ```

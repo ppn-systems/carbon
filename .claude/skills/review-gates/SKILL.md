@@ -26,7 +26,7 @@ It runs what CI runs on `HEAD` merged with the latest `master`, so commit first.
 - The desktop and server suites run in several processes, in the gate and in their CI jobs. `tools/ci/shards.py` deals their classes by the seconds in `tools/ci/test-seconds.json`; `python3 -I tools/ci/shards.py weigh <results_dir>...` writes the table again from the result files of both suites.
 - CI's test jobs run a build without analyzers; the job "Analyze" runs them over every project, and `CI OK` waits for it. The gate builds with them.
 - If the environment cannot run it, run the scoped solutions and say in the PR what did not run.
-- `CI OK` summarises CI, but GitHub does not require it: look before you merge. Docs-only PRs start no CI run.
+- `CI OK` summarises CI, but GitHub does not require it: look before you merge. A PR of documents alone starts no CI run: run `dotnet test tests/Carbon.Architecture.Tests.slnx -c Release` by hand.
 - CI runs the jobs that `tools/ci/scope.py` selects for the changed paths, on pull requests and on `master` alike; everything runs once a day. A `master` run that is dropped while it waits loses nothing: the next one tests its changes too. A new top-level path needs a rule there, or it runs everything.
 
 ## Do not merge when

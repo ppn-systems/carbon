@@ -93,7 +93,7 @@ internal sealed class FlightSheet : IShowcaseSheet
         return passenger;
     }
 
-    // The CPU time, draw calls and vertices of film frames (docs/performance.md): the stills are painted first, then whole
+    // The CPU time, draw calls and vertices of film frames (docs/technical/performance.md): the stills are painted first, then whole
     // films run in a loop, the GPU finishing outside the measured part.
     private static void Measure(SheetSurface surface, FlightStage stage, FlightScene scene, string name, in FlightWeather weather)
     {
