@@ -65,7 +65,7 @@ internal sealed class SettlementParts
         this.PetIdentities = new Pets.PetIdentities(built.Creature.MonsterIdByArchetype, built.Creature.CreatureCatalog, built.Creature.CreatureContent.Pets);
         EntityPicture picture = new(built.Ground.Simulation, AuthoritativeWorld.DefaultEntityRadius, new SpawnIdentityLookup(built.Ground.Players, built.Ground.ActorsByNetworkId, new LootSpawnIdentity(built.Creature.LyingLoot, built.Ground.Tables, built.Ground.Clock, built.Ground.Players.GetNetworkIdOfCharacter, built.Dependencies.TickRate), built.Hand.Projectiles, built.Ground.Tables, this.PetIdentities.TryResolve).Resolve);
         this.TickChanges = new TickChanges(built.Ground.Simulation, picture);
-        this.Replication = new AoiReplicator(built.Ground.Simulation, built.Ground.Outbound, built.Ground.Visibility, picture, this.TickChanges);
+        this.Replication = new AoiReplicator(built.Ground.Simulation, built.Ground.Outbound, built.Ground.Visibility, picture, this.TickChanges, new ShotSides(built.Hand.Projectiles, built.Ground.Players));
         built.Creature.LateReplication.Set(this.Replication);
         built.Creature.Creatures.Spawner.ViewHalfExtent = this.Replication.ViewRadius + SpatialAoiTracker.DefaultExitMargin;
     }

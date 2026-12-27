@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Hud.Character.Skills;
 using NSubstitute;
@@ -585,6 +586,30 @@ public sealed class WindowAllocationTests : IDisposable
         }).Should().Be(0L);
     }
 
+    [Fact]
+    public void Mailbox_AllocatesNothing_WhileItsMomentsPlay()
+    {
+        MailContents held = new(0, 1, [new MailEntry(1UL, false, false, "Ann", "hi", 5L, 60, [new ItemSlot(StarterGameCatalog.IronSword, 1)])], 20L, 30L, 2, 100_000L);
+        MailContents taken = held with { Letters = [held.Letters[0] with { Gold = 0L, Items = [] }] };
+        MailViewState opening = new() { Selected = 1UL };
+        opening.Moments.Open(1UL);
+        MailViewState claimed = new() { Selected = 1UL };
+        claimed.Moments.Claim(held.Letters[0]);
+        MailModalWidget widget = new();
+        using GameFontSet fonts = new(_font);
+
+        foreach ((MailContents contents, MailViewState view) in new[] { (held, opening), (taken, claimed) })
+        {
+            this.Allocated(() =>
+            {
+                // A tenth of a second in: the seal half broken, the parcel on its way up.
+                HudWindowFrame frame = new(
+                    _world, null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, null, 0f, 1f);
+                widget.Render(in frame, contents, view, pointerDown: false);
+            }).Should().Be(0L);
+        }
+    }
+
     [Theory]
     [InlineData(AuctionTab.Search)]
     [InlineData(AuctionTab.Mine)]
@@ -596,10 +621,10 @@ public sealed class WindowAllocationTests : IDisposable
         AuctionContents contents = new(new AuctionTerms(2, 5, 1L, 1L, 100_000_000L, 10), 0, 1, [entry], [entry], [entry]);
         AuctionViewState view = new() { Tab = tab, SellSlot = 0, SellFee = 2L, SellTax = 5L, SellProceeds = 95L };
         view.Price.SetText("100");
-        AuctionModalWidget widget = new();
+        AuctionModalWidget widget = new(new HudSurface(new HudUiState(), PlayerFiles.InMemory(), null!));
         using GameFontSet fonts = new(_font);
         AuctionLayout layout = AuctionLayout.For(Width, Height);
-        Vector2 pointer = (tab == AuctionTab.Claims ? layout.ClaimRow(0) : tab == AuctionTab.Mine ? layout.MineRow(0) : layout.FoundRow(0)).Center;
+        Vector2 pointer = (tab == AuctionTab.Claims ? layout.Claim(0) : tab == AuctionTab.Mine ? layout.Mine(0) : layout.Found(0)).Center;
 
         this.Allocated(() =>
         {

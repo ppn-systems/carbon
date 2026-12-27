@@ -42,6 +42,7 @@ internal static class EntityPackets
         FillArmorFx(pkt, in spawnFx);
         pkt.VisualEffects = spawn.VisualEffects;
         pkt.Power = spawn.Power;
+        pkt.IsHostile = spawn.IsHostile;
     }
 
     /// <summary>Copies the worn-armour forge levels and glows onto an equipment broadcast (ADR-055).</summary>

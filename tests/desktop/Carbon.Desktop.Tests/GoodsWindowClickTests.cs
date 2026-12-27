@@ -138,7 +138,9 @@ public sealed class GoodsWindowClickTests : IDisposable
             new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 1, [], [new AuctionEntry(7UL, 50L, 60, "Me", true, ItemSlot.Empty)], []));
         _hud.AuctionWindow.View.Tab = AuctionTab.Mine;
 
-        this.Deliver(this.Press(AuctionLayout.For(this.CanvasWidth, this.CanvasHeight).Cancel(0)));
+        AuctionLayout layout = AuctionLayout.For(this.CanvasWidth, this.CanvasHeight);
+        this.Deliver(this.Press(layout.Mine(0)));
+        this.Deliver(this.Press(layout.PaneButton));
 
         _hud.AuctionWindow.View.ConfirmCancel.Should().Be(7UL);
     }

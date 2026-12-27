@@ -47,7 +47,9 @@ internal sealed class BodySigns
             this.Step(before.Burning, effects, ActorVisualEffectMask.Burning),
             this.Step(before.Poisoned, effects, ActorVisualEffectMask.Poisoned),
             this.Step(before.Bleeding, effects, ActorVisualEffectMask.Bleeding),
-            this.Step(before.Stunned, effects, ActorVisualEffectMask.Stunned));
+            this.Step(before.Stunned, effects, ActorVisualEffectMask.Stunned),
+            this.Step(before.Weakened, effects, ActorVisualEffectMask.Weakened),
+            this.Step(before.Blinded, effects, ActorVisualEffectMask.Blinded));
         if (slot < 0)
         {
             if (now.Shown == 0)

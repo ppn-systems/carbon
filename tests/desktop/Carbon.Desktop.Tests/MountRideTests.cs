@@ -147,7 +147,7 @@ public sealed class MountRideTests
         int corrections = 0;
         for (uint ack = hitAt + 1U; ack < hitAt + 30U; ack++)
         {
-            client.Parts.Core.Correction.Set(ack, sent[(int)ack - 1].Position, sent[(int)ack - 1].Velocity);
+            client.Parts.Core.Correction.Set(ack, ack, sent[(int)ack - 1].Position, sent[(int)ack - 1].Velocity);
             LocalAvatar avatar = client.Parts.Core.Avatar;
             Vector2 before = avatar.VisualOffset;
             Step();

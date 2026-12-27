@@ -12,7 +12,8 @@ namespace Carbon.Abstractions.World.Snapshots;
 /// For ground loot, <c>LootCurrency</c> says whether it is an item stack or a gold/diamond pile, and <c>LootOwnerNetworkId</c> / <c>LootProtectionMs</c> name the only player who may pick it up and for how much longer
 /// (both 0 when anyone may). For a player, <c>Look</c> is the character's race, body type and option choices (ADR-042);
 /// it is <see langword="default"/> for every other kind. <c>WeaponEnchantLines</c> is the packed <c>EnchantGlow</c> (line count and
-/// dominant category) of the held weapon or the dropped item (ADR-052), for its enchant aura.
+/// dominant category) of the held weapon or the dropped item (ADR-052), for its enchant aura. <c>IsHostile</c> says, of a
+/// shot, that it is on the other side of the observer told (ADR-169).
 /// </remarks>
 public readonly record struct EntitySpawnSnapshot(
     ulong NetworkId,
@@ -42,4 +43,5 @@ public readonly record struct EntitySpawnSnapshot(
     byte WeaponEnchantLines = 0,
     ArmorVfxSnapshot ArmorFx = default,
     ushort VisualEffects = 0,
-    ulong Power = 0UL);
+    ulong Power = 0UL,
+    bool IsHostile = false);

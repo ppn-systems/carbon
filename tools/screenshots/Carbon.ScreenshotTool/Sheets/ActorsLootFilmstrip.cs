@@ -48,7 +48,9 @@ internal sealed class ActorsLootFilmstrip : IShowcaseSheet
         ("Bleeding", ActorVisualEffectMask.Bleeding),
         ("Frostbite", ActorVisualEffectMask.Frostbite),
         ("Stunned", ActorVisualEffectMask.Stunned),
-        ("All five", ActorStatusPainter.Glyphs),
+        ("Weakness", ActorVisualEffectMask.Weakened),
+        ("Blindness", ActorVisualEffectMask.Blinded),
+        ("All seven", ActorStatusPainter.Glyphs),
         ("Slowed", ActorVisualEffectMask.Slowed),
         ("War haste", ActorVisualEffectMask.WarHaste),
     ];

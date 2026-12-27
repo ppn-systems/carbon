@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.Desktop.Networking.Replication;
 
 namespace Carbon.Desktop.Networking.Player;
 
@@ -10,6 +11,8 @@ namespace Carbon.Desktop.Networking.Player;
 /// </summary>
 internal sealed class PendingCorrection
 {
+    private RowTick _rowTick;
+
     /// <summary>Gets the newest predicted tick the server had processed.</summary>
     public uint AckTick { get; private set; }
 
@@ -22,21 +25,31 @@ internal sealed class PendingCorrection
     /// <summary>Gets whether the position is still to be reconciled.</summary>
     public bool IsPending { get; private set; }
 
-    /// <summary>Takes a newer server position.</summary>
-    public void Set(uint ackTick, Vector2 position, Vector2 velocity = default)
+    /// <summary>
+    /// Takes the server position of the batch of <paramref name="serverTick"/>; <see langword="false"/> for a batch older
+    /// than the last one taken, which changes nothing.
+    /// </summary>
+    public bool Set(ulong serverTick, uint ackTick, Vector2 position, Vector2 velocity = default)
     {
+        if (!_rowTick.Takes(serverTick))
+        {
+            return false;
+        }
+
         this.AckTick = ackTick;
         this.Position = position;
         this.Velocity = velocity;
         this.IsPending = true;
+        return true;
     }
 
     /// <summary>Marks the position as reconciled.</summary>
     public void Consume() => this.IsPending = false;
 
-    /// <summary>Drops the position: its world is gone.</summary>
+    /// <summary>Drops the position and the tick it came with: its world is gone.</summary>
     public void Discard()
     {
+        _rowTick = default;
         this.IsPending = false;
         this.Position = Vector2.Zero;
         this.Velocity = Vector2.Zero;

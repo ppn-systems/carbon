@@ -22,11 +22,11 @@ internal sealed class AuctionTooltip
     private readonly ItemCardPopup _card = new();
 
     /// <summary>Draws the card of the hovered row or bag stack, when it holds an item.</summary>
-    public void Render(in HudWindowFrame frame, AuctionContents contents, AuctionTab tab)
+    public void Render(in HudWindowFrame frame, AuctionContents contents, AuctionViewState view)
     {
         ArgumentNullException.ThrowIfNull(contents);
         if (frame.Mouse is not Vector2 at ||
-            !TryGetHovered(contents, tab, frame.World, frame.ViewportWidth, frame.ViewportHeight, at, out ItemSlot item, out int slot, out RectangleF rect))
+            !TryGetHovered(contents, view, frame.World, frame.ViewportWidth, frame.ViewportHeight, at, out ItemSlot item, out int slot, out RectangleF rect))
         {
             _card.Hide();
             return;
@@ -40,10 +40,12 @@ internal sealed class AuctionTooltip
     /// panel, whose slot <paramref name="bagSlot"/> then names.
     /// </summary>
     internal static bool TryGetHovered(
-        AuctionContents contents, AuctionTab tab, IWorldInventoryView inventory, int viewportWidth, int viewportHeight, Vector2 mouse,
+        AuctionContents contents, AuctionViewState view, IWorldInventoryView inventory, int viewportWidth, int viewportHeight, Vector2 mouse,
         out ItemSlot item, out int bagSlot, out RectangleF rect)
     {
         AuctionLayout layout = AuctionLayout.For(viewportWidth, viewportHeight);
+        AuctionTab tab = view.Tab;
+        int first = view.ClaimRows.First * 2;
         bagSlot = -1;
         if (tab == AuctionTab.Mine && layout.Bag.TryHit(mouse, out int slot))
         {
@@ -59,15 +61,15 @@ internal sealed class AuctionTooltip
         {
             AuctionTab.Search => Math.Min(contents.Found.Count, AuctionLimits.PageSize),
             AuctionTab.Mine => Math.Min(contents.Mine.Count, AuctionLayout.MineRows),
-            AuctionTab.Claims or _ => Math.Min(contents.Claims.Count, AuctionLimits.MaxClaimsShown),
+            AuctionTab.Claims or _ => Math.Clamp(contents.Claims.Count - first, 0, AuctionLayout.ClaimsInView),
         };
         for (int row = 0; row < count; row++)
         {
             (AuctionEntry entry, rect) = tab switch
             {
-                AuctionTab.Search => (contents.Found[row], layout.FoundRow(row)),
-                AuctionTab.Mine => (contents.Mine[row], layout.MineRow(row)),
-                AuctionTab.Claims or _ => (contents.Claims[row], layout.ClaimRow(row)),
+                AuctionTab.Search => (contents.Found[row], layout.Found(row)),
+                AuctionTab.Mine => (contents.Mine[row], layout.Mine(row)),
+                AuctionTab.Claims or _ => (contents.Claims[first + row], layout.Claim(row)),
             };
             if (rect.Contains(mouse))
             {

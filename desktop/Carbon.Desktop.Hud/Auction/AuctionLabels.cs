@@ -6,8 +6,6 @@ using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Ui.Skin;
-using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Hud.Auction;
@@ -37,11 +35,11 @@ internal sealed class AuctionLabels
 
     public string Sort { get; private set; } = string.Empty;
 
+    /// <summary>The choices of the open list.</summary>
+    public string[] Choices { get; private set; } = [];
+
     /// <summary>The line above the own listings.</summary>
     public string MineHeader { get; private set; } = string.Empty;
-
-    /// <summary>The name of the item chosen to sell, or what to do while none is.</summary>
-    public string Chosen { get; private set; } = string.Empty;
 
     /// <summary>The listing fee: its amount once a price is typed, otherwise its rate.</summary>
     public string FeeRate { get; private set; } = string.Empty;
@@ -52,9 +50,7 @@ internal sealed class AuctionLabels
     /// <param name="contents">What the server pushed.</param>
     /// <param name="view">The window's own state.</param>
     /// <param name="inventory">Names the items.</param>
-    /// <param name="chosen">The stack in the chosen bag slot, or empty.</param>
-    /// <param name="font">Font the names are cut to fit, or <see langword="null"/> to leave them whole.</param>
-    public void Refresh(AuctionContents contents, AuctionViewState view, IWorldInventoryView inventory, in ItemSlot chosen, BitmapFont? font)
+    public void Refresh(AuctionContents contents, AuctionViewState view, IWorldInventoryView inventory)
     {
         ArgumentNullException.ThrowIfNull(contents);
         ArgumentNullException.ThrowIfNull(view);
@@ -69,57 +65,60 @@ internal sealed class AuctionLabels
         _revision = view.Revision;
         _version = version;
 
-        this.Found = Rows(contents.Found, AuctionLimits.PageSize, inventory, font, AuctionLayout.NameWidth);
-        this.Mine = Rows(contents.Mine, AuctionLayout.MineRows, inventory, font, AuctionLayout.NameWidth);
-        this.Claims = Rows(contents.Claims, AuctionLimits.MaxClaimsShown, inventory, font, 196f);
+        this.Found = Rows(contents.Found, AuctionLimits.PageSize, inventory, seller: true);
+        this.Mine = Rows(contents.Mine, AuctionLayout.MineRows, inventory, seller: false);
+        this.Claims = Rows(contents.Claims, AuctionLimits.MaxClaimsShown, inventory, seller: false);
         this.Total = GameText.Format("auction.total", new TextArg("total", contents.Total));
         this.Category = AuctionText.Category(view.Category == AuctionLimits.Any ? (byte)0 : view.Category);
         this.Tier = view.Tier == AuctionLimits.Any
             ? GameText.Get("auction.filter.any_tier")
             : GameText.Format("tooltip.tier", new TextArg("tier", view.Tier));
-        this.Sort = GameText.Get(view.Sort switch
+        this.Sort = AuctionFilterChoices.Label(AuctionFilter.Sort, (int)view.Sort);
+        string[] choices = new string[AuctionFilterChoices.Count(view.Open)];
+        for (int i = 0; i < choices.Length; i++)
         {
-            AuctionSort.PriceAscending => "auction.sort.price_ascending",
-            AuctionSort.PriceDescending => "auction.sort.price_descending",
-            AuctionSort.EndingSoon or _ => "auction.sort.ending_soon",
-        });
+            choices[i] = AuctionFilterChoices.Label(view.Open, i);
+        }
+
+        this.Choices = choices;
         this.MineHeader = GameText.Format(
             "auction.mine.header", new TextArg("count", contents.Mine.Count), new TextArg("max", contents.Terms.MaxListings));
-        this.Chosen = chosen.IsEmpty
-            ? GameText.Get("auction.sell.pick")
-            : Cut(font, Name(inventory, in chosen), 168f);
         this.FeeRate = GameText.Numbers.Percent(contents.Terms.FeePercent, 0);
         this.TaxRate = GameText.Numbers.Percent(contents.Terms.TaxPercent, 0);
     }
 
-    private static AuctionRow[] Rows(IReadOnlyList<AuctionEntry> entries, int most, IWorldInventoryView inventory, BitmapFont? font, float width)
+    /// <summary>Gets the name of a stack, with its level.</summary>
+    public static string Name(IWorldInventoryView inventory, in ItemSlot item)
     {
-        AuctionRow[] rows = new AuctionRow[Math.Min(entries.Count, most)];
-        for (int i = 0; i < rows.Length; i++)
-        {
-            AuctionEntry entry = entries[i];
-            string item = entry.Item.IsEmpty
-                ? GameText.Format("auction.gold", new TextArg("gold", entry.Gold))
-                : Name(inventory, entry.Item);
-            rows[i] = new AuctionRow(
-                Cut(font, item, width),
-                entry.Item.Quantity > 1 ? "x" + GameText.Numbers.Quantity(entry.Item.Quantity) : string.Empty,
-                Cut(font, entry.Seller, AuctionLayout.SellerWidth, UiMetrics.CaptionScale),
-                entry.SecondsLeft > 0 ? DurationTextFormatter.Format(entry.SecondsLeft) : string.Empty,
-                entry.Item.IsEmpty ? 0L : entry.Gold);
-        }
-
-        return rows;
-    }
-
-    private static string Name(IWorldInventoryView inventory, in ItemSlot item)
-    {
+        ArgumentNullException.ThrowIfNull(inventory);
         string name = inventory.Items.GetDisplayName(item.ItemId);
         return item.UpgradeLevel > 0
             ? GameText.Format("inventory.enhanced_name", new TextArg("name", name), new TextArg("level", item.UpgradeLevel))
             : name;
     }
 
-    private static string Cut(BitmapFont? font, string text, float width, float scale = UiMetrics.BodyScale) =>
-        font is null || text.Length == 0 ? text : UiText.TruncateToWidth(font, text, width, scale);
+    /// <summary>Gets the name of a stack with how many of it there are.</summary>
+    public static string Counted(IWorldInventoryView inventory, in ItemSlot item) => item.Quantity > 1
+        ? Name(inventory, in item) + " x" + GameText.Numbers.Quantity(item.Quantity)
+        : Name(inventory, in item);
+
+    private static AuctionRow[] Rows(IReadOnlyList<AuctionEntry> entries, int most, IWorldInventoryView inventory, bool seller)
+    {
+        AuctionRow[] rows = new AuctionRow[Math.Min(entries.Count, most)];
+        for (int i = 0; i < rows.Length; i++)
+        {
+            AuctionEntry entry = entries[i];
+            string time = entry.SecondsLeft > 0 ? DurationTextFormatter.Format(entry.SecondsLeft) : string.Empty;
+
+            // The time leads, so that a long name is what a narrow line cuts.
+            string second = !seller || entry.Seller.Length == 0 ? time
+                : time.Length == 0 ? entry.Seller
+                : time + " · " + entry.Seller;
+            rows[i] = entry.Item.IsEmpty
+                ? new AuctionRow(GameText.Format("auction.gold", new TextArg("gold", entry.Gold)), second, 0L)
+                : new AuctionRow(Counted(inventory, entry.Item), second, entry.Gold);
+        }
+
+        return rows;
+    }
 }

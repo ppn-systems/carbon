@@ -47,7 +47,7 @@ internal sealed class TargetLock(EntityRoster roster, Lock gate)
                     continue;
                 }
 
-                float distanceSquared = Vector2.DistanceSquared(from, figure.Position);
+                float distanceSquared = Vector2.DistanceSquared(from, figure.Motion.Position);
                 if (distanceSquared <= maxDistanceSquared)
                 {
                     candidates.Add((figure.NetworkId, distanceSquared));
