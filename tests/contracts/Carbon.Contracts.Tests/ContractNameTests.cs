@@ -121,9 +121,9 @@ public sealed class ContractNameTests
     [Theory]
     [InlineData("OpenChest", true)]
     [InlineData("RequestPlayerTrade", true)]
-    [InlineData("OpenChest", false)]
+    [InlineData("ChestOpenRequest", false)]
     [InlineData("MailCommand", false)]
-    [InlineData("CheckProfileStatusReply", false)]
+    [InlineData("ProfileStatusReply", false)]
     [InlineData("CombatHitEvent", false)]
     public void ClientNameRule_ShouldRefuseAnEnvelopeOrAnAnswer(string name, bool allowed) =>
         Assert.Equal(allowed, IsClientName(name));
@@ -134,7 +134,7 @@ public sealed class ContractNameTests
     [InlineData("IssueRememberTokenReply", 0x2820, true)]
     [InlineData("SignInReply", 0x2800, true)]
     [InlineData("MutationResult", 0x0180, true)]
-    [InlineData("ListMailReply", 0x5121, false)]
+    [InlineData("MailPage", 0x5121, false)]
     [InlineData("ListMailReply", 0x5920, false)]
     [InlineData("CombatHitEvent", 0x4041, false)]
     public void ServerNameRule_ShouldTieTheEndingToTheNumber(string name, int opCode, bool allowed)
