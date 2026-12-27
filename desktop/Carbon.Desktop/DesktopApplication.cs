@@ -11,6 +11,7 @@ using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Diagnostics;
+using Carbon.Desktop.Hud.Diagnostics;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Networking.Servers;
@@ -99,6 +100,11 @@ internal static class DesktopApplication
                 menuFlow.Window = w;
                 menuFlow.GraphicsChip = w.Device.Capabilities?.Renderer;
                 menuFlow.Capture = capture;
+                menuFlow.OpenLogFolder = new LogFolder(diagnostics.LogFolder).Open;
+                menuFlow.Overlay = new DebugOverlay(files.Settings.Settings.Display, new DebugPanelText(diagnostics.Ring), ComposeDebugFacts(menuFlow))
+                {
+                    Pinned = capture?.PinnedDebugFacts,
+                };
                 sceneDirector.ChangeScene(
                     options.Server.AutoLogin || capture?.SkipSplash == true
                         ? new StartScene(menuFlow)
@@ -191,6 +197,12 @@ internal static class DesktopApplication
             new EffectiveModAssets(session, options.Paths, modAssets, ui, audio, settings),
             new RememberedSignIns(session, accounts, target, notice),
             new HeroWorldEntry(session, files.Heroes));
+    }
+
+    private static Func<DebugSample, DebugFacts> ComposeDebugFacts(MenuFlow flow)
+    {
+        DebugFactsSource source = new(flow);
+        return sample => source.Take(in sample);
     }
 
     private static void TryApplyWindowIcon(WindowSettings settings)

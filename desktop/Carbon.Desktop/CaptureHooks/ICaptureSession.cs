@@ -3,6 +3,7 @@
 using System;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Diagnostics;
 using Carbon.Desktop.Menu;
 using Carbon.Graphics.Scenes.Base;
 
@@ -21,6 +22,9 @@ internal interface ICaptureSession
     /// Attempts to handle <c>CARBON_CAPTURE_SCENE</c> redirection when entering the start scene.
     /// </summary>
     bool TryStartCaptureScene(MenuFlow flow, out Func<GameScene>? nextSceneFactory);
+
+    /// <summary>Gets the facts the debug panel shows in the picture; <see langword="null"/> leaves it to the player's switch.</summary>
+    DebugFacts? PinnedDebugFacts { get; }
 
     /// <summary>Creates a menu-scene capture driver for <paramref name="sceneName"/> if active.</summary>
     IMenuSceneCapture? CreateMenuCapture(string sceneName);

@@ -60,6 +60,7 @@ public sealed class HudElements
                 this.Target,
                 new ClockElement(surface, clock),
                 new MailIconElement(surface, column),
+                new PingLineElement(surface, column),
                 this.Minimap = new MinimapElement(surface, map.Minimap, map.Exploration, map.Window),
                 new WayArrowsElement(surface, map.Villages),
                 playerFrame,

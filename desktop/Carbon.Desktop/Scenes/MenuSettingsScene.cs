@@ -83,7 +83,7 @@ internal sealed class MenuSettingsScene : MenuScene, IKeyCaptureHost
         : _widget.CurrentPage == SettingsPage.Options ? "options.display_interface"
         : _widget.Open.HeadingKey);
 
-    private SettingsModalContext ModalContext => new(Window: this.Flow.Window);
+    private SettingsModalContext ModalContext => new(Window: this.Flow.Window, OpenLogFolder: this.Flow.OpenLogFolder);
 
     private bool OnHub => _widget.CurrentPage == SettingsPage.Menu;
 

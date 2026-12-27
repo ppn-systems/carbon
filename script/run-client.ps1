@@ -15,6 +15,8 @@ $ClientProject = Join-Path $RepoRoot "desktop\Carbon.Desktop\Carbon.Desktop.cspr
 
 $env:CARBON_SERVER_HOST = $ServerHost
 $env:CARBON_TCP_PORT = "$TcpPort"
+# The client is a window program: with this it joins the console it was started from and prints there too.
+$env:CARBON_LOG_TO_CONSOLE = "1"
 
 if (-not [string]::IsNullOrWhiteSpace($Username)) {
     $env:CARBON_USERNAME = $Username

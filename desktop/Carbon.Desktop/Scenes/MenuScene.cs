@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.CaptureHooks;
+using Carbon.Desktop.Diagnostics;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes.Frame;
 using Carbon.Desktop.Ui.Menu;
@@ -222,6 +223,12 @@ internal abstract class MenuScene : GameScene
         }
 
         base.Render(context, spriteBatch, dt);
+        if (this.Flow.Overlay is { } overlay && this.Flow.Ui.FontSet is { } fonts)
+        {
+            DebugOverlayFrame frame = new(dt, 8f, canvasHeight - 12f, InWorld: false, this.Flow.QualityInUse);
+            overlay.Draw(context.Device, spriteBatch, skin, fonts.Caption, in proj, in frame);
+        }
+
         _capture?.AfterRender(context, this.ReadyForCapture && _transition.IsDone && this.Flow.Backdrop.IsSettled);
     }
 
