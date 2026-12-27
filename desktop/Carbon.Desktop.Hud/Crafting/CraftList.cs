@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Items.Crafting;
 using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Ui.Controls;
@@ -13,7 +14,7 @@ namespace Carbon.Desktop.Hud.Crafting;
 internal sealed class CraftList
 {
     private readonly List<(int Rank, int Recipe)> _rows = new(256);
-    private (object? Recipes, int Language, int Tab, bool ReadyOnly, string Query) _key;
+    private (object? Recipes, int Language, int Tab, CraftingStation? Station, bool ReadyOnly, string Query) _key;
     private bool _stale = true;
 
     /// <summary>Gets the part of the list that shows.</summary>
@@ -35,7 +36,7 @@ internal sealed class CraftList
     /// <param name="recipeCount">Recipes in the table.</param>
     /// <param name="rank">The rank of a recipe, lower first, or a negative number when the filters leave it out.</param>
     /// <returns><see langword="true"/> when it was built again.</returns>
-    public bool Refresh((object? Recipes, int Language, int Tab, bool ReadyOnly, string Query) key, int recipeCount, Func<int, int> rank)
+    public bool Refresh((object? Recipes, int Language, int Tab, CraftingStation? Station, bool ReadyOnly, string Query) key, int recipeCount, Func<int, int> rank)
     {
         ArgumentNullException.ThrowIfNull(rank);
         if (!_stale && key == _key)

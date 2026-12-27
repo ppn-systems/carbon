@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Linq;
 using System.Numerics;
 using FluentAssertions;
 using Xunit;
@@ -15,6 +16,8 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Progression.Actors;
 using Carbon.Desktop.Hud.Targeting;
+using Carbon.Economy.Vendor;
+using Carbon.Items.Crafting;
 
 namespace Carbon.Desktop.Tests;
 
@@ -152,7 +155,7 @@ public sealed class InteractionTargetingTests
                     InteractionKind.PickUp or InteractionKind.PickUpFull => $"PickUp({target.NetworkId})",
                     InteractionKind.Trade or InteractionKind.SkillMaster => $"Trade({target.NetworkId})",
                     InteractionKind.OpenDoor or InteractionKind.CloseDoor => $"Door({target.TileX},{target.TileY})",
-                    InteractionKind.Forge or InteractionKind.Portal or InteractionKind.Furnace or InteractionKind.Chest or InteractionKind.EnterCave or InteractionKind.ExitCave or InteractionKind.Waystone or InteractionKind.BountyBoard or InteractionKind.LuckyWheel or InteractionKind.GuildVault or InteractionKind.Tower or InteractionKind.Rift or InteractionKind.Auction or InteractionKind.Mailbox or InteractionKind.FarmPlant or InteractionKind.FarmWater or InteractionKind.FarmFill or InteractionKind.FarmHarvest or InteractionKind.FarmClear or InteractionKind.Festival or InteractionKind.Quest or InteractionKind.Shrine or InteractionKind.None => string.Empty,
+                    InteractionKind.Forge or InteractionKind.Craft or InteractionKind.Cook or InteractionKind.Brew or InteractionKind.Portal or InteractionKind.Furnace or InteractionKind.Chest or InteractionKind.EnterCave or InteractionKind.ExitCave or InteractionKind.Waystone or InteractionKind.BountyBoard or InteractionKind.LuckyWheel or InteractionKind.GuildVault or InteractionKind.Tower or InteractionKind.Rift or InteractionKind.Auction or InteractionKind.Mailbox or InteractionKind.FarmPlant or InteractionKind.FarmWater or InteractionKind.FarmFill or InteractionKind.FarmHarvest or InteractionKind.FarmClear or InteractionKind.Festival or InteractionKind.Quest or InteractionKind.Shrine or InteractionKind.None => string.Empty,
                     _ => string.Empty,
                 };
                 if (target.Kind == InteractionKind.Forge)
@@ -171,6 +174,32 @@ public sealed class InteractionTargetingTests
 
         seen.Should().BeGreaterThan(100, "the sweep must cross every kind of target");
     }
+
+    /// <summary>
+    /// Every structure a crafting station is made of takes the interact key: one that gains a station without an act here
+    /// fails this test.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(StationPieces))]
+    public void TryInteract_AtAStation_OpensWhatItServes(StructureKind kind)
+    {
+        (RecordingWorldSession session, float tile) = NewWorld();
+        session.PlayerPosition = TileCentre(8, 8, tile);
+        PlaceStation(session, kind, 8, 9);
+        RecordingWindows windows = new();
+        InteractionController interaction = new(session);
+
+        InteractionTarget target = interaction.Refresh();
+        bool acted = interaction.TryInteract(windows);
+
+        target.Kind.Should().Be(StationAct.Of(kind), $"{kind} serves {CraftingVenueRule.StationOf(kind)}");
+        target.Kind.Should().NotBe(InteractionKind.None);
+        acted.Should().BeTrue();
+        windows.Opened.Should().Equal([target]);
+    }
+
+    public static TheoryData<StructureKind> StationPieces() =>
+        [.. Enum.GetValues<StructureKind>().Where(static kind => CraftingVenueRule.StationOf(kind) != CraftingStation.None)];
 
     [Fact]
     public void BuildPrompt_OverADrop_ClearsTheNameOverItAndTheHerosPlate()

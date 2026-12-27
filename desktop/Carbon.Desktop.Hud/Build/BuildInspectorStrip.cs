@@ -23,6 +23,7 @@ internal sealed class BuildInspectorStrip
 
     private readonly CachedText[] _costs = CachedText.CreateArray(BuildSnapshot.MaxCosts);
     private readonly CachedText _need = new();
+    private readonly CachedText _decoration = new();
 
     public void DrawText(SpriteBatch spriteBatch, BitmapFont font, BuildSnapshot snapshot, IWorldInventoryView inventory, in RectangleF panel)
     {
@@ -36,7 +37,12 @@ internal sealed class BuildInspectorStrip
 
         ColorRgba outline = UiPalette.TextOutline;
         string title = GameText.StructureName(piece.Type);
+        // A decoration says what it adds to a room; any other piece says what it does.
         string hint = GameText.StructureHint(piece.Type);
+        if (hint.Length == 0 && piece.Cosiness > 0)
+        {
+            hint = _decoration.Format("build.palette.decoration", new TextArg("n", piece.Cosiness));
+        }
         string? need = snapshot.InspectedHasHammer
             ? null
             : _need.Format("build.palette.need_hammer", new TextArg("tier", ItemRules.RequiredBuildToolTier(piece.ToolTier)));

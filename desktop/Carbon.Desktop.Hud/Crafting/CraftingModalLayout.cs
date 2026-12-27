@@ -24,7 +24,8 @@ internal static class CraftingModalLayout
 
     private const float ListWidth = 300f;
     private const float ReadyWidth = 72f;
-    private const float CountWidth = 160f;
+    private const float CountWidth = 100f;
+    private const float AllWidth = 112f;
     private const float PinWidth = 72f;
     private const float StageSide = 96f;
     private const float CraftWidth = 140f;
@@ -38,18 +39,29 @@ internal static class CraftingModalLayout
     internal static RectangleF GetReadyRect(in PlayerModalLayout layout) =>
         new(layout.ContentX, layout.ContentY + UiTabStrip.Height + UiMetrics.Space2, ReadyWidth, UiTextField.Height);
 
-    internal static RectangleF GetSearchRect(in PlayerModalLayout layout)
+    /// <summary>Gets the button that lists every recipe again, shown while a station's alone are listed.</summary>
+    internal static RectangleF GetAllRect(in PlayerModalLayout layout)
     {
         RectangleF ready = GetReadyRect(in layout);
-        return new RectangleF(ready.Right + UiMetrics.Space2, ready.Y, layout.ContentX + ListWidth - ready.Right - UiMetrics.Space2, ready.Height);
+        return new RectangleF(ready.Right + UiMetrics.Space2, ready.Y, AllWidth, ready.Height);
     }
 
-    /// <summary>Gets where the count of recipes stands: in the title bar, left of the close cross.</summary>
-    internal static RectangleF GetCountRect(in PlayerModalLayout layout)
+    internal static RectangleF GetSearchRect(in PlayerModalLayout layout, bool station = false)
+    {
+        RectangleF before = station ? GetAllRect(in layout) : GetReadyRect(in layout);
+        return new RectangleF(before.Right + UiMetrics.Space2, before.Y, layout.ContentX + ListWidth - before.Right - UiMetrics.Space2, before.Height);
+    }
+
+    /// <summary>
+    /// Gets where the count of recipes stands: in the title bar, left of the station's switch, or of the close cross
+    /// without one (<paramref name="headerRight"/>).
+    /// </summary>
+    internal static RectangleF GetCountRect(in PlayerModalLayout layout, float headerRight = 0f)
     {
         RectangleF window = PlayerModalTabs.WindowRect(in layout);
         RectangleF close = UiWindowFrame.CloseRect(in window);
-        return new RectangleF(close.X - UiMetrics.Space2 - CountWidth, close.Y, CountWidth, close.Height);
+        float right = headerRight > 0f ? headerRight : close.X;
+        return new RectangleF(right - UiMetrics.Space2 - CountWidth, close.Y, CountWidth, close.Height);
     }
 
     internal static RectangleF GetListCardRect(in PlayerModalLayout layout)

@@ -144,7 +144,7 @@ internal sealed class GameplayHotkeyRouter
 
         if (input.ToggleRepairPressed)
         {
-            _hud.RepairWindow.Toggle();
+            _hud.RepairWindow.Toggle(_session);
         }
 
         if (input.ToggleBuildPalettePressed)

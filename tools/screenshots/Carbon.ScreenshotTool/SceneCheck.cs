@@ -116,7 +116,7 @@ internal static class SceneCheck
         "waystone_near" => state.Windows.Current is WaystoneWindow,
         "map_legend" => state.Windows.Current is WorldMapWindow { Map.ShowLegend: true },
         "skill_master" => state.Windows.Current is SkillMasterWindow,
-        "build" => state.BuildPalette.IsOpen,
+        "build" or "build_station" or "build_furniture" => state.BuildPalette.IsOpen,
         "festival" => state.Windows.Current is FestivalWindow,
         "sealed_chest" => true,
         _ => null,
