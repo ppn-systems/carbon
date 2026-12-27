@@ -13,5 +13,5 @@ public interface ICommandOutboundSink
     void SendCommandTree(ulong connectionId, string[] entries);
 
     /// <summary>Delivers a language-neutral command result or error to <paramref name="connectionId"/>.</summary>
-    void SendCommandFeedback(ulong connectionId, CommandFeedbackCode code, bool isError, string[] args, ulong serverTick);
+    void SendCommandFeedbackEvent(ulong connectionId, CommandFeedbackCode code, bool isError, string[] args, ulong serverTick);
 }

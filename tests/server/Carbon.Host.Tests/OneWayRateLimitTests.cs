@@ -160,12 +160,12 @@ public sealed class OneWayRateLimitTests
         TcpSession tcp = await ConnectAsync(port).ConfigureAwait(true);
         RequestOptions options = RequestOptions.Default.WithTimeout(15_000).WithEncrypt(true).WithFailOnDirective(true);
 
-        using AuthRegister register = new() { Username = name, Password = "ratelimit-test-password", ClientProtocolVersion = WireProtocol.Version };
-        using AuthResult account = await tcp.RequestAsync<AuthResult>(register, options).ConfigureAwait(true);
+        using RegisterAccount register = new() { Username = name, Password = "ratelimit-test-password", ClientProtocolVersion = WireProtocol.Version };
+        using SignInReply account = await tcp.RequestAsync<SignInReply>(register, options).ConfigureAwait(true);
         account.Status.Should().Be(AuthStatus.Ok);
 
         CharacterLook look = TestLooks.Human;
-        using CharacterCreate create = new()
+        using CreateCharacter create = new()
         {
             CharacterName = name,
             RaceId = look.RaceId,
@@ -176,8 +176,8 @@ public sealed class OneWayRateLimitTests
         created.Status.Should().Be(OpStatus.Ok);
 
         Guid characterId = Guid.Empty;
-        using CharacterListRequest list = new();
-        await foreach (CharacterSummary item in tcp.StreamAsync<CharacterSummary>(list, options).ConfigureAwait(true))
+        using ListCharacters list = new();
+        await foreach (ListCharactersReply item in tcp.StreamAsync<ListCharactersReply>(list, options).ConfigureAwait(true))
         {
             if (!item.IsTerminator && item.CharacterId != Guid.Empty)
             {
@@ -185,8 +185,8 @@ public sealed class OneWayRateLimitTests
             }
         }
 
-        using CharacterSelect select = new() { CharacterId = characterId, AppearanceOptions = [] };
-        using CharacterEnterWorld entered = await tcp.RequestAsync<CharacterEnterWorld>(select, options).ConfigureAwait(true);
+        using SelectCharacter select = new() { CharacterId = characterId, AppearanceOptions = [] };
+        using SelectCharacterReply entered = await tcp.RequestAsync<SelectCharacterReply>(select, options).ConfigureAwait(true);
         return tcp;
     }
 

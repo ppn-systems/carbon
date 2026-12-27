@@ -73,11 +73,11 @@ public sealed class LivingDocumentRuleTests
         Faults(new CommandRule(new HashSet<string> { "stop" }), text).Should().HaveCount(faults);
 
     [Theory]
-    [InlineData("`PartyPing` (`0x500C`, client)", 0)]
-    [InlineData("`PartyPing` (`0x500D`)", 1)]
+    [InlineData("`PingParty` (`0x500C`, client)", 0)]
+    [InlineData("`PingParty` (`0x500D`)", 1)]
     [InlineData("`PartyPong` (`0x500C`)", 1)]
     public void Opcodes(string text, int faults) =>
-        Faults(new OpcodeRule(new Dictionary<string, ushort> { ["PartyPing"] = 0x500C }), text).Should().HaveCount(faults);
+        Faults(new OpcodeRule(new Dictionary<string, ushort> { ["PingParty"] = 0x500C }), text).Should().HaveCount(faults);
 
     [Fact]
     public void RegisteredCommands_HoldTheVerbsAndAliasesOfClientAndServer()

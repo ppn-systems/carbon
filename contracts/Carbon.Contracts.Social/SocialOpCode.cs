@@ -12,40 +12,40 @@ public static class SocialOpCode
     // Chat lines, its settings and who is blocked.
 
     /// <summary>The player sends one chat line on a channel.</summary>
-    public const ushort ChatSend = 0x7000;
+    public const ushort SendChatLine = 0x7000;
 
     /// <summary>The player blocks or unblocks another player by name.</summary>
-    public const ushort ChatBlock = 0x7002;
+    public const ushort SetPlayerBlocked = 0x7002;
 
     /// <summary>One chat line delivered to a recipient.</summary>
-    public const ushort ChatMessage = 0x7800;
+    public const ushort ChatMessageEvent = 0x7800;
 
     /// <summary>Chat settings the client shows before sending (the World line's diamond fee).</summary>
-    public const ushort ChatSettings = 0x7801;
+    public const ushort ChatSettingsChangedEvent = 0x7801;
 
     /// <summary>The player's persisted chat block list synced from the server (ADR-066).</summary>
-    public const ushort BlockedList = 0x7802;
+    public const ushort BlockedListChangedEvent = 0x7802;
 
     // ── Commands ────────────────────────────────────────────────────────────────
     // Slash commands.
 
     /// <summary>The player runs a server-authoritative slash command (ADR-065).</summary>
-    public const ushort CommandExecute = 0x7020;
+    public const ushort RunCommandLine = 0x7020;
 
     /// <summary>Authorized command specifications synced to the client for autocomplete and help (ADR-065).</summary>
-    public const ushort CommandTreeSync = 0x7820;
+    public const ushort CommandTreeChangedEvent = 0x7820;
 
     /// <summary>Language-neutral command execution result or error notice (ADR-065).</summary>
-    public const ushort CommandFeedback = 0x7821;
+    public const ushort CommandFeedbackEvent = 0x7821;
 
     // ── Notices ─────────────────────────────────────────────────────────────────
     // Notices the server shows and their answers.
 
     /// <summary>The player accepts or declines a system notice that offers a choice (trade, friend or guild invite).</summary>
-    public const ushort SystemNoticeAnswer = 0x7040;
+    public const ushort AnswerSystemNotice = 0x7040;
 
     /// <summary>One system line, localized on the client from its kind and arguments.</summary>
-    public const ushort SystemNotice = 0x7840;
+    public const ushort SystemNoticeEvent = 0x7840;
 
     // ── Friends ─────────────────────────────────────────────────────────────────
     // The friend list.
@@ -54,10 +54,10 @@ public static class SocialOpCode
     public const ushort FriendCommand = 0x7060;
 
     /// <summary>The player's friend list with online flags (ADR-060).</summary>
-    public const ushort FriendList = 0x7860;
+    public const ushort FriendListChangedEvent = 0x7860;
 
     /// <summary>One friend came online or went offline (ADR-060).</summary>
-    public const ushort FriendPresence = 0x7861;
+    public const ushort FriendPresenceChangedEvent = 0x7861;
 
     // ── Parties ─────────────────────────────────────────────────────────────────
     // Parties.
@@ -66,16 +66,16 @@ public static class SocialOpCode
     public const ushort PartyCommand = 0x7080;
 
     /// <summary>The player pings a tile for their party (ADR-122).</summary>
-    public const ushort PartyPing = 0x7082;
+    public const ushort PingParty = 0x7082;
 
     /// <summary>The receiver's party roster (ADR-101).</summary>
-    public const ushort PartyStatus = 0x7880;
+    public const ushort PartyChangedEvent = 0x7880;
 
     /// <summary>One party member's condition (ADR-101).</summary>
-    public const ushort PartyVitals = 0x7881;
+    public const ushort PartyVitalsChangedEvent = 0x7881;
 
     /// <summary>A party member's ping (ADR-122).</summary>
-    public const ushort PartyPingShown = 0x7882;
+    public const ushort PartyPingedEvent = 0x7882;
 
     // ── Guilds ──────────────────────────────────────────────────────────────────
     // Guilds, their directory and applications.
@@ -84,19 +84,19 @@ public static class SocialOpCode
     public const ushort GuildCommand = 0x70A0;
 
     /// <summary>The player queries the guild directory and leaderboard (ADR-066).</summary>
-    public const ushort GuildDirectoryRequest = 0x70A2;
+    public const ushort ListGuilds = 0x70A2;
 
     /// <summary>The player's guild and member list (ADR-060).</summary>
-    public const ushort GuildInfo = 0x78A0;
+    public const ushort GuildChangedEvent = 0x78A0;
 
     /// <summary>Guild tags drawn before player names (ADR-060).</summary>
-    public const ushort GuildTagSync = 0x78A1;
+    public const ushort GuildTagsChangedEvent = 0x78A1;
 
     /// <summary>One page of the ranked guild directory and the player's pending applications (ADR-066).</summary>
-    public const ushort GuildDirectorySync = 0x78A2;
+    public const ushort ListGuildsReply = 0x78A2;
 
     /// <summary>Pending guild join applications visible to officers and the leader (ADR-066).</summary>
-    public const ushort GuildApplicationsSync = 0x78A3;
+    public const ushort GuildApplicationsChangedEvent = 0x78A3;
 
     // ── GuildVault ──────────────────────────────────────────────────────────────
     // The vault of a guild.
@@ -105,10 +105,10 @@ public static class SocialOpCode
     public const ushort GuildVaultCommand = 0x70E0;
 
     /// <summary>The guild's level, progress and vault contents (ADR-085).</summary>
-    public const ushort GuildVaultStatus = 0x78E0;
+    public const ushort GuildVaultChangedEvent = 0x78E0;
 
     /// <summary>The newest lines of the guild vault log (ADR-085).</summary>
-    public const ushort GuildVaultLog = 0x78E1;
+    public const ushort GuildVaultLogChangedEvent = 0x78E1;
 
     // ── GuildWars ───────────────────────────────────────────────────────────────
     // Wars between two guilds.
@@ -117,5 +117,5 @@ public static class SocialOpCode
     public const ushort GuildWarCommand = 0x7100;
 
     /// <summary>The receiver's view of its guild war (ADR-097).</summary>
-    public const ushort GuildWarStatus = 0x7900;
+    public const ushort GuildWarChangedEvent = 0x7900;
 }

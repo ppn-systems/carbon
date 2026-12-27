@@ -110,5 +110,19 @@
       "color": "$ember"
     }
   ],
-  "openShapes": []
+  "openShapes": [],
+  "traces": [
+    { "kind": "rect", "x": -4.5, "y": 27, "w": 13.5, "h": 4.5, "color": "#0F172A2C", "shade": 0 },
+    { "kind": "rect", "x": 1.5, "y": 30, "w": 18, "h": 4.5, "color": "#0F172A2C", "shade": 0 },
+    { "kind": "rect", "x": 21, "y": 31.5, "w": 12, "h": 4.5, "color": "#0F172A2C", "shade": 0 },
+    { "kind": "rect", "x": 31.5, "y": 16.5, "w": 6, "h": 12, "color": "#0F172A2C", "shade": 0 },
+    { "kind": "rect", "x": -9, "y": 13.5, "w": 4.5, "h": 7.5, "color": "#0F172A2C", "shade": 0 },
+    { "kind": "rect", "x": -9, "y": 34.5, "w": 3, "h": 3, "color": "#A8B2C4", "shade": 0 },
+    { "kind": "rect", "x": 6, "y": 37.5, "w": 3, "h": 1.5, "color": "#A8B2C4", "shade": 0 },
+    { "kind": "rect", "x": 34.5, "y": 34.5, "w": 3, "h": 3, "color": "#A8B2C4", "shade": 0 },
+    { "kind": "rect", "x": 40.5, "y": 13.5, "w": 3, "h": 1.5, "color": "#A8B2C4", "shade": 0 },
+    { "kind": "rect", "x": 24, "y": 39, "w": 3, "h": 1.5, "color": "#A8B2C4", "shade": 0 },
+    { "kind": "rect", "x": -13.5, "y": 25.5, "w": 3, "h": 1.5, "color": "#A8B2C4", "shade": 0 },
+    { "kind": "rect", "x": 15, "y": 42, "w": 3, "h": 1.5, "color": "#FFF4D82E", "shade": 0 }
+  ]
 }

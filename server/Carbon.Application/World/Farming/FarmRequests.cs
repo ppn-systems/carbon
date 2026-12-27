@@ -31,7 +31,7 @@ internal sealed class FarmRequests(FarmFields? fields, WorldCommandQueue command
         fields?.Hand.Act(connectionId, action, tileX, tileY) ?? OpStatus.Forbidden;
 
     /// <inheritdoc/>
-    public bool TryPopulateFarmPlotSync(ulong connectionId, int chunkX, int chunkY, int start, FarmPlotSync packet)
+    public bool TryPopulateFarmPlotSync(ulong connectionId, int chunkX, int chunkY, int start, FarmPlotsChangedEvent packet)
     {
         ArgumentNullException.ThrowIfNull(packet);
         return fields?.Chunks.TryPopulate(connectionId, chunkX, chunkY, start, packet) ?? false;

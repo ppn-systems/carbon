@@ -12,43 +12,43 @@ public static class EntityOpCode
     // Where a player wants to go.
 
     /// <summary>Client movement input command for one tick.</summary>
-    public const ushort MoveInput = 0x4000;
+    public const ushort MoveCharacter = 0x4000;
 
     /// <summary>Client request to toggle Creative Mode flight / no-clip locomotion (ADR-078).</summary>
-    public const ushort CreativeFlightRequest = 0x4002;
+    public const ushort SetCreativeFlight = 0x4002;
 
     // ── Presence ────────────────────────────────────────────────────────────────
     // The entities a player sees: coming, moving, acting and leaving.
 
     /// <summary>Client request to pick up a nearby ground loot entity.</summary>
-    public const ushort PickupLoot = 0x4020;
+    public const ushort PickUpLoot = 0x4020;
 
     /// <summary>Notifies a client that an entity entered its Area of Interest.</summary>
-    public const ushort EntitySpawn = 0x4820;
+    public const ushort EntityEnteredViewEvent = 0x4820;
 
     /// <summary>Notifies a client that an entity left its Area of Interest or despawned.</summary>
-    public const ushort EntityDespawn = 0x4821;
+    public const ushort EntityLeftViewEvent = 0x4821;
 
     /// <summary>Batched AoI entity state deltas plus local player authoritative position.</summary>
-    public const ushort EntityDeltaBatch = 0x4822;
+    public const ushort EntityDeltaBatchEvent = 0x4822;
 
     /// <summary>Broadcasts visible armor, active weapon, enhancement sheen, and level changes to observers.</summary>
-    public const ushort EntityEquipmentChanged = 0x4823;
+    public const ushort EntityEquipmentChangedEvent = 0x4823;
 
     /// <summary>What another player does with their hands (ADR-135).</summary>
-    public const ushort PlayerActed = 0x4824;
+    public const ushort PlayerActedEvent = 0x4824;
 
     // ── Attacks ─────────────────────────────────────────────────────────────────
     // Attacks and the hits they land.
 
     /// <summary>Client attack or ability activation request.</summary>
-    public const ushort AttackInput = 0x4040;
+    public const ushort PerformAttack = 0x4040;
 
     /// <summary>Authoritative combat hit broadcast to observers in range.</summary>
-    public const ushort CombatHit = 0x4840;
+    public const ushort CombatHitEvent = 0x4840;
 
     /// <summary>Broadcasts the start of a server-authoritative monster attack phase (telegraph, release, impact) to observers.</summary>
-    public const ushort EntityAttackPhase = 0x4841;
+    public const ushort EntityAttackPhaseEvent = 0x4841;
 
     // ── Skills ──────────────────────────────────────────────────────────────────
     // The equipped skills and their casts.
@@ -57,49 +57,49 @@ public static class EntityOpCode
     public const ushort EquipSkill = 0x4060;
 
     /// <summary>Broadcasts active skill cast visuals to nearby observers.</summary>
-    public const ushort SkillCastBroadcast = 0x4860;
+    public const ushort SkillCastEvent = 0x4860;
 
     // ── Vitals ──────────────────────────────────────────────────────────────────
     // Stats, stamina, breath, status effects, rest and wallet.
 
     /// <summary>Client request to sit/sleep (rest) or stand up (ADR-018).</summary>
-    public const ushort RestRequest = 0x4080;
+    public const ushort SetResting = 0x4080;
 
     /// <summary>Unilateral push synchronizing local player level, XP, HP, MP, stamina, defense, and skill cooldowns.</summary>
-    public const ushort PlayerStatsSync = 0x4880;
+    public const ushort PlayerStatsChangedEvent = 0x4880;
 
     /// <summary>Unilateral push of the local player's server-authoritative gold and diamond balances (ADR-012).</summary>
-    public const ushort WalletSync = 0x4881;
+    public const ushort WalletChangedEvent = 0x4881;
 
     /// <summary>Unilateral push of the local player's active status effects (ADR-029).</summary>
-    public const ushort StatusEffectSync = 0x4882;
+    public const ushort StatusEffectsChangedEvent = 0x4882;
 
     /// <summary>Unilateral push of the local player's swim state and oxygen pool (ADR-032).</summary>
-    public const ushort PlayerOxygenSync = 0x4883;
+    public const ushort PlayerOxygenChangedEvent = 0x4883;
 
     /// <summary>Unilateral push of the local player's stamina exhaustion and refusal count (ADR-033).</summary>
-    public const ushort StaminaStatusSync = 0x4884;
+    public const ushort StaminaChangedEvent = 0x4884;
 
     // ── Growth ──────────────────────────────────────────────────────────────────
     // Points, respec and skill training.
 
     /// <summary>Client request to spend an unspent attribute or skill mastery point.</summary>
-    public const ushort AllocateCharacterPoint = 0x40A0;
+    public const ushort AllocatePoint = 0x40A0;
 
     /// <summary>Client request to start, skip with diamonds, or cancel timed skill training at a Skill Master NPC (ADR-080).</summary>
     public const ushort SkillTrainingRequest = 0x40A2;
 
     /// <summary>Client request to consume one attribute-reset elixir from the backpack and refund 100% of spent Potential (ADR-081).</summary>
-    public const ushort CharacterRespecRequest = 0x40A4;
+    public const ushort ResetAttributes = 0x40A4;
 
     // ── Death ───────────────────────────────────────────────────────────────────
     // Dying and coming back.
 
     /// <summary>Client request from a dead player to respawn (ADR-031).</summary>
-    public const ushort RespawnRequest = 0x40C0;
+    public const ushort RespawnCharacter = 0x40C0;
 
     /// <summary>Server push notifying the local player of death and its cause (ADR-031).</summary>
-    public const ushort PlayerDeath = 0x48C0;
+    public const ushort PlayerDiedEvent = 0x48C0;
 
     // ── Duels ───────────────────────────────────────────────────────────────────
     // Duels by consent.
@@ -108,7 +108,7 @@ public static class EntityOpCode
     public const ushort DuelCommand = 0x40E0;
 
     /// <summary>Tells a player where their duel stands (ADR-084).</summary>
-    public const ushort DuelStatus = 0x48E0;
+    public const ushort DuelChangedEvent = 0x48E0;
 
     // ── Pets ────────────────────────────────────────────────────────────────────
     // The pet that follows a player.
@@ -117,5 +117,5 @@ public static class EntityOpCode
     public const ushort PetCommand = 0x4100;
 
     /// <summary>The local player's stable and chosen pet (ADR-104).</summary>
-    public const ushort PetStatus = 0x4900;
+    public const ushort PetsChangedEvent = 0x4900;
 }

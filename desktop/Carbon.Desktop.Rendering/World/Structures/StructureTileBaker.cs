@@ -47,6 +47,61 @@ internal static class StructureTileBaker
         {
             FloorBaker.Bake(builder, wtx, wty, x, y, floor, world, tileSize);
         }
+        else if (structure.Category == StructureCategory.Pillar && TryGetFloorAround(world, wtx, wty, out StructureKind paving))
+        {
+            FloorBaker.Bake(builder, wtx, wty, x, y, paving, world, tileSize);
+        }
+    }
+
+    // A post with nothing recorded beneath it stands on the floor that lies beside it on two sides or more, the floor of
+    // most sides winning; else on the ground.
+    private static bool TryGetFloorAround(ChunkWorld2D world, int wtx, int wty, out StructureKind floor)
+    {
+        Span<StructureKind> beside = stackalloc StructureKind[4];
+        int sides = 0;
+        foreach ((int dx, int dy) in (ReadOnlySpan<(int, int)>)[(0, -1), (-1, 0), (1, 0), (0, 1)])
+        {
+            if (TryGetFloorAt(world, wtx + dx, wty + dy, out StructureKind kind))
+            {
+                beside[sides++] = kind;
+            }
+        }
+
+        floor = StructureKind.None;
+        int most = 0;
+        for (int i = 0; sides >= 2 && i < sides; i++)
+        {
+            int count = beside[..sides].Count(beside[i]);
+            if (count > most)
+            {
+                (floor, most) = (beside[i], count);
+            }
+        }
+
+        return floor != StructureKind.None;
+    }
+
+    // The floor of a tile: the floor itself, or the one recorded beneath what stands on it. A wall or a door has none to
+    // be seen.
+    private static bool TryGetFloorAt(ChunkWorld2D world, int tx, int ty, out StructureKind floor)
+    {
+        floor = StructureKind.None;
+        if (!world.Buildings.TryGetStructure(tx, ty, out StructureTile stands))
+        {
+            return false;
+        }
+
+        if (stands.Category == StructureCategory.Floor)
+        {
+            floor = stands.Type;
+        }
+        else if (stands.Category is not (StructureCategory.Wall or StructureCategory.Door)
+            && world.Records.TryGetRecord(tx, ty, out StructureRecord record))
+        {
+            floor = record.FloorBeneath;
+        }
+
+        return floor != StructureKind.None;
     }
 
     // A door with nothing recorded beneath it stands on the floor of the room it opens into: the roofed tile beside it that
@@ -57,21 +112,8 @@ internal static class StructureTileBaker
         {
             int tx = wtx + dx;
             int ty = wty + dy;
-            if (!world.Buildings.TryGetStructure(tx, ty, out StructureTile beside) || !world.Buildings.Roofs.IsRoofedAt(tx, ty))
+            if (world.Buildings.Roofs.IsRoofedAt(tx, ty) && TryGetFloorAt(world, tx, ty, out floor))
             {
-                continue;
-            }
-
-            if (beside.Category == StructureCategory.Floor)
-            {
-                floor = beside.Type;
-                return true;
-            }
-
-            if (beside.Category is not (StructureCategory.Wall or StructureCategory.Door)
-                && world.Records.TryGetRecord(tx, ty, out StructureRecord record) && record.FloorBeneath != StructureKind.None)
-            {
-                floor = record.FloorBeneath;
                 return true;
             }
         }
@@ -175,9 +217,8 @@ internal static class StructureTileBaker
                 break;
         }
 
-        // The shade of a roof; none round the foot of a post that holds none, where snow would show it as a square.
-        if (world.Buildings.Roofs.IsRoofedAt(wtx, wty)
-            && !(SnowLand.Is(world.Ground.PeekTile(wtx, wty).Biome) && OpenPillar.At(world, wtx, wty)))
+        // The shade of a roof; none round the foot of a post that holds none, where it would show as a square.
+        if (world.Buildings.Roofs.IsRoofedAt(wtx, wty) && !OpenPillar.At(world, wtx, wty))
         {
             builder.AddRectangle(new RectangleF(x, y, s, s), new ColorRgba(20, 30, 45, 35));
         }

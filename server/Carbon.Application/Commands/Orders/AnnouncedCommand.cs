@@ -30,7 +30,7 @@ internal sealed class AnnouncedCommand(
             Task patience = Task.Delay(Patience, time, answered.Token);
             if (await Task.WhenAny(running, patience).ConfigureAwait(false) == patience && !ct.IsCancellationRequested)
             {
-                sink.SendCommandFeedback(
+                sink.SendCommandFeedbackEvent(
                     invocation.Caller.ConnectionId, CommandFeedbackCode.CommandStarted, isError: false, [this.Descriptor.Name], currentTick());
             }
 

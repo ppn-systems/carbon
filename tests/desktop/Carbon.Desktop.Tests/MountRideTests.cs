@@ -140,8 +140,8 @@ public sealed class MountRideTests
         }
 
         Error().Should().BeGreaterThan(5f, "the client still rides at the mount's speed");
-        using StatusEffectSync sync = Unsaddled();
-        client.Feature<StatusEffectSession>().OnStatusEffectSync(sync);
+        using StatusEffectsChangedEvent sync = Unsaddled();
+        client.Feature<StatusEffectSession>().OnStatusEffectsChangedEvent(sync);
 
         // Every later tick the client receives the position the server had Latency ticks before.
         int corrections = 0;
@@ -257,7 +257,7 @@ public sealed class MountRideTests
         MountRiding.Resolve(map, WorldKind.Dungeon, "caverns", held, ActorVisualEffectMask.None, at).Should().Be(0U);
     }
 
-    private static StatusEffectSync Unsaddled() => new()
+    private static StatusEffectsChangedEvent Unsaddled() => new()
     {
         EffectIds = new ushort[] { 21 },
         Stacks = new byte[] { 1 },

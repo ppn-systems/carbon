@@ -220,7 +220,7 @@ public sealed class BagRecordedRunTests : IAsyncDisposable
 
     private void Push(ushort slot, string? code, int count, float durability = 0f, byte level = 0, float freshness = 0f)
     {
-        using InventorySlotChanged packet = new()
+        using InventorySlotChangedEvent packet = new()
         {
             SlotIndex = slot,
             ItemId = code is null ? (ushort)0 : this.Id(code),
@@ -234,7 +234,7 @@ public sealed class BagRecordedRunTests : IAsyncDisposable
 
     private void Alert(DurabilityAlertKind kind, string code, byte level)
     {
-        using ItemDurabilityAlert packet = new() { Kind = kind, ItemId = this.Id(code), UpgradeLevel = level };
+        using ItemDurabilityAlertEvent packet = new() { Kind = kind, ItemId = this.Id(code), UpgradeLevel = level };
         _features.Take(packet);
     }
 

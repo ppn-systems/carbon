@@ -74,7 +74,7 @@ internal sealed class BuildingRequests(
     /// <inheritdoc/>
     public bool TryPlaceStructureBatch(ReadOnlySpan<(int X, int Y)> tiles, StructureKind structureType, StructureRotation rotation = StructureRotation.North)
     {
-        if (tiles.IsEmpty || tiles.Length > MapStructurePlaceBatch.MaxTiles || !this.MayAsk(tiles, structureType))
+        if (tiles.IsEmpty || tiles.Length > PlaceStructureBatch.MaxTiles || !this.MayAsk(tiles, structureType))
         {
             return false;
         }

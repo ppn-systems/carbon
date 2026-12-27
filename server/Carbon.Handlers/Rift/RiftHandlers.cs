@@ -49,8 +49,8 @@ public sealed class RiftHandlers
         byte tier = request.Tier;
         RiftStatusSnapshot status = await _rift.SubmitRiftCommandAsync(connectionId, action, npcNetworkId, tier).ConfigureAwait(false);
 
-        using PacketScope<RiftStatus> lease = PacketFactory<RiftStatus>.Acquire();
-        RiftStatus reply = lease.Value;
+        using PacketScope<RiftChangedEvent> lease = PacketFactory<RiftChangedEvent>.Acquire();
+        RiftChangedEvent reply = lease.Value;
         RiftStatusPackets.Populate(reply, in status);
         await sender.ReplyAsync(reply, ct).ConfigureAwait(false);
     }

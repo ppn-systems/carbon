@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Biomes;
@@ -59,4 +60,7 @@ public interface IVectorArtLibrary
 
     /// <summary>Resolves a compiled structure blueprint by <c>StructureKind</c> (<c>1..8</c>).</summary>
     bool TryGetStructure(byte structureType, [NotNullWhen(true)] out CompiledStructureArt? structureArt);
+
+    /// <summary>Gets the things households keep on their front walls and flat roofs.</summary>
+    IReadOnlyList<CompiledHouseArt> HouseThings { get; }
 }

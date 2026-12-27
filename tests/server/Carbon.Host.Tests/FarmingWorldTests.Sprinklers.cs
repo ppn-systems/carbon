@@ -155,10 +155,10 @@ public sealed partial class FarmingWorldTests
 
         public bool Sprinkled(int x, int y)
         {
-            using FarmPlotSync packet = new();
+            using FarmPlotsChangedEvent packet = new();
             this.World.TryPopulateFarmPlotSync(Owner, Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), 0, packet).Should().BeTrue();
             int i = Enumerable.Range(0, packet.TileXs.Length).Single(n => packet.TileXs[n] == x && packet.TileYs[n] == y);
-            return (packet.PlotFlags[i] & FarmPlotSync.FlagSprinkled) != 0;
+            return (packet.PlotFlags[i] & FarmPlotsChangedEvent.FlagSprinkled) != 0;
         }
     }
 }

@@ -119,13 +119,13 @@ public sealed class PlayerTradePressTests : IDisposable
     {
         PlayerTradeSession session = new(Outbox.Offline, _clock);
         _stage.World.Inner.PlayerTrade.Returns(session);
-        using PlayerTradeInvite invite = new() { RequesterNetworkId = 5, RequesterName = "Ann", ExpiresInSeconds = 20 };
+        using PlayerTradeInvitedEvent invite = new() { RequesterNetworkId = 5, RequesterName = "Ann", ExpiresInSeconds = 20 };
         session.OnInvite(invite);
         ChatLine line = new() { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.TradeInvite, Args = ["Ann"], NoticeId = 1U };
         _stage.State.Chat.Add(line);
         _interaction.Sync();
 
-        using PlayerTradeStatus busy = new() { SessionId = 0, Phase = PlayerTradePhase.Closed, Result = PlayerTradeResult.Busy, PartnerNetworkId = 5 };
+        using PlayerTradeChangedEvent busy = new() { SessionId = 0, Phase = PlayerTradePhase.Closed, Result = PlayerTradeResult.Busy, PartnerNetworkId = 5 };
         session.OnStatus(busy);
         _interaction.Sync();
 

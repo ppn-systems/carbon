@@ -69,7 +69,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
             static c => Get(c, "Parts.Services.Achievements._earned.Count"),
             static c =>
             {
-                using SystemNotice notice = new() { Kind = SystemNoticeKind.AchievementEarned, Args = ["first"] };
+                using SystemNoticeEvent notice = new() { Kind = SystemNoticeKind.AchievementEarned, Args = ["first"] };
                 Feed(c, "Parts.Services.Achievements", "OnNotice", notice);
             }),
         ["AuctionSession"] = new(static c => Get(c, "Parts.Services.Auction._active"), static c => Fill(c, "Parts.Services.Auction._active")),
@@ -77,7 +77,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
             static c => c.Bounties.Board.DayNumber,
             static c =>
             {
-                using BountyStatusSync status = new() { DayNumber = 3, SlotIndices = [0] };
+                using BountyBoardReply status = new() { DayNumber = 3, SlotIndices = [0] };
                 Feed(c, "Parts.Services.Bounties", "OnStatus", status);
             }),
         ["ChatSession"] = new(static c => c.Chat.WorldFeeDiamonds, static c => Set(c, "Parts.Services.Chat._worldFee", 5)),
@@ -86,42 +86,42 @@ public sealed class CharacterChangeTests : IAsyncDisposable
             static c => c.Codex.View.IsItemDiscovered(1),
             static c =>
             {
-                using CodexStatusSync status = new() { DiscoveredItemIds = [1] };
+                using CodexChangedEvent status = new() { DiscoveredItemIds = [1] };
                 Feed(c, "Parts.Services.Codex", "OnStatus", status);
             }),
         ["DeathSession"] = new(
             static c => c.Death.View,
             static c =>
             {
-                using PlayerDeath death = new();
-                Feed(c, "Parts.Services.Death", "OnPlayerDeath", death);
+                using PlayerDiedEvent death = new();
+                Feed(c, "Parts.Services.Death", "OnPlayerDiedEvent", death);
             }),
         ["DefenceSession"] = new(
             static c => Get(c, "Parts.Services.Defence._view"),
             static c =>
             {
-                using DefenceStatus status = new() { Phase = DefencePhase.Active, Wave = 1, WaveCount = 3 };
+                using DefenceChangedEvent status = new() { Phase = DefencePhase.Active, Wave = 1, WaveCount = 3 };
                 Feed(c, "Parts.Services.Defence", "OnStatus", status);
             }),
         ["DuelSession"] = new(
             static c => c.Duels.Current,
             static c =>
             {
-                using DuelStatus status = new() { Phase = DuelPhase.Fighting, TimeLeftMs = 60_000U };
+                using DuelChangedEvent status = new() { Phase = DuelPhase.Fighting, TimeLeftMs = 60_000U };
                 Feed(c, "Parts.Services.Duels", "OnStatus", status);
             }),
         ["EnvironmentSession"] = new(
             static c => Get(c, "Parts.Scene.Sky._state"),
             static c =>
             {
-                using WorldEnvironmentSync sync = new();
-                c.Feature<EnvironmentSession>().OnWorldEnvironmentSync(sync);
+                using WorldEnvironmentChangedEvent sync = new();
+                c.Feature<EnvironmentSession>().OnWorldEnvironmentChangedEvent(sync);
             }),
         ["FarmingSession"] = new(
             static c => Get(c, "Parts.Services.Farming.Plots._plots.Count"),
             static c =>
             {
-                using FarmPlotSync plots = new()
+                using FarmPlotsChangedEvent plots = new()
                 {
                     TileXs = [1],
                     TileYs = [2],
@@ -136,7 +136,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
             static c => c.Fishing.View,
             static c =>
             {
-                using FishingStatus status = new() { Phase = FishingPhase.Waiting, TileX = 1, TileY = 1 };
+                using FishingChangedEvent status = new() { Phase = FishingPhase.Waiting, TileX = 1, TileY = 1 };
                 Feed(c, "Parts.Services.Fishing", "OnStatus", status);
             }),
         ["ForgeSession"] = new(static c => c.Forge.FeedbackTimer, static c => Set(c, "Parts.Hero.ForgeResults.FeedbackTimer", 0.6f)),
@@ -146,21 +146,21 @@ public sealed class CharacterChangeTests : IAsyncDisposable
             static c => c.GuildWars.LastNotice,
             static c =>
             {
-                using GuildWarStatus status = new() { Phase = GuildWarPhase.Ended, Result = GuildWarResult.Victory, OpponentName = "Wolves" };
+                using GuildWarChangedEvent status = new() { Phase = GuildWarPhase.Ended, Result = GuildWarResult.Victory, OpponentName = "Wolves" };
                 Feed(c, "Parts.Services.GuildWars", "OnStatus", status);
             }),
         ["InventorySession"] = new(
             static c => c.GetInventorySlot(0),
             static c =>
             {
-                using InventorySlotChanged slot = new() { SlotIndex = 0, ItemId = 1, Count = 1 };
+                using InventorySlotChangedEvent slot = new() { SlotIndex = 0, ItemId = 1, Count = 1 };
                 Feed(c, "Parts.Carried.Inventory", "OnSlotChanged", slot);
             }),
         ["LightningSession"] = new(
             static c => ((Array)Get(c, "Parts.Services.Lightning._strikes")!).GetValue(0),
             static c =>
             {
-                using LightningWarning warning = new() { X = 3f, Y = 4f };
+                using LightningWarningEvent warning = new() { X = 3f, Y = 4f };
                 Invoke(Get(c, "Parts.Services.Lightning")!, "OnWarning", warning, 0.0, 30);
             }),
         ["LocalActionState"] = new(
@@ -177,7 +177,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
             static c => c.Parties.Current?.Members.Count,
             static c =>
             {
-                using PartyStatus status = new() { Names = ["Lan"], Online = [true] };
+                using PartyChangedEvent status = new() { Names = ["Lan"], Online = [true] };
                 Feed(c, "Parts.Services.Party", "OnStatus", status);
             }),
         ["PetSession"] = new(static c => Get(c, "Parts.Services.Pets._current"), static c => Fill(c, "Parts.Services.Pets._current")),
@@ -185,14 +185,14 @@ public sealed class CharacterChangeTests : IAsyncDisposable
             static c => c.PlayerTrade.Invites.Count,
             static c =>
             {
-                using PlayerTradeInvite invite = new() { RequesterNetworkId = 7UL, RequesterName = "Lan", ExpiresInSeconds = 30 };
+                using PlayerTradeInvitedEvent invite = new() { RequesterNetworkId = 7UL, RequesterName = "Lan", ExpiresInSeconds = 30 };
                 Feed(c, "Parts.Services.PlayerTrade", "OnInvite", invite);
             }),
         ["QuestSession"] = new(
             static c => c.Quests.View,
             static c =>
             {
-                using QuestStatus status = new() { Completed = 1 };
+                using QuestChangedEvent status = new() { Completed = 1 };
                 Feed(c, "Parts.Services.Quests", "OnStatus", status);
             }),
         ["RiftSession"] = new(
@@ -202,21 +202,21 @@ public sealed class CharacterChangeTests : IAsyncDisposable
             static c => c.Season.View,
             static c =>
             {
-                using SeasonStatus status = new() { Season = SeasonKind.Tet, EndsAtUnixSeconds = 1L };
+                using SeasonChangedEvent status = new() { Season = SeasonKind.Tet, EndsAtUnixSeconds = 1L };
                 Feed(c, "Parts.Services.Season", "OnStatus", status);
             }),
         ["SocialSession"] = new(
             static c => c.Social.Snapshot.Friends.Count,
             static c =>
             {
-                using FriendList friends = new() { Names = ["Lan"] };
-                Feed(c, "Parts.Services.Social", "OnFriendList", friends);
+                using FriendListChangedEvent friends = new() { Names = ["Lan"] };
+                Feed(c, "Parts.Services.Social", "OnFriendListChangedEvent", friends);
             }),
         ["StatusEffectSession"] = new(
             static c => c.LocalStatusEffects.Count,
             static c =>
             {
-                using StatusEffectSync sync = new()
+                using StatusEffectsChangedEvent sync = new()
                 {
                     EffectIds = new ushort[] { 1 },
                     Stacks = new byte[] { 1 },
@@ -227,13 +227,13 @@ public sealed class CharacterChangeTests : IAsyncDisposable
                     SourceIds = new ushort[] { 0 },
                     Levels = new byte[] { 1 },
                 };
-                c.Feature<StatusEffectSession>().OnStatusEffectSync(sync);
+                c.Feature<StatusEffectSession>().OnStatusEffectsChangedEvent(sync);
             }),
         ["TowerSession"] = new(
             static c => c.Tower.View.Phase,
             static c =>
             {
-                using TowerStatus status = new() { Phase = TowerPhase.Fighting, Floor = 2 };
+                using TowerChangedEvent status = new() { Phase = TowerPhase.Fighting, Floor = 2 };
                 Feed(c, "Parts.Services.Tower", "OnStatus", status);
             }),
         ["TraderSession"] = new(static c => c.Trading.ActiveTrader, static c => Fill(c, "Parts.Services.Trading._activeTrader")),
@@ -241,28 +241,28 @@ public sealed class CharacterChangeTests : IAsyncDisposable
             static c => c.Travel.Shrines,
             static c =>
             {
-                using ShrineStatus status = new() { TileXs = [1], TileYs = [1] };
-                Feed(c, "Parts.Services.Travel", "OnShrineStatus", status);
+                using ShrineChangedEvent status = new() { TileXs = [1], TileYs = [1] };
+                Feed(c, "Parts.Services.Travel", "OnShrineChangedEvent", status);
             }),
         ["TreasureSession"] = new(
             static c => c.Treasure.View,
             static c =>
             {
-                using TreasureStatus status = new() { Event = TreasureEvent.Circle, RadiusTiles = 8 };
+                using TreasureChangedEvent status = new() { Event = TreasureEvent.Circle, RadiusTiles = 8 };
                 Feed(c, "Parts.Services.Treasure", "OnStatus", status);
             }),
         ["WaterSession"] = new(
             static c => c.LocalWater.MaxOxygenSeconds,
             static c =>
             {
-                using PlayerOxygenSync oxygen = new() { OxygenMs = 5_000, MaxOxygenMs = 30_000 };
-                Invoke(Get(c, "Parts.Hero.Locomotion.Oxygen")!, "OnPlayerOxygenSync", oxygen);
+                using PlayerOxygenChangedEvent oxygen = new() { OxygenMs = 5_000, MaxOxygenMs = 30_000 };
+                Invoke(Get(c, "Parts.Hero.Locomotion.Oxygen")!, "OnPlayerOxygenChangedEvent", oxygen);
             }),
         ["WorldBossSession"] = new(
             static c => Get(c, "Parts.Services.WorldBoss._view"),
             static c =>
             {
-                using WorldBossStatus status = new() { Phase = WorldBossPhase.Active, TimeLeftMs = 60_000U };
+                using WorldBossChangedEvent status = new() { Phase = WorldBossPhase.Active, TimeLeftMs = 60_000U };
                 Feed(c, "Parts.Services.WorldBoss", "OnStatus", status);
             }),
     };
@@ -459,7 +459,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
                 Invoke(client, "OnConnectionLost");
                 break;
             case ClearedBy.ZoneLeft:
-                using (WorldZoneTransfer transfer = new()
+                using (WorldZoneTransferredEvent transfer = new()
                 {
                     PlayerNetworkId = 10UL,
                     WorldId = "cave_1",
@@ -469,7 +469,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
                     Frequency = 0.02f,
                 })
                 {
-                    client.Feature<WorldJourney>().OnWorldZoneTransfer(transfer);
+                    client.Feature<WorldJourney>().OnWorldZoneTransferredEvent(transfer);
                 }
 
                 // The frame applies the move: the world of the next zone is built then.

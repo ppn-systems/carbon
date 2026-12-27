@@ -120,7 +120,7 @@ public sealed class SignInRecordTests
         await record.CaseAsync("token, cancelled before", c => c.LoginWithTokenAsync("127.0.0.1", relay.Port, token, before.Token), token).ConfigureAwait(true);
 
         // The server takes the request and never answers: the caller gives up while it waits.
-        server.Sent.Swallows = static type => type == typeof(AuthLogin) || type == typeof(AuthRegister) || type == typeof(TokenSignInRequest);
+        server.Sent.Swallows = static type => type == typeof(SignIn) || type == typeof(RegisterAccount) || type == typeof(SignInWithToken);
         await record.CancelledWhileWaitingAsync("password, cancelled while waiting", (c, ct) => c.LoginAsync("127.0.0.1", relay.Port, "keeper", Password, ct)).ConfigureAwait(true);
         await record.CancelledWhileWaitingAsync("new account, cancelled while waiting", (c, ct) => c.RegisterAsync("127.0.0.1", relay.Port, "nobody", Password, ct)).ConfigureAwait(true);
         await record.CancelledWhileWaitingAsync("token, cancelled while waiting", (c, ct) => c.LoginWithTokenAsync("127.0.0.1", relay.Port, token, ct)).ConfigureAwait(true);
@@ -214,7 +214,7 @@ public sealed class SignInRecordTests
             using CancellationTokenSource caller = new();
             server.Sent.Arrives = async context =>
             {
-                if (context.Packet is AuthLogin or AuthRegister or TokenSignInRequest)
+                if (context.Packet is SignIn or RegisterAccount or SignInWithToken)
                 {
                     await caller.CancelAsync().ConfigureAwait(false);
                 }

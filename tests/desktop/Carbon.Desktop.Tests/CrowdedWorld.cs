@@ -27,8 +27,8 @@ internal sealed class CrowdedWorld : IDisposable
     private const ulong FirstId = 1000UL;
 
     private readonly string _cacheDir = Path.Combine(Path.GetTempPath(), $"carbon-crowd-{Guid.NewGuid():N}");
-    private readonly EntityDeltaBatch _batch;
-    private readonly List<PlayerActed> _swings = [];
+    private readonly EntityDeltaBatchEvent _batch;
+    private readonly List<PlayerActedEvent> _swings = [];
     private int _frame;
 
     public CrowdedWorld()
@@ -60,7 +60,7 @@ internal sealed class CrowdedWorld : IDisposable
                 : i < Monsters + Players ? EntityKind.Player
                 : i < Monsters + Players + Villagers ? EntityKind.Npc
                 : EntityKind.Pet;
-            using EntitySpawn spawn = new()
+            using EntityEnteredViewEvent spawn = new()
             {
                 NetworkId = ids[i],
                 Kind = kind,
@@ -73,14 +73,14 @@ internal sealed class CrowdedWorld : IDisposable
                 MaxHealth = 50f,
                 Level = 1,
             };
-            remotes.OnEntitySpawn(spawn);
+            remotes.OnEntityEnteredViewEvent(spawn);
             if (kind == EntityKind.Player && i % 2 == 0)
             {
-                _swings.Add(new PlayerActed { NetworkId = ids[i], Act = PlayerAct.Swing, AimX = x[i] + 40f, AimY = y[i] });
+                _swings.Add(new PlayerActedEvent { NetworkId = ids[i], Act = PlayerAct.Swing, AimX = x[i] + 40f, AimY = y[i] });
             }
         }
 
-        _batch = new EntityDeltaBatch
+        _batch = new EntityDeltaBatchEvent
         {
             ServerTick = 100UL,
             NetworkIds = ids,
@@ -101,14 +101,14 @@ internal sealed class CrowdedWorld : IDisposable
         if ((_frame & 1) == 0)
         {
             _batch.ServerTick += 2UL;
-            remotes.OnEntityDeltaBatch(_batch);
+            remotes.OnEntityDeltaBatchEvent(_batch);
         }
 
         if (_frame % 30 == 0)
         {
             for (int i = 0; i < _swings.Count; i++)
             {
-                this.Session.Feature<OtherActsSession>().OnPlayerActed(_swings[i]);
+                this.Session.Feature<OtherActsSession>().OnPlayerActedEvent(_swings[i]);
             }
         }
 
@@ -120,7 +120,7 @@ internal sealed class CrowdedWorld : IDisposable
     public void Dispose()
     {
         _batch.Dispose();
-        foreach (PlayerActed swing in _swings)
+        foreach (PlayerActedEvent swing in _swings)
         {
             swing.Dispose();
         }

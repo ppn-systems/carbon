@@ -32,7 +32,7 @@ public sealed class BagRefillLiveTests
             await live.UntilAsync(() => hero.Count(log) == 7, "the bag arrived").ConfigureAwait(true);
 
             int requests = 0;
-            live.Server.Sent.Swallows = type => type == typeof(InventoryRequest) && Interlocked.Increment(ref requests) == 1;
+            live.Server.Sent.Swallows = type => type == typeof(ListInventory) && Interlocked.Increment(ref requests) == 1;
             live.Server.DropConnections();
             await Eventually.UntilAsync(() => live.Server.ConnectionCount == 0, "the server dropped the line", live.Server.StepAsync).ConfigureAwait(true);
 

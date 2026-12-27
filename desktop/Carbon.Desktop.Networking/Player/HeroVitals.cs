@@ -45,7 +45,7 @@ internal sealed class HeroVitals
     }
 
     /// <summary>Takes its share of the answer to an entry.</summary>
-    public void Take(CharacterEnterWorld enter)
+    public void Take(SelectCharacterReply enter)
     {
         this.Power = AtLeast(enter.Power);
         this.Potential = enter.Potential;
@@ -57,7 +57,7 @@ internal sealed class HeroVitals
     }
 
     /// <summary>Takes its share of the hero's own spawn.</summary>
-    public void Take(EntitySpawn spawn)
+    public void Take(EntityEnteredViewEvent spawn)
     {
         this.Health = spawn.CurrentHealth;
         this.MaxHealth = spawn.MaxHealth > 0f ? spawn.MaxHealth : 100f;
@@ -68,7 +68,7 @@ internal sealed class HeroVitals
     /// <param name="stats">The numbers.</param>
     /// <param name="castInGrace">Whether a predicted cast may not have reached the server yet: its mana stays spent.</param>
     /// <returns>The power gained since the numbers before.</returns>
-    public ulong Take(PlayerStatsSync stats, bool castInGrace)
+    public ulong Take(PlayerStatsChangedEvent stats, bool castInGrace)
     {
         ulong before = this.Power;
         float mana = this.Mana;

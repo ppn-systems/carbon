@@ -29,10 +29,10 @@ internal sealed class WorldJourney(
 
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) =>
-        subscriptions.Add(tcp.On<WorldZoneTransfer>(this.OnWorldZoneTransfer));
+        subscriptions.Add(tcp.On<WorldZoneTransferredEvent>(this.OnWorldZoneTransferredEvent));
 
     /// <summary>Parts from the world being left and queues the move to the next one; runs on the network thread.</summary>
-    public void OnWorldZoneTransfer(WorldZoneTransfer transfer)
+    public void OnWorldZoneTransferredEvent(WorldZoneTransferredEvent transfer)
     {
         Departure journey = new(Partings.Journey, transfer.WorldId);
         _partings.RunFree(in journey);

@@ -264,7 +264,7 @@ public sealed class MultiplayerSessionTests
                 clientA.IsUdpActive.Should().BeTrue("DatagramSession should establish Authenticated UDP over NDP");
                 clientA.LinkState.Should().Be(SessionLinkState.Online);
                 clientA.ActiveCharacterName.Should().Be("heroa");
-                clientA.LocalPlayerLook.Should().Be(lookA, "CharacterEnterWorld carries the look");
+                clientA.LocalPlayerLook.Should().Be(lookA, "SelectCharacterReply carries the look");
                 clientA.LocalPlayerPower.Should().BeGreaterThanOrEqualTo(100UL);
                 clientA.LocalPlayerMaxMana.Should().BeGreaterThan(0f);
                 clientA.LocalPlayerMaxStamina.Should().BeGreaterThan(0f);
@@ -286,7 +286,7 @@ public sealed class MultiplayerSessionTests
                 clientA.CycleNearestHostileTarget(32f).Should().BeFalse();
                 clientA.LockedTargetNetworkId.Should().Be(0UL);
                 clientA.IsNearForgeStation().Should().BeFalse("spawn clearing is empty and no longer hosts a Sanctuary Master Blacksmith");
-                clientA.LocalPlayerGold.Should().Be(321, "WalletSync pushes the persisted balance on world entry");
+                clientA.LocalPlayerGold.Should().Be(321, "WalletChangedEvent pushes the persisted balance on world entry");
                 clientA.LocalPlayerDiamonds.Should().Be(4);
 
                 (bool enteredB, _) = await clientB.EnterWorldAsync(rosterB[0].CharacterId).ConfigureAwait(true);
@@ -312,7 +312,7 @@ public sealed class MultiplayerSessionTests
                     pauseMilliseconds: 15).ConfigureAwait(true);
 
                 clientA.Needs.MaxFood.Should().Be(100f);
-                clientA.Needs.Food.Should().BeLessThan(100f, "the server's hunger decay is synced in PlayerStatsSync").And.BeGreaterThan(99f);
+                clientA.Needs.Food.Should().BeLessThan(100f, "the server's hunger decay is synced in PlayerStatsChangedEvent").And.BeGreaterThan(99f);
                 clientA.Needs.HungerState.Should().Be(0, "a fresh hero is fed");
                 clientA.Needs.EatProgress.Should().BeLessThan(0f);
 
@@ -321,7 +321,7 @@ public sealed class MultiplayerSessionTests
                     "peer spawn over encrypted TCP and UDP delta updates should replicate heroa to clientB");
                 RemoteEntityView heroA = clientB.RemoteEntities.First(e => e.Name == "heroa");
                 heroA.Position.X.Should().BeGreaterThan(initialX + 32f);
-                heroA.Look.Should().Be(lookA, "EntitySpawn replicates a player's look to observers");
+                heroA.Look.Should().Be(lookA, "EntityEnteredViewEvent replicates a player's look to observers");
                 heroA.ArchetypeId.Should().Be(0, "players carry their look, not an archetype");
 
                 // 4b. Verify hotbar slots classify distinct client animations for Axe, Pickaxe, and Sword.
@@ -388,7 +388,7 @@ public sealed class MultiplayerSessionTests
                 clientA.Building.TryPlaceStructure(placeX, placeY, StructureKind.WoodWall, StructureRotation.North).Should().BeTrue();
 
                 // The Builder's Hammer places a blueprint; the 3 starter wood logs are delivered and 120 work takes 60 ticks.
-                // Meanwhile both clients receive the site and its progress as MapConstructionChanged pushes.
+                // Meanwhile both clients receive the site and its progress as MapConstructionChangedEvent pushes.
                 List<ConstructionMarker> markers = [];
                 bool sawSite = false;
                 float maxProgress = 0f;
@@ -592,11 +592,11 @@ public sealed class MultiplayerSessionTests
         MultiplayerSession session = new(new ServerOptions(), new PathOptions { ConfigCacheDirectory = cacheDir });
         await using (session.ConfigureAwait(true))
         {
-            using Contracts.Adventures.Towers.S2C.TowerStatus push = new() { Phase = Contracts.Adventures.Towers.TowerPhase.Fighting, Floor = 3, SecondsLeft = 100 };
+            using Contracts.Adventures.Towers.S2C.TowerChangedEvent push = new() { Phase = Contracts.Adventures.Towers.TowerPhase.Fighting, Floor = 3, SecondsLeft = 100 };
             session.Feature<TowerSession>().OnStatus(push);
             session.Tower.View.IsRunning.Should().BeTrue();
 
-            using Contracts.Maps.Travel.S2C.WorldZoneTransfer home = new()
+            using Contracts.Maps.Travel.S2C.WorldZoneTransferredEvent home = new()
             {
                 PlayerNetworkId = 10UL,
                 WorldId = "skyhaven",
@@ -605,7 +605,7 @@ public sealed class MultiplayerSessionTests
                 WorldSeed = 50501UL,
                 Frequency = 0.02f,
             };
-            session.Feature<WorldJourney>().OnWorldZoneTransfer(home);
+            session.Feature<WorldJourney>().OnWorldZoneTransferredEvent(home);
 
             session.Tower.View.IsRunning.Should().BeFalse();
         }
@@ -623,7 +623,7 @@ public sealed class MultiplayerSessionTests
                 session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
 
                 // Enter an initial world so IsReady is true, then trigger OnWorldZoneTransferForTesting followed
-                // immediately by an EntitySpawn on the network thread before the main thread drains ApplyZoneTransfer.
+                // immediately by an EntityEnteredViewEvent on the network thread before the main thread drains ApplyZoneTransfer.
                 session.Parts.Scene.Inbox.ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
                     playerNetworkId: 9UL,
                     worldId: "skyhaven",
@@ -633,7 +633,7 @@ public sealed class MultiplayerSessionTests
                     frequency: 0.02f,
                     position: Vector2.Zero));
 
-                using Contracts.Maps.Travel.S2C.WorldZoneTransfer transfer = new()
+                using Contracts.Maps.Travel.S2C.WorldZoneTransferredEvent transfer = new()
                 {
                     PlayerNetworkId = 10UL,
                     WorldId = "overworld",
@@ -645,9 +645,9 @@ public sealed class MultiplayerSessionTests
                     PositionY = 100f,
                     ServerTick = 50UL,
                 };
-                session.Feature<WorldJourney>().OnWorldZoneTransfer(transfer);
+                session.Feature<WorldJourney>().OnWorldZoneTransferredEvent(transfer);
 
-                using Contracts.Entities.Presence.S2C.EntitySpawn spawn = new()
+                using Contracts.Entities.Presence.S2C.EntityEnteredViewEvent spawn = new()
                 {
                     NetworkId = 9001UL,
                     Kind = Contracts.Entities.Presence.EntityKind.Monster,
@@ -660,7 +660,7 @@ public sealed class MultiplayerSessionTests
                     MaxHealth = 50f,
                     Level = 1,
                 };
-                session.Feature<RemoteEntitySession>().OnEntitySpawn(spawn);
+                session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(spawn);
 
                 session.Update(1.0 / 30.0, Vector2.Zero, sprint: false);
 

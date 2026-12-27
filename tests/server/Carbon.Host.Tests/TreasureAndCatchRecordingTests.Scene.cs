@@ -46,7 +46,7 @@ public sealed partial class TreasureAndCatchRecordingTests
     {
         // What a tick sends whatever fishing and treasure do, and would drown the rest.
         private static readonly string[] s_periodic =
-            ["SendEntityDeltaBatch", "SendPlayerStatsSync", "SendWorldEnvironment", "SendStaminaStatus", "SendPlayerOxygen"];
+            ["SendEntityDeltaBatchEvent", "SendPlayerStatsChangedEvent", "SendWorldEnvironment", "SendStaminaStatus", "SendPlayerOxygen"];
 
         private readonly StringBuilder _text;
         private readonly TranscriptSink _sink = new();

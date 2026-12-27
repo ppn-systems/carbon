@@ -3931,5 +3931,18 @@
       "color": "$postDark"
     }
   ],
-  "openShapes": []
+  "openShapes": [],
+  "traces": [
+    { "kind": "rect", "x": -10.5, "y": 30, "w": 7.5, "h": 1.5, "color": "#D9B35A", "shade": 0 },
+    { "kind": "rect", "x": 3, "y": 34.5, "w": 9, "h": 1.5, "color": "#D9B35A", "shade": 0 },
+    { "kind": "rect", "x": 27, "y": 31.5, "w": 7.5, "h": 1.5, "color": "#D9B35A", "shade": 0 },
+    { "kind": "rect", "x": 48, "y": 36, "w": 9, "h": 1.5, "color": "#D9B35A", "shade": 0 },
+    { "kind": "rect", "x": 66, "y": 28.5, "w": 6, "h": 1.5, "color": "#D9B35A", "shade": 0 },
+    { "kind": "rect", "x": -6, "y": 36, "w": 4.5, "h": 3, "color": "#FFF4D82E", "shade": 0 },
+    { "kind": "rect", "x": 19.5, "y": 37.5, "w": 4.5, "h": 3, "color": "#0F172A2C", "shade": 0 },
+    { "kind": "rect", "x": 39, "y": 33, "w": 4.5, "h": 3, "color": "#0F172A2C", "shade": 0 },
+    { "kind": "rect", "x": 57, "y": 31.5, "w": 4.5, "h": 3, "color": "#FFF4D82E", "shade": 0 },
+    { "kind": "rect", "x": -9, "y": 21, "w": 3, "h": 4.5, "color": "#0F172A2C", "shade": 0 },
+    { "kind": "rect", "x": 70, "y": 15, "w": 3, "h": 4.5, "color": "#0F172A2C", "shade": 0 }
+  ]
 }

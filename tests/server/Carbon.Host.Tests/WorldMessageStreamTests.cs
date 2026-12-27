@@ -81,18 +81,18 @@ public sealed partial class WorldMessageStreamTests
         first.Ticks.Should().BeGreaterThanOrEqualTo(1200);
         foreach (string expected in (string[])
             [
-                "SendRiftStatus", "Phase=Ended;EndReason=Completed", "EndReason=TimedOut", "SendTowerStatus", "SendTreasureStatus",
-                "Guarded", "Found", "EndReason=PartyDisbanded", "SendFishingStatus", "Caught", "SendLightningWarning", "SendSeasonStatus", "spin Ok",
-                "exchange Ok", "switch Ok", "SendWorldZoneTransfer", "recalled to \"skyhaven\"", "saved",
+                "SendRiftChangedEvent", "Phase=Ended;EndReason=Completed", "EndReason=TimedOut", "SendTowerChangedEvent", "SendTreasureChangedEvent",
+                "Guarded", "Found", "EndReason=PartyDisbanded", "SendFishingChangedEvent", "Caught", "SendLightningWarningEvent", "SendSeasonChangedEvent", "spin Ok",
+                "exchange Ok", "switch Ok", "SendWorldZoneTransferredEvent", "recalled to \"skyhaven\"", "saved",
                 "Result=Tamed", "Result=Missed", "Result=KnockedOut", "Result=Recovered", "Result=LevelUp", "Result=Fed", "Result=Released",
-                "Presence=Hidden", "plant Ok", "plant Conflict", "regrown", "SendGuildWarStatus", "Phase=Fighting", "Phase=Ended",
-                "SendWorldBossStatus", "WorldBossAnnounced", "WorldBossDefeated", "WorldBossEscaped", "SendFarmPlot", "farm Harvest Ok",
-                "commit refused", "SendDefenceStatus", "Phase=Won", "Phase=PostFallen",
+                "Presence=Hidden", "plant Ok", "plant Conflict", "regrown", "SendGuildWarChangedEvent", "Phase=Fighting", "Phase=Ended",
+                "SendWorldBossChangedEvent", "WorldBossAnnounced", "WorldBossDefeated", "WorldBossEscaped", "SendFarmPlot", "farm Harvest Ok",
+                "commit refused", "SendDefenceChangedEvent", "Phase=Won", "Phase=PostFallen",
                 .. s_playerFeatureMarks,
                 "enchant Ok", "socket Ok", "repair Ok", "craft Ok", "upgrade Ok", "place Ok", "demolish Ok", "repair structure Ok",
                 "uninstall Ok", "door Ok", "no roof Ok", "permission Ok", "harvest Ok", "SendStructureChanged", "SendConstructionChanged",
-                "SendPropChanged", "SendEnhancementAnnouncement", "mended",
-                "SendEntityAttackPhase", "SendSkillCastBroadcast", "respawn", "fallen True",
+                "SendPropChanged", "SendEnhancementAnnouncedEvent", "mended",
+                "SendEntityAttackPhaseEvent", "SendSkillCastEvent", "respawn", "fallen True",
                 .. marks,
             ])
         {

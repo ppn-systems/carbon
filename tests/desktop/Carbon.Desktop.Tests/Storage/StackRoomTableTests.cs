@@ -179,7 +179,7 @@ public sealed class StackRoomTableTests
             (_, _) => Task.FromResult(OpStatus.Ok), () => Task.FromResult(OpStatus.Ok), said.Add, () => bag, s_rules.GetMaxStackSize);
         foreach (FishingPhase phase in (FishingPhase[])[FishingPhase.Waiting, FishingPhase.Bite, FishingPhase.Caught])
         {
-            using FishingStatus status = new() { Phase = phase, ItemId = fishId };
+            using FishingChangedEvent status = new() { Phase = phase, ItemId = fishId };
             fishing.OnStatus(status);
         }
 

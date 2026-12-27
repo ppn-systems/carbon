@@ -8,5 +8,5 @@ namespace Carbon.Abstractions.World.Sinks;
 public interface IRiftOutboundSink
 {
     /// <summary>Sends the state of the player's rift offer or run (ADR-106).</summary>
-    void SendRiftStatus(ulong connectionId, in RiftStatusSnapshot status);
+    void SendRiftChangedEvent(ulong connectionId, in RiftStatusSnapshot status);
 }

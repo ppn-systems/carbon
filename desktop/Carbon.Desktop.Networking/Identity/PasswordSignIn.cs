@@ -22,7 +22,7 @@ internal sealed class PasswordSignIn(string username, string password) : SignInW
 
     public override AuthenticationStatus Accepted => AuthenticationStatus.SignedIn;
 
-    public override Task<AuthResult> AskAsync(TcpSession tcp, RequestOptions reqOpts, CancellationToken ct) =>
+    public override Task<SignInReply> AskAsync(TcpSession tcp, RequestOptions reqOpts, CancellationToken ct) =>
         SignInRequests.WithPasswordAsync(tcp, reqOpts, _username, password, ct);
 
     public override void Keep(RememberedSignIn signIn, string host, ushort port) => signIn.KeepPassword(host, port, _username, password);

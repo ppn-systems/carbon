@@ -18,20 +18,20 @@ internal sealed class QuestOutboundSink : IQuestOutboundSink
     public QuestOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
 
     /// <inheritdoc/>
-    public void SendQuestStatus(ulong connectionId, CharacterQuest quest)
+    public void SendQuestChangedEvent(ulong connectionId, CharacterQuest quest)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchQuestStatusAsync(conn, quest, _sender);
+            _ = DispatchQuestChangedEventAsync(conn, quest, _sender);
         }
     }
 
-    private static async Task DispatchQuestStatusAsync(IConnection connection, CharacterQuest quest, StreamSender sender)
+    private static async Task DispatchQuestChangedEventAsync(IConnection connection, CharacterQuest quest, StreamSender sender)
     {
         try
         {
-            using PacketScope<QuestStatus> lease = PacketFactory<QuestStatus>.Acquire();
-            QuestStatus pkt = lease.Value;
+            using PacketScope<QuestChangedEvent> lease = PacketFactory<QuestChangedEvent>.Acquire();
+            QuestChangedEvent pkt = lease.Value;
             pkt.Completed = (ushort)Math.Clamp(quest.Completed, 0, ushort.MaxValue);
             pkt.Accepted = quest.Accepted;
             pkt.Progress = (uint)Math.Clamp(quest.Progress, 0L, uint.MaxValue);
@@ -41,7 +41,7 @@ internal sealed class QuestOutboundSink : IQuestOutboundSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(QuestStatus), ex);
+            sender.Report(nameof(QuestChangedEvent), ex);
         }
     }
 }

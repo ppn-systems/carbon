@@ -14,9 +14,9 @@ namespace Carbon.Abstractions.Configuration;
 /// </summary>
 public interface IGameConfigStore
 {
-    /// <summary>Builds a <see cref="ConfigManifest"/> packet describing the current config snapshot.</summary>
-    /// <returns>A pooled or newly allocated <see cref="ConfigManifest"/> packet owned by the caller.</returns>
-    ConfigManifest CreateManifest();
+    /// <summary>Builds a <see cref="ConfigManifestChangedEvent"/> packet describing the current config snapshot.</summary>
+    /// <returns>A pooled or newly allocated <see cref="ConfigManifestChangedEvent"/> packet owned by the caller.</returns>
+    ConfigManifestChangedEvent CreateManifest();
 
     /// <summary>
     /// Validates an untrusted client config request and streams requested documents via <paramref name="send"/>.
@@ -25,8 +25,8 @@ public interface IGameConfigStore
     /// <param name="send">Delegate sending each packet chunk and terminator to the client.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The request validation outcome.</returns>
-    ValueTask<ConfigRequestStatus> HandleRequestAsync(
-        ConfigRequest request,
-        Func<ConfigDocument, CancellationToken, ValueTask> send,
+    ValueTask<ConfigRequestStatus> HandleFetchConfigDocumentsAsync(
+        FetchConfigDocuments request,
+        Func<FetchConfigDocumentsReply, CancellationToken, ValueTask> send,
         CancellationToken cancellationToken = default);
 }

@@ -13,8 +13,8 @@ public sealed class PlayerActPacketTests
     [Fact]
     public void Acted_RoundTrips()
     {
-        using PlayerActed sent = new() { NetworkId = ulong.MaxValue - 1UL, Act = PlayerAct.Kneel, ItemId = ushort.MaxValue, AimX = -12.5f, AimY = 4_096f };
-        using PlayerActed copy = PlayerActed.Deserialize(sent.Serialize());
+        using PlayerActedEvent sent = new() { NetworkId = ulong.MaxValue - 1UL, Act = PlayerAct.Kneel, ItemId = ushort.MaxValue, AimX = -12.5f, AimY = 4_096f };
+        using PlayerActedEvent copy = PlayerActedEvent.Deserialize(sent.Serialize());
 
         Assert.Equal(sent.NetworkId, copy.NetworkId);
         Assert.Equal(PlayerAct.Kneel, copy.Act);

@@ -174,14 +174,14 @@ sequenceDiagram
     C->>T: X25519 ECDH handshake
     T-->>C: Session key (AEAD)
     C->>T: Config manifest & .cpack mod sync (0x1000-0x1FFF)
-    C->>T: ProfileStatusRequest, then AuthLogin, AuthRegister or TokenSignInRequest
-    C->>T: CharacterSelect
-    T-->>C: CharacterEnterWorld
-    T-->>C: MapChunkDelta, EntitySpawn, Inventory & HUD sync
+    C->>T: CheckProfileStatus, then SignIn, RegisterAccount or SignInWithToken
+    C->>T: SelectCharacter
+    T-->>C: SelectCharacterReply
+    T-->>C: FetchMapChunkReply, EntityEnteredViewEvent, Inventory & HUD sync
     C->>U: DatagramTicket + ChaCha20-Poly1305
-    C->>U: EntityMoveInput (UnreliableSequenced)
-    C->>U: EntityAttackInput (ReliableUnordered)
-    U-->>C: EntityDeltaBatch & CombatHit (TCP fallback if UDP blocked)
+    C->>U: MoveCharacter (UnreliableSequenced)
+    C->>U: PerformAttack (ReliableUnordered)
+    U-->>C: EntityDeltaBatchEvent & CombatHitEvent (TCP fallback if UDP blocked)
 ```
 
 The host can also listen on WebSocket (port 57206); the desktop client does not use it.

@@ -15,12 +15,12 @@ using Nalix.Codec.Pooling;
 namespace Carbon.Infrastructure.Config;
 
 /// <summary>
-/// Builds <see cref="ModAssetManifest"/> packets, validates untrusted <see cref="ModAssetRequest"/> frames,
-/// and streams chunked pooled <see cref="ModAssetChunk"/> packets (ADR-071).
+/// Builds <see cref="ModAssetManifestChangedEvent"/> packets, validates untrusted <see cref="FetchModAssets"/> frames,
+/// and streams chunked pooled <see cref="FetchModAssetsReply"/> packets (ADR-071).
 /// </summary>
 internal static class ServerModAssetStreamer
 {
-    public static ModAssetManifest CreateManifest(ServerModAssetSnapshot snapshot)
+    public static ModAssetManifestChangedEvent CreateManifest(ServerModAssetSnapshot snapshot)
     {
         ServerModSummary[] mods = snapshot.ServerMods;
         ServerModAssetEntry[] entries = snapshot.Entries;
@@ -45,7 +45,7 @@ internal static class ServerModAssetStreamer
             lengths[i] = entries[i].ByteLength;
         }
 
-        ModAssetManifest manifest = ModAssetManifest.Create();
+        ModAssetManifestChangedEvent manifest = ModAssetManifestChangedEvent.Create();
         manifest.ManifestVersion = snapshot.ManifestVersion;
         manifest.ModIds = modIds;
         manifest.ModNames = modNames;
@@ -56,10 +56,10 @@ internal static class ServerModAssetStreamer
         return manifest;
     }
 
-    public static async ValueTask<ConfigRequestStatus> HandleRequestAsync(
+    public static async ValueTask<ConfigRequestStatus> HandleFetchModAssetsAsync(
         ServerModAssetSnapshot snapshot,
-        ModAssetRequest request,
-        Func<ModAssetChunk, CancellationToken, ValueTask> send,
+        FetchModAssets request,
+        Func<FetchModAssetsReply, CancellationToken, ValueTask> send,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
@@ -81,8 +81,8 @@ internal static class ServerModAssetStreamer
             do
             {
                 int length = Math.Min(ConfigProtocolLimits.ChunkBytes, total - offset);
-                using PacketScope<ModAssetChunk> lease = PacketFactory<ModAssetChunk>.Acquire();
-                ModAssetChunk chunk = lease.Value;
+                using PacketScope<FetchModAssetsReply> lease = PacketFactory<FetchModAssetsReply>.Acquire();
+                FetchModAssetsReply chunk = lease.Value;
                 chunk.IsEndOfStream = false;
                 chunk.IsTerminator = false;
                 chunk.Path = entry.WirePath;
@@ -104,9 +104,9 @@ internal static class ServerModAssetStreamer
             while (offset < total);
         }
 
-        using (PacketScope<ModAssetChunk> lease = PacketFactory<ModAssetChunk>.Acquire())
+        using (PacketScope<FetchModAssetsReply> lease = PacketFactory<FetchModAssetsReply>.Acquire())
         {
-            ModAssetChunk terminator = lease.Value;
+            FetchModAssetsReply terminator = lease.Value;
             terminator.IsEndOfStream = true;
             terminator.IsTerminator = true;
             terminator.Path = string.Empty;
@@ -120,7 +120,7 @@ internal static class ServerModAssetStreamer
         return ConfigRequestStatus.Ok;
     }
 
-    private static ConfigRequestStatus Validate(ModAssetRequest request, ServerModAssetSnapshot snapshot)
+    private static ConfigRequestStatus Validate(FetchModAssets request, ServerModAssetSnapshot snapshot)
     {
         string[]? paths = request.Paths;
         if (paths is null)

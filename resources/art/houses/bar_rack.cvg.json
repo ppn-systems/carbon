@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 2,
+  "id": "bar_rack",
+  "displayName": "Rack Of Bars",
+  "on": "wall",
+  "homes": ["smithy"],
+  "walls": ["plaster", "stone", "clay"],
+  "palette": {
+    "wood": "#5A3B24",
+    "lit": "#8A5A2E",
+    "iron": "#3E4450",
+    "shine": "#9AA2B4",
+    "rust": "#9A5434"
+  },
+  "shapes": [
+    { "kind": "rect", "x": 0, "y": 10, "w": 3, "h": 18, "color": "$wood", "shade": 0 },
+    { "kind": "rect", "x": 19, "y": 10, "w": 3, "h": 18, "color": "$wood", "shade": 0 },
+    { "kind": "rect", "x": 4, "y": 7, "w": 4, "h": 20, "color": "#0F172A", "shade": 0 },
+    { "kind": "rect", "x": 9, "y": 5, "w": 4, "h": 22, "color": "#0F172A", "shade": 0 },
+    { "kind": "rect", "x": 14, "y": 8, "w": 4, "h": 19, "color": "#0F172A", "shade": 0 },
+    { "kind": "rect", "x": 5, "y": 8, "w": 2, "h": 19, "color": "$iron", "shade": 0 },
+    { "kind": "rect", "x": 10, "y": 6, "w": 2, "h": 21, "color": "$rust", "shade": 0 },
+    { "kind": "rect", "x": 15, "y": 9, "w": 2, "h": 18, "color": "$iron", "shade": 0 },
+    { "kind": "rect", "x": 5, "y": 8, "w": 1, "h": 19, "color": "$shine", "shade": 0 },
+    { "kind": "rect", "x": 15, "y": 9, "w": 1, "h": 18, "color": "$shine", "shade": 0 },
+    { "kind": "rect", "x": 1, "y": 15, "w": 20, "h": 3, "color": "$lit", "shade": 0 },
+    { "kind": "rect", "x": 1, "y": 23, "w": 20, "h": 3, "color": "$lit", "shade": 0 }
+  ]
+}

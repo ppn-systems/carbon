@@ -24,29 +24,29 @@ internal sealed class EntityReplicationSink : IEntityReplicationSink
     }
 
     /// <inheritdoc/>
-    public void SendEntitySpawn(ulong connectionId, in EntitySpawnSnapshot spawn)
+    public void SendEntityEnteredViewEvent(ulong connectionId, in EntitySpawnSnapshot spawn)
     {
         if (!_sender.TryResolveConnection(connectionId, out IConnection? conn) || conn is null)
         {
             return;
         }
 
-        _ = DispatchEntitySpawnAsync(conn, spawn, _sender);
+        _ = DispatchEntityEnteredViewEventAsync(conn, spawn, _sender);
     }
 
     /// <inheritdoc/>
-    public void SendEntityDespawn(ulong connectionId, ulong networkId)
+    public void SendEntityLeftViewEvent(ulong connectionId, ulong networkId)
     {
         if (!_sender.TryResolveConnection(connectionId, out IConnection? conn) || conn is null)
         {
             return;
         }
 
-        _ = DispatchEntityDespawnAsync(conn, networkId, _sender);
+        _ = DispatchEntityLeftViewEventAsync(conn, networkId, _sender);
     }
 
     /// <inheritdoc/>
-    public void SendEntityDeltaBatch(
+    public void SendEntityDeltaBatchEvent(
         ulong connectionId,
         ulong serverTick,
         uint lastProcessedClientTick,
@@ -59,7 +59,7 @@ internal sealed class EntityReplicationSink : IEntityReplicationSink
     }
 
     /// <inheritdoc/>
-    public void SendEntityEquipmentChanged(
+    public void SendEntityEquipmentChangedEvent(
         ReadOnlySpan<ulong> recipientConnectionIds,
         ulong entityNetworkId,
         ushort headId,
@@ -96,8 +96,8 @@ internal sealed class EntityReplicationSink : IEntityReplicationSink
     {
         try
         {
-            using PacketScope<EntityEquipmentChanged> lease = PacketFactory<EntityEquipmentChanged>.Acquire();
-            EntityEquipmentChanged pkt = lease.Value;
+            using PacketScope<EntityEquipmentChangedEvent> lease = PacketFactory<EntityEquipmentChangedEvent>.Acquire();
+            EntityEquipmentChangedEvent pkt = lease.Value;
             pkt.NetworkId = entityNetworkId;
             pkt.EquippedHeadId = headId;
             pkt.EquippedChestId = chestId;
@@ -109,11 +109,11 @@ internal sealed class EntityReplicationSink : IEntityReplicationSink
             pkt.MaxHealth = maxHealth;
             pkt.WeaponEnchantLines = weaponEnchantLines;
             EntityPackets.FillArmorFx(pkt, in armorFx);
-            await sender.BroadcastAsync(targets, pkt, nameof(EntityEquipmentChanged)).ConfigureAwait(false);
+            await sender.BroadcastAsync(targets, pkt, nameof(EntityEquipmentChangedEvent)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(EntityEquipmentChanged), ex);
+            sender.Report(nameof(EntityEquipmentChangedEvent), ex);
         }
         finally
         {
@@ -121,41 +121,41 @@ internal sealed class EntityReplicationSink : IEntityReplicationSink
         }
     }
 
-    private static async Task DispatchEntitySpawnAsync(
+    private static async Task DispatchEntityEnteredViewEventAsync(
         IConnection connection,
         EntitySpawnSnapshot spawn,
         StreamSender sender)
     {
         try
         {
-            using PacketScope<EntitySpawn> lease = PacketFactory<EntitySpawn>.Acquire();
-            EntitySpawn pkt = lease.Value;
+            using PacketScope<EntityEnteredViewEvent> lease = PacketFactory<EntityEnteredViewEvent>.Acquire();
+            EntityEnteredViewEvent pkt = lease.Value;
             EntityPackets.Fill(pkt, in spawn);
 
             await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(EntitySpawn), ex);
+            sender.Report(nameof(EntityEnteredViewEvent), ex);
         }
     }
 
-    private static async Task DispatchEntityDespawnAsync(
+    private static async Task DispatchEntityLeftViewEventAsync(
         IConnection connection,
         ulong networkId,
         StreamSender sender)
     {
         try
         {
-            using PacketScope<EntityDespawn> lease = PacketFactory<EntityDespawn>.Acquire();
-            EntityDespawn pkt = lease.Value;
+            using PacketScope<EntityLeftViewEvent> lease = PacketFactory<EntityLeftViewEvent>.Acquire();
+            EntityLeftViewEvent pkt = lease.Value;
             pkt.NetworkId = networkId;
 
             await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(EntityDespawn), ex);
+            sender.Report(nameof(EntityLeftViewEvent), ex);
         }
     }
 }

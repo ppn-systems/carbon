@@ -30,7 +30,7 @@ internal sealed class FigureMotion
     /// Takes the figure's row of a delta batch (columns shorter than <paramref name="index"/> are skipped) and turns to face
     /// a fast enough velocity.
     /// </summary>
-    public void Take(EntityDeltaBatch pkt, int index)
+    public void Take(EntityDeltaBatchEvent pkt, int index)
     {
         ReadOnlySpan<float> posX = pkt.PositionsX.Span;
         ReadOnlySpan<float> posY = pkt.PositionsY.Span;

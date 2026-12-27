@@ -80,7 +80,7 @@ public sealed class GameplayCommandSenderTests
 
         await sender.SendAllocatePointAsync(PointAllocationKind.Skill, 12, 3);
         await sender.SendCharacterRespecAsync();
-        await sender.SendPortalInteractAsync("alpine_peaks", 5, 6);
+        await sender.SendUsePortalAsync("alpine_peaks", 5, 6);
 
         transport.Sent.Should().Equal(
             new Sent("tcp", null, null, $"allocate {PointAllocationKind.Skill} 12 3"),
@@ -111,15 +111,15 @@ public sealed class GameplayCommandSenderTests
         // Read while the lease is still held: the sender returns the packet to the pool after the send completes.
         private static string Describe(object packet) => packet switch
         {
-            EntityMoveInput p => $"move {p.ClientTick} {p.DirectionX} {p.DirectionY} {p.Sprint} {p.Jump}",
-            EntityAttackInput p => $"attack {p.TargetNetworkId} {p.AimX} {p.AimY} {p.AbilitySlot}",
+            MoveCharacter p => $"move {p.ClientTick} {p.DirectionX} {p.DirectionY} {p.Sprint} {p.Jump}",
+            PerformAttack p => $"attack {p.TargetNetworkId} {p.AimX} {p.AimY} {p.AbilitySlot}",
             MoveInventorySlot p => $"move-slot {p.FromSlot} {p.ToSlot} {p.ExpectedItemId} {p.SequenceId}",
             SplitInventorySlot p => $"split {p.FromSlot} {p.ToSlot} {p.Quantity} {p.ExpectedItemId} {p.SequenceId}",
             SelectHotbarSlot p => $"hotbar {p.SlotIndex}",
-            MapStructurePlace p => $"place {p.TileX} {p.TileY} {p.StructureType} {p.Rotation}",
-            EntityAllocatePoint p => $"allocate {p.Kind} {p.TargetId} {p.Amount}",
-            CharacterRespecRequest p => $"respec {p.Reserved}",
-            PortalInteract p => $"portal {p.TargetWorldId} {p.PortalTileX} {p.PortalTileY}",
+            PlaceStructure p => $"place {p.TileX} {p.TileY} {p.StructureType} {p.Rotation}",
+            AllocatePoint p => $"allocate {p.Kind} {p.TargetId} {p.Amount}",
+            ResetAttributes p => $"respec {p.Reserved}",
+            UsePortal p => $"portal {p.TargetWorldId} {p.PortalTileX} {p.PortalTileY}",
             _ => packet.GetType().Name,
         };
     }

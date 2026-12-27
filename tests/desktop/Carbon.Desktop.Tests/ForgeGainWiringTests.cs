@@ -29,8 +29,8 @@ public sealed class ForgeGainWiringTests
         await using ConfiguredAsyncDisposable scope = client.ConfigureAwait(false);
         InventorySession inventory = client.Parts.Carried.Inventory;
         ForgeResults forge = client.Parts.Hero.ForgeResults;
-        using InventorySlotChanged plain = Slot(level: 0);
-        using InventorySlotChanged raised = Slot(level: 1);
+        using InventorySlotChangedEvent plain = Slot(level: 0);
+        using InventorySlotChangedEvent raised = Slot(level: 1);
         InventoryBag bag = client.Parts.Carried.Bag;
         InventoryGainTracker gains = client.Parts.Carried.Gains;
         inventory.OnSlotChanged(plain);
@@ -51,5 +51,5 @@ public sealed class ForgeGainWiringTests
         gain.Text.EndsWith('!').Should().Be(replied, "without the reply it is an ordinary gain");
     }
 
-    private static InventorySlotChanged Slot(byte level) => new() { SlotIndex = 0, ItemId = 1, Count = 1, Durability = 1f, UpgradeLevel = level };
+    private static InventorySlotChangedEvent Slot(byte level) => new() { SlotIndex = 0, ItemId = 1, Count = 1, Durability = 1f, UpgradeLevel = level };
 }

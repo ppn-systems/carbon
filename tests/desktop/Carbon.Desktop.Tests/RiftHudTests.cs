@@ -203,7 +203,7 @@ public sealed class RiftHudTests
         WorldActorRenderer.IsLocalFallen(world).Should().BeTrue();
     }
 
-    private static void Run(RiftStatus packet, byte down)
+    private static void Run(RiftChangedEvent packet, byte down)
     {
         packet.Phase = RiftPhase.Run;
         packet.MemberCount = 2;
@@ -211,16 +211,16 @@ public sealed class RiftHudTests
         packet.DownMask = down;
     }
 
-    private static RiftView Apply(RiftView view, Action<RiftStatus> fill)
+    private static RiftView Apply(RiftView view, Action<RiftChangedEvent> fill)
     {
-        using RiftStatus packet = new();
+        using RiftChangedEvent packet = new();
         fill(packet);
         return RiftSession.Apply(in view, packet);
     }
 
     private static Vector2 Centre(RectangleF rect) => new(rect.X + (rect.Width / 2f), rect.Y + (rect.Height / 2f));
 
-    private static void Offer(RiftStatus packet, ushort seconds)
+    private static void Offer(RiftChangedEvent packet, ushort seconds)
     {
         packet.Phase = RiftPhase.Offer;
         packet.Tier = 1;

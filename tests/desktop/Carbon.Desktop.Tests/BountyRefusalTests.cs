@@ -56,7 +56,7 @@ public sealed class BountyRefusalTests
     public void WalletFull_BeforeOrAfterTheAnswer_SaysThereIsNoRoom(bool noticeFirst)
     {
         BountySession session = new(Outbox.Offline, new BountyClock(new ServerClock(), static () => false));
-        using SystemNotice notice = new() { Kind = SystemNoticeKind.WalletFull, Args = ["gold", "20"] };
+        using SystemNoticeEvent notice = new() { Kind = SystemNoticeKind.WalletFull, Args = ["gold", "20"] };
 
         if (noticeFirst)
         {
@@ -91,7 +91,7 @@ public sealed class BountyRefusalTests
 
     private static void Apply(BountySession session, OpStatus status, int slots)
     {
-        using BountyStatusSync packet = new() { Status = status, DayNumber = 1, SlotIndices = new byte[slots] };
+        using BountyBoardReply packet = new() { Status = status, DayNumber = 1, SlotIndices = new byte[slots] };
         session.OnStatus(packet);
     }
 }

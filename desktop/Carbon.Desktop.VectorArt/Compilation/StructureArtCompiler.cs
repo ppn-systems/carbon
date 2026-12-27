@@ -11,6 +11,9 @@ namespace Carbon.Desktop.VectorArt.Compilation;
 internal static class StructureArtCompiler
 {
     private const int LargestSide = 4;
+    private const int MostTraces = 12;
+    private const int MostTones = 3;
+    private const float Tile = 32f; // the units a tile is authored in
 
     public static CompiledStructureArt Compile(string filePath)
     {
@@ -36,7 +39,31 @@ internal static class StructureArtCompiler
             NorthShapes = Facing(dto.NorthShapes, dto, filePath),
             EastShapes = Facing(dto.EastShapes, dto, filePath),
             WestShapes = Facing(dto.WestShapes, dto, filePath),
+            Traces = Traces(dto, width, height, filePath),
         };
+    }
+
+    // Two tones of the floor and one of the work, in flat rectangles no further out than one tile.
+    private static CompiledVectorShape[] Traces(CvgStructureBlueprintDto dto, int width, int height, string filePath)
+    {
+        CompiledVectorShape[] traces = Facing(dto.Traces, dto, filePath);
+        HashSet<uint> tones = [];
+        foreach (CompiledVectorShape trace in traces)
+        {
+            _ = tones.Add(trace.Color.PackedValue);
+            if (trace.Kind != VectorShapeKind.Rect || trace.Shade != 0f || trace.HasOutline
+                || trace.P0.X < -Tile || trace.P0.Y < -Tile
+                || trace.P0.X + trace.P1.X > Tile * (width + 1) || trace.P0.Y + trace.P1.Y > Tile * (height + 1))
+            {
+                throw new InvalidDataException(
+                    $"Structure '{dto.Id}' traces may only be flat rectangles with shade 0, within one tile of it, in {filePath}");
+            }
+        }
+
+        return traces.Length <= MostTraces && tones.Count <= MostTones
+            ? traces
+            : throw new InvalidDataException(
+                $"Structure '{dto.Id}' may leave at most {MostTraces} traces in {MostTones} tones, in {filePath}");
     }
 
     private static CompiledVectorShape[] Facing(List<CvgShapeDto> shapes, CvgStructureBlueprintDto dto, string filePath) =>

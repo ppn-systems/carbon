@@ -192,7 +192,7 @@ internal sealed class StaminaService
         return (RestState.Rested, HungerState.Fed);
     }
 
-    /// <summary>Queues a <c>StaminaStatusSync</c> when exhaustion or the refusal count changed since the last push.</summary>
+    /// <summary>Queues a <c>StaminaChangedEvent</c> when exhaustion or the refusal count changed since the last push.</summary>
     /// <param name="state">Player.</param>
     public void QueueStatusIfChanged(PlayerState state)
     {

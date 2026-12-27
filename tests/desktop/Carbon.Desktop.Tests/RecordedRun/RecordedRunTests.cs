@@ -152,7 +152,7 @@ public sealed class RecordedRunTests
         this.Spawn(Wanderer, EntityKind.Monster, new Vector2(-90f, -90f), 40f, archetype: 101);
         this.Spawn(Smith, EntityKind.Npc, new Vector2(20f, 20f), 1f, archetype: 1, name: "smith");
         this.Spawn(Pet, EntityKind.Pet, new Vector2(10f, 30f), 30f, name: "pet");
-        using (EntitySpawn loot = new()
+        using (EntityEnteredViewEvent loot = new()
         {
             NetworkId = Loot,
             Kind = EntityKind.LootDrop,
@@ -185,7 +185,7 @@ public sealed class RecordedRunTests
         this.Delta("of somebody unknown", (4242UL, Vector2.Zero, Vector2.Zero, 1f));
         this.Delta("standing", (Ann, s_annAt, Vector2.Zero, 108f), (Slime, new Vector2(56f, 0f), Vector2.Zero, 50f));
         this.Frames(3);
-        using EntityEquipmentChanged gear = new()
+        using EntityEquipmentChangedEvent gear = new()
         {
             NetworkId = Ann,
             EquippedHeadId = 1,
@@ -196,7 +196,7 @@ public sealed class RecordedRunTests
         };
         _features.Take(gear);
         this.Seen("ann's gear");
-        using EntityEquipmentChanged own = new() { NetworkId = Hero, Power = 500UL, MaxHealth = 130f };
+        using EntityEquipmentChangedEvent own = new() { NetworkId = Hero, Power = 500UL, MaxHealth = 130f };
         _features.Take(own);
         this.Seen("own gear");
         _lock(Slime);
@@ -352,7 +352,7 @@ public sealed class RecordedRunTests
         ActorVisualEffectMask effects = ActorVisualEffectMask.None,
         string name = "")
     {
-        using EntitySpawn spawn = new()
+        using EntityEnteredViewEvent spawn = new()
         {
             NetworkId = id,
             Kind = kind,
@@ -373,7 +373,7 @@ public sealed class RecordedRunTests
 
     private void Despawn(ulong id)
     {
-        using EntityDespawn despawn = new() { NetworkId = id };
+        using EntityLeftViewEvent despawn = new() { NetworkId = id };
         _features.Take(despawn);
         this.Seen($"despawn {id}");
     }
@@ -386,7 +386,7 @@ public sealed class RecordedRunTests
 
     private void Delta(string label, ulong tick, params (ulong Id, Vector2 At, Vector2 Velocity, float Health)[] rows)
     {
-        using EntityDeltaBatch batch = new()
+        using EntityDeltaBatchEvent batch = new()
         {
             ServerTick = tick,
             NetworkIds = rows.Select(static row => row.Id).ToArray(),
@@ -404,21 +404,21 @@ public sealed class RecordedRunTests
 
     private void Act(ulong id, PlayerAct act, ushort itemId, Vector2 aim)
     {
-        using PlayerActed packet = new() { NetworkId = id, Act = act, ItemId = itemId, AimX = aim.X, AimY = aim.Y };
+        using PlayerActedEvent packet = new() { NetworkId = id, Act = act, ItemId = itemId, AimX = aim.X, AimY = aim.Y };
         _features.Take(packet);
         this.Seen($"act {id} {act} {itemId}");
     }
 
     private void Cast(ulong id, byte slot, Vector2 aim, byte rank)
     {
-        using SkillCastBroadcast cast = new() { CasterNetworkId = id, AbilitySlot = slot, AimX = aim.X, AimY = aim.Y, SkillRank = rank };
+        using SkillCastEvent cast = new() { CasterNetworkId = id, AbilitySlot = slot, AimX = aim.X, AimY = aim.Y, SkillRank = rank };
         _features.Take(cast);
         this.Seen($"cast {id} {slot}");
     }
 
     private void Phase(ulong id, AttackPhase phase, AttackKind kind, float progress)
     {
-        using EntityAttackPhase packet = new()
+        using EntityAttackPhaseEvent packet = new()
         {
             NetworkId = id,
             Phase = phase,
@@ -440,7 +440,7 @@ public sealed class RecordedRunTests
 
     private void Blow(ulong attacker, ulong defender, float damage, float remaining, bool killed = false, bool critical = false, ushort status = 0, byte level = 0)
     {
-        using CombatHit hit = new()
+        using CombatHitEvent hit = new()
         {
             AttackerNetworkId = attacker,
             DefenderNetworkId = defender,

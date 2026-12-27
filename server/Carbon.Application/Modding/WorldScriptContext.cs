@@ -70,7 +70,7 @@ public sealed class WorldScriptContext : IScriptContext
 
         if (playerConnectionId != 0UL && _outboundSink is not null)
         {
-            _outboundSink.SendCommandFeedback(
+            _outboundSink.SendCommandFeedbackEvent(
                 playerConnectionId,
                 CommandFeedbackCode.ModScriptMessage,
                 isError: false,

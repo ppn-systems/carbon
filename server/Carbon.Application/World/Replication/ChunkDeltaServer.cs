@@ -68,7 +68,7 @@ internal sealed class ChunkDeltaServer : IWorldChunkService
     }
 
     /// <inheritdoc/>
-    public bool TryPopulateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, MapChunkDelta target, bool isEndOfStream = true, ChunkDeltaColumns? columns = null)
+    public bool TryPopulateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, FetchMapChunkReply target, bool isEndOfStream = true, ChunkDeltaColumns? columns = null)
     {
         ArgumentNullException.ThrowIfNull(target);
 

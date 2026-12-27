@@ -8,7 +8,7 @@ using Nalix.Codec.Pooling;
 
 namespace Carbon.Host.Networking.Sinks;
 
-/// <summary>The one writer of <see cref="CommandFeedback"/>: pushed feedback and the answer to a request.</summary>
+/// <summary>The one writer of <see cref="CommandFeedbackEvent"/>: pushed feedback and the answer to a request.</summary>
 internal static class CommandFeedbackPackets
 {
     public static async ValueTask SendAsync(
@@ -20,8 +20,8 @@ internal static class CommandFeedbackPackets
         ulong serverTick,
         ushort sequenceId = 0)
     {
-        using PacketScope<CommandFeedback> lease = PacketFactory<CommandFeedback>.Acquire();
-        CommandFeedback pkt = lease.Value;
+        using PacketScope<CommandFeedbackEvent> lease = PacketFactory<CommandFeedbackEvent>.Acquire();
+        CommandFeedbackEvent pkt = lease.Value;
         pkt.Code = code;
         pkt.IsError = isError;
         pkt.Args = args;
@@ -29,7 +29,7 @@ internal static class CommandFeedbackPackets
         pkt.SequenceId = sequenceId;
         try
         {
-            await sender.SendAsync(connection, pkt, nameof(CommandFeedback)).ConfigureAwait(false);
+            await sender.SendAsync(connection, pkt, nameof(CommandFeedbackEvent)).ConfigureAwait(false);
         }
         finally
         {

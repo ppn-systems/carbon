@@ -87,7 +87,7 @@ public sealed class StructureQuadRecordTests
         ["tile door"] = "4124 776FA8EE8C7B264C",
         ["tile open door"] = "3796 E48448994EC7F636",
         ["tile floor"] = "2028 1F0BC1CF9841F787",
-        ["tile pillar"] = "3264 5CC47E7FB61D5575",
+        ["tile pillar"] = "3180 2BBEF279BC89EDED",
         ["tile station"] = "3148 64BC9917608D8277",
         ["tile furniture"] = "3148 9239BC40EBEA8BAC",
         ["tile rug"] = "3068 2A13E10F10D663D6",

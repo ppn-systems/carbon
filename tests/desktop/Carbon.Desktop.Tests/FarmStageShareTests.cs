@@ -92,7 +92,7 @@ public sealed class FarmStageShareTests
 
     private static void Push(FarmPlotStore store, int grown, int water, double now)
     {
-        using FarmPlotSync packet = new()
+        using FarmPlotsChangedEvent packet = new()
         {
             TileXs = [1],
             TileYs = [2],

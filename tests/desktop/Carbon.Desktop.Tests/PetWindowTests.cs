@@ -19,7 +19,7 @@ public sealed class PetWindowTests
     {
         PetSession session = new(Outbox.Offline);
 
-        using PetStatus status = new()
+        using PetsChangedEvent status = new()
         {
             Result = PetResult.Tamed,
             Presence = PetPresence.Following,

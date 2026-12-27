@@ -6,7 +6,7 @@ namespace Carbon.Desktop.Abstractions.World;
 
 /// <summary>
 /// Forge level and packed <c>EnchantGlow</c> of each worn armour piece of an actor, as replicated by
-/// <c>EntitySpawn</c> and <c>EntityEquipmentChanged</c> (ADR-055). All zeros means no effect.
+/// <c>EntityEnteredViewEvent</c> and <c>EntityEquipmentChangedEvent</c> (ADR-055). All zeros means no effect.
 /// </summary>
 public readonly record struct ArmorVfx(
     byte HeadLevel = 0,

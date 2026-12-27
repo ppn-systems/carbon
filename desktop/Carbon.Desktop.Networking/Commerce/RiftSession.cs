@@ -16,7 +16,7 @@ using Nalix.SDK.Transport.Extensions;
 namespace Carbon.Desktop.Networking.Commerce;
 
 /// <summary>
-/// The client side of party rifts (ADR-106): sends commands and follows the server's <see cref="RiftStatus"/>, both
+/// The client side of party rifts (ADR-106): sends commands and follows the server's <see cref="RiftChangedEvent"/>, both
 /// replies and pushes.
 /// </summary>
 /// <param name="tcp">The reliable session, or <see langword="null"/> while offline.</param>
@@ -62,7 +62,7 @@ internal sealed class RiftSession(Func<TcpSession?> tcp) : SessionFeature, IRift
     }
 
     /// <summary>Follows one reply or push.</summary>
-    public void OnStatus(RiftStatus packet)
+    public void OnStatus(RiftChangedEvent packet)
     {
         ArgumentNullException.ThrowIfNull(packet);
         lock (_gate)
@@ -72,7 +72,7 @@ internal sealed class RiftSession(Func<TcpSession?> tcp) : SessionFeature, IRift
     }
 
     /// <summary>The state after <paramref name="packet"/>.</summary>
-    internal static RiftView Apply(in RiftView view, RiftStatus packet)
+    internal static RiftView Apply(in RiftView view, RiftChangedEvent packet)
     {
         if (packet.IsReply)
         {
@@ -181,5 +181,5 @@ internal sealed class RiftSession(Func<TcpSession?> tcp) : SessionFeature, IRift
     }
 
     /// <inheritdoc/>
-    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<RiftStatus>(this.OnStatus));
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<RiftChangedEvent>(this.OnStatus));
 }

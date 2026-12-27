@@ -14,10 +14,10 @@ public sealed class NearbyStoragePacketTests
     [Fact]
     public void Requests_RoundTrip()
     {
-        using QuickStackRequest stack = new() { ExcludedSlots = 0x8000_0000_0000_0401UL };
-        using QuickStackRequest stackCopy = QuickStackRequest.Deserialize(stack.Serialize());
-        using StorageWatchRequest watch = new() { Purpose = StorageWatchPurpose.Building };
-        using StorageWatchRequest watchCopy = StorageWatchRequest.Deserialize(watch.Serialize());
+        using QuickStackItems stack = new() { ExcludedSlots = 0x8000_0000_0000_0401UL };
+        using QuickStackItems stackCopy = QuickStackItems.Deserialize(stack.Serialize());
+        using WatchStorage watch = new() { Purpose = StorageWatchPurpose.Building };
+        using WatchStorage watchCopy = WatchStorage.Deserialize(watch.Serialize());
 
         stackCopy.ExcludedSlots.Should().Be(0x8000_0000_0000_0401UL);
         watchCopy.Purpose.Should().Be(StorageWatchPurpose.Building);
@@ -26,12 +26,12 @@ public sealed class NearbyStoragePacketTests
     [Fact]
     public void Replies_RoundTrip_PopulatedAndEmpty()
     {
-        using NearbyStorage totals = new() { ItemIds = [21, 504], Totals = [40, 100_000] };
-        using NearbyStorage totalsCopy = NearbyStorage.Deserialize(totals.Serialize());
-        using NearbyStorage none = new();
-        using NearbyStorage noneCopy = NearbyStorage.Deserialize(none.Serialize());
-        using QuickStackResult moved = new() { Moved = 1234 };
-        using QuickStackResult movedCopy = QuickStackResult.Deserialize(moved.Serialize());
+        using NearbyStorageChangedEvent totals = new() { ItemIds = [21, 504], Totals = [40, 100_000] };
+        using NearbyStorageChangedEvent totalsCopy = NearbyStorageChangedEvent.Deserialize(totals.Serialize());
+        using NearbyStorageChangedEvent none = new();
+        using NearbyStorageChangedEvent noneCopy = NearbyStorageChangedEvent.Deserialize(none.Serialize());
+        using QuickStackItemsReply moved = new() { Moved = 1234 };
+        using QuickStackItemsReply movedCopy = QuickStackItemsReply.Deserialize(moved.Serialize());
 
         totalsCopy.ItemIds.Should().Equal([21, 504]);
         totalsCopy.Totals.Should().Equal([40, 100_000]);

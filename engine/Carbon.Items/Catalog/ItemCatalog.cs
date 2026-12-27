@@ -49,7 +49,7 @@ public sealed class ItemCatalog : IStackSizeProvider
 
     /// <summary>
     /// Largest item id the wire can carry: packets hold item ids as <see cref="ushort"/> (for example
-    /// <c>InventorySlotChanged.ItemId</c>, equipment looks and ground-loot archetypes), while the engine keeps
+    /// <c>InventorySlotChangedEvent.ItemId</c>, equipment looks and ground-loot archetypes), while the engine keeps
     /// <see cref="uint"/>. Rejecting larger ids at load keeps every engine-to-wire conversion lossless (audit DOM-7).
     /// </summary>
     public const uint MaxWireItemId = ushort.MaxValue;

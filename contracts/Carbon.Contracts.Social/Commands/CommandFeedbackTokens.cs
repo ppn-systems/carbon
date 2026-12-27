@@ -5,7 +5,7 @@ using Carbon.Contracts.Social.Commands.S2C;
 namespace Carbon.Contracts.Social.Commands;
 
 /// <summary>
-/// Single source of truth for language-neutral argument tokens exchanged in <see cref="CommandFeedback"/>
+/// Single source of truth for language-neutral argument tokens exchanged in <see cref="CommandFeedbackEvent"/>
 /// and matched by client formatting/suggestions (ADR-065).
 /// </summary>
 public static class CommandFeedbackTokens

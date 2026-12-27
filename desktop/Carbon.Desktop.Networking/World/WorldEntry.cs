@@ -63,7 +63,7 @@ internal sealed class WorldEntry(
         // Wallet and needs are pushed again on entry, possibly before the reply.
         _partings.Part(new Departure(Partings.Return));
 
-        using CharacterEnterWorld enter =
+        using SelectCharacterReply enter =
             await WorldQuestion.AskAsync(tcp, _arrival.Hero, look: null, reqOpts, ct).ConfigureAwait(false);
         if (enter.Status != OpStatus.Ok)
         {
@@ -138,7 +138,7 @@ internal sealed class WorldEntry(
         // Before the question: what the server pushes on entry may come before its reply.
         _partings.Part(new Departure(Partings.Entry));
 
-        using CharacterEnterWorld enter =
+        using SelectCharacterReply enter =
             await WorldQuestion.AskAsync(tcp, characterId, look, reqOpts.WithTimeout(AnswerTimeoutMs), answered).ConfigureAwait(false);
         if (enter.Status != OpStatus.Ok)
         {

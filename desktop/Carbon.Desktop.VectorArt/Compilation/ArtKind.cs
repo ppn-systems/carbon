@@ -12,4 +12,5 @@ internal enum ArtKind : byte
     Biome,
     Structure,
     Build,
+    House,
 }

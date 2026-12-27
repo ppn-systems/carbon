@@ -35,7 +35,7 @@ public sealed class EnhancementPacketTests
     [Fact]
     public void EnhancementResultAndAnnouncement_RoundTrip_KeepEveryField()
     {
-        using EnhancementResult result = new()
+        using UpgradeInventoryItemReply result = new()
         {
             Status = OpStatus.Ok,
             ItemId = 183,
@@ -43,15 +43,15 @@ public sealed class EnhancementPacketTests
             NewLevel = 0,
             ProtectionConsumed = false,
         };
-        using EnhancementResult copy = EnhancementResult.Deserialize(result.Serialize());
+        using UpgradeInventoryItemReply copy = UpgradeInventoryItemReply.Deserialize(result.Serialize());
         Assert.Equal(OpStatus.Ok, copy.Status);
         Assert.Equal((ushort)183, copy.ItemId);
         Assert.Equal(EnhancementOutcome.Destroyed, copy.Outcome);
         Assert.Equal((byte)0, copy.NewLevel);
         Assert.False(copy.ProtectionConsumed);
 
-        using EnhancementAnnouncement notice = new() { PlayerName = "Smith", ItemId = 31, Outcome = EnhancementOutcome.Success, Level = 8 };
-        using EnhancementAnnouncement noticeCopy = EnhancementAnnouncement.Deserialize(notice.Serialize());
+        using EnhancementAnnouncedEvent notice = new() { PlayerName = "Smith", ItemId = 31, Outcome = EnhancementOutcome.Success, Level = 8 };
+        using EnhancementAnnouncedEvent noticeCopy = EnhancementAnnouncedEvent.Deserialize(notice.Serialize());
         Assert.Equal("Smith", noticeCopy.PlayerName);
         Assert.Equal((ushort)31, noticeCopy.ItemId);
         Assert.Equal(EnhancementOutcome.Success, noticeCopy.Outcome);

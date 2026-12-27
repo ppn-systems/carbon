@@ -138,14 +138,14 @@ public sealed class LostBatchTests
     {
         public bool Lost { get; set; }
 
-        public override void SendEntitySpawn(ulong connectionId, in EntitySpawnSnapshot spawn)
+        public override void SendEntityEnteredViewEvent(ulong connectionId, in EntitySpawnSnapshot spawn)
         {
-            using EntitySpawn packet = new();
+            using EntityEnteredViewEvent packet = new();
             EntityPackets.Fill(packet, in spawn);
-            client.OnEntitySpawn(packet);
+            client.OnEntityEnteredViewEvent(packet);
         }
 
-        public override void SendEntityDeltaBatch(ulong connectionId, ulong serverTick, uint lastProcessedClientTick, float selfX, float selfY, ReadOnlySpan<EntityDeltaEntry> entries)
+        public override void SendEntityDeltaBatchEvent(ulong connectionId, ulong serverTick, uint lastProcessedClientTick, float selfX, float selfY, ReadOnlySpan<EntityDeltaEntry> entries)
         {
             if (this.Lost)
             {
@@ -154,10 +154,10 @@ public sealed class LostBatchTests
 
             DeltaColumns columns = new();
             columns.CopyFrom(entries);
-            using EntityDeltaBatch packet = new();
+            using EntityDeltaBatchEvent packet = new();
             DeltaHead head = new(serverTick, lastProcessedClientTick, selfX, selfY);
             EntityDeltaPacket.Populate(packet, in head, columns);
-            client.OnEntityDeltaBatch(packet);
+            client.OnEntityDeltaBatchEvent(packet);
         }
     }
 }

@@ -1,0 +1,36 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Nalix.Abstractions.Networking.Packets;
+using Nalix.Abstractions.Serialization;
+using Nalix.Codec.DataFrames;
+
+namespace Carbon.Contracts.Items.Forge.S2C;
+
+/// <summary>
+/// World-wide push (ADR-024) sent to every player in the world when someone reaches a high enhancement level or
+/// destroys an item at the forge (thresholds in <c>enhancement.json</c> <c>announce</c>).
+/// </summary>
+[Packet]
+[GenerateFormatter]
+[SerializePackable(SerializeLayout.Explicit)]
+public sealed partial class EnhancementAnnouncedEvent : PacketBase<EnhancementAnnouncedEvent>, IPacketStaticOpcode
+{
+    /// <inheritdoc/>
+    public static ushort StaticOpCode => ItemOpCode.EnhancementAnnouncedEvent;
+
+    /// <summary>Character name of the player who forged.</summary>
+    [SerializeOrder(0)]
+    public string PlayerName { get; set; } = string.Empty;
+
+    /// <summary>Item id that was enhanced or destroyed.</summary>
+    [SerializeOrder(1)]
+    public ushort ItemId { get; set; }
+
+    /// <summary><see cref="EnhancementOutcome.Success"/> or <see cref="EnhancementOutcome.Destroyed"/>.</summary>
+    [SerializeOrder(2)]
+    public EnhancementOutcome Outcome { get; set; }
+
+    /// <summary>Level reached (success) or the level the item had when it broke (destroyed).</summary>
+    [SerializeOrder(3)]
+    public byte Level { get; set; }
+}

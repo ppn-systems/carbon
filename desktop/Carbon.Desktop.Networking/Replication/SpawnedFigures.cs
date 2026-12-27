@@ -24,7 +24,7 @@ internal sealed class SpawnedFigures
     }
 
     /// <summary>Gets the figure of one spawn.</summary>
-    public RemoteEntityState From(EntitySpawn pkt)
+    public RemoteEntityState From(EntityEnteredViewEvent pkt)
     {
         string? npcName = pkt.Kind == EntityKind.Npc ? _npcs.Current.GetSpec(pkt.ArchetypeId).Name : null;
         return RemoteEntityState.FromSpawn(pkt, _names.Resolve(pkt.Kind, pkt.ArchetypeId, pkt.LootCurrency, npcName));

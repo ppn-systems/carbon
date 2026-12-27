@@ -61,7 +61,7 @@ public sealed class ChestLiveTests
             HudNotice tooFar = HudNotice.Warning(GameText.Get("refusal.out_of_range"));
             await live.UntilAsync(() => bob.Notices.Contains(tooFar), "a chest out of reach is refused").ConfigureAwait(true);
 
-            live.ShouldHaveSent(typeof(ChestOpenRequest), typeof(ChestTransferRequest), typeof(QuickStackRequest));
+            live.ShouldHaveSent(typeof(OpenChest), typeof(TransferChestItem), typeof(QuickStackItems));
         }
     }
 }

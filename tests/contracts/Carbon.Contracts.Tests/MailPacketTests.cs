@@ -13,9 +13,9 @@ public sealed class MailPacketTests
     [Fact]
     public void QuerySendAndCommand_RoundTrip_KeepEveryField()
     {
-        using MailQuery query = new() { Open = true, Page = 6 };
-        using MailQuery queried = MailQuery.Deserialize(query.Serialize());
-        using MailSend send = new()
+        using ListMail query = new() { Open = true, Page = 6 };
+        using ListMail queried = ListMail.Deserialize(query.Serialize());
+        using SendMail send = new()
         {
             Recipient = "Bình",
             Text = "Gửi bạn",
@@ -24,7 +24,7 @@ public sealed class MailPacketTests
             ItemIds = [9, 1234],
             Quantities = [1, 99],
         };
-        using MailSend sent = MailSend.Deserialize(send.Serialize());
+        using SendMail sent = SendMail.Deserialize(send.Serialize());
         using MailCommand command = new() { Action = MailRequestKind.Claim, Id = ulong.MaxValue / 3 };
         using MailCommand commanded = MailCommand.Deserialize(command.Serialize());
 
@@ -39,7 +39,7 @@ public sealed class MailPacketTests
     [Fact]
     public void PageAndNotice_RoundTrip_KeepEveryColumn()
     {
-        using MailPage page = new()
+        using ListMailReply page = new()
         {
             Page = 3,
             Total = 49,
@@ -63,9 +63,9 @@ public sealed class MailPacketTests
             EnchantCounts = [2],
             Sockets = [0x0401],
         };
-        using MailPage copy = MailPage.Deserialize(page.Serialize());
-        using MailNotice notice = new() { Request = MailRequestKind.Send, Result = MailResultCode.InboxFull, Id = 7UL, Unread = 4 };
-        using MailNotice noticed = MailNotice.Deserialize(notice.Serialize());
+        using ListMailReply copy = ListMailReply.Deserialize(page.Serialize());
+        using MailNoticeEvent notice = new() { Request = MailRequestKind.Send, Result = MailResultCode.InboxFull, Id = 7UL, Unread = 4 };
+        using MailNoticeEvent noticed = MailNoticeEvent.Deserialize(notice.Serialize());
 
         Assert.Equal(
             (page.Page, page.Total, page.Unread, page.Postage, page.PostagePerItem, page.GoldPercent, page.MaxGold),

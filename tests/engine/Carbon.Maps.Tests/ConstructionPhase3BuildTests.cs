@@ -124,7 +124,7 @@ public sealed class ConstructionPhase3BuildTests
         serverWorld.Buildings.Roofs.IsRoofedAt(2, 2).Should().BeFalse();
 
         serverWorld.TryGetDelta(0, 0, out ChunkDelta? serverDelta).Should().BeTrue();
-        MapChunkDelta wire = SentChunk.Of(serverDelta!);
+        FetchMapChunkReply wire = SentChunk.Of(serverDelta!);
         wire.NoRoofIndices.Length.Should().Be(1);
 
         ChunkWorld2D clientWorld = new(gen);
