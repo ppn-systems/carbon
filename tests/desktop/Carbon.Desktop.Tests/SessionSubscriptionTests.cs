@@ -103,7 +103,7 @@ public sealed class SessionSubscriptionTests : IAsyncDisposable
         ["AchievementsChangedEvent"] = "AchievementSession",
         ["OwnAuctionsReply"] = "AuctionSession",
         ["ListAuctionsReply"] = "AuctionSession",
-        ["AuctionReply"] = "AuctionSession",
+        ["AuctionOutcomeReply"] = "AuctionSession",
         ["BlockedListChangedEvent"] = "SocialSession",
         ["BountyBoardReply"] = "BountySession",
         ["ChatMessageEvent"] = "ChatSession",
