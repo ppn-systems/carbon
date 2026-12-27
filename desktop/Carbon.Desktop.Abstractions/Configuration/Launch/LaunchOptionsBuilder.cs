@@ -108,6 +108,7 @@ internal static class LaunchOptionsBuilder
             },
             RepairPreview = words.Text("CARBON_REPAIR_PREVIEW"),
             ForgePreview = words.Text("CARBON_FORGE_PREVIEW"),
+            ForgeSeries = words.Text("CARBON_FORGE_SERIES"),
             EnchantPreview = words.Text("CARBON_ENCHANT_PREVIEW"),
             UiPreview = words.Text("CARBON_UI_PREVIEW"),
             CaptureModal = words.Word("CARBON_CAPTURE_MODAL") ?? string.Empty,
