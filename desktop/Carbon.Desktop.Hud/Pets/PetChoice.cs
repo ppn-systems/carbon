@@ -16,12 +16,14 @@ namespace Carbon.Desktop.Hud.Pets;
 /// <param name="time">The clock the release question runs on.</param>
 internal sealed class PetChoice(TimeProvider time)
 {
-    private readonly AskFirst<int> _release = new(LeaveConfirm.MaxSeconds);
+    // The question is about one pet: its place, how many stand in the stable and its species there.
+    private readonly AskFirst<(int Slot, int Count, ushort Species)> _release = new(LeaveConfirm.MaxSeconds);
+    private (int Slot, int Count, ushort Species) _chosen;
 
     public int Selected { get; private set; }
 
     /// <summary>Gets whether the next press on release lets the chosen pet go.</summary>
-    public bool IsReleaseArmed => _release.IsAsking(this.Now) && _release.WasAskedAbout(this.Selected);
+    public bool IsReleaseArmed => _release.IsAsking(this.Now) && _release.WasAskedAbout(_chosen);
 
     private double Now => time.GetElapsedTime(0).TotalSeconds;
 
@@ -32,8 +34,17 @@ internal sealed class PetChoice(TimeProvider time)
         _release.Reset();
     }
 
-    /// <summary>Keeps the choice on a pet that is there.</summary>
-    public void Follow(PetView pets) => this.Selected = Math.Clamp(this.Selected, 0, Math.Max(0, pets.Slots.Count - 1));
+    /// <summary>Keeps the choice on a pet that is there, and takes the question back when another one stands there.</summary>
+    public void Follow(PetView pets)
+    {
+        this.Selected = Math.Clamp(this.Selected, 0, Math.Max(0, pets.Slots.Count - 1));
+        ushort species = this.Selected < pets.Slots.Count ? pets.Slots[this.Selected].Species : (ushort)0;
+        _chosen = (this.Selected, pets.Slots.Count, species);
+        if (!_release.WasAskedAbout(_chosen))
+        {
+            _release.Reset();
+        }
+    }
 
     public static ItemSlot Held(IWorldReadModel world)
     {
@@ -46,6 +57,7 @@ internal sealed class PetChoice(TimeProvider time)
     public void Press(PetTarget target, int index, IWorldReadModel world)
     {
         PetView pets = world.Pets.View;
+        this.Follow(pets);
         if (target == PetTarget.Cell && index < pets.Slots.Count)
         {
             this.Selected = index;
@@ -69,7 +81,7 @@ internal sealed class PetChoice(TimeProvider time)
             _release.Reset();
             _ = world.Pets.TrySend(PetAction.Feed, slot, world.SelectedHotbarSlot);
         }
-        else if (target == PetTarget.Release && _release.Press(this.Selected, this.Now))
+        else if (target == PetTarget.Release && _release.Press(_chosen, this.Now))
         {
             _ = world.Pets.TrySend(PetAction.Release, slot, 0);
         }

@@ -22,4 +22,8 @@ public readonly record struct PetSlotView(
     uint ExperienceToNext,
     int Fullness,
     int Health,
-    DateTimeOffset? KnockedOutUntil);
+    DateTimeOffset? KnockedOutUntil)
+{
+    /// <summary>Gets whether the pet has nothing left to eat: it follows but does not fight.</summary>
+    public bool IsHungry => this.Fullness <= 0;
+}

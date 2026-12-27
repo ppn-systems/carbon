@@ -71,7 +71,7 @@ internal static class PetCells
             RectangleF cell = layout.Cell(i);
             float width = f.Font.MeasureString(words.CellLevels[i], TextLayoutOptions.Default, UiMetrics.CaptionScale).Width;
             Text(in f, words.CellLevels[i], new Vector2(MathF.Round(cell.Right - 6f - width), cell.Bottom - 20f), cell.Width, UiPalette.TextWarm);
-            if (pets.Slots[i] is { KnockedOutUntil: null, Fullness: <= 0 })
+            if (pets.Slots[i] is { KnockedOutUntil: null, IsHungry: true })
             {
                 Text(in f, "!", new Vector2(Trouble(in cell).Center.X - 2f, cell.Y + 6f), 12f, UiPalette.TextWarm);
             }
@@ -97,7 +97,7 @@ internal static class PetCells
         {
             Sign(in f, in trouble, UiPixelGlyph.Cross, UiPalette.HpFill);
         }
-        else if (pet.Fullness <= 0)
+        else if (pet.IsHungry)
         {
             f.Skin.DrawFill(f.SpriteBatch, in trouble, s_chip);
         }

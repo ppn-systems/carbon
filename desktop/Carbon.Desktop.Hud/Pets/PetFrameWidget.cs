@@ -96,7 +96,7 @@ internal sealed class PetFrameWidget
             ? GameText.Get("pets.state.knocked_out")
             : pets.Presence == PetPresence.Hidden
                 ? GameText.Get("pets.state.hidden")
-                : pet.Fullness == 0 ? GameText.Get("pets.state.hungry") : GameText.Get("pets.state.following");
+                : pet.IsHungry ? GameText.Get("pets.state.hungry") : GameText.Get("pets.state.following");
         UiText.DrawTruncatedOutlinedString(spriteBatch, font, state, new Vector2(r.X + 58f, r.Y + 22f), r.Width - 90f, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
     }
 

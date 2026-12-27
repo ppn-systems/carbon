@@ -40,7 +40,7 @@ internal sealed class PetDetail
 
         RectangleF primary = layout.Primary;
         UiButton.Draw(
-            f.SpriteBatch, f.Skin, in primary, selected == pets.ActiveSlot ? UiButtonKind.Secondary : UiButtonKind.Primary,
+            f.SpriteBatch, f.Skin, in primary, UiButtonKind.Primary,
             UiButton.Resolve(in primary, f.Mouse, pointerDown));
         RectangleF cell = layout.FeedCell;
         ItemCell.Draw(f.SpriteBatch, f.Skin, in cell, in _held);

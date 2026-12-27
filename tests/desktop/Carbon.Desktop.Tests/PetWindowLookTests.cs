@@ -114,12 +114,31 @@ public sealed class PetWindowLookTests : IDisposable
     [Fact]
     public void AWindowOpenedLater_TellsNothingAgain()
     {
-        PetMoments moments = new();
+        this.Window.Moments.Follow(View(1U, PetResult.None, s_pet), 0f);
+        this.Window.Open(_session);
 
-        moments.Follow(View(5U, PetResult.Fed, s_pet), 0f);
+        this.Window.Moments.Follow(View(2U, PetResult.Fed, s_pet with { Fullness = 80 }), 1f);
 
-        moments.Result.Should().Be(PetResult.None);
+        this.Window.Moments.Result.Should().Be(PetResult.None);
     }
+
+    [Theory]
+    [InlineData(1, 101)]
+    [InlineData(2, 103)]
+    public void TheQuestionAboutLettingGo_IsTakenBack_WhenAnotherPetStandsThere(int count, int species)
+    {
+        this.Press(Layout.Release.Center);
+        this.Window.FocusPage.Should().Be(1, "the question stands");
+
+        _pets.View.Returns(View(2U, PetResult.Released, [.. Enumerable.Repeat(s_pet with { Species = (ushort)species }, count)]));
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        this.Press(Layout.Release.Center);
+
+        _pets.DidNotReceiveWithAnyArgs().TrySend(default, default, default);
+    }
+
+    private void Press(System.Numerics.Vector2 at) =>
+        _ = this.Window.HandlePointer(_session, new HudWindowInput(at, Width, Height, LeftPressed: true));
 
     [Fact]
     public void APetIsLarger_FromTheLevelsTheWorldDrawsItLargerFrom()

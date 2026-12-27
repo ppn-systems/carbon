@@ -24,6 +24,9 @@ public sealed class PetsWindow : HudWindow
         _widget = new PetModalWidget(surface, time);
     }
 
+    /// <summary>Gets the moment the window is showing.</summary>
+    internal PetMoments Moments => _widget.Moments;
+
     internal override bool TakesPointerOnly => true;
 
     internal override int FocusPage => _choice.IsReleaseArmed ? 1 : 0;

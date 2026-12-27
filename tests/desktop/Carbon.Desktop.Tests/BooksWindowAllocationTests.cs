@@ -240,6 +240,29 @@ public sealed class BooksWindowAllocationTests : IDisposable
         HudWindowFrame later = frame with { AnimTime = frame.AnimTime + (PetMoments.FedSeconds * 0.5f) };
         this.Allocated(() => widget.Render(in later, choice, pointerDown: false)).Should().Be(0L);
         widget.Moments.Result.Should().Be(PetResult.Fed);
+
+        // A level: its ring is drawn only then.
+        status.Result = PetResult.LevelUp;
+        status.Levels = "\u0002\u000c"u8.ToArray();
+        this._world.Parts.Services.Pets.OnStatus(status);
+        widget.Render(in frame, choice, pointerDown: false);
+        widget.Moments.Result.Should().Be(PetResult.LevelUp);
+        HudWindowFrame ringing = frame with { AnimTime = frame.AnimTime + (PetMoments.LevelSeconds * 0.5f) };
+        this.Allocated(() => widget.Render(in ringing, choice, pointerDown: false)).Should().Be(0L);
+        widget.Moments.Result.Should().Be(PetResult.LevelUp);
+    }
+
+    [Fact]
+    public void Pets_WithAnEmptyStable_AllocatesNothing()
+    {
+        using PetStatus status = new() { Presence = PetPresence.None, ActiveSlot = byte.MaxValue };
+        this._world.Parts.Services.Pets.OnStatus(status);
+        PetModalWidget widget = new(new HudSurface(new HudUiState(), PlayerFiles.InMemory(), null!), new ManualClock());
+        PetChoice choice = new(new ManualClock());
+        choice.Open(_world.Pets.View);
+        HudWindowFrame frame = this.Frame(Vector2.Zero);
+
+        this.Allocated(() => widget.Render(in frame, choice, pointerDown: false)).Should().Be(0L);
     }
 
     [Theory]

@@ -42,12 +42,18 @@ internal sealed class PetWords
     {
         if (_wrapped != (text, width))
         {
-            _wrapped = (text, width);
-            _rows.Clear();
-            _ = ChatTextWrapper.Wrap(text, width, span => font.MeasureString(span, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width, _rows);
+            this.Wrap(text, font, width);
         }
 
         return _rows;
+    }
+
+    // Apart from Rows: the closure over the font would otherwise be made on every call, also when nothing is broken anew.
+    private void Wrap(string text, BitmapFont font, float width)
+    {
+        _wrapped = (text, width);
+        _rows.Clear();
+        _ = ChatTextWrapper.Wrap(text, width, span => font.MeasureString(span, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width, _rows);
     }
 
     public void Read(IWorldReadModel world, PetView pets, int selected)
@@ -85,7 +91,7 @@ internal sealed class PetWords
         this.Gauges[0] = pet.ExperienceToNext == 0U
             ? GameText.Get("pets.experience_top")
             : GameText.Format("pets.experience", new TextArg("have", pet.Experience), new TextArg("need", pet.ExperienceToNext));
-        this.Gauges[1] = GameText.Format(pet.Fullness > 0 ? "pets.fullness" : "pets.hungry", new TextArg("value", pet.Fullness));
+        this.Gauges[1] = GameText.Format(pet.IsHungry ? "pets.hungry" : "pets.fullness", new TextArg("value", pet.Fullness));
         this.Gauges[2] = GameText.Format("pets.health", new TextArg("value", pet.Health));
     }
 }
