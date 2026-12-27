@@ -39,12 +39,16 @@ internal sealed class RequestParts
                 built.Ground.BagReplicator),
             built.Ground.Commands);
         this.SurvivalRequests = new(
-            built.Gate, built.Ground.Players, built.Ground.Simulation, built.Environment.Rest, built.Conflict.Death, built.Ground.Commands);
+            built.Gate, built.Ground.Players, built.Ground.Simulation, built.Environment.Rest,
+            new Death.Respawn(
+                built.Ground.Traits.IsRift, built.Ground.Simulation, built.Conflict.RevivalPrice, built.Ground.Clock, built.Ground.BagReplicator,
+                built.Environment.Revival, built.Hand.Protection),
+            built.Ground.Commands);
         this.BuildingRequests = new(built.Building.Placements, built.Building.Structures, built.Building.DoorRequests, built.Ground.Commands);
         this.BuildRightsRequests = new(built.Gate, built.Ground.Players, built.Creature.Permissions, built.Field.Fields, built.Ground.Commands);
         this.WaystoneRequests = new(built.Gate, built.Field.WaystoneNames, built.Ground.Commands);
         this.CommandExecutor = new(
-            new PlayerCommandGates(built.Conflict.Death, built.Character.BagLocks, built.Ground.Players),
+            new PlayerCommandGates(this.SurvivalRequests, built.Character.BagLocks, built.Ground.Players),
             built.Hand.Acts,
             this.BuildingRequests,
             this.BuildRightsRequests,

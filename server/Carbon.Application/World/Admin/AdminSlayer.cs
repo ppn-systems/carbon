@@ -17,7 +17,7 @@ internal sealed class AdminSlayer(
     WorldSimulation simulation,
     Dictionary<ulong, NpcActorProfile> actors,
     CombatService hits,
-    PlayerDeathService death)
+    PlayerDeath death)
 {
     /// <summary>Removes the monster of <paramref name="netId"/> and forgets its actor.</summary>
     /// <returns>Whether there was a living monster to take.</returns>

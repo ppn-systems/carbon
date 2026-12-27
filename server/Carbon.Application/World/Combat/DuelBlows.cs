@@ -10,10 +10,10 @@ using Carbon.Simulation.ECS;
 namespace Carbon.Application.World.Combat;
 
 /// <summary>Strikes every player of the other side that a blow reaches. Called only under the world lock.</summary>
-internal sealed class DuelBlows(StrikeTargets targets, BoutService bouts)
+internal sealed class DuelBlows(StrikeTargets targets, BoutStrike strike)
 {
     private readonly StrikeTargets _targets = targets ?? throw new ArgumentNullException(nameof(targets));
-    private readonly BoutService _bouts = bouts ?? throw new ArgumentNullException(nameof(bouts));
+    private readonly BoutStrike _strike = strike ?? throw new ArgumentNullException(nameof(strike));
     private readonly Entity[] _struck = new Entity[32];
 
     /// <summary>Returns those who were hurt, in a buffer that holds until the next blow.</summary>
@@ -39,7 +39,7 @@ internal sealed class DuelBlows(StrikeTargets targets, BoutService bouts)
             PlayerState opponent = bout.OpponentAt(i);
             Entity entity = opponent.Entity;
             if (_targets.IsReached(state, opponent, origin, radius, inArc) &&
-                _bouts.StrikeOpponentLocked(state, opponent, origin, aimDir, damage, isCritical, knockbackSpeed, weaponStrike, kind))
+                _strike.StrikeOpponentLocked(state, opponent, origin, aimDir, damage, isCritical, knockbackSpeed, weaponStrike, kind))
             {
                 _struck[struck++] = entity;
             }
