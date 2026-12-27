@@ -130,7 +130,7 @@ internal sealed class LifecycleScene(TranscriptSink text, ManualClock clock)
         folder.Edit("status_effects.json", "\"moveSpeedMultiplier\": 0.6", "\"moveSpeedMultiplier\": 0.5");
         folder.Edit("stamina.json", "\"sprintDrainPerSecond\": 12", "\"sprintDrainPerSecond\": 13");
         folder.Edit("water.json", "\"maxSeconds\": 30", "\"maxSeconds\": 45");
-        folder.Edit("props.json", "\"respawnSeconds\": 45", "\"respawnSeconds\": 60");
+        folder.Edit("props.json", "\"unseenWithinTiles\": 64", "\"unseenWithinTiles\": 80");
         folder.Edit("races.json", "\"race.human\"", "\"race.human_reloaded\"");
         folder.Edit("skills.json", "\"baseManaCost\": 12", "\"baseManaCost\": 13");
         ConfigReloadOutcome outcome = config.Reload().Outcome;

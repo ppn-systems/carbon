@@ -34,8 +34,8 @@ public sealed class PropRegrowth
     /// Restores destroyed props whose respawn tick has been reached and grows due trees one stage (ADR-040 D1: stump,
     /// sapling, young, mature), optionally collecting each changed prop for replication. A prop never comes back or grows
     /// inside a structure, on a construction site, or on a tile <paramref name="isTileBlocked"/> reports (e.g. a player
-    /// stands there). A tree also waits while <paramref name="isTileWatched"/> reports a player nearby, so a stage never
-    /// changes in front of them. A prop that waits tries again after the rules' blocked retry delay. Allocation-free once
+    /// stands there). A prop also waits while <paramref name="isTileWatched"/> reports a player within the radius the rules
+    /// give it (<see cref="PropRegrowthRules.WatchedWithinTiles"/>), so nothing grows in front of them. A prop that waits tries again after the rules' blocked retry delay. Allocation-free once
     /// the destination has capacity: a resident chunk is changed in place, and a chunk that is not resident applies the
     /// delta when it next loads.
     /// </summary>
@@ -43,7 +43,7 @@ public sealed class PropRegrowth
     /// <param name="rules">Regrowth rules: stage durations and durabilities, retry delay.</param>
     /// <param name="tickRate">World ticks per second.</param>
     /// <param name="isTileBlocked">Optional check of a world tile (X, Y) the caller knows is occupied.</param>
-    /// <param name="isTileWatched">Optional check of whether a player is close enough to a world tile to see a tree grow.</param>
+    /// <param name="isTileWatched">Optional check of whether a living player is within a radius (tiles) of a world tile (X, Y).</param>
     /// <param name="respawnedProps">Optional destination for the changed props: tile, chunk revision, durability and stage.</param>
     /// <returns>The total number of props respawned or grown.</returns>
     public int ProcessPropRespawns(
@@ -51,7 +51,7 @@ public sealed class PropRegrowth
         PropRegrowthRules rules,
         int tickRate,
         Func<int, int, bool>? isTileBlocked,
-        Func<int, int, bool>? isTileWatched,
+        Func<int, int, int, bool>? isTileWatched,
         List<(int TileX, int TileY, uint Revision, float Durability, TreeGrowthStage Stage)>? respawnedProps)
     {
         ArgumentNullException.ThrowIfNull(rules);
@@ -84,7 +84,7 @@ public sealed class PropRegrowth
         PropRegrowthRules rules,
         int tickRate,
         Func<int, int, bool>? isTileBlocked,
-        Func<int, int, bool>? isTileWatched,
+        Func<int, int, int, bool>? isTileWatched,
         List<(int TileX, int TileY, uint Revision, float Durability, TreeGrowthStage Stage)>? respawnedProps)
     {
         _respawnKeysScratch.Clear();
@@ -132,7 +132,7 @@ public sealed class PropRegrowth
         PropRegrowthRules rules,
         int tickRate,
         Func<int, int, bool>? isTileBlocked,
-        Func<int, int, bool>? isTileWatched,
+        Func<int, int, int, bool>? isTileWatched,
         List<(int TileX, int TileY, uint Revision, float Durability, TreeGrowthStage Stage)>? respawnedProps)
     {
         int lx = key & Chunk2D.SizeMask;
@@ -142,7 +142,7 @@ public sealed class PropRegrowth
         TreeGrowth growth = delta.Props.GrowthAt(key);
         if (_taken.IsTaken(tx, ty) ||
             (isTileBlocked is not null && isTileBlocked(tx, ty)) ||
-            (growth.Stage != TreeGrowthStage.Mature && isTileWatched is not null && isTileWatched(tx, ty)))
+            (isTileWatched is not null && isTileWatched(tx, ty, rules.WatchedWithinTiles(growth.Stage))))
         {
             delta.Props.DeferRespawn(key, retryAt);
             return false;

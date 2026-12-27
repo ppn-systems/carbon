@@ -169,13 +169,13 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
     public void Reload_ChangedProps_SwapsTheRunningRegrowthRules()
     {
         PropRegrowthRules before = _world.PropRegrowth;
-        this.Edit("props.json", json => json.Replace("\"respawnSeconds\": 45", "\"respawnSeconds\": 60", StringComparison.Ordinal));
+        this.Edit("props.json", json => json.Replace("\"unseenWithinTiles\": 64", "\"unseenWithinTiles\": 80", StringComparison.Ordinal));
 
         ConfigReloadOutcome result = _config.Reload().Outcome;
 
         result.Changed.Should().BeEquivalentTo("props");
         _world.PropRegrowth.Should().NotBeSameAs(before);
-        _world.PropRegrowth.SpawnForageRespawnSeconds.Should().Be(60f, "a props.json edit applies without a restart (ADR-040 D4)");
+        _world.PropRegrowth.UnseenWithinTiles.Should().Be(80, "a props.json edit applies without a restart (ADR-040 D4)");
     }
 
     [Fact]

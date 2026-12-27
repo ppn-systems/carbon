@@ -268,7 +268,7 @@ public sealed partial class WorldMessageStreamTests
         {
             const ulong Hero = 51UL;
             CreatureContent creatures = TestCreatures.WithoutWanderers();
-            AuthoritativeWorld world = this.Wild(creatures, RegrowthWorldFixture.Rules(forageSeconds: 4, deferWithinTiles: 3, bushSeconds: 6));
+            AuthoritativeWorld world = this.Wild(creatures, RegrowthWorldFixture.Rules(deferWithinTiles: 3, bushSeconds: 6));
             Action<int> step = this.Stepper(world.StepFixedTick);
             this.Sink.Note("enter", world.TryEnterWorld(Hero, this.Character("Grower", "overworld", world.DefaultSpawnWorldPosition)));
             PlayerState hero = State(world, Hero);

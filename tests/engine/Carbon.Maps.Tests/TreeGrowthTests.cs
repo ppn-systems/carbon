@@ -25,7 +25,7 @@ public sealed class TreeGrowthTests
     private const int TickRate = 10;
 
     private static readonly PropRegrowthRules s_rules = PropRegrowthRules.LoadFromJson(
-        """{ "spawnForage": { "respawnSeconds": 45 }, "blockedRetrySeconds": 5, "regrowSeconds": {}, """ + PropRegrowthTests.TreesJson + "}");
+        """{ "unseenWithinTiles": 64, "blockedRetrySeconds": 5, "regrowSeconds": {}, """ + PropRegrowthTests.TreesJson + "}");
 
     [Fact]
     public void LoadEmbedded_Trees_GrowBackInAboutFortyFiveMinutesAndAreNotInRegrowSeconds()
@@ -55,7 +55,7 @@ public sealed class TreeGrowthTests
     [Fact]
     public void LoadFromJson_TreeInRegrowSeconds_IsRejected()
     {
-        string json = """{ "spawnForage": { "respawnSeconds": 45 }, "blockedRetrySeconds": 5, "regrowSeconds": { "oakTree": 60 }, """ + PropRegrowthTests.TreesJson + "}";
+        string json = """{ "unseenWithinTiles": 64, "blockedRetrySeconds": 5, "regrowSeconds": { "oakTree": 60 }, """ + PropRegrowthTests.TreesJson + "}";
 
         InvalidDataException error = Assert.Throws<InvalidDataException>(() => PropRegrowthRules.LoadFromJson(json));
 
@@ -165,7 +165,7 @@ public sealed class TreeGrowthTests
         (int x, int y, MapProp mature) = FindTree(world);
         FellToStump(world, x, y, mature, atTick: 0UL);
         bool watching = true;
-        bool IsWatched(int tileX, int tileY) => watching;
+        bool IsWatched(int tileX, int tileY, int radius) => watching;
         ulong due = s_rules.Trees.StageTicks(TreeGrowthStage.Stump, TickRate);
         ulong retry = s_rules.BlockedRetryTicks(TickRate);
 
@@ -200,16 +200,18 @@ public sealed class TreeGrowthTests
         ChunkWorld2D world = new(new ProceduralWorldGenerator(Seed));
         (int x, int y, MapProp mature) = FindTree(world);
         List<(int TileX, int TileY, uint Revision, float Durability, TreeGrowthStage Stage)> changed = new(16);
-        static bool Nobody(int tileX, int tileY) => false;
-        Func<int, int, bool> nobody = Nobody;
+        static bool Unblocked(int tileX, int tileY) => false;
+        static bool Unwatched(int tileX, int tileY, int radius) => false;
+        Func<int, int, bool> unblocked = Unblocked;
+        Func<int, int, int, bool> unwatched = Unwatched;
         FellToStump(world, x, y, mature, atTick: 0UL);
         ulong stumpEnd = s_rules.Trees.StageTicks(TreeGrowthStage.Stump, TickRate);
-        Assert.Equal(1, world.PropEdits.Regrowth.ProcessPropRespawns(stumpEnd, s_rules, TickRate, nobody, nobody, changed));
+        Assert.Equal(1, world.PropEdits.Regrowth.ProcessPropRespawns(stumpEnd, s_rules, TickRate, unblocked, unwatched, changed));
 
         ulong saplingEnd = stumpEnd + s_rules.Trees.StageTicks(TreeGrowthStage.Sapling, TickRate);
         changed.Clear();
         AllocationWindow open = AllocationProbe.Start();
-        int grown = world.PropEdits.Regrowth.ProcessPropRespawns(saplingEnd, s_rules, TickRate, nobody, nobody, changed);
+        int grown = world.PropEdits.Regrowth.ProcessPropRespawns(saplingEnd, s_rules, TickRate, unblocked, unwatched, changed);
         AllocationResult window = open.Stop(1);
 
         Assert.Equal(1, grown);

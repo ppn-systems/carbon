@@ -92,7 +92,7 @@ public sealed class ChunkEditRaceTests
     public void TryPlantTree_ChunkRecycledWhileThePlantingWaitsForTheLock_PlantsOnItsCoordinates()
     {
         PropRegrowthRules rules = PropRegrowthRules.LoadFromJson(
-            """{ "spawnForage": { "respawnSeconds": 45 }, "blockedRetrySeconds": 5, "regrowSeconds": {}, """ + PropRegrowthTests.TreesJson + "}");
+            """{ "unseenWithinTiles": 64, "blockedRetrySeconds": 5, "regrowSeconds": {}, """ + PropRegrowthTests.TreesJson + "}");
         (int wx, int wy) = Scout((tile, prop) =>
             prop is null && !tile.IsSolid && tile.Biome is not (BiomeKind.ShallowWater or BiomeKind.DeepOcean) &&
             BiomePropTables.TryGetPlantedTree(tile.Biome, out _));

@@ -25,7 +25,7 @@ public sealed class PlantingTests
     private const int TickRate = 10;
 
     private static readonly PropRegrowthRules s_rules = PropRegrowthRules.LoadFromJson(
-        """{ "spawnForage": { "respawnSeconds": 45 }, "blockedRetrySeconds": 5, "regrowSeconds": {}, """ + PropRegrowthTests.TreesJson + "}");
+        """{ "unseenWithinTiles": 64, "blockedRetrySeconds": 5, "regrowSeconds": {}, """ + PropRegrowthTests.TreesJson + "}");
 
     [Fact]
     public void TryPlantTree_OpenGround_PlantsASaplingThatGrowsIntoTheBiomeTree()
