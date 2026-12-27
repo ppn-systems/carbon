@@ -19,12 +19,10 @@ internal static class ForgeReplies
         ArgumentNullException.ThrowIfNull(report);
         bool ran = status == OpStatus.Ok;
         ReadOnlySpan<RecipeIngredient> materials = ran ? report.Materials : [];
-        ushort[] ids = materials.Length == 0 ? [] : new ushort[materials.Length];
-        ushort[] counts = materials.Length == 0 ? [] : new ushort[materials.Length];
+        SpentMaterialWire[] rows = materials.Length == 0 ? [] : new SpentMaterialWire[materials.Length];
         for (int i = 0; i < materials.Length; i++)
         {
-            ids[i] = (ushort)materials[i].ItemId;
-            counts[i] = (ushort)Math.Min(materials[i].Quantity, ushort.MaxValue);
+            rows[i] = new SpentMaterialWire { ItemId = (ushort)materials[i].ItemId, Quantity = (ushort)Math.Min(materials[i].Quantity, ushort.MaxValue) };
         }
 
         reply.Status = status;
@@ -37,7 +35,6 @@ internal static class ForgeReplies
         reply.GoldSpent = ran ? report.GoldSpent : 0L;
         reply.ScrollsSpent = ran ? (byte)report.ScrollsSpent : (byte)0;
         reply.Stop = ran ? report.Stop : SeriesStop.None;
-        reply.MaterialIds = ids;
-        reply.MaterialCounts = counts;
+        reply.Materials = rows;
     }
 }

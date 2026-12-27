@@ -63,8 +63,7 @@ public sealed class EnhancementPacketTests
             GoldSpent = 5_000_000_000L,
             ScrollsSpent = 4,
             Stop = SeriesStop.Broken,
-            MaterialIds = [12, 19],
-            MaterialCounts = [23, 46],
+            Materials = [new() { ItemId = 12, Quantity = 23 }, new() { ItemId = 19, Quantity = 46 }],
         };
         using UpgradeInventoryItemReply copy = UpgradeInventoryItemReply.Deserialize(result.Serialize());
         Assert.Equal(OpStatus.Ok, copy.Status);
@@ -77,8 +76,7 @@ public sealed class EnhancementPacketTests
         Assert.Equal(5_000_000_000L, copy.GoldSpent);
         Assert.Equal((byte)4, copy.ScrollsSpent);
         Assert.Equal(SeriesStop.Broken, copy.Stop);
-        Assert.Equal([12, 19], copy.MaterialIds);
-        Assert.Equal([23, 46], copy.MaterialCounts);
+        Assert.Equal(result.Materials, copy.Materials);
 
         using EnhancementAnnouncedEvent notice = new() { PlayerName = "Smith", ItemId = 31, Outcome = EnhancementOutcome.Success, Level = 8 };
         using EnhancementAnnouncedEvent noticeCopy = EnhancementAnnouncedEvent.Deserialize(notice.Serialize());

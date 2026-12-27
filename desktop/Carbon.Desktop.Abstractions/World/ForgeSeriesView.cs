@@ -16,8 +16,7 @@ namespace Carbon.Desktop.Abstractions.World;
 /// <param name="ProtectionItemId">The scroll that was asked for, or 0.</param>
 /// <param name="GoldSpent">Gold paid.</param>
 /// <param name="ScrollsSpent">Protection scrolls spent.</param>
-/// <param name="MaterialIds">Item ids of the materials spent.</param>
-/// <param name="MaterialCounts">How many of each was spent.</param>
+/// <param name="Materials">The materials spent, one row per item.</param>
 public sealed record ForgeSeriesView(
     ushort ItemId,
     int Attempts,
@@ -29,12 +28,11 @@ public sealed record ForgeSeriesView(
     ushort ProtectionItemId,
     long GoldSpent,
     int ScrollsSpent,
-    ushort[] MaterialIds,
-    ushort[] MaterialCounts)
+    SpentMaterialWire[] Materials)
 {
     /// <summary>Gets the view of no series.</summary>
     public static ForgeSeriesView None { get; } =
-        new(0, 0, 0, 0, SeriesStop.None, EnhancementOutcome.None, false, 0, 0L, 0, [], []);
+        new(0, 0, 0, 0, SeriesStop.None, EnhancementOutcome.None, false, 0, 0L, 0, []);
 
     /// <summary>Gets what the series as a whole did to the item.</summary>
     public EnhancementOutcome Net => this.Stop == SeriesStop.None

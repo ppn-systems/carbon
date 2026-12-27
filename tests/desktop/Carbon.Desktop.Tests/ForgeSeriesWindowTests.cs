@@ -127,7 +127,7 @@ public sealed class ForgeSeriesWindowTests : IDisposable
     public void TheSentence_SaysWhyTheSeriesEndedAndAfterHowMany(SeriesStop stop, int attempts, byte before, byte after)
     {
         ForgeSeriesView series = new(
-            (ushort)StarterGameCatalog.IronSword, attempts, before, after, stop, EnhancementOutcome.NoChange, false, 0, 10L, 0, [], []);
+            (ushort)StarterGameCatalog.IronSword, attempts, before, after, stop, EnhancementOutcome.NoChange, false, 0, 10L, 0, []);
 
         string sentence = ForgeSeriesText.Describe(new CachedText(), series);
 

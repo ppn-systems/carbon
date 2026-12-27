@@ -111,8 +111,7 @@ internal sealed class AnvilRequests(
         protectionItemId,
         reply.GoldSpent,
         reply.ScrollsSpent,
-        reply.MaterialIds ?? [],
-        reply.MaterialCounts ?? []);
+        reply.Materials ?? []);
 
     private static EnchantOutcomeView Outcome(EnchantItemReply reply) => new(
         reply.Status == OpStatus.Ok ? EnchantError.None : reply.Error == EnchantError.None ? EnchantError.InvalidRequest : reply.Error,

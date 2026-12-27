@@ -261,16 +261,14 @@ public sealed class ForgeEnhancementWorldTests
         reply.PreviousLevel.Should().Be(9);
         reply.ScrollsSpent.Should().Be((byte)report.Attempts);
         reply.GoldSpent.Should().Be(report.GoldSpent).And.BePositive();
-        reply.MaterialIds.Should().HaveCount(2);
-        reply.MaterialCounts.Should().OnlyContain(c => c == report.Attempts);
+        reply.Materials.Should().HaveCount(2).And.OnlyContain(m => m.Quantity == report.Attempts);
 
         ForgeReplies.Fill(reply, OpStatus.OutOfRange, report);
 
         reply.Status.Should().Be(OpStatus.OutOfRange);
         reply.Attempts.Should().Be(0);
         reply.GoldSpent.Should().Be(0L);
-        reply.MaterialIds.Should().BeEmpty();
-        reply.MaterialCounts.Should().BeEmpty();
+        reply.Materials.Should().BeEmpty();
         reply.Stop.Should().Be(SeriesStop.None);
     }
 

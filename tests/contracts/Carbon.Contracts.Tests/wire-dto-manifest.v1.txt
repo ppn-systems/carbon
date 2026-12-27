@@ -88,6 +88,7 @@ enum Carbon.Contracts.Items.Forge.RepairError : Byte None=0 InvalidRequest=1 Emp
 enum Carbon.Contracts.Items.Forge.RepairVenue : Byte None=0 Station=1 Blacksmith=2
 enum Carbon.Contracts.Items.Forge.SeriesStop : Byte None=0 CountUsed=1 Reached=2 Broken=3 ShortOfGold=4 ShortOfMaterial=5 ShortOfProtection=6
 enum Carbon.Contracts.Items.Forge.SocketAction : Byte Insert=0 Remove=1 Cut=2 Combine=3
+row Carbon.Contracts.Items.Forge.SpentMaterialWire 0:ItemId:UInt16 1:Quantity:UInt16
 enum Carbon.Contracts.Items.Inventory.DurabilityAlertKind : Byte None=0 AboutToBreak=1 Broke=2
 enum Carbon.Contracts.Items.Inventory.ItemCategory : Byte None=0 Resource=1 Consumable=2 Tool=3 Weapon=4 Armor=5 Accessory=6 Placeable=7 Quest=8
 row Carbon.Contracts.Items.Mail.MailLetterWire 0:MailId:UInt64 1:IsRead:Boolean 2:IsReturned:Boolean 3:SenderName:String 4:Text:String 5:Gold:Int64 6:SecondsLeft:Int32 7:Items:Carbon.Contracts.Common.Items.ItemStackWire[]

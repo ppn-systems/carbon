@@ -101,10 +101,10 @@ internal sealed class ForgeReceiptView
 
     // The materials, then the scrolls when any were spent.
     private static int Parts(ForgeSeriesView series) =>
-        Math.Min(series.MaterialIds.Length, MostParts - 1) + (series.ScrollsSpent > 0 ? 1 : 0);
+        Math.Min(series.Materials.Length, MostParts - 1) + (series.ScrollsSpent > 0 ? 1 : 0);
 
-    private static (ushort ItemId, int Count) Part(ForgeSeriesView series, int index) => index < Math.Min(series.MaterialIds.Length, MostParts - 1)
-        ? (series.MaterialIds[index], series.MaterialCounts[index])
+    private static (ushort ItemId, int Count) Part(ForgeSeriesView series, int index) => index < Math.Min(series.Materials.Length, MostParts - 1)
+        ? (series.Materials[index].ItemId, series.Materials[index].Quantity)
         : (series.ProtectionItemId, series.ScrollsSpent);
 
     private string Count(ForgeSeriesView series, int index) => _counts[index].Get(Part(series, index).Count, static n => $"x{n}");

@@ -21,7 +21,7 @@ A second part of this decision (drilling sockets, D5 onwards) is written by the 
 ## Wire
 
 - `UpgradeInventoryItem` (`0x50A0`) appends `byte Attempts`.
-- `UpgradeInventoryItemReply` (`0x50A1`) keeps `Status`, `ItemId`, `Outcome` (of the last attempt), `NewLevel` and `ProtectionConsumed` (by the last attempt) and appends `Attempts`, `PreviousLevel`, `GoldSpent`, `ScrollsSpent`, `Stop`, `MaterialIds` and `MaterialCounts`.
+- `UpgradeInventoryItemReply` (`0x50A1`) keeps `Status`, `ItemId`, `Outcome` (of the last attempt), `NewLevel` and `ProtectionConsumed` (by the last attempt) and appends `Attempts`, `PreviousLevel`, `GoldSpent`, `ScrollsSpent`, `Stop` and `Materials`, one `SpentMaterialWire` row per item (ADR-191 D7).
 
 No save format changes.
 

@@ -61,11 +61,7 @@ public sealed partial class UpgradeInventoryItemReply : PacketBase<UpgradeInvent
     [SerializeOrder(9)]
     public SeriesStop Stop { get; set; }
 
-    /// <summary>Item ids of the materials all attempts spent.</summary>
+    /// <summary>The materials all attempts spent, one row per item.</summary>
     [SerializeOrder(10)]
-    public ushort[] MaterialIds { get; set; } = [];
-
-    /// <summary>How many of each of <see cref="MaterialIds"/> was spent.</summary>
-    [SerializeOrder(11)]
-    public ushort[] MaterialCounts { get; set; } = [];
+    public SpentMaterialWire[] Materials { get; set; } = [];
 }
