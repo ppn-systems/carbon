@@ -2,7 +2,9 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.CompilerServices;
+using Carbon.Contracts.Adventures.Codex;
 using Carbon.Contracts.Adventures.Codex.S2C;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Traders;
@@ -102,11 +104,9 @@ internal static class CaptureCompletenessSamples
         using CodexChangedEvent status = new()
         {
             DiscoveredBiomeMask = ushort.MaxValue,
-            MonsterArchetypeIds = [CrimsonOverlord],
-            MonsterKillCounts = [200U],
+            Kills = [new CodexKillWire { ArchetypeId = CrimsonOverlord, Kills = 200U }],
             DiscoveredItemIds = [.. found],
-            DropOwnerArchetypeIds = [.. owners],
-            DropItemIds = [.. drops],
+            Drops = [.. owners.Zip(drops, static (owner, item) => new CodexDropWire { ArchetypeId = owner, ItemId = item })],
         };
         CaptureCodexSample.CodexOf(session).OnStatus(status);
     }
