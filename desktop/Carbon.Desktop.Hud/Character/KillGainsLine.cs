@@ -22,6 +22,13 @@ internal sealed class KillGainsLine
         (gains.PowerPercent, gains.PotentialPercent, gains.GoldPercent, GameText.Current.Version),
         static k => Write(k.Power, k.Potential, k.Gold));
 
+    /// <summary>Gets the scale the line is read whole at: the caption's, or less for three large gains in long words.</summary>
+    public static float ScaleFor(BitmapFont font, string text, float width)
+    {
+        float wide = font.MeasureString(text, scale: UiMetrics.CaptionScale).Width;
+        return wide <= width ? UiMetrics.CaptionScale : UiMetrics.CaptionScale * width / wide;
+    }
+
     /// <summary>Draws the line in <paramref name="box"/> when there is a gain; returns whether it did.</summary>
     public bool Draw(SpriteBatch spriteBatch, BitmapFont font, in KillGains gains, in RectangleF box)
     {
@@ -30,7 +37,8 @@ internal sealed class KillGainsLine
             return false;
         }
 
-        SheetText.Draw(spriteBatch, font, this.Text(in gains), box.X, box.Y, box.Width, UiPalette.SuccessText, UiMetrics.CaptionScale);
+        string text = this.Text(in gains);
+        SheetText.Draw(spriteBatch, font, text, box.X, box.Y, box.Width + 1f, UiPalette.SuccessText, ScaleFor(font, text, box.Width));
         return true;
     }
 
@@ -51,6 +59,6 @@ internal sealed class KillGainsLine
         }
 
         string part = GameText.Format(key, new TextArg("value", percent, decimals: 1));
-        return parts.Length == 0 ? part : $"{parts} · {part}";
+        return parts.Length == 0 ? part : $"{parts}, {part}";
     }
 }
