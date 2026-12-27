@@ -153,7 +153,7 @@ public sealed class HudFrameStepper
             Duel: _elements.DuelBanner.CardOf())
         { Village = _elements.Village.CardOf(font) };
         RectangleF banner = MinimapNavigationBanner.GetRect(viewportWidth, _surface.Settings.Display.ShowMinimap);
-        float taken = _elements.PingLine.ShowsOver(world) ? PingLinePlace.Foot : 0f;
+        float taken = _elements.PingLine.ShowsNow ? PingLinePlace.Foot : 0f;
         _surface.TopStack.Arrange(in cards, banner.X - (viewportWidth * 0.5f), _surface.Resources.UiScale.CanvasHeight, frameDt, taken);
     }
 }

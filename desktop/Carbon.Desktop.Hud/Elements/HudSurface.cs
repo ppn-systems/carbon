@@ -44,6 +44,12 @@ internal sealed class HudSurface(HudUiState state, PlayerFiles files, HudResourc
     /// <summary>Gets or sets the game window the display settings act on; <see langword="null"/> in tests and tools.</summary>
     public IGameWindow? Window { get; set; }
 
+    /// <summary>Gets or sets where the ping is read; <see langword="null"/> in tools and most tests.</summary>
+    public ILinkPing? Link { get; set; }
+
+    /// <summary>Gets the ping to show: a capture's own, or the session's.</summary>
+    public PingReading Ping => this.PinnedPing ?? this.Link?.Ping ?? default;
+
     /// <summary>Gets or sets the ping a capture shows instead of the session's.</summary>
     public PingReading? PinnedPing { get; set; }
 

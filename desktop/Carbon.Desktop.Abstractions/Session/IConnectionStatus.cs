@@ -13,10 +13,4 @@ public interface IConnectionStatus
 
     /// <summary>Gets the player-facing link state of the session, including a refused reconnect sign-in.</summary>
     SessionLinkState LinkState { get; }
-
-    /// <summary>Gets the round trip to the server.</summary>
-    PingReading Ping { get; }
-
-    /// <summary>A frame's step of the ping measure, in the menus as in the world; it asks only when it is time.</summary>
-    void MeasurePing();
 }

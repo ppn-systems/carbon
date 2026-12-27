@@ -147,6 +147,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _hudRenderer = new HudOverlayRenderer(context.Device, _options.Paths.MapsDirectory, _worldRenderer.VectorArt, _hudState, _flow.Ui, _flow.Files);
         _hudRenderer.Map.Place = _flow.Target.PlayPlace;
         _hudRenderer.Surface.Window = _flow.Window;
+        _hudRenderer.Surface.Link = _session;
         _hudRenderer.Surface.OpenLogFolder = _flow.OpenLogFolder;
         if (_flow.Audio is not null)
         {

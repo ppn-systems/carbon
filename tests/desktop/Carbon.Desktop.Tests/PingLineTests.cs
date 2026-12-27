@@ -83,6 +83,7 @@ public sealed class PingLineTests : IDisposable
         hud.Settings.Display.ShowPing = wanted;
         hud.State.IsSingleplayer = ownWorld;
         StillWorld world = new() { Ping = new PingReading(state, 42, 42, 42, 0) };
+        hud.Surface.Link = world;
         PingLineElement line = new(hud.Surface);
         HudFrame frame = new(
             world, hud.Surface.Resources.ActiveHudFontSet, hud.Surface.Resources.GeometryBatch, hud.Surface.Resources.UiSkin,

@@ -63,7 +63,7 @@ public sealed class DebugOverlayTests : IDisposable
         text.Take(s_facts with { ServerAddress = null, Place = null, Ping = PingReading.Unknown });
 
         _ = text.Facts.ToArray().Should().Contain("Own world").And.NotContain(line => line.StartsWith("Tile", StringComparison.Ordinal));
-        _ = text.Facts[1].Should().StartWith("Ping — ");
+        _ = text.Facts[1].Should().Be("Ping —");
     }
 
     [Fact]

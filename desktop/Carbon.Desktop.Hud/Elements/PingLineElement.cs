@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Diagnostics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
@@ -32,15 +31,15 @@ internal sealed class PingLineElement(HudSurface surface) : HudElementView
         }
     }
 
-    /// <summary>Gets whether the line shows over <paramref name="world"/>.</summary>
-    public bool ShowsOver(IWorldReadModel world) => this.Shows(surface.PinnedPing ?? world.Ping);
+    /// <summary>Gets whether the line shows.</summary>
+    public bool ShowsNow => this.Shows(surface.Ping);
 
     private bool Shows(in PingReading reading) =>
         surface.Settings.Display.ShowPing && !surface.State.IsSingleplayer && reading.State != PingState.None;
 
     private bool TryGet(in HudFrame f, out PingReading reading, out RectangleF rect)
     {
-        reading = surface.PinnedPing ?? f.World.Ping;
+        reading = surface.Ping;
         rect = PingLinePlace.Rect(f.ViewportWidth);
         return this.Shows(in reading);
     }

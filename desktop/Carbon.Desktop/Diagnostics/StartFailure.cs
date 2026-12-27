@@ -39,7 +39,7 @@ internal sealed class StartFailure(RunDiagnostics diagnostics, IFailureBox? box,
         string path = Path.Combine(logFolder, LogFile.FileName);
         try
         {
-            return GameText.Format("client.start_failed", new TextArg("reason", reason), new TextArg("path", path));
+            return GameText.Format("startup.failed", new TextArg("reason", reason), new TextArg("path", path));
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
