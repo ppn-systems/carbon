@@ -307,6 +307,11 @@ internal sealed class WorldMapMarkCollector
             return MapMarkKind.Airship;
         }
 
+        if (type == MapLandmarkKind.Motherlode)
+        {
+            return MapMarkKind.Motherlode;
+        }
+
         return type == MapLandmarkKind.CaveExit ? MapMarkKind.CaveExit : MapMarkKind.CaveEntrance;
     }
 }

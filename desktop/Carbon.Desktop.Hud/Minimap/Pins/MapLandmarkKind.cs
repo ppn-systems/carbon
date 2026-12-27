@@ -35,4 +35,7 @@ public enum MapLandmarkKind : byte
 
     /// <summary>A hot-air balloon moored out in the country (ADR-187 D13).</summary>
     Balloon = 10,
+
+    /// <summary>The motherlode of a mine, marked once seen and gone once spent (ADR-194 D10).</summary>
+    Motherlode = 11,
 }

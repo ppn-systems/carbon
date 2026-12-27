@@ -84,6 +84,9 @@ internal static class WorldMapMarkPainter
             case MapMarkKind.Airship:
                 LandmarkGlyphs.DrawAirship(batch, at, LandmarkGlyphs.WorldMapCell);
                 break;
+            case MapMarkKind.Motherlode:
+                LandmarkGlyphs.DrawMotherlode(batch, at, LandmarkGlyphs.WorldMapCell);
+                break;
             case MapMarkKind.Party:
                 PartyMapMarkers.Draw(batch, at);
                 break;

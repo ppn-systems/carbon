@@ -126,7 +126,7 @@ internal static class MinimapIconCollector
                 }
             }
 
-            count = AddSeenBalloons(seen, in view, minX, minY, maxX, maxY, destination, count);
+            count = AddSeenPlaces(seen, in view, minX, minY, maxX, maxY, destination, count);
 
             if (count < destination.Length &&
                 world.Generator.CavePortalKind == StructureKind.CaveEntrance &&
@@ -194,9 +194,9 @@ internal static class MinimapIconCollector
         return count;
     }
 
-    // Only what the explored map holds, so none is marked before it is seen (ADR-187 D13); held at the rim as a cave's
-    // mouth is.
-    private static int AddSeenBalloons(
+    // Balloons and motherlodes: only what the explored map holds, so none is marked before it is seen (ADR-187 D13,
+    // ADR-194 D10); held at the rim as a cave's mouth is.
+    private static int AddSeenPlaces(
         IReadOnlyList<MapLandmark>? seen, in MinimapView view, int minX, int minY, int maxX, int maxY,
         Span<MinimapIcon> destination, int count)
     {
@@ -205,12 +205,13 @@ internal static class MinimapIconCollector
             MapLandmark place = seen[i];
             int chunkX = Chunk2D.ToChunkCoord(place.TileX);
             int chunkY = Chunk2D.ToChunkCoord(place.TileY);
-            if (place.Type == MapLandmarkKind.Balloon && chunkX >= minX && chunkX <= maxX && chunkY >= minY && chunkY <= maxY)
+            if (place.Type is MapLandmarkKind.Balloon or MapLandmarkKind.Motherlode && chunkX >= minX && chunkX <= maxX && chunkY >= minY && chunkY <= maxY)
             {
                 Vector2 p = view.Project(place.TileX + 0.5f, place.TileY + 0.5f);
+                MinimapIconKind kind = place.Type == MapLandmarkKind.Balloon ? MinimapIconKind.Airship : MinimapIconKind.Motherlode;
                 destination[count++] = IsInsideCircle(in view, p, RimHintInset)
-                    ? new MinimapIcon(MinimapIconKind.Airship, p)
-                    : new MinimapIcon(MinimapIconKind.Airship, ClampToRim(in view, p), IsRimHint: true);
+                    ? new MinimapIcon(kind, p)
+                    : new MinimapIcon(kind, ClampToRim(in view, p), IsRimHint: true);
             }
         }
 

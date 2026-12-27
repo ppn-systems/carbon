@@ -13,6 +13,7 @@ internal enum MapMarkKind : byte
     CaveEntrance,
     CaveExit,
     Airship,
+    Motherlode,
     Party,
     Boss,
     Quest,

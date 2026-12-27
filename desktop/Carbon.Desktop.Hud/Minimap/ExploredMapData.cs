@@ -93,12 +93,34 @@ internal sealed class ExploredMapData
         this.TrackDeath = false;
     }
 
-    public void AddPoi(int tileX, int tileY, MapLandmarkKind kind)
+    public bool AddPoi(int tileX, int tileY, MapLandmarkKind kind)
     {
-        if (_poiKeys.Add(TileKey.Pack(tileX, tileY)))
+        if (!_poiKeys.Add(TileKey.Pack(tileX, tileY)))
         {
-            _pois.Add(new MapLandmark(tileX, tileY, kind));
+            return false;
         }
+
+        _pois.Add(new MapLandmark(tileX, tileY, kind));
+        return true;
+    }
+
+    public bool RemovePoi(int tileX, int tileY)
+    {
+        if (!_poiKeys.Remove(TileKey.Pack(tileX, tileY)))
+        {
+            return false;
+        }
+
+        for (int i = 0; i < _pois.Count; i++)
+        {
+            if (_pois[i].TileX == tileX && _pois[i].TileY == tileY)
+            {
+                _pois.RemoveAt(i);
+                break;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>Lays <paramref name="newer"/>, what was recorded while this saved map was being read, on top of it.</summary>
@@ -111,7 +133,7 @@ internal sealed class ExploredMapData
 
         for (int i = 0; i < newer._pois.Count; i++)
         {
-            this.AddPoi(newer._pois[i].TileX, newer._pois[i].TileY, newer._pois[i].Type);
+            _ = this.AddPoi(newer._pois[i].TileX, newer._pois[i].TileY, newer._pois[i].Type);
         }
 
         long active = 0;
@@ -185,7 +207,7 @@ internal sealed class ExploredMapData
             MapLandmarkKind type = (MapLandmarkKind)br.ReadByte();
             if (type.IsLasting())
             {
-                this.AddPoi(tx, ty, type);
+                _ = this.AddPoi(tx, ty, type);
             }
         }
 

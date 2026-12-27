@@ -42,6 +42,12 @@ internal sealed class ExploredChunks
     /// <summary>Gets a counter that steps whenever another world or character is bound.</summary>
     public int BindVersion { get; private set; }
 
+    /// <summary>Marks a place seen outside the baking of chunks; <see langword="false"/> when the tile is marked already.</summary>
+    public bool Mark(int tileX, int tileY, MapLandmarkKind kind) => _map.AddPoi(tileX, tileY, kind);
+
+    /// <summary>Takes the mark off a tile; <see langword="false"/> when it has none.</summary>
+    public bool Unmark(int tileX, int tileY) => _map.RemovePoi(tileX, tileY);
+
     /// <summary>
     /// Starts on the empty map of another world. While <paramref name="savedComing"/>, its saved part is still being
     /// read.
@@ -201,7 +207,7 @@ internal sealed class ExploredChunks
             MapLandmarkKind kind = MapLandmarkMapper.FromPointOfInterest(poi.Type);
             if (kind.IsLasting())
             {
-                _map.AddPoi(poi.TileX, poi.TileY, kind);
+                _ = _map.AddPoi(poi.TileX, poi.TileY, kind);
             }
         }
 
@@ -214,7 +220,7 @@ internal sealed class ExploredChunks
             CaveEntranceSite site = caves.GetCell(cellX, cellY);
             if (site.Exists && Chunk2D.ToChunkCoord(site.TileX) == chunk.ChunkX && Chunk2D.ToChunkCoord(site.TileY) == chunk.ChunkY)
             {
-                _map.AddPoi(site.TileX, site.TileY, caveKind);
+                _ = _map.AddPoi(site.TileX, site.TileY, caveKind);
             }
         }
     }
@@ -230,7 +236,7 @@ internal sealed class ExploredChunks
         int y = chunk.ChunkY * Chunk2D.Size;
         if (balloons.TryPeekSiteIn(x, y, x + Chunk2D.Size - 1, y + Chunk2D.Size - 1, out WildBalloonSite site))
         {
-            _map.AddPoi(site.TileX, site.TileY, MapLandmarkKind.Balloon);
+            _ = _map.AddPoi(site.TileX, site.TileY, MapLandmarkKind.Balloon);
         }
     }
 }
