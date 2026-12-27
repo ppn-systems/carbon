@@ -7,8 +7,9 @@ using Silk.NET.OpenGL;
 namespace Carbon.Graphics.OpenGL.Device;
 
 /// <summary>
-/// The once-per-frame <c>glGetError</c> poll of a Debug build, for a driver without <c>KHR_debug</c>. Every build
-/// compiles it, so a Release build finds its faults; only a Debug caller runs it.
+/// The once-per-frame <c>glGetError</c> poll of a Debug build, which reports an error on a driver that
+/// <see cref="GlDebugOutput"/> cannot hook too. Every build compiles it, so a Release build finds its faults; only a
+/// Debug caller runs it.
 /// </summary>
 public static class GlFrameErrors
 {
