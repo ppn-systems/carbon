@@ -45,6 +45,9 @@ internal readonly record struct GroundWeather(
         return sunOnWet > 0f ? float.PositiveInfinity : 0f;
     }
 
+    /// <summary>Gets the land of a long rain: wet through, every puddle full and the snow deep.</summary>
+    public static GroundWeather Soaked => new(1f, 1f, 1f, 1f, 0f, 0f);
+
     /// <summary>Gets the land of a dry week.</summary>
     public static GroundWeather Dry => new(0f, 0f, 0f, 0f, float.PositiveInfinity, 0f);
 
