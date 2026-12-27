@@ -15,8 +15,8 @@ internal struct Mood
     /// <summary>Seconds it has to be calm in view before it can notice anybody.</summary>
     public const float CalmSeconds = 0.5f;
 
-    /// <summary>World units within which a player it runs at is noticed.</summary>
-    public const float NoticeReach = 400f;
+    /// <summary>How near in world units a player it runs at must be for the start to be drawn.</summary>
+    public const float NoticeWithin = 400f;
 
     /// <summary>Seconds of the start of one that has noticed.</summary>
     public const float NoticeSeconds = 0.35f;
@@ -89,7 +89,7 @@ internal struct Mood
         bool weak = !seen.Boss && seen.HealthShare > 0f && seen.HealthShare < WearyShare;
         _sinceStrike = seen.Striking ? 0f : _sinceStrike + dt;
 
-        if (_calm >= CalmSeconds && (seen.Striking || (towards && distance <= NoticeReach)))
+        if (_calm >= CalmSeconds && (seen.Striking || (towards && distance <= NoticeWithin)))
         {
             _noticedAt = animTime;
         }
