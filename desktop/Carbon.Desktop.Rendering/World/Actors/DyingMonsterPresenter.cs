@@ -237,7 +237,7 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, FigureAnimat
             batch,
             rig,
             foot + (blow * frame.Push) + new Vector2(frame.Tremble * cell, -frame.Lift),
-            frame.Falls ? Profile(facing, blow) : DirectionExtensions.FromVector(facing, Direction8.South),
+            frame.Falls ? FallPose.Profile(facing, blow) : DirectionExtensions.FromVector(facing, Direction8.South),
             pose.Clip,
             pose.Time,
             pose.IsNormalized,
@@ -249,25 +249,8 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, FigureAnimat
             overlays: overlays,
             opacity: frame.Opacity,
             squashY: frame.Scale.Y,
-            layers: new RigPoseLayers { Fall = FallOf(rig, facing, blow, frame.Fall) },
+            layers: new RigPoseLayers { Fall = FallPose.Of(rig, facing, blow, frame.Fall) },
             extraStretch: frame.Scale.X != 1f ? new Vector2(frame.Scale.X, 1f) : null);
-    }
-
-    /// <summary>
-    /// Gets the fall of the rig's build for the side of the killing blow, <paramref name="progress"/> of the way down
-    /// (ADR-179 D9).
-    /// </summary>
-    internal static PoseGesture FallOf(CompiledVectorRig rig, Vector2 facing, Vector2 blow, float progress) =>
-        progress > 0f && rig.Build is { Gestures: { } gestures }
-            ? new PoseGesture(Vector2.Dot(blow, facing) > 0.25f * facing.Length() ? gestures.FallenBack : gestures.FallenFront, progress)
-            : default;
-
-    // A body that goes down is seen from the side: front and back say nothing of which way it fell. One that faced up or
-    // down keeps its back to where the blow drives it.
-    private static Direction8 Profile(Vector2 facing, Vector2 blow)
-    {
-        float across = MathF.Abs(facing.X) > 0.3f ? facing.X : -blow.X;
-        return across < 0f ? Direction8.West : Direction8.East;
     }
 
     private int Take(IWorldReadModel world, in DyingMonsterView entry, float animTime)

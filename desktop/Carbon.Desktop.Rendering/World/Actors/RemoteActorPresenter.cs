@@ -152,13 +152,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, FigureAnimato
                 if (remote.EquippedWeaponId != 0 && !footing.Aboard && !remoteRiding)
                 {
                     _ = art.TryGetItem(remote.EquippedWeaponId, out remoteWeapon);
-                    if (PlayerLightResolver.TryGetItemLightSpec(world, remote.EquippedWeaponId, out float lightRadius, out ColorRgba lightColor, out float lightIntensity, out bool lightFlicker))
-                    {
-                        float flicker = lightFlicker && !feel.ReduceFlashes
-                            ? 0.94f + (0.06f * MathF.Sin((animTime * 11.5f) + (remote.NetworkId % 17))) + (0.03f * MathF.Cos((animTime * 17.3f) + (remote.NetworkId % 13)))
-                            : 1f;
-                        lights.Add(new PointLight(remote.Position + new Vector2(0f, -14f), lightRadius * flicker, lightColor, lightIntensity * flicker));
-                    }
+                    HeldItemLight.Add(lights, world, in remote, feel, animTime);
                 }
 
                 if (IsDead(in remote))

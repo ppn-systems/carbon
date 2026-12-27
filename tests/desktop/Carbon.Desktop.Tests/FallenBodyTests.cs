@@ -31,7 +31,7 @@ public sealed class FallenBodyTests
             float limit = MathF.Max(max.X - min.X, s_foot.Y - min.Y) * 1.3f;
             foreach (Vector2 blow in new[] { Vector2.UnitX, -Vector2.UnitX })
             {
-                PoseGesture fall = DyingMonsterPresenter.FallOf(rig, -Vector2.UnitX, blow, 1f);
+                PoseGesture fall = FallPose.Of(rig, -Vector2.UnitX, blow, 1f);
                 (Vector2 low, Vector2 high) = Drawn(geometry, rig, Direction8.West, fall);
                 string what = $"{rig.Id} struck {(blow.X > 0f ? "from the front" : "from behind")}";
 
@@ -50,8 +50,8 @@ public sealed class FallenBodyTests
         using HeadlessGeometry geometry = new(1f);
         foreach (CompiledVectorRig rig in Falling())
         {
-            VertexColor[] front = Vertices(geometry, rig, DyingMonsterPresenter.FallOf(rig, -Vector2.UnitX, Vector2.UnitX, 1f));
-            VertexColor[] back = Vertices(geometry, rig, DyingMonsterPresenter.FallOf(rig, -Vector2.UnitX, -Vector2.UnitX, 1f));
+            VertexColor[] front = Vertices(geometry, rig, FallPose.Of(rig, -Vector2.UnitX, Vector2.UnitX, 1f));
+            VertexColor[] back = Vertices(geometry, rig, FallPose.Of(rig, -Vector2.UnitX, -Vector2.UnitX, 1f));
 
             back.Should().NotEqual(front, rig.Id);
         }

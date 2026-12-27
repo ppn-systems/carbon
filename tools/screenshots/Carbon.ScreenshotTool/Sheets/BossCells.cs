@@ -76,7 +76,7 @@ internal static class BossCells
                     VectorRigRenderer.DrawEntityRig(geom, rig, foot, Direction8.East, "idle", 0.3f, isNormalized: false, targetHeightOverride: height,
                         opacity: fallen.Opacity, squashY: fallen.Scale.Y,
                         extraStretch: new Vector2(fallen.Scale.X, 1f),
-                        layers: new RigPoseLayers { Fall = DyingMonsterPresenter.FallOf(rig, Vector2.UnitX, -Vector2.UnitX, fallen.Fall) });
+                        layers: new RigPoseLayers { Fall = FallPose.Of(rig, Vector2.UnitX, -Vector2.UnitX, fallen.Fall) });
                     break;
                 }
 
