@@ -154,7 +154,8 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, FigureAnimat
             ActorFooting footing = fallen.Footing;
             if (footing.IsGrounded && frame.Opacity >= 0.5f)
             {
-                ActorFeedbackRenderer.DrawActorShadow(batch, in sun, footing.Foot + (fallen.Blow * frame.Push), footing.Radius, footing.Height * frame.Scale.Y, footing.Jump);
+                // A body that lies casts a wide, low shadow.
+                ActorFeedbackRenderer.DrawActorShadow(batch, in sun, footing.Foot + (fallen.Blow * frame.Push), footing.Radius * (1f + (0.5f * frame.Fall)), footing.Height * frame.Scale.Y * (1f - (0.6f * frame.Fall)), footing.Jump);
             }
         }
     }
@@ -236,7 +237,7 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, FigureAnimat
             batch,
             rig,
             foot + (blow * frame.Push) + new Vector2(frame.Tremble * cell, -frame.Lift),
-            DirectionExtensions.FromVector(facing, Direction8.South),
+            frame.Falls ? FallPose.Profile(facing, blow) : DirectionExtensions.FromVector(facing, Direction8.South),
             pose.Clip,
             pose.Time,
             pose.IsNormalized,
@@ -248,12 +249,9 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, FigureAnimat
             overlays: overlays,
             opacity: frame.Opacity,
             squashY: frame.Scale.Y,
-            tilt: SignedDeathTilt(blow, frame.TiltRadians),
+            layers: new RigPoseLayers { Fall = FallPose.Of(rig, facing, blow, frame.Fall) },
             extraStretch: frame.Scale.X != 1f ? new Vector2(frame.Scale.X, 1f) : null);
     }
-
-    /// <summary>Signs the tilt so that a toppling body goes over to the side the blow came down on.</summary>
-    internal static float SignedDeathTilt(Vector2 blow, float magnitudeRadians) => blow.X < 0f ? -magnitudeRadians : magnitudeRadians;
 
     private int Take(IWorldReadModel world, in DyingMonsterView entry, float animTime)
     {

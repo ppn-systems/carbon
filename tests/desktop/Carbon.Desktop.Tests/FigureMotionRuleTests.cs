@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.Feedback;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -188,18 +189,18 @@ public sealed class FigureMotionRuleTests
         CompiledVectorRig rig = Wolf;
         float time = 0f;
         RigPoseLayers layers = default;
-        while (layers.Gesture is null && time < 40f)
+        while (layers.Act.Clip is null && time < 40f)
         {
             time += Frame;
             layers = motion.Bear(Standing(rig, time));
         }
 
-        layers.Gesture.Should().NotBeNull();
+        layers.Act.Clip.Should().NotBeNull();
         layers = motion.Bear(Standing(rig, time + Frame) with { Velocity = new Vector2(100f, 0f), Idle = false });
-        layers.GestureWeight.Should().BeGreaterThan(0.5f, "it fades, not cuts");
+        layers.Act.Weight.Should().BeGreaterThan(0.5f, "it fades, not cuts");
 
         layers = motion.Bear(Standing(rig, time + 0.12f) with { Velocity = new Vector2(100f, 0f), Idle = false });
-        layers.Gesture.Should().BeNull("gone within a tenth of a second");
+        layers.Act.Clip.Should().BeNull("gone within a tenth of a second");
     }
 
     [Fact]
@@ -240,7 +241,7 @@ public sealed class FigureMotionRuleTests
 
             one.Should().Be(two);
             first.Should().Be(second);
-            (a.SinkPixels, a.LeanRadians, a.Gesture).Should().Be((b.SinkPixels, b.LeanRadians, b.Gesture));
+            (a.SinkPixels, a.LeanRadians, a.Act).Should().Be((b.SinkPixels, b.LeanRadians, b.Act));
         }
     }
 
@@ -256,7 +257,7 @@ public sealed class FigureMotionRuleTests
         for (float time = Frame; time < 30f; time += 0.05f)
         {
             RigPoseLayers layers = motion.Bear(Standing(rig, time) with { ReduceMotion = true });
-            layers.Gesture.Should().BeNull();
+            layers.Act.Clip.Should().BeNull();
             layers.SinkPixels.Should().Be(0f);
         }
 
@@ -271,7 +272,7 @@ public sealed class FigureMotionRuleTests
         _ = motion.Bear(Standing(rig, 0f) with { Low = true });
         for (float time = Frame; time < 30f; time += 0.05f)
         {
-            motion.Bear(Standing(rig, time) with { Low = true }).Gesture.Should().BeNull();
+            motion.Bear(Standing(rig, time) with { Low = true }).Act.Clip.Should().BeNull();
         }
 
         _ = motion.Bear(Standing(rig, 31f) with { Low = true, Idle = false, Velocity = new Vector2(100f, 0f) });
@@ -292,10 +293,18 @@ public sealed class FigureMotionRuleTests
             {
                 Vector2 velocity = round / 40 % 2 == 0 ? new Vector2(id % 2 == 0 ? 100f : -170f, 10f) : Vector2.Zero;
                 _ = motion.Face(id, velocity, false, false, time);
-                LocomotionSample stride = motion.Walk(id, rig, velocity, time);
-                _ = motion.Swing(id, rig, velocity.X, time);
-                _ = motion.Bear(new Stance(id, rig, velocity, time) { OnFoot = true, Idle = velocity == Vector2.Zero });
-                _ = motion.Show(id, rig, stride.Clip, stride.Time, false, time);
+                _ = motion.Pose(new FigureMoment(id, rig, velocity == Vector2.Zero ? "idle" : "walk", time, false, velocity, time)
+                {
+                    Facing = velocity,
+                    Gait = new Gait(32f, 60f),
+                    Feel = ImpactFeelOptions.Default,
+                    OnFoot = true,
+                    MayWait = true,
+                    Shoves = true,
+                    HurtAmplitude = 1f,
+                    HitFlash = (round + (int)id) % 90 == 0 ? 0.16f : 0f,
+                    Seen = new Sighting(new Vector2(200f, 0f), id % 3 == 0 ? 0.2f : 1f, false, (round + (int)id) % 200 < 20),
+                });
             }
 
             motion.Prune(time);

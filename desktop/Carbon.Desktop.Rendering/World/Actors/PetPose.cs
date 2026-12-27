@@ -30,7 +30,7 @@ internal static class PetPose
     {
         PetAct.Sits => new MonsterClip(SitsIn(rig, direction), reduceMotion ? 0f : posture.Seconds, false),
         PetAct.Shakes when !reduceMotion => new MonsterClip(Shake, Math.Clamp(posture.Seconds / PetPosture.ShakeSeconds, 0f, 1f), true),
-        PetAct.None or PetAct.Shakes => standing,
+        PetAct.None or PetAct.Shakes or PetAct.Glad => standing,
         _ => standing,
     };
 

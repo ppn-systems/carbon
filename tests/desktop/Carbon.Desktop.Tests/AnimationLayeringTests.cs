@@ -194,7 +194,9 @@ public sealed class AnimationLayeringTests
         Span<BonePose> bones = stackalloc BonePose[Bones];
         ConstantClip(3f, true).Sample(0.5f, true, bones);
         Span<BonePose> hurt = stackalloc BonePose[Bones];
-        MonsterHurtPose.WriteProceduralPose(hurt);
+        Span<BonePose> pose = stackalloc BonePose[Bones];
+        ConstantClip(2f, true).Sample(0.5f, true, pose);
+        pose.CopyTo(hurt);
 
         BonePose.ApplyAdditive(bones, hurt, 0f);
 
@@ -224,22 +226,13 @@ public sealed class AnimationLayeringTests
         body.ScaleY.Should().BeApproximately(0.9f, 1e-5f);
     }
 
-    [Fact]
-    public void WriteProceduralPose_LeansHeadAndTorsoBackAwayFromTheAttacker()
-    {
-        Span<BonePose> hurt = stackalloc BonePose[Bones];
-        MonsterHurtPose.WriteProceduralPose(hurt);
-
-        hurt[(int)VectorBoneId.Head].Dx.Should().BeLessThan(0f, "the head snaps back, away from an attacker in front");
-        hurt[(int)VectorBoneId.Body].RotRad.Should().BeGreaterThan(0f, "a positive bone rotation tips the torso back in the east-facing side view");
-        hurt[(int)VectorBoneId.LegLeft].Should().Be(BonePose.Identity, "the feet stay planted");
-    }
-
     [Theory]
     [InlineData(0f, 0f)]
     [InlineData(0.02f, 0.5f)]
     [InlineData(0.04f, 1f)]
-    [InlineData(0.18f, 0f)]
+    [InlineData(0.11f, 1f)]
+    [InlineData(0.195f, 0.5f)]
+    [InlineData(0.28f, 0f)]
     public void Weight_HitAge_RisesToThePeakThenDecays(float hitAge, float expected) =>
         MonsterHurtPose.Weight(hitAge).Should().BeApproximately(expected, 1e-5f);
 

@@ -10,4 +10,6 @@ namespace Carbon.Desktop.VectorArt.Animation;
 /// <param name="Legs">The bones that stand on the ground.</param>
 /// <param name="Weight">How it starts and stops.</param>
 /// <param name="Acts">The small acts of one that stands about; a clip of the rig's own with the same name wins.</param>
-public sealed record CompiledBuild(BuildKind Kind, VectorBoneId[] Legs, BodyWeightProfile Weight, CompiledVectorAnimation[] Acts);
+/// <param name="Gestures">What it does about what happens to it.</param>
+public sealed record CompiledBuild(
+    BuildKind Kind, VectorBoneId[] Legs, BodyWeightProfile Weight, CompiledVectorAnimation[] Acts, BodyGestures Gestures);

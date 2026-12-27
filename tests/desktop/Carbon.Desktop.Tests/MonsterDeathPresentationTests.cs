@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Pets;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Numerics;
@@ -10,7 +11,6 @@ using Carbon.Contracts.Entities.Presence.S2C;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Animation.Poses;
 using FluentAssertions;
@@ -68,7 +68,7 @@ public sealed class MonsterDeathPresentationTests
         using EntityDespawn despawn = new() { NetworkId = 920 };
         session.Feature<RemoteEntitySession>().OnEntityDespawn(despawn);
 
-        session.Feature<RemoteFrameSession>().Advance(1.06f);
+        session.Feature<RemoteFrameSession>().Advance(1.06f, PetView.Empty);
 
         session.CopyDyingMonstersTo(new DyingMonsterView[32]).Should().Be(0);
         await session.DisposeAsync().ConfigureAwait(true);
@@ -86,15 +86,6 @@ public sealed class MonsterDeathPresentationTests
     [Fact]
     public void RigTilt_ZeroTilt_LeavesOffsetUnchanged() =>
         RigTilt.Rotate(new Vector2(3f, -7f), 0f).Should().Be(new Vector2(3f, -7f));
-
-    [Fact]
-    public void DyingMonsterPresenter_DeathTilt_FollowsTheBlow()
-    {
-        float magnitude = MonsterDeathPose.ToppleRadians;
-
-        DyingMonsterPresenter.SignedDeathTilt(new Vector2(1f, 0f), magnitude).Should().Be(magnitude);
-        DyingMonsterPresenter.SignedDeathTilt(new Vector2(-1f, 0f), magnitude).Should().Be(-magnitude);
-    }
 
     [Fact]
     public async Task OneShotMovingMonster_DespawnBeforeCombatHit_StillPlaysDeathAndUsesMonsterPosition()
@@ -172,7 +163,7 @@ public sealed class MonsterDeathPresentationTests
         using EntityDespawn despawn = new() { NetworkId = 950UL };
         session.Feature<RemoteEntitySession>().OnEntityDespawn(despawn);
 
-        session.Feature<RemoteFrameSession>().Advance(2.0f);
+        session.Feature<RemoteFrameSession>().Advance(2.0f, PetView.Empty);
 
         session.CopyDyingMonstersTo(new DyingMonsterView[32]).Should().Be(0);
         await session.DisposeAsync().ConfigureAwait(true);

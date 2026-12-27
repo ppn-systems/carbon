@@ -6,9 +6,11 @@ using System.Linq;
 using System.Numerics;
 using System.Text.Json;
 using System.Threading;
+using Carbon.Contracts.Entities.Pets;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Abstractions.World.Pets;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt.Animation;
@@ -172,12 +174,57 @@ public sealed class PetSettlingTests
         AllocationResult window = AllocationProbe.Measure(600, warmupIterations: 600, _ =>
         {
             geometry.Clear();
-            stage.Settling.Advance(Frame, stage.World, (s_home, s_east), chunks: null);
+            stage.Settling.Advance(Frame, stage.World, (s_home, s_east), chunks: null, PetView.Empty);
             PetDrops.Draw(geometry.Batch, s_home, 28f, 0.3f, 7UL, reduceMotion: false);
         });
 
         window.Bytes.Should().Be(0);
     }
+
+    [Fact]
+    public void A_fed_pet_is_glad_once()
+    {
+        Stage stage = new();
+        stage.Run(1f);
+        stage.Told = Told(1U, PetResult.Fed, 1UL);
+
+        stage.Run(0.1f);
+        stage.Pet.Repose!.Posture.Act.Should().Be(PetAct.Glad);
+        stage.Run(PetPosture.GladSeconds);
+        stage.Pet.Repose!.Posture.Act.Should().NotBe(PetAct.Glad);
+
+        stage.Told = Told(2U, PetResult.Fed, 1UL);
+        stage.Run(1f);
+        stage.Pet.Repose!.Posture.Act.Should().NotBe(PetAct.Glad, "once in twenty seconds at most");
+    }
+
+    [Fact]
+    public void A_pet_with_a_new_level_is_glad_in_its_new_body()
+    {
+        Stage stage = new() { Told = Told(1U, PetResult.LevelUp, 2UL) };
+        stage.Run(1f);
+        stage.Pet.Repose!.Posture.Act.Should().NotBe(PetAct.Glad, "the view names another body");
+
+        RemoteEntityState body = stage.Add(2UL, s_home + new Vector2(20f, 0f));
+        stage.Run(0.1f);
+
+        body.Repose!.Posture.Act.Should().Be(PetAct.Glad);
+    }
+
+    [Fact]
+    public void A_step_ends_the_gladness()
+    {
+        Stage stage = new() { Told = Told(1U, PetResult.Fed, 1UL) };
+        stage.Run(0.1f);
+        stage.Pet.Walks(new Vector2(40f, 0f));
+
+        stage.Run(Frame);
+
+        stage.Pet.Repose!.Posture.Act.Should().NotBe(PetAct.Glad);
+    }
+
+    private static PetView Told(uint serial, PetResult result, ulong body) =>
+        PetView.Empty with { Serial = serial, Result = result, ActiveNetworkId = body };
 
     private static string ConfigDirectory()
     {
@@ -206,6 +253,8 @@ public sealed class PetSettlingTests
 
         public PetSettling Settling { get; } = new();
 
+        public PetView Told { get; set; } = PetView.Empty;
+
         public RemoteEntityState Pet { get; }
 
         public RemoteEntityState Add(ulong id, Vector2 at)
@@ -219,7 +268,7 @@ public sealed class PetSettlingTests
         {
             for (float elapsed = 0f; elapsed < seconds - 0.0001f; elapsed += Frame)
             {
-                this.Settling.Advance(Frame, this.World, player, chunks: null);
+                this.Settling.Advance(Frame, this.World, player, chunks: null, this.Told);
             }
         }
     }

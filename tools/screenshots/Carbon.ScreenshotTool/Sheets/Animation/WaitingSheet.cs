@@ -30,9 +30,7 @@ internal sealed class WaitingSheet : IShowcaseSheet
                 ReadOnlySpan<CompiledVectorAnimation> acts = rig.Build!.Acts;
                 return new MotionGrid.Figure(rig, Direction8.East, "idle", 0f, new RigPoseLayers
                 {
-                    Gesture = acts[act % acts.Length],
-                    GestureTime = col / 7f,
-                    GestureWeight = 1f,
+                    Act = new PoseGesture(acts[act % acts.Length], col / 7f),
                 });
             });
 }

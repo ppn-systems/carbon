@@ -102,7 +102,7 @@ Các tệp trong `config/` được trộn (merge) tự động lên dữ liệu
 
 - **Vector Art (`assets/art/`)**: cung cấp `catalog.cvg.json` và file `.cvg.json` cho vật phẩm/quái/NPC mới (ví dụ ID `9101`) hoặc thay hình gốc.
   Rig của quái phải khai cách xuất hiện: `"arrival": "rise" | "leap" | "gather" | "burn"` (thêm `"flies": true` cho loài bay, cú nhảy của nó đáp từ trên xuống). Thiếu hoặc sai từ thì gói bị từ chối, kèm tên file.
-  Rig người chơi và quái còn phải khai dáng người: `"build": "person" | "giant" | "beast" | "crawler" | "flyer" | "swimmer" | "ooze"`; từ đó rig nhận cách nhấc bước, xoay người và động tác nhỏ từ hình gốc (ADR-179). Clip cùng tên trong rig sẽ thay clip của build. Thiếu hoặc sai từ thì gói bị từ chối, kèm tên file.
+  Rig người chơi và quái còn phải khai dáng người: `"build": "person" | "giant" | "beast" | "crawler" | "flyer" | "swimmer" | "ooze"`; từ đó rig nhận cách nhấc bước, xoay người, động tác nhỏ, tư thế trúng đòn, ngã và tâm trạng (`hurt_front`, `hurt_back`, `fallen_front`, `fallen_back`, `notice`, `give_up`, `weary`, `glad`) từ hình gốc (ADR-179). Clip cùng tên trong rig sẽ thay clip của build; clip `hurt` của rig không còn được đọc. Thiếu hoặc sai từ thì gói bị từ chối, kèm tên file.
 - **Ngôn ngữ (`assets/localization/<lang>.ini`)**: thêm hoặc ghi đè khóa bản địa hóa cho từng ngôn ngữ (`en.ini`, `vi.ini`).
 - **Âm thanh (`assets/audio/`)**: `audio.json` gộp cue theo `id`, file `.ogg` ưu tiên lấy từ mod có thứ tự cao hơn.
 - **Hiệu ứng VFX (`assets/vfx/`)**: ghi đè hoặc bổ sung sprite sheet và thông số clip trong `vfx.json`.

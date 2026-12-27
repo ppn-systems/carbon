@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.World.Actors;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Entities.Attacks;
@@ -74,8 +75,9 @@ internal static class BossCells
                     MonsterDeathTimeline timeline = MonsterDeathTimeline.For(MonsterRank.Boss, low: false);
                     MonsterDeathFrame fallen = MonsterDeathPose.Sample(timeline.FadeSeconds, rig.DeathStyle, in timeline, reduceMotion: false);
                     VectorRigRenderer.DrawEntityRig(geom, rig, foot, Direction8.East, "idle", 0.3f, isNormalized: false, targetHeightOverride: height,
-                        opacity: fallen.Opacity, squashY: fallen.Scale.Y, tilt: fallen.TiltRadians,
-                        extraStretch: new Vector2(fallen.Scale.X, 1f));
+                        opacity: fallen.Opacity, squashY: fallen.Scale.Y,
+                        extraStretch: new Vector2(fallen.Scale.X, 1f),
+                        layers: new RigPoseLayers { Fall = FallPose.Of(rig, Vector2.UnitX, -Vector2.UnitX, fallen.Fall) });
                     break;
                 }
 
