@@ -27,7 +27,7 @@ internal sealed class Houses
             new FacadeRenderer(tileSize, this.Fronts),
             new HouseShadowPainter(tileSize, this.Fronts),
             new RectRoofPainter(tileSize, this.Area, new SideEntrancePainter(tileSize)),
-            new RunsRoofPainter(tileSize, roofs, this.Area));
+            new RunsRoofPainter(tileSize, roofs, this.Area, new RunsDeckPainter(tileSize, this.Area)));
         this.Cover = new RoofCover(tileSize, this.InView, this.Area, this.Opacity);
         this.Mask = new ExteriorMaskPainter(tileSize, this.InView, this.Place);
         this.Lights = new HouseLights(tileSize, this.InView, this.Fronts, this.Opacity);

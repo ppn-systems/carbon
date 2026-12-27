@@ -7,7 +7,7 @@ using Carbon.Graphics.Batching.Geometry;
 namespace Carbon.Desktop.Rendering.World.Terrain.Roofs;
 
 /// <summary>The roof of an irregular room, run by run of <see cref="IrregularRoofLayout"/>.</summary>
-internal sealed class RunsRoofPainter(float tileSize, IrregularRoofLayout layout, RoofArea area)
+internal sealed class RunsRoofPainter(float tileSize, IrregularRoofLayout layout, RoofArea area, RunsDeckPainter deck)
 {
     /// <summary>
     /// Draws the runs of the roof that end on <paramref name="bottomRow"/>. The shingles are sized for the whole roof at
@@ -25,11 +25,17 @@ internal sealed class RunsRoofPainter(float tileSize, IrregularRoofLayout layout
             return; // every tile of the room is marked "no roof"
         }
 
+        if (style == RoofStyle.FlatClay)
+        {
+            deck.Draw(batch, runs, roof, bottomRow, in p, alpha, one: !joints, in sky);
+            return;
+        }
+
         bool ridgeX = roof.RidgeX;
         float mid = roof.Mid;
 
         budget -= runs.Length * 4; // two halves and two ridge quads at most
-        if (sky.Snowed && style != RoofStyle.FlatClay)
+        if (sky.Snowed)
         {
             foreach (ref readonly RoofRun run in runs)
             {
@@ -63,11 +69,11 @@ internal sealed class RunsRoofPainter(float tileSize, IrregularRoofLayout layout
             ShinglePainter.Draw(batch, rect, size, joints, style == RoofStyle.Thatch, in p, ref left);
             if (sky.Snowed)
             {
-                this.Snow(batch, runs, in run, style, new SnowSlopes(ridgeX, mid), alpha, sky.Fresh);
+                this.Snow(batch, runs, in run, new SnowSlopes(ridgeX, mid), alpha, sky.Fresh);
             }
 
-            // Snow has its own crest along the ridge; a clay roof takes none there.
-            if ((!sky.Snowed || style == RoofStyle.FlatClay) && (ridgeX ? mid >= y && mid < y + tall : mid > x && mid < x + width))
+            // Snow has its own crest along the ridge.
+            if (!sky.Snowed && (ridgeX ? mid >= y && mid < y + tall : mid > x && mid < x + width))
             {
                 batch.Fill(ridgeX ? x : mid - 2f, ridgeX ? mid - 2f : y, ridgeX ? width : 2f, ridgeX ? 2f : tall, p.Ridge);
                 batch.Fill(ridgeX ? x : mid, ridgeX ? mid : y, ridgeX ? width : 2f, ridgeX ? 2f : tall, p.Fascia);
@@ -78,20 +84,13 @@ internal sealed class RunsRoofPainter(float tileSize, IrregularRoofLayout layout
     }
 
     // Snow on one run, span by span: the roof shows only where a span has no roof beyond it.
-    private void Snow(GeometryBatch batch, ReadOnlySpan<RoofRun> runs, in RoofRun run, RoofStyle style, in SnowSlopes slopes, float alpha, float fresh)
+    private void Snow(GeometryBatch batch, ReadOnlySpan<RoofRun> runs, in RoofRun run, in SnowSlopes slopes, float alpha, float fresh)
     {
         for (int column = run.X0; column < run.X1;)
         {
             RoofSpan span = RoofSpans.At(runs, in run, column);
             RectangleF rect = this.RectOf(in run, in span);
-            if (style != RoofStyle.FlatClay)
-            {
-                _ = RoofSnowPainter.Cover(batch, rect, in slopes, span.Open, alpha, fresh);
-            }
-            else if ((span.Open & SnowEdge.Top) != 0)
-            {
-                batch.Fill(rect.X, rect.Y, rect.Width, RoofSnowPainter.RimDepth, RoofSnowPainter.Snow.WithAlphaFactor(alpha));
-            }
+            _ = RoofSnowPainter.Cover(batch, rect, in slopes, span.Open, alpha, fresh);
 
             column = span.To;
         }

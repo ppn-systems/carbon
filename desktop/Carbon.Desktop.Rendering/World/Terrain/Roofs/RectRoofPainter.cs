@@ -30,7 +30,8 @@ internal sealed class RectRoofPainter(float tileSize, RoofArea area, SideEntranc
 
         if (room.Style == RoofStyle.FlatClay)
         {
-            FlatRoofPainter.Draw(batch, in p, roof, alpha, in sky);
+            int tiles = (room.MaxX - room.MinX + 1) * (room.MaxY - room.MinY + 1);
+            FlatRoofPainter.Draw(batch, in p, roof, tiles, hasEntrance ? entrance.AreaOf(in room) : default, alpha, one: !joints, in sky);
         }
         else
         {

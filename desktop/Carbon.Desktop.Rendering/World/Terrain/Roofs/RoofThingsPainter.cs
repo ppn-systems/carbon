@@ -7,14 +7,14 @@ using Carbon.Graphics.Batching.Geometry;
 namespace Carbon.Desktop.Rendering.World.Terrain.Roofs;
 
 /// <summary>
-/// The one cluster of things a household keeps on its flat roof, chosen by where the house stands: a cloth awning, a
-/// drying mat, water jars or the hatch of the stair.
+/// One cluster of things a household keeps on its flat roof: a cloth awning, a drying mat, water jars or the hatch of
+/// the stair.
 /// </summary>
 internal static class RoofThingsPainter
 {
     private const float Px = ArtPixels.Size;
-    private const float Width = 14f * Px;
-    private const float Height = 10f * Px;
+    private const float Width = DeckThings.Width;
+    private const float Height = DeckThings.Height;
 
     private static readonly ColorRgba s_cloth = new(178, 70, 58, 255);
     private static readonly ColorRgba s_stripe = new(236, 220, 180, 255);
@@ -23,26 +23,19 @@ internal static class RoofThingsPainter
     private static readonly ColorRgba s_pot = new(168, 84, 52, 255);
     private static readonly ColorRgba s_water = new(92, 140, 164, 255);
 
-    /// <summary>Draws the cluster somewhere on <paramref name="deck"/>; a deck too small for it stays bare.</summary>
-    public static void Draw(GeometryBatch batch, in RoofPalette p, RectangleF deck, float alpha)
+    /// <summary>Draws the cluster of <paramref name="spot"/>.</summary>
+    public static void Draw(GeometryBatch batch, in RoofPalette p, DeckSpot spot, float alpha)
     {
-        if (deck.Width < Width + (2f * Px) || deck.Height < Height + (2f * Px))
+        (float x, float y, int kind) = spot;
+        switch (kind)
         {
-            return;
-        }
-
-        uint hash = RoofHash.Of(deck.X, deck.Y);
-        float x = deck.X + Px + ((hash >> 8) % 8u / 8f * (deck.Width - Width - (2f * Px)));
-        float y = deck.Y + Px + ((hash >> 16) % 4u / 4f * (deck.Height - Height - (2f * Px)));
-        switch (hash % 4u)
-        {
-            case 0u:
+            case 0:
                 Awning(batch, in p, x, y, alpha);
                 break;
-            case 1u:
+            case 1:
                 Mat(batch, in p, x, y, alpha);
                 break;
-            case 2u:
+            case 2:
                 Jars(batch, in p, x, y, alpha);
                 break;
             default:
