@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Economy.Vault;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -14,7 +15,6 @@ using Carbon.Abstractions.World;
 using Carbon.Application.Chat;
 using Carbon.Application.Social;
 using Carbon.Application.World;
-using Carbon.Application.World.Storage;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social;
 using Carbon.Economy;
@@ -143,7 +143,7 @@ internal sealed class GuildVaultFixture : IDisposable
             container.SetSlot(slot, item);
         }
 
-        (int x, int y) = GuildVaultWorldService.ChestTile;
+        (int x, int y) = GuildVaultSite.Tile;
         float tile = this.World.DefaultWorld.TileSize;
         CharacterRecord record = new(
             id, _account, name, 100UL, default, (x + 0.5f) * tile, (y + 1.5f) * tile, 100f, 100f, 0, InventoryBinaryCodec.Serialize(container), ManualClock.DefaultStart,

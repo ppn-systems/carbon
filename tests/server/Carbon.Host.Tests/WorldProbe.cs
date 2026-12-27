@@ -190,6 +190,19 @@ internal static class WorldProbe
         HasWaiting(Parts(world).Auction) || HasWaiting(Parts(world).Mail) || HasWaiting(Parts(world).GuildVault) ||
         Field<ICollection>(Parts(world).Chat, "_feeCharges").Count > 0 || Parts(world).Commands.Count > 0;
 
+    /// <summary>How many of the three handovers have a step waiting for the tick.</summary>
+    public static int HandoversWaiting(AuthoritativeWorld world) =>
+        (HasWaiting(Parts(world).Auction) ? 1 : 0) + (HasWaiting(Parts(world).Mail) ? 1 : 0) + (HasWaiting(Parts(world).GuildVault) ? 1 : 0);
+
+    /// <summary>Makes the harvest save, asked while a character's goods are held, throw.</summary>
+    public static void BreakHarvestSave(AuthoritativeWorld world)
+    {
+        object hold = Parts(world).Handovers.Hold;
+        Func<Guid, Task> broken = static _ => throw new InvalidOperationException("The harvest save cannot start.");
+        hold.GetType().GetFields(BindingFlags.Instance | BindingFlags.NonPublic)
+            .Single(f => f.FieldType == typeof(Func<Guid, Task>)).SetValue(hold, broken);
+    }
+
     /// <summary>The simulation systems in the order a tick runs them.</summary>
     public static IEnumerable<ISimulationSystem> Systems(AuthoritativeWorld world) =>
         Field<List<ISimulationSystem>>(world.Simulation, "_systems").OrderBy(s => s.Phase);

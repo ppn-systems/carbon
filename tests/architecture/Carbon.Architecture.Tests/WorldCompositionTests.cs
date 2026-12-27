@@ -99,10 +99,7 @@ public sealed class WorldCompositionTests
     /// one-file partials are not splits. A number may only shrink, and a type of one file leaves the table (ADR-130 D4).
     /// The world's own files are listed by name above.
     /// </summary>
-    private static readonly SortedDictionary<string, int> s_splitTypes = new(StringComparer.Ordinal)
-    {
-        ["HeldCharacterSettlement"] = 2,
-    };
+    private static readonly SortedDictionary<string, int> s_splitTypes = new(StringComparer.Ordinal);
 
     [Fact]
     public void AuthoritativeWorld_Interfaces_ShouldOnlyShrink() =>
