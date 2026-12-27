@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Entities;
 using System;
 using Carbon.Desktop.Abstractions.World;
 using System.Numerics;
@@ -60,6 +61,12 @@ internal sealed class FigureAnimator
 
     /// <summary>Gets the gait of a monster or pet drawn <paramref name="drawnHeight"/> tall.</summary>
     public Gait GaitOf(MonsterCatalog catalog, ushort archetype, float drawnHeight) => new(drawnHeight, _paces.Of(catalog, archetype));
+
+    /// <summary>Gets the gait of an entity drawn with <paramref name="rig"/>; only a monster or a pet has a pace of its own.</summary>
+    public Gait GaitOf(MonsterCatalog catalog, in RemoteEntityView figure, CompiledVectorRig rig) =>
+        figure.Kind is EntityKind.Monster or EntityKind.Pet
+            ? this.GaitOf(catalog, figure.ArchetypeId, ActorClipResolver.DrawnHeight(rig, in figure))
+            : default;
 
     /// <summary>
     /// Gets the layers of the weight of a figure's steps and of what it does while it waits; only these are set.

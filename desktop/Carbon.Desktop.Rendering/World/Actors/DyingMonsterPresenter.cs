@@ -266,11 +266,7 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, FigureAnimat
         RemoteEntityView monster = entry.Entity;
         _ = art!.TryGetMonster(monster.ArchetypeId, out CompiledVectorRig? rig);
 
-        CompiledItemVectorArt? weapon = null;
-        if (monster.EquippedWeaponId != 0)
-        {
-            _ = art.TryGetItem(monster.EquippedWeaponId, out weapon);
-        }
+        CompiledItemVectorArt? weapon = monster.EquippedWeaponId != 0 && art.TryGetItem(monster.EquippedWeaponId, out CompiledItemVectorArt? held) ? held : null;
 
         ActorFooting footing = ActorFooting.Remote(world, in monster, art);
         _fallen[slot] = new Fallen
@@ -278,8 +274,7 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, FigureAnimat
             Id = monster.NetworkId,
             Rig = rig,
             Style = rig?.DeathStyle ?? MonsterDeathStyle.Collapse,
-            Pose = rig is null ? default : FallenPose.Caught(
-                in monster, rig, motion, animTime, _feel.ReduceMotion, footing.Jump, motion.GaitOf(world.Monsters.Current, monster.ArchetypeId, ActorClipResolver.DrawnHeight(rig, in monster))),
+            Pose = rig is null ? default : FallenPose.Caught(in monster, rig, motion, animTime, _feel.ReduceMotion, footing.Jump, motion.GaitOf(world.Monsters.Current, in monster, rig)),
             Footing = footing,
             // Until the hero is known to have dealt the blow, it is taken to have come from the front.
             Blow = Direction(-ActorClipResolver.Facing(in monster)),

@@ -84,10 +84,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
             ? action.AimDirection
             : (world.Pose.Facing.LengthSquared() > 1e-4f ? world.Pose.Facing : world.Pose.AimDirection);
         // ADR-187 D5: a traveller preparing a journey turns to the viewer.
-        bool atOnce = action.IsActive || world.Pose.SwingTimer > 0f || world.Pose.HitFlashTimer > 0f;
-        Direction8 dir8 = world.Travel.Journey.Preparing
-            ? Direction8.South
-            : motion.Face(LocalActorTrackKey, facing, atOnce, feel.ReduceMotion, animTime);
+        Direction8 dir8 = world.Travel.Journey.Preparing ? Direction8.South : motion.Face(LocalActorTrackKey, facing, action.IsActive || world.Pose.SwingTimer > 0f || world.Pose.HitFlashTimer > 0f, feel.ReduceMotion, animTime);
         bool downed = previewDowned || fallen;
         bool moving = ActorGait.IsDrawnWalking(velocity);
         bool carried = riding || footing.Aboard || wade.State != SwimState.Walking;
@@ -218,8 +215,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
             }
         }
 
-        float runLean = 0f;
-        float legSwing = 1f;
+        (float runLean, float legSwing) = (0f, 1f);
         if (hasRig && rig is not null && !isNorm && clip == WalkClip)
         {
             // Stride-synced: the walk advances with distance moved, so slows, wading and sprint change the cadence.
@@ -238,11 +234,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
             isNorm = true;
         }
 
-        RigPoseLayers secondary = hasRig && rig is not null
-            ? motion.Swing(
-                LocalActorTrackKey, rig, ActorMotion.ForwardSpeed(velocity, facing), animTime,
-                CapeBlow.Radians(world.ChunkWorld, footPos, motion.Wind, wade.IsWading), VectorRigRenderer.IsMirrored(dir8))
-            : default;
+        RigPoseLayers secondary = hasRig && rig is not null ? motion.Swing(LocalActorTrackKey, rig, ActorMotion.ForwardSpeed(velocity, facing), animTime, CapeBlow.Radians(world.ChunkWorld, footPos, motion.Wind, wade.IsWading), VectorRigRenderer.IsMirrored(dir8)) : default;
 
         if (body.Pose.Clip is { } holding)
         {
@@ -250,16 +242,8 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
         }
 
         bool onFoot = !downed && !carried && !isFlying && jumpHeight <= 1.5f && restClip is null && !body.Posed;
-        RigPoseLayers bearing = hasRig && rig is not null
-            ? motion.Bear(new Stance(LocalActorTrackKey, rig, velocity, animTime)
-            {
-                OnFoot = onFoot,
-                Idle = onFoot && !moving && !isNorm && clip == ActorClipResolver.IdleClip && world.Pose.HitFlashTimer <= 0f,
-                Hero = true,
-                ReduceMotion = feel.ReduceMotion,
-                Low = plain,
-            })
-            : default;
+        bool idle = onFoot && !moving && !isNorm && clip == ActorClipResolver.IdleClip && world.Pose.HitFlashTimer <= 0f;
+        RigPoseLayers bearing = hasRig && rig is not null ? motion.Bear(new Stance(LocalActorTrackKey, rig, velocity, animTime) { OnFoot = onFoot, Idle = idle, Hero = true, ReduceMotion = feel.ReduceMotion, Low = plain }) : default;
 
         CompiledVectorAnimation? legs = null;
         float legsTime = 0f;
@@ -325,18 +309,11 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
                 overlayTime: animTime,
                 jumpPose: jumpPose,
                 tilt: mounted.RiderTilt,
-                layers: ActorMotion.WithHit(motion.Show(LocalActorTrackKey, rig, clip, rowing ? boat.Stroke : eval, isNorm || rowing, animTime) with
+                layers: ActorMotion.WithHit(ActorMotion.Carrying(motion.Show(LocalActorTrackKey, rig, clip, rowing ? boat.Stroke : eval, isNorm || rowing, animTime), in bearing, in secondary) with
                 {
                     RunLean = runLean,
                     LegSwing = legSwing,
-                    SinkPixels = bearing.SinkPixels,
-                    LeanRadians = bearing.LeanRadians,
-                    Gesture = bearing.Gesture,
-                    GestureTime = bearing.GestureTime,
-                    GestureWeight = bearing.GestureWeight,
                     HurtWeight = downed ? 0f : ActorMotion.HurtLayerWeight(world.Pose.HitFlashTimer, 1f),
-                    CapeRadians = secondary.CapeRadians,
-                    TailRadians = secondary.TailRadians,
                     LegsClip = legs,
                     LegsTime = legsTime,
                     Upright = acting && feel.ReduceMotion,
