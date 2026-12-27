@@ -2,6 +2,7 @@
 
 - **Date**: 2026-12-08
 - **Status**: Accepted
+- **Amended by**: [ADR-191](ADR-191-contracts-by-feature.md) (2026-12-27: bands of 0x1000, numbers given anew)
 - **Scope**: `contracts/`, `engine/Carbon.Items`, `engine/Carbon.Progression`, `server/`, `desktop/`, `tools/`, `tests/`
 
 ## Context
