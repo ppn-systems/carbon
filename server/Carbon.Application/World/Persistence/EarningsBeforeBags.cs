@@ -47,7 +47,7 @@ internal sealed class EarningsBeforeBags(
 
     private void HoldBackLocked(CollectedSave collected, bool huntsLost)
     {
-        collected.NoteUnstored(huntsLost, rift);
+        collected.Earnings.AddUnstored(collected.Unstored, huntsLost);
         if (collected.Unstored.Count == 0)
         {
             return;

@@ -117,6 +117,13 @@ internal sealed class OwedCharacters
             }
             else if (batch.Characters.Find(c => c.Id == id) is not { } collected)
             {
+                // What was earned since the save was collected waits too.
+                if (_earnings.Has(id))
+                {
+                    _ = waiting.Add(id);
+                    continue;
+                }
+
                 // Back in this world, the live state is the newer one.
                 added.Add(_saves.TryGetPending(_players.Values, id, out CharacterRecord? live) ? live! : left);
                 batch.CoveredOwed.Add(left);

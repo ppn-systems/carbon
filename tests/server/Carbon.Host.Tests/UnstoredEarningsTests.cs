@@ -7,8 +7,11 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.World.Snapshots;
+using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Application.World;
 using Carbon.Application.World.Treasure;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Hero = Carbon.Host.Tests.RiftWorldFixture.Hero;
@@ -106,6 +109,34 @@ public sealed class UnstoredEarningsTests
         f.State(back).Wallet.Gold.Should().BeGreaterThan(away.Gold);
     }
 
+    [Fact]
+    public async Task Leave_WithACountEarnedWhileASaveRuns_StoresNoBagInThatSave()
+    {
+        SavedBags bags = new();
+        DownRiftStore rift = new();
+        using RiftWorldFixture f = new(rift, characters: bags.Store);
+        Hero[] party = f.Party("An", "Binh");
+        await f.StartAsync(party).ConfigureAwait(true);
+        await f.Directory.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+        rift.Down = true;
+        bags.Clear();
+
+        // The save is held in its store, after it collected, by a count that already waits.
+        _ = f.Rift.RiftLedger.RecordClear(Guid.NewGuid(), 1, 1, 3);
+        TaskCompletionSource held = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        rift.Hold = held;
+        Task save = WorldProbe.Parts(f.Rift).Saves.SaveAsync(CancellationToken.None);
+        await Eventually.CompletesAsync(rift.Entered.Task, "the save is in the store of counts").ConfigureAwait(true);
+        _ = f.Rift.RiftLedger.RecordClear(party[1].Record.Id, 1, 1, 3);
+        Task<RiftStatusSnapshot> leaving = f.SendAsync(party[1], RiftAction.Leave);
+        f.Step(3);
+        held.SetResult();
+        _ = await leaving.ConfigureAwait(true);
+        await save.ConfigureAwait(true);
+
+        bags.CountOf(party[1].Record.Id).Should().Be(0, "the leaver's count is not stored");
+    }
+
     private static async Task FlushWithTheStoreDownAsync(WorldDirectory directory)
     {
         Func<Task> flush = () => directory.FlushDirtyPersistenceAsync();
@@ -147,9 +178,28 @@ public sealed class UnstoredEarningsTests
 
         public bool Down { get; set; }
 
+        /// <summary>Holds the next save until it is completed.</summary>
+        public TaskCompletionSource? Hold { get; set; }
+
+        public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
         public Task<RiftProgressRecord> LoadAsync(Guid characterId, CancellationToken ct = default) => _inner.LoadAsync(characterId, ct);
 
-        public Task SaveAsync(Guid characterId, RiftProgressRecord progress, CancellationToken ct = default) =>
-            this.Down ? Task.FromException(new IOException("disk gone")) : _inner.SaveAsync(characterId, progress, ct);
+        public async Task SaveAsync(Guid characterId, RiftProgressRecord progress, CancellationToken ct = default)
+        {
+            if (this.Hold is { } hold)
+            {
+                this.Hold = null;
+                this.Entered.SetResult();
+                await hold.Task.ConfigureAwait(false);
+            }
+
+            if (this.Down)
+            {
+                throw new IOException("disk gone");
+            }
+
+            await _inner.SaveAsync(characterId, progress, ct).ConfigureAwait(false);
+        }
     }
 }

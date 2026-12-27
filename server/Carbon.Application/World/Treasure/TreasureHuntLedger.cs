@@ -29,7 +29,7 @@ internal sealed class TreasureHuntLedger(Lock gate, ITreasureHuntStore? store)
     public bool HasPaymentLocked(Guid characterId) => _pending.TryGetValue(characterId, out Write? write) && write.Payment is not null;
 
     /// <summary>Whether a running hunt of this character waits for the store, so its bag may lack the map.</summary>
-    public bool HasUnsavedHuntLocked(Guid characterId) => _pending.TryGetValue(characterId, out Write? write) && write.Record is not null;
+    public bool HasUnsavedHuntLocked(Guid characterId) => _pending.TryGetValue(characterId, out Write? write) && write.Waits;
 
     public bool TryDequeuePayableLocked(out TreasurePayment? payment) => _payable.TryDequeue(out payment);
 
@@ -90,7 +90,11 @@ internal sealed class TreasureHuntLedger(Lock gate, ITreasureHuntStore? store)
         }
     }
 
-    internal sealed record Write(Guid CharacterId, TreasureHuntRecord? Record, TreasurePayment? Payment);
+    internal sealed record Write(Guid CharacterId, TreasureHuntRecord? Record, TreasurePayment? Payment)
+    {
+        /// <summary>Gets whether this write is a running hunt.</summary>
+        public bool Waits => this.Record is not null;
+    }
 
     internal readonly record struct Batch(Write[] Writes)
     {
@@ -99,7 +103,7 @@ internal sealed class TreasureHuntLedger(Lock gate, ITreasureHuntStore? store)
         {
             for (int i = 0; i < this.Writes.Length; i++)
             {
-                if (this.Writes[i].Record is not null && this.Writes[i].CharacterId == characterId)
+                if (this.Writes[i].Waits && this.Writes[i].CharacterId == characterId)
                 {
                     return true;
                 }

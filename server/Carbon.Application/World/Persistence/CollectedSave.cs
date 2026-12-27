@@ -3,8 +3,6 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Abstractions.Persistence;
-using Carbon.Application.World.Rift;
-using Carbon.Application.World.Treasure;
 using Carbon.Economy.Trading;
 
 namespace Carbon.Application.World.Persistence;
@@ -33,26 +31,6 @@ internal sealed class CollectedSave
     /// owed traveller is among them, so the rows of the others are one with theirs.
     /// </summary>
     public bool HoldsAll => this.Traded.Exists(this.Unstored.Contains) || this.OwedTravellers.Exists(this.Unstored.Contains);
-
-    /// <summary>Call once the hunts and counts were tried, under the world lock.</summary>
-    public void NoteUnstored(bool huntsLost, RiftProgressSaves? rift)
-    {
-        foreach (TreasureHuntLedger.Write write in this.Earnings.Hunts.Writes)
-        {
-            if (huntsLost && write.Record is not null)
-            {
-                _ = this.Unstored.Add(write.CharacterId);
-            }
-        }
-
-        foreach (Guid id in this.Earnings.Rifts)
-        {
-            if (rift?.IsUnsaved(id) == true)
-            {
-                _ = this.Unstored.Add(id);
-            }
-        }
-    }
 
     /// <summary>Gets or sets the owed records added to the batch by hand.</summary>
     public List<CharacterRecord> Owed { get; set; } = [];
