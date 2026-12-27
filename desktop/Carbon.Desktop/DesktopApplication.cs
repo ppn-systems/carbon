@@ -37,8 +37,9 @@ namespace Carbon.Desktop;
 internal static class DesktopApplication
 {
     /// <summary>Initializes networking pools, session, optional local host, and runs the window loop until exit.</summary>
-    public static async Task<int> RunAsync(DesktopOptions options, ICaptureSession? capture = null)
+    public static async Task<int> RunAsync(DesktopOptions options, ICaptureSession? capture = null, ClientDiagnostics? diagnostics = null)
     {
+        diagnostics ??= ClientDiagnostics.None();
         ArgumentNullException.ThrowIfNull(options);
         ModAssetRoots modAssets = ClientModPacks.Discover(options.Paths.ResolveEffectiveModsDirectory());
         PlayerFiles files = PlayerFiles.OfPlayer();
@@ -54,7 +55,7 @@ internal static class DesktopApplication
 
         try
         {
-            RunWindowLoop(() => connecting.GetAwaiter().GetResult(), localWorld, options, modAssets, files, capture);
+            RunWindowLoop(() => connecting.GetAwaiter().GetResult(), localWorld, options, modAssets, files, capture, diagnostics);
             return 0;
         }
         finally
@@ -66,7 +67,7 @@ internal static class DesktopApplication
         }
     }
 
-    private static void RunWindowLoop(Func<IWorldSession> openSession, ILocalWorld localWorld, DesktopOptions options, ModAssetRoots modAssets, PlayerFiles files, ICaptureSession? capture)
+    private static void RunWindowLoop(Func<IWorldSession> openSession, ILocalWorld localWorld, DesktopOptions options, ModAssetRoots modAssets, PlayerFiles files, ICaptureSession? capture, ClientDiagnostics diagnostics)
     {
         WindowSettings settings = new()
         {
@@ -125,6 +126,7 @@ internal static class DesktopApplication
                 if (sceneDirector is not null && spriteBatch is not null)
                 {
                     sceneDirector.Render(spriteBatch, dt);
+                    diagnostics.HasDrawn = true;
                     // Render can close the window (auto-exit), and Closing nulls sceneDirector: re-read it.
                     frameStats?.EndFrame(sceneDirector?.CurrentScene?.GetType().Name ?? "none");
                 }
