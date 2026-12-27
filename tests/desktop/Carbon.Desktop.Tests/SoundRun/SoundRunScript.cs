@@ -57,6 +57,8 @@ internal sealed class SoundRunScript(SoundRunStage stage)
     // What a hand does, heard at its contact: the hero's field and another's.
     private void Field()
     {
+        stage.Remotes.Clear();
+        stage.Run(1f);
         stage.Note("a field, worked by the hero");
         foreach (ActionAnimationKind kind in (ActionAnimationKind[])[ActionAnimationKind.Till, ActionAnimationKind.Sow, ActionAnimationKind.Pour, ActionAnimationKind.Pluck])
         {

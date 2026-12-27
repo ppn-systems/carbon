@@ -491,6 +491,7 @@
   music music_temperate_day
 ## another arrow
   play combat_projectile_launch 0.15 +0.15
+  play combat_projectile_impact 0.16 +0.15
 ## a field, worked by the hero
 ## own Till
 ## own Sow
@@ -501,8 +502,6 @@
   play eat 0.20 0.00
   play drink 0.20 0.00
 ## another's Till
-  play combat_projectile_impact 0.16 +0.15
-  play combat_projectile_impact 0.16 +0.15
 ## another's Sow
 ## another's Pour
 ## another's Pluck
