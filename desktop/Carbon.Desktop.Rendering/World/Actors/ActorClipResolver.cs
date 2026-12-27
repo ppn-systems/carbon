@@ -19,6 +19,7 @@ namespace Carbon.Desktop.Rendering.World.Actors;
 internal static class ActorClipResolver
 {
     public const string EatClip = "eat";
+    public const string IdleClip = "idle";
 
     public static string? SwimClip(SwimState state) => state switch
     {

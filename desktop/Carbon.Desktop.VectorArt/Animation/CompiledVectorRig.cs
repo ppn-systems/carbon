@@ -203,6 +203,9 @@ public sealed class CompiledVectorRig
     /// <summary>Gets the face and hair of a person's rig (<c>look</c>), or <see langword="null"/> for a rig without one.</summary>
     public RigLook? Look { get; init; }
 
+    /// <summary>Gets what the rig's build lends it; <see langword="null"/> for an animal or boat under a rider.</summary>
+    public CompiledBuild? Build { get; init; }
+
     /// <summary>Gets how a killed monster with this rig leaves the world (<c>deathStyle</c>).</summary>
     public MonsterDeathStyle DeathStyle { get; init; }
 

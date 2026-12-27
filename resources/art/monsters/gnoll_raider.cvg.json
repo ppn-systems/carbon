@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "gnoll_raider",
+  "build": "person",
   "designHeight": 33.0,
   "worldHeight": 46.0,
   "impactMaterial": "flesh",
@@ -1029,7 +1030,7 @@
     "walk": {
       "duration": 0.58,
       "loop": true,
-      "strideLength": 74,
+      "strideLength": 41,
       "tracks": [
         {
           "t": 0.0,

@@ -8,6 +8,7 @@ namespace Carbon.Desktop.VectorArt.Dtos.Catalogs;
 internal sealed class CvgCatalogDto
 {
     public int SchemaVersion { get; set; } = 2;
+    public List<CvgBuildCatalogDto> Builds { get; set; } = [];
     public List<CvgCharacterCatalogDto> Characters { get; set; } = [];
     public List<CvgArchetypeCatalogDto> Monsters { get; set; } = [];
     public List<CvgArchetypeCatalogDto> Npcs { get; set; } = [];

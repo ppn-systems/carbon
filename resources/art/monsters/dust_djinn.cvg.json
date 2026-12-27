@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "dust_djinn",
+  "build": "flyer",
   "designHeight": 38.0,
   "worldHeight": 44.1,
   "impactMaterial": "spectral",

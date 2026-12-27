@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "tundra_yeti",
+  "build": "giant",
   "designHeight": 42.0,
   "worldHeight": 46.0,
   "impactMaterial": "flesh",
@@ -1429,7 +1430,7 @@
     "walk": {
       "duration": 0.8,
       "loop": true,
-      "strideLength": 74,
+      "strideLength": 48,
       "tracks": [
         {
           "t": 0.0,
@@ -1453,10 +1454,10 @@
               "rotDeg": 20.0
             },
             "legLeft": {
-              "rotDeg": 12.0
+              "rotDeg": 21.0
             },
             "legRight": {
-              "rotDeg": -12.0
+              "rotDeg": -21.0
             }
           }
         },
@@ -1508,10 +1509,10 @@
               "rotDeg": -20.0
             },
             "legLeft": {
-              "rotDeg": -12.0
+              "rotDeg": -21.0
             },
             "legRight": {
-              "rotDeg": 12.0
+              "rotDeg": 21.0
             }
           }
         },
@@ -1563,10 +1564,10 @@
               "rotDeg": 20.0
             },
             "legLeft": {
-              "rotDeg": 12.0
+              "rotDeg": 21.0
             },
             "legRight": {
-              "rotDeg": -12.0
+              "rotDeg": -21.0
             }
           }
         }

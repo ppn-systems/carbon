@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "orc_shaman",
+  "build": "person",
   "designHeight": 33.0,
   "worldHeight": 35.0,
   "impactMaterial": "flesh",
@@ -708,7 +709,7 @@
     },
     "walk": {
       "duration": 0.58,
-      "strideLength": 81,
+      "strideLength": 41,
       "loop": true,
       "tracks": [
         {

@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "ash_wraith",
+  "build": "flyer",
   "designHeight": 38.0,
   "worldHeight": 42.0,
   "impactMaterial": "spectral",
@@ -766,7 +767,7 @@
     },
     "walk": {
       "duration": 0.65,
-      "strideLength": 96,
+      "strideLength": 58,
       "loop": true,
       "tracks": [
         {

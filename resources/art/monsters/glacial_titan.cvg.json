@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "glacial_titan",
+  "build": "giant",
   "designHeight": 48.0,
   "worldHeight": 64.0,
   "impactMaterial": "stone",
@@ -1070,7 +1071,7 @@
     },
     "walk": {
       "duration": 0.72,
-      "strideLength": 81,
+      "strideLength": 41,
       "loop": true,
       "tracks": [
         {

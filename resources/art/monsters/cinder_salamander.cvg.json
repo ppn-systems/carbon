@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "cinder_salamander",
+  "build": "beast",
   "designHeight": 22.0,
   "worldHeight": 28.0,
   "impactMaterial": "ember",
@@ -1703,7 +1704,7 @@
     },
     "walk": {
       "duration": 0.5,
-      "strideLength": 70,
+      "strideLength": 36,
       "loop": true,
       "tracks": [
         {
@@ -1726,16 +1727,16 @@
               "rotDeg": 12.0
             },
             "legLeft": {
-              "rotDeg": -24.0
+              "rotDeg": -27.6
             },
             "legRight": {
-              "rotDeg": 20.0
+              "rotDeg": 23.0
             },
             "armBack": {
-              "rotDeg": 20.0
+              "rotDeg": 23.0
             },
             "armFront": {
-              "rotDeg": -24.0
+              "rotDeg": -27.6
             }
           }
         },
@@ -1793,16 +1794,16 @@
               "rotDeg": -12.0
             },
             "legLeft": {
-              "rotDeg": 20.0
+              "rotDeg": 23.0
             },
             "legRight": {
-              "rotDeg": -24.0
+              "rotDeg": -27.6
             },
             "armBack": {
-              "rotDeg": -24.0
+              "rotDeg": -27.6
             },
             "armFront": {
-              "rotDeg": 20.0
+              "rotDeg": 23.0
             }
           }
         },
@@ -1860,16 +1861,16 @@
               "rotDeg": 12.0
             },
             "legLeft": {
-              "rotDeg": -24.0
+              "rotDeg": -27.6
             },
             "legRight": {
-              "rotDeg": 20.0
+              "rotDeg": 23.0
             },
             "armBack": {
-              "rotDeg": 20.0
+              "rotDeg": 23.0
             },
             "armFront": {
-              "rotDeg": -24.0
+              "rotDeg": -27.6
             }
           }
         }

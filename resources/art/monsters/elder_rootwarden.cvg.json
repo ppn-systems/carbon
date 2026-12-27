@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "elder_rootwarden",
+  "build": "giant",
   "designHeight": 62.0,
   "worldHeight": 74.0,
   "impactMaterial": "wood",
@@ -3368,7 +3369,7 @@
     },
     "walk": {
       "duration": 0.96,
-      "strideLength": 96,
+      "strideLength": 49,
       "loop": true,
       "tracks": [
         {
@@ -3379,11 +3380,11 @@
             },
             "legLeft": {
               "dy": -2.4,
-              "rotDeg": -8.0
+              "rotDeg": -12.4
             },
             "legRight": {
               "dy": 0.6,
-              "rotDeg": 6.0
+              "rotDeg": 9.3
             },
             "body": {
               "rotDeg": -2.0
@@ -3442,11 +3443,11 @@
             },
             "legLeft": {
               "dy": 0.6,
-              "rotDeg": 6.0
+              "rotDeg": 9.3
             },
             "legRight": {
               "dy": -2.4,
-              "rotDeg": -8.0
+              "rotDeg": -12.4
             },
             "body": {
               "rotDeg": 2.0
@@ -3505,11 +3506,11 @@
             },
             "legLeft": {
               "dy": -2.4,
-              "rotDeg": -8.0
+              "rotDeg": -12.4
             },
             "legRight": {
               "dy": 0.6,
-              "rotDeg": 6.0
+              "rotDeg": 9.3
             },
             "body": {
               "rotDeg": -2.0

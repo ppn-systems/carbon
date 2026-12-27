@@ -6,16 +6,19 @@ using Carbon.Desktop.VectorArt.Animation;
 namespace Carbon.Desktop.Rendering.World.Actors.Motion;
 
 /// <summary>
-/// The walk phase of one figure: it advances by the distance moved, so feet do not slide at any speed, and picks
-/// <c>run</c> over <c>walk</c> for a figure that moves fast (ADR-063).
+/// The walk phase of one figure: it advances by the distance moved, so feet do not slide at any speed, and a figure that
+/// moves fast runs: with its <c>run</c> clip, or with a walk stepped wider (ADR-063).
 /// </summary>
 internal struct Stride
 {
     /// <summary>Stride per walk loop, in rig world heights, for a walk clip without <c>strideLength</c>.</summary>
     public const float FallbackStrideHeights = 2.5f;
 
-    /// <summary>Speed, as a multiple of the walk clip's own speed, above which a rig runs.</summary>
+    /// <summary>Speed, as a multiple of the pace it is measured against, above which a figure runs.</summary>
     public const float RunStrideRatio = 1.3f;
+
+    /// <summary>How much wider the steps and the leg swing are of a run made from the walk.</summary>
+    public const float RunWidth = 1.4f;
 
     // Speed share above RunStrideRatio over which the procedural lean reaches full strength.
     private const float RunLeanRamp = 0.4f;
@@ -37,7 +40,9 @@ internal struct Stride
     /// <param name="walk">The rig's walk clip.</param>
     /// <param name="speed">World units a second.</param>
     /// <param name="animTime">Render clock in seconds.</param>
-    public LocomotionSample Advance(ulong key, CompiledVectorRig rig, CompiledVectorAnimation walk, float speed, float animTime)
+    /// <param name="gait">What the steps and the run are measured against.</param>
+    public LocomotionSample Advance(
+        ulong key, CompiledVectorRig rig, CompiledVectorAnimation walk, float speed, float animTime, in Gait gait)
     {
         if (!_started)
         {
@@ -51,8 +56,9 @@ internal struct Stride
         _at = animTime;
         _speed += (speed - _speed) * MathF.Min(1f, dt * MotionSmoothingRate);
 
-        float walkSpeed = Of(walk, rig) / walk.Duration;
-        bool fast = _speed > walkSpeed * RunStrideRatio;
+        float height = gait.DrawnHeight > 0f ? gait.DrawnHeight : rig.WorldHeight;
+        float pace = gait.Pace > 0f ? gait.Pace : Of(walk, rig, height) / walk.Duration;
+        bool fast = _speed > pace * RunStrideRatio;
         CompiledVectorAnimation clip = walk;
         string clipName = WalkClip;
         if (fast && rig.TryGetAnimation(RunClip, out CompiledVectorAnimation? run))
@@ -61,11 +67,10 @@ internal struct Stride
             clipName = RunClip;
         }
 
-        _phase = AdvancePhase(_phase, _speed * dt, Of(clip, rig));
-        float lean = fast && clip == walk
-            ? Math.Clamp(((_speed / walkSpeed) - RunStrideRatio) / RunLeanRamp, 0f, 1f)
-            : 0f;
-        return new LocomotionSample(clipName, _phase * clip.Duration, lean);
+        bool widened = fast && clip == walk;
+        _phase = AdvancePhase(_phase, _speed * dt, Of(clip, rig, height) * (widened ? RunWidth : 1f));
+        float lean = widened ? Math.Clamp(((_speed / pace) - RunStrideRatio) / RunLeanRamp, 0f, 1f) : 0f;
+        return new LocomotionSample(clipName, _phase * clip.Duration, lean, widened ? RunWidth : 1f);
     }
 
     /// <summary>Advances a stride phase <c>[0..1)</c> by <paramref name="distance"/> over <paramref name="stride"/>.</summary>
@@ -78,4 +83,11 @@ internal struct Stride
     /// <summary>Gets the clip's stride, or <see cref="FallbackStrideHeights"/> rig heights when the clip sets none.</summary>
     public static float Of(CompiledVectorAnimation clip, CompiledVectorRig rig) =>
         clip.StrideLength > 0f ? clip.StrideLength : rig.WorldHeight * FallbackStrideHeights;
+
+    /// <summary>
+    /// Gets the stride of a figure drawn <paramref name="height"/> tall: a small one takes small steps, a large one long
+    /// ones, measured from the height the clip was made for.
+    /// </summary>
+    public static float Of(CompiledVectorAnimation clip, CompiledVectorRig rig, float height) =>
+        Of(clip, rig) * height / (clip.MadeForHeight > 0f ? clip.MadeForHeight : rig.WorldHeight);
 }

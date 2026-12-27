@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "bog_lurker",
+  "build": "beast",
   "designHeight": 20.0,
   "worldHeight": 24.0,
   "impactMaterial": "flesh",
@@ -1495,7 +1496,7 @@
     },
     "walk": {
       "duration": 0.5,
-      "strideLength": 75,
+      "strideLength": 37,
       "loop": true,
       "tracks": [
         {
@@ -1517,16 +1518,16 @@
               "rotDeg": 14.0
             },
             "legLeft": {
-              "rotDeg": -26.0
+              "rotDeg": -36.4
             },
             "legRight": {
-              "rotDeg": 22.0
+              "rotDeg": 30.8
             },
             "armBack": {
-              "rotDeg": 22.0
+              "rotDeg": 30.8
             },
             "armFront": {
-              "rotDeg": -26.0
+              "rotDeg": -36.4
             }
           }
         },
@@ -1582,16 +1583,16 @@
               "rotDeg": -14.0
             },
             "legLeft": {
-              "rotDeg": 22.0
+              "rotDeg": 30.8
             },
             "legRight": {
-              "rotDeg": -26.0
+              "rotDeg": -36.4
             },
             "armBack": {
-              "rotDeg": -26.0
+              "rotDeg": -36.4
             },
             "armFront": {
-              "rotDeg": 22.0
+              "rotDeg": 30.8
             }
           }
         },
@@ -1647,16 +1648,16 @@
               "rotDeg": 14.0
             },
             "legLeft": {
-              "rotDeg": -26.0
+              "rotDeg": -36.4
             },
             "legRight": {
-              "rotDeg": 22.0
+              "rotDeg": 30.8
             },
             "armBack": {
-              "rotDeg": 22.0
+              "rotDeg": 30.8
             },
             "armFront": {
-              "rotDeg": -26.0
+              "rotDeg": -36.4
             }
           }
         }

@@ -16,12 +16,12 @@ internal readonly record struct FallenPose(string Clip, float Time, bool IsNorma
     /// Reads the pose off the last snapshot, <paramref name="height"/> off the ground: the clip the live figure is drawn
     /// with (<see cref="MonsterClip"/>), its walk turned into the stride.
     /// </summary>
-    public static FallenPose Caught(in RemoteEntityView monster, CompiledVectorRig rig, FigureAnimator motion, float animTime, bool reduceMotion, float height)
+    public static FallenPose Caught(in RemoteEntityView monster, CompiledVectorRig rig, FigureAnimator motion, float animTime, bool reduceMotion, float height, in Gait gait = default)
     {
         MonsterClip live = MonsterClip.Of(in monster, rig, animTime, height);
         if (live.Clip == MonsterClip.Walk && !live.IsNormalized)
         {
-            LocomotionSample stride = motion.Walk(monster.NetworkId, rig, monster.Velocity, animTime);
+            LocomotionSample stride = motion.Walk(monster.NetworkId, rig, monster.Velocity, animTime, in gait);
             return new FallenPose(stride.Clip, stride.Time, false);
         }
 

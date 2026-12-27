@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "tidecaller_hydra",
+  "build": "swimmer",
   "designHeight": 44.0,
   "worldHeight": 60.0,
   "impactMaterial": "flesh",
@@ -2984,7 +2985,7 @@
     "walk": {
       "duration": 1.0,
       "loop": true,
-      "strideLength": 108,
+      "strideLength": 66,
       "tracks": [
         {
           "t": 0.0,

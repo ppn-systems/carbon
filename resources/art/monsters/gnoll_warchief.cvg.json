@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "gnoll_warchief",
+  "build": "giant",
   "designHeight": 33.0,
   "worldHeight": 62.1,
   "impactMaterial": "flesh",

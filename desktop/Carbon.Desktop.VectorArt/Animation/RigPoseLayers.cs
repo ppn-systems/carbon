@@ -23,6 +23,24 @@ public readonly struct RigPoseLayers
     /// <summary>Gets the procedural run lean <c>[0..1]</c> (side views only; 0 for none).</summary>
     public float RunLean { get; init; }
 
+    /// <summary>Gets how much wider the legs swing than the clip has them (a run made from the walk); 0 or 1 for as drawn.</summary>
+    public float LegSwing { get; init; }
+
+    /// <summary>Gets the art pixels the body sinks as it sets off or halts; 0 for none.</summary>
+    public float SinkPixels { get; init; }
+
+    /// <summary>Gets the lean of a start or stop in screen terms (side views only; positive puts the head to the east).</summary>
+    public float LeanRadians { get; init; }
+
+    /// <summary>Gets the small act added over the pose, or <see langword="null"/>.</summary>
+    public CompiledVectorAnimation? Gesture { get; init; }
+
+    /// <summary>Gets the normalized progress of <see cref="Gesture"/>.</summary>
+    public float GestureTime { get; init; }
+
+    /// <summary>Gets the weight of <see cref="Gesture"/> <c>[0..1]</c>.</summary>
+    public float GestureWeight { get; init; }
+
     /// <summary>Gets the additive hurt layer weight (recoil curve times amplitude; 0 for none).</summary>
     public float HurtWeight { get; init; }
 

@@ -18,7 +18,9 @@ internal static class RigCompiler
         string title,
         byte level,
         string fallbackAccentHex,
-        bool isElite = false)
+        bool isElite = false,
+        BuildShelf? builds = null,
+        string? usualBuild = null)
     {
         CvgEntityRigDto dto = ArtDocument.Read(filePath, ArtKind.Rig, CvgJsonContext.Default.CvgEntityRigDto);
         Dictionary<string, CvgAnimationDto> clips = RigClipCompiler.Resolve(dto, filePath);
@@ -36,6 +38,7 @@ internal static class RigCompiler
             dto.Palette);
         RigMarkers markers = RigMarkerCompiler.Compile(dto, accent);
 
+        string? word = dto.Build ?? usualBuild;
         return new CompiledVectorRig(
             dto.Id,
             title,
@@ -53,6 +56,7 @@ internal static class RigCompiler
             dto.SupportsModularHuman)
         {
             IsElite = isElite,
+            Build = builds is null || word is null ? null : builds.Fit(word, dto.Id, filePath, dto.DesignHeight, animations),
             Markers = markers,
             Look = RigLookCompiler.Compile(dto, filePath),
             DrawnTop = RigProportions.DrawnTop(dto),

@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "moss_warden",
+  "build": "giant",
   "designHeight": 42.0,
   "worldHeight": 46.0,
   "impactMaterial": "wood",
@@ -1079,7 +1080,7 @@
     },
     "walk": {
       "duration": 0.8,
-      "strideLength": 74,
+      "strideLength": 38,
       "loop": true,
       "tracks": [
         {
@@ -1109,10 +1110,10 @@
               "dy": 0.04
             },
             "legLeft": {
-              "rotDeg": -14.0
+              "rotDeg": -17.5
             },
             "legRight": {
-              "rotDeg": 12.0
+              "rotDeg": 15.0
             }
           }
         },
@@ -1178,10 +1179,10 @@
               "dy": 1.64
             },
             "legLeft": {
-              "rotDeg": 12.0
+              "rotDeg": 15.0
             },
             "legRight": {
-              "rotDeg": -14.0
+              "rotDeg": -17.5
             }
           }
         },
@@ -1247,10 +1248,10 @@
               "dy": 0.04
             },
             "legLeft": {
-              "rotDeg": -14.0
+              "rotDeg": -17.5
             },
             "legRight": {
-              "rotDeg": 12.0
+              "rotDeg": 15.0
             }
           }
         }

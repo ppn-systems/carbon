@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "tide_reaver",
+  "build": "beast",
   "designHeight": 20.0,
   "worldHeight": 25.2,
   "impactMaterial": "flesh",

@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "abyss_gazer",
+  "build": "flyer",
   "designHeight": 38.0,
   "worldHeight": 41.0,
   "impactMaterial": "spectral",

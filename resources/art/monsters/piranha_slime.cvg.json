@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "piranha_slime",
+  "build": "ooze",
   "designHeight": 22.0,
   "worldHeight": 24.0,
   "impactMaterial": "slime",
@@ -666,7 +667,7 @@
     },
     "walk": {
       "duration": 0.4,
-      "strideLength": 66,
+      "strideLength": 40,
       "loop": true,
       "tracks": [
         {

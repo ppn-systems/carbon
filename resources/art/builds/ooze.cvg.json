@@ -1,0 +1,205 @@
+{
+  "schemaVersion": 1,
+  "id": "ooze",
+  "designHeight": 32.0,
+  "legs": [],
+  "weight": {
+    "startSeconds": 0.14,
+    "stopSeconds": 0.2,
+    "sinkPixels": 1,
+    "startLeanDeg": 3,
+    "stopLeanDeg": 3
+  },
+  "acts": [
+    "wobble",
+    "peek"
+  ],
+  "gestures": {
+    "wobble": {
+      "duration": 1.4,
+      "loop": false,
+      "tracks": [
+        {
+          "t": 0,
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {}
+          }
+        },
+        {
+          "t": 0.18,
+          "bones": {
+            "body": {
+              "scaleX": 1.16,
+              "scaleY": 0.86
+            },
+            "head": {
+              "dy": 2.6,
+              "scaleX": 1.08,
+              "scaleY": 0.94
+            },
+            "headgear": {
+              "dy": 2.6
+            }
+          }
+        },
+        {
+          "t": 0.4,
+          "bones": {
+            "body": {
+              "scaleX": 0.9,
+              "scaleY": 1.12
+            },
+            "head": {
+              "dy": -2.2,
+              "scaleX": 0.96,
+              "scaleY": 1.06
+            },
+            "headgear": {
+              "dy": -2.6
+            }
+          }
+        },
+        {
+          "t": 0.6,
+          "bones": {
+            "body": {
+              "scaleX": 1.08,
+              "scaleY": 0.93
+            },
+            "head": {
+              "dy": 1.2,
+              "scaleX": 1.04,
+              "scaleY": 0.97
+            },
+            "headgear": {
+              "dy": 1.2
+            }
+          }
+        },
+        {
+          "t": 0.78,
+          "bones": {
+            "body": {
+              "scaleX": 0.96,
+              "scaleY": 1.05
+            },
+            "head": {
+              "dy": -0.8
+            },
+            "headgear": {
+              "dy": -0.8
+            }
+          }
+        },
+        {
+          "t": 1,
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {}
+          }
+        }
+      ]
+    },
+    "peek": {
+      "duration": 1.8,
+      "loop": false,
+      "tracks": [
+        {
+          "t": 0,
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {}
+          }
+        },
+        {
+          "t": 0.25,
+          "bones": {
+            "body": {
+              "scaleX": 0.88,
+              "scaleY": 1.14
+            },
+            "head": {
+              "dx": -1.8,
+              "dy": -3.4,
+              "rotDeg": -6
+            },
+            "headgear": {
+              "dx": -1.8,
+              "dy": -3.8,
+              "rotDeg": -6
+            }
+          }
+        },
+        {
+          "t": 0.45,
+          "bones": {
+            "body": {
+              "scaleX": 0.88,
+              "scaleY": 1.14
+            },
+            "head": {
+              "dx": -1.8,
+              "dy": -3.4,
+              "rotDeg": -6
+            },
+            "headgear": {
+              "dx": -1.8,
+              "dy": -3.8,
+              "rotDeg": -6
+            }
+          }
+        },
+        {
+          "t": 0.62,
+          "bones": {
+            "body": {
+              "scaleX": 0.88,
+              "scaleY": 1.14
+            },
+            "head": {
+              "dx": 1.8,
+              "dy": -3.4,
+              "rotDeg": 6
+            },
+            "headgear": {
+              "dx": 1.8,
+              "dy": -3.8,
+              "rotDeg": 6
+            }
+          }
+        },
+        {
+          "t": 0.8,
+          "bones": {
+            "body": {
+              "scaleX": 0.88,
+              "scaleY": 1.14
+            },
+            "head": {
+              "dx": 1.8,
+              "dy": -3.4,
+              "rotDeg": 6
+            },
+            "headgear": {
+              "dx": 1.8,
+              "dy": -3.8,
+              "rotDeg": 6
+            }
+          }
+        },
+        {
+          "t": 1,
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {}
+          }
+        }
+      ]
+    }
+  }
+}

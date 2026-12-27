@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "abyss_eel",
+  "build": "swimmer",
   "designHeight": 22.0,
   "worldHeight": 26.0,
   "impactMaterial": "flesh",
@@ -675,7 +676,7 @@
     },
     "walk": {
       "duration": 0.5,
-      "strideLength": 88,
+      "strideLength": 52,
       "loop": true,
       "tracks": [
         {

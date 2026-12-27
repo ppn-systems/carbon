@@ -1,7 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Abstractions.World;
 using System.Numerics;
+using Carbon.Creatures.Definitions;
+using Carbon.Graphics.Animation.Directions;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.VectorArt.Animation;
 
@@ -14,6 +17,7 @@ namespace Carbon.Desktop.Rendering.World.Actors.Motion;
 internal sealed class FigureAnimator
 {
     private readonly FigureMemory _memory = new();
+    private readonly PatrolPaces _paces = new();
 
     /// <summary>Gets or sets this frame's wind, for the capes.</summary>
     public WindField Wind { get; set; }
@@ -45,16 +49,64 @@ internal sealed class FigureAnimator
         return record.Fade.Show(clip, time, isNormalized, animTime);
     }
 
+    /// <summary>Gets the direction <paramref name="key"/> is drawn facing (<see cref="Turning"/>).</summary>
+    /// <param name="key">The figure.</param>
+    /// <param name="heading">Where it faces.</param>
+    /// <param name="atOnce">Whether it strikes, winds up, works or is hit.</param>
+    /// <param name="reduceMotion">Whether motion is reduced.</param>
+    /// <param name="animTime">Render clock in seconds.</param>
+    public Direction8 Face(ulong key, Vector2 heading, bool atOnce, bool reduceMotion, float animTime) =>
+        _memory.Of(key, animTime).Turning.Face(heading, atOnce, reduceMotion, animTime);
+
+    /// <summary>Gets the gait of a monster or pet drawn <paramref name="drawnHeight"/> tall.</summary>
+    public Gait GaitOf(MonsterCatalog catalog, ushort archetype, float drawnHeight) => new(drawnHeight, _paces.Of(catalog, archetype));
+
+    /// <summary>
+    /// Gets the layers of the weight of a figure's steps and of what it does while it waits; only these are set.
+    /// </summary>
+    public RigPoseLayers Bear(in Stance stance)
+    {
+        if (stance.Rig.Build is not { } build)
+        {
+            return default;
+        }
+
+        ref FigureRecord record = ref _memory.Of(stance.Key, stance.AnimTime);
+        (float sink, float lean) = (0f, 0f);
+        if (stance.OnFoot && !stance.ReduceMotion)
+        {
+            BodyWeightProfile weight = build.Weight;
+            (sink, lean) = record.Weight.Step(stance.Velocity, ActorGait.IsDrawnWalking(stance.Velocity), in weight, stance.AnimTime);
+        }
+        else
+        {
+            record.Weight.Reset();
+        }
+
+        bool waits = stance.Idle && stance.OnFoot && !stance.ReduceMotion && !stance.Low;
+        (CompiledVectorAnimation? act, float progress, float share) = record.Waiting.Step(
+            stance.Key, waits, stance.Hero ? Waiting.HeroWaitSeconds : Waiting.WaitSeconds, build.Acts, stance.AnimTime);
+        return new RigPoseLayers
+        {
+            SinkPixels = sink,
+            LeanRadians = lean,
+            Gesture = act,
+            GestureTime = progress,
+            GestureWeight = share,
+        };
+    }
+
     /// <summary>Advances the stride of <paramref name="key"/> by the distance it moved and picks <c>walk</c> or <c>run</c>.</summary>
     /// <param name="key">Network id (or a reserved key for the local player).</param>
     /// <param name="rig">The figure's rig.</param>
     /// <param name="velocity">World units a second.</param>
     /// <param name="animTime">Render clock in seconds.</param>
-    public LocomotionSample Walk(ulong key, CompiledVectorRig rig, Vector2 velocity, float animTime)
+    /// <param name="gait">What the steps and the run are measured against.</param>
+    public LocomotionSample Walk(ulong key, CompiledVectorRig rig, Vector2 velocity, float animTime, in Gait gait = default)
     {
         ArgumentNullException.ThrowIfNull(rig);
         return rig.TryGetAnimation(Stride.WalkClip, out CompiledVectorAnimation? walk)
-            ? _memory.Of(key, animTime).Stride.Advance(key, rig, walk, velocity.Length(), animTime)
+            ? _memory.Of(key, animTime).Stride.Advance(key, rig, walk, velocity.Length(), animTime, in gait)
             : new LocomotionSample(Stride.WalkClip, animTime, 0f);
     }
 

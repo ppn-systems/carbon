@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 
 namespace Carbon.Desktop.VectorArt.Dtos;
 
@@ -11,6 +12,11 @@ internal sealed class CvgAnimationDto
     public CvgPhaseMarksDto? PhaseMarks { get; set; }
     public float? BlendIn { get; set; }
     public float StrideLength { get; set; }
+
+    /// <summary>The world height of the rig whose file holds the clip, set when clips are borrowed (not written).</summary>
+    [JsonIgnore]
+    public float MadeForHeight { get; set; }
+
     public float[]? Wrist { get; set; }
     public List<CvgKeyframeDto> Tracks { get; set; } = [];
 }

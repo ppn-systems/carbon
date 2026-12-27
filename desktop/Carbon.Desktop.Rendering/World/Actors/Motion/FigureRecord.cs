@@ -11,5 +11,8 @@ internal struct FigureRecord
     public ClipFade Fade;
     public Stride Stride;
     public BodySprings Springs;
+    public Turning Turning;
+    public BodyWeight Weight;
+    public Waiting Waiting;
     public float LastSeen;
 }

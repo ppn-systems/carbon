@@ -278,7 +278,8 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, FigureAnimat
             Id = monster.NetworkId,
             Rig = rig,
             Style = rig?.DeathStyle ?? MonsterDeathStyle.Collapse,
-            Pose = rig is null ? default : FallenPose.Caught(in monster, rig, motion, animTime, _feel.ReduceMotion, footing.Jump),
+            Pose = rig is null ? default : FallenPose.Caught(
+                in monster, rig, motion, animTime, _feel.ReduceMotion, footing.Jump, motion.GaitOf(world.Monsters.Current, monster.ArchetypeId, ActorClipResolver.DrawnHeight(rig, in monster))),
             Footing = footing,
             // Until the hero is known to have dealt the blow, it is taken to have come from the front.
             Blow = Direction(-ActorClipResolver.Facing(in monster)),

@@ -126,7 +126,10 @@ internal static class CvgGeometryParser
                 throw new InvalidDataException($"Clip '{kvp.Key}' wrist must list {HeroAttackPose.WristKeyCount} angles (apex, cock, impact, follow-through, settle)");
             }
 
-            dict[kvp.Key] = new CompiledVectorAnimation(src.Duration, src.Loop, frames, marks, src.BlendIn, src.StrideLength, src.Wrist);
+            dict[kvp.Key] = new CompiledVectorAnimation(src.Duration, src.Loop, frames, marks, src.BlendIn, src.StrideLength, src.Wrist)
+            {
+                MadeForHeight = src.MadeForHeight,
+            };
         }
 
         return dict;
@@ -213,7 +216,7 @@ internal static class CvgGeometryParser
         _ => throw new InvalidDataException($"Unknown shape kind '{kind}' in {filePath}"),
     };
 
-    private static VectorBoneId ParseBone(string bone) => bone.ToLowerInvariant() switch
+    public static VectorBoneId ParseBone(string bone) => bone.ToLowerInvariant() switch
     {
         "root" => VectorBoneId.Root,
         "cape" => VectorBoneId.Cape,

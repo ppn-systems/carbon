@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "bloom_moth",
+  "build": "flyer",
   "designHeight": 31.0,
   "worldHeight": 30.0,
   "impactMaterial": "chitin",
@@ -1217,7 +1218,7 @@
     },
     "walk": {
       "duration": 0.4,
-      "strideLength": 58,
+      "strideLength": 35,
       "loop": true,
       "tracks": [
         {

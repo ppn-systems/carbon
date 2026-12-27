@@ -22,12 +22,6 @@ internal static class MountStride
     /// <summary>Share of the gallop cycle the dust of a landing lasts.</summary>
     private const float DustShare = 0.18f;
 
-    /// <summary>Gets how far the body sinks, 0 to 1, <paramref name="since"/> seconds after it started.</summary>
-    public static float Sink(float since) => Pulse(since, StartSeconds);
-
-    /// <summary>Gets how hard the front legs brace, 0 to 1, <paramref name="since"/> seconds after it stopped.</summary>
-    public static float Brace(float since) => Pulse(since, StopSeconds);
-
     /// <summary>Gets the age of a landing's dust, 0 to 1, or a negative number when there is none.</summary>
     /// <param name="phase">Phase of the gallop cycle.</param>
     /// <param name="landing">Phase at which the pair lands.</param>
@@ -37,7 +31,4 @@ internal static class MountStride
         since -= MathF.Floor(since);
         return since < DustShare ? since / DustShare : -1f;
     }
-
-    private static float Pulse(float since, float length) =>
-        since >= 0f && since < length ? MathF.Sin(MathF.PI * since / length) : 0f;
 }

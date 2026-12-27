@@ -35,6 +35,9 @@ public sealed class VectorArtLibrary : IVectorArtLibrary
     {
     }
 
+    /// <summary>Gets the builds the rigs of the catalog and of mods move as.</summary>
+    internal BuildShelf Builds { get; } = new();
+
     /// <summary>Gets total loaded character body rigs.</summary>
     public int CharacterCount => _characterRigs.Count;
 

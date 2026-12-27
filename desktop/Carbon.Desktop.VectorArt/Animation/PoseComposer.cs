@@ -38,6 +38,27 @@ internal static class PoseComposer
             bones[(int)VectorBoneId.LegRight] = walking[(int)VectorBoneId.LegRight];
         }
 
+        if (layers.LegSwing > 1f && rig.Build is { } walker)
+        {
+            foreach (VectorBoneId leg in walker.Legs)
+            {
+                bones[(int)leg].RotRad *= layers.LegSwing;
+                bones[(int)leg].Dx *= layers.LegSwing;
+            }
+        }
+
+        if (layers.Gesture is { } gesture && layers.GestureWeight > 0f)
+        {
+            Span<BonePose> added = stackalloc BonePose[(int)VectorBoneId.Count];
+            gesture.Sample(layers.GestureTime, isNormalized: true, added);
+            BonePose.ApplyAdditive(bones, added, layers.GestureWeight);
+        }
+
+        if (layers.SinkPixels > 0f && rig.Build is { } stander)
+        {
+            Sink(rig, stander.Legs, bones, layers.SinkPixels * moment.PixelDesignUnits);
+        }
+
         if (layers.Upright)
         {
             StandUpright(bones);
@@ -55,6 +76,7 @@ internal static class PoseComposer
         // to the right and turns after mirroring: art faces east, so a mirrored rig, which runs west, takes a negative one.
         bool side = moment.View == RigView.Side;
         float lean = side && layers.RunLean > 0f ? layers.RunLean * MaxRunLeanRadians * (moment.Mirrored ? -1f : 1f) : 0f;
+        lean += side ? layers.LeanRadians : 0f;
         if (moment.Tilt + lean != 0f)
         {
             for (int b = 0; b < bones.Length; b++)
@@ -67,6 +89,24 @@ internal static class PoseComposer
         if (jump.IsActive)
         {
             JumpPoseCompositor.ApplyPoseOverlay(bones, in jump, side, moment.View == RigView.Back);
+        }
+    }
+
+    // Everything but the ground shadow goes down, and the legs shorten so the feet stay where they stood.
+    private static void Sink(CompiledVectorRig rig, VectorBoneId[] legs, Span<BonePose> bones, float depth)
+    {
+        for (int b = (int)VectorBoneId.Cape; b < bones.Length; b++)
+        {
+            bones[b].Dy += depth;
+        }
+
+        foreach (VectorBoneId leg in legs)
+        {
+            float reach = -rig.GetBonePivot(leg).Y;
+            if (reach > depth)
+            {
+                bones[(int)leg].ScaleY *= (reach - depth) / reach;
+            }
         }
     }
 
