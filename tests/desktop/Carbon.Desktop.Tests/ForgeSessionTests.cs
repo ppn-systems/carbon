@@ -129,7 +129,10 @@ public sealed class ForgeSessionTests : IAsyncDisposable
         return notices;
     }
 
+    private static int Before(EnhancementOutcome outcome, int level) =>
+        outcome is EnhancementOutcome.Success ? level - 1 : outcome is EnhancementOutcome.Downgrade ? level + 1 : level;
+
     // One attempt as a reply tells it (ADR-197).
     internal static ForgeSeriesView Series(EnhancementOutcome outcome, byte item, int level, bool scroll) =>
-        new(item, 1, (byte)(level == 0 ? 0 : level - 1), (byte)level, SeriesStop.CountUsed, outcome, scroll, 0, 0L, scroll ? 1 : 0, [], []);
+        new(item, 1, (byte)Before(outcome, level), (byte)level, SeriesStop.CountUsed, outcome, scroll, 0, 0L, scroll ? 1 : 0, [], []);
 }

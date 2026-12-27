@@ -2,7 +2,7 @@
 
 - **Date**: 2026-11-27
 - **Status**: Accepted
-- **Amended by**: [ADR-026](ADR-026-server-secret-gameplay-entropy.md) — gameplay rolls use a server-only secret, not the world seed; amendment 2026-12-01 below (prompt #19) — data-driven +35% curve, ladder rule, tier-scaled cost
+- **Amended by**: [ADR-026](ADR-026-server-secret-gameplay-entropy.md) — gameplay rolls use a server-only secret, not the world seed; amendment 2026-12-01 below (prompt #19) — data-driven +35% curve, ladder rule, tier-scaled cost; [ADR-197](ADR-197-strike-until-it-rises.md) — one request runs a series of attempts
 - **Scope**: `contracts/`, `engine/Carbon.Items`, `engine/Carbon.Economy`, `server/`, `desktop/`, `resources/config/enhancement.json`, `tests/`, `docs/`
 
 ## Context

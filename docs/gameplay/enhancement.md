@@ -46,14 +46,27 @@ The **enchant aura** is a one-pixel outline that hugs the item's silhouette, lit
 
 Review with `Carbon.ScreenshotTool --showcase <dir>` (`gear_effects_icons.bmp`, `gear_effects_held_*.bmp`) and the `gear_held_world` capture scenario.
 
-## 5. Server & Desktop Flow
+## 5. Strike Until It Rises
 
-1. Client sends `0x50A0` (`SlotIndex`, `ProtectionItemId`), queued via ADR-017.
-2. The server checks forge reach; `ForgeEnhancer.TryEnhance` validates materials, scroll, and gold atomically, then rolls via `ForgeEnhancer.CreateRandom` using the ADR-026 secret key.
-3. Writes slot + wallet (`CurrencyReason.Enhancement`), sends `UpgradeInventoryItemReply` (`0x50A1`), and broadcasts `EnhancementAnnouncedEvent` (`0x58A0`) on the outcomes that `enhancement.json:announce` names.
-4. Client (`ForgeAnvilModalWidget`, `GameAction.Forge`, + `ForgeEnhancementVfx`) plays charge-up and outcome VFX from `LastOutcome` only.
+One press asks for up to 1, 10 or 100 attempts ([ADR-197](../adr/ADR-197-strike-until-it-rises.md)). The server makes them one after another, each with its own roll and full price, and stops at the first of:
 
-## 6. Enchanting
+- the item is above the level it began at (a dropped level does not stop the series, winning it back does not either);
+- the item broke;
+- gold, a material or the picked protection scroll is short for the next attempt;
+- the count is used up.
+
+A series is exactly as good as the same number of single presses. A picked scroll is spent on each attempt it can change something on, and the series never goes on unprotected because the scrolls ran out. If even the first attempt cannot be paid, nothing is spent.
+
+The window keeps the count chosen while it is open and returns to `x1` for another piece. Under the button stands how many attempts the bag and purse pay for at this level. Where a series could break the item (a row that can destroy and no scroll that prevents it), `x10` and `x100` take a second press. After the reply the hammer plays one short volley whatever the count, then the net outcome, and a line says how the series ended and what it cost. Deeds, quests and experience count every level won; the world is told once, about how the series ended.
+
+## 6. Server & Desktop Flow
+
+1. Client sends `UpgradeInventoryItem` (`0x50A0`: `SlotIndex`, `ProtectionItemId`, `Attempts`), queued via ADR-017. A count outside 1 to 100 is refused by the packet's bounds.
+2. The server checks forge reach; `ForgeSeries` runs the attempts through `ForgeEnhancer`, which validates materials, scroll and gold before each one, and rolls with `ForgeEnhancer.CreateRandom` using the ADR-026 secret key.
+3. It writes the slot and wallet (`CurrencyReason.Enhancement`), sends `UpgradeInventoryItemReply` (`0x50A1`) with what the series did and cost, and broadcasts `EnhancementAnnouncedEvent` (`0x58A0`) at most once, on the outcomes that `enhancement.json:announce` names.
+4. The client (`ForgeAnvilModalWidget`, `GameAction.Forge`, + `ForgeEnhancementVfx`) plays charge-up and outcome VFX from the reply only.
+
+## 7. Enchanting
 
 The forge window's **Enchant** tab adds random utility lines with scrolls and gold, a separate axis from +N: see
 [Enchanting](enchanting.md) ([ADR-052](../adr/ADR-052-enchanting.md)).

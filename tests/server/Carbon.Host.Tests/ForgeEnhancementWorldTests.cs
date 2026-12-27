@@ -10,6 +10,8 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Forge;
+using Carbon.Contracts.Items.Forge.S2C;
+using Carbon.Handlers.Items;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Economy;
 using Carbon.Infrastructure.Persistence.Schema;
@@ -200,6 +202,76 @@ public sealed class ForgeEnhancementWorldTests
         f.World.TryGetInventorySnapshot(Smith, after).Should().BeTrue();
         after.Should().Equal(before);
         f.Sink.Announcements.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task TryEnhanceSeries_ThatDropsAndClimbsBack_CountsEverySuccessAndAnnouncesTheEndOnce()
+    {
+        using WorldFixture f = await WorldFixture.CreateAsync().ConfigureAwait(true);
+        AchievementProbe achievements = new();
+        f.World.Shared.Achievements.Set(achievements.Ledger);
+        InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
+        const int swords = 12;
+        for (ushort s = 0; s < swords; s++)
+        {
+            bag.SetSlot(s, new ItemSlot(StarterGameCatalog.IronSword, 1, Durability: 200f, UpgradeLevel: 7));
+        }
+
+        f.AddMaterials(bag, 495, swords, "iron_ingot", "stone_core");
+        CharacterRecord smith = await f.CreateCharacterAsync("Climber", bag, gold: 100_000_000).ConfigureAwait(true);
+        f.World.TryEnterWorld(Smith, smith).Status.Should().Be(OpStatus.Ok);
+        f.World.StepFixedTick();
+
+        ForgeSeriesReport report = new();
+        uint successes = 0U;
+        for (ushort s = 0; s < swords && !(report.Stop == SeriesStop.Reached && report.Successes >= 2); s++)
+        {
+            f.Sink.Announcements.Clear();
+            f.World.TryEnhanceSeries(Smith, s, 0, 100, report).Status.Should().Be(OpStatus.Ok);
+            f.World.StepFixedTick();
+            successes += (uint)report.Successes;
+        }
+
+        report.Stop.Should().Be(SeriesStop.Reached, "a fixed test secret reaches a series that drops and climbs back within a dozen swords");
+        report.Successes.Should().BeGreaterThanOrEqualTo(2);
+        f.Sink.Announcements.Should().ContainSingle("the level won back on the way is not told, only the one the series ended at")
+            .Which.Level.Should().Be(8);
+        (await achievements.CountAsync(smith.Id, AchievementCounter.Enhanced).ConfigureAwait(true)).Should().Be(successes, "as for as many single presses");
+    }
+
+    [Fact]
+    public async Task ForgeReplies_AfterASeriesAndAfterARefusal_TellWhatWasSpentAndNothingElse()
+    {
+        using WorldFixture f = await WorldFixture.CreateAsync().ConfigureAwait(true);
+        InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
+        bag.SetSlot(0, new ItemSlot(StarterGameCatalog.IronSword, 1, Durability: 200f, UpgradeLevel: 9));
+        f.AddMaterials(bag, 3, 1, "iron_ingot", "stone_core");
+        uint blessed = f.Economy.Items.ResolveId("blessed_forge_scroll");
+        bag.SetSlot(20, new ItemSlot(blessed, 3));
+        CharacterRecord smith = await f.CreateCharacterAsync("Ledger", bag, gold: 10_000_000).ConfigureAwait(true);
+        f.World.TryEnterWorld(Smith, smith).Status.Should().Be(OpStatus.Ok);
+        ForgeSeriesReport report = new();
+        WorldMutationOutcome outcome = f.World.TryEnhanceSeries(Smith, 0, (ushort)blessed, 2, report);
+        using UpgradeInventoryItemReply reply = new();
+
+        ForgeReplies.Fill(reply, outcome.Status, report);
+
+        reply.Status.Should().Be(OpStatus.Ok);
+        reply.Attempts.Should().Be((byte)report.Attempts);
+        reply.PreviousLevel.Should().Be(9);
+        reply.ScrollsSpent.Should().Be((byte)report.Attempts);
+        reply.GoldSpent.Should().Be(report.GoldSpent).And.BePositive();
+        reply.MaterialIds.Should().HaveCount(2);
+        reply.MaterialCounts.Should().OnlyContain(c => c == report.Attempts);
+
+        ForgeReplies.Fill(reply, OpStatus.OutOfRange, report);
+
+        reply.Status.Should().Be(OpStatus.OutOfRange);
+        reply.Attempts.Should().Be(0);
+        reply.GoldSpent.Should().Be(0L);
+        reply.MaterialIds.Should().BeEmpty();
+        reply.MaterialCounts.Should().BeEmpty();
+        reply.Stop.Should().Be(SeriesStop.None);
     }
 
     private sealed class WorldFixture : IDisposable
