@@ -159,6 +159,7 @@ internal static class WorldFeaturesAssembly
         CreativeModes = built.Command.CreativeModes,
         Creatures = built.Creature.Creatures,
         CryptFill = built.Treasure.CryptFill,
+        MinerCaches = built.Treasure.MinerCaches,
         CryptRefill = built.Treasure.CryptRefill,
         Damage = built.Action.Damage,
         MonsterStrikes = built.Action.Strikes,

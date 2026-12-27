@@ -2,16 +2,17 @@
 
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Maps.Biomes;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.World.Underground;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Maps.Biomes;
+using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Rift;
 using Carbon.Maps.Streaming;
-using Carbon.Desktop.Tests.Fakes;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
@@ -27,12 +28,12 @@ public sealed class UndergroundFrameTests
     [Fact]
     public void Each_place_has_its_own_air_and_a_rift_takes_its_sparks_from_the_crack()
     {
-        BiomeParticles.ShedUnder(UndergroundPlace.Cave).Length.Should().Be(1);
-        BiomeParticles.ShedUnder(UndergroundPlace.Cave)[0].Should().Be(new ParticleShed(AmbientParticleKind.CaveDrip, 10));
-        BiomeParticles.ShedUnder(UndergroundPlace.Crypt)[1].Should().Be(new ParticleShed(AmbientParticleKind.Wisp, 3));
-        BiomeParticles.ShedUnder(UndergroundPlace.TowerArena)[0].Kind.Should().Be(AmbientParticleKind.TorchDust);
-        BiomeParticles.ShedUnder(UndergroundPlace.RiftRoom).Length.Should().Be(0);
-        BiomeParticles.ShedUnder(UndergroundPlace.None).Length.Should().Be(0);
+        BiomeParticles.ShedUnder(UndergroundPlace.Cave, MineKind.Stone).Length.Should().Be(1);
+        BiomeParticles.ShedUnder(UndergroundPlace.Cave, MineKind.Stone)[0].Should().Be(new ParticleShed(AmbientParticleKind.CaveDrip, 10));
+        BiomeParticles.ShedUnder(UndergroundPlace.Crypt, MineKind.Stone)[1].Should().Be(new ParticleShed(AmbientParticleKind.Wisp, 3));
+        BiomeParticles.ShedUnder(UndergroundPlace.TowerArena, MineKind.Stone)[0].Kind.Should().Be(AmbientParticleKind.TorchDust);
+        BiomeParticles.ShedUnder(UndergroundPlace.RiftRoom, MineKind.Stone).Length.Should().Be(0);
+        BiomeParticles.ShedUnder(UndergroundPlace.None, MineKind.Stone).Length.Should().Be(0);
     }
 
     [Fact]
@@ -114,9 +115,9 @@ public sealed class UndergroundFrameTests
             capture.Batch.Begin();
             lights.Clear();
             ParticleScene now = scene with { Time = i * 0.016f };
-            field.DrawUnder(capture.Batch, in now, UndergroundPlace.Cave, lights);
-            field.DrawUnder(capture.Batch, in now, UndergroundPlace.Crypt, lights);
-            field.DrawUnder(capture.Batch, in now, UndergroundPlace.TowerArena, lights);
+            field.DrawUnder(capture.Batch, in now, new UndergroundSpot(UndergroundPlace.Cave, 0), lights);
+            field.DrawUnder(capture.Batch, in now, new UndergroundSpot(UndergroundPlace.Crypt, 0), lights);
+            field.DrawUnder(capture.Batch, in now, new UndergroundSpot(UndergroundPlace.TowerArena, 0), lights);
             effects.Draw(capture.Batch, caves, lights, in s_view, now.Time, false, true, true);
             ArenaFloorEffects.Draw(capture.Batch, in rift, 1, hero, TileSize, lights, now.Time, false, true);
             ArenaFloorEffects.Draw(capture.Batch, in tower, 25, hero, TileSize, lights, now.Time, false, true);

@@ -20,9 +20,11 @@ public sealed class GeneratedSiteStreamer
     /// <summary>Initializes a new instance of the <see cref="GeneratedSiteStreamer"/> class.</summary>
     /// <param name="world">The world to build in.</param>
     /// <param name="onCryptChestPlaced">Told of each cavern crypt chest placed.</param>
-    public GeneratedSiteStreamer(ChunkWorld2D world, Action<int, int>? onCryptChestPlaced = null)
+    /// <param name="onMinerCache">Told of each miner's cache that stands.</param>
+    public GeneratedSiteStreamer(
+        ChunkWorld2D world, Action<int, int>? onCryptChestPlaced = null, Action<int, int, bool>? onMinerCache = null)
     {
-        _caves = new CavePortalStreamer(world, onCryptChestPlaced);
+        _caves = new CavePortalStreamer(world, onCryptChestPlaced, onMinerCache);
         _balloons = new WildBalloonStreamer(world);
     }
 

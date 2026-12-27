@@ -20,4 +20,7 @@ public interface ICavernPocketSites
         int cellY,
         out (int TileX, int TileY) bossTile,
         out (int TileX, int TileY) chestTile);
+
+    /// <summary>Gets the tiles of the miner's caches of the pocket in a cell (ADR-194 D5).</summary>
+    System.ReadOnlySpan<(int TileX, int TileY)> MinerCachesOf(int cellX, int cellY);
 }

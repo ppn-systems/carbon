@@ -34,11 +34,11 @@ public sealed class ExploredMapBehaviourTests : IDisposable
     }
 
     [Theory]
-    [InlineData("overworld", "Aria", "", "overworld_0000000000000539_g3_Aria.cmap")]
-    [InlineData("overworld", "Aria", "server:Alpha.Example:57207", "overworld_0000000000000539_g3_Aria@server_3a_41lpha_2e_45xample_3a57207.cmap")]
-    [InlineData("over world", " ../Ar ia!? ", "", "over_world_0000000000000539_g3____Ar_ia__.cmap")]
-    [InlineData("overworld", "abcdefghijklmnopqrstuvwxyz0123456789", "", "overworld_0000000000000539_g3_abcdefghijklmnopqrstuvwxyz012345.cmap")]
-    [InlineData(null, null, "", "overworld_0000000000000539_g3_default.cmap")]
+    [InlineData("overworld", "Aria", "", "overworld_0000000000000539_g4_Aria.cmap")]
+    [InlineData("overworld", "Aria", "server:Alpha.Example:57207", "overworld_0000000000000539_g4_Aria@server_3a_41lpha_2e_45xample_3a57207.cmap")]
+    [InlineData("over world", " ../Ar ia!? ", "", "over_world_0000000000000539_g4____Ar_ia__.cmap")]
+    [InlineData("overworld", "abcdefghijklmnopqrstuvwxyz0123456789", "", "overworld_0000000000000539_g4_abcdefghijklmnopqrstuvwxyz012345.cmap")]
+    [InlineData(null, null, "", "overworld_0000000000000539_g4_default.cmap")]
     public void TrySave_NamesTheFileFromWorldSeedCharacterAndPlace(string? worldId, string? character, string place, string expected)
     {
         this.SavePin(worldId, character, place);
@@ -52,7 +52,7 @@ public sealed class ExploredMapBehaviourTests : IDisposable
         this.SavePin("overworld", "Aria", $"server:{new string('a', 250)}:1");
 
         Path.GetFileName(Directory.GetFiles(_directory).Single()).Should().Be(
-            "overworld_0000000000000539_g3_Aria@server_3a" + new string('a', 55) + "_17afc289fe5e970217e5c0891e3d6299.cmap");
+            "overworld_0000000000000539_g4_Aria@server_3a" + new string('a', 55) + "_17afc289fe5e970217e5c0891e3d6299.cmap");
     }
 
     [Fact]

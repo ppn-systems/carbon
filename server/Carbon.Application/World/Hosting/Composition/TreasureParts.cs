@@ -33,8 +33,15 @@ internal sealed class TreasureParts
         Treasure.TreasureLoot treasureLoot = new(built.Creature.GroundLoot, built.Ground.Tables, built.Ground.Clock, built.Dependencies.TickRate);
         this.PrizeDrop = new Treasure.PrizeDrop(built.Character.TreasureLedger, built.Ground.Tables, treasureRolls, built.Ground.Players, treasureLoot, huntingGround, treasureStatuses);
         this.MapSources = new Treasure.MapSources(built.Ground.Tables, treasureRolls, built.Ground.PartyShare, built.Creature.Creatures, treasureLoot, huntingGround);
+        MineStrength mineStrength = new(built.Ground.ChunkWorld);
         this.CryptFill = new CryptChestFill(
-            this.MapSources, built.Ground.Tables, built.Ground.Time, built.Station.ChestContents, built.Ground.Entropy, built.Ground.Clock);
+            this.MapSources, built.Ground.Tables, built.Ground.Time, built.Station.ChestContents, built.Ground.Entropy, built.Ground.Clock,
+            mineStrength);
+        this.MinerCaches = new MinerCacheRefill(
+            built.Ground.Tables, built.Ground.Time, built.Ground.ChunkWorld, built.Station.ChestContents,
+            new MinerCacheFill(
+                built.Ground.Tables, built.Ground.Time, built.Station.ChestContents, built.Ground.Entropy, built.Ground.Clock, mineStrength),
+            built.Ground.Players, built.Ground.Simulation);
         this.CryptRefill = new CryptRefill(
             built.Creature.MonsterIdByArchetype,
             built.Ground.Tables,
@@ -46,6 +53,8 @@ internal sealed class TreasureParts
     }
 
     internal CryptChestFill CryptFill { get; }
+
+    internal MinerCacheRefill MinerCaches { get; }
 
     internal CryptRefill CryptRefill { get; }
 

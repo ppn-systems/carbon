@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Hydrology;
 
 namespace Carbon.Creatures.Spawning;
@@ -19,6 +20,9 @@ public interface ISpawnSurface
     /// <param name="biome">Biome at the position.</param>
     /// <returns><see langword="false"/> if the position is blocked (solid tile, water, solid prop).</returns>
     bool TrySampleSpawnBiome(Vector2 worldPosition, out BiomeKind biome);
+
+    /// <summary>Gets the kind of mine <paramref name="worldPosition"/> lies in; only caverns have one (ADR-194 D3).</summary>
+    MineKind MineAt(Vector2 worldPosition) => MineKind.Stone;
 
     /// <summary>
     /// Samples <paramref name="worldPosition"/> for a group the world owns (treasure guards, ADR-088 D2): as

@@ -1,0 +1,98 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Numerics;
+using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.World.Terrain.Underground;
+using Carbon.Maps.Caverns.Kinds;
+using Carbon.Maps.Props;
+
+namespace Carbon.Desktop.Rendering.World.Underground;
+
+/// <summary>
+/// The look of every kind of mine, a row each (ADR-194 D3): its stone, air, particles, mouth and water. The painters read
+/// it here, so that a kind is told apart in one place.
+/// </summary>
+internal static class MineLooks
+{
+    private static readonly MineLook s_stone = new(
+        new FloorStyle(
+            new(0x3B, 0x42, 0x52), new(0x36, 0x3C, 0x4C), new(0x29, 0x2E, 0x3C), new(0x56, 0x5F, 0x72), new(0x2A, 0x2F, 0x3D)),
+        new WallStyle(
+            false, new(0x95, 0x9E, 0xC2), new(0x6C, 0x74, 0x98), new(0x4C, 0x53, 0x72), new(0x42, 0x48, 0x66),
+            new(0x60, 0x68, 0x8A), new(0x2A, 0x2D, 0x44), new(0x1B, 0x1C, 0x2E)),
+        new Vector3(0.115f, 0.133f, 0.2f),
+        [new(AmbientParticleKind.CaveDrip, 10)],
+        [],
+        new(255, 180, 100),
+        HoldsWater: true);
+
+    private static readonly MineLook s_frost = new(
+        new FloorStyle(
+            new(0x4E, 0x6A, 0x8C), new(0x47, 0x62, 0x83), new(0x34, 0x4A, 0x68), new(0x8C, 0xB2, 0xD8), new(0x37, 0x4E, 0x6E)),
+        new WallStyle(
+            false, new(0xE2, 0xF4, 0xFF), new(0xA4, 0xCC, 0xEA), new(0x60, 0x88, 0xB6), new(0x52, 0x78, 0xA6),
+            new(0x90, 0xBC, 0xE4), new(0x2C, 0x44, 0x68), new(0x1A, 0x2A, 0x48)),
+        new Vector3(0.15f, 0.23f, 0.33f),
+        [new(AmbientParticleKind.Snow, 26)],
+        [
+            new(MapPropKind.IcicleCluster, -18f, 24f, 1f), new(MapPropKind.IcicleCluster, 52f, 30f, 0.8f),
+            new(MapPropKind.FrozenBones, -6f, 48f, 0.9f),
+        ],
+        new(140, 204, 255),
+        HoldsWater: true);
+
+    private static readonly MineLook s_sand = new(
+        new FloorStyle(
+            new(0x72, 0x57, 0x3C), new(0x6A, 0x50, 0x37), new(0x51, 0x3C, 0x2A), new(0x9E, 0x7C, 0x56), new(0x55, 0x3F, 0x2C)),
+        new WallStyle(
+            false, new(0xF0, 0xCA, 0x8C), new(0xC0, 0x92, 0x60), new(0x94, 0x6A, 0x46), new(0x83, 0x5C, 0x3C),
+            new(0xB8, 0x8C, 0x5E), new(0x4E, 0x33, 0x22), new(0x33, 0x20, 0x17)),
+        new Vector3(0.22f, 0.17f, 0.125f),
+        [new(AmbientParticleKind.TorchDust, 40)],
+        [
+            new(MapPropKind.BuriedPillar, -22f, 26f, 1f), new(MapPropKind.SandDrift, 50f, 34f, 1.1f),
+            new(MapPropKind.SandDrift, -4f, 46f, 0.9f),
+        ],
+        new(255, 205, 110),
+        HoldsWater: false);
+
+    private static readonly MineLook s_bog = new(
+        new FloorStyle(
+            new(0x31, 0x45, 0x36), new(0x2C, 0x3E, 0x31), new(0x1D, 0x2B, 0x22), new(0x50, 0x70, 0x4E), new(0x21, 0x31, 0x27)),
+        new WallStyle(
+            false, new(0x94, 0xBA, 0x76), new(0x62, 0x86, 0x55), new(0x42, 0x5E, 0x47), new(0x38, 0x50, 0x3F),
+            new(0x5A, 0x7C, 0x58), new(0x1B, 0x2C, 0x23), new(0x10, 0x1B, 0x16)),
+        new Vector3(0.12f, 0.205f, 0.145f),
+        [new(AmbientParticleKind.Spores, 26), new(AmbientParticleKind.CaveDrip, 6)],
+        [
+            new(MapPropKind.CaveRoots, -18f, 24f, 1.1f), new(MapPropKind.GlowCaps, 52f, 30f, 1f),
+            new(MapPropKind.GlowCaps, -10f, 48f, 0.7f),
+        ],
+        new(96, 232, 170),
+        HoldsWater: true);
+
+    private static readonly MineLook s_ember = new(
+        new FloorStyle(
+            new(0x46, 0x2F, 0x32), new(0x3F, 0x2A, 0x2E), new(0x27, 0x16, 0x1A), new(0x72, 0x48, 0x44), new(0x2F, 0x1D, 0x21)),
+        new WallStyle(
+            false, new(0xC4, 0x80, 0x6A), new(0x8C, 0x52, 0x4A), new(0x58, 0x36, 0x3C), new(0x4B, 0x2D, 0x34),
+            new(0x7C, 0x4C, 0x4A), new(0x2C, 0x12, 0x15), new(0x19, 0x0A, 0x0D)),
+        new Vector3(0.235f, 0.118f, 0.11f),
+        [new(AmbientParticleKind.Embers, 14), new(AmbientParticleKind.Ash, 12)],
+        [
+            new(MapPropKind.BasaltShards, -20f, 24f, 1f), new(MapPropKind.EmberCrack, 16f, 50f, 1f),
+            new(MapPropKind.BasaltShards, 52f, 30f, 0.7f),
+        ],
+        new(255, 102, 56),
+        HoldsWater: false);
+
+    /// <summary>Gets the look of a kind.</summary>
+    public static MineLook Of(MineKind mine) => mine switch
+    {
+        MineKind.Frost => s_frost,
+        MineKind.Sand => s_sand,
+        MineKind.Bog => s_bog,
+        MineKind.Ember => s_ember,
+        MineKind.Stone or _ => s_stone,
+    };
+}

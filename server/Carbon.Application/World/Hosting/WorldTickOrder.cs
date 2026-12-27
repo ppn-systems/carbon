@@ -68,6 +68,7 @@ internal sealed class WorldTickOrder
             new("map-study", world.MapStudy.StepLocked),
             new("treasure-hunts", world.Hunts.StepLocked),
             new("treasure-prizes", world.Prizes.StepLocked),
+            new("miner-caches", () => { if (IsNewSecond()) { world.MinerCaches.StepLocked(); } }),
             new("base-defence", world.BaseDefence.TickLocked),
             // Once a second the boss, then the claims it may have made, then the status that shows what was paid.
             new("world-boss", () =>

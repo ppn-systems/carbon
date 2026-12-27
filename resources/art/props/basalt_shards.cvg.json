@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 2,
+  "propType": 42,
+  "id": "basalt_shards",
+  "displayName": "Basalt Shards",
+  "designRadius": 18,
+  "hasCanopy": false,
+  "allowMirror": true,
+  "isWoody": false,
+  "isIcy": false,
+  "paletteVariants": [
+    {
+      "rock": "#3A3440",
+      "rockShade": "#221E28",
+      "top": "#5E5464",
+      "rim": "#8A7480",
+      "glow": "#FF7A30"
+    },
+    {
+      "rock": "#342E34",
+      "rockShade": "#1E1A20",
+      "top": "#544A52",
+      "rim": "#7E6A6E",
+      "glow": "#FF9A40"
+    }
+  ],
+  "groundShapes": [
+    {"kind": "ellipse", "x": 1, "y": 7, "rx": 16, "ry": 6.5, "color": "#00000048"},
+    {"kind": "polygon", "points": [[-9, -1], [-9, -20], [-4, -17.25], [-4, 1.75]], "color": "$rock", "outlineColor": "#0F172A", "outlineThickness": 1.0},
+    {"kind": "polygon", "points": [[-4, 1.75], [-4, -17.25], [1, -20], [1, -1]], "color": "$rockShade", "outlineColor": "#0F172A", "outlineThickness": 1.0},
+    {"kind": "polygon", "points": [[-9, -20], [-6.25, -22.75], [-1.75, -22.75], [1, -20], [-4, -17.25]], "color": "$top", "outlineColor": "#0F172A", "outlineThickness": 1.0},
+    {"kind": "line", "x": -8, "y": -19, "x2": -8, "y2": -3, "thickness": 1.0, "color": "$rim"},
+    {"kind": "polygon", "points": [[1, 0], [1, -13], [6, -10.25], [6, 2.75]], "color": "$rock", "outlineColor": "#0F172A", "outlineThickness": 1.0},
+    {"kind": "polygon", "points": [[6, 2.75], [6, -10.25], [11, -13], [11, 0]], "color": "$rockShade", "outlineColor": "#0F172A", "outlineThickness": 1.0},
+    {"kind": "polygon", "points": [[1, -13], [3.75, -15.75], [8.25, -15.75], [11, -13], [6, -10.25]], "color": "$top", "outlineColor": "#0F172A", "outlineThickness": 1.0},
+    {"kind": "line", "x": 2, "y": -12, "x2": 2, "y2": -2, "thickness": 1.0, "color": "$rim"},
+    {"kind": "polygon", "points": [[-14.5, 5], [-14.5, -3], [-10, -0.5249999999999999], [-10, 7.475]], "color": "$rock", "outlineColor": "#0F172A", "outlineThickness": 1.0},
+    {"kind": "polygon", "points": [[-10, 7.475], [-10, -0.5249999999999999], [-5.5, -3], [-5.5, 5]], "color": "$rockShade", "outlineColor": "#0F172A", "outlineThickness": 1.0},
+    {"kind": "polygon", "points": [[-14.5, -3], [-12.025, -5.475], [-7.975, -5.475], [-5.5, -3], [-10, -0.5249999999999999]], "color": "$top", "outlineColor": "#0F172A", "outlineThickness": 1.0},
+    {"kind": "line", "x": -13.5, "y": -2, "x2": -13.5, "y2": 3, "thickness": 1.0, "color": "$rim"},
+    {"kind": "polygon", "points": [[-4, 6], [-4, -3], [1, -0.25], [1, 8.75]], "color": "$rock", "outlineColor": "#0F172A", "outlineThickness": 1.0},
+    {"kind": "polygon", "points": [[1, 8.75], [1, -0.25], [6, -3], [6, 6]], "color": "$rockShade", "outlineColor": "#0F172A", "outlineThickness": 1.0},
+    {"kind": "polygon", "points": [[-4, -3], [-1.25, -5.75], [3.25, -5.75], [6, -3], [1, -0.25]], "color": "$top", "outlineColor": "#0F172A", "outlineThickness": 1.0},
+    {"kind": "line", "x": -3, "y": -2, "x2": -3, "y2": 4, "thickness": 1.0, "color": "$rim"},
+    {"kind": "polygon", "points": [[7.4, 7], [7.4, 3], [11, 4.98], [11, 8.98]], "color": "$rock", "outlineColor": "#0F172A", "outlineThickness": 1.0},
+    {"kind": "polygon", "points": [[11, 8.98], [11, 4.98], [14.6, 3], [14.6, 7]], "color": "$rockShade", "outlineColor": "#0F172A", "outlineThickness": 1.0},
+    {"kind": "polygon", "points": [[7.4, 3], [9.379999999999999, 1.0199999999999998], [12.620000000000001, 1.0199999999999998], [14.6, 3], [11, 4.98]], "color": "$top", "outlineColor": "#0F172A", "outlineThickness": 1.0},
+    {"kind": "line", "x": 8.4, "y": 4, "x2": 8.4, "y2": 5, "thickness": 1.0, "color": "$rim"},
+    {"kind": "line", "x": 1.5, "y": 7, "x2": 4, "y2": 2, "thickness": 1.0, "color": "$glow"},
+    {"kind": "ellipse", "x": -6, "y": 7, "rx": 0.9, "ry": 0.9, "color": "$glow"},
+    {"kind": "ellipse", "x": 8, "y": 9, "rx": 0.8, "ry": 0.8, "color": "$glow"}
+  ],
+  "canopyShapes": [],
+  "remnantShapes": []
+}
