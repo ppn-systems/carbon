@@ -30,7 +30,7 @@ public sealed class WorldDirectoryPortalTests
     [Theory]
     [InlineData("overworld", "skyhaven")]
     [InlineData("skyhaven", "overworld")]
-    public async Task PortalInteract_WithNoBalloonAtTheTile_IsRefused(string from, string to)
+    public async Task UsePortal_WithNoBalloonAtTheTile_IsRefused(string from, string to)
     {
         WorldDirectory directory = await CreateAsync(WorldTemplateCatalog.LoadEmbedded()).ConfigureAwait(true);
         AuthoritativeWorld source = World(directory, from);
@@ -45,7 +45,7 @@ public sealed class WorldDirectoryPortalTests
     }
 
     [Fact]
-    public async Task PortalInteract_ToATargetTheSourceHasNoPortalTo_IsRefused()
+    public async Task UsePortal_ToATargetTheSourceHasNoPortalTo_IsRefused()
     {
         WorldDirectory directory = await CreateAsync(CatalogWithoutSkyhavenPortals()).ConfigureAwait(true);
         AuthoritativeWorld town = World(directory, "skyhaven");
@@ -58,7 +58,7 @@ public sealed class WorldDirectoryPortalTests
     }
 
     [Fact]
-    public async Task PortalInteract_FromACaveExit_LeadsOnlyToTheOverworld()
+    public async Task UsePortal_FromACaveExit_LeadsOnlyToTheOverworld()
     {
         WorldDirectory directory = await CreateAsync(WorldTemplateCatalog.LoadEmbedded()).ConfigureAwait(true);
         AuthoritativeWorld caverns = World(directory, "caverns");
@@ -72,7 +72,7 @@ public sealed class WorldDirectoryPortalTests
     }
 
     [Fact]
-    public async Task PortalInteract_OfADeadPlayerAtTheBalloon_IsRefusedAndTheyStayDead()
+    public async Task UsePortal_OfADeadPlayerAtTheBalloon_IsRefusedAndTheyStayDead()
     {
         WorldDirectory directory = await CreateAsync(WorldTemplateCatalog.LoadEmbedded()).ConfigureAwait(true);
         AuthoritativeWorld town = World(directory, "skyhaven");
@@ -90,7 +90,7 @@ public sealed class WorldDirectoryPortalTests
     [Theory]
     [InlineData(WorldPortalTargets.WaystoneHome)]
     [InlineData(WorldPortalTargets.WaystoneTravelPrefix + "1")]
-    public async Task PortalInteract_OfADeadPlayerAtAWaystone_IsRefused(string target)
+    public async Task UsePortal_OfADeadPlayerAtAWaystone_IsRefused(string target)
     {
         WorldDirectory directory = await CreateAsync(WorldTemplateCatalog.LoadEmbedded()).ConfigureAwait(true);
         AuthoritativeWorld town = World(directory, "skyhaven");

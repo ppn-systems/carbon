@@ -34,7 +34,7 @@ internal sealed class LocalStatsSession(
     private readonly SessionFeedback _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
 
     /// <summary>Takes a wallet push.</summary>
-    public void OnWalletSync(WalletSync pkt)
+    public void OnWalletChangedEvent(WalletChangedEvent pkt)
     {
         lock (_world.Gate)
         {
@@ -44,7 +44,7 @@ internal sealed class LocalStatsSession(
     }
 
     /// <summary>Takes the server's stats and floats the power gained.</summary>
-    public void OnPlayerStatsSync(PlayerStatsSync pkt)
+    public void OnPlayerStatsChangedEvent(PlayerStatsChangedEvent pkt)
     {
         lock (_world.Gate)
         {
@@ -68,7 +68,7 @@ internal sealed class LocalStatsSession(
     }
 
     /// <summary>Tells of somebody's upgrade.</summary>
-    public void OnEnhancementAnnouncement(EnhancementAnnouncement pkt)
+    public void OnEnhancementAnnouncedEvent(EnhancementAnnouncedEvent pkt)
     {
         lock (_world.Gate)
         {
@@ -88,8 +88,8 @@ internal sealed class LocalStatsSession(
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
     {
-        subscriptions.Add(tcp.On<PlayerStatsSync>(this.OnPlayerStatsSync));
-        subscriptions.Add(tcp.On<WalletSync>(this.OnWalletSync));
-        subscriptions.Add(tcp.On<EnhancementAnnouncement>(this.OnEnhancementAnnouncement));
+        subscriptions.Add(tcp.On<PlayerStatsChangedEvent>(this.OnPlayerStatsChangedEvent));
+        subscriptions.Add(tcp.On<WalletChangedEvent>(this.OnWalletChangedEvent));
+        subscriptions.Add(tcp.On<EnhancementAnnouncedEvent>(this.OnEnhancementAnnouncedEvent));
     }
 }

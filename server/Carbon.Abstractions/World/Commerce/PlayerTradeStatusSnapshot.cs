@@ -16,7 +16,7 @@ namespace Carbon.Abstractions.World.Commerce;
 /// <param name="PartnerName">Character name of the other player.</param>
 /// <param name="Revision">Offer revision.</param>
 /// <param name="ConfirmCountdownMs">Milliseconds until Confirm opens.</param>
-/// <param name="Flags">Lock and confirm flags (<c>PlayerTradeStatus.FlagMyLocked</c> and friends).</param>
+/// <param name="Flags">Lock and confirm flags (<c>PlayerTradeChangedEvent.FlagMyLocked</c> and friends).</param>
 /// <param name="MyGold">Gold I offer.</param>
 /// <param name="TheirGold">Gold the partner offers.</param>
 /// <param name="MyLineCount">How many of <see cref="Lines"/> are mine.</param>

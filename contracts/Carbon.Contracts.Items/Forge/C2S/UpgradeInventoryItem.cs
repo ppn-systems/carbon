@@ -9,7 +9,7 @@ namespace Carbon.Contracts.Items.Forge.C2S;
 
 /// <summary>
 /// Client request to forge-enhance an item in <see cref="SlotIndex"/> (<c>+0..+10</c>). The server answers with
-/// <see cref="EnhancementResult"/> (ADR-024); the client never chooses the outcome.
+/// <see cref="UpgradeInventoryItemReply"/> (ADR-024); the client never chooses the outcome.
 /// </summary>
 [Packet]
 [GenerateFormatter]

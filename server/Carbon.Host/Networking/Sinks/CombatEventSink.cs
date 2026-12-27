@@ -26,7 +26,7 @@ internal sealed class CombatEventSink : ICombatEventSink
     public CombatEventSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
 
     /// <inheritdoc/>
-    public void SendCombatHit(
+    public void SendCombatHitEvent(
         ReadOnlySpan<ulong> recipientConnectionIds,
         ulong attackerNetworkId,
         ulong defenderNetworkId,
@@ -80,7 +80,7 @@ internal sealed class CombatEventSink : ICombatEventSink
     }
 
     /// <inheritdoc/>
-    public void SendEntityAttackPhase(ReadOnlySpan<ulong> recipientConnectionIds, in AttackPhaseSnapshot snapshot)
+    public void SendEntityAttackPhaseEvent(ReadOnlySpan<ulong> recipientConnectionIds, in AttackPhaseSnapshot snapshot)
     {
         if (_sender.TryCollectTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
@@ -89,7 +89,7 @@ internal sealed class CombatEventSink : ICombatEventSink
     }
 
     /// <inheritdoc/>
-    public void SendSkillCastBroadcast(
+    public void SendSkillCastEvent(
         ReadOnlySpan<ulong> recipientConnectionIds,
         ulong casterNetworkId,
         byte abilitySlot,
@@ -104,7 +104,7 @@ internal sealed class CombatEventSink : ICombatEventSink
     }
 
     /// <inheritdoc/>
-    public void SendPlayerActed(
+    public void SendPlayerActedEvent(
         ReadOnlySpan<ulong> recipientConnectionIds,
         ulong networkId,
         PlayerAct act,
@@ -114,11 +114,11 @@ internal sealed class CombatEventSink : ICombatEventSink
     {
         if (_sender.TryCollectTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            _ = DispatchPlayerActedAsync(targets!, networkId, act, itemId, aimX, aimY, _sender);
+            _ = DispatchPlayerActedEventAsync(targets!, networkId, act, itemId, aimX, aimY, _sender);
         }
     }
 
-    private static async Task DispatchPlayerActedAsync(
+    private static async Task DispatchPlayerActedEventAsync(
         List<IConnection> targets,
         ulong networkId,
         PlayerAct act,
@@ -129,18 +129,18 @@ internal sealed class CombatEventSink : ICombatEventSink
     {
         try
         {
-            using PacketScope<PlayerActed> lease = PacketFactory<PlayerActed>.Acquire();
-            PlayerActed pkt = lease.Value;
+            using PacketScope<PlayerActedEvent> lease = PacketFactory<PlayerActedEvent>.Acquire();
+            PlayerActedEvent pkt = lease.Value;
             pkt.NetworkId = networkId;
             pkt.Act = act;
             pkt.ItemId = itemId;
             pkt.AimX = aimX;
             pkt.AimY = aimY;
-            await sender.BroadcastAsync(targets, pkt, nameof(PlayerActed)).ConfigureAwait(false);
+            await sender.BroadcastAsync(targets, pkt, nameof(PlayerActedEvent)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(PlayerActed), ex);
+            sender.Report(nameof(PlayerActedEvent), ex);
         }
         finally
         {
@@ -155,8 +155,8 @@ internal sealed class CombatEventSink : ICombatEventSink
     {
         try
         {
-            using PacketScope<EntityAttackPhase> lease = PacketFactory<EntityAttackPhase>.Acquire();
-            EntityAttackPhase pkt = lease.Value;
+            using PacketScope<EntityAttackPhaseEvent> lease = PacketFactory<EntityAttackPhaseEvent>.Acquire();
+            EntityAttackPhaseEvent pkt = lease.Value;
             pkt.NetworkId = snapshot.NetworkId;
             pkt.AttackKind = snapshot.AttackKind;
             pkt.Phase = snapshot.Phase;
@@ -170,11 +170,11 @@ internal sealed class CombatEventSink : ICombatEventSink
             pkt.PhaseDurationTicks = snapshot.PhaseDurationTicks;
             pkt.Progress = snapshot.Progress;
             pkt.VisualVfxId = snapshot.VisualVfxId;
-            await sender.BroadcastAsync(targets, pkt, nameof(EntityAttackPhase)).ConfigureAwait(false);
+            await sender.BroadcastAsync(targets, pkt, nameof(EntityAttackPhaseEvent)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(EntityAttackPhase), ex);
+            sender.Report(nameof(EntityAttackPhaseEvent), ex);
         }
         finally
         {
@@ -193,18 +193,18 @@ internal sealed class CombatEventSink : ICombatEventSink
     {
         try
         {
-            using PacketScope<SkillCastBroadcast> lease = PacketFactory<SkillCastBroadcast>.Acquire();
-            SkillCastBroadcast pkt = lease.Value;
+            using PacketScope<SkillCastEvent> lease = PacketFactory<SkillCastEvent>.Acquire();
+            SkillCastEvent pkt = lease.Value;
             pkt.CasterNetworkId = casterNetworkId;
             pkt.AbilitySlot = abilitySlot;
             pkt.AimX = aimX;
             pkt.AimY = aimY;
             pkt.SkillRank = skillRank;
-            await sender.BroadcastAsync(targets, pkt, nameof(SkillCastBroadcast)).ConfigureAwait(false);
+            await sender.BroadcastAsync(targets, pkt, nameof(SkillCastEvent)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(SkillCastBroadcast), ex);
+            sender.Report(nameof(SkillCastEvent), ex);
         }
         finally
         {
@@ -228,9 +228,9 @@ internal sealed class CombatEventSink : ICombatEventSink
     {
         try
         {
-            using PacketScope<CombatHit> lease = PacketFactory<CombatHit>.Acquire();
-            CombatHit pkt = lease.Value;
-            PopulateCombatHit(pkt, attackerNetworkId, defenderNetworkId, damage, remainingHealth, isCritical, isKilled, statusEffectId, statusEffectLevel);
+            using PacketScope<CombatHitEvent> lease = PacketFactory<CombatHitEvent>.Acquire();
+            CombatHitEvent pkt = lease.Value;
+            PopulateCombatHitEvent(pkt, attackerNetworkId, defenderNetworkId, damage, remainingHealth, isCritical, isKilled, statusEffectId, statusEffectLevel);
 
             int totalTargets = datagramTargets.Count + streamTargets.Count;
             if (datagramTargets.Count > 0)
@@ -243,7 +243,7 @@ internal sealed class CombatEventSink : ICombatEventSink
                     ReadOnlyMemory<byte> payload = buffer.AsMemory(0, written);
                     if (totalTargets == 1)
                     {
-                        await SendSingleDatagramAsync(datagramTargets[0], payload, nameof(CombatHit), sender).ConfigureAwait(false);
+                        await SendSingleDatagramAsync(datagramTargets[0], payload, nameof(CombatHitEvent), sender).ConfigureAwait(false);
                     }
                     else
                     {
@@ -260,7 +260,7 @@ internal sealed class CombatEventSink : ICombatEventSink
 
             if (totalTargets == 1)
             {
-                await sender.SendAsync(streamTargets[0], pkt, nameof(CombatHit)).ConfigureAwait(false);
+                await sender.SendAsync(streamTargets[0], pkt, nameof(CombatHitEvent)).ConfigureAwait(false);
             }
             else
             {
@@ -269,7 +269,7 @@ internal sealed class CombatEventSink : ICombatEventSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(CombatHit), ex);
+            sender.Report(nameof(CombatHitEvent), ex);
         }
         finally
         {
@@ -282,14 +282,14 @@ internal sealed class CombatEventSink : ICombatEventSink
         List<IDatagramTransport> datagramTargets,
         List<IConnection> streamTargets,
         ReadOnlyMemory<byte> datagramPayload,
-        CombatHit pkt,
+        CombatHitEvent pkt,
         StreamSender sender)
     {
         List<Task>? pending = null;
         int total = datagramTargets.Count + streamTargets.Count;
         for (int i = 0; i < datagramTargets.Count; i++)
         {
-            ValueTask vt = SendSingleDatagramAsync(datagramTargets[i], datagramPayload, nameof(CombatHit), sender);
+            ValueTask vt = SendSingleDatagramAsync(datagramTargets[i], datagramPayload, nameof(CombatHitEvent), sender);
             if (!vt.IsCompletedSuccessfully)
             {
                 pending ??= ListPool<Task>.Instance.Rent(total - i);
@@ -299,7 +299,7 @@ internal sealed class CombatEventSink : ICombatEventSink
 
         for (int i = 0; i < streamTargets.Count; i++)
         {
-            ValueTask vt = sender.SendAsync(streamTargets[i], pkt, nameof(CombatHit));
+            ValueTask vt = sender.SendAsync(streamTargets[i], pkt, nameof(CombatHitEvent));
             if (!vt.IsCompletedSuccessfully)
             {
                 pending ??= ListPool<Task>.Instance.Rent(streamTargets.Count - i);
@@ -334,8 +334,8 @@ internal sealed class CombatEventSink : ICombatEventSink
     }
 
     /// <summary>Fills a pooled combat hit; the status fields are reset on every use, so a recycled packet never keeps a level.</summary>
-    internal static void PopulateCombatHit(
-        CombatHit pkt,
+    internal static void PopulateCombatHitEvent(
+        CombatHitEvent pkt,
         ulong attackerNetworkId,
         ulong defenderNetworkId,
         float damage,

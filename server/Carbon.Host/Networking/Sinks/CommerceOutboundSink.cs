@@ -31,16 +31,16 @@ internal sealed class CommerceOutboundSink : ICommerceOutboundSink
     }
 
     /// <inheritdoc/>
-    public void SendWalletSync(ulong connectionId, long gold, long diamonds, ulong sequence)
+    public void SendWalletChangedEvent(ulong connectionId, long gold, long diamonds, ulong sequence)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchWalletSyncAsync(conn, gold, diamonds, sequence, _sender);
+            _ = DispatchWalletChangedEventAsync(conn, gold, diamonds, sequence, _sender);
         }
     }
 
     /// <inheritdoc/>
-    public void SendTraderStock(ulong connectionId, in TraderStockSnapshot stock)
+    public void SendOpenTraderReply(ulong connectionId, in TraderStockSnapshot stock)
     {
         if (!_sender.TryResolveConnection(connectionId, out IConnection? conn) || conn is null)
         {
@@ -58,7 +58,7 @@ internal sealed class CommerceOutboundSink : ICommerceOutboundSink
             columns.CopyFrom(in stock);
         }
 
-        _ = DispatchTraderStockAsync(
+        _ = DispatchOpenTraderReplyAsync(
             conn,
             stock.TraderNetworkId,
             stock.Kind,
@@ -72,7 +72,7 @@ internal sealed class CommerceOutboundSink : ICommerceOutboundSink
     }
 
     /// <inheritdoc/>
-    public void SendEnhancementAnnouncement(
+    public void SendEnhancementAnnouncedEvent(
         ReadOnlySpan<ulong> recipientConnectionIds,
         string playerName,
         ushort itemId,
@@ -81,16 +81,16 @@ internal sealed class CommerceOutboundSink : ICommerceOutboundSink
     {
         if (_sender.TryCollectTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            _ = DispatchEnhancementAnnouncementAsync(targets!, playerName, itemId, outcome, level, _sender);
+            _ = DispatchEnhancementAnnouncedEventAsync(targets!, playerName, itemId, outcome, level, _sender);
         }
     }
 
-    private static async Task DispatchWalletSyncAsync(IConnection connection, long gold, long diamonds, ulong sequence, StreamSender sender)
+    private static async Task DispatchWalletChangedEventAsync(IConnection connection, long gold, long diamonds, ulong sequence, StreamSender sender)
     {
         try
         {
-            using PacketScope<WalletSync> lease = PacketFactory<WalletSync>.Acquire();
-            WalletSync pkt = lease.Value;
+            using PacketScope<WalletChangedEvent> lease = PacketFactory<WalletChangedEvent>.Acquire();
+            WalletChangedEvent pkt = lease.Value;
             pkt.Gold = gold;
             pkt.Diamonds = diamonds;
             pkt.Sequence = sequence;
@@ -99,11 +99,11 @@ internal sealed class CommerceOutboundSink : ICommerceOutboundSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(WalletSync), ex);
+            sender.Report(nameof(WalletChangedEvent), ex);
         }
     }
 
-    private static async Task DispatchTraderStockAsync(
+    private static async Task DispatchOpenTraderReplyAsync(
         IConnection connection,
         ulong traderNetworkId,
         TraderKind kind,
@@ -117,8 +117,8 @@ internal sealed class CommerceOutboundSink : ICommerceOutboundSink
     {
         try
         {
-            using PacketScope<TraderStock> lease = PacketFactory<TraderStock>.Acquire();
-            PopulateTraderStock(lease.Value, traderNetworkId, kind, epoch, secondsUntilRestock, canRepair, currency, columns);
+            using PacketScope<OpenTraderReply> lease = PacketFactory<OpenTraderReply>.Acquire();
+            PopulateOpenTraderReply(lease.Value, traderNetworkId, kind, epoch, secondsUntilRestock, canRepair, currency, columns);
             try
             {
                 await StreamSender.WriteAsync(connection, lease.Value).ConfigureAwait(false);
@@ -130,7 +130,7 @@ internal sealed class CommerceOutboundSink : ICommerceOutboundSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(TraderStock), ex);
+            sender.Report(nameof(OpenTraderReply), ex);
         }
         finally
         {
@@ -141,8 +141,8 @@ internal sealed class CommerceOutboundSink : ICommerceOutboundSink
         }
     }
 
-    internal static void PopulateTraderStock(
-        TraderStock pkt,
+    internal static void PopulateOpenTraderReply(
+        OpenTraderReply pkt,
         ulong traderNetworkId,
         TraderKind kind,
         long epoch,
@@ -165,7 +165,7 @@ internal sealed class CommerceOutboundSink : ICommerceOutboundSink
         pkt.Currency = currency;
     }
 
-    internal static void ClearTraderStockColumns(TraderStock pkt)
+    internal static void ClearTraderStockColumns(OpenTraderReply pkt)
     {
         pkt.ItemIds = ReadOnlyMemory<ushort>.Empty;
         pkt.UnitPrices = ReadOnlyMemory<int>.Empty;
@@ -175,7 +175,7 @@ internal sealed class CommerceOutboundSink : ICommerceOutboundSink
         pkt.SellPrices = ReadOnlyMemory<int>.Empty;
     }
 
-    private static async Task DispatchEnhancementAnnouncementAsync(
+    private static async Task DispatchEnhancementAnnouncedEventAsync(
         List<IConnection> targets,
         string playerName,
         ushort itemId,
@@ -185,17 +185,17 @@ internal sealed class CommerceOutboundSink : ICommerceOutboundSink
     {
         try
         {
-            using PacketScope<EnhancementAnnouncement> lease = PacketFactory<EnhancementAnnouncement>.Acquire();
-            EnhancementAnnouncement pkt = lease.Value;
+            using PacketScope<EnhancementAnnouncedEvent> lease = PacketFactory<EnhancementAnnouncedEvent>.Acquire();
+            EnhancementAnnouncedEvent pkt = lease.Value;
             pkt.PlayerName = playerName ?? string.Empty;
             pkt.ItemId = itemId;
             pkt.Outcome = outcome;
             pkt.Level = level;
-            await sender.BroadcastAsync(targets, pkt, nameof(EnhancementAnnouncement)).ConfigureAwait(false);
+            await sender.BroadcastAsync(targets, pkt, nameof(EnhancementAnnouncedEvent)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(EnhancementAnnouncement), ex);
+            sender.Report(nameof(EnhancementAnnouncedEvent), ex);
         }
         finally
         {

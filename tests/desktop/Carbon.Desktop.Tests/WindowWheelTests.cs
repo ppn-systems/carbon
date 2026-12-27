@@ -167,7 +167,7 @@ public sealed class WindowWheelTests : IDisposable
         InventorySession inventory = _config.Parts.Carried.Inventory;
         for (int slot = 0; slot < PlayerInventoryLayout.BagLimit; slot++)
         {
-            using InventorySlotChanged change = new() { SlotIndex = (ushort)slot, ItemId = (ushort)StarterGameCatalog.IronSword, Count = 1, Durability = 10f };
+            using InventorySlotChangedEvent change = new() { SlotIndex = (ushort)slot, ItemId = (ushort)StarterGameCatalog.IronSword, Count = 1, Durability = 10f };
             inventory.OnSlotChanged(change);
         }
     }

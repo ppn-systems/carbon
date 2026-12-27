@@ -93,7 +93,7 @@ public sealed class ChangeBeforeTellingTests
 
         public float Heard(ulong connectionId, ulong body) => _heard[(connectionId, body)];
 
-        public override void SendEntityDeltaBatch(
+        public override void SendEntityDeltaBatchEvent(
             ulong connectionId, ulong serverTick, uint lastProcessedClientTick, float selfX, float selfY, ReadOnlySpan<EntityDeltaEntry> entries)
         {
             foreach (EntityDeltaEntry entry in entries)

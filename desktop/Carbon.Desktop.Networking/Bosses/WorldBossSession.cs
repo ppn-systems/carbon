@@ -13,7 +13,7 @@ using Nalix.SDK.Transport.Extensions;
 namespace Carbon.Desktop.Networking.Bosses;
 
 /// <summary>
-/// Keeps the latest <see cref="WorldBossStatus"/> (ADR-102 D9). Packets arrive on the network thread; the HUD and the
+/// Keeps the latest <see cref="WorldBossChangedEvent"/> (ADR-102 D9). Packets arrive on the network thread; the HUD and the
 /// maps read a copy. The server repeats the status once a second, so a silent one goes stale and is hidden.
 /// </summary>
 /// <param name="nameKey">Gets the localization key of a monster archetype's name.</param>
@@ -42,7 +42,7 @@ internal sealed class WorldBossSession(Func<ushort, string?> nameKey, TimeProvid
 
     /// <summary>Takes a pushed status (network thread).</summary>
     /// <param name="pkt">The packet.</param>
-    public void OnStatus(WorldBossStatus pkt)
+    public void OnStatus(WorldBossChangedEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         string key = _nameKey(pkt.Species) ?? "monster.rank.boss";
@@ -78,5 +78,5 @@ internal sealed class WorldBossSession(Func<ushort, string?> nameKey, TimeProvid
     }
 
     /// <inheritdoc/>
-    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<WorldBossStatus>(this.OnStatus));
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<WorldBossChangedEvent>(this.OnStatus));
 }

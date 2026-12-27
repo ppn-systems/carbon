@@ -17,7 +17,7 @@ namespace Carbon.Desktop.Networking.Configuration;
 
 /// <summary>
 /// Server-authoritative community mod asset sync (ADR-071): downloads only un-cached asset blobs announced in
-/// <see cref="ModAssetManifest"/>, materializes them into a temporary session folder, and cleans them up on
+/// <see cref="ModAssetManifestChangedEvent"/>, materializes them into a temporary session folder, and cleans them up on
 /// disconnect or reload.
 /// </summary>
 internal sealed class SessionModAssetSync
@@ -28,7 +28,7 @@ internal sealed class SessionModAssetSync
     private readonly ModAssetSyncClient _syncClient;
     private readonly ModAssetStreamFactory _openAssetStream;
     private readonly Lock _gate = new();
-    private ModAssetManifest? _pendingManifest;
+    private ModAssetManifestChangedEvent? _pendingManifest;
     private TaskCompletionSource<SyncedServerModAssets> _readySource = NewReadySource();
     private SyncedServerModAssets _current = SyncedServerModAssets.Empty;
     private ModAssetSyncProgress _progress = ModAssetSyncProgress.Idle;
@@ -105,10 +105,10 @@ internal sealed class SessionModAssetSync
         }
     }
 
-    /// <summary>Handles a server <see cref="ModAssetManifest"/> push on the network thread.</summary>
-    public void OnAssetManifest(ModAssetManifest pkt)
+    /// <summary>Handles a server <see cref="ModAssetManifestChangedEvent"/> push on the network thread.</summary>
+    public void OnAssetManifest(ModAssetManifestChangedEvent pkt)
     {
-        ModAssetManifest copy = new()
+        ModAssetManifestChangedEvent copy = new()
         {
             ManifestVersion = pkt.ManifestVersion,
             ModIds = [.. pkt.ModIds ?? []],
@@ -162,16 +162,16 @@ internal sealed class SessionModAssetSync
     }
 
     /// <summary>Production <see cref="ModAssetStreamFactory"/> streaming chunks over a connected TCP session.</summary>
-    public static IAsyncEnumerable<ModAssetChunk>? OpenTcpStream(TcpSession? tcp, uint manifestVersion, string[] paths) =>
+    public static IAsyncEnumerable<FetchModAssetsReply>? OpenTcpStream(TcpSession? tcp, uint manifestVersion, string[] paths) =>
         tcp is { IsConnected: true } connected ? StreamOverTcpAsync(connected, manifestVersion, paths) : null;
 
-    private static async IAsyncEnumerable<ModAssetChunk> StreamOverTcpAsync(TcpSession tcp, uint manifestVersion, string[] paths)
+    private static async IAsyncEnumerable<FetchModAssetsReply> StreamOverTcpAsync(TcpSession tcp, uint manifestVersion, string[] paths)
     {
         RequestOptions reqOpts = RequestOptions.Default.WithTimeout(AssetSyncTimeoutMs).WithEncrypt(tcp.State.EncryptionEnabled);
-        using PacketScope<ModAssetRequest> lease = PacketFactory<ModAssetRequest>.Acquire();
+        using PacketScope<FetchModAssets> lease = PacketFactory<FetchModAssets>.Acquire();
         lease.Value.ManifestVersion = manifestVersion;
         lease.Value.Paths = paths;
-        await foreach (ModAssetChunk chunk in tcp.StreamAnsweredAsync<ModAssetChunk>(lease.Value, reqOpts, CancellationToken.None).ConfigureAwait(false))
+        await foreach (FetchModAssetsReply chunk in tcp.StreamAnsweredAsync<FetchModAssetsReply>(lease.Value, reqOpts, CancellationToken.None).ConfigureAwait(false))
         {
             yield return chunk;
         }
@@ -189,7 +189,7 @@ internal sealed class SessionModAssetSync
 
         try
         {
-            while (this.TakePendingManifest() is ModAssetManifest manifest)
+            while (this.TakePendingManifest() is ModAssetManifestChangedEvent manifest)
             {
                 string[] paths;
                 using (manifest)
@@ -223,11 +223,11 @@ internal sealed class SessionModAssetSync
         }
     }
 
-    private async Task<string[]> DownloadAssetChunksAsync(IAsyncEnumerable<ModAssetChunk> stream)
+    private async Task<string[]> DownloadAssetChunksAsync(IAsyncEnumerable<FetchModAssetsReply> stream)
     {
         string[] retry = [];
         bool sawEndOfStream = false;
-        await foreach (ModAssetChunk chunk in stream.ConfigureAwait(false))
+        await foreach (FetchModAssetsReply chunk in stream.ConfigureAwait(false))
         {
             sawEndOfStream |= chunk.IsEndOfStream;
             string[] again = _syncClient.HandleChunk(chunk);
@@ -239,18 +239,18 @@ internal sealed class SessionModAssetSync
 
         if (!sawEndOfStream && _syncClient.State == ConfigSyncState.Downloading)
         {
-            using ModAssetChunk end = new() { IsEndOfStream = true, IsTerminator = true };
+            using FetchModAssetsReply end = new() { IsEndOfStream = true, IsTerminator = true };
             retry = _syncClient.HandleChunk(end);
         }
 
         return retry;
     }
 
-    private ModAssetManifest? TakePendingManifest()
+    private ModAssetManifestChangedEvent? TakePendingManifest()
     {
         lock (_gate)
         {
-            ModAssetManifest? manifest = _pendingManifest;
+            ModAssetManifestChangedEvent? manifest = _pendingManifest;
             _pendingManifest = null;
             return manifest;
         }

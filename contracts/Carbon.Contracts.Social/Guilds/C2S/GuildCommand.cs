@@ -9,7 +9,7 @@ namespace Carbon.Contracts.Social.Guilds.C2S;
 
 /// <summary>
 /// One guild action (ADR-060): create, invite, leave, kick, promote, demote, hand over the lead or disband. The server
-/// checks the sender's rank, answers refusals with system notices and pushes a fresh <see cref="GuildInfo"/> to
+/// checks the sender's rank, answers refusals with system notices and pushes a fresh <see cref="GuildChangedEvent"/> to
 /// every online member after a change.
 /// </summary>
 [Packet]

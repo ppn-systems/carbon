@@ -16,7 +16,7 @@ public sealed class MailClientTests
     public void Page_WhileTheWindowIsNotWanted_KeepsOnlyTheUnreadCount()
     {
         MailSession mail = new(Outbox.Offline);
-        using MailPage page = Page();
+        using ListMailReply page = Page();
 
         mail.OnPage(page);
 
@@ -28,7 +28,7 @@ public sealed class MailClientTests
     {
         MailSession mail = new(Outbox.Offline);
         _ = mail.TryOpen();
-        using MailPage page = Page();
+        using ListMailReply page = Page();
 
         mail.OnPage(page);
 
@@ -48,14 +48,14 @@ public sealed class MailClientTests
     {
         MailSession mail = new(Outbox.Offline);
         _ = mail.TryOpen();
-        using MailNotice refused = new() { Request = MailRequestKind.Query, Result = MailResultCode.OutOfReach };
+        using MailNoticeEvent refused = new() { Request = MailRequestKind.Query, Result = MailResultCode.OutOfReach };
 
         mail.OnNotice(refused);
 
         Assert.True(mail.TryTakeReply(out MailReply reply));
         Assert.Equal(MailResultCode.OutOfReach, reply.Result);
         Assert.False(mail.TryTakeReply(out _));
-        using MailPage late = Page();
+        using ListMailReply late = Page();
         mail.OnPage(late);
         Assert.Null(mail.Active);
     }
@@ -64,14 +64,14 @@ public sealed class MailClientTests
     public void Notice_OfAnArrival_RaisesTheUnreadCount()
     {
         MailSession mail = new(Outbox.Offline);
-        using MailNotice arrived = new() { Request = MailRequestKind.Arrived, Result = MailResultCode.Ok, Unread = 3 };
+        using MailNoticeEvent arrived = new() { Request = MailRequestKind.Arrived, Result = MailResultCode.Ok, Unread = 3 };
 
         mail.OnNotice(arrived);
 
         Assert.Equal(3, mail.Unread);
     }
 
-    private static MailPage Page() => new()
+    private static ListMailReply Page() => new()
     {
         Total = 2,
         Unread = 2,

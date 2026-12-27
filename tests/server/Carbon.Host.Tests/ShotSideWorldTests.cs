@@ -115,7 +115,7 @@ public sealed class ShotSideWorldTests
             return _spawns[(shot, connection)];
         }
 
-        public override void SendEntitySpawn(ulong connectionId, in EntitySpawnSnapshot spawn)
+        public override void SendEntityEnteredViewEvent(ulong connectionId, in EntitySpawnSnapshot spawn)
         {
             if (spawn.Kind == EntityKind.Projectile)
             {

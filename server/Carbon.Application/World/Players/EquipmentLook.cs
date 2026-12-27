@@ -9,7 +9,7 @@ using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Application.World.Players;
 
-/// <summary>What other players see a player wear and hold, as replicated by <c>EntityEquipmentChanged</c>.</summary>
+/// <summary>What other players see a player wear and hold, as replicated by <c>EntityEquipmentChangedEvent</c>.</summary>
 internal readonly record struct EquipmentLook(
     ulong NetworkId,
     ushort HeadId,

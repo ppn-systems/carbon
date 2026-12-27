@@ -13,7 +13,7 @@ public static class ChatLimits
     /// <summary>Longest character name a whisper or block may address.</summary>
     public const int MaxNameLength = 20;
 
-    /// <summary>Most arguments a <see cref="SystemNotice"/> carries.</summary>
+    /// <summary>Most arguments a <see cref="SystemNoticeEvent"/> carries.</summary>
     public const int MaxNoticeArgs = 4;
 
     /// <summary>Longest single system notice argument (an announcement is the longest).</summary>

@@ -15,7 +15,7 @@ namespace Carbon.Desktop.Rendering.Feedback;
 
 /// <summary>
 /// Presents confirmed hits (docs/art/combat-animation.md §3.4). A hit the local hero dealt waits until the swing reaches its
-/// impact pose: on LAN the server's <c>CombatHit</c> arrives while the hero is still winding up. Then it plays a hit-stop on
+/// impact pose: on LAN the server's <c>CombatHitEvent</c> arrives while the hero is still winding up. Then it plays a hit-stop on
 /// the swing, a white flash on the target, trauma for the camera shake and a burst of particles. Hits on the local hero
 /// shake at once and throw a small burst. Fixed-size state only:
 /// nothing allocates per frame. Others' hits on a monster throw a small burst only, and a killed monster leaves a stain.

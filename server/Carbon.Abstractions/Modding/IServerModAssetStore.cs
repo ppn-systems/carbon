@@ -15,12 +15,12 @@ namespace Carbon.Abstractions.Modding;
 /// </summary>
 public interface IServerModAssetStore
 {
-    /// <summary>Builds a <see cref="ModAssetManifest"/> packet describing active server mods and synced assets.</summary>
-    ModAssetManifest CreateAssetManifest();
+    /// <summary>Builds a <see cref="ModAssetManifestChangedEvent"/> packet describing active server mods and synced assets.</summary>
+    ModAssetManifestChangedEvent CreateAssetManifest();
 
     /// <summary>Validates an untrusted client asset request and streams requested asset chunks via <paramref name="send"/>.</summary>
-    ValueTask<ConfigRequestStatus> HandleAssetRequestAsync(
-        ModAssetRequest request,
-        Func<ModAssetChunk, CancellationToken, ValueTask> send,
+    ValueTask<ConfigRequestStatus> HandleFetchModAssetsAsync(
+        FetchModAssets request,
+        Func<FetchModAssetsReply, CancellationToken, ValueTask> send,
         CancellationToken cancellationToken = default);
 }

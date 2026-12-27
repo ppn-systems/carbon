@@ -285,8 +285,8 @@ public sealed class StaminaPredictionTests : IDisposable
 
         public void StatusSync(bool exhausted, uint refusalCount)
         {
-            using StaminaStatusSync sync = new() { Exhausted = exhausted, RefusalCount = refusalCount };
-            this.Locomotion.OnStaminaStatusSync(sync);
+            using StaminaChangedEvent sync = new() { Exhausted = exhausted, RefusalCount = refusalCount };
+            this.Locomotion.OnStaminaChangedEvent(sync);
         }
 
         private LocomotionSession Locomotion => _session.Parts.Hero.Locomotion;
@@ -294,7 +294,7 @@ public sealed class StaminaPredictionTests : IDisposable
         public void SetRegenState(RestMode mode, RestState fatigue, HungerState hunger)
         {
             LocalPlayerState local = _session.Parts.Core.Local;
-            using PlayerStatsSync stats = new()
+            using PlayerStatsChangedEvent stats = new()
             {
                 CurrentHealth = local.Vitals.Health,
                 MaxHealth = local.Vitals.MaxHealth,

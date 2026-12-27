@@ -134,19 +134,19 @@ public sealed class ConstructionPhase1BuildTests
                 });
 #pragma warning restore CA2012
 
-            using MapStructurePlaceBatch req = new()
+            using PlaceStructureBatch req = new()
             {
-                TileXs = new int[MapStructurePlaceBatch.MaxTiles + 1],
-                TileYs = new int[MapStructurePlaceBatch.MaxTiles + 1],
+                TileXs = new int[PlaceStructureBatch.MaxTiles + 1],
+                TileYs = new int[PlaceStructureBatch.MaxTiles + 1],
                 StructureType = (byte)StructureKind.WoodWall,
                 Rotation = (byte)StructureRotation.North,
             };
-            IPacketContext<MapStructurePlaceBatch> ctx = Substitute.For<IPacketContext<MapStructurePlaceBatch>>();
+            IPacketContext<PlaceStructureBatch> ctx = Substitute.For<IPacketContext<PlaceStructureBatch>>();
             _ = ctx.Packet.Returns(req);
             _ = ctx.Sender.Returns(sender);
             _ = ctx.Connection.Returns(conn);
 
-            await handlers.HandleStructurePlaceBatchAsync(ctx).ConfigureAwait(true);
+            await handlers.HandlePlaceStructureBatchAsync(ctx).ConfigureAwait(true);
 
             statuses.Should().Equal(OpStatus.Invalid);
             _ = world.ReceivedCalls().Should().BeEmpty();

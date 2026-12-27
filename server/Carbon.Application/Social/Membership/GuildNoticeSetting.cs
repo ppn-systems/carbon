@@ -53,7 +53,7 @@ internal sealed class GuildNoticeSetting(SocialState state, GuildActorGate actor
         }
 
         state.NotifyAll(members, SystemNoticeKind.GuildNoticeUpdated, editorName);
-        messages.SendGuildInfo(guild);
+        messages.SendGuildChangedEvent(guild);
         await state.DrainSavesAsync().ConfigureAwait(false);
     }
 }

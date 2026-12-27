@@ -113,14 +113,14 @@ internal sealed class HeroActsRun : IAsyncDisposable
 
     public void Correct(Vector2 position, uint acknowledged)
     {
-        using EntityDeltaBatch batch = new()
+        using EntityDeltaBatchEvent batch = new()
         {
             ServerTick = ++_serverTick,
             LastProcessedClientTick = acknowledged,
             SelfPositionX = position.X,
             SelfPositionY = position.Y,
         };
-        this.Session.Feature<RemoteEntitySession>().OnEntityDeltaBatch(batch);
+        this.Session.Feature<RemoteEntitySession>().OnEntityDeltaBatchEvent(batch);
     }
 
     public void Step(int frames, Vector2 move = default, bool sprint = false, bool jump = false)
@@ -137,7 +137,7 @@ internal sealed class HeroActsRun : IAsyncDisposable
         CharacterTraits traits = CharacterTraits.None,
         CharacterProgressionState? progression = null)
     {
-        using PlayerStatsSync stats = new()
+        using PlayerStatsChangedEvent stats = new()
         {
             MaxHealth = 100f,
             CurrentHealth = 100f,
@@ -154,7 +154,7 @@ internal sealed class HeroActsRun : IAsyncDisposable
     /// <summary>Gives the hero the race, as their own spawn does.</summary>
     public void Race(ushort race)
     {
-        using EntitySpawn spawn = new()
+        using EntityEnteredViewEvent spawn = new()
         {
             NetworkId = 9UL,
             Kind = EntityKind.Player,
@@ -171,7 +171,7 @@ internal sealed class HeroActsRun : IAsyncDisposable
 
     public void Spawn(ulong id, Vector2 position)
     {
-        using EntitySpawn spawn = new()
+        using EntityEnteredViewEvent spawn = new()
         {
             NetworkId = id,
             Kind = EntityKind.Monster,
@@ -188,7 +188,7 @@ internal sealed class HeroActsRun : IAsyncDisposable
 
     public void Hold(string? code, int count = 1)
     {
-        using InventorySlotChanged held = new()
+        using InventorySlotChangedEvent held = new()
         {
             SlotIndex = 0,
             ItemId = code is null ? (ushort)0 : (ushort)this.Session.Items.Rules.ItemCatalog.ResolveId(code),
@@ -200,7 +200,7 @@ internal sealed class HeroActsRun : IAsyncDisposable
 
     public void Effects(params ushort[] ids)
     {
-        using StatusEffectSync sync = new()
+        using StatusEffectsChangedEvent sync = new()
         {
             EffectIds = ids,
             Stacks = ids.Select(static _ => (byte)1).ToArray(),
@@ -211,14 +211,14 @@ internal sealed class HeroActsRun : IAsyncDisposable
             SourceIds = ids.Select(static _ => (ushort)0).ToArray(),
             Levels = ids.Select(static _ => (byte)1).ToArray(),
         };
-        this.Session.Feature<StatusEffectSession>().OnStatusEffectSync(sync);
+        this.Session.Feature<StatusEffectSession>().OnStatusEffectsChangedEvent(sync);
     }
 
     /// <summary>Says the hero is exhausted, as the server does.</summary>
     public void Exhausted()
     {
-        using StaminaStatusSync sync = new() { Exhausted = true };
-        this.Session.Feature<LocomotionSession>().OnStaminaStatusSync(sync);
+        using StaminaChangedEvent sync = new() { Exhausted = true };
+        this.Session.Feature<LocomotionSession>().OnStaminaChangedEvent(sync);
     }
 
     public void Note(string text) => _ = _text.Append(text).Append('\n');
@@ -290,7 +290,7 @@ internal sealed class HeroActsRun : IAsyncDisposable
             IPacket packet = await _server.ExpectAsync<IPacket>().ConfigureAwait(false);
             string? fields = null;
             uint tick = 0U;
-            if (packet is Contracts.Entities.Movement.C2S.EntityMoveInput input)
+            if (packet is Contracts.Entities.Movement.C2S.MoveCharacter input)
             {
                 tick = input.ClientTick;
                 fields = Members(packet, BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly, "ClientTick");
@@ -298,7 +298,7 @@ internal sealed class HeroActsRun : IAsyncDisposable
 
             if (movement is not null && (fields != movement || tick != this.LastSentTick + 1U))
             {
-                this.Note($"sent EntityMoveInput ticks {first}..{this.LastSentTick} {movement}");
+                this.Note($"sent MoveCharacter ticks {first}..{this.LastSentTick} {movement}");
                 movement = null;
             }
 

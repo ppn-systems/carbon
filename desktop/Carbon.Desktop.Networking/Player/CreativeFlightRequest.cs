@@ -43,7 +43,7 @@ internal sealed class CreativeFlightRequest(
             _locomotion.SyncCreativePhysicsLocked();
         }
 
-        _ = _commands.SendCreativeFlightRequestAsync(isFlying);
+        _ = _commands.SendSetCreativeFlightAsync(isFlying);
         return true;
     }
 }

@@ -106,7 +106,7 @@ internal static class WorldActions
     public static OpStatus TryFarmAction(this AuthoritativeWorld world, ulong connectionId, FarmActionKind action, int tileX, int tileY) =>
         world.Features.FarmRequests.TryFarmAction(connectionId, action, tileX, tileY);
 
-    public static bool TryPopulateFarmPlotSync(this AuthoritativeWorld world, ulong connectionId, int chunkX, int chunkY, int start, FarmPlotSync packet) =>
+    public static bool TryPopulateFarmPlotSync(this AuthoritativeWorld world, ulong connectionId, int chunkX, int chunkY, int start, FarmPlotsChangedEvent packet) =>
         world.Features.FarmRequests.TryPopulateFarmPlotSync(connectionId, chunkX, chunkY, start, packet);
 
 
@@ -299,7 +299,7 @@ internal static class WorldActions
     public static ValueTask<WorldMutationOutcome> SubmitBuildPermissionUpdateAsync(this AuthoritativeWorld world, ulong connectionId, string targetCharacterName, bool allow) =>
         world.Features.BuildRightsRequests.SubmitBuildPermissionUpdateAsync(connectionId, targetCharacterName, allow);
 
-    public static bool TryPopulateChunkDeltaPacket(this AuthoritativeWorld world, ulong connectionId, int chunkX, int chunkY, uint knownRevision, MapChunkDelta target, bool isEndOfStream = true, ChunkDeltaColumns? columns = null) =>
+    public static bool TryPopulateChunkDeltaPacket(this AuthoritativeWorld world, ulong connectionId, int chunkX, int chunkY, uint knownRevision, FetchMapChunkReply target, bool isEndOfStream = true, ChunkDeltaColumns? columns = null) =>
         world.Features.ChunkDeltas.TryPopulateChunkDeltaPacket(connectionId, chunkX, chunkY, knownRevision, target, isEndOfStream, columns);
 
     public static WorldMutationOutcome TryPlaceStructure(this AuthoritativeWorld world, ulong connectionId, int tileX, int tileY, StructureKind structureType, StructureRotation rotation = StructureRotation.North, bool requireBuildTool = false) =>

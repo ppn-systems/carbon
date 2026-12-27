@@ -56,7 +56,7 @@ internal sealed class SocialAnswersLog : ISocialOutboundSink, IChatOutboundSink,
 
     public Task SeedAsync(FriendRecord a, FriendRecord b) => _rows.AddFriendshipAsync(a, b);
 
-    public void SendSystemNotice(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick)
+    public void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick)
     {
         if (noticeId != 0U)
         {
@@ -69,25 +69,25 @@ internal sealed class SocialAnswersLog : ISocialOutboundSink, IChatOutboundSink,
         this.Add($"{(noticeId == 0U ? "notice" : "offer")} [{this.To(recipientConnectionIds)}] {kind}({string.Join(',', args)})");
     }
 
-    public void SendChatMessage(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, ulong serverTick, bool isOutgoing)
+    public void SendChatMessageEvent(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, ulong serverTick, bool isOutgoing)
     {
     }
 
-    public void SendChatSettings(ulong connectionId, ushort worldFeeDiamonds)
+    public void SendChatSettingsChangedEvent(ulong connectionId, ushort worldFeeDiamonds)
     {
     }
 
-    public void SendBlockedList(ulong connectionId, string[] names)
+    public void SendBlockedListChangedEvent(ulong connectionId, string[] names)
     {
     }
 
-    public void SendFriendList(ulong connectionId, FriendListView view) =>
+    public void SendFriendListChangedEvent(ulong connectionId, FriendListView view) =>
         this.Add($"friends [{this.To(connectionId)}] {Rows(view.Names, i => $"{view.Names[i]}:{view.Online[i]}:{view.Powers[i]}:{view.ClassIds[i]}:{view.LastOnlineUnixSeconds[i]}")}");
 
-    public void SendFriendPresence(ReadOnlySpan<ulong> recipientConnectionIds, string name, bool online, ulong power, byte classId, long lastOnlineUnixSeconds) =>
+    public void SendFriendPresenceChangedEvent(ReadOnlySpan<ulong> recipientConnectionIds, string name, bool online, ulong power, byte classId, long lastOnlineUnixSeconds) =>
         this.Add($"presence [{this.To(recipientConnectionIds)}] {name} {(online ? "on" : "off")} {power} {classId} {lastOnlineUnixSeconds}");
 
-    public void SendGuildInfo(ulong connectionId, GuildInfoView info)
+    public void SendGuildChangedEvent(ulong connectionId, GuildInfoView info)
     {
         string members = Rows(
             info.MemberNames,
@@ -115,9 +115,9 @@ internal sealed class SocialAnswersLog : ISocialOutboundSink, IChatOutboundSink,
             view.ApplicantNames,
             i => $"{view.ApplicantNames[i]}:{view.ApplicantPowers[i]}:{view.ApplicantClassIds[i]}:{view.ApplicantOnline[i]}:{view.AppliedUnixSeconds[i]}"));
 
-    public void SendGuildVaultStatus(ulong connectionId, GuildVaultView view) => this.Add($"vault [{this.To(connectionId)}] {view.Action} {view.Result}");
+    public void SendGuildVaultChangedEvent(ulong connectionId, GuildVaultView view) => this.Add($"vault [{this.To(connectionId)}] {view.Action} {view.Result}");
 
-    public void SendGuildVaultLog(ulong connectionId, IReadOnlyList<GuildVaultLogEntry> lines) => this.Add($"vault log [{this.To(connectionId)}] {lines.Count}");
+    public void SendGuildVaultLogChangedEvent(ulong connectionId, IReadOnlyList<GuildVaultLogEntry> lines) => this.Add($"vault log [{this.To(connectionId)}] {lines.Count}");
 
     public Task<IReadOnlyList<FriendRecord>> LoadFriendsAsync(Guid characterId, CancellationToken ct = default) =>
         this.FailFriendReads ? Task.FromException<IReadOnlyList<FriendRecord>>(new IOException("away")) : _rows.LoadFriendsAsync(characterId, ct);

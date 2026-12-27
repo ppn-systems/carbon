@@ -47,19 +47,19 @@ internal sealed class JoinRunFeatures(MultiplayerSession session) : IDisposable
     /// <summary>Signs the same link in again, after a sign-out.</summary>
     public void SignInAgain() => _ = session.Connection.State.SignedIn();
 
-    public void Take(WalletSync packet) => session.Feature<LocalStatsSession>().OnWalletSync(packet);
+    public void Take(WalletChangedEvent packet) => session.Feature<LocalStatsSession>().OnWalletChangedEvent(packet);
 
-    public void Take(PlayerStatsSync packet) => session.Feature<LocalStatsSession>().OnPlayerStatsSync(packet);
+    public void Take(PlayerStatsChangedEvent packet) => session.Feature<LocalStatsSession>().OnPlayerStatsChangedEvent(packet);
 
-    public void Take(EntitySpawn packet) => session.Feature<RemoteEntitySession>().OnEntitySpawn(packet);
+    public void Take(EntityEnteredViewEvent packet) => session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(packet);
 
-    public void Take(CombatHit packet) => session.Feature<CombatHitSession>().OnCombatHit(packet);
+    public void Take(CombatHitEvent packet) => session.Feature<CombatHitSession>().OnCombatHitEvent(packet);
 
-    public void Take(WorldZoneTransfer packet) => session.Feature<WorldJourney>().OnWorldZoneTransfer(packet);
+    public void Take(WorldZoneTransferredEvent packet) => session.Feature<WorldJourney>().OnWorldZoneTransferredEvent(packet);
 
-    public void Take(MapPropChanged packet) => session.Feature<MapNews>().OnMapPropChanged(packet);
+    public void Take(MapPropChangedEvent packet) => session.Feature<MapNews>().OnMapPropChangedEvent(packet);
 
-    public void Take(MapStructureChanged packet) => session.Feature<MapNews>().OnMapStructureChanged(packet);
+    public void Take(MapStructureChangedEvent packet) => session.Feature<MapNews>().OnMapStructureChangedEvent(packet);
 
     /// <summary>Gets whether no chunk request is being made or waits to be.</summary>
     public bool ChunkRequestsAreDone =>

@@ -2,7 +2,7 @@
 
 namespace Carbon.Contracts.Entities.Pets;
 
-/// <summary>Why a <c>PetStatus</c> was sent, when something is worth telling the player (ADR-104).</summary>
+/// <summary>Why a <c>PetsChangedEvent</c> was sent, when something is worth telling the player (ADR-104).</summary>
 public enum PetResult : byte
 {
     /// <summary>A plain change.</summary>

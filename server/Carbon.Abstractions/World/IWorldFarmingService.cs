@@ -13,5 +13,5 @@ public interface IWorldFarmingService
     ValueTask<WorldMutationOutcome> SubmitFarmActionAsync(ulong connectionId, FarmActionKind action, int tileX, int tileY);
 
     /// <summary>Fills one packet with the plots of a chunk from <paramref name="start"/> on; <see langword="false"/> when none are left.</summary>
-    bool TryPopulateFarmPlotSync(ulong connectionId, int chunkX, int chunkY, int start, FarmPlotSync packet);
+    bool TryPopulateFarmPlotSync(ulong connectionId, int chunkX, int chunkY, int start, FarmPlotsChangedEvent packet);
 }

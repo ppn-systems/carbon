@@ -91,7 +91,7 @@ internal sealed class GuildApplicationAccepting(
                 state.Notices.Notify(applicantConnection, SystemNoticeKind.GuildApplicationAccepted, guild.Name);
             }
 
-            guildMessages.SendGuildInfo(guild);
+            guildMessages.SendGuildChangedEvent(guild);
             guildMessages.SendTag(joined.Everyone, joined.Name, guild.Tag);
         }
 

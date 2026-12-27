@@ -44,8 +44,8 @@ internal sealed partial class GatheringRun
     // Messages that move bodies and meters are left out.
     private static readonly string[] s_kept =
     [
-        "SendEntitySpawn", "SendEntityDespawn", "SendPropChanged", "SendInventorySlotChanged", "SendWalletSync",
-        "SendStructureChanged", "SendSystemNotice", "SendCodexProgress", "SendQuestStatus", "SendActionRefused", "SendPlayerActed",
+        "SendEntityEnteredViewEvent", "SendEntityLeftViewEvent", "SendPropChanged", "SendInventorySlotChangedEvent", "SendWalletChangedEvent",
+        "SendStructureChanged", "SendSystemNoticeEvent", "SendCodexProgress", "SendQuestChangedEvent", "SendActionRefused", "SendPlayerActedEvent",
     ];
 
     private static readonly GameEconomy s_economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);

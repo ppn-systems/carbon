@@ -28,7 +28,7 @@ public sealed class ModAssetSyncTests : IDisposable
 
         byte[] artBytes = Encoding.UTF8.GetBytes("{\"id\":9101}");
         byte[] locBytes = Encoding.UTF8.GetBytes("[items]\nblade=Crimson Blade\n");
-        using ModAssetManifest manifest = new()
+        using ModAssetManifestChangedEvent manifest = new()
         {
             ManifestVersion = 2,
             ModIds = ["base_pack", "top_pack"],
@@ -43,7 +43,7 @@ public sealed class ModAssetSyncTests : IDisposable
         toRequest.Should().BeEquivalentTo(["top_pack/art/items/blade.cvg.json", "base_pack/localization/en.ini"]);
         client.State.Should().Be(ConfigSyncState.Downloading);
 
-        using ModAssetChunk chunk1 = new()
+        using FetchModAssetsReply chunk1 = new()
         {
             Path = "top_pack/art/items/blade.cvg.json",
             ContentHash = ConfigContentHash.Compute(artBytes),
@@ -53,7 +53,7 @@ public sealed class ModAssetSyncTests : IDisposable
         };
         client.HandleChunk(chunk1).Should().BeEmpty();
 
-        using ModAssetChunk chunk2 = new()
+        using FetchModAssetsReply chunk2 = new()
         {
             IsEndOfStream = true,
             Path = "base_pack/localization/en.ini",
@@ -105,7 +105,7 @@ public sealed class ModAssetSyncTests : IDisposable
         string? badReason = null;
         badManifestClient.Faulted += r => badReason = r;
 
-        using ModAssetManifest unsafeManifest = new()
+        using ModAssetManifestChangedEvent unsafeManifest = new()
         {
             ManifestVersion = 1,
             ModIds = ["evil_mod"],
@@ -123,7 +123,7 @@ public sealed class ModAssetSyncTests : IDisposable
         string? retryFault = null;
         retryClient.Faulted += r => retryFault = r;
         byte[] expected = Encoding.UTF8.GetBytes("{\"ok\":true}");
-        using ModAssetManifest validManifest = new()
+        using ModAssetManifestChangedEvent validManifest = new()
         {
             ManifestVersion = 1,
             ModIds = ["good_mod"],
@@ -136,7 +136,7 @@ public sealed class ModAssetSyncTests : IDisposable
         retryClient.HandleManifest(validManifest).Should().Equal("good_mod/art/a.json");
 
         byte[] tampered = Encoding.UTF8.GetBytes("{\"ok\":nope}");
-        using ModAssetChunk badChunk = new()
+        using FetchModAssetsReply badChunk = new()
         {
             IsEndOfStream = true,
             Path = "good_mod/art/a.json",
@@ -161,7 +161,7 @@ public sealed class ModAssetSyncTests : IDisposable
 
         byte[] payloadA = Encoding.UTF8.GetBytes("{\"item\":1234}");
         byte[] payloadB = Encoding.UTF8.GetBytes("lang=en");
-        using ModAssetManifest manifest = new()
+        using ModAssetManifestChangedEvent manifest = new()
         {
             ManifestVersion = 2,
             ModIds = ["sync_mod"],
@@ -178,7 +178,7 @@ public sealed class ModAssetSyncTests : IDisposable
         client.Progress.CompletedFiles.Should().Be(0);
 
         int split = 6;
-        using ModAssetChunk part1 = new()
+        using FetchModAssetsReply part1 = new()
         {
             Path = "sync_mod/art/a.json",
             ContentHash = ConfigContentHash.Compute(payloadA),
@@ -192,7 +192,7 @@ public sealed class ModAssetSyncTests : IDisposable
         client.Progress.DownloadedBytes.Should().Be(split);
         client.Progress.Fraction.Should().BeGreaterThan(0f);
 
-        using ModAssetChunk part2 = new()
+        using FetchModAssetsReply part2 = new()
         {
             Path = "sync_mod/art/a.json",
             ContentHash = ConfigContentHash.Compute(payloadA),
@@ -203,7 +203,7 @@ public sealed class ModAssetSyncTests : IDisposable
         client.HandleChunk(part2);
         client.Progress.CompletedFiles.Should().Be(1);
 
-        using ModAssetChunk fileB = new()
+        using FetchModAssetsReply fileB = new()
         {
             IsEndOfStream = true,
             Path = "sync_mod/localization/en.ini",

@@ -147,7 +147,7 @@ public sealed class PartyService : IPartyService
             }
         }
 
-        _sink.SendPartyPing(members[..kept], name, tileX, tileY, kind);
+        _sink.SendPartyPingedEvent(members[..kept], name, tileX, tileY, kind);
     }
 
     /// <summary>The leader's commands that name a member: kick and promote.</summary>

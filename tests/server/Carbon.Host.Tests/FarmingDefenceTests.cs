@@ -84,7 +84,7 @@ public sealed class FarmingDefenceTests
 
         f.Win();
 
-        using FarmPlotSync packet = new();
+        using FarmPlotsChangedEvent packet = new();
         f.World.TryPopulateFarmPlotSync(Conn, Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), 0, packet)
             .Should().BeFalse("the chunk holds no plot");
     }
@@ -180,9 +180,9 @@ public sealed class FarmingDefenceTests
 
     private static (CropKind Crop, int Grown, bool Removed) Sync(DefenceWorldFixture f, int x, int y)
     {
-        using FarmPlotSync packet = new();
+        using FarmPlotsChangedEvent packet = new();
         f.World.TryPopulateFarmPlotSync(Conn, Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), 0, packet).Should().BeTrue();
         int i = Enumerable.Range(0, packet.TileXs.Length).Single(n => packet.TileXs[n] == x && packet.TileYs[n] == y);
-        return ((CropKind)packet.Crops[i], packet.GrownSeconds[i], (packet.PlotFlags[i] & FarmPlotSync.FlagRemoved) != 0);
+        return ((CropKind)packet.Crops[i], packet.GrownSeconds[i], (packet.PlotFlags[i] & FarmPlotsChangedEvent.FlagRemoved) != 0);
     }
 }

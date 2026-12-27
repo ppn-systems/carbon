@@ -5,13 +5,15 @@ lists open friend, guild, party and guild war offers; each leaves the list when 
 answer to what you do in the Hub shows beside its title, and a friend or guild invite name stays in its field until the
 server accepts it.
 
-## The Social & Guild Hub (`[O]`)
+## The Social & Guild Hub
 
-Press **O** (Esc closes):
+`GameAction.Social` opens it (Esc closes):
 
 - **Friends** — online status, current world/zone presence metadata, and quick actions (Whisper, Invite to guild, Remove).
 - **Guild** — the guild's crest, `[TAG] Name`, rank, power and members; the roster with ranks (crown = leader, chevron = officer); the notice; the chosen member with the actions one's rank allows (Whisper, Invite to party, Promote, Demote, Transfer lead, Kick). **Leave** / **Disband** ask first ([the page](../art/hud-ui.md#the-guild-page)).
-- **Guild Directory & Creation** — outside a guild, browse recruiting guilds on the server (`GuildDirectoryRequest` / `GuildDirectorySync`, `0x7000–0x7FFF` Social band) or **Create** a new guild (`10,000` gold).
+- **Invites** — the open offers, to accept or decline.
+- **Blocked** — the players you blocked, each with one click to unblock.
+- **Guild Directory & Creation** — outside a guild, browse recruiting guilds on the server (`ListGuilds` / `ListGuildsReply`, `0x7000–0x7FFF` Social band) or **Create** a new guild (it costs gold, `economy.json:guild.createGold`).
 
 | Friends | Guild (leader, member menu open) | No guild |
 | :---: | :---: | :---: |
@@ -21,16 +23,16 @@ Captured with `tools/screenshots/capture.sh` scenarios `social_friends`, `social
 (`CARBON_UI_PREVIEW=social|social-guild|social-none` shows sample state; nothing is sent).
 
 Other ways in: target another player and use the icons of the player target frame at the top left (Trade, Whisper,
-**Add friend**, **Invite to guild**; an icon you cannot use is dimmed), or click a name in chat (Whisper, Block, Trade,
-Add friend, Invite to guild).
+**Add friend**, **Invite to guild**, **Duel**, **Party invite**; an icon you cannot use is dimmed), or click a name in
+chat (Whisper, Block, Trade, Add friend, Invite to party, Invite to guild).
 
 ## Commands
 
 | Command | Does |
 | :--- | :--- |
 | `/friend name`, `/unfriend name` | Send a friend request (they Accept or Decline in chat), or remove a friend. |
-| `/gcreate guild name TAG` | Found a guild; the last word is the tag. Costs gold (`economy.json:guild.createGold`, 10,000). |
-| `/ginvite name` | Invite an online player (officers and the leader). They Accept or Decline in chat within 60 s. |
+| `/gcreate guild name TAG` | Found a guild; the last word is the tag. Costs gold (`economy.json:guild.createGold`). |
+| `/ginvite name` | Invite an online player (officers and the leader). They Accept or Decline in chat within `OfferLifetimes.InvitationSeconds`. |
 | `/gleave` | Leave your guild. The leader hands over the lead first, or disbands. |
 | `/war TAG` | Leader or officer: challenge that guild to a [guild war](guild-war.md). |
 | `/g text` | Guild chat: your guild members online. |
@@ -40,11 +42,11 @@ Add friend, Invite to guild).
 
 | Rule | Value |
 | :--- | :--- |
-| Friends per character | 100 |
-| Members per guild | 50 |
-| Guild name | 3–20 letters, digits or spaces (Vietnamese letters allowed), unique |
-| Guild tag | 2–4 letters or digits (A–Z, 0–9), unique, shown before members' names |
-| Requests and invites | 5 per minute per player; an answer counts for 60 s |
+| Friends per character | at most `SocialLimits.MaxFriends` |
+| Members per guild | at most `SocialLimits.MaxGuildMembers` |
+| Guild name | letters, digits or spaces (Vietnamese letters allowed), unique; length from `SocialLimits.MinGuildNameLength` to `SocialLimits.MaxGuildNameLength` |
+| Guild tag | letters or digits (A–Z, 0–9), unique, shown before members' names; length from `SocialLimits.MinGuildTagLength` to `SocialLimits.MaxGuildTagLength` |
+| Requests and invites | limited per player (`SocialRules.MaxRequests` in `SocialRules.RequestWindowSeconds`); an answer counts for `OfferLifetimes.InvitationSeconds` |
 | Blocked players | Their requests and invites never reach you (they are not told) |
 
 | Rank | Invite | Kick | Promote / demote | Make leader | Disband |
@@ -53,7 +55,7 @@ Add friend, Invite to guild).
 | Officer | ✓ | members | | | |
 | Member | | | | | |
 
-Friend lists and guilds are saved (`friends`, `guilds`, `guild_members`). A save that fails stays queued and is tried again with each periodic flush and at shutdown; later saves about the same guild or character wait for it, in order, while others are written. A save that has failed for an hour is dropped with an error in the server log. Shutdown keeps trying for about 10 s and logs how many saves were not written.
+Friend lists and guilds are saved (`friends`, `guilds`, `guild_members`). A save that fails stays queued and is tried again with each periodic flush and at shutdown; later saves about the same guild or character wait for it, in order, while others are written. A save that has failed for `SocialSaveQueue.GiveUpAfter` is dropped with an error in the server log. Shutdown keeps trying for `StopShares.SocialSaves` and logs how many saves were not written.
 
 Letters with items and gold, also to players who are offline, are in [mail.md](mail.md). Blocking a player also
 refuses their letters.
@@ -61,25 +63,18 @@ refuses their letters.
 ## Guild vault and levels
 
 One shared vault per guild ([ADR-085](../adr/ADR-085-guild-vault-and-levels.md)), opened at the guild chest on the Skyhaven
-square (the `guildVaultTile` of `skyhaven.json`; press **F** beside it). The window shows the level, the gold given,
+square (`skyhaven.json:guildVaultTile`; `GameAction.Interact` beside it). The window shows the level, the gold given,
 the slots, your bag and the log. Every member of a guild can open it.
 
-| Level | Gold to give (in total) | Slots |
-| :---: | :---: | :---: |
-| 1 | 0 | 18 |
-| 2 | 10,000 | 27 |
-| 3 | 35,000 | 36 |
-| 4 | 95,000 | 45 |
-| 5 | 245,000 | 54 |
-
-The table lives in the server-only `economy.json:guild`; the client learns the numbers from the vault packets.
+The levels are in the server-only `economy.json:guild.vaultLevels`: each row is the gold to add to reach that level and
+the slots it gives. The client learns the numbers from the vault packets.
 
 | Action | Who | Limit |
 | :--- | :--- | :--- |
 | Deposit an item | every member | a free slot, or a stack with room |
-| Donate gold | every member | the gold is destroyed and cannot come back; refused at level 5. The window asks twice. |
+| Donate gold | every member | the gold is destroyed and cannot come back; refused at the last level. The window asks twice. |
 | Withdraw | leader, officers | none |
-| Withdraw | member | 5 stacks per UTC day, and only 24 hours after joining |
+| Withdraw | member | a few stacks per UTC day (`economy.json:guild.memberWithdrawalsPerDay`), and only some time after joining (`economy.json:guild.memberWithdrawWaitHours`) |
 
 - Leaving or being kicked ends every right at once, also with the window open.
 - A duel and the vault exclude each other: a fighter cannot move anything, and no duel starts while a vault operation is
@@ -91,7 +86,7 @@ The table lives in the server-only `economy.json:guild`; the client learns the n
 - The daily count is read from the log, so it survives a restart, and leaving and joining again.
 - An item keeps its enhancement, durability, enchantments and affixes. **Freshness is paused in the vault**, the same
   as in a wooden chest: food neither spoils nor gets fresher there.
-- The log keeps the last 100 operations. Withdrawals of the current day are kept even past 100, so that pushing lines out
+- The log keeps the newest `SocialLimits.GuildVaultLogLines` operations. Withdrawals of the current day are kept even past that, so that pushing lines out
   cannot reset a member's limit.
 
 ### How an operation is saved

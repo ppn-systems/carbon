@@ -75,7 +75,7 @@ internal sealed class AchievementSession(PacketOutbox outbox, SyncedAchievementC
     }
 
     /// <summary>Takes a pushed status (network thread).</summary>
-    public void OnStatus(AchievementStatus pkt)
+    public void OnStatus(AchievementsChangedEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         if (pkt.Result == AchievementResult.NotReady)
@@ -88,7 +88,7 @@ internal sealed class AchievementSession(PacketOutbox outbox, SyncedAchievementC
     }
 
     /// <summary>Takes pushed titles (network thread).</summary>
-    public void OnTitles(PlayerTitleSync pkt)
+    public void OnTitles(PlayerTitlesChangedEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         string[] names = pkt.Names ?? [];
@@ -116,7 +116,7 @@ internal sealed class AchievementSession(PacketOutbox outbox, SyncedAchievementC
     }
 
     /// <summary>Queues a banner for an earned notice (network thread).</summary>
-    public void OnNotice(SystemNotice pkt)
+    public void OnNotice(SystemNoticeEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         if (pkt.Kind != SystemNoticeKind.AchievementEarned || pkt.Args is not { Length: > 0 } args)
@@ -170,8 +170,8 @@ internal sealed class AchievementSession(PacketOutbox outbox, SyncedAchievementC
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
     {
-        subscriptions.Add(tcp.On<SystemNotice>(this.OnNotice));
-        subscriptions.Add(tcp.On<AchievementStatus>(this.OnStatus));
-        subscriptions.Add(tcp.On<PlayerTitleSync>(this.OnTitles));
+        subscriptions.Add(tcp.On<SystemNoticeEvent>(this.OnNotice));
+        subscriptions.Add(tcp.On<AchievementsChangedEvent>(this.OnStatus));
+        subscriptions.Add(tcp.On<PlayerTitlesChangedEvent>(this.OnTitles));
     }
 }

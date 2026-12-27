@@ -228,11 +228,11 @@ public sealed class RequestRejectionTests
     private static async Task<TcpSession> SignInAsync(ServerConnection connection, ushort port, string username)
     {
         TcpSession tcp = await connection.OpenAsync("127.0.0.1", port, static () => { }, CancellationToken.None).ConfigureAwait(false);
-        using PacketScope<AuthRegister> lease = PacketFactory<AuthRegister>.Acquire();
+        using PacketScope<RegisterAccount> lease = PacketFactory<RegisterAccount>.Acquire();
         lease.Value.Username = username;
         lease.Value.Password = "password123";
         lease.Value.ClientProtocolVersion = WireProtocol.Version;
-        using AuthResult result = await tcp.RequestAsync<AuthResult>(
+        using SignInReply result = await tcp.RequestAsync<SignInReply>(
             lease.Value,
             RequestOptions.Default.WithTimeout(5000).WithEncrypt(true),
             predicate: null,

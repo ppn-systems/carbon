@@ -26,31 +26,31 @@ OpenAL per frame, and no OpenAL call runs on a worker.
 - A file that is missing or cannot be decoded is left out of its cue.
 - A mod reload that changes the audio directories builds a new engine that loads the same way; closing the game stops
   the workers. `GameAudio` remembers the music, the ambience and the loops that run, and starts them in the new engine:
-  music and ambience from their beginning with a 0.5 s fade, a loop from its beginning as soon as its clip is loaded.
+  music and ambience from their beginning with a short fade (`GameAudio.ResumeFadeSeconds`), a loop from its beginning as soon as its clip is loaded.
   One-shots that were playing are cut. Window focus and the listener are carried over.
 
 ## Buses and volume
 
-There are five buses: Master, Music, SFX, Ambience and UI.
+The buses are Master, Music, SFX, Ambience and UI.
 
 - **Effective gain** = cue volume × random jitter × master × bus × distance gain.
-- **Sliders** run 0–100. A slider value maps linearly in dB from −48 dB (at 1 %) to 0 dB (at 100 %). 0 is silent.
+- **Sliders** run 0–100. A slider value maps linearly in dB from `VolumeMath.MinDecibels` (at 1 %) to 0 dB (at 100 %). 0 is silent.
 - **Mute all** silences every bus.
 - **Music** off silences only the music bus.
 - **Mute in background** silences everything while the window has no focus. It is on by default.
-- **Ducking:** a cue with `duckDb` (negative) lowers the music and ambience by that many dB while a voice of it plays; a voice that is stopped, replaced or cleared lets the music rise at once. A full fall of the level takes 50 ms and a full rise 0.6 s. Overlapping ducks use the deepest dip of the voices still playing. The shipped cues use it for level-up (−8), boss roar and enrage, forge and enchant success, and player death (−6), and for portal and airship travel (−4).
-- **Low health** holds music and ambience 4 dB down (`AudioEngine.HoldBedDuck`). A held dip ends by itself when the caller stops asking; under a deeper cue duck the deeper one wins.
+- **Ducking:** a cue with `duckDb` (negative) lowers the music and ambience by that many dB while a voice of it plays; a voice that is stopped, replaced or cleared lets the music rise at once. A full fall of the level takes `BedDuck.AttackSeconds` and a full rise `BedDuck.ReleaseSeconds`. Overlapping ducks use the deepest dip of the voices still playing. The shipped cues use it for level-up, boss roar and enrage, forge and enchant success, player death, and portal and airship travel; `audio.json:cues.duckDb` holds how deep each goes.
+- **Low health** holds music and ambience down (`HeartbeatVoice.DuckDecibels`, through `AudioEngine.HoldBedDuck`). A held dip ends by itself when the caller stops asking; under a deeper cue duck the deeper one wins.
 - **Combat music** off keeps exploration music during fights.
 - **Output** cycles from Default through each listed device. The change is applied live.
 
 ## Voices
 
-- The pool has **32 voices**.
+- The pool has `AudioEngine.DefaultVoiceCapacity` voices.
 - Each cue has `maxInstances`. Once a cue reaches it, a new play reuses that cue's oldest voice.
 - When the pool is full, the voice with the lowest `priority` is stolen (the oldest if several are tied). A cue never steals from a higher priority voice.
 - `cooldownMs` blocks a retrigger that comes too soon after the last one.
 - A spatial cue farther than `maxDistance` from the camera is not started at all.
-- **Load cap:** the SFX voices' gains before the bus (cue volume × jitter × distance) are summed every frame. When the sum is over `CueVoices.MaxSfxLoad` (3.0), every SFX voice is scaled by the same factor. A crowded fight gets denser, not louder. UI, music and ambience are not affected.
+- **Load cap:** the SFX voices' gains before the bus (cue volume × jitter × distance) are summed every frame. When the sum is over `CueVoices.MaxSfxLoad`, every SFX voice is scaled by the same factor. A crowded fight gets denser, not louder. UI, music and ambience are not affected.
 - The OpenAL context is created with OpenAL Soft's output limiter turned on (ALC_SOFT_output_limiter). This is the last safety net against output clipping.
 
 ## Cue table (`resources/audio/audio.json`)
@@ -61,9 +61,9 @@ There are five buses: Master, Music, SFX, Ambience and UI.
 | Work of the hands | `farm_till`, `farm_sow`, `farm_pour`, `dig_spade`, `harvest_pick` | The act reaches its contact, see [Acts](#acts). |
 | Hits | `combat_hit`, `combat_crit`, `combat_player_hurt`, `combat_player_hurt_other` | A strike reaches contact (`ImpactPresenter`): the hero's own hit, the hero hurt, another player hurt. |
 | Creatures | `creature_<family>_windup/strike/hurt/death`, each with a `_boss` cue | See [Creature voices](#creature-voices). `combat_monster_hurt` and `combat_monster_death` remain for a monster without a family (a mod's) or one the hero never saw. |
-| Other players | `combat_swing_*_other`, `combat_bow_shot_other`, `combat_staff_cast_other`, `farm_*_other`, `dig_spade_other`, `harvest_pick_other`: the hero's files, placed in the world | Another player's weapon swing or work of the hands, see [Acts](#acts). |
+| Other players | `combat_swing_*_other`, `combat_bow_shot_other`, `combat_staff_cast_other`, `farm_*_other`, `dig_spade_other`, `harvest_pick_other`, `build_place_other`: placed in the world | Another player's weapon swing or work of the hands, see [Acts](#acts). |
 | Other players' skills | `combat_skill_*`, placed in the world | Another player casts a skill that has an element; a skill done with a weapon is heard as the swing. A skill does not wait for the quiet time a swing set. A passive read from its scroll is silent. |
-| Boss | `combat_boss_telegraph`, `combat_boss_roar`, `combat_boss_enrage`, `combat_boss_death` | Telegraph: a monster's warning or charge-up VFX. Roar: once, at the boss's entrance, or at its first wound within 640 px when it was there all along; a boss that has roared stays quiet until the world changes. The wounded boss is engaged within 640 px and stays engaged up to 800 px. Enrage: the boss drops to 45 % HP or below. Death: the engaged boss is killed, also when it has left the world before the blow that killed it is shown (the director remembers it for 3 s). |
+| Boss | `combat_boss_telegraph`, `combat_boss_roar`, `combat_boss_enrage`, `combat_boss_death` | Telegraph: a monster's warning or charge-up VFX. Roar: once, at the boss's entrance, or at its first wound within `BossVoice.EngageDistance` when it was there all along; a boss that has roared stays quiet until the world changes. The wounded boss is engaged within that distance and stays engaged up to `BossVoice.ReleaseDistance`. Enrage: the boss drops to `BossEnrage.HealthFraction` of its HP or below. Death: the engaged boss is killed, also when it has left the world before the blow that killed it is shown (the director remembers it for a moment). |
 | Thunder | `thunder_crack`, `thunder_roll` | A warned lightning strike lands. See [Thunder and low health](#thunder-and-low-health). |
 | Low health | `heartbeat` | See [Thunder and low health](#thunder-and-low-health). |
 | Projectiles | `combat_projectile_launch`, `combat_projectile_impact` | A projectile entity appears or disappears. |
@@ -71,19 +71,21 @@ There are five buses: Master, Music, SFX, Ambience and UI.
 | Player | `combat_player_death`, `combat_level_up`, `music_death_sting` | The hero dies; the level goes up. |
 | Footsteps | `step_grass/sand/stone/snow/water/wood`, `hoof_soft/hard`, `step_heavy`, `wing_beat`, each but the last two with an `_other` cue | See [Steps](#steps) and [Others nearby](#others-nearby). The floor tile is used first, then the biome; water when wading. |
 | Riding and boats | `mount_call`, `mount_call_other`, `boat_wash`, `boat_wash_other` | See [Animals and boats](#animals-and-boats). |
-| Festival | `firework_rise`, `firework_burst` | A firework is lit, and 0.7 s later it bursts where the picture does. One already in the sky when it is first seen only bursts. |
-| Goods | `craft_done`, `smelt_done` | The goods of a craft the hero asked for arrive in the bag within 3 s (a refusal brings none); the open furnace gives a further piece, at most once a second. |
+| Festival | `firework_rise`, `firework_burst` | A firework is lit, and `FireworkView.RiseSeconds` later it bursts where the picture does. One already in the sky when it is first seen only bursts. |
+| Goods | `craft_done`, `smelt_done` | The goods of a craft the hero asked for arrive in the bag within `CraftWatch.PatienceSeconds` (a refusal brings none); the open furnace gives a further piece, not more often than `CraftVoice.SecondsBetweenPieces`. |
 | Movement | `move_jump`, `move_land`, `move_splash`, `move_swim` | Jump height edges and water state changes. |
 | Fishing | `fishing_land`, `move_splash`, `fishing_lift`, `fishing_snap` | The float seen to land, the bite, the fish breaking out, the line snapping. A nibble has none. The first three are placed at the float. |
 | Harvest | `harvest_chop/mine/pick/break`, `build_break` | A prop impact (tree, ore, bush, destroyed structure), when the blade arrives. A wall of stone or metal sounds like rock, one of wood like wood. A felled tree's `harvest_break` is heard when it meets the ground. |
+| Sieges | `structure_siege_hit` | A structure is struck by somebody else and stands. |
+| Statuses | `status_slimed`, `status_war_haste`, `forge_charge` | The hero, or someone already in sight, is slimed, gets war haste, or starts to prepare a journey. |
 | Loot | `loot_item`, `loot_gold`, `loot_diamond` | The bag, gold or diamond count goes up outside a modal. |
-| World | `door_open/close`, `build_place`, `campfire_crackle` (loop), `rain_loop`, `rain_roof_loop` (loops) | A door within 4 tiles opens or shuts (or is held open), heard from that door; a place action; the nearest campfire within 7 tiles (the furnace loop likewise follows the nearest lit furnace); rain above 0.15, softer under a roof (the same file at 0.2 instead of 0.55), nothing in a land of snow. |
+| World | `door_open/close`, `build_place`, `campfire_crackle` (loop), `rain_loop`, `rain_roof_loop` (loops) | A door within `DoorSounds.RadiusTiles` opens or shuts (or is held open), heard from that door; a place action; the nearest campfire within `FireSearch.RadiusTiles` (the furnace loop likewise follows the nearest lit furnace); rain above `HearthVoice.AudibleRain`, softer under a roof (the same file at a lower `audio.json:cues.volume`), nothing in a land of snow. |
 | Forge | `forge_charge/hammer/success/no_change/crack/shatter` | `ForgeEnhancementVfx.SfxCue`. |
-| Systems | `furnace_loop`, `enchant_roll/success/fail`, `trade_buy/sell`, `repair`, `eat`, `drink`, `portal_travel`, `airship_travel` | A lit furnace within 7 tiles, heard where it stands, its window open or shut; enchant and repair result serials change; gold changes while trading; an item is used up (see [What is used up](#what-is-used-up)); world id changes (airship when Skyhaven is involved; the portal for the tower, the rift and the warfield). |
+| Systems | `furnace_loop`, `enchant_roll/success/fail`, `trade_buy/sell`, `repair`, `eat`, `drink`, `portal_travel`, `airship_travel` | A lit furnace within `FireSearch.RadiusTiles`, heard where it stands, its window open or shut; enchant and repair result serials change; gold changes while trading; an item is used up (see [What is used up](#what-is-used-up)); world id changes (airship when Skyhaven is involved; the portal for the tower, the rift and the warfield). |
 | Purse | `loot_gold`, `loot_diamond`, `trade_*` | A reconnect keeps the amounts until the server tells them again, so nothing rings. |
 | UI | `ui_click`, `ui_hover`, `ui_open`, `ui_close`, `ui_error`, `ui_notify` | Menu buttons, clicks inside modals, modal open/close, refusals (blocked harvest, failed repair), toasts. |
-| Ambience | `amb_plains_day/night`, `amb_forest_day/night`, `amb_jungle`, `amb_swamp`, `amb_desert`, `amb_beach`, `amb_snow`, `amb_volcanic`, `amb_sky`, `amb_cave` | Biome under the hero plus day/night, held as in [Biome changes](#biome-changes); crossfades over 3 s. A cave, a crypt and the arenas are cavern and take `amb_cave`: a low wide breath and drops with a long echo. |
-| Music | `music_menu`, `music_town`, `music_temperate/arid/cold_day/night`, `music_volcanic`, `music_calm_night` (dungeon and arenas), `music_combat`, `music_boss` | Menus; Skyhaven; overworld biome group by day/night; an arena (tower, rift, warfield) has the dungeons' theme; 8 s after the last local strike or hit, ended by a journey; a boss engaged. |
+| Ambience | `amb_plains_day/night`, `amb_forest_day/night`, `amb_jungle`, `amb_swamp`, `amb_desert`, `amb_beach`, `amb_snow`, `amb_volcanic`, `amb_sky`, `amb_cave` | Biome under the hero plus day/night, held as in [Biome changes](#biome-changes); crossfades (`GameAudio.PlayAmbience`). A cave, a crypt and the arenas are cavern and take `amb_cave`: a low wide breath and drops with a long echo. |
+| Music | `music_menu`, `music_town`, `music_temperate/arid/cold_day/night`, `music_volcanic`, `music_calm_night` (dungeon and arenas), `music_combat`, `music_boss` | Menus; Skyhaven; overworld biome group by day/night; an arena (tower, rift, warfield) has the dungeons' theme; combat music holds for `MusicVoice.CombatLingerSeconds` after the last local strike or hit, ended by a journey; a boss engaged. |
 
 ## What is used up
 
@@ -95,7 +97,7 @@ There are five buses: Master, Music, SFX, Ambience and UI.
 
 ## Creature voices
 
-`CreatureFamilies` maps every monster archetype to one of eight families: beast, undead, slime, insect, stone, flying, humanoid and caster. A test fails for a monster in `monsters.json` without one, so a new monster adds its `archetypeId` there.
+`CreatureFamilies` maps every monster archetype to one `CreatureFamily`: beast, undead, slime, insect, stone, flying, humanoid and caster. A test fails for a monster in `monsters.json` without one, so a new monster adds its `archetypeId` there.
 
 | Sound | When |
 | :--- | :--- |
@@ -105,14 +107,14 @@ There are five buses: Master, Music, SFX, Ambience and UI.
 | Death | The hit kills it. |
 
 - A boss uses its family's `_boss` cues, pitched down, beside the boss cues.
-- At most 6 creature voices play at once. A nearer creature takes the place of the farthest.
-- One actor is heard at most once in 250 ms. A death is the exception: it replaces the actor's voice.
-- Nothing is heard beyond 720 px from the camera.
+- At most `CreatureChoir.MaxVoices` creature voices play at once. A nearer creature takes the place of the farthest.
+- One actor is heard at most once in `ActorVoices.ActorQuietSeconds`. A death is the exception: it replaces the actor's voice.
+- Nothing is heard beyond `ActorVoices.HearingDistance` from the camera.
 - An actor already attacking when it comes into view says nothing.
 
 ## Steps
 
-The hero's step is heard each 68 world units the drawn hero has moved, each 81 when faster than halfway between the walk and the sprint speed. The first step of a walk comes after half that. Who stands makes no step and no stroke, whatever key is held. A leap of more than one tile in a frame counts nothing. Aboard a boat there is no step, only the wash. On a horse or another hoofed animal the hoofs are heard each 81 units, hard on stone and wood and soft on everything else; a wolf's paws sound as steps.
+The hero's step is heard each `GaitSounds.WalkStride` world units the drawn hero has moved, each `GaitSounds.RunStride` when faster than halfway between the walk and the sprint speed. The first step of a walk comes after half that. Who stands makes no step and no stroke, whatever key is held. A leap of more than one tile in a frame counts nothing. Aboard a boat there is no step, only the wash. On a horse or another hoofed animal the hoofs are heard at the running stride, hard on stone and wood and soft on everything else; a wolf's paws sound as steps.
 
 ## Acts
 
@@ -120,21 +122,21 @@ The hero's step is heard each 68 world units the drawn hero has moved, each 81 w
 
 ## Others nearby
 
-The probe hands over at most 16 players and monsters within 560 px of the camera, nearest first. `PasserVoice` gives them their steps, hoofs, wings, washes and animal calls:
+The probe hands over the players and monsters nearest the camera (at most `NearestPassers.Capacity`, within `NearestPassers.Earshot`), nearest first. `PasserVoice` gives them their steps, hoofs, wings, washes and animal calls:
 
 | Who | Heard as | Every |
 | :--- | :--- | :--- |
-| Players, beasts, undead and humanoid monsters | steps on what is under them | 68 units, 81 running |
-| Riders of a hoofed animal | hoofs, hard or soft | 81 |
-| Stone monsters, and every boss that does not fly or slide | `step_heavy` | 110 |
-| Flying monsters | `wing_beat` | 90 |
-| Players aboard | `boat_wash_other` | 138 |
+| Players, beasts, undead and humanoid monsters | steps on what is under them | `WalkStride`, `RunStride` when running |
+| Riders of a hoofed animal | hoofs, hard or soft | `RunStride` |
+| Stone monsters, and every boss that does not fly or slide | `step_heavy` | `HeavyStride` |
+| Flying monsters | `wing_beat` | `WingStride` |
+| Players aboard | `boat_wash_other` | `BoatStride` |
 
-`CreatureGaits` and `MountGaits` hold the tables; a test fails for a monster or a mount without an entry. At most 4 of these sounds play at once, a nearer passer taking the place of the farthest, and none starts while the load cap holds the effects down. Whoever has just come into sight is no news, and a lost link forgets everybody.
+The strides are constants of `GaitSounds`. `CreatureGaits` and `MountGaits` hold the tables; a test fails for a monster or a mount without an entry. At most `PasserVoice.MaxVoices` of these sounds play at once, a nearer passer taking the place of the farthest, and none starts while the load cap holds the effects down. Whoever has just come into sight is no news, and a lost link forgets everybody.
 
 ## Animals and boats
 
-An animal is called when a rider goes from on foot to riding, at most once in 1.5 s for one rider, and never for the hero in the first frame of a world. A boat under way washes each 138 units, rowed or under sail; a boat that lies still is silent.
+An animal is called when a rider goes from on foot to riding, at most once in `RidingCall.QuietSeconds` for one rider, and never for the hero in the first frame of a world. A boat under way washes each `GaitSounds.BoatStride` units, rowed or under sail; a boat that lies still is silent.
 
 ## Silent on purpose
 
@@ -154,35 +156,19 @@ Creatures, status effects, arrows and the boss share one memory of who is in sig
 
 ## Thunder and low health
 
-Thunder follows a landed strike by one second per 20 tiles between the strike and the hero, 3 s at most. Within 12 tiles it is the crack, beyond that the roll. Both get quieter with distance from the camera.
+Thunder follows a landed strike later the farther the strike is from the hero (`ThunderQueue.TilesPerSecond`), never more than `ThunderQueue.MaxDelaySeconds`. Within `ThunderQueue.CrackTiles` it is the crack, beyond that the roll. Both get quieter with distance from the camera.
 
-The low-health warning (`LowHealthWarning`) starts below 25 % health and stops above 30 %, on death and while a menu or window is open. The heartbeat beats once a second, twice below 10 %, and music and ambience go down by 4 dB. The red screen edge and the hero's health bar start and stop with it and beat together once every 1.1 s, at their own pace, not the heart's. With **reduce flashes** or **reduce motion** on, both hold steady. The hit, blind, poison and slow edges take the screen's edge, but its two outer bands stay red.
+The low-health warning (`LowHealthWarning`) starts below `LowHealthWarning.StartFraction` of health and stops above `LowHealthWarning.StopFraction`, on death and while a menu or window is open. The heartbeat beats faster below `LowHealthWarning.UrgentFraction` (`LowHealthWarning.PeriodSeconds`), and music and ambience go down. The red screen edge and the hero's health bar start and stop with it and beat together (`LowHealthBeat.PeriodSeconds`), at their own pace, not the heart's. With **reduce flashes** or **reduce motion** on, both hold steady. The hit, blind, poison and slow edges take the screen's edge, but its two outer bands stay red.
 
 ## Biome changes
 
-Exploration music and ambience follow a new biome only after it has held for 2 s. Shallow water keeps the sound of the land the hero came from, so a river or lake is not a coast; coming from deep ocean, it counts as itself. Travel to another world changes at once. A track that is asked for again while it is still fading out rises from where it is.
+Exploration music and ambience follow a new biome only after it has held for `BiomeBed.HoldSeconds`. Shallow water keeps the sound of the land the hero came from, so a river or lake is not a coast; coming from deep ocean, it counts as itself. Travel to another world changes at once. A track that is asked for again while it is still fading out rises from where it is.
 
 ## Music
 
-Each music cue has its own track. All are CC0 1.0 as stated by the author on the track's OpenGameArt page; `ATTRIBUTION.txt` holds the page and file of each.
+Each music cue has its own track. All are CC0 1.0 as stated by the author on the track's OpenGameArt page. `resources/audio/ATTRIBUTION.txt` holds the title, author, page and file of each.
 
-| Cue | Track | Author | Length |
-| :--- | :--- | :--- | :--- |
-| `music_menu` | Medieval: Exploration | RandomMind | 3:36 |
-| `music_town` | Medieval: The Bard's Tale | RandomMind | 0:58 |
-| `music_temperate_day` | Medieval: Harvest Season | RandomMind | 3:16 |
-| `music_temperate_night` | Forest Whisper Theme | CleytonKauffman | 1:22 |
-| `music_arid_day` | Desert Overworld | KarateStudios | 0:52 |
-| `music_arid_night` | Desert Theme | yd | 1:13 |
-| `music_cold_day` | Beyond the Frozen Veil | Synth-thetic | 2:22 |
-| `music_cold_night` | Fantasy: Rising Moon | RandomMind | 3:32 |
-| `music_volcanic` | Ambience of a Fallen Age: entering the volcano | Umplix | 2:00 |
-| `music_calm_night` | Dungeon Ambience | yd | 3:08 |
-| `music_combat` | Medieval: Battle | RandomMind | 1:01 |
-| `music_boss` | The Fire Dragon (loop v2) | Umplix | 1:50 |
-| `music_death_sting` | Game Over Theme II (v1) | CleytonKauffman | 0:09 |
-
-Music is stereo Ogg Vorbis at 112 kbps and all of it together stays under 25 MB. The death sting is the exception: it is not streamed, so it is mono like every other loaded clip.
+Music is stereo Ogg Vorbis at 112 kbps and all of it together stays under `ShippedMusicTests.MaxMusicBytes`. The death sting is the exception: it is not streamed, so it is mono like every other loaded clip.
 
 ## Adding a sound
 
@@ -203,21 +189,21 @@ To regenerate the whole shipped set from the sources, run `tools/audio/build_aud
 
 | Kind | Processing | Target |
 | :--- | :--- | :--- |
-| Music loops | 20 Hz high-pass, gain and a look-ahead limiter, the sample step at the wrap smoothed over 5 ms. A file outside `LOOP_READY` also gets trailing silence trimmed and a 150 ms equal-power seam crossfade; the shipped tracks are already cut into loops by the build script | −18 LUFS (combat and boss −17), true peak ≤ −1.5 dBTP |
-| Ambience and SFX loops | DC removal, EQ applied circularly so the seam stays continuous | −21 LUFS for beds and rain, −22 for the furnace, −24 for the campfire; peak ≤ −3 dBTP |
-| One-shot SFX | DC removal, category EQ (low-pass on noisy steps, swings, eating and projectiles; a 3.5 kHz dip on shrill chimes), 1 ms fade-in, 8 ms fade-out | Loudest 100 ms window per category (−11 to −15 dBFS, at most +6 dB boost), true peak ≤ −3 dBTP |
+| Music loops | 20 Hz high-pass, gain and a look-ahead limiter, the sample step at the wrap smoothed over 5 ms. A file outside `LOOP_READY` also gets trailing silence trimmed and an equal-power seam crossfade (`SEAM_SECONDS`); the shipped tracks are already cut into loops by the build script | `MUSIC_LUFS` (`MUSIC_LOUD_LUFS` for the files in `MUSIC_LOUD`), true peak at most `MUSIC_TP` |
+| Ambience and SFX loops | DC removal, EQ applied circularly so the seam stays continuous | `LOOP_LUFS`, peak at most `SFX_TP` |
+| One-shot SFX | DC removal, category EQ (low-pass on noisy steps, swings, eating and projectiles; a dip on shrill chimes, both in `EQ`), 1 ms fade-in, 8 ms fade-out | Loudest 100 ms window per category (`ONE_SHOT_TARGETS`, boost at most `MAX_BOOST_DB`), true peak at most `SFX_TP` |
 
-The category tables are at the top of the script. `tools/audio/measure_audio.py [file...]` prints the per-file numbers as a table: length, peak, loudest 100 ms, centre of the spectrum, edge samples, DC and clipped samples. `ShippedAudioLevelTests` fails if any shipped file decodes to full scale.
+These names are at the top of the script. `tools/audio/measure_audio.py [file...]` prints the per-file numbers as a table: length, peak, loudest 100 ms, centre of the spectrum, edge samples, DC and clipped samples. `ShippedAudioLevelTests` fails if any shipped file decodes to full scale.
 
 ## Runtime libraries
 
-The audio stack ships these third-party libraries with the desktop client:
+The audio stack ships these third-party libraries with the desktop client; `Directory.Packages.props` holds their versions.
 
 | Library | License | How it is used |
 | :--- | :--- | :--- |
-| [OpenAL Soft](https://github.com/kcat/openal-soft) 1.23.1 (via `Silk.NET.OpenAL.Soft.Native`) | [LGPL-2.0-or-later](https://licenses.nuget.org/LGPL-2.0-or-later) | A native shared library (`soft_oal.dll` / `libopenal.so` / `libopenal.dylib`) placed next to the app and loaded dynamically at run time. It is not statically linked or modified, so users can replace it with their own build. Its source code is available at the link. |
-| [NVorbis](https://github.com/NVorbis/NVorbis) 0.10.5 | [MIT](https://github.com/NVorbis/NVorbis/blob/master/LICENSE) | Managed Ogg Vorbis decoder. |
-| [Silk.NET](https://github.com/dotnet/Silk.NET) `Silk.NET.OpenAL`, `Silk.NET.OpenAL.Extensions.Enumeration` 2.22.0 | [MIT](https://licenses.nuget.org/MIT) | Managed OpenAL bindings. |
+| [OpenAL Soft](https://github.com/kcat/openal-soft) (via `Silk.NET.OpenAL.Soft.Native`) | [LGPL-2.0-or-later](https://licenses.nuget.org/LGPL-2.0-or-later) | A native shared library (`soft_oal.dll` / `libopenal.so` / `libopenal.dylib`) placed next to the app and loaded dynamically at run time. It is not statically linked or modified, so users can replace it with their own build. Its source code is available at the link. |
+| [NVorbis](https://github.com/NVorbis/NVorbis) | [MIT](https://github.com/NVorbis/NVorbis/blob/master/LICENSE) | Managed Ogg Vorbis decoder. |
+| [Silk.NET](https://github.com/dotnet/Silk.NET) `Silk.NET.OpenAL`, `Silk.NET.OpenAL.Extensions.Enumeration` | [MIT](https://licenses.nuget.org/MIT) | Managed OpenAL bindings. |
 
 If you distribute the client, keep these notices with it and do not statically link OpenAL Soft.
 

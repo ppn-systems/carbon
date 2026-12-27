@@ -44,11 +44,11 @@ public sealed class CommandDispatcher : ICommandDispatcher, ICommandTreeSynchron
     public string[] BuildCommandTree(CommandCaller caller) =>
         _treeSynchronizer.BuildCommandTree(caller);
 
-    /// <summary>Pushes filtered <see cref="Contracts.Social.Commands.S2C.CommandTreeSync"/> to one connection if online.</summary>
+    /// <summary>Pushes filtered <see cref="Contracts.Social.Commands.S2C.CommandTreeChangedEvent"/> to one connection if online.</summary>
     public void SyncCommandTreeToConnection(ulong connectionId, string characterName) =>
         _treeSynchronizer.SyncCommandTreeToConnection(connectionId, characterName);
 
-    /// <summary>Pushes refreshed <see cref="Contracts.Social.Commands.S2C.CommandTreeSync"/> entries to every active connection.</summary>
+    /// <summary>Pushes refreshed <see cref="Contracts.Social.Commands.S2C.CommandTreeChangedEvent"/> entries to every active connection.</summary>
     public void BroadcastCommandTrees() =>
         _treeSynchronizer.BroadcastCommandTrees();
 

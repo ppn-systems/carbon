@@ -20,7 +20,7 @@ internal sealed class InviteCardsPreview(PreviewSeed seed) : OncePreview
             return false;
         }
 
-        using PlayerTradeInvite invite = new() { RequesterNetworkId = 900_001UL, RequesterName = "Ngọc Lan", ExpiresInSeconds = 18 };
+        using PlayerTradeInvitedEvent invite = new() { RequesterNetworkId = 900_001UL, RequesterName = "Ngọc Lan", ExpiresInSeconds = 18 };
         trade.OnInvite(invite);
         seed.Hud.State.Chat.Add(new ChatLine
         {

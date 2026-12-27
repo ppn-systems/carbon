@@ -31,7 +31,7 @@ internal sealed class ChatAudience(ChatRoster roster, IChatOutboundSink sink)
                 }
             }
 
-            sink.SendChatMessage(recipients.AsSpan(0, count), ChatChannel.World, sender.NetworkId, sender.Name, line, tick, isOutgoing: false);
+            sink.SendChatMessageEvent(recipients.AsSpan(0, count), ChatChannel.World, sender.NetworkId, sender.Name, line, tick, isOutgoing: false);
         }
         finally
         {
@@ -58,7 +58,7 @@ internal sealed class ChatAudience(ChatRoster roster, IChatOutboundSink sink)
             }
         }
 
-        sink.SendChatMessage(CollectionsMarshal.AsSpan(recipients), channel, sender.NetworkId, sender.Name, line, tick, isOutgoing: false);
+        sink.SendChatMessageEvent(CollectionsMarshal.AsSpan(recipients), channel, sender.NetworkId, sender.Name, line, tick, isOutgoing: false);
     }
 
     /// <summary>Sends a whisper to its target, when delivered, and its echo to the sender.</summary>
@@ -66,9 +66,9 @@ internal sealed class ChatAudience(ChatRoster roster, IChatOutboundSink sink)
     {
         if (delivered)
         {
-            sink.SendChatMessage([target.ConnectionId], ChatChannel.Whisper, sender.NetworkId, sender.Name, line, tick, isOutgoing: false);
+            sink.SendChatMessageEvent([target.ConnectionId], ChatChannel.Whisper, sender.NetworkId, sender.Name, line, tick, isOutgoing: false);
         }
 
-        sink.SendChatMessage([sender.ConnectionId], ChatChannel.Whisper, target.NetworkId, target.Name, line, tick, isOutgoing: true);
+        sink.SendChatMessageEvent([sender.ConnectionId], ChatChannel.Whisper, target.NetworkId, target.Name, line, tick, isOutgoing: true);
     }
 }

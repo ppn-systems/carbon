@@ -39,11 +39,11 @@ public sealed class FarmStatusTests
     public void SprinkledPlot_StaysWetAndGrowsOn(CropKind crop, string key)
     {
         FarmPlotStore store = new() { Rules = s_rules };
-        using FarmPlotSync packet = new();
+        using FarmPlotsChangedEvent packet = new();
         packet.TileXs = [1];
         packet.TileYs = [2];
         packet.Crops = [(byte)crop];
-        packet.PlotFlags = [FarmPlotSync.FlagSprinkled];
+        packet.PlotFlags = [FarmPlotsChangedEvent.FlagSprinkled];
         packet.GrownSeconds = [0];
         packet.WateredSeconds = [0];
         store.Apply(packet, 0);
@@ -68,11 +68,11 @@ public sealed class FarmStatusTests
     private static FarmPlotView View(CropKind crop, int grown, int wateredSeconds, bool roofed, bool raining)
     {
         FarmPlotStore store = new() { Rules = s_rules };
-        using FarmPlotSync packet = new();
+        using FarmPlotsChangedEvent packet = new();
         packet.TileXs = [1];
         packet.TileYs = [2];
         packet.Crops = [(byte)crop];
-        packet.PlotFlags = [(byte)(roofed ? FarmPlotSync.FlagRoofed : 0)];
+        packet.PlotFlags = [(byte)(roofed ? FarmPlotsChangedEvent.FlagRoofed : 0)];
         packet.GrownSeconds = [grown];
         packet.WateredSeconds = [wateredSeconds];
         store.Apply(packet, 0);

@@ -27,7 +27,7 @@ internal sealed class BossPhasePreview(PreviewSeed seed) : SamplePreview(seed, S
 
         float share = frame < ShotFrame ? 1f : 0.4f;
         _place ??= client.LocalPlayerInterpolatedPosition + new Vector2(96f, -48f);
-        using EntitySpawn boss = new()
+        using EntityEnteredViewEvent boss = new()
         {
             NetworkId = PhaseNetworkId,
             Kind = EntityKind.Monster,
@@ -39,7 +39,7 @@ internal sealed class BossPhasePreview(PreviewSeed seed) : SamplePreview(seed, S
             CurrentHealth = 1000f * share,
             MaxHealth = 1000f,
         };
-        client.Feature<RemoteEntitySession>().OnEntitySpawn(boss);
+        client.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(boss);
         this.Pushed = true;
     }
 }

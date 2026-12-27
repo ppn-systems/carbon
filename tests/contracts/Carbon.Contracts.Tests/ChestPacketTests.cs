@@ -16,10 +16,10 @@ public sealed class ChestPacketTests
     public void WireProtocol_Version_IsOne() => WireProtocol.Version.Should().Be(1);
 
     [Fact]
-    public void ChestOpenRequest_RoundTrips()
+    public void OpenChest_RoundTrips()
     {
-        using ChestOpenRequest open = new() { TileX = -14, TileY = 29, Open = true };
-        using ChestOpenRequest copy = ChestOpenRequest.Deserialize(open.Serialize());
+        using OpenChest open = new() { TileX = -14, TileY = 29, Open = true };
+        using OpenChest copy = OpenChest.Deserialize(open.Serialize());
 
         copy.TileX.Should().Be(-14);
         copy.TileY.Should().Be(29);
@@ -27,9 +27,9 @@ public sealed class ChestPacketTests
     }
 
     [Fact]
-    public void ChestTransferRequest_RoundTrips()
+    public void TransferChestItem_RoundTrips()
     {
-        using ChestTransferRequest transfer = new()
+        using TransferChestItem transfer = new()
         {
             TileX = 102,
             TileY = -55,
@@ -39,7 +39,7 @@ public sealed class ChestPacketTests
             Quantity = 25,
             ExpectedItemId = 312,
         };
-        using ChestTransferRequest copy = ChestTransferRequest.Deserialize(transfer.Serialize());
+        using TransferChestItem copy = TransferChestItem.Deserialize(transfer.Serialize());
 
         copy.TileX.Should().Be(102);
         copy.TileY.Should().Be(-55);
@@ -51,9 +51,9 @@ public sealed class ChestPacketTests
     }
 
     [Fact]
-    public void ChestStatus_RoundTrips_PopulatedAndEmpty()
+    public void ChestChangedEvent_RoundTrips_PopulatedAndEmpty()
     {
-        using ChestStatus populated = new()
+        using ChestChangedEvent populated = new()
         {
             Status = OpStatus.Ok,
             TileX = 8,
@@ -68,7 +68,7 @@ public sealed class ChestPacketTests
             EnchantLines = [0UL, 0x0403_0201UL],
             EnchantCounts = [0, 3],
         };
-        using ChestStatus populatedCopy = ChestStatus.Deserialize(populated.Serialize());
+        using ChestChangedEvent populatedCopy = ChestChangedEvent.Deserialize(populated.Serialize());
 
         populatedCopy.Status.Should().Be(OpStatus.Ok);
         populatedCopy.TileX.Should().Be(8);
@@ -83,14 +83,14 @@ public sealed class ChestPacketTests
         populatedCopy.EnchantLines.Should().Equal([0UL, 0x0403_0201UL]);
         populatedCopy.EnchantCounts.Should().Equal([0, 3]);
 
-        using ChestStatus empty = new()
+        using ChestChangedEvent empty = new()
         {
             Status = OpStatus.NotFound,
             TileX = 8,
             TileY = -3,
             Capacity = 18,
         };
-        using ChestStatus emptyCopy = ChestStatus.Deserialize(empty.Serialize());
+        using ChestChangedEvent emptyCopy = ChestChangedEvent.Deserialize(empty.Serialize());
 
         emptyCopy.Status.Should().Be(OpStatus.NotFound);
         emptyCopy.Capacity.Should().Be(18);

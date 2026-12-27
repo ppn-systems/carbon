@@ -81,7 +81,7 @@ public sealed class HarvestAnswerTests : IAsyncDisposable
     {
         await this.StrikeTheStoneAsync().ConfigureAwait(true);
 
-        using (WorldZoneTransfer transfer = new()
+        using (WorldZoneTransferredEvent transfer = new()
         {
             PlayerNetworkId = 10UL,
             WorldId = "overworld_2",
@@ -129,7 +129,7 @@ public sealed class HarvestAnswerTests : IAsyncDisposable
         this.Enter(this.Stone);
         _session.ChunkWorld.Props.TryGetPropAt(_x, _y, out MapProp prop).Should().BeTrue();
         _full = prop.Destructibility.CurrentDurability;
-        using (InventorySlotChanged held = new()
+        using (InventorySlotChangedEvent held = new()
         {
             SlotIndex = 0,
             ItemId = (ushort)_session.Items.Rules.ItemCatalog.ResolveId("wood_pickaxe"),

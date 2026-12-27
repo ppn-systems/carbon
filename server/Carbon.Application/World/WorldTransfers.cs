@@ -179,7 +179,7 @@ internal sealed class WorldTransfers : IWorldJourneys
             entered.ServerTick);
         if (notifyOutbound)
         {
-            target.Features.Sinks.Environment.SendWorldZoneTransfer(connectionId, in transfer);
+            target.Features.Sinks.Environment.SendWorldZoneTransferredEvent(connectionId, in transfer);
             target.Features.Sinks.Environment.SendWorldEnvironment(connectionId, target.Features.AdminReads.GetEnvironmentSnapshot());
             target.RefreshPlayerVisibility(connectionId);
         }

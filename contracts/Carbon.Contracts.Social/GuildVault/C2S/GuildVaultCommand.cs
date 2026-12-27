@@ -8,8 +8,8 @@ using Nalix.Codec.DataFrames;
 namespace Carbon.Contracts.Social.GuildVault.C2S;
 
 /// <summary>
-/// One guild vault request (ADR-085). The server answers every one with a <see cref="GuildVaultStatus"/> after the
-/// change is saved, and sends a <see cref="GuildVaultLog"/> after an open or a change.
+/// One guild vault request (ADR-085). The server answers every one with a <see cref="GuildVaultChangedEvent"/> after the
+/// change is saved, and sends a <see cref="GuildVaultLogChangedEvent"/> after an open or a change.
 /// </summary>
 [Packet]
 [GenerateFormatter]

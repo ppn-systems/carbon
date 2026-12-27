@@ -23,7 +23,7 @@ public sealed class AchievementPacketTests
     [Fact]
     public void Status_RoundTrips()
     {
-        using AchievementStatus sent = new()
+        using AchievementsChangedEvent sent = new()
         {
             IsReply = true,
             Result = AchievementResult.NotEarned,
@@ -31,7 +31,7 @@ public sealed class AchievementPacketTests
             Counters = [1U, 0U, 300U],
             EarnedIds = ["kill_10", "kill_100"],
         };
-        using AchievementStatus copy = AchievementStatus.Deserialize(sent.Serialize());
+        using AchievementsChangedEvent copy = AchievementsChangedEvent.Deserialize(sent.Serialize());
 
         Assert.True(copy.IsReply);
         Assert.Equal(AchievementResult.NotEarned, copy.Result);
@@ -43,8 +43,8 @@ public sealed class AchievementPacketTests
     [Fact]
     public void Titles_RoundTrip()
     {
-        using PlayerTitleSync sent = new() { Replace = true, Names = ["Ann", "Bob"], TitleIds = ["slayer", string.Empty] };
-        using PlayerTitleSync copy = PlayerTitleSync.Deserialize(sent.Serialize());
+        using PlayerTitlesChangedEvent sent = new() { Replace = true, Names = ["Ann", "Bob"], TitleIds = ["slayer", string.Empty] };
+        using PlayerTitlesChangedEvent copy = PlayerTitlesChangedEvent.Deserialize(sent.Serialize());
 
         Assert.True(copy.Replace);
         Assert.Equal(["Ann", "Bob"], copy.Names);

@@ -9,7 +9,7 @@ namespace Carbon.Desktop.Abstractions.World.Construction;
 
 /// <summary>
 /// Computes tile anchor coordinates for single, line, hollow rectangle, and filled rectangle drag-to-build shapes,
-/// capped at <see cref="MapStructurePlaceBatch.MaxTiles"/> so client previews match server batch limits.
+/// capped at <see cref="PlaceStructureBatch.MaxTiles"/> so client previews match server batch limits.
 /// </summary>
 public static class BuildDragPlanner
 {
@@ -29,7 +29,7 @@ public static class BuildDragPlanner
     /// <summary>
     /// Fills <paramref name="destination"/> with unique tile coordinates for <paramref name="mode"/> from
     /// (<paramref name="startX"/>, <paramref name="startY"/>) to (<paramref name="endX"/>, <paramref name="endY"/>),
-    /// capped at <see cref="MapStructurePlaceBatch.MaxTiles"/>.
+    /// capped at <see cref="PlaceStructureBatch.MaxTiles"/>.
     /// </summary>
     public static void CollectTiles(
         BuildDrawMode mode,
@@ -38,11 +38,11 @@ public static class BuildDragPlanner
         int endX,
         int endY,
         List<(int X, int Y)> destination,
-        int maxTiles = MapStructurePlaceBatch.MaxTiles)
+        int maxTiles = PlaceStructureBatch.MaxTiles)
     {
         ArgumentNullException.ThrowIfNull(destination);
         destination.Clear();
-        int cap = Math.Clamp(maxTiles, 1, MapStructurePlaceBatch.MaxTiles);
+        int cap = Math.Clamp(maxTiles, 1, PlaceStructureBatch.MaxTiles);
 
         switch (mode)
         {

@@ -175,7 +175,7 @@ internal sealed class GameConfigSession : SessionFeature
     {
         this.Config.ResetForNewConnection();
         this.ModAssets.ResetForNewConnection();
-        subscriptions.Add(tcp.On<ConfigManifest>(this.Config.OnConfigManifest));
-        subscriptions.Add(tcp.On<ModAssetManifest>(this.ModAssets.OnAssetManifest));
+        subscriptions.Add(tcp.On<ConfigManifestChangedEvent>(this.Config.OnConfigManifestChangedEvent));
+        subscriptions.Add(tcp.On<ModAssetManifestChangedEvent>(this.ModAssets.OnAssetManifest));
     }
 }

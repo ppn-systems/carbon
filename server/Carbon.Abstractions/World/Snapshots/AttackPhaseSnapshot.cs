@@ -5,7 +5,7 @@ using Carbon.Contracts.Entities.Attacks;
 namespace Carbon.Abstractions.World.Snapshots;
 
 /// <summary>
-/// Start of a server-authoritative attack phase dispatched as <c>EntityAttackPhase</c> (see ADR-013).
+/// Start of a server-authoritative attack phase dispatched as <c>EntityAttackPhaseEvent</c> (see ADR-013).
 /// </summary>
 /// <param name="NetworkId">Attacker network id.</param>
 /// <param name="AttackKind">Attack kind (melee, projectile, spell, leap).</param>

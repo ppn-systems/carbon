@@ -68,24 +68,24 @@ public sealed class TowerHudTests
         TowerSession session = new(() => null, ended.Add);
         session.TrySend(TowerAction.Query, 1UL, 0).Should().BeFalse("offline");
 
-        using TowerStatus progress = new() { IsReply = true, Status = OpStatus.Ok, HighestFloor = 10, ClaimedMask = 1, RewardGolds = [150], RewardItemIds = [1, 0], RewardItemCounts = [2, 0] };
+        using TowerChangedEvent progress = new() { IsReply = true, Status = OpStatus.Ok, HighestFloor = 10, ClaimedMask = 1, RewardGolds = [150], RewardItemIds = [1, 0], RewardItemCounts = [2, 0] };
         session.OnStatus(progress);
         session.View.HasProgress.Should().BeTrue();
         session.View.HighestFloor.Should().Be(10);
         session.View.IsRunning.Should().BeFalse();
 
-        using TowerStatus fight = new() { Phase = TowerPhase.Fighting, Floor = 11, MonstersLeft = 4, SecondsLeft = 180 };
+        using TowerChangedEvent fight = new() { Phase = TowerPhase.Fighting, Floor = 11, MonstersLeft = 4, SecondsLeft = 180 };
         session.OnStatus(fight);
         session.View.IsRunning.Should().BeTrue();
         session.View.MonstersLeft.Should().Be(4);
         session.View.HighestFloor.Should().Be(10, "a push carries no progress");
 
-        using TowerStatus full = new() { IsReply = true, Status = OpStatus.Conflict, Error = TowerError.Full };
+        using TowerChangedEvent full = new() { IsReply = true, Status = OpStatus.Conflict, Error = TowerError.Full };
         session.OnStatus(full);
         session.View.Error.Should().Be(TowerError.Full);
         session.View.Floor.Should().Be(11, "a refusal leaves the run alone");
 
-        using TowerStatus end = new() { Phase = TowerPhase.Ended, EndReason = TowerEndReason.TimedOut, Floor = 11 };
+        using TowerChangedEvent end = new() { Phase = TowerPhase.Ended, EndReason = TowerEndReason.TimedOut, Floor = 11 };
         session.OnStatus(end);
         session.View.IsRunning.Should().BeFalse();
         ended.Should().Equal(TowerEndReason.TimedOut);

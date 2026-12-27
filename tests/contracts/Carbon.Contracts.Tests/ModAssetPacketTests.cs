@@ -17,9 +17,9 @@ public sealed class ModAssetPacketTests
         Assert.True(WireProtocol.Version >= 1);
 
     [Fact]
-    public void ModAssetManifest_RoundTrip_PreservesModListAndAssets()
+    public void ModAssetManifestChangedEvent_RoundTrip_PreservesModListAndAssets()
     {
-        using ModAssetManifest manifest = new()
+        using ModAssetManifestChangedEvent manifest = new()
         {
             ManifestVersion = 4,
             ModIds = ["crimson_relics"],
@@ -30,7 +30,7 @@ public sealed class ModAssetPacketTests
             ByteLengths = [512, 128],
         };
 
-        using ModAssetManifest copy = ModAssetManifest.Deserialize(manifest.Serialize());
+        using ModAssetManifestChangedEvent copy = ModAssetManifestChangedEvent.Deserialize(manifest.Serialize());
 
         Assert.Equal(4u, copy.ManifestVersion);
         Assert.Equal(manifest.ModIds, copy.ModIds);
@@ -42,25 +42,25 @@ public sealed class ModAssetPacketTests
     }
 
     [Fact]
-    public void ModAssetRequest_RoundTrip_PreservesVersionAndPaths()
+    public void FetchModAssets_RoundTrip_PreservesVersionAndPaths()
     {
-        using ModAssetRequest req = new()
+        using FetchModAssets req = new()
         {
             ManifestVersion = 7,
             Paths = ["crimson_relics/audio/sfx/hit.ogg"],
         };
 
-        using ModAssetRequest copy = ModAssetRequest.Deserialize(req.Serialize());
+        using FetchModAssets copy = FetchModAssets.Deserialize(req.Serialize());
 
         Assert.Equal(7u, copy.ManifestVersion);
         Assert.Equal(["crimson_relics/audio/sfx/hit.ogg"], copy.Paths);
     }
 
     [Fact]
-    public void ModAssetChunk_FullChunkAndTerminator_RoundTrip()
+    public void FetchModAssetsReply_FullChunkAndTerminator_RoundTrip()
     {
         byte[] payload = [.. Enumerable.Range(0, ConfigProtocolLimits.ChunkBytes).Select(static i => (byte)(i * 13))];
-        using ModAssetChunk chunk = new()
+        using FetchModAssetsReply chunk = new()
         {
             Path = "crimson_relics/vfx/sheets/slash.png",
             ContentHash = 0xDEADBEEFCAFEBABEUL,
@@ -69,7 +69,7 @@ public sealed class ModAssetPacketTests
             Payload = payload,
         };
 
-        using ModAssetChunk copy = ModAssetChunk.Deserialize(chunk.Serialize());
+        using FetchModAssetsReply copy = FetchModAssetsReply.Deserialize(chunk.Serialize());
 
         Assert.False(copy.IsTerminator);
         Assert.Equal("crimson_relics/vfx/sheets/slash.png", copy.Path);
@@ -78,8 +78,8 @@ public sealed class ModAssetPacketTests
         Assert.Equal(ConfigProtocolLimits.ChunkBytes, copy.Offset);
         Assert.Equal(payload, copy.Payload.ToArray());
 
-        using ModAssetChunk terminator = new() { IsEndOfStream = true, IsTerminator = true };
-        using ModAssetChunk termCopy = ModAssetChunk.Deserialize(terminator.Serialize());
+        using FetchModAssetsReply terminator = new() { IsEndOfStream = true, IsTerminator = true };
+        using FetchModAssetsReply termCopy = FetchModAssetsReply.Deserialize(terminator.Serialize());
         Assert.True(termCopy.IsEndOfStream);
         Assert.True(termCopy.IsTerminator);
     }

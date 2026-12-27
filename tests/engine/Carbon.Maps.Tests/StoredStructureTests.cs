@@ -89,7 +89,7 @@ public sealed class StoredStructureTests
         ChunkDelta delta = new(0, 0);
         delta.Buildings.SetStructure(1, 1, TestStructures.Blueprint(StructureKind.WoodWall));
 
-        using MapChunkDelta packet = SentChunk.Of(delta);
+        using FetchMapChunkReply packet = SentChunk.Of(delta);
         StructureTile tile = ChunkDeltaPacketMapper.FromPacket(packet, edited).Buildings.Structures[ChunkDelta.ToLocalIndex(1, 1)];
 
         tile.IsSolid.Should().BeFalse();

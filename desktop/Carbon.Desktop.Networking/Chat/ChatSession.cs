@@ -20,8 +20,8 @@ using Nalix.SDK.Transport.Extensions;
 namespace Carbon.Desktop.Networking.Chat;
 
 /// <summary>
-/// Chat (ADR-058): sends <see cref="ChatSend"/>, <see cref="ChatBlockRequest"/> and <see cref="SystemNoticeAnswer"/>,
-/// and queues <see cref="ChatMessage"/> and <see cref="SystemNotice"/> pushes (and keeps the <see cref="ChatSettings"/> fee) (network thread) until the UI drains them.
+/// Chat (ADR-058): sends <see cref="SendChatLine"/>, <see cref="SetPlayerBlocked"/> and <see cref="AnswerSystemNotice"/>,
+/// and queues <see cref="ChatMessageEvent"/> and <see cref="SystemNoticeEvent"/> pushes (and keeps the <see cref="ChatSettingsChangedEvent"/> fee) (network thread) until the UI drains them.
 /// </summary>
 /// <param name="outbox">Where it sends from.</param>
 internal sealed class ChatSession(PacketOutbox outbox) : SessionFeature, IChatSession
@@ -50,7 +50,7 @@ internal sealed class ChatSession(PacketOutbox outbox) : SessionFeature, IChatSe
 
         string trimmed = rawCommand.Trim();
         string clipped = trimmed.Length > ChatLimits.MaxCommandLength ? trimmed[..ChatLimits.MaxCommandLength] : trimmed;
-        _ = PacketOutbox.SendAsync<CommandExecute>(session, p => p.Text = clipped);
+        _ = PacketOutbox.SendAsync<RunCommandLine>(session, p => p.Text = clipped);
         return true;
     }
 
@@ -63,7 +63,7 @@ internal sealed class ChatSession(PacketOutbox outbox) : SessionFeature, IChatSe
             return false;
         }
 
-        _ = PacketOutbox.SendAsync<ChatSend>(session, p =>
+        _ = PacketOutbox.SendAsync<SendChatLine>(session, p =>
         {
             p.Channel = channel;
             p.TargetName = targetName ?? string.Empty;
@@ -80,7 +80,7 @@ internal sealed class ChatSession(PacketOutbox outbox) : SessionFeature, IChatSe
             return false;
         }
 
-        _ = PacketOutbox.SendAsync<ChatBlockRequest>(session, p =>
+        _ = PacketOutbox.SendAsync<SetPlayerBlocked>(session, p =>
         {
             p.TargetName = targetName;
             p.Block = block;
@@ -96,7 +96,7 @@ internal sealed class ChatSession(PacketOutbox outbox) : SessionFeature, IChatSe
             return false;
         }
 
-        _ = PacketOutbox.SendAsync<SystemNoticeAnswer>(session, p =>
+        _ = PacketOutbox.SendAsync<AnswerSystemNotice>(session, p =>
         {
             p.NoticeId = noticeId;
             p.Accept = accept;
@@ -127,7 +127,7 @@ internal sealed class ChatSession(PacketOutbox outbox) : SessionFeature, IChatSe
 
     /// <summary>Takes the pushed chat settings (network thread).</summary>
     /// <param name="pkt">The packet.</param>
-    public void OnChatSettings(ChatSettings pkt)
+    public void OnChatSettingsChangedEvent(ChatSettingsChangedEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         Volatile.Write(ref _worldFee, pkt.WorldFeeDiamonds);
@@ -135,7 +135,7 @@ internal sealed class ChatSession(PacketOutbox outbox) : SessionFeature, IChatSe
 
     /// <summary>Takes a pushed chat line (network thread).</summary>
     /// <param name="pkt">The packet.</param>
-    public void OnChatMessage(ChatMessage pkt)
+    public void OnChatMessageEvent(ChatMessageEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         this.Enqueue(new ChatLine
@@ -150,7 +150,7 @@ internal sealed class ChatSession(PacketOutbox outbox) : SessionFeature, IChatSe
 
     /// <summary>Takes a pushed system line (network thread).</summary>
     /// <param name="pkt">The packet.</param>
-    public void OnSystemNotice(SystemNotice pkt)
+    public void OnSystemNoticeEvent(SystemNoticeEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
 
@@ -167,7 +167,7 @@ internal sealed class ChatSession(PacketOutbox outbox) : SessionFeature, IChatSe
     }
 
     /// <summary>Takes the authorized slash-command catalog pushed on sign-in, role updates, or <c>/reload</c> (network thread, ADR-065).</summary>
-    public void OnCommandTreeSync(CommandTreeSync pkt)
+    public void OnCommandTreeChangedEvent(CommandTreeChangedEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         if (pkt.Entries is not { Length: > 0 } raw)
@@ -189,7 +189,7 @@ internal sealed class ChatSession(PacketOutbox outbox) : SessionFeature, IChatSe
     }
 
     /// <summary>Takes a structured slash-command feedback packet (network thread, ADR-065).</summary>
-    public void OnCommandFeedback(CommandFeedback pkt)
+    public void OnCommandFeedbackEvent(CommandFeedbackEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         if (pkt.Code == CommandFeedbackCode.None)
@@ -220,10 +220,10 @@ internal sealed class ChatSession(PacketOutbox outbox) : SessionFeature, IChatSe
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
     {
-        subscriptions.Add(tcp.On<ChatMessage>(this.OnChatMessage));
-        subscriptions.Add(tcp.On<SystemNotice>(this.OnSystemNotice));
-        subscriptions.Add(tcp.On<ChatSettings>(this.OnChatSettings));
-        subscriptions.Add(tcp.On<CommandTreeSync>(this.OnCommandTreeSync));
-        subscriptions.Add(tcp.On<CommandFeedback>(this.OnCommandFeedback));
+        subscriptions.Add(tcp.On<ChatMessageEvent>(this.OnChatMessageEvent));
+        subscriptions.Add(tcp.On<SystemNoticeEvent>(this.OnSystemNoticeEvent));
+        subscriptions.Add(tcp.On<ChatSettingsChangedEvent>(this.OnChatSettingsChangedEvent));
+        subscriptions.Add(tcp.On<CommandTreeChangedEvent>(this.OnCommandTreeChangedEvent));
+        subscriptions.Add(tcp.On<CommandFeedbackEvent>(this.OnCommandFeedbackEvent));
     }
 }

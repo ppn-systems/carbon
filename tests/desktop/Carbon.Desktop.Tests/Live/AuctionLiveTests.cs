@@ -57,7 +57,7 @@ public sealed class AuctionLiveTests
             alice.Client.Auction.TryClaim(alice.Client.Auction.Active!.Claims[0].Id).Should().BeTrue();
             await live.UntilAsync(() => alice.Client.LocalPlayerGold > aliceGold, "alice is paid").ConfigureAwait(true);
 
-            live.ShouldHaveSent(typeof(AuctionQuery), typeof(AuctionCreate), typeof(AuctionCommand));
+            live.ShouldHaveSent(typeof(ListAuctions), typeof(CreateAuction), typeof(AuctionCommand));
         }
     }
 

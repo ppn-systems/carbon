@@ -2,7 +2,7 @@
 
 namespace Carbon.Abstractions.Configuration;
 
-/// <summary>Outcome of <see cref="IGameConfigStore.HandleRequestAsync"/>.</summary>
+/// <summary>Outcome of <see cref="IGameConfigStore.HandleFetchConfigDocumentsAsync"/>.</summary>
 public enum ConfigRequestStatus : byte
 {
     /// <summary>The request was valid; the document stream was produced.</summary>

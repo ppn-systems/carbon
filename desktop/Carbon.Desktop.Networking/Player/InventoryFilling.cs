@@ -57,8 +57,8 @@ internal sealed class InventoryFilling(InventoryBag bag, InventoryGainTracker ne
             _incoming = incoming;
         }
 
-        using PacketScope<InventoryRequest> lease = PacketFactory<InventoryRequest>.Acquire();
-        await foreach (InventorySlotItem item in tcp.StreamAnsweredAsync<InventorySlotItem>(
+        using PacketScope<ListInventory> lease = PacketFactory<ListInventory>.Acquire();
+        await foreach (ListInventoryReply item in tcp.StreamAnsweredAsync<ListInventoryReply>(
             lease.Value,
             reqOpts,
             ct).ConfigureAwait(false))

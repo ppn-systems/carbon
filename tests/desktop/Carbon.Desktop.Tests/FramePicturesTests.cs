@@ -37,7 +37,7 @@ public sealed class FramePicturesTests
 
     private void Came(ulong id)
     {
-        using EntitySpawn spawn = new() { NetworkId = id, Kind = EntityKind.Monster, CurrentHealth = 10f, MaxHealth = 10f };
+        using EntityEnteredViewEvent spawn = new() { NetworkId = id, Kind = EntityKind.Monster, CurrentHealth = 10f, MaxHealth = 10f };
         _world.Entities.Came(RemoteEntityState.FromSpawn(spawn, nameKey: null), serverTime: 0.0, player: Vector2.Zero);
     }
 }

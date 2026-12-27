@@ -32,7 +32,7 @@ public sealed class GuildVaultPacketTests
     [Fact]
     public void Status_RoundTrip_KeepsEveryField()
     {
-        using GuildVaultStatus status = new()
+        using GuildVaultChangedEvent status = new()
         {
             Result = GuildVaultResult.DailyLimit,
             Action = GuildVaultAction.Withdraw,
@@ -51,7 +51,7 @@ public sealed class GuildVaultPacketTests
             EnchantLines = [0x8301_0204UL],
             EnchantCounts = [2],
         };
-        using GuildVaultStatus copy = GuildVaultStatus.Deserialize(status.Serialize());
+        using GuildVaultChangedEvent copy = GuildVaultChangedEvent.Deserialize(status.Serialize());
 
         Assert.Equal(
             (status.Result, status.Action, status.Level, status.SlotCount, status.Donated, status.LevelGold, status.NextLevelGold, status.WithdrawalsLeft),
@@ -69,7 +69,7 @@ public sealed class GuildVaultPacketTests
     [Fact]
     public void Log_RoundTrip_KeepsEveryLine()
     {
-        using GuildVaultLog log = new()
+        using GuildVaultLogChangedEvent log = new()
         {
             Names = ["Ann", "Bình"],
             Kinds = [(byte)GuildVaultLogKind.Donate, (byte)GuildVaultLogKind.Withdraw],
@@ -77,7 +77,7 @@ public sealed class GuildVaultPacketTests
             Amounts = [150_000L, 3L],
             UnixSeconds = [1_800_000_000L, 1_800_000_100L],
         };
-        using GuildVaultLog copy = GuildVaultLog.Deserialize(log.Serialize());
+        using GuildVaultLogChangedEvent copy = GuildVaultLogChangedEvent.Deserialize(log.Serialize());
 
         Assert.Equal(log.Names, copy.Names);
         Assert.Equal(log.Kinds, copy.Kinds);

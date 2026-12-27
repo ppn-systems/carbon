@@ -18,20 +18,20 @@ internal sealed class DefenceOutboundSink : IDefenceOutboundSink
     public DefenceOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
 
     /// <inheritdoc/>
-    public void SendDefenceStatus(ulong connectionId, in DefenceSnapshot status)
+    public void SendDefenceChangedEvent(ulong connectionId, in DefenceSnapshot status)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchDefenceStatusAsync(conn, status, _sender);
+            _ = DispatchDefenceChangedEventAsync(conn, status, _sender);
         }
     }
 
-    private static async Task DispatchDefenceStatusAsync(IConnection connection, DefenceSnapshot status, StreamSender sender)
+    private static async Task DispatchDefenceChangedEventAsync(IConnection connection, DefenceSnapshot status, StreamSender sender)
     {
         try
         {
-            using PacketScope<DefenceStatus> lease = PacketFactory<DefenceStatus>.Acquire();
-            DefenceStatus pkt = lease.Value;
+            using PacketScope<DefenceChangedEvent> lease = PacketFactory<DefenceChangedEvent>.Acquire();
+            DefenceChangedEvent pkt = lease.Value;
             pkt.Phase = status.Phase;
             pkt.PostTileX = status.PostTileX;
             pkt.PostTileY = status.PostTileY;
@@ -44,7 +44,7 @@ internal sealed class DefenceOutboundSink : IDefenceOutboundSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(DefenceStatus), ex);
+            sender.Report(nameof(DefenceChangedEvent), ex);
         }
     }
 }

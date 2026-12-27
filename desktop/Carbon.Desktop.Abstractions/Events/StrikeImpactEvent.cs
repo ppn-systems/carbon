@@ -5,7 +5,7 @@ using System.Numerics;
 namespace Carbon.Desktop.Abstractions.Events;
 
 /// <summary>
-/// A confirmed damaging hit (<c>CombatHit</c> with damage), buffered by the session for the impact presentation: hit-stop,
+/// A confirmed damaging hit (<c>CombatHitEvent</c> with damage), buffered by the session for the impact presentation: hit-stop,
 /// screen shake, target flash and particles (<c>docs/art/combat-animation.md</c> §3.4). Visual only; the server already
 /// resolved the hit.
 /// </summary>

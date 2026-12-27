@@ -67,7 +67,7 @@ internal sealed class GuildInviteAnswering(
         }
 
         state.NotifyAll(joined.Members, SystemNoticeKind.GuildJoined, joined.Name);
-        messages.SendGuildInfo(guild);
+        messages.SendGuildChangedEvent(guild);
         messages.SendTag(joined.Everyone, joined.Name, guild.Tag);
         applications.SendUpdates(applicationUpdates);
         await state.DrainSavesAsync().ConfigureAwait(false);
