@@ -18,6 +18,7 @@ internal static class MotherlodeSurroundings
     private const int SeamSteps = 20;
     private const int SeamTiles = 36;
     private const int Mouths = 6;
+    private const int Octants = 8;
 
     public static (int X, int Y)[] Seam(CavernFloor floor, CavernWays fromLadder, (int X, int Y) lode)
     {
@@ -57,8 +58,8 @@ internal static class MotherlodeSurroundings
     {
         const int Grid = CavernPocketPlan.GridSize;
         CavernWays ways = CavernWays.From(floor, lode);
-        (int X, int Y)[] best = new (int X, int Y)[Mouths];
-        int[] farthest = new int[Mouths];
+        (int X, int Y)[] best = new (int X, int Y)[Octants];
+        int[] farthest = new int[Octants];
         for (int y = 2; y < Grid - 2; y++)
         {
             for (int x = 2; x < Grid - 2; x++)
@@ -72,9 +73,8 @@ internal static class MotherlodeSurroundings
                     continue;
                 }
 
-                // One mouth to each sixth of the round, the farthest of it.
-                double angle = Math.Atan2(dy, dx) + Math.PI;
-                int sector = Math.Min(Mouths - 1, (int)(angle / (Math.PI * 2d) * Mouths));
+                // One mouth to each eighth of the round, the farthest of it.
+                int sector = (dy < 0 ? 4 : 0) + (dx < 0 ? 2 : 0) + (Math.Abs(dx) < Math.Abs(dy) ? 1 : 0);
                 if (apart > farthest[sector])
                 {
                     farthest[sector] = apart;
@@ -84,7 +84,7 @@ internal static class MotherlodeSurroundings
         }
 
         List<(int X, int Y)> mouths = [];
-        for (int i = 0; i < Mouths; i++)
+        for (int i = 0; i < Octants && mouths.Count < Mouths; i++)
         {
             if (farthest[i] > 0)
             {

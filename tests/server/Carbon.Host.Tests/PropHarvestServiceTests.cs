@@ -197,7 +197,8 @@ public sealed class PropHarvestServiceTests
                 _tables,
                 new EquipmentWearService(_tables, this.Outbound, new BagReplicator(this.Outbound), new RecordingCharacterChanges(), new NoWornGear()),
                 new PropHarvestReward(_ => { }, _ => { }, (_, xp) => this.ExperienceGrants.Add(xp)),
-                new PropYieldOnGround(_tables, TestGameplayEntropy.Create(Seed), TestClock.At(100UL), loot.Drops, TileSize, _ => 1f));
+                new PropYieldOnGround(_tables, TestGameplayEntropy.Create(Seed), TestClock.At(100UL), loot.Drops, TileSize, _ => 1f),
+                this.Motherlodes);
             this.Swing = new PropSwing(
                 this.Simulation,
                 this.Reach,
@@ -212,6 +213,8 @@ public sealed class PropHarvestServiceTests
         }
 
         public ItemRules Rules => _tables.ItemRules;
+
+        public RecordingMotherlodeBlows Motherlodes { get; } = new();
 
         public PropHarvestTable Harvest
         {

@@ -69,7 +69,7 @@ public sealed class WorldSettingsTests
 
         RefusedStartException refused = (await start.Should().ThrowAsync<RefusedStartException>().ConfigureAwait(true)).Which;
         refused.Code.Should().Be(HostExitCode.TerrainMismatch);
-        refused.Message.Should().Contain("world 'overworld' with generator version 3, not 4 (this build of the server)");
+        refused.Message.Should().Contain("world 'overworld' with generator version 4, not 5 (this build of the server)");
         (await stores.WorldSettings.LoadAllAsync().ConfigureAwait(true)).Should().Equal(older);
     }
 

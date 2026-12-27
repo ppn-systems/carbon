@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Props;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Caverns.Motherlodes;
 using Carbon.Maps.Props;
@@ -21,7 +22,7 @@ internal sealed class MotherlodeStrikes(
     MotherlodeCrews crews,
     MotherlodePayout payout,
     MotherlodePacks packs,
-    MotherlodeRegrowth regrowth)
+    MotherlodeRegrowth regrowth) : IMotherlodeBlows
 {
     private readonly List<Guid> _crew = [];
 

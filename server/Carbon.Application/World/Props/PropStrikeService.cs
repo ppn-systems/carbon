@@ -2,7 +2,6 @@
 
 using System;
 using Carbon.Application.World.Actions;
-using Carbon.Application.World.Caverns;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Items.Catalog;
@@ -26,7 +25,7 @@ internal sealed class PropStrikeService
     private readonly EquipmentWearService _wear;
     private readonly PropHarvestReward _reward;
     private readonly PropYieldOnGround _yield;
-    private readonly MotherlodeStrikes _motherlodes;
+    private readonly IMotherlodeBlows _motherlodes;
 
     /// <summary>Initializes a new instance of the <see cref="PropStrikeService"/> class.</summary>
     /// <param name="damage">What a strike does to the tile.</param>
@@ -41,7 +40,7 @@ internal sealed class PropStrikeService
         EquipmentWearService wear,
         PropHarvestReward reward,
         PropYieldOnGround yield,
-        MotherlodeStrikes motherlodes)
+        IMotherlodeBlows motherlodes)
     {
         _motherlodes = motherlodes ?? throw new ArgumentNullException(nameof(motherlodes));
         _damage = damage ?? throw new ArgumentNullException(nameof(damage));

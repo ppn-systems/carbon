@@ -27,7 +27,7 @@ public sealed class CavernFingerprintTests
     [InlineData(4242UL, 0, 6045495472579992182UL)]
     [InlineData(4242UL, 1, 2897254614797245745UL)]
     [InlineData(987654321UL, 0, 1475841701185254369UL)]
-    [InlineData(987654321UL, 1, 15498981057814396624UL)]
+    [InlineData(987654321UL, 1, 13285105968143380886UL)]
     public void Pocket_SeedAndEntrance_MatchesTheGoldenFingerprint(ulong seed, int entrance, ulong golden)
     {
         CavernWorldGenerator generator = new(seed);
