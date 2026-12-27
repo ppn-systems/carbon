@@ -17,7 +17,7 @@ namespace Carbon.Host.Tests;
 /// <summary>
 /// <see cref="TraderStockColumns"/> uses Nalix <see cref="TypedObjectPool{T}"/> with
 /// <see cref="Nalix.Abstractions.IPoolable"/> and <see cref="Nalix.Abstractions.IPoolStateTracked"/>, exposing exact-length
-/// <see cref="ReadOnlyMemory{T}"/> slices so <c>TraderStock</c> dispatches allocate nothing in steady state.
+/// <see cref="ReadOnlyMemory{T}"/> slices so <c>TraderStockChangedEvent</c> dispatches allocate nothing in steady state.
 /// </summary>
 public sealed class TraderStockColumnPoolTests(ITestOutputHelper output)
 {

@@ -6,7 +6,7 @@ using Carbon.Contracts.Items.Traders;
 namespace Carbon.Desktop.Abstractions.World.Trading;
 
 /// <summary>
-/// The trader window's data as last pushed by the server (<c>TraderStock</c>, ADR-025). Prices, stock and sell prices
+/// The trader window's data as last pushed by the server (<c>TraderStockChangedEvent</c>, ADR-025). Prices, stock and sell prices
 /// are the server's; the client only shows them and counts the restock timer down from <see cref="RestockAtUtc"/>.
 /// </summary>
 /// <param name="TraderNetworkId">Trader NPC network id.</param>

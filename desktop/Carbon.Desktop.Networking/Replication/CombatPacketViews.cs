@@ -17,7 +17,7 @@ internal static class CombatPacketViews
     /// </summary>
     internal static bool FlashesDefenderOnArrival(ulong attackerNetworkId, ulong localNetworkId) => attackerNetworkId != localNetworkId;
 
-    /// <summary>Gets the impact-presentation event for a <c>CombatHit</c>, or <see langword="null"/> when it dealt no damage (a dodge or a heal).</summary>
+    /// <summary>Gets the impact-presentation event for a <c>CombatHitEvent</c>, or <see langword="null"/> when it dealt no damage (a dodge or a heal).</summary>
     internal static StrikeImpactEvent? ToStrikeImpact(
         ulong attackerNetworkId,
         ulong defenderNetworkId,

@@ -13,6 +13,6 @@ public interface IChestOutboundSink
     /// <summary>Sends a <c>QuickStackItemsReply</c> to one player (ADR-123).</summary>
     void SendQuickStack(ulong connectionId, int moved);
 
-    /// <summary>Sends a <c>NearbyStorage</c> to one player; the arrays are the sink's to keep (ADR-123).</summary>
+    /// <summary>Sends a <c>NearbyStorageChangedEvent</c> to one player; the arrays are the sink's to keep (ADR-123).</summary>
     void SendNearbyStorageChangedEvent(ulong connectionId, ushort[] itemIds, int[] totals);
 }

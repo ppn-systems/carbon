@@ -14,6 +14,6 @@ public interface IPartyOutboundSink
     /// <summary>Sends a <c>PartyChangedEvent</c>.</summary>
     void SendPartyChangedEvent(ulong connectionId, PartyStatusView view);
 
-    /// <summary>Sends one member's <c>PartyVitals</c> to the party.</summary>
+    /// <summary>Sends one member's <c>PartyVitalsChangedEvent</c> to the party.</summary>
     void SendPartyVitalsChangedEvent(ReadOnlySpan<ulong> recipientConnectionIds, byte slot, in PartyVitalsSnapshot vitals);
 }

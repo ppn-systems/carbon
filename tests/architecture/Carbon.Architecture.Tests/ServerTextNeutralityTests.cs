@@ -30,7 +30,7 @@ public sealed class ServerTextNeutralityTests
 
         // World zone and generator identifiers (ADR-050; localized on client via worlds/biomes).
         "SelectCharacterReply.WorldId",
-        "PartyVitals.WorldId",
+        "PartyVitalsChangedEvent.WorldId",
         "SelectCharacterReply.GeneratorKind",
         "WorldZoneTransferredEvent.WorldId",
         "WorldZoneTransferredEvent.GeneratorKind",
@@ -54,7 +54,7 @@ public sealed class ServerTextNeutralityTests
 
         // System notice arguments (ADR-058): player names, numbers, monster ids and operator announcements; the client
         // localizes the sentence from SystemNotice.Kind.
-        "SystemNotice.Args",
+        "SystemNoticeEvent.Args",
 
         // Friends and guilds (ADR-060, ADR-066): character names, guild names/tags/notices chosen by players.
         "FriendListChangedEvent.Names",

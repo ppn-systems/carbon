@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Carbon.Contracts.Tests;
 
-/// <summary>ADR-036 D4: the effect level travels in <c>StatusEffectsChangedEvent</c> and in the pulse <c>CombatHit</c>.</summary>
+/// <summary>ADR-036 D4: the effect level travels in <c>StatusEffectsChangedEvent</c> and in the pulse <c>CombatHitEvent</c>.</summary>
 public sealed class StatusEffectLevelPacketTests
 {
     [Fact]

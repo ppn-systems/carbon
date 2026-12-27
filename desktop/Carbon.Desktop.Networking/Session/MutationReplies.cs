@@ -16,7 +16,7 @@ namespace Carbon.Desktop.Networking.Session;
 /// </summary>
 internal static class MutationReplies
 {
-    /// <summary>Matches the reply to <c>CharacterCreate</c>.</summary>
+    /// <summary>Matches the reply to <c>CreateCharacter</c>.</summary>
     public static readonly Func<MutationResultEvent, bool> CreateCharacter = static r => r.RequestOpCode == IdentityOpCode.CreateCharacter;
 
     /// <summary>Matches the reply to <c>SignOut</c>.</summary>
@@ -25,10 +25,10 @@ internal static class MutationReplies
     /// <summary>Matches the reply to <c>RespawnCharacter</c>.</summary>
     public static readonly Func<MutationResultEvent, bool> RespawnCharacter = static r => r.RequestOpCode == EntityOpCode.RespawnCharacter;
 
-    /// <summary>Matches the reply to <c>FishingCast</c>.</summary>
+    /// <summary>Matches the reply to <c>CastFishingRod</c>.</summary>
     public static readonly Func<MutationResultEvent, bool> CastFishingRod = static r => r.RequestOpCode == AdventureOpCode.CastFishingRod;
 
-    /// <summary>Matches the reply to <c>SeasonExchange</c>.</summary>
+    /// <summary>Matches the reply to <c>ExchangeSeasonTokens</c>.</summary>
     public static readonly Func<MutationResultEvent, bool> ExchangeSeasonTokens = static r => r.RequestOpCode == AdventureOpCode.ExchangeSeasonTokens;
 
     /// <summary>Matches the reply to <c>TreasureDig</c>.</summary>
@@ -43,9 +43,9 @@ internal static class MutationReplies
     /// <summary>Matches the reply to <c>QuestCommand</c>.</summary>
     public static readonly Func<MutationResultEvent, bool> QuestCommand = static r => r.RequestOpCode == AdventureOpCode.QuestCommand;
 
-    /// <summary>Matches the reply to <c>FishingReel</c>.</summary>
+    /// <summary>Matches the reply to <c>ReelFishingLine</c>.</summary>
     public static readonly Func<MutationResultEvent, bool> ReelFishingLine = static r => r.RequestOpCode == AdventureOpCode.ReelFishingLine;
 
-    /// <summary>Matches the reply to <c>RememberTokenRevoke</c>.</summary>
+    /// <summary>Matches the reply to <c>RevokeRememberToken</c>.</summary>
     public static readonly Func<MutationResultEvent, bool> RevokeRememberToken = static r => r.RequestOpCode == IdentityOpCode.RevokeRememberToken;
 }

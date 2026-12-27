@@ -7,7 +7,7 @@ namespace Carbon.Desktop.Networking.Replication;
 
 /// <summary>
 /// Fixed-capacity short-TTL cache of monsters that recently despawned without a prior lethal health update.
-/// Handles the UDP/TCP race where <c>EntityLeftViewEvent</c> arrives slightly ahead of <c>CombatHit(isKilled: true)</c>,
+/// Handles the UDP/TCP race where <c>EntityLeftViewEvent</c> arrives slightly ahead of <c>CombatHitEvent(isKilled: true)</c>,
 /// letting the hit restore the monster's death animation and world position while AoI exits expire silently.
 /// Accessed only under the session's world gate.
 /// </summary>

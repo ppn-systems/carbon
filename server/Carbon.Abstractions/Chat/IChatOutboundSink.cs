@@ -26,7 +26,7 @@ public interface IChatOutboundSink
         ulong serverTick,
         bool isOutgoing);
 
-    /// <summary>Sends a <c>SystemNotice</c>.</summary>
+    /// <summary>Sends a <c>SystemNoticeEvent</c>.</summary>
     /// <param name="recipientConnectionIds">Recipients.</param>
     /// <param name="kind">What the line says.</param>
     /// <param name="args">Arguments of the localized text.</param>
