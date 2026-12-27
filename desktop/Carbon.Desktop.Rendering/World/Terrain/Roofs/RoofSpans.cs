@@ -28,7 +28,8 @@ internal static class RoofSpans
         (Roofed(runs, column, run.Row - 1) ? SnowEdge.None : SnowEdge.Top) |
         (Roofed(runs, column, run.Row + run.Rows) ? SnowEdge.None : SnowEdge.Bottom);
 
-    private static bool Roofed(ReadOnlySpan<RoofRun> runs, int column, int row)
+    /// <summary>Gets whether a run of the roof covers the tile.</summary>
+    public static bool Roofed(ReadOnlySpan<RoofRun> runs, int column, int row)
     {
         foreach (ref readonly RoofRun run in runs)
         {

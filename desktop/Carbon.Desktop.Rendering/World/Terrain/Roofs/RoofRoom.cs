@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.VectorArt;
+
 namespace Carbon.Desktop.Rendering.World.Terrain.Roofs;
 
 /// <summary>
@@ -19,4 +21,5 @@ internal readonly record struct RoofRoom(
     int StoveX,
     int StoveY,
     int DoorX,
-    int DoorY);
+    int DoorY,
+    HouseUses Use = HouseUses.None);

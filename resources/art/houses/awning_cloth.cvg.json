@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 2,
+  "id": "awning_cloth",
+  "displayName": "Awning",
+  "on": "deck",
+  "homes": ["home", "smithy", "shop"],
+  "walls": ["clay"],
+  "palette": {
+    "cloth": "#B2463A",
+    "stripe": "#ECDCB4",
+    "shade": "#A0704C",
+    "line": "#3A281A"
+  },
+  "shapes": [
+    { "kind": "rect", "x": 3, "y": 4.5, "w": 18, "h": 10.5, "color": "$shade", "shade": 0 },
+    { "kind": "rect", "x": 0, "y": 0, "w": 19.5, "h": 12, "color": "$line", "shade": 0 },
+    { "kind": "rect", "x": 0.75, "y": 0.75, "w": 4.5, "h": 9, "color": "$cloth", "shade": 0 },
+    { "kind": "rect", "x": 5.25, "y": 0.75, "w": 4.5, "h": 9, "color": "$stripe", "shade": 0 },
+    { "kind": "rect", "x": 9.75, "y": 0.75, "w": 4.5, "h": 9, "color": "$cloth", "shade": 0 },
+    { "kind": "rect", "x": 14.25, "y": 0.75, "w": 4.5, "h": 9, "color": "$stripe", "shade": 0 },
+    { "kind": "rect", "x": 0.75, "y": 7.5, "w": 18, "h": 2.25, "color": "$shade", "shade": 0 },
+    { "kind": "rect", "x": 0, "y": 12, "w": 1.5, "h": 3, "color": "$line", "shade": 0 },
+    { "kind": "rect", "x": 18, "y": 12, "w": 1.5, "h": 3, "color": "$line", "shade": 0 }
+  ]
+}

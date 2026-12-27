@@ -16,5 +16,6 @@ internal sealed class CvgStructureBlueprintDto
     public List<CvgShapeDto> NorthShapes { get; set; } = [];
     public List<CvgShapeDto> EastShapes { get; set; } = [];
     public List<CvgShapeDto> WestShapes { get; set; } = [];
+    public List<CvgShapeDto> Traces { get; set; } = [];
     public List<int> Size { get; set; } = [];
 }

@@ -66,6 +66,12 @@ public sealed class CompiledStructureArt
     /// <summary>Gets whether each facing has its own drawing, so that the art is never turned.</summary>
     public bool HasFacings => this.NorthShapes.Length > 0;
 
+    /// <summary>
+    /// Gets the flat marks the piece leaves on the ground round it, authored like <see cref="Shapes"/> and reaching up to
+    /// one tile out.
+    /// </summary>
+    public CompiledVectorShape[] Traces { get; init; } = [];
+
     /// <summary>Alternate geometry rendered when a door structure is in the open state.</summary>
     public CompiledVectorShape[] OpenShapes { get; }
 }

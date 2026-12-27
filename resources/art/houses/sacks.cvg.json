@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 2,
+  "id": "sacks",
+  "displayName": "Sacks",
+  "on": "wall",
+  "homes": ["shop"],
+  "walls": ["plaster", "stone", "clay"],
+  "palette": {
+    "sack": "#C8A66B",
+    "shade": "#B08E58",
+    "lit": "#E0C48C",
+    "tie": "#6E4A2A"
+  },
+  "shapes": [
+    { "kind": "rect", "x": 0, "y": 14, "w": 12, "h": 14, "color": "#0F172A", "shade": 0 },
+    { "kind": "rect", "x": 1, "y": 15, "w": 10, "h": 12, "color": "$sack", "shade": 0 },
+    { "kind": "rect", "x": 3, "y": 13, "w": 6, "h": 3, "color": "$tie", "shade": 0 },
+    { "kind": "rect", "x": 2, "y": 17, "w": 2, "h": 9, "color": "$lit", "shade": 0 },
+    { "kind": "rect", "x": 10, "y": 19, "w": 12, "h": 9, "color": "#0F172A", "shade": 0 },
+    { "kind": "rect", "x": 11, "y": 20, "w": 10, "h": 7, "color": "$shade", "shade": 0 },
+    { "kind": "rect", "x": 13, "y": 17, "w": 6, "h": 4, "color": "$tie", "shade": 0 },
+    { "kind": "rect", "x": 12, "y": 21, "w": 2, "h": 5, "color": "$sack", "shade": 0 },
+    { "kind": "rect", "x": 4, "y": 20, "w": 4, "h": 4, "color": "$tie", "shade": 0 }
+  ]
+}

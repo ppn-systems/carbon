@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 2,
+  "id": "broom_pail",
+  "displayName": "Broom And Pail",
+  "on": "wall",
+  "homes": ["home"],
+  "walls": ["plaster", "stone", "clay"],
+  "palette": {
+    "haft": "#A9783F",
+    "bind": "#3E271A",
+    "straw": "#D9B35A",
+    "pail": "#7A5030",
+    "hoop": "#3E4450",
+    "water": "#5E86A8"
+  },
+  "shapes": [
+    { "kind": "rect", "x": 3, "y": 7, "w": 4, "h": 15, "color": "#0F172A", "shade": 0 },
+    { "kind": "rect", "x": 4, "y": 8, "w": 2, "h": 14, "color": "$haft", "shade": 0 },
+    { "kind": "rect", "x": 1, "y": 21, "w": 8, "h": 7, "color": "#0F172A", "shade": 0 },
+    { "kind": "rect", "x": 2, "y": 22, "w": 6, "h": 5, "color": "$straw", "shade": 0 },
+    { "kind": "rect", "x": 2, "y": 21, "w": 6, "h": 2, "color": "$bind", "shade": 0 },
+    { "kind": "rect", "x": 4, "y": 24, "w": 1, "h": 3, "color": "$haft", "shade": 0 },
+    { "kind": "rect", "x": 10, "y": 18, "w": 9, "h": 10, "color": "#0F172A", "shade": 0 },
+    { "kind": "rect", "x": 11, "y": 19, "w": 7, "h": 8, "color": "$pail", "shade": 0 },
+    { "kind": "rect", "x": 11, "y": 19, "w": 7, "h": 2, "color": "$water", "shade": 0 },
+    { "kind": "rect", "x": 11, "y": 23, "w": 7, "h": 1, "color": "$hoop", "shade": 0 },
+    { "kind": "rect", "x": 10, "y": 15, "w": 1, "h": 4, "color": "#0F172A", "shade": 0 },
+    { "kind": "rect", "x": 18, "y": 15, "w": 1, "h": 4, "color": "#0F172A", "shade": 0 },
+    { "kind": "rect", "x": 11, "y": 15, "w": 7, "h": 1, "color": "#0F172A", "shade": 0 }
+  ]
+}
