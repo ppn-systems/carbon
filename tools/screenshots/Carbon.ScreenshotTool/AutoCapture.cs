@@ -25,6 +25,7 @@ internal sealed class AutoCapture(AutomationOptions options, ToolWords words)
     private readonly AutomationOptions _options = options ?? throw new ArgumentNullException(nameof(options));
     private readonly ToolWords _words = words ?? throw new ArgumentNullException(nameof(words));
     private int _capturedAtFrame = -1;
+    private int _dueAtFrame = -1;
     private bool _failed;
 
     /// <summary>Runs after each rendered frame: captures, captures the frame sequence, or closes the window when done.</summary>
@@ -45,6 +46,12 @@ internal sealed class AutoCapture(AutomationOptions options, ToolWords words)
         {
             if (frame >= FirstFrame && !waiting)
             {
+                _dueAtFrame = _dueAtFrame < 0 ? frame : _dueAtFrame;
+                if (frame < _dueAtFrame + _words.Settle)
+                {
+                    return;
+                }
+
                 if (missing() is { } reason)
                 {
                     _failed = true;

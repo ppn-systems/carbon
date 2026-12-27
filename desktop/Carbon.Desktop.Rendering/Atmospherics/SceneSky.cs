@@ -18,6 +18,12 @@ internal sealed class SceneSky
     /// <summary>Gets the shown light.</summary>
     public SkyLight Light { get; private set; } = SkyLight.Day;
 
+    /// <summary>Gets or sets how much brighter than its settled dark a place under the ground is on arrival (1 = settled).</summary>
+    public float Arrival { get; set; } = 1f;
+
+    /// <summary>Gets or sets whether the scene lies under the ground.</summary>
+    public bool Underground { get; set; }
+
     /// <summary>Gets or sets whether the local player currently has night vision.</summary>
     public bool NightVisionActive { get; set; }
 
@@ -44,7 +50,7 @@ internal sealed class SceneSky
                 light = Vector3.Max(light, SkyLightRule.NightVisionFloor);
             }
 
-            return light * (1f + this.StrikeBoost);
+            return light * (1f + this.StrikeBoost) * this.Arrival;
         }
     }
 

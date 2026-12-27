@@ -26,7 +26,7 @@ internal static class PropLights
             float scale = (prop.Radius > 0.1f ? prop.Radius : propArt.DesignRadius) / propArt.DesignRadius;
             position = prop.WorldPosition + (lightCfg.Offset * scale);
             radius = lightCfg.Radius * Math.Clamp(scale, 0.8f, 1.3f);
-            color = lightCfg.Color;
+            color = lightCfg.Colors[propArt.SelectVariantIndex(PropStance.SeedOf(in prop), out _) % lightCfg.Colors.Count];
             intensity = lightCfg.Intensity;
             return true;
         }

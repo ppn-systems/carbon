@@ -117,6 +117,8 @@ they are active.
 | `CARBON_DUEL=invite\|accept\|forfeit\|counting\|invited\|won\|yield` | Drive a duel by itself (ADR-084): challenge the nearest player, accept, or accept and give up; `invited` only waits for a challenge, `counting` accepts and captures the countdown, `won` accepts and captures the ending, `yield` challenges and then gives up. The capture of `accept` waits for the fight. |
 | `CARBON_COMPANION_DUEL=<mode>` | Log a second client into the same world with `CARBON_DUEL=<mode>` (the `duel_ring` scenario). Read by `capture.sh`. |
 | `CARBON_CAPTURE_TRAVEL=<worldId>` | Board the airship balloon next to the player with the real request of the interact key and capture the flight to that world (`airship_flight`); set `CARBON_CAPTURE_FRAMES` so the flight runs at a fixed step. |
+| `CARBON_CAPTURE_TOWER=<floor>` | Ask the Keeper of the tower for a floor with a real request and capture it from inside the arena (`tower_floor`, `tower_boss`, `tower_window`). |
+| `CARBON_CAPTURE_SETTLE=<frames>` | Wait `frames` more frames after the capture is due, for what eases in after arriving (the torches of an arena). |
 | `CARBON_CAPTURE_JOURNEY=<how>[:frames]` | Prepare a journey with a real request and capture it `frames` frames after the server began it (default 30): `recall` reads the scroll held in hotbar slot 1 (`CARBON_DEBUG_STARTER_ITEMS=362`), `balloon` boards the balloon next to the player. Set `CARBON_CAPTURE_FRAMES` so it runs at a fixed step. |
 | `wild_balloon_*` | Not a variable: the balloon moored out in the country at `-569,381` of seed 1337 (ADR-187 D10), its camp by day, at dusk and by night, its mark on the World Map and the boarding. |
 | `CARBON_CAPTURE_FLIGHT_FRAME=<n>` | With `CARBON_CAPTURE_TRAVEL`: the first capture waits `n` frames after arrival (default 14, the middle). `0` with `CARBON_CAPTURE_FRAMES=32` films the whole flight (the `flight_*` scenarios). |
@@ -171,6 +173,10 @@ xvfb. It writes its pages as PNG, including `hero_attacks.png`: one row per hero
 world scale x2, with the same clip mapping, rig renderer and swing VFX as the world. `hero_impact.png` runs the real impact presenter for a
 whiff and a hit at a slime: the slime flashes only when the blade arrives, and the hit-stop frames are outlined in red. Run it on two commits to compare
 attack animation before and after (`docs/art/combat-animation.md`). `duel_ring_film.png` steps the duel's ring from the countdown to its end and a war flag through a change of hands. `SKIP_BUILD=1` reuses the last Release build.
+
+`underground.png` shows the baked landmarks, seals and walls under the ground, `underground_arrival.png` the first second
+in a cave and an arena and the toxic floor, and `underground_dwellers.png` every dweller of the cavern on each floor and
+in solid black.
 
 `stall_facings.png` shows the market stall in its four facings, placed above and as a placement ghost below, which a scripted
 session cannot hold turned.

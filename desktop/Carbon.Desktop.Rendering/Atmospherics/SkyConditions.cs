@@ -15,6 +15,7 @@ namespace Carbon.Desktop.Rendering.Atmospherics;
 /// <param name="Thunder">Whether a thunderstorm is overhead.</param>
 /// <param name="Flash">The lightning flash as the player is shown it, 0..1.</param>
 /// <param name="NightVision">Whether the local player sees in the dark.</param>
+/// <param name="Arena">Whether the hero stands in an arena under the ground, which is less dark than a cave.</param>
 internal readonly record struct SkyConditions(
     WorldKind Kind,
     float Hour,
@@ -24,4 +25,5 @@ internal readonly record struct SkyConditions(
     float Rain,
     bool Thunder,
     float Flash,
-    bool NightVision);
+    bool NightVision,
+    bool Arena = false);

@@ -6,6 +6,8 @@ using System.Runtime.CompilerServices;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Rendering.World.Terrain.Seams;
 using Carbon.Desktop.Rendering.World.Terrain.Shores;
+using Carbon.Desktop.Rendering.World.Terrain.Underground;
+using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Biomes;
@@ -42,6 +44,10 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
     private readonly ShoreBaker _shore;
     private readonly SeamBaker _seams;
     private readonly CliffBaker _cliffs;
+    private readonly UndergroundBaker _underground;
+
+    // Whether the chunk being baked lies under the ground, where rock stands as walls and the floor is painted by place.
+    private bool _isUnderground;
 
     // Waterfall edges and shore spots found while baking the current chunk.
     private readonly List<WaterfallEdge> _waterfalls = new();
@@ -57,6 +63,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
         _shore = new ShoreBaker(_ground, _finder);
         _seams = new SeamBaker(_ground);
         _cliffs = new CliffBaker(this, _waterfalls);
+        _underground = new UndergroundBaker(_ground);
     }
 
     /// <summary>Gets the waterfall edges found by the last <see cref="Bake"/>.</summary>
@@ -96,6 +103,12 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
 
         int baseX = chunk.ChunkX * Chunk2D.Size;
         int baseY = chunk.ChunkY * Chunk2D.Size;
+        _isUnderground = UndergroundPlaces.IsUnderground(world.Generator);
+        if (_isUnderground)
+        {
+            _underground.Begin(chunk, world);
+        }
+
         _sky.Ask(chunk, world);
         _shore.Find(baseX, baseY, tileSize, art);
         _seams.Find(baseX, baseY, tileSize, art);
@@ -184,6 +197,14 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
             {
                 float tileWorldX = cMinX + (lx * tileSize);
                 ref readonly MapTile tile = ref chunk.GetTile(lx, ly);
+                if (_isUnderground && tile.Biome == BiomeKind.Cavern)
+                {
+                    int painted = builder.VertexCount;
+                    _underground.Bake(builder, lx, ly, (chunk.ChunkX * Chunk2D.Size) + lx, (chunk.ChunkY * Chunk2D.Size) + ly);
+                    builder.LiftToBand(painted, (int)_sky[lx, ly]);
+                    continue;
+                }
+
                 Vector3 nw = _ground.CornerGround(lx, ly, in tile, art);
                 Vector3 ne = _ground.CornerGround(lx + 1, ly, in tile, art);
                 Vector3 se = _ground.CornerGround(lx + 1, ly + 1, in tile, art);
@@ -259,23 +280,30 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
                 SkyReach reach = _sky[lx, ly];
                 int first = builder.VertexCount;
 
-                if (!tile.IsSolid && art is not null && art.TryGetBiome((byte)tile.Biome, out CompiledBiomeArt? biomeArt))
+                bool painted = _isUnderground && tile.Biome == BiomeKind.Cavern;
+                if (!painted && !tile.IsSolid && art is not null && art.TryGetBiome((byte)tile.Biome, out CompiledBiomeArt? biomeArt))
                 {
                     bool nearWater = _finder.IsNearWater(lx, ly, in tile);
                     BakeTileMicroDetails(builder, biomeArt, wtx, wty, tileWorldX, tileWorldY, tileSize);
                     TerrainSurface.BakeDecals(builder, biomeArt, wtx, wty, tileWorldX, tileWorldY, tileSize, nearWater);
                 }
 
-                if (tile.Biome == BiomeKind.Cavern && tile.IsSolid)
+                // 2.5D cliff faces and drop shadows, the contact shade at the foot of a cliff to the north, waterfall foam.
+                // Under the ground a wall paints its own foot and shade; only the ledges of a terrace are left to draw.
+                bool isRock = painted && tile.IsSolid;
+                bool underWall = painted && RockNeighbourhood.IsRock(in _ground.Tile(lx, ly - 1));
+                if (!isRock && !underWall)
                 {
-                    builder.AddRectangle(new RectangleF(tileWorldX, tileWorldY, tileSize, tileSize), new ColorRgba(8, 10, 15, 165));
+                    _cliffs.BakeFoot(builder, lx, ly, wtx, wty, tileWorldX, tileWorldY, in tile, tileSize, art);
                 }
 
-                // 2.5D cliff faces and drop shadows, the contact shade at the foot of a cliff to the north, waterfall foam.
-                _cliffs.BakeFoot(builder, lx, ly, wtx, wty, tileWorldX, tileWorldY, in tile, tileSize, art);
                 builder.LiftToBand(first, (int)reach);
                 first = builder.VertexCount;
-                _cliffs.BakeFaces(builder, lx, ly, wtx, wty, tileWorldX, tileWorldY, in tile, tileSize, art);
+                if (!isRock)
+                {
+                    _cliffs.BakeFaces(builder, lx, ly, wtx, wty, tileWorldX, tileWorldY, in tile, tileSize, art);
+                }
+
                 builder.LiftToBand(first, (int)SkyReachRule.Upright(reach));
                 first = builder.VertexCount;
                 _cliffs.BakeSplash(builder, lx, ly, wtx, wty, tileWorldX, tileWorldY, in tile, tileSize);

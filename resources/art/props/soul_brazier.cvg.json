@@ -13,7 +13,7 @@
     "offsetX": 0,
     "offsetY": -16,
     "radius": 96,
-    "color": "#2DD4BF",
+    "color": "$flameMid",
     "intensity": 0.84,
     "rareOnly": false
   },
@@ -22,17 +22,13 @@
       "iron": "#334155",
       "ironDark": "#0F172A",
       "stone": "#475569",
-      "flameOuter": "#0D9488",
-      "flameMid": "#2DD4BF",
-      "flameCore": "#CCFBF1"
+      "flameMid": "#2DD4BF"
     },
     {
       "iron": "#3B3355",
       "ironDark": "#140F2A",
       "stone": "#4C4469",
-      "flameOuter": "#7E22CE",
-      "flameMid": "#C084FC",
-      "flameCore": "#F3E8FF"
+      "flameMid": "#C084FC"
     }
   ],
   "groundShapes": [
@@ -93,45 +89,6 @@
       "rx": 2.5,
       "ry": 2.2,
       "color": "#CBD5E1"
-    },
-    {
-      "kind": "polygon",
-      "points": [
-        [-7, -9],
-        [7, -9],
-        [4, -20],
-        [0, -27],
-        [-4, -20]
-      ],
-      "color": "$flameOuter"
-    },
-    {
-      "kind": "polygon",
-      "points": [
-        [-4.5, -9],
-        [4.5, -9],
-        [2.5, -18],
-        [0, -23],
-        [-2.5, -18]
-      ],
-      "color": "$flameMid"
-    },
-    {
-      "kind": "ellipse",
-      "x": 0,
-      "y": -13.5,
-      "rx": 2.4,
-      "ry": 4.2,
-      "color": "$flameCore"
-    },
-    {
-      "kind": "ring",
-      "x": 0,
-      "y": -16,
-      "rx": 11.0,
-      "ry": 11.0,
-      "thickness": 1.0,
-      "color": "#2DD4BF3A"
     }
   ],
   "canopyShapes": [],

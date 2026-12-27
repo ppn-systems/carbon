@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
+using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Building;
@@ -83,6 +84,90 @@ internal sealed class BiomeParticleField
             if (!Sheds(current, shed.Kind))
             {
                 this.DrawShed(batch, in scene, shed, 1f - blend, lights, in roofs);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Draws the air of a place under the ground, inside the same number of quads: none of it fades with a land, and none
+    /// of it gives a light.
+    /// </summary>
+    public void DrawUnder(GeometryBatch batch, in ParticleScene scene, UndergroundPlace place, List<PointLight> lights)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        ArgumentNullException.ThrowIfNull(lights);
+        _quads = 0;
+        _lights = 0;
+        Roofs roofs = new(null, 0f, null);
+        foreach (ParticleShed shed in BiomeParticles.ShedUnder(place))
+        {
+            // Low holds a third of the air and none of the wisps.
+            if (shed.Kind == AmbientParticleKind.Wisp && scene.Quality == GraphicsQuality.Low)
+            {
+                continue;
+            }
+
+            float count = BiomeParticles.CountFor(shed.PerScreen, scene.Quality, scene.ReduceMotion);
+            if (shed.Kind == AmbientParticleKind.CaveDrip)
+            {
+                this.DrawDrips(batch, in scene, count);
+            }
+            else
+            {
+                this.DrawMotes(batch, in scene, shed.Kind, count, scene.Opacity, lights, in roofs);
+            }
+        }
+    }
+
+    // A drop falls forty units in a moment, leaves a ring that opens and is gone, and its place waits for the next.
+    private void DrawDrips(GeometryBatch batch, in ParticleScene scene, float count)
+    {
+        const float Fall = 40f;
+        const float FallShare = 0.16f;
+        const float RingShare = 0.14f;
+        float pixel = BiomeParticles.CellOf(WildPixels.Of(batch));
+        RectangleF view = scene.View;
+        float slots = BiomeParticles.SlotsPerSquare(count, view.Width * view.Height);
+        float pace = scene.ReduceMotion ? 0.5f : 1f;
+        Squares squares = Squares.Around(view);
+        for (int sy = squares.Top; sy <= squares.Bottom; sy++)
+        {
+            for (int sx = squares.Left; sx <= squares.Right; sx++)
+            {
+                for (int slot = 0; slot < slots; slot++)
+                {
+                    if (!BiomeParticles.IsTaken(AmbientParticleKind.CaveDrip, sx, sy, slot, slots))
+                    {
+                        continue;
+                    }
+
+                    (Vector2 landing, float part) = BiomeParticles.Drip(sx, sy, slot, scene.Time * pace);
+                    if (!Holds(in view, landing) || _quads + 5 > MaxQuads)
+                    {
+                        continue;
+                    }
+
+                    Vector2 foot = WildPixels.Snap(landing, pixel);
+                    ColorRgba color = BiomeParticles.DripColor;
+                    if (part < FallShare)
+                    {
+                        float fallen = part / FallShare;
+                        Vector2 at = WildPixels.Snap(foot - new Vector2(0f, Fall * (1f - (fallen * fallen))), pixel);
+                        WildPixels.Block(batch, at, 0, -1, 1, 2, color, pixel);
+                        _quads++;
+                    }
+                    else if (part < FallShare + RingShare)
+                    {
+                        float spread = (part - FallShare) / RingShare;
+                        int reach = 1 + (int)(spread * 2f);
+                        ColorRgba ring = color with { A = (byte)(color.A * (1f - spread)) };
+                        WildPixels.Block(batch, foot, -reach, 0, 1, 1, ring, pixel);
+                        WildPixels.Block(batch, foot, reach, 0, 1, 1, ring, pixel);
+                        WildPixels.Block(batch, foot, -reach + 1, -1, (reach * 2) - 1, 1, ring, pixel);
+                        WildPixels.Block(batch, foot, -reach + 1, 1, (reach * 2) - 1, 1, ring, pixel);
+                        _quads += 4;
+                    }
+                }
             }
         }
     }

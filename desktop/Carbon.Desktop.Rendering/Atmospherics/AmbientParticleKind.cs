@@ -31,4 +31,16 @@ public enum AmbientParticleKind : byte
 
     /// <summary>Pale pollen floating over meadows.</summary>
     Pollen = 8,
+
+    /// <summary>A drop from a cave roof: it falls and leaves a ring.</summary>
+    CaveDrip = 9,
+
+    /// <summary>Dust hanging in a crypt.</summary>
+    GraveDust = 10,
+
+    /// <summary>A pale wisp drifting in a crypt.</summary>
+    Wisp = 11,
+
+    /// <summary>Dust turning in the torch light of a tower floor.</summary>
+    TorchDust = 12,
 }
