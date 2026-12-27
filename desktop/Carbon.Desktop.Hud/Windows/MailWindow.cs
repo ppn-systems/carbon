@@ -147,42 +147,75 @@ public sealed class MailWindow : HudServerWindow<MailContents>
 
         if (this.View.Tab == MailTab.Inbox)
         {
-            for (int i = 0; i < contents.Letters.Count && i < MailLimits.PageSize; i++)
-            {
-                targets.Add(layout.Letter(i));
-            }
-
-            if (MailLabels.Opened(contents, this.View) is { } opened)
-            {
-                if (opened.Sender.Length > 0)
-                {
-                    targets.Add(layout.Reply);
-                }
-
-                targets.Add(MailLetterCard.Action(in layout, opened));
-            }
-
-            targets.Add(UiPager.PreviousRect(layout.Pager));
-            targets.Add(UiPager.NextRect(layout.Pager));
+            this.CollectInbox(targets, contents, in layout);
         }
         else
         {
-            targets.Add(layout.Recipient);
-            targets.Add(layout.Message);
-            for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
-            {
-                targets.Add(layout.Bag.SlotRect(i));
-            }
-
-            for (int i = 0; i < MailLimits.MaxItems; i++)
-            {
-                targets.Add(layout.Attached.SlotRect(i));
-            }
-
-            targets.Add(layout.Gold);
-            targets.Add(layout.Send);
+            this.CollectLetter(targets, world, in layout);
         }
 
         targets.Add(layout.Close);
+    }
+
+    // Only what is drawn and can be pressed: no button while a seal breaks, no pager for one page.
+    private void CollectInbox(HudFocusTargets targets, MailContents contents, in MailLayout layout)
+    {
+        for (int i = 0; i < contents.Letters.Count && i < MailLimits.PageSize; i++)
+        {
+            targets.Add(layout.Letter(i));
+        }
+
+        if (MailLabels.Opened(contents, this.View) is { } opened && !this.View.Moments.IsOpening(opened.Id))
+        {
+            if (opened.Sender.Length > 0)
+            {
+                targets.Add(layout.Reply);
+            }
+
+            targets.Add(MailLetterCard.Action(in layout, opened));
+        }
+
+        if (MailInboxPage.Pages(contents) > 1)
+        {
+            if (contents.Page > 0)
+            {
+                targets.Add(UiPager.PreviousRect(layout.Pager));
+            }
+
+            if (contents.Page < MailInboxPage.Pages(contents) - 1)
+            {
+                targets.Add(UiPager.NextRect(layout.Pager));
+            }
+        }
+    }
+
+    // No empty place of the bag or the parcel, and no Send without a recipient.
+    private void CollectLetter(HudFocusTargets targets, IWorldSession world, in MailLayout layout)
+    {
+        targets.Add(layout.Recipient);
+        targets.Add(layout.Message);
+        Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        world.CopyInventorySlots(bag);
+        for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
+        {
+            if (!bag[i].IsEmpty && !bag[i].IsPerishable)
+            {
+                targets.Add(layout.Bag.SlotRect(i));
+            }
+        }
+
+        for (int i = 0; i < MailLimits.MaxItems; i++)
+        {
+            if (this.View.Attached[i] >= 0)
+            {
+                targets.Add(layout.Attached.SlotRect(i));
+            }
+        }
+
+        targets.Add(layout.Gold);
+        if (MailWritePage.HasRecipient(this.View))
+        {
+            targets.Add(layout.Send);
+        }
     }
 }
