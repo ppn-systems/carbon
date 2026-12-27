@@ -135,7 +135,7 @@ public sealed class AuthoritativeWorld
         {
             lock (_gate)
             {
-                return _parts.PropRegrowth.Rules;
+                return _parts.Tables.PropRegrowth;
             }
         }
     }
@@ -806,8 +806,8 @@ public sealed class AuthoritativeWorld
                 _parts.Clock.WindTo((ulong)SimulationTicks.Nearest(seconds, this.TickRate));
             }
 
-            int staged = (overrides.UseTreeStages ? _parts.PropRegrowth.StageTreesAroundLocked(spawnX, spawnY) : 0) +
-                (overrides.UsePlantedGrove ? _parts.PropRegrowth.PlantGroveLocked(spawnX, spawnY) : 0);
+            int staged = (overrides.UseTreeStages ? _parts.PropScenes.StageTreesAroundLocked(spawnX, spawnY) : 0) +
+                (overrides.UsePlantedGrove ? _parts.PropScenes.PlantGroveLocked(spawnX, spawnY) : 0);
             if (overrides.UseFurnace)
             {
                 this.PlaceDebugFurnaceLocked(spawnX, spawnY);

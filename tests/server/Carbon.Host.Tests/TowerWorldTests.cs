@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Economy.Vault;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.Social;
-using Carbon.Application.World.Storage;
 using Carbon.Contracts.Social;
 using Carbon.Economy.Currency;
 using System;
@@ -566,7 +566,7 @@ public sealed class TowerWorldTests
         await f.Store.SaveHighestFloorAsync(hero.Record.Id, 5);
         f.State(hero).Wallet.TryCredit(CurrencyKind.Gold, 100L, CurrencyReason.Tower, 0UL).IsOk.Should().BeTrue();
         Vector2 atKeeper = f.Position(hero);
-        (int x, int y) = GuildVaultWorldService.ChestTile;
+        (int x, int y) = GuildVaultSite.Tile;
         f.MoveInTown(hero, new Vector2((x + 0.5f) * f.Town.TileSize, (y + 1.5f) * f.Town.TileSize));
         GuildVaultTicket ticket = new()
         {

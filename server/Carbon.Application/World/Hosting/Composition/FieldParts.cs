@@ -1,10 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Commands;
 using Carbon.Application.World.Farming;
 using Carbon.Application.World.FastTravel;
-using Carbon.Application.World.Persistence;
-using Carbon.Application.World.Storage;
 using Carbon.Contracts.Common;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
@@ -60,11 +57,8 @@ internal sealed class FieldParts
             this.PlotGate = (ownerId, _, _, _) => noFarmland.Refuse(ownerId);
         }
 
-        HeldCharacterSettlement settlement = this.Settlement = new(
-            built.Ground.Players, built.Ground.Simulation, built.Character.SaveHolds, built.Character.SaveQueue, built.Character.Records, built.Character.Exchanges, built.Ground.CharacterWrites, built.Ground.BagReplicator, built.Creature.GroundLoot, built.Ground.Tables,
-            s => built.Character.Changes.MarkDirty(s, inventoryChanged: true), built.Ground.Clock,
-            this.Fields?.Pace is { } harvests ? harvests.SaveBeforeHoldAsync : static _ => Task.CompletedTask,
-            built.Character.LateSaves);
+        this.Handovers = new HandoverParts(
+            built, this.Fields?.Pace is { } harvests ? harvests.SaveBeforeHoldAsync : static _ => Task.CompletedTask);
         this.TravelWeariness = new FastTravel.TravelWeariness(built.Gate, built.Ground.Players, built.Character.StatusEffects, built.Dependencies.TickRate);
         this.Travel = new FastTravel.TravelRules(built.Character.SaveHolds, built.Ground.Clock, built.Dependencies.TickRate, built.Ground.Traits.IsWar, this.TravelWeariness);
         this.StationAccess = new FastTravel.StationAccess(built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.TileSize);
@@ -79,7 +73,7 @@ internal sealed class FieldParts
         this.JourneyDepartures = new FastTravel.JourneyDepartures(
             built.Gate,
             new FastTravel.ScrollFare(built.Ground.Tables, built.Ground.BagReplicator, built.Character.Changes),
-            departure => this.Settlement.Deliver(departure.CharacterId, departure.Scroll!.Value, bagSlot: -1, gold: 0L, default),
+            departure => this.Handovers.Delivery.Deliver(departure.CharacterId, departure.Scroll!.Value, bagSlot: -1, gold: 0L, default),
             news,
             built.Ground.Logger);
         this.Journeys = new FastTravel.JourneyPreparations(
@@ -92,32 +86,7 @@ internal sealed class FieldParts
             string.Equals(built.Dependencies.GeneratorKind, WorldGeneratorFactory.SkyhavenKind, StringComparison.OrdinalIgnoreCase)
                 ? HandCraftedMapCatalog.Skyhaven.BalloonDockTile
                 : null);
-        this.Auction = new Auction.AuctionWorldService(
-            built.Ground.LivingPlayers, built.Character.SaveQueue, settlement, built.Ground.BagReplicator, built.Ground.Tables, built.Ground.NpcReach.IsNearAuctioneer,
-            built.Character.Needs, s => built.Character.Changes.MarkDirty(s, inventoryChanged: true), built.Character.BagLocks.IsBagLocked, built.Ground.Clock);
-        this.Mail = new Mail.MailWorldService(
-            built.Ground.Players, built.Ground.Simulation, built.Character.SaveQueue, settlement, built.Ground.BagReplicator, built.Ground.Tables, built.Ground.ChunkWorld,
-            built.Character.Needs, s => built.Character.Changes.MarkDirty(s, inventoryChanged: true), built.Character.BagLocks.IsBagLocked, built.Ground.Clock);
-        this.GuildVault = new GuildVaultWorldService(
-            built.Dependencies.WorldId,
-            built.Ground.Players,
-            built.Ground.LivingPlayers,
-            built.Ground.ChunkWorld,
-            built.Dependencies.TileSize,
-            built.Character.SaveQueue,
-            built.Character.SaveHolds,
-            settlement, built.Ground.BagReplicator,
-            built.Ground.Tables,
-            s => built.Character.Changes.MarkDirty(s, inventoryChanged: true),
-            built.Character.BagLocks.IsBagLocked,
-            built.Ground.Clock)
-        {
-            Opened = connectionId => built.Hand.Acts.TellOpening(
-                WorldCommandKind.GuildVaultOpen, connectionId, GuildVaultWorldService.ChestTile.X, GuildVaultWorldService.ChestTile.Y),
-        };
     }
-
-    internal Auction.AuctionWorldService Auction { get; }
 
     internal JourneyDepartures JourneyDepartures { get; }
 
@@ -139,14 +108,10 @@ internal sealed class FieldParts
 
     internal FarmFields? Fields { get; }
 
-    internal GuildVaultWorldService GuildVault { get; }
-
-    internal Mail.MailWorldService Mail { get; }
-
     /// <summary>Gets who says whether a new plot or sprinkler may be built (ADR-103 D1).</summary>
     internal Func<ulong, StructureKind, int, int, BuildOutcomeCode> PlotGate { get; }
 
-    internal HeldCharacterSettlement Settlement { get; }
+    internal HandoverParts Handovers { get; }
 
     internal TravelRules Travel { get; }
 }

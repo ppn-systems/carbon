@@ -30,7 +30,7 @@ internal sealed class ConflictParts
             built.Character.Changes);
 
         Combat.KillClaims claims = new(
-            built.Environment.BossFight, built.Environment.BossEnd, built.Treasure.TreasureGuards, built.Treasure.Crypts, built.Arena.Rift.Effects,
+            built.Environment.BossFight, built.Environment.BossEnd, built.Treasure.TreasureGuards, built.Treasure.CryptRefill, built.Arena.Rift.Effects,
             built.Ground.Traits.IsArena);
         Combat.KillSpoils spoils = new(built.Treasure.MapSources, built.Settlement.TokenDrop);
         Combat.KillPower killPower = new(

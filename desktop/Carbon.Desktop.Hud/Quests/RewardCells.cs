@@ -58,12 +58,13 @@ internal sealed class RewardCells
         }
     }
 
-    public void DrawGeometry(in HudWindowFrame f)
+    public void DrawGeometry(in HudWindowFrame f, ThingSwell? swell = null)
     {
         for (int i = 0; i < this.Count; i++)
         {
             RectangleF cell = this.CellRect(i);
-            ItemCell.DrawIcon(f.Geometry, f.Art, in cell, this.State(in f, i), f.AnimTime, f.Quality);
+            float scale = swell is { } moment ? moment.ScaleOf(i, f.AnimTime) : 1f;
+            ItemCell.DrawIcon(f.Geometry, f.Art, in cell, this.State(in f, i), f.AnimTime, f.Quality, scale);
         }
     }
 

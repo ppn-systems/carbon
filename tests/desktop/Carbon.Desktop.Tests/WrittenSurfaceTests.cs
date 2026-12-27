@@ -131,7 +131,12 @@ public sealed class WrittenSurfaceTests : IDisposable
         _world.Bounties.Board.Returns(new BountyBoardView(1, [contract]));
         BountyBoardModalWidget board = new();
 
-        board.Render(_sprites, _geometry, _skin, _font, Matrix4x4.Identity, _world, Width, Height, null);
+        HudWindowFrame frame = new(
+            _world, null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, default, 0f, 1f);
+        BountyBoardView view = _world.Bounties.Board;
+        BountyPage page = BountyPage.Of(in view, new BountyChoice(), new BountyHandIn());
+
+        board.Render(in frame, in page, default, paidSince: 0f, pointerDown: false);
 
         written.Written.Should().Contain(expected);
     }

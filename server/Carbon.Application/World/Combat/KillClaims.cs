@@ -25,7 +25,7 @@ internal sealed class KillClaims(
     WorldBossFight boss,
     WorldBossEnd bossEnd,
     TreasureGuards guards,
-    CavernCryptCoordinator crypts,
+    CryptRefill crypts,
     RiftModifierEffects? rift,
     bool isArena)
 {

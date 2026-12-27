@@ -1,11 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Items.Containers;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Items;
-using Carbon.Items.Containers;
 using Carbon.Abstractions.World;
 
 namespace Carbon.Abstractions.Mail;
@@ -49,21 +48,15 @@ public sealed class MailTicket : IPreparedTicket<MailTicket>
     /// <summary>Gets or sets the actor's name.</summary>
     public string CharacterName { get; set; } = string.Empty;
 
-    /// <summary>Gets or sets the stacks that move, in the order of <see cref="Lines"/> for a send.</summary>
-    public ItemSlot[] Moved { get; set; } = [];
-
-    /// <summary>Gets or sets the character as it must be saved with the step.</summary>
-    public CharacterRecord? Character { get; set; }
-
-    /// <summary>Gets or sets the older saves of this character that must finish before the commit.</summary>
-    public Task PriorWrites { get; set; } = Task.CompletedTask;
+    /// <summary>Gets or sets the stacks a send takes into its letter, in the order of <see cref="Lines"/>.</summary>
+    public ItemSlot[] Attached { get; set; } = [];
 
     /// <summary>Gets or sets the save the world needs before it can prepare this request; nothing is held meanwhile.</summary>
     public Task? SaveFirst { get; set; }
 
-    /// <summary>Gets or sets whether the character's saves are held for this step.</summary>
-    public bool Held { get; set; }
-
     /// <summary>Gets or sets the world that prepared the step.</summary>
     public IPreparedStepWorld<MailTicket>? Origin { get; set; }
+
+    /// <inheritdoc/>
+    public HeldStep? Held { get; set; }
 }

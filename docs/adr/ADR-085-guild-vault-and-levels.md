@@ -4,6 +4,7 @@
 - **Status**: Accepted
 - **Amends**: [ADR-060](ADR-060-friends-guilds.md), [ADR-066](ADR-066-social-hub-guild-directory-and-presence-metadata.md)
 - **Scope**: `contracts/Carbon.Contracts.Social/`, `engine/Carbon.Economy/`, `server/`, `desktop/`, `resources/config/economy.json`, `resources/localization/`
+- **Amended**: 2026-12-26, [ADR-182](ADR-182-goods-change-hands-in-one-way.md): D5 is kept by one way through the world for all three.
 
 ## Context
 

@@ -25,6 +25,11 @@ internal sealed class TranscriptSink : TestSinks
 
     public string Text => _text.ToString();
 
+    public int Length => _text.Length;
+
+    /// <summary>Gets what was written since the transcript was <paramref name="from"/> characters long.</summary>
+    public string TextFrom(int from) => _text.ToString(from, _text.Length - from);
+
     /// <summary>Adds a line that is not a message: a reply, a store write or a step of the script.</summary>
     public void Note(string label, params object?[] values) => this.Record(label, values);
 

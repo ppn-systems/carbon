@@ -66,7 +66,7 @@ internal sealed class MailboxRequests(MailRequestGate gate, MailStep step, IMail
                 Counterparty = mail.SenderId,
             };
             MailResultCode result = await step.RunAsync(
-                ticket, (operationId, now) => store.ClaimAsync(new MailClaimCommit(operationId, ticket.Character!, mailId, now))).ConfigureAwait(false);
+                ticket, (operationId, now) => store.ClaimAsync(new MailClaimCommit(operationId, ticket.Held!.Record, mailId, now))).ConfigureAwait(false);
             if (result == MailResultCode.Ok)
             {
                 MailLog.Claimed(logger, ticket.CharacterId, mailId, mail.Items.Length, mail.Gold);
