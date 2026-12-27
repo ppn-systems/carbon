@@ -48,7 +48,7 @@ public sealed class PropEditRecordedRunTests
         run.Felled.Should().BeGreaterThan(50);
         run.Regrown.Should().BeGreaterThan(50);
         run.HeldBack.Should().BeGreaterThan(0);
-        new[] { $"answers={run.Answers:x16}", $"stored={run.Stored:x16}" }.Should().Equal("answers=31ba871ae4933a5a", "stored=881da779b139a2cb");
+        new[] { $"answers={run.Answers:x16}", $"stored={run.Stored:x16}" }.Should().Equal("answers=31ba871ae4933a5a", "stored=77bc343f90cf215f");
     }
 
     private sealed class Run

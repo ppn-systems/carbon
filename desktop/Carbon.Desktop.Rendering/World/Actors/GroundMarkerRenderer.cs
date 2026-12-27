@@ -68,9 +68,10 @@ internal sealed class GroundMarkerRenderer
     /// <summary>
     /// A villager shows nothing until the player is within reach to talk; then the near half of a ring fades in.
     /// </summary>
-    public void DrawVillager(GeometryBatch batch, ulong networkId, in ActorFooting footing, Vector2 position, Vector2 playerPos, float dt)
+    public void DrawVillager(
+        GeometryBatch batch, ulong networkId, in ActorFooting footing, Vector2 position, Vector2 playerPos, HandRule hand, float dt)
     {
-        bool near = Vector2.DistanceSquared(position, playerPos) <= InteractionReach.TalkPx * InteractionReach.TalkPx;
+        bool near = hand.ReachesPoint(playerPos, position, InteractionReach.TalkPx);
         int slot = Array.IndexOf(_villagers, networkId);
         if (slot < 0)
         {

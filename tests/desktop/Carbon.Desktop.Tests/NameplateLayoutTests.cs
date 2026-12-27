@@ -1,5 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Progression.Actors;
+using Carbon.Maps.Streaming;
+using Carbon.Maps.Building.Structures;
 using Carbon.Desktop.Tests.Fakes;
 using System;
 using System.Collections.Generic;
@@ -41,6 +44,31 @@ public sealed class NameplateLayoutTests
 
         plates.Should().HaveCount(2).And.OnlyContain(p => p.Shows.Level);
         far.Should().Contain(p => p.Id == 3UL, "a villager under the pointer is named beyond its usual radius");
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void Layout_ASmithBehindAWall_OffersNoForge(bool wall, bool offers)
+    {
+        ChunkWorld2D ground = FlatGround.Plain(reach: 8);
+        if (wall)
+        {
+            ground.Buildings.ForcePlaceStructure(1, 0, StructureKind.StoneWall);
+        }
+
+        RemoteEntityView smith = new(3UL, EntityKind.Npc, "Smith", new Vector2(80f, 16f), Vector2.Zero, 7f, 10f, 10f);
+        using BitmapFont font = Bake(1f);
+        using GameFontSet fonts = new(font);
+
+        NameplatePlate plate = Layout([smith], 3UL, null, fonts, world =>
+        {
+            world.ChunkWorld.Returns(ground);
+            world.LocalPlayerInterpolatedPosition.Returns(new Vector2(16f, 16f));
+            world.GetNpcCapabilities(Arg.Any<ushort>()).Returns(NpcCapabilities.ForgeArtisan);
+        }).Single();
+
+        (plate.Title!.Realm == GameText.Format("hud.nameplate.forge")).Should().Be(offers);
     }
 
     [Fact]
@@ -88,11 +116,13 @@ public sealed class NameplateLayoutTests
     private static RemoteEntityView Monster(ulong id, Vector2 position, MonsterRank rank) =>
         new(id, EntityKind.Monster, "Gnoll Warchief", position, Vector2.Zero, 7f, 10f, 10f, Rank: rank, Level: 4);
 
-    private static IReadOnlyList<NameplatePlate> Layout(RemoteEntityView[] actors, ulong locked, Vector2? pointer, GameFontSet fonts)
+    private static IReadOnlyList<NameplatePlate> Layout(
+        RemoteEntityView[] actors, ulong locked, Vector2? pointer, GameFontSet fonts, Action<IWorldReadModel>? more = null)
     {
         IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         world.RemoteEntities.Returns(actors);
         world.LockedTargetNetworkId.Returns(locked);
+        more?.Invoke(world);
         CombatFeedbackTracker feedback = new();
         feedback.Update(world, world, 0.016f, 0f, pointer);
         CameraRig2D camera = new(new Camera2D(1280, 720), false);

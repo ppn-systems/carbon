@@ -49,16 +49,16 @@ internal sealed class NpcReach
         _simulation.Entities.HasTransform(player) && _simulation.Entities.HasTransform(body) &&
         this.IsWithinReach(_simulation.Entities.GetTransform(player).Position, body);
 
-    /// <summary>Gets whether an NPC with any of the capabilities stands within the squared radius.</summary>
-    public bool HasCapableNpcNear(Vector2 worldPos, float radiusSq, NpcCapabilities requiredCapabilities)
+    /// <summary>Gets whether a hand at the position reaches, within the radius, an NPC with any of the capabilities.</summary>
+    public bool HasCapableNpcNear(Vector2 worldPos, float radius, NpcCapabilities requiredCapabilities)
     {
-        if (radiusSq < 0f)
+        if (radius < 0f)
         {
             return false;
         }
 
         Span<Entity> nearby = stackalloc Entity[32];
-        _simulation.Overlaps.Circle(worldPos, MathF.Sqrt(radiusSq), nearby, out int count, _npcLayer);
+        _simulation.Overlaps.Circle(worldPos, radius, nearby, out int count, _npcLayer);
         if (count < nearby.Length)
         {
             for (int i = 0; i < count; i++)
@@ -77,7 +77,7 @@ internal sealed class NpcReach
                     continue;
                 }
 
-                if (_hand.ReachesPoint(worldPos, _simulation.Entities.GetTransform(npcEntity).Position, MathF.Sqrt(radiusSq)))
+                if (_hand.ReachesPoint(worldPos, _simulation.Entities.GetTransform(npcEntity).Position, radius))
                 {
                     return true;
                 }
@@ -101,7 +101,7 @@ internal sealed class NpcReach
 
             if (_simulation.TryGetEntityByNetworkId(kv.Key, out Entity npcEntity) &&
                 _simulation.Entities.HasTransform(npcEntity) &&
-                _hand.ReachesPoint(worldPos, _simulation.Entities.GetTransform(npcEntity).Position, MathF.Sqrt(radiusSq)))
+                _hand.ReachesPoint(worldPos, _simulation.Entities.GetTransform(npcEntity).Position, radius))
             {
                 return true;
             }

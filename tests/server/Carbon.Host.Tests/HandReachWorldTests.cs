@@ -65,6 +65,7 @@ public sealed class HandReachWorldTests
         Plot,
         Door,
         Drop,
+        Arrival,
     }
 
     public static TheoryData<Use, Between> Cases()
@@ -201,6 +202,9 @@ public sealed class HandReachWorldTests
                     _ = _world.EnqueuePickupLoot(Conn, loot);
                     this.Step(3);
                     return _world.LyingLoot.Count == 0;
+                case Use.Arrival:
+                    // The bed or waystone is where the hero stands here: may the traveller be put two tiles from it?
+                    return new Carbon.Application.World.FastTravel.ArrivalSpot(_world.Chunks, Tile).TryStandOn(_x, _y, thing, _y, out _);
                 default:
                     throw new ArgumentOutOfRangeException(nameof(use), use, null);
             }

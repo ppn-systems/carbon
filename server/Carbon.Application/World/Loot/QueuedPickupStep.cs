@@ -14,8 +14,6 @@ namespace Carbon.Application.World.Loot;
 internal sealed class QueuedPickupStep(
     GroundLootPickupService lootPickup, PlayerActs acts, WorldSimulation simulation, Lock gate, PlayerRegistry players)
 {
-    private const float ReachSquared = InteractionReach.PickupPx * InteractionReach.PickupPx;
-
     /// <summary>Keeps what a living player wants to pick up until the next tick.</summary>
     public OpStatus Wish(ulong connectionId, ulong lootNetworkId)
     {
@@ -42,7 +40,7 @@ internal sealed class QueuedPickupStep(
         if (state.Bout is null)
         {
             ushort held = acts.HeldItem(state.Session.ConnectionId);
-            if (lootPickup.TryPickup(state, state.PendingPickupLootId, ReachSquared))
+            if (lootPickup.TryPickup(state, state.PendingPickupLootId, InteractionReach.PickupPx))
             {
                 acts.Tell(state, PlayerAct.Pluck, simulation.Entities.GetTransform(state.Entity).Position, held);
             }
