@@ -91,7 +91,7 @@ public sealed class IdentityOpcodeReplyTests
 
         await session.LogoutAsync().ConfigureAwait(true);
 
-        session.Took().Should().Equal("unpair", "leave-world", "group- authenticated", "MutationResult Ok 0x0106");
+        session.Took().Should().Equal("unpair", "leave-world", "group- authenticated", "MutationResult Ok 0x2004");
         session.SignedIn.Should().BeFalse();
         session.Level.Should().Be(PermissionLevel.NONE);
     });
@@ -102,20 +102,20 @@ public sealed class IdentityOpcodeReplyTests
         await session.ListAsync().ConfigureAwait(true);
         session.Took().Should().Equal("CharacterSummary end ''");
         await session.CreateAsync("hero").ConfigureAwait(true);
-        session.Took().Should().Equal("MutationResult Forbidden 0x0104");
+        session.Took().Should().Equal("MutationResult Forbidden 0x2082");
         await session.SelectAsync(Guid.NewGuid()).ConfigureAwait(true);
         session.Took().Should().Equal("CharacterEnterWorld Forbidden");
 
         await session.RegisterAsync(Name, Password).ConfigureAwait(true);
         _ = session.Took();
         await session.CreateAsync("!").ConfigureAwait(true);
-        session.Took().Should().Equal("MutationResult Invalid 0x0104");
+        session.Took().Should().Equal("MutationResult Invalid 0x2082");
         await session.CreateAsync("hero", raceId: 999).ConfigureAwait(true);
-        session.Took().Should().Equal("MutationResult Invalid 0x0104");
+        session.Took().Should().Equal("MutationResult Invalid 0x2082");
         await session.CreateAsync("hero").ConfigureAwait(true);
-        session.Took().Should().Equal("MutationResult Ok 0x0104");
+        session.Took().Should().Equal("MutationResult Ok 0x2082");
         await session.CreateAsync("second").ConfigureAwait(true);
-        session.Took().Should().Equal("MutationResult Forbidden 0x0104");
+        session.Took().Should().Equal("MutationResult Forbidden 0x2082");
 
         await session.ListAsync().ConfigureAwait(true);
         session.Took().Should().Equal("CharacterSummary 'hero'", "CharacterSummary end ''");
@@ -141,7 +141,7 @@ public sealed class IdentityOpcodeReplyTests
         session.Took().Should().Equal("leave-world", "group+ authenticated", "AuthResult Ok account", "ConfigManifest", "ModAssetManifest");
 
         await session.RevokeAsync(session.Token).ConfigureAwait(true);
-        session.Took().Should().Equal("MutationResult Ok 0x0109");
+        session.Took().Should().Equal("MutationResult Ok 0x2024");
         await session.TokenSignInAsync(session.Token).ConfigureAwait(true);
         session.Took().Should().Equal("AuthResult InvalidCredentials none");
     });
