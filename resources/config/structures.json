@@ -951,6 +951,29 @@
       "moveSpeed": 1.0
     },
     {
+      "id": "miner_cache",
+      "type": "MinerCache",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Impassable",
+      "buildable": false,
+      "cost": [
+        {
+          "item": "wood_log",
+          "qty": 8
+        }
+      ],
+      "work": 200,
+      "hitPoints": 10000,
+      "toolTier": 99,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
       "id": "rug_small",
       "cosiness": 2,
       "type": "RugSmall",

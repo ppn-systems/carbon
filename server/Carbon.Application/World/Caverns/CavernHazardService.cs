@@ -2,15 +2,16 @@
 
 using System;
 using System.Numerics;
-using Carbon.Application.World.StatusEffects;
+using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Application.World.Caverns;
 
 /// <summary>
-/// Zero-allocation evaluator for subterranean floor hazards (<see cref="MapPropKind.FloorSpikeTrap"/> and
-/// <see cref="MapPropKind.ToxicSporeVent"/>) with a per-player 30-tick cooldown (ADR-077).
+/// Zero-allocation evaluator for the floor traps of the mines, with a per-player 30-tick cooldown (ADR-077). What a trap
+/// does comes from <see cref="MineCatalog"/>; its damage is a share of the victim's full health that grows with the tier
+/// (ADR-194 D6).
 /// </summary>
 internal static class CavernHazardService
 {
@@ -18,63 +19,36 @@ internal static class CavernHazardService
     public const long CooldownTicks = 30;
 
     /// <summary>
-    /// Checks whether <paramref name="worldPosition"/> overlaps an intact floor trap in <paramref name="world"/>
-    /// and advances <paramref name="nextTrapTriggerTick"/> when triggered.
+    /// Checks whether <paramref name="worldPosition"/> overlaps an intact floor trap in <paramref name="world"/> and
+    /// advances <paramref name="nextTrapTriggerTick"/> when triggered.
     /// </summary>
-    public static CavernHazardKind TryTriggerAtPlayerPosition(
+    public static CavernHazardEffect TryTriggerEffectAtPlayerPosition(
         ChunkWorld2D world,
+        MineCatalog mines,
         Vector2 worldPosition,
+        float maxHealth,
+        int tier,
         long currentTick,
         ref long nextTrapTriggerTick)
     {
         ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(mines);
 
         if (currentTick < nextTrapTriggerTick)
         {
-            return CavernHazardKind.None;
+            return default;
         }
 
         int tileX = (int)MathF.Floor(worldPosition.X / world.TileSize);
         int tileY = (int)MathF.Floor(worldPosition.Y / world.TileSize);
-        if (!world.Props.TryPeekPropAt(tileX, tileY, out MapProp prop) || prop.Destructibility.IsDestroyed)
+        if (!world.Props.TryPeekPropAt(tileX, tileY, out MapProp prop) || prop.Destructibility.IsDestroyed ||
+            !mines.TryGetTrap(prop.Type, out MineTrap trap))
         {
-            return CavernHazardKind.None;
+            return default;
         }
 
-        CavernHazardKind hazard = CavernHazardKind.None;
-        if (prop.Type == MapPropKind.FloorSpikeTrap)
-        {
-            hazard = CavernHazardKind.FloorSpikeTrap;
-        }
-        else if (prop.Type == MapPropKind.ToxicSporeVent)
-        {
-            hazard = CavernHazardKind.ToxicSporeVent;
-        }
-
-        if (hazard != CavernHazardKind.None)
-        {
-            nextTrapTriggerTick = currentTick + CooldownTicks;
-        }
-
-        return hazard;
-    }
-
-    /// <summary>
-    /// Evaluates whether <paramref name="worldPosition"/> triggers a floor hazard and returns its damage and status
-    /// effect payload.
-    /// </summary>
-    public static CavernHazardEffect TryTriggerEffectAtPlayerPosition(
-        ChunkWorld2D world,
-        Vector2 worldPosition,
-        long currentTick,
-        ref long nextTrapTriggerTick)
-    {
-        CavernHazardKind kind = TryTriggerAtPlayerPosition(world, worldPosition, currentTick, ref nextTrapTriggerTick);
-        return kind switch
-        {
-            CavernHazardKind.FloorSpikeTrap => new CavernHazardEffect(kind, 18f, StatusEffectKeys.Bleeding, 5f, 1),
-            CavernHazardKind.ToxicSporeVent => new CavernHazardEffect(kind, 12f, StatusEffectKeys.Poisoned, 7f, 1),
-            CavernHazardKind.None or _ => default,
-        };
+        nextTrapTriggerTick = currentTick + CooldownTicks;
+        return new CavernHazardEffect(
+            trap.Prop, maxHealth * mines.TrapDamageShare(tier) * trap.Damage, trap.Status, trap.Seconds, 1);
     }
 }

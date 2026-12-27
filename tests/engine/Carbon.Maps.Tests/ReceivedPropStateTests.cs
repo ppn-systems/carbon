@@ -33,7 +33,7 @@ public sealed class ReceivedPropStateTests
         ChunkDelta server = new(0, 0);
         for (int i = 0; i < s_destructible.Length; i++)
         {
-            server.Props.SetPropState(i, 0, MapProp.BaselineDestructibility(s_destructible[i]).ApplyDamage(damage), 0UL, default);
+            server.Props.SetPropState(i % Chunk2D.Size, i / Chunk2D.Size, MapProp.BaselineDestructibility(s_destructible[i]).ApplyDamage(damage), 0UL, default);
         }
 
         Chunk2D client = SeededChunk();
@@ -42,7 +42,7 @@ public sealed class ReceivedPropStateTests
         for (int i = 0; i < s_destructible.Length; i++)
         {
             PropDestructibility seed = MapProp.BaselineDestructibility(s_destructible[i]);
-            PropDestructibility seen = client.Props[client.Props.FindIndexAt(i, 0)].Destructibility;
+            PropDestructibility seen = client.Props[client.Props.FindIndexAt(i % Chunk2D.Size, i / Chunk2D.Size)].Destructibility;
             seen.Should().Be(seed.ApplyDamage(damage), $"{s_destructible[i]} is what the seed made, with what the server left of it");
         }
     }
@@ -52,12 +52,12 @@ public sealed class ReceivedPropStateTests
     {
         ChunkDelta server = new(0, 0);
         int oak = Array.IndexOf(s_destructible, MapPropKind.OakTree);
-        server.Props.SetPropState(oak, 0, PropDestructibility.Create(40f, 0), 0UL, new TreeGrowth(TreeGrowthStage.Stump, MapPropKind.OakTree));
+        server.Props.SetPropState(oak % Chunk2D.Size, oak / Chunk2D.Size, PropDestructibility.Create(40f, 0), 0UL, new TreeGrowth(TreeGrowthStage.Stump, MapPropKind.OakTree));
 
         Chunk2D client = SeededChunk();
         Receive(server).ApplyTo(client, TileSize);
 
-        MapProp stump = client.Props[client.Props.FindIndexAt(oak, 0)];
+        MapProp stump = client.Props[client.Props.FindIndexAt(oak % Chunk2D.Size, oak / Chunk2D.Size)];
         stump.GrowthStage.Should().Be(TreeGrowthStage.Stump);
         stump.Destructibility.Should().Be(PropDestructibility.Create(40f, 0));
     }
@@ -69,7 +69,7 @@ public sealed class ReceivedPropStateTests
         {
             MapPropKind kind = s_destructible[i];
             chunk.Props.Add(MapProp.Create(
-                kind, MapProp.CategoryOf(kind), MapProp.BaselineDestructibility(kind), i, 0, i * TileSize, 0f, 8f, 8f, 0f, 0f, true, 0U, 0U));
+                kind, MapProp.CategoryOf(kind), MapProp.BaselineDestructibility(kind), i % Chunk2D.Size, i / Chunk2D.Size, i * TileSize, 0f, 8f, 8f, 0f, 0f, true, 0U, 0U));
         }
 
         return chunk;

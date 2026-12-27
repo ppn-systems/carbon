@@ -6,6 +6,7 @@ using System.Threading;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Caverns;
+using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
 
@@ -113,6 +114,10 @@ public sealed class CavernWorldGenerator : IWorldGenerator, ICavernPocketSites
     }
 
     /// <inheritdoc/>
+    public ReadOnlySpan<(int TileX, int TileY)> MinerCachesOf(int cellX, int cellY) =>
+        this.TryGetPocket(cellX, cellY) is { } pocket ? pocket.MinerCaches : default;
+
+    /// <inheritdoc/>
     public void PrewarmHydrology(int worldTileX, int worldTileY, int radiusTiles, ulong stream = 0) =>
         _ownedSurface?.PrewarmHydrology(worldTileX, worldTileY, radiusTiles, stream);
 
@@ -217,7 +222,7 @@ public sealed class CavernWorldGenerator : IWorldGenerator, ICavernPocketSites
             }
 
             this.TrimQueueLocked();
-            CavernPocketPlan built = CavernPocketPlan.Build(this.Seed, in site, this.Settings.TileSize);
+            CavernPocketPlan built = CavernPocketPlan.Build(this.Seed, in site, this.Settings.TileSize, MineCatalog.Shipped);
             if (_pockets.TryAdd(key, built))
             {
                 _ = Interlocked.Increment(ref _pocketCount);

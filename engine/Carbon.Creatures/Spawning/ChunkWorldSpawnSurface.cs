@@ -4,6 +4,8 @@ using System;
 using System.Numerics;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Caverns;
+using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
@@ -52,6 +54,20 @@ public sealed class ChunkWorldSpawnSurface : ISpawnSurface
         return tile.IsDryGround &&
                !_world.Props.HasSolidPropAt(tx, ty) &&
                !this.IsBlockedByLandmark(tx, ty);
+    }
+
+    /// <inheritdoc/>
+    public MineKind MineAt(Vector2 worldPosition)
+    {
+        if (_world.Generator.Caves is not { } caves)
+        {
+            return MineKind.Stone;
+        }
+
+        (int cellX, int cellY) = CaveEntranceResolver.CellOfTile(
+            (int)MathF.Floor(worldPosition.X / _world.TileSize), (int)MathF.Floor(worldPosition.Y / _world.TileSize));
+        CaveEntranceSite site = caves.GetCell(cellX, cellY);
+        return site.Exists ? MineCatalog.Shipped.KindOf(site.SurfaceBiome) : MineKind.Stone;
     }
 
     /// <inheritdoc/>

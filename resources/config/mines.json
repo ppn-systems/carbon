@@ -1,0 +1,189 @@
+{
+  "version": 1,
+  "trapDamageFirstLand": 0.08,
+  "trapDamageLastLand": 0.16,
+  "trapDensityLastLand": 1.8,
+  "favourFactor": 1.5,
+  "bands": [
+    {
+      "minTier": 0,
+      "ores": {
+        "CoalDeposit": 30,
+        "CopperVein": 28,
+        "IronVein": 20,
+        "CrystalCluster": 8,
+        "Boulder": 14
+      }
+    },
+    {
+      "minTier": 1,
+      "ores": {
+        "IronVein": 26,
+        "CoalDeposit": 20,
+        "SilverVein": 16,
+        "GoldVein": 12,
+        "CrystalCluster": 12,
+        "Boulder": 14
+      }
+    },
+    {
+      "minTier": 3,
+      "ores": {
+        "GoldVein": 22,
+        "SilverVein": 20,
+        "EmberiteVein": 18,
+        "CrystalCluster": 16,
+        "BasaltPillar": 12,
+        "Boulder": 12
+      }
+    }
+  ],
+  "traps": [
+    { "prop": "FloorSpikeTrap", "status": "bleeding", "seconds": 5, "damage": 1 },
+    { "prop": "ToxicSporeVent", "status": "poisoned", "seconds": 7, "damage": 0.667 },
+    { "prop": "FrostRimeTrap", "status": "slowed", "seconds": 4, "damage": 0.667 },
+    { "prop": "SandBladeTrap", "status": "bleeding", "seconds": 5, "damage": 1 },
+    { "prop": "EmberVent", "status": "burning", "seconds": 4, "damage": 0.667 }
+  ],
+  "kinds": [
+    {
+      "id": "stone",
+      "biomes": [
+        "LushPlains",
+        "AncientForest",
+        "BlossomWoods",
+        "Savanna"
+      ],
+      "favours": [
+        "CopperVein",
+        "IronVein",
+        "SilverVein"
+      ],
+      "scatter": [
+        { "prop": "CobwebCluster", "chance": 0.044, "nearWall": true },
+        { "prop": "BonePile", "chance": 0.012 },
+        { "prop": "MushroomCluster", "chance": 0.03 },
+        { "prop": "LooseStones", "chance": 0.02 }
+      ],
+      "traps": [
+        { "prop": "FloorSpikeTrap", "chance": 0.008 },
+        { "prop": "ToxicSporeVent", "chance": 0.007 }
+      ],
+      "monsters": {
+        "bone_stalker": 90,
+        "rock_golem": 80,
+        "blood_bat": 80,
+        "skeleton_archer": 70
+      }
+    },
+    {
+      "id": "frost",
+      "biomes": [
+        "FrozenTundra",
+        "AlpinePeaks"
+      ],
+      "favours": [
+        "CrystalCluster",
+        "SilverVein",
+        "SilverVein"
+      ],
+      "replaces": [
+        { "from": "CrystalCluster", "to": "GlacialCrystal", "minTier": 1 }
+      ],
+      "scatter": [
+        { "prop": "IcicleCluster", "chance": 0.11, "nearWall": true },
+        { "prop": "FrozenBones", "chance": 0.03 },
+        { "prop": "LooseStones", "chance": 0.015 }
+      ],
+      "traps": [
+        { "prop": "FrostRimeTrap", "chance": 0.015 }
+      ],
+      "monsters": {
+        "frost_wolf": 110,
+        "tundra_yeti": 90,
+        "abyss_gazer": 70
+      }
+    },
+    {
+      "id": "sand",
+      "biomes": [
+        "DuneDesert",
+        "RedMesa"
+      ],
+      "favours": [
+        "CopperVein",
+        "GoldVein",
+        "GoldVein"
+      ],
+      "scatter": [
+        { "prop": "SandDrift", "chance": 0.09, "nearWall": true },
+        { "prop": "SandDrift", "chance": 0.02 },
+        { "prop": "BuriedPillar", "chance": 0.016 },
+        { "prop": "BonePile", "chance": 0.01 },
+        { "prop": "LooseStones", "chance": 0.012 }
+      ],
+      "traps": [
+        { "prop": "SandBladeTrap", "chance": 0.015 }
+      ],
+      "monsters": {
+        "dune_scorpion": 120,
+        "sand_crawler_hatchling": 100,
+        "dust_djinn": 90,
+        "skeleton_archer": 60
+      }
+    },
+    {
+      "id": "bog",
+      "biomes": [
+        "MistySwamp",
+        "TropicalJungle"
+      ],
+      "favours": [
+        "CoalDeposit",
+        "CoalDeposit",
+        "CrystalCluster"
+      ],
+      "scatter": [
+        { "prop": "CaveRoots", "chance": 0.11, "nearWall": true },
+        { "prop": "GlowCaps", "chance": 0.032 },
+        { "prop": "MushroomCluster", "chance": 0.02 },
+        { "prop": "CobwebCluster", "chance": 0.012, "nearWall": true }
+      ],
+      "traps": [
+        { "prop": "ToxicSporeVent", "chance": 0.015 }
+      ],
+      "monsters": {
+        "bog_lurker": 110,
+        "crypt_spider": 80,
+        "wild_slime": 80,
+        "bloom_moth": 80
+      }
+    },
+    {
+      "id": "ember",
+      "biomes": [
+        "VolcanicAshland"
+      ],
+      "favours": [
+        "IronVein",
+        "IronVein",
+        "EmberiteVein"
+      ],
+      "scatter": [
+        { "prop": "BasaltShards", "chance": 0.1, "nearWall": true },
+        { "prop": "EmberCrack", "chance": 0.035 },
+        { "prop": "BonePile", "chance": 0.008 },
+        { "prop": "LooseStones", "chance": 0.012 }
+      ],
+      "traps": [
+        { "prop": "EmberVent", "chance": 0.015 }
+      ],
+      "monsters": {
+        "cinder_salamander": 110,
+        "ash_wraith": 100,
+        "crimson_demon": 90,
+        "rock_golem": 60
+      }
+    }
+  ]
+}

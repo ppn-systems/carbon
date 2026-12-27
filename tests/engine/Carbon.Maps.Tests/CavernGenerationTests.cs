@@ -1,9 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using System.Linq;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Caverns;
+using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Props;
@@ -246,8 +248,8 @@ public sealed class CavernGenerationTests
         int minCy = Chunk2D.ToChunkCoord(site.TileY - CavernPocketPlan.HalfExtent);
         int maxCy = Chunk2D.ToChunkCoord(site.TileY + CavernPocketPlan.HalfExtent);
 
-        int bonePiles = 0;
-        int cobwebs = 0;
+        MineRow row = MineCatalog.Shipped[MineCatalog.Shipped.KindOf(site.SurfaceBiome)];
+        HashSet<MapPropKind> found = [];
         int soulBraziers = 0;
         int stalagmites = 0;
         for (int cy = minCy; cy <= maxCy; cy++)
@@ -263,15 +265,8 @@ public sealed class CavernGenerationTests
                     MapTile tile = cavern.SampleTile(originX + p.LocalTileX, originY + p.LocalTileY);
                     tile.IsSolid.Should().BeFalse($"cavern prop {p.Type} must sit on a walkable tile");
 
-                    if (p.Type == MapPropKind.BonePile)
-                    {
-                        bonePiles++;
-                    }
-                    else if (p.Type == MapPropKind.CobwebCluster)
-                    {
-                        cobwebs++;
-                    }
-                    else if (p.Type == MapPropKind.SoulBrazier)
+                    _ = found.Add(p.Type);
+                    if (p.Type == MapPropKind.SoulBrazier)
                     {
                         soulBraziers++;
                     }
@@ -283,8 +278,7 @@ public sealed class CavernGenerationTests
             }
         }
 
-        bonePiles.Should().BeGreaterThan(0);
-        cobwebs.Should().BeGreaterThan(0);
+        found.Should().Contain(row.Scatter.Select(item => item.Prop), "what the kind has lying about lies in its mine");
         soulBraziers.Should().BeGreaterThan(0);
         stalagmites.Should().BeGreaterThan(0);
     }
@@ -320,7 +314,7 @@ public sealed class CavernGenerationTests
             Chunk2D.ToChunkCoord(site.TileX),
             Chunk2D.ToChunkCoord(site.TileY));
 
-        placed.Should().Be(2);
+        placed.Should().Be(2 + cavern.MinerCachesOf(site.CellX, site.CellY).Length, "the ladder, the chest and the miner's caches");
         callbackChest.Should().Be(chestTile);
         world.Buildings.TryGetStructure(chestTile.TileX, chestTile.TileY, out StructureTile chest).Should().BeTrue();
         chest.Type.Should().Be(StructureKind.CryptChest);
