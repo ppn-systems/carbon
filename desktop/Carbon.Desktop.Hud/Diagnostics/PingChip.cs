@@ -59,15 +59,15 @@ internal sealed class PingChip
         }
     }
 
-    /// <summary>Draws the time beside the bars.</summary>
+    /// <summary>Draws the time beside the bars, in the caption size of the font the HUD around it uses, to share its draw call.</summary>
     public void DrawText(SpriteBatch spriteBatch, BitmapFont font, in RectangleF rect, in PingReading reading, float opacity = 1f)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(font);
         string text = this.TextOf(in reading);
-        TextMeasureOutcome size = font.MeasureString(text, TextLayoutOptions.Default);
+        TextMeasureOutcome size = font.MeasureString(text, TextLayoutOptions.Default, UiMetrics.CaptionScale);
         ColorRgba color = reading.State == PingState.Measured ? ConnectionSteps.Color(QualityOf(in reading)) : UiPalette.TextMuted;
         Vector2 at = new(rect.X + TextLeft, rect.Y + MathF.Floor((rect.Height - size.Height) * 0.5f));
-        spriteBatch.DrawOutlinedString(font, text, at, color.WithAlphaFactor(opacity), UiPalette.TextOutline.WithAlphaFactor(opacity), 1f);
+        spriteBatch.DrawOutlinedString(font, text, at, color.WithAlphaFactor(opacity), UiPalette.TextOutline.WithAlphaFactor(opacity), UiMetrics.CaptionScale);
     }
 }

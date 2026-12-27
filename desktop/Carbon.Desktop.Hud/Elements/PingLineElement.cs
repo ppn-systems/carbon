@@ -28,7 +28,7 @@ internal sealed class PingLineElement(HudSurface surface) : HudElementView
     {
         if (this.TryGet(in f, out PingReading reading, out RectangleF rect))
         {
-            _chip.DrawText(spriteBatch, f.Fonts.Caption, in rect, in reading, Opacity);
+            _chip.DrawText(spriteBatch, f.Fonts.Ui, in rect, in reading, Opacity);
         }
     }
 
