@@ -44,7 +44,7 @@ internal sealed class MailTooltip
         rect = default;
         if (view.Tab == MailTab.Inbox)
         {
-            if (MailLabels.Opened(contents, view) is { } opened && layout.Attachments.TryHit(mouse, out int place) && place < opened.Items.Count)
+            if (MailLabels.Opened(contents, view) is { } opened && !view.Moments.IsOpening(opened.Id) && layout.Attachments.TryHit(mouse, out int place) && place < opened.Items.Count)
             {
                 item = opened.Items[place];
                 rect = layout.Attachments.SlotRect(place);

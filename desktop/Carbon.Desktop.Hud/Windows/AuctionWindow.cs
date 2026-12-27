@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Graphics.Windowing.Input;
 using Carbon.Desktop.Ui.Controls;
-using Carbon.Items.Catalog;
 using Carbon.Desktop.Abstractions.Session;
 using System;
 using System.Collections.Generic;
@@ -14,7 +14,6 @@ using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Hud.Auction;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Ui.Skin;
-using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 using Carbon.Progression.Actors;
 
@@ -25,7 +24,7 @@ public sealed class AuctionWindow : HudServerWindow<AuctionContents>
 {
     private readonly HudSurface _surface;
     private readonly AuctionTooltip _tooltip = new();
-    private readonly AuctionModalWidget _widget = new();
+    private readonly AuctionModalWidget _widget;
 
     private const float CloseSlackPx = 16f;
 
@@ -35,6 +34,7 @@ public sealed class AuctionWindow : HudServerWindow<AuctionContents>
     internal AuctionWindow(HudSurface surface, ToastFeedWidget toasts, TimeProvider time)
     {
         _surface = surface;
+        _widget = new AuctionModalWidget(surface);
         _toasts = toasts;
         _clicks = new AuctionClicks(this, toasts, time);
     }
@@ -45,7 +45,36 @@ public sealed class AuctionWindow : HudServerWindow<AuctionContents>
     /// <inheritdoc/>
     public override bool IsCapturingText => this.IsOpen && this.View.IsCapturingText;
 
-    internal override int FocusPage => (int)this.View.Tab;
+    internal override int FocusPage => ((int)this.View.Tab * 4) + (int)this.View.Open;
+
+    internal override bool TakesText => this.View.Open != AuctionFilter.None || base.TakesText;
+
+    internal override bool TryEscapeBeforeDetails()
+    {
+        if (this.View.Open == AuctionFilter.None)
+        {
+            return false;
+        }
+
+        this.View.Open = AuctionFilter.None;
+        this.View.Touch();
+        return true;
+    }
+
+    // A text box takes its letters; an open list takes the arrows.
+    internal override void PressTextKey(EditingKeyPress press)
+    {
+        if (this.View.Open == AuctionFilter.None)
+        {
+            base.PressTextKey(press);
+            return;
+        }
+
+        int step = press.Key == EditingKey.Left ? -1 : press.Key == EditingKey.Right ? 1 : 0;
+        int count = AuctionFilterChoices.Count(this.View.Open);
+        this.View.Highlight = (this.View.Highlight + step + count) % count;
+        this.View.Touch();
+    }
 
     internal override void Follow(IWorldSession session, float dt)
     {
@@ -53,6 +82,8 @@ public sealed class AuctionWindow : HudServerWindow<AuctionContents>
         if (session.Auction.TryTakeReply(out AuctionReply reply))
         {
             _toasts.Push(AuctionText.Reply(reply), reply.Result == AuctionResultCode.Ok ? NoticeTone.Info : NoticeTone.Warning);
+            this.View.Done.Answer(reply);
+            this.View.Touch();
         }
     }
 
@@ -109,7 +140,13 @@ public sealed class AuctionWindow : HudServerWindow<AuctionContents>
         if (this.Displayed is AuctionContents auction)
         {
             _widget.Render(in f, auction, this.View, state.PointerDown);
-            _tooltip.Render(in f, auction, this.View.Tab);
+            AuctionLayout layout = AuctionLayout.For(f.ViewportWidth, f.ViewportHeight);
+            if (this.View.Open == AuctionFilter.None)
+            {
+                _tooltip.Render(in f, auction, this.View);
+            }
+
+            AuctionFilterList.Render(in f, in layout, this.View);
         }
     }
 
@@ -128,59 +165,6 @@ public sealed class AuctionWindow : HudServerWindow<AuctionContents>
         }
 
         AuctionLayout layout = AuctionLayout.For(width, height);
-        for (int i = 0; i < AuctionLayout.TabCount; i++)
-        {
-            targets.Add(UiTabStrip.TabRect(layout.Tabs, i, AuctionLayout.TabCount));
-        }
-
-        switch (this.View.Tab)
-        {
-            case AuctionTab.Search:
-                targets.Add(layout.Name);
-                targets.Add(layout.Category);
-                targets.Add(layout.Tier);
-                targets.Add(layout.Sort);
-                for (int i = 0; i < contents.Found.Count && i < AuctionLimits.PageSize; i++)
-                {
-                    if (!contents.Found[i].Own)
-                    {
-                        targets.Add(layout.Buy(i));
-                    }
-                }
-
-                targets.Add(UiPager.PreviousRect(layout.Pager));
-                targets.Add(UiPager.NextRect(layout.Pager));
-                break;
-            case AuctionTab.Mine:
-                for (int i = 0; i < contents.Mine.Count && i < AuctionLayout.MineRows; i++)
-                {
-                    targets.Add(layout.Cancel(i));
-                }
-
-                // A click on a bag slot only chooses what to sell, so the slots take focus.
-                Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-                world.CopyInventorySlots(bag);
-                for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
-                {
-                    if (!bag[i].IsEmpty)
-                    {
-                        targets.Add(layout.Bag.SlotRect(i));
-                    }
-                }
-
-                targets.Add(layout.Price);
-                targets.Add(layout.Sell);
-                break;
-            case AuctionTab.Claims:
-            default:
-                for (int i = 0; i < contents.Claims.Count && i < AuctionLimits.MaxClaimsShown; i++)
-                {
-                    targets.Add(layout.Claim(i));
-                }
-
-                break;
-        }
-
-        targets.Add(layout.Close);
+        AuctionFocus.Collect(targets, world, contents, this.View, in layout);
     }
 }

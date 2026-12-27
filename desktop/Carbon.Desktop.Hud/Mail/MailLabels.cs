@@ -7,7 +7,6 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Ui.Skin;
-using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 
 namespace Carbon.Desktop.Hud.Mail;
@@ -18,7 +17,7 @@ namespace Carbon.Desktop.Hud.Mail;
 /// </summary>
 internal sealed class MailLabels
 {
-    private const int MaxLines = 8;
+    private const int MaxLines = 10;
     private MailContents? _contents;
     private int _revision = -1;
     private int _version;
@@ -42,7 +41,13 @@ internal sealed class MailLabels
     public long Total { get; private set; }
 
     /// <summary>Gets the message being written, wrapped.</summary>
-    public List<string> Preview { get; private set; } = [];
+    public List<string> Written { get; private set; } = [];
+
+    /// <summary>Gets what the pane says while no letter is read: how many are unread, or that none has come.</summary>
+    public string Waiting { get; private set; } = string.Empty;
+
+    /// <summary>Gets how many letters of the page are unread.</summary>
+    public int Unread { get; private set; }
 
     /// <summary>Gets the opened letter, or <see langword="null"/>.</summary>
     public static MailEntry? Opened(MailContents contents, MailViewState view)
@@ -87,24 +92,29 @@ internal sealed class MailLabels
         {
             MailEntry letter = contents.Letters[i];
             string sender = letter.Returned ? GameText.Format("mail.returned", new TextArg("name", Name(letter))) : Name(letter);
-            string info = Left(letter.SecondsLeft);
-            if (letter.HasContents)
-            {
-                info = GameText.Format("mail.has_contents", new TextArg("time", info));
-            }
-
-            float width = layout.Letter(i).Width - (2f * UiMetrics.Space2);
+            float width = layout.Letter(i).Width - 52f - UiMetrics.Space2;
             rows[i] = new MailRow(
                 UiText.TruncateToWidth(font, sender, width, UiMetrics.BodyScale),
-                UiText.TruncateToWidth(font, info, width, UiMetrics.CaptionScale));
+                UiText.TruncateToWidth(font, Left(letter.SecondsLeft), width, UiMetrics.CaptionScale));
         }
+
+        int unread = 0;
+        for (int i = 0; i < contents.Letters.Count; i++)
+        {
+            unread += contents.Letters[i].Read ? 0 : 1;
+        }
+
+        this.Unread = unread;
+        this.Waiting = contents.Total == 0 ? GameText.Get("mail.empty")
+            : unread == 0 ? GameText.Get("mail.all_read")
+            : GameText.Format("mail.unread_count", new TextArg("count", unread));
 
         this.Rows = rows;
         MailEntry? opened = Opened(contents, view);
         this.From = opened is null ? string.Empty : GameText.Format(opened.Returned ? "mail.returned" : "mail.from", new TextArg("name", Name(opened)));
         this.Time = opened is null ? string.Empty : Left(opened.SecondsLeft);
-        this.Body = opened is null ? [] : Wrap(opened.Text, font, layout.Detail.Width - (2f * UiMetrics.CardInset));
-        this.Preview = Wrap(view.Message.Text, font, layout.Message.Width - (2f * UiMetrics.Space2));
+        this.Body = opened is null ? [] : MessageLines.Of(opened.Text, font, layout.Body.Width, MaxLines);
+        this.Written = MessageLines.Of(view.Message.Text, font, layout.Message.Width - (2f * UiMetrics.Space3), MaxLines);
 
         int stacks = 0;
         for (int i = 0; i < view.Attached.Length; i++)
@@ -126,30 +136,4 @@ internal sealed class MailLabels
     private static string Left(int seconds) => seconds >= 86_400
         ? GameText.Format("mail.days_left", new TextArg("count", seconds / 86_400))
         : GameText.Format("mail.hours_left", new TextArg("count", Math.Max(1, seconds / 3_600)));
-
-    private static List<string> Wrap(string text, BitmapFont font, float width)
-    {
-        List<string> lines = new(MaxLines);
-        int start = 0;
-        while (start < text.Length && lines.Count < MaxLines)
-        {
-            int end = start + 1;
-            int space = -1;
-            while (end < text.Length && font.MeasureString(text.AsSpan(start, end - start + 1), TextLayoutOptions.Default, UiMetrics.BodyScale).Width <= width)
-            {
-                if (text[end] == ' ')
-                {
-                    space = end;
-                }
-
-                end++;
-            }
-
-            int cut = end >= text.Length || space <= start ? end : space;
-            lines.Add(text[start..cut].Trim());
-            start = cut;
-        }
-
-        return lines;
-    }
 }
