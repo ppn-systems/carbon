@@ -68,6 +68,10 @@ public static class SocketDrill
         return rules.Gems.Drill.GoldOf(rules.GetItemTier(item.ItemId));
     }
 
+    /// <summary>Gets how many attempts <paramref name="gold"/> and <paramref name="bits"/> pay for.</summary>
+    public static int Payable(long gold, int bits, long price) =>
+        (int)Math.Max(0L, price > 0L ? Math.Min(bits, gold / price) : bits);
+
     /// <summary>Makes one attempt on the item in <paramref name="slotIndex"/>.</summary>
     /// <param name="rules">Item rules holding the drill numbers.</param>
     /// <param name="wallet">Wallet charged the gold fee.</param>
