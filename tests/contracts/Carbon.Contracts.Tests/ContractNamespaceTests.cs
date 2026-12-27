@@ -56,6 +56,15 @@ public sealed partial class ContractNamespaceTests
     }
 
     [Fact]
+    public void ContractProjects_ShouldAllBeChecked()
+    {
+        // The tests here find the modules next to their binaries: a project they do not reference would go unchecked.
+        string[] projects = Directory.GetDirectories(Path.Combine(RepositoryPaths.Root, "contracts"), "Carbon.Contracts.*");
+
+        Assert.Equal(projects.Length, ContractAssemblies.All.Count);
+    }
+
+    [Fact]
     public void Namespaces_ShouldBeTheFolders()
     {
         string contracts = Path.Combine(RepositoryPaths.Root, "contracts");

@@ -1,7 +1,7 @@
 # ADR-191: Contracts by feature
 
 - **Date**: 2026-12-27
-- **Status**: Proposed
+- **Status**: Accepted (by the owner's delegation of prompt 353)
 - **Amends**: [ADR-038](ADR-038-retire-dead-wire-opcodes-and-fields.md) (how a number is retired), [ADR-070](ADR-070-contract-band-realignment-and-progression-module-split.md) (opcode bands)
 - **Scope**: `contracts/`, its callers, `tests/contracts/`
 
@@ -29,5 +29,5 @@ D1 to D4 stand with the change that adds this record; D5 to D8 follow, one chang
 
 ## Consequences
 
-- Clients and servers of before do not connect to each other. `WireProtocol.Version` stays as ADR-073 set it.
+- Client and server are updated together. `WireProtocol.Version` stays 1 (ADR-073), so nothing refuses a client of before at the handshake: it connects, but its sign-in opcode is unknown and it cannot sign in.
 - A change of the wire shows in the golden files.
