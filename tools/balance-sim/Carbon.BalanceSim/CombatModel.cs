@@ -7,6 +7,7 @@ using System.Numerics;
 using Carbon.Combat.Attacks;
 using Carbon.Combat.Damage;
 using Carbon.Combat.Stats;
+using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
@@ -40,10 +41,15 @@ internal sealed class CombatModel
     private readonly WorldSimulation _probeWorld = new();
     private readonly Entity _probe;
     private readonly StatSheet _probeSheet;
+    private readonly StatusEffectDefinition _bleeding;
 
     public CombatModel(BalanceContent content)
     {
         _content = content;
+        if (!StatusEffectLoader.FromJson(content.Text("status_effects")).TryGetByKey("bleeding", out _bleeding))
+        {
+            throw new InvalidOperationException("status_effects.json has no bleeding effect.");
+        }
         _probe = _probeWorld.SpawnEntity(Vector2.Zero, 8f);
         _probeSheet = _probeWorld.Entities.GetAttachmentStore<StatSheet>().GetOrAdd(_probe, static () => new StatSheet());
     }
@@ -136,7 +142,8 @@ internal sealed class CombatModel
         double thorns = (rules.ItemSets.Sum(loadout.Equipment).ThornsPercent +
             rules.Gems.Sum(rules, loadout.Equipment, 0)[GemStat.ThornsPercent]) * 0.01d;
         double reflected = thorns <= 0d ? 0d : thorns * this.IncomingDamagePerSecond(def, in monster, MonsterRank.Normal, in stats);
-        double plain = monster.MaxHealth / Math.Max(1e-3, this.DamagePerSecond(loadout, in stats, monster.Armor) + reflected);
+        double bleeding = this.BleedPerSecond(loadout, in stats, monster.MaxHealth);
+        double plain = monster.MaxHealth / Math.Max(1e-3, this.DamagePerSecond(loadout, in stats, monster.Armor) + reflected + bleeding);
 
         // Bane and executioner lines as WeaponEnchantDamage adds them to a blow: the weapon's bane percent against
         // monsters of that enchantments.json family, plus the executioner percent on the hits of the health below its share.
@@ -202,6 +209,15 @@ internal sealed class CombatModel
     {
         double incoming = this.IncomingDamagePerSecond(def, in monster, rank, in stats);
         return incoming <= 0d ? double.PositiveInfinity : stats.MaxHealth / incoming;
+    }
+
+    // Gem bleeding (ADR-198): the stacks a fight keeps up on average, counted as if the fight were long enough to reach them,
+    // so it is an upper bound.
+    private double BleedPerSecond(CharacterLoadout loadout, in DerivedCharacterStats stats, float maxHealth)
+    {
+        double chance = _content.Economy.ItemRules.Gems.Sum(_content.Economy.ItemRules, loadout.Equipment, 0)[GemStat.BleedChancePercent] * 0.01d;
+        double stacks = Math.Min(_bleeding.MaxStacks, chance * _bleeding.DurationSeconds / SwingSeconds(in stats));
+        return stacks * _bleeding.Magnitude * maxHealth / _bleeding.TickIntervalSeconds;
     }
 
     private float SolveDistance(int level)

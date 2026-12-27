@@ -15,7 +15,7 @@
     { "kind": "citrine", "items": ["citrine_1", "citrine_2", "citrine_3"], "weapon": { "stat": "powerGainPercent", "values": [3, 4.5, 6] }, "armor": { "stat": "powerGainPercent", "values": [1, 1.5, 2.5] } },
     { "kind": "aquamarine", "items": ["aquamarine_1", "aquamarine_2", "aquamarine_3"], "weapon": { "stat": "potentialGainPercent", "values": [4, 6, 8] }, "armor": { "stat": "potentialGainPercent", "values": [1.5, 2.5, 3.5] } },
     { "kind": "pearl", "items": ["pearl_1", "pearl_2", "pearl_3"], "weapon": { "stat": "goldGainPercent", "values": [3, 4.5, 6] }, "armor": { "stat": "goldGainPercent", "values": [1, 1.5, 2.5] } },
-    { "kind": "garnet", "items": ["garnet_1", "garnet_2", "garnet_3"], "weapon": { "stat": "bleedChancePercent", "values": [1, 1.5, 2] }, "armor": { "stat": "burnWardPercent", "values": [2, 3, 4] } },
+    { "kind": "garnet", "items": ["garnet_1", "garnet_2", "garnet_3"], "weapon": { "stat": "bleedChancePercent", "values": [0.04, 0.07, 0.1] }, "armor": { "stat": "burnWardPercent", "values": [2, 3, 4] } },
     { "kind": "turquoise", "items": ["turquoise_1", "turquoise_2", "turquoise_3"], "weapon": { "stat": "staminaCostPercent", "values": [1, 1.5, 2] }, "armor": { "stat": "moveSpeedPercent", "values": [0.3, 0.5, 0.7] } },
     { "kind": "jade", "items": ["jade_1", "jade_2", "jade_3"], "weapon": { "stat": "healthRegenPercent", "values": [2, 3, 4] }, "armor": { "stat": "poisonWardPercent", "values": [2, 3, 4] } },
     { "kind": "onyx", "items": ["onyx_1", "onyx_2", "onyx_3"], "weapon": { "stat": "durabilityLossPercent", "values": [3, 4.5, 6] }, "armor": { "stat": "frostWardPercent", "values": [2, 3, 4] } }
