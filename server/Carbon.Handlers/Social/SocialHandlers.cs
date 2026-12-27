@@ -125,7 +125,7 @@ public sealed class SocialHandlers
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         GuildWarAction action = context.Packet.Action;
         string tag = context.Packet.TargetTag;
-        if (_wars is null || action is < GuildWarAction.Challenge or > GuildWarAction.Leave || tag is null || tag.Length > SocialLimits.MaxGuildSearchLength)
+        if (_wars is null || action is < GuildWarAction.Challenge or > GuildWarAction.Leave)
         {
             return;
         }

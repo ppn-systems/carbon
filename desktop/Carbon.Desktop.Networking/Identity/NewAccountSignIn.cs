@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Contracts.Identity.Passwords;
+using Carbon.Contracts.Identity.SignIn;
 using Carbon.Contracts.Identity.SignIn.C2S;
 using Carbon.Contracts.Identity.SignIn.S2C;
 using Carbon.Desktop.Abstractions.Identity;
@@ -21,12 +22,10 @@ namespace Carbon.Desktop.Networking.Identity;
 /// <param name="password">The password as typed.</param>
 internal sealed class NewAccountSignIn(string username, string password) : SignInWay
 {
-    private const int MaxUsernameLength = 24;
-
     private readonly string _username = username?.Trim() ?? string.Empty;
 
     public override AuthenticationStatus? Refusal =>
-        _username.Length < CharacterNameRules.MinLength || _username.Length > MaxUsernameLength ? AuthenticationStatus.UsernameLength
+        _username.Length < CharacterNameRules.MinLength || _username.Length > AccountNameRules.MaxLength ? AuthenticationStatus.UsernameLength
         : !PasswordRules.IsAllowedLength(password) ? AuthenticationStatus.PasswordLength
         : null;
 

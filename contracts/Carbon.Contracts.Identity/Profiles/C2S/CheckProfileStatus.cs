@@ -1,7 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Diagnostics.CodeAnalysis;
 using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Identity.Profiles.S2C;
+using Carbon.Contracts.Identity.SignIn;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Serialization;
 using Nalix.Codec.DataFrames;
@@ -15,8 +17,11 @@ namespace Carbon.Contracts.Identity.Profiles.C2S;
 [Packet]
 [GenerateFormatter]
 [SerializePackable(SerializeLayout.Explicit)]
-public sealed partial class CheckProfileStatus : PacketBase<CheckProfileStatus>, IPacketStaticOpcode
+public sealed partial class CheckProfileStatus : PacketBase<CheckProfileStatus>, IPacketStaticOpcode, IPacketValidatable
 {
+    /// <summary>Longest account name.</summary>
+    public const int MaxProfileName = AccountNameRules.MaxLength;
+
     /// <inheritdoc/>
     public static ushort StaticOpCode => IdentityOpCode.CheckProfileStatus;
 
@@ -27,4 +32,12 @@ public sealed partial class CheckProfileStatus : PacketBase<CheckProfileStatus>,
     /// <summary>Client protocol version (<see cref="WireProtocol.Version"/>).</summary>
     [SerializeOrder(1)]
     public ushort ClientProtocolVersion { get; set; } = WireProtocol.Version;
+
+    /// <inheritdoc/>
+    public bool Validate([NotNullWhen(false)] out string? failureReason)
+    {
+        bool fits = WireBounds.Text(this.ProfileName, MaxProfileName);
+        failureReason = fits ? null : "CheckProfileStatus is out of its bounds.";
+        return fits;
+    }
 }

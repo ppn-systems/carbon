@@ -6,6 +6,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.Traders;
 using Carbon.Contracts.Items.Traders.C2S;
 using Carbon.Contracts.Items.Traders.S2C;
@@ -60,22 +61,16 @@ internal sealed class TraderSession(PacketOutbox outbox, Action<string> notify) 
             return false;
         }
 
-        ushort[] slots = new ushort[lines.Length];
-        ushort[] items = new ushort[lines.Length];
-        ushort[] quantities = new ushort[lines.Length];
+        BagItemWire[] items = new BagItemWire[lines.Length];
         for (int i = 0; i < lines.Length; i++)
         {
-            slots[i] = (ushort)lines[i].Slot;
-            items[i] = (ushort)lines[i].ItemId;
-            quantities[i] = (ushort)Math.Min(ushort.MaxValue, lines[i].Quantity);
+            items[i] = new BagItemWire { Slot = (ushort)lines[i].Slot, ItemId = (ushort)lines[i].ItemId, Quantity = (ushort)Math.Min(ushort.MaxValue, lines[i].Quantity) };
         }
 
         _ = this.CommitAsync<SellItemsToTrader>(session, traderNetworkId, TradeBatchKind.Sell, p =>
         {
             p.TraderNetworkId = traderNetworkId;
-            p.SlotIndices = slots;
-            p.ItemIds = items;
-            p.Quantities = quantities;
+            p.Items = items;
             p.ExpectedGold = expectedGold;
         });
         return true;
@@ -89,23 +84,17 @@ internal sealed class TraderSession(PacketOutbox outbox, Action<string> notify) 
             return false;
         }
 
-        byte[] slots = new byte[lines.Length];
-        ushort[] items = new ushort[lines.Length];
-        ushort[] quantities = new ushort[lines.Length];
+        StockPurchaseWire[] purchases = new StockPurchaseWire[lines.Length];
         for (int i = 0; i < lines.Length; i++)
         {
-            slots[i] = (byte)lines[i].Slot;
-            items[i] = (ushort)lines[i].ItemId;
-            quantities[i] = (ushort)Math.Min(ushort.MaxValue, lines[i].Quantity);
+            purchases[i] = new StockPurchaseWire { StockSlot = (byte)lines[i].Slot, ItemId = (ushort)lines[i].ItemId, Quantity = (ushort)Math.Min(ushort.MaxValue, lines[i].Quantity) };
         }
 
         _ = this.CommitAsync<BuyItemsFromTrader>(session, traderNetworkId, TradeBatchKind.Buy, p =>
         {
             p.TraderNetworkId = traderNetworkId;
             p.Epoch = epoch;
-            p.StockSlots = slots;
-            p.ItemIds = items;
-            p.Quantities = quantities;
+            p.Purchases = purchases;
             p.ExpectedGold = expectedGold;
         });
         return true;

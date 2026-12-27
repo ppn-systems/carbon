@@ -58,6 +58,7 @@ enum Carbon.Contracts.Identity.SignIn.AuthStatus : Byte Ok=0 InvalidCredentials=
 enum Carbon.Contracts.Items.Auctions.AuctionRequestKind : Byte Query=0 Create=1 Buy=2 Cancel=3 Claim=4
 enum Carbon.Contracts.Items.Auctions.AuctionResultCode : Byte Ok=0 Unavailable=1 OutOfReach=2 Invalid=3 SlotChanged=4 NotSellable=5 PriceOutOfRange=6 TooManyListings=7 NotEnoughGold=8 BagFull=9 WalletFull=10 OwnListing=11 ListingGone=12 PriceChanged=13 StorageFailed=14
 enum Carbon.Contracts.Items.Auctions.AuctionSort : Byte EndingSoon=0 PriceAscending=1 PriceDescending=2
+row Carbon.Contracts.Items.BagItemWire 0:Slot:UInt16 1:ItemId:UInt16 2:Quantity:UInt16
 enum Carbon.Contracts.Items.Creative.CreativeInventoryOp : Byte AddToBag=0 SetSlot=1 ClearBackpack=2
 enum Carbon.Contracts.Items.Exchange.PlayerTradeAction : Byte Lock=1 Unlock=2 Confirm=3 Cancel=4
 enum Carbon.Contracts.Items.Exchange.PlayerTradePhase : Byte None=0 Requested=1 Open=2 Locked=3 Closed=4
@@ -73,9 +74,11 @@ enum Carbon.Contracts.Items.Mail.MailRequestKind : Byte Query=0 Send=1 Claim=2 D
 enum Carbon.Contracts.Items.Mail.MailResultCode : Byte Ok=0 Unavailable=1 OutOfReach=2 Invalid=3 UnknownRecipient=4 OwnName=5 Blocked=6 Muted=7 DailyLimit=8 InboxFull=9 NotEnoughGold=10 SlotChanged=11 NotMailable=12 BagFull=13 WalletFull=14 MailGone=15 HasContents=16 StorageFailed=17
 enum Carbon.Contracts.Items.Smelting.FurnaceSlot : Byte Input=0 Fuel=1 Output=2
 enum Carbon.Contracts.Items.Storage.StorageWatchPurpose : Byte None=0 Crafting=1 Building=2
+row Carbon.Contracts.Items.Traders.StockPurchaseWire 0:StockSlot:Byte 1:ItemId:UInt16 2:Quantity:UInt16
 enum Carbon.Contracts.Items.Traders.TradeBatchError : Byte None=0 InvalidRequest=1 DuplicateLine=2 BagChanged=3 NotSellable=4 PricesChanged=5 SoldOut=6 NotEnoughGold=7 BagFull=8 WalletFull=9
 enum Carbon.Contracts.Items.Traders.TradeBatchKind : Byte None=0 Sell=1 Buy=2
 enum Carbon.Contracts.Items.Traders.TraderKind : Byte None=0 Merchant=1 General=2 Blacksmith=3 OreBroker=4 Provisioner=5 ScrollMerchant=6
+row Carbon.Contracts.Maps.Building.StructureTileWire 0:TileX:Int32 1:TileY:Int32
 enum Carbon.Contracts.Maps.Environment.MoonPhase : Byte FullMoon=0 WaningGibbous=1 LastQuarter=2 WaningCrescent=3 NewMoon=4 WaxingCrescent=5 FirstQuarter=6 WaxingGibbous=7
 enum Carbon.Contracts.Maps.Environment.NightEventKind : Byte None=0 BloodMoon=1
 enum Carbon.Contracts.Maps.Environment.NightEventPhase : Byte None=0 Warning=1 Active=2

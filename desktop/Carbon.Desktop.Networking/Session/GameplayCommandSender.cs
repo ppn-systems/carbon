@@ -3,8 +3,6 @@
 using System;
 using System.Numerics;
 using System.Threading.Tasks;
-using Nalix.Abstractions.Networking.Datagrams;
-using Nalix.Codec.Pooling;
 using Carbon.Contracts.Entities.Attacks.C2S;
 using Carbon.Contracts.Entities.Growth;
 using Carbon.Contracts.Entities.Growth.C2S;
@@ -15,11 +13,14 @@ using Carbon.Contracts.Entities.Vitals.C2S;
 using Carbon.Contracts.Items.Crafting.C2S;
 using Carbon.Contracts.Items.Creative.C2S;
 using Carbon.Contracts.Items.Inventory.C2S;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Building.C2S;
 using Carbon.Contracts.Maps.Doors.C2S;
 using Carbon.Contracts.Maps.Harvesting.C2S;
 using Carbon.Contracts.Maps.Travel.C2S;
 using Carbon.Maps.Building.Structures;
+using Nalix.Abstractions.Networking.Datagrams;
+using Nalix.Codec.Pooling;
 
 namespace Carbon.Desktop.Networking.Session;
 
@@ -154,9 +155,7 @@ internal sealed class GameplayCommandSender(IGameplayPacketTransport transport)
     public async Task SendCharacterRespecAsync()
     {
         using PacketScope<ResetAttributes> lease = PacketFactory<ResetAttributes>.Acquire();
-        ResetAttributes p = lease.Value;
-        p.Reserved = 0;
-        await _transport.SendTcpAsync(p).ConfigureAwait(false);
+        await _transport.SendTcpAsync(lease.Value).ConfigureAwait(false);
     }
 
     public async Task SendEquipSkillAsync(byte slotIndex, ushort skillId)
@@ -211,12 +210,11 @@ internal sealed class GameplayCommandSender(IGameplayPacketTransport transport)
         await _transport.SendTcpAsync(p).ConfigureAwait(false);
     }
 
-    public async Task SendStructurePlaceBatchAsync(int[] tileXs, int[] tileYs, StructureKind structureType, StructureRotation rotation)
+    public async Task SendStructurePlaceBatchAsync(StructureTileWire[] tiles, StructureKind structureType, StructureRotation rotation)
     {
         using PacketScope<PlaceStructureBatch> lease = PacketFactory<PlaceStructureBatch>.Acquire();
         PlaceStructureBatch p = lease.Value;
-        p.TileXs = tileXs;
-        p.TileYs = tileYs;
+        p.Tiles = tiles;
         p.StructureType = (byte)structureType;
         p.Rotation = (byte)rotation;
         await _transport.SendTcpAsync(p).ConfigureAwait(false);

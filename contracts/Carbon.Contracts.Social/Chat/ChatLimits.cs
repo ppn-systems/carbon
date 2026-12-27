@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Social.Notices.S2C;
 
 namespace Carbon.Contracts.Social.Chat;
@@ -11,7 +12,7 @@ public static class ChatLimits
     public const int MaxTextLength = 160;
 
     /// <summary>Longest character name a whisper or block may address.</summary>
-    public const int MaxNameLength = 20;
+    public const int MaxNameLength = CharacterNameLimits.MaxLength;
 
     /// <summary>Most arguments a <see cref="SystemNoticeEvent"/> carries.</summary>
     public const int MaxNoticeArgs = 4;

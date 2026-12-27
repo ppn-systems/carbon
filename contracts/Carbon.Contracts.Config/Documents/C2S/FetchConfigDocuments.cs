@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Diagnostics.CodeAnalysis;
+using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Config.Documents.S2C;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Serialization;
@@ -16,8 +18,14 @@ namespace Carbon.Contracts.Config.Documents.C2S;
 [PacketIdempotent]
 [GenerateFormatter]
 [SerializePackable(SerializeLayout.Explicit)]
-public sealed partial class FetchConfigDocuments : PacketBase<FetchConfigDocuments>, IPacketStaticOpcode
+public sealed partial class FetchConfigDocuments : PacketBase<FetchConfigDocuments>, IPacketStaticOpcode, IPacketValidatable
 {
+    /// <summary>Most documents one request names.</summary>
+    public const int MaxNames = ConfigProtocolLimits.MaxDocuments;
+
+    /// <summary>Longest document name.</summary>
+    public const int MaxNamesItemLength = ConfigProtocolLimits.MaxNameLength;
+
     /// <inheritdoc/>
     public static ushort StaticOpCode => ConfigOpCode.FetchConfigDocuments;
 
@@ -28,4 +36,12 @@ public sealed partial class FetchConfigDocuments : PacketBase<FetchConfigDocumen
     /// <summary>Names of the requested documents (at most <see cref="ConfigProtocolLimits.MaxDocuments"/>).</summary>
     [SerializeOrder(1)]
     public string[] Names { get; set; } = [];
+
+    /// <inheritdoc/>
+    public bool Validate([NotNullWhen(false)] out string? failureReason)
+    {
+        bool fits = WireBounds.Ids(this.Names, MaxNames, MaxNamesItemLength);
+        failureReason = fits ? null : "FetchConfigDocuments is out of its bounds.";
+        return fits;
+    }
 }

@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Application.Identity;
+using Carbon.Contracts.Identity.SignIn;
 using Carbon.Contracts.Identity.Characters;
 
 namespace Carbon.Application.Permissions;

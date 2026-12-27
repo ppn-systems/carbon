@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Diagnostics.CodeAnalysis;
+using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Items.Auctions.S2C;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Serialization;
@@ -14,8 +16,11 @@ namespace Carbon.Contracts.Items.Auctions.C2S;
 [Packet]
 [GenerateFormatter]
 [SerializePackable(SerializeLayout.Explicit)]
-public sealed partial class ListAuctions : PacketBase<ListAuctions>, IPacketStaticOpcode
+public sealed partial class ListAuctions : PacketBase<ListAuctions>, IPacketStaticOpcode, IPacketValidatable
 {
+    /// <summary>Most items a name search matches.</summary>
+    public const int MaxItemIds = AuctionLimits.MaxSearchItemIds;
+
     /// <inheritdoc/>
     public static ushort StaticOpCode => ItemOpCode.ListAuctions;
 
@@ -38,4 +43,12 @@ public sealed partial class ListAuctions : PacketBase<ListAuctions>, IPacketStat
     /// <summary>Items the name search matched; empty means no name search.</summary>
     [SerializeOrder(4)]
     public ushort[] ItemIds { get; set; } = [];
+
+    /// <inheritdoc/>
+    public bool Validate([NotNullWhen(false)] out string? failureReason)
+    {
+        bool fits = WireBounds.Count(this.ItemIds, MaxItemIds);
+        failureReason = fits ? null : "ListAuctions is out of its bounds.";
+        return fits;
+    }
 }

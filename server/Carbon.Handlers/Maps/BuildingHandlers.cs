@@ -77,19 +77,13 @@ public sealed class BuildingHandlers
         if (req.StructureType == 0 ||
             !Enum.IsDefined((StructureKind)req.StructureType) ||
             req.Rotation > (byte)StructureRotation.West ||
-            req.TileXs is not { Length: > 0 and <= PlaceStructureBatch.MaxTiles } xs ||
-            req.TileYs is not { Length: int yLen } ys ||
-            yLen != xs.Length)
+            req.Tiles.Length == 0)
         {
             await PacketReplies.SendMutationAsync(sender, OpStatus.Invalid, MapOpCode.PlaceStructureBatch, ct).ConfigureAwait(false);
             return;
         }
 
-        (int X, int Y)[] coords = new (int X, int Y)[xs.Length];
-        for (int i = 0; i < xs.Length; i++)
-        {
-            coords[i] = (xs[i], ys[i]);
-        }
+        (int X, int Y)[] coords = Array.ConvertAll(req.Tiles, static t => (t.TileX, t.TileY));
 
         ulong connectionId = _transports.ResolveLogicalConnectionId(connection);
         WorldMutationOutcome outcome = await _building.Resolve(connectionId).SubmitPlaceStructureBatchAsync(connectionId,
@@ -143,8 +137,8 @@ public sealed class BuildingHandlers
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
         IConnection connection = context.Connection;
-        string targetName = req.TargetCharacterName ?? string.Empty;
-        if (string.IsNullOrWhiteSpace(targetName) || targetName.Length > 32)
+        string targetName = req.TargetCharacterName;
+        if (string.IsNullOrWhiteSpace(targetName))
         {
             await PacketReplies.SendMutationAsync(sender, OpStatus.Invalid, MapOpCode.SetBuildAccess, ct).ConfigureAwait(false);
             return;

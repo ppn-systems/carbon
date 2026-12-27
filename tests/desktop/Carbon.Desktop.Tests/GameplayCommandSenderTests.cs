@@ -84,7 +84,7 @@ public sealed class GameplayCommandSenderTests
 
         transport.Sent.Should().Equal(
             new Sent("tcp", null, null, $"allocate {PointAllocationKind.Skill} 12 3"),
-            new Sent("tcp", null, null, "respec 0"),
+            new Sent("tcp", null, null, "respec"),
             new Sent("tcp", null, null, "portal alpine_peaks 5 6"));
     }
 
@@ -118,7 +118,7 @@ public sealed class GameplayCommandSenderTests
             SelectHotbarSlot p => $"hotbar {p.SlotIndex}",
             PlaceStructure p => $"place {p.TileX} {p.TileY} {p.StructureType} {p.Rotation}",
             AllocatePoint p => $"allocate {p.Kind} {p.TargetId} {p.Amount}",
-            ResetAttributes p => $"respec {p.Reserved}",
+            ResetAttributes => "respec",
             UsePortal p => $"portal {p.TargetWorldId} {p.PortalTileX} {p.PortalTileY}",
             _ => packet.GetType().Name,
         };

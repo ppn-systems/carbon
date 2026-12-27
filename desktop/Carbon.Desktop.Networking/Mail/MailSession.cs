@@ -2,6 +2,7 @@
 
 using System;
 using System.Threading;
+using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.Mail;
 using Carbon.Contracts.Items.Mail.C2S;
 using Carbon.Contracts.Items.Mail.S2C;
@@ -87,14 +88,18 @@ internal sealed class MailSession(PacketOutbox outbox) : SessionFeature, IMailSe
             return false;
         }
 
+        BagItemWire[] items = new BagItemWire[draft.BagSlots.Count];
+        for (int i = 0; i < items.Length; i++)
+        {
+            items[i] = new BagItemWire { Slot = draft.BagSlots[i], ItemId = draft.ItemIds[i], Quantity = (ushort)Math.Min(ushort.MaxValue, draft.Quantities[i]) };
+        }
+
         _ = PacketOutbox.SendAsync<SendMail>(session, p =>
         {
             p.Recipient = draft.Recipient;
             p.Text = draft.Text;
             p.Gold = draft.Gold;
-            p.BagSlots = [.. draft.BagSlots];
-            p.ItemIds = [.. draft.ItemIds];
-            p.Quantities = [.. draft.Quantities];
+            p.Items = items;
         });
         return true;
     }

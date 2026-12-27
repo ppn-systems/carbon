@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Contracts.Items.Traders.C2S;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 
@@ -19,7 +20,7 @@ public static class PlayerInventoryLayout
     public const int BackpackStart = 9;
 
     /// <summary>Exclusive end of bag storage (hotbar + backpack = 36 slots).</summary>
-    public const int BagLimit = 36;
+    public const int BagLimit = SellItemsToTrader.MaxItems;
 
     /// <summary>Dedicated Head armor slot index.</summary>
     public const int HeadSlot = 36;
