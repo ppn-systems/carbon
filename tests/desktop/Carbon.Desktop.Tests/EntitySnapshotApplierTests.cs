@@ -27,8 +27,8 @@ public sealed class EntitySnapshotApplierTests
         _roster.Came(wolf, serverTime: 3.0, player: default);
 
         this.Figure(42UL).Should().BeSameAs(wolf);
-        wolf.Motion.Interpolation.Count.Should().Be(1);
-        wolf.Motion.Interpolation.Sample(3.0).Position.Should().Be(new Vector2(10f, 20f));
+        wolf.Motion.PathPoints.Should().Be(1);
+        wolf.Motion.Sample(3.0).Position.Should().Be(new Vector2(10f, 20f));
     }
 
     [Fact]

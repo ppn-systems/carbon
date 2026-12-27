@@ -255,7 +255,7 @@ public sealed class RemoteEntityStateTests
     public void ApplyDelta_FullRow_UpdatesTransformHealthFacingAndRecordsASnapshot()
     {
         RemoteEntityState state = Spawned();
-        int before = state.Motion.Interpolation.Count;
+        int before = state.Motion.PathPoints;
         using EntityDeltaBatch batch = Batch(rows: 2);
 
         state.ApplyDelta(batch, index: 1, snapshotTime: 12.5);
@@ -264,8 +264,8 @@ public sealed class RemoteEntityStateTests
         state.Motion.Velocity.Should().Be(new Vector2(0f, -3f));
         state.Motion.FacingDir.Should().Be(new Vector2(0f, -1f), "a velocity faster than 2 units/s turns the entity");
         state.CurrentHealth.Should().Be(81f);
-        state.Motion.Interpolation.Count.Should().Be(before + 1);
-        state.Motion.Interpolation.Sample(12.5).Position.Should().Be(new Vector2(11f, 21f));
+        state.Motion.PathPoints.Should().Be(before + 1);
+        state.Motion.Sample(12.5).Position.Should().Be(new Vector2(11f, 21f));
     }
 
     [Fact]
@@ -282,7 +282,7 @@ public sealed class RemoteEntityStateTests
         state.ApplyDelta(first, index: 0, snapshotTime: 1.0);
         state.ApplyDelta(second, index: 0, snapshotTime: 2.0);
 
-        Vector2 midway = state.Motion.Interpolation.Sample(1.5).Position;
+        Vector2 midway = state.Motion.Sample(1.5).Position;
         midway.X.Should().BeApproximately(5f, 1e-3f);
         midway.Y.Should().BeApproximately(10f, 1e-3f);
     }
@@ -308,7 +308,7 @@ public sealed class RemoteEntityStateTests
         RemoteEntityState state = Spawned(health: 33f);
         Vector2 position = state.Motion.Position;
         Vector2 velocity = state.Motion.Velocity;
-        int before = state.Motion.Interpolation.Count;
+        int before = state.Motion.PathPoints;
         using EntityDeltaBatch batch = Batch(rows: 2);
         batch.PositionsY = new float[] { 1f };
         batch.VelocitiesX = new float[] { 1f };
@@ -319,7 +319,7 @@ public sealed class RemoteEntityStateTests
         state.Motion.Position.Should().Be(position);
         state.Motion.Velocity.Should().Be(velocity);
         state.CurrentHealth.Should().Be(33f);
-        state.Motion.Interpolation.Count.Should().Be(before + 1);
+        state.Motion.PathPoints.Should().Be(before + 1);
     }
 
     [Fact]

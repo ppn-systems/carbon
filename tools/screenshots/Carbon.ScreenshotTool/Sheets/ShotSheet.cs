@@ -10,7 +10,7 @@ namespace Carbon.ScreenshotTool.Sheets;
 
 /// <summary>
 /// Every row of the table of shots in flight the eight ways, and its burst at four ages, over grass, sand and snow, in colour
-/// and in one ink.
+/// and in one ink, as a friend's and as a hostile shot: a duel makes any number either.
 /// </summary>
 internal sealed class ShotSheet : IShowcaseSheet
 {
@@ -30,12 +30,16 @@ internal sealed class ShotSheet : IShowcaseSheet
         {
             int first = page * RowsPerPage;
             ReadOnlySpan<ShotKind> shown = rows.Slice(first, Math.Min(RowsPerPage, rows.Length - first));
-            DrawPage(surface, shown, ink: false, $"shots_{page + 1}.bmp");
-            DrawPage(surface, shown, ink: true, $"shots_ink_{page + 1}.bmp");
+            foreach (bool hostile in (bool[])[false, true])
+            {
+                string side = hostile ? "hostile_" : string.Empty;
+                DrawPage(surface, shown, ink: false, hostile, $"shots_{side}{page + 1}.bmp");
+                DrawPage(surface, shown, ink: true, hostile, $"shots_{side}ink_{page + 1}.bmp");
+            }
         }
     }
 
-    private static void DrawPage(SheetSurface surface, ReadOnlySpan<ShotKind> rows, bool ink, string file)
+    private static void DrawPage(SheetSurface surface, ReadOnlySpan<ShotKind> rows, bool ink, bool hostile, string file)
     {
         if (ink)
         {
@@ -61,7 +65,7 @@ internal sealed class ShotSheet : IShowcaseSheet
 
                 Vector2 middle = new(cell.X + (cell.Width * 0.5f), cell.Y + (cell.Height * 0.5f));
                 PixelSurface pixels = new(record, Art);
-                Paint(ref pixels, rows[row], middle, column);
+                Paint(ref pixels, rows[row], middle, column, hostile);
                 for (int i = 0; i < pixels.Quads; i++)
                 {
                     Fill(surface, in record[i], ink);
@@ -81,12 +85,12 @@ internal sealed class ShotSheet : IShowcaseSheet
         surface.Save(file);
     }
 
-    private static void Paint(ref PixelSurface pixels, ShotKind kind, Vector2 middle, int column)
+    private static void Paint(ref PixelSurface pixels, ShotKind kind, Vector2 middle, int column, bool hostile)
     {
         if (column < ShotSprite.Ways)
         {
             (int x, int y) = ShotSprite.Step(column);
-            ShotPainter.Paint(ref pixels, middle, new Vector2(x, y), kind, second: false, ShotSide.IsMonsters(kind.Number), default);
+            ShotPainter.Paint(ref pixels, middle, new Vector2(x, y), kind, second: false, hostile, default);
             return;
         }
 

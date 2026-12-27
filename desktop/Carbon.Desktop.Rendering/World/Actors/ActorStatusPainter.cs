@@ -21,9 +21,7 @@ internal static class ActorStatusPainter
     public const int MaxQuads = 30;
 
     /// <summary>The effects that have a glyph; any other draws none.</summary>
-    public const ActorVisualEffectMask Glyphs = ActorVisualEffectMask.Burning | ActorVisualEffectMask.Poisoned |
-        ActorVisualEffectMask.Bleeding | ActorVisualEffectMask.Frostbite | ActorVisualEffectMask.Stunned |
-        ActorVisualEffectMask.Weakened | ActorVisualEffectMask.Blinded;
+    public static readonly ActorVisualEffectMask Glyphs = SignLevels.Whole((ActorVisualEffectMask)ushort.MaxValue).Shown;
 
     private const float FrameSeconds = 0.1f;
 
@@ -39,8 +37,6 @@ internal static class ActorStatusPainter
     private const int Drops = 3;
     private const int Crystals = 3;
     private const int Stars = 3;
-
-
 
     /// <summary>The stars on the far side of the head; drawn before the figure so it covers them.</summary>
     public static void DrawBehind(GeometryBatch batch, Vector2 foot, float radius, float height, in SignLevels signs, float animTime, ulong seed) =>

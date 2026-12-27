@@ -111,8 +111,9 @@ internal sealed class AoiReplicator
 
         int deltaCount = pending.DeltaEntries.Count - deltaOffset;
         EntityDirtyMask selfDirty = _simulation.GetDirtyFlags(self);
-        // Asked first: the observer's own place is said again like any row.
-        if (_changes.Tells(self) || deltaCount > 0)
+        // The observer has no row: its change is noted here, and its place is said again like any row.
+        _changes.Note(self);
+        if (_changes.HasNews(self) || deltaCount > 0)
         {
             pending.Deltas.Add(new OutboundDelta(
                 connectionId,

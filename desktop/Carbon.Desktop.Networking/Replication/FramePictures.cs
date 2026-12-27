@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
@@ -87,19 +86,14 @@ internal sealed class FramePictures
     {
         // A projectile is drawn at the newest time: delayed, it would hit before it is seen to arrive.
         double sampleTime = s.Kind == EntityKind.Projectile ? _clock.Time : renderTime;
-        TransformSnapshot sampled = s.Motion.Interpolation.Count > 0
-            ? s.Motion.Interpolation.Sample(sampleTime, maxExtrapolationSeconds: 0.1f)
-            : new TransformSnapshot(0.0, s.Motion.Position, s.Motion.Velocity);
-        Vector2 viewPos = s.Motion.Interpolation.Count > 0 ? sampled.Position : s.Motion.Position;
-        Vector2 viewVel = s.Motion.Interpolation.Count > 0 ? sampled.Velocity : s.Motion.Velocity;
-        float viewJumpHeight = s.Motion.Interpolation.Count > 0 ? sampled.JumpHeight : s.Motion.JumpHeight;
+        TransformSnapshot drawn = s.Motion.Sample(sampleTime);
 
         return new RemoteEntityView(
             s.NetworkId,
             s.Kind,
             s.NameKey is not null && text.TryGet(s.NameKey, out string localizedName) ? localizedName : s.Name,
-            viewPos,
-            viewVel,
+            drawn.Position,
+            drawn.Velocity,
             s.Radius,
             s.CurrentHealth,
             s.MaxHealth,
@@ -123,7 +117,7 @@ internal sealed class FramePictures
             s.Action.ComboStep,
             s.Look,
             s.Rank,
-            viewJumpHeight,
+            drawn.JumpHeight,
             s.SpawnAgeSeconds,
             s.Outfit.WeaponEnchantLines,
             s.Outfit.Armor,

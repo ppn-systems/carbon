@@ -12,39 +12,29 @@ namespace Carbon.Application.World.Replication;
 
 /// <summary>
 /// What is to be said of bodies in a tick: one row for each, built once and shared by all observers. A body is told in the
-/// tick it changed and, so that a lost batch does not keep the old word standing, again <see cref="FirstRepeat"/> and
-/// <see cref="LastRepeat"/> ticks after its last change (ADR-169). A repetition is no change: it sets no dirty flag.
+/// tick it changed and, so that a lost batch does not keep the old word standing, again when
+/// <see cref="RepeatTimetable"/> says so (ADR-169). A repetition is no change: it sets no dirty flag.
 /// Called only under the world lock; reuses its storage, so the steady state does not allocate.
 /// </summary>
 internal sealed class TickChanges(WorldSimulation simulation, EntityPicture picture)
 {
-    /// <summary>Ticks after its last change at which a body is told a second time.</summary>
-    private const uint FirstRepeat = 3;
-
-    /// <summary>Ticks after its last change at which a body is told for the last time.</summary>
-    private const uint LastRepeat = 15;
-
     // The rows of this tick, each with whether its body had changed when it was built.
     private readonly Dictionary<Entity, (EntityDeltaEntry Row, bool Changed)> _rows = new(64);
 
-    // The tick of the last change of each body still owed a repetition.
-    private readonly Dictionary<Entity, uint> _changedAt = new(64);
-    private uint _tick;
+    private readonly RepeatTimetable _repeats = new();
 
-    /// <summary>
-    /// Gets whether something is to be said of <paramref name="entity"/> in this tick. Ask for the observer's own body,
-    /// which has no row: asking takes note of its change.
-    /// </summary>
-    public bool Tells(Entity entity)
+    /// <summary>Takes note of the change of <paramref name="entity"/>, if it changed, so that it is said again.</summary>
+    public void Note(Entity entity)
     {
         if (simulation.GetDirtyFlags(entity) != EntityDirtyMask.None)
         {
-            _changedAt[entity] = _tick;
-            return true;
+            _repeats.NoteChange(entity);
         }
-
-        return _changedAt.TryGetValue(entity, out uint at) && _tick - at is FirstRepeat or LastRepeat;
     }
+
+    /// <summary>Gets whether something is to be said of <paramref name="entity"/> in this tick.</summary>
+    public bool HasNews(Entity entity) =>
+        simulation.GetDirtyFlags(entity) != EntityDirtyMask.None || _repeats.IsDue(entity);
 
     /// <summary>Gets the row of a body to be told of in this tick, as it is now; <see langword="false"/> for any other.</summary>
     public bool TryGetRow(Entity entity, ulong networkId, out EntityDeltaEntry row)
@@ -57,7 +47,8 @@ internal sealed class TickChanges(WorldSimulation simulation, EntityPicture pict
             return true;
         }
 
-        if (!this.Tells(entity))
+        this.Note(entity);
+        if (!this.HasNews(entity))
         {
             row = default;
             return false;
@@ -81,15 +72,7 @@ internal sealed class TickChanges(WorldSimulation simulation, EntityPicture pict
     /// <summary>Ends the tick once all observers were replicated: clears the dirty flags and the rows.</summary>
     public void ClearDirtyFlags()
     {
-        foreach ((Entity entity, uint at) in _changedAt)
-        {
-            if (_tick - at >= LastRepeat)
-            {
-                _ = _changedAt.Remove(entity);
-            }
-        }
-
-        _tick++;
+        _repeats.NextTick();
         _rows.Clear();
         simulation.ClearAllDirtyFlags();
     }

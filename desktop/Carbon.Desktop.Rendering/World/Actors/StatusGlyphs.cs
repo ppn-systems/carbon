@@ -56,10 +56,9 @@ internal static class StatusGlyphs
         (int x, int y) = Cell(at, px);
         PixelGround.Block(batch, px, x - 2, y - 1, 5, 3, s_outline);
         PixelGround.Block(batch, px, x - 1, y - 2, 3, 5, s_outline);
-        PixelGround.Block(batch, px, x, y - 1, 1, 1, BubbleInk);
-        PixelGround.Block(batch, px, x, y + 1, 1, 1, BubbleInk);
-        PixelGround.Block(batch, px, x - 1, y, 1, 1, BubbleInk);
-        PixelGround.Block(batch, px, x + 1, y, 1, 1, BubbleInk);
+        PixelGround.Block(batch, px, x, y - 1, 1, 3, BubbleInk);
+        PixelGround.Block(batch, px, x - 1, y, 3, 1, BubbleInk);
+        PixelGround.Block(batch, px, x, y, 1, 1, s_outline);
     }
 
     public static void Drop(GeometryBatch batch, float px, Vector2 at)
@@ -81,14 +80,15 @@ internal static class StatusGlyphs
         PixelGround.Block(batch, px, x - 1, y - 3, 3, 2, CrystalInk);
     }
 
-    // A blade hanging point down from its guard, snapped short.
+    // A blade standing on its grip, snapped: the stump above the guard, and the point slid off it out of line.
     public static void BrokenBlade(GeometryBatch batch, float px, Vector2 at)
     {
         (int x, int y) = Cell(at, px);
-        PixelGround.Block(batch, px, x - 3, y - 3, 7, 3, s_outline);
-        PixelGround.Block(batch, px, x - 1, y - 5, 3, 9, s_outline);
-        PixelGround.Block(batch, px, x - 2, y - 2, 5, 1, Hilt);
-        PixelGround.Block(batch, px, x, y - 1, 1, 4, s_blade);
+        PixelGround.Block(batch, px, x - 3, y - 4, 4, 9, s_outline);
+        PixelGround.Block(batch, px, x - 1, y - 9, 4, 6, s_outline);
+        PixelGround.Block(batch, px, x - 4, y + 1, 6, 1, Hilt);
+        PixelGround.Block(batch, px, x - 2, y - 3, 2, 4, s_blade);
+        PixelGround.Block(batch, px, x, y - 8, 2, 4, s_blade);
     }
 
     // A band of dark across the eyes, with smoke curling off each end.
