@@ -35,6 +35,7 @@ internal sealed class CraftingModalWidget
     private readonly RecipeRows _rows;
     private readonly CraftPaneView _paneView = new();
     private readonly CraftingPointerCard _card;
+    private readonly CachedText _stationTitle = new();
 
     /// <summary>Creates the window over the search box and the marks it keeps; a test passes neither.</summary>
     public CraftingModalWidget(TextFieldBuffer? searchInput = null, CharacterMarks? marks = null)
@@ -59,6 +60,12 @@ internal sealed class CraftingModalWidget
         _paneView.Forget();
         this.Browser.Open();
     }
+
+    // "Crafting", or "Crafting: Workbench" while a station's recipes alone are listed.
+    private string Title() =>
+        this.Browser.Station is { } station
+            ? _stationTitle.Format("craft.title_at", new TextArg("station", GameText.Get(CraftingStationNames.Key(station))))
+            : GameText.Get(TitleKey);
 
     public void Scroll(int delta) => _ = this.Browser.List.Range.Step(delta);
 
@@ -163,7 +170,7 @@ internal sealed class CraftingModalWidget
         RectangleF close = UiWindowFrame.CloseRect(in window);
         UiWindowFrame.Draw(spriteBatch, skin, in window, UiButton.Resolve(in close, mouseScreenPos, pointerDown));
 
-        _filters.DrawSkin(spriteBatch, skin, in layout, mouseScreenPos, time, reduceMotion);
+        _filters.DrawSkin(spriteBatch, skin, in layout, mouseScreenPos, time, reduceMotion, pointerDown);
         _rows.DrawSkin(spriteBatch, skin, world, in layout, mouseScreenPos, pointerDown);
         if (this.Browser.TryGetChosen(world.Items.Rules, out CraftingRecipe? chosen))
         {
@@ -201,7 +208,8 @@ internal sealed class CraftingModalWidget
         int viewportWidth,
         int viewportHeight,
         Vector2? mouseScreenPos = null,
-        bool pointerDown = false)
+        bool pointerDown = false,
+        float headerRight = 0f)
     {
         ArgumentNullException.ThrowIfNull(fonts);
         ArgumentNullException.ThrowIfNull(world);
@@ -209,9 +217,9 @@ internal sealed class CraftingModalWidget
         this.Browser.Refresh(world);
         _rows.DrawCellText(spriteBatch, skin, fonts, world, in layout);
         UiWindowFrame.DrawTitle(
-            spriteBatch, fonts.Ui, GameText.Get(TitleKey),
-            layout.ContentX, layout.Oy, GetCountRect(in layout).X - layout.ContentX - UiMetrics.Space2);
-        _filters.DrawText(spriteBatch, skin, fonts.Ui, in layout, RecipeBrowser.Total(world.Items.Rules));
+            spriteBatch, fonts.Ui, this.Title(),
+            layout.ContentX, layout.Oy, GetCountRect(in layout, headerRight).X - layout.ContentX - UiMetrics.Space2);
+        _filters.DrawText(spriteBatch, skin, fonts.Ui, in layout, RecipeBrowser.Total(world.Items.Rules, this.Browser.Station), headerRight);
         _rows.DrawText(spriteBatch, skin, fonts, world, in layout);
 
         if (this.Browser.TryGetChosen(world.Items.Rules, out CraftingRecipe? chosen))

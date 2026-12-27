@@ -157,6 +157,47 @@ public sealed class BountyAndWaystoneTests
         (board.Hero.Wallet.Gold - before).Should().Be(cap);
     }
 
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(34, false)]
+    [InlineData(35, true)]
+    public async Task BountyTickets_AreGatedByMinTicketStage(int stage, bool expectsTicket)
+    {
+        GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
+        BountyBoardFixture board = new(economy: economy);
+        board.Hero.Power = board.World.Progression.StagePower.GetStagePowerThreshold(stage);
+
+        BountyContractTemplate ticketContract = board.Service.GetCharacterContracts(board.HeroId, 1, turnNumber: 1)[0];
+        ticketContract.RewardItemId.Should().Be(369, "slot 0 of the fixture hero on day 1 rolls a ticket");
+
+        BountyContractEntry accepted = (await board.ActAsync(BountyActionKind.Accept, 0)).Entries[0];
+        for (int i = 0; i < accepted.RequiredCount; i++)
+        {
+            board.Kill(accepted.TargetId);
+        }
+
+        long goldBefore = board.Hero.Wallet.Gold;
+        (await board.ActAsync(BountyActionKind.Claim, 0)).Status.Should().Be(OpStatus.Ok);
+
+        int tickets = System.Linq.Enumerable.Sum(board.Hero.Inventory.Slots.ToArray(), s => s.ItemId == 369U ? s.Quantity : 0);
+        long goldPaid = board.Hero.Wallet.Gold - goldBefore;
+        (_, _, string[] noticeArgs) = board.Sink.SystemNotices.Should().ContainSingle(n => n.Kind == Carbon.Contracts.Social.Notices.SystemNoticeKind.BountyClaimed).Subject;
+
+        if (expectsTicket)
+        {
+            tickets.Should().Be(ticketContract.RewardItemCount);
+            goldPaid.Should().Be(0);
+            noticeArgs.Should().Equal(["ticket", ticketContract.RewardItemCount.ToString(System.Globalization.CultureInfo.InvariantCulture)]);
+        }
+        else
+        {
+            long expectedGold = Math.Min(ticketContract.TicketFallbackGold, economy.Config.Bounty.GetGoldCap(stage));
+            tickets.Should().Be(0);
+            goldPaid.Should().Be(expectedGold);
+            noticeArgs.Should().Equal(["gold", expectedGold.ToString(System.Globalization.CultureInfo.InvariantCulture)]);
+        }
+    }
+
     [Fact]
     public async Task BountyGold_OfAnOpenSlot_IsTheMostItsRankPays()
     {

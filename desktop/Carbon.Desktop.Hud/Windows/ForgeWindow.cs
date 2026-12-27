@@ -11,21 +11,29 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.Stations;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Desktop.VectorArt.Items;
 using Carbon.Graphics.Batching;
+using Carbon.Economy.Vendor;
 
 namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>The blacksmith's forge anvil window (ADR-024, ADR-052, ADR-093).</summary>
 public sealed class ForgeWindow : HudWindow
 {
+    /// <summary>How far from the forge the open window still stands.</summary>
+    internal static float StayReach => InteractionReach.TalkPx + StationNpcReach.SlackPx;
+
     private readonly HudSurface _surface;
     private readonly ForgeAnvilModalWidget _widget;
 
     private readonly ToastFeedWidget _toasts;
+    private readonly StationSwitch _switch;
 
-    internal ForgeWindow(HudSurface surface, ToastFeedWidget toasts)
+    internal ForgeWindow(HudSurface surface, ToastFeedWidget toasts, StationSwitch stations)
     {
+        _switch = stations;
         _surface = surface;
         _toasts = toasts;
         _widget = new ForgeAnvilModalWidget();
@@ -47,7 +55,7 @@ public sealed class ForgeWindow : HudWindow
     }
 
     internal override bool StaysOpen(IWorldSession session) =>
-        this.IsPreview || session.IsNearForgeStation(InteractionReach.TalkPx + StationNpcReach.SlackPx);
+        this.IsPreview || session.IsNearForgeStation(StayReach);
 
     /// <summary>
     /// Opens the window in the place of any other (ADR-024), or says why not: it needs a forge station in reach, as the
@@ -66,6 +74,9 @@ public sealed class ForgeWindow : HudWindow
         this.Registry.Open(this);
         return true;
     }
+
+    /// <summary>Picks the piece with <paramref name="itemId"/> that the shown tab can work on, if any is carried.</summary>
+    internal void Choose(IWorldInventoryView world, uint itemId) => _widget.Choose(world, itemId);
 
     /// <summary>Gets the window's widget, for what the HUD asks of it outside a frame.</summary>
     internal ForgeAnvilModalWidget Widget => _widget;
@@ -120,12 +131,18 @@ public sealed class ForgeWindow : HudWindow
         UiSettings settings = _surface.Settings;
         ForgeFrame forge = _widget.Frame(
             in f, _surface.State.PointerDown, settings.Display.ReduceFlashes, ForgeSheen.QualityFor(settings.Display, _surface.QualityInUse));
+        StationOffer offer = StationScreens.Read(f.World, StationScreen.Enhance);
+        (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(f.ViewportWidth, f.ViewportHeight);
+        RectangleF window = ForgeAnvilLayout.GetWindowRect(ox, oy);
+        forge = forge with { HeaderRight = StationSwitchLayout.Left(in window, in offer) };
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
         _widget.DrawSkin(in forge);
+        StationSwitch.DrawSkin(f.SpriteBatch, f.Skin, in window, in offer, StationScreen.Enhance, f.Mouse, _surface.State.PointerDown);
         f.SpriteBatch.End();
 
         f.Geometry.Begin(f.ScreenProj);
         _widget.DrawGeometry(in forge);
+        StationSwitch.DrawGlyphs(f.Geometry, in window, in offer, StationScreen.Enhance);
         f.Geometry.End();
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
@@ -133,6 +150,7 @@ public sealed class ForgeWindow : HudWindow
         f.SpriteBatch.End();
 
         _widget.DrawCard(in forge);
+        _switch.DrawTip(in f, in window, in offer);
     }
 
     internal override bool HitCloseButton(Vector2 mouse, int width, int height) => _widget.TryHitTestCloseButton(mouse, width, height);
@@ -156,6 +174,12 @@ public sealed class ForgeWindow : HudWindow
         Vector2 mouse = p.Mouse;
         int width = p.ViewportWidth;
         int height = p.ViewportHeight;
+        (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(width, height);
+        if (_switch.TryPress(mouse, ForgeAnvilLayout.GetWindowRect(ox, oy), StationScreen.Enhance, session))
+        {
+            return true;
+        }
+
         if (this.HitCloseButton(mouse, width, height) || !this.Contains(mouse, width, height))
         {
             this.Registry.Close(this);
@@ -170,6 +194,11 @@ public sealed class ForgeWindow : HudWindow
 
     internal override void HandleDrag(IWorldSession session, in HudWindowInput p) => _widget.Drag(p.Mouse, p.ViewportWidth, p.ViewportHeight);
 
-    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height) =>
+    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
+    {
         _widget.CollectFocus(targets, world, width, height);
+        (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(width, height);
+        RectangleF window = ForgeAnvilLayout.GetWindowRect(ox, oy);
+        StationSwitch.CollectFocus(targets, in window, StationScreens.Read(world, StationScreen.Enhance));
+    }
 }

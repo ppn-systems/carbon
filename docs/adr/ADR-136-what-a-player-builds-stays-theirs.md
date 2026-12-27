@@ -4,6 +4,7 @@
 - **Status**: Accepted (on the owner's delegation)
 - **Scope**: `engine`, `server`, `desktop`
 - **Amends**: [ADR-046](ADR-046-construction-upgrades.md) (who may modify a structure)
+- **Amended by**: [ADR-192](ADR-192-a-floor-under-what-stands.md) (who may lay a floor under a piece)
 
 ## Context
 

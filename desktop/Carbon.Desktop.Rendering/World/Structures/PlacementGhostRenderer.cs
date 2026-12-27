@@ -100,6 +100,15 @@ internal sealed class PlacementGhostRenderer
             }
 
             bool valid = code == BuildOutcomeCode.Ok;
+            RectangleF area = new(tx * tileSize, ty * tileSize, width * tileSize, height * tileSize);
+
+            // A floor under what stands is shown by its rim, so the piece stays in front of it.
+            if (valid && world.ChunkWorld is { } standingWorld && FloorSitesUnderPieces.Covers(standingWorld, tx, ty, type))
+            {
+                batch.DrawRectangle(FootprintArt.Inset(area, 1f), s_validBorder, 3f);
+                continue;
+            }
+
             byte previewAlpha = valid ? (byte)130 : (byte)90;
             if (type is StructureKind.WoodDoor or StructureKind.StoneDoor or StructureKind.MetalDoor &&
                 world.ChunkWorld is { } chunkWorld)
@@ -111,7 +120,6 @@ internal sealed class PlacementGhostRenderer
                 FootprintArt.Draw(batch, art, type, rotation, definition?.Category ?? StructureCategory.None, tx, ty, tileSize, previewAlpha);
             }
 
-            RectangleF area = new(tx * tileSize, ty * tileSize, width * tileSize, height * tileSize);
             batch.FillRectangle(FootprintArt.Inset(area, 2f), valid ? s_validFill : s_invalidFill);
             batch.DrawRectangle(FootprintArt.Inset(area, 1f), valid ? s_validBorder : s_invalidBorder, 1.6f);
             if (!valid)
@@ -168,7 +176,7 @@ internal sealed class PlacementGhostRenderer
                     new TextArg("need", _batchNeed))
                 : (_ghostCode == BuildOutcomeCode.Ok
                     ? _ghostLabel.Format("build.place_blueprint", new TextArg("name", GameText.StructureName(_ghostType)))
-                    : BuildOutcomeText.Describe(_ghostCode));
+                    : BuildOutcomeText.DescribeFor(_ghostCode, _ghostType));
             ColorRgba color = _ghostCode == BuildOutcomeCode.Ok ? new ColorRgba(134, 239, 172, 255) : new ColorRgba(252, 165, 165, 255);
             Vector2 top = new((_ghostX + (_ghostWidth * 0.5f)) * tileSize, _ghostY * tileSize);
             FootprintArt.DrawCenteredLabel(spriteBatch, font, scale, cameraRig.Camera.WorldToScreen(in top), label, color, offsetY: 16f);
