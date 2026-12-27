@@ -13,6 +13,7 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Economy.Vendor;
 
 namespace Carbon.Desktop.Hud.Stations;
 
@@ -33,7 +34,7 @@ internal sealed class StationSwitch
     public bool TryPress(Vector2 mouse, in RectangleF window, StationScreen shown, IWorldSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
-        StationOffer offer = StationOffer.Of(session);
+        StationOffer offer = StationScreens.Read(session, shown);
         if (!TryHit(mouse, in window, in offer, out StationScreen screen))
         {
             return false;

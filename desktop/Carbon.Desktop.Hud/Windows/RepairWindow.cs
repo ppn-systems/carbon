@@ -9,6 +9,7 @@ using Carbon.Desktop.Hud.Repair;
 using Carbon.Desktop.Hud.Stations;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Economy.Vendor;
 
 namespace Carbon.Desktop.Hud.Windows;
 
@@ -117,7 +118,7 @@ public sealed class RepairWindow : HudWindow
         {
             (float ox, float oy) = RepairLayout.Origin(f.ViewportWidth, f.ViewportHeight);
             RectangleF window = RepairLayout.Window(ox, oy);
-            StationOffer offer = StationOffer.Of(f.World);
+            StationOffer offer = StationScreens.Read(f.World, StationScreen.Repair);
             _widget.Render(in f, repair, f.World, state.PointerDown, offer, _surface.Settings.Display.ReduceFlashes);
             _switch.DrawTip(in f, in window, in offer);
         }
@@ -151,7 +152,7 @@ public sealed class RepairWindow : HudWindow
         targets.Add(RepairLayout.PartialButtonRect(ox, oy));
         targets.Add(RepairLayout.CloseRect(ox, oy));
         RectangleF window = RepairLayout.Window(ox, oy);
-        StationSwitch.CollectFocus(targets, in window, StationOffer.Of(world));
+        StationSwitch.CollectFocus(targets, in window, StationScreens.Read(world, StationScreen.Repair));
         RepairVenueTabs.CollectFocus(targets, ox, oy, world);
     }
 }

@@ -3,6 +3,7 @@
 using System;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Items.Repair;
 
 namespace Carbon.Desktop.Hud.Repair;
 
@@ -27,4 +28,20 @@ internal static class RepairPlaces
         ArgumentNullException.ThrowIfNull(world);
         return world.GetRepairStationTier(RepairVenue.Station) > 0 && world.GetRepairStationTier(RepairVenue.Blacksmith) > 0;
     }
+
+    /// <summary>Gets whether a station of <paramref name="tier"/> is an anvil, not a workbench.</summary>
+    public static bool IsAnvil(RepairTable table, int tier)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        return tier >= table.Stations.ForgeAnvil;
+    }
+
+    /// <summary>
+    /// Gets the line that says where the window works: <paramref name="tier"/> is the shown venue's. With nothing in reach
+    /// it names every place that repairs, whichever venue was chosen.
+    /// </summary>
+    public static string VenueLineKey(RepairTable table, RepairVenue venue, int tier, bool stationInReach) =>
+        tier > 0 ? venue == RepairVenue.Blacksmith ? "repair.venue.blacksmith" : IsAnvil(table, tier) ? "repair.venue.anvil" : "repair.venue.workbench"
+        : venue == RepairVenue.Blacksmith && stationInReach ? "repair.venue.no_blacksmith"
+        : "repair.venue.none";
 }

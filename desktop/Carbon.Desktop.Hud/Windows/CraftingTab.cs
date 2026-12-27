@@ -14,6 +14,7 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Crafting;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Graphics.Batching;
+using Carbon.Economy.Vendor;
 
 namespace Carbon.Desktop.Hud.Windows;
 
@@ -44,6 +45,9 @@ public sealed class CraftingTab : HudPlayerTab
     /// <summary>Lists only what <paramref name="station"/> makes, or everything for <see langword="null"/>.</summary>
     internal void ShowStation(CraftingStation? station) => _widget.Browser.ShowStation(station);
 
+    /// <summary>Gets the station whose recipes alone are listed, if any.</summary>
+    internal CraftingStation? Station => _widget.Browser.Station;
+
     /// <summary>Gets the item the shown recipe makes, or 0.</summary>
     internal uint ChosenItem(IWorldReadModel world) =>
         _widget.Browser.TryGetChosen(world.Items.Rules, out CraftingRecipe? chosen) ? chosen.Output.ItemId : 0U;
@@ -63,8 +67,9 @@ public sealed class CraftingTab : HudPlayerTab
         }
 
         _lastDrawn = f.AnimTime;
+        _widget.Browser.LeaveStationOutOfReach(f.World);
         bool pointerDown = _surface.State.PointerDown;
-        StationOffer offer = StationOffer.Of(f.World);
+        StationOffer offer = StationScreens.Read(f.World, StationScreen.Craft);
         RectangleF window = Frame(f.ViewportWidth, f.ViewportHeight);
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
         _widget.DrawSkin(f.SpriteBatch, f.Skin, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse, pointerDown, f.AnimTime, f.ReduceMotion);
@@ -133,7 +138,7 @@ public sealed class CraftingTab : HudPlayerTab
     {
         _widget.CollectFocus(targets, world, width, height);
         RectangleF window = Frame(width, height);
-        StationSwitch.CollectFocus(targets, in window, StationOffer.Of(world));
+        StationSwitch.CollectFocus(targets, in window, StationScreens.Read(world, StationScreen.Craft));
     }
 
     private static RectangleF Frame(int width, int height)

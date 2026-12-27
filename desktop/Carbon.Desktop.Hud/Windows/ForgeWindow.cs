@@ -15,12 +15,16 @@ using Carbon.Desktop.Hud.Stations;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Desktop.VectorArt.Items;
 using Carbon.Graphics.Batching;
+using Carbon.Economy.Vendor;
 
 namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>The blacksmith's forge anvil window (ADR-024, ADR-052, ADR-093).</summary>
 public sealed class ForgeWindow : HudWindow
 {
+    /// <summary>How far from the forge the open window still stands.</summary>
+    internal const float StayReach = InteractionReach.TalkPx + StationNpcReach.SlackPx;
+
     private readonly HudSurface _surface;
     private readonly ForgeAnvilModalWidget _widget;
 
@@ -51,7 +55,7 @@ public sealed class ForgeWindow : HudWindow
     }
 
     internal override bool StaysOpen(IWorldSession session) =>
-        this.IsPreview || session.IsNearForgeStation(InteractionReach.TalkPx + StationNpcReach.SlackPx);
+        this.IsPreview || session.IsNearForgeStation(StayReach);
 
     /// <summary>
     /// Opens the window in the place of any other (ADR-024), or says why not: it needs a forge station in reach, as the
@@ -127,7 +131,7 @@ public sealed class ForgeWindow : HudWindow
         UiSettings settings = _surface.Settings;
         ForgeFrame forge = _widget.Frame(
             in f, _surface.State.PointerDown, settings.Display.ReduceFlashes, ForgeSheen.QualityFor(settings.Display, _surface.QualityInUse));
-        StationOffer offer = StationOffer.Of(f.World);
+        StationOffer offer = StationScreens.Read(f.World, StationScreen.Enhance);
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(f.ViewportWidth, f.ViewportHeight);
         RectangleF window = ForgeAnvilLayout.GetWindowRect(ox, oy);
         forge = forge with { HeaderRight = StationSwitchLayout.Left(in window, in offer) };
@@ -195,6 +199,6 @@ public sealed class ForgeWindow : HudWindow
         _widget.CollectFocus(targets, world, width, height);
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(width, height);
         RectangleF window = ForgeAnvilLayout.GetWindowRect(ox, oy);
-        StationSwitch.CollectFocus(targets, in window, StationOffer.Of(world));
+        StationSwitch.CollectFocus(targets, in window, StationScreens.Read(world, StationScreen.Enhance));
     }
 }

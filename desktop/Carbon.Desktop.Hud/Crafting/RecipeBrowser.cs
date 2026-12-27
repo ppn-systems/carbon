@@ -81,6 +81,15 @@ internal sealed class RecipeBrowser
         _ = this.List.Range.MoveTo(0);
     }
 
+    /// <summary>Lists every recipe again once the player has left the station listed; the window stays.</summary>
+    public void LeaveStationOutOfReach(IWorldReadModel world)
+    {
+        if (this.Station is { } station && !_planner.IsStationInReach(world, station))
+        {
+            this.Station = null;
+        }
+    }
+
     /// <summary>Shows <paramref name="recipeId"/> in the right pane and scrolls the list to it.</summary>
     public void Select(ushort recipeId)
     {

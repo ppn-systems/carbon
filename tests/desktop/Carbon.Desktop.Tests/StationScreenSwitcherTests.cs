@@ -82,6 +82,18 @@ public sealed class StationScreenSwitcherTests : IDisposable
         _hud.RepairWindow.State.SelectedSlot.Should().Be(BowSlot);
     }
 
+    [Fact]
+    public void Press_OnAVenueChip_MovesRepairThere()
+    {
+        _hud.RepairWindow.OpenBest(_world);
+        _hud.RepairWindow.State.Venue.Should().Be(RepairVenue.Station);
+        (float ox, float oy) = RepairLayout.Origin(Width, Height);
+
+        this.Click(RepairVenueTabs.Rect(ox, oy, RepairVenue.Blacksmith));
+
+        _hud.RepairWindow.State.Venue.Should().Be(RepairVenue.Blacksmith);
+    }
+
     private static RectangleF ForgeWindowRect()
     {
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
@@ -100,9 +112,10 @@ public sealed class StationScreenSwitcherTests : IDisposable
         return PlayerModalTabs.WindowRect(in layout);
     }
 
-    private void Press(RectangleF window, StationScreen screen)
+    private void Press(RectangleF window, StationScreen screen) => this.Click(StationSwitchLayout.Button(in window, (int)screen, 3));
+
+    private void Click(RectangleF button)
     {
-        RectangleF button = StationSwitchLayout.Button(in window, (int)screen, 3);
         Vector2 at = new(button.X + (button.Width * 0.5f), button.Y + (button.Height * 0.5f));
         DesktopInputFrame click = new(
             MoveDirection: Vector2.Zero, Sprint: false, ZoomMultiplier: null, JumpPressed: false, LeftClickPressed: true, LeftMouseDown: true,

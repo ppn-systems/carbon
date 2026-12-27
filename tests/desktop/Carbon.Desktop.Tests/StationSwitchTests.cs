@@ -2,6 +2,7 @@
 
 using System.Linq;
 using Carbon.Contracts.Items.Forge;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Character;
@@ -10,10 +11,12 @@ using Carbon.Desktop.Hud.Repair;
 using Carbon.Desktop.Hud.Stations;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Economy.Vendor;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Crafting;
+using Carbon.Maps.Building;
 using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
@@ -37,13 +40,13 @@ public sealed class StationSwitchTests
     {
         IWorldEconomyView world = Near(forge, bench, smith);
 
-        StationOffer offer = StationOffer.Of(world);
+        StationOffer offer = StationScreens.Read(world, StationScreen.Craft);
 
         offer.Should().Be(new StationOffer(craft, enhance, repair));
     }
 
     [Fact]
-    public void Of_AnAnvilBesideABlacksmith_OffersAllThreeAsASwitch() => StationOffer.Of(Near(true, 3, 3)).Count.Should().Be(3);
+    public void Of_AnAnvilBesideABlacksmith_OffersAllThreeAsASwitch() => StationScreens.Read(Near(true, 3, 3), StationScreen.Craft).Count.Should().Be(3);
 
     [Theory]
     [InlineData(2)]
@@ -120,6 +123,25 @@ public sealed class StationSwitchTests
         RepairPlaces.Best(world).Should().Be(venue);
         RepairPlaces.HasBoth(world).Should().Be(both);
     }
+
+    [Theory]
+    [InlineData(StationScreen.Enhance, true)]
+    [InlineData(StationScreen.Craft, false)]
+    public void Read_PastTheTalkReach_KeepsTheForgeOnlyUnderItsOpenWindow(StationScreen shown, bool forge)
+    {
+        IWorldEconomyView world = Substitute.For<IWorldEconomyView>();
+        world.IsNearForgeStation(Arg.Any<float>()).Returns(call => call.Arg<float>() > InteractionReach.TalkPx);
+
+        StationScreens.Read(world, shown).Enhance.Should().Be(forge);
+    }
+
+    [Theory]
+    [InlineData(RepairVenue.Blacksmith, 0, false, "repair.venue.none")]
+    [InlineData(RepairVenue.Blacksmith, 0, true, "repair.venue.no_blacksmith")]
+    [InlineData(RepairVenue.Station, 0, false, "repair.venue.none")]
+    [InlineData(RepairVenue.Blacksmith, 4, false, "repair.venue.blacksmith")]
+    public void VenueLineKey_SaysWhereTheWindowWorks(RepairVenue venue, int tier, bool station, string key) =>
+        RepairPlaces.VenueLineKey(new SyncedItemCatalog().Rules.Repair, venue, tier, station).Should().Be(key);
 
     private static IWorldEconomyView Near(bool forge, int bench, int smith)
     {

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Linq;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Build;
 using Carbon.Desktop.Ui.Fonts;
@@ -8,6 +9,7 @@ using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Graphics.Windowing.Window;
 using Carbon.Items.Catalog;
 using Carbon.Maps.Building.Structures;
 using Carbon.Testing;
@@ -23,23 +25,25 @@ public sealed class StructureHintTests
     private const float Pad = 8f;
 
     [Theory]
-    [InlineData("en")]
-    [InlineData("vi")]
-    public void EveryPieceButWallsDoorsAndFloors_SaysWhatItDoesOnOneLine(string code)
+    [InlineData("en", DisplayModeRules.MinimumWindowWidth, DisplayModeRules.MinimumWindowHeight)]
+    [InlineData("vi", DisplayModeRules.MinimumWindowWidth, DisplayModeRules.MinimumWindowHeight)]
+    [InlineData("en", 2560, 1440)]
+    [InlineData("vi", 2560, 1440)]
+    public void EveryPieceButWallsDoorsAndFloors_SaysWhatItDoesOnOneLine(string code, int width, int height)
     {
         string previous = GameText.Current.Language;
         try
         {
             _ = GameText.Initialize(code);
             LocaleInfo locale = GameText.Current.Locales.Single(info => info.Code == code);
-            using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(locale), 1f);
-            RectangleF panel = BuildPaletteLayout.ComputePanelBounds(1280, 720);
+            // The largest interface scale the settings offer, as far as the window takes it.
+            float scale = UiScale.Resolve(UiScale.Presets[^1], width, height);
+            using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(locale), scale);
+            RectangleF panel = BuildPaletteLayout.ComputePanelBounds((int)(width / scale), (int)(height / scale));
             float room = BuildPaletteLayout.GetInspectorRect(in panel).Width - (Pad * 2f);
             foreach (StructureDefinition piece in Pieces())
             {
-                string hint = piece.Cosiness > 0 && GameText.StructureHint(piece.Type).Length == 0
-                    ? GameText.Format("build.palette.decoration", new TextArg("n", piece.Cosiness))
-                    : GameText.StructureHint(piece.Type);
+                string hint = BuildInspectorStrip.HintOf(piece, new CachedText());
 
                 hint.Should().NotBeEmpty($"{piece.Type} has neither a hint nor cosiness");
 

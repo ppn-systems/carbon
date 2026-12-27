@@ -28,6 +28,27 @@ public sealed class CraftingWindowRecordTests : CraftingRecordTestBase
     private static readonly (int Width, int Height)[] s_views = [(1280, 720), (800, 600)];
 
     [Fact]
+    public void ShownAwayFromItsStation_ListsEveryRecipeAgain()
+    {
+        this.Tab.ShowStation(CraftingStation.Workbench);
+
+        _ = this.Stage.Picture(this.Tab, 1280, 720, null);
+
+        this.Tab.Station.Should().BeNull();
+    }
+
+    [Fact]
+    public void ShownBesideItsStation_KeepsTheStationsList()
+    {
+        this.StandByTheCrafters();
+        this.Tab.ShowStation(CraftingStation.Forge);
+
+        _ = this.Stage.Picture(this.Tab, 1280, 720, null);
+
+        this.Tab.Station.Should().Be(CraftingStation.Forge);
+    }
+
+    [Fact]
     public void TheWindow_DrawsTheRecordedFrames()
     {
         Dictionary<string, string> actual = new(StringComparer.Ordinal);

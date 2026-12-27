@@ -175,13 +175,9 @@ public sealed class InteractionTargetingTests
         seen.Should().BeGreaterThan(100, "the sweep must cross every kind of target");
     }
 
-    /// <summary>
-    /// Every structure a crafting station is made of takes the interact key: one that gains a station without an act here
-    /// fails this test.
-    /// </summary>
     [Theory]
-    [MemberData(nameof(StationPieces))]
-    public void TryInteract_AtAStation_OpensWhatItServes(StructureKind kind)
+    [MemberData(nameof(StationActs))]
+    public void TryInteract_AtAStation_OpensWhatItServes(StructureKind kind, InteractionKind act, CraftingStation station)
     {
         (RecordingWorldSession session, float tile) = NewWorld();
         session.PlayerPosition = TileCentre(8, 8, tile);
@@ -192,14 +188,27 @@ public sealed class InteractionTargetingTests
         InteractionTarget target = interaction.Refresh();
         bool acted = interaction.TryInteract(windows);
 
-        target.Kind.Should().Be(StationAct.Of(kind), $"{kind} serves {CraftingVenueRule.StationOf(kind)}");
-        target.Kind.Should().NotBe(InteractionKind.None);
+        target.Kind.Should().Be(act);
+        StationAct.StationOf(target.Kind).Should().Be(station);
         acted.Should().BeTrue();
         windows.Opened.Should().Equal([target]);
     }
 
-    public static TheoryData<StructureKind> StationPieces() =>
-        [.. Enum.GetValues<StructureKind>().Where(static kind => CraftingVenueRule.StationOf(kind) != CraftingStation.None)];
+    public static TheoryData<StructureKind, InteractionKind, CraftingStation> StationActs() => new()
+    {
+        { StructureKind.ForgeAnvil, InteractionKind.Forge, CraftingStation.None },
+        { StructureKind.Workbench, InteractionKind.Craft, CraftingStation.Workbench },
+        { StructureKind.Stove, InteractionKind.Cook, CraftingStation.Stove },
+        { StructureKind.Campfire, InteractionKind.Cook, CraftingStation.Stove },
+        { StructureKind.CookingPot, InteractionKind.Cook, CraftingStation.Stove },
+        { StructureKind.AlchemyBench, InteractionKind.Brew, CraftingStation.Alchemy },
+    };
+
+    /// <summary>A structure that gains a crafting station without a line above fails here.</summary>
+    [Fact]
+    public void StationActs_NameEveryStructureThatServesAStation() =>
+        StationActs().Select(static row => (StructureKind)((object[])row)[0]).Should().BeEquivalentTo(
+            Enum.GetValues<StructureKind>().Where(static kind => CraftingVenueRule.StationOf(kind) != CraftingStation.None));
 
     [Fact]
     public void BuildPrompt_OverADrop_ClearsTheNameOverItAndTheHerosPlate()

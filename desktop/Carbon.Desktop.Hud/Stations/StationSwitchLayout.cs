@@ -2,6 +2,7 @@
 
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Economy.Vendor;
 
 namespace Carbon.Desktop.Hud.Stations;
 

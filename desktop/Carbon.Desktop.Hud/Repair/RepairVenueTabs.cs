@@ -54,7 +54,7 @@ internal static class RepairVenueTabs
 
     public static void DrawText(SpriteBatch spriteBatch, BitmapFont font, RepairTable table, int tier, RepairVenue shown, float ox, float oy)
     {
-        string station = GameText.Get(tier >= table.Stations.ForgeAnvil ? "repair.tab.anvil" : "repair.tab.workbench");
+        string station = GameText.Get(RepairPlaces.IsAnvil(table, tier) ? "repair.tab.anvil" : "repair.tab.workbench");
         DrawLabel(spriteBatch, font, station, Rect(ox, oy, RepairVenue.Station), shown == RepairVenue.Station);
         DrawLabel(spriteBatch, font, GameText.Get("repair.tab.blacksmith"), Rect(ox, oy, RepairVenue.Blacksmith), shown == RepairVenue.Blacksmith);
     }
