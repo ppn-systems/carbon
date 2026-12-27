@@ -37,7 +37,7 @@ internal sealed class AnvilRequests(
     private readonly Action<PlayerAct> _began = began ?? throw new ArgumentNullException(nameof(began));
 
     /// <summary>Sends an upgrade request; the reply is recorded when it arrives.</summary>
-    public void SendUpgrade(ushort slotIndex, ushort protectionItemId)
+    public void SendUpgrade(ushort slotIndex, ushort protectionItemId, byte attempts)
     {
         ushort seq = _numbers.Next();
         _began(PlayerAct.Hammer);
@@ -46,12 +46,13 @@ internal sealed class AnvilRequests(
             {
                 request.SlotIndex = slotIndex;
                 request.ProtectionItemId = protectionItemId;
+                request.Attempts = attempts;
                 request.SequenceId = seq;
                 using UpgradeInventoryItemReply reply = await tcp.RequestAsync<UpgradeInventoryItemReply>(
                     request, options, predicate: null, CancellationToken.None).ConfigureAwait(false);
-                _results.ApplyForgeReply(reply.Status, reply.Outcome, reply.ItemId, reply.NewLevel, reply.ProtectionConsumed);
+                _results.ApplyForgeReply(reply.Status, Series(reply, protectionItemId));
             },
-            status => _results.ApplyForgeReply(status, EnhancementOutcome.None, 0, 0, protectionConsumed: false));
+            status => _results.ApplyForgeReply(status, ForgeSeriesView.None));
     }
 
     /// <summary>Sends an enchant request; the reply is recorded when it arrives.</summary>
@@ -98,6 +99,20 @@ internal sealed class AnvilRequests(
             },
             _notices.OnSocketRefused);
     }
+
+    private static ForgeSeriesView Series(UpgradeInventoryItemReply reply, ushort protectionItemId) => new(
+        reply.ItemId,
+        reply.Attempts,
+        reply.PreviousLevel,
+        reply.NewLevel,
+        reply.Stop,
+        reply.Outcome,
+        reply.ProtectionConsumed,
+        protectionItemId,
+        reply.GoldSpent,
+        reply.ScrollsSpent,
+        reply.MaterialIds ?? [],
+        reply.MaterialCounts ?? []);
 
     private static EnchantOutcomeView Outcome(EnchantItemReply reply) => new(
         reply.Status == OpStatus.Ok ? EnchantError.None : reply.Error == EnchantError.None ? EnchantError.InvalidRequest : reply.Error,

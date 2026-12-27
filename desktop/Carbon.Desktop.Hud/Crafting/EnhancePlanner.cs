@@ -29,7 +29,7 @@ internal static class EnhancePlanner
         byte level = item.IsEmpty ? (byte)0 : ItemEnhancementPolicy.GetUpgradeLevel(in item);
         if (!ItemEnhancementPolicy.TryGetStep(rules, in item, out EnhancementStep? step))
         {
-            return new EnhancePlan(null, level, default, 0, null, false, 0, 0, false);
+            return new EnhancePlan(null, level, default, 0, null, false, 0, 0, false, 0);
         }
 
         EnhancementTable table = rules.Enhancement;
@@ -53,7 +53,8 @@ internal static class EnhancePlanner
             : ItemEnhancementPolicy.CheckStock(slots, step, scrollId) != EnhancementStock.Ok ? "forge.missing_materials"
             : gold < step.Gold ? "forge.not_enough_gold"
             : null;
-        return new EnhancePlan(step, level, odds, scrollId, reason, wearOnly, now, next, gold >= step.Gold);
+        int payable = ItemEnhancementPolicy.CountPayable(slots, step, picked is not null ? scrollId : 0U, gold);
+        return new EnhancePlan(step, level, odds, scrollId, reason, wearOnly, now, next, gold >= step.Gold, payable);
     }
 
     /// <summary>Gets the chip's scroll, when it applies to <paramref name="step"/>.</summary>

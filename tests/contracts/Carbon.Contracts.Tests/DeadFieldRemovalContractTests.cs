@@ -119,7 +119,9 @@ public sealed class DeadFieldRemovalContractTests
         Assert.Equal(EnhancementOutcome.Destroyed, copy.Outcome);
         Assert.Equal((byte)0, copy.NewLevel);
         Assert.True(copy.ProtectionConsumed);
-        Assert.Equal(sizeof(byte) + sizeof(ushort) + sizeof(byte) + sizeof(byte) + sizeof(bool), PayloadLength(packet.Serialize()));
+        // What ADR-197 added: three bytes of counts, the gold, the reason and two empty arrays behind their lengths.
+        int series = (3 * sizeof(byte)) + sizeof(long) + sizeof(byte) + (2 * sizeof(int));
+        Assert.Equal(sizeof(byte) + sizeof(ushort) + sizeof(byte) + sizeof(byte) + sizeof(bool) + series, PayloadLength(packet.Serialize()));
     }
 
     [Fact]

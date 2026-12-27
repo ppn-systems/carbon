@@ -151,7 +151,9 @@ internal sealed class QuietFeatures :
         return false;
     }
 
-    bool IForgeSession.TryUpgrade(ushort slotIndex, ushort protectionItemId) => false;
+    bool IForgeSession.TryUpgrade(ushort slotIndex, ushort protectionItemId, byte attempts) => false;
+
+    ForgeSeriesView IForgeSession.LastSeries => ForgeSeriesView.None;
 
     bool IForgeSession.TryEnchant(ushort slotIndex, EnchantAction action, ushort scrollItemId, byte lineIndex) => false;
 

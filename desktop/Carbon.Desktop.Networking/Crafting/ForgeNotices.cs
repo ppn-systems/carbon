@@ -24,8 +24,9 @@ internal sealed class ForgeNotices(LocalAvatar avatar, SyncedItemCatalog items, 
     private readonly SessionFeedback _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
 
     /// <summary>Shows a server forge result on the HUD (notification, floating label); runs under the world lock.</summary>
-    public void OnForgeResultLocked(OpStatus status, EnhancementOutcome outcome, ushort itemId, byte newLevel, bool protectionConsumed)
+    public void OnForgeResultLocked(OpStatus status, ForgeSeriesView series)
     {
+        ArgumentNullException.ThrowIfNull(series);
         if (status != OpStatus.Ok)
         {
             _feedback.Notices.Add(HudNotice.Warning(
@@ -36,6 +37,11 @@ internal sealed class ForgeNotices(LocalAvatar avatar, SyncedItemCatalog items, 
             return;
         }
 
+        // A series is told once, as what it did to the item as a whole.
+        EnhancementOutcome outcome = series.Net;
+        ushort itemId = series.ItemId;
+        byte newLevel = series.NewLevel;
+        bool protectionConsumed = series.ProtectionConsumed;
         if (outcome is EnhancementOutcome.Success or EnhancementOutcome.Downgrade)
         {
             _news.NoteForgeLocked(itemId, newLevel, rose: outcome == EnhancementOutcome.Success);

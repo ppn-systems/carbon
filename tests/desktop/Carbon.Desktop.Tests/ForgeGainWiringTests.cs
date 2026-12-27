@@ -40,7 +40,7 @@ public sealed class ForgeGainWiringTests
         inventory.OnSlotChanged(raised);
         if (replied)
         {
-            forge.ApplyForgeReply(OpStatus.Ok, EnhancementOutcome.Success, 1, 1, protectionConsumed: false);
+            forge.ApplyForgeReply(OpStatus.Ok, ForgeSessionTests.Series(EnhancementOutcome.Success, 1, 1, scroll: false));
         }
 
         gains.StepLocked(1f);

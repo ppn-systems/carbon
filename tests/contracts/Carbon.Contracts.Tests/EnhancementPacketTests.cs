@@ -15,21 +15,37 @@ namespace Carbon.Contracts.Tests;
 public sealed class EnhancementPacketTests
 {
     [Fact]
-    public void UpgradeInventoryItem_Request_CarriesOnlyTheSlotAndTheScroll()
+    public void UpgradeInventoryItem_Request_CarriesOnlyTheSlotTheScrollAndTheCount()
     {
-        // The client names what to enhance and which scroll to spend; it has no field to choose, seed or report an outcome.
+        // The client names what to enhance, which scroll to spend and how many attempts at most (ADR-197); it has no field to choose, seed or report an outcome.
         string[] fields = [.. typeof(UpgradeInventoryItem)
             .GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
             .Where(static p => p.GetCustomAttribute<SerializeOrderAttribute>() is not null)
             .OrderBy(static p => p.GetCustomAttribute<SerializeOrderAttribute>()!.Order)
             .Select(static p => p.Name)];
 
-        Assert.Equal(["SlotIndex", "ProtectionItemId"], fields);
+        Assert.Equal(["SlotIndex", "ProtectionItemId", "Attempts"], fields);
 
-        using UpgradeInventoryItem request = new() { SlotIndex = 37, ProtectionItemId = 206 };
+        using UpgradeInventoryItem request = new() { SlotIndex = 37, ProtectionItemId = 206, Attempts = 100 };
         using UpgradeInventoryItem copy = UpgradeInventoryItem.Deserialize(request.Serialize());
         Assert.Equal((ushort)37, copy.SlotIndex);
         Assert.Equal((ushort)206, copy.ProtectionItemId);
+        Assert.Equal((byte)100, copy.Attempts);
+    }
+
+    [Theory]
+    [InlineData((byte)0, false)]
+    [InlineData((byte)1, true)]
+    [InlineData((byte)10, true)]
+    [InlineData((byte)100, true)]
+    [InlineData((byte)101, false)]
+    [InlineData((byte)255, false)]
+    public void UpgradeInventoryItem_CountOutsideOneToAHundred_IsRefused(byte attempts, bool accepted)
+    {
+        using UpgradeInventoryItem request = new() { SlotIndex = 0, Attempts = attempts };
+
+        Assert.Equal(accepted, request.Validate(out string? reason));
+        Assert.Equal(accepted, reason is null);
     }
 
     [Fact]
@@ -42,6 +58,13 @@ public sealed class EnhancementPacketTests
             Outcome = EnhancementOutcome.Destroyed,
             NewLevel = 0,
             ProtectionConsumed = false,
+            Attempts = 23,
+            PreviousLevel = 8,
+            GoldSpent = 5_000_000_000L,
+            ScrollsSpent = 4,
+            Stop = SeriesStop.Broken,
+            MaterialIds = [12, 19],
+            MaterialCounts = [23, 46],
         };
         using UpgradeInventoryItemReply copy = UpgradeInventoryItemReply.Deserialize(result.Serialize());
         Assert.Equal(OpStatus.Ok, copy.Status);
@@ -49,6 +72,13 @@ public sealed class EnhancementPacketTests
         Assert.Equal(EnhancementOutcome.Destroyed, copy.Outcome);
         Assert.Equal((byte)0, copy.NewLevel);
         Assert.False(copy.ProtectionConsumed);
+        Assert.Equal((byte)23, copy.Attempts);
+        Assert.Equal((byte)8, copy.PreviousLevel);
+        Assert.Equal(5_000_000_000L, copy.GoldSpent);
+        Assert.Equal((byte)4, copy.ScrollsSpent);
+        Assert.Equal(SeriesStop.Broken, copy.Stop);
+        Assert.Equal([12, 19], copy.MaterialIds);
+        Assert.Equal([23, 46], copy.MaterialCounts);
 
         using EnhancementAnnouncedEvent notice = new() { PlayerName = "Smith", ItemId = 31, Outcome = EnhancementOutcome.Success, Level = 8 };
         using EnhancementAnnouncedEvent noticeCopy = EnhancementAnnouncedEvent.Deserialize(notice.Serialize());

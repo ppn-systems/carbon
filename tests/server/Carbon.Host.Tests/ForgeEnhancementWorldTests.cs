@@ -23,7 +23,7 @@ using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Xunit;
 using Carbon.Items.Enhancement;
-using Carbon.Abstractions.World.Commerce;
+using Carbon.Economy.Enhancement;
 using Carbon.Progression.Achievements;
 
 namespace Carbon.Host.Tests;
@@ -55,22 +55,20 @@ public sealed class ForgeEnhancementWorldTests
         f.World.StepFixedTick();
         f.Sink.WalletSyncs.Clear();
 
-        ForgeEnhancementReceipt receipt = default;
+        ForgeSeriesReport receipt = new();
         int attempts = 0;
-        for (int roll = 0; roll < 199 && receipt.Outcome != EnhancementOutcome.Success; roll++)
+        for (int roll = 0; roll < 199 && receipt.LastOutcome != EnhancementOutcome.Success; roll++)
         {
-            WorldMutationOutcome outcome = f.World.TryEnhanceInventoryItem(Smith, 0, (ushort)blessed);
-            outcome.Status.Should().Be(OpStatus.Ok);
-            receipt = ForgeEnhancementReceipt.Unpack(outcome.Revision);
-            receipt.ProtectionConsumed.Should().BeTrue();
-            receipt.Outcome.Should().BeOneOf([EnhancementOutcome.Success, EnhancementOutcome.NoChange], "a blessed scroll never loses a level or the item");
+            f.World.TryEnhanceSeries(Smith, 0, (ushort)blessed, 1, receipt).Status.Should().Be(OpStatus.Ok);
+            receipt.LastProtectionSpent.Should().BeTrue();
+            receipt.LastOutcome.Should().BeOneOf([EnhancementOutcome.Success, EnhancementOutcome.NoChange], "a blessed scroll never loses a level or the item");
             attempts++;
         }
 
-        receipt.Outcome.Should().Be(EnhancementOutcome.Success);
-        receipt.PreviousLevel.Should().Be(7);
-        receipt.NewLevel.Should().Be(8);
-        receipt.ItemId.Should().Be((ushort)StarterGameCatalog.IronSword);
+        receipt.LastOutcome.Should().Be(EnhancementOutcome.Success);
+        receipt.LevelBefore.Should().Be(7);
+        receipt.LevelAfter.Should().Be(8);
+        receipt.ItemId.Should().Be(StarterGameCatalog.IronSword);
 
         long feePerAttempt = f.Economy.ItemRules.Enhancement.GetSteps(f.Economy.ItemRules.GetItemTier(StarterGameCatalog.IronSword))[7].Gold;
         long expectedGold = 100_000 - (feePerAttempt * attempts);
@@ -136,9 +134,9 @@ public sealed class ForgeEnhancementWorldTests
         List<EnhancementOutcome> outcomes = [];
         for (ushort s = 0; s < swords; s++)
         {
-            WorldMutationOutcome outcome = f.World.TryEnhanceInventoryItem(Smith, s, 0);
-            outcome.Status.Should().Be(OpStatus.Ok);
-            outcomes.Add(ForgeEnhancementReceipt.Unpack(outcome.Revision).Outcome);
+            ForgeSeriesReport report = new();
+            f.World.TryEnhanceSeries(Smith, s, 0, 1, report).Status.Should().Be(OpStatus.Ok);
+            outcomes.Add(report.LastOutcome);
         }
 
         return outcomes;
@@ -161,26 +159,22 @@ public sealed class ForgeEnhancementWorldTests
         CharacterRecord smith = await f.CreateCharacterAsync("Breaker", bag, gold: 10_000_000).ConfigureAwait(true);
         f.World.TryEnterWorld(Smith, smith).Status.Should().Be(OpStatus.Ok);
 
-        ForgeEnhancementReceipt destroyed = default;
+        ForgeSeriesReport destroyed = new();
         ushort destroyedSlot = 0;
-        for (ushort s = 0; s < swords && destroyed.Outcome != EnhancementOutcome.Destroyed; s++)
+        for (ushort s = 0; s < swords && destroyed.LastOutcome != EnhancementOutcome.Destroyed; s++)
         {
-            ForgeEnhancementReceipt receipt;
             do
             {
-                WorldMutationOutcome outcome = f.World.TryEnhanceInventoryItem(Smith, s, 0);
-                outcome.Status.Should().Be(OpStatus.Ok);
-                receipt = ForgeEnhancementReceipt.Unpack(outcome.Revision);
+                f.World.TryEnhanceSeries(Smith, s, 0, 1, destroyed).Status.Should().Be(OpStatus.Ok);
             }
-            while (receipt.Outcome == EnhancementOutcome.NoChange);
+            while (destroyed.LastOutcome == EnhancementOutcome.NoChange);
 
-            destroyed = receipt;
             destroyedSlot = s;
         }
 
         f.World.StepFixedTick();
-        destroyed.Outcome.Should().Be(EnhancementOutcome.Destroyed, "+9 destroys 15% of attempts; a dozen swords under a fixed test secret reach one");
-        destroyed.PreviousLevel.Should().Be(9);
+        destroyed.LastOutcome.Should().Be(EnhancementOutcome.Destroyed, "+9 destroys 15% of attempts; a dozen swords under a fixed test secret reach one");
+        destroyed.LastPreviousLevel.Should().Be(9);
         List<(ushort SlotIndex, ItemSlot Slot)> snapshot = [];
         f.World.TryGetInventorySnapshot(Smith, snapshot).Should().BeTrue();
         snapshot.Should().NotContain(x => x.SlotIndex == destroyedSlot, "a destroyed item leaves its slot empty");
@@ -206,17 +200,6 @@ public sealed class ForgeEnhancementWorldTests
         f.World.TryGetInventorySnapshot(Smith, after).Should().BeTrue();
         after.Should().Equal(before);
         f.Sink.Announcements.Should().BeEmpty();
-    }
-
-    [Theory]
-    [InlineData(EnhancementOutcome.Success, (ushort)183, (byte)9, (byte)10, true)]
-    [InlineData(EnhancementOutcome.Destroyed, ushort.MaxValue, (byte)9, (byte)0, false)]
-    [InlineData(EnhancementOutcome.NoChange, (ushort)1, (byte)0, (byte)0, false)]
-    public void ForgeEnhancementReceipt_PackUnpack_RoundTrips(EnhancementOutcome outcome, ushort itemId, byte previous, byte next, bool protection)
-    {
-        ForgeEnhancementReceipt receipt = new(outcome, itemId, previous, next, protection);
-
-        ForgeEnhancementReceipt.Unpack(receipt.Pack()).Should().Be(receipt);
     }
 
     private sealed class WorldFixture : IDisposable

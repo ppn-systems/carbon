@@ -68,6 +68,7 @@ enum Carbon.Contracts.Items.Forge.EnchantError : Byte None=0 InvalidRequest=1 It
 enum Carbon.Contracts.Items.Forge.EnhancementOutcome : Byte None=0 Success=1 NoChange=2 Downgrade=3 Destroyed=4
 enum Carbon.Contracts.Items.Forge.RepairError : Byte None=0 InvalidRequest=1 EmptySlot=2 ItemMismatch=3 NotRepairable=4 NotDamaged=5 TooManySteps=6 OutOfRange=7 StationTierTooLow=8 MissingMaterials=9 NotEnoughGold=10
 enum Carbon.Contracts.Items.Forge.RepairVenue : Byte None=0 Station=1 Blacksmith=2
+enum Carbon.Contracts.Items.Forge.SeriesStop : Byte None=0 CountUsed=1 Reached=2 Broken=3 ShortOfGold=4 ShortOfMaterial=5 ShortOfProtection=6
 enum Carbon.Contracts.Items.Forge.SocketAction : Byte Insert=0 Remove=1 Cut=2 Combine=3
 enum Carbon.Contracts.Items.Inventory.DurabilityAlertKind : Byte None=0 AboutToBreak=1 Broke=2
 enum Carbon.Contracts.Items.Inventory.ItemCategory : Byte None=0 Resource=1 Consumable=2 Tool=3 Weapon=4 Armor=5 Accessory=6 Placeable=7 Quest=8

@@ -32,6 +32,7 @@ public sealed class ForgeEnhancementVfx
     private readonly StageItem _item = new();
     private readonly StageItem _turned = new();
     private byte _level;
+    private byte _after;
     private EnchantGlow _glow;
 
     /// <summary>Raised on every sound beat (charge start, each strike, the outcome).</summary>
@@ -52,10 +53,10 @@ public sealed class ForgeEnhancementVfx
     /// <summary>Gets the seconds the outcome has been playing, 0 while none plays.</summary>
     public float OutcomeSeconds => this.PlayingOutcome == EnhancementOutcome.None ? 0f : _timeline.Time;
 
-    /// <summary>Starts the charge-up when the client sends an attempt.</summary>
-    public void BeginCharge()
+    /// <summary>Starts the charge-up when the client sends a series of at most <paramref name="attempts"/> attempts.</summary>
+    public void BeginCharge(int attempts = 1)
     {
-        _timeline.Begin();
+        _timeline.Begin(SmithRhythm.Of(attempts));
         this.SfxCue?.Invoke(ForgeSfxCue.ChargeStart);
     }
 
@@ -73,9 +74,11 @@ public sealed class ForgeEnhancementVfx
     /// <summary>Advances the effect and picks up a new server result.</summary>
     /// <param name="dt">Frame seconds.</param>
     /// <param name="resultSerial">The session's forge result counter.</param>
-    /// <param name="latestOutcome">The session's latest forge outcome.</param>
-    public void Update(float dt, uint resultSerial, EnhancementOutcome latestOutcome)
+    /// <param name="latestOutcome">The session's latest forge outcome, of the series as a whole.</param>
+    /// <param name="latestLevel">The level that outcome left.</param>
+    public void Update(float dt, uint resultSerial, EnhancementOutcome latestOutcome, byte latestLevel = 0)
     {
+        _after = latestLevel;
         SmithBeats beats = _timeline.Update(dt, resultSerial, latestOutcome, playUnasked: true);
         if ((beats & SmithBeats.Blow) != 0)
         {
@@ -114,7 +117,7 @@ public sealed class ForgeEnhancementVfx
         StageStyle style = frame.Style;
         HammerBeat beat = _timeline.Phase switch
         {
-            SmithPhase.Working => HammerChoreography.Charge(time, in style),
+            SmithPhase.Working => HammerChoreography.Charge(time, in style, _timeline.Rhythm.Period),
             SmithPhase.Resolved => HammerChoreography.Outcome(time, outcome, in style),
             SmithPhase.Idle => HammerBeat.Rest,
             _ => HammerBeat.Rest,
@@ -122,7 +125,7 @@ public sealed class ForgeEnhancementVfx
 
         bool turned = (outcome == EnhancementOutcome.Success && time >= SuccessPainter.TurnsAt)
             || (outcome == EnhancementOutcome.Downgrade && time >= DowngradePainter.TurnsAt);
-        ColorRgba rim = StageItem.RimOf(turned ? LevelAfter(outcome, _level) : _level, _glow, frame.Time, in style);
+        ColorRgba rim = StageItem.RimOf(turned ? this.Turned(outcome) : _level, _glow, frame.Time, in style);
         SmithScene scene = SmithStage.Set(batch, in frame, _item.Cells, in beat, time, this.LightColour(), rim);
         this.PaintItem(in scene, outcome);
         scene.PaintHammer(beat.Pose);
@@ -138,10 +141,13 @@ public sealed class ForgeEnhancementVfx
         _ => level,
     };
 
+    // The level the item takes: a series may drop more than one, which only its answer knows.
+    private byte Turned(EnhancementOutcome outcome) => _timeline.IsPreview ? LevelAfter(outcome, _level) : _after;
+
     // The forge's fire, until a success reaches +10: then the light takes the colour of the item's new sheen.
     private ColorRgba LightColour()
     {
-        byte after = LevelAfter(this.PlayingOutcome, _level);
+        byte after = this.Turned(this.PlayingOutcome);
         return this.PlayingOutcome == EnhancementOutcome.Success && after >= EnhancementTierStyles.MaxLevel
             ? SmithMath.Blend(ForgePalette.Fire, EnhancementTierStyles.Get(after).Accent, SmithMath.Share(_timeline.Time, 0.2f, 0.6f))
             : ForgePalette.Fire;
@@ -152,17 +158,17 @@ public sealed class ForgeEnhancementVfx
         switch (_timeline.Phase)
         {
             case SmithPhase.Working:
-                ChargePainter.Paint(in scene);
+                ChargePainter.Paint(in scene, _timeline.Rhythm);
                 break;
             case SmithPhase.Resolved:
                 switch (outcome)
                 {
                     case EnhancementOutcome.Success:
-                        _turned.Show(_item.Art, LevelAfter(outcome, _level));
+                        _turned.Show(_item.Art, this.Turned(outcome));
                         SuccessPainter.Paint(in scene, _turned.Cells);
                         break;
                     case EnhancementOutcome.Downgrade:
-                        _turned.Show(_item.Art, LevelAfter(outcome, _level));
+                        _turned.Show(_item.Art, this.Turned(outcome));
                         DowngradePainter.Paint(in scene, _item.Crack, _turned.Cells);
                         break;
                     case EnhancementOutcome.Destroyed:
@@ -187,7 +193,7 @@ public sealed class ForgeEnhancementVfx
     {
         if (_timeline.Phase == SmithPhase.Working)
         {
-            ChargePainter.PaintSparks(in scene);
+            ChargePainter.PaintSparks(in scene, _timeline.Rhythm);
             return;
         }
 

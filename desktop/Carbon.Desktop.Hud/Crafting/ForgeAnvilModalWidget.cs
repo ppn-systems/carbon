@@ -91,7 +91,7 @@ internal sealed class ForgeAnvilModalWidget
     {
         ArgumentNullException.ThrowIfNull(world);
         _time += dt;
-        this.Vfx.Update(dt, world.Forge.ForgeResultSerial, world.Forge.LastOutcome);
+        this.Vfx.Update(dt, world.Forge.ForgeResultSerial, world.Forge.LastOutcome, world.Forge.LastNewLevel);
         this.Enchanting.Observe(dt, world);
         _work.Follow(this.Vfx.IsActive, this.Vfx.PlayingOutcome);
         if (open)
@@ -106,6 +106,7 @@ internal sealed class ForgeAnvilModalWidget
     {
         _selection.Forget();
         _work.Forget();
+        this.Enhance.Close();
         foreach (IForgeTab tab in _tabs)
         {
             tab.Forget();

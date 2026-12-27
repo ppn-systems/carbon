@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Economy.Enhancement;
 using System.Threading.Tasks;
 using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Contracts.Adventures.Towers;
@@ -173,8 +174,8 @@ internal static class WorldActions
     public static OpStatus TryDropInventoryItem(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId = 0) =>
         world.Features.ItemDrop.Run(Command(WorldCommandKind.DropInventoryItem, connectionId, slotIndex, arg2: quantity, arg3: expectedItemId)).Status;
 
-    public static ValueTask<WorldMutationOutcome> SubmitUpgradeInventoryItemAsync(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, ushort protectionItemId = 0) =>
-        world.Features.ForgeRequests.SubmitUpgradeInventoryItemAsync(connectionId, slotIndex, protectionItemId);
+    public static async ValueTask<WorldMutationOutcome> SubmitUpgradeInventoryItemAsync(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, ushort protectionItemId = 0) =>
+        new((await world.Features.ForgeRequests.SubmitUpgradeInventoryItemAsync(connectionId, slotIndex, protectionItemId, 1).ConfigureAwait(false)).Status, 0U);
 
     public static ValueTask<WorldMutationOutcome> SubmitRepairItemAsync(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue) =>
         world.Features.ForgeRequests.SubmitRepairItemAsync(connectionId, slotIndex, expectedItemId, steps, venue);
@@ -186,8 +187,12 @@ internal static class WorldActions
         world.Features.ForgeRequests.SubmitSocketItemAsync(connectionId, action, slotIndex, socketIndex, gemSlotIndex);
 
     public static WorldMutationOutcome TryEnhanceInventoryItem(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, ushort protectionItemId) =>
-        world.Features.EnhanceWork.Run(Command(
-            WorldCommandKind.UpgradeInventoryItem, connectionId, slotIndex, protectionItemId));
+        world.TryEnhanceSeries(connectionId, slotIndex, protectionItemId, 1, new ForgeSeriesReport());
+
+    /// <summary>A series of at most <paramref name="attempts"/> attempts (ADR-197); <paramref name="report"/> takes what it did.</summary>
+    public static WorldMutationOutcome TryEnhanceSeries(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, ushort protectionItemId, byte attempts, ForgeSeriesReport report) =>
+        world.Features.EnhanceWork.Run(
+            Command(WorldCommandKind.UpgradeInventoryItem, connectionId, slotIndex, protectionItemId, attempts) with { Payload = report });
 
     public static WorldMutationOutcome TryRepairItem(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue) =>
         world.Features.RepairWork.Run(Command(WorldCommandKind.RepairItem, connectionId, slotIndex, expectedItemId, steps, (ushort)venue));

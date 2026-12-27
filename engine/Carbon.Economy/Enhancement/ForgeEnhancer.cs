@@ -34,6 +34,61 @@ public static class ForgeEnhancer
     public static DeterministicRandom CreateRandom(in GameplayKey key, ulong tick, ulong ownerId, ulong attemptNonce) =>
         key.CreateRandom(GameplayDomain.Forge, tick, ownerId, attemptNonce);
 
+    /// <summary>Says whether one attempt on the item in <paramref name="slotIndex"/> can run. Spends nothing.</summary>
+    /// <param name="rules">Item rules holding the enhancement table.</param>
+    /// <param name="wallet">Wallet that would pay the gold fee.</param>
+    /// <param name="inventory">Inventory holding the item, materials and scroll.</param>
+    /// <param name="slotIndex">Slot of the item.</param>
+    /// <param name="protectionItemId">Scroll to spend, or <c>0</c>.</param>
+    /// <param name="step">The attempt row, when the item can still be enhanced.</param>
+    /// <param name="protection">The scroll, when one is picked and applies.</param>
+    public static ForgeReadiness Examine(
+        ItemRules rules,
+        Wallet wallet,
+        InventoryContainer inventory,
+        int slotIndex,
+        uint protectionItemId,
+        out EnhancementStep? step,
+        out EnhancementProtection? protection)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+        ArgumentNullException.ThrowIfNull(wallet);
+        ArgumentNullException.ThrowIfNull(inventory);
+        step = null;
+        protection = null;
+        if ((uint)slotIndex >= (uint)inventory.Capacity)
+        {
+            return ForgeReadiness.NotForgeable;
+        }
+
+        ItemSlot target = inventory.GetSlot(slotIndex);
+        if (!ItemEnhancementPolicy.TryGetStep(rules, in target, out step))
+        {
+            return ForgeReadiness.NotForgeable;
+        }
+
+        if (protectionItemId != 0U)
+        {
+            if (!rules.Enhancement.TryGetProtection(protectionItemId, out EnhancementProtection scroll) || !scroll.AppliesTo(step))
+            {
+                return ForgeReadiness.ScrollMisfit;
+            }
+
+            protection = scroll;
+        }
+
+        // Every check before any spend, so a rejection changes nothing.
+        return ItemEnhancementPolicy.CheckStock(inventory.Slots, step, protectionItemId) switch
+        {
+            EnhancementStock.MissingMaterial => ForgeReadiness.ShortOfMaterial,
+            EnhancementStock.MissingProtection => ForgeReadiness.ShortOfProtection,
+            EnhancementStock.Ok or _ => wallet.CanAfford(CurrencyKind.Gold, step.Gold) ? ForgeReadiness.Ready : ForgeReadiness.ShortOfGold,
+        };
+    }
+
+    /// <summary>Gets the experience a success that leaves the item at <paramref name="newLevel"/> earns.</summary>
+    public static uint ExperienceFor(byte newLevel) => (uint)(20 + (newLevel * 5));
+
     /// <summary>Attempts to enhance the item in <paramref name="slotIndex"/>.</summary>
     /// <param name="rules">Item rules holding the enhancement table.</param>
     /// <param name="wallet">Wallet charged the gold fee.</param>
@@ -52,43 +107,14 @@ public static class ForgeEnhancer
         ref DeterministicRandom random,
         ulong tick = 0)
     {
-        ArgumentNullException.ThrowIfNull(rules);
-        ArgumentNullException.ThrowIfNull(wallet);
-        ArgumentNullException.ThrowIfNull(inventory);
-        if ((uint)slotIndex >= (uint)inventory.Capacity)
+        ForgeReadiness readiness = Examine(rules, wallet, inventory, slotIndex, protectionItemId, out EnhancementStep? step, out EnhancementProtection? protection);
+        if (readiness != ForgeReadiness.Ready || step is null)
         {
-            return ForgeAttempt.Rejected(OpStatus.Invalid);
+            return ForgeAttempt.Rejected(readiness is ForgeReadiness.NotForgeable or ForgeReadiness.ScrollMisfit ? OpStatus.Invalid : OpStatus.Conflict);
         }
 
         ItemSlot target = inventory.GetSlot(slotIndex);
-        if (!ItemEnhancementPolicy.TryGetStep(rules, in target, out EnhancementStep? step))
-        {
-            return ForgeAttempt.Rejected(OpStatus.Invalid);
-        }
-
-        EnhancementProtection? protection = null;
-        if (protectionItemId != 0U)
-        {
-            if (!rules.Enhancement.TryGetProtection(protectionItemId, out EnhancementProtection scroll) || !scroll.AppliesTo(step))
-            {
-                return ForgeAttempt.Rejected(OpStatus.Invalid);
-            }
-
-            protection = scroll;
-        }
-
-        // Every check before any spend, so a rejection changes nothing.
-        if (ItemEnhancementPolicy.CheckStock(inventory.Slots, step, protectionItemId) != EnhancementStock.Ok)
-        {
-            return ForgeAttempt.Rejected(OpStatus.Conflict);
-        }
-
         long fee = step.Gold;
-        if (!wallet.CanAfford(CurrencyKind.Gold, fee))
-        {
-            return ForgeAttempt.Rejected(OpStatus.Conflict);
-        }
-
         if (fee > 0 && !wallet.TrySpend(CurrencyKind.Gold, fee, CurrencyReason.Enhancement, tick).IsOk)
         {
             return ForgeAttempt.Rejected(OpStatus.Conflict);
