@@ -170,7 +170,7 @@ Hình vật phẩm có thể thêm `iconShapes`, chỉ vẽ trong icon; `heldRes
 ## 6. Đồng Bộ Resource Pack Server → Client & Quản Lý Trong Game
 
 - Khi đăng nhập máy chủ (hoặc admin chạy `/reload`), server tự quét `assets/{art,audio,vfx,localization}`, gửi `ModAssetManifest` để client chỉ tải các tệp còn thiếu về `cache/server-packs/<hash>` (có thanh tiến trình trực tiếp), nạp tạm cho phiên chơi và tự gỡ khi ngắt kết nối (xem [ADR-071](../adr/ADR-071-mod-asset-sync-hot-reload-and-client-settings.md)).
-- Người chơi có thể bật/tắt và sắp xếp mức độ ưu tiên gói cục bộ bằng màn hình **Mod & Gói tài nguyên** 2 cột (khả dụng ↔ đang dùng) ngay trong **Tùy chọn** hoặc menu tạm dừng **`[ESC]`**.
+- Người chơi có thể bật/tắt và sắp xếp mức độ ưu tiên gói cục bộ bằng màn hình **Mod & Gói tài nguyên** 2 cột (khả dụng ↔ đang dùng) ngay trong **Tùy chọn** hoặc menu tạm dừng.
 
 ## 7. Công Cụ Đóng Gói & Kiểm Tra (`Carbon.ModTool`)
 

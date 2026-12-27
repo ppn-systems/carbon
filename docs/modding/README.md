@@ -170,7 +170,7 @@ An item's art may add `iconShapes`, drawn only in its icon; `heldRest: "rod"` ca
 ## 6. Server-to-Client Resource Pack Sync & In-Game Manager
 
 - On login or `/reload`, the server sends a `ModAssetManifest` and streams only missing `assets/{art,audio,vfx,localization}` blobs into `cache/server-packs/<hash>` with a live download progress banner and cleans session packs up automatically on disconnect (see [ADR-071](../adr/ADR-071-mod-asset-sync-hot-reload-and-client-settings.md)).
-- Manage local packs cleanly through the 2-column **Mods & Resource Packs** (available ↔ selected) screen from Options Hub or the in-game **`[ESC]`** pause menu.
+- Manage local packs cleanly through the 2-column **Mods & Resource Packs** (available ↔ selected) screen from Options Hub or the in-game pause menu.
 
 ## 7. Validation & Packaging CLI (`Carbon.ModTool`)
 
