@@ -45,7 +45,7 @@ A clay roof is flat: on a rectangular house a parapet 4 art pixels wide with its
 
 - **A shrine** is something somebody left and others still come to. It has three bodies (whole, leaning on its step, broken with ivy over the stump), all on the same worn step with moss in the lower right and what people brought before it: a bowl, candle stubs, a few flowers, no two the same. The rune is the one bright thing and lies at the same height in all three, so that the light fits.
 - **A spent shrine sleeps** until the next day: its own shapes are drawn at 0.6 of their brightness, the rune with them, and it gives no light and no spark. No disc lies over it.
-- **A prop's foot** is the lowest point of its solid shapes. A first shape that is an ellipse one can see through is its contact shadow: it stays flat when the prop leans, is pressed or falls.
+- **A prop's foot** is the lowest point of its solid shapes. A first shape that is an ellipse one can see through is its contact shadow: it stays flat on the ground while the prop falls.
 
 ## Cliffs, facings and mounts
 
