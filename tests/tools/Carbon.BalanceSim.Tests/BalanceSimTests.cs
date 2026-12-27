@@ -32,6 +32,8 @@ public sealed class BalanceSimTests(ITestOutputHelper output)
         data.Realms.Select(r => r.HoursAtReach).Should().BeInAscendingOrder("higher Power Realms require strictly more play time");
         data.Run.GearTiers.Should().OnlyContain(g => g.CompleteLevel > 0 && g.SkippedSlots == 0, "ADR-080 supersedes ADR-056: every gear tier 1..6 completes in order without skips");
         data.Critical.Should().BeEmpty("ADR-081 resolves #281 and #285: zero critical balance violations remain");
+        data.Violations.Where(v => v.Kind == "dead-material").Should().BeEmpty("every resource with >= 100 obtained has a recurring sink >= 5%");
+        data.Violations.Should().BeEmpty("standard/fast balance simulation must have zero critical and zero warning violations");
         data.Run.Levels.Sum(l => l.Kills).Should().BeLessThan(200_000, "the CI profile stays a bounded simulation");
     }
 
