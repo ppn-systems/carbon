@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Death;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
@@ -266,7 +265,7 @@ public sealed class AuthoritativeWorld
     internal PlayerRegistry Players => _parts.Players;
 
     /// <summary>Test seam: death and respawn (ADR-031).</summary>
-    internal Death.PlayerDeathService Death => _parts.Death;
+    internal Death.PlayerDeath Death => _parts.Death;
 
     /// <summary>Test seam: what monsters forget when a player falls.</summary>
     internal MonsterAggro Aggro => _parts.Aggro;
@@ -933,6 +932,6 @@ public sealed class AuthoritativeWorld
         }
     }
 
-    /// <inheritdoc cref="PlayerDeathService.IsPlayerDead"/>
-    public bool IsPlayerDead(ulong connectionId) => _parts.Death.IsPlayerDead(connectionId);
+    /// <inheritdoc cref="Death.SurvivalRequests.IsPlayerDead"/>
+    public bool IsPlayerDead(ulong connectionId) => _parts.SurvivalRequests.IsPlayerDead(connectionId);
 }

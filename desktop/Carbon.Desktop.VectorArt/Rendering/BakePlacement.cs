@@ -17,7 +17,7 @@ internal readonly struct BakePlacement
     private readonly Vector2 _alongX;
     private readonly Vector2 _alongY;
 
-    private BakePlacement(Vector2 origin, float tileSize, FootprintTurn turn, bool mirrorX, bool bends)
+    private BakePlacement(Vector2 origin, float tileSize, FootprintTurn turn, bool mirrorX, bool bends, bool inWind)
     {
         float scale = tileSize / TileUnits;
         Vector2 zero = turn.Apply(new Vector2(mirrorX ? TileUnits : 0f, 0f));
@@ -26,6 +26,7 @@ internal readonly struct BakePlacement
         _alongY = (turn.Apply(new Vector2(mirrorX ? TileUnits : 0f, 1f)) - zero) * scale;
         this.Scale = scale;
         this.Bends = bends;
+        this.InWind = inWind;
     }
 
     /// <summary>Gets the world units of one art unit.</summary>
@@ -34,16 +35,22 @@ internal readonly struct BakePlacement
     /// <summary>Gets whether a shape that bends is marked to bend; what stands on a footprint does not.</summary>
     public bool Bends { get; }
 
+    /// <summary>Gets whether the wind reaches what is placed here, so that a shape that hangs is marked to hang.</summary>
+    public bool InWind { get; }
+
     /// <summary>Places art on the tile whose corner is at (<paramref name="x"/>, <paramref name="y"/>).</summary>
-    public static BakePlacement OnTile(float x, float y, float tileSize, bool mirrorX) =>
-        new(new Vector2(x, y), tileSize, default, mirrorX, bends: true);
+    public static BakePlacement OnTile(float x, float y, float tileSize, bool mirrorX, bool inWind = false) =>
+        new(new Vector2(x, y), tileSize, default, mirrorX, bends: true, inWind);
 
     /// <summary>
     /// Places art authored over <paramref name="tilesWide"/> × <paramref name="tilesHigh"/> tiles at an anchor, turned by
     /// <paramref name="turns"/> clockwise quarter turns.
     /// </summary>
-    public static BakePlacement OverFootprint(float x, float y, float tileSize, int tilesWide, int tilesHigh, int turns) =>
-        new(new Vector2(x, y), tileSize, new FootprintTurn(tilesWide * TileUnits, tilesHigh * TileUnits, turns & 3), mirrorX: false, bends: false);
+    public static BakePlacement OverFootprint(float x, float y, float tileSize, int tilesWide, int tilesHigh, int turns, bool inWind = false)
+    {
+        FootprintTurn turn = new(tilesWide * TileUnits, tilesHigh * TileUnits, turns & 3);
+        return new BakePlacement(new Vector2(x, y), tileSize, turn, mirrorX: false, bends: false, inWind);
+    }
 
     /// <summary>Returns where the authored point <paramref name="authored"/> lies in the world.</summary>
     public Vector2 Map(Vector2 authored) => _offset + this.Turn(authored);

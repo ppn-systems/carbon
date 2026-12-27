@@ -24,7 +24,7 @@ internal sealed class PropsPainter(
     {
         ref readonly PropPayload standing = ref props.Standing[index];
         // Trampled low vegetation bends only on Medium and up; the wind lean still applies everywhere.
-        float sway = grass.Sway(in standing.Prop, frame.Time, frame.Wind, frame.TileSize, trampled: !frame.Plain);
+        float sway = grass.Sway(in standing.Prop, frame.Wind, frame.TileSize, trampled: !frame.Plain);
         VectorPropRenderer.DrawGround(
             batch, in standing.Prop, art.Library, standing.ShakeOffset, standing.HitFlash, sway,
             standing.ScaleY, standing.Shine, this.TrunkAlpha(in standing.Prop));

@@ -168,10 +168,10 @@ public sealed class ArenaGroundTests
         flags.ClothOf(0).Should().Be((GuildWarFlagOwner.Own, 1f), "a flag first seen is already up");
 
         flags.Show(0, GuildWarFlagOwner.Enemy, GuildWarFlagOwner.Neutral, GuildWarFlagOwner.Neutral);
-        flags.Draw(geometry.Batch, 32f, 0f, WarFlagPresenter.ChangeSeconds / 4f, 0f, ImpactFeelOptions.Default, plain: false);
+        flags.Draw(geometry.Batch, 32f, 0f, WarFlagPresenter.ChangeSeconds / 4f, default, ImpactFeelOptions.Default, plain: false);
         flags.ClothOf(0).Should().Be((GuildWarFlagOwner.Own, 0.5f));
 
-        flags.Draw(geometry.Batch, 32f, 0f, WarFlagPresenter.ChangeSeconds, 0f, ImpactFeelOptions.Default, plain: false);
+        flags.Draw(geometry.Batch, 32f, 0f, WarFlagPresenter.ChangeSeconds, default, ImpactFeelOptions.Default, plain: false);
         flags.ClothOf(0).Should().Be((GuildWarFlagOwner.Enemy, 1f));
     }
 

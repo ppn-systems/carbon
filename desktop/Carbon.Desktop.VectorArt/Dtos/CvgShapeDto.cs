@@ -28,6 +28,12 @@ internal sealed class CvgShapeDto
     /// <summary>Ground decals only: grass blades, reeds and flower heads that bend in the wind.</summary>
     public bool Bend { get; set; }
 
+    /// <summary>
+    /// Structures only: cloth that hangs, and what lies on it. The line it hangs from stays and the wind pushes what is
+    /// below, the hem furthest.
+    /// </summary>
+    public bool Hangs { get; set; }
+
     /// <summary>Cel-shading strength for fills, 0 draws flat, 1 applies the default bands.</summary>
     public float Shade { get; set; } = 1f;
 

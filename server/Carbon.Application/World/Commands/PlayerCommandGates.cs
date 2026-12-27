@@ -6,9 +6,9 @@ using Carbon.Application.World.Players;
 namespace Carbon.Application.World.Commands;
 
 /// <summary>Answers the gates of the command executor from the world's players.</summary>
-internal sealed class PlayerCommandGates(PlayerDeathService death, BagLocks bags, PlayerRegistry players) : ICommandGates
+internal sealed class PlayerCommandGates(SurvivalRequests survival, BagLocks bags, PlayerRegistry players) : ICommandGates
 {
-    public bool IsPlayerDead(ulong connectionId) => death.IsPlayerDead(connectionId);
+    public bool IsPlayerDead(ulong connectionId) => survival.IsPlayerDead(connectionId);
 
     public bool IsBagFrozen(ulong connectionId) => bags.IsBagFrozen(connectionId);
 

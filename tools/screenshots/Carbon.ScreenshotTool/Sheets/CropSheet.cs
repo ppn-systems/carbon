@@ -161,7 +161,7 @@ internal sealed class CropSheet : IShowcaseSheet
                     index, y, s_crops[index % s_crops.Length], 1 + (index % 3), watered, WaterMinutes: minutes);
                 DrawStructure(geom, art, StructureKind.FarmPlot, origin);
                 FieldSoil.Draw(geom, in plot, sides, origin, Tile);
-                PlotCrops.Draw(geom, in plot, origin, Tile, time, still);
+                PlotCrops.Draw(geom, in plot, origin, Tile, new WindField(time, 0f), still);
             }
         }
     }

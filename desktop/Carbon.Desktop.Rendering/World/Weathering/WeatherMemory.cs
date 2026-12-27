@@ -8,14 +8,12 @@ namespace Carbon.Desktop.Rendering.World.Weathering;
 
 /// <summary>
 /// The <see cref="GroundWeather"/> of each kind of world the hero has been told the sky of. The first word about a sky
-/// decides what a late joiner finds; the lands the hero is not in dry under a clear sky.
+/// after the hero enters its land decides what they find: under rain the land is full of it, under a clear sky it is as
+/// it was left, and a land never seen is dry. The lands the hero is not in dry under a clear sky.
 /// </summary>
 /// <param name="past">A weather that has been, set instead of what the first word would say; only for captures.</param>
 internal sealed class WeatherMemory(WeatherPast? past = null)
 {
-    /// <summary>How long the rain a late joiner arrives in has already fallen, in seconds.</summary>
-    public const float JoinedRainSeconds = 90f;
-
     private static readonly int s_kinds = Enum.GetValues<WorldKind>().Length;
 
     private readonly Land[] _lands = NewLands();
@@ -39,6 +37,7 @@ internal sealed class WeatherMemory(WeatherPast? past = null)
         {
             _kind = kind;
             _lands[(int)kind].Rain = 0f; // the sky of the world left behind is not this one's
+            _lands[(int)kind].Heard = false;
         }
 
         ref Land here = ref _lands[(int)kind];
@@ -47,7 +46,8 @@ internal sealed class WeatherMemory(WeatherPast? past = null)
             if (!here.Heard)
             {
                 here.Heard = true;
-                here.Weather = this.Arrival(said, hour, night);
+                here.Weather = this.Arrival(in here, said, hour, night);
+                here.Visited = true;
             }
 
             here.Rain = said;
@@ -59,16 +59,16 @@ internal sealed class WeatherMemory(WeatherPast? past = null)
         }
     }
 
-    private GroundWeather Arrival(float rain, float hour, bool night)
+    private GroundWeather Arrival(in Land land, float rain, float hour, bool night)
     {
-        if (past is { } before)
+        if (!land.Visited && past is { } before)
         {
             return GroundWeather.Dry
                 .After(before.RainSeconds, GroundWeather.OrdinaryRain, hour, night)
                 .After(before.SinceSeconds, 0f, hour, night);
         }
 
-        return rain > 0f ? GroundWeather.Dry.After(JoinedRainSeconds, rain, hour, night) : GroundWeather.Dry;
+        return rain > 0f ? GroundWeather.Soaked : land.Weather;
     }
 
     private static Land[] NewLands()
@@ -87,5 +87,6 @@ internal sealed class WeatherMemory(WeatherPast? past = null)
         public GroundWeather Weather;
         public float Rain;
         public bool Heard;
+        public bool Visited;
     }
 }

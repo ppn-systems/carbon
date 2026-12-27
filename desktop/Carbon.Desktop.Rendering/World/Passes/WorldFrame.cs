@@ -59,8 +59,11 @@ internal readonly struct WorldFrame
 
     public SunShadow.State Sun { get; init; }
 
-    /// <summary>Gets the wind strength.</summary>
-    public float Wind { get; init; }
+    /// <summary>Gets the wind of the frame.</summary>
+    public WindField Wind { get; init; }
+
+    /// <summary>Gets the wind that carries leaves and petals: none with reduced motion, where they only rise and fall.</summary>
+    public WindField LeafWind => this.Feel.ReduceMotion ? this.Wind.Sheltered : this.Wind;
 
     /// <summary>Gets the light and air of the land under the hero.</summary>
     public BiomeMood Mood { get; init; }

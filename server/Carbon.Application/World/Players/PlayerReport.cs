@@ -15,7 +15,7 @@ internal sealed class PlayerReport(
     IWorldClock clock,
     AoiReplicator replication,
     PlayerUpdateReplicator updates,
-    StatusPulseService statuses,
+    OwnerStatusSync statuses,
     OxygenService oxygen,
     StaminaService stamina)
 {

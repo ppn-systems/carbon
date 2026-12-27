@@ -71,18 +71,17 @@ internal sealed class GrassBend
 
     /// <summary>Gets how far the top of a prop is pushed sideways; zero for what nothing bends.</summary>
     /// <param name="prop">The prop.</param>
-    /// <param name="time">Animation time in seconds.</param>
-    /// <param name="wind">The wind strength of the frame.</param>
+    /// <param name="wind">The wind of the frame.</param>
     /// <param name="tileSize">Tile edge in world units.</param>
     /// <param name="trampled">Whether figures bend it too (Medium and up).</param>
-    public float Sway(in MapProp prop, float time, float wind, float tileSize, bool trampled)
+    public float Sway(in MapProp prop, in WindField wind, float tileSize, bool trampled)
     {
         if (!FoliageTrample.IsTrampleable(prop.Type))
         {
             return 0f;
         }
 
-        float sway = WindField.SwayWithStrength(time, prop.WorldPosition, wind, prop.Scale) * 0.5f;
+        float sway = wind.Sway(prop.WorldPosition, prop.Scale) * 0.5f;
         if (!trampled)
         {
             return sway;

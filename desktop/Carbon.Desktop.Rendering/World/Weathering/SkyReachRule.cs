@@ -61,6 +61,9 @@ internal static class SkyReachRule
         return SkyReach.Wets;
     }
 
+    /// <summary>Gets what the sky does to a floor laid there: one the rain wets also shines.</summary>
+    public static SkyReach Floor(SkyReach ground) => ground is SkyReach.Wets or SkyReach.Soaks ? SkyReach.Paved : ground;
+
     /// <summary>Gets what the sky does to something upright there: snow does not lie on it.</summary>
     public static SkyReach Upright(SkyReach ground) => ground == SkyReach.Snows ? SkyReach.Sheltered : ground;
 }

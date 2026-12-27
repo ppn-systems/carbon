@@ -24,10 +24,7 @@ internal sealed class CavernHazardStep(
     {
         if (traits.Kind != WorldKind.Dungeon ||
             (long)clock.CurrentTick < state.NextTrapTriggerTick ||
-            state.IsDead ||
-            state.IsGodMode ||
-            state.IsCreative ||
-            state.IsProtected(clock.CurrentTick) ||
+            state.IsUnharmable(clock.CurrentTick) ||
             !simulation.Entities.HasTransform(state.Entity) ||
             !simulation.Entities.HasHealth(state.Entity))
         {

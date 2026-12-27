@@ -74,7 +74,7 @@ internal sealed class AirshipBalloonRenderer
     private void DrawMoored(
         GeometryBatch batch, List<PointLight> lights, Vector2 anchor, float art, in BalloonSky sky, HeroSight sight, ulong key, bool flare)
     {
-        (float time, float night, float rain, bool still, bool steady) = sky;
+        (float time, float night, bool still, bool steady, WindField wind) = sky;
         if (!ReferenceEquals(_batch, batch))
         {
             _batch = batch;
@@ -87,7 +87,7 @@ internal sealed class AirshipBalloonRenderer
         canvas.CellSize = cell;
         canvas.Origin = ground;
 
-        DockedBalloonMotion motion = DockedBalloonMotion.At(time, anchor, rain, still);
+        DockedBalloonMotion motion = DockedBalloonMotion.At(time, anchor, in wind, still);
         int foot = -Hover - motion.Bob;
         // Someone about to board: the burner stands high and stays lit (ADR-187 D5).
         bool burning = flare || (BurnerRhythm.Burns(time, rising: false, steady) && !still);

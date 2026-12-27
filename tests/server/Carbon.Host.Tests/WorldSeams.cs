@@ -37,7 +37,9 @@ internal static class WorldSeams
 {
     extension(AuthoritativeWorld world)
     {
-        internal Application.World.Combat.PlayerDamageService Damage => world.Features.Damage;
+        internal Application.World.Combat.PlayerDamage Damage => world.Features.Damage;
+
+        internal Application.World.Combat.MonsterStrikes MonsterStrikes => world.Features.MonsterStrikes;
 
         internal Application.World.Combat.CombatService Combat => world.Features.Combat;
 

@@ -102,7 +102,7 @@ public sealed class UndergroundFrameTests
         BiomeParticleField field = new();
         CaveEffects effects = new();
         List<PointLight> lights = new(64);
-        ParticleScene scene = new(1f, s_view, GraphicsQuality.High, 0f, 0f, 1f, false, false);
+        ParticleScene scene = new(1f, s_view, GraphicsQuality.High, 0f, 0f, 1f, false, false, Wind: default, LeafWind: default);
         UndergroundSpot rift = new(UndergroundPlace.RiftRoom, 2);
         UndergroundSpot tower = new(UndergroundPlace.TowerArena, 0);
         Vector2 hero = new(10f * TileSize, 10f * TileSize);

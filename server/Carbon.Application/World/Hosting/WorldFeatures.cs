@@ -130,12 +130,12 @@ internal sealed class WorldFeatures
     public required NightState Night { get; init; }
     public required MonsterWatch MonsterWatch { get; init; }
     public required VillagerRest VillagerRest { get; init; }
-    public required StatusPulseService StatusPulses { get; init; }
+    public required StatusPulses StatusPulses { get; init; }
     public required BagSpoilage Spoilage { get; init; }
 
     public required SurvivalEvents SurvivalEvents { get; init; }
-    public required PlayerDeathService Death { get; init; }
-    public required BoutService Bouts { get; init; }
+    public required PlayerDeath Death { get; init; }
+    public required BoutStrike BoutStrikes { get; init; }
     public required OxygenService Oxygen { get; init; }
     public required MonsterBirths MonsterBirths { get; init; }
 
@@ -153,7 +153,7 @@ internal sealed class WorldFeatures
     public required WorldBossClaimService WorldBossClaims { get; init; }
     public required WorldBossStatusSender WorldBossStatus { get; init; }
     public required ProjectileService Projectiles { get; init; }
-    public required ProjectileImpactService ProjectileImpacts { get; init; }
+    public required ShotImpacts ProjectileImpacts { get; init; }
     public required PlayerAttackStep PlayerAttacks { get; init; }
     public required PetStep Pets { get; init; }
     public required BuildJobSteps BuildJobs { get; init; }
@@ -267,8 +267,9 @@ internal sealed class WorldFeatures
     public required CryptChestFill CryptFill { get; init; }
 
     public required CryptRefill CryptRefill { get; init; }
-    public required Combat.PlayerDamageService Damage { get; init; }
+    public required Combat.PlayerDamage Damage { get; init; }
     public required Combat.MonsterDeath Deaths { get; init; }
+    public required Combat.MonsterStrikes MonsterStrikes { get; init; }
 
     public required Combat.RecentHurters Hurters { get; init; }
     public required DebugArrival DebugArrival { get; init; }

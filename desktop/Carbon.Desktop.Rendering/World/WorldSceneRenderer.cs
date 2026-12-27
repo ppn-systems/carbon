@@ -339,7 +339,7 @@ public sealed class WorldSceneRenderer : IDisposable
         _geometryBatch.Begin(frame.ViewProj);
         _land.Draw(in frame, _geometryBatch, _lights, _terrainRenderer.Meshes);
         _props.HandLightsTo(_lights);
-        _townSky.Advance(frame.Wind, frame.Dt); // after the sky below the town is drawn
+        _townSky.Advance(frame.Wind.Strength, frame.Dt); // after the sky below the town is drawn
         _shadows.Draw(in frame, _geometryBatch);
         _aim.Draw(in frame, _geometryBatch, in preview, aim.Palette);
         _groundEffects.Draw(in frame, _geometryBatch, _lights);

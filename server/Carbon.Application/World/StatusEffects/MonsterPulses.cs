@@ -1,0 +1,43 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Application.World.Players;
+using Carbon.Combat.Statuses;
+using Carbon.Simulation.ECS.Components;
+using Carbon.Simulation.World;
+using System;
+using System.Numerics;
+using Carbon.Application.World.Combat;
+
+namespace Carbon.Application.World.StatusEffects;
+
+/// <summary>A damage pulse on a monster: a tinted combat hit, and it may be the death of it. Call under the world lock.</summary>
+internal sealed class MonsterPulses(WorldSimulation simulation, PlayerRegistry players, MonsterDeath monsters, CombatService hits)
+{
+    public void PulseLocked(ulong monsterNetId, in StatusPulseEvent pulse)
+    {
+        HealthComponent hp = simulation.Entities.GetHealth(pulse.Target);
+        Vector2 position = simulation.Entities.GetTransform(pulse.Target).Position;
+        ulong attackerNetId = simulation.TryGetNetworkIdentity(pulse.Caster, out NetworkIdentity caster) ? caster.NetworkId : 0UL;
+        bool killed = hp.Current <= 0f;
+        if (players.TryGetByEntity(simulation, pulse.Caster, out PlayerState? dotCaster))
+        {
+            monsters.OnPulse(dotCaster, monsterNetId, pulse.Applied, killed);
+        }
+
+        hits.QueueCombatHit(
+            position,
+            attackerNetId,
+            monsterNetId,
+            pulse.Applied,
+            MathF.Max(0f, hp.Current),
+            false,
+            killed,
+            (ushort)pulse.EffectId,
+            pulse.Level);
+
+        if (killed)
+        {
+            monsters.Die(pulse.Target);
+        }
+    }
+}

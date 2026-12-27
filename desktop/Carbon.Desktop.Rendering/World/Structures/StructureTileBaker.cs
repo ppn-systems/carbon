@@ -7,6 +7,7 @@ using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
+using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
@@ -159,13 +160,16 @@ internal static class StructureTileBaker
                     break;
                 }
 
+                // Cloth hangs still under a roof and in a cave.
+                bool inWind = !world.Buildings.Roofs.IsRoofedAt(wtx, wty) && world.Ground.PeekTile(wtx, wty).Biome != BiomeKind.Cavern;
                 if (drawing.ByFootprint)
                 {
-                    VectorMeshBaker.StampFootprintShapes(builder, drawing.Shapes, x, y, s, drawing.TilesWide, drawing.TilesHigh, drawing.Turns);
+                    VectorMeshBaker.StampFootprintShapes(
+                        builder, drawing.Shapes, x, y, s, drawing.TilesWide, drawing.TilesHigh, drawing.Turns, inWind);
                 }
                 else
                 {
-                    VectorMeshBaker.StampTileShapes(builder, drawing.Shapes, x, y, s);
+                    VectorMeshBaker.StampTileShapes(builder, drawing.Shapes, x, y, s, inWind: inWind);
                 }
 
                 break;

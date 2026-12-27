@@ -14,8 +14,8 @@ internal sealed class DefenceParts
         Duels.DuelPairCheck duelPair = new(built.Character.Proximity, !built.Ground.Traits.IsTown && !built.Ground.Traits.IsArena,
             built.Character.BagLocks.TradesOrIsHeld, built.Character.Blocks);
         Duels.DuelRing ring = new(built.Ground.Simulation, built.Character.Proximity, built.Dependencies.TileSize);
-        this.LateDuelBouts = new();
-        Duels.DuelHold hold = new(built.Ground.Simulation, built.Character.StatusEffects, this.LateDuelBouts);
+        Duels.DuelHold hold = new(
+            built.Ground.Simulation, built.Character.StatusEffects, new Bouts.DuelReadying(built.Environment.Interruption, built.Hand.Mounts));
         Duels.DuelAnnouncer duelAnnouncer = new(built.Ground.Players, built.Ground.Outbound, built.Ground.Clock, built.Dependencies.TileSize, built.Dependencies.TickRate);
         Duels.DuelEnding ending = new(duels, hold, duelAnnouncer, built.Character.AchievementRecorder);
         this.Duels = new Duels.DuelService(built.Ground.Players, built.Ground.Clock, duels, new Duels.DuelRequests(duels, duelPair, ring, hold, ending, duelAnnouncer, built.Dependencies.TickRate),
@@ -65,8 +65,6 @@ internal sealed class DefenceParts
     }
 
     internal Duels.DuelService Duels { get; }
-
-    internal Hosting.Late<Bouts.BoutService> LateDuelBouts { get; }
 
     internal Monsters.MonsterBirths MonsterBirths { get; }
 

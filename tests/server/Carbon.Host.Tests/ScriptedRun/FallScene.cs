@@ -12,6 +12,9 @@ using Carbon.Application.Parties;
 using Carbon.Application.World;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Projectiles;
+using Carbon.Application.World.Replication.Messages;
+using Carbon.Application.World.Replication.Sending;
 using Carbon.Combat.Attacks;
 using Carbon.Combat.Statuses;
 using Carbon.Abstractions.World.Snapshots;
@@ -355,7 +358,7 @@ internal sealed class FallScene(TranscriptSink text, ManualClock clock, GameEcon
         }
 
         void Blow(Entity monster, ulong connection, float damage) =>
-            text.Note("blow", connection, world.Features.Damage.ApplyMonsterHit(monster, Hero(connection), damage));
+            text.Note("blow", connection, world.Features.MonsterStrikes.ApplyMonsterHit(monster, Hero(connection), damage));
 
         float Health(ulong connection) => world.Simulation.Entities.GetHealth(Hero(connection)).Current;
 
@@ -499,7 +502,7 @@ internal sealed class FallScene(TranscriptSink text, ManualClock clock, GameEcon
         Entity shooter = Attacker(stand + new Vector2(120f, 40f), monster: 1);
         Heal(Ben);
         world.Simulation.Entities.SetHealth(Hero(Ben), new HealthComponent(1f, world.Simulation.Entities.GetHealth(Hero(Ben)).Max));
-        text.Note("shot", world.Features.Damage.LaunchMonsterProjectile(new ProjectileLaunchRequest(
+        text.Note("shot", world.Features.MonsterStrikes.LaunchMonsterProjectile(new ProjectileLaunchRequest(
             shooter, stand + new Vector2(100f, 40f), new Vector2(-400f, 0f), 100_000f, creatures.Spawning.TargetLayerMask, 60U, 6f, 0)) != Entity.Null);
         world.Simulation.DespawnEntity(shooter);
         _ = WorldProbe.Actors(world).Remove(_nextFake);
@@ -574,6 +577,95 @@ internal sealed class FallScene(TranscriptSink text, ManualClock clock, GameEcon
         await AdminAsync(WorldAdminActionKind.KillTarget, Ada, Ben).ConfigureAwait(false);
         _ = Fallen(Ben, "duel");
         await StandUpAsync(Ben, RespawnMode.Sanctuary).ConfigureAwait(false);
+
+        // ---- shots, pulses and the finishing blow of a duel ----
+        void Shoot(ulong connection, Vector2 from, Vector2 towards, uint boutId) => text.Note("shot fired", world.Features.Projectiles.Spawn(
+            Player(connection).Session.PlayerNetworkId, connection, fromPlayer: true, from, from, Vector2.Normalize(towards - from) * 400f, 0,
+            3f, isCritical: false, 60U, new ShotAffliction("bleeding", 1f, 1, 0), boutId: boutId) != Entity.Null);
+
+        bool Afflicted(Entity body) => world.Features.StatusEffects.TryGetBuffer(body, out StatusEffectBuffer buffer) && buffer.ActiveEffects.Length > 0;
+
+        Gather();
+        (Entity target, _) = Fake(stand + new Vector2(120f, 0f), health: 10_000f);
+        world.Simulation.Entities.SetCollider(target, new Collider2D(ColliderKind.Circle, 8f, false, creatures.Spawning.MonsterLayer, 0U));
+        Shoot(Ada, stand + new Vector2(20f, 0f), stand + new Vector2(120f, 0f), 0U);
+        stage.Step(TestWorld.TickRate);
+        text.Note($"shot afflicted a monster {Afflicted(target)}");
+        marks.Add("shot afflicted a monster True");
+        world.Simulation.DespawnEntity(target);
+        _ = WorldProbe.Actors(world).Remove(_nextFake);
+        Snap("shot at a monster");
+
+        Gather();
+        world.Simulation.Entities.SetHealth(Hero(Cat), new HealthComponent(0.5f, world.Simulation.Entities.GetHealth(Hero(Cat)).Max));
+        Player(Cat).IsGodMode = true;
+        _ = world.StatusRules.Apply(Hero(Cat), "bleeding", StatusSource.Monster);
+        stage.Step(3 * TestWorld.TickRate);
+        text.Note($"god mode outlives a pulse {!Player(Cat).IsDead}", Health(Cat));
+        marks.Add("god mode outlives a pulse True");
+        Player(Cat).IsGodMode = false;
+        world.Features.StatusEffects.Clear(Hero(Cat));
+        Snap("god mode pulse");
+
+        async Task DuelAsync()
+        {
+            Gather();
+            stage.Step(12 * TestWorld.TickRate);
+            text.Note("duel Invite", await stage.AnswerAsync(
+                world.Duels.SubmitDuelCommandAsync(Ada, DuelAction.Invite, Player(Ben).Session.PlayerNetworkId)).ConfigureAwait(false));
+            text.Note("duel Accept", await stage.AnswerAsync(
+                world.Duels.SubmitDuelCommandAsync(Ben, DuelAction.Accept, Player(Ada).Session.PlayerNetworkId)).ConfigureAwait(false));
+            stage.Step(5 * TestWorld.TickRate);
+            text.Note($"dueling {world.IsDueling(Ada)}");
+        }
+
+        await DuelAsync().ConfigureAwait(false);
+        DerivedCharacterStats nimble = Player(Ben).Stats;
+        Player(Ben).Stats = nimble with { Evasion = 10_000f };
+        bool missed = false;
+        for (int i = 0; i < 200 && !missed; i++)
+        {
+            OutboundKind<OutboundCombatHit> hits = WorldProbe.Outbound(world).Pending.CombatHits;
+            int queued = hits.Count;
+            bool struck = world.Features.BoutStrikes.StrikeOpponentLocked(
+                Player(Ada), Player(Ben), stand, Vector2.UnitY, 1f, isCritical: false, knockbackSpeed: 0f, weaponStrike: true, DamageKind.Physical);
+
+            // Only a dodge leaves a hit of nothing: a lost bout or a blocked line queues none.
+            missed = !struck && hits.Count > queued && hits[queued].Damage == 0f &&
+                hits[queued].DefenderNetworkId == Player(Ben).Session.PlayerNetworkId;
+        }
+
+        text.Note($"duel strike avoided {missed}");
+        marks.Add("duel strike avoided True");
+        Player(Ben).Stats = nimble;
+        Shoot(Ada, stand, stand + new Vector2(0f, 40f), Player(Ada).Bout!.BoutId);
+        stage.Step(TestWorld.TickRate);
+        text.Note($"shot afflicted an opponent {Afflicted(Hero(Ben))}", Health(Ben));
+        marks.Add("shot afflicted an opponent True");
+        world.Simulation.Entities.SetHealth(Hero(Ben), new HealthComponent(1.5f, world.Simulation.Entities.GetHealth(Hero(Ben)).Max));
+        _ = world.Features.StatusEffects.Catalog.TryGetByKey("bleeding", out Carbon.Combat.Statuses.Config.StatusEffectDefinition cut);
+        _ = world.Features.StatusEffects.Apply(Hero(Ben), cut, Hero(Ada), StatusSource.Skill, 0);
+        for (int i = 0; i < 20 * TestWorld.TickRate && world.IsDueling(Ben); i++)
+        {
+            world.Simulation.Entities.SetHealth(Hero(Ben), new HealthComponent(
+                MathF.Min(1.5f, Health(Ben)), world.Simulation.Entities.GetHealth(Hero(Ben)).Max));
+            stage.Step(1);
+        }
+
+        text.Note($"pulse ended the duel {!world.IsDueling(Ben) && !Player(Ben).IsDead}", Health(Ben));
+        marks.Add("pulse ended the duel True");
+        Snap("duel by pulse");
+
+        await DuelAsync().ConfigureAwait(false);
+        Shoot(Ada, stand, stand + new Vector2(0f, 40f), Player(Ada).Bout!.BoutId + 1000U);
+        stage.Step(TestWorld.TickRate);
+        world.Simulation.Entities.SetHealth(Hero(Ben), new HealthComponent(1f, world.Simulation.Entities.GetHealth(Hero(Ben)).Max));
+        _ = world.Features.BoutStrikes.StrikeOpponentLocked(
+            Player(Ada), Player(Ben), stand, Vector2.UnitY, 100_000f, isCritical: false, knockbackSpeed: 85f, weaponStrike: false, DamageKind.Physical);
+        stage.Step(2);
+        text.Note($"strike ended the duel {!world.IsDueling(Ben) && !Player(Ben).IsDead}");
+        marks.Add("strike ended the duel True");
+        Snap("duel by strike");
 
         foreach (ulong connection in (ulong[])[Ada, Ben, Cat, Dan])
         {

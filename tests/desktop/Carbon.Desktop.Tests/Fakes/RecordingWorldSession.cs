@@ -402,6 +402,8 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
     private sealed class RecordingSky(RecordingWorldSession owner) : global::Carbon.Desktop.Abstractions.World.ISkyView
     {
+        public double? ServerSeconds => null;
+
         public float? TimeHour => null;
 
         public bool? IsNight => null;

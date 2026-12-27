@@ -21,7 +21,7 @@ using Xunit;
 namespace Carbon.Host.Tests;
 
 /// <summary>A monster's blows are for players; whatever else has health is left as it is.</summary>
-public sealed class PlayerDamageServiceTests
+public sealed class PlayerDamageTests
 {
     private const ulong Conn = 1UL;
 
@@ -35,7 +35,7 @@ public sealed class PlayerDamageServiceTests
         world.Simulation.Entities.SetHealth(monster, new HealthComponent(5_000f, 10_000f));
         Vector2 stood = world.Simulation.Entities.GetTransform(monster).Position;
 
-        bool landed = world.Damage.ApplyMonsterHit(monster, monster, damage);
+        bool landed = world.MonsterStrikes.ApplyMonsterHit(monster, monster, damage);
 
         landed.Should().BeFalse();
         world.Simulation.Entities.GetHealth(monster).Current.Should().Be(5_000f);
