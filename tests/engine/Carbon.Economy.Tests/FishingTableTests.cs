@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using Carbon.Economy.Fishing;
+using Carbon.Items.Definitions;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Weather;
@@ -73,16 +74,16 @@ public sealed class FishingTableTests(ITestOutputHelper output)
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Gold_FromFishing_RawOrCooked_IsAtMostHalfOfHuntingAtEveryLevelWithEveryRod(bool raining)
+    public void Gold_FromFishing_RawOrCooked_IsAtMostHalfOfHuntingFromTheStageARodComesBy(bool raining)
     {
-        // ADR-083 D6: fishing is never the best way to earn. Items have no level lock (ADR-080), so every rod is judged
-        // against every band of the report. The fisher may move between waters and hours, keeps what they like to cook,
+        // ADR-083 D6 as amended by ADR-186: fishing is never the best way to earn. A rod is judged from the band where a hero
+        // can come by it: a better rod in the first stages is a gift of a friend, and its lead ends with those stages. The fisher may move between waters and hours, keeps what they like to cook,
         // pays the station fee and buys the other ingredients; cooking itself takes no time.
-        (string Band, double PerHour)[] hunting = [.. File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "config", "gold-bands.csv"))
+        (int FirstStage, string Band, double PerHour)[] hunting = [.. File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "config", "gold-bands.csv"))
             .Skip(1)
             .Where(line => line.Length > 0)
             .Select(line => line.Split(','))
-            .Select(c => ($"{c[0]}-{c[1]}", double.Parse(c[3], CultureInfo.InvariantCulture) / double.Parse(c[15], CultureInfo.InvariantCulture)))];
+            .Select(c => (int.Parse(c[0], CultureInfo.InvariantCulture), $"{c[0]}-{c[1]}", double.Parse(c[3], CultureInfo.InvariantCulture) / double.Parse(c[15], CultureInfo.InvariantCulture)))];
         hunting.Should().NotBeEmpty();
         FishingTable table = ShippedConfig.Fishing;
         FishMarket market = FishMarket.Load(table);
@@ -97,7 +98,15 @@ public sealed class FishingTableTests(ITestOutputHelper output)
             double best = market.BestGoldPerHour(waters);
             output.WriteLine($"rod {rod.ItemId}: raw {raw:F0} gold/h, raw or cooked {best:F0} gold/h; hunting {string.Join(", ", hunting.Select(h => $"{h.Band}: {h.PerHour:F0}"))}");
             best.Should().BeGreaterThanOrEqualTo(raw - 1e-6);
-            foreach ((string band, double perHour) in hunting)
+            ShippedConfig.Items.TryGet(dry.ItemId, out ItemCatalogEntry? item).Should().BeTrue();
+            int from = item!.Code switch
+            {
+                "wood_rod" => 1,
+                "iron_rod" => 8,
+                "crystal_rod" => 20,
+                _ => throw new InvalidOperationException($"Say from which stage {item.Code} is judged."),
+            };
+            foreach ((_, string band, double perHour) in hunting.Where(h => h.FirstStage >= from))
             {
                 best.Should().BeLessThanOrEqualTo(perHour / 2, $"rod {rod.ItemId}, selling raw and cooked, must stay under half of band {band}");
             }

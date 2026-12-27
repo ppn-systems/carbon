@@ -25,7 +25,7 @@ Change the hours in `designTargets.wayUp` and run the tool. The report prints th
 - Realms 9 to 12 are reached at about 847, 1,581, 2,476 and 3,528 hours on key 22.
 - Stages above 155 pay up to about 36 times as much at stage 275 as before, and more beyond.
 - 2026-12-27, accepted ([issue 789](https://github.com/ppn-systems/carbon/issues/789)): the report key has no critical violation. `tier-skip` stays on key 1 (tier 1 and tier 2, one slot each) and key 2 (tier 1, 3 slots); keys 22, 3 and 4 have none. `rift-clock` stays on key 1 (1,236 s at tier 1) and key 4 (1,343 s at tier 1, 861 s at tier 20), `tower-floor-time` on key 4 (floor 30, 181 s), and `pacing` at stage 31 on keys 3 and 4 taken alone.
-- 2026-12-27, open ([issue 792](https://github.com/ppn-systems/carbon/issues/792)): the stronger early quests give stages 1 to 7 fewer kills. The best rod earns 108 gold an hour dry and 135 in rain against 214 from hunting there; the limit is half, 107. The fishing test stays as it is and fails. The weight of the dearest fish alone does not reach the limit.
+- 2026-12-27, amends D6 of [ADR-083](ADR-083-fishing.md) ([issue 792](https://github.com/ppn-systems/carbon/issues/792)): not every rod is judged against every band. The wood rod is judged in every band, the iron rod from 8–19 on and the crystal rod from 20–34 on, dry and in rain; the limit stays half of hunting. A better rod given to a new character may earn more than that until stage 8.
 
 ## Alternatives considered
 

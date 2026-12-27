@@ -46,7 +46,7 @@ Everything thrown to the ground (kills and their bonus rolls, defence rewards, t
    - **Soft pity (`LootPityState`)**: `+1 ppm` per eligible kill after `10,000` dry kills; guaranteed at `30,000`.
    - **Diamond sinks**: In-place revive ([ADR-031](../adr/ADR-031-player-death-state-respawn-and-gold-drop.md)), World chat fee (`1` Diamond per sent line, [ADR-058](../adr/ADR-058-chat.md)), Skill Tome Shop (`scroll_merchant`, including `marrow_cleansing_elixir` at `25` Diamonds via `diamondPrice`, [ADR-081](../adr/ADR-081-tier-weapon-wear-band-upgrade-income-and-potential-respec.md)), and instant timed skill training completion (`SkillTrainingOp.SkipWithDiamonds`, [ADR-080](../adr/ADR-080-power-potential-progression-and-timed-skill-mastery.md)).
 
-**Fishing** is a second source of food and a small one of gold: fish come out of the water, not from a loot table, and selling them stays under half of hunting gold ([fishing.md](../world/fishing.md), [ADR-083](../adr/ADR-083-fishing.md)).
+**Fishing** is a second source of food and a small one of gold: fish come out of the water, not from a loot table, and selling them stays under half of hunting gold from the stage where a hero can come by the rod ([fishing.md](../world/fishing.md), [ADR-083](../adr/ADR-083-fishing.md)).
 
 **Treasure maps** pay gold, materials and sometimes a scroll once per map, worth about 30 minutes of hunting of the same tier ([treasure.md](../world/treasure.md), [ADR-088](../adr/ADR-088-treasure-maps.md)).
 
