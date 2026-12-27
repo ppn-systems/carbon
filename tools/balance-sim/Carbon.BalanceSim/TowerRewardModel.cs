@@ -64,7 +64,7 @@ internal static class TowerRewardModel
                 violations.Add(new Violation(Severity.Critical, "tower-reward", subject, string.Create(CultureInfo.InvariantCulture, $"a week up to this milestone is worth {row.Total:N0} gold, {row.Share:P0} of {HuntingHours:0} h of hunting at level {row.Level} ({row.HuntingValue:N0})")));
             }
 
-            if (row.BossFloorSeconds > row.LimitSeconds)
+            if (!TowerFloorClock.IsInTime(row.BossFloorSeconds, row.LimitSeconds))
             {
                 violations.Add(new Violation(Severity.Critical, "tower-floor-time", subject, string.Create(CultureInfo.InvariantCulture, $"the boss floor takes {row.BossFloorSeconds:0} s, limit {row.LimitSeconds} s")));
             }

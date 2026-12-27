@@ -183,9 +183,9 @@ public sealed class ProgressionConfig
             throw new InvalidDataException("progression.json experience.kill.farStages.fromStage must be at least 1.");
         }
 
-        if (!(far.GrowthPerStage >= 0f && far.GrowthPerStage <= 1f))
+        if (!(far.GrowthPerStage >= 0f && far.GrowthPerStage <= 0.1f))
         {
-            throw new InvalidDataException("progression.json experience.kill.farStages.growthPerStage must be in [0, 1].");
+            throw new InvalidDataException("progression.json experience.kill.farStages.growthPerStage must be in [0, 0.1].");
         }
     }
 

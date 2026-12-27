@@ -29,7 +29,7 @@ public sealed class KillReward
             return 0UL;
         }
 
-        double scaled = baseReward * (double)this.GetLevelDifferenceMultiplier(monsterLevel, playerStage);
+        double scaled = baseReward * (double)this.GetStageMultiplier(monsterLevel, playerStage);
         if (scaled >= ulong.MaxValue)
         {
             return ulong.MaxValue;
@@ -69,7 +69,7 @@ public sealed class KillReward
             return 0UL;
         }
 
-        float mult = this.GetLevelDifferenceMultiplier(monsterLevel, playerStage);
+        float mult = this.GetStageMultiplier(monsterLevel, playerStage);
         if (mult <= 0f)
         {
             return 0UL;
@@ -116,7 +116,7 @@ public sealed class KillReward
     /// <param name="monsterLevel">Monster level.</param>
     /// <param name="playerLevel">Player level.</param>
     /// <returns>The multiplier.</returns>
-    public float GetLevelDifferenceMultiplier(int monsterLevel, int playerLevel)
+    public float GetStageMultiplier(int monsterLevel, int playerLevel)
     {
         LevelDifferenceConfig diff = _kill.LevelDifference;
         int delta = monsterLevel - playerLevel;

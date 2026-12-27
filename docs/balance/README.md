@@ -39,6 +39,7 @@ The player's behaviour is set in `BalanceProfile` and printed at the top of the 
 - An enchantment takes the scroll only when the wallet can also pay the gold.
 - Repairs at the blacksmith when spare gold covers the fee (keeping a 2-repair weapon reserve), otherwise station repairs with materials.
 - Bosses: a party of four (`1/4` damage and `SM`/`TN` pool share per member), a quarter of a lair attempt per hour, prioritizing lairs that drop a needed kit catalyst.
+- Quests are paid when their level is due, with one trip each; they never hold the run up, only the tower and the world boss do (ADR-186).
 - All **12 Dark Fantasy Power Realms** (`forsaken_stray` `0 SM` → `abyssal_elder_god` `200B SM`) are reported in `realms.csv`: realms reached during the kill-by-kill run use direct run snapshots; the hours of the others are estimated (below).
 
 ## Hours above the kill-by-kill run

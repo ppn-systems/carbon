@@ -47,7 +47,7 @@ public sealed class FarStagesRewardTests
     [Theory]
     [InlineData("fromStage", "0", "fromStage")]
     [InlineData("growthPerStage", "-0.1", "growthPerStage")]
-    [InlineData("growthPerStage", "1.5", "growthPerStage")]
+    [InlineData("growthPerStage", "0.11", "growthPerStage")]
     [InlineData("fromStage", null, "fromStage")]
     [InlineData("growthPerStage", null, "growthPerStage")]
     [InlineData(null, null, "farStages")]

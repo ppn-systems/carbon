@@ -13,7 +13,7 @@ The balance simulation put Power Realms 9 to 12 at about 1,800, 11,500, 37,000 a
 
 - **D1 — One table says where the way should go.** `economy.json → designTargets.wayUp`: realms 9, 10, 11 and 12 are reached at 750, 1,400, 2,400 and 3,800 hours, each within 15 %; a stage of an hour or more takes at most twice the mean of its two neighbours and spends at most half of its time at veins; the ore of one gear kit takes at most 10 hours at its veins. Nothing else repeats these numbers. The owner has not chosen these hours. They assume a player of 15 hours a week: realm 9 after about a year, 10 after two, 11 after three, 12 after five. The last realm can be reached, and the endless things stand behind it: Power, attribute steps and stages.
 - **D2 — Far stages pay more.** `progression.json → experience.kill.farStages`: a reward is multiplied by `(1 + growthPerStage)^(s − fromStage)`, never below 1, where `s` is the lower of the monster's level and the payee's stage. It is part of the stage-difference multiplier, which a hit, the last blow, a party share and a world boss claim already ask. `fromStage` is 155, so nothing changes up to the stage a character reaches in about 350 hours. `growthPerStage` is 0.030: the value, to three decimals, that the tool finds nearest to all four realm hours.
-- **D3 — The ore wall goes with the yield.** A vein yields the smallest whole number that keeps the ore of its tier's kit within the limit: a starfall vein gives 6 instead of 2.
+- **D3 — The ore wall goes with the yield.** A vein yields the smallest whole number that keeps the ore of its tier's kit within the limit: a starfall vein gives 6 instead of 2. The first kit is the same case: the leather pieces ask less slime core (×0.833) and less cloth (×0.749), so that a character is more likely to wear it before iron.
 - **D4 — The tool judges on five keys.** `pacing`, `realm-hours` and `kit-ore` are critical. The stage and realm rules read the median of the run keys 22, 1, 2, 3 and 4; the report shows key 22.
 
 ## How to change it
@@ -22,10 +22,10 @@ Change the hours in `designTargets.wayUp` and run the tool. The report prints th
 
 ## Consequences
 
-- Realms 9 to 12 are reached at about 840, 1,580, 2,490 and 3,550 hours on key 22.
+- Realms 9 to 12 are reached at about 843, 1,581, 2,480 and 3,538 hours on key 22.
 - Stages above 155 pay up to about 36 times as much at stage 275 as before, and more beyond.
-- The tool's `tier-skip`, `rift-clock` and `tower-floor-time` rules are critical on some of the five keys ([issue 789](https://github.com/ppn-systems/carbon/issues/789)). This decision does not change them.
-- The stronger early quests give stages 1 to 7 fewer kills, so the best rod earns 0.7 gold an hour over half of the hunting income there ([issue 792](https://github.com/ppn-systems/carbon/issues/792)).
+- 2026-12-27, accepted ([issue 789](https://github.com/ppn-systems/carbon/issues/789)): the report key has no critical violation. `tier-skip` stays on key 2 (2 slots) and key 4 (1 slot), `rift-clock` on keys 1 and 4 (1,236 and 1,343 s at tier 1), and `pacing` at stage 31 on keys 1 and 2 taken alone. A cut twice as large left one skipped slot on key 2 and was not taken.
+- 2026-12-27, open ([issue 792](https://github.com/ppn-systems/carbon/issues/792)): the stronger early quests give stages 1 to 7 fewer kills. The best rod earns 108 gold an hour dry and 135 in rain against 214 from hunting there; the limit is half, 107. The fishing test stays as it is and fails. The weight of the dearest fish alone does not reach the limit.
 
 ## Alternatives considered
 

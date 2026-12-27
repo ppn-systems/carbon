@@ -132,7 +132,7 @@ Seasonal event tokens are a separate, non-gold currency: they drop from same-sta
 
 | Tier | Ref stages | Set (style) | Key materials | Kit | Model h | Target |
 | :---: | :---: | :--- | :--- | :--- | ---: | :---: |
-| 1 | 1–7 | Leather | leather, boar hide, bone shard, slime core | leather set + copper sword | 4.2 | 3–6 h |
+| 1 | 1–7 | Leather | leather, boar hide, bone shard, slime core | leather set + copper sword | 3.2 | 3–6 h |
 | 2 | 8–19 | Iron | iron ingot, wolf fang, slime core, copper ingot | iron set + iron sword | 4.4 | 3–6 h |
 | 3 | 20–34 | Crystal (arcane) | mana crystal, silk thread, moth dust, stone core, rough gem | crystal set + crystal staff | 16.3 | 15–30 h |
 | 4 | 35–54 | Wildhide (light) | lurker hide, shade pelt, panther claw, ash essence, silverthorn ingot | wildhide set + ember blade | 17.2 | 15–30 h |

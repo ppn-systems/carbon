@@ -34,7 +34,7 @@ internal sealed class TowerWeek(BalanceContent content, BalanceProfile profile, 
             TowerBand band = table.Bands[i];
             int level = table.GetLevel(floor);
             double boss = clock.BossFloor(state.Hero, band, level);
-            if (boss > table.FloorSeconds)
+            if (!TowerFloorClock.IsInTime(boss, table.FloorSeconds))
             {
                 break;
             }
