@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Linq;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Desktop.Abstractions.Localization;
@@ -15,7 +16,9 @@ namespace Carbon.Desktop.Hud.Crafting;
 /// <summary>The words of the gem tab, built again only when what they say changes.</summary>
 internal sealed class GemWords
 {
-    private (GemPlan Plan, Gem Gem, int Language, ItemRules? Rules) _key;
+    private static readonly string[] s_kindKeys = [.. Enum.GetValues<GemKind>().Select(kind => "gem.kind." + kind.ToString().ToLowerInvariant())];
+
+    private (GemPlan Plan, Gem Gem, int Held, int Language, ItemRules? Rules) _key;
 
     public string Name { get; private set; } = string.Empty;
 
@@ -30,17 +33,25 @@ internal sealed class GemWords
 
     public string Button { get; private set; } = string.Empty;
 
-    public void Read(ItemRules rules, IWorldInventoryView inventory, in GemPlan plan, Gem gem)
+    /// <summary>Gets the name of the kind the shelf shows.</summary>
+    public string Kind { get; private set; } = string.Empty;
+
+    /// <summary>Gets how many gems of that kind the bag holds.</summary>
+    public string Carried { get; private set; } = string.Empty;
+
+    public void Read(ItemRules rules, IWorldInventoryView inventory, in GemPlan plan, Gem shown, int held)
     {
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(inventory);
-        (GemPlan, Gem, int, ItemRules?) key = (plan, gem, GameText.Current.Version, rules);
+        (GemPlan, Gem, int, int, ItemRules?) key = (plan, shown, held, GameText.Current.Version, rules);
         if (_key == key)
         {
             return;
         }
 
         _key = key;
+        this.Kind = shown.IsValid ? GameText.Get(s_kindKeys[(int)shown.Kind]) : string.Empty;
+        this.Carried = GameText.Format("forge.socket.carried", new TextArg("count", held));
         this.Name = plan.Target.IsEmpty ? string.Empty : inventory.Items.GetDisplayName(plan.Target.ItemId);
         this.Held = string.Empty;
         this.Effect = string.Empty;
@@ -58,12 +69,12 @@ internal sealed class GemWords
 
         if (plan.Sockets > 0)
         {
-            this.ReadSockets(rules, in plan, gem);
+            this.ReadSockets(rules, in plan, shown);
         }
         else if (plan.Action == SocketAction.Combine && plan.Need > 0)
         {
             this.Held = GameText.Format("forge.socket.have", new TextArg("have", plan.Held), new TextArg("need", plan.Need));
-            this.Effect = GameText.Format("forge.socket.combine_into", new TextArg("gem", GemText.Name(plan.Result)));
+            this.Effect = GameText.Format("forge.socket.combine_into", new TextArg("gem", GemText.Name(rules, plan.Result)));
         }
         else if (plan.Action == SocketAction.Cut)
         {
@@ -82,11 +93,9 @@ internal sealed class GemWords
             this.Sockets[i] = set.IsValid ? Describe(rules, set, inWeapon) : GameText.Get("tooltip.socket_empty");
         }
 
-        this.Effect = plan.Action == SocketAction.Remove ? GameText.Get("forge.socket.remove_hint")
-            : plan.GemSlot < 0 ? string.Empty
-            : Describe(rules, gem, inWeapon);
+        this.Effect = plan.Action == SocketAction.Remove ? GameText.Get("forge.socket.remove_hint") : Describe(rules, gem, inWeapon);
     }
 
     private static string Describe(ItemRules rules, Gem gem, bool inWeapon) =>
-        GameText.Format("tooltip.socket", new TextArg("gem", GemText.Name(gem)), new TextArg("effect", GemText.Effect(rules, gem, inWeapon)));
+        GameText.Format("tooltip.socket", new TextArg("gem", GemText.Name(rules, gem)), new TextArg("effect", GemText.Effect(rules, gem, inWeapon)));
 }

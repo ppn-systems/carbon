@@ -134,6 +134,7 @@ internal sealed class CharacterProgressionService
         state.Stats = stats;
         state.StatsGear = GearSignature.Of(state);
         state.SetEnchants(EnchantProfile.Sum(itemRules, state.Inventory, state.Session.SelectedHotbarSlot));
+        state.KillGains.Follow(itemRules.Gems.Sum(itemRules, state.Inventory, state.Session.SelectedHotbarSlot));
         state.BlindnessWard = StatusEffects.StatusDurationWard.ResolveBlindnessReduction(
             state.Inventory,
             state.Session.SelectedHotbarSlot,

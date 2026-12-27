@@ -17,7 +17,7 @@ internal sealed class WorldBossShareDeeds(
 {
     public void GrantLocked(PlayerState state, in BossClaim claim, int stage, bool bagChanged)
     {
-        power.Grant(state, progression.Config.KillReward.ScaleKillReward(claim.Experience, claim.Level, stage));
+        power.GrantKill(state, progression.Config.KillReward.ScaleKillReward(claim.Experience, claim.Level, stage));
         deeds.RecordDeed(state, AchievementDeed.MonsterKilled, claim.Archetype);
         deeds.RecordDeed(state, AchievementDeed.WorldBossWon);
         deeds.RecordQuestDeed(state, PlayerDeed.Kill, claim.Archetype);

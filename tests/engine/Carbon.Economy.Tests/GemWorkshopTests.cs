@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Collections.Generic;
 using System.Linq;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Economy.Currency;
@@ -23,7 +24,7 @@ public sealed class GemWorkshopTests
 
     private static readonly Gem s_ruby = Gem.Of(GemKind.Ruby, 1);
 
-    private static uint Ruby => s_ruby.ItemId;
+    private static uint Ruby => GemKit.GemId(GemKind.Ruby, 1);
 
     private static uint Rough => GemKit.Economy.ItemRules.Gems.RoughGemItemId;
 
@@ -56,7 +57,7 @@ public sealed class GemWorkshopTests
     }
 
     [Fact]
-    public void Cut_TurnsOneRoughGemIntoOneLevelOneGem_ForFree()
+    public void Cut_TurnsOneRoughGemIntoTwoLevelOneGems_ForFree()
     {
         for (ulong seed = 1; seed <= 40; seed++)
         {
@@ -67,11 +68,64 @@ public sealed class GemWorkshopTests
             SocketAttempt attempt = GemWorkshop.TryApply(GemKit.Economy.ItemRules, wallet, bag, SocketAction.Cut, 0, 0, 0, ref random);
 
             attempt.IsOk.Should().BeTrue();
-            Gem.FromItem(attempt.ResultItemId).Level.Should().Be(1);
+            attempt.CutItems.Should().HaveCount(2).And.OnlyContain(item => GemKit.Economy.ItemRules.Gems.GemOf(item).Level == 1);
+            attempt.ResultItemId.Should().Be(attempt.CutItems[0]);
             bag.CountItem(Rough).Should().Be(2);
-            bag.CountItem(attempt.ResultItemId).Should().Be(1);
+            attempt.CutItems.Distinct().Sum(bag.CountItem).Should().Be(2);
             wallet.Gold.Should().Be(Purse);
         }
+    }
+
+    [Fact]
+    public void Cut_RollsEachGemForItself_AndEveryKindComesUp()
+    {
+        HashSet<GemKind> kinds = [];
+        int pairs = 0;
+        for (ulong seed = 1; seed <= 400; seed++)
+        {
+            InventoryContainer bag = GemKit.Bag((0, new ItemSlot(Rough, 1)));
+            DeterministicRandom random = new(seed);
+            SocketAttempt attempt = GemWorkshop.TryApply(GemKit.Economy.ItemRules, GemKit.Wallet(0L), bag, SocketAction.Cut, 0, 0, 0, ref random);
+            kinds.UnionWith(attempt.CutItems.Select(item => GemKit.Economy.ItemRules.Gems.GemOf(item).Kind));
+            pairs += attempt.CutItems[0] == attempt.CutItems[1] ? 0 : 1;
+        }
+
+        kinds.Should().HaveCount(Gem.Kinds);
+        pairs.Should().BeGreaterThan(0, "the second gem is not a copy of the first");
+    }
+
+    // A last rough gem frees its slot for one gem only; the second needs room of its own unless every kind but one has it.
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    public void Cut_OfTheLastRoughGem_NeedsRoomForTheWorstRoll(int emptySlots, bool fits)
+    {
+        InventoryContainer bag = Filled((0, new ItemSlot(Rough, 1)));
+        for (int slot = 1; slot <= emptySlots; slot++)
+        {
+            bag.SetSlot(slot, ItemSlot.Empty);
+        }
+
+        SocketAttempt attempt = Apply(GemKit.Wallet(Purse), bag, SocketAction.Cut, 0);
+
+        attempt.IsOk.Should().Be(fits);
+        attempt.Error.Should().Be(fits ? SocketError.None : SocketError.BagFull);
+    }
+
+    [Fact]
+    public void Cut_NeedsNoEmptySlot_WhenEveryKindButNoneHasAStackWithRoomForBoth()
+    {
+        InventoryContainer bag = Filled((0, new ItemSlot(Rough, 2)));
+        for (int kind = 0; kind < Gem.Kinds; kind++)
+        {
+            bag.SetSlot(1 + kind, new ItemSlot(GemKit.GemId((GemKind)kind, 1), 48));
+        }
+
+        Apply(GemKit.Wallet(Purse), bag, SocketAction.Cut, 0).IsOk.Should().BeTrue();
+
+        // One kind whose stack takes only one more: two of it would need a slot that is not there.
+        bag.SetSlot(1, new ItemSlot(GemKit.GemId(GemKind.Ruby, 1), 49));
+        Apply(GemKit.Wallet(Purse), bag, SocketAction.Cut, 0).Error.Should().Be(SocketError.BagFull);
     }
 
     [Fact]

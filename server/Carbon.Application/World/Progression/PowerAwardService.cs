@@ -27,17 +27,26 @@ internal sealed class PowerAwardService
     }
 
     /// <summary>Grants a player the power and potential a feat pays. Call under the world lock.</summary>
-    public void Grant(PlayerState state, ulong amount)
+    public void Grant(PlayerState state, ulong amount) => this.Add(state, amount, amount);
+
+    /// <summary>
+    /// Grants a player their share of a kill, with what their own gems add to power and to potential (ADR-198). Call under
+    /// the world lock.
+    /// </summary>
+    public void GrantKill(PlayerState state, ulong amount) =>
+        this.Add(state, state.KillGains.Power(amount), state.KillGains.Potential(amount));
+
+    private void Add(PlayerState state, ulong power, ulong potential)
     {
-        if (amount == 0UL)
+        if (power == 0UL && potential == 0UL)
         {
             return;
         }
 
         ulong oldPower = state.Power;
         int oldStage = _progression.Config.StagePower.GetEquivalentStage(oldPower);
-        state.Power = state.Power <= ulong.MaxValue - amount ? state.Power + amount : ulong.MaxValue;
-        state.Potential = state.Potential <= ulong.MaxValue - amount ? state.Potential + amount : ulong.MaxValue;
+        state.Power = state.Power <= ulong.MaxValue - power ? state.Power + power : ulong.MaxValue;
+        state.Potential = state.Potential <= ulong.MaxValue - potential ? state.Potential + potential : ulong.MaxValue;
 
         bool brokeThrough = _progression.Config.PowerRealms.CrossedRealm(oldPower, state.Power, out _);
         if (brokeThrough)

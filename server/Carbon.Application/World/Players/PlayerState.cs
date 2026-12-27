@@ -16,6 +16,7 @@ using Carbon.Economy.Loot;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Progression.Characters;
+using Carbon.Progression.Rewards;
 using Carbon.Maps.Hydrology;
 using Carbon.Progression.Quests;
 using Carbon.Simulation.ECS;
@@ -164,6 +165,9 @@ internal sealed class PlayerState
     /// <param name="profile">New profile.</param>
     public void SetEnchants(in EnchantProfile profile) => _enchants = profile;
 
+    /// <summary>Gets what the worn gems add to what this player's own kills pay (ADR-198), recomputed with <see cref="Stats"/>.</summary>
+    public ref KillGains KillGains => ref _killGains;
+
     /// <summary>Gets or sets the gear <see cref="Stats"/> were last computed from.</summary>
     public GearSignature StatsGear { get; set; }
 
@@ -175,6 +179,7 @@ internal sealed class PlayerState
     public float CurrentMana { get; set; } = 80f;
     private StaminaMeter _stamina = new(100f);
     private EnchantProfile _enchants;
+    private KillGains _killGains;
 
     /// <summary>Gets the stamina meter (ADR-033); mutate through the reference.</summary>
     public ref StaminaMeter Stamina => ref _stamina;

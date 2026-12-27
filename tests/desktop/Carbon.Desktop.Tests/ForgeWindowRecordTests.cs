@@ -125,12 +125,12 @@ public sealed class ForgeWindowRecordTests : IDisposable
 
         Gem ruby = Gem.Of(GemKind.Ruby, 1);
         _world.Inventory[0] = new ItemSlot(piece, 1, Sockets: default(ItemSockets).With(1, Gem.Of(GemKind.Topaz, 2)));
-        _world.Inventory[1] = new ItemSlot(ruby.ItemId, 3);
+        _world.Inventory[1] = new ItemSlot(_items.Rules.Gems.ItemOf(ruby), 3);
         _world.Inventory[2] = new ItemSlot(_items.Rules.Gems.RoughGemItemId, 1);
 
         this.Press(Tab(2), "gem tab");
         this.Press(ActionButton, "insert without a gem");
-        this.Press(GemCell(ruby), "ruby");
+        this.Press(Kind(GemKind.Ruby), "ruby");
         this.Press(ActionButton, "insert");
         this.Press(Socket(1), "set socket");
         this.Press(ActionButton, "remove");
@@ -249,9 +249,14 @@ public sealed class ForgeWindowRecordTests : IDisposable
             names[Socket(i)] = $"socket{i}";
         }
 
-        for (byte code = 1; code <= Carbon.Items.Sockets.Gem.MaxCode; code++)
+        foreach (GemKind kind in Enum.GetValues<GemKind>())
         {
-            names[GemCell(new Gem(code))] = $"gem{code}";
+            names[Kind(kind)] = $"kind{(int)kind}";
+        }
+
+        for (int level = 1; level <= Carbon.Items.Sockets.Gem.Levels; level++)
+        {
+            names[Level(level)] = $"level{level}";
         }
 
         names[ActionButton] = "action";
@@ -295,7 +300,7 @@ public sealed class ForgeWindowRecordTests : IDisposable
         "insert: TrySocket(Insert,0,0,1) slot 0\n" +
         "set socket: slot 0\n" +
         "remove: TrySocket(Remove,0,1,0) slot 0\n" +
-        "keys: tab0 tab1 tab2 piece0 piece1 piece2 socket0 socket1 gem1 gem2 gem3 gem4 gem5 gem6 gem7 gem8 gem9 gem10 gem11 gem12 gem13 gem14 gem15 action close toCrafting toForge\n" +
+        "keys: tab0 tab1 tab2 piece0 piece1 piece2 socket0 socket1 kind0 kind1 kind2 kind3 kind4 kind5 kind6 kind7 kind8 kind9 kind10 kind11 level1 level2 level3 action close toCrafting toForge\n" +
         "ruby in the list: slot 1\n" +
         "combine: TrySocket(Combine,1,0,0) slot 1\n" +
         "rough gem in the list: slot 2\n" +

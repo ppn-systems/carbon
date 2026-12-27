@@ -31,5 +31,7 @@ internal static class ForgeWindowPlaces
 
     public static RectangleF Socket(int index) => SocketLayout.SocketRect(Origin.Ox, Origin.Oy, index, 2);
 
-    public static RectangleF GemCell(Gem gem) => SocketLayout.GemRect(Origin.Ox, Origin.Oy, gem);
+    public static RectangleF Kind(GemKind kind) => SocketLayout.KindRect(Origin.Ox, Origin.Oy, kind);
+
+    public static RectangleF Level(int level) => SocketLayout.LevelRect(Origin.Ox, Origin.Oy, level);
 }

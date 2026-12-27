@@ -10,8 +10,8 @@ using static Carbon.Desktop.Hud.Crafting.ForgeAnvilLayout;
 namespace Carbon.Desktop.Hud.Crafting;
 
 /// <summary>
-/// The rectangles of the gem tab: the sockets on the stage's foot and their words beside it; under the stage the bag's
-/// gems and what the chosen one will do, or the gems a combine takes and the one that comes out.
+/// The rectangles of the gem tab: the sockets on the stage's foot and their words beside it; under the stage the kinds of
+/// gem, the levels of the chosen one and what it will do, or the gems a combine takes and the one that comes out.
 /// </summary>
 internal static class SocketLayout
 {
@@ -22,7 +22,11 @@ internal static class SocketLayout
     private const float SocketWordHeight = 50f;
     private const float GemTop = UiMetrics.Space3;
     private const float GemPitch = ItemCell.Medium + ItemCell.Gap;
-    private const float GemsWidth = (Gem.Kinds * GemPitch) - ItemCell.Gap;
+    private const int KindColumns = 6;
+    private const int KindRows = (Gem.Kinds + KindColumns - 1) / KindColumns;
+    private const float KindsWidth = (KindColumns * GemPitch) - ItemCell.Gap;
+    private const float LevelTop = GemTop + (KindRows * GemPitch) + UiMetrics.Space1;
+    private const float LevelsWidth = (Gem.Levels * GemPitch) - ItemCell.Gap;
     private const float CombineTop = UiMetrics.Space4;
     private const float CombineArrow = 32f;
 
@@ -38,18 +42,29 @@ internal static class SocketLayout
     /// <summary>The word of socket <paramref name="index"/>, beside the stage.</summary>
     internal static RectangleF SocketWordRect(float ox, float oy, int index) => GetNoteRect(ox, oy, SocketWordTop + (index * SocketWordPitch), SocketWordHeight);
 
-    /// <summary>Gets the gem cell of <paramref name="gem"/>: one column per kind, one row per level.</summary>
-    internal static RectangleF GemRect(float ox, float oy, Gem gem) => new(
-        ox + ColumnX + ((int)gem.Kind * GemPitch),
-        oy + UnderStageY + GemTop + ((gem.Level - 1) * GemPitch),
+    /// <summary>Gets the cell of <paramref name="kind"/> in the grid of kinds.</summary>
+    internal static RectangleF KindRect(float ox, float oy, GemKind kind) => new(
+        ox + ColumnX + ((int)kind % KindColumns * GemPitch),
+        oy + UnderStageY + GemTop + ((int)kind / KindColumns * GemPitch),
         ItemCell.Medium,
         ItemCell.Medium);
 
-    /// <summary>Beside the gems: what the choice does in this very piece.</summary>
+    /// <summary>Gets the cell of level <paramref name="level"/> of the shown kind, under the grid.</summary>
+    internal static RectangleF LevelRect(float ox, float oy, int level) =>
+        new(ox + ColumnX + ((level - 1) * GemPitch), oy + UnderStageY + LevelTop, ItemCell.Medium, ItemCell.Medium);
+
+    /// <summary>Beside the grid: which kind is shown and how many of it the bag holds.</summary>
+    internal static RectangleF KindWordRect(float ox, float oy)
+    {
+        float left = KindsWidth + UiMetrics.Space3;
+        return new RectangleF(ox + ColumnX + left, oy + UnderStageY + GemTop, ColumnW - left, (KindRows * GemPitch) - ItemCell.Gap);
+    }
+
+    /// <summary>Beside the levels: what the choice does in this very piece.</summary>
     internal static RectangleF EffectRect(float ox, float oy)
     {
-        float left = GemsWidth + UiMetrics.Space3;
-        return new RectangleF(ox + ColumnX + left, oy + UnderStageY + GemTop, ColumnW - left, (Gem.Levels * GemPitch) - ItemCell.Gap);
+        float left = LevelsWidth + UiMetrics.Space3;
+        return new RectangleF(ox + ColumnX + left, oy + UnderStageY + LevelTop + 4f, ColumnW - left, ItemCell.Medium - 4f);
     }
 
     /// <summary>Cell <paramref name="index"/> of the <paramref name="count"/> gems a combine takes; index <paramref name="count"/> is the gem that comes out.</summary>

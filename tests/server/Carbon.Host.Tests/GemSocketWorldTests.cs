@@ -164,7 +164,7 @@ public sealed class GemSocketWorldTests
         second.Bag()[SwordSlot].Should().Be(socketed);
     }
 
-    private static uint Ruby => Gem.Of(GemKind.Ruby, 1).ItemId;
+    private static uint Ruby => 388U;
 
     private static async Task<EntitySpawnSnapshot> FindMonsterAsync(Fixture f)
     {

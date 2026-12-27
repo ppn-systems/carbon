@@ -42,7 +42,7 @@ internal static class ItemCardDetails
         ArgumentNullException.ThrowIfNull(def);
         ArgumentNullException.ThrowIfNull(content);
         content.Group();
-        Gem loose = Gem.FromItem(item.ItemId);
+        Gem loose = rules.Gems.GemOf(item.ItemId);
         if (loose.IsValid)
         {
             content.Text(GameText.Format("tooltip.gem_weapon", new TextArg("effect", GemText.Effect(rules, loose, inWeapon: true))), UiPalette.TextPrimary);
@@ -56,7 +56,7 @@ internal static class ItemCardDetails
             Gem gem = item.Sockets[i];
             content.Text(
                 gem.IsValid
-                    ? GameText.Format("tooltip.socket", new TextArg("gem", GemText.Name(gem)), new TextArg("effect", GemText.Effect(rules, gem, def.Category == ItemCategory.Weapon)))
+                    ? GameText.Format("tooltip.socket", new TextArg("gem", GemText.Name(rules, gem)), new TextArg("effect", GemText.Effect(rules, gem, def.Category == ItemCategory.Weapon)))
                     : GameText.Get("tooltip.socket_empty"),
                 gem.IsValid ? UiPalette.TextWarm : UiPalette.TextMuted);
         }

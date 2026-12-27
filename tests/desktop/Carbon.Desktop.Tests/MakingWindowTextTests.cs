@@ -58,7 +58,7 @@ public sealed class MakingWindowTextTests
                 Gem gem = Gem.Of(kind, level);
                 for (int side = 0; side < 2; side++)
                 {
-                    string line = GameText.Format("tooltip.socket", new TextArg("gem", GemText.Name(gem)), new TextArg("effect", GemText.Effect(items.Rules, gem, side == 0)));
+                    string line = GameText.Format("tooltip.socket", new TextArg("gem", GemText.Name(items.Rules, gem)), new TextArg("effect", GemText.Effect(items.Rules, gem, side == 0)));
                     FitsTwoLines(font, line, room, UiMetrics.BodyScale).Should().BeTrue(line);
                 }
             }
