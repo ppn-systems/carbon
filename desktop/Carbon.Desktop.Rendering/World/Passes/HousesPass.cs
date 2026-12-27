@@ -42,7 +42,7 @@ internal sealed class HousesPass(BoundWorld bound, LoadedArt art)
     public void DrawLayer(in WorldFrame frame, GeometryBatch batch, int index)
     {
         SunShadow.State sun = frame.Plain ? default : frame.Sun;
-        bound.Houses!.Renderer.DrawLayer(batch, frame.Chunks.Buildings, _layers[index], frame.Time, frame.Light.Night, sun);
+        bound.Houses!.Renderer.DrawLayer(batch, frame.Chunks.Buildings, _layers[index], frame.Time, frame.Light.Night, sun, frame.Wind);
     }
 
     /// <summary>Dims the yard around the house the hero is in, in a batch of its own and only when there is something.</summary>

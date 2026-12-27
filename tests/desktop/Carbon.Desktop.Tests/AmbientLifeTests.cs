@@ -89,7 +89,7 @@ public sealed class AmbientLifeTests
         using GeometryCapture capture = new();
         LandBirdPainter birds = new();
         (_, float time) = FindFlock();
-        SkyFrame sky = new(time, night ? 1f : 0f, 0f, rain, 0f, 0f, default, 0f, 0, true, false, reduceMotion, FlockShare: 1f);
+        SkyFrame sky = new(time, night ? 1f : 0f, 0f, rain, 0f, 0f, default, 0f, 0, true, false, reduceMotion, FlockShare: 1f, Wind: default);
         RectangleF view = new(1000f, 2000f, 656f, 369f);
 
         int vertices = capture.Draw(batch => birds.Draw(batch, in sky, in view)).Count;
@@ -119,7 +119,7 @@ public sealed class AmbientLifeTests
         using GeometryCapture capture = new();
         LandBirdPainter birds = new();
         (_, float time) = FindFlock();
-        SkyFrame sky = new(time, 0f, 0f, 0f, 0f, 0f, default, 0f, 0, true, false, false, FlockShare: 1f);
+        SkyFrame sky = new(time, 0f, 0f, 0f, 0f, 0f, default, 0f, 0, true, false, false, FlockShare: 1f, Wind: default);
         RectangleF view = new(900f, 1900f, 900f, 600f);
 
         IReadOnlyList<Carbon.Graphics.Batching.Vertices.VertexColor> flying = capture.Draw(batch => birds.Draw(batch, in sky, in view));
@@ -140,7 +140,7 @@ public sealed class AmbientLifeTests
         using GeometryCapture capture = new();
         LandBirdPainter birds = new();
         (_, float time) = FindFlock();
-        SkyFrame sky = new(time, 0f, 0f, 0f, 0f, 0f, default, 0f, 0, true, false, false, FlockShare: share);
+        SkyFrame sky = new(time, 0f, 0f, 0f, 0f, 0f, default, 0f, 0, true, false, false, FlockShare: share, Wind: default);
         RectangleF view = new(1000f, 2000f, 656f, 369f);
 
         IReadOnlyList<Carbon.Graphics.Batching.Vertices.VertexColor> vertices = capture.Draw(batch => birds.Draw(batch, in sky, in view));

@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.VectorArt.Animation;
 
 namespace Carbon.Desktop.Rendering.World.Actors;
@@ -58,6 +59,9 @@ internal sealed class ActorAnimationTracker
         public float SecondaryTime;
         public SecondaryMotion.SpringState Cape;
         public SecondaryMotion.SpringState Tail;
+
+        // The wind's push on the cape, toward the east of the screen whichever way the actor looks.
+        public SecondaryMotion.SpringState Blown;
         public CompiledVectorAnimation? Before;
         public uint Mount;
         public float MountSeen;
@@ -67,6 +71,9 @@ internal sealed class ActorAnimationTracker
 
     private readonly Dictionary<ulong, ActorAnimState> _states = new(64);
     private float _nextPruneTime;
+
+    /// <summary>Gets or sets this frame's wind, for the capes.</summary>
+    public WindField Wind { get; set; }
 
     /// <summary>Gets the number of tracked actors.</summary>
     internal int Count => _states.Count;
@@ -215,14 +222,19 @@ internal sealed class ActorAnimationTracker
 
     /// <summary>
     /// Steps <paramref name="actorKey"/>'s Cape and Tail springs (<see cref="SecondaryMotion"/>) toward the lag for its
-    /// forward speed. The springs start at rest on the first sample, so a newly seen actor does not swing.
+    /// forward speed. The springs start at rest on the first sample, so a newly seen actor does not swing. The wind pushes
+    /// the cape through a spring of its own with the cape's stiffness, kept in screen terms so that turning round does not
+    /// swing it to the west.
     /// </summary>
     /// <param name="actorKey">Network id (or a reserved key for the local player).</param>
     /// <param name="rig">Actor rig.</param>
     /// <param name="forwardSpeed">Speed along the facing, world units per second.</param>
     /// <param name="animTime">Render clock in seconds.</param>
+    /// <param name="blow">The wind's push on the cape toward the east, radians.</param>
+    /// <param name="mirrored">Whether the figure is drawn mirrored, looking west.</param>
     /// <returns>The layers with only the Cape and Tail offsets set.</returns>
-    public RigPoseLayers StepSecondary(ulong actorKey, CompiledVectorRig rig, float forwardSpeed, float animTime)
+    public RigPoseLayers StepSecondary(
+        ulong actorKey, CompiledVectorRig rig, float forwardSpeed, float animTime, float blow = 0f, bool mirrored = false)
     {
         ArgumentNullException.ThrowIfNull(rig);
         SecondaryMotionConfig cape = rig.CapeSpring;
@@ -241,6 +253,7 @@ internal sealed class ActorAnimationTracker
             state.SecondaryTime = animTime;
             state.Cape = new SecondaryMotion.SpringState { Angle = capeTarget };
             state.Tail = new SecondaryMotion.SpringState { Angle = tailTarget };
+            state.Blown = new SecondaryMotion.SpringState { Angle = blow };
         }
 
         float dt = animTime - state.SecondaryTime;
@@ -249,6 +262,7 @@ internal sealed class ActorAnimationTracker
         if (cape.IsEnabled)
         {
             SecondaryMotion.Step(ref state.Cape, in cape, capeTarget, dt);
+            SecondaryMotion.Step(ref state.Blown, in cape, blow, dt);
         }
 
         if (tail.IsEnabled)
@@ -258,7 +272,8 @@ internal sealed class ActorAnimationTracker
 
         return new RigPoseLayers
         {
-            CapeRadians = cape.IsEnabled ? state.Cape.Angle : 0f,
+            // A positive turn swings a hem to the figure's left: east on screen only where the figure is mirrored.
+            CapeRadians = cape.IsEnabled ? state.Cape.Angle + (mirrored ? state.Blown.Angle : -state.Blown.Angle) : 0f,
             TailRadians = tail.IsEnabled ? state.Tail.Angle : 0f,
         };
     }

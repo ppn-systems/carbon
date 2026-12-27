@@ -27,7 +27,7 @@ internal static class RoofDrawing
         for (int i = 0; i < layers.Count; i++)
         {
             HouseLayer layer = layers[i];
-            houses.Renderer.DrawLayer(batch, grid, in layer, time, night, in sun);
+            houses.Renderer.DrawLayer(batch, grid, in layer, time, night, in sun, wind: default);
         }
     }
 }

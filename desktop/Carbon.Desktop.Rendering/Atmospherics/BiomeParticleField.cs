@@ -258,7 +258,8 @@ internal sealed class BiomeParticleField
                     }
 
                     Particle particle = BiomeParticles.Sample(
-                        kind, sx, sy, slot, scene.Time, scene.Rain, scene.ReduceMotion, scene.ReduceFlashes);
+                        kind, sx, sy, slot, scene.Time, kind is AmbientParticleKind.Petals or AmbientParticleKind.Leaves ? scene.LeafWind : scene.Wind,
+                        scene.ReduceMotion, scene.ReduceFlashes);
                     byte alpha = (byte)(particle.Color.A * Math.Min(1f, shown));
                     if (alpha == 0 || !Holds(in view, particle.Position) || roofs.Hide(particle.Position) || _quads + 4 > MaxQuads)
                     {

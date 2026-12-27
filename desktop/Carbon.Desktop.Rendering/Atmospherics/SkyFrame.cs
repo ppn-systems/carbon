@@ -20,6 +20,7 @@ namespace Carbon.Desktop.Rendering.Atmospherics;
 /// <param name="ReduceMotion">Nothing darts or drifts, and rain and snow fall straight.</param>
 /// <param name="FlockShare">How much of the birds' lands is under the middle of the view, 0 to 1.</param>
 /// <param name="Ground">What the weather has left on the ground.</param>
+/// <param name="Wind">The wind of the frame.</param>
 internal readonly record struct SkyFrame(
     float Time,
     float Night,
@@ -33,5 +34,6 @@ internal readonly record struct SkyFrame(
     bool Rich,
     bool ReduceFlashes,
     bool ReduceMotion,
+    WindField Wind,
     float FlockShare = 0f,
     GroundWeather Ground = default);

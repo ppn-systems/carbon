@@ -158,7 +158,7 @@ internal sealed class BoatsFilmstrip : IShowcaseSheet
 
                 bool there = boat.Drive == RideDrive.Oars
                     ? MathF.Abs(BoatStroke.Phase(travelled) - amount) < 0.02f
-                    : SailFill.Of(amount > 0f ? 1f : 0f, WindField.Gust(now, foot)) == amount;
+                    : SailFill.Of(amount > 0f ? 1f : 0f, new WindField(now, 0f).Gust(foot)) == amount;
                 if (there || (boat.Drive == RideDrive.Sail && amount == 0f))
                 {
                     break;

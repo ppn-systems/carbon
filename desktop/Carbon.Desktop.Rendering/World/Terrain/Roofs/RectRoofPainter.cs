@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
@@ -50,7 +51,8 @@ internal sealed class RectRoofPainter(float tileSize, RoofArea area, SideEntranc
 
         if (hasChimney)
         {
-            ChimneyPainter.Draw(batch, room.StoveX, room.StoveY, tileSize, in p, time, alpha);
+            WindField wind = sky.Wind;
+            ChimneyPainter.Draw(batch, room.StoveX, room.StoveY, tileSize, in p, time, alpha, in wind);
         }
     }
 }

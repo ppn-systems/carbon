@@ -31,7 +31,7 @@ internal sealed class OverheadSky(Wilds wilds)
             RectangleF seen = view.Rect;
             float snow = sky.SnowShare;
             this.Rain.Draw(
-                batch, in seen, sky.Rain * (1f - snow), sky.Time, sky.Rich && !sky.ReduceMotion, sky.Rich ? RainField.Streaks : RainField.LowStreaks);
+                batch, in seen, sky.Rain * (1f - snow), sky.Wind, sky.Rich && !sky.ReduceMotion, sky.Rich ? RainField.Streaks : RainField.LowStreaks);
             _snow.Draw(batch, in seen, sky.Rain * snow, sky.Time, sky.ReduceMotion, sky.Rich ? SnowField.Flakes : SnowField.LowFlakes);
         }
 

@@ -44,7 +44,7 @@ internal sealed class RainField
 
     /// <summary>Advances the fall by a frame.</summary>
     /// <param name="dt">Frame time in seconds.</param>
-    /// <param name="wind">The wind strength (<see cref="WindField.Strength"/>).</param>
+    /// <param name="wind">The wind strength (<see cref="WindField.Strength"/> of the frame).</param>
     /// <param name="straight">Fall straight down (<c>reduce_motion</c>).</param>
     public void Advance(float dt, float wind, bool straight)
     {
@@ -69,10 +69,10 @@ internal sealed class RainField
     /// <param name="batch">The batch to draw into.</param>
     /// <param name="view">The view in world units.</param>
     /// <param name="amount">How hard it rains, 0..1.</param>
-    /// <param name="time">Animation time in seconds, for the gusts.</param>
+    /// <param name="wind">The wind of the frame, whose gusts thicken the rain.</param>
     /// <param name="bands">Thicken the rain where a gust passes (not on Low and not with reduced motion).</param>
     /// <param name="limit">The most streaks of a full downpour.</param>
-    public void Draw(GeometryBatch batch, in RectangleF view, float amount, float time, bool bands, int limit)
+    public void Draw(GeometryBatch batch, in RectangleF view, float amount, in WindField wind, bool bands, int limit)
     {
         ArgumentNullException.ThrowIfNull(batch);
         int count = (int)MathF.Round(limit * Math.Clamp(amount, 0f, 1f));
@@ -91,7 +91,7 @@ internal sealed class RainField
             if (bands)
             {
                 float band = (MathF.Floor(head.X / BandWidth) + 0.5f) * BandWidth;
-                float density = 0.65f + (0.8f * WindField.Gust(time, new Vector2(band, head.Y)));
+                float density = 0.65f + (0.8f * wind.Gust(new Vector2(band, head.Y)));
                 shown = Math.Clamp((density - (AmbientAnimator.Hash01(63u, i) * 0.8f)) * 4f, 0f, 1f);
                 if (shown <= 0f)
                 {
