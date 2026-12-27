@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Players;
@@ -26,6 +27,23 @@ internal sealed class RiftKeeperDesk(Lock gate, PlayerRegistry players, LivingPl
             }
 
             return people.IsBeside(state.Entity, keeper) ? RiftError.None : RiftError.OutOfRange;
+        }
+    }
+
+    /// <summary>Gets the connection the character plays on here, or 0.</summary>
+    public ulong ConnectionOfRiftPlayer(Guid characterId)
+    {
+        lock (gate)
+        {
+            foreach (KeyValuePair<ulong, PlayerState> player in players)
+            {
+                if (player.Value.SourceCharacter.Id == characterId)
+                {
+                    return player.Key;
+                }
+            }
+
+            return 0UL;
         }
     }
 

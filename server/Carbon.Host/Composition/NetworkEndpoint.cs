@@ -13,8 +13,10 @@ namespace Carbon.Host.Composition;
 /// <param name="LoopbackOnly">A local world: only this machine signs in.</param>
 /// <param name="Stop">Cancelled when the server stops.</param>
 /// <param name="Probes">See every packet a handler is about to receive; the server has none.</param>
+/// <param name="Observability">Key and history paths for a dedicated server; <see langword="null"/> on a local world.</param>
 internal sealed record NetworkEndpoint(
     ListenerSettings Listeners,
     bool LoopbackOnly,
     CancellationToken Stop,
-    IReadOnlyList<IPacketMiddleware<IPacket>> Probes);
+    IReadOnlyList<IPacketMiddleware<IPacket>> Probes,
+    ObservabilityPaths? Observability = null);

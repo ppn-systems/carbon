@@ -59,7 +59,7 @@ RULES = (
 
 # The server image is built from these alone: what deploy/Dockerfile.host copies, and the files that build it.
 IMAGE_PATHS = ("deploy/*", ".dockerignore", ".editorconfig", "global.json", "Directory.Build.props",
-               "Directory.Packages.props", "server/*", "engine/*", "contracts/*", "resources/*")
+               "Directory.Packages.props", "server/*", "library/*", "engine/*", "contracts/*", "resources/*")
 
 
 def matches(path, patterns):
@@ -194,7 +194,7 @@ def self_test():
     check(".dockerignore", ["architecture", "image"])
     check("graphics/Carbon.Graphics.Core/A.cs", ["graphics", "desktop", "architecture", "smoke"])
     check("server/Carbon.Host/A.cs", ["server", "desktop", "architecture", "smoke", "image"])
-    check("library/x.dll", ["server", "desktop", "architecture", "smoke"])
+    check("library/x.dll", ["server", "desktop", "architecture", "smoke", "image"])
     check("desktop/Carbon.Desktop/A.cs", ["desktop", "architecture", "smoke"])
     check("tools/screenshots/smoke.sh", ["desktop", "architecture", "smoke"])
     check("resources/config/items.json", ["engine", "server", "desktop", "architecture", "image"])

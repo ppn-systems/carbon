@@ -111,7 +111,7 @@ public sealed class RiftRunStageTests
 
     private static RiftRun Started()
     {
-        RiftRun run = new(1L, 0, 1, RiftModifier.Swift, RiftModifier.Frenzied, []);
+        RiftRun run = new(RiftGroup.OfParty(1L), 0, 1, RiftModifier.Swift, RiftModifier.Frenzied, []);
         run.Begin(Start, RunSeconds, TickRate);
         return run;
     }

@@ -16,7 +16,7 @@ using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Handlers.Rift;
 
-/// <summary>Party rift packets (ADR-106).</summary>
+/// <summary>Rift packets (ADR-106, ADR-189).</summary>
 [PacketHandler("Carbon.Rift")]
 public sealed class RiftHandlers
 {
@@ -30,7 +30,7 @@ public sealed class RiftHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x4084</c>. Queries, opens, answers or leaves a party rift (ADR-106).</summary>
+    /// <summary>Opcode <c>0x4084</c>. Queries, opens, answers or leaves a rift (ADR-106).</summary>
     [PacketOpcode(ItemOpCode.RiftCommand)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(5, 5)]

@@ -13,6 +13,7 @@ using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Rift;
 using System.Threading.Tasks;
 using Carbon.Contracts.Items;
+using Carbon.Items.Rift;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
@@ -39,8 +40,11 @@ public sealed class WorldJourneyRiftFaultTests
         RiftTelling telling = new(f.Sink, notices, f.Rift.RiftLedger, f.Time, new WorldTicks(f.Rift.Features.Clock, RiftWorldFixture.TickRate));
         RiftSetOut setOut = new(
             offers, attendance, new FailingSeats(), new ArenaEntry(new Journeys(f), f.Rift.WorldId, WorldTransferPurpose.Rift, log), telling, log);
-        Assert.True(attendance.TryGetLedParty(party[0].Record.Id, out long partyId));
-        RiftOffer offer = new(partyId, party[0].Record.Id, 1, RiftModifier.Swift, RiftModifier.Volatile, 100UL, attendance.WhoCanBeAsked(party[0].Record.Id));
+        long partyId = attendance.PartyOf(party[0].Record.Id)!.Value;
+        RiftGroup group = RiftGroup.OfParty(partyId);
+        RiftOffer offer = new(
+            group, party[0].Record.Id, 1, (RiftModifier.Swift, RiftModifier.Volatile), 100UL,
+            attendance.WhoCanBeAsked(party[0].Record.Id), partyId);
         offer.Agree(party[0].Record.Id, party[0].Connection);
         offer.Agree(party[1].Record.Id, party[1].Connection);
         lock (offers.Gate)
@@ -56,7 +60,7 @@ public sealed class WorldJourneyRiftFaultTests
         f.LastStatus(party[1]).Phase.Should().Be(RiftPhase.Ended);
         lock (offers.Gate)
         {
-            offers.IsTakenLocked(partyId).Should().BeFalse("the party is free to be offered again");
+            offers.IsTakenLocked(group, party[0].Record.Id).Should().BeFalse("the party is free to be offered again");
         }
     }
 
@@ -102,10 +106,10 @@ public sealed class WorldJourneyRiftFaultTests
     private sealed class FailingSeats : IRiftSeats
     {
         public int TryReserveRift(
-            long partyId, int tier, RiftModifier first, RiftModifier second, IReadOnlyList<(Guid Id, string Name)> members,
+            RiftGroup group, int tier, RiftModifier first, RiftModifier second, IReadOnlyList<(Guid Id, string Name)> members,
             out Vector2[] entries) => throw new InvalidOperationException("the rift world cannot take a party");
 
-        public void BeginRift(int zone, long partyId, IReadOnlyList<Guid> arrived)
+        public void BeginRift(int zone, RiftGroup group, IReadOnlyList<Guid> arrived)
         {
         }
     }

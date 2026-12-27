@@ -17,11 +17,10 @@ public enum RiftError : byte
     /// <summary>Too far from the Rift Keeper.</summary>
     OutOfRange = 3,
 
-    /// <summary>Only a party leader opens a rift.</summary>
+    /// <summary>A member of a party who does not lead it opens nothing; one in no party may.</summary>
     NotLeader = 4,
 
-    /// <summary>Fewer than two party members are in Skyhaven.</summary>
-    NotEnoughMembers = 5,
+    // 5 was NotEnoughMembers, retired by ADR-189 (one person opens a rift too). Never reuse it.
 
     /// <summary>The tier is above what the lowest member may enter.</summary>
     TierLocked = 6,
