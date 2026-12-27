@@ -92,7 +92,7 @@ public sealed class BossSignatureWorldTests
         MonsterCatalog monsters = TestCreatures.WithoutWanderers().Catalog;
         CodexCatalogMetadata metadata = new();
 
-        metadata.Rebuild(monsters, economy);
+        metadata.Rebuild(monsters, economy.Loot, economy.Items);
 
         MonsterDefinition boss = monsters.Definitions.ToArray().First(m => m.LootTableId == Boss);
         metadata.GetPossibleDrops(boss.ArchetypeId).Should().Contain((ushort)economy.ItemRules.ItemCatalog.ResolveId(Piece));

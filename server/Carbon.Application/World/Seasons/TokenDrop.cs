@@ -28,7 +28,7 @@ internal sealed class TokenDrop(
     public void TryDropLocked(PlayerState attacker, int attackerStage, in NpcActorProfile meta, ulong monsterNetworkId, Vector2 position)
     {
         SeasonKind season = now.Current();
-        if (season == SeasonKind.None || tables.Economy is not { Config: { } config, Seasons: { } calendar, Festivals: { } festivals } ||
+        if (season == SeasonKind.None || tables is not { Seasons: { } calendar, Festivals: { } festivals } ||
             festivals.Get(season) is not { } festival || !calendar.CountsForToken(meta.Level, attackerStage))
         {
             return;
@@ -41,7 +41,7 @@ internal sealed class TokenDrop(
         }
 
         LootClaim claim = LootClaim.ForKill(
-            config.GroundLoot,
+            tables.GroundLoot,
             attacker.SourceCharacter.Id,
             attacker.Session.PlayerNetworkId,
             clock.CurrentTick,

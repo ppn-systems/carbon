@@ -12,7 +12,7 @@ internal sealed class RiftService(RiftRuns runs, RiftCensus census, RiftRunStep 
 {
     public void StepRiftLocked()
     {
-        if (!census.Take(ticks.IsEvery(1)) || tables.Economy?.Rift is not { } table)
+        if (!census.Take(ticks.IsEvery(1)) || tables.Rift is not { } table)
         {
             return;
         }

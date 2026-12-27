@@ -32,7 +32,7 @@ internal sealed class TreasureParts
             new Treasure.GuardWatch(built.Ground.Simulation, this.TreasureGuards, this.Prize, treasureStatuses, huntingGround, built.Ground.Clock, built.Dependencies.TickRate));
         Treasure.TreasureLoot treasureLoot = new(built.Creature.GroundLoot, built.Ground.Tables, built.Ground.Clock, built.Dependencies.TickRate);
         this.PrizeDrop = new Treasure.PrizeDrop(built.Station.TreasureLedger, built.Ground.Tables, treasureRolls, built.Ground.Players, treasureLoot, huntingGround, treasureStatuses);
-        this.MapSources = new Treasure.MapSources(built.Ground.Tables, treasureRolls, built.Character.Commerce, built.Ground.PartyShare, built.Creature.Creatures, treasureLoot, huntingGround);
+        this.MapSources = new Treasure.MapSources(built.Ground.Tables, treasureRolls, built.Ground.PartyShare, built.Creature.Creatures, treasureLoot, huntingGround);
         this.CryptFill = new CryptChestFill(
             this.MapSources, built.Ground.Tables, built.Ground.Time, built.Station.ChestContents, built.Ground.Entropy, built.Ground.Clock);
         this.CryptRefill = new CryptRefill(

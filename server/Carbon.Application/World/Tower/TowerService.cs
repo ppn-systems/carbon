@@ -11,7 +11,7 @@ internal sealed class TowerService(TowerRuns runs, TowerCensus census, TowerRunS
 {
     public void StepTowerLocked()
     {
-        TowerTable? table = tables.Economy?.Tower;
+        TowerTable? table = tables.Tower;
         if (!census.Take() || table is null)
         {
             return;

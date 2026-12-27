@@ -25,7 +25,7 @@ internal sealed class WorldBossStatusSender(
 {
     public void SendLocked()
     {
-        if (tables.Economy?.WorldBoss is not { } table || fight.Phase == WorldBossPhase.None)
+        if (tables.WorldBoss is not { } table || fight.Phase == WorldBossPhase.None)
         {
             return;
         }

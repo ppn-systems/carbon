@@ -6,7 +6,7 @@ using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Storage;
 using Carbon.Contracts.Common;
-using Carbon.Economy;
+using Carbon.Economy.Crafting;
 using Carbon.Economy.Vendor;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -39,7 +39,7 @@ internal sealed class BagCraft(CraftingVenueQuery venues, WorldTables tables, IW
         }
 
         ItemRules rules = tables.ItemRules;
-        GameEconomy? economy = tables.Economy;
+        CraftingCheckout? checkout = tables.Checkout;
         CraftContext context = new(recipe.Station, ushort.MaxValue, ushort.MaxValue);
         int bagLimit = Math.Min(PlayerInventoryLayout.BagLimit, state.Inventory.Capacity);
         ChestReach reach = default;
@@ -54,8 +54,8 @@ internal sealed class BagCraft(CraftingVenueQuery venues, WorldTables tables, IW
         {
             // Outputs, the fee and all-or-nothing are the bag craft's: it only asks the bag for what the bag pays.
             CraftingRecipe fromBag = storage is null ? recipe : SplitBetweenBagAndStorage(recipe, state.Inventory.Slots[..bagLimit], storage, in reach, missing);
-            CraftOutcome result = economy is not null
-                ? economy.Checkout.TryCraft(state.Wallet, state.Inventory, recipe, context, clock.CurrentTick, bagLimit, fromBag)
+            CraftOutcome result = checkout is not null
+                ? checkout.TryCraft(state.Wallet, state.Inventory, recipe, context, clock.CurrentTick, bagLimit, fromBag)
                 : RecipeMatcher.TryCraft(state.Inventory, fromBag, rules.ItemCatalog, context, bagLimit);
             if (!result.IsOk)
             {

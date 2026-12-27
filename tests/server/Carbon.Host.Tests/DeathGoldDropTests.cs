@@ -7,7 +7,6 @@ using System.Linq;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
-using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
@@ -41,12 +40,12 @@ public sealed class DeathGoldDropTests
     private const float PickupRange = 84f;
 
     [Fact]
-    public void DropDeathGold_Level20With5000Gold_DebitsExactlyTheGoldLyingOnTheGround()
+    public void TakeLocked_Level20With5000Gold_DebitsExactlyTheGoldLyingOnTheGround()
     {
         Harness h = new();
         h.Victim.Wallet.Restore(5_000L, 7L, 0UL);
 
-        long dropped = h.Commerce.DropDeathGold(h.Victim, Vector2.Zero, victimStage: 20);
+        long dropped = h.Falls.Death.TakeLocked(h.Victim, Vector2.Zero, victimStage: 20);
 
         dropped.Should().Be(500L, "10% of 5,000 lies between the floor (40) and the cap (600) at level 20");
         h.Victim.Wallet.Gold.Should().Be(4_500L);
@@ -63,7 +62,7 @@ public sealed class DeathGoldDropTests
     [InlineData("wall")]
     [InlineData("corner")]
     [InlineData("cliff")]
-    public void DropDeathGold_BesideWhatTheBodyCouldNotStepTo_LaysNoPileThere(string beside)
+    public void TakeLocked_BesideWhatTheBodyCouldNotStepTo_LaysNoPileThere(string beside)
     {
         Harness h = new();
         HashSet<(int X, int Y)> closed = h.Close(beside);
@@ -82,7 +81,7 @@ public sealed class DeathGoldDropTests
     [InlineData("open")]
     [InlineData("deep water")]
     [InlineData("bridge")]
-    public void DropDeathGold_WhereTheBodyCouldStepEverywhere_LaysEveryPileWhereItWasThrown(string ground)
+    public void TakeLocked_WhereTheBodyCouldStepEverywhere_LaysEveryPileWhereItWasThrown(string ground)
     {
         Harness open = new();
         Harness h = new();
@@ -95,7 +94,7 @@ public sealed class DeathGoldDropTests
     }
 
     [Fact]
-    public void DropDeathGold_OnOpenGround_ScattersAsItAlwaysDid()
+    public void TakeLocked_OnOpenGround_ScattersAsItAlwaysDid()
     {
         Harness h = new();
 
@@ -107,12 +106,12 @@ public sealed class DeathGoldDropTests
     private static (int X, int Y) TileOf(Vector2 position) => ((int)MathF.Floor(position.X / 32f), (int)MathF.Floor(position.Y / 32f));
 
     [Fact]
-    public void DropDeathGold_Level1_DropsCappedShare()
+    public void TakeLocked_Level1_DropsCappedShare()
     {
         Harness h = new();
         h.Victim.Wallet.Restore(5_000L, 0L, 0UL);
 
-        h.Commerce.DropDeathGold(h.Victim, Vector2.Zero, victimStage: 1).Should().Be(30L, "deathPenalty.minLevel is 1, so a level-1 death drops 10% capped at 30 gold per level");
+        h.Falls.Death.TakeLocked(h.Victim, Vector2.Zero, victimStage: 1).Should().Be(30L, "deathPenalty.minLevel is 1, so a level-1 death drops 10% capped at 30 gold per level");
 
         h.Victim.Wallet.Gold.Should().Be(4_970L);
         h.GoldPiles().Should().ContainSingle();
@@ -123,7 +122,7 @@ public sealed class DeathGoldDropTests
     {
         Harness h = new();
         h.Victim.Wallet.Restore(1_000L, 0L, 0UL);
-        long dropped = h.Commerce.DropDeathGold(h.Victim, Vector2.Zero, victimStage: 20);
+        long dropped = h.Falls.Death.TakeLocked(h.Victim, Vector2.Zero, victimStage: 20);
         dropped.Should().Be(100L);
         ulong[] ids = h.GoldPileIds();
 
@@ -142,7 +141,7 @@ public sealed class DeathGoldDropTests
     {
         Harness h = new();
         h.Victim.Wallet.Restore(1_000L, 0L, 0UL);
-        _ = h.Commerce.DropDeathGold(h.Victim, Vector2.Zero, victimStage: 20);
+        _ = h.Falls.Death.TakeLocked(h.Victim, Vector2.Zero, victimStage: 20);
 
         h.Tick = DeathTick + 30UL;
         h.GoldPileIds().Should().OnlyContain(id => h.Pickup.TryPickup(h.Victim, id, PickupRange));
@@ -180,7 +179,7 @@ public sealed class DeathGoldDropTests
                 OpenGround.World().Hand,
                 new BagPickup(tables, loot.Book, new BagReplicator(this.Outbound), new RecordingCharacterChanges(), static _ => false, static (_, _) => { }),
                 new WalletPickup(loot.Book, new BagReplicator(this.Outbound), this.Clock, new RecordingCharacterChanges(), LonePartyGold.Create(this.Simulation, new RecordingCharacterChanges(), new BagReplicator(this.Outbound), this.Clock)));
-            this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), TickRate, tables, this.Clock, this.GroundLoot, new BagReplicator(this.Outbound));
+            this.Falls = new LootRig(TestGameplayEntropy.Create(42UL), this.Clock, tables, this.GroundLoot, new BagReplicator(this.Outbound), TickRate);
             this.Victim = this.CreatePlayer(1UL, 900UL, "Victim");
             this.Bystander = this.CreatePlayer(2UL, 901UL, "Bystander");
         }
@@ -205,7 +204,7 @@ public sealed class DeathGoldDropTests
 
         public GroundLootPickupService Pickup { get; }
 
-        public EconomyService Commerce { get; }
+        public LootRig Falls { get; }
 
         public PlayerState Victim { get; }
 
@@ -273,7 +272,7 @@ public sealed class DeathGoldDropTests
             this.Tick = DeathTick + (ulong)death;
             this.Victim.Wallet.Restore(5_000L, 0L, 0UL);
             HashSet<ulong> before = [.. this.GoldPileIds()];
-            long dropped = this.Commerce.DropDeathGold(this.Victim, s_body, victimStage: 20);
+            long dropped = this.Falls.Death.TakeLocked(this.Victim, s_body, victimStage: 20);
             List<Vector2> piles = [];
             long lying = 0L;
             foreach (ulong id in this.GoldPileIds().Where(id => !before.Contains(id)))

@@ -13,7 +13,6 @@ using Carbon.Application.World.Actors;
 using Carbon.Application.World.Arenas;
 using Carbon.Creatures;
 using Carbon.Application.World.Commands;
-using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Codex;
@@ -170,6 +169,10 @@ internal static class WorldProbe
                 return (id, drop, world.Simulation.Entities.GetTransform(body).Position);
             })];
 
+    /// <summary>The loot table a monster was born with, or <see langword="null"/> for what drops nothing.</summary>
+    public static string? LootTableOf(AuthoritativeWorld world, ulong networkId) =>
+        Actors(world).TryGetValue(networkId, out NpcActorProfile meta) ? meta.LootTableId : null;
+
     /// <summary>Takes everything off the ground.</summary>
     public static void ClearGround(AuthoritativeWorld world)
     {
@@ -184,8 +187,8 @@ internal static class WorldProbe
     /// <summary>The reward of a won defence, dropped for <paramref name="claimant"/>.</summary>
     public static void DropDefenceReward(
         AuthoritativeWorld world, GameplayEntropy entropy, PlayerState claimant, int level, ulong sourceId, Vector2 at) =>
-        new EconomyService(entropy, 30, Parts(world).Tables, Parts(world).Clock, world.GroundLoot, new BagReplicator(Parts(world).Outbound))
-            .DropDefenceReward(claimant, level, sourceId, at);
+        new LootRig(entropy, Parts(world).Clock, Parts(world).Tables, world.GroundLoot, new BagReplicator(Parts(world).Outbound))
+            .Defence.Drop(claimant, level, sourceId, at);
 
     /// <summary>The world's network ids, to take the next one.</summary>
     public static NetworkIds Ids(AuthoritativeWorld world) => Parts(world).Ids;

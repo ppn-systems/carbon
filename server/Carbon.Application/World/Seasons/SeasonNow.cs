@@ -20,7 +20,7 @@ internal sealed class SeasonNow(WorldTables tables, SeasonSwitch seasonSwitch, T
     public SeasonKind Current(out long endsAtUnixSeconds)
     {
         endsAtUnixSeconds = 0L;
-        if (tables.Economy is not { Seasons: { } calendar, Festivals: not null })
+        if (tables is not { Seasons: { } calendar, Festivals: not null })
         {
             return SeasonKind.None;
         }

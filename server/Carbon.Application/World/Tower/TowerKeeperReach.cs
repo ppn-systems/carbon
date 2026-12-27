@@ -14,7 +14,7 @@ namespace Carbon.Application.World.Tower;
 internal sealed class TowerKeeperReach(LivingPlayers living, NpcReach people, WorldTables tables)
 {
     /// <summary>Gets what the Keeper offers, or null where there is no tower and nobody is served.</summary>
-    public TowerTable? Table => tables.Economy?.Tower;
+    public TowerTable? Table => tables.Tower;
 
     /// <summary>Checks that the player is alive and next to the Tower Keeper.</summary>
     public TowerError ValidateLocked(ulong connectionId, ulong npcNetworkId, out PlayerState? state)

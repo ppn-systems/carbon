@@ -51,7 +51,7 @@ public sealed class MealEffectWorldTests
         });
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
-        bag.SetSlot(0, new ItemSlot(world.Economy!.Items.ResolveId(food), 1));
+        bag.SetSlot(0, new ItemSlot(world.Features.Tables.Items!.ResolveId(food), 1));
         CharacterRecord record = new(
             Guid.NewGuid(),
             Guid.NewGuid(),

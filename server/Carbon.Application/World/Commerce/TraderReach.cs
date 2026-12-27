@@ -5,7 +5,6 @@ using Carbon.Application.World.Actors;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
-using Carbon.Economy;
 using Carbon.Economy.Trading;
 using Carbon.Simulation.ECS;
 
@@ -40,13 +39,13 @@ internal sealed class TraderReach
     public OpStatus TryResolve(ulong connectionId, ulong traderNetworkId, out TraderAtCounter counter)
     {
         counter = default;
-        GameEconomy? economy = _tables.Economy;
+        WorldTables tables = _tables;
         if (!_living.TryGet(connectionId, out PlayerState? state, out _))
         {
             return OpStatus.Forbidden;
         }
 
-        if (economy?.Traders is null)
+        if (tables is not { Traders: { } traders, Prices: { } prices, Vendor: { } vendor, MaxLevel: { } maxLevel })
         {
             return OpStatus.Forbidden;
         }
@@ -70,11 +69,13 @@ internal sealed class TraderReach
 
         counter = new TraderAtCounter(
             state,
-            economy,
+            traders,
+            prices,
+            vendor,
             new TraderIdentity(meta.TraderKey, meta.TraderProfileId, meta.TraderStyle),
             traderNetworkId,
             meta.DepartsAtUnixSeconds,
-            (ushort)Math.Clamp(_stageOf(state.Power), 1, economy.Config.MaxLevel));
+            (ushort)Math.Clamp(_stageOf(state.Power), 1, maxLevel));
         return OpStatus.Ok;
     }
 }

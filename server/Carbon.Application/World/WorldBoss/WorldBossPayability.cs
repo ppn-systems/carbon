@@ -4,7 +4,7 @@ using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
 using Carbon.Application.World.WorldChat;
-using Carbon.Economy;
+using Carbon.Economy.Loot;
 using Carbon.Economy.WorldBoss;
 using Carbon.Simulation.World;
 
@@ -22,7 +22,7 @@ internal sealed class WorldBossPayability(
     /// wallet holds it back.
     /// </summary>
     public bool TryPriceLocked(
-        WorldBossTable table, GameEconomy economy, PlayerState state, in BossClaim claim, out int stage, out double budget, out bool told)
+        WorldBossTable table, HunterIncome income, PlayerState state, in BossClaim claim, out int stage, out double budget, out bool told)
     {
         stage = 0;
         budget = 0d;
@@ -33,7 +33,7 @@ internal sealed class WorldBossPayability(
         }
 
         stage = progression.Config.StagePower.GetEquivalentStage(state.Power);
-        budget = economy.HunterIncome.GoldPerHour(stage, stage) * table.Settings.RewardHuntingHours;
+        budget = income.GoldPerHour(stage, stage) * table.Settings.RewardHuntingHours;
 
         // The roll is made once, when it is paid, so the wallet is asked for the most it can pay: the budget.
         long most = WorldBossTable.MostGold(budget);

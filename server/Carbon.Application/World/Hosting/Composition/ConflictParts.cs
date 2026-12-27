@@ -18,7 +18,9 @@ internal sealed class ConflictParts
             built.Hand.Protection,
             new Death.DeathEndings(built.Environment.Meals, built.Environment.Rest),
             built.Environment.FallenBody,
-            new Death.DeathGold(built.Character.SaveHolds, built.Character.Commerce, built.Character.ProgressionService),
+            new Death.DeathGold(
+                built.Character.SaveHolds, built.Character.ProgressionService, built.Ground.Entropy, built.Ground.Clock, built.Ground.Tables,
+                built.Character.Throws, built.Ground.BagReplicator),
             new Death.DeathNotice(built.Ground.Outbound, built.Ground.ActorsByNetworkId, built.Ground.Tables, this.RevivalPrice),
             built.Character.Changes);
 
@@ -38,7 +40,6 @@ internal sealed class ConflictParts
         Combat.KillClaims claims = new(
             built.Environment.BossFight, built.Environment.BossEnd, built.Treasure.TreasureGuards, built.Treasure.CryptRefill, built.Arena.Rift.Effects,
             built.Ground.Traits.IsArena);
-        Combat.KillSpoils spoils = new(built.Treasure.MapSources, built.Settlement.TokenDrop);
         Combat.KillPower killPower = new(
             built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Character.ProgressionService, built.Character.Power, built.Arena.PartyNearby);
         Combat.KillAnnouncement announcement = new(
@@ -46,9 +47,12 @@ internal sealed class ConflictParts
             built.Ground.Environment, built.Creature.MonsterIdByArchetype, built.Dependencies.WorldId);
         Combat.KillCredit credit = new(
             built.Settlement.BountyKills, built.Character.Codex, built.Character.PlayerDeeds, built.Character.Changes);
-        Combat.WornPieceDrop wornPiece = new(built.Character.Commerce, built.Ground.Entropy, built.Ground.Clock, built.Ground.Tables);
+        Combat.KillSpoils spoils = new(
+            new Combat.WornPieceDrop(built.Ground.Entropy, built.Ground.Clock, built.Ground.Tables, built.Character.Throws),
+            built.Treasure.MapSources, built.Settlement.TokenDrop);
         Combat.KillLoot loot = new(
-            built.Character.Commerce, built.Character.ProgressionService, built.Ground.Environment, built.Creature.Creatures, wornPiece, spoils);
+            built.Ground.Entropy, built.Ground.Clock, built.Ground.Tables, built.Character.Throws, built.Character.ProgressionService,
+            new Commerce.BonusLootRolls(built.Creature.Creatures, built.Ground.Environment), spoils);
         this.HitPay = new Combat.HitPay(built.Ground.ActorsByNetworkId, claims, built.Pet.PetAttention, built.Pet.TameClaims, killPower);
         this.KillPay = new Combat.KillPay(built.Arena.PartyNearby, loot, built.Pet.PetGrowth, killPower, announcement, credit);
         Combat.RecentHurters hurters = new(built.Ground.Simulation, built.Ground.Players);

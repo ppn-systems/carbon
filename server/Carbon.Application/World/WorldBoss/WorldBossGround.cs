@@ -14,7 +14,7 @@ internal sealed class WorldBossGround(WorldBossFight fight, StructureCatalog str
     // From the announcement until the end nothing is built around the spot, so the boss cannot be walled in (ADR-102 D7).
     public bool IsHeldLocked(int tileX, int tileY, StructureKind type, StructureRotation rotation)
     {
-        if (fight.Phase is not (WorldBossPhase.Announced or WorldBossPhase.Active) || tables.Economy?.WorldBoss is not { } table)
+        if (fight.Phase is not (WorldBossPhase.Announced or WorldBossPhase.Active) || tables.WorldBoss is not { } table)
         {
             return false;
         }

@@ -50,7 +50,7 @@ internal sealed class MapStudy(
     /// <summary>Ends the studies whose search is done. Runs once per tick.</summary>
     public void StepLocked()
     {
-        if (_searches.Count == 0 || tables.Economy?.Treasure is not { } table)
+        if (_searches.Count == 0 || tables.Treasure is not { } table)
         {
             return;
         }

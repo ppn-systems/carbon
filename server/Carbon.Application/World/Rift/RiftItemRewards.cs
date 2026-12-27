@@ -88,7 +88,7 @@ internal sealed class RiftItemRewards(
 
     private ItemSlot[] Stacks(int shards, int scrolls)
     {
-        if (tables.Economy?.Items is not { } items)
+        if (tables.Items is not { } items)
         {
             return [];
         }

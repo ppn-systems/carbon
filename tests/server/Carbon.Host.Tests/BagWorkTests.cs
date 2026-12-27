@@ -249,8 +249,12 @@ public sealed class BagWorkTests
 
         public Carbon.Economy.GameEconomy? Economy
         {
-            get => _tables.Economy;
-            init => _tables.SwapEconomy(value);
+            get;
+            init
+            {
+                field = value;
+                _tables.SwapEconomy(value);
+            }
         }
 
         public WorldSimulation Simulation { get; } = new();

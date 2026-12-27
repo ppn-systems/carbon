@@ -12,7 +12,7 @@ internal sealed class RiftFates(RiftRuns runs, RiftBodies bodies, WorldTables ta
     public void DieInRiftLocked(PlayerState victim)
     {
         RiftMember? member = runs.FindMember(victim.SourceCharacter.Id, out RiftRun? run);
-        if (member is null || !run!.IsStarted || run.Stage == RiftStage.Farewell || member.IsLeaving || tables.Economy?.Rift is not { } table)
+        if (member is null || !run!.IsStarted || run.Stage == RiftStage.Farewell || member.IsLeaving || tables.Rift is not { } table)
         {
             bodies.Heal(victim);
             return;

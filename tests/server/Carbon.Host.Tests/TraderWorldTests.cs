@@ -69,11 +69,11 @@ public sealed partial class TraderWorldTests
         stock.CanRepair.Should().BeFalse("only the blacksmith repairs");
         stock.ItemIds.IsEmpty.Should().BeFalse();
         stock.SecondsUntilRestock.Should().BeInRange(1, 30 * 60);
-        world.Economy!.Traders!.TryGet("merchant", out TraderProfile merchantProfile).Should().BeTrue();
+        world.Features.Tables.Traders!.TryGet("merchant", out TraderProfile merchantProfile).Should().BeTrue();
         int slot = Enumerable.Range(0, stock.Remaining.Length)
             .First(i => stock.Remaining.Span[i] >= 2 &&
                         stock.UnitPrices.Span[i] >= 4 &&
-                        world.Economy.Prices.GetSellPrice(stock.ItemIds.Span[i], merchantProfile) > 0);
+                        world.Features.Tables.Prices!.GetSellPrice(stock.ItemIds.Span[i], merchantProfile) > 0);
         slot.Should().BeGreaterThanOrEqualTo(0);
 
         long goldBefore = sink.WalletSyncs.Count > 0 ? sink.WalletSyncs.Last().Gold : 5_000L;
@@ -152,7 +152,7 @@ public sealed partial class TraderWorldTests
             (await Run(world, world.Trade.SubmitTraderOpenAsync(Conn + 1, merchant))).Should().Be(OpStatus.Ok);
             TraderStockSnapshot novice = sink.TraderStocks.Last(t => t.ConnectionId == Conn).Stock;
             TraderStockSnapshot veteran = sink.TraderStocks.Last(t => t.ConnectionId == Conn + 1).Stock;
-            GameEconomy economy = world.Economy!;
+            GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
             int slot = Enumerable.Range(0, veteran.ItemIds.Length).First(i =>
                 economy.Items.TryGet(veteran.ItemIds.Span[i], out ItemCatalogEntry? item) &&
                 item.Category == ItemCategory.Consumable && item.BasePrice >= 4 && veteran.Remaining.Span[i] >= 1);
@@ -186,7 +186,7 @@ public sealed partial class TraderWorldTests
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = await CreateWorldAsync(factory, sink, time).ConfigureAwait(true);
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
-            GameEconomy economy = world.Economy!;
+            GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
             ItemSlot worn = new(StarterGameCatalog.IronSword, 1, 9_001UL, Durability: 50f);
             uint ingot = economy.Items.ResolveId("iron_ingot");
             world.TryEnterWorld(Conn, Character("Smith Client", fx, fy, gold: 5_000, worn, new ItemSlot(ingot, 5))).Status.Should().Be(OpStatus.Ok);
@@ -249,8 +249,8 @@ public sealed partial class TraderWorldTests
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = await CreateWorldAsync(factory, sink, time).ConfigureAwait(true);
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
-            uint leather = world.Economy!.Items.ResolveId("leather");
-            uint pelt = world.Economy.Items.ResolveId("beast_pelt");
+            uint leather = world.Features.Tables.Items!.ResolveId("leather");
+            uint pelt = world.Features.Tables.Items!.ResolveId("beast_pelt");
             world.TryEnterWorld(Conn, Character("Seller", fx, fy, gold: 100, new ItemSlot(leather, 10), new ItemSlot(pelt, 20))).Status.Should().Be(OpStatus.Ok);
             Step(world, 12);
             ulong merchant = sink.Spawns.First(s => s.Snapshot.Kind == EntityKind.Npc && s.Snapshot.ArchetypeId == WorldActorCatalog.VillageMerchant).Snapshot.NetworkId;
@@ -360,9 +360,9 @@ public sealed partial class TraderWorldTests
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = await CreateWorldAsync(factory, sink, time).ConfigureAwait(true);
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
-            uint ironOre = world.Economy!.Items.ResolveId("iron_ore");
-            uint bread = world.Economy.Items.ResolveId("bread");
-            uint berries = world.Economy.Items.ResolveId("berries");
+            uint ironOre = world.Features.Tables.Items!.ResolveId("iron_ore");
+            uint bread = world.Features.Tables.Items!.ResolveId("bread");
+            uint berries = world.Features.Tables.Items!.ResolveId("berries");
             world.TryEnterWorld(Conn, CharacterWithBag("Miner", fx, fy, gold: 100, new ItemSlot(ironOre, 5), new ItemSlot(bread, 2), new ItemSlot(berries, 3))).Status.Should().Be(OpStatus.Ok);
             Step(world, 12);
 
@@ -418,10 +418,10 @@ public sealed partial class TraderWorldTests
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = await CreateWorldAsync(factory, sink, time).ConfigureAwait(true);
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
-            uint bread = world.Economy!.Items.ResolveId("bread");
-            uint roastMeat = world.Economy.Items.ResolveId("roast_meat");
-            uint ironOre = world.Economy.Items.ResolveId("iron_ore");
-            uint stoneChunk = world.Economy.Items.ResolveId("stone_chunk");
+            uint bread = world.Features.Tables.Items!.ResolveId("bread");
+            uint roastMeat = world.Features.Tables.Items!.ResolveId("roast_meat");
+            uint ironOre = world.Features.Tables.Items!.ResolveId("iron_ore");
+            uint stoneChunk = world.Features.Tables.Items!.ResolveId("stone_chunk");
             world.TryEnterWorld(Conn, CharacterWithBag("Chef", fx, fy, gold: 100, new ItemSlot(bread, 3), new ItemSlot(roastMeat, 2), new ItemSlot(ironOre, 4), new ItemSlot(stoneChunk, 5))).Status.Should().Be(OpStatus.Ok);
             Step(world, 12);
 
@@ -477,7 +477,7 @@ public sealed partial class TraderWorldTests
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = await CreateWorldAsync(factory, sink, time).ConfigureAwait(true);
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
-            uint sword = world.Economy!.Items.ResolveId("wood_sword");
+            uint sword = world.Features.Tables.Items!.ResolveId("wood_sword");
             default(ItemEnchantments).TryAppend(new EnchantLine(13, 1), out ItemEnchantments hale).Should().BeTrue();
             ItemSlot held = new(sword, 1, InstanceId: 909UL, Durability: 70f, Enchantments: hale);
             world.TryEnterWorld(Conn, Character("Seller", fx, fy, gold: 100, held)).Status.Should().Be(OpStatus.Ok);

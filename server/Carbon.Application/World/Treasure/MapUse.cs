@@ -20,12 +20,12 @@ internal sealed class MapUse(
 {
     /// <summary>Whether the item is a treasure map and this world is not the one hunts run in.</summary>
     public bool IsOutOfPlace(uint itemId) =>
-        !ground.HostsHunts && tables.Economy?.Treasure is { } table && table.TryGetMap(itemId, out _);
+        !ground.HostsHunts && tables.Treasure is { } table && table.TryGetMap(itemId, out _);
 
     /// <summary>Whether the item was a map, whatever came of using it.</summary>
     public bool TryUseLocked(PlayerState state, uint itemId)
     {
-        if (tables.Economy?.Treasure is not { } table || !table.TryGetMap(itemId, out TreasureMap map))
+        if (tables.Treasure is not { } table || !table.TryGetMap(itemId, out TreasureMap map))
         {
             return false;
         }

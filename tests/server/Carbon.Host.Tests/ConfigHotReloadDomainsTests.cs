@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using Carbon.Items.Catalog;
 using Carbon.Application.World;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Config.S2C;
@@ -189,16 +190,16 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
     [Fact]
     public void Reload_ChangedItemsAndNeeds_SwapsManifestAndRunningTablesTogether()
     {
-        GameEconomy economyBefore = _world.Economy!;
+        ItemCatalog itemsBefore = _world.Features.Tables.Items!;
         ulong itemsHashBefore = this.HashOf("items");
         uint manifestBefore = _config.ManifestVersion;
-        ItemCatalogEntry first = economyBefore.Items.All[0];
+        ItemCatalogEntry first = itemsBefore.All[0];
         float foodMaxBefore = _world.NeedsConfig.FoodMax;
         int raisedFor = 0;
         _config.ManifestChanged += _ =>
         {
             // When clients are told, the server is already running the new tables.
-            _world.Economy!.Items.TryGet(first.Id, out ItemCatalogEntry? live).Should().BeTrue();
+            _world.Features.Tables.Items!.TryGet(first.Id, out ItemCatalogEntry? live).Should().BeTrue();
             live!.Name.Should().Be("Hot Reloaded Name");
             raisedFor++;
         };
@@ -215,8 +216,8 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
         manifest.ManifestVersion.Should().Be(_config.ManifestVersion);
         manifest.ContentHashes[Array.IndexOf(manifest.Names, "items")].Should().Be(this.HashOf("items"));
 
-        _world.Economy.Should().NotBeSameAs(economyBefore);
-        _world.Economy!.Items.TryGet(first.Id, out ItemCatalogEntry? swapped).Should().BeTrue();
+        _world.Features.Tables.Items.Should().NotBeSameAs(itemsBefore);
+        _world.Features.Tables.Items!.TryGet(first.Id, out ItemCatalogEntry? swapped).Should().BeTrue();
         swapped!.Name.Should().Be("Hot Reloaded Name");
         _world.ItemRules.Items.GetRequired(first.Id).DisplayName.Should().Be("Hot Reloaded Name", "item stats and recipes swap with the economy");
         _world.NeedsConfig.FoodMax.Should().Be(foodMaxBefore + 50f);
@@ -226,15 +227,15 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
     [Fact]
     public void Reload_SemanticallyInvalidDocument_RejectsWholeReloadAndKeepsManifestAndTables()
     {
-        GameEconomy economyBefore = _world.Economy!;
+        ItemCatalog itemsBefore = _world.Features.Tables.Items!;
         uint manifestBefore = _config.ManifestVersion;
         ulong itemsHashBefore = this.HashOf("items");
         bool raised = false;
         _config.ManifestChanged += _ => raised = true;
 
         // Valid JSON (passes canonicalization), but two items share an id: the economy loader rejects it.
-        ItemCatalogEntry first = economyBefore.Items.All[0];
-        ItemCatalogEntry second = economyBefore.Items.All[1];
+        ItemCatalogEntry first = itemsBefore.All[0];
+        ItemCatalogEntry second = itemsBefore.All[1];
         this.Edit("items.json", json => json.Replace($"\"id\": {second.Id},", $"\"id\": {first.Id},", StringComparison.Ordinal));
         this.Edit("needs.json", json => json + " ");
 
@@ -244,7 +245,7 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
         raised.Should().BeFalse();
         _config.ManifestVersion.Should().Be(manifestBefore);
         this.HashOf("items").Should().Be(itemsHashBefore);
-        _world.Economy.Should().BeSameAs(economyBefore);
+        _world.Features.Tables.Items.Should().BeSameAs(itemsBefore);
     }
 
     [Theory]
@@ -254,7 +255,7 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
     public void Reload_RestartRequiredDocumentChanged_IsRejectedAndSwapsNothing(string document)
     {
         uint manifestBefore = _config.ManifestVersion;
-        GameEconomy economyBefore = _world.Economy!;
+        ItemCatalog itemsBefore = _world.Features.Tables.Items!;
         this.Edit($"{document}.json", json => json.Insert(json.IndexOf('{', StringComparison.Ordinal) + 1, "\"_note\": \"edited\","));
         this.Edit("items.json", json => json.Replace("\"name\": \"", "\"name\": \"X", StringComparison.Ordinal));
 
@@ -262,7 +263,7 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
 
         reload.Refusal!.Reason.Should().Match($"*{document}*restart*");
         _config.ManifestVersion.Should().Be(manifestBefore);
-        _world.Economy.Should().BeSameAs(economyBefore, "a rejected reload swaps no domain, even ones that were valid");
+        _world.Features.Tables.Items.Should().BeSameAs(itemsBefore, "a rejected reload swaps no domain, even ones that were valid");
     }
 
     [Fact]

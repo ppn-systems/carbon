@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Creatures.Definitions;
-using Carbon.Economy;
+using Carbon.Items.Catalog;
 using Carbon.Economy.Loot;
 
 namespace Carbon.Application.World.Codex;
@@ -26,7 +26,7 @@ internal sealed class CodexCatalogMetadata
         archetypeId < _possibleDropsByArchetype.Length ? _possibleDropsByArchetype[archetypeId] : null;
 
     /// <summary>Rebuilds all lookup tables from the active config catalogs.</summary>
-    public void Rebuild(MonsterCatalog? monsters, GameEconomy? economy)
+    public void Rebuild(MonsterCatalog? monsters, LootCatalog? loot, ItemCatalog? items)
     {
         Array.Clear(_isBossByArchetype);
         Array.Clear(_possibleDropsByArchetype);
@@ -50,8 +50,8 @@ internal sealed class CodexCatalogMetadata
                 _isBossByArchetype[def.ArchetypeId] = true;
             }
 
-            if (economy is not null && !string.IsNullOrWhiteSpace(def.LootTableId) &&
-                economy.Loot.TryGet(def.LootTableId, out LootTable? table) && table is not null)
+            if (loot is not null && items is not null && !string.IsNullOrWhiteSpace(def.LootTableId) &&
+                loot.TryGet(def.LootTableId, out LootTable? table) && table is not null)
             {
                 HashSet<ushort> distinctDrops = [];
                 ReadOnlySpan<LootEntry> guaranteed = table.Guaranteed;
@@ -81,7 +81,7 @@ internal sealed class CodexCatalogMetadata
                 if (distinctDrops.Count > 0)
                 {
                     ushort[] sorted = [.. distinctDrops];
-                    CodexDropOrder order = new(economy.ItemRules.ItemCatalog, def.IsBoss ? table.SignatureItemId : 0U, def.IsBoss);
+                    CodexDropOrder order = new(items, def.IsBoss ? table.SignatureItemId : 0U, def.IsBoss);
                     Array.Sort(sorted, order);
                     _possibleDropsByArchetype[def.ArchetypeId] = sorted;
                 }
