@@ -31,7 +31,7 @@ internal sealed class TalkGoalTraderPress(IWorldSession session, TraderSearch tr
             if (npc.NetworkId == trader)
             {
                 return session.Quests.IsGoalNpc(npc.ArchetypeId) &&
-                    WindowOpener.IsInClickReach(player, npc.Position) &&
+                    WindowOpener.IsInClickReach(session.ChunkWorld.Hand, player, npc.Position) &&
                     windows.TryOpen(new InteractionTarget(InteractionKind.Quest, npc.Position, npc.NetworkId, 0, 0));
             }
         }

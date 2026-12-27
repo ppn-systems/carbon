@@ -77,7 +77,7 @@ internal sealed class ShrineService
     public OpStatus TryPrayLocked(ulong connectionId, int tileX, int tileY)
     {
         ThingReach reach = InteractionReach.Of(MapPropKind.AncientShrine, _reach.PlacementReachTiles);
-        if (!_reach.TryResolveAlivePlayer(connectionId, tileX, tileY, reach, out PlayerState? state, out WorldMutationOutcome failure))
+        if (!_reach.TryResolveAliveHand(connectionId, tileX, tileY, reach, out PlayerState? state, out WorldMutationOutcome failure))
         {
             return failure.Status;
         }

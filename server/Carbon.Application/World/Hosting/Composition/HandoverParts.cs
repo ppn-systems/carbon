@@ -37,7 +37,7 @@ internal sealed class HandoverParts
             new Mail.MailHandovers(built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Character.Needs),
             this.Admission, this.Hold, this.GoldRoom, this.Delivery, news, built.Ground.Clock);
         GuildVaultHandovers vault = new(
-            built.Dependencies.WorldId, built.Ground.LivingPlayers, built.Ground.ChunkWorld, built.Dependencies.TileSize, built.Ground.Tables)
+            built.Dependencies.WorldId, built.Ground.LivingPlayers, built.Ground.ChunkWorld, built.Ground.Tables)
         {
             Opened = connectionId => built.Hand.Acts.TellOpening(
                 WorldCommandKind.GuildVaultOpen, connectionId, GuildVaultSite.Tile.X, GuildVaultSite.Tile.Y),

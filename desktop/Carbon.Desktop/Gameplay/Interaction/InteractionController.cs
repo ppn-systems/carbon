@@ -32,13 +32,13 @@ internal sealed class InteractionController(IWorldSession session)
     public const int MaxCandidates = 96;
 
     /// <summary>UI: distance in world pixels within which a ground drop is picked up (the server re-checks).</summary>
-    private const float PickupRadius = 84f;
+    private const float PickupRadius = InteractionReach.PickupPx;
 
-    /// <summary>UI: distance in world pixels within which a trader can be talked to (the server re-checks <see cref="StationReach.NpcPx"/>).</summary>
-    private const float TalkRadius = StationReach.NpcPx;
+    /// <summary>UI: distance in world pixels within which a trader can be talked to (the server re-checks <see cref="InteractionReach.TalkPx"/>).</summary>
+    private const float TalkRadius = InteractionReach.TalkPx;
 
     /// <summary>UI: distance in world pixels within which a forge anvil can be used.</summary>
-    private const float ForgeRadius = StationReach.NpcPx;
+    private const float ForgeRadius = InteractionReach.TalkPx;
 
     private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
     private FarmRepeat? _farmRepeat;
@@ -226,6 +226,7 @@ internal sealed class InteractionController(IWorldSession session)
         Vector2 player = _session.LocalPlayerInterpolatedPosition;
         float tile = _session.ChunkWorld.TileSize;
         BuildingGrid buildings = _session.ChunkWorld.Buildings;
+        HandRule hand = _session.ChunkWorld.Hand;
         if (!doorsOnly)
         {
             IReadOnlyList<RemoteEntityView> remotes = _session.RemoteEntities;
@@ -235,7 +236,7 @@ internal sealed class InteractionController(IWorldSession session)
             {
                 RemoteEntityView e = remotes[i];
                 (InteractionKind kind, float radius) = this.Classify(in e);
-                if (kind != InteractionKind.None && StationReach.CanReachPosition(buildings, player, e.Position, tile, radius))
+                if (kind != InteractionKind.None && hand.ReachesPoint(player, e.Position, radius))
                 {
                     if (kind == InteractionKind.PickUp && !LootRoom.Fits(bag, _session.Items.Rules.GetMaxStackSize(e.ArchetypeId), in e))
                     {
@@ -258,7 +259,7 @@ internal sealed class InteractionController(IWorldSession session)
             {
                 int x = ptx + dx;
                 int y = pty + dy;
-                if (!doorsOnly && ShrineInteraction.TryGetCandidate(_session, buildings, player, tile, x, y, out InteractionCandidate shrine))
+                if (!doorsOnly && ShrineInteraction.TryGetCandidate(_session, player, x, y, out InteractionCandidate shrine))
                 {
                     output[count++] = shrine;
                     continue;
@@ -272,7 +273,7 @@ internal sealed class InteractionController(IWorldSession session)
                 Vector2 centre = new((x + 0.5f) * tile, (y + 0.5f) * tile);
                 if (st.Category == StructureCategory.Door)
                 {
-                    if (!StationReach.CanReachTile(buildings, player, tile, x, y, doorReach.WholeTiles + 1, allowTargetBarrier: true))
+                    if (!hand.ReachesTile(player, x, y, doorReach))
                     {
                         continue;
                     }
@@ -282,7 +283,7 @@ internal sealed class InteractionController(IWorldSession session)
                 }
                 else if (!doorsOnly)
                 {
-                    if (!StationReach.CanReachTile(buildings, player, tile, x, y, StationReach.StructureTiles, allowTargetBarrier: false))
+                    if (OfferedBy(st.Type) == InteractionKind.None && !hand.ReachesTile(player, x, y, InteractionReach.Station))
                     {
                         continue;
                     }
@@ -305,8 +306,7 @@ internal sealed class InteractionController(IWorldSession session)
                     else if (OfferedBy(st.Type) is InteractionKind offered && offered != InteractionKind.None)
                     {
                         ThingReach reach = InteractionReach.Of(st.Type);
-                        if (reach.Covers(player, tile, x, y) &&
-                            StationReach.CanReachTile(buildings, player, tile, x, y, reach.WholeTiles, allowTargetBarrier: false))
+                        if (hand.ReachesTile(player, x, y, reach))
                         {
                             output[count++] = new InteractionCandidate(new InteractionTarget(offered, centre, 0UL, x, y), reach.FarthestPx(tile));
                         }

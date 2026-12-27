@@ -27,15 +27,13 @@ internal sealed class GuildVaultHandovers : IHandoverFeature<GuildVaultTicket>
     private readonly LivingPlayers _living;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly WorldTables _tables;
-    private readonly float _tileSize;
     private readonly bool _hasChest;
 
-    public GuildVaultHandovers(string worldId, LivingPlayers living, ChunkWorld2D chunkWorld, float tileSize, WorldTables tables)
+    public GuildVaultHandovers(string worldId, LivingPlayers living, ChunkWorld2D chunkWorld, WorldTables tables)
     {
         _hasChest = GuildVaultSite.HasChest(worldId);
         _living = living;
         _chunkWorld = chunkWorld;
-        _tileSize = tileSize;
         _tables = tables;
     }
 
@@ -66,7 +64,7 @@ internal sealed class GuildVaultHandovers : IHandoverFeature<GuildVaultTicket>
 
         (int x, int y) = GuildVaultSite.Tile;
         if (!_hasChest ||
-            !StationReach.CanReachTile(_chunkWorld.Buildings, position, _tileSize, x, y, StationReach.StructureTiles))
+            !_chunkWorld.Hand.ReachesTile(position, x, y, InteractionReach.Station))
         {
             ticket.Result = GuildVaultResult.OutOfReach;
             return null;

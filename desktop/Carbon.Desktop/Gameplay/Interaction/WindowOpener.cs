@@ -42,8 +42,8 @@ internal sealed class WindowOpener(IWorldSession session, HudOverlayRenderer hud
         : InteractionKind.None;
 
     /// <summary>Gets whether a player at <paramref name="player"/> is near enough to click the NPC at <paramref name="npc"/>.</summary>
-    public static bool IsInClickReach(Vector2 player, Vector2 npc) =>
-        Vector2.DistanceSquared(player, npc) <= StationReach.NpcPx * StationReach.NpcPx;
+    public static bool IsInClickReach(HandRule hand, Vector2 player, Vector2 npc) =>
+        hand.ReachesPoint(player, npc, InteractionReach.TalkPx);
 
     /// <inheritdoc/>
     public bool TryOpen(in InteractionTarget target)
