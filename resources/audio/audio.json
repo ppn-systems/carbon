@@ -3029,6 +3029,34 @@
       "priority": 45,
       "spatial": true,
       "maxDistance": 1400
+    },
+    {
+      "id": "craft_done",
+      "files": [
+        "sfx/systems/craft_done.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.5,
+      "pitchMin": 0.95,
+      "pitchMax": 1.05,
+      "volumeJitter": 0.1,
+      "maxInstances": 2,
+      "cooldownMs": 60,
+      "priority": 55
+    },
+    {
+      "id": "smelt_done",
+      "files": [
+        "sfx/systems/smelt_done.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.3,
+      "pitchMin": 0.95,
+      "pitchMax": 1.05,
+      "volumeJitter": 0.1,
+      "maxInstances": 2,
+      "cooldownMs": 60,
+      "priority": 55
     }
   ]
 }

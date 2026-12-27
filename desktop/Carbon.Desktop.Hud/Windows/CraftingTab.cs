@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Hud.ItemCells;
@@ -27,6 +28,9 @@ public sealed class CraftingTab : HudPlayerTab
         _surface = surface;
         _widget = new CraftingModalWidget(this.Search, surface.State.Marks);
     }
+
+    /// <summary>Raised with the recipe the tab has asked the server to craft; no answer says when it is done.</summary>
+    public event Action<ushort>? Asked;
 
     /// <summary>Gets the recipe search box.</summary>
     public TextFieldBuffer Search { get; } = new(maxLength: 32);
@@ -90,9 +94,9 @@ public sealed class CraftingTab : HudPlayerTab
             this.Window!.Registry.Close(this.Window);
         }
         else if (_widget.TryHandleClick(p.Mouse, session, p.ViewportWidth, p.ViewportHeight, out ushort recipe, out ushort quantity, p.Shift) &&
-                 recipe != 0 && quantity != 0)
+                 recipe != 0 && quantity != 0 && session.Bag.TryCraftRecipe(recipe, quantity))
         {
-            _ = session.Bag.TryCraftRecipe(recipe, quantity);
+            this.Asked?.Invoke(recipe);
         }
 
         return true;

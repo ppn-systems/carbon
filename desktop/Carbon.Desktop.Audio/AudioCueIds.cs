@@ -68,6 +68,8 @@ internal static class AudioCueIds
     public const string OtherDigSpade = "dig_spade_other";
     public const string FireworkRise = "firework_rise";
     public const string FireworkBurst = "firework_burst";
+    public const string CraftDone = "craft_done";
+    public const string SmeltDone = "smelt_done";
     public const string HarvestBreak = "harvest_break";
     public const string LootItem = "loot_item";
     public const string LootGold = "loot_gold";

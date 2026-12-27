@@ -37,6 +37,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     private readonly MusicVoice _music;
     private readonly BlowVoice _blows;
     private readonly FireworkVoice _fireworks;
+    private readonly CraftVoice _craft;
 
     /// <summary>Initializes a new instance of the <see cref="WorldSoundDirector"/> class.</summary>
     public WorldSoundDirector(GameAudio audio)
@@ -57,6 +58,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         _music = new MusicVoice(audio);
         _blows = new BlowVoice(audio, _voices, _boss, _music);
         _fireworks = new FireworkVoice(audio);
+        _craft = new CraftVoice(audio);
         _statuses = new StatusVoice(audio);
         _sighted = new SightedRound(_voices, new ArrowVoice(audio), _statuses, _boss);
     }
@@ -88,6 +90,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         _voices.Advance(dt);
         _hearth.Update(frame.Around, frame.Stance.Position);
         _fireworks.Update(frame.Fireworks);
+        _craft.Update(frame.Made, _previous.Made, dt);
         // While the link is down the world stands still: whoever was in sight is forgotten, and nobody is heard.
         if (frame.Around.Severed)
         {

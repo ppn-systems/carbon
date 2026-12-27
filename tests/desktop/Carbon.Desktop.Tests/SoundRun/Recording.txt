@@ -545,7 +545,9 @@
   play firework_burst 0.23 0.00
 ## a craft in its window
   play ui_open 0.10 0.00
+  play craft_done 0.16 0.00
 ## a furnace gives two pieces
+  play smelt_done 0.10 0.00
   play ui_close 0.09 0.00
 ## five players pass, the link lost in the middle
 ## five wolves pass, the link lost in the middle

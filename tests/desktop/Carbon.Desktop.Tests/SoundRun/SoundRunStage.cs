@@ -181,5 +181,6 @@ internal sealed class SoundRunStage
             this.Severed),
         Line = new WaterLine(this.Fishing, this.Float, 0.3f, 0.2f),
         Fireworks = this.Sky(),
+        Made = new MadeGoods((uint)this.CraftsDone, this.WindowOpen && this.FurnaceOutput > 0 ? new FurnaceOutput(1, 1, this.FurnaceOutput) : null),
     };
 }

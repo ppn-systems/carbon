@@ -18,6 +18,7 @@ using Carbon.Desktop.Rendering.World.Fishing;
 using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building;
@@ -35,7 +36,19 @@ internal sealed class WorldSoundProbe
     private readonly ItemSlot[] _bag = new ItemSlot[128];
     private readonly FireworkView[] _sky = new FireworkView[FireworkLights.Shots];
     private readonly DoorSounds _doors = new();
+    private readonly CraftWatch _crafts = new();
     private readonly WindowNumbering _windows = new();
+
+    /// <summary>Takes note that the hero asked for this recipe, so that the arrival of its goods is heard.</summary>
+    public void CraftAsked(IWorldSession session, ushort recipeId)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        if (session.Items.Rules.Recipes.TryGet(recipeId, out CraftingRecipe? recipe))
+        {
+            session.CopyInventorySlots(_bag);
+            _crafts.Await(recipe.Output.ItemId, _bag);
+        }
+    }
 
     /// <summary>Builds this frame's snapshot.</summary>
     /// <param name="session">The world session.</param>
@@ -44,8 +57,9 @@ internal sealed class WorldSoundProbe
     /// <param name="night">Whether it is night.</param>
     /// <param name="rain">Rain intensity.</param>
     /// <param name="still">Whether motion is reduced, so that a cast has no flight to wait for.</param>
+    /// <param name="dt">Seconds since the last frame.</param>
     /// <returns>The snapshot.</returns>
-    public WorldSoundFrame Read(IWorldSession session, HudUiState hud, Vector2 listener, bool night, float rain, bool still = false)
+    public WorldSoundFrame Read(IWorldSession session, HudUiState hud, Vector2 listener, bool night, float rain, bool still = false, float dt = 0f)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(hud);
@@ -56,6 +70,7 @@ internal sealed class WorldSoundProbe
         int pty = (int)MathF.Floor(player.Y / tileSize);
         BuildingGrid buildings = world.Buildings;
         session.CopyInventorySlots(_bag);
+        _crafts.Look(_bag, dt);
         HudWindow? window = hud.Windows.Current;
         FishingView line = session.Fishing.View;
         (uint strikes, Vector2 struck) = session.Lightning.Landed();
@@ -108,6 +123,9 @@ internal sealed class WorldSoundProbe
                 CastStory.LandsAfter(still),
                 CastStory.BreaksAfter(still)),
             Fireworks = _sky.AsMemory(0, shots),
+            Made = new MadeGoods(
+                _crafts.Done,
+                session.Smelting.Active is { } furnace ? new FurnaceOutput(furnace.TileX, furnace.TileY, furnace.OutputCount) : null),
         };
     }
 
