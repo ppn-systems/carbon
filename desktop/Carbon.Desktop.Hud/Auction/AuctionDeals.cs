@@ -7,8 +7,6 @@ using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Inventory;
-using Carbon.Economy.Auction;
-using Carbon.Economy.Config;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Hud.Auction;
@@ -30,7 +28,7 @@ internal sealed class AuctionDeals(AuctionViewState view, ToastFeedWidget toasts
     public void Buy(IWorldSession session, AuctionContents contents, ulong confirming)
     {
         // What was just bought stands on the stage: there is no button under it.
-        if (view.Done.Shown || AuctionPick.Found(contents, view) is not { Own: false } found)
+        if (view.Done.StandsOn(AuctionTab.Search) || AuctionPick.Found(contents, view) is not { Own: false } found)
         {
             return;
         }
@@ -107,19 +105,8 @@ internal sealed class AuctionDeals(AuctionViewState view, ToastFeedWidget toasts
     public void Reprice(AuctionContents? contents)
     {
         view.ConfirmSell = false;
-        view.SellFee = 0L;
-        view.SellTax = 0L;
-        view.SellProceeds = 0L;
-        long price = AuctionSale.Price(view.Price.Text);
-        if (contents is not null && price >= contents.Terms.MinPrice && price <= contents.Terms.MaxPrice)
-        {
-            // The server's arithmetic on the server's terms, so the window shows what will be charged.
-            AuctionConfig terms = new() { FeePercent = contents.Terms.FeePercent, TaxPercent = contents.Terms.TaxPercent, MinFee = contents.Terms.MinFee };
-            view.SellFee = AuctionRules.Fee(terms, price);
-            view.SellTax = AuctionRules.Tax(terms, price);
-            view.SellProceeds = AuctionRules.Proceeds(terms, price);
-        }
-
+        (view.SellFee, view.SellTax, view.SellProceeds) =
+            contents is null ? default : AuctionSale.Charges(view.Price.Text, contents.Terms);
         view.Touch();
     }
 

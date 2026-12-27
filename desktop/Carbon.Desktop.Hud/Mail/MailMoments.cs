@@ -23,6 +23,7 @@ internal sealed class MailMoments
     private ulong _opening;
     private float _openedAt = float.NaN;
     private ulong _asked;
+    private ulong _leaving;
     private float _claimedAt = float.NaN;
 
     /// <summary>Gets the letter whose claim was seen done, or 0.</summary>
@@ -75,11 +76,23 @@ internal sealed class MailMoments
                 this.Claimed = _asked;
                 _asked = 0UL;
                 _claimedAt = time;
+                _leaving = this.Claimed;
             }
+        }
+
+        if (_leaving != 0UL && !(time - _claimedAt < ClaimSeconds))
+        {
+            _leaving = 0UL;
         }
     }
 
     /// <summary>Gets whether the seal of <paramref name="letter"/> is breaking on screen.</summary>
+    /// <summary>
+    /// Gets whether the parcel of <paramref name="letter"/> was asked for and has not yet left the page: what takes its place
+    /// is not there to be pressed.
+    /// </summary>
+    public bool IsTaking(ulong letter) => letter != 0UL && (letter == _asked || letter == _leaving);
+
     public bool IsOpening(ulong letter) => _opening == letter && letter != 0UL && !float.IsNaN(_openedAt);
 
     /// <summary>Gets how far the seal of the opening letter has broken, 0 to 1.</summary>
@@ -96,6 +109,7 @@ internal sealed class MailMoments
     {
         _opening = 0UL;
         _asked = 0UL;
+        _leaving = 0UL;
         this.Claimed = 0UL;
         _claimedAt = float.NaN;
         _taken.Clear();

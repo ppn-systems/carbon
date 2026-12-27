@@ -23,6 +23,9 @@ internal sealed class MailLetterCard
 
     private static readonly ColorRgba s_shelf = new(255, 255, 255, 8);
 
+    // The shelf as it is seen: the window, the card and the shelf laid over each other.
+    private static readonly ColorRgba s_shelfSeen = new(32, 35, 44, 255);
+
     private readonly ItemCellState[] _cells = new ItemCellState[MailLimits.MaxItems];
     private int _count;
     private float _rising = 1f;
@@ -103,6 +106,11 @@ internal sealed class MailLetterCard
             MoneyText.DrawText(f.SpriteBatch, f.Skin, f.Font, _gold, GoldAt(layout.LetterGold), diamond: false);
         }
 
+        if (_rising < 1f)
+        {
+            this.Veil(in f, in layout);
+        }
+
         if (opened.Sender.Length > 0)
         {
             RectangleF reply = layout.Reply;
@@ -126,7 +134,24 @@ internal sealed class MailLetterCard
     /// <summary>The one button the opened letter has.</summary>
     public static RectangleF Action(in MailLayout layout, MailEntry opened) => opened.HasContents ? layout.Claim : layout.Delete;
 
-    // While they are taken the cells rise and thin out; with Reduce Motion they only go.
+    // A cell has no opacity of its own, so the card is laid back over what leaves, a little more each frame.
+    private void Veil(in HudWindowFrame f, in MailLayout layout)
+    {
+        ColorRgba veil = s_shelfSeen.WithAlpha((byte)(255f * _rising));
+        CellGrid grid = this.Lifted(in layout, f.ReduceMotion);
+        for (int i = 0; i < _count; i++)
+        {
+            RectangleF cell = grid.SlotRect(i);
+            f.Skin.DrawFill(f.SpriteBatch, new RectangleF(cell.X - 2f, cell.Y - 2f, cell.Width + 4f, cell.Height + 4f), veil);
+        }
+
+        if (_gold > 0L)
+        {
+            f.Skin.DrawFill(f.SpriteBatch, layout.LetterGold, veil);
+        }
+    }
+
+    // While they are taken the cells rise and fade; with Reduce Motion they only fade.
     private CellGrid Lifted(in MailLayout layout, bool reduceMotion)
     {
         CellGrid grid = layout.Attachments;

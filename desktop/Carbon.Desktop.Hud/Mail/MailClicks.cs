@@ -99,7 +99,7 @@ internal sealed class MailClicks(MailWindow window, TimeProvider time)
                 }
 
                 break;
-            case MailTarget.Delete when opened is { HasContents: false }:
+            case MailTarget.Delete when opened is { HasContents: false } && !this.View.Moments.IsTaking(opened.Id):
                 _ = this.Session.Mail.TryDelete(opened.Id);
                 break;
             case MailTarget.Reply when opened is { Sender.Length: > 0 }:

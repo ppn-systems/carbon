@@ -118,6 +118,27 @@ public sealed class MailWindowLookTests : IDisposable
     }
 
     [Fact]
+    public void Delete_CannotBePressed_WhileTheParcelLeaves()
+    {
+        MailContents emptied = _contents with { Letters = [_contents.Letters[0] with { Read = true, Gold = 0L }] };
+        this.Window.View.Selected = 1UL;
+        this.Window.View.Moments.Claim(_contents.Letters[0]);
+        this.Window.Show(emptied);
+        this.Window.View.Moments.Follow(emptied, 1f);
+        HudFocusTargets targets = new();
+
+        this.Click(Layout.Delete);
+        this.Window.CollectFocus(targets, _session, Width, Height);
+
+        _session.Inner.Mail.DidNotReceiveWithAnyArgs().TryDelete(default);
+        Enumerable.Range(0, targets.Count).Select(i => targets[i]).Should().NotContain(Layout.Delete);
+
+        this.Window.View.Moments.Follow(emptied, 1f + MailMoments.ClaimSeconds);
+        this.Click(Layout.Delete);
+        _session.Inner.Mail.Received(1).TryDelete(1UL);
+    }
+
+    [Fact]
     public void TheClaimedMark_AndTheCountOfUnread_HaveWordsInBothLanguages()
     {
         ILocalizer previous = GameText.Current;

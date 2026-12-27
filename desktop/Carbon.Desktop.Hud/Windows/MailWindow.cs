@@ -172,7 +172,10 @@ public sealed class MailWindow : HudServerWindow<MailContents>
                 targets.Add(layout.Reply);
             }
 
-            targets.Add(MailLetterCard.Action(in layout, opened));
+            if (opened.HasContents || !this.View.Moments.IsTaking(opened.Id))
+            {
+                targets.Add(MailLetterCard.Action(in layout, opened));
+            }
         }
 
         if (MailInboxPage.Pages(contents) > 1)

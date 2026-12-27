@@ -68,7 +68,7 @@ internal static class AuctionFocus
             targets.Add(layout.Found(i));
         }
 
-        if (!view.Done.Shown && AuctionPick.Found(contents, view) is { Own: false } found && found.Gold <= world.LocalPlayerGold)
+        if (!view.Done.StandsOn(AuctionTab.Search) && AuctionPick.Found(contents, view) is { Own: false } found && found.Gold <= world.LocalPlayerGold)
         {
             targets.Add(layout.PaneButton);
         }
@@ -100,7 +100,7 @@ internal static class AuctionFocus
         }
 
         bool own = AuctionPick.Own(contents, view) is not null;
-        if (!own)
+        if (!own && !view.Done.StandsOn(AuctionTab.Mine))
         {
             targets.Add(layout.Price);
         }

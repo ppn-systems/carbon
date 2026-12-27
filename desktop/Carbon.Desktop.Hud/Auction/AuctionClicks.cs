@@ -63,6 +63,14 @@ internal sealed class AuctionClicks(AuctionWindow window, ToastFeedWidget toasts
 
         AuctionLayout layout = AuctionLayout.For(input.ViewportWidth, input.ViewportHeight);
         AuctionTarget target = AuctionHit.Test(in layout, input.Mouse, this.View, out int index);
+        // A press beside an open list only closes it; a chip may open its own.
+        if (this.View.Open != AuctionFilter.None && target is not (AuctionTarget.Option or AuctionTarget.Filter or AuctionTarget.Close))
+        {
+            this.View.Open = AuctionFilter.None;
+            this.View.Touch();
+            return;
+        }
+
         if (target == AuctionTarget.Close || (!layout.Window.Contains(input.Mouse) && target != AuctionTarget.Option))
         {
             window.Show(null);
@@ -98,7 +106,6 @@ internal sealed class AuctionClicks(AuctionWindow window, ToastFeedWidget toasts
         this.View.Name.IsFocused = target == AuctionTarget.Name;
         this.View.Price.IsFocused = target == AuctionTarget.Price;
 
-        // A press beside an open list closes it; on a chip it opens that one.
         AuctionFilter open = this.View.Open;
         if (target != AuctionTarget.Option)
         {
@@ -134,7 +141,8 @@ internal sealed class AuctionClicks(AuctionWindow window, ToastFeedWidget toasts
                 this.View.ChosenOwn = 0UL;
                 this.View.Done.Clear();
                 break;
-            case AuctionTarget.PaneButton when this.View.ChosenOwn != 0UL:
+            // The chosen listing may have sold or been taken back: the pane then shows the sale again.
+            case AuctionTarget.PaneButton when AuctionPick.Own(contents, this.View) is not null:
                 _deals.Cancel(this.Session, contents);
                 break;
             case AuctionTarget.PaneButton:

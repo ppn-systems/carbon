@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Contracts.Items;
 using Carbon.Desktop.Hud.Elements;
 using System;
 using Carbon.Desktop.Abstractions.Auction;
@@ -31,7 +30,7 @@ internal sealed class AuctionPane(HudSurface surface)
     {
         bool search = view.Tab == AuctionTab.Search;
         AuctionDone done = view.Done;
-        _done = done.Shown && done.Request == AuctionRequestKind.Buy == search;
+        _done = done.StandsOn(view.Tab);
         _listing = _done ? null : search ? AuctionPick.Found(contents, view) : AuctionPick.Own(contents, view);
         ItemSlot item = _done ? done.Item
             : _listing is { } entry ? entry.Item

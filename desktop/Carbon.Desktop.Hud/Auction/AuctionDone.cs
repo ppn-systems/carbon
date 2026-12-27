@@ -30,6 +30,13 @@ internal sealed class AuctionDone
     /// <summary>Gets a number that changes each time something new is shown.</summary>
     public int Serial { get; private set; }
 
+    /// <summary>
+    /// Gets whether what was done stands in the pane of <paramref name="tab"/>: a purchase on the search page, a listing
+    /// beside the own ones. Drawing, pressing and focus all ask this.
+    /// </summary>
+    public bool StandsOn(AuctionTab tab) =>
+        this.Shown && tab == (this.Request == AuctionRequestKind.Buy ? AuctionTab.Search : AuctionTab.Mine);
+
     /// <summary>Takes that <paramref name="request"/> was asked about <paramref name="item"/>.</summary>
     public void Ask(AuctionRequestKind request, in ItemSlot item, long gold)
     {

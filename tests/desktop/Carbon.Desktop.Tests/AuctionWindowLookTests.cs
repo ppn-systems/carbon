@@ -81,6 +81,48 @@ public sealed class AuctionWindowLookTests : IDisposable
     }
 
     [Fact]
+    public void AfterASaleWasPosted_AListingOnTheSearchPageCanStillBeBought()
+    {
+        _session.Inner.Auction.TryBuy(default, default).ReturnsForAnyArgs(true);
+        this.Window.View.Done.Ask(AuctionRequestKind.Create, new ItemSlot(4U, 3), 50L);
+        this.Window.View.Done.Answer(new AuctionReply(AuctionRequestKind.Create, AuctionResultCode.Ok));
+
+        this.Click(Layout.PaneButton);
+        this.Click(Layout.PaneButton);
+
+        _session.Inner.Auction.Received(1).TryBuy(11UL, 50L);
+    }
+
+    [Fact]
+    public void WhenTheChosenOwnListingIsGone_ThePaneButtonSellsAgain()
+    {
+        _session.Inventory[0] = new ItemSlot(4U, 3);
+        this.Window.View.Tab = AuctionTab.Mine;
+        this.Window.View.ChosenOwn = 99UL;
+        this.Window.View.SellSlot = 0;
+        this.Window.View.Price.SetText("500");
+
+        this.Click(Layout.PaneButton);
+
+        this.Window.View.ConfirmSell.Should().BeTrue("the pane asks about the sale it shows");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void APressBesideAnOpenList_OnlyClosesIt(bool onBuy)
+    {
+        this.Click(Layout.Tier);
+        ulong chosen = this.Window.View.Chosen;
+
+        this.Click(onBuy ? Layout.PaneButton : Layout.Found(1));
+
+        this.Window.View.Open.Should().Be(AuctionFilter.None);
+        this.Window.View.Chosen.Should().Be(chosen);
+        this.Window.View.ConfirmBuy.Should().Be(0UL);
+    }
+
+    [Fact]
     public void ARefusedPurchase_ShowsNoMoment()
     {
         this.Buy(AuctionResultCode.ListingGone);

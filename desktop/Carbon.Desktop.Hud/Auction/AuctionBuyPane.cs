@@ -19,6 +19,7 @@ internal sealed class AuctionBuyPane
     private long _gold = -1;
     private long _shortfall;
     private int _version;
+    private int _seconds = -1;
     private ulong _shownId;
     private string _seller = string.Empty;
     private string _time = string.Empty;
@@ -29,12 +30,13 @@ internal sealed class AuctionBuyPane
         _entry = entry;
         long gold = f.World.LocalPlayerGold;
         int version = GameText.Current.Version;
-        if (entry is not { } listing || (listing.Id == _shownId && gold == _gold && version == _version))
+        if (entry is not { } listing || (listing.Id == _shownId && listing.SecondsLeft == _seconds && gold == _gold && version == _version))
         {
             return;
         }
 
         _shownId = listing.Id;
+        _seconds = listing.SecondsLeft;
         _gold = gold;
         _version = version;
         _shortfall = listing.Gold - gold;
@@ -52,13 +54,15 @@ internal sealed class AuctionBuyPane
             return;
         }
 
-        MoneyText.DrawSign(f.SpriteBatch, f.Skin, AuctionPrices.RightOf(in f, Line(in layout, 2), entry.Gold), diamond: false);
+        MoneyText.DrawSign(f.SpriteBatch, f.Skin, AuctionPrices.RightOf(in f, layout.PaneLine(2), entry.Gold), diamond: false);
         if (entry.Item.Quantity > 1)
         {
-            MoneyText.DrawSign(f.SpriteBatch, f.Skin, AuctionPrices.RightOf(in f, Line(in layout, 3), Each(entry)), diamond: false);
+            MoneyText.DrawSign(f.SpriteBatch, f.Skin, AuctionPrices.RightOf(in f, layout.PaneLine(3), Each(entry)), diamond: false);
         }
 
-        MoneyText.DrawSign(f.SpriteBatch, f.Skin, AuctionPrices.RightOf(in f, Line(in layout, 5), f.World.LocalPlayerGold), diamond: false);
+        RectangleF own = OwnGold(in layout, entry);
+        f.Skin.DrawFill(f.SpriteBatch, new RectangleF(own.X, own.Y - 5f, own.Width, 1f), UiPalette.Hairline);
+        MoneyText.DrawSign(f.SpriteBatch, f.Skin, AuctionPrices.RightOf(in f, in own, f.World.LocalPlayerGold), diamond: false);
         if (!entry.Own)
         {
             RectangleF buy = layout.PaneButton;
@@ -75,15 +79,15 @@ internal sealed class AuctionBuyPane
             return;
         }
 
-        AuctionWords.Center(in f, _seller, Line(in layout, 0), UiPalette.TextMuted);
-        AuctionWords.Center(in f, _time, Line(in layout, 1), UiPalette.TextMuted);
-        Amount(in f, Line(in layout, 2), "auction.price", entry.Gold, UiPalette.TextPrimary);
+        AuctionWords.Center(in f, _seller, layout.PaneLine(0), UiPalette.TextMuted);
+        AuctionWords.Center(in f, _time, layout.PaneLine(1), UiPalette.TextMuted);
+        Amount(in f, layout.PaneLine(2), "auction.price", entry.Gold, UiPalette.TextPrimary);
         if (entry.Item.Quantity > 1)
         {
-            Amount(in f, Line(in layout, 3), "auction.price_each", Each(entry), UiPalette.TextMuted);
+            Amount(in f, layout.PaneLine(3), "auction.price_each", Each(entry), UiPalette.TextMuted);
         }
 
-        Amount(in f, Line(in layout, 5), "auction.your_gold", f.World.LocalPlayerGold, UiPalette.TextMuted);
+        Amount(in f, OwnGold(in layout, entry), "auction.your_gold", f.World.LocalPlayerGold, UiPalette.TextMuted);
         if (entry.Own)
         {
             AuctionWords.Center(in f, GameText.Get("auction.own"), layout.PaneButton, UiPalette.TextMuted);
@@ -108,8 +112,12 @@ internal sealed class AuctionBuyPane
     private static long Each(AuctionEntry entry) =>
         entry.Item.Quantity > 1 ? (entry.Gold + entry.Item.Quantity - 1) / entry.Item.Quantity : entry.Gold;
 
-    private static RectangleF Line(in AuctionLayout layout, int line) =>
-        new(layout.Stage.X, layout.Stage.Bottom + 36f + (line * 22f), layout.Stage.Width, 20f);
+    // Under a thin line, right after the price: a single thing has no price for one, and leaves no hole.
+    private static RectangleF OwnGold(in AuctionLayout layout, AuctionEntry entry)
+    {
+        RectangleF line = layout.PaneLine(entry.Item.Quantity > 1 ? 4 : 3);
+        return line with { Y = line.Y + 8f };
+    }
 
     private static void Amount(in HudWindowFrame f, in RectangleF line, string key, long gold, ColorRgba color)
     {
