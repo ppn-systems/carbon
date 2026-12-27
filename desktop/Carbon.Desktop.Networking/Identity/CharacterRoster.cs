@@ -107,7 +107,7 @@ internal sealed class CharacterRoster(ServerConnection connection, Action<Charac
         {
             return RequestRejections.IsTooFast(ex)
                 ? new CharacterCreationOutcome(CharacterCreationStatus.TooFast)
-                : new CharacterCreationOutcome(CharacterCreationStatus.Refused, ex.Reason.ToString());
+                : new CharacterCreationOutcome(CharacterCreationStatus.Refused, RequestRejections.ReasonText(ex));
         }
         catch (TimeoutException)
         {
