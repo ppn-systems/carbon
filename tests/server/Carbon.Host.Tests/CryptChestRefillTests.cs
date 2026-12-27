@@ -88,7 +88,7 @@ public sealed class CryptChestRefillTests
         f.Empty();
         f.Time.Advance(TimeSpan.FromHours(3));
 
-        f.World.Crypts.OnMonsterDiedLocked(f.ArchetypeOf(monster), f.ChestCentre + new Vector2(tilesAway * 32f, 0f));
+        f.World.CryptRefill.OnMonsterDiedLocked(f.ArchetypeOf(monster), f.ChestCentre + new Vector2(tilesAway * 32f, 0f));
 
         f.Chest!.IsEmpty.Should().BeTrue();
     }
@@ -216,7 +216,7 @@ public sealed class CryptChestRefillTests
 
         public ChestState Seed()
         {
-            this.World.Crypts.SeedCavernChestLocked(this.ChestX, this.ChestY);
+            this.World.CryptFill.SeedLocked(this.ChestX, this.ChestY);
             this.Chest.Should().NotBeNull();
             return this.Chest;
         }
@@ -246,7 +246,7 @@ public sealed class CryptChestRefillTests
             throw new ArgumentException("no such monster", nameof(id));
         }
 
-        public void WardenDies() => this.World.Crypts.OnMonsterDiedLocked(this.ArchetypeOf("crypt_warden"), this.ChestCentre);
+        public void WardenDies() => this.World.CryptRefill.OnMonsterDiedLocked(this.ArchetypeOf("crypt_warden"), this.ChestCentre);
 
         public Entity SpawnWarden()
         {

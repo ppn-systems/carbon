@@ -4,6 +4,7 @@ using System;
 using Carbon.Data.Registry;
 using Carbon.Items.Catalog;
 using Carbon.Maps.Props;
+using Carbon.Maps.Props.Growth;
 using Carbon.Progression.Races;
 using Carbon.Progression.Skills;
 using Carbon.Economy;
@@ -28,17 +29,20 @@ internal sealed class WorldTables
         GameEconomy? economy,
         DefinitionRegistry<ushort, SkillDefinition> skills,
         RaceCatalog races,
-        PropHarvestTable propHarvest)
+        PropHarvestTable propHarvest,
+        PropRegrowthRules propRegrowth)
     {
         ArgumentNullException.ThrowIfNull(races);
         ArgumentNullException.ThrowIfNull(propHarvest);
         ArgumentNullException.ThrowIfNull(itemRules);
         ArgumentNullException.ThrowIfNull(skills);
+        ArgumentNullException.ThrowIfNull(propRegrowth);
         this.ItemRules = itemRules;
         this.Economy = economy;
         this.Skills = skills;
         this.Races = races;
         this.PropHarvest = propHarvest;
+        this.PropRegrowth = propRegrowth;
     }
 
     public ItemRules ItemRules { get; private set; }
@@ -66,6 +70,9 @@ internal sealed class WorldTables
     /// <summary>What a harvested prop gives (<c>props.json</c> <c>harvest</c>).</summary>
     public PropHarvestTable PropHarvest { get; private set; }
 
+    /// <summary>How destroyed props and felled trees come back (<c>props.json</c>, ADR-040).</summary>
+    public PropRegrowthRules PropRegrowth { get; private set; }
+
     /// <summary>A missing economy keeps the item rules of the last one.</summary>
     public void SwapEconomy(GameEconomy? economy)
     {
@@ -78,4 +85,6 @@ internal sealed class WorldTables
     public void SwapRaces(RaceCatalog races) => this.Races = races;
 
     public void SwapPropHarvest(PropHarvestTable propHarvest) => this.PropHarvest = propHarvest;
+
+    public void SwapPropRegrowth(PropRegrowthRules propRegrowth) => this.PropRegrowth = propRegrowth;
 }

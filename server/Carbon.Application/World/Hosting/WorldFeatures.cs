@@ -171,7 +171,9 @@ internal sealed class WorldFeatures
     public required RiftLedger RiftLedger { get; init; }
     public required RiftProgressSaves? RiftSaves { get; init; }
     public required RiftPayoutStep RiftPayouts { get; init; }
-    public required PropRegrowthService PropRegrowth { get; init; }
+    public required PropRegrowth PropRegrowth { get; init; }
+
+    public required PropDebugScenes PropScenes { get; init; }
     public required PlayerObservationStep Observation { get; init; }
     public required ShrineService Shrines { get; init; }
     public required LingerService Linger { get; init; }
@@ -259,7 +261,9 @@ internal sealed class WorldFeatures
     public required CreativeHand CreativeHand { get; init; }
     public required CreativeModes CreativeModes { get; init; }
     public required CreatureSystems Creatures { get; init; }
-    public required CavernCryptCoordinator Crypts { get; init; }
+    public required CryptChestFill CryptFill { get; init; }
+
+    public required CryptRefill CryptRefill { get; init; }
     public required Combat.PlayerDamageService Damage { get; init; }
     public required Combat.MonsterDeath Deaths { get; init; }
 
@@ -286,7 +290,7 @@ internal sealed class WorldFeatures
     public required GroundLootService GroundLoot { get; init; }
 
     public required GroundLootBook LyingLoot { get; init; }
-    public required Props.PropHarvestCommandService Harvest { get; init; }
+    public required Props.HarvestRequests Harvest { get; init; }
     public required HuntFlush HuntFlush { get; init; }
     public required ILogger Logger { get; init; }
     public required MapSources MapSources { get; init; }
