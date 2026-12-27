@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Carbon.Economy;
 using Carbon.Economy.Fishing;
@@ -34,15 +35,35 @@ internal static class FishingRewardModel
             return [];
         }
 
-        double perHour = GoldPerHour(economy, table);
-        return [.. IncomeSourceRow.Bands(run).Select(b => new IncomeSourceRow("fishing", b.MinLevel, b.MaxLevel, perHour, b.Hunting, Repeatable: true, "best rod, water, hour and biome"))];
-    }
-
-    private static double GoldPerHour(GameEconomy economy, FishingTable table)
-    {
         FishSpec[] fish = table.Fish.ToArray();
         double[] prices = [.. fish.Select(f => BestPrice(economy, fish, f.ItemId))];
-        FishingRod rod = table.Rods[^1];
+        return [.. IncomeSourceRow.Bands(run).Select(b =>
+        {
+            FishingRod rod = BestRodForLevel(economy, table, b.MinLevel);
+            string rodCode = economy.Items.TryGet(rod.ItemId, out ItemCatalogEntry? entry)
+                ? entry.Code
+                : rod.ItemId.ToString(CultureInfo.InvariantCulture);
+            double perHour = GoldPerHour(fish, prices, rod);
+            return new IncomeSourceRow("fishing", b.MinLevel, b.MaxLevel, perHour, b.Hunting, Repeatable: true, $"{rodCode}, best water, hour and biome");
+        })];
+    }
+
+    private static FishingRod BestRodForLevel(GameEconomy economy, FishingTable table, int minLevel)
+    {
+        FishingRod chosen = table.Rods[0];
+        foreach (FishingRod rod in table.Rods)
+        {
+            if (economy.Items.TryGet(rod.ItemId, out ItemCatalogEntry? entry) && entry.RequiredLevel <= minLevel)
+            {
+                chosen = rod;
+            }
+        }
+
+        return chosen;
+    }
+
+    private static double GoldPerHour(FishSpec[] fish, double[] prices, in FishingRod rod)
+    {
         double best = 0d;
         for (WaterDepthTier tier = WaterDepthTier.Shore; tier <= WaterDepthTier.Abyss; tier++)
         {

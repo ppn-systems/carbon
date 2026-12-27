@@ -1,0 +1,249 @@
+{
+  "schemaVersion": 1,
+  "itemId": 508,
+  "id": "ember_bouillabaisse",
+  "displayName": "Ember Bouillabaisse",
+  "tier": 5,
+  "categoryLabel": "Food",
+  "accentColor": "#EF4444",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -7.0,
+          1.4
+        ],
+        [
+          -7.7,
+          2.96
+        ],
+        [
+          -9.1,
+          2.96
+        ],
+        [
+          -9.8,
+          1.4
+        ],
+        [
+          -9.1,
+          -0.16
+        ],
+        [
+          -7.7,
+          -0.16
+        ]
+      ],
+      "color": "#B45309",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          9.8,
+          1.4
+        ],
+        [
+          9.1,
+          2.96
+        ],
+        [
+          7.7,
+          2.96
+        ],
+        [
+          7.0,
+          1.4
+        ],
+        [
+          7.7,
+          -0.16
+        ],
+        [
+          9.1,
+          -0.16
+        ]
+      ],
+      "color": "#B45309",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -7.4,
+          -0.8
+        ],
+        [
+          7.4,
+          -0.8
+        ],
+        [
+          6.2,
+          6.4
+        ],
+        [
+          2.8,
+          8.8
+        ],
+        [
+          -2.8,
+          8.8
+        ],
+        [
+          -6.2,
+          6.4
+        ]
+      ],
+      "color": "#9A3412",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          7.6,
+          -1.0
+        ],
+        [
+          6.15,
+          0.65
+        ],
+        [
+          2.35,
+          1.66
+        ],
+        [
+          -2.35,
+          1.66
+        ],
+        [
+          -6.15,
+          0.65
+        ],
+        [
+          -7.6,
+          -1.0
+        ],
+        [
+          -6.15,
+          -2.65
+        ],
+        [
+          -2.35,
+          -3.66
+        ],
+        [
+          2.35,
+          -3.66
+        ],
+        [
+          6.15,
+          -2.65
+        ]
+      ],
+      "color": "#EA580C",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -5.2,
+          -1.2
+        ],
+        [
+          -1.6,
+          -2.4
+        ],
+        [
+          2.0,
+          -1.0
+        ],
+        [
+          -1.6,
+          0.4
+        ]
+      ],
+      "color": "#FEF3C7",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          5.1,
+          -1.0
+        ],
+        [
+          4.45,
+          -0.13
+        ],
+        [
+          3.15,
+          -0.13
+        ],
+        [
+          2.5,
+          -1.0
+        ],
+        [
+          3.15,
+          -1.87
+        ],
+        [
+          4.45,
+          -1.87
+        ]
+      ],
+      "color": "#22C55E"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -2.8,
+      "y": -5.0,
+      "x2": -1.8,
+      "y2": -8.8,
+      "thickness": 0.85,
+      "color": "#F8FAFC"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": 2.2,
+      "y": -5.0,
+      "x2": 3.2,
+      "y2": -8.8,
+      "thickness": 0.85,
+      "color": "#F8FAFC"
+    }
+  ]
+}
