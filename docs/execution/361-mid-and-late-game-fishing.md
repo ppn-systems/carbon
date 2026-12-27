@@ -2,7 +2,7 @@
 
 > **Type:** feat
 > **Scope:** engine/economy, resources, desktop/art, tools/balance-sim
-> **Depends on:** 360 (and 359; shared `docs/balance/**`); active neighbours 346 part 2 (`docs/world/fishing.md`) and 356 (`resources/localization/{en,vi}.ini`, `resources/art/**`)
+> **Depends on:** 360 (and 363; shared `docs/balance/**`); active neighbours 346 part 2 (`docs/world/fishing.md`), 356 (`resources/localization/{en,vi}.ini`, `resources/art/**`), and 359 (`fix/359-faults-the-documents-showed`: if merged on `origin/master`, omit `unlockLevel` and `skillLevel` on new `recipes.json` entries per its D4)
 > **Declared paths:**
 > - `docs/adr/ADR-196-mid-and-late-game-fishing.md`
 > - `docs/adr/ADR-083-fishing.md`
