@@ -59,12 +59,12 @@ public sealed class AchievementLedger : IAchievementRecorder, IAchievementServic
     public void OnPlayerEntered(ulong connectionId, Guid characterId, string characterName, ulong networkId, ulong power = 100UL, byte classId = 255)
     {
         ArgumentException.ThrowIfNullOrEmpty(characterName);
-        if (!_book.TryEnter(connectionId, characterId, characterName, out string[] names, out string[] titleIds, out AchievementView? own))
+        if (!_book.TryEnter(connectionId, characterId, characterName, out PlayerTitleWire[] titles, out AchievementView? own))
         {
             return;
         }
 
-        _announcer.Titles(connectionId, names, titleIds);
+        _announcer.Titles(connectionId, titles);
         if (own is { } view)
         {
             _announcer.Tab(view);

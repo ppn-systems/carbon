@@ -72,52 +72,27 @@ public sealed class BountyHandlers
         pkt.DailyTurnsUsed = dailyTurnsUsed;
         pkt.MaxDailyTurns = maxDailyTurns;
 
-        int count = entries.Length;
-        if (count == 0)
+        BountyContractWire[] rows = pkt.Contracts.Length == entries.Length ? pkt.Contracts : (pkt.Contracts = new BountyContractWire[entries.Length]);
+        for (int i = 0; i < rows.Length; i++)
         {
-            pkt.SlotIndices = [];
-            pkt.ObjectiveKinds = [];
-            pkt.SlotStates = [];
-            pkt.TargetIds = [];
-            pkt.RequiredCounts = [];
-            pkt.CurrentCounts = [];
-            pkt.RewardGolds = [];
-            pkt.RewardPotentials = [];
-            pkt.RewardItemIds = [];
-            pkt.RewardItemCounts = [];
-            pkt.RewardDiamonds = [];
-        }
-        else
-        {
-            byte[] slotIndices = pkt.SlotIndices.Length == count ? pkt.SlotIndices : (pkt.SlotIndices = new byte[count]);
-            byte[] objectiveKinds = pkt.ObjectiveKinds.Length == count ? pkt.ObjectiveKinds : (pkt.ObjectiveKinds = new byte[count]);
-            byte[] slotStates = pkt.SlotStates.Length == count ? pkt.SlotStates : (pkt.SlotStates = new byte[count]);
-            ushort[] targetIds = pkt.TargetIds.Length == count ? pkt.TargetIds : (pkt.TargetIds = new ushort[count]);
-            ushort[] requiredCounts = pkt.RequiredCounts.Length == count ? pkt.RequiredCounts : (pkt.RequiredCounts = new ushort[count]);
-            ushort[] currentCounts = pkt.CurrentCounts.Length == count ? pkt.CurrentCounts : (pkt.CurrentCounts = new ushort[count]);
-            int[] rewardGolds = pkt.RewardGolds.Length == count ? pkt.RewardGolds : (pkt.RewardGolds = new int[count]);
-            ulong[] rewardPotentials = pkt.RewardPotentials.Length == count ? pkt.RewardPotentials : (pkt.RewardPotentials = new ulong[count]);
-            ushort[] rewardItemIds = pkt.RewardItemIds.Length == count ? pkt.RewardItemIds : (pkt.RewardItemIds = new ushort[count]);
-            ushort[] rewardItemCounts = pkt.RewardItemCounts.Length == count ? pkt.RewardItemCounts : (pkt.RewardItemCounts = new ushort[count]);
-            int[] rewardDiamonds = pkt.RewardDiamonds.Length == count ? pkt.RewardDiamonds : (pkt.RewardDiamonds = new int[count]);
-
-            for (int i = 0; i < count; i++)
-            {
-                BountyContractEntry e = entries[i];
-                slotIndices[i] = e.SlotIndex;
-                objectiveKinds[i] = (byte)e.ObjectiveKind;
-                slotStates[i] = (byte)e.State;
-                targetIds[i] = e.TargetId;
-                requiredCounts[i] = e.RequiredCount;
-                currentCounts[i] = e.CurrentCount;
-                rewardGolds[i] = e.RewardGold;
-                rewardPotentials[i] = e.RewardPotential;
-                rewardItemIds[i] = e.RewardItemId;
-                rewardItemCounts[i] = e.RewardItemCount;
-                rewardDiamonds[i] = e.RewardDiamonds;
-            }
+            rows[i] = Row(entries[i]);
         }
 
         await sender.ReplyAsync(pkt, ct).ConfigureAwait(false);
     }
+
+    private static BountyContractWire Row(in BountyContractEntry entry) => new()
+    {
+        SlotIndex = entry.SlotIndex,
+        ObjectiveKind = entry.ObjectiveKind,
+        State = entry.State,
+        TargetId = entry.TargetId,
+        RequiredCount = entry.RequiredCount,
+        CurrentCount = entry.CurrentCount,
+        RewardGold = entry.RewardGold,
+        RewardPotential = entry.RewardPotential,
+        RewardItemId = entry.RewardItemId,
+        RewardItemCount = entry.RewardItemCount,
+        RewardDiamonds = entry.RewardDiamonds,
+    };
 }

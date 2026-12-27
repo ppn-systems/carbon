@@ -30,15 +30,15 @@ public sealed class AchievementAnnouncer
     }
 
     /// <summary>Gives an arriving player the titles of everyone online.</summary>
-    internal void Titles(ulong connectionId, string[] names, string[] titleIds) =>
-        _sink.SendPlayerTitles([connectionId], replace: true, names, titleIds);
+    internal void Titles(ulong connectionId, PlayerTitleWire[] titles) =>
+        _sink.SendPlayerTitles([connectionId], replace: true, titles);
 
     /// <summary>Tells the character's audience the title it holds.</summary>
     internal void Title(in AchievementView view)
     {
         if (view.Audience.Length > 0)
         {
-            _sink.SendPlayerTitles(view.Audience, replace: false, [view.Name], [view.TitleId]);
+            _sink.SendPlayerTitles(view.Audience, replace: false, [new PlayerTitleWire { Name = view.Name, TitleId = view.TitleId }]);
         }
     }
 

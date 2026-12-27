@@ -11,7 +11,7 @@ namespace Carbon.Contracts.Adventures.Towers.S2C;
 /// <summary>
 /// Tower progress and run state (ADR-095 D7). The reply to <see cref="TowerCommand"/>, and pushed to a climber when the
 /// run changes and once a second. It never carries the content of a wave that has not spawned.
-/// Reward columns are filled only in replies; a push leaves them empty.
+/// Rewards are filled only in replies; a push leaves them empty.
 /// </summary>
 [Packet]
 [GenerateFormatter]
@@ -61,15 +61,7 @@ public sealed partial class TowerChangedEvent : PacketBase<TowerChangedEvent>, I
     [SerializeOrder(9)]
     public byte ClaimedMask { get; set; }
 
-    /// <summary>Gold of each milestone, lowest first.</summary>
+    /// <summary>Reward of each milestone, lowest first.</summary>
     [SerializeOrder(10)]
-    public int[] RewardGolds { get; set; } = [];
-
-    /// <summary>Item ids of the milestones, two per milestone; 0 for none.</summary>
-    [SerializeOrder(11)]
-    public ushort[] RewardItemIds { get; set; } = [];
-
-    /// <summary>Stack sizes matching <see cref="RewardItemIds"/>.</summary>
-    [SerializeOrder(12)]
-    public ushort[] RewardItemCounts { get; set; } = [];
+    public TowerRewardWire[] Rewards { get; set; } = [];
 }

@@ -23,8 +23,6 @@ public static class TowerStatusPackets
         packet.SecondsLeft = status.SecondsLeft;
         packet.HighestFloor = status.HighestFloor;
         packet.ClaimedMask = status.ClaimedMask;
-        packet.RewardGolds = status.RewardGolds ?? [];
-        packet.RewardItemIds = status.RewardItemIds ?? [];
-        packet.RewardItemCounts = status.RewardItemCounts ?? [];
+        packet.Rewards = status.Rewards ?? [];
     }
 }

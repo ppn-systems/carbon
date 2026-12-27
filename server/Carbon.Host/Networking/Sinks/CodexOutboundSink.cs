@@ -48,11 +48,9 @@ internal sealed class CodexOutboundSink : ICodexOutboundSink
             using PacketScope<CodexChangedEvent> lease = PacketFactory<CodexChangedEvent>.Acquire();
             CodexChangedEvent pkt = lease.Value;
             pkt.DiscoveredBiomeMask = snapshot.DiscoveredBiomeMask;
-            pkt.MonsterArchetypeIds = snapshot.MonsterArchetypeIds;
-            pkt.MonsterKillCounts = snapshot.MonsterKillCounts;
+            pkt.Kills = snapshot.Kills;
             pkt.DiscoveredItemIds = snapshot.DiscoveredItemIds;
-            pkt.DropOwnerArchetypeIds = snapshot.DropOwnerArchetypeIds;
-            pkt.DropItemIds = snapshot.DropItemIds;
+            pkt.Drops = snapshot.Drops;
 
             try
             {
@@ -60,11 +58,9 @@ internal sealed class CodexOutboundSink : ICodexOutboundSink
             }
             finally
             {
-                pkt.MonsterArchetypeIds = [];
-                pkt.MonsterKillCounts = [];
+                pkt.Kills = [];
                 pkt.DiscoveredItemIds = [];
-                pkt.DropOwnerArchetypeIds = [];
-                pkt.DropItemIds = [];
+                pkt.Drops = [];
             }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
