@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Common.Worlds;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Atmospherics;
@@ -17,7 +18,6 @@ using Carbon.Desktop.Rendering.World.Shots;
 using Carbon.Desktop.Rendering.World.Sky;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Graphics.Batching.Geometry;
-using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Hydrology;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 

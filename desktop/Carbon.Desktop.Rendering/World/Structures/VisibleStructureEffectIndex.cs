@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;

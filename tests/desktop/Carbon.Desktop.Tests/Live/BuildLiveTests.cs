@@ -3,6 +3,7 @@
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Contracts.Entities.Attacks.C2S;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Building.C2S;
 using Carbon.Contracts.Maps.Chunks.C2S;
 using Carbon.Desktop.Abstractions.Hud;

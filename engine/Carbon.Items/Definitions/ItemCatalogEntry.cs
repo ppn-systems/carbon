@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Data.Abstractions;
 
 namespace Carbon.Items.Definitions;

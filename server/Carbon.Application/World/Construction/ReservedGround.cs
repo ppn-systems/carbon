@@ -2,7 +2,7 @@
 
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.WorldBoss;
-using Carbon.Maps.Building.Structures;
+using Carbon.Contracts.Maps.Building;
 
 namespace Carbon.Application.World.Construction;
 

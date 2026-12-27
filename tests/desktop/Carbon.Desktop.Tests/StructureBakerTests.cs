@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Desktop.VectorArt;

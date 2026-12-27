@@ -3,13 +3,14 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Building.C2S;
-using Carbon.Items.Catalog;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Items.Catalog;
 using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Desktop.Networking.World;
@@ -79,16 +80,14 @@ internal sealed class BuildingRequests(
             return false;
         }
 
-        int[] xs = new int[tiles.Length];
-        int[] ys = new int[tiles.Length];
+        StructureTileWire[] sent = new StructureTileWire[tiles.Length];
         for (int i = 0; i < tiles.Length; i++)
         {
-            xs[i] = tiles[i].X;
-            ys[i] = tiles[i].Y;
+            sent[i] = new StructureTileWire { TileX = tiles[i].X, TileY = tiles[i].Y };
         }
 
-        _acts.BeginAtTile(ItemActRules.OfStructure(structureType), xs[0], ys[0]);
-        _ = _commands.SendStructurePlaceBatchAsync(xs, ys, structureType, rotation);
+        _acts.BeginAtTile(ItemActRules.OfStructure(structureType), sent[0].TileX, sent[0].TileY);
+        _ = _commands.SendStructurePlaceBatchAsync(sent, structureType, rotation);
         return true;
     }
 

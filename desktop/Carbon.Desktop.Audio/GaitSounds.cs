@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Hydrology;
 using Carbon.Simulation.ECS.Systems;
 

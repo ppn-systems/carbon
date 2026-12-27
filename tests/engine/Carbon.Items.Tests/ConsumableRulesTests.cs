@@ -3,6 +3,7 @@
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Testing;

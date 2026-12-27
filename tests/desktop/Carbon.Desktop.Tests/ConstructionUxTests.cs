@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Carbon.Contracts.Maps.Building;
 using FluentAssertions;
 using Xunit;
 using Carbon.Desktop.Abstractions.World.Construction;

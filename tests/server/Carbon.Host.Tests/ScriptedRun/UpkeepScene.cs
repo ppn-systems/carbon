@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Economy;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Maps.Building.Furnaces;

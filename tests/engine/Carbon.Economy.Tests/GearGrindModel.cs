@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Economy.Config;
 using Carbon.Economy.Loot;
 using Carbon.Economy.Vendor;

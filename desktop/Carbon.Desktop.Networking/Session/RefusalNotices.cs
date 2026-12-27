@@ -84,7 +84,7 @@ internal sealed class RefusalNotices(Action<HudNotice> notify, Func<long> millis
             (_, OpStatus.NotFound) => "refusal.not_found",
             (_, OpStatus.Conflict) => "refusal.conflict",
             (_, OpStatus.OutOfRange) => "refusal.out_of_range",
-            _ => "refusal.invalid",
+            _ => RequestRejections.InvalidKey,
         };
     }
 
@@ -116,16 +116,24 @@ internal sealed class RefusalNotices(Action<HudNotice> notify, Func<long> millis
     }
 
     /// <summary>
-    /// Takes a directive (network thread): a request sent without waiting for a reply and refused by the rate limit has no
-    /// other answer. A request that waits for its reply says it itself.
+    /// Takes a directive (network thread): a request sent without waiting for a reply and refused by the rate limit, or for
+    /// a value out of its bounds, has no other answer. A request that waits for its reply says it itself.
     /// </summary>
     public void OnDirective(Directive directive)
     {
         ArgumentNullException.ThrowIfNull(directive);
-        if (RequestRejections.IsForRate(directive.Reason) &&
-            OneWayRequests.Includes((ushort)directive.Arg0))
+        if (!OneWayRequests.Includes((ushort)directive.Arg0))
+        {
+            return;
+        }
+
+        if (RequestRejections.IsForRate(directive.Reason))
         {
             this.Show(RequestRejections.TooFastKey);
+        }
+        else if (RequestRejections.IsMalformed(directive.Reason))
+        {
+            this.Show(RequestRejections.InvalidKey);
         }
     }
 

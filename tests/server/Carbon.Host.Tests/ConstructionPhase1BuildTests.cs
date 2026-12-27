@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Maps.Building;
 using Carbon.Handlers.Maps;
 using System;
 using System.Collections.Generic;
@@ -104,7 +105,7 @@ public sealed class ConstructionPhase1BuildTests
     }
 
     [Fact]
-    public async Task BuildingHandlers_StructurePlaceBatch_RejectsOversizedWithoutCallingWorld()
+    public async Task BuildingHandlers_StructurePlaceBatch_RejectsAnEmptyBatchWithoutCallingWorld()
     {
         using ObjectPoolManager pool = new();
         PacketRegistry.Configure(pool);
@@ -136,10 +137,9 @@ public sealed class ConstructionPhase1BuildTests
 
             using PlaceStructureBatch req = new()
             {
-                TileXs = new int[PlaceStructureBatch.MaxTiles + 1],
-                TileYs = new int[PlaceStructureBatch.MaxTiles + 1],
-                StructureType = (byte)StructureKind.WoodWall,
-                Rotation = (byte)StructureRotation.North,
+                Tiles = [],
+                StructureType = StructureKind.WoodWall,
+                Rotation = StructureRotation.North,
             };
             IPacketContext<PlaceStructureBatch> ctx = Substitute.For<IPacketContext<PlaceStructureBatch>>();
             _ = ctx.Packet.Returns(req);

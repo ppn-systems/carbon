@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Items.Auctions;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Items.Definitions;
 
 namespace Carbon.Desktop.Hud.Auction;
 
@@ -37,7 +37,7 @@ public static class AuctionText
     });
 
     /// <summary>Gets the name of a category filter.</summary>
-    public static string Category(byte category) => GameText.Get((ItemCategory)category switch
+    public static string Category(ItemCategory category) => GameText.Get(category switch
     {
         ItemCategory.Resource => "tooltip.category.material",
         ItemCategory.Consumable => "tooltip.category.consumable",

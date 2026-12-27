@@ -6,6 +6,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Handlers.Traders;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
@@ -161,7 +162,7 @@ public sealed class SecurityAntiCheatTests
     }
 
     [Fact]
-    public async Task HandleTraderBatch_NullOrOversizedArrays_ReturnsInvalidWithoutCallingWorld()
+    public async Task HandleTraderBatch_WithNoLine_ReturnsInvalidWithoutCallingWorld()
     {
         using ObjectPoolManager pool = new();
         PacketRegistry.Configure(pool);
@@ -198,33 +199,29 @@ public sealed class SecurityAntiCheatTests
                 });
 #pragma warning restore CA2012
 
-            // 1) Null arrays on SellBatch
-            using SellItemsToTrader nullSell = new()
+            // 1) A sale of nothing
+            using SellItemsToTrader emptySell = new()
             {
                 TraderNetworkId = 10UL,
-                SlotIndices = null!,
-                ItemIds = [1],
-                Quantities = [1],
+                Items = [],
             };
-            IPacketContext<SellItemsToTrader> nullSellCtx = Substitute.For<IPacketContext<SellItemsToTrader>>();
-            _ = nullSellCtx.Packet.Returns(nullSell);
-            _ = nullSellCtx.Sender.Returns(sender);
-            _ = nullSellCtx.Connection.Returns(conn);
-            await handlers.HandleSellItemsToTraderAsync(nullSellCtx).ConfigureAwait(true);
+            IPacketContext<SellItemsToTrader> emptySellCtx = Substitute.For<IPacketContext<SellItemsToTrader>>();
+            _ = emptySellCtx.Packet.Returns(emptySell);
+            _ = emptySellCtx.Sender.Returns(sender);
+            _ = emptySellCtx.Connection.Returns(conn);
+            await handlers.HandleSellItemsToTraderAsync(emptySellCtx).ConfigureAwait(true);
 
-            // 2) Oversized arrays on BuyBatch (> 16)
-            using BuyItemsFromTrader oversizedBuy = new()
+            // 2) A cart of nothing
+            using BuyItemsFromTrader emptyBuy = new()
             {
                 TraderNetworkId = 10UL,
-                StockSlots = new byte[17],
-                ItemIds = new ushort[17],
-                Quantities = new ushort[17],
+                Purchases = [],
             };
-            IPacketContext<BuyItemsFromTrader> bigBuyCtx = Substitute.For<IPacketContext<BuyItemsFromTrader>>();
-            _ = bigBuyCtx.Packet.Returns(oversizedBuy);
-            _ = bigBuyCtx.Sender.Returns(sender);
-            _ = bigBuyCtx.Connection.Returns(conn);
-            await handlers.HandleBuyItemsFromTraderAsync(bigBuyCtx).ConfigureAwait(true);
+            IPacketContext<BuyItemsFromTrader> emptyBuyCtx = Substitute.For<IPacketContext<BuyItemsFromTrader>>();
+            _ = emptyBuyCtx.Packet.Returns(emptyBuy);
+            _ = emptyBuyCtx.Sender.Returns(sender);
+            _ = emptyBuyCtx.Connection.Returns(conn);
+            await handlers.HandleBuyItemsFromTraderAsync(emptyBuyCtx).ConfigureAwait(true);
 
             _ = replies.Should().HaveCount(2);
             _ = replies.Should().OnlyContain(r => r.Status == OpStatus.Invalid && r.Error == TradeBatchError.InvalidRequest);

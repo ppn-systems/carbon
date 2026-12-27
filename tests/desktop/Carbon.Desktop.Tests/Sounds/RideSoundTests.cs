@@ -3,9 +3,9 @@
 using System;
 using System.Linq;
 using System.Numerics;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Audio;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Hydrology;
 using FluentAssertions;
 using Xunit;

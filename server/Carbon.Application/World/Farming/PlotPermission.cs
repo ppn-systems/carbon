@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Globalization;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Maps.Building.Placement;
-using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Farming;
 using Carbon.Maps.Streaming;
 

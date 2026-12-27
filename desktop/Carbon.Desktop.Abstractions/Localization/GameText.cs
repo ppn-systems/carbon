@@ -5,9 +5,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Desktop.Abstractions.Localization;
 

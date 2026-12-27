@@ -1,5 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Diagnostics.CodeAnalysis;
+using Carbon.Contracts.Common.Wire;
+using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Guilds.S2C;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Serialization;
@@ -15,8 +18,20 @@ namespace Carbon.Contracts.Social.Guilds.C2S;
 [Packet]
 [GenerateFormatter]
 [SerializePackable(SerializeLayout.Explicit)]
-public sealed partial class GuildCommand : PacketBase<GuildCommand>, IPacketStaticOpcode
+public sealed partial class GuildCommand : PacketBase<GuildCommand>, IPacketStaticOpcode, IPacketValidatable
 {
+    /// <summary>Longest character name.</summary>
+    public const int MaxTargetName = ChatLimits.MaxNameLength;
+
+    /// <summary>Longest guild name.</summary>
+    public const int MaxGuildName = SocialLimits.MaxGuildNameLength;
+
+    /// <summary>Longest guild tag.</summary>
+    public const int MaxGuildTag = SocialLimits.MaxGuildTagLength;
+
+    /// <summary>Longest notice.</summary>
+    public const int MaxNotice = SocialLimits.MaxGuildNoticeLength;
+
     /// <inheritdoc/>
     public static ushort StaticOpCode => SocialOpCode.GuildCommand;
 
@@ -39,4 +54,15 @@ public sealed partial class GuildCommand : PacketBase<GuildCommand>, IPacketStat
     /// <summary>Guild notice / MOTD text (<see cref="GuildAction.SetNotice"/> only).</summary>
     [SerializeOrder(4)]
     public string Notice { get; set; } = string.Empty;
+
+    /// <inheritdoc/>
+    public bool Validate([NotNullWhen(false)] out string? failureReason)
+    {
+        bool fits = WireBounds.Text(this.TargetName, MaxTargetName)
+            && WireBounds.Text(this.GuildName, MaxGuildName)
+            && WireBounds.Text(this.GuildTag, MaxGuildTag)
+            && WireBounds.Text(this.Notice, MaxNotice);
+        failureReason = fits ? null : "GuildCommand is out of its bounds.";
+        return fits;
+    }
 }

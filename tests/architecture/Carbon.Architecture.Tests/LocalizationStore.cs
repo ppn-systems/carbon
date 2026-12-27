@@ -224,9 +224,9 @@ internal static partial class LocalizationStore
             keys.Add(name[..^".name".Length] + ".kind");
         }
 
-        foreach (Carbon.Maps.Building.Structures.StructureKind structure in Enum.GetValues<Carbon.Maps.Building.Structures.StructureKind>())
+        foreach (Carbon.Contracts.Maps.Building.StructureKind structure in Enum.GetValues<Carbon.Contracts.Maps.Building.StructureKind>())
         {
-            if (structure != Carbon.Maps.Building.Structures.StructureKind.None)
+            if (structure != Carbon.Contracts.Maps.Building.StructureKind.None)
             {
                 keys.Add(GameText.StructureKey(structure));
             }

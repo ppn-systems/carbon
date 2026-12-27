@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Items.Definitions;
 
 namespace Carbon.BalanceSim;

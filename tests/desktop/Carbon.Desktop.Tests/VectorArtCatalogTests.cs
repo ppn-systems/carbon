@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Text.Json;
+using Carbon.Contracts.Maps.Building;
 using FluentAssertions;
 using Xunit;
 using Carbon.Combat.Statuses.Config;
@@ -16,7 +17,6 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Progression.Races;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Props;
 using Carbon.Desktop.VectorArt.Compilation;
 

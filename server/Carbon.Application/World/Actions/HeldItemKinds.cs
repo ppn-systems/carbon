@@ -3,6 +3,7 @@
 using System;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Needs;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.VectorArt;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;

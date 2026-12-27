@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Maps.Building;
 using Carbon.Progression.Actors;
 using Carbon.Maps.Streaming;
-using Carbon.Maps.Building.Structures;
 using Carbon.Desktop.Tests.Fakes;
 using System;
 using System.Collections.Generic;

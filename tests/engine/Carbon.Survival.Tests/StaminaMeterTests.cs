@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.IO;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Items.Definitions;
 using Carbon.Survival.Components;
 using Carbon.Survival.Stamina;

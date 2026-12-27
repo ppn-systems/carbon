@@ -2,12 +2,12 @@
 
 using System;
 using System.Numerics;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Items;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
-using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Props;
 
 namespace Carbon.Desktop.Menu.Backdrop;

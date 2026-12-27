@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Simulation.ECS.Components;
 using FluentAssertions;

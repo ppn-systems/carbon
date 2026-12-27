@@ -122,24 +122,13 @@ internal static class ServerModAssetStreamer
 
     private static ConfigRequestStatus Validate(FetchModAssets request, ServerModAssetSnapshot snapshot)
     {
-        string[]? paths = request.Paths;
-        if (paths is null)
-        {
-            return ConfigRequestStatus.InvalidName;
-        }
-
-        if (paths.Length > ConfigProtocolLimits.MaxModAssets)
-        {
-            return ConfigRequestStatus.TooManyNames;
-        }
-
         if (request.ManifestVersion != snapshot.ManifestVersion)
         {
             return ConfigRequestStatus.StaleManifest;
         }
 
         HashSet<string> seen = new(StringComparer.Ordinal);
-        foreach (string path in paths)
+        foreach (string path in request.Paths)
         {
             if (!ModAssetPath.IsValid(path))
             {

@@ -26,11 +26,11 @@ public sealed partial class PlaceStructure : PacketBase<PlaceStructure>, IPacket
     [SerializeOrder(1)]
     public int TileY { get; set; }
 
-    /// <summary>Structure type (<c>Carbon.Maps.Building.StructureKind</c>).</summary>
+    /// <summary>What is placed.</summary>
     [SerializeOrder(2)]
-    public byte StructureType { get; set; }
+    public StructureKind StructureType { get; set; }
 
-    /// <summary>Placement rotation (<c>Carbon.Maps.Building.Structures.StructureRotation</c>).</summary>
+    /// <summary>Which way it faces.</summary>
     [SerializeOrder(3)]
-    public byte Rotation { get; set; }
+    public StructureRotation Rotation { get; set; }
 }

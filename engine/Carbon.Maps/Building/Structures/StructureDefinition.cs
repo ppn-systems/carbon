@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.ObjectModel;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
 

@@ -1,13 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Auctions;
-using Carbon.Items.Catalog;
-using System;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Auction;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Progression.Actors;
 
@@ -89,7 +90,7 @@ internal sealed class AuctionCaptureDriver(CaptureSetup setup) : StagedWindowDri
     {
         if (_done == 2)
         {
-            _ = _session.Auction.TrySearch(new AuctionSearch(0, AuctionLimits.Any, AuctionLimits.Any, AuctionSort.EndingSoon, []));
+            _ = _session.Auction.TrySearch(new AuctionSearch(0, ItemCategory.None, AuctionLimits.Any, AuctionSort.EndingSoon, []));
             _done = 3;
             return;
         }

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Maps.Building;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Maps.Biomes;
 using Carbon.Application.World.Players;
@@ -25,7 +26,6 @@ using Carbon.Items.Sockets;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World.PlayerTrade;
 using Carbon.Maps.Building.Storage;
-using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Testing;

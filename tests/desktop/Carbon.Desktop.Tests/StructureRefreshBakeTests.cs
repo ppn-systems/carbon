@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Simulation.Clock;
@@ -23,7 +24,6 @@ using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
 using Carbon.Maps.Building.Construction;
-using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Testing;
 using FluentAssertions;

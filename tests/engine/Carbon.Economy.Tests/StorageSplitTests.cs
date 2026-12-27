@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Maps.Building;
 using Carbon.Economy.Vendor;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Items.Enchanting;
-using Carbon.Maps.Building.Structures;
 using FluentAssertions;
 using Xunit;
 

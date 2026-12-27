@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Items.Auctions;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
@@ -447,7 +448,7 @@ public sealed class AuctionTests
             SELECT i, {operationId}, 0, '{Guid.NewGuid():D}', '{Guid.NewGuid():D}', 'Seller', i % 4, i % 5, 20001 - i, {expires} + i,
                 1 + (i % 50), 1, 0, 0, 0, 0, 0, 0, 0 FROM n;
             """).ConfigureAwait(true);
-        AuctionFilter filter = new(3, AuctionLimits.Any, AuctionLimits.Any, AuctionSort.PriceAscending, []);
+        AuctionFilter filter = new(3, ItemCategory.None, AuctionLimits.Any, AuctionSort.PriceAscending, []);
         await f.SearchAsync(Ann).ConfigureAwait(true);
 
         Stopwatch watch = Stopwatch.StartNew();
@@ -456,7 +457,7 @@ public sealed class AuctionTests
         _output.WriteLine($"Page 4 of 20000 listings by price: {watch.Elapsed.TotalMilliseconds:F1} ms");
         watch.Restart();
         AuctionSearchResult narrow = await f.Stores.Auction.SearchAsync(
-            new AuctionFilter(0, 1, 2, AuctionSort.PriceDescending, [8, 18, 28]), f.Time.Now.ToUnixTimeMilliseconds()).ConfigureAwait(true);
+            new AuctionFilter(0, ItemCategory.Resource, 2, AuctionSort.PriceDescending, [8, 18, 28]), f.Time.Now.ToUnixTimeMilliseconds()).ConfigureAwait(true);
         watch.Stop();
         _output.WriteLine($"Filtered by category, tier and item ids: {watch.Elapsed.TotalMilliseconds:F1} ms ({narrow.Total} matches)");
 

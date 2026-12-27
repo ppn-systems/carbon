@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Diagnostics.CodeAnalysis;
+using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Identity.Characters.S2C;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Serialization;
@@ -15,8 +17,11 @@ namespace Carbon.Contracts.Identity.Characters.C2S;
 [Packet]
 [GenerateFormatter]
 [SerializePackable(SerializeLayout.Explicit)]
-public sealed partial class SelectCharacter : PacketBase<SelectCharacter>, IPacketStaticOpcode
+public sealed partial class SelectCharacter : PacketBase<SelectCharacter>, IPacketStaticOpcode, IPacketValidatable
 {
+    /// <summary>Most appearance options.</summary>
+    public const int MaxAppearanceOptions = CharacterLook.MaxOptions;
+
     /// <inheritdoc/>
     public static ushort StaticOpCode => IdentityOpCode.SelectCharacter;
 
@@ -39,4 +44,12 @@ public sealed partial class SelectCharacter : PacketBase<SelectCharacter>, IPack
     /// <summary>Requested appearance option choices when <see cref="HasLook"/> is set.</summary>
     [SerializeOrder(4)]
     public byte[] AppearanceOptions { get; set; } = [];
+
+    /// <inheritdoc/>
+    public bool Validate([NotNullWhen(false)] out string? failureReason)
+    {
+        bool fits = WireBounds.Count(this.AppearanceOptions, MaxAppearanceOptions);
+        failureReason = fits ? null : "SelectCharacter is out of its bounds.";
+        return fits;
+    }
 }

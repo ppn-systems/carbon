@@ -2,6 +2,7 @@
 
 using System;
 using System.IO;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -239,14 +240,14 @@ public sealed class RepairTableTests
     [Fact]
     public void GetCombatStrikeWear_ShippedTable_ScalesByWeaponTierAndClampsTools()
     {
-        Table.Wear.Of(Definitions.ItemCategory.Weapon, 0).Should().BeApproximately(1.5f, 1e-6f);
-        Table.Wear.Of(Definitions.ItemCategory.Weapon, 1).Should().BeApproximately(0.3f, 1e-6f);
-        Table.Wear.Of(Definitions.ItemCategory.Weapon, 2).Should().BeApproximately(0.12f, 1e-6f);
-        Table.Wear.Of(Definitions.ItemCategory.Weapon, 3).Should().BeApproximately(0.05f, 1e-6f);
-        Table.Wear.Of(Definitions.ItemCategory.Weapon, 4).Should().BeApproximately(0.05f, 1e-6f);
-        Table.Wear.Of(Definitions.ItemCategory.Weapon, 5).Should().BeApproximately(0.01f, 1e-6f);
-        Table.Wear.Of(Definitions.ItemCategory.Weapon, 6).Should().BeApproximately(0.01f, 1e-6f);
-        Table.Wear.Of(Definitions.ItemCategory.Weapon, 99).Should().BeApproximately(0.01f, 1e-6f, "tiers above the table clamp to the highest defined tier");
-        Table.Wear.Of(Definitions.ItemCategory.Tool, 3).Should().BeApproximately(2.2f, 1e-6f);
+        Table.Wear.Of(ItemCategory.Weapon, 0).Should().BeApproximately(1.5f, 1e-6f);
+        Table.Wear.Of(ItemCategory.Weapon, 1).Should().BeApproximately(0.3f, 1e-6f);
+        Table.Wear.Of(ItemCategory.Weapon, 2).Should().BeApproximately(0.12f, 1e-6f);
+        Table.Wear.Of(ItemCategory.Weapon, 3).Should().BeApproximately(0.05f, 1e-6f);
+        Table.Wear.Of(ItemCategory.Weapon, 4).Should().BeApproximately(0.05f, 1e-6f);
+        Table.Wear.Of(ItemCategory.Weapon, 5).Should().BeApproximately(0.01f, 1e-6f);
+        Table.Wear.Of(ItemCategory.Weapon, 6).Should().BeApproximately(0.01f, 1e-6f);
+        Table.Wear.Of(ItemCategory.Weapon, 99).Should().BeApproximately(0.01f, 1e-6f, "tiers above the table clamp to the highest defined tier");
+        Table.Wear.Of(ItemCategory.Tool, 3).Should().BeApproximately(2.2f, 1e-6f);
     }
 }

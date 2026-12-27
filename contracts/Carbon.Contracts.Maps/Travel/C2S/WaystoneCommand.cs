@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Diagnostics.CodeAnalysis;
+using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Maps.Travel.S2C;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Serialization;
@@ -14,8 +16,11 @@ namespace Carbon.Contracts.Maps.Travel.C2S;
 [Packet]
 [GenerateFormatter]
 [SerializePackable(SerializeLayout.Explicit)]
-public sealed partial class WaystoneCommand : PacketBase<WaystoneCommand>, IPacketStaticOpcode
+public sealed partial class WaystoneCommand : PacketBase<WaystoneCommand>, IPacketStaticOpcode, IPacketValidatable
 {
+    /// <summary>Longest waystone name.</summary>
+    public const int MaxName = WaystoneLimits.MaxNameLength;
+
     /// <inheritdoc/>
     public static ushort StaticOpCode => MapOpCode.WaystoneCommand;
 
@@ -34,4 +39,12 @@ public sealed partial class WaystoneCommand : PacketBase<WaystoneCommand>, IPack
     /// <summary>The new name for a rename; empty clears it and a list ignores it.</summary>
     [SerializeOrder(3)]
     public string Name { get; set; } = string.Empty;
+
+    /// <inheritdoc/>
+    public bool Validate([NotNullWhen(false)] out string? failureReason)
+    {
+        bool fits = WireBounds.Text(this.Name, MaxName);
+        failureReason = fits ? null : "WaystoneCommand is out of its bounds.";
+        return fits;
+    }
 }

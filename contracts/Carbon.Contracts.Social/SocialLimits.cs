@@ -11,9 +11,6 @@ public static class SocialLimits
     /// <summary>The most members of a party (ADR-101).</summary>
     public const int MaxPartyMembers = 5;
 
-    /// <summary>The longest character name a party request may carry.</summary>
-    public const int MaxPartyTargetLength = 64;
-
     /// <summary>Most party pings the server relays for one member within <see cref="PartyPingWindowSeconds"/> (ADR-122).</summary>
     public const int PartyPingsPerWindow = 3;
 

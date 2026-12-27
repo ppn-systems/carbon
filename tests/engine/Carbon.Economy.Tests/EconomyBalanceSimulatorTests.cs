@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Economy.Simulation;
 using Carbon.Items.Definitions;
 using Carbon.Testing;

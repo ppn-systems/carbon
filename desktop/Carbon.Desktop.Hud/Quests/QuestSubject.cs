@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Items.Definitions;
-using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Props;
 using Carbon.Progression.Actors;
 

@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Maps.Building.Structures;
+using Carbon.Contracts.Maps.Building;
 
 namespace Carbon.Desktop.Abstractions.World;
 

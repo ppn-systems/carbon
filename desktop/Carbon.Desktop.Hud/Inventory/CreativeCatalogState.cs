@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Collections.Generic;

@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World;

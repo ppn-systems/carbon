@@ -10,6 +10,7 @@ using System.Reflection;
 using System.Threading.Tasks;
 using Carbon.Contracts.Adventures.WorldBosses;
 using Carbon.Contracts.Adventures.WorldBosses.S2C;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Building.C2S;
 using Carbon.Contracts.Maps.Chunks.C2S;
 using Carbon.Desktop.Networking.Bosses;
@@ -138,15 +139,15 @@ public sealed class BuildRequestsLiveTests
                 "trust outside the world: held",
                 "demolish outside the world: held");
             _got.Should().Equal(
-                $"PlaceStructure TileX={x - 2} TileY={y} StructureType=1 Rotation=0",
-                $"PlaceStructureBatch TileXs={x - 2},{x - 1} TileYs={y + 2},{y + 2} StructureType=1 Rotation=0",
+                $"PlaceStructure TileX={x - 2} TileY={y} StructureType=WoodWall Rotation=North",
+                $"PlaceStructureBatch Tiles={x - 2}/{y + 2},{x - 1}/{y + 2} StructureType=WoodWall Rotation=North",
                 $"ToggleDoor TileX={x + 2} TileY={y}",
                 $"RepairStructure TileX={x + 2} TileY={y}",
                 $"UninstallStructure TileX={x + 2} TileY={y}",
                 $"SetNoRoofZone TileX={x + 2} TileY={y} NoRoof=True",
                 "SetBuildAccess TargetCharacterName=bea Allow=True",
                 $"DemolishStructure TileX={x + 2} TileY={y}",
-                $"PlaceStructureBatch TileXs={x + 3},{x + 6} TileYs={y},{y} StructureType=1 Rotation=0");
+                $"PlaceStructureBatch Tiles={x + 3}/{y},{x + 6}/{y} StructureType=WoodWall Rotation=North");
         }
     }
 
@@ -168,7 +169,7 @@ public sealed class BuildRequestsLiveTests
                     .OrderBy(static p => p.MetadataToken)
                     .Select(p => string.Create(
                         CultureInfo.InvariantCulture,
-                        $"{p.Name}={(p.GetValue(packet) is int[] many ? string.Join(',', many) : p.GetValue(packet))}"));
+                        $"{p.Name}={(p.GetValue(packet) is StructureTileWire[] tiles ? string.Join(',', tiles.Select(static t => $"{t.TileX}/{t.TileY}")) : p.GetValue(packet))}"));
                 _got.Enqueue(string.Join(' ', members.Prepend(type.Name)));
             }
 

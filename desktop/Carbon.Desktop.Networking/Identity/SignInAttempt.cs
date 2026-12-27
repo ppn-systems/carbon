@@ -92,6 +92,6 @@ internal sealed class SignInAttempt(ServerConnection connection, Action onNewCon
         await Console.Error.WriteLineAsync($"[Auth] Request rejected: {rejection.Reason}").ConfigureAwait(false);
         return RequestRejections.IsTooFast(rejection)
             ? new AuthenticationOutcome(AuthenticationStatus.TooFast)
-            : new AuthenticationOutcome(AuthenticationStatus.Refused, Reason: rejection.Reason.ToString());
+            : new AuthenticationOutcome(AuthenticationStatus.Refused, Reason: RequestRejections.ReasonText(rejection));
     }
 }

@@ -3,12 +3,12 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Items.Forge;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Economy.Vendor;
 using Carbon.Items.Crafting;
 using Carbon.Items.Repair;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Rooms;
-using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
 using Carbon.Progression.Actors;
 
