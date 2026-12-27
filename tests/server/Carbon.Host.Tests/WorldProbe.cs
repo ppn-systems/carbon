@@ -13,6 +13,8 @@ using Carbon.Application.World.Actors;
 using Carbon.Application.World.Arenas;
 using Carbon.Creatures;
 using Carbon.Application.World.Commands;
+using Carbon.Application.World.Commerce;
+using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Defence;
@@ -158,6 +160,32 @@ internal static class WorldProbe
     /// <summary>The network id of every stack on the ground.</summary>
     public static List<ulong> GroundStackIds(AuthoritativeWorld world) =>
         [.. Field<IDictionary>(world.LyingLoot, "_byNetworkId").Keys.Cast<ulong>()];
+
+    /// <summary>Every stack on the ground with its network id and place, in the order of the ids.</summary>
+    public static List<(ulong Id, GroundDrop Drop, Vector2 At)> LyingStacks(AuthoritativeWorld world) =>
+        [.. GroundStackIds(world).Order().Select(id =>
+            {
+                _ = world.LyingLoot.TryGet(id, out GroundDrop drop);
+                _ = world.Simulation.TryGetEntityByNetworkId(id, out Entity body);
+                return (id, drop, world.Simulation.Entities.GetTransform(body).Position);
+            })];
+
+    /// <summary>Takes everything off the ground.</summary>
+    public static void ClearGround(AuthoritativeWorld world)
+    {
+        foreach (ulong id in GroundStackIds(world))
+        {
+            _ = world.Simulation.TryGetEntityByNetworkId(id, out Entity body);
+            world.Simulation.DespawnEntity(body);
+            world.LyingLoot.Forget(id);
+        }
+    }
+
+    /// <summary>The reward of a won defence, dropped for <paramref name="claimant"/>.</summary>
+    public static void DropDefenceReward(
+        AuthoritativeWorld world, GameplayEntropy entropy, PlayerState claimant, int level, ulong sourceId, Vector2 at) =>
+        new EconomyService(entropy, 30, Parts(world).Tables, Parts(world).Clock, world.GroundLoot, new BagReplicator(Parts(world).Outbound))
+            .DropDefenceReward(claimant, level, sourceId, at);
 
     /// <summary>The world's network ids, to take the next one.</summary>
     public static NetworkIds Ids(AuthoritativeWorld world) => Parts(world).Ids;
