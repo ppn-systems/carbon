@@ -79,11 +79,14 @@ public sealed class HandReachTableTests
         Furnace,
         Anvil,
         Workbench,
+        Stove,
         Mailbox,
         Person,
         BountyBoard,
         Waystone,
         CaveEntrance,
+        CaveExit,
+        Balloon,
         Shrine,
         Door,
         Drop,
@@ -271,6 +274,20 @@ public sealed class HandReachTableTests
                     this.Build(StructureKind.CaveEntrance);
                     answers.Add(("key", this.Hint() == InteractionKind.EnterCave));
                     answers.Add(("server", _world.IsNearPortalTile(Conn, this.Thing, _y)));
+                    break;
+                case Row.Stove:
+                    this.Build(StructureKind.CookingPot);
+                    answers.Add(("recipe list", new CraftingStationProbe().IsInReach(_session, CraftingStation.Stove)));
+                    answers.Add(("server craft", this.Craft(CraftingStation.Stove) != OpStatus.OutOfRange));
+                    break;
+                case Row.CaveExit:
+                    this.Build(StructureKind.CaveExit);
+                    answers.Add(("key", this.Hint() == InteractionKind.ExitCave));
+                    answers.Add(("server", _world.IsNearPortalTile(Conn, this.Thing, _y)));
+                    break;
+                case Row.Balloon:
+                    this.Build(StructureKind.AirshipBalloon);
+                    answers.Add(("key", this.Hint() == InteractionKind.Portal));
                     break;
                 case Row.Shrine:
                     Vector2 at = this.Centre(this.Thing);
