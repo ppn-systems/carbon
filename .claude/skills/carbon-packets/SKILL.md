@@ -9,7 +9,9 @@ description: >-
 
 - A wire change needs an ADR; a feature's own ADR covers its packets.
 - One PR carries the whole change: opcode, packet, server sender or handler, client receiver or sender, test doubles, round-trip test. A packet without both a sender and a receiver is dead; remove it.
-- Opcodes are unique, stay in their module's band and are never reused. Retire one with a comment in its place.
+- Folders (ADR-191 D1): `contracts/Carbon.Contracts.<Module>/<Feature>/`, a packet in its `C2S/` or `S2C/`; the namespace is the folder. A module's root holds its `*OpCode` class and only what three or more of its features use. A module depends on `Common` only.
+- Numbers (ADR-191 D2): each module has a band and each feature a block of 0x20 or more. A request is even; the packet that answers only it is the request + 1; all else the server sends is at band + 0x800. Never reused: retire one with a comment in its place.
+- The golden files of `Carbon.Contracts.Tests` hold the wire. After a wire change run its tests once with `CARBON_WRITE_WIRE_GOLDEN=1` and commit the files with the change.
 - Serialization order starts at 0 with no gaps. Removing a field renumbers the rest.
 - S2C carries codes, enums and ids, never prose. The client localizes.
 - Never put a secret, a gameplay seed or server-only data in a packet.
