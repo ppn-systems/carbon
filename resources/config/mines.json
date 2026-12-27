@@ -144,9 +144,9 @@
         "CrystalCluster"
       ],
       "scatter": [
-        { "prop": "CaveRoots", "chance": 0.11, "nearWall": true },
-        { "prop": "GlowCaps", "chance": 0.032 },
-        { "prop": "MushroomCluster", "chance": 0.02 },
+        { "prop": "CaveRoots", "chance": 0.025, "nearWall": true },
+        { "prop": "GlowCaps", "chance": 0.018 },
+        { "prop": "MushroomCluster", "chance": 0.01 },
         { "prop": "CobwebCluster", "chance": 0.012, "nearWall": true }
       ],
       "traps": [
@@ -170,8 +170,8 @@
         "EmberiteVein"
       ],
       "scatter": [
-        { "prop": "BasaltShards", "chance": 0.1, "nearWall": true },
-        { "prop": "EmberCrack", "chance": 0.035 },
+        { "prop": "BasaltShards", "chance": 0.022, "nearWall": true },
+        { "prop": "EmberCrack", "chance": 0.018 },
         { "prop": "BonePile", "chance": 0.008 },
         { "prop": "LooseStones", "chance": 0.012 }
       ],
