@@ -10,7 +10,7 @@ namespace Carbon.Desktop.Networking.Player;
 /// <summary>
 /// Client stamina (ADR-033): predicts sprint drain and regen with the server's synced <c>stamina.json</c> and the same
 /// <see cref="StaminaMeter"/> rules, mirrors the server's exhaustion, and times the bar flash after a refused action.
-/// The server validates every spend; <c>PlayerStatsSync</c> overwrites <see cref="Current"/> via <see cref="SyncCurrent"/>.
+/// The server validates every spend; <c>PlayerStatsChangedEvent</c> overwrites <see cref="Current"/> via <see cref="SyncCurrent"/>.
 /// Not thread-safe: the session calls it under its own lock where the old code did.
 /// </summary>
 internal sealed class StaminaPredictor

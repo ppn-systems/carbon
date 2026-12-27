@@ -78,7 +78,7 @@ public sealed class PartyMessageOrderTests
             return 1U;
         }
 
-        public void SendPartyStatus(ulong connectionId, PartyStatusView view)
+        public void SendPartyChangedEvent(ulong connectionId, PartyStatusView view)
         {
             string[] names = new string[view.Names.Length];
             for (int i = 0; i < names.Length; i++)
@@ -89,10 +89,10 @@ public sealed class PartyMessageOrderTests
             this.Log.Add($"status {connectionId} [{string.Join(',', names)}] leader {view.LeaderIndex} you {view.SelfIndex}");
         }
 
-        public void SendPartyPing(ReadOnlySpan<ulong> recipientConnectionIds, string senderName, int tileX, int tileY, PartyPingKind kind) =>
+        public void SendPartyPingedEvent(ReadOnlySpan<ulong> recipientConnectionIds, string senderName, int tileX, int tileY, PartyPingKind kind) =>
             throw new NotSupportedException();
 
-        public void SendPartyVitals(ReadOnlySpan<ulong> recipientConnectionIds, byte slot, in PartyVitalsSnapshot vitals) =>
+        public void SendPartyVitalsChangedEvent(ReadOnlySpan<ulong> recipientConnectionIds, byte slot, in PartyVitalsSnapshot vitals) =>
             throw new NotSupportedException();
     }
 }

@@ -38,8 +38,8 @@ public sealed class PacketPoolTests
         PacketRegistry.Configure(manager);
         try
         {
-            EntityDespawn first;
-            using (PacketScope<EntityDespawn> lease = PacketFactory<EntityDespawn>.Acquire())
+            EntityLeftViewEvent first;
+            using (PacketScope<EntityLeftViewEvent> lease = PacketFactory<EntityLeftViewEvent>.Acquire())
             {
                 first = lease.Value;
                 first.NetworkId = 42UL;
@@ -47,7 +47,7 @@ public sealed class PacketPoolTests
             }
 
             manager.Outstanding.Should().Be(0);
-            using PacketScope<EntityDespawn> again = PacketFactory<EntityDespawn>.Acquire();
+            using PacketScope<EntityLeftViewEvent> again = PacketFactory<EntityLeftViewEvent>.Acquire();
             again.Value.Should().BeSameAs(first, "the returned packet is reused");
             again.Value.NetworkId.Should().Be(0UL, "the manager reset it on return");
             manager.DoubleReturns.Should().Be(0);
@@ -63,8 +63,8 @@ public sealed class PacketPoolTests
     {
         using Rig rig = new();
 
-        rig.Sink.SendEntityDespawn(Connection, 100UL);
-        rig.Sink.SendEntityDespawn(Connection, 200UL);
+        rig.Sink.SendEntityLeftViewEvent(Connection, 100UL);
+        rig.Sink.SendEntityLeftViewEvent(Connection, 200UL);
 
         rig.WaitForPendingSends(2);
         rig.Manager.Outstanding.Should().Be(2, "neither packet may go back while its send is outstanding");
@@ -85,7 +85,7 @@ public sealed class PacketPoolTests
     {
         using Rig rig = new();
 
-        rig.Sink.SendEntityDespawn(Connection, 100UL);
+        rig.Sink.SendEntityLeftViewEvent(Connection, 100UL);
         rig.WaitForPendingSends(1);
         rig.Connection.FailNext(new IOException("connection reset"));
 
@@ -100,7 +100,7 @@ public sealed class PacketPoolTests
     {
         using Rig rig = new();
 
-        rig.Sink.SendEntityDespawn(Connection, 100UL);
+        rig.Sink.SendEntityLeftViewEvent(Connection, 100UL);
         rig.WaitForPendingSends(1);
         rig.Connection.CancelNext();
 
@@ -114,7 +114,7 @@ public sealed class PacketPoolTests
         using Rig rig = new();
         EntityDeltaEntry[] entries = [new(1UL, 1f, 2f, 0f, 0f, 50f), new(2UL, 3f, 4f, 0f, 0f, 60f)];
 
-        rig.Sink.SendEntityDeltaBatch(Connection, 10UL, 3U, 0f, 0f, entries);
+        rig.Sink.SendEntityDeltaBatchEvent(Connection, 10UL, 3U, 0f, 0f, entries);
 
         rig.WaitForPendingSends(1);
         rig.Manager.Outstanding.Should().Be(1);

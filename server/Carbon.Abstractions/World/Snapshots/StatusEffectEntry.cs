@@ -4,7 +4,7 @@
 namespace Carbon.Abstractions.World.Snapshots;
 
 /// <summary>
-/// One active status effect of the local player, dispatched as <c>StatusEffectSync</c> to the owner only (ADR-029 D9).
+/// One active status effect of the local player, dispatched as <c>StatusEffectsChangedEvent</c> to the owner only (ADR-029 D9).
 /// </summary>
 /// <param name="EffectId">Wire id from <c>status_effects.json</c>.</param>
 /// <param name="Stacks">Current stacks (severity for derived effects).</param>

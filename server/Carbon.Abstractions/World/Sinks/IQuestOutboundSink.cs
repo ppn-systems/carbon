@@ -8,5 +8,5 @@ namespace Carbon.Abstractions.World.Sinks;
 public interface IQuestOutboundSink
 {
     /// <summary>Tells a player their own place in the quest chain (ADR-107).</summary>
-    void SendQuestStatus(ulong connectionId, CharacterQuest quest);
+    void SendQuestChangedEvent(ulong connectionId, CharacterQuest quest);
 }

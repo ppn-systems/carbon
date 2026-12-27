@@ -9,7 +9,7 @@ using Nalix.Abstractions;
 namespace Carbon.Maps.Networking;
 
 /// <summary>
-/// Poolable structure-of-arrays staging columns for <see cref="MapChunkDelta"/>, one group per kind of change, managed
+/// Poolable structure-of-arrays staging columns for <see cref="FetchMapChunkReply"/>, one group per kind of change, managed
 /// by Nalix <c>TypedObjectPool&lt;ChunkDeltaColumns&gt;</c> and exposed as exact-length <see cref="ReadOnlyMemory{T}"/> slices.
 /// </summary>
 public sealed class ChunkDeltaColumns : IPoolable, IPoolStateTracked
@@ -51,9 +51,9 @@ public sealed class ChunkDeltaColumns : IPoolable, IPoolStateTracked
     }
 
     /// <summary>Assigns exact-length slices from these columns onto <paramref name="target"/>.</summary>
-    /// <param name="target">Destination <see cref="MapChunkDelta"/> packet.</param>
+    /// <param name="target">Destination <see cref="FetchMapChunkReply"/> packet.</param>
     /// <param name="isEndOfStream">Whether this packet concludes the stream batch.</param>
-    public void ApplyTo(MapChunkDelta target, bool isEndOfStream = true)
+    public void ApplyTo(FetchMapChunkReply target, bool isEndOfStream = true)
     {
         ArgumentNullException.ThrowIfNull(target);
 
@@ -71,7 +71,7 @@ public sealed class ChunkDeltaColumns : IPoolable, IPoolStateTracked
     }
 
     /// <summary>Detaches all slice references from <paramref name="target"/> before returning columns to the pool.</summary>
-    public static void ClearPacket(MapChunkDelta target)
+    public static void ClearPacket(FetchMapChunkReply target)
     {
         ArgumentNullException.ThrowIfNull(target);
 

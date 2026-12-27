@@ -217,7 +217,7 @@ public sealed class WorldMapMarkCollectorTests : IDisposable
 
     private void Spawn(ulong id, EntityKind kind, ushort archetype, float tileX)
     {
-        using EntitySpawn spawn = new()
+        using EntityEnteredViewEvent spawn = new()
         {
             NetworkId = id,
             Kind = kind,
@@ -229,6 +229,6 @@ public sealed class WorldMapMarkCollectorTests : IDisposable
             CurrentHealth = 10f,
             MaxHealth = 10f,
         };
-        _world.Feature<RemoteEntitySession>().OnEntitySpawn(spawn);
+        _world.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(spawn);
     }
 }

@@ -87,9 +87,9 @@ public sealed class NearbyStorageDesktopTests
     public void TotalsPushedAfterTheWindowClosed_AreDropped()
     {
         ChestSession session = new(Outbox.Offline, static (_, _, _) => { });
-        using NearbyStorage packet = new() { ItemIds = [7], Totals = [9] };
+        using NearbyStorageChangedEvent packet = new() { ItemIds = [7], Totals = [9] };
 
-        session.OnNearbyStorage(packet);
+        session.OnNearbyStorageChangedEvent(packet);
 
         session.CountInStorage(7).Should().Be(0);
     }
@@ -98,13 +98,13 @@ public sealed class NearbyStorageDesktopTests
     public void ForgetWatch_DropsTheTotalsOfTheWorldLeft_AndTakesNoMore()
     {
         ChestSession session = new(Outbox.Offline, static (_, _, _) => { });
-        using NearbyStorage packet = new() { ItemIds = [7], Totals = [9] };
+        using NearbyStorageChangedEvent packet = new() { ItemIds = [7], Totals = [9] };
         session.Remember(StorageWatchPurpose.Building);
-        session.OnNearbyStorage(packet);
+        session.OnNearbyStorageChangedEvent(packet);
         session.CountInStorage(7).Should().Be(9);
 
         session.ForgetWatch();
-        session.OnNearbyStorage(packet);
+        session.OnNearbyStorageChangedEvent(packet);
 
         session.CountInStorage(7).Should().Be(0);
     }

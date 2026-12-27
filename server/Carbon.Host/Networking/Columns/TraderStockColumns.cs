@@ -8,7 +8,7 @@ using Carbon.Abstractions.World.Snapshots;
 namespace Carbon.Host.Networking.Columns;
 
 /// <summary>
-/// Poolable structure-of-arrays columns for <c>TraderStock</c>, managed by Nalix
+/// Poolable structure-of-arrays columns for <c>OpenTraderReply</c>, managed by Nalix
 /// <c>TypedObjectPool&lt;TraderStockColumns&gt;</c> and exposed as exact-length <see cref="ReadOnlyMemory{T}"/> slices.
 /// </summary>
 internal sealed class TraderStockColumns : IPoolable, IPoolStateTracked

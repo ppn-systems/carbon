@@ -8,5 +8,5 @@ namespace Carbon.Abstractions.World.Sinks;
 public interface ITreasureOutboundSink
 {
     /// <summary>Sends the owner its treasure hunt (ADR-088). The treasure's tile is never passed here.</summary>
-    void SendTreasureStatus(ulong connectionId, TreasureEvent treasureEvent, byte tier, int centreX, int centreY, ushort radiusTiles);
+    void SendTreasureChangedEvent(ulong connectionId, TreasureEvent treasureEvent, byte tier, int centreX, int centreY, ushort radiusTiles);
 }

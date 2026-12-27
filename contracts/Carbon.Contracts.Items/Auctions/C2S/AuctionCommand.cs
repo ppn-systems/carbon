@@ -9,7 +9,7 @@ namespace Carbon.Contracts.Items.Auctions.C2S;
 
 /// <summary>
 /// Buys a listing, takes an own listing down or collects a claim (ADR-086 D7). Answered by an
-/// <see cref="AuctionResult"/>.
+/// <see cref="AuctionOutcomeReply"/>.
 /// </summary>
 [Packet]
 [GenerateFormatter]

@@ -222,7 +222,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
                 ? this.CommandLocked(command.ConnectionId, (uint)target, (PlayerTradeAction)(byte)command.Arg0, unchecked((uint)command.Arg2))
             : PlayerTradeResult.Invalid;
 
-        // The players already hear the outcome as a PlayerTradeStatus; the command itself was taken.
+        // The players already hear the outcome as a PlayerTradeChangedEvent; the command itself was taken.
         return new WorldMutationOutcome(OpStatus.Ok, (uint)result);
     }
 

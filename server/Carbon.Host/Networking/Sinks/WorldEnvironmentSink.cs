@@ -29,11 +29,11 @@ internal sealed class WorldEnvironmentSink : IWorldEnvironmentSink
     }
 
     /// <inheritdoc/>
-    public void SendWorldZoneTransfer(ulong connectionId, in WorldTransferOutcome transfer)
+    public void SendWorldZoneTransferredEvent(ulong connectionId, in WorldTransferOutcome transfer)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            StreamSender.Forget(DispatchWorldZoneTransferAsync(conn, transfer, _sender));
+            StreamSender.Forget(DispatchWorldZoneTransferredEventAsync(conn, transfer, _sender));
         }
     }
 
@@ -42,8 +42,8 @@ internal sealed class WorldEnvironmentSink : IWorldEnvironmentSink
         WorldEnvironmentSnapshot environment,
         StreamSender sender)
     {
-        using PacketScope<WorldEnvironmentSync> lease = PacketFactory<WorldEnvironmentSync>.Acquire();
-        WorldEnvironmentSync pkt = lease.Value;
+        using PacketScope<WorldEnvironmentChangedEvent> lease = PacketFactory<WorldEnvironmentChangedEvent>.Acquire();
+        WorldEnvironmentChangedEvent pkt = lease.Value;
         pkt.TimeOffsetTicks = environment.TimeOffsetTicks;
         pkt.IsTimeFrozen = environment.IsTimeFrozen;
         pkt.FrozenHour = environment.FrozenHour;
@@ -54,16 +54,16 @@ internal sealed class WorldEnvironmentSink : IWorldEnvironmentSink
         pkt.NightEventPhase = environment.NightEventPhase;
         pkt.MoonPhaseOverride = environment.MoonPhaseOverride;
         pkt.ScheduleRains = environment.ScheduleRains;
-        await sender.SendAsync(connection, pkt, nameof(WorldEnvironmentSync)).ConfigureAwait(false);
+        await sender.SendAsync(connection, pkt, nameof(WorldEnvironmentChangedEvent)).ConfigureAwait(false);
     }
 
-    private static async ValueTask DispatchWorldZoneTransferAsync(
+    private static async ValueTask DispatchWorldZoneTransferredEventAsync(
         IConnection connection,
         WorldTransferOutcome transfer,
         StreamSender sender)
     {
-        using PacketScope<WorldZoneTransfer> lease = PacketFactory<WorldZoneTransfer>.Acquire();
-        WorldZoneTransfer pkt = lease.Value;
+        using PacketScope<WorldZoneTransferredEvent> lease = PacketFactory<WorldZoneTransferredEvent>.Acquire();
+        WorldZoneTransferredEvent pkt = lease.Value;
         pkt.PlayerNetworkId = transfer.PlayerNetworkId;
         pkt.WorldId = transfer.WorldId;
         pkt.WorldKind = transfer.WorldKind;
@@ -76,7 +76,7 @@ internal sealed class WorldEnvironmentSink : IWorldEnvironmentSink
         pkt.ServerTick = transfer.ServerTick;
         try
         {
-            await sender.SendAsync(connection, pkt, nameof(WorldZoneTransfer)).ConfigureAwait(false);
+            await sender.SendAsync(connection, pkt, nameof(WorldZoneTransferredEvent)).ConfigureAwait(false);
         }
         finally
         {

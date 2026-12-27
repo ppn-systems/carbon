@@ -17,7 +17,7 @@ public sealed class ServerOnlyManifestTests
     {
         GameConfigStore config = GameConfigStore.Load(GameEconomy.FindConfigDirectory(System.AppContext.BaseDirectory)!, ContentStep.ServerOnlyDocuments);
 
-        using ConfigManifest manifest = config.CreateManifest();
+        using ConfigManifestChangedEvent manifest = config.CreateManifest();
 
         manifest.Names.Should().NotContain("props");
     }

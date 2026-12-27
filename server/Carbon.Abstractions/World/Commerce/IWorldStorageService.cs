@@ -8,7 +8,7 @@ namespace Carbon.Abstractions.World.Commerce;
 /// <summary>
 /// Storage chests (ADR-072): opening a chest window and moving items between the bag and chest slots. Each request is
 /// queued and runs on the next world tick (ADR-017); the chest state the request leaves goes to the requester (and
-/// every other player watching that chest) as a <c>ChestStatus</c>.
+/// every other player watching that chest) as a <c>ChestChangedEvent</c>.
 /// </summary>
 public interface IWorldStorageService
 {

@@ -75,9 +75,50 @@ public sealed class BuildLiveTests
             bob.Notices.FindAll(notice => notice == notYourBuilding).Should().ContainSingle();
             SeesWall(alice, wallX, wallY).Should().BeTrue();
 
-            live.ShouldHaveSent(typeof(MapStructurePlace), typeof(MapStructureDemolish), typeof(MapChunkRequest), typeof(EntityAttackInput));
+            live.ShouldHaveSent(typeof(PlaceStructure), typeof(DemolishStructure), typeof(FetchMapChunk), typeof(PerformAttack));
         }
     }
+
+    [Fact]
+    public async Task Build_AFloorLaidUnderAPot_ReachesTheClientWithoutANewWireFormat()
+    {
+        LiveWorld live = await LiveWorld.StartAsync().ConfigureAwait(true);
+        await using (live.ConfigureAwait(true))
+        {
+            uint hammer = live.Item("wood_hammer");
+            uint log = live.Item("wood_log");
+            uint stone = live.Item("stone_chunk");
+            uint iron = live.Item("iron_ingot");
+            (int x, int spawnY) = live.SpawnTile(LiveWorld.Overworld);
+            (int potX, int potY) = (x + 2, spawnY + 14);
+            LiveHeroClient cook = await live.JoinAsync("cook", new HeroSeed
+            {
+                WorldId = LiveWorld.Overworld,
+                Tile = (x, potY),
+                Bag = bag =>
+                {
+                    bag.SetSlot(0, new ItemSlot(hammer, 1, InstanceId: 1, Durability: 120f));
+                    bag.SetSlot(1, new ItemSlot(log, 10));
+                    bag.SetSlot(2, new ItemSlot(stone, 10));
+                    bag.SetSlot(3, new ItemSlot(iron, 3));
+                },
+            }).ConfigureAwait(true);
+            cook.Client.Building.TryPlaceStructure(potX, potY, StructureKind.CookingPot).Should().BeTrue();
+            await live.UntilAsync(() => Stands(cook, potX, potY, StructureKind.CookingPot), "the pot stands").ConfigureAwait(true);
+
+            cook.Client.Building.TryPlaceStructure(potX, potY, StructureKind.WoodFloor).Should().BeTrue();
+            await live.UntilAsync(
+                () => cook.Client.TryGetChunkWorld()?.Records.TryGetRecord(potX, potY, out StructureRecord record) == true &&
+                    record.FloorBeneath == StructureKind.WoodFloor,
+                "the client hears of the floor beneath").ConfigureAwait(true);
+
+            Stands(cook, potX, potY, StructureKind.CookingPot).Should().BeTrue();
+            live.ShouldHaveSent(typeof(PlaceStructure), typeof(FetchMapChunk));
+        }
+    }
+
+    private static bool Stands(LiveHeroClient hero, int x, int y, StructureKind kind) =>
+        hero.Client.TryGetChunkWorld()?.Buildings.TryGetStructure(x, y, out StructureTile structure) == true && structure.Type == kind;
 
     private static bool SeesWall(LiveHeroClient hero, int x, int y) =>
         hero.Client.TryGetChunkWorld()?.Buildings.TryGetStructure(x, y, out StructureTile structure) == true && structure.Type == StructureKind.WoodWall;

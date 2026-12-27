@@ -46,9 +46,9 @@ public sealed class WaystoneWindowTests : IDisposable
     public void TheWheel_ShowsLaterAndEarlierPagesAndStopsAtBothEnds()
     {
         _hud.WaystoneWindow.Show("overworld", 12, 12);
-        using (WaystoneList list = WaystoneSample.List((WaystoneWindowLayout.Rows * 2) + 1))
+        using (ListWaystonesReply list = WaystoneSample.List((WaystoneWindowLayout.Rows * 2) + 1))
         {
-            _world.Feature<TravelSession>().OnWaystoneList(list);
+            _world.Feature<TravelSession>().OnListWaystonesReply(list);
         }
 
         Vector2 over = WaystoneWindowLayout.Panel(Width, Height).Center;

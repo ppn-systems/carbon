@@ -38,7 +38,7 @@ public sealed class ChatPresence : IPlayerPresenceObserver
         }
 
         this.OnPlayerLeft(connectionId);
-        _sink.SendChatSettings(connectionId, _worldFee);
+        _sink.SendChatSettingsChangedEvent(connectionId, _worldFee);
         ChatModeration moderation = _moderation.Open(characterId);
         ChatMember member = new(connectionId, characterId, characterName, networkId, moderation);
         _evidence?.Entered(connectionId, characterId, characterName);

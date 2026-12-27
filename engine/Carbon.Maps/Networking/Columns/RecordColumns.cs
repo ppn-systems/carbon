@@ -44,7 +44,7 @@ internal sealed class RecordColumns
         }
     }
 
-    public void ApplyTo(MapChunkDelta target)
+    public void ApplyTo(FetchMapChunkReply target)
     {
         target.RecordIndices = _indices.AsMemory(0, _count);
         target.RecordOwnerIds = _ownerIds.AsMemory(0, _count);
@@ -53,7 +53,7 @@ internal sealed class RecordColumns
         target.RecordFloorsBeneath = _floorsBeneath.AsMemory(0, _count);
     }
 
-    public static void Clear(MapChunkDelta target)
+    public static void Clear(FetchMapChunkReply target)
     {
         target.RecordIndices = ReadOnlyMemory<ushort>.Empty;
         target.RecordOwnerIds = ReadOnlyMemory<ulong>.Empty;
@@ -75,7 +75,7 @@ internal sealed class RecordColumns
         }
     }
 
-    public static void ReadFrom(MapChunkDelta packet, BuildingChanges buildings)
+    public static void ReadFrom(FetchMapChunkReply packet, BuildingChanges buildings)
     {
         ReadOnlySpan<ushort> indices = packet.RecordIndices.Span;
         ReadOnlySpan<ulong> ownerIds = packet.RecordOwnerIds.Span;
@@ -85,7 +85,7 @@ internal sealed class RecordColumns
         if (ownerIds.Length != indices.Length || anchorOffsets.Length != indices.Length ||
             rotations.Length != indices.Length || floorsBeneath.Length != indices.Length)
         {
-            throw new ArgumentException("Record array lengths in MapChunkDelta must match RecordIndices.", nameof(packet));
+            throw new ArgumentException("Record array lengths in FetchMapChunkReply must match RecordIndices.", nameof(packet));
         }
 
         for (int i = 0; i < indices.Length; i++)

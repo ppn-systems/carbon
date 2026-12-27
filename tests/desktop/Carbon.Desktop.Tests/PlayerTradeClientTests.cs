@@ -31,7 +31,7 @@ public sealed class PlayerTradeClientTests
     [Fact]
     public void ToView_SplitsMineAndTheirs_AndKeepsForgeEnchantAndDurability()
     {
-        using PlayerTradeStatus pkt = new()
+        using PlayerTradeChangedEvent pkt = new()
         {
             SessionId = 9,
             Phase = PlayerTradePhase.Locked,
@@ -39,7 +39,7 @@ public sealed class PlayerTradeClientTests
             PartnerName = "Bob",
             Revision = 4,
             ConfirmCountdownMs = 2500,
-            TradeFlags = PlayerTradeStatus.FlagMyLocked | PlayerTradeStatus.FlagTheirLocked | PlayerTradeStatus.FlagTheirConfirmed,
+            TradeFlags = PlayerTradeChangedEvent.FlagMyLocked | PlayerTradeChangedEvent.FlagTheirLocked | PlayerTradeChangedEvent.FlagTheirConfirmed,
             MyGold = 120,
             TheirGold = 5,
             MyLineCount = 1,
@@ -67,16 +67,16 @@ public sealed class PlayerTradeClientTests
     public void Invites_ReplaceTheSameRequester_AndLeaveWhenTheRequestEnds()
     {
         PlayerTradeSession session = new(Outbox.Offline, new ManualClock(s_now));
-        using PlayerTradeInvite first = new() { RequesterNetworkId = 5, RequesterName = "Alice", ExpiresInSeconds = 20 };
-        using PlayerTradeInvite again = new() { RequesterNetworkId = 5, RequesterName = "Alice", ExpiresInSeconds = 20 };
-        using PlayerTradeInvite other = new() { RequesterNetworkId = 6, RequesterName = "Carol", ExpiresInSeconds = 20 };
+        using PlayerTradeInvitedEvent first = new() { RequesterNetworkId = 5, RequesterName = "Alice", ExpiresInSeconds = 20 };
+        using PlayerTradeInvitedEvent again = new() { RequesterNetworkId = 5, RequesterName = "Alice", ExpiresInSeconds = 20 };
+        using PlayerTradeInvitedEvent other = new() { RequesterNetworkId = 6, RequesterName = "Carol", ExpiresInSeconds = 20 };
         session.OnInvite(first);
         session.OnInvite(again);
         session.OnInvite(other);
         session.Invites.Select(static i => i.RequesterNetworkId).Should().Equal([5UL, 6UL], "a repeated request replaces the old one");
         session.Invites[0].ExpiresAt.Should().Be(s_now.AddSeconds(20));
 
-        using PlayerTradeStatus timedOut = new() { SessionId = 3, Phase = PlayerTradePhase.Closed, Result = PlayerTradeResult.TimedOut, PartnerNetworkId = 5 };
+        using PlayerTradeChangedEvent timedOut = new() { SessionId = 3, Phase = PlayerTradePhase.Closed, Result = PlayerTradeResult.TimedOut, PartnerNetworkId = 5 };
         session.OnStatus(timedOut);
         session.Invites.Should().ContainSingle().Which.RequesterNetworkId.Should().Be(6UL);
         session.LastEnd.Should().Be((PlayerTradeResult.TimedOut, s_now));
@@ -88,15 +88,15 @@ public sealed class PlayerTradeClientTests
     public void Status_OpensAndClosesTheTrade_ARefusalDoesNotCloseAnOpenTrade()
     {
         PlayerTradeSession session = new(Outbox.Offline, new ManualClock(s_now));
-        using PlayerTradeStatus open = new() { SessionId = 3, Phase = PlayerTradePhase.Open, PartnerNetworkId = 5, PartnerName = "Alice" };
+        using PlayerTradeChangedEvent open = new() { SessionId = 3, Phase = PlayerTradePhase.Open, PartnerNetworkId = 5, PartnerName = "Alice" };
         session.OnStatus(open);
         session.Active.Should().NotBeNull();
 
-        using PlayerTradeStatus refused = new() { SessionId = 0, Phase = PlayerTradePhase.Closed, Result = PlayerTradeResult.RateLimited };
+        using PlayerTradeChangedEvent refused = new() { SessionId = 0, Phase = PlayerTradePhase.Closed, Result = PlayerTradeResult.RateLimited };
         session.OnStatus(refused);
         session.Active.Should().NotBeNull("a refused request elsewhere leaves the open trade alone");
 
-        using PlayerTradeStatus done = new() { SessionId = 3, Phase = PlayerTradePhase.Closed, Result = PlayerTradeResult.Completed, PartnerNetworkId = 5 };
+        using PlayerTradeChangedEvent done = new() { SessionId = 3, Phase = PlayerTradePhase.Closed, Result = PlayerTradeResult.Completed, PartnerNetworkId = 5 };
         session.OnStatus(done);
         session.Active.Should().BeNull();
         session.LastEnd.Result.Should().Be(PlayerTradeResult.Completed);
@@ -106,10 +106,10 @@ public sealed class PlayerTradeClientTests
     public void Status_ASecondRequestRefused_KeepsTheOneThatWaits()
     {
         PlayerTradeSession session = new(Outbox.Offline, new ManualClock(s_now));
-        using PlayerTradeStatus waiting = new() { SessionId = 3, Phase = PlayerTradePhase.Requested, PartnerNetworkId = 5, PartnerName = "Alice" };
+        using PlayerTradeChangedEvent waiting = new() { SessionId = 3, Phase = PlayerTradePhase.Requested, PartnerNetworkId = 5, PartnerName = "Alice" };
         session.OnStatus(waiting);
 
-        using PlayerTradeStatus refused = new() { SessionId = 0, Phase = PlayerTradePhase.Closed, Result = PlayerTradeResult.Busy };
+        using PlayerTradeChangedEvent refused = new() { SessionId = 0, Phase = PlayerTradePhase.Closed, Result = PlayerTradeResult.Busy };
         session.OnStatus(refused);
 
         session.Active.Should().NotBeNull("the server still holds the first request, so its card stays");

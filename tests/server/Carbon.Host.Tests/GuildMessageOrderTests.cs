@@ -323,7 +323,7 @@ public sealed class GuildMessageOrderTests
 
         private sealed class Recorder(Script script) : ISocialOutboundSink, IChatOutboundSink, ISocialStoreDouble
         {
-            public void SendSystemNotice(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick)
+            public void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick)
             {
                 if (noticeId != 0U)
                 {
@@ -333,27 +333,27 @@ public sealed class GuildMessageOrderTests
                 script.Log.Add($"notice[{List(recipientConnectionIds)}] {kind}({string.Join(',', args)})");
             }
 
-            public void SendChatMessage(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, ulong serverTick, bool isOutgoing)
+            public void SendChatMessageEvent(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, ulong serverTick, bool isOutgoing)
             {
             }
 
-            public void SendChatSettings(ulong connectionId, ushort worldFeeDiamonds)
+            public void SendChatSettingsChangedEvent(ulong connectionId, ushort worldFeeDiamonds)
             {
             }
 
-            public void SendBlockedList(ulong connectionId, string[] names)
+            public void SendBlockedListChangedEvent(ulong connectionId, string[] names)
             {
             }
 
-            public void SendFriendList(ulong connectionId, FriendListView view)
+            public void SendFriendListChangedEvent(ulong connectionId, FriendListView view)
             {
             }
 
-            public void SendFriendPresence(ReadOnlySpan<ulong> recipientConnectionIds, string name, bool online, ulong power, byte classId, long lastOnlineUnixSeconds)
+            public void SendFriendPresenceChangedEvent(ReadOnlySpan<ulong> recipientConnectionIds, string name, bool online, ulong power, byte classId, long lastOnlineUnixSeconds)
             {
             }
 
-            public void SendGuildInfo(ulong connectionId, GuildInfoView info) => script.Log.Add(info.Name.Length == 0
+            public void SendGuildChangedEvent(ulong connectionId, GuildInfoView info) => script.Log.Add(info.Name.Length == 0
                 ? $"info[{connectionId}] none"
                 : $"info[{connectionId}] {info.Name} {info.MyRank}: {string.Join(',', info.MemberNames.Zip(info.MemberRanks, (n, r) => $"{n}={(GuildRank)r}"))}");
 
@@ -364,11 +364,11 @@ public sealed class GuildMessageOrderTests
             {
             }
 
-            public void SendGuildVaultStatus(ulong connectionId, GuildVaultView view)
+            public void SendGuildVaultChangedEvent(ulong connectionId, GuildVaultView view)
             {
             }
 
-            public void SendGuildVaultLog(ulong connectionId, IReadOnlyList<GuildVaultLogEntry> lines)
+            public void SendGuildVaultLogChangedEvent(ulong connectionId, IReadOnlyList<GuildVaultLogEntry> lines)
             {
             }
 

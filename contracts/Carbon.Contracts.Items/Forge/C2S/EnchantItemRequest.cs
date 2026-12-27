@@ -11,7 +11,7 @@ namespace Carbon.Contracts.Items.Forge.C2S;
 /// Client asks to use the Enchanting panel at a forge on ONE item (ADR-052): add one random line with an Enchanting
 /// Scroll, remove a chosen line with a Cleansing Scroll, or re-roll a chosen line's rank with a Reroll Scroll. The server
 /// checks the forge, the scroll, the line cap, the budgets and the gold, spends them atomically, rolls, and answers with
-/// <see cref="EnchantItemResult"/>. The request carries no price and never chooses the outcome.
+/// <see cref="EnchantItemReply"/>. The request carries no price and never chooses the outcome.
 /// </summary>
 [Packet]
 [GenerateFormatter]

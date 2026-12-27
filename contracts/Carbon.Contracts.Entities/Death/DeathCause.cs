@@ -3,7 +3,7 @@
 namespace Carbon.Contracts.Entities.Death;
 
 /// <summary>
-/// What killed a player (ADR-031), sent in <c>PlayerDeath</c> so the client can name it from its own localization.
+/// What killed a player (ADR-031), sent in <c>PlayerDiedEvent</c> so the client can name it from its own localization.
 /// Wire values are stable: append new members, never renumber.
 /// </summary>
 public enum DeathCause : byte

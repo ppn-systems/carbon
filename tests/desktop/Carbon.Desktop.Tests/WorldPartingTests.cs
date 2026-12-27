@@ -73,9 +73,9 @@ public sealed class WorldPartingTests : IAsyncDisposable
         {
             _features.SignIn(server.Client, SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
             Task<(bool Succeeded, string Message)> entering = _session.EnterWorldAsync(Guid.NewGuid());
-            CharacterSelect select = await server.ExpectAsync<CharacterSelect>().ConfigureAwait(true);
+            SelectCharacter select = await server.ExpectAsync<SelectCharacter>().ConfigureAwait(true);
             _session.Feedback.Notify(HudNotice.Info("told before the answer"));
-            using (PlayerStatsSync stats = new()
+            using (PlayerStatsChangedEvent stats = new()
             {
                 MaxHealth = 100f,
                 CurrentHealth = 100f,
@@ -88,7 +88,7 @@ public sealed class WorldPartingTests : IAsyncDisposable
                 _features.Take(stats);
             }
 
-            await server.AnswerAsync<CharacterEnterWorld>(select, static enter =>
+            await server.AnswerAsync<SelectCharacterReply>(select, static enter =>
             {
                 enter.Status = OpStatus.Ok;
                 enter.PlayerNetworkId = 9UL;
@@ -99,15 +99,15 @@ public sealed class WorldPartingTests : IAsyncDisposable
                 enter.GeneratorKind = "skyhaven";
                 enter.Frequency = 0.02f;
             }).ConfigureAwait(true);
-            Task<InventoryRequest> asked = server.ExpectAsync<InventoryRequest>();
+            Task<ListInventory> asked = server.ExpectAsync<ListInventory>();
             _ = await Task.WhenAny(asked, entering).ConfigureAwait(true);
             if (entering.IsCompleted)
             {
                 throw new InvalidOperationException((await entering.ConfigureAwait(true)).Message);
             }
 
-            InventoryRequest bag = await asked.ConfigureAwait(true);
-            await server.AnswerAsync<InventorySlotItem>(bag, static line =>
+            ListInventory bag = await asked.ConfigureAwait(true);
+            await server.AnswerAsync<ListInventoryReply>(bag, static line =>
             {
                 line.IsEndOfStream = true;
                 line.IsTerminator = true;
@@ -156,12 +156,12 @@ public sealed class WorldPartingTests : IAsyncDisposable
     {
         _session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
         this.Journey();
-        using (EntitySpawn struck = new() { NetworkId = 5UL, Kind = EntityKind.Monster, Radius = 7f, CurrentHealth = 30f, MaxHealth = 30f })
+        using (EntityEnteredViewEvent struck = new() { NetworkId = 5UL, Kind = EntityKind.Monster, Radius = 7f, CurrentHealth = 30f, MaxHealth = 30f })
         {
             _features.Take(struck);
         }
 
-        using (CombatHit blow = new() { AttackerNetworkId = JoinRunPushes.Own, DefenderNetworkId = 5UL, Damage = 8f })
+        using (CombatHitEvent blow = new() { AttackerNetworkId = JoinRunPushes.Own, DefenderNetworkId = 5UL, Damage = 8f })
         {
             _features.Take(blow);
         }
@@ -202,7 +202,7 @@ public sealed class WorldPartingTests : IAsyncDisposable
 
     private void Journey()
     {
-        using WorldZoneTransfer transfer = new()
+        using WorldZoneTransferredEvent transfer = new()
         {
             PlayerNetworkId = 10UL,
             WorldId = "cave_1",

@@ -21,7 +21,7 @@ internal sealed class BreakthroughPreview(PreviewSeed seed) : MomentPreview(seed
             return false;
         }
 
-        using PlayerStatsSync stats = new()
+        using PlayerStatsChangedEvent stats = new()
         {
             Power = next.MinPower,
             CurrentHealth = 100f,
@@ -32,7 +32,7 @@ internal sealed class BreakthroughPreview(PreviewSeed seed) : MomentPreview(seed
             MaxStamina = 100f,
             Defense = 2f,
         };
-        client.Feature<LocalStatsSession>().OnPlayerStatsSync(stats);
+        client.Feature<LocalStatsSession>().OnPlayerStatsChangedEvent(stats);
         return true;
     }
 }

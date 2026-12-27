@@ -18,20 +18,20 @@ internal sealed class SeasonOutboundSink : ISeasonOutboundSink
     public SeasonOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
 
     /// <inheritdoc/>
-    public void SendSeasonStatus(ulong connectionId, SeasonKind season, long endsAtUnixSeconds)
+    public void SendSeasonChangedEvent(ulong connectionId, SeasonKind season, long endsAtUnixSeconds)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchSeasonStatusAsync(conn, season, endsAtUnixSeconds, _sender);
+            _ = DispatchSeasonChangedEventAsync(conn, season, endsAtUnixSeconds, _sender);
         }
     }
 
-    private static async Task DispatchSeasonStatusAsync(IConnection connection, SeasonKind season, long endsAtUnixSeconds, StreamSender sender)
+    private static async Task DispatchSeasonChangedEventAsync(IConnection connection, SeasonKind season, long endsAtUnixSeconds, StreamSender sender)
     {
         try
         {
-            using PacketScope<SeasonStatus> lease = PacketFactory<SeasonStatus>.Acquire();
-            SeasonStatus pkt = lease.Value;
+            using PacketScope<SeasonChangedEvent> lease = PacketFactory<SeasonChangedEvent>.Acquire();
+            SeasonChangedEvent pkt = lease.Value;
             pkt.Season = season;
             pkt.EndsAtUnixSeconds = endsAtUnixSeconds;
 
@@ -39,7 +39,7 @@ internal sealed class SeasonOutboundSink : ISeasonOutboundSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(SeasonStatus), ex);
+            sender.Report(nameof(SeasonChangedEvent), ex);
         }
     }
 }

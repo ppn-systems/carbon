@@ -77,8 +77,8 @@ public sealed class ReceivedPropStateTests
 
     private static ChunkDelta Receive(ChunkDelta server)
     {
-        using MapChunkDelta packet = SentChunk.Of(server);
-        using MapChunkDelta received = MapChunkDelta.Deserialize(packet.Serialize());
+        using FetchMapChunkReply packet = SentChunk.Of(server);
+        using FetchMapChunkReply received = FetchMapChunkReply.Deserialize(packet.Serialize());
         return ChunkDeltaPacketMapper.FromPacket(received, TestStructures.Shipped);
     }
 }

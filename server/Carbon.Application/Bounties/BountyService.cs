@@ -95,6 +95,7 @@ public sealed class BountyService : IBountyDealer
             int roll = rng.NextInt(0, 100);
             int rolledGold = 0;
             int rolledDiamonds = 0;
+            int ticketFallbackGold = 0;
             ushort rewardItem = 0;
             ushort rewardItemCount = 0;
 
@@ -102,6 +103,12 @@ public sealed class BountyService : IBountyDealer
             {
                 rewardItem = policy.LuckyTicketItemId;
                 rewardItemCount = (ushort)rng.NextInt(spec.MinTickets, spec.MaxTickets + 1);
+                ulong goldHash = _rollKey.Hash(
+                    GameplayDomain.Bounty,
+                    turnAndCharacter ^ ((ulong)(uint)slot << 32),
+                    characterKey,
+                    stamp | 0x10000UL);
+                ticketFallbackGold = spec.MinGold + (int)(goldHash % (ulong)(spec.MaxGold - spec.MinGold + 1));
             }
             else if (roll < spec.TicketChancePercent + spec.DiamondChancePercent)
             {
@@ -119,7 +126,8 @@ public sealed class BountyService : IBountyDealer
                 rolledGold,
                 rewardItem,
                 rewardItemCount,
-                rolledDiamonds);
+                rolledDiamonds,
+                ticketFallbackGold);
         }
     }
 

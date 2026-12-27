@@ -88,7 +88,7 @@ internal sealed class FishingSession(
     }
 
     /// <summary>Follows the server's push about the own cast.</summary>
-    public void OnStatus(FishingStatus packet)
+    public void OnStatus(FishingChangedEvent packet)
     {
         ArgumentNullException.ThrowIfNull(packet);
         FishingView next = new(packet.Phase, packet.TileX, packet.TileY, packet.ItemId);
@@ -157,5 +157,5 @@ internal sealed class FishingSession(
     }
 
     /// <inheritdoc/>
-    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<FishingStatus>(this.OnStatus));
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<FishingChangedEvent>(this.OnStatus));
 }

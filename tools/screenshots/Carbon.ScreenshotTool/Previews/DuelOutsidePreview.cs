@@ -35,7 +35,7 @@ internal sealed class DuelOutsidePreview(PreviewSeed seed) : UiPreview
 
             _nextMs = now + 2000L;
             Vector2 centre = seed.Session.LocalPlayerInterpolatedPosition - new Vector2(RingRadius + 24f, 0f);
-            using DuelStatus status = new()
+            using DuelChangedEvent status = new()
             {
                 Phase = DuelPhase.Fighting,
                 OpponentNetworkId = remote.NetworkId,

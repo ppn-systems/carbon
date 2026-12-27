@@ -8,7 +8,7 @@ using Carbon.Abstractions.World.Snapshots;
 namespace Carbon.Host.Networking.Columns;
 
 /// <summary>
-/// Poolable structure-of-arrays columns for <c>StatusEffectSync</c>, managed by Nalix
+/// Poolable structure-of-arrays columns for <c>StatusEffectsChangedEvent</c>, managed by Nalix
 /// <c>TypedObjectPool&lt;StatusEffectColumns&gt;</c> and exposed as exact-length <see cref="ReadOnlyMemory{T}"/> slices.
 /// </summary>
 internal sealed class StatusEffectColumns : IPoolable, IPoolStateTracked

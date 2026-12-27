@@ -38,7 +38,7 @@ internal sealed class QuestPreview(PreviewSeed seed, bool handsIn) : UiPreview
 
         QuestDefinition quest = quests.Catalog[index];
         bool finished = handsIn && ++_frame >= HandInFrame;
-        using QuestStatus status = new()
+        using QuestChangedEvent status = new()
         {
             Completed = (ushort)(finished ? index + 1 : index),
             Accepted = !finished,

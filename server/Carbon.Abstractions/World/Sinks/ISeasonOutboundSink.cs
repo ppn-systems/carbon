@@ -8,5 +8,5 @@ namespace Carbon.Abstractions.World.Sinks;
 public interface ISeasonOutboundSink
 {
     /// <summary>Tells a player which seasonal event runs (ADR-109).</summary>
-    void SendSeasonStatus(ulong connectionId, SeasonKind season, long endsAtUnixSeconds);
+    void SendSeasonChangedEvent(ulong connectionId, SeasonKind season, long endsAtUnixSeconds);
 }

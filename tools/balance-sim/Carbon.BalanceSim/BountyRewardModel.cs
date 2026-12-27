@@ -67,9 +67,12 @@ internal static class BountyRewardModel
 
                 // Only the contracts the hero can finish pay; the others cost nothing but the turn.
                 double perContract = (count * seconds / beatable) + profile.BountyTripSeconds;
+                double cappedMeanGold = MeanCapped(spec.MinGold, spec.MaxGold, content.Economy.Config.Bounty.GetGoldCap(level));
                 double goldChance = (100 - spec.TicketChancePercent - spec.DiamondChancePercent) / 100d;
-                double value = (goldChance * MeanCapped(spec.MinGold, spec.MaxGold, content.Economy.Config.Bounty.GetGoldCap(level))) +
-                    (spec.TicketChancePercent / 100d * (spec.MinTickets + spec.MaxTickets) * 0.5d * ticketValue);
+                double ticketSlice = level < content.Economy.Config.Bounty.MinTicketStage
+                    ? spec.TicketChancePercent / 100d * cappedMeanGold
+                    : spec.TicketChancePercent / 100d * (spec.MinTickets + spec.MaxTickets) * 0.5d * ticketValue;
+                double value = (goldChance * cappedMeanGold) + ticketSlice;
                 double perHour = value * 3600d / perContract;
                 if (perHour > best)
                 {

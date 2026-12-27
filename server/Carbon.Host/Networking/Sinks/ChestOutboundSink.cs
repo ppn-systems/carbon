@@ -20,20 +20,20 @@ internal sealed class ChestOutboundSink : IChestOutboundSink
     public ChestOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
 
     /// <inheritdoc/>
-    public void SendChestStatus(ulong connectionId, in ChestStatusSnapshot status)
+    public void SendChestChangedEvent(ulong connectionId, in ChestStatusSnapshot status)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchChestStatusAsync(conn, status, _sender);
+            _ = DispatchChestChangedEventAsync(conn, status, _sender);
         }
     }
 
-    private static async Task DispatchChestStatusAsync(IConnection connection, ChestStatusSnapshot status, StreamSender sender)
+    private static async Task DispatchChestChangedEventAsync(IConnection connection, ChestStatusSnapshot status, StreamSender sender)
     {
         try
         {
-            using PacketScope<ChestStatus> lease = PacketFactory<ChestStatus>.Acquire();
-            ChestStatus pkt = lease.Value;
+            using PacketScope<ChestChangedEvent> lease = PacketFactory<ChestChangedEvent>.Acquire();
+            ChestChangedEvent pkt = lease.Value;
             try
             {
                 PopulateChestPacket(pkt, in status);
@@ -46,11 +46,11 @@ internal sealed class ChestOutboundSink : IChestOutboundSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(ChestStatus), ex);
+            sender.Report(nameof(ChestChangedEvent), ex);
         }
     }
 
-    private static void PopulateChestPacket(ChestStatus pkt, in ChestStatusSnapshot status)
+    private static void PopulateChestPacket(ChestChangedEvent pkt, in ChestStatusSnapshot status)
     {
         pkt.Status = status.Status;
         pkt.TileX = status.TileX;
@@ -101,7 +101,7 @@ internal sealed class ChestOutboundSink : IChestOutboundSink
         return k;
     }
 
-    private static void ClearChestPacketArrays(ChestStatus pkt)
+    private static void ClearChestPacketArrays(ChestChangedEvent pkt)
     {
         pkt.SlotIndices = [];
         pkt.ItemIds = [];
@@ -124,11 +124,11 @@ internal sealed class ChestOutboundSink : IChestOutboundSink
     }
 
     /// <inheritdoc/>
-    public void SendNearbyStorage(ulong connectionId, ushort[] itemIds, int[] totals)
+    public void SendNearbyStorageChangedEvent(ulong connectionId, ushort[] itemIds, int[] totals)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchNearbyStorageAsync(conn, itemIds, totals, _sender);
+            _ = DispatchNearbyStorageChangedEventAsync(conn, itemIds, totals, _sender);
         }
     }
 
@@ -136,23 +136,23 @@ internal sealed class ChestOutboundSink : IChestOutboundSink
     {
         try
         {
-            using PacketScope<QuickStackResult> lease = PacketFactory<QuickStackResult>.Acquire();
-            QuickStackResult pkt = lease.Value;
+            using PacketScope<QuickStackItemsReply> lease = PacketFactory<QuickStackItemsReply>.Acquire();
+            QuickStackItemsReply pkt = lease.Value;
             pkt.Moved = moved;
             await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(QuickStackResult), ex);
+            sender.Report(nameof(QuickStackItemsReply), ex);
         }
     }
 
-    private static async Task DispatchNearbyStorageAsync(IConnection connection, ushort[] itemIds, int[] totals, StreamSender sender)
+    private static async Task DispatchNearbyStorageChangedEventAsync(IConnection connection, ushort[] itemIds, int[] totals, StreamSender sender)
     {
         try
         {
-            using PacketScope<NearbyStorage> lease = PacketFactory<NearbyStorage>.Acquire();
-            NearbyStorage pkt = lease.Value;
+            using PacketScope<NearbyStorageChangedEvent> lease = PacketFactory<NearbyStorageChangedEvent>.Acquire();
+            NearbyStorageChangedEvent pkt = lease.Value;
             try
             {
                 pkt.ItemIds = itemIds;
@@ -167,7 +167,7 @@ internal sealed class ChestOutboundSink : IChestOutboundSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(NearbyStorage), ex);
+            sender.Report(nameof(NearbyStorageChangedEvent), ex);
         }
     }
 }

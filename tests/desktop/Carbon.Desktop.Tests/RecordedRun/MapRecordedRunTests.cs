@@ -291,7 +291,7 @@ public sealed class MapRecordedRunTests : IAsyncDisposable
 
     private void Hold(string code)
     {
-        using InventorySlotChanged packet = new()
+        using InventorySlotChangedEvent packet = new()
         {
             SlotIndex = 0,
             ItemId = (ushort)_session.Items.Rules.ItemCatalog.ResolveId(code),

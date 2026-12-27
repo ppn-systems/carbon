@@ -36,7 +36,7 @@ internal sealed class HeapAtFeetPreview(PreviewSeed seed) : SamplePreview(seed, 
         for (int i = 0; i < s_drops.Length; i++)
         {
             (ushort itemId, byte upgrade, float x, float y) = s_drops[i];
-            using EntitySpawn drop = new()
+            using EntityEnteredViewEvent drop = new()
             {
                 NetworkId = IdBase + (ulong)i,
                 Kind = EntityKind.LootDrop,
@@ -49,10 +49,10 @@ internal sealed class HeapAtFeetPreview(PreviewSeed seed) : SamplePreview(seed, 
                 LootCount = 1,
                 WeaponUpgradeLevel = upgrade,
             };
-            entities.OnEntitySpawn(drop);
+            entities.OnEntityEnteredViewEvent(drop);
         }
 
-        using EntitySpawn villager = new()
+        using EntityEnteredViewEvent villager = new()
         {
             NetworkId = IdBase + 100UL,
             Kind = EntityKind.Npc,
@@ -63,7 +63,7 @@ internal sealed class HeapAtFeetPreview(PreviewSeed seed) : SamplePreview(seed, 
             CurrentHealth = 100f,
             MaxHealth = 100f,
         };
-        entities.OnEntitySpawn(villager);
+        entities.OnEntityEnteredViewEvent(villager);
         this.Pushed = true;
     }
 }

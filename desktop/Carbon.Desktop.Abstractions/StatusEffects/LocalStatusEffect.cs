@@ -3,7 +3,7 @@
 namespace Carbon.Desktop.Abstractions.StatusEffects;
 
 /// <summary>
-/// One active status effect of the local player as last synced by the server (<c>StatusEffectSync</c>, ADR-029 D9), with
+/// One active status effect of the local player as last synced by the server (<c>StatusEffectsChangedEvent</c>, ADR-029 D9), with
 /// the remaining time counted down locally.
 /// </summary>
 /// <param name="EffectId">Effect id from <c>status_effects.json</c>.</param>

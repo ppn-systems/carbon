@@ -9,7 +9,7 @@ using Carbon.Contracts.Config.Documents.S2C;
 namespace Carbon.Configuration;
 
 /// <summary>
-/// Converts a <see cref="ConfigManifest"/> packet to entries, rejecting any manifest that breaks the protocol
+/// Converts a <see cref="ConfigManifestChangedEvent"/> packet to entries, rejecting any manifest that breaks the protocol
 /// limits (mismatched arrays, invalid or duplicate names, oversize documents).
 /// </summary>
 public static class ConfigManifestParser
@@ -20,7 +20,7 @@ public static class ConfigManifestParser
     /// <param name="error">Reason the manifest was rejected.</param>
     /// <returns><see langword="true"/> when the manifest is well-formed.</returns>
     public static bool TryParse(
-        ConfigManifest manifest,
+        ConfigManifestChangedEvent manifest,
         [NotNullWhen(true)] out ConfigManifestEntry[]? entries,
         [NotNullWhen(false)] out string? error)
     {

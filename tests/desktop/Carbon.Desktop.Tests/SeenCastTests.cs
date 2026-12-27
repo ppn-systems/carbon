@@ -64,7 +64,7 @@ public sealed class SeenCastTests
         MultiplayerSession session = new(new ServerOptions(), new PathOptions());
         session.ReplicatedWorld.Simulation = new WorldSimulation(tickRate: 30);
         RemoteEntitySession remotes = session.Feature<RemoteEntitySession>();
-        using EntitySpawn spawn = new()
+        using EntityEnteredViewEvent spawn = new()
         {
             NetworkId = Angler,
             Kind = EntityKind.Player,
@@ -73,13 +73,13 @@ public sealed class SeenCastTests
             CurrentHealth = 10f,
             MaxHealth = 10f,
         };
-        remotes.OnEntitySpawn(spawn);
-        using AnglerSeen thrown = new() { NetworkId = Angler, Cast = SeenCast.Thrown, TileX = 4, TileY = 5 };
-        remotes.OnAnglerSeen(thrown);
+        remotes.OnEntityEnteredViewEvent(spawn);
+        using AnglerSeenEvent thrown = new() { NetworkId = Angler, Cast = SeenCast.Thrown, TileX = 4, TileY = 5 };
+        remotes.OnAnglerSeenEvent(thrown);
 
-        remotes.OnEntitySpawn(spawn);
-        using AnglerSeen lying = new() { NetworkId = Angler, Cast = SeenCast.Lying, TileX = 4, TileY = 5 };
-        remotes.OnAnglerSeen(lying);
+        remotes.OnEntityEnteredViewEvent(spawn);
+        using AnglerSeenEvent lying = new() { NetworkId = Angler, Cast = SeenCast.Lying, TileX = 4, TileY = 5 };
+        remotes.OnAnglerSeenEvent(lying);
 
         session.RemoteEntities.Single().Cast.Should().Be(
             new RemoteCast(SeenCast.Thrown, 4, 5), "a line that is out already is not thrown or found again");
@@ -92,10 +92,10 @@ public sealed class SeenCastTests
         MultiplayerSession session = new(new ServerOptions(), new PathOptions());
         session.ReplicatedWorld.Simulation = new WorldSimulation(tickRate: 30);
         RemoteEntitySession remotes = session.Feature<RemoteEntitySession>();
-        using EntitySpawn spawn = new() { NetworkId = Angler, Kind = EntityKind.Player, Name = "other", Radius = 8f, CurrentHealth = 10f, MaxHealth = 10f };
-        remotes.OnEntitySpawn(spawn);
-        using AnglerSeen landed = new() { NetworkId = Angler, Cast = SeenCast.Landed, TileX = 4, TileY = 5, ItemId = 9 };
-        remotes.OnAnglerSeen(landed);
+        using EntityEnteredViewEvent spawn = new() { NetworkId = Angler, Kind = EntityKind.Player, Name = "other", Radius = 8f, CurrentHealth = 10f, MaxHealth = 10f };
+        remotes.OnEntityEnteredViewEvent(spawn);
+        using AnglerSeenEvent landed = new() { NetworkId = Angler, Cast = SeenCast.Landed, TileX = 4, TileY = 5, ItemId = 9 };
+        remotes.OnAnglerSeenEvent(landed);
 
         Step(session, remotes, tick: 1U, speed: 60f);
         Step(session, remotes, tick: 2U, speed: 0f);
@@ -133,7 +133,7 @@ public sealed class SeenCastTests
     // One snapshot of the angler at this speed, then one frame.
     private static void Step(MultiplayerSession session, RemoteEntitySession remotes, uint tick, float speed)
     {
-        using EntityDeltaBatch batch = new()
+        using EntityDeltaBatchEvent batch = new()
         {
             ServerTick = tick,
             NetworkIds = new ulong[] { Angler },
@@ -142,7 +142,7 @@ public sealed class SeenCastTests
             VelocitiesX = new float[] { speed },
             VelocitiesY = new float[] { 0f },
         };
-        remotes.OnEntityDeltaBatch(batch);
+        remotes.OnEntityDeltaBatchEvent(batch);
         session.Feature<RemoteFrameSession>().Advance(1f / 60f, PetView.Empty);
     }
 }

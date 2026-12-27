@@ -54,8 +54,8 @@ public sealed class RunningActionTests
                     seen.Add(kind);
                     Compare(session, kind, () =>
                     {
-                        using PlayerActed packet = new() { NetworkId = Other, Act = act, ItemId = (ushort)item, AimX = 90f };
-                        session.Feature<OtherActsSession>().OnPlayerActed(packet);
+                        using PlayerActedEvent packet = new() { NetworkId = Other, Act = act, ItemId = (ushort)item, AimX = 90f };
+                        session.Feature<OtherActsSession>().OnPlayerActedEvent(packet);
                     });
                 }
             }
@@ -66,14 +66,14 @@ public sealed class RunningActionTests
                 seen.Add(kind);
                 Compare(session, kind, () =>
                 {
-                    using SkillCastBroadcast packet = new()
+                    using SkillCastEvent packet = new()
                     {
                         CasterNetworkId = Other,
                         AbilitySlot = (byte)skill.Id,
                         AimX = 90f,
                         SkillRank = 1,
                     };
-                    session.Feature<OtherActsSession>().OnSkillCastBroadcast(packet);
+                    session.Feature<OtherActsSession>().OnSkillCastEvent(packet);
                 });
             }
 
@@ -127,7 +127,7 @@ public sealed class RunningActionTests
             worldSeed: 50501UL,
             frequency: 0.02f,
             position: Vector2.Zero));
-        using EntitySpawn spawn = new()
+        using EntityEnteredViewEvent spawn = new()
         {
             NetworkId = Other,
             Kind = EntityKind.Player,
@@ -137,7 +137,7 @@ public sealed class RunningActionTests
             CurrentHealth = 30f,
             MaxHealth = 30f,
         };
-        session.Feature<RemoteEntitySession>().OnEntitySpawn(spawn);
+        session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(spawn);
         return session;
     }
 }

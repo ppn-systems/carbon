@@ -80,7 +80,7 @@ public sealed class BuildRequestsLiveTests
             this.Held(hero, "demolish of bare ground", () => client.Building.TryDemolishStructure(Centre(x - 4, y)));
 
             // The boss's ground: the tile x + 6 and two around it.
-            using (WorldBossStatus boss = new()
+            using (WorldBossChangedEvent boss = new()
             {
                 Phase = WorldBossPhase.Active,
                 X = (x + 6.5f) * LiveWorld.TileSize,
@@ -138,15 +138,15 @@ public sealed class BuildRequestsLiveTests
                 "trust outside the world: held",
                 "demolish outside the world: held");
             _got.Should().Equal(
-                $"MapStructurePlace TileX={x - 2} TileY={y} StructureType=1 Rotation=0",
-                $"MapStructurePlaceBatch TileXs={x - 2},{x - 1} TileYs={y + 2},{y + 2} StructureType=1 Rotation=0",
-                $"MapDoorToggle TileX={x + 2} TileY={y}",
-                $"MapStructureRepair TileX={x + 2} TileY={y}",
-                $"MapStructureUninstall TileX={x + 2} TileY={y}",
-                $"MapRoofToggle TileX={x + 2} TileY={y} NoRoof=True",
-                "MapBuildPermissionUpdate TargetCharacterName=bea Allow=True",
-                $"MapStructureDemolish TileX={x + 2} TileY={y}",
-                $"MapStructurePlaceBatch TileXs={x + 3},{x + 6} TileYs={y},{y} StructureType=1 Rotation=0");
+                $"PlaceStructure TileX={x - 2} TileY={y} StructureType=1 Rotation=0",
+                $"PlaceStructureBatch TileXs={x - 2},{x - 1} TileYs={y + 2},{y + 2} StructureType=1 Rotation=0",
+                $"ToggleDoor TileX={x + 2} TileY={y}",
+                $"RepairStructure TileX={x + 2} TileY={y}",
+                $"UninstallStructure TileX={x + 2} TileY={y}",
+                $"SetNoRoofZone TileX={x + 2} TileY={y} NoRoof=True",
+                "SetBuildAccess TargetCharacterName=bea Allow=True",
+                $"DemolishStructure TileX={x + 2} TileY={y}",
+                $"PlaceStructureBatch TileXs={x + 3},{x + 6} TileYs={y},{y} StructureType=1 Rotation=0");
         }
     }
 
@@ -160,8 +160,8 @@ public sealed class BuildRequestsLiveTests
         {
             object packet = context.Packet;
             Type type = packet.GetType();
-            if (type.Assembly == typeof(MapStructurePlace).Assembly && type.Namespace!.EndsWith(".C2S", StringComparison.Ordinal) &&
-                type != typeof(MapChunkRequest))
+            if (type.Assembly == typeof(PlaceStructure).Assembly && type.Namespace!.EndsWith(".C2S", StringComparison.Ordinal) &&
+                type != typeof(FetchMapChunk))
             {
                 IEnumerable<string> members = type.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
                     .Where(static p => p.Name is not ("StaticOpCode" or "Header" or "Length"))

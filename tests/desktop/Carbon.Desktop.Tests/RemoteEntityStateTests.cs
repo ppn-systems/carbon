@@ -25,7 +25,7 @@ public sealed class RemoteEntityStateTests
     [Fact]
     public void FromSpawn_CopiesTheSpawnAndAppliesItsDefaults()
     {
-        using EntitySpawn spawn = new()
+        using EntityEnteredViewEvent spawn = new()
         {
             NetworkId = 42,
             Kind = EntityKind.Monster,
@@ -57,12 +57,12 @@ public sealed class RemoteEntityStateTests
     [Fact]
     public void ArmorFx_IsCopiedFromSpawnAndReplacedByEquipmentBroadcast()
     {
-        using EntitySpawn spawn = new() { NetworkId = 3, Kind = EntityKind.Player, ChestUpgradeLevel = 5, ChestEnchantGlow = 0x23 };
+        using EntityEnteredViewEvent spawn = new() { NetworkId = 3, Kind = EntityKind.Player, ChestUpgradeLevel = 5, ChestEnchantGlow = 0x23 };
         RemoteEntityState state = RemoteEntityState.FromSpawn(spawn, null);
         state.Outfit.Armor.ChestLevel.Should().Be(5);
         state.Outfit.Armor.ChestGlow.Should().Be(0x23);
 
-        using EntityEquipmentChanged pkt = new() { NetworkId = 3, FeetUpgradeLevel = 9, FeetEnchantGlow = 0x14 };
+        using EntityEquipmentChangedEvent pkt = new() { NetworkId = 3, FeetUpgradeLevel = 9, FeetEnchantGlow = 0x14 };
         state.ApplyEquipment(pkt);
         state.Outfit.Armor.Should().Be(new Carbon.Desktop.Abstractions.World.ArmorVfx(FeetLevel: 9, FeetGlow: 0x14));
     }
@@ -71,7 +71,7 @@ public sealed class RemoteEntityStateTests
     public void ApplyEquipment_CopiesGearAndClampsLevelAndMaxHealth()
     {
         RemoteEntityState state = Spawned(maxHealth: 50f);
-        using EntityEquipmentChanged pkt = new()
+        using EntityEquipmentChangedEvent pkt = new()
         {
             EquippedHeadId = 1,
             EquippedChestId = 2,
@@ -96,7 +96,7 @@ public sealed class RemoteEntityStateTests
     public void ApplyEquipment_ZeroMaxHealth_KeepsTheKnownMaxHealth()
     {
         RemoteEntityState state = Spawned(maxHealth: 50f);
-        using EntityEquipmentChanged pkt = new() { Power = 9_000UL, MaxHealth = 0f };
+        using EntityEquipmentChangedEvent pkt = new() { Power = 9_000UL, MaxHealth = 0f };
 
         state.ApplyEquipment(pkt);
 
@@ -108,11 +108,11 @@ public sealed class RemoteEntityStateTests
     public void ApplyAttackPhase_FiniteDirection_FacesItAndTimesThePhaseInServerTicks()
     {
         RemoteEntityState state = Spawned();
-        using EntityAttackPhase earlier = Phase(AttackPhase.Windup, directionX: 1f, directionY: 0f);
+        using EntityAttackPhaseEvent earlier = Phase(AttackPhase.Windup, directionX: 1f, directionY: 0f);
         earlier.PhaseDurationTicks = 30;
         state.ApplyAttackPhase(earlier, tickRate: 30);
         state.Advance(0.7f);
-        using EntityAttackPhase pkt = Phase(AttackPhase.Windup, directionX: 3f, directionY: 4f);
+        using EntityAttackPhaseEvent pkt = Phase(AttackPhase.Windup, directionX: 3f, directionY: 4f);
         pkt.PhaseDurationTicks = 15;
         pkt.AttackKind = AttackKind.Spell;
         pkt.Shape = (AttackAreaShape)2;
@@ -137,7 +137,7 @@ public sealed class RemoteEntityStateTests
     public void ApplyAttackPhase_PhaseAlreadyUnderWay_StartsTheTelegraphAtItsProgress(float progress, float expectedElapsed)
     {
         RemoteEntityState state = Spawned();
-        using EntityAttackPhase pkt = Phase(AttackPhase.Windup, directionX: 1f, directionY: 0f);
+        using EntityAttackPhaseEvent pkt = Phase(AttackPhase.Windup, directionX: 1f, directionY: 0f);
         pkt.PhaseDurationTicks = 15;
         pkt.Progress = progress;
 
@@ -151,7 +151,7 @@ public sealed class RemoteEntityStateTests
     {
         RemoteEntityState state = Spawned();
         Vector2 facing = state.Motion.FacingDir;
-        using EntityAttackPhase pkt = Phase(AttackPhase.None, directionX: 1f, directionY: 0f);
+        using EntityAttackPhaseEvent pkt = Phase(AttackPhase.None, directionX: 1f, directionY: 0f);
 
         state.ApplyAttackPhase(pkt, tickRate: 30);
 
@@ -167,7 +167,7 @@ public sealed class RemoteEntityStateTests
     {
         RemoteEntityState state = Spawned();
         Vector2 facing = state.Motion.FacingDir;
-        using EntityAttackPhase pkt = Phase(AttackPhase.Active, x, y);
+        using EntityAttackPhaseEvent pkt = Phase(AttackPhase.Active, x, y);
 
         state.ApplyAttackPhase(pkt, tickRate: 30);
 
@@ -179,7 +179,7 @@ public sealed class RemoteEntityStateTests
     public void ApplyAttackPhase_UnknownPhase_IsTreatedAsNoAttack()
     {
         RemoteEntityState state = Spawned();
-        using EntityAttackPhase pkt = Phase(AttackPhase.Recovery + 1, 1f, 0f);
+        using EntityAttackPhaseEvent pkt = Phase(AttackPhase.Recovery + 1, 1f, 0f);
 
         state.ApplyAttackPhase(pkt, tickRate: 30);
 
@@ -190,7 +190,7 @@ public sealed class RemoteEntityStateTests
     public void ApplyAttackPhase_RecoveryPhase_IsKept()
     {
         RemoteEntityState state = Spawned();
-        using EntityAttackPhase pkt = Phase(AttackPhase.Recovery, 1f, 0f);
+        using EntityAttackPhaseEvent pkt = Phase(AttackPhase.Recovery, 1f, 0f);
 
         state.ApplyAttackPhase(pkt, tickRate: 30);
 
@@ -205,7 +205,7 @@ public sealed class RemoteEntityStateTests
     public void ApplyAttackPhase_AreaRadius_IsClampedToTheRenderableRange(float sent, float expected)
     {
         RemoteEntityState state = Spawned();
-        using EntityAttackPhase pkt = Phase(AttackPhase.Active, 1f, 0f);
+        using EntityAttackPhaseEvent pkt = Phase(AttackPhase.Active, 1f, 0f);
         pkt.AreaRadius = sent;
 
         state.ApplyAttackPhase(pkt, tickRate: 30);
@@ -221,7 +221,7 @@ public sealed class RemoteEntityStateTests
     public void ApplyAttackPhase_HalfAngle_IsClampedToHalfACircle(float sent, float expected)
     {
         RemoteEntityState state = Spawned();
-        using EntityAttackPhase pkt = Phase(AttackPhase.Active, 1f, 0f);
+        using EntityAttackPhaseEvent pkt = Phase(AttackPhase.Active, 1f, 0f);
         pkt.HalfAngleRadians = sent;
 
         state.ApplyAttackPhase(pkt, tickRate: 30);
@@ -233,7 +233,7 @@ public sealed class RemoteEntityStateTests
     public void ApplyAttackPhase_NonFiniteTarget_AimsAtTheAttackerItself()
     {
         RemoteEntityState state = Spawned();
-        using EntityAttackPhase pkt = Phase(AttackPhase.Active, 1f, 0f);
+        using EntityAttackPhaseEvent pkt = Phase(AttackPhase.Active, 1f, 0f);
         pkt.TargetY = float.NaN;
 
         state.ApplyAttackPhase(pkt, tickRate: 30);
@@ -245,7 +245,7 @@ public sealed class RemoteEntityStateTests
     public void ApplyAttackPhase_ZeroTickRate_TreatsTheDurationAsOneTickPerSecond()
     {
         RemoteEntityState state = Spawned();
-        using EntityAttackPhase pkt = Phase(AttackPhase.Active, 1f, 0f);
+        using EntityAttackPhaseEvent pkt = Phase(AttackPhase.Active, 1f, 0f);
         pkt.PhaseDurationTicks = 3;
 
         state.ApplyAttackPhase(pkt, tickRate: 0);
@@ -258,7 +258,7 @@ public sealed class RemoteEntityStateTests
     {
         RemoteEntityState state = Spawned();
         int before = state.Motion.PathPoints;
-        using EntityDeltaBatch batch = Batch(rows: 2);
+        using EntityDeltaBatchEvent batch = Batch(rows: 2);
 
         state.ApplyDelta(batch, index: 1, snapshotTime: 12.5);
 
@@ -274,10 +274,10 @@ public sealed class RemoteEntityStateTests
     public void ApplyDelta_TwoBatches_InterpolateBetweenTheirServerTimes()
     {
         RemoteEntityState state = Spawned();
-        using EntityDeltaBatch first = Batch(rows: 1);
+        using EntityDeltaBatchEvent first = Batch(rows: 1);
         first.PositionsX = new float[] { 0f };
         first.PositionsY = new float[] { 0f };
-        using EntityDeltaBatch second = Batch(rows: 1);
+        using EntityDeltaBatchEvent second = Batch(rows: 1);
         second.PositionsX = new float[] { 10f };
         second.PositionsY = new float[] { 20f };
 
@@ -294,7 +294,7 @@ public sealed class RemoteEntityStateTests
     {
         RemoteEntityState state = Spawned();
         Vector2 facing = state.Motion.FacingDir;
-        using EntityDeltaBatch batch = Batch(rows: 1);
+        using EntityDeltaBatchEvent batch = Batch(rows: 1);
         batch.VelocitiesX = new float[] { 1.5f };
         batch.VelocitiesY = new float[] { 1.3f };
 
@@ -311,7 +311,7 @@ public sealed class RemoteEntityStateTests
         Vector2 position = state.Motion.Position;
         Vector2 velocity = state.Motion.Velocity;
         int before = state.Motion.PathPoints;
-        using EntityDeltaBatch batch = Batch(rows: 2);
+        using EntityDeltaBatchEvent batch = Batch(rows: 2);
         batch.PositionsY = new float[] { 1f };
         batch.VelocitiesX = new float[] { 1f };
         batch.CurrentHealths = ReadOnlyMemory<float>.Empty;
@@ -328,7 +328,7 @@ public sealed class RemoteEntityStateTests
     public void BuildAttackView_ReportsClampedProgressThroughThePhase()
     {
         RemoteEntityState state = Spawned();
-        using EntityAttackPhase pkt = Phase(AttackPhase.Active, 1f, 0f);
+        using EntityAttackPhaseEvent pkt = Phase(AttackPhase.Active, 1f, 0f);
         pkt.PhaseDurationTicks = 10;
         state.ApplyAttackPhase(pkt, tickRate: 10);
 
@@ -347,7 +347,7 @@ public sealed class RemoteEntityStateTests
 
     private static RemoteEntityState Spawned(float maxHealth = 100f, float health = 100f)
     {
-        using EntitySpawn spawn = new()
+        using EntityEnteredViewEvent spawn = new()
         {
             NetworkId = 7,
             Kind = EntityKind.Player,
@@ -360,7 +360,7 @@ public sealed class RemoteEntityStateTests
         return RemoteEntityState.FromSpawn(spawn, nameKey: null);
     }
 
-    private static EntityAttackPhase Phase(AttackPhase phase, float directionX, float directionY) => new()
+    private static EntityAttackPhaseEvent Phase(AttackPhase phase, float directionX, float directionY) => new()
     {
         Phase = phase,
         DirectionX = directionX,
@@ -370,7 +370,7 @@ public sealed class RemoteEntityStateTests
         PhaseDurationTicks = 6,
     };
 
-    private static EntityDeltaBatch Batch(int rows)
+    private static EntityDeltaBatchEvent Batch(int rows)
     {
         ulong[] networkIds = new ulong[rows];
         float[] positionsX = new float[rows];
@@ -388,7 +388,7 @@ public sealed class RemoteEntityStateTests
             currentHealths[i] = 80f + i;
         }
 
-        return new EntityDeltaBatch
+        return new EntityDeltaBatchEvent
         {
             NetworkIds = networkIds,
             PositionsX = positionsX,

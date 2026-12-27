@@ -74,7 +74,7 @@ internal sealed class SeasonSession(Func<TcpSession?> tcp, SyncedItemCatalog ite
     }
 
     /// <summary>Follows the server's season.</summary>
-    public void OnStatus(SeasonStatus packet)
+    public void OnStatus(SeasonChangedEvent packet)
     {
         lock (_gate)
         {
@@ -119,11 +119,11 @@ internal sealed class SeasonSession(Func<TcpSession?> tcp, SyncedItemCatalog ite
 
     private async Task SendExchangeAsync(int asked, ulong keeperNetworkId, ushort itemId, ushort quantity)
     {
-        using PacketScope<SeasonExchange> lease = PacketFactory<SeasonExchange>.Acquire();
+        using PacketScope<ExchangeSeasonTokens> lease = PacketFactory<ExchangeSeasonTokens>.Acquire();
         lease.Value.KeeperNetworkId = keeperNetworkId;
         lease.Value.ItemId = itemId;
         lease.Value.Quantity = quantity;
-        OpStatus status = await MutationRequests.SendAsync(_tcp(), lease.Value, MutationReplies.SeasonExchange).ConfigureAwait(false);
+        OpStatus status = await MutationRequests.SendAsync(_tcp(), lease.Value, MutationReplies.ExchangeSeasonTokens).ConfigureAwait(false);
         string key = status switch
         {
             OpStatus.Ok => "season.shop.done",
@@ -143,5 +143,5 @@ internal sealed class SeasonSession(Func<TcpSession?> tcp, SyncedItemCatalog ite
     }
 
     /// <inheritdoc/>
-    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<SeasonStatus>(this.OnStatus));
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<SeasonChangedEvent>(this.OnStatus));
 }

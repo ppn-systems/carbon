@@ -53,7 +53,7 @@ internal sealed class StrikeWarning(
             (ground.Generator.Landmarks?.IsNearAny(
                 (int)MathF.Floor(position.X / tileSize),
                 (int)MathF.Floor(position.Y / tileSize),
-                (int)MathF.Ceiling(LightningWarning.RadiusTiles)) ?? false))
+                (int)MathF.Ceiling(LightningWarningEvent.RadiusTiles)) ?? false))
         {
             return false;
         }

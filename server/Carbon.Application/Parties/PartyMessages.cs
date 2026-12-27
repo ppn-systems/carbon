@@ -11,7 +11,7 @@ namespace Carbon.Application.Parties;
 internal sealed class PartyMessages(IPartyOutboundSink sink, ISystemNoticeService notices)
 {
     /// <summary>Tells a player they are in no party.</summary>
-    public void ClearStatus(ulong connectionId) => sink.SendPartyStatus(connectionId, new PartyStatusView([], [], 0, 0));
+    public void ClearStatus(ulong connectionId) => sink.SendPartyChangedEvent(connectionId, new PartyStatusView([], [], 0, 0));
 
     /// <summary>Sends every online member the roster as they see it.</summary>
     public void Publish(Party party)
@@ -31,7 +31,7 @@ internal sealed class PartyMessages(IPartyOutboundSink sink, ISystemNoticeServic
         {
             if (party.Seats[i].IsOnline)
             {
-                sink.SendPartyStatus(party.Seats[i].ConnectionId, new PartyStatusView(names, online, leader, (byte)i));
+                sink.SendPartyChangedEvent(party.Seats[i].ConnectionId, new PartyStatusView(names, online, leader, (byte)i));
             }
         }
     }

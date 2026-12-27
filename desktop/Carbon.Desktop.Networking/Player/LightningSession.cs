@@ -48,10 +48,10 @@ internal sealed class LightningSession(TimeProvider time, ServerClock clock) : S
     /// <param name="packet">The server's push.</param>
     /// <param name="serverSeconds">Latest server time the client knows, in seconds.</param>
     /// <param name="tickRate">Server ticks per second.</param>
-    public void OnWarning(LightningWarning packet, double serverSeconds, int tickRate)
+    public void OnWarning(LightningWarningEvent packet, double serverSeconds, int tickRate)
     {
         ArgumentNullException.ThrowIfNull(packet);
-        double remaining = tickRate > 0 ? (packet.StrikeTick / (double)tickRate) - serverSeconds : LightningWarning.WarningSeconds;
+        double remaining = tickRate > 0 ? (packet.StrikeTick / (double)tickRate) - serverSeconds : LightningWarningEvent.WarningSeconds;
         lock (_gate)
         {
             _strikes[_next] = new Strike
@@ -59,7 +59,7 @@ internal sealed class LightningSession(TimeProvider time, ServerClock clock) : S
                 Active = true,
                 Position = new Vector2(packet.X, packet.Y),
                 Received = _time.GetTimestamp(),
-                Seconds = (float)Math.Clamp(remaining, 0.0, LightningWarning.WarningSeconds),
+                Seconds = (float)Math.Clamp(remaining, 0.0, LightningWarningEvent.WarningSeconds),
             };
             _next = (_next + 1) % Capacity;
         }
@@ -128,5 +128,5 @@ internal sealed class LightningSession(TimeProvider time, ServerClock clock) : S
 
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) =>
-        subscriptions.Add(tcp.On<LightningWarning>(packet => this.OnWarning(packet, _clock.Time, _clock.TickRate)));
+        subscriptions.Add(tcp.On<LightningWarningEvent>(packet => this.OnWarning(packet, _clock.Time, _clock.TickRate)));
 }

@@ -42,7 +42,7 @@ internal sealed class PetStable : IWorldPetService, IWorldCommandHandler
     }
 
     /// <summary>Summons, dismisses, feeds or releases a pet; takes the world lock. Used by the tick and tests.</summary>
-    /// <returns><see cref="OpStatus.Ok"/> once a <c>PetStatus</c> is queued; <see cref="OpStatus.Forbidden"/> when not in the world.</returns>
+    /// <returns><see cref="OpStatus.Ok"/> once a <c>PetsChangedEvent</c> is queued; <see cref="OpStatus.Forbidden"/> when not in the world.</returns>
     public OpStatus TryCommand(ulong connectionId, PetAction action, byte slot, byte bagSlot)
     {
         lock (_gate)

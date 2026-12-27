@@ -4,7 +4,7 @@ using Carbon.Contracts.Adventures.WorldBosses;
 
 namespace Carbon.Abstractions.World.Snapshots;
 
-/// <summary>The fields of a <c>WorldBossStatus</c> packet.</summary>
+/// <summary>The fields of a <c>WorldBossChangedEvent</c> packet.</summary>
 public readonly record struct WorldBossStatusSnapshot(
     WorldBossPhase Phase,
     ushort Species,

@@ -56,7 +56,7 @@ internal sealed class NameCrowdPreview(PreviewSeed seed, bool walk) : SamplePrev
         for (int i = 0; i < s_crowd.Length; i++)
         {
             Member who = s_crowd[i];
-            using EntitySpawn spawn = new()
+            using EntityEnteredViewEvent spawn = new()
             {
                 NetworkId = IdBase + (ulong)i,
                 Kind = who.Kind,
@@ -72,14 +72,14 @@ internal sealed class NameCrowdPreview(PreviewSeed seed, bool walk) : SamplePrev
                 BodyType = who.Name == Tagged ? (byte)1 : (byte)0,
                 MonsterRank = (byte)who.Rank,
             };
-            entities.OnEntitySpawn(spawn);
+            entities.OnEntityEnteredViewEvent(spawn);
         }
 
         if (!_named)
         {
-            using GuildTagSync tags = new() { Names = [Tagged], Tags = ["ASH"] };
-            client.Feature<SocialSession>().OnGuildTagSync(tags);
-            using PlayerTitleSync titles = new() { Names = [Tagged], TitleIds = ["treasure_seeker"] };
+            using GuildTagsChangedEvent tags = new() { Names = [Tagged], Tags = ["ASH"] };
+            client.Feature<SocialSession>().OnGuildTagsChangedEvent(tags);
+            using PlayerTitlesChangedEvent titles = new() { Names = [Tagged], TitleIds = ["treasure_seeker"] };
             client.Feature<AchievementSession>().OnTitles(titles);
             _named = true;
         }

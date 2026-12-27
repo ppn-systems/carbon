@@ -40,25 +40,25 @@ public sealed class RefusalNoticesTests
         ItemOpCode.SplitInventorySlot,
         ItemOpCode.SortInventory,
         ItemOpCode.DropInventoryItem,
-        EntityOpCode.PickupLoot,
-        ItemOpCode.ChestOpen,
-        ItemOpCode.ChestTransfer,
-        ItemOpCode.TraderOpen,
-        ItemOpCode.PlayerTradeRequest,
-        ItemOpCode.PlayerTradeRespond,
-        ItemOpCode.PlayerTradeOffer,
+        EntityOpCode.PickUpLoot,
+        ItemOpCode.OpenChest,
+        ItemOpCode.TransferChestItem,
+        ItemOpCode.OpenTrader,
+        ItemOpCode.RequestPlayerTrade,
+        ItemOpCode.AnswerPlayerTrade,
+        ItemOpCode.SetPlayerTradeOffer,
         ItemOpCode.PlayerTradeCommand,
-        ItemOpCode.QuickStack,
-        ItemOpCode.FurnaceOpen,
-        ItemOpCode.FurnaceTransfer,
-        MapOpCode.StructurePlace,
-        MapOpCode.StructurePlaceBatch,
-        MapOpCode.RoofToggle,
-        MapOpCode.StructureDemolish,
-        MapOpCode.DoorToggle,
-        MapOpCode.StructureRepair,
-        MapOpCode.StructureUninstall,
-        MapOpCode.PortalInteract,
+        ItemOpCode.QuickStackItems,
+        ItemOpCode.OpenFurnace,
+        ItemOpCode.TransferFurnaceItem,
+        MapOpCode.PlaceStructure,
+        MapOpCode.PlaceStructureBatch,
+        MapOpCode.SetNoRoofZone,
+        MapOpCode.DemolishStructure,
+        MapOpCode.ToggleDoor,
+        MapOpCode.RepairStructure,
+        MapOpCode.UninstallStructure,
+        MapOpCode.UsePortal,
         ItemOpCode.DestroyInventoryItem);
 
     [Theory]
@@ -68,7 +68,7 @@ public sealed class RefusalNoticesTests
     {
         RefusalNotices notices = this.Notices();
         void Fishing() => notices.OnFishing("fishing.bag_full");
-        void Pickup() => this.Refuse(notices, EntityOpCode.PickupLoot, OpStatus.InventoryFull);
+        void Pickup() => this.Refuse(notices, EntityOpCode.PickUpLoot, OpStatus.InventoryFull);
 
         (fishingFirst ? (System.Action)Fishing : Pickup)();
         _now += 100;
@@ -90,9 +90,9 @@ public sealed class RefusalNoticesTests
     }
 
     [Theory]
-    [InlineData(ProtocolReason.RATE_LIMITED, MapOpCode.BuildPermissionUpdate)]
+    [InlineData(ProtocolReason.RATE_LIMITED, MapOpCode.SetBuildAccess)]
     [InlineData(ProtocolReason.RATE_LIMITED, ItemOpCode.UpgradeInventoryItem)]
-    [InlineData(ProtocolReason.RATE_LIMITED, EntityOpCode.MoveInput)]
+    [InlineData(ProtocolReason.RATE_LIMITED, EntityOpCode.MoveCharacter)]
     [InlineData(ProtocolReason.FORBIDDEN, SocialOpCode.PartyCommand)]
     public void OnDirective_ForAWaitedRequestInputOrAnotherReason_SaysNothing(ProtocolReason reason, ushort opCode)
     {
@@ -138,7 +138,7 @@ public sealed class RefusalNoticesTests
     [InlineData(OpStatus.NotFound, "refusal.portal.not_found")]
     public void OnResult_ARefusedRecall_SaysWhy(OpStatus status, string key)
     {
-        this.Refuse(this.Notices(), MapOpCode.PortalInteract, status);
+        this.Refuse(this.Notices(), MapOpCode.UsePortal, status);
 
         _shown.Should().Equal(HudNotice.Warning(GameText.Get(key)));
     }
@@ -148,12 +148,12 @@ public sealed class RefusalNoticesTests
     {
         RefusalNotices notices = this.Notices();
 
-        this.Refuse(notices, MapOpCode.DoorToggle, OpStatus.OutOfRange);
-        this.Refuse(notices, MapOpCode.DoorToggle, OpStatus.OutOfRange);
+        this.Refuse(notices, MapOpCode.ToggleDoor, OpStatus.OutOfRange);
+        this.Refuse(notices, MapOpCode.ToggleDoor, OpStatus.OutOfRange);
         _shown.Should().Equal(HudNotice.Warning(GameText.Get("refusal.out_of_range")));
 
         _now += RefusalNotices.RepeatMilliseconds;
-        this.Refuse(notices, MapOpCode.DoorToggle, OpStatus.OutOfRange);
+        this.Refuse(notices, MapOpCode.ToggleDoor, OpStatus.OutOfRange);
         _shown.Should().HaveCount(2);
     }
 

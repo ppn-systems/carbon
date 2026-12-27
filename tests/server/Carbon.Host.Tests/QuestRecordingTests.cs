@@ -183,7 +183,7 @@ public sealed class QuestRecordingTests
         f.Step(1);
         foreach ((ulong connection, CharacterQuest quest) in f.Sink.QuestStatuses.Skip(seen))
         {
-            _ = record.Append(CultureInfo.InvariantCulture, $"rift SendQuestStatus {(connection == party[0].Connection ? "An" : "Binh")} ").Append(Fields(quest)).Append('\n');
+            _ = record.Append(CultureInfo.InvariantCulture, $"rift SendQuestChangedEvent {(connection == party[0].Connection ? "An" : "Binh")} ").Append(Fields(quest)).Append('\n');
         }
     }
 
@@ -198,7 +198,7 @@ public sealed class QuestRecordingTests
     private sealed class Recorder
     {
         private static readonly string[] s_kept =
-            ["SendQuestStatus ", "SendSystemNotice ", "SendInventorySlotChanged ", "SendWalletSync ", "SendCodexProgress ", "SendActionRefused "];
+            ["SendQuestChangedEvent ", "SendSystemNoticeEvent ", "SendInventorySlotChangedEvent ", "SendWalletChangedEvent ", "SendCodexProgress ", "SendActionRefused "];
 
         private readonly StringBuilder _record;
         private QuestWorldFixture _fixture = null!;
@@ -242,11 +242,11 @@ public sealed class QuestRecordingTests
             foreach (string line in text[_read..].Split('\n'))
             {
                 // The stats and the codex snapshot carry far more than a quest moves: that they were sent is enough.
-                string? kept = line.StartsWith("SendPlayerStatsSync ", StringComparison.Ordinal) ? "SendPlayerStatsSync"
+                string? kept = line.StartsWith("SendPlayerStatsChangedEvent ", StringComparison.Ordinal) ? "SendPlayerStatsChangedEvent"
                     : line.StartsWith("SendCodexStatus ", StringComparison.Ordinal) ? "SendCodexStatus"
                     : Array.Exists(s_kept, k => line.StartsWith(k, StringComparison.Ordinal)) ? line
                     : null;
-                if (kept is not null && !(kept == last && kept == "SendPlayerStatsSync"))
+                if (kept is not null && !(kept == last && kept == "SendPlayerStatsChangedEvent"))
                 {
                     _ = _record.Append(kept).Append('\n');
                     last = kept;

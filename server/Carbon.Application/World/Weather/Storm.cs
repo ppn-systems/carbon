@@ -75,7 +75,7 @@ internal sealed class Storm(
             bool due = state.NextStrikeTick != 0UL;
             float seconds = rules!.StrikeIntervalSeconds(random.NextFloat());
             state.NextStrikeTick = clock.CurrentTick + (ulong)SimulationTicks.RoundedUp(seconds, tickRate);
-            ulong strikeTick = clock.CurrentTick + (ulong)SimulationTicks.RoundedUp(LightningWarning.WarningSeconds, tickRate);
+            ulong strikeTick = clock.CurrentTick + (ulong)SimulationTicks.RoundedUp(LightningWarningEvent.WarningSeconds, tickRate);
             if (due && warning.TryWarnNearLocked(state, strikeTick, ref random, out Vector2 position))
             {
                 _pending.Add(new PendingStrike(position, strikeTick));

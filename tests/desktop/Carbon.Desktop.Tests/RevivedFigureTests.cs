@@ -24,7 +24,7 @@ public sealed class RevivedFigureTests
         MultiplayerSession session = new(new ServerOptions(), new PathOptions());
         session.ReplicatedWorld.Simulation = new WorldSimulation(tickRate: 30);
         RemoteEntitySession remotes = session.Feature<RemoteEntitySession>();
-        using EntitySpawn spawn = new()
+        using EntityEnteredViewEvent spawn = new()
         {
             NetworkId = Other,
             Kind = EntityKind.Player,
@@ -33,23 +33,23 @@ public sealed class RevivedFigureTests
             CurrentHealth = 30f,
             MaxHealth = 30f,
         };
-        remotes.OnEntitySpawn(spawn);
-        using EntityDeltaBatch before = Delta(tick: 60UL, health: 30f);
-        remotes.OnEntityDeltaBatch(before);
-        using CombatHit kill = new() { AttackerNetworkId = 5UL, DefenderNetworkId = Other, Damage = 30f, IsKilled = true };
-        session.Feature<CombatHitSession>().OnCombatHit(kill);
+        remotes.OnEntityEnteredViewEvent(spawn);
+        using EntityDeltaBatchEvent before = Delta(tick: 60UL, health: 30f);
+        remotes.OnEntityDeltaBatchEvent(before);
+        using CombatHitEvent kill = new() { AttackerNetworkId = 5UL, DefenderNetworkId = Other, Damage = 30f, IsKilled = true };
+        session.Feature<CombatHitSession>().OnCombatHitEvent(kill);
 
-        using EntityDeltaBatch late = Delta(tick: 59UL, health: 12f);
-        remotes.OnEntityDeltaBatch(late);
+        using EntityDeltaBatchEvent late = Delta(tick: 59UL, health: 12f);
+        remotes.OnEntityDeltaBatchEvent(late);
         session.RemoteEntities.Should().ContainSingle().Which.CurrentHealth.Should().Be(0f, "the health is older than the death");
 
-        using EntityDeltaBatch revived = Delta(tick: 64UL, health: 15f);
-        remotes.OnEntityDeltaBatch(revived);
+        using EntityDeltaBatchEvent revived = Delta(tick: 64UL, health: 15f);
+        remotes.OnEntityDeltaBatchEvent(revived);
         session.RemoteEntities.Should().ContainSingle().Which.CurrentHealth.Should().Be(15f);
         await session.DisposeAsync().ConfigureAwait(true);
     }
 
-    private static EntityDeltaBatch Delta(ulong tick, float health) => new()
+    private static EntityDeltaBatchEvent Delta(ulong tick, float health) => new()
     {
         ServerTick = tick,
         NetworkIds = new[] { Other },

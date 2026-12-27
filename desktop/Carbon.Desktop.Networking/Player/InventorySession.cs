@@ -33,7 +33,7 @@ internal sealed class InventorySession(
     private readonly LocalAvatar _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
     private readonly SessionFeedback _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
 
-    public void OnSlotChanged(InventorySlotChanged pkt)
+    public void OnSlotChanged(InventorySlotChangedEvent pkt)
     {
         ItemSlot next = new WireItem(
             pkt.Durability, pkt.UpgradeLevel, pkt.EnchantLines, pkt.EnchantCount, pkt.Sockets, pkt.FreshnessSeconds)
@@ -49,7 +49,7 @@ internal sealed class InventorySession(
     }
 
     // ADR-035: an item about to break, or broken and destroyed. The slot itself arrives in OnSlotChanged.
-    public void OnDurabilityAlert(ItemDurabilityAlert pkt)
+    public void OnDurabilityAlert(ItemDurabilityAlertEvent pkt)
     {
         lock (_bag.Gate)
         {
@@ -69,7 +69,7 @@ internal sealed class InventorySession(
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
     {
-        subscriptions.Add(tcp.On<InventorySlotChanged>(this.OnSlotChanged));
-        subscriptions.Add(tcp.On<ItemDurabilityAlert>(this.OnDurabilityAlert));
+        subscriptions.Add(tcp.On<InventorySlotChangedEvent>(this.OnSlotChanged));
+        subscriptions.Add(tcp.On<ItemDurabilityAlertEvent>(this.OnDurabilityAlert));
     }
 }

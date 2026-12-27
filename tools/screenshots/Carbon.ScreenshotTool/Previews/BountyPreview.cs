@@ -73,7 +73,7 @@ internal sealed class BountyPreview(PreviewSeed seed) : UiPreview
             states[2] = (byte)BountySlotState.Accepted;
         }
 
-        using BountyStatusSync status = new()
+        using BountyBoardReply status = new()
         {
             DayNumber = 12,
             SlotIndices = [0, 1, 2, 3, 4, 5, 6, 7],

@@ -11,4 +11,4 @@ namespace Carbon.Desktop.Networking.Configuration;
 /// </summary>
 /// <param name="manifestVersion">The manifest version the requested documents belong to.</param>
 /// <param name="names">The documents to download.</param>
-internal delegate IAsyncEnumerable<ConfigDocument>? ConfigDocumentStreamFactory(uint manifestVersion, string[] names);
+internal delegate IAsyncEnumerable<FetchConfigDocumentsReply>? ConfigDocumentStreamFactory(uint manifestVersion, string[] names);

@@ -43,7 +43,7 @@ internal sealed class MapNews : SessionFeature
         _blows = new HeroBlowNotices(bag, items, feedback);
     }
 
-    public void OnMapPropChanged(MapPropChanged pkt)
+    public void OnMapPropChangedEvent(MapPropChangedEvent pkt)
     {
         // Copy out of the (possibly pooled) packet; the mutation runs later on the main thread (audit TS-2).
         int tileX = pkt.TileX;
@@ -83,7 +83,7 @@ internal sealed class MapNews : SessionFeature
         }
     }
 
-    public void OnMapStructureChanged(MapStructureChanged pkt)
+    public void OnMapStructureChangedEvent(MapStructureChangedEvent pkt)
     {
         // Copy out of the (possibly pooled) packet; the mutation runs later on the main thread (audit TS-2).
         int tileX = pkt.TileX;
@@ -94,6 +94,9 @@ internal sealed class MapNews : SessionFeature
         bool noRoof = pkt.NoRoof;
         _world.Post(WorldInboxEvent.ForStructureChanged(tileX, tileY, structureType, doorState, isDamaged, noRoof));
     }
+
+    /// <summary>Asks again for the chunk of a tile whose push names no change the client can see.</summary>
+    public void RefetchTile(int tileX, int tileY) => _fetch.MarkStructureChanged(tileX, tileY);
 
     public void ApplyMapStructureChanged(in WorldInboxEvent news)
     {
@@ -125,7 +128,7 @@ internal sealed class MapNews : SessionFeature
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
     {
-        subscriptions.Add(tcp.On<MapPropChanged>(this.OnMapPropChanged));
-        subscriptions.Add(tcp.On<MapStructureChanged>(this.OnMapStructureChanged));
+        subscriptions.Add(tcp.On<MapPropChangedEvent>(this.OnMapPropChangedEvent));
+        subscriptions.Add(tcp.On<MapStructureChangedEvent>(this.OnMapStructureChangedEvent));
     }
 }
