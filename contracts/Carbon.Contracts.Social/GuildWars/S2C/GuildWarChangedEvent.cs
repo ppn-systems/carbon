@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Social.GuildWars.C2S;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Serialization;
 using Nalix.Codec.DataFrames;
@@ -9,7 +8,7 @@ namespace Carbon.Contracts.Social.GuildWars.S2C;
 
 /// <summary>
 /// The receiver's view of its guild war (ADR-097 D8): sent on every change and once a second while it runs, and as
-/// the answer to a refused <see cref="GuildWarCommand"/> (phase <see cref="GuildWarPhase.None"/>).
+/// the answer to a refused guild war request (phase <see cref="GuildWarPhase.None"/>).
 /// </summary>
 [Packet]
 [GenerateFormatter]

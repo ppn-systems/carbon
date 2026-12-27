@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Social.Friends;
 using Carbon.Contracts.Social.Guilds;
 
 namespace Carbon.Desktop.Abstractions.Social;
@@ -23,20 +22,11 @@ public interface ISocialSession
     /// <summary>Gets the title id a player shows (ADR-108), or empty.</summary>
     string GetPlayerTitle(string playerName) => string.Empty;
 
-    /// <summary>Sends a friend command.</summary>
-    /// <param name="action">Request or remove.</param>
-    /// <param name="targetName">The other player's name.</param>
-    /// <returns><see langword="true"/> when the request was sent.</returns>
-    bool TryFriend(FriendAction action, string targetName);
+    /// <summary>Gets what is asked about friends.</summary>
+    IFriendRequests FriendRequests { get; }
 
-    /// <summary>Sends a guild command.</summary>
-    /// <param name="action">What to do.</param>
-    /// <param name="targetName">The member, invitee, or applicant (when the action has one).</param>
-    /// <param name="guildName">The new guild's name (create).</param>
-    /// <param name="guildTag">The new guild's tag (create) or target guild tag (apply / cancel).</param>
-    /// <param name="notice">Guild notice / MOTD text (<see cref="GuildAction.SetNotice"/>).</param>
-    /// <returns><see langword="true"/> when the request was sent.</returns>
-    bool TryGuild(GuildAction action, string targetName, string guildName = "", string guildTag = "", string notice = "");
+    /// <summary>Gets what is asked about a guild.</summary>
+    IGuildRequests GuildRequests { get; }
 
     /// <summary>Requests one page of the ranked guild directory and leaderboard (ADR-066).</summary>
     /// <param name="searchQuery">Optional guild name or tag search query.</param>

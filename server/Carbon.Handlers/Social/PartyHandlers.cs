@@ -4,7 +4,6 @@ using System;
 using Carbon.Abstractions.Session;
 using Carbon.Abstractions.Social;
 using Carbon.Contracts.Social;
-using Carbon.Contracts.Social.Parties;
 using Carbon.Contracts.Social.Parties.C2S;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
@@ -15,32 +14,79 @@ namespace Carbon.Handlers.Social;
 [PacketHandler("Carbon.Social.Parties")]
 public sealed class PartyHandlers
 {
+    /// <summary>The verbs about a party share one budget (ADR-191 D8).</summary>
+    private const string Budget = "social.parties";
+
     private readonly IPartyService _parties;
     private readonly ISessionTransportRegistry _transports;
 
     /// <summary>Initializes a new instance of the <see cref="PartyHandlers"/> class.</summary>
+    /// <param name="parties">Parties.</param>
+    /// <param name="transports">Resolves the logical connection of a packet.</param>
     public PartyHandlers(IPartyService parties, ISessionTransportRegistry transports)
     {
         _parties = parties ?? throw new ArgumentNullException(nameof(parties));
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x7080</c>. Invites, leaves, removes, promotes or disbands.</summary>
+    /// <summary>Opcode <c>0x7084</c>. Invites a player.</summary>
     /// <param name="context">The packet context.</param>
-    [PacketOpcode(SocialOpCode.PartyCommand)]
+    [PacketOpcode(SocialOpCode.InviteToParty)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5)]
-    public void HandlePartyCommand(IPacketContext<PartyCommand> context)
+    [PacketRateLimit(10, 5, PolicyId = Budget)]
+    public void HandleInviteToParty(IPacketContext<InviteToParty> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        PartyAction action = context.Packet.Action;
-        if (action is < PartyAction.Invite or > PartyAction.Disband)
-        {
-            return;
-        }
+        _parties.Invite(_transports.ResolveLogicalConnectionId(context.Connection), context.Packet.TargetName);
+    }
 
-        _parties.Command(_transports.ResolveLogicalConnectionId(context.Connection), action, context.Packet.TargetName);
+    /// <summary>Opcode <c>0x7086</c>. Leaves the party.</summary>
+    /// <param name="context">The packet context.</param>
+    [PacketOpcode(SocialOpCode.LeaveParty)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5, PolicyId = Budget)]
+    public void HandleLeaveParty(IPacketContext<LeaveParty> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        _parties.Leave(_transports.ResolveLogicalConnectionId(context.Connection));
+    }
+
+    /// <summary>Opcode <c>0x7088</c>. Removes a member.</summary>
+    /// <param name="context">The packet context.</param>
+    [PacketOpcode(SocialOpCode.KickPartyMember)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5, PolicyId = Budget)]
+    public void HandleKickPartyMember(IPacketContext<KickPartyMember> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        _parties.Kick(_transports.ResolveLogicalConnectionId(context.Connection), context.Packet.TargetName);
+    }
+
+    /// <summary>Opcode <c>0x708A</c>. Hands over the lead.</summary>
+    /// <param name="context">The packet context.</param>
+    [PacketOpcode(SocialOpCode.PromotePartyMember)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5, PolicyId = Budget)]
+    public void HandlePromotePartyMember(IPacketContext<PromotePartyMember> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        _parties.Promote(_transports.ResolveLogicalConnectionId(context.Connection), context.Packet.TargetName);
+    }
+
+    /// <summary>Opcode <c>0x708C</c>. Ends the party.</summary>
+    /// <param name="context">The packet context.</param>
+    [PacketOpcode(SocialOpCode.DisbandParty)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5, PolicyId = Budget)]
+    public void HandleDisbandParty(IPacketContext<DisbandParty> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        _parties.Disband(_transports.ResolveLogicalConnectionId(context.Connection));
     }
 
     /// <summary>Opcode <c>0x7082</c>. Pings a tile for the sender's party; the service checks it.</summary>

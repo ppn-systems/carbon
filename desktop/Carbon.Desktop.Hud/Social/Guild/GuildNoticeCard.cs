@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Contracts.Social.Guilds;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Hud.Social.Tabs;
@@ -24,7 +23,7 @@ internal sealed class GuildNoticeCard
     /// <summary>Sends the edited notice; the editor stays open when it could not be sent.</summary>
     public void Save(ISocialSession social, SocialModalState state)
     {
-        if (social.TryGuild(GuildAction.SetNotice, string.Empty, notice: state.NoticeInput.Text))
+        if (social.GuildRequests.TrySetNotice(state.NoticeInput.Text))
         {
             state.IsEditingNotice = false;
             state.BlurAllInputs();

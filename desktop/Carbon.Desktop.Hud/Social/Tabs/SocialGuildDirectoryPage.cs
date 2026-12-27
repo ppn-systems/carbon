@@ -109,11 +109,11 @@ internal sealed class SocialGuildDirectoryPage : ISocialPage
 
         if (frame.Snapshot.HasAppliedTo(chosen.Tag))
         {
-            _ = frame.Social.TryGuild(GuildAction.CancelApplication, string.Empty, guildTag: chosen.Tag);
+            _ = frame.Social.GuildRequests.TryCancelApplication(chosen.Tag);
         }
         else if (chosen.MemberCount < chosen.MaxMembers)
         {
-            _ = frame.Social.TryGuild(GuildAction.Apply, string.Empty, guildTag: chosen.Tag);
+            _ = frame.Social.GuildRequests.TryApply(chosen.Tag);
         }
 
         return true;

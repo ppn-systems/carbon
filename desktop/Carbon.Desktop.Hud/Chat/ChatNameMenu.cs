@@ -3,8 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Contracts.Social.Friends;
-using Carbon.Contracts.Social.Parties;
 
 namespace Carbon.Desktop.Hud.Chat;
 
@@ -24,8 +22,8 @@ internal sealed class ChatNameMenu(Func<bool> canInviteToGuild)
         }
     });
 
-    private static readonly ChatMenuEntry s_friend = new("social.menu.add_friend", false, static p => p.Actions.Friend(FriendAction.Request, p.Name));
-    private static readonly ChatMenuEntry s_party = new("party.icon", false, static p => p.Actions.Party(PartyAction.Invite, p.Name));
+    private static readonly ChatMenuEntry s_friend = new("social.menu.add_friend", false, static p => p.Actions.RequestFriend(p.Name));
+    private static readonly ChatMenuEntry s_party = new("party.icon", false, static p => p.Actions.InviteToParty(p.Name));
     private static readonly ChatMenuEntry s_guild = new("social.menu.invite", false, static p => p.Actions.InviteToGuild(p.Name));
     private static readonly ChatMenuEntry s_report = new("chat.menu.report", true, static p => p.State.BeginReport(p.Name));
 

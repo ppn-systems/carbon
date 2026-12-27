@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Combat.War;
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;

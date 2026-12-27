@@ -19,12 +19,6 @@ internal sealed class VaultRequests(
 {
     public async ValueTask HandleAsync(ulong connectionId, GuildVaultRequest request)
     {
-        if (request.Action > GuildVaultAction.Donate)
-        {
-            messages.Refuse(connectionId, request.Action, GuildVaultResult.Invalid);
-            return;
-        }
-
         if (!seats.TryGet(connectionId, out GuildSeat member))
         {
             messages.Refuse(connectionId, request.Action, GuildVaultResult.NotInGuild);

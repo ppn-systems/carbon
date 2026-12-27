@@ -18,7 +18,10 @@ internal static class CommunityHandlerBindings
         SessionTransportRegistry transports) =>
         builder
             .MapHandlers(() => new ChatHandlers(community.Chat.Lines, community.Chat.Blocks, community.Chat.Offers, transports))
-            .MapHandlers(() => new SocialHandlers(community.Social, transports, ports.GuildWars))
+            .MapHandlers(() => new FriendHandlers(community.Social, transports))
+            .MapHandlers(() => new GuildHandlers(community.Social, transports))
+            .MapHandlers(() => new GuildVaultHandlers(community.Social, transports))
+            .MapHandlers(() => new GuildWarHandlers(transports, ports.GuildWars))
             .MapHandlers(() => new AchievementHandlers(community.Achievements, transports))
             .MapHandlers(() => new MailHandlers(community.Mail, transports))
             .MapHandlers(() => new PartyHandlers(community.Party, transports))

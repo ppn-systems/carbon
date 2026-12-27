@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Combat.War;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Numerics;
@@ -116,7 +117,14 @@ internal sealed class GuildWarInteraction(IWorldSession session, HudOverlayRende
             return;
         }
 
-        _ = _session.GuildWars.TrySend(action, string.Empty);
+        _ = action switch
+        {
+            GuildWarAction.Accept => _session.GuildWars.TryAccept(),
+            GuildWarAction.Decline => _session.GuildWars.TryDecline(),
+            GuildWarAction.SignUp => _session.GuildWars.TrySignUp(),
+            GuildWarAction.Leave => _session.GuildWars.TryLeave(),
+            GuildWarAction.Challenge or GuildWarAction.None or _ => false,
+        };
     }
 
     // An answered or lapsed challenge and a joined or closed sign-up take the chat's buttons with them, whoever acted.
@@ -137,7 +145,7 @@ internal sealed class GuildWarInteraction(IWorldSession session, HudOverlayRende
     /// <param name="tag">Guild tag.</param>
     public void Challenge(string tag)
     {
-        if (_session.GuildWars.TrySend(GuildWarAction.Challenge, tag))
+        if (_session.GuildWars.TryChallenge(tag))
         {
             _hud.Toasts.Push(GameText.Format("guild_war.challenge_sent", new TextArg("tag", tag)));
         }
@@ -172,16 +180,16 @@ internal sealed class GuildWarInteraction(IWorldSession session, HudOverlayRende
         GuildWarView? war = _hud.State.GuildWar;
         if (war is null && mode.StartsWith("challenge:", StringComparison.Ordinal) && _phaseFrame == 0)
         {
-            _ = _session.GuildWars.TrySend(GuildWarAction.Challenge, mode["challenge:".Length..]);
+            _ = _session.GuildWars.TryChallenge(mode["challenge:".Length..]);
         }
         else if (mode == "accept" && war is { Phase: GuildWarPhase.Challenged, Incoming: true })
         {
-            _ = _session.GuildWars.TrySend(GuildWarAction.Accept, string.Empty);
+            _ = _session.GuildWars.TryAccept();
         }
 
         if (war is { Phase: GuildWarPhase.SignUp, SignedUp: false })
         {
-            _ = _session.GuildWars.TrySend(GuildWarAction.SignUp, string.Empty);
+            _ = _session.GuildWars.TrySignUp();
         }
     }
 }

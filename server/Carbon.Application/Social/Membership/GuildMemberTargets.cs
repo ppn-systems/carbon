@@ -11,7 +11,7 @@ namespace Carbon.Application.Social.Membership;
 internal sealed class GuildMemberTargets(SocialState state, GuildActorGate actors)
 {
     /// <summary>Cleans the name a command carries; the sender is told when nobody can be called that.</summary>
-    public bool TryCleanName(ulong connectionId, string? targetName, out string name)
+    public bool TryCleanName(ulong connectionId, string targetName, out string name)
     {
         if (ChatTextSanitizer.TryCleanName(targetName, ChatLimits.MaxNameLength, out name))
         {

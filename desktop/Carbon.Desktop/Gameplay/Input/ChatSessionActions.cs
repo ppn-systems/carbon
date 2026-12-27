@@ -1,8 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Social.Friends;
-using Carbon.Contracts.Social.Guilds;
-using Carbon.Contracts.Social.Parties;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Gameplay.Duels;
 using Carbon.Desktop.Gameplay.GuildWars;
@@ -25,11 +22,19 @@ internal sealed class ChatSessionActions(
 {
     private bool IsAlone => hudState.IsSingleplayer;
 
-    public void Friend(FriendAction action, string name)
+    public void RequestFriend(string name)
     {
         if (!this.IsAlone)
         {
-            _ = session.Social.TryFriend(action, name);
+            _ = session.Social.FriendRequests.TryRequest(name);
+        }
+    }
+
+    public void RemoveFriend(string name)
+    {
+        if (!this.IsAlone)
+        {
+            _ = session.Social.FriendRequests.TryRemove(name);
         }
     }
 
@@ -37,7 +42,7 @@ internal sealed class ChatSessionActions(
     {
         if (!this.IsAlone)
         {
-            _ = session.Social.TryGuild(GuildAction.Create, string.Empty, name, tag);
+            _ = session.Social.GuildRequests.TryFound(name, tag);
         }
     }
 
@@ -45,7 +50,7 @@ internal sealed class ChatSessionActions(
     {
         if (!this.IsAlone)
         {
-            _ = session.Social.TryGuild(GuildAction.Invite, name);
+            _ = session.Social.GuildRequests.TryInvite(name);
         }
     }
 
@@ -53,7 +58,7 @@ internal sealed class ChatSessionActions(
     {
         if (!this.IsAlone)
         {
-            _ = session.Social.TryGuild(GuildAction.Leave, string.Empty);
+            _ = session.Social.GuildRequests.TryLeave();
         }
     }
 
@@ -73,11 +78,43 @@ internal sealed class ChatSessionActions(
         }
     }
 
-    public void Party(PartyAction action, string name)
+    public void InviteToParty(string name)
     {
         if (!this.IsAlone)
         {
-            party?.Send(action, name);
+            party?.Invite(name);
+        }
+    }
+
+    public void KickFromParty(string name)
+    {
+        if (!this.IsAlone)
+        {
+            party?.Kick(name);
+        }
+    }
+
+    public void PromoteInParty(string name)
+    {
+        if (!this.IsAlone)
+        {
+            party?.Promote(name);
+        }
+    }
+
+    public void LeaveParty()
+    {
+        if (!this.IsAlone)
+        {
+            party?.Leave();
+        }
+    }
+
+    public void DisbandParty()
+    {
+        if (!this.IsAlone)
+        {
+            party?.Disband();
         }
     }
 

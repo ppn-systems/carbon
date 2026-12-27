@@ -18,7 +18,7 @@ internal sealed class GuildApplicationDeclining(
     GuildApplicationBook applications,
     ApplicationMessages messages)
 {
-    public async ValueTask DeclineAsync(ulong connectionId, string? targetName)
+    public async ValueTask DeclineAsync(ulong connectionId, string targetName)
     {
         if (!ChatTextSanitizer.TryCleanName(targetName, ChatLimits.MaxNameLength, out string name))
         {
