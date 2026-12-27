@@ -1,0 +1,237 @@
+{
+  "schemaVersion": 1,
+  "itemId": 502,
+  "id": "magma_bream",
+  "displayName": "Magma Bream",
+  "tier": 5,
+  "categoryLabel": "Fish",
+  "accentColor": "#F97316",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          4.4,
+          0
+        ],
+        [
+          9.4,
+          -4.8
+        ],
+        [
+          7.8,
+          0
+        ]
+      ],
+      "color": "#FB923C",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          4.4,
+          0
+        ],
+        [
+          7.8,
+          0
+        ],
+        [
+          9.4,
+          4.8
+        ]
+      ],
+      "color": "#FB923C",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -4.4,
+          -4.6
+        ],
+        [
+          -0.8,
+          -8.8
+        ],
+        [
+          2.8,
+          -4.2
+        ]
+      ],
+      "color": "#EA580C",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -3.0,
+          4.6
+        ],
+        [
+          0.2,
+          8.4
+        ],
+        [
+          2.8,
+          4.0
+        ]
+      ],
+      "color": "#EA580C",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -9.2,
+          0
+        ],
+        [
+          -5.2,
+          -5.2
+        ],
+        [
+          0.4,
+          -5.8
+        ],
+        [
+          4.8,
+          0
+        ],
+        [
+          0.4,
+          5.8
+        ],
+        [
+          -5.2,
+          5.2
+        ]
+      ],
+      "color": "#7C2D12",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -6.0,
+          0
+        ],
+        [
+          -1.4,
+          -3.6
+        ],
+        [
+          2.2,
+          0
+        ],
+        [
+          -1.4,
+          3.6
+        ]
+      ],
+      "color": "#F97316"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -5.3,
+          -1.2
+        ],
+        [
+          -5.56,
+          -0.56
+        ],
+        [
+          -6.2,
+          -0.3
+        ],
+        [
+          -6.84,
+          -0.56
+        ],
+        [
+          -7.1,
+          -1.2
+        ],
+        [
+          -6.84,
+          -1.84
+        ],
+        [
+          -6.2,
+          -2.1
+        ],
+        [
+          -5.56,
+          -1.84
+        ]
+      ],
+      "color": "#FDE047",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -5.9,
+          -1.2
+        ],
+        [
+          -6.1,
+          -0.85
+        ],
+        [
+          -6.5,
+          -0.85
+        ],
+        [
+          -6.7,
+          -1.2
+        ],
+        [
+          -6.5,
+          -1.55
+        ],
+        [
+          -6.1,
+          -1.55
+        ]
+      ],
+      "color": "#0F172A"
+    }
+  ]
+}

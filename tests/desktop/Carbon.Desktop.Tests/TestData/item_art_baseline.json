@@ -2064,6 +2064,21 @@
     {"id": "warden_grave_axe", "itemId": 490, "gripX": -4.8, "gripY": 4.8, "restAngleDeg": -80.0, "worldScale": 1.12, "heldVisible": true},
     {"id": "overlord_bloodblade", "itemId": 491, "gripX": -4.5, "gripY": 4.5, "restAngleDeg": -82.0, "worldScale": 1.16, "heldVisible": true},
     {"id": "roc_galeforce_bow", "itemId": 492, "gripX": -1.5, "gripY": 1.5, "restAngleDeg": -18.0, "worldScale": 1.08, "heldVisible": true},
-    {"id": "leviathan_tide_staff", "itemId": 493, "gripX": -2.5, "gripY": 2.5, "restAngleDeg": -68.0, "worldScale": 1.08, "heldVisible": true}
+    {"id": "leviathan_tide_staff", "itemId": 493, "gripX": -2.5, "gripY": 2.5, "restAngleDeg": -68.0, "worldScale": 1.08, "heldVisible": true},
+    {"id": "silverthorn_rod", "itemId": 495, "gripX": -5.6, "gripY": 5.6, "restAngleDeg": -82.0, "worldScale": 1.7, "heldVisible": true},
+    {"id": "emberite_rod", "itemId": 496, "gripX": -5.6, "gripY": 5.6, "restAngleDeg": -82.0, "worldScale": 1.7, "heldVisible": true},
+    {"id": "starfall_rod", "itemId": 497, "gripX": -5.6, "gripY": 5.6, "restAngleDeg": -82.0, "worldScale": 1.7, "heldVisible": true},
+    {"id": "ironfin_trout", "itemId": 498, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "gilded_koi", "itemId": 499, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "lantern_pike", "itemId": 500, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "frost_salmon", "itemId": 501, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "magma_bream", "itemId": 502, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "ember_snapper", "itemId": 503, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "starlight_marlin", "itemId": 504, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "abyssal_coelacanth", "itemId": 505, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "leviathan_oarfish", "itemId": 506, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "seared_fillet", "itemId": 507, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "ember_bouillabaisse", "itemId": 508, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "starfall_feast", "itemId": 509, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false}
   ]
 }

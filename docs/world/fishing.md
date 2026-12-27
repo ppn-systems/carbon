@@ -54,11 +54,11 @@ A rod's art lists in `shapes` what the hand holds and in `iconShapes` what only 
 
 `fishing.json:fish` says what bites where: each fish has its water depth tiers, its hours, sometimes its biomes, the least rod that lands it and how often it comes among the others. The water depth tier is that of the tile under the float; the biome is the one under the fisher.
 
-Raw fish are food that can poison and spoils into rotten food (`food.json`). `recipes.json` cooks them into grilled fish and fish stew.
+Raw fish are food that can poison and spoils into rotten food (`food.json`). `recipes.json` cooks them into grilled fish, fish stew and higher-tier dishes.
 
 ## Gold
 
-Fishing must stay at or below half of monster hunting gold (ADR-083 D6, amended by [ADR-186](../adr/ADR-186-the-long-way-up.md)), whether the fish are sold raw or cooked into dishes and sold. A rod is checked from the bands of [`balance/gold-bands.csv`](../balance/gold-bands.csv) where a hero can come by it: the wood rod in every band, the iron rod from 8–19 on, the crystal rod from 20–34 on. A better rod given to a new character may earn more than that until stage 8.
+Fishing must stay at or below half of monster hunting gold (ADR-083 D6, amended by [ADR-186](../adr/ADR-186-the-long-way-up.md) and [ADR-196](../adr/ADR-196-mid-and-late-game-fishing.md)), whether the fish are sold raw or cooked into dishes and sold. Each rod is checked from the bands of [`balance/gold-bands.csv`](../balance/gold-bands.csv) starting at its required level: the wood rod in every band, the iron rod from 8–19 on, the crystal rod from 20–34 on, the silverthorn rod from 35–54 on, the emberite rod from 55–74 on, and the starfall rod in 75–155. A better rod given to a new character may earn more than that until stage 8.
 
 `FishingTableTests` takes the best mix of raw sales and recipes over any water, hour and biome, reeling the moment a fish bites, paying the station fee, with cooking and growing taking no time. Wheat, berries and mushrooms count as free, because a player can grow or pick them.
 

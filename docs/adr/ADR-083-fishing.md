@@ -3,7 +3,7 @@
 - **Date**: 2026-12-23
 - **Status**: Accepted
 - **Scope**: `contracts/Carbon.Contracts.Items/`, `engine/Carbon.Items/`, `engine/Carbon.Economy/`, `server/`, `desktop/`, `resources/config/`, `resources/localization/`
-- **Amended by**: [ADR-153](ADR-153-others-see-a-cast.md) (người khác thấy một lượt câu; D2 và D8)
+- **Amended by**: [ADR-153](ADR-153-others-see-a-cast.md) (người khác thấy một lượt câu; D2 và D8); 2026-12-27: [ADR-196](ADR-196-mid-and-late-game-fishing.md) (bổ sung cần, cá và món ăn bậc 4–6; D4–D6)
 
 ## Context
 

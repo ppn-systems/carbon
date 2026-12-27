@@ -75,6 +75,20 @@ public sealed class IncomeSourceTests
     }
 
     [Fact]
+    public void FishingRewardModel_MatchesEachBandToItsRod_AndScalesAcrossBands()
+    {
+        BalanceContent content = s_content.Value;
+        SimulationResult run = new ProgressionSimulator(content, BalanceProfile.Fast).Run();
+
+        IReadOnlyList<IncomeSourceRow> rows = FishingRewardModel.Measure(content.Economy, run);
+
+        rows.Select(r => r.Basis.Split(',')[0]).Should().Equal(
+            "wood_rod", "iron_rod", "crystal_rod", "silverthorn_rod", "emberite_rod", "starfall_rod");
+        rows[0].GoldPerHour.Should().BeLessThan(rows[^1].GoldPerHour);
+        rows.Should().OnlyContain(r => r.GoldPerHour / r.Hunting >= 0.18d);
+    }
+
+    [Fact]
     public void BountyPools_MirrorTheServerBoard()
     {
         BalanceContent content = s_content.Value;
