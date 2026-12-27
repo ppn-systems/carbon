@@ -11,6 +11,9 @@ namespace Carbon.Desktop.VectorArt.Compilation;
 /// <summary>The builds of the catalog, read before any rig, and fitted to each rig that names one (ADR-179).</summary>
 internal sealed class BuildShelf
 {
+    private static readonly string[] s_gestures =
+        ["hurt_front", "hurt_back", "fallen_front", "fallen_back", "notice", "give_up", "weary", "glad"];
+
     private readonly Dictionary<BuildKind, (CvgBuildDto Dto, string Path)> _builds = new(8);
 
     /// <summary>Reads the build at <paramref name="filePath"/> and puts it on the shelf under its <c>id</c>.</summary>
@@ -23,6 +26,14 @@ internal sealed class BuildShelf
             if (!dto.Gestures.ContainsKey(act))
             {
                 throw new InvalidDataException($"Build '{dto.Id}' act '{act}' is none of its gestures in {filePath}");
+            }
+        }
+
+        foreach (string gesture in s_gestures)
+        {
+            if (!dto.Gestures.ContainsKey(gesture))
+            {
+                throw new InvalidDataException($"Build '{dto.Id}' lacks the gesture '{gesture}' in {filePath}");
             }
         }
 
@@ -69,7 +80,7 @@ internal sealed class BuildShelf
         CompiledVectorAnimation[] acts = new CompiledVectorAnimation[dto.Acts.Count];
         for (int i = 0; i < acts.Length; i++)
         {
-            acts[i] = own.TryGetValue(dto.Acts[i], out CompiledVectorAnimation? mine) ? mine : Scaled(gestures[dto.Acts[i]], scale);
+            acts[i] = Own(dto.Acts[i]);
         }
 
         VectorBoneId[] legs = new VectorBoneId[dto.Legs.Count];
@@ -84,7 +95,21 @@ internal sealed class BuildShelf
             dto.Weight.SinkPixels,
             dto.Weight.StartLeanDeg * (MathF.PI / 180f),
             dto.Weight.StopLeanDeg * (MathF.PI / 180f));
-        return new CompiledBuild(kind, legs, weight, acts);
+        BodyGestures body = new()
+        {
+            HurtFront = Own("hurt_front"),
+            HurtBack = Own("hurt_back"),
+            FallenFront = Own("fallen_front"),
+            FallenBack = Own("fallen_back"),
+            Notice = Own("notice"),
+            GiveUp = Own("give_up"),
+            Weary = Own("weary"),
+            Glad = Own("glad"),
+        };
+        return new CompiledBuild(kind, legs, weight, acts, body);
+
+        CompiledVectorAnimation Own(string name) =>
+            own.TryGetValue(name, out CompiledVectorAnimation? mine) ? mine : Scaled(gestures[name], scale);
     }
 
     // A shape file's unknown bone falls to the body; a build moves bones, so a mistyped one is refused.

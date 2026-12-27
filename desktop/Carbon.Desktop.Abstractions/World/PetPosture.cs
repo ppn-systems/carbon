@@ -7,4 +7,7 @@ public readonly record struct PetPosture(PetAct Act, float Seconds)
 {
     /// <summary>How long a shake lasts, in seconds.</summary>
     public const float ShakeSeconds = 0.8f;
+
+    /// <summary>How long a pet's gladness lasts, in seconds.</summary>
+    public const float GladSeconds = 0.9f;
 }

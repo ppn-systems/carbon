@@ -20,7 +20,7 @@ internal sealed class FiguresPainter(LoadedArt art, FiguresInView figures, Impac
     public void DrawOther(in WorldFrame frame, GeometryBatch batch, List<PointLight> lights, int index)
     {
         ref readonly RemoteEntityView remote = ref CollectionsMarshal.AsSpan(figures.Remotes)[index];
-        RemoteEntityView figure = StruckFigure.Of(in remote, impact.RecoilFor(remote.NetworkId), frame.Feel.ReduceMotion);
+        RemoteEntityView figure = StruckFigure.Of(in remote, impact.RecoilFor(remote.NetworkId));
         art.Actors.DrawRemoteEntity(batch, frame.World, in figure, impact, frame.Feel, lights, frame.Time, frame.Plain, frame.IsNight);
         hats.DrawCostume(batch, frame.World, in remote);
     }

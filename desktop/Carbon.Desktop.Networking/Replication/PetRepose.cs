@@ -29,9 +29,19 @@ internal sealed class PetRepose
     /// <summary>Gets or sets the seconds since it last swung at something.</summary>
     public float SinceSwing { get; set; } = float.PositiveInfinity;
 
+    /// <summary>Gets or sets for how long it has been glad; negative while it is not.</summary>
+    public float GladSeconds { get; set; } = -1f;
+
+    /// <summary>Gets or sets the seconds since it was last glad.</summary>
+    public float SinceGlad { get; set; } = float.PositiveInfinity;
+
+    /// <summary>Gets or sets whether it has swung in a fight whose end it has not yet marked.</summary>
+    public bool Fought { get; set; }
+
     /// <summary>Gets what the pet is drawn doing.</summary>
     public PetPosture Posture =>
-        this.ShakeSeconds >= 0f ? new PetPosture(PetAct.Shakes, this.ShakeSeconds)
+        this.GladSeconds >= 0f ? new PetPosture(PetAct.Glad, this.GladSeconds)
+        : this.ShakeSeconds >= 0f ? new PetPosture(PetAct.Shakes, this.ShakeSeconds)
         : !this.IsWet && this.SitSeconds >= 0f ? new PetPosture(PetAct.Sits, this.SitSeconds)
         : default;
 

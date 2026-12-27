@@ -17,12 +17,6 @@ public static class MonsterDeathPose
     /// <summary>World units a body springs up after landing.</summary>
     public const float BounceUnits = 1.5f;
 
-    /// <summary>Height multiplier of a collapsed body.</summary>
-    public const float CollapseScaleY = 0.35f;
-
-    /// <summary>Tilt of a toppled body (80 degrees, on its side).</summary>
-    public const float ToppleRadians = 80f * MathF.PI / 180f;
-
     /// <summary>Steps of alpha a body leaves in.</summary>
     public const int FadeSteps = 4;
 
@@ -47,25 +41,19 @@ public static class MonsterDeathPose
             return new MonsterDeathFrame(flash, Vector2.One, 0f, 0f, 0f, 0, Steps(t, stillFrom, timeline.EndSeconds), light);
         }
 
-        float fall = KeyframeEasing.Apply(KeyframeEase.In, Progress(t, timeline.StaggerEndSeconds, timeline.LandSeconds));
+        // The build's gesture carries the body down; a tree-like topple gathers speed, a collapse drops at once.
+        float fall = Progress(t, timeline.StaggerEndSeconds, timeline.LandSeconds);
+        fall = KeyframeEasing.Apply(style == MonsterDeathStyle.Topple ? KeyframeEase.In : KeyframeEase.Linear, fall);
         Vector2 scale = Vector2.One;
-        float tilt = 0f;
-        switch (style)
+        if (style == MonsterDeathStyle.Splat)
         {
-            case MonsterDeathStyle.Splat:
-                float flat = Progress(t, timeline.StaggerEndSeconds, timeline.StaggerEndSeconds + SplatSeconds);
-                scale = new Vector2(1f + (0.6f * flat), 1f - (0.7f * flat));
-                break;
-            case MonsterDeathStyle.Topple:
-                scale = new Vector2(1f, 1f - (0.05f * fall));
-                tilt = ToppleRadians * fall;
-                break;
-            case MonsterDeathStyle.Dissolve:
-                break;
-            case MonsterDeathStyle.Collapse:
-            default:
-                scale = new Vector2(1f + (0.15f * fall), 1f - ((1f - CollapseScaleY) * fall));
-                break;
+            float flat = Progress(t, timeline.StaggerEndSeconds, timeline.StaggerEndSeconds + SplatSeconds);
+            scale = new Vector2(1f + (0.6f * flat), 1f - (0.7f * flat));
+        }
+
+        if (style is MonsterDeathStyle.Splat or MonsterDeathStyle.Dissolve)
+        {
+            fall = 0f;
         }
 
         float lift = 0f;
@@ -83,7 +71,10 @@ public static class MonsterDeathPose
         float leaveFrom = style == MonsterDeathStyle.Dissolve
             ? MathF.Max(timeline.FlashSeconds, timeline.EndSeconds - DissolveSeconds)
             : timeline.FadeSeconds;
-        return new MonsterDeathFrame(flash, scale, tilt, PushUnits, lift, tremble, Steps(t, leaveFrom, timeline.EndSeconds), light);
+        return new MonsterDeathFrame(flash, scale, fall, PushUnits, lift, tremble, Steps(t, leaveFrom, timeline.EndSeconds), light)
+        {
+            Falls = style is MonsterDeathStyle.Collapse or MonsterDeathStyle.Topple,
+        };
     }
 
     private static float Progress(float t, float from, float to) =>

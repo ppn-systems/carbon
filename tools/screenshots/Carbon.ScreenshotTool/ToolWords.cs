@@ -52,6 +52,9 @@ internal sealed class ToolWords
     /// <summary>Gets <c>CARBON_CAPTURE_ACT</c>, the work to do.</summary>
     public string? Act { get; init; }
 
+    /// <summary>Gets whether <c>CARBON_CAPTURE_PET_FEED=1</c>.</summary>
+    public bool PetMeal { get; init; }
+
     /// <summary>Gets <c>CARBON_CAPTURE_VOYAGE</c>, the sailing plan.</summary>
     public string? Voyage { get; init; }
 
@@ -104,6 +107,7 @@ internal sealed class ToolWords
             OmenSeconds = float.TryParse(get("CARBON_OMEN_SECONDS"), CultureInfo.InvariantCulture, out float seconds) ? seconds : 40f,
             Cast = get("CARBON_CAPTURE_CAST"),
             Act = get("CARBON_CAPTURE_ACT"),
+            PetMeal = get("CARBON_CAPTURE_PET_FEED") == "1",
             Voyage = get("CARBON_CAPTURE_VOYAGE"),
             Fishing = get("CARBON_CAPTURE_FISHING"),
             Summon = get("CARBON_CAPTURE_SUMMON") ?? string.Empty,
