@@ -24,7 +24,8 @@ internal static class CraftingModalLayout
 
     private const float ListWidth = 300f;
     private const float ReadyWidth = 72f;
-    private const float CountWidth = 100f;
+    private const float CountWidth = 160f;
+    private const float CountWidthBesideSwitch = 120f;
     private const float AllWidth = 112f;
     private const float PinWidth = 72f;
     private const float StageSide = 96f;
@@ -60,8 +61,11 @@ internal static class CraftingModalLayout
     {
         RectangleF window = PlayerModalTabs.WindowRect(in layout);
         RectangleF close = UiWindowFrame.CloseRect(in window);
-        float right = headerRight > 0f ? headerRight : close.X;
-        return new RectangleF(right - UiMetrics.Space2 - CountWidth, close.Y, CountWidth, close.Height);
+        bool switched = headerRight > 0f && headerRight < close.X;
+        float right = switched ? headerRight : close.X;
+        // Beside a switch the count takes less room, so that the title stays whole.
+        float width = switched ? CountWidthBesideSwitch : CountWidth;
+        return new RectangleF(right - UiMetrics.Space2 - width, close.Y, width, close.Height);
     }
 
     internal static RectangleF GetListCardRect(in PlayerModalLayout layout)

@@ -83,6 +83,8 @@ A piece is at most 5 % stronger than the best crafted one of its tier and kind, 
 
 Instant server-side craft on the world tick (`BagCraft.CraftLocked` → `CraftingCheckout.TryCraft`):
 - **Stations**: `none` (hand), `workbench`, `forge` (anvil / blacksmith), `stove` (or campfire), `alchemy` (Alchemy Bench / Shrine Keeper; the client names the station after the bench and adds the keeper only where a brew is blocked). Reach: 5 tiles, with no rock, wall, door or step in height between ([ADR-174](../adr/ADR-174-what-the-hand-reaches.md)).
+- **At a station**: the interact key beside a workbench, stove, campfire, cooking pot or alchemy bench opens the crafting window on that station's recipes alone, with a button back to all of them. The crafting, forge and repair windows of one place share a switch left of their close cross: an anvil or master blacksmith serves all three, a workbench crafting and repair.
+- **Where the repair key opens**: a workbench or anvil in reach (free) comes before a master blacksmith; with both, the window chooses between them, and with neither it says where one can repair.
 - **No player level lock ([ADR-080](../adr/ADR-080-power-potential-progression-and-timed-skill-mastery.md))**: Any player with the station, materials, and fee can craft and equip any tier; `unlockLevel` / `requiredLevel` serve solely as tier-band metadata.
 - **Multi-output**: `outputs[0]` primary + optional byproducts.
 - **Plain goods only**: ingredients, fees and materials are counted and taken from plain slots, those without a forge level, enchantment, gem or identity of their own (`ItemSlot.IsPlain`). The order of the slots does not matter.

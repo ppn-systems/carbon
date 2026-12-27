@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Linq;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.Localization;
@@ -15,6 +14,7 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Crafting;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -87,6 +87,10 @@ public sealed class StationSwitchTests
                 string title = GameText.Format("craft.title_at", new TextArg("station", GameText.Get(CraftingStationNames.Key(station))));
                 TitleWidth(font, title).Should().BeLessThanOrEqualTo(craftingRoom, title);
             }
+
+            string count = new CraftingText().Count(999, 999);
+            font.MeasureString(count, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width.Should().BeLessThanOrEqualTo(
+                CraftingModalLayout.GetCountRect(in layout, StationSwitchLayout.Left(in crafting, in all)).Width, count);
 
             (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
             RectangleF forge = ForgeAnvilLayout.GetWindowRect(ox, oy);

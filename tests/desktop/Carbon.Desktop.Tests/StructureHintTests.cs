@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Linq;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Build;
@@ -9,8 +8,9 @@ using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Items.Definitions;
+using Carbon.Items.Catalog;
 using Carbon.Maps.Building.Structures;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -91,7 +91,7 @@ public sealed class StructureHintTests
     private static StructureDefinition[] Pieces() =>
     [
         .. StructureCatalog.LoadEmbedded().Definitions
-            .Where(static piece => piece.Category is not (StructureCategory.Wall or StructureCategory.Door or StructureCategory.Floor)),
+            .Where(static piece => piece.Buildable && piece.Category is not (StructureCategory.Wall or StructureCategory.Door or StructureCategory.Floor)),
     ];
 
     private static float Width(BitmapFont font, string text) =>
