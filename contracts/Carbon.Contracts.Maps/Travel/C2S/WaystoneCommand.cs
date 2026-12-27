@@ -9,7 +9,7 @@ namespace Carbon.Contracts.Maps.Travel.C2S;
 
 /// <summary>
 /// The client uses a waystone: it asks for the destinations or renames the waystone (ADR-126 D6). Answered with one
-/// <see cref="WaystoneList"/>.
+/// <see cref="ListWaystonesReply"/>.
 /// </summary>
 [Packet]
 [GenerateFormatter]

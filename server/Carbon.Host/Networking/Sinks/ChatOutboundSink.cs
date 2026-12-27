@@ -21,7 +21,7 @@ internal sealed class ChatOutboundSink : IChatOutboundSink
     public ChatOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
 
     /// <inheritdoc/>
-    public void SendChatMessage(
+    public void SendChatMessageEvent(
         ReadOnlySpan<ulong> recipientConnectionIds,
         ChatChannel channel,
         ulong senderId,
@@ -32,66 +32,66 @@ internal sealed class ChatOutboundSink : IChatOutboundSink
     {
         if (_sender.TryCollectTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            _ = DispatchChatMessageAsync(targets!, channel, senderId, senderName, text, serverTick, isOutgoing, _sender);
+            _ = DispatchChatMessageEventAsync(targets!, channel, senderId, senderName, text, serverTick, isOutgoing, _sender);
         }
     }
 
     /// <inheritdoc/>
-    public void SendSystemNotice(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick)
+    public void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick)
     {
         if (_sender.TryCollectTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            _ = DispatchSystemNoticeAsync(targets!, kind, args, noticeId, serverTick, _sender);
+            _ = DispatchSystemNoticeEventAsync(targets!, kind, args, noticeId, serverTick, _sender);
         }
     }
 
     /// <inheritdoc/>
-    public void SendChatSettings(ulong connectionId, ushort worldFeeDiamonds)
+    public void SendChatSettingsChangedEvent(ulong connectionId, ushort worldFeeDiamonds)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchChatSettingsAsync(conn, worldFeeDiamonds, _sender);
+            _ = DispatchChatSettingsChangedEventAsync(conn, worldFeeDiamonds, _sender);
         }
     }
 
     /// <inheritdoc/>
-    public void SendBlockedList(ulong connectionId, string[] names)
+    public void SendBlockedListChangedEvent(ulong connectionId, string[] names)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchBlockedListAsync(conn, names, _sender);
+            _ = DispatchBlockedListChangedEventAsync(conn, names, _sender);
         }
     }
 
-    private static async Task DispatchBlockedListAsync(IConnection connection, string[] names, StreamSender sender)
+    private static async Task DispatchBlockedListChangedEventAsync(IConnection connection, string[] names, StreamSender sender)
     {
         try
         {
-            using PacketScope<BlockedList> lease = PacketFactory<BlockedList>.Acquire();
+            using PacketScope<BlockedListChangedEvent> lease = PacketFactory<BlockedListChangedEvent>.Acquire();
             lease.Value.Names = names ?? [];
             await StreamSender.WriteAsync(connection, lease.Value).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(BlockedList), ex);
+            sender.Report(nameof(BlockedListChangedEvent), ex);
         }
     }
 
-    private static async Task DispatchChatSettingsAsync(IConnection connection, ushort worldFeeDiamonds, StreamSender sender)
+    private static async Task DispatchChatSettingsChangedEventAsync(IConnection connection, ushort worldFeeDiamonds, StreamSender sender)
     {
         try
         {
-            using PacketScope<ChatSettings> lease = PacketFactory<ChatSettings>.Acquire();
+            using PacketScope<ChatSettingsChangedEvent> lease = PacketFactory<ChatSettingsChangedEvent>.Acquire();
             lease.Value.WorldFeeDiamonds = worldFeeDiamonds;
             await StreamSender.WriteAsync(connection, lease.Value).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(ChatSettings), ex);
+            sender.Report(nameof(ChatSettingsChangedEvent), ex);
         }
     }
 
-    private static async Task DispatchChatMessageAsync(
+    private static async Task DispatchChatMessageEventAsync(
         List<IConnection> targets,
         ChatChannel channel,
         ulong senderId,
@@ -103,19 +103,19 @@ internal sealed class ChatOutboundSink : IChatOutboundSink
     {
         try
         {
-            using PacketScope<ChatMessage> lease = PacketFactory<ChatMessage>.Acquire();
-            ChatMessage pkt = lease.Value;
+            using PacketScope<ChatMessageEvent> lease = PacketFactory<ChatMessageEvent>.Acquire();
+            ChatMessageEvent pkt = lease.Value;
             pkt.Channel = channel;
             pkt.SenderId = senderId;
             pkt.SenderName = senderName ?? string.Empty;
             pkt.Text = text ?? string.Empty;
             pkt.ServerTick = serverTick;
             pkt.IsOutgoing = isOutgoing;
-            await sender.BroadcastAsync(targets, pkt, nameof(ChatMessage)).ConfigureAwait(false);
+            await sender.BroadcastAsync(targets, pkt, nameof(ChatMessageEvent)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(ChatMessage), ex);
+            sender.Report(nameof(ChatMessageEvent), ex);
         }
         finally
         {
@@ -123,7 +123,7 @@ internal sealed class ChatOutboundSink : IChatOutboundSink
         }
     }
 
-    private static async Task DispatchSystemNoticeAsync(
+    private static async Task DispatchSystemNoticeEventAsync(
         List<IConnection> targets,
         SystemNoticeKind kind,
         string[] args,
@@ -133,17 +133,17 @@ internal sealed class ChatOutboundSink : IChatOutboundSink
     {
         try
         {
-            using PacketScope<SystemNotice> lease = PacketFactory<SystemNotice>.Acquire();
-            SystemNotice pkt = lease.Value;
+            using PacketScope<SystemNoticeEvent> lease = PacketFactory<SystemNoticeEvent>.Acquire();
+            SystemNoticeEvent pkt = lease.Value;
             pkt.Kind = kind;
             pkt.Args = args ?? [];
             pkt.NoticeId = noticeId;
             pkt.ServerTick = serverTick;
-            await sender.BroadcastAsync(targets, pkt, nameof(SystemNotice)).ConfigureAwait(false);
+            await sender.BroadcastAsync(targets, pkt, nameof(SystemNoticeEvent)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(SystemNotice), ex);
+            sender.Report(nameof(SystemNoticeEvent), ex);
         }
         finally
         {

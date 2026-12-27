@@ -34,12 +34,12 @@ public sealed class AchievementClientTests
     {
         AchievementSession session = new(Outbox.Offline, new SyncedAchievementCatalog());
 
-        using (PlayerTitleSync all = new() { Replace = true, Names = ["Ann", "Bob"], TitleIds = ["slayer", "angler"] })
+        using (PlayerTitlesChangedEvent all = new() { Replace = true, Names = ["Ann", "Bob"], TitleIds = ["slayer", "angler"] })
         {
             session.OnTitles(all);
         }
 
-        using (PlayerTitleSync change = new() { Names = ["Ann", "Bob"], TitleIds = [string.Empty, "smith"] })
+        using (PlayerTitlesChangedEvent change = new() { Names = ["Ann", "Bob"], TitleIds = [string.Empty, "smith"] })
         {
             session.OnTitles(change);
         }
@@ -54,7 +54,7 @@ public sealed class AchievementClientTests
     public void Session_QueuesABannerOnlyForWhatWasJustEarned()
     {
         AchievementSession session = new(Outbox.Offline, new SyncedAchievementCatalog());
-        using (AchievementStatus status = new() { TitleId = "slayer", Counters = [1_000U], EarnedIds = ["kill_10", "kill_1000"] })
+        using (AchievementsChangedEvent status = new() { TitleId = "slayer", Counters = [1_000U], EarnedIds = ["kill_10", "kill_1000"] })
         {
             session.OnStatus(status);
         }
@@ -63,7 +63,7 @@ public sealed class AchievementClientTests
         session.View.Count(AchievementCounter.MonsterKills).Should().Be(1_000U);
         session.View.Earned.Should().Contain("kill_1000");
 
-        using (SystemNotice notice = new() { Kind = SystemNoticeKind.AchievementEarned, Args = ["fish_1"] })
+        using (SystemNoticeEvent notice = new() { Kind = SystemNoticeKind.AchievementEarned, Args = ["fish_1"] })
         {
             session.OnNotice(notice);
         }

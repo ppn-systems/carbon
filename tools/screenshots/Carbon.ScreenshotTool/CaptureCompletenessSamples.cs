@@ -99,7 +99,7 @@ internal static class CaptureCompletenessSamples
             drops.Add((ushort)catalog.ResolveId(code));
         }
 
-        using CodexStatusSync status = new()
+        using CodexChangedEvent status = new()
         {
             DiscoveredBiomeMask = ushort.MaxValue,
             MonsterArchetypeIds = [CrimsonOverlord],

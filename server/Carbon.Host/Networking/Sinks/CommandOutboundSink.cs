@@ -27,7 +27,7 @@ internal sealed class CommandOutboundSink : ICommandOutboundSink
     }
 
     /// <inheritdoc/>
-    public void SendCommandFeedback(ulong connectionId, CommandFeedbackCode code, bool isError, string[] args, ulong serverTick)
+    public void SendCommandFeedbackEvent(ulong connectionId, CommandFeedbackCode code, bool isError, string[] args, ulong serverTick)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
@@ -37,12 +37,12 @@ internal sealed class CommandOutboundSink : ICommandOutboundSink
 
     private static async ValueTask DispatchCommandTreeAsync(IConnection connection, string[] entries, StreamSender sender)
     {
-        using PacketScope<CommandTreeSync> lease = PacketFactory<CommandTreeSync>.Acquire();
-        CommandTreeSync pkt = lease.Value;
+        using PacketScope<CommandTreeChangedEvent> lease = PacketFactory<CommandTreeChangedEvent>.Acquire();
+        CommandTreeChangedEvent pkt = lease.Value;
         pkt.Entries = entries;
         try
         {
-            await sender.SendAsync(connection, pkt, nameof(CommandTreeSync)).ConfigureAwait(false);
+            await sender.SendAsync(connection, pkt, nameof(CommandTreeChangedEvent)).ConfigureAwait(false);
         }
         finally
         {

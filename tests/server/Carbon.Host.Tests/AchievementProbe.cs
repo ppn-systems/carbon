@@ -53,7 +53,7 @@ internal sealed class AchievementProbe : IAchievementOutboundSink, ISystemNotice
         return pair is null ? 0U : uint.Parse(pair.AsSpan(prefix.Length), CultureInfo.InvariantCulture);
     }
 
-    public void SendAchievementStatus(ulong connectionId, bool isReply, AchievementResult result, string titleId, uint[] counters, string[] earnedIds)
+    public void SendAchievementsChangedEvent(ulong connectionId, bool isReply, AchievementResult result, string titleId, uint[] counters, string[] earnedIds)
     {
         this.Statuses.Add((connectionId, isReply, result, titleId, counters, earnedIds));
         this.Sent.Add($"status {connectionId} reply={isReply} {result} title={titleId}");

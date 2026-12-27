@@ -8,7 +8,7 @@ using Carbon.Abstractions.World.Snapshots;
 namespace Carbon.Host.Networking.Columns;
 
 /// <summary>
-/// Poolable structure-of-arrays columns for <c>PlayerStatsSync</c> cooldown arrays, managed by Nalix
+/// Poolable structure-of-arrays columns for <c>PlayerStatsChangedEvent</c> cooldown arrays, managed by Nalix
 /// <c>TypedObjectPool&lt;CooldownColumns&gt;</c> and exposed as exact-length <see cref="ReadOnlyMemory{T}"/> slices.
 /// </summary>
 internal sealed class CooldownColumns : IPoolable, IPoolStateTracked

@@ -15,14 +15,14 @@ public sealed class StatusEffectLevelSinkTests
     [Fact]
     public void PopulateStatusEffectSync_Entries_CopiesTheLevelPerEntry()
     {
-        using StatusEffectSync pkt = new();
+        using StatusEffectsChangedEvent pkt = new();
         StatusEffectEntry[] entries =
         [
             new(1, 2, 8000U, 10_000U, 6f, 1, 104, Level: 3),
             new(5, 1, 0U, 0U, 1f, 3, 0),
         ];
 
-        StatusEffectSink.PopulateStatusEffectSync(pkt, entries);
+        StatusEffectSink.PopulateStatusEffectsChangedEvent(pkt, entries);
 
         pkt.Levels.ToArray().Should().Equal([3, 1], "a derived effect is level I");
         pkt.EffectIds.ToArray().Should().Equal([1, 5]);
@@ -32,12 +32,12 @@ public sealed class StatusEffectLevelSinkTests
     [Fact]
     public void PopulateCombatHit_RecycledPacket_TakesTheNewLevelEachTime()
     {
-        using CombatHit pkt = new();
+        using CombatHitEvent pkt = new();
 
-        CombatEventSink.PopulateCombatHit(pkt, 1UL, 2UL, 2.5f, 90f, false, false, statusEffectId: 3, statusEffectLevel: 2);
+        CombatEventSink.PopulateCombatHitEvent(pkt, 1UL, 2UL, 2.5f, 90f, false, false, statusEffectId: 3, statusEffectLevel: 2);
         (pkt.StatusEffectId, pkt.StatusEffectLevel).Should().Be((3, 2));
 
-        CombatEventSink.PopulateCombatHit(pkt, 1UL, 2UL, 5f, 85f, false, false, statusEffectId: 0, statusEffectLevel: 0);
+        CombatEventSink.PopulateCombatHitEvent(pkt, 1UL, 2UL, 5f, 85f, false, false, statusEffectId: 0, statusEffectLevel: 0);
         (pkt.StatusEffectId, pkt.StatusEffectLevel).Should().Be((0, 0), "a direct hit carries no level");
     }
 }

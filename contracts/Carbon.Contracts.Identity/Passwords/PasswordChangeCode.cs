@@ -5,7 +5,7 @@ using Carbon.Contracts.Identity.Passwords.C2S;
 namespace Carbon.Contracts.Identity.Passwords;
 
 /// <summary>
-/// What became of a <see cref="PasswordChangeRequest"/> (ADR-127). Append-only values for wire compatibility.
+/// What became of a <see cref="ChangePassword"/> (ADR-127). Append-only values for wire compatibility.
 /// </summary>
 public enum PasswordChangeCode : byte
 {

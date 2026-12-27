@@ -16,20 +16,20 @@ namespace Carbon.Desktop.Networking.Session;
 /// </summary>
 internal static class MutationReplies
 {
-    /// <summary>Matches the reply to <c>CharacterCreate</c>.</summary>
-    public static readonly Func<MutationResult, bool> CharacterCreate = static r => r.RequestOpCode == IdentityOpCode.CharacterCreate;
+    /// <summary>Matches the reply to <c>CreateCharacter</c>.</summary>
+    public static readonly Func<MutationResult, bool> CreateCharacter = static r => r.RequestOpCode == IdentityOpCode.CreateCharacter;
 
-    /// <summary>Matches the reply to <c>AuthLogout</c>.</summary>
-    public static readonly Func<MutationResult, bool> Logout = static r => r.RequestOpCode == IdentityOpCode.Logout;
+    /// <summary>Matches the reply to <c>SignOut</c>.</summary>
+    public static readonly Func<MutationResult, bool> SignOut = static r => r.RequestOpCode == IdentityOpCode.SignOut;
 
-    /// <summary>Matches the reply to <c>RespawnRequest</c>.</summary>
-    public static readonly Func<MutationResult, bool> Respawn = static r => r.RequestOpCode == EntityOpCode.RespawnRequest;
+    /// <summary>Matches the reply to <c>RespawnCharacter</c>.</summary>
+    public static readonly Func<MutationResult, bool> RespawnCharacter = static r => r.RequestOpCode == EntityOpCode.RespawnCharacter;
 
-    /// <summary>Matches the reply to <c>FishingCast</c>.</summary>
-    public static readonly Func<MutationResult, bool> FishingCast = static r => r.RequestOpCode == AdventureOpCode.FishingCast;
+    /// <summary>Matches the reply to <c>CastFishingRod</c>.</summary>
+    public static readonly Func<MutationResult, bool> CastFishingRod = static r => r.RequestOpCode == AdventureOpCode.CastFishingRod;
 
-    /// <summary>Matches the reply to <c>SeasonExchange</c>.</summary>
-    public static readonly Func<MutationResult, bool> SeasonExchange = static r => r.RequestOpCode == AdventureOpCode.SeasonExchange;
+    /// <summary>Matches the reply to <c>ExchangeSeasonTokens</c>.</summary>
+    public static readonly Func<MutationResult, bool> ExchangeSeasonTokens = static r => r.RequestOpCode == AdventureOpCode.ExchangeSeasonTokens;
 
     /// <summary>Matches the reply to <c>TreasureDig</c>.</summary>
     public static readonly Func<MutationResult, bool> TreasureDig = static r => r.RequestOpCode == AdventureOpCode.TreasureDig;
@@ -43,9 +43,9 @@ internal static class MutationReplies
     /// <summary>Matches the reply to <c>QuestCommand</c>.</summary>
     public static readonly Func<MutationResult, bool> QuestCommand = static r => r.RequestOpCode == AdventureOpCode.QuestCommand;
 
-    /// <summary>Matches the reply to <c>FishingReel</c>.</summary>
-    public static readonly Func<MutationResult, bool> FishingReel = static r => r.RequestOpCode == AdventureOpCode.FishingReel;
+    /// <summary>Matches the reply to <c>ReelFishingLine</c>.</summary>
+    public static readonly Func<MutationResult, bool> ReelFishingLine = static r => r.RequestOpCode == AdventureOpCode.ReelFishingLine;
 
-    /// <summary>Matches the reply to <c>RememberTokenRevoke</c>.</summary>
-    public static readonly Func<MutationResult, bool> RememberTokenRevoke = static r => r.RequestOpCode == IdentityOpCode.RememberTokenRevoke;
+    /// <summary>Matches the reply to <c>RevokeRememberToken</c>.</summary>
+    public static readonly Func<MutationResult, bool> RevokeRememberToken = static r => r.RequestOpCode == IdentityOpCode.RevokeRememberToken;
 }

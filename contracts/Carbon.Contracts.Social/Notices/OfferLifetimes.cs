@@ -6,7 +6,7 @@ namespace Carbon.Contracts.Social.Notices;
 
 /// <summary>
 /// How long each Accept/Decline offer stays answerable. The server refuses a later answer; the client closes the offer
-/// at the same age, because a <see cref="SystemNotice"/> carries no lifetime.
+/// at the same age, because a <see cref="SystemNoticeEvent"/> carries no lifetime.
 /// </summary>
 public static class OfferLifetimes
 {

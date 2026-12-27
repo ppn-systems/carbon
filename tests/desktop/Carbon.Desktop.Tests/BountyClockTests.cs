@@ -24,9 +24,9 @@ public sealed class BountyClockTests
         int? day = boards.Day;
         float? hour = boards.Hour;
         int? sunrise = sky.DayNumber;
-        using WorldEnvironmentSync packet = new() { ServerTick = 27_000, TimeOffsetTicks = 90_000 };
+        using WorldEnvironmentChangedEvent packet = new() { ServerTick = 27_000, TimeOffsetTicks = 90_000 };
 
-        sky.OnWorldEnvironmentSync(packet);
+        sky.OnWorldEnvironmentChangedEvent(packet);
 
         sky.DayNumber.Should().BeGreaterThan(sunrise!.Value);
         boards.Day.Should().Be(day).And.Be(2);

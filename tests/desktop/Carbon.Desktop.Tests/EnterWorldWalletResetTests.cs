@@ -90,7 +90,7 @@ public sealed class EnterWorldWalletResetTests
                 (await client.EnterWorldAsync(characterId).ConfigureAwait(true)).Succeeded.Should().BeTrue();
 
                 LocalPlayerState local = client.Parts.Core.Local;
-                using WalletSync old = new() { Sequence = ulong.MaxValue, Gold = 999 };
+                using WalletChangedEvent old = new() { Sequence = ulong.MaxValue, Gold = 999 };
                 local.Purse.Take(old).Should().BeTrue();
 
                 // A request that is never answered: whatever the entry does after the reply does not run.

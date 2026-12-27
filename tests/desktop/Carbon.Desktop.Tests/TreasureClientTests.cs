@@ -144,7 +144,7 @@ public sealed class TreasureClientTests
 
     private static void Apply(TreasureSession session, TreasureEvent happened, byte tier = 0, int x = 0, int y = 0, ushort radius = 0)
     {
-        using TreasureStatus push = new() { Event = happened, Tier = tier, CentreX = x, CentreY = y, RadiusTiles = radius };
+        using TreasureChangedEvent push = new() { Event = happened, Tier = tier, CentreX = x, CentreY = y, RadiusTiles = radius };
         session.OnStatus(push);
     }
 }

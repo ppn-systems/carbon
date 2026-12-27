@@ -36,7 +36,7 @@ internal sealed class BuildPermissionRequest(SessionFeedback feedback)
 
     public async Task SendAsync(TcpSession tcp, string name, bool allow)
     {
-        using PacketScope<MapBuildPermissionUpdate> lease = PacketFactory<MapBuildPermissionUpdate>.Acquire();
+        using PacketScope<SetBuildAccess> lease = PacketFactory<SetBuildAccess>.Acquire();
         lease.Value.TargetCharacterName = name;
         lease.Value.Allow = allow;
         RequestOptions options = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
@@ -44,7 +44,7 @@ internal sealed class BuildPermissionRequest(SessionFeedback feedback)
         try
         {
             using MutationResult answer = await tcp.RequestAsync<MutationResult>(
-                lease.Value, options, static r => r.RequestOpCode == MapOpCode.BuildPermissionUpdate, CancellationToken.None).ConfigureAwait(false);
+                lease.Value, options, static r => r.RequestOpCode == MapOpCode.SetBuildAccess, CancellationToken.None).ConfigureAwait(false);
             status = answer.Status;
         }
         catch (RequestRejectedException ex)

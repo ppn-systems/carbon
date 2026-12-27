@@ -39,7 +39,7 @@ public sealed class WorldDirectoryEntryFaultTests
     }
 
     [Fact]
-    public async Task PortalInteract_WaystoneHome_MovesOnlyFromAWaystoneThePlayerStandsAt()
+    public async Task UsePortal_WaystoneHome_MovesOnlyFromAWaystoneThePlayerStandsAt()
     {
         WorldDirectory directory = Create(new InMemoryBountyStore());
         await directory.InitializeAllFromStoreAsync().ConfigureAwait(true);

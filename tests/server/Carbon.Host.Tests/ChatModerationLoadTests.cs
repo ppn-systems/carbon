@@ -188,18 +188,18 @@ public sealed class ChatModerationLoadTests
     {
         public int Lines { get; private set; }
 
-        public void SendChatMessage(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, ulong serverTick, bool isOutgoing) =>
+        public void SendChatMessageEvent(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, ulong serverTick, bool isOutgoing) =>
             this.Lines++;
 
-        public void SendSystemNotice(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick)
+        public void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick)
         {
         }
 
-        public void SendChatSettings(ulong connectionId, ushort worldFeeDiamonds)
+        public void SendChatSettingsChangedEvent(ulong connectionId, ushort worldFeeDiamonds)
         {
         }
 
-        public void SendBlockedList(ulong connectionId, string[] names)
+        public void SendBlockedListChangedEvent(ulong connectionId, string[] names)
         {
         }
     }

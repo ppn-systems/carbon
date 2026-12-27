@@ -9,7 +9,7 @@ namespace Carbon.Abstractions.World;
 public interface IWorldChunkService
 {
     /// <summary>
-    /// Populates a caller-owned (typically pooled) <see cref="MapChunkDelta"/> packet directly for the requested chunk
+    /// Populates a caller-owned (typically pooled) <see cref="FetchMapChunkReply"/> packet directly for the requested chunk
     /// when its revision exceeds <paramref name="knownRevision"/>, avoiding intermediate DTO allocation and field copying.
     /// Refuses a chunk outside the requester's reach.
     /// </summary>
@@ -21,5 +21,5 @@ public interface IWorldChunkService
     /// <param name="isEndOfStream">Whether this packet concludes the stream batch.</param>
     /// <param name="columns">Optional caller-rented staging columns for zero-allocation population.</param>
     /// <returns>Whether a newer delta was populated into <paramref name="target"/>.</returns>
-    bool TryPopulateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, MapChunkDelta target, bool isEndOfStream = true, ChunkDeltaColumns? columns = null);
+    bool TryPopulateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, FetchMapChunkReply target, bool isEndOfStream = true, ChunkDeltaColumns? columns = null);
 }

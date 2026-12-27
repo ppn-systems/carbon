@@ -115,7 +115,7 @@ internal sealed class ConstructionSession(
         }
     }
 
-    public void OnMapConstructionChanged(MapConstructionChanged pkt)
+    public void OnMapConstructionChangedEvent(MapConstructionChangedEvent pkt)
     {
         ConstructionMarker marker = new(
             pkt.TileX,
@@ -162,7 +162,7 @@ internal sealed class ConstructionSession(
 
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) =>
-        subscriptions.Add(tcp.On<MapConstructionChanged>(this.OnMapConstructionChanged));
+        subscriptions.Add(tcp.On<MapConstructionChangedEvent>(this.OnMapConstructionChangedEvent));
 
     private void KeepLocked(in ConstructionMarker marker, ChunkWorld2D? world)
     {

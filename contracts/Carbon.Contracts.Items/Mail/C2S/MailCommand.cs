@@ -7,7 +7,7 @@ using Nalix.Codec.DataFrames;
 
 namespace Carbon.Contracts.Items.Mail.C2S;
 
-/// <summary>Claims, deletes or marks one letter read (ADR-110). Answered by a <see cref="MailNotice"/>.</summary>
+/// <summary>Claims, deletes or marks one letter read (ADR-110). Answered by a <see cref="MailNoticeEvent"/>.</summary>
 [Packet]
 [GenerateFormatter]
 [SerializePackable(SerializeLayout.Explicit)]

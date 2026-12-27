@@ -69,6 +69,6 @@ the sender does not see them.
 
 ## Packets
 
-`PartyCommand` (`0x7080`, client to server), `PartyStatus` (`0x7880`, the roster), `PartyVitals` (`0x7881`, one
-member's numbers), `PartyPing` (`0x7082`, client to server) and `PartyPingShown` (`0x7882`). The rules above live in
+`PartyCommand` (`0x7080`, client to server), `PartyChangedEvent` (`0x7880`, the roster), `PartyVitalsChangedEvent` (`0x7881`, one
+member's numbers), `PingParty` (`0x7082`, client to server) and `PartyPingedEvent` (`0x7882`). The rules above live in
 `PartyRules`, `PartyRewardSplit`, `Party` and `PartyBook`, with `PartyService` taking the requests; the limits of pings are in `SocialLimits`.

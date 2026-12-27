@@ -49,8 +49,8 @@ public sealed class TowerHandlers
         byte floor = request.Floor;
         TowerStatusSnapshot status = await _tower.SubmitTowerCommandAsync(connectionId, action, npcNetworkId, floor).ConfigureAwait(false);
 
-        using PacketScope<TowerStatus> lease = PacketFactory<TowerStatus>.Acquire();
-        TowerStatus reply = lease.Value;
+        using PacketScope<TowerChangedEvent> lease = PacketFactory<TowerChangedEvent>.Acquire();
+        TowerChangedEvent reply = lease.Value;
         TowerStatusPackets.Populate(reply, in status);
         await sender.ReplyAsync(reply, ct).ConfigureAwait(false);
     }

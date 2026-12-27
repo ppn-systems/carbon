@@ -12,10 +12,10 @@ namespace Carbon.Application.Mail;
 internal sealed class MailNews(IMailStore store, MailPost post, ILogger logger, TimeProvider time)
 {
     public void Notice(ulong connectionId, MailRequestKind request, MailResultCode result, long mailId = 0L, int unread = 0) =>
-        post.Sink.SendMailNotice(connectionId, request, result, mailId, unread);
+        post.Sink.SendMailNoticeEvent(connectionId, request, result, mailId, unread);
 
     public void Page(ulong connectionId, int page, MailInbox inbox, MailPostageTerms terms, long nowUnixMs) =>
-        post.Sink.SendMailPage(connectionId, page, inbox, terms, nowUnixMs);
+        post.Sink.SendListMailReply(connectionId, page, inbox, terms, nowUnixMs);
 
     // The change is saved: a failed count must not turn the answer into "nothing moved".
     public async Task AnswerAsync(ulong connectionId, Guid characterId, MailRequestKind request, MailResultCode result, long mailId)

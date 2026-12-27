@@ -63,7 +63,7 @@ public sealed class StartupSharedInstanceTests
                 try
                 {
                     WorldSinks sink = global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(secondRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
-                    sink.Players.SendInventorySlotChanged(connection.ConnectionId, 0, 1U, 1, 100f);
+                    sink.Players.SendInventorySlotChangedEvent(connection.ConnectionId, 0, 1U, 1, 100f);
 
                     connection.Frames.Should().Be(1);
                 }

@@ -35,7 +35,7 @@ public sealed class CasterWarningTests : IAsyncDisposable
         _library = SpriteVfxLibrary.Load(_device);
         _session.ReplicatedWorld.Simulation = new WorldSimulation(tickRate: TickRate);
 
-        using EntitySpawn spawn = new()
+        using EntityEnteredViewEvent spawn = new()
         {
             NetworkId = Caster,
             Kind = EntityKind.Monster,
@@ -47,9 +47,9 @@ public sealed class CasterWarningTests : IAsyncDisposable
             MaxHealth = 50f,
             MonsterRank = (byte)MonsterRank.Elite,
         };
-        _session.Feature<RemoteEntitySession>().OnEntitySpawn(spawn);
+        _session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(spawn);
 
-        using EntityAttackPhase windup = new()
+        using EntityAttackPhaseEvent windup = new()
         {
             NetworkId = Caster,
             AttackKind = AttackKind.Spell,
@@ -59,7 +59,7 @@ public sealed class CasterWarningTests : IAsyncDisposable
             AreaRadius = 48f,
             PhaseDurationTicks = (ushort)(WindupSeconds * TickRate),
         };
-        _session.Feature<OtherActsSession>().OnEntityAttackPhase(windup);
+        _session.Feature<OtherActsSession>().OnEntityAttackPhaseEvent(windup);
         this.Frame(0.1f);
         _layer.ActiveCount.Should().Be(2, "the warning sign and the charge ring");
     }
@@ -74,8 +74,8 @@ public sealed class CasterWarningTests : IAsyncDisposable
     [Fact]
     public void Caster_ThatLeaves_TakesBothSheetsWithIt()
     {
-        using EntityDespawn gone = new() { NetworkId = Caster };
-        _session.Feature<RemoteEntitySession>().OnEntityDespawn(gone);
+        using EntityLeftViewEvent gone = new() { NetworkId = Caster };
+        _session.Feature<RemoteEntitySession>().OnEntityLeftViewEvent(gone);
         this.Frame(0.016f);
 
         _layer.ActiveCount.Should().Be(0);
@@ -84,8 +84,8 @@ public sealed class CasterWarningTests : IAsyncDisposable
     [Fact]
     public void Caster_ThatDies_TakesBothSheetsWithIt()
     {
-        using CombatHit kill = new() { AttackerNetworkId = 9UL, DefenderNetworkId = Caster, Damage = 50f, RemainingHealth = 0f, IsKilled = true };
-        _session.Feature<CombatHitSession>().OnCombatHit(kill);
+        using CombatHitEvent kill = new() { AttackerNetworkId = 9UL, DefenderNetworkId = Caster, Damage = 50f, RemainingHealth = 0f, IsKilled = true };
+        _session.Feature<CombatHitSession>().OnCombatHitEvent(kill);
         this.Frame(0.016f);
 
         _layer.ActiveCount.Should().Be(0);

@@ -5,7 +5,7 @@ using Carbon.Contracts.Entities.Death;
 namespace Carbon.Desktop.Abstractions.World;
 
 /// <summary>
-/// The local player's death as reported by the server's <c>PlayerDeath</c> push (ADR-031, ADR-122). Ids only: the death
+/// The local player's death as reported by the server's <c>PlayerDiedEvent</c> push (ADR-031, ADR-122). Ids only: the death
 /// screen localizes the cause and the killer's name.
 /// </summary>
 /// <param name="Cause">What killed the player.</param>

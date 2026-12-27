@@ -27,10 +27,10 @@ public sealed class HarvestHandlers
     }
 
     /// <summary>Opcode <c>0x3060</c>. Applies tool-tiered harvesting damage to a natural prop within range.</summary>
-    [PacketOpcode(MapOpCode.PropHarvest)]
+    [PacketOpcode(MapOpCode.HarvestProp)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
-    public ValueTask HandlePropHarvestAsync(IPacketContext<MapPropHarvest> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.PropHarvest, (connId, req) =>
+    public ValueTask HandleHarvestPropAsync(IPacketContext<HarvestProp> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.HarvestProp, (connId, req) =>
             _harvest.Resolve(connId).SubmitHarvestPropAsync(connId, req.TileX, req.TileY));
 }

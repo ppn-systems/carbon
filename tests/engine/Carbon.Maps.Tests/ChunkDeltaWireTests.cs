@@ -33,8 +33,8 @@ public sealed class ChunkDeltaWireTests
         server.Buildings.SetNoRoof(11, 12, noRoof: true);
         server.RestoreRevision(99U);
 
-        using MapChunkDelta sent = SentChunk.Of(server);
-        using MapChunkDelta received = MapChunkDelta.Deserialize(sent.Serialize());
+        using FetchMapChunkReply sent = SentChunk.Of(server);
+        using FetchMapChunkReply received = FetchMapChunkReply.Deserialize(sent.Serialize());
         ChunkDelta client = ChunkDeltaPacketMapper.FromPacket(received, TestStructures.Shipped);
 
         (client.ChunkX, client.ChunkY, client.Revision).Should().Be((-3, 7, 99U));

@@ -44,10 +44,10 @@ internal static class LightningRenderer
     {
         ArgumentNullException.ThrowIfNull(batch);
         Vector2 at = WildPixels.Snap(strike.Position, Cell);
-        float radius = LightningWarning.RadiusTiles * tileSize;
+        float radius = LightningWarningEvent.RadiusTiles * tileSize;
         if (strike.SecondsToStrike > 0f)
         {
-            DrawWarning(batch, at, radius, 1f - Math.Clamp(strike.SecondsToStrike / LightningWarning.WarningSeconds, 0f, 1f));
+            DrawWarning(batch, at, radius, 1f - Math.Clamp(strike.SecondsToStrike / LightningWarningEvent.WarningSeconds, 0f, 1f));
             return;
         }
 

@@ -37,5 +37,5 @@ public sealed partial class MultiplayerSession
 
     /// <summary>Requests boarding a world portal or Skyhaven airship/balloon dock (ADR-050).</summary>
     public Task RequestPortalInteractAsync(string targetWorldId, int portalTileX, int portalTileY) =>
-        _parts.Core.Commands.SendPortalInteractAsync(targetWorldId, portalTileX, portalTileY);
+        _parts.Core.Commands.SendUsePortalAsync(targetWorldId, portalTileX, portalTileY);
 }

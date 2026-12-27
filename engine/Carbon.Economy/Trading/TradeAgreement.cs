@@ -18,7 +18,7 @@ namespace Carbon.Economy.Trading;
 public sealed class TradeAgreement(ulong startTick, ulong requestTimeoutTicks, ulong confirmDelayTicks)
 {
     /// <summary>Most item lines one side may offer.</summary>
-    public const int MaxLines = PlayerTradeOffer.MaxLines;
+    public const int MaxLines = SetPlayerTradeOffer.MaxLines;
 
     /// <summary>Seconds between both offers locking and Confirm opening; any change restarts it.</summary>
     public const float ConfirmCountdownSeconds = 3f;

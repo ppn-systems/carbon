@@ -31,7 +31,7 @@ public sealed class PasswordLiveTests
             outcome.Code.Should().Be(PasswordChangeCode.Ok);
             await live.UntilAsync(() => !other.IsConnected, "the other device is disconnected").ConfigureAwait(true);
             alice.Client.IsConnected.Should().BeTrue();
-            live.ShouldHaveSent(typeof(PasswordChangeRequest));
+            live.ShouldHaveSent(typeof(ChangePassword));
         }
     }
 }

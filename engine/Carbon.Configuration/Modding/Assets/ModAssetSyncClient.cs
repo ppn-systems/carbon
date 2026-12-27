@@ -53,8 +53,8 @@ public sealed class ModAssetSyncClient
     /// <summary>Reason of the most recent fault, if any.</summary>
     public string? FaultReason { get; private set; }
 
-    /// <summary>Processes an inbound <see cref="ModAssetManifest"/> and returns asset paths to request.</summary>
-    public string[] HandleManifest(ModAssetManifest manifest)
+    /// <summary>Processes an inbound <see cref="ModAssetManifestChangedEvent"/> and returns asset paths to request.</summary>
+    public string[] HandleManifest(ModAssetManifestChangedEvent manifest)
     {
         ArgumentNullException.ThrowIfNull(manifest);
 
@@ -104,8 +104,8 @@ public sealed class ModAssetSyncClient
         return [.. request];
     }
 
-    /// <summary>Processes one inbound <see cref="ModAssetChunk"/> or stream terminator.</summary>
-    public string[] HandleChunk(ModAssetChunk chunk)
+    /// <summary>Processes one inbound <see cref="FetchModAssetsReply"/> or stream terminator.</summary>
+    public string[] HandleChunk(FetchModAssetsReply chunk)
     {
         ArgumentNullException.ThrowIfNull(chunk);
         if (this.State != ConfigSyncState.Downloading)
@@ -131,7 +131,7 @@ public sealed class ModAssetSyncClient
         return chunk.IsEndOfStream ? this.EndOfStream() : [];
     }
 
-    private void Accept(PendingAsset pending, ModAssetChunk chunk)
+    private void Accept(PendingAsset pending, FetchModAssetsReply chunk)
     {
         ModAssetManifestEntry entry = pending.Entry;
         ReadOnlySpan<byte> payload = chunk.Payload.Span;

@@ -17,7 +17,7 @@ internal sealed class WarCardPreview(PreviewSeed seed) : OncePreview
             return false;
         }
 
-        using GuildWarStatus status = new()
+        using GuildWarChangedEvent status = new()
         {
             Phase = GuildWarPhase.Fighting,
             OpponentName = "Hắc Long",

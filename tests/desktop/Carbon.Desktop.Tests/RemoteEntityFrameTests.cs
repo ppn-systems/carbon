@@ -35,7 +35,7 @@ public sealed class RemoteEntityFrameTests
                     worldSeed: 50501UL,
                     frequency: 0.02f,
                     position: Vector2.Zero));
-                using Contracts.Entities.Presence.S2C.EntitySpawn spawn = new()
+                using Contracts.Entities.Presence.S2C.EntityEnteredViewEvent spawn = new()
                 {
                     NetworkId = 9001UL,
                     Kind = Contracts.Entities.Presence.EntityKind.Monster,
@@ -47,7 +47,7 @@ public sealed class RemoteEntityFrameTests
                     MaxHealth = 50f,
                     Level = 1,
                 };
-                session.Feature<RemoteEntitySession>().OnEntitySpawn(spawn);
+                session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(spawn);
                 session.RemoteEntities.Should().ContainSingle().Which.SpawnAgeSeconds.Should().Be(0f);
 
                 session.Update(0.5, Vector2.Zero, sprint: false);

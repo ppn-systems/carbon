@@ -21,13 +21,13 @@ public static class ConfigProtocolLimits
     /// <summary>Maximum canonical size of one document, in bytes (4 MiB).</summary>
     public const int MaxDocumentBytes = 4 * 1024 * 1024;
 
-    /// <summary>Payload bytes carried by one <see cref="ConfigDocument"/> or <see cref="ModAssetChunk"/> chunk (16 KiB).</summary>
+    /// <summary>Payload bytes carried by one <see cref="FetchConfigDocumentsReply"/> or <see cref="FetchModAssetsReply"/> chunk (16 KiB).</summary>
     public const int ChunkBytes = 16 * 1024;
 
-    /// <summary>Maximum number of active server mods announced in a <see cref="ModAssetManifest"/> (ADR-071).</summary>
+    /// <summary>Maximum number of active server mods announced in a <see cref="ModAssetManifestChangedEvent"/> (ADR-071).</summary>
     public const int MaxServerMods = 64;
 
-    /// <summary>Maximum number of synced asset files in a <see cref="ModAssetManifest"/> and one <see cref="ModAssetRequest"/>.</summary>
+    /// <summary>Maximum number of synced asset files in a <see cref="ModAssetManifestChangedEvent"/> and one <see cref="FetchModAssets"/>.</summary>
     public const int MaxModAssets = 512;
 
     /// <summary>Maximum length of a canonical synced mod asset path (<c>&lt;modId&gt;/&lt;category&gt;/&lt;relPath&gt;</c>).</summary>

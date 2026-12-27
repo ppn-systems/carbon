@@ -42,7 +42,7 @@ internal sealed class GuildLeadHandingOver(SocialState state, GuildMemberTargets
         }
 
         state.NotifyAll(members, SystemNoticeKind.GuildLeaderChanged, memberName);
-        messages.SendGuildInfo(guild);
+        messages.SendGuildChangedEvent(guild);
         applications.Send(sync);
         await state.DrainSavesAsync().ConfigureAwait(false);
     }

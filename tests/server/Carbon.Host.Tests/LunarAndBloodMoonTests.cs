@@ -174,7 +174,7 @@ public sealed class LunarAndBloodMoonTests
         setNewMoon.IsError.Should().BeFalse();
         setNewMoon.Code.Should().Be(CommandFeedbackCode.MoonSet);
         setNewMoon.Args[0].Should().Be("new");
-        byte expectedNewMoon = WorldEnvironmentSync.EncodeMoonPhaseOverride(MoonPhase.NewMoon);
+        byte expectedNewMoon = WorldEnvironmentChangedEvent.EncodeMoonPhaseOverride(MoonPhase.NewMoon);
         sink.EnvironmentSyncs.Should().Contain(e => e.ConnectionId == connId && e.Environment.MoonPhaseOverride == expectedNewMoon);
 
         CommandOutcome queryMoon = await RunCommandAsync("/moon query").ConfigureAwait(true);
@@ -212,6 +212,6 @@ public sealed class LunarAndBloodMoonTests
         CommandOutcome autoMoon = await RunCommandAsync("/moon auto").ConfigureAwait(true);
         autoMoon.IsError.Should().BeFalse();
         autoMoon.Args[1].Should().Be(CommandFeedbackTokens.Auto);
-        world.Features.AdminReads.GetEnvironmentSnapshot().MoonPhaseOverride.Should().Be(WorldEnvironmentSync.AutoMoonPhase);
+        world.Features.AdminReads.GetEnvironmentSnapshot().MoonPhaseOverride.Should().Be(WorldEnvironmentChangedEvent.AutoMoonPhase);
     }
 }

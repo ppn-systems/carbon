@@ -4,7 +4,7 @@ using Carbon.Contracts.Adventures.Fishing.S2C;
 
 namespace Carbon.Contracts.Adventures.Fishing;
 
-/// <summary>State of a player's own cast, as <see cref="FishingStatus"/> reports it (ADR-083).</summary>
+/// <summary>State of a player's own cast, as <see cref="FishingChangedEvent"/> reports it (ADR-083).</summary>
 public enum FishingPhase : byte
 {
     /// <summary>No cast.</summary>

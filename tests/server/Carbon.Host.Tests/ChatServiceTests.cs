@@ -365,7 +365,7 @@ public sealed class ChatServiceTests
     }
 
     [Fact]
-    public async Task BlockedList_IsSyncedOnWorldEntry_AndOnBlockUnblock()
+    public async Task BlockedListChangedEvent_IsSyncedOnWorldEntry_AndOnBlockUnblock()
     {
         Harness h = Harness.Create();
         h.Sink.BlockedLists.Should().Contain(b => b.ConnectionId == Ann && b.Names.Length == 0);
@@ -399,19 +399,19 @@ public sealed class ChatServiceTests
 
         public List<SentNotice> Notices { get; } = [];
 
-        public void SendChatMessage(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, ulong serverTick, bool isOutgoing) =>
+        public void SendChatMessageEvent(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, ulong serverTick, bool isOutgoing) =>
             this.Lines.Add(new SentLine(recipientConnectionIds.ToArray(), channel, senderId, senderName, text, serverTick, isOutgoing));
 
-        public void SendSystemNotice(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick) =>
+        public void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick) =>
             this.Notices.Add(new SentNotice(recipientConnectionIds.ToArray(), kind, args, noticeId));
 
         public List<(ulong ConnectionId, ushort Fee)> Settings { get; } = [];
 
         public List<(ulong ConnectionId, string[] Names)> BlockedLists { get; } = [];
 
-        public void SendChatSettings(ulong connectionId, ushort worldFeeDiamonds) => this.Settings.Add((connectionId, worldFeeDiamonds));
+        public void SendChatSettingsChangedEvent(ulong connectionId, ushort worldFeeDiamonds) => this.Settings.Add((connectionId, worldFeeDiamonds));
 
-        public void SendBlockedList(ulong connectionId, string[] names) => this.BlockedLists.Add((connectionId, names));
+        public void SendBlockedListChangedEvent(ulong connectionId, string[] names) => this.BlockedLists.Add((connectionId, names));
     }
 
     private sealed class FakeNearby : INearbyPlayerQuery

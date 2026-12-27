@@ -60,7 +60,7 @@ internal sealed class GuildLeaving(
         else
         {
             state.NotifyAll(members, SystemNoticeKind.GuildLeft, myName);
-            messages.SendGuildInfo(guild);
+            messages.SendGuildChangedEvent(guild);
         }
 
         applications.SendNone(connectionId);

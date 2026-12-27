@@ -80,11 +80,11 @@ public sealed class RealOutboundSinkTests(ITestOutputHelper output)
             }
 
             ReadOnlySpan<ulong> warmupRecipients = [1_000UL];
-            sink.Combat.SendCombatHit(warmupRecipients, 1UL, 2UL, 1f, 99f, false, false, 0, 0);
-            sink.Players.SendInventorySlotChanged(1_000UL, 0, 1U, 1, 100f);
-            sink.Players.SendPlayerStatsSync(1_000UL, default);
-            sink.Combat.SendEntityAttackPhase(warmupRecipients, default);
-            sink.Players.SendItemDurabilityAlert(1_000UL, default, 1U, 0);
+            sink.Combat.SendCombatHitEvent(warmupRecipients, 1UL, 2UL, 1f, 99f, false, false, 0, 0);
+            sink.Players.SendInventorySlotChangedEvent(1_000UL, 0, 1U, 1, 100f);
+            sink.Players.SendPlayerStatsChangedEvent(1_000UL, default);
+            sink.Combat.SendEntityAttackPhaseEvent(warmupRecipients, default);
+            sink.Players.SendItemDurabilityAlertEvent(1_000UL, default, 1U, 0);
 
             this.Harness = TickAllocationHarness.Create(Players, sink);
             for (int i = 0; i < WarmupTicks; i++)

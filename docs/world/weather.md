@@ -37,4 +37,4 @@ Lightning leaves a player at 1 HP at least, never damages a structure, never aim
 
 ## Network
 
-The weather travels in `WorldEnvironmentSync`. A strike is one `LightningWarning` push (spot and strike tick); its damage arrives as ordinary combat hits.
+The weather travels in `WorldEnvironmentChangedEvent`. A strike is one `LightningWarningEvent` push (spot and strike tick); its damage arrives as ordinary combat hits.

@@ -16,7 +16,7 @@ namespace Carbon.Desktop.Networking.Player;
 internal static class AttackPhaseEffects
 {
     /// <summary>Queues the effects of a phase the attacker has just been told of.</summary>
-    public static void Emit(List<WorldVfxEvent> effects, EntityAttackPhase pkt, RemoteEntityState attacker, ushort tickRate)
+    public static void Emit(List<WorldVfxEvent> effects, EntityAttackPhaseEvent pkt, RemoteEntityState attacker, ushort tickRate)
     {
         BlowWay way = attacker.Attack.View().Way;
         if (pkt.Phase == AttackPhase.Active && pkt.VisualVfxId != 0 && Enum.IsDefined((VfxClipId)pkt.VisualVfxId))
@@ -60,6 +60,6 @@ internal static class AttackPhaseEffects
 
     // A spell and a leap are warned of, and a heavy slam. The wire has no damage: a slam that has a strike sheet of its
     // own is a heavy one, which monsters.json keeps true (ADR-158).
-    private static bool IsForetold(EntityAttackPhase pkt, BlowWay way) =>
+    private static bool IsForetold(EntityAttackPhaseEvent pkt, BlowWay way) =>
         way is BlowWay.Spell or BlowWay.Leap || (way == BlowWay.Slam && pkt.VisualVfxId != 0);
 }

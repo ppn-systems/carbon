@@ -4,7 +4,7 @@ using Carbon.Contracts.Social.Guilds.C2S;
 
 namespace Carbon.Contracts.Social.Guilds;
 
-/// <summary>Ordering applied to <see cref="GuildDirectoryRequest"/> (ADR-066).</summary>
+/// <summary>Ordering applied to <see cref="ListGuilds"/> (ADR-066).</summary>
 public enum GuildDirectorySort : byte
 {
     /// <summary>Leaderboard rank (total member levels descending, then online count, then creation date).</summary>

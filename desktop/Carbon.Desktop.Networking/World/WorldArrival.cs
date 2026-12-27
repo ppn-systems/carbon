@@ -42,7 +42,7 @@ internal sealed class WorldArrival(
     public Guid Hero => _avatar.CharacterId;
 
     /// <summary>Puts the hero of the answer into its world now.</summary>
-    public void Arrive(CharacterEnterWorld enter, Guid characterId, string name, SessionPartings partings)
+    public void Arrive(SelectCharacterReply enter, Guid characterId, string name, SessionPartings partings)
     {
         lock (_world.Gate)
         {
@@ -60,7 +60,7 @@ internal sealed class WorldArrival(
     }
 
     /// <summary>Takes a hero that is back: its world is built or kept by the frame.</summary>
-    public void Return(CharacterEnterWorld enter, SessionPartings partings)
+    public void Return(SelectCharacterReply enter, SessionPartings partings)
     {
         lock (_world.Gate)
         {
@@ -80,7 +80,7 @@ internal sealed class WorldArrival(
     }
 
     /// <summary>Asks for the changed chunks around where the hero was put.</summary>
-    public void AskForSurroundings(CharacterEnterWorld enter) =>
+    public void AskForSurroundings(SelectCharacterReply enter) =>
         _zone.Surroundings.AskMissingAround(new Vector2(enter.PositionX, enter.PositionY));
 
     /// <summary>Rebuilds or re-centres the world after a return; runs under the inbox drain.</summary>
@@ -111,7 +111,7 @@ internal sealed class WorldArrival(
         }
     }
 
-    private void TakeLocked(CharacterEnterWorld enter, SessionPartings partings)
+    private void TakeLocked(SelectCharacterReply enter, SessionPartings partings)
     {
         _world.Entities.ForgetAllButTheFigures(enter.PlayerNetworkId);
         _ = _world.AdvanceGeneration();

@@ -19,35 +19,35 @@ internal sealed class AuctionOutboundSink : IAuctionOutboundSink
     public AuctionOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
 
     /// <inheritdoc/>
-    public void SendAuctionPage(ulong connectionId, int page, AuctionSearchResult result, Guid viewerAccount, long nowUnixMs)
+    public void SendListAuctionsReply(ulong connectionId, int page, AuctionSearchResult result, Guid viewerAccount, long nowUnixMs)
     {
         ArgumentNullException.ThrowIfNull(result);
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchAuctionPageAsync(conn, page, result, viewerAccount, nowUnixMs, _sender);
+            _ = DispatchListAuctionsReplyAsync(conn, page, result, viewerAccount, nowUnixMs, _sender);
         }
     }
 
     /// <inheritdoc/>
-    public void SendAuctionOwnStatus(ulong connectionId, AuctionOwnView view)
+    public void SendOwnAuctionsReply(ulong connectionId, AuctionOwnView view)
     {
         ArgumentNullException.ThrowIfNull(view);
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchAuctionOwnStatusAsync(conn, view, _sender);
+            _ = DispatchOwnAuctionsReplyAsync(conn, view, _sender);
         }
     }
 
     /// <inheritdoc/>
-    public void SendAuctionResult(ulong connectionId, AuctionRequestKind request, AuctionResultCode result, long id)
+    public void SendAuctionOutcomeReply(ulong connectionId, AuctionRequestKind request, AuctionResultCode result, long id)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchAuctionResultAsync(conn, request, result, id, _sender);
+            _ = DispatchAuctionOutcomeReplyAsync(conn, request, result, id, _sender);
         }
     }
 
-    internal static void PopulateAuctionPage(AuctionPage pkt, int page, AuctionSearchResult result, Guid viewerAccount, long nowUnixMs)
+    internal static void PopulateListAuctionsReply(ListAuctionsReply pkt, int page, AuctionSearchResult result, Guid viewerAccount, long nowUnixMs)
     {
         int count = result.Listings.Count;
         ulong[] ids = new ulong[count];
@@ -79,7 +79,7 @@ internal sealed class AuctionOutboundSink : IAuctionOutboundSink
         pkt.Sockets = columns.Sockets;
     }
 
-    internal static void PopulateAuctionOwnStatus(AuctionOwnStatus pkt, AuctionOwnView view)
+    internal static void PopulateOwnAuctionsReply(OwnAuctionsReply pkt, AuctionOwnView view)
     {
         int listings = view.Listings.Count;
         int count = listings + view.Claims.Count;
@@ -119,42 +119,42 @@ internal sealed class AuctionOutboundSink : IAuctionOutboundSink
         pkt.Sockets = columns.Sockets;
     }
 
-    private static async Task DispatchAuctionPageAsync(
+    private static async Task DispatchListAuctionsReplyAsync(
         IConnection connection, int page, AuctionSearchResult result, Guid viewerAccount, long nowUnixMs, StreamSender sender)
     {
         try
         {
-            using PacketScope<AuctionPage> lease = PacketFactory<AuctionPage>.Acquire();
-            PopulateAuctionPage(lease.Value, page, result, viewerAccount, nowUnixMs);
+            using PacketScope<ListAuctionsReply> lease = PacketFactory<ListAuctionsReply>.Acquire();
+            PopulateListAuctionsReply(lease.Value, page, result, viewerAccount, nowUnixMs);
             await StreamSender.WriteAsync(connection, lease.Value).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(AuctionPage), ex);
+            sender.Report(nameof(ListAuctionsReply), ex);
         }
     }
 
-    private static async Task DispatchAuctionOwnStatusAsync(IConnection connection, AuctionOwnView view, StreamSender sender)
+    private static async Task DispatchOwnAuctionsReplyAsync(IConnection connection, AuctionOwnView view, StreamSender sender)
     {
         try
         {
-            using PacketScope<AuctionOwnStatus> lease = PacketFactory<AuctionOwnStatus>.Acquire();
-            PopulateAuctionOwnStatus(lease.Value, view);
+            using PacketScope<OwnAuctionsReply> lease = PacketFactory<OwnAuctionsReply>.Acquire();
+            PopulateOwnAuctionsReply(lease.Value, view);
             await StreamSender.WriteAsync(connection, lease.Value).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(AuctionOwnStatus), ex);
+            sender.Report(nameof(OwnAuctionsReply), ex);
         }
     }
 
-    private static async Task DispatchAuctionResultAsync(
+    private static async Task DispatchAuctionOutcomeReplyAsync(
         IConnection connection, AuctionRequestKind request, AuctionResultCode result, long id, StreamSender sender)
     {
         try
         {
-            using PacketScope<AuctionResult> lease = PacketFactory<AuctionResult>.Acquire();
-            AuctionResult pkt = lease.Value;
+            using PacketScope<AuctionOutcomeReply> lease = PacketFactory<AuctionOutcomeReply>.Acquire();
+            AuctionOutcomeReply pkt = lease.Value;
             pkt.Request = request;
             pkt.Result = result;
             pkt.Id = unchecked((ulong)id);
@@ -162,7 +162,7 @@ internal sealed class AuctionOutboundSink : IAuctionOutboundSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(AuctionResult), ex);
+            sender.Report(nameof(AuctionOutcomeReply), ex);
         }
     }
 }

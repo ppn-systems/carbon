@@ -635,7 +635,7 @@ public sealed partial class FarmingWorldTests
         f.Act(FarmActionKind.Plant, x, y, Fixture.SeedSlot).Should().Be(OpStatus.Forbidden);
         f.World.StepFixedTick();
         (await f.World.SubmitFarmActionAsync(Owner, FarmActionKind.None, x, y).ConfigureAwait(true)).Status.Should().Be(OpStatus.Invalid);
-        using FarmPlotSync packet = new();
+        using FarmPlotsChangedEvent packet = new();
         f.World.TryPopulateFarmPlotSync(Owner, Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), 0, packet).Should().BeFalse();
         await f.Flush().ConfigureAwait(true);
         f.Store.Rows.Should().BeEmpty();
@@ -814,7 +814,7 @@ public sealed partial class FarmingWorldTests
 
         public (CropKind Crop, int Grown) Sync(ulong connection, int x, int y)
         {
-            using FarmPlotSync packet = new();
+            using FarmPlotsChangedEvent packet = new();
             this.World.TryPopulateFarmPlotSync(connection, Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), 0, packet).Should().BeTrue();
             int i = Enumerable.Range(0, packet.TileXs.Length).Single(n => packet.TileXs[n] == x && packet.TileYs[n] == y);
             return ((CropKind)packet.Crops[i], packet.GrownSeconds[i]);

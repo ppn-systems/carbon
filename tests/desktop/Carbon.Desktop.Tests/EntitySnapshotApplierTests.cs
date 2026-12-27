@@ -50,7 +50,7 @@ public sealed class EntitySnapshotApplierTests
     {
         RemoteEntityState wolf = Spawned(42UL, Vector2.Zero);
         _roster.Came(wolf, serverTime: 0.0, player: default);
-        using EntityDeltaBatch batch = new()
+        using EntityDeltaBatchEvent batch = new()
         {
             NetworkIds = new ulong[] { LocalId, 42UL, 77UL },
             PositionsX = new float[] { 1f, 30f, 50f },
@@ -95,7 +95,7 @@ public sealed class EntitySnapshotApplierTests
                 healths[i] = row == Rows ? 55f : 12f;
             }
 
-            using EntityDeltaBatch slice = new()
+            using EntityDeltaBatchEvent slice = new()
             {
                 ServerTick = 120UL,
                 NetworkIds = ids,
@@ -126,7 +126,7 @@ public sealed class EntitySnapshotApplierTests
 
     private static RemoteEntityState Spawned(ulong networkId, Vector2 position)
     {
-        using EntitySpawn spawn = new()
+        using EntityEnteredViewEvent spawn = new()
         {
             NetworkId = networkId,
             Kind = EntityKind.Monster,

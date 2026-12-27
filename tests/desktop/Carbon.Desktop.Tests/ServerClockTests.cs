@@ -37,8 +37,8 @@ public sealed class ServerClockTests : IAsyncDisposable
 
     private void Sync(ulong serverTick)
     {
-        using WorldEnvironmentSync packet = new() { ServerTick = serverTick };
-        this._client.Parts.Scene.Sky.OnWorldEnvironmentSync(packet);
+        using WorldEnvironmentChangedEvent packet = new() { ServerTick = serverTick };
+        this._client.Parts.Scene.Sky.OnWorldEnvironmentChangedEvent(packet);
     }
 
 }

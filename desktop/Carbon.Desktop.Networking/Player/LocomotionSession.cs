@@ -156,7 +156,7 @@ internal sealed class LocomotionSession : SessionFeature
         }
     }
 
-    public void OnStaminaStatusSync(StaminaStatusSync pkt)
+    public void OnStaminaChangedEvent(StaminaChangedEvent pkt)
     {
         lock (_world.Gate)
         {
@@ -274,8 +274,8 @@ internal sealed class LocomotionSession : SessionFeature
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
     {
-        subscriptions.Add(tcp.On<StaminaStatusSync>(this.OnStaminaStatusSync));
-        subscriptions.Add(tcp.On<PlayerOxygenSync>(this.Oxygen.OnPlayerOxygenSync));
+        subscriptions.Add(tcp.On<StaminaChangedEvent>(this.OnStaminaChangedEvent));
+        subscriptions.Add(tcp.On<PlayerOxygenChangedEvent>(this.Oxygen.OnPlayerOxygenChangedEvent));
     }
 
     /// <summary>Forgets the air under water.</summary>

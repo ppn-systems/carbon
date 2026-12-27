@@ -59,7 +59,7 @@ public sealed class GuildVaultLiveTests
             bob.Count(log).Should().Be(0);
             alice.Client.Social.Vault.Active!.Slots[0].Quantity.Should().Be(10);
 
-            live.ShouldHaveSent(typeof(GuildCommand), typeof(GuildVaultCommand), typeof(SystemNoticeAnswer));
+            live.ShouldHaveSent(typeof(GuildCommand), typeof(GuildVaultCommand), typeof(AnswerSystemNotice));
         }
     }
 }
