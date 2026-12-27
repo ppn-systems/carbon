@@ -81,7 +81,7 @@ public sealed class ProtocolContractGuardTests
             RaceId = 1,
             BodyType = 1,
             AppearanceOptions = [3, 2, 1, 0],
-            ClassId = (byte)HeroArchetypeClass.Arcanist,
+            ClassId = HeroArchetypeClass.Arcanist,
             Traits = CharacterTraits.StarterLoadoutGranted | CharacterTraits.ForgeUnlocked,
         };
         using ListCharactersReply summaryCopy = ListCharactersReply.Deserialize(summary.Serialize());
@@ -92,7 +92,7 @@ public sealed class ProtocolContractGuardTests
         Assert.Equal((ushort)1, summaryCopy.RaceId);
         Assert.Equal((byte)1, summaryCopy.BodyType);
         Assert.Equal([3, 2, 1, 0], summaryCopy.AppearanceOptions);
-        Assert.Equal((byte)HeroArchetypeClass.Arcanist, summaryCopy.ClassId);
+        Assert.Equal(HeroArchetypeClass.Arcanist, summaryCopy.ClassId);
         Assert.Equal(CharacterTraits.StarterLoadoutGranted | CharacterTraits.ForgeUnlocked, summaryCopy.Traits);
 
         byte[] enterProgBlob = [1, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
@@ -110,7 +110,7 @@ public sealed class ProtocolContractGuardTests
             RaceId = 7,
             BodyType = 2,
             AppearanceOptions = [1, 1, 0],
-            ClassId = (byte)HeroArchetypeClass.Ranger,
+            ClassId = HeroArchetypeClass.Ranger,
             Traits = CharacterTraits.StarterLoadoutGranted,
             UnlockedSkillMask = 0b0101UL,
             ProgressionBlob = enterProgBlob,
@@ -120,7 +120,7 @@ public sealed class ProtocolContractGuardTests
         Assert.Equal((byte)2, enterCopy.BodyType);
         Assert.Equal([1, 1, 0], enterCopy.AppearanceOptions);
         Assert.Equal(55UL, enterCopy.PlayerNetworkId);
-        Assert.Equal((byte)HeroArchetypeClass.Ranger, enterCopy.ClassId);
+        Assert.Equal(HeroArchetypeClass.Ranger, enterCopy.ClassId);
         Assert.Equal(CharacterTraits.StarterLoadoutGranted, enterCopy.Traits);
         Assert.Equal(0b0101UL, enterCopy.UnlockedSkillMask);
         Assert.Equal(enter.ProgressionBlob.ToArray(), enterCopy.ProgressionBlob.ToArray());
@@ -145,25 +145,28 @@ public sealed class ProtocolContractGuardTests
 
         using ListInventoryReply slot = new()
         {
-            SlotIndex = 3,
-            ItemId = 404,
-            Count = 12,
-            Durability = 87.5f,
-            UpgradeLevel = 5,
-            FreshnessSeconds = 612.25f,
+            Slot = new()
+            {
+                SlotIndex = 3,
+                Stack = new() { ItemId = 404, Quantity = 12, Durability = 87.5f, UpgradeLevel = 5 },
+                FreshnessSeconds = 612.25f,
+            },
         };
         using ListInventoryReply slotCopy = ListInventoryReply.Deserialize(slot.Serialize());
-        Assert.Equal(612.25f, slotCopy.FreshnessSeconds);
+        Assert.Equal(612.25f, slotCopy.Slot.FreshnessSeconds);
 
-        using InventorySlotChangedEvent changed = new() { SlotIndex = 4, ItemId = 121, Count = 3, FreshnessSeconds = 90.5f };
+        using InventorySlotChangedEvent changed = new()
+        {
+            Slot = new() { SlotIndex = 4, Stack = new() { ItemId = 121, Quantity = 3 }, FreshnessSeconds = 90.5f },
+        };
         using InventorySlotChangedEvent changedCopy = InventorySlotChangedEvent.Deserialize(changed.Serialize());
-        Assert.Equal((ushort)121, changedCopy.ItemId);
-        Assert.Equal(90.5f, changedCopy.FreshnessSeconds);
-        Assert.Equal((ushort)3, slotCopy.SlotIndex);
-        Assert.Equal((ushort)404, slotCopy.ItemId);
-        Assert.Equal(12, slotCopy.Count);
-        Assert.Equal(87.5f, slotCopy.Durability);
-        Assert.Equal((byte)5, slotCopy.UpgradeLevel);
+        Assert.Equal((ushort)121, changedCopy.Slot.Stack.ItemId);
+        Assert.Equal(90.5f, changedCopy.Slot.FreshnessSeconds);
+        Assert.Equal((ushort)3, slotCopy.Slot.SlotIndex);
+        Assert.Equal((ushort)404, slotCopy.Slot.Stack.ItemId);
+        Assert.Equal(12, slotCopy.Slot.Stack.Quantity);
+        Assert.Equal(87.5f, slotCopy.Slot.Stack.Durability);
+        Assert.Equal((byte)5, slotCopy.Slot.Stack.UpgradeLevel);
 
         using PlayerStatsChangedEvent stats = new()
         {
@@ -175,16 +178,16 @@ public sealed class ProtocolContractGuardTests
             MaxMana = 120f,
             CurrentStamina = 85f,
             MaxStamina = 115f,
-            Defense = 18f,
             Traits = CharacterTraits.StarterLoadoutGranted,
             UnlockedSkillMask = CharacterSkillMask.Whirlwind | CharacterSkillMask.VitalSurge,
-            CooldownSkillIds = new ushort[] { 1, 3 },
-            CooldownRemainingSeconds = new float[] { 1.5f, 4.2f },
+            Cooldowns = new SkillCooldownWire[]
+            {
+                new() { SkillId = 1, RemainingSeconds = 1.5f },
+                new() { SkillId = 3, RemainingSeconds = 4.2f },
+            },
             Food = 42.5f,
             MaxFood = 100f,
             HungerState = 1,
-            Malnutrition = 0.25f,
-            Mood = 38f,
             FoodPoisoned = true,
             EatProgress = 0.5f,
             Rest = 61.5f,
@@ -193,14 +196,12 @@ public sealed class ProtocolContractGuardTests
             RestMode = RestMode.SleepingComfortable,
             TrainingSkillId = 2,
             TrainingTargetRank = 4,
-            TrainingFinishUtcMs = 1_765_000_000_000L,
+            TrainingFinishAtUnixMs = 1_765_000_000_000L,
         };
         using PlayerStatsChangedEvent statsCopy = PlayerStatsChangedEvent.Deserialize(stats.Serialize());
         Assert.Equal(42.5f, statsCopy.Food);
         Assert.Equal(100f, statsCopy.MaxFood);
         Assert.Equal((byte)1, statsCopy.HungerState);
-        Assert.Equal(0.25f, statsCopy.Malnutrition);
-        Assert.Equal(38f, statsCopy.Mood);
         Assert.True(statsCopy.FoodPoisoned);
         Assert.Equal(0.5f, statsCopy.EatProgress);
         Assert.Equal(61.5f, statsCopy.Rest);
@@ -214,14 +215,12 @@ public sealed class ProtocolContractGuardTests
         Assert.Equal(EntityOpCode.SetResting, SetResting.StaticOpCode);
         Assert.Equal(4_500UL, statsCopy.Power);
         Assert.Equal(210UL, statsCopy.Potential);
-        Assert.Equal(18f, statsCopy.Defense);
         Assert.Equal((ushort)2, statsCopy.TrainingSkillId);
         Assert.Equal((byte)4, statsCopy.TrainingTargetRank);
-        Assert.Equal(1_765_000_000_000L, statsCopy.TrainingFinishUtcMs);
+        Assert.Equal(1_765_000_000_000L, statsCopy.TrainingFinishAtUnixMs);
         Assert.Equal(CharacterTraits.StarterLoadoutGranted, statsCopy.Traits);
         Assert.Equal(CharacterSkillMask.Whirlwind | CharacterSkillMask.VitalSurge, statsCopy.UnlockedSkillMask);
-        Assert.Equal([1, 3], statsCopy.CooldownSkillIds.ToArray());
-        Assert.Equal([1.5f, 4.2f], statsCopy.CooldownRemainingSeconds.ToArray());
+        Assert.Equal(stats.Cooldowns.ToArray(), statsCopy.Cooldowns.ToArray());
 
         using EntityEquipmentChangedEvent eq = new()
         {
@@ -256,13 +255,11 @@ public sealed class ProtocolContractGuardTests
             MaxMana = 140f,
             CurrentStamina = 112f,
             MaxStamina = 136f,
-            Defense = 24f,
         };
         using SelectCharacterReply enterFullCopy = SelectCharacterReply.Deserialize(enterFull.Serialize());
         Assert.Equal((byte)2, enterFullCopy.SelectedHotbarSlot);
         Assert.Equal(7_500UL, enterFullCopy.Power);
         Assert.Equal(340UL, enterFullCopy.Potential);
-        Assert.Equal(24f, enterFullCopy.Defense);
 
         Assert.Equal((byte)102, AbilityInputEncoding.EncodeSkill(2));
         Assert.True(AbilityInputEncoding.TryDecodeSkill(102, out ushort decodedSkill));
@@ -374,8 +371,7 @@ public sealed class ProtocolContractGuardTests
             Traits = CharacterTraits.StarterLoadoutGranted,
             UnlockedSkillMask = CharacterSkillMask.Whirlwind | CharacterSkillMask.ArcaneNova,
             ProgressionBlob = new byte[] { 2, 3, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 2, 0, 1, 0, 2 },
-            CooldownSkillIds = new ushort[] { 1 },
-            CooldownRemainingSeconds = new float[] { 2.5f },
+            Cooldowns = new SkillCooldownWire[] { new() { SkillId = 1, RemainingSeconds = 2.5f } },
         };
         using PlayerStatsChangedEvent advStatsCopy = PlayerStatsChangedEvent.Deserialize(advStats.Serialize());
         Assert.Equal(5_000UL, advStatsCopy.Power);
@@ -419,9 +415,8 @@ public sealed class ProtocolContractGuardTests
         Assert.Equal((byte)1, (byte)DurabilityAlertKind.AboutToBreak);
         Assert.Equal((byte)2, (byte)DurabilityAlertKind.Broke);
 
-        using ResetAttributes respec = new() { Reserved = 0 };
+        using ResetAttributes respec = new();
         using ResetAttributes respecCopy = ResetAttributes.Deserialize(respec.Serialize());
-        Assert.Equal((byte)0, respecCopy.Reserved);
-        Assert.Equal(EntityOpCode.ResetAttributes, ResetAttributes.StaticOpCode);
+        Assert.Equal(EntityOpCode.ResetAttributes, respecCopy.Header.OpCode);
     }
 }

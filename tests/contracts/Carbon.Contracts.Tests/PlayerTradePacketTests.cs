@@ -54,27 +54,26 @@ public sealed class PlayerTradePacketTests
             PartnerName = "Bob",
             Revision = 3,
             ConfirmCountdownMs = 3000,
-            TradeFlags = PlayerTradeChangedEvent.FlagMyLocked | PlayerTradeChangedEvent.FlagTheirLocked,
+            Consent = TradeConsent.MyLocked | TradeConsent.TheirLocked,
             MyGold = 10,
             TheirGold = 20,
-            MyLineCount = 1,
-            BagSlots = [0, 4],
-            ItemIds = [3, 4],
-            Quantities = [1, 12],
-            Durabilities = [55.5f, 0f],
-            UpgradeLevels = [8, 0],
-            EnchantLines = [0xABCDUL, 0UL],
-            EnchantCounts = [3, 0],
+            MyLines =
+            [
+                new()
+                {
+                    BagSlot = 0,
+                    Stack = new() { ItemId = 3, Quantity = 1, Durability = 55.5f, UpgradeLevel = 8, EnchantLines = 0xABCDUL, EnchantCount = 3 },
+                },
+            ],
+            TheirLines = [new() { BagSlot = 4, Stack = new() { ItemId = 4, Quantity = 12 } }],
         };
         using PlayerTradeChangedEvent copy = PlayerTradeChangedEvent.Deserialize(status.Serialize());
         Assert.Equal("Bob", copy.PartnerName);
         Assert.Equal(PlayerTradePhase.Locked, copy.Phase);
         Assert.Equal((ushort)3000, copy.ConfirmCountdownMs);
-        Assert.Equal((byte)8, copy.UpgradeLevels[0]);
-        Assert.Equal(0xABCDUL, copy.EnchantLines[0]);
-        Assert.Equal((byte)3, copy.EnchantCounts[0]);
-        Assert.Equal(55.5f, copy.Durabilities[0]);
-        Assert.Equal((ushort)12, copy.Quantities[1]);
+        Assert.Equal(TradeConsent.MyLocked | TradeConsent.TheirLocked, copy.Consent);
+        Assert.Equal(status.MyLines, copy.MyLines);
+        Assert.Equal(status.TheirLines, copy.TheirLines);
 
         using PlayerTradeInvitedEvent invite = new() { RequesterNetworkId = 8, RequesterName = "Alice", ExpiresInSeconds = 20 };
         using PlayerTradeInvitedEvent inviteCopy = PlayerTradeInvitedEvent.Deserialize(invite.Serialize());

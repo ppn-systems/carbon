@@ -16,12 +16,6 @@ namespace Carbon.Architecture.Tests;
 /// </summary>
 public sealed class ContractUsageTests
 {
-    /// <summary>Fields nobody reads that stay, each with why. Entry format: <c>Type.Field</c>.</summary>
-    private static readonly Dictionary<string, string> s_unreadFields = new(StringComparer.Ordinal)
-    {
-        ["ResetAttributes.Reserved"] = "The request has nothing to say; the byte keeps the packet from being empty.",
-    };
-
     /// <summary>S2C packets with more than one array of bare values, each with why.</summary>
     private static readonly Dictionary<string, string> s_columns = new(StringComparer.Ordinal)
     {
@@ -35,11 +29,8 @@ public sealed class ContractUsageTests
     [Fact]
     public void EveryWireField_IsReadByTheFarSide()
     {
-        string[] unread = ContractUsage.UnreadFields(RepositoryLayout.Root);
-
-        unread.Except(s_unreadFields.Keys).Should().BeEmpty(
+        ContractUsage.UnreadFields(RepositoryLayout.Root).Should().BeEmpty(
             "a field of an S2C packet or row is read by client code and one of a C2S packet by server code; remove a field nobody reads");
-        s_unreadFields.Keys.Except(unread).Should().BeEmpty("an entry whose field is read again, or gone, leaves the list");
     }
 
     [Fact]

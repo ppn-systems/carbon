@@ -154,9 +154,7 @@ internal sealed class GameplayCommandSender(IGameplayPacketTransport transport)
     public async Task SendCharacterRespecAsync()
     {
         using PacketScope<ResetAttributes> lease = PacketFactory<ResetAttributes>.Acquire();
-        ResetAttributes p = lease.Value;
-        p.Reserved = 0;
-        await _transport.SendTcpAsync(p).ConfigureAwait(false);
+        await _transport.SendTcpAsync(lease.Value).ConfigureAwait(false);
     }
 
     public async Task SendEquipSkillAsync(byte slotIndex, ushort skillId)

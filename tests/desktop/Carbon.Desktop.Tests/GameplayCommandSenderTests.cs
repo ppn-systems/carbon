@@ -118,7 +118,7 @@ public sealed class GameplayCommandSenderTests
             SelectHotbarSlot p => $"hotbar {p.SlotIndex}",
             PlaceStructure p => $"place {p.TileX} {p.TileY} {p.StructureType} {p.Rotation}",
             AllocatePoint p => $"allocate {p.Kind} {p.TargetId} {p.Amount}",
-            ResetAttributes p => $"respec {p.Reserved}",
+            ResetAttributes => "respec",
             UsePortal p => $"portal {p.TargetWorldId} {p.PortalTileX} {p.PortalTileY}",
             _ => packet.GetType().Name,
         };
