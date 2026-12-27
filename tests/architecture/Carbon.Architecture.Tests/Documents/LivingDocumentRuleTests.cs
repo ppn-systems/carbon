@@ -109,6 +109,7 @@ public sealed class LivingDocumentRuleTests
     [Theory]
     [InlineData("a.md", 0)]
     [InlineData("<name>.md", 0)]
+    [InlineData("gone.md</c>", 1)]
     [InlineData("gone.md", 1)]
     public void DocumentPathsInSources(string name, int faults) =>
         new SourceDocumentPathRule(TrackedTree.Of(($"{Docs}/a.md", string.Empty), ("x.cs", $"// See {Docs}/{name}.")))

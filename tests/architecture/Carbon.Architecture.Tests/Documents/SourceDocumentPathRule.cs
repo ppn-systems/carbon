@@ -36,6 +36,7 @@ internal sealed partial class SourceDocumentPathRule
     [GeneratedRegex(@"\.(cs|py|sh|yml|ini)$")]
     private static partial Regex Source();
 
-    [GeneratedRegex(@"(?<![\w./\-])docs/[\w\-./<>*{}$]+")]
+    // "<N>" is part of a path still to be filled in; the "</c>" that closes a code word in a comment is not.
+    [GeneratedRegex(@"(?<![\w./\-])docs/(?:[\w\-./*{}$]|<(?!/)[^<>\s]*>)+")]
     private static partial Regex DocumentPath();
 }
