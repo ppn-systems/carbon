@@ -7,7 +7,4 @@ namespace Carbon.Desktop.Hud.Bounties;
 /// <summary>
 /// Visual theme for one bounty rank tier.
 /// </summary>
-internal readonly record struct BountyTierStyle(
-    ColorRgba Accent,
-    ColorRgba Fill,
-    ColorRgba Rim);
+internal readonly record struct BountyTierStyle(ColorRgba Accent);

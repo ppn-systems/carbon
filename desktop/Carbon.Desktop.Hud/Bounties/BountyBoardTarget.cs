@@ -2,17 +2,18 @@
 
 namespace Carbon.Desktop.Hud.Bounties;
 
-/// <summary>
-/// Interactive hit-test targets inside the daily bounty board modal (ADR-077).
-/// </summary>
+/// <summary>What a press on the bounty board is on.</summary>
 public enum BountyBoardTarget : byte
 {
-    /// <summary>No interactive target under the cursor.</summary>
+    /// <summary>Nothing that answers a press.</summary>
     None = 0,
 
-    /// <summary>The modal close button.</summary>
+    /// <summary>The close button.</summary>
     Close = 1,
 
-    /// <summary>One of the contract action buttons.</summary>
-    Action = 2,
+    /// <summary>A poster on the wall.</summary>
+    Poster = 2,
+
+    /// <summary>The chosen contract's button.</summary>
+    Button = 3,
 }

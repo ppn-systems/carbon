@@ -16,24 +16,32 @@ public sealed class BountyNightGlassTests
     [Fact]
     public void Layout_CloseRect_IsTheSharedFrameCross()
     {
-        (float ox, float oy) = BountyBoardLayout.Origin(1280, 720);
-        RectangleF panel = BountyBoardLayout.PanelRect(ox, oy);
+        RectangleF panel = BountyBoardLayout.Panel(1280, 720);
 
-        BountyBoardLayout.CloseRect(ox, oy).Should().Be(UiWindowFrame.CloseRect(in panel));
+        BountyBoardLayout.Close(in panel).Should().Be(UiWindowFrame.CloseRect(in panel));
     }
 
     [Fact]
-    public void Layout_CardText_StaysClearOfTheButtonAndTheBars()
+    public void Layout_PostersAndPane_StandApartInsideThePanelOnTheSmallestCanvas()
     {
-        for (int i = 0; i < BountyBoardLayout.MaxSlots; i++)
-        {
-            RectangleF card = BountyBoardLayout.CardRect(0f, 0f, i);
-            RectangleF text = BountyBoardLayout.TextRect(card);
+        RectangleF panel = BountyBoardLayout.Panel(1280, 720);
+        RectangleF[] parts =
+        [
+            .. Enumerable.Range(0, BountyBoardLayout.MaxSlots).Select(i => BountyBoardLayout.Poster(in panel, i)),
+            BountyBoardLayout.Pane(in panel),
+            BountyBoardLayout.Footer(in panel),
+        ];
 
-            text.Right.Should().BeLessThan(BountyBoardLayout.ActionRect(card).X);
-            text.Bottom.Should().BeLessThanOrEqualTo(BountyBoardLayout.ProgressBarRect(card).Y);
-            BountyBoardLayout.GoldFrameRect(card).Right.Should().BeLessThan(BountyBoardLayout.ActionRect(card).X);
-            BountyBoardLayout.GoldFrameRect(card).Bottom.Should().BeLessThanOrEqualTo(card.Bottom);
+        new RectangleF(0f, 0f, 1280f, 720f).Contains(panel.Center).Should().BeTrue();
+        panel.Height.Should().BeLessThanOrEqualTo(720f);
+        for (int i = 0; i < parts.Length; i++)
+        {
+            (parts[i].X >= panel.X && parts[i].Right <= panel.Right && parts[i].Y >= panel.Y && parts[i].Bottom <= panel.Bottom)
+                .Should().BeTrue("part {0} stands inside the panel", i);
+            for (int j = i + 1; j < parts.Length; j++)
+            {
+                Apart(parts[i], parts[j]).Should().BeTrue("parts {0} and {1} do not overlap", i, j);
+            }
         }
     }
 
@@ -45,45 +53,35 @@ public sealed class BountyNightGlassTests
     {
         BountyContractView contract = new(0, BountyObjectiveKind.KillOverworldMonster, BountySlotState.Available, 0, 0, 0, rewardGold, 0, 0, 0, 0);
 
-        BountyBoardModalWidget.GoldRange(in contract).Should().Be((min, max));
+        BountyRewardText.GoldRange(in contract).Should().Be((min, max));
     }
 
     [Theory]
-    [InlineData(BountySlotState.Available, false, false, UiButtonKind.Secondary, true)]
-    [InlineData(BountySlotState.Available, true, false, UiButtonKind.Secondary, false)]
-    [InlineData(BountySlotState.Available, false, true, UiButtonKind.Secondary, false)]
-    [InlineData(BountySlotState.Accepted, true, false, UiButtonKind.Secondary, true)]
-    [InlineData(BountySlotState.Completed, true, false, UiButtonKind.Primary, true)]
-    public void Button_PerState_GivesKindAndDisabled(BountySlotState state, bool hasActive, bool noTurns, UiButtonKind kind, bool enabled)
+    [InlineData(BountySlotState.Available, false, 0, "bounty.accept", UiButtonKind.Primary)]
+    [InlineData(BountySlotState.Available, true, 0, null, default(UiButtonKind))]
+    [InlineData(BountySlotState.Available, false, 10, null, default(UiButtonKind))]
+    [InlineData(BountySlotState.Accepted, true, 0, "bounty.abandon", UiButtonKind.Secondary)]
+    [InlineData(BountySlotState.Completed, true, 0, "bounty.claim", UiButtonKind.Primary)]
+    public void Button_PerState_IsThereOnlyWhenItCanBePressed(BountySlotState state, bool anotherTaken, int turnsUsed, string? key, UiButtonKind kind)
     {
-        BountyContractView contract = new(0, BountyObjectiveKind.KillOverworldMonster, state, 1, 8, 0, 40, 0, 0, 0, 0);
+        BountyContractView contract = Contract(1, state);
+        BountyContractView other = Contract(0, anotherTaken && state == BountySlotState.Available ? BountySlotState.Accepted : BountySlotState.Available);
+        BountyBoardView board = new(1, [other, contract], (byte)turnsUsed, 10);
 
-        BountyBoardButton button = BountyBoardButton.For(in contract, hasActive, noTurns, asking: false);
+        BountyBoardButton? button = BountyBoardButton.For(BountyPage.KindOf(in board, contract), asking: false);
 
-        (button.Kind, button.Enabled).Should().Be((kind, enabled));
+        button.Should().Be(key is null ? null : new BountyBoardButton(key, kind));
     }
 
     [Fact]
     public void Abandon_IsRedOnlyWhileItAsks()
     {
-        BountyContractView contract = new(0, BountyObjectiveKind.KillOverworldMonster, BountySlotState.Accepted, 1, 8, 0, 40, 0, 0, 0, 0);
-
-        BountyBoardButton.For(in contract, true, false, asking: true).Kind.Should().Be(UiButtonKind.Danger);
-        BountyBoardButton.For(in contract, true, false, asking: false).Kind.Should().Be(UiButtonKind.Secondary);
+        BountyBoardButton.For(BountyPaneKind.Active, asking: true)!.Value.Kind.Should().Be(UiButtonKind.Danger);
+        BountyBoardButton.For(BountyPaneKind.Active, asking: false)!.Value.Kind.Should().Be(UiButtonKind.Secondary);
     }
 
-    [Fact]
-    public void Board_HasNoAccentWhenNothingCanBeHandedIn_AndExactlyOneWhenOneCan()
-    {
-        BountyContractView[] open = [.. Enumerable.Range(0, BountyBoardLayout.MaxSlots).Select(i =>
-            new BountyContractView((byte)i, BountyObjectiveKind.KillOverworldMonster, BountySlotState.Available, 0, 0, 0, 40, 0, 0, 0, 0))];
-        Accents(open, hasActive: false).Should().Be(0);
+    private static bool Apart(in RectangleF a, in RectangleF b) => a.Right <= b.X || b.Right <= a.X || a.Bottom <= b.Y || b.Bottom <= a.Y;
 
-        BountyContractView[] ready = [.. open];
-        ready[2] = ready[2] with { State = BountySlotState.Completed };
-        Accents(ready, hasActive: true).Should().Be(1);
-    }
-
-    private static int Accents(BountyContractView[] contracts, bool hasActive) =>
-        contracts.Count(c => BountyBoardButton.For(in c, hasActive, false, asking: false) is { Kind: UiButtonKind.Primary, Enabled: true });
+    private static BountyContractView Contract(byte slot, BountySlotState state) =>
+        new(slot, BountyObjectiveKind.KillOverworldMonster, state, 1, 8, 0, 40, 0, 0, 0, 0);
 }
