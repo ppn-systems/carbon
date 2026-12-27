@@ -10,4 +10,7 @@ internal sealed class BountyGoldCap(WorldTables tables, CharacterProgressionServ
 {
     public long Of(ulong power) =>
         tables.Bounty?.GetGoldCap(progression.Config.StagePower.GetEquivalentStage(power)) ?? long.MaxValue;
+
+    public bool AllowsTickets(ulong power) =>
+        tables.Bounty is not { } bounty || progression.Config.StagePower.GetEquivalentStage(power) >= bounty.MinTicketStage;
 }
