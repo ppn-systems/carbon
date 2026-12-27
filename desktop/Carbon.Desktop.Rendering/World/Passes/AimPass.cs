@@ -13,7 +13,7 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Items.Harvesting;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Props.Growth;
 using Carbon.Maps.Streaming;
 
@@ -56,9 +56,10 @@ internal sealed class AimPass(LoadedArt art)
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         world.CopyInventorySlots(slots);
         ItemSlot active = world.SelectedHotbarSlot < slots.Length ? slots[world.SelectedHotbarSlot] : ItemSlot.Empty;
+        // A sapling is the one thing put down from the hand that is no structure.
         bool isSapling = active.Quantity > 0 &&
-            world.Items.Rules.ItemCatalog.TryGetByCode(PropYield.SaplingCode, out ItemCatalogEntry? sapling) &&
-            active.ItemId == sapling.Id;
+            world.Items.Rules.Items.TryGet(active.ItemId, out ItemArchetype? archetype) &&
+            archetype is { Category: ItemCategory.Placeable, PlaceableStructureType: (byte)StructureKind.None };
 
         if (isSapling)
         {

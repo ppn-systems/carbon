@@ -62,6 +62,11 @@ public sealed partial class WorldGameplaySceneInputTests
         _session.Lightning.Returns(QuietFeatures.Instance);
         this.Press(Key.Escape);
 
+        // The hero's ground has arrived: a frame draws what is loaded and loads nothing itself.
+        _ = _world.Chunks.GetOrCreate(
+            Chunk2D.ToChunkCoord((int)MathF.Floor(_player.X / _world.TileSize)),
+            Chunk2D.ToChunkCoord((int)MathF.Floor(_player.Y / _world.TileSize)));
+
         // The bakes around the view end first, so that only the news of the wall can ask for another.
         for (int frame = 0; frame < 300; frame++)
         {
