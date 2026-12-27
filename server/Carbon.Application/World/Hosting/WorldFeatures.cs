@@ -286,6 +286,9 @@ internal sealed class WorldFeatures
     public required Inventory.RepairWork RepairWork { get; init; }
     public required Enchanting.EnchantWork EnchantWork { get; init; }
     public required Sockets.SocketWork SocketWork { get; init; }
+
+    /// <summary>Gets the work that drills sockets (ADR-197).</summary>
+    public required Sockets.DrillWork DrillWork { get; init; }
     public required WorldEnvironmentState Environment { get; init; }
     public FarmFields? Fields { get; init; }
     public required WorldPersistenceFlusher Flusher { get; init; }

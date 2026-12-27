@@ -108,7 +108,7 @@ internal sealed class WorldCommandExecutor
             WorldCommandKind.CraftRecipe, WorldCommandKind.MoveInventorySlot, WorldCommandKind.UpgradeInventoryItem,
             WorldCommandKind.DropInventoryItem, WorldCommandKind.SplitInventorySlot, WorldCommandKind.SortInventory,
             WorldCommandKind.DestroyInventoryItem, WorldCommandKind.RepairItem, WorldCommandKind.EnchantItem,
-            WorldCommandKind.SocketItem, WorldCommandKind.SeasonExchange, WorldCommandKind.CreativeSpawnItem,
+            WorldCommandKind.SocketItem, WorldCommandKind.DrillSocket, WorldCommandKind.SeasonExchange, WorldCommandKind.CreativeSpawnItem,
             WorldCommandKind.CharacterRespec, WorldCommandKind.FishingCast, WorldCommandKind.FishingReel,
             WorldCommandKind.QuestTurnIn, WorldCommandKind.FarmPlant, WorldCommandKind.FarmWater,
             WorldCommandKind.FarmHarvest, WorldCommandKind.FarmClear, WorldCommandKind.BountyClaim);
@@ -117,7 +117,7 @@ internal sealed class WorldCommandExecutor
             Gates.BagNotLocked,
             WorldCommandKind.DropInventoryItem, WorldCommandKind.PlaceStructure, WorldCommandKind.PlaceStructureBatch,
             WorldCommandKind.DemolishStructure, WorldCommandKind.RepairStructure, WorldCommandKind.UninstallStructure,
-            WorldCommandKind.SocketItem, WorldCommandKind.QuestTurnIn);
+            WorldCommandKind.SocketItem, WorldCommandKind.DrillSocket, WorldCommandKind.QuestTurnIn);
         Require(gates, Gates.NotDueling, WorldCommandKind.HarvestProp, WorldCommandKind.CharacterRespec);
         return gates;
     }

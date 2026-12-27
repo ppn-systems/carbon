@@ -56,6 +56,24 @@ internal sealed class AnvilRequests(
             status => _results.ApplyForgeReply(status, ForgeSeriesView.None));
     }
 
+    /// <summary>Sends a series at drilling; the reply is recorded when it arrives.</summary>
+    public void SendDrill(ushort slotIndex, byte attempts)
+    {
+        ushort seq = _numbers.Next();
+        _began(PlayerAct.Hammer);
+        _ = this.AskAsync<DrillSocket>(
+            async (tcp, request, options) =>
+            {
+                request.SlotIndex = slotIndex;
+                request.Attempts = attempts;
+                request.SequenceId = seq;
+                using DrillSocketReply reply = await tcp.RequestAsync<DrillSocketReply>(
+                    request, options, predicate: null, CancellationToken.None).ConfigureAwait(false);
+                _results.ApplyDrillReply(reply.Status, new DrillSeriesView(reply.ItemId, reply.Socket, reply.Attempts, reply.Stop, reply.GoldSpent));
+            },
+            status => _results.ApplyDrillReply(status, DrillSeriesView.None));
+    }
+
     /// <summary>Sends an enchanting; the reply is recorded when it arrives.</summary>
     public void SendEnchant(ushort slotIndex, ushort expectedItemId, ushort scrollItemId)
     {

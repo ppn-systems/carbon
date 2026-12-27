@@ -70,13 +70,13 @@ public sealed class ChestDeltaCodecTests
     {
         ChunkDelta delta = new(0, 0);
         ChestState chest = new();
-        chest.SetSlot(3, new StoredItemSlot(ItemId: 405, Quantity: 1, Sockets: 0x0501));
+        chest.SetSlot(3, new StoredItemSlot(ItemId: 405, Quantity: 1, Sockets: 0xFF05));
         delta.Contents.SetChest(4, 9, chest);
 
         ChunkDelta decoded = ChunkDeltaCodec.Deserialize(ChunkDeltaCodec.Serialize(delta, currentTick: 1UL), currentTick: 1UL, TestStructures.Shipped);
 
         decoded.Contents.TryGetChest(4, 9, out ChestState? loaded).Should().BeTrue();
-        loaded!.GetSlot(3).Sockets.Should().Be(0x0501);
+        loaded!.GetSlot(3).Sockets.Should().Be(0xFF05);
     }
 
     [Fact]

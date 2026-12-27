@@ -35,7 +35,7 @@ public sealed class FeatureStoreRoundTripTests
 
     // Every field differs from its default.
     private static readonly ItemSlot s_item = new(
-        501U, 7, ulong.MaxValue, 12.5f, 9, 33.25f, new ItemEnchantments(0x0102030405UL, 2), new ItemSockets(0x0401));
+        501U, 7, ulong.MaxValue, 12.5f, 9, 33.25f, new ItemEnchantments(0x0102030405UL, 2), new ItemSockets(0xFF01));
 
     [Theory]
     [OnEachProvider]

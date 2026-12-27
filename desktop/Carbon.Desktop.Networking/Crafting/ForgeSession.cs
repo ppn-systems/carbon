@@ -25,13 +25,22 @@ internal sealed class ForgeSession(PacketOutbox outbox, AnvilChecks checks, Anvi
     private readonly ForgeResults _results = results ?? throw new ArgumentNullException(nameof(results));
 
     /// <inheritdoc/>
-    public DrillSeriesView LastDrill => DrillSeriesView.None;
+    public DrillSeriesView LastDrill => _results.LastDrill;
 
     /// <inheritdoc/>
-    public uint DrillResultSerial => 0U;
+    public uint DrillResultSerial => _results.DrillResultSerial;
 
     /// <inheritdoc/>
-    public bool TryDrill(ushort slotIndex, byte attempts) => false;
+    public bool TryDrill(ushort slotIndex, byte attempts)
+    {
+        if (!this.MaySocket(slotIndex) || attempts is < 1 or > DrillSocket.MaxAttempts)
+        {
+            return false;
+        }
+
+        _requests.SendDrill(slotIndex, attempts);
+        return true;
+    }
 
     /// <inheritdoc/>
     public float FeedbackTimer => _results.FeedbackTimer;

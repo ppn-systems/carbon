@@ -15,6 +15,7 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Economy;
 using Carbon.Economy.Gems;
+using Carbon.Economy.Gems.Drilling;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -36,6 +37,7 @@ public sealed class GemSocketWorldTests
     private const ulong Player = 601UL;
     private const ushort SwordSlot = 0;
     private const ushort GemSlot = 1;
+    private const ushort BitSlot = 2;
 
     [Theory]
     [OnEachProvider]
@@ -68,7 +70,8 @@ public sealed class GemSocketWorldTests
         f.World.StepFixedTick();
         (await removed.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
 
-        f.Bag()[SwordSlot].Sockets.IsEmpty.Should().BeTrue();
+        f.Bag()[SwordSlot].Sockets.Drilled.Should().Be(2, "taking a gem out leaves its socket open");
+        f.Bag()[SwordSlot].Sockets[1].IsValid.Should().BeFalse();
         f.Bag().Values.Should().ContainSingle(s => s.ItemId == Ruby).Which.Quantity.Should().Be(1);
         (await achievements.CountAsync(smith.Id, AchievementCounter.Socketed).ConfigureAwait(true)).Should().Be(1U);
     }
@@ -88,6 +91,49 @@ public sealed class GemSocketWorldTests
 
         hunter.Gains.Current.PowerPercent.Should().Be(6f);
         hunter.Gains.Current.PotentialPercent.Should().Be(0f);
+    }
+
+    [Fact]
+    public async Task Drilling_AtAForge_SpendsGoldAndBitsOpensOneSocketAndSurvivesRelogin()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        uint bit = f.Economy.ItemRules.Gems.Drill.BitItemId;
+        CharacterRecord smith = await f.CreateAsync("Driller", gold: 1_000_000, (SwordSlot, f.Undrilled()), (GemSlot, new ItemSlot(Ruby, 1)), (BitSlot, new ItemSlot(bit, 99)))
+            .ConfigureAwait(true);
+        f.World.TryEnterWorld(Player, smith).Status.Should().Be(OpStatus.Ok);
+        f.World.TrySocketItem(Player, SocketAction.Insert, SwordSlot, 0, GemSlot).Status.Should().Be(OpStatus.Conflict, "a socket not drilled takes no gem");
+
+        DrillSeriesReport report = new();
+        f.World.TryDrillSeries(Player, SwordSlot, 99, report).Status.Should().Be(OpStatus.Ok);
+        f.World.StepFixedTick();
+
+        report.Opened.Should().BeTrue("a tier 5 socket misses 99 times in a row about once in 10^30");
+        report.GoldSpent.Should().Be(report.Attempts * 3_700L);
+        ItemSlot drilled = f.Bag()[SwordSlot];
+        drilled.Sockets.Drilled.Should().Be(1);
+        drilled.Sockets[0].IsValid.Should().BeFalse();
+        f.Bag()[BitSlot].Quantity.Should().Be(99 - report.Attempts);
+
+        f.World.LeaveWorld(Player).Should().BeTrue();
+        await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+        CharacterRecord stored = (await f.Characters.FindByIdAsync(smith.Id).ConfigureAwait(true))!;
+        stored.Gold.Should().Be(1_000_000 - report.GoldSpent);
+        f.World.TryEnterWorld(Player, stored).Status.Should().Be(OpStatus.Ok);
+        f.Bag()[SwordSlot].Should().Be(drilled);
+    }
+
+    [Fact]
+    public async Task Drilling_WithoutAForgeInReach_IsRefusedAndChangesNothing()
+    {
+        using Fixture f = await Fixture.CreateAsync(forge: false).ConfigureAwait(true);
+        uint bit = f.Economy.ItemRules.Gems.Drill.BitItemId;
+        CharacterRecord smith = await f.CreateAsync("Outside", gold: 10_000, (SwordSlot, f.Undrilled()), (BitSlot, new ItemSlot(bit, 5))).ConfigureAwait(true);
+        f.World.TryEnterWorld(Player, smith).Status.Should().Be(OpStatus.Ok);
+        Dictionary<ushort, ItemSlot> before = f.Bag();
+
+        f.World.TryDrillSeries(Player, SwordSlot, 1, new DrillSeriesReport()).Status.Should().Be(OpStatus.OutOfRange);
+
+        f.Bag().Should().Equal(before);
     }
 
     [Fact]
@@ -258,7 +304,9 @@ public sealed class GemSocketWorldTests
             return fixture;
         }
 
-        public ItemSlot Saber() => new(this.Economy.Items.ResolveId("emberite_saber"), 1, InstanceId: 31UL, Durability: 200f);
+        public ItemSlot Undrilled() => new(this.Economy.Items.ResolveId("emberite_saber"), 1, InstanceId: 31UL, Durability: 200f);
+
+        public ItemSlot Saber() => this.Undrilled() with { Sockets = default(ItemSockets).DrillNext().DrillNext() };
 
         public ItemSlot Socketed() =>
             this.Saber() with { Sockets = default(ItemSockets).With(0, Gem.Of(GemKind.Ruby, 3)).With(1, Gem.Of(GemKind.Topaz, 2)) };

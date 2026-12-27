@@ -51,7 +51,7 @@ public sealed class PlayerTradeWorldTests
         using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
         AchievementProbe achievements = new();
         f.World.Shared.Achievements.Set(achievements.Ledger);
-        ItemSlot sword = new(f.Sword, 1, InstanceId: 0, Durability: 37.5f, UpgradeLevel: 7, Enchantments: new ItemEnchantments(0x0302_0105UL, 2), Sockets: new ItemSockets(0x0401));
+        ItemSlot sword = new(f.Sword, 1, InstanceId: 0, Durability: 37.5f, UpgradeLevel: 7, Enchantments: new ItemEnchantments(0x0302_0105UL, 2), Sockets: new ItemSockets(0xFF01));
         await f.EnterAsync(ConnA, "Alice", 500, (0, sword)).ConfigureAwait(true);
         await f.EnterAsync(ConnB, "Bob", 100, (0, new ItemSlot(f.Log, 40))).ConfigureAwait(true);
 
