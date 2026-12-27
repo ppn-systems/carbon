@@ -1,17 +1,17 @@
 source,min_stage,max_stage,gold_per_hour,hunting_per_hour,share,repeatable
 quests,1,80,425,2404,0.177,no
-treasure maps,1,7,191,348,0.549,yes
-treasure maps,8,19,191,1274,0.15,yes
-treasure maps,20,34,682,1146,0.595,yes
-treasure maps,35,54,502,2029,0.248,yes
-treasure maps,55,74,1449,3400,0.426,yes
-treasure maps,75,155,1544,5130,0.301,yes
-fishing,1,7,92,348,0.265,yes
-fishing,8,19,92,1274,0.073,yes
-fishing,20,34,92,1146,0.081,yes
-fishing,35,54,92,2029,0.046,yes
-fishing,55,74,92,3400,0.027,yes
-fishing,75,155,92,5130,0.018,yes
+treasure maps,1,7,282,348,0.809,yes
+treasure maps,8,19,282,1274,0.221,yes
+treasure maps,20,34,736,1146,0.642,yes
+treasure maps,35,54,736,2029,0.362,yes
+treasure maps,55,74,1935,3400,0.569,yes
+treasure maps,75,155,1935,5130,0.377,yes
+fishing,1,7,70,348,0.2,yes
+fishing,8,19,282,1274,0.222,yes
+fishing,20,34,343,1146,0.299,yes
+fishing,35,54,485,2029,0.239,yes
+fishing,55,74,854,3400,0.251,yes
+fishing,75,155,1124,5130,0.219,yes
 bounties,1,7,374,348,1.075,yes
 bounties,8,19,951,1274,0.747,yes
 bounties,20,34,1377,1146,1.202,yes

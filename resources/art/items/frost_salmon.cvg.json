@@ -1,0 +1,235 @@
+{
+  "schemaVersion": 1,
+  "itemId": 501,
+  "id": "frost_salmon",
+  "displayName": "Frost Salmon",
+  "tier": 5,
+  "categoryLabel": "Fish",
+  "accentColor": "#38BDF8",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          4.8,
+          1.2
+        ],
+        [
+          9.4,
+          -3.8
+        ],
+        [
+          8.0,
+          1.2
+        ],
+        [
+          9.4,
+          6.2
+        ]
+      ],
+      "color": "#7DD3FC",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -3.0,
+          -2.6
+        ],
+        [
+          0.0,
+          -6.2
+        ],
+        [
+          2.2,
+          -2.2
+        ]
+      ],
+      "color": "#38BDF8",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          2.6,
+          -1.8
+        ],
+        [
+          4.0,
+          -3.4
+        ],
+        [
+          4.6,
+          -1.2
+        ]
+      ],
+      "color": "#BAE6FD",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -9.4,
+          1.2
+        ],
+        [
+          -7.2,
+          -2.0
+        ],
+        [
+          -2.2,
+          -3.0
+        ],
+        [
+          3.2,
+          -1.8
+        ],
+        [
+          5.4,
+          1.2
+        ],
+        [
+          3.2,
+          4.2
+        ],
+        [
+          -2.2,
+          5.4
+        ],
+        [
+          -7.2,
+          4.4
+        ],
+        [
+          -9.0,
+          2.8
+        ],
+        [
+          -7.4,
+          2.0
+        ]
+      ],
+      "color": "#0284C7",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -6.4,
+          2.2
+        ],
+        [
+          -1.6,
+          2.6
+        ],
+        [
+          2.6,
+          2.0
+        ],
+        [
+          -1.6,
+          4.6
+        ]
+      ],
+      "color": "#E0F2FE"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -5.75,
+          0.0
+        ],
+        [
+          -6.0,
+          0.6
+        ],
+        [
+          -6.6,
+          0.85
+        ],
+        [
+          -7.2,
+          0.6
+        ],
+        [
+          -7.45,
+          0.0
+        ],
+        [
+          -7.2,
+          -0.6
+        ],
+        [
+          -6.6,
+          -0.85
+        ],
+        [
+          -6.0,
+          -0.6
+        ]
+      ],
+      "color": "#F0F9FF",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -6.3,
+          0.0
+        ],
+        [
+          -6.5,
+          0.35
+        ],
+        [
+          -6.9,
+          0.35
+        ],
+        [
+          -7.1,
+          0.0
+        ],
+        [
+          -6.9,
+          -0.35
+        ],
+        [
+          -6.5,
+          -0.35
+        ]
+      ],
+      "color": "#0F172A"
+    }
+  ]
+}
