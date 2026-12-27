@@ -59,10 +59,16 @@ public sealed record AutomationOptions
     public string? ForgePreview { get; init; }
 
     /// <summary>
-    /// Gets a series the screenshot tool presses on the open forge window (<c>CARBON_FORGE_SERIES=&lt;attempts&gt;[:ask]</c>;
-    /// <c>ask</c> presses once, so a series that could break the piece stays unsent).
+    /// Gets the attempts of a series the screenshot tool presses on the open forge window (<c>CARBON_FORGE_SERIES</c>);
+    /// 0 presses none.
     /// </summary>
-    public string? ForgeSeries { get; init; }
+    public byte ForgeSeries { get; init; }
+
+    /// <summary>
+    /// Gets whether the button is pressed once only (<c>CARBON_FORGE_SERIES_ASK</c>), so a series that could break the
+    /// piece stays unsent.
+    /// </summary>
+    public bool ForgeSeriesAsk { get; init; }
 
     /// <summary>
     /// Gets the Enchanting panel screenshot driver (<c>CARBON_ENCHANT_PREVIEW=&lt;count&gt;[:tooltip]</c>, ADR-052):
