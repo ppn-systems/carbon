@@ -115,6 +115,7 @@ public sealed class ChunkWorld2D
         _tileSize = tileSize ?? generator.Settings.TileSize;
         _frequency = frequency ?? generator.Settings.Frequency;
         this.Chunks = new ChunkStreamer(generator, _deltas, _gate, _frequency, _tileSize);
+        this.Ground = new TileGround(this.Chunks, generator, _frequency, _tileSize);
         _deltaBridge = new ChunkDeltaRecorder(_gate, _deltas, this.Chunks);
         _buildings = new BuildingGrid(
             generator.Structures,
@@ -127,7 +128,7 @@ public sealed class ChunkWorld2D
         this.PropEdits = new PropEdits(
             new PropStrikes(_gate, _deltas, this.Chunks),
             new PropStateReceiver(_gate, _deltas, this.Chunks, _tileSize),
-            new TreeTending(_gate, _deltas, this.Chunks, taken, _tileSize),
+            new TreeTending(_gate, _deltas, this.Chunks, taken, this.Ground),
             new PropRegrowth(_gate, _deltas, this.Chunks, taken));
 
         IWorldGenerator genRef = _generator;
@@ -138,7 +139,6 @@ public sealed class ChunkWorld2D
                 : SpawnLocator.Locate((ProceduralWorldGenerator)genRef, freqCopy),
             LazyThreadSafetyMode.ExecutionAndPublication);
 
-        this.Ground = new TileGround(this.Chunks, generator, _frequency, _tileSize);
         this.Surface = new CliffSurface(this.Ground);
         _navGrid = new TileWalkabilityGrid(this.Ground, _buildings.Pieces, _buildings.Bridges, this.Props, this.Surface);
         this.Water = new WorldWater(this.Ground, _buildings.Bridges);
