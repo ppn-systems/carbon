@@ -155,6 +155,8 @@ monsters_near      | CARBON_DEBUG_SPAWN_OFFSET=-20,30 CARBON_DEBUG_START_HOUR=11
 monsters_far       | CARBON_DEBUG_SPAWN_OFFSET=651,26 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_START_LEVEL=40 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
 windup_far         | CARBON_DEBUG_SPAWN_OFFSET=651,26 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_START_LEVEL=40 CARBON_DEBUG_ARMOR_FX=10:4 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=windup
 monsters_night     | CARBON_DEBUG_SPAWN_OFFSET=-20,30 CARBON_DEBUG_START_HOUR=23  | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
+# prompt 340: the hero and a pet left standing where nothing hunts them, to see the breathing and small acts
+wait_in_peace      | CARBON_DEBUG_PETS=1 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_FRAMES=240
 windup_night       | CARBON_DEBUG_SPAWN_OFFSET=-20,30 CARBON_DEBUG_START_HOUR=23  | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=windup
 # round 4 monsters by biome (beach: tide reaver / hatchling, plains and savanna: stalker hound or gnoll, tundra: yeti, water: siren)
 # (monster:<archetype ids> waits for one of them. A monster's level grows with the distance from spawn, so a species
