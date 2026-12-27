@@ -17,7 +17,9 @@ using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Rift;
 using Carbon.Maps.Streaming;
+using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
+using Carbon.Contracts.Maps;
 
 namespace Carbon.ScreenshotTool.Sheets;
 
@@ -34,9 +36,6 @@ internal sealed class ArrivalSecondSheet : IShowcaseSheet
     private const int LabelHeight = 18;
 
     private static readonly float[] s_ages = [0f, 0.15f, 0.3f, 0.45f, 0.6f, 0.75f, 0.9f, 1.2f];
-    private static readonly Vector3 s_caveAmbient = new(0.045f, 0.052f, 0.082f);
-    private static readonly Vector3 s_arenaAmbient = new(0.17f, 0.19f, 0.28f);
-
     public void Draw(SheetSurface surface)
     {
         ChunkWorld2D caves = new(new CavernWorldGenerator(1337UL, 0.0008f, TileSize), tileSize: TileSize);
@@ -102,7 +101,7 @@ internal sealed class ArrivalSecondSheet : IShowcaseSheet
         ArenaTorches.Draw(surface.Geometry, arrival, centre, lights, TileSize, in view, new FireScene(Time: age, Cell: 1.5f, Rain: 0f, Rich: true, Still: false, SteadyLight: false, CollectLights: true), false);
         surface.Geometry.End();
 
-        Vector3 ambient = (place == UndergroundPlace.Cave ? s_caveAmbient : s_arenaAmbient) * ArrivalCurve.Brightness(arrival.Age, false);
+        Vector3 ambient = Dark(place) * ArrivalCurve.Brightness(arrival.Age, false);
         surface.Geometry.Begin(projection, AmbientWash.Multiply);
         AmbientWash.Draw(surface.Geometry, ambient, in bounds);
         surface.Geometry.End();
@@ -119,4 +118,10 @@ internal sealed class ArrivalSecondSheet : IShowcaseSheet
         RiftPools.Draw(surface.Geometry, in run, centre, TileSize, 1.3f, reduceMotion: false);
         surface.Geometry.End();
     }
+
+    // The sheet shows the game's own dark under the ground.
+    private static Vector3 Dark(UndergroundPlace place) =>
+        SkyLightRule.For(new SkyConditions(
+            WorldKind.Dungeon, 12f, MoonPhase.FullMoon, NightEventKind.None, NightEventPhase.None, 0f, false, 0f, false,
+            Arena: place != UndergroundPlace.Cave)).Ambient;
 }

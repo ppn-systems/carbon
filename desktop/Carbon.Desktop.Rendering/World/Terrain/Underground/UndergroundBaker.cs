@@ -16,7 +16,7 @@ namespace Carbon.Desktop.Rendering.World.Terrain.Underground;
 internal sealed class UndergroundBaker(ChunkGroundSampler tiles)
 {
     private const int WardenSpan = 4;
-    private const int WardenDepth = 16;
+    private const int WardenDepth = UndergroundPlaces.CryptSpan;
 
     // The landmarks of the squares the chunk being baked reaches into: at most three each way.
     private readonly CaveLandmark[] _landmarks = new CaveLandmark[9];
@@ -116,6 +116,11 @@ internal sealed class UndergroundBaker(ChunkGroundSampler tiles)
         if (world.Generator is not ICavernPocketSites caves ||
             !caves.TryGetPocketGrandHall(
                 FloorDiv(tileX, caves.PocketStride), FloorDiv(tileY, caves.PocketStride), out _, out (int TileX, int TileY) chest))
+        {
+            return false;
+        }
+
+        if (UndergroundPlaces.At(world.Generator, tileX, tileY).Place != UndergroundPlace.Crypt)
         {
             return false;
         }

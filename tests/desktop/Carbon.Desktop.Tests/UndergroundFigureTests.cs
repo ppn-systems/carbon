@@ -68,4 +68,13 @@ public sealed class UndergroundFigureTests
         lights.Should().HaveCount(FootLights.Most);
         lights.Max(l => l.Position.X).Should().Be(1000f - (6 * 10f));
     }
+
+    [Fact]
+    public void The_lights_added_under_the_ground_stay_within_two_dozen()
+    {
+        (ArenaTorches.Count + ArenaFloorEffects.CrackLights + FootLights.Most).Should().BeLessThanOrEqualTo(24);
+
+        // The chest of a crypt and the way out are one light each.
+        (CaveEffects.MostLights + FootLights.Most + 2).Should().BeLessThanOrEqualTo(24);
+    }
 }

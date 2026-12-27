@@ -18,7 +18,7 @@ namespace Carbon.Desktop.Rendering.World.Underground;
 internal static class ArenaFloorEffects
 {
     private const float Cell = 3f;
-    private const int CrackLights = 3;
+    public const int CrackLights = 3;
     private const int Sparks = 14;
     private const float SparkSeconds = 1.8f;
     private const float SparkRise = 36f;

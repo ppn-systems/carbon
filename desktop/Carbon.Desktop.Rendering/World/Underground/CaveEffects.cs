@@ -28,6 +28,11 @@ internal sealed class CaveEffects
     private static readonly ColorRgba s_caps = new(0x4F, 0xE0, 0xC0);
     private static readonly ColorRgba s_fall = new(0x8C, 0xC4, 0xF0);
 
+    /// <summary>The most landmarks lit at once: with the foot lights and a crypt's chest, two dozen added lights.</summary>
+    public const int MostLights = 8;
+
+    private const float LightSpan = 112f;
+
     private readonly CaveSceneCache _scenes = new();
     private readonly PuddleShape _shape = new();
 
@@ -52,6 +57,7 @@ internal sealed class CaveEffects
         bool reduceMotion, bool collectLights)
     {
         float square = CaveLandmarks.Square * tileSize;
+        int lit = 0;
         for (int sy = Square(view.Y - 64f, square); sy <= Square(view.Y + view.Height + 64f, square); sy++)
         {
             for (int sx = Square(view.X - 128f, square); sx <= Square(view.X + view.Width + 128f, square); sx++)
@@ -65,15 +71,16 @@ internal sealed class CaveEffects
                 float scale = tileSize / 32f;
                 Vector2 corner = new(landmark.TileX * tileSize, ((landmark.TileY + 1) * tileSize) - (40f * scale));
                 Vector2 middle = corner + new Vector2(64f * scale, 24f * scale);
-                if (collectLights)
+                if (collectLights && lit < MostLights && Reaches(in view, middle))
                 {
+                    lit++;
                     ColorRgba glow = landmark.Kind switch
                     {
                         CaveLandmarkKind.CrystalVein => s_crystal,
                         CaveLandmarkKind.GlowRoots => s_caps,
-                        CaveLandmarkKind.ThinFall or CaveLandmarkKind.GiantRibs or _ => s_fall,
+                        _ => s_fall,
                     };
-                    lights.Add(new PointLight(middle + new Vector2(0f, 8f), 96f, glow, 0.4f, Coreless: true, Unnaming: true));
+                    lights.Add(new PointLight(middle + new Vector2(0f, 8f), LightSpan, glow, 0.55f, Coreless: true, Unnaming: true));
                 }
 
                 if (landmark.Kind == CaveLandmarkKind.ThinFall)
@@ -83,6 +90,10 @@ internal sealed class CaveEffects
             }
         }
     }
+
+    private static bool Reaches(in RectangleF view, Vector2 at) =>
+        at.X > view.X - LightSpan && at.X < view.X + view.Width + LightSpan &&
+        at.Y > view.Y - LightSpan && at.Y < view.Y + view.Height + LightSpan;
 
     // Bright drops run down the three threads of the fall, and the foam at its foot stirs.
     private static void Water(GeometryBatch batch, Vector2 corner, float scale, float time)

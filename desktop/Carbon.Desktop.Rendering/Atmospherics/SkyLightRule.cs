@@ -13,7 +13,7 @@ internal static class SkyLightRule
     private const float ThunderNightFloor = 0.4f;
 
     private static readonly Vector3 s_newMoonAmbient = new(0.055f, 0.065f, 0.115f);
-    private static readonly Vector3 s_dungeonAmbient = new(0.09f, 0.105f, 0.16f);
+    private static readonly Vector3 s_dungeonAmbient = new(0.115f, 0.133f, 0.2f);
     private static readonly Vector3 s_arenaAmbient = new(0.17f, 0.19f, 0.28f);
     private static readonly Vector3 s_nightVisionDungeonAmbient = new(0.58f, 0.62f, 0.70f);
     private static readonly Vector3 s_fullMoonAmbient = new(0.26f, 0.31f, 0.48f);
