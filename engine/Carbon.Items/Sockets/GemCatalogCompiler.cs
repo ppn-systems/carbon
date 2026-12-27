@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Items.Definitions;
 using Carbon.Items.Catalog;
@@ -57,17 +56,32 @@ internal static class GemCatalogCompiler
             throw Fail($"needs drill.bit to name an item, not '{drill?.Bit}'.");
         }
 
-        if (drill.Chances?.Count != ItemSockets.Capacity || drill.Chances.Any(static chance => !(chance > 0f && chance <= 1f)))
+        if (drill.Chances?.Count != ItemSockets.Capacity || !Within(drill.Chances, float.Epsilon, 1f))
         {
             throw Fail($"needs {ItemSockets.Capacity} drill.chances in (0, 1], one for each socket.");
         }
 
-        if (drill.GoldByTier?.Count != tiers || drill.GoldByTier.Any(static gold => gold is < 0L or > 1_000_000L))
+        if (drill.GoldByTier?.Count != tiers || !Within(drill.GoldByTier, 0L, 1_000_000L))
         {
             throw Fail($"needs drill.goldByTier with {tiers} values from 0 to 1000000, one for each tier of socketsByTier.");
         }
 
         return new DrillRules(bit.Id, [.. drill.Chances], [.. drill.GoldByTier]);
+    }
+
+    // Also false for a chance that is not a number.
+    private static bool Within<T>(IReadOnlyList<T> values, T least, T most)
+        where T : System.Numerics.INumber<T>
+    {
+        foreach (T value in values)
+        {
+            if (!(value >= least && value <= most))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static Dictionary<uint, (byte Count, bool IsWeapon)> CompileSockets(IReadOnlyList<int> byTier, ItemCatalog items)
