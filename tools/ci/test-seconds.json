@@ -419,6 +419,7 @@
  "Carbon.Desktop.Tests.StoreRefusalLineTests": 0.0,
  "Carbon.Desktop.Tests.StructureBakerTests": 2.1,
  "Carbon.Desktop.Tests.StructureEffectIndexTests": 0.4,
+ "Carbon.Desktop.Tests.StationScreenSwitcherTests": 0.4,
  "Carbon.Desktop.Tests.StationSwitchTests": 0.2,
  "Carbon.Desktop.Tests.StructureHintTests": 0.0,
  "Carbon.Desktop.Tests.StructureQuadRecordTests": 4.1,
