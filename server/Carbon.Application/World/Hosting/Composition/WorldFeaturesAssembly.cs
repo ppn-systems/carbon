@@ -67,7 +67,7 @@ internal static class WorldFeaturesAssembly
         StatusPulses = built.Conflict.StatusPulses,
         Spoilage = built.Environment.Spoilage,
         Death = built.Conflict.Death,
-        Bouts = built.Conflict.Bouts,
+        BoutStrikes = built.Conflict.BoutStrikes,
         SurvivalEvents = built.Conflict.SurvivalEvents,
         Oxygen = built.Hand.Oxygen,
         MonsterBirths = built.Defence.MonsterBirths,

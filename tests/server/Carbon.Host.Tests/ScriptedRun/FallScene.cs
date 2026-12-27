@@ -623,7 +623,7 @@ internal sealed class FallScene(TranscriptSink text, ManualClock clock, GameEcon
         bool missed = false;
         for (int i = 0; i < 200 && !missed; i++)
         {
-            missed = !world.Features.Bouts.StrikeOpponentLocked(
+            missed = !world.Features.BoutStrikes.StrikeOpponentLocked(
                 Player(Ada), Player(Ben), stand, Vector2.UnitY, 1f, isCritical: false, knockbackSpeed: 0f, weaponStrike: true, DamageKind.Physical);
         }
 
@@ -652,7 +652,7 @@ internal sealed class FallScene(TranscriptSink text, ManualClock clock, GameEcon
         Shoot(Ada, stand, stand + new Vector2(0f, 40f), Player(Ada).Bout!.BoutId + 1000U);
         stage.Step(TestWorld.TickRate);
         world.Simulation.Entities.SetHealth(Hero(Ben), new HealthComponent(1f, world.Simulation.Entities.GetHealth(Hero(Ben)).Max));
-        _ = world.Features.Bouts.StrikeOpponentLocked(
+        _ = world.Features.BoutStrikes.StrikeOpponentLocked(
             Player(Ada), Player(Ben), stand, Vector2.UnitY, 100_000f, isCritical: false, knockbackSpeed: 85f, weaponStrike: false, DamageKind.Physical);
         stage.Step(2);
         text.Note($"strike ended the duel {!world.IsDueling(Ben) && !Player(Ben).IsDead}");

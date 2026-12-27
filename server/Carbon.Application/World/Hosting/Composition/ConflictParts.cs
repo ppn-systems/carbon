@@ -21,16 +21,17 @@ internal sealed class ConflictParts
             new Death.DeathNotice(built.Ground.Outbound, built.Ground.ActorsByNetworkId, built.Ground.Tables, this.RevivalPrice),
             built.Character.Changes);
 
-        this.Bouts = new Bouts.BoutService(
-            built.Ground.Simulation, built.Character.Combat, built.Character.StatusEffects, built.Character.EnchantHooks, built.Character.ProgressionService, built.Defence.Duels, built.Ground.Clock, built.Character.Combat, built.Arena.Warfield, built.Environment.Interruption, built.Hand.Mounts);
-        built.Defence.LateDuelBouts.Set(this.Bouts);
+        Bouts.BoutDefeat defeat = new(built.Defence.Duels, built.Arena.Warfield);
+        this.BoutStrikes = new Bouts.BoutStrike(
+            built.Ground.Simulation, built.Character.Combat, built.Character.StatusEffects, built.Character.EnchantHooks,
+            built.Character.ProgressionService, built.Ground.Clock, defeat);
         Needs.EatenMeal eaten = new(
             built.Ground.Tables, built.Character.Codex, built.Hand.Consumables,
             new Needs.KitchenBonus(built.Ground.ChunkWorld, built.Ground.Simulation, built.Dependencies.TileSize),
             built.Ground.BagReplicator, built.Character.Changes);
         this.SurvivalEvents = new(
             built.Ground.Players, built.Ground.Simulation, built.Character.StatusEffects, built.Character.Needs, eaten,
-            new Needs.Starvation(built.Ground.Simulation, built.Character.Changes, this.Death, this.Bouts, built.Character.Combat),
+            new Needs.Starvation(built.Ground.Simulation, built.Character.Changes, this.Death, defeat, built.Character.Combat),
             built.Character.Changes);
 
         Combat.KillClaims claims = new(
@@ -54,12 +55,19 @@ internal sealed class ConflictParts
         this.Deaths = new Combat.MonsterDeath(
             built.Ground.Simulation, hurters, built.Ground.ActorsByNetworkId, claims, this.HitPay, this.KillPay);
         built.Character.LateDeaths.Set(this.Deaths);
-        this.StatusPulses = new StatusEffects.StatusPulseService(
-            built.Ground.Players, built.Ground.Simulation, built.Character.StatusEffects, built.Character.NeedsStatuses, new OwnerStatusList(built.Character.StatusEffects, built.Character.NeedsStatuses, built.Dependencies.TickRate),
-            built.Hand.Oxygen, built.Character.Needs, built.Ground.Outbound, built.Character.Changes, this.Death, built.Character.Combat, this.Bouts, this.Deaths);
+        this.StatusPulses = new StatusEffects.StatusPulses(
+            built.Ground.Simulation, built.Ground.Players,
+            new StatusEffects.PlayerPulses(
+                built.Ground.Simulation, new Bouts.BoutPulse(built.Ground.Simulation, built.Character.Combat, defeat), built.Character.Combat,
+                this.Death, built.Hand.Oxygen),
+            new StatusEffects.MonsterPulses(built.Ground.Simulation, built.Ground.Players, this.Deaths, built.Character.Combat));
+        this.OwnerStatuses = new StatusEffects.OwnerStatusSync(
+            built.Character.StatusEffects, built.Character.NeedsStatuses, built.Character.Needs,
+            new OwnerStatusList(built.Character.StatusEffects, built.Character.NeedsStatuses, built.Dependencies.TickRate),
+            built.Ground.Outbound, built.Character.Changes);
     }
 
-    internal BoutService Bouts { get; }
+    internal BoutStrike BoutStrikes { get; }
 
     internal PlayerDeath Death { get; }
 
@@ -73,7 +81,9 @@ internal sealed class ConflictParts
 
     internal Combat.KillPay KillPay { get; }
 
-    internal StatusPulseService StatusPulses { get; }
+    internal StatusPulses StatusPulses { get; }
+
+    internal OwnerStatusSync OwnerStatuses { get; }
 
     internal Needs.SurvivalEvents SurvivalEvents { get; }
 }

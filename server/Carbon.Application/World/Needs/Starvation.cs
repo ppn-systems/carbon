@@ -16,7 +16,7 @@ internal sealed class Starvation(
     WorldSimulation simulation,
     ICharacterChanges characters,
     PlayerDeath death,
-    BoutService bouts,
+    BoutDefeat defeat,
     CombatService hits)
 {
     /// <summary>A pulse of starvation has taken health.</summary>
@@ -32,7 +32,7 @@ internal sealed class Starvation(
         // ADR-084 D4: in a duel nobody dies; the fighter loses it. A duel that just restored them leaves them alive.
         if (state.Bout is not null)
         {
-            bouts.DefeatFighterLocked(state, byEnemy: false);
+            defeat.DefeatLocked(state, byEnemy: false);
             return;
         }
 

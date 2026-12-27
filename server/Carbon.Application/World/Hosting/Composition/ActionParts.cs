@@ -33,8 +33,12 @@ internal sealed class ActionParts
                 built.Dependencies.Weather, built.Ground.Rain, built.Ground.Simulation, built.Ground.Players, built.Ground.ChunkWorld,
                 new Weather.LightningPlayerBlow(built.Ground.Simulation, built.Ground.Clock, toll, built.Character.Combat),
                 new Weather.LightningMonsterBlow(built.Ground.Simulation, built.Character.Combat, built.Treasure.TreasureGuards, built.Ground.ActorsByNetworkId, built.Environment.BossFight)));
-        this.ProjectileImpacts = new Combat.ProjectileImpactService(
-            built.Ground.Players, built.Ground.Simulation, built.Character.Combat, built.Character.StatusEffects, built.Ground.Entropy, this.Damage, built.Ground.Clock, built.Conflict.Bouts, built.Arena.Rift.Effects, AuthoritativeWorld.DefaultEntityRadius);
+        Combat.ShotPath path = new(built.Ground.Simulation, AuthoritativeWorld.DefaultEntityRadius);
+        Combat.ShotAfflictions afflictions = new(built.Character.StatusEffects, built.Ground.Entropy, built.Ground.Clock);
+        this.ProjectileImpacts = new Combat.ShotImpacts(
+            new Combat.ShotOnMonster(built.Ground.Players, built.Ground.Simulation, built.Character.Combat, afflictions),
+            new Combat.ShotOnOpponent(built.Ground.Players, path, built.Conflict.BoutStrikes, afflictions),
+            new Combat.ShotOnPlayer(built.Ground.Players, built.Ground.Simulation, path, this.Damage, built.Arena.Rift.Effects));
         Combat.SkillStatusService skillStatuses = new(built.Ground.Simulation, built.Character.StatusEffects, built.Ground.Entropy, built.Ground.Clock);
         HeldItemUse held = new(built.Hand.Acts, built.Ground.Tables, built.Ground.BagReplicator, built.Character.Codex, built.Character.Changes);
         Progression.SkillScrollService scrolls = new(
@@ -51,7 +55,7 @@ internal sealed class ActionParts
             built.Treasure.MapUse);
         Combat.CriticalRolls criticals = new(built.Ground.Clock, built.Ground.Entropy, built.Character.ProgressionService);
         Combat.StrikeTargets targets = new(built.Ground.Simulation, built.Character.Combat, built.Ground.Tables);
-        Combat.DuelBlows duelBlows = new(targets, built.Conflict.Bouts);
+        Combat.DuelBlows duelBlows = new(targets, built.Conflict.BoutStrikes);
         PlayerRousing rousing = new(built.Environment.Rest, built.Hand.Protection);
         Combat.WeaponAttackService weapons = new(
             targets,
@@ -111,7 +115,7 @@ internal sealed class ActionParts
 
     internal Weather.LightningStep Lightning { get; }
 
-    internal Combat.ProjectileImpactService ProjectileImpacts { get; }
+    internal Combat.ShotImpacts ProjectileImpacts { get; }
 
     internal Construction.MonsterSiege Siege { get; }
 }

@@ -90,9 +90,9 @@ public sealed class WorldCompositionTests
     /// prompt 164 raised it once, from 2: five cycles that closures over unbuilt fields had hidden are now counted. Prompt 288 took
     /// the quest one away. Prompt 168 raised it from 6 for two more that closures over unfilled areas had hidden; prompt 302
     /// took one of them away again. Prompt 343 took away the eyes of monsters: the rain they ask about is built with the
-    /// ground.
+    /// ground. Prompt 342 took away the duels' bouts: what readies a duelist is built before the duels.
     /// </summary>
-    private const int WorldLateCycles = 6;
+    private const int WorldLateCycles = 5;
 
     /// <summary>
     /// The types under <c>server/</c> that are split into more than one file, and into how many. Source generators'
