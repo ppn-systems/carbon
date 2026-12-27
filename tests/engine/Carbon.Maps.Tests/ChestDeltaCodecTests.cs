@@ -91,7 +91,7 @@ public sealed class ChestDeltaCodecTests
     [Theory]
     [InlineData((byte)0)]
     [InlineData((byte)2)]
-    [InlineData((byte)8)]
+    [InlineData((byte)7)]
     [InlineData((byte)9)]
     public void Deserialize_UnsupportedFormatVersion_ThrowsFormatException(byte version)
     {

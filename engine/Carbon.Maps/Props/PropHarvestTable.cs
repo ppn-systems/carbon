@@ -83,7 +83,8 @@ public sealed class PropHarvestTable
 
             foreach (MapPropKind type in types)
             {
-                if (MapProp.BaselineDestructibility(type).IsDestructible && rules[(int)type] is null)
+                // A motherlode pays each of its crew a share of the veins it is made of (ADR-194 D8), not a yield of its own.
+                if (type != MapPropKind.Motherlode && MapProp.BaselineDestructibility(type).IsDestructible && rules[(int)type] is null)
                 {
                     throw new InvalidDataException($"props.json 'harvest' has no entry for breakable prop '{type}'.");
                 }

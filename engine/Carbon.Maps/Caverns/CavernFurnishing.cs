@@ -18,12 +18,18 @@ internal static class CavernFurnishing
         CavernLayout layout,
         GrandHallSites? hall,
         (int X, int Y)[] caches,
+        (int X, int Y)? motherlode,
         MineCatalog mines,
         List<CavernPropEntry> props)
     {
         const int HalfExtent = CavernPocketPlan.HalfExtent;
         MineRow row = mines[mines.KindOf(site.SurfaceBiome)];
         List<(int X, int Y)> clear = [.. caches];
+        if (motherlode is { } mass)
+        {
+            clear.Add(mass);
+        }
+
         if (hall is GrandHallSites sites)
         {
             clear.Add((sites.BossTile.TileX - site.TileX + HalfExtent, sites.BossTile.TileY - site.TileY + HalfExtent));

@@ -4,6 +4,7 @@
   "trapDamageLastLand": 0.16,
   "trapDensityLastLand": 1.8,
   "favourFactor": 1.5,
+  "motherlodeChancePercent": 34,
   "bands": [
     {
       "minTier": 0,
@@ -17,6 +18,7 @@
     },
     {
       "minTier": 1,
+      "motherlode": "GoldVein",
       "ores": {
         "IronVein": 26,
         "CoalDeposit": 20,
@@ -28,6 +30,7 @@
     },
     {
       "minTier": 3,
+      "motherlode": "EmberiteVein",
       "ores": {
         "GoldVein": 22,
         "SilverVein": 20,

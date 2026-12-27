@@ -43,6 +43,17 @@ internal sealed class WreckVoice(GameAudio audio)
         }
     }
 
+    /// <summary>Voices a stage that broke off a motherlode: stone giving way and, when it wakes a pack, a rumble.</summary>
+    public void StageBroke(Vector2 position, bool wakesPack)
+    {
+        audio.PlayAt(AudioCueIds.BuildBreak, position);
+        audio.PlayAt(AudioCueIds.HarvestBreak, position);
+        if (wakesPack)
+        {
+            audio.PlayAt(AudioCueIds.ThunderRoll, position);
+        }
+    }
+
     /// <summary>Voices a felled tree that met the ground.</summary>
     public void TreeLanded(Vector2 position) => audio.PlayAt(AudioCueIds.HarvestBreak, position);
 

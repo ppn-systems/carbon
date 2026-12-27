@@ -24,6 +24,12 @@
   "monsterLayer": 2,
   "targetLayerMask": 1,
   "dayEliteChance": 0.02,
+  "motherlodePack": {
+    "size": 3,
+    "perExtraPlayer": 1,
+    "max": 6,
+    "warningSeconds": 0.5
+  },
   "dungeon": {
     "exitSafeMarginTiles": 8,
     "playerBudget": 26,

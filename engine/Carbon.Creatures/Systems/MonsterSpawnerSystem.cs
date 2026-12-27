@@ -112,6 +112,21 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
     /// <summary>Gets the current budget of a lone player (night-boosted and Blood Moon-boosted).</summary>
     public int GetBudget() => (int)MathF.Ceiling(_config.PlayerBudget * this.DensityMultiplier());
 
+    /// <summary>Gets the pack a motherlode calls (ADR-194 D9).</summary>
+    public MotherlodePackConfig MotherlodePack => _config.MotherlodePack;
+
+    /// <summary>
+    /// Brings a pack out at <paramref name="places"/> at once, outside the pace of the scans but by the spawner's rules,
+    /// one monster for each slot of <paramref name="called"/>.
+    /// </summary>
+    /// <returns>How many came.</returns>
+    public int CallPack(WorldSimulation world, ReadOnlySpan<Vector2> places, ulong tick, Span<Entity> called)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        MonsterPlacer.Conditions conditions = new(tick, this.IsNight, this.IsNight && this.IsBloodMoon, this.ViewHalfExtent);
+        return _placer.Call(world, _anchors.AsSpan(0, _anchorCount), places, in conditions, called);
+    }
+
     /// <summary>
     /// Takes over a monster that another one called: it leaves as the spawner's own do when nobody is near, and counts
     /// for no budget.

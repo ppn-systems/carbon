@@ -9,6 +9,7 @@ using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.World.Passes;
 using Carbon.Desktop.Rendering.World.Structures;
+using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Data;
@@ -121,7 +122,14 @@ internal sealed class PropsInView(LoadedArt art, PropImpactPresenter impacts)
         // Only a shrine asks what was prayed at: the list is read under its session's lock.
         bool asleep = prop.Type == MapPropKind.AncientShrine && frame.World.Travel.Shrines.IsSpent(tileX, tileY);
         _standing.Add(new PropPayload(in prop, look.Trunk, look.HitFlash, look.ScaleY, look.Shine, asleep));
-        if (!asleep &&
+        if (prop.Type == MapPropKind.Motherlode)
+        {
+            // The more of it lies open, the more its ore lights the alcove (ADR-194 D8).
+            float open = MotherlodePainter.StagesBroken(in prop);
+            _lights.Add(new PointLight(
+                prop.WorldPosition + new Vector2(0f, -18f), 150f + (open * 10f), MotherlodePalette.Unpack(prop.ColorSecondary), 0.55f + (open * 0.08f)));
+        }
+        else if (!asleep &&
             PropLights.TryGet(in prop, art.Library, out Vector2 at, out float radius, out ColorRgba colour, out float intensity))
         {
             _lights.Add(new PointLight(at, radius, colour, intensity));
@@ -141,7 +149,7 @@ internal sealed class PropsInView(LoadedArt art, PropImpactPresenter impacts)
             (prop.Destructibility.HealthPercentage < 0.99f || struck || aimed))
         {
             _damaged.Add(new DamagedPropOverlayMarker(
-                prop.WorldPosition + new Vector2(0f, prop.Category == PropCategory.Flora && prop.HasCanopy ? -prop.Radius - 22f : -prop.Radius - 10f),
+                prop.WorldPosition + new Vector2(0f, prop.Type == MapPropKind.Motherlode ? -76f : prop.Category == PropCategory.Flora && prop.HasCanopy ? -prop.Radius - 22f : -prop.Radius - 10f),
                 prop.Destructibility.CurrentDurability,
                 prop.Destructibility.MaxDurability,
                 prop.Category == PropCategory.Mineral,

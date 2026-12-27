@@ -19,6 +19,11 @@ public interface IWorldSoundSink
     /// <param name="isLocalStrike">Whether the local hero struck it.</param>
     void OnPropImpact(in PropImpactEvent impact, bool isLocalStrike);
 
+    /// <summary>A stage broke off a motherlode (ADR-194 D8).</summary>
+    /// <param name="position">Where the mass stands.</param>
+    /// <param name="wakesPack">Whether the noise brings a pack out of the dark.</param>
+    void OnMotherlodeStage(System.Numerics.Vector2 position, bool wakesPack);
+
     /// <summary>A felled tree met the ground.</summary>
     /// <param name="position">Where its crown lies.</param>
     void OnTreeLanded(System.Numerics.Vector2 position);

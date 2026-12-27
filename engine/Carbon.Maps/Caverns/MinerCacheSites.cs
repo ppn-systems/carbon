@@ -16,7 +16,8 @@ internal static class MinerCacheSites
     public const int CryptClearTiles = 20;
 
     public static (int X, int Y)[] Select(
-        ulong pocketSeed, CavernLayout layout, CavernFloor floor, in CaveEntranceSite site, GrandHallSites? hall)
+        ulong pocketSeed, CavernLayout layout, CavernFloor floor, in CaveEntranceSite site, GrandHallSites? hall,
+        (int X, int Y)? motherlode)
     {
         List<((int X, int Y) Tile, int Distance)> found = [];
         foreach (CavernChamber chamber in layout.Chambers)
@@ -27,7 +28,7 @@ internal static class MinerCacheSites
             }
 
             int distance = DistanceFromCrypt(in site, hall, tile);
-            if (distance >= CryptClearTiles * CryptClearTiles)
+            if (distance >= CryptClearTiles * CryptClearTiles && !IsAtMotherlode(motherlode, tile))
             {
                 found.Add((tile, distance));
             }
@@ -43,6 +44,10 @@ internal static class MinerCacheSites
 
         return caches;
     }
+
+    // A cache never stands in the alcove the mass fills.
+    private static bool IsAtMotherlode((int X, int Y)? motherlode, (int X, int Y) tile) =>
+        motherlode is (int x, int y) && Sq(x - tile.X, y - tile.Y) <= 100;
 
     // The tile of the alcove farthest from the ladder that leaves room around it.
     private static bool TryStand(CavernFloor floor, CavernChamber chamber, out (int X, int Y) tile)

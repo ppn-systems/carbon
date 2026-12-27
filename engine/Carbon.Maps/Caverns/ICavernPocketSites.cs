@@ -23,4 +23,7 @@ public interface ICavernPocketSites
 
     /// <summary>Gets the tiles of the miner's caches of the pocket in a cell (ADR-194 D5).</summary>
     System.ReadOnlySpan<(int TileX, int TileY)> MinerCachesOf(int cellX, int cellY);
+
+    /// <summary>Gets the motherlode of the pocket in a cell (ADR-194 D7); <see langword="null"/> when it has none.</summary>
+    Motherlodes.MotherlodeSite? MotherlodeOf(int cellX, int cellY);
 }

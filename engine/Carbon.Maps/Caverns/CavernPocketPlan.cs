@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Caverns.Kinds;
+using Carbon.Maps.Caverns.Motherlodes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Noise;
 using Carbon.Maps.Props;
@@ -49,8 +50,10 @@ internal sealed class CavernPocketPlan
         int[] chunkOffsets,
         MapProp[] props,
         GrandHallSites? hall,
-        (int TileX, int TileY)[] caches)
+        (int TileX, int TileY)[] caches,
+        MotherlodeSite? motherlode)
     {
+        this.Motherlode = motherlode;
         _site = site;
         _packedState = packedState;
         _variants = variants;
@@ -75,6 +78,9 @@ internal sealed class CavernPocketPlan
 
     /// <summary>Gets the world tiles of the miner's caches.</summary>
     public ReadOnlySpan<(int TileX, int TileY)> MinerCaches => _caches;
+
+    /// <summary>Gets the motherlode of the mine, when it has one (ADR-194 D7).</summary>
+    public MotherlodeSite? Motherlode { get; }
 
     public bool OverlapsChunk(int baseTileX, int baseTileY) =>
         baseTileX + Chunk2D.Size > _site.TileX - HalfExtent &&
@@ -150,9 +156,28 @@ internal sealed class CavernPocketPlan
         GrandHallSites? hall = GrandHallSites.TrySelect(layout, floor, in site, out GrandHallSites found) ? found : null;
         BuildTiles(seed, in site, floor, floorNoise, packedState, variants, moistureStripes);
 
-        (int X, int Y)[] caches = MinerCacheSites.Select(pocketSeed, layout, floor, in site, hall);
+        CavernWays ways = CavernWays.From(floor, (HalfExtent, HalfExtent + 1));
+        (int X, int Y)? lode = null;
+        MapPropKind ore = MapPropKind.None;
+        if (MotherlodeSelector.TrySelect(pocketSeed, layout, floor, in site, mines, ways, out (int X, int Y) at, out ore))
+        {
+            lode = at;
+        }
+
+        (int X, int Y)[] caches = MinerCacheSites.Select(pocketSeed, layout, floor, in site, hall, lode);
         List<CavernPropEntry> rawProps = new(192);
-        CavernFurnishing.Furnish(seed, pocketSeed, in site, tileSize, floor, layout, hall, caches, mines, rawProps);
+        CavernFurnishing.Furnish(seed, pocketSeed, in site, tileSize, floor, layout, hall, caches, lode, mines, rawProps);
+        MotherlodeSite? motherlode = null;
+        if (lode is (int X, int Y) mass)
+        {
+            int worldX = site.TileX + mass.X - HalfExtent;
+            int worldY = site.TileY + mass.Y - HalfExtent;
+            rawProps.Add(MotherlodeMass.Make(worldX, worldY, ore, tileSize));
+            motherlode = new MotherlodeSite(
+                worldX, worldY, ore, CavernPropLook.Of(ore).Secondary,
+                ToWorld(in site, MotherlodeSurroundings.Seam(floor, ways, mass)),
+                ToWorld(in site, MotherlodeSurroundings.MouthsOf(floor, mass)));
+        }
 
         int minChunkX = Chunk2D.ToChunkCoord(site.TileX - HalfExtent);
         int minChunkY = Chunk2D.ToChunkCoord(site.TileY - HalfExtent);
@@ -210,7 +235,8 @@ internal sealed class CavernPocketPlan
             chunkOffsets,
             bucketedProps,
             hall,
-            ToWorld(in site, caches));
+            ToWorld(in site, caches),
+            motherlode);
     }
 
     private static (int TileX, int TileY)[] ToWorld(in CaveEntranceSite site, (int X, int Y)[] caches)

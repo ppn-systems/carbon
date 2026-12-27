@@ -49,6 +49,7 @@ internal static class DebugVariables
             UseMeeting = variables.Switch("CARBON_DEBUG_MEETING") ?? false,
             UseFurnace = variables.Switch("CARBON_DEBUG_FURNACE") ?? false,
             Season = Season(variables, "CARBON_DEBUG_SEASON"),
+            LodeStage = (byte)(variables.Number("CARBON_DEBUG_LODE_STAGE", 1UL, 4UL) ?? 0UL),
             RiftClearRooms = (byte)(variables.Number("CARBON_DEBUG_RIFT_CLEAR", 0UL, RiftRules.Rooms) ?? 0UL),
         };
 #else

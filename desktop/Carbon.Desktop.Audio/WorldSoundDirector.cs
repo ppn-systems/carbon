@@ -129,6 +129,9 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     public void OnPropImpact(in PropImpactEvent impact, bool isLocalStrike) => _wreck.Impact(in impact, isLocalStrike);
 
     /// <inheritdoc />
+    public void OnMotherlodeStage(Vector2 position, bool wakesPack) => _wreck.StageBroke(position, wakesPack);
+
+    /// <inheritdoc />
     public void OnTreeLanded(Vector2 position) => _wreck.TreeLanded(position);
 
     /// <inheritdoc />

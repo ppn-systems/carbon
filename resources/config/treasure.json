@@ -15,6 +15,7 @@
   "bossMapChance": 0.25,
   "cryptChestMapChance": 0.12,
   "cryptRefillHours": 2,
+  "motherlode": { "shareVeins": 3, "regrowHours": 20 },
   "fishingMapChance": 0.0012,
   "maps": [
     {

@@ -142,6 +142,10 @@ public sealed record SpawningConfig
     [JsonInclude]
     public BloodMoonConfig BloodMoon { get; internal set; } = new();
 
+    /// <summary>Gets the pack a motherlode calls (ADR-194 D9).</summary>
+    [JsonInclude]
+    public MotherlodePackConfig MotherlodePack { get; internal set; } = new();
+
     /// <summary>Gets the rank table, rank rolls and champion affixes.</summary>
     [JsonInclude]
     public MonsterRanksConfig Ranks { get; internal set; } = new();

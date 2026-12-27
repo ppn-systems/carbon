@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Caverns.Motherlodes;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS;
@@ -46,6 +47,25 @@ internal sealed class PropSwingTarget
         !prop.Destructibility.IsDestroyed &&
         prop.Destructibility.IsDestructible;
 
+    /// <summary>
+    /// Finds what a swing at a tile strikes: the standing prop on it, or the motherlode that reaches over it (ADR-194 D7).
+    /// </summary>
+    /// <param name="tileX">The tile swung at.</param>
+    /// <param name="tileY">The tile swung at.</param>
+    /// <param name="anchor">The tile the prop stands on, where the blow lands.</param>
+    /// <param name="prop">The prop.</param>
+    public bool TryFindStandingProp(int tileX, int tileY, out (int X, int Y) anchor, out MapProp prop)
+    {
+        anchor = (tileX, tileY);
+        if (this.TryGetStandingProp(tileX, tileY, out prop))
+        {
+            return true;
+        }
+
+        return MotherlodeFootprint.TryFindAnchor(_chunkWorld, tileX, tileY, out anchor) &&
+            this.TryGetStandingProp(anchor.X, anchor.Y, out prop);
+    }
+
     /// <summary>Gets the structure on the tile when the entity sees it.</summary>
     public bool TryGetStructure(Entity entity, int tileX, int tileY, out StructureTile structure) =>
         _chunkWorld.Buildings.TryGetStructure(tileX, tileY, out structure) &&
@@ -62,7 +82,7 @@ internal sealed class PropSwingTarget
         this.CollectTiles(state, attackerPos, aimDir, tiles);
         for (int i = 0; i < tiles.Length; i++)
         {
-            if (this.IsWithinReach(attackerPos, tiles[i].X, tiles[i].Y) && this.TryGetStandingProp(tiles[i].X, tiles[i].Y, out _))
+            if (this.IsWithinReach(attackerPos, tiles[i].X, tiles[i].Y) && this.TryFindStandingProp(tiles[i].X, tiles[i].Y, out _, out _))
             {
                 return true;
             }

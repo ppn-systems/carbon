@@ -43,4 +43,7 @@ internal enum MinimapIconKind : byte
 
     /// <summary>The airship balloon between Skyhaven and the Overworld (ADR-050).</summary>
     Airship,
+
+    /// <summary>A motherlode the hero has seen (ADR-194 D10).</summary>
+    Motherlode,
 }

@@ -169,6 +169,21 @@ internal static class LandmarkGlyphs
         "@@@.......@@@",
     ];
 
+    // Three gold crystals out of one rock.
+    private static readonly string[] s_motherlode =
+    [
+        ".....@@.....",
+        "....@++@....",
+        ".@@.@+%@....",
+        "@++@@+%@.@@.",
+        "@+%@@%%@@++@",
+        ".@%%@%=@@+%@",
+        ".@%=@=%@%%=@",
+        "@@@@@@@@@@@@",
+        "@^^^^^^----@",
+        ".@@@@@@@@@@.",
+    ];
+
     // An envelope of three bands over its basket.
     private static readonly string[] s_balloon =
     [
@@ -202,7 +217,7 @@ internal static class LandmarkGlyphs
         MapLandmarkKind.SnowVillage => s_snowVillage,
         MapLandmarkKind.SwampVillage => s_swampVillage,
         MapLandmarkKind.None or MapLandmarkKind.RiverVillage or MapLandmarkKind.MountainShrine or MapLandmarkKind.CaveEntrance or
-            MapLandmarkKind.CaveExit or MapLandmarkKind.Balloon or _ => s_temperateVillage,
+            MapLandmarkKind.CaveExit or MapLandmarkKind.Balloon or MapLandmarkKind.Motherlode or _ => s_temperateVillage,
     };
 
     /// <summary>Gets the cells of the sign of a place of <paramref name="kind"/>.</summary>
@@ -215,6 +230,7 @@ internal static class LandmarkGlyphs
         MapLandmarkKind.CaveEntrance => s_caveEntrance,
         MapLandmarkKind.CaveExit => s_caveExit,
         MapLandmarkKind.Balloon => s_balloon,
+        MapLandmarkKind.Motherlode => s_motherlode,
         MapLandmarkKind.None or MapLandmarkKind.RiverVillage or _ => s_riverVillage,
     };
 
@@ -269,6 +285,13 @@ internal static class LandmarkGlyphs
     {
         CellColors colors = new(new ColorRgba(245, 240, 226, 255), new ColorRgba(156, 107, 56, 255), new ColorRgba(102, 64, 42, 255), new ColorRgba(214, 122, 62, 255), new ColorRgba(168, 90, 44, 255));
         CellArt.Draw(batch, s_homeBed, center, cell, in colors);
+    }
+
+    /// <summary>Draws a motherlode: gold crystals out of a rock.</summary>
+    public static void DrawMotherlode(GeometryBatch batch, Vector2 center, float cell)
+    {
+        CellColors colors = new(new ColorRgba(255, 245, 190, 255), new ColorRgba(250, 204, 40, 255), new ColorRgba(190, 140, 24, 255), new ColorRgba(148, 163, 184, 255), new ColorRgba(100, 116, 139, 255));
+        CellArt.Draw(batch, s_motherlode, center, cell, in colors);
     }
 
     /// <summary>Draws the airship balloon.</summary>

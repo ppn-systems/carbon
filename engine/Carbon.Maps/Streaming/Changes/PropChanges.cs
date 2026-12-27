@@ -24,7 +24,11 @@ public sealed class PropChanges
         _revision = revision;
         _propStatesView = _propStates.AsReadOnly();
         _plantedView = _planted.AsReadOnly();
+        this.Restores = new PropRestores(revision);
     }
+
+    /// <summary>Gets the broken props that wait for a time of the real clock. Stored, not sent.</summary>
+    public PropRestores Restores { get; }
 
     internal bool IsEmpty => _propStates.Count == 0 && _planted.Count == 0;
 
@@ -135,6 +139,7 @@ public sealed class PropChanges
     {
         _ = _propRespawnTicks.Remove(key);
         _ = _propStages.Remove(key);
+        this.Restores.Forget(key);
         if (!_propStates.Remove(key))
         {
             return false;

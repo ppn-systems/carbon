@@ -43,6 +43,7 @@ internal sealed class PropImpactPresenter
     private readonly ImpactPresenter _swing;
     private readonly PropChipColors _colors;
     private readonly PropFellingPresenter _felling;
+    private readonly MotherlodeBreakPresenter _lode;
 
     private readonly ContactQueue<PropImpactEvent> _own = new();
     private readonly List<PropImpactEvent> _drained = new(16);
@@ -62,6 +63,7 @@ internal sealed class PropImpactPresenter
         _swing = swing;
         _colors = new PropChipColors(art);
         _felling = new PropFellingPresenter(feedback.Debris, _colors, loot, swing);
+        _lode = new MotherlodeBreakPresenter(feedback.Debris, _colors);
     }
 
     /// <summary>Gets or sets the audio sink told about every blow as it is shown (ADR-057), or <see langword="null"/>.</summary>
@@ -205,6 +207,7 @@ internal sealed class PropImpactPresenter
             _feedback.Debris.SpawnImpactDebris(in impact, animTime, _colors);
         }
         this.SoundSink?.OnPropImpact(in impact, own);
+        _lode.Show(in impact, terrain.ChunkWorld, terrain.LocalPlayerInterpolatedPosition, this.SoundSink, _feel.ReduceMotion);
         if (impact.IsDestroyed)
         {
             _felling.Release(in impact, animTime, _feel);

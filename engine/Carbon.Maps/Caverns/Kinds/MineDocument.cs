@@ -17,6 +17,8 @@ internal sealed class MineDocument
 
     public float FavourFactor { get; init; }
 
+    public int MotherlodeChancePercent { get; init; }
+
     public List<MineBandDocument>? Bands { get; init; }
 
     public List<MineTrapDocument>? Traps { get; init; }
