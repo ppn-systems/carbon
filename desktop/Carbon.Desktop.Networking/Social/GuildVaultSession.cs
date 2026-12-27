@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Social;
@@ -11,8 +10,6 @@ using Carbon.Contracts.Social.GuildVault.S2C;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Containers;
-using Nalix.Abstractions.Networking.Packets;
-using Nalix.Codec.DataFrames;
 
 namespace Carbon.Desktop.Networking.Social;
 
@@ -43,13 +40,14 @@ internal sealed class GuildVaultSession(PacketOutbox outbox, Action reached) : I
             _refusal = GuildVaultResult.Ok;
         }
 
-        bool sent = this.Send<OpenGuildVault>(static _ => { });
-        if (sent)
+        if (_outbox.Ready is not { IsConnected: true } session)
         {
-            _reached();
+            return false;
         }
 
-        return sent;
+        _ = PacketOutbox.SendAsync<OpenGuildVault>(session, static _ => { });
+        _reached();
+        return true;
     }
 
     /// <summary>Forgets the vault and a refusal not shown yet (the world session ended).</summary>
@@ -74,27 +72,52 @@ internal sealed class GuildVaultSession(PacketOutbox outbox, Action reached) : I
     }
 
     /// <inheritdoc/>
-    public bool TryDeposit(byte vaultSlot, ushort bagSlot, ushort itemId, ushort quantity = 0) =>
-        this.Active is not null && this.Send<DepositInGuildVault>(p =>
+    public bool TryDeposit(byte vaultSlot, ushort bagSlot, ushort itemId, ushort quantity = 0)
+    {
+        if (this.Active is null || _outbox.Ready is not { IsConnected: true } session)
+        {
+            return false;
+        }
+
+        _ = PacketOutbox.SendAsync<DepositInGuildVault>(session, p =>
         {
             p.VaultSlot = vaultSlot;
             p.BagSlot = bagSlot;
             p.Quantity = quantity;
             p.ExpectedItemId = itemId;
         });
+        return true;
+    }
 
     /// <inheritdoc/>
-    public bool TryWithdraw(byte vaultSlot, ushort bagSlot, ushort itemId) =>
-        this.Active is not null && this.Send<WithdrawFromGuildVault>(p =>
+    public bool TryWithdraw(byte vaultSlot, ushort bagSlot, ushort itemId)
+    {
+        if (this.Active is null || _outbox.Ready is not { IsConnected: true } session)
+        {
+            return false;
+        }
+
+        _ = PacketOutbox.SendAsync<WithdrawFromGuildVault>(session, p =>
         {
             p.VaultSlot = vaultSlot;
             p.BagSlot = bagSlot;
             p.Quantity = 0;
             p.ExpectedItemId = itemId;
         });
+        return true;
+    }
 
     /// <inheritdoc/>
-    public bool TryDonate(long gold) => gold > 0L && this.Active is not null && this.Send<DonateToGuild>(p => p.Gold = gold);
+    public bool TryDonate(long gold)
+    {
+        if (gold <= 0L || this.Active is null || _outbox.Ready is not { IsConnected: true } session)
+        {
+            return false;
+        }
+
+        _ = PacketOutbox.SendAsync<DonateToGuild>(session, p => p.Gold = gold);
+        return true;
+    }
 
     /// <inheritdoc/>
     public GuildVaultResult TryTakeRefusal()
@@ -172,17 +195,5 @@ internal sealed class GuildVaultSession(PacketOutbox outbox, Action reached) : I
 
             Volatile.Write(ref _active, _active with { Log = lines });
         }
-    }
-
-    private bool Send<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(Action<TPacket> populate)
-        where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
-    {
-        if (_outbox.Ready is not { IsConnected: true } session)
-        {
-            return false;
-        }
-
-        _ = PacketOutbox.SendAsync(session, populate);
-        return true;
     }
 }

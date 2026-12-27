@@ -17,7 +17,7 @@ namespace Carbon.Handlers.Social;
 public sealed class GuildVaultHandlers
 {
     /// <summary>The verbs of the vault share one budget (ADR-191 D8).</summary>
-    private const string Budget = "social.guild-vault";
+    private const string Budget = "social:guild-vault";
 
     private readonly ISocialService _social;
     private readonly ISessionTransportRegistry _transports;

@@ -20,7 +20,7 @@ namespace Carbon.Handlers.Pets;
 public sealed class PetHandlers
 {
     /// <summary>The verbs about a pet share one budget (ADR-191 D8).</summary>
-    private const string Budget = "entities.pets";
+    private const string Budget = "entities:pets";
 
     private readonly IConnectionPort<IWorldPetService> _pets;
     private readonly ISessionTransportRegistry _transports;

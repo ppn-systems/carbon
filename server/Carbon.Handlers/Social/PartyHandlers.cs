@@ -15,7 +15,7 @@ namespace Carbon.Handlers.Social;
 public sealed class PartyHandlers
 {
     /// <summary>The verbs about a party share one budget (ADR-191 D8).</summary>
-    private const string Budget = "social.parties";
+    private const string Budget = "social:parties";
 
     private readonly IPartyService _parties;
     private readonly ISessionTransportRegistry _transports;

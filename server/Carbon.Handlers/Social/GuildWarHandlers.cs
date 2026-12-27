@@ -17,7 +17,7 @@ namespace Carbon.Handlers.Social;
 public sealed class GuildWarHandlers
 {
     /// <summary>The verbs about a guild war share one budget (ADR-191 D8).</summary>
-    private const string Budget = "social.guild-wars";
+    private const string Budget = "social:guild-wars";
 
     private readonly IWorldGuildWarService? _wars;
     private readonly ISessionTransportRegistry _transports;

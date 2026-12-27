@@ -20,7 +20,7 @@ namespace Carbon.Handlers.Duels;
 public sealed class DuelHandlers
 {
     /// <summary>The verbs about a duel share one budget (ADR-191 D8).</summary>
-    private const string Budget = "entities.duels";
+    private const string Budget = "entities:duels";
 
     private readonly IConnectionPort<IWorldDuelService> _duels;
     private readonly ISessionTransportRegistry _transports;

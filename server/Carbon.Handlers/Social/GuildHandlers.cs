@@ -16,7 +16,7 @@ namespace Carbon.Handlers.Social;
 public sealed class GuildHandlers
 {
     /// <summary>The verbs about a guild share one budget (ADR-191 D8).</summary>
-    private const string Budget = "social.guilds";
+    private const string Budget = "social:guilds";
 
     private readonly ISocialService _social;
     private readonly ISessionTransportRegistry _transports;

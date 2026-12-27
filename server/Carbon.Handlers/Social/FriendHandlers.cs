@@ -16,7 +16,7 @@ namespace Carbon.Handlers.Social;
 public sealed class FriendHandlers
 {
     /// <summary>The verbs about friends share one budget (ADR-191 D8).</summary>
-    private const string Budget = "social.friends";
+    private const string Budget = "social:friends";
 
     private readonly ISocialService _social;
     private readonly ISessionTransportRegistry _transports;
