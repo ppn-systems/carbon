@@ -79,6 +79,24 @@ internal static class TerrainShader
     private static readonly string s_clothFlap = Number(ClothFlap);
     private static readonly string s_flapAlong = Number(FlapAlong);
     private static readonly string s_hang = Number(GroundVertex.HangMark);
+    // Wet paving shines in level runs, one cell high and three to eight long, on every other row: a run to a stretch of
+    // cells where the noise gathers them. Drying shortens them from both ends, and they are gone at a third wet.
+    private const int ShineStretch = 14;
+    private const int ShineShortest = 3;
+    private const int ShineLengths = 6;
+    private const float ShinePresent = 0.8f;
+    private const float ShineGather = 0.5f;
+    private const float ShineFrom = 1f / 3f;
+    private const float ShineShare = 1f / 3f;
+
+    /// <summary>Uniform with the tint of the sky that wet paving gives back.</summary>
+    public const string SkyUniform = "uSky";
+
+    private static readonly string s_shineStretch = ShineStretch.ToString(CultureInfo.InvariantCulture);
+    private static readonly string s_shinePresent = Number(ShinePresent);
+    private static readonly string s_shineGather = Number(ShineGather);
+    private static readonly string s_shineFrom = Number(ShineFrom);
+    private static readonly string s_shineShare = Number(ShineShare);
     private static readonly string s_floor = SnowFloor.ToString("0.000", CultureInfo.InvariantCulture);
     private static readonly string s_ceiling = SnowCeiling.ToString("0.000", CultureInfo.InvariantCulture);
     private static readonly string s_step = SnowStep.ToString("0.000", CultureInfo.InvariantCulture);
@@ -144,6 +162,7 @@ internal static class TerrainShader
 
         uniform vec3 uWind;
         uniform vec3 uWeather;
+        uniform vec3 uSky;
 
         out vec4 FragColor;
 
@@ -171,16 +190,42 @@ internal static class TerrainShader
             return (0.6 * Blocks(cell, {{BroadPeriod}}, 1u)) + (0.3 * Blocks(cell, {{FinePeriod}}, 2u)) + (0.1 * Grain(cell, 3u));
         }
 
+        bool Shines(ivec2 cell, float wet)
+        {
+            if ((cell.y & 1) != 0)
+            {
+                return false;
+            }
+
+            int shifted = cell.x + int(Grain(ivec2(cell.y, 0), 11u) * {{s_shineStretch}}.0);
+            int stretch = int(floor(float(shifted) / {{s_shineStretch}}.0));
+            ivec2 key = ivec2(stretch, cell.y);
+            if (Grain(key, 5u) >= {{s_shinePresent}} || Blocks(ivec2(stretch * {{s_shineStretch}}, cell.y), {{BroadPeriod}}, 4u) < {{s_shineGather}})
+            {
+                return false;
+            }
+
+            int length = {{ShineShortest}} + int(Grain(key, 6u) * {{ShineLengths}}.0);
+            int start = int(Grain(key, 7u) * float({{s_shineStretch}} - length + 1));
+            float fromMiddle = abs(float(shifted - (stretch * {{s_shineStretch}}) - start) + 0.5 - (float(length) * 0.5));
+            return fromMiddle < clamp((wet - {{s_shineFrom}}) / (1.0 - {{s_shineFrom}}), 0.0, 1.0) * float(length) * 0.5;
+        }
+
         void main()
         {
             // Water takes neither wet nor snow, whatever tile draws it.
             vec4 color = vColor;
-            if (vGround != 2 && (vSky == 1 || vSky == 2))
+            if (vGround != 2 && (vSky == 1 || vSky == 2 || vSky == 5))
             {
-                float wet = vSky == 1 ? uWeather.x : uWeather.y;
+                float wet = vSky == 2 ? uWeather.y : uWeather.x;
                 color.rgb *= mix(vec3(1.0), vec3({{WetTone.Red}}.0, {{WetTone.Green}}.0, {{WetTone.Blue}}.0) / 255.0, wet);
+                // The joints and shades that lie over paving are translucent and stay as they are.
+                if (vSky == 5 && color.a > 0.9 && wet > {{s_shineFrom}} && Shines(ivec2(floor((vWorld / {{s_snowCell}}) + {{CellOffset}})), wet))
+                {
+                    color.rgb = mix(color.rgb, uSky, {{s_shineShare}});
+                }
             }
-            else if (vGround != 2 && vSky >= 3 && uWeather.z > 0.0 && color.a > 0.9)
+            else if (vGround != 2 && (vSky == 3 || vSky == 4) && uWeather.z > 0.0 && color.a > 0.9)
             {
                 // Cells of the world, not art pixels: those follow the zoom, and the snow would jump while it eases.
                 ivec2 cell = ivec2(floor((vWorld / {{s_snowCell}}) + {{CellOffset}}));
@@ -283,6 +328,30 @@ internal static class TerrainShader
     /// </summary>
     public static bool SnowCovers(int cellX, int cellY, float amount) =>
         amount > 0f && SnowNoise(cellX, cellY) < float.Lerp(SnowFloor, SnowCeiling, amount);
+
+    /// <summary>
+    /// Gets whether a cell of paving under the open sky shines at <paramref name="wet"/> (0..1); the fragment shader
+    /// computes the same.
+    /// </summary>
+    public static bool Shines(int cellX, int cellY, float wet)
+    {
+        if (wet <= ShineFrom || (cellY & 1) != 0)
+        {
+            return false;
+        }
+
+        int shifted = cellX + (int)(WeatherHash.Share(cellY, 0, 11u) * ShineStretch);
+        int stretch = (int)MathF.Floor(shifted / (float)ShineStretch);
+        if (WeatherHash.Share(stretch, cellY, 5u) >= ShinePresent || Blocks(stretch * ShineStretch, cellY, BroadPeriod, 4u) < ShineGather)
+        {
+            return false;
+        }
+
+        int length = ShineShortest + (int)(WeatherHash.Share(stretch, cellY, 6u) * ShineLengths);
+        int start = (int)(WeatherHash.Share(stretch, cellY, 7u) * (ShineStretch - length + 1));
+        float fromMiddle = MathF.Abs(shifted - (stretch * ShineStretch) - start + 0.5f - (length * 0.5f));
+        return fromMiddle < Math.Clamp((wet - ShineFrom) / (1f - ShineFrom), 0f, 1f) * length * 0.5f;
+    }
 
     private static float SnowNoise(int x, int y) =>
         (0.6f * Blocks(x, y, BroadPeriod, 1u)) + (0.3f * Blocks(x, y, FinePeriod, 2u)) + (0.1f * WeatherHash.Share(x, y, 3u));

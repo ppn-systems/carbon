@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Linq;
 using System.Numerics;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.Rendering.World.Weathering;
@@ -172,12 +173,63 @@ public sealed class SkyMarkTests
             for (int frame = 0; frame < 60; frame++)
             {
                 ground = ground.After(5f, rain, 12f, false);
-                renderer.SetWeather(in ground);
+                renderer.SetWeather(in ground, Vector3.One);
                 renderer.Prepare(world, in view);
             }
         }
 
         renderer.Statistics.Count.Should().Be(still);
+    }
+
+    [Fact]
+    public void Wet_paving_shines_and_grass_and_floors_under_a_roof_do_not()
+    {
+        (ChunkWorld2D world, int x, int y) = House();
+        for (int i = 0; i < 4; i++)
+        {
+            world.Buildings.ForcePlaceStructure(x + 8 + i, y + 2, StructureKind.StoneFloor);
+        }
+
+        GroundVertex[] baked = Bake(world, x, y);
+
+        baked.Should().Contain(v => Inside(v.Position, x + 8, y + 2, x + 12, y + 3, 1f) && v.Band == (int)SkyReach.Paved);
+        baked.Where(v => v.Band == (int)SkyReach.Paved).Should()
+            .OnlyContain(v => !Inside(v.Position, x + 1, y + 1, x + 5, y + 4, 1f), "a floor under a roof stays dry and dull")
+            .And.OnlyContain(v => v.Position.X >= ((x + 8) * Tile) - 8f, "grass only darkens");
+        SkyReachRule.Floor(SkyReach.Soaks).Should().Be(SkyReach.Paved);
+        SkyReachRule.Floor(SkyReach.Sheltered).Should().Be(SkyReach.Sheltered);
+        SkyReachRule.Floor(SkyReach.Snows).Should().Be(SkyReach.Snows);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(150_000)]
+    public void A_drying_street_never_gains_a_shining_cell(int far)
+    {
+        const int Side = 400;
+        const int Steps = 40;
+        int[] shining = new int[Steps + 1];
+        int gained = 0;
+        for (int y = 0; y < Side; y++)
+        {
+            for (int x = -Side / 2; x < Side / 2; x++)
+            {
+                bool wetter = TerrainShader.Shines(far + x, far + y, 1f);
+                shining[Steps] += wetter ? 1 : 0;
+                for (int step = Steps - 1; step >= 0; step--)
+                {
+                    bool now = TerrainShader.Shines(far + x, far + y, step / (float)Steps);
+                    shining[step] += now ? 1 : 0;
+                    gained += now && !wetter ? 1 : 0;
+                    wetter = now;
+                }
+            }
+        }
+
+        gained.Should().Be(0);
+        (shining[Steps] / (float)(Side * Side)).Should().BeInRange(0.03f, 0.125f, "one cell in eight at most");
+        shining[Steps * 2 / 3].Should().BeLessThan(shining[Steps] * 3 / 4).And.BeGreaterThan(0, "the runs shorten");
+        shining[Steps / 3].Should().Be(0, "the shine is gone before the darker tone");
     }
 
     private static bool Inside(Vector2 at, int left, int top, int right, int bottom, float margin) =>

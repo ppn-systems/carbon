@@ -79,7 +79,7 @@ public sealed class ChunkTerrainRenderer : IDisposable
     public void SetWind(float time, float strength, float artPixel) => _pass.SetWind(time, strength, artPixel);
 
     /// <summary>Sets what the weather has left on the ground from the next <see cref="Begin"/> on.</summary>
-    internal void SetWeather(in GroundWeather ground) => _pass.SetWeather(in ground);
+    internal void SetWeather(in GroundWeather ground, System.Numerics.Vector3 ambient) => _pass.SetWeather(in ground, ambient);
 
     /// <summary>
     /// Bakes the chunks this frame needs: every chunk in view without a mesh, and within the budget those around it.

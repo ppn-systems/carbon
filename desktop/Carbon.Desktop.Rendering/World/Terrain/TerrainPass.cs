@@ -19,7 +19,9 @@ internal sealed class TerrainPass : IDisposable
     private readonly int _uViewProjLocation;
     private readonly int _uWindLocation;
     private readonly int _uWeatherLocation;
+    private readonly int _uSkyLocation;
     private Vector3 _weather;
+    private Vector3 _sky = SkyShine.Of(Vector3.One);
     private Vector3 _wind = new(0f, 0f, DefaultArtPixel);
     private bool _hasBegun;
 
@@ -32,6 +34,7 @@ internal sealed class TerrainPass : IDisposable
         _uViewProjLocation = _shader.GetUniformLocation("uViewProjection");
         _uWindLocation = _shader.GetUniformLocation(TerrainShader.WindUniform);
         _uWeatherLocation = _shader.GetUniformLocation(TerrainShader.WeatherUniform);
+        _uSkyLocation = _shader.GetUniformLocation(TerrainShader.SkyUniform);
     }
 
     /// <summary>Gets whether <see cref="Begin"/> has run and <see cref="End"/> has not.</summary>
@@ -42,7 +45,12 @@ internal sealed class TerrainPass : IDisposable
         _wind = new Vector3(time, strength, artPixel > 0f ? artPixel : DefaultArtPixel);
 
     /// <summary>Sets what the weather has left on the baked ground from the next <see cref="Begin"/> on; nothing bakes.</summary>
-    public void SetWeather(in GroundWeather ground) => _weather = new Vector3(ground.Wet, ground.Sand, ground.Snow);
+    /// <summary>Takes what lies on the ground and the light of the sky, whose hue wet paving gives back.</summary>
+    public void SetWeather(in GroundWeather ground, Vector3 ambient)
+    {
+        _weather = new Vector3(ground.Wet, ground.Sand, ground.Snow);
+        _sky = SkyShine.Of(ambient);
+    }
 
     /// <summary>Binds the shader and the camera.</summary>
     public void Begin(in Matrix4x4 viewProjection)
@@ -56,6 +64,7 @@ internal sealed class TerrainPass : IDisposable
         _shader.SetUniform(_uViewProjLocation, in viewProjection);
         _shader.SetUniform(_uWindLocation, in _wind);
         _shader.SetUniform(_uWeatherLocation, in _weather);
+        _shader.SetUniform(_uSkyLocation, in _sky);
 
         _stateCache.SetBlendState(BlendState.NonPremultiplied);
         _hasBegun = true;
