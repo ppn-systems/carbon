@@ -13,11 +13,11 @@ SendEntityDespawn 71 1002
 SendEntityEquipmentChanged [71,] 1001 0 0 0 0 0 0 100 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
 SendCodexProgress 71 MonsterKill 101 1 []
 SendEntityEquipmentChanged [71,] 1001 0 0 0 0 371 0 176 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
+SendEntityDespawn 71 1003
+SendEntityDespawn 71 1004
 SendInventorySlotChanged 71 2 140 3 0 0 0 0 0 0
 SendInventorySlotChanged 71 1 385 4 0 0 0 0 0 0
 SendCodexProgress 71 ItemDiscovered 140 1 []
-SendEntityDespawn 71 1003
-SendEntityDespawn 71 1004
 = killed
   row none; no hunt
   bag [0]371x1/60 [1]385x4/0 [2]140x3/0
@@ -61,16 +61,16 @@ SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1035;Kind=LootDrop;ArchetypeId=
 SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1036;Kind=LootDrop;ArchetypeId=104;Name="Iron Ingot";PositionX=-1002.6;PositionY=786.7;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=4;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;IsHostile=False;}
 SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1037;Kind=LootDrop;ArchetypeId=161;Name="Greater Health Potion";PositionX=-1003.4;PositionY=787.9;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=2;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;IsHostile=False;}
 SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1038;Kind=LootDrop;ArchetypeId=385;Name="Old Treasure Map";PositionX=-1004.4;PositionY=788.8;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=1;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;IsHostile=False;}
-SendInventorySlotChanged 71 2 140 2 0 0 0 0 0 0
-SendInventorySlotChanged 71 2 140 4 0 0 0 0 0 0
-SendInventorySlotChanged 71 1 385 5 0 0 0 0 0 0
-SendWalletSync 71 1 0 1
-SendWalletSync 71 2 0 2
 SendEntityDespawn 71 1006
 SendEntityDespawn 71 1007
 SendEntityDespawn 71 1008
 SendEntityDespawn 71 1009
 SendEntityDespawn 71 1010
+SendInventorySlotChanged 71 2 140 2 0 0 0 0 0 0
+SendInventorySlotChanged 71 2 140 4 0 0 0 0 0 0
+SendInventorySlotChanged 71 1 385 5 0 0 0 0 0 0
+SendWalletSync 71 1 0 1
+SendWalletSync 71 2 0 2
 = killed
   row none; no hunt
   bag [0]371x1/60 [1]385x5/0 [2]140x4/0
@@ -85,13 +85,13 @@ SendEntityDespawn 71 1039
 SendEntityEquipmentChanged [71,] 1001 0 0 0 0 0 0 260 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
 SendCodexProgress 71 MonsterKill 101 3 []
 SendEntityEquipmentChanged [71,] 1001 0 0 0 0 371 0 336 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
+SendEntityDespawn 71 1040
+SendEntityDespawn 71 1041
+SendEntityDespawn 71 1042
 SendInventorySlotChanged 71 2 140 1 0 0 0 0 0 0
 SendInventorySlotChanged 71 3 100 2 0 0 0 0 0 0
 SendInventorySlotChanged 71 1 385 6 0 0 0 0 0 0
 SendCodexProgress 71 ItemDiscovered 100 1 []
-SendEntityDespawn 71 1040
-SendEntityDespawn 71 1041
-SendEntityDespawn 71 1042
 = killed
   row none; no hunt
   bag [0]371x1/60 [1]385x6/0 [2]140x1/0 [3]100x2/0
@@ -106,14 +106,14 @@ SendEntityDespawn 71 1043
 SendEntityEquipmentChanged [71,] 1001 0 0 0 0 0 0 336 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
 SendCodexProgress 71 MonsterKill 101 4 []
 SendEntityEquipmentChanged [71,] 1001 0 0 0 0 371 0 420 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
-SendInventorySlotChanged 71 2 140 2 0 0 0 0 0 0
-SendInventorySlotChanged 71 2 140 7 0 0 0 0 0 0
-SendInventorySlotChanged 71 1 385 7 0 0 0 0 0 0
-SendWalletSync 71 3 0 3
 SendEntityDespawn 71 1046
 SendEntityDespawn 71 1044
 SendEntityDespawn 71 1047
 SendEntityDespawn 71 1045
+SendInventorySlotChanged 71 2 140 2 0 0 0 0 0 0
+SendInventorySlotChanged 71 2 140 7 0 0 0 0 0 0
+SendInventorySlotChanged 71 1 385 7 0 0 0 0 0 0
+SendWalletSync 71 3 0 3
 = killed
   row none; no hunt
   bag [0]371x1/60 [1]385x7/0 [2]140x7/0 [3]100x2/0
@@ -127,10 +127,10 @@ SendEntityDespawn 71 1048
 SendEntityEquipmentChanged [71,] 1001 0 0 0 0 0 0 420 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
 SendCodexProgress 71 MonsterKill 101 5 []
 SendEntityEquipmentChanged [71,] 1001 0 0 0 0 371 0 496 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
-SendInventorySlotChanged 71 2 140 5 0 0 0 0 0 0
-SendWalletSync 71 4 0 4
 SendEntityDespawn 71 1049
 SendEntityDespawn 71 1050
+SendInventorySlotChanged 71 2 140 5 0 0 0 0 0 0
+SendWalletSync 71 4 0 4
 = killed
   row none; no hunt
   bag [0]371x1/60 [1]385x7/0 [2]140x5/0 [3]100x2/0
@@ -147,16 +147,16 @@ SendEntityEquipmentChanged [71,] 1001 0 0 0 0 0 0 496 100 0 ArmorVfxSnapshot{Hea
 SendEntityEquipmentChanged [71,] 1001 0 0 0 0 0 0 580 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
 SendCodexProgress 71 MonsterKill 101 6 []
 SendEntityEquipmentChanged [71,] 1001 0 0 0 0 371 0 580 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
-SendInventorySlotChanged 71 2 140 3 0 0 0 0 0 0
-SendInventorySlotChanged 71 2 140 5 0 0 0 0 0 0
-SendInventorySlotChanged 71 1 385 8 0 0 0 0 0 0
-SendWalletSync 71 5 0 5
-SendWalletSync 71 6 0 6
 SendEntityDespawn 71 1054
 SendEntityDespawn 71 1053
 SendEntityDespawn 71 1052
 SendEntityDespawn 71 1055
 SendEntityDespawn 71 1056
+SendInventorySlotChanged 71 2 140 3 0 0 0 0 0 0
+SendInventorySlotChanged 71 2 140 5 0 0 0 0 0 0
+SendInventorySlotChanged 71 1 385 8 0 0 0 0 0 0
+SendWalletSync 71 5 0 5
+SendWalletSync 71 6 0 6
 = killed
   row none; no hunt
   bag [0]371x1/60 [1]385x8/0 [2]140x5/0 [3]100x2/0
@@ -180,8 +180,8 @@ SendCodexProgress 71 ItemDiscovered 374 1 []
   ground 7 7 38 38 38 38 104 104 104 109 109 109 161 161 161 161 254 355 355 356 356 359 362 362 370 385 385 385 385
 > cast Ok
 SendFishingStatus 71 Waiting -21 24 0
-SendInventorySlotChanged 71 1 385 9 0 0 0 0 0 0
 SendEntityDespawn 71 1057
+SendInventorySlotChanged 71 1 385 9 0 0 0 0 0 0
 SendFishingStatus 71 Bite -21 24 0
 = bite at tick 683
   row none; no hunt
