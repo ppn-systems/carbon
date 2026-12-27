@@ -16,7 +16,7 @@ internal sealed class LightningPlayerBlow(WorldSimulation simulation, IWorldCloc
     public void StrikeLocked(PlayerState state, Vector2 at, HealthComponent hp, float damage)
     {
         // ADR-084: nothing but the opponent affects a fighter, the sky included.
-        if (state.Bout is not null || state.IsDead || state.IsGodMode || state.IsCreative || state.IsProtected(clock.CurrentTick) || hp.Current <= 1f || damage <= 0f)
+        if (state.Bout is not null || state.IsUnharmable(clock.CurrentTick) || hp.Current <= 1f || damage <= 0f)
         {
             return;
         }

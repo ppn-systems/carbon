@@ -15,6 +15,7 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Projectiles;
 using Carbon.Application.World.Progression;
 using Carbon.Application.World.StatusEffects;
+using Carbon.Combat;
 using Carbon.Combat.Attacks;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures;
@@ -155,11 +156,8 @@ internal sealed class PlayerDamageService
     {
         if (!_simulation.Entities.IsAlive(targetEntity) ||
             !_simulation.Entities.HasHealth(targetEntity) ||
-            victim.IsDead ||
-            _reactions.Spares(victim) ||
-            victim.IsGodMode ||
-            victim.IsProtected(_clock.CurrentTick) ||
-            victim.IsCreative)
+            victim.IsUnharmable(_clock.CurrentTick) ||
+            _reactions.Spares(victim))
         {
             return 0f;
         }
@@ -246,10 +244,8 @@ internal sealed class PlayerDamageService
             return;
         }
 
-        // A small share of one hit is under a point: it adds up until whole points can be reflected.
-        float owed = victim.ThornsCarry + (taken * share);
-        float whole = MathF.Floor(owed);
-        victim.ThornsCarry = owed - whole;
+        float whole = ThornsRule.TakeWholePoints(victim.ThornsCarry, taken * share, out float carried);
+        victim.ThornsCarry = carried;
         if (whole < 1f)
         {
             return;
