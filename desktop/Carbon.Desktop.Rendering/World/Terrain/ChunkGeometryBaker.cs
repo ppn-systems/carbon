@@ -53,7 +53,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
     private readonly List<WaterfallEdge> _waterfalls = new();
     private readonly List<ShoreSpot> _shoreSpots = new();
 
-    /// <summary>Gets or sets whether seams get patches and plants (not on the Low preset).</summary>
+    /// <summary>Gets or sets whether seams get patches and plants, and work leaves traces (not on the Low preset).</summary>
     public bool DrawsSeamDetail { get; set; } = true;
 
     /// <summary>Initializes a new instance of the <see cref="ChunkGeometryBaker"/> class.</summary>
@@ -128,6 +128,11 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
                 int wty = (chunk.ChunkY * Chunk2D.Size) + ly;
                 int first = builder.VertexCount;
                 StructureTileBaker.BakeFloors(builder, wtx, wty, tileWorldX, tileWorldY, world, tileSize);
+                if (this.DrawsSeamDetail)
+                {
+                    TraceBaker.Bake(builder, wtx, wty, tileWorldX, tileWorldY, world, tileSize, art);
+                }
+
                 builder.LiftToBand(first, (int)SkyReachRule.Floor(_sky[lx, ly]));
             }
         }
