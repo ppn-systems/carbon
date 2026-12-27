@@ -7,6 +7,7 @@ using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
+using Carbon.Maps.Landmarks.Balloons;
 using Carbon.Maps.Settlements;
 using Carbon.Maps.Streaming;
 using Carbon.Maps.Worlds;
@@ -141,6 +142,37 @@ public sealed class GeneratedReachTests(ITestOutputHelper output)
         failures.Should().BeEquivalentTo(
             "Skyhaven: no hand reaches the AncientShrine at (0, -39)",
             "Skyhaven: no hand reaches the AncientShrine at (49, 7)");
+        count.Unexplained.Should().Be(0);
+    }
+
+    [Theory]
+    [MemberData(nameof(Seeds))]
+    public void WildBalloons_AreReachedOnFootFromTheirPad(ulong seed)
+    {
+        ReachCount count = new();
+        List<string> failures = [];
+        ProceduralWorldGenerator generator = new(seed, structures: TestStructures.Shipped);
+        int balloons = 0;
+        foreach ((int cellX, int cellY) in SitesOutwards(1))
+        {
+            WildBalloonSite site = generator.Balloons.GetCell(cellX, cellY);
+            if (!site.Exists)
+            {
+                continue;
+            }
+
+            balloons++;
+            ChunkWorld2D world = new(generator, tileSize: 32f);
+            GeneratedReachWorld place = new(world, count, failures);
+            place.Load(site.TileX, site.TileY, 16);
+            WildBalloonMaterializer.Materialize(world, generator.Structures, in site).Should().Be(1);
+            place.Walk(site.TileX, site.TileY + BalloonPadJudge.PadReach, site.TileX, site.TileY, 16);
+            place.Things(site.TileX, site.TileY, 4, "wild balloon");
+        }
+
+        output.WriteLine($"seed {seed}: {balloons} balloons: {count}");
+        balloons.Should().BeGreaterThan(0);
+        failures.Should().BeEmpty();
         count.Unexplained.Should().Be(0);
     }
 
