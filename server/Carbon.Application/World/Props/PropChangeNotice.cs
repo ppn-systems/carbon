@@ -25,6 +25,9 @@ internal sealed class PropChangeNotice
         _markTileDirty = markTileDirty ?? throw new ArgumentNullException(nameof(markTileDirty));
     }
 
+    /// <summary>Marks the chunk of a tile for the save, for a change nobody is told of.</summary>
+    public void MarkDirty(int tileX, int tileY) => _markTileDirty(tileX, tileY);
+
     /// <summary>Marks a changed prop for the save and tells those who see it.</summary>
     public void Changed(int tileX, int tileY, float durability, bool isDestroyed, TreeGrowthStage stage)
     {

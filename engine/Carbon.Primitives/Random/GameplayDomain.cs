@@ -113,6 +113,9 @@ public static class GameplayDomain
     /// <summary>Whether a lunar day brings a Blood Moon (ADR-068).</summary>
     public const ulong NightEvent = 0x54494E5F4B47UL; // "GK_NIT"
 
+    /// <summary>The share of a motherlode's stage each of its crew gets (ADR-194 D8).</summary>
+    public const ulong Motherlode = 0x45444F4C5F4B47UL; // "GK_LODE"
+
     /// <summary>The <c>chance</c> of mod script rules (ADR-069).</summary>
     public const ulong ModScript = 0x4353444F4D5F4B47UL; // "GK_MODSC"
 }

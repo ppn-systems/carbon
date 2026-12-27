@@ -268,6 +268,12 @@ internal sealed class WorldFeatures
 
     public required MinerCacheRefill MinerCaches { get; init; }
 
+    /// <summary>Gets the packs the motherlodes call.</summary>
+    public required MotherlodePacks MotherlodePacks { get; init; }
+
+    /// <summary>Gets the coming back of the motherlodes.</summary>
+    public required MotherlodeRegrowth MotherlodeRegrowth { get; init; }
+
     public required CryptRefill CryptRefill { get; init; }
     public required Combat.PlayerDamage Damage { get; init; }
     public required Combat.MonsterDeath Deaths { get; init; }

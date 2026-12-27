@@ -132,7 +132,8 @@ public sealed class ChunkWorld2D
             new PropStrikes(_gate, _deltas, this.Chunks),
             new PropStateReceiver(_gate, _deltas, this.Chunks, _tileSize),
             new TreeTending(_gate, _deltas, this.Chunks, taken, this.Ground),
-            new PropRegrowth(_gate, _deltas, this.Chunks, taken));
+            new PropRegrowth(_gate, _deltas, this.Chunks, taken),
+            new PropRestoring(_gate, _deltas, this.Chunks, taken));
 
         IWorldGenerator genRef = _generator;
         float freqCopy = _frequency;

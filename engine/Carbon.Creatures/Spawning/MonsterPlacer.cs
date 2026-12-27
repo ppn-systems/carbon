@@ -76,6 +76,40 @@ internal sealed class MonsterPlacer
         }
     }
 
+    /// <summary>
+    /// Brings a called pack out at <paramref name="places"/>, one monster for each slot of <paramref name="called"/>, of the
+    /// species that live in the mine there (ADR-194 D9). They arrive in sight (ADR-134), are the spawner's own, pay what
+    /// the area owes and count against the world's total.
+    /// </summary>
+    /// <returns>How many were written to <paramref name="called"/>.</returns>
+    public int Call(
+        WorldSimulation world, Span<ScanAnchor> anchors, ReadOnlySpan<Vector2> places, in Conditions now, Span<Entity> called)
+    {
+        if (places.IsEmpty)
+        {
+            return 0;
+        }
+
+        DeterministicRandom rng = _entropy.KeyAt(now.Tick).CreateRandom(
+            GameplayDomain.Spawn, ((ulong)BitConverter.SingleToUInt32Bits(places[0].X) << 32) | BitConverter.SingleToUInt32Bits(places[0].Y), now.Tick);
+        int count = 0;
+        for (int i = 0; i < called.Length && (_config.WorldBudget <= 0 || _monsters.Count < _config.WorldBudget); i++)
+        {
+            Vector2 position = places[i % places.Length];
+            float originDistance = Vector2.Distance(position, _worldOrigin);
+            SpeciesSpawnTables.Table? table = _species.Mine(_surface.MineAt(position));
+            int level = _scaling.LevelAt(originDistance, out _);
+            if (table is not null &&
+                table.TryPick(rng.NextFloat(), now.IsNight, now.IsBloodMoon, level, out ushort baseIndex, out bool nightOnly))
+            {
+                ushort monsterIndex = this.ResolveEliteVariant(baseIndex, level, in now, ref rng);
+                called[count++] = this.Create(world, anchors, position, monsterIndex, originDistance, nightOnly, isSeen: true, in now, ref rng);
+            }
+        }
+
+        return count;
+    }
+
     // Tries one position around the player and returns how many monsters appeared there: none, one or a pack.
     private int TrySpawnAround(WorldSimulation world, Span<ScanAnchor> anchors, int a, in Conditions now, ref DeterministicRandom rng)
     {
@@ -120,7 +154,7 @@ internal sealed class MonsterPlacer
         }
 
         ushort monsterIndex = this.ResolveEliteVariant(baseIndex, level, in now, ref rng);
-        this.Create(world, anchors, position, monsterIndex, originDistance, nightOnly, in now, ref rng);
+        _ = this.Create(world, anchors, position, monsterIndex, originDistance, nightOnly, isSeen: false, in now, ref rng);
 
         MonsterDefinition baseDef = _catalog.GetDefinition(baseIndex);
         if (baseDef.IsBoss ||
@@ -152,7 +186,7 @@ internal sealed class MonsterPlacer
             }
 
             ushort mateIndex = this.ResolveEliteVariant(baseIndex, mateLevel, in now, ref rng);
-            this.Create(world, anchors, mate, mateIndex, mateOrigin, nightOnly, in now, ref rng);
+            _ = this.Create(world, anchors, mate, mateIndex, mateOrigin, nightOnly, isSeen: false, in now, ref rng);
             spawned++;
         }
 
@@ -219,13 +253,14 @@ internal sealed class MonsterPlacer
         return baseIndex;
     }
 
-    private void Create(
+    private Entity Create(
         WorldSimulation world,
         Span<ScanAnchor> anchors,
         Vector2 position,
         ushort monsterIndex,
         float originDistance,
         bool nightOnly,
+        bool isSeen,
         in Conditions now,
         ref DeterministicRandom rng)
     {
@@ -244,11 +279,13 @@ internal sealed class MonsterPlacer
             Rank = rolledRank,
             AffixMask = affixMask,
             Traits = traits,
+            IsSeen = isSeen,
         };
         Entity monster = MonsterFactory.Spawn(world, _catalog, in birth);
 
         _budgets.Pay(anchors, position);
         _monsters.Add(world, anchors, monster, pickedDef, position, stats.MaxHealth, nightOnly, now.Sight);
+        return monster;
     }
 
     /// <summary>What a scan places by.</summary>

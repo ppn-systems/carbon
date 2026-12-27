@@ -81,6 +81,8 @@ internal sealed class WorldTickOrder
             }),
             new("world-boss-claims", () => { if (IsNewSecond()) { world.WorldBossClaims.PayLocked(); } }),
             new("world-boss-status", () => { if (IsNewSecond()) { world.WorldBossStatus.SendLocked(); } }),
+            // Before the births are bound, so that a pack is told the tick it comes out.
+            new("motherlode-packs", world.MotherlodePacks.StepLocked),
             new("spawned-monsters", world.MonsterBirths.BindSpawned),
             new("monster-attack-phases", world.AttackAnnouncements.QueueAttackPhases),
             new("projectiles", () => world.Projectiles.Step(world.ProjectileImpacts)),
@@ -100,6 +102,7 @@ internal sealed class WorldTickOrder
             new("rift", () => world.Rift?.StepRiftLocked()),
             new("rift-payouts", world.RiftPayouts.StepLocked),
             new("prop-regrowth", world.PropRegrowth.StepLocked),
+            new("motherlode-regrowth", () => { if (IsNewSecond()) { world.MotherlodeRegrowth.StepLocked(); } }),
             // Everything that changes a body runs before the round of telling, or whoever was served first never hears it.
             new("player-upkeep", world.Upkeep.StepLocked),
             // After the upkeep, which regenerates health.

@@ -42,6 +42,12 @@ internal static class SpawnerRules
             throw SpawningCompiler.Refuse("PackSpawnChance must lie in [0, 1].");
         }
 
+        if (config.MotherlodePack.Size < 1 || config.MotherlodePack.PerExtraPlayer < 0 ||
+            config.MotherlodePack.Max < config.MotherlodePack.Size || config.MotherlodePack.WarningSeconds < 0f)
+        {
+            throw SpawningCompiler.Refuse("motherlodePack needs size >= 1, perExtraPlayer >= 0, max >= size and warningSeconds >= 0.");
+        }
+
         if (config.ScanIntervalTicks == 0)
         {
             throw SpawningCompiler.Refuse("Spawner scan interval must be positive.");
