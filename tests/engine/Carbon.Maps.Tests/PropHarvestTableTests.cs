@@ -26,7 +26,9 @@ public sealed class PropHarvestTableTests
         "bonePile": { "item": "bone_shard", "quantity": 1, "xp": 6 }, "cobwebCluster": { "item": "silk_thread", "quantity": 1, "xp": 8 },
         "stalagmiteSpire": { "item": "stone_chunk", "quantity": 3, "xp": 16 },
         "floorSpikeTrap": { "item": "iron_nails", "quantity": 2, "xp": 12 },
-        "toxicSporeVent": { "item": "wild_mushroom", "quantity": 1, "xp": 12 }
+        "toxicSporeVent": { "item": "wild_mushroom", "quantity": 1, "xp": 12 },
+        "frostRimeTrap": { "item": "stone_chunk", "quantity": 1, "xp": 12 }, "sandBladeTrap": { "item": "iron_nails", "quantity": 2, "xp": 12 },
+        "emberVent": { "item": "coal", "quantity": 1, "xp": 12 }
         """;
 
     private static string Document(string extra) => "{ \"harvest\": { " + Breakable + extra + " } }";

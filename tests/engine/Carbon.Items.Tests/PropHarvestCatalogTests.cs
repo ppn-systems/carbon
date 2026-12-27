@@ -18,7 +18,12 @@ public sealed class PropHarvestCatalogTests
     private static readonly PropHarvestTable s_harvest = PropHarvestTable.LoadEmbedded();
 
     // Props that are scenery, not resources.
-    private static readonly HashSet<MapPropKind> s_notHarvestable = [MapPropKind.None, MapPropKind.AncientShrine, MapPropKind.SoulBrazier];
+    private static readonly HashSet<MapPropKind> s_notHarvestable =
+    [
+        MapPropKind.None, MapPropKind.AncientShrine, MapPropKind.SoulBrazier, MapPropKind.IcicleCluster, MapPropKind.FrozenBones,
+        MapPropKind.BuriedPillar, MapPropKind.SandDrift, MapPropKind.CaveRoots, MapPropKind.GlowCaps, MapPropKind.EmberCrack,
+        MapPropKind.BasaltShards,
+    ];
 
     // The exact item each prop drops. A tag check is not enough: a berry herb is a "plant" too, and that is how a
     // mushroom once dropped berry herbs. Change a drop here and in props.json together.
@@ -56,6 +61,9 @@ public sealed class PropHarvestCatalogTests
         [MapPropKind.StalagmiteSpire] = "stone_chunk",
         [MapPropKind.FloorSpikeTrap] = "iron_nails",
         [MapPropKind.ToxicSporeVent] = "wild_mushroom",
+        [MapPropKind.FrostRimeTrap] = "stone_chunk",
+        [MapPropKind.SandBladeTrap] = "iron_nails",
+        [MapPropKind.EmberVent] = "coal",
     };
 
     // The exact bonus item each prop may drop; props not listed have no bonus.

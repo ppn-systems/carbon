@@ -23,7 +23,8 @@ public static class CavePortalMaterializer
     public static void RequireKinds(StructureCatalog structures)
     {
         ArgumentNullException.ThrowIfNull(structures);
-        foreach (StructureKind kind in (ReadOnlySpan<StructureKind>)[StructureKind.CaveEntrance, StructureKind.CaveExit, StructureKind.CryptChest])
+        foreach (StructureKind kind in (ReadOnlySpan<StructureKind>)
+            [StructureKind.CaveEntrance, StructureKind.CaveExit, StructureKind.CryptChest, StructureKind.MinerCache])
         {
             if (!structures.TryGet(kind, out _))
             {

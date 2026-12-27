@@ -21,7 +21,7 @@ namespace Carbon.Maps.Tests;
 public sealed class SitePrewarmerRequestTests
 {
     // More than either cache holds, so whatever was there before is pushed out.
-    private const int Others = 2100;
+    private const int Others = 4200;
     private static readonly TimeSpan s_timeout = TimeSpan.FromSeconds(60);
 
     private readonly PointOfInterestResolver _landmarks;

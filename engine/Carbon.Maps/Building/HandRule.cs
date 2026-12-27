@@ -101,7 +101,7 @@ public sealed class HandRule
 
     // ADR-174 D8: a cavern lays the floor round its crypt chest a level up or down and builds no ramp to it.
     private int StepsForgiven(int tileX, int tileY) =>
-        _terrain.Pieces.TryGet(tileX, tileY, out StructureTile piece) && piece.Type == StructureKind.CryptChest ? 1 : 0;
+        _terrain.Pieces.TryGet(tileX, tileY, out StructureTile piece) && WorldChests.Fills(piece.Type) ? 1 : 0;
 
     private bool IsPiece(int x, int y, StructureKind first, StructureKind second) =>
         _terrain.Pieces.TryGet(x, y, out StructureTile piece) && piece.IsOccupied && !piece.IsDestroyed &&

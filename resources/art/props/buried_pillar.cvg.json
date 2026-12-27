@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 2,
+  "propType": 37,
+  "id": "buried_pillar",
+  "displayName": "Buried Pillar",
+  "designRadius": 18,
+  "hasCanopy": false,
+  "allowMirror": true,
+  "isWoody": false,
+  "isIcy": false,
+  "paletteVariants": [
+    {
+      "stone": "#C89A68",
+      "stoneShade": "#8E6442",
+      "stoneHi": "#EAC490",
+      "carve": "#6E4A32",
+      "sand": "#B8905A",
+      "sandShade": "#8A683E",
+      "sandHi": "#DDBB80"
+    },
+    {
+      "stone": "#C07A52",
+      "stoneShade": "#86492F",
+      "stoneHi": "#E6A476",
+      "carve": "#683623",
+      "sand": "#B07048",
+      "sandShade": "#844E30",
+      "sandHi": "#D89868"
+    }
+  ],
+  "groundShapes": [
+    {"kind": "ellipse", "x": 1, "y": 6, "rx": 17, "ry": 7, "color": "#00000048"},
+    {"kind": "ellipse", "x": 0, "y": 6, "rx": 16, "ry": 7, "color": "$sandShade"},
+    {"kind": "polygon", "points": [[-8, 5], [5, 7], [10, -19], [-3, -18]], "color": "$stone", "outlineColor": "#0F172A", "outlineThickness": 1.2},
+    {"kind": "polygon", "points": [[-3, -18], [-1, -22], [2, -18.4]], "color": "$stone", "outlineColor": "#0F172A", "outlineThickness": 1.0},
+    {"kind": "polygon", "points": [[2, -18.4], [5, -23], [10, -19]], "color": "$stone", "outlineColor": "#0F172A", "outlineThickness": 1.0},
+    {"kind": "polygon", "points": [[0, 6], [5, 7], [10, -19], [5, -23], [4, -20]], "color": "$stoneShade"},
+    {"kind": "line", "x": -6.4, "y": -3, "x2": 6.9, "y2": -1.2, "thickness": 2.0, "color": "$carve"},
+    {"kind": "line", "x": -5.2, "y": -10, "x2": 8.2, "y2": -8.2, "thickness": 2.0, "color": "$carve"},
+    {"kind": "line", "x": -6.2, "y": -5, "x2": 7, "y2": -3.4, "thickness": 1.0, "color": "$stoneHi"},
+    {"kind": "line", "x": -4, "y": -16, "x2": -6, "y2": 0, "thickness": 1.2, "color": "$stoneHi"},
+    {"kind": "ellipse", "x": -4, "y": 7, "rx": 13, "ry": 5, "color": "$sand"},
+    {"kind": "ellipse", "x": 6, "y": 8, "rx": 9, "ry": 4, "color": "$sand"},
+    {"kind": "line", "x": -13, "y": 5, "x2": -3, "y2": 3.2, "thickness": 1.2, "color": "$sandHi"},
+    {"kind": "line", "x": 1, "y": 5.5, "x2": 11, "y2": 6, "thickness": 1.0, "color": "$sandHi"},
+    {"kind": "polygon", "points": [[11, 8], [16, 6], [15, 10]], "color": "$stone", "outlineColor": "#0F172A", "outlineThickness": 0.8},
+    {"kind": "ellipse", "x": -14, "y": 9, "rx": 1.6, "ry": 1.6, "color": "$stoneShade", "outlineColor": "#0F172A", "outlineThickness": 0.6}
+  ],
+  "canopyShapes": [],
+  "remnantShapes": []
+}

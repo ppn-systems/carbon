@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Maps.Environment;
+using Carbon.Desktop.Rendering.World.Underground;
 
 namespace Carbon.Desktop.Rendering.Atmospherics;
 
@@ -13,7 +14,6 @@ internal static class SkyLightRule
     private const float ThunderNightFloor = 0.4f;
 
     private static readonly Vector3 s_newMoonAmbient = new(0.055f, 0.065f, 0.115f);
-    private static readonly Vector3 s_dungeonAmbient = new(0.115f, 0.133f, 0.2f);
     private static readonly Vector3 s_arenaAmbient = new(0.17f, 0.19f, 0.28f);
     private static readonly Vector3 s_nightVisionDungeonAmbient = new(0.58f, 0.62f, 0.70f);
     private static readonly Vector3 s_fullMoonAmbient = new(0.26f, 0.31f, 0.48f);
@@ -50,7 +50,7 @@ internal static class SkyLightRule
         // Under the ground there is no sky: perpetual darkness (ADR-076).
         if (sky.Kind == WorldKind.Dungeon)
         {
-            Vector3 dark = sky.NightVision ? s_nightVisionDungeonAmbient : (sky.Arena ? s_arenaAmbient : s_dungeonAmbient);
+            Vector3 dark = sky.NightVision ? s_nightVisionDungeonAmbient : (sky.Arena ? s_arenaAmbient : MineLooks.Of(sky.Mine).Air);
             return new SkyLight(dark, dark, 1f, 0f, 0f, 0f, 0f, 0f);
         }
 
@@ -174,4 +174,6 @@ internal static class SkyLightRule
 
         return Vector3.One;
     }
+
+    // The dark of a mine leans to the colour of its rock; a stone mine keeps the cave's cold blue.
 }
