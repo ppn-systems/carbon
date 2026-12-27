@@ -106,7 +106,6 @@ The reward models add rules of their own (rift, tower, world boss, season shop a
 
 ### Accepted warnings
 
-- `dead-material`: species that go on into the far lands drop their parts for as long as a hero hunts there, far more than the recipes use. The sinks are a balance task of their own.
 - `ttk-outlier` (`bloom_moth`, `skeleton_archer`): frail species with low base health keep appearing at the high stages, next to species made for them.
 - `wheel-stake` below `LuckyWheelRewardModel.EnforcedStage`: see the rule above.
 
