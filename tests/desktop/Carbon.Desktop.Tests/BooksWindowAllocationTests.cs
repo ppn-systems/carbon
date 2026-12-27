@@ -230,6 +230,16 @@ public sealed class BooksWindowAllocationTests : IDisposable
 
         this.Allocated(() => widget.Render(in frame, choice, pointerDown: false))
             .Should().Be(0L);
+
+        // A meal: the server's next word starts the moment, and frames in the middle of it are measured.
+        widget.Render(in frame, choice, pointerDown: false);
+        status.Result = PetResult.Fed;
+        status.Fullness = "dF"u8.ToArray();
+        this._world.Parts.Services.Pets.OnStatus(status);
+        widget.Render(in frame, choice, pointerDown: false);
+        HudWindowFrame later = frame with { AnimTime = frame.AnimTime + (PetMoments.FedSeconds * 0.5f) };
+        this.Allocated(() => widget.Render(in later, choice, pointerDown: false)).Should().Be(0L);
+        widget.Moments.Result.Should().Be(PetResult.Fed);
     }
 
     [Theory]
