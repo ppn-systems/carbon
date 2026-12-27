@@ -66,7 +66,7 @@ Quests, the tower, the world boss and treasure maps give the character gold, ite
 | `gear-missed` | Critical | A gear tier `1..6` kit is not completed during the progression run. |
 | `tier-skip` | Critical | A slot wears a tier while a lower tier it never wore lies below it. |
 | `gear-order` | Critical | Higher gear tiers complete out of chronological order. |
-| `rift-clock` | Critical | Two members, the smallest party, under the slowest pair of rift rules: the fighting time of any tier leaves less than `5 %` of `runSeconds`, or tier 1 with every estimated death charged overruns it (ADR-106). The report's clock with deaths is an upper bound (no potion, food or dodging), so no other tier is judged by it. |
+| `rift-clock` | Critical | One member, or two, under the slowest pair of rift rules: the fighting time of any tier leaves less than `5 %` of `runSeconds`, or tier 1 with every estimated death charged overruns it (ADR-106). The report's clock with deaths is an upper bound (no potion, food or dodging), so no other tier is judged by it. The detail names how many members (ADR-189). |
 | `realm-order` | Critical | Higher Dark Fantasy Power Realms fail to require strictly increasing play hours. |
 | `op-boss` | Critical | A legal build (`+0`/`+10`, no or best legal enchant) kills a same-stage land boss in under `60 s`, solo, whether or not it survives, at any stage a lair can exist. |
 | `op-ladder` | Critical | Tier `N` at `+10` with its best enchants is as strong as a `+0` tier `N+2` character at the same stage. |

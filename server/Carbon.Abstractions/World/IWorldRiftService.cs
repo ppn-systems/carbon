@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 
 namespace Carbon.Abstractions.World;
 
-/// <summary>What a player asks of the party rift.</summary>
+/// <summary>What a player asks of the rift.</summary>
 public interface IWorldRiftService
 {
     /// <summary>

@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Items;
+using Carbon.Items.Rift;
 
 namespace Carbon.Application.World.Rift;
 
@@ -13,9 +14,12 @@ internal interface IRiftSeats
     /// <summary>Takes a free zone for a run whose members are still on the way.</summary>
     /// <returns>The zone, or -1 when all are in use; <paramref name="entries"/> is where each member enters it.</returns>
     int TryReserveRift(
-        long partyId, int tier, RiftModifier first, RiftModifier second, IReadOnlyList<(Guid Id, string Name)> members,
+        RiftGroup group, int tier, RiftModifier first, RiftModifier second, IReadOnlyList<(Guid Id, string Name)> members,
         out Vector2[] entries);
 
-    /// <summary>Starts the clock once the members have been brought in; fewer than two call the run off.</summary>
-    void BeginRift(int zone, long partyId, IReadOnlyList<Guid> arrived);
+    /// <summary>
+    /// Starts the clock once the members have been brought in; fewer than <see cref="RiftRules.AgreedNeeded"/> of those
+    /// who set out call the run off.
+    /// </summary>
+    void BeginRift(int zone, RiftGroup group, IReadOnlyList<Guid> arrived);
 }

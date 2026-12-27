@@ -84,9 +84,6 @@ internal sealed class RiftReplies(
         return new RiftStatusSnapshot { Status = OpStatus.Ok, IsReply = true };
     }
 
-    private RiftOffer? FindLocked(Guid characterId, out int self)
-    {
-        self = -1;
-        return attendance.TryGetParty(characterId, out long partyId) ? offers.FindLocked(partyId, characterId, out self) : null;
-    }
+    private RiftOffer? FindLocked(Guid characterId, out int self) =>
+        offers.FindLocked(characterId, attendance.PartyOf(characterId), out self);
 }

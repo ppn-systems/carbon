@@ -4,7 +4,7 @@
 - **Status**: Accepted
 - **Builds on**: [ADR-026](ADR-026-server-secret-gameplay-entropy.md), [ADR-095](ADR-095-challenge-tower.md), [ADR-101](ADR-101-party.md)
 - **Scope**: `contracts/`, `engine/`, `server/`, `desktop/`, `resources/`
-- **Amended by**: [ADR-120](ADR-120-lasting-rift-rewards.md) (D6)
+- **Amended by**: [ADR-120](ADR-120-lasting-rift-rewards.md) (D6), [ADR-189](ADR-189-a-rift-for-one.md) (D1, D2, D4, D7; 2026-12-27)
 
 ## Context
 
