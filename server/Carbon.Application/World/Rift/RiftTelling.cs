@@ -103,7 +103,7 @@ internal sealed class RiftTelling(
             if (sent[i] != (connection, status))
             {
                 sent[i] = (connection, status);
-                outbound.SendRiftStatus(connection, in status);
+                outbound.SendRiftChangedEvent(connection, in status);
             }
         }
     }
@@ -112,7 +112,7 @@ internal sealed class RiftTelling(
     public void Closed(ulong connectionId)
     {
         RiftStatusSnapshot closed = new() { Status = OpStatus.Ok, Phase = RiftPhase.Ended, EndReason = RiftEndReason.Cancelled };
-        outbound.SendRiftStatus(connectionId, in closed);
+        outbound.SendRiftChangedEvent(connectionId, in closed);
     }
 
     /// <summary>
@@ -130,7 +130,7 @@ internal sealed class RiftTelling(
                 continue;
             }
 
-            outbound.SendRiftStatus(member.ConnectionId, in status);
+            outbound.SendRiftChangedEvent(member.ConnectionId, in status);
             if (except is null)
             {
                 notices.OrNull?.Notify(member.ConnectionId, reason == RiftEndReason.Full ? SystemNoticeKind.RiftFull : SystemNoticeKind.RiftCancelled);

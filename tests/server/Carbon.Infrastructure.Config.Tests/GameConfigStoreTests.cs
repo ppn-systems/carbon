@@ -29,7 +29,7 @@ public sealed class GameConfigStoreTests : IDisposable
         _dir.Write("README.md", "not config");
 
         GameConfigStore store = GameConfigStore.Load(_dir.Path);
-        using ConfigManifest manifest = store.CreateManifest();
+        using ConfigManifestChangedEvent manifest = store.CreateManifest();
 
         manifest.ManifestVersion.Should().Be(1u);
         manifest.Names.Should().Equal("items", "monsters");
@@ -195,7 +195,7 @@ public sealed class GameConfigStoreTests : IDisposable
     {
         _dir.Write("items.json", "[]");
         GameConfigStore store = GameConfigStore.Load(_dir.Path);
-        List<ConfigDocument> sent = [];
+        List<FetchConfigDocumentsReply> sent = [];
 
         (await Handle(store, 1, sent, "nope")).Should().Be(ConfigRequestStatus.UnknownName);
         (await Handle(store, 1, sent, "../items")).Should().Be(ConfigRequestStatus.InvalidName);
@@ -203,7 +203,7 @@ public sealed class GameConfigStoreTests : IDisposable
         (await Handle(store, 9, sent, "items")).Should().Be(ConfigRequestStatus.StaleManifest);
         string[] tooMany = [.. Enumerable.Range(0, ConfigProtocolLimits.MaxDocuments + 1).Select(static i => "items")];
         (await Handle(store, 1, sent, tooMany)).Should().Be(ConfigRequestStatus.TooManyNames);
-        using ConfigRequest nullNames = new() { ManifestVersion = 1, Names = null! };
+        using FetchConfigDocuments nullNames = new() { ManifestVersion = 1, Names = null! };
         (await store.HandleRequestAsync(nullNames, Collect(sent))).Should().Be(ConfigRequestStatus.InvalidName);
 
         sent.Should().BeEmpty();
@@ -215,9 +215,9 @@ public sealed class GameConfigStoreTests : IDisposable
         _dir.Write("items.json", "[]");
         _dir.Write("loot.json", "{\"dropRate\":0.05}");
         GameConfigStore store = GameConfigStore.Load(_dir.Path, serverOnlyDocuments: ["loot"]);
-        List<ConfigDocument> sent = [];
+        List<FetchConfigDocumentsReply> sent = [];
 
-        using ConfigManifest manifest = store.CreateManifest();
+        using ConfigManifestChangedEvent manifest = store.CreateManifest();
         manifest.Names.Should().Equal("items");
         manifest.ContentHashes.Should().HaveCount(1);
         store.Catalog.Contains("loot").Should().BeTrue("the server itself still uses it");
@@ -231,7 +231,7 @@ public sealed class GameConfigStoreTests : IDisposable
         string big = "[" + string.Join(',', Enumerable.Range(0, 9000).Select(static i => $"{{\"id\":{i}}}")) + "]";
         _dir.Write("items.json", big);
         GameConfigStore store = GameConfigStore.Load(_dir.Path);
-        List<ConfigDocument> sent = [];
+        List<FetchConfigDocumentsReply> sent = [];
 
         (await Handle(store, 1, sent, "items")).Should().Be(ConfigRequestStatus.Ok);
 
@@ -246,16 +246,16 @@ public sealed class GameConfigStoreTests : IDisposable
 
     public void Dispose() => _dir.Dispose();
 
-    private static ValueTask<ConfigRequestStatus> Handle(GameConfigStore store, uint version, List<ConfigDocument> sent, params string[] names)
+    private static ValueTask<ConfigRequestStatus> Handle(GameConfigStore store, uint version, List<FetchConfigDocumentsReply> sent, params string[] names)
     {
-        ConfigRequest request = new() { ManifestVersion = version, Names = names };
+        FetchConfigDocuments request = new() { ManifestVersion = version, Names = names };
         return store.HandleRequestAsync(request, Collect(sent));
     }
 
     /// <summary>Copies each packet through the wire format, since the repository returns pooled packets after send.</summary>
-    internal static Func<ConfigDocument, CancellationToken, ValueTask> Collect(List<ConfigDocument> sent) => (packet, _) =>
+    internal static Func<FetchConfigDocumentsReply, CancellationToken, ValueTask> Collect(List<FetchConfigDocumentsReply> sent) => (packet, _) =>
     {
-        sent.Add(ConfigDocument.Deserialize(packet.Serialize()));
+        sent.Add(FetchConfigDocumentsReply.Deserialize(packet.Serialize()));
         return ValueTask.CompletedTask;
     };
 }

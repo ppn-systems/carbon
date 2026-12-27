@@ -4,7 +4,7 @@ using Carbon.Contracts.Maps.Travel.S2C;
 
 namespace Carbon.Contracts.Maps.Travel;
 
-/// <summary>What a destination of a <see cref="WaystoneList"/> is.</summary>
+/// <summary>What a destination of a <see cref="ListWaystonesReply"/> is.</summary>
 public enum WaystoneDestinationKind : byte
 {
     /// <summary>The traveller's home bed.</summary>

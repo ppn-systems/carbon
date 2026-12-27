@@ -270,7 +270,7 @@ public sealed class ActorsAndLootTests
             (AttackPhase.Windup, (ushort)12, 0f), (AttackPhase.Travel, (ushort)8, 0.48f), (AttackPhase.Active, (ushort)1, 0.8f), (AttackPhase.Recovery, (ushort)4, 0.84f),
         })
         {
-            using EntityAttackPhase pkt = new()
+            using EntityAttackPhaseEvent pkt = new()
             {
                 AttackKind = AttackKind.Spell,
                 Phase = phase,

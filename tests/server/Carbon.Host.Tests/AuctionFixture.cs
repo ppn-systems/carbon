@@ -258,7 +258,7 @@ internal sealed class AuctionFixture : IDisposable
             }
         }
 
-        public void SendAuctionPage(ulong connectionId, int page, AuctionSearchResult result, Guid viewerAccount, long nowUnixMs)
+        public void SendListAuctionsReply(ulong connectionId, int page, AuctionSearchResult result, Guid viewerAccount, long nowUnixMs)
         {
             lock (_gate)
             {
@@ -266,7 +266,7 @@ internal sealed class AuctionFixture : IDisposable
             }
         }
 
-        public void SendAuctionOwnStatus(ulong connectionId, AuctionOwnView view)
+        public void SendOwnAuctionsChangedEvent(ulong connectionId, AuctionOwnView view)
         {
             lock (_gate)
             {
@@ -274,7 +274,7 @@ internal sealed class AuctionFixture : IDisposable
             }
         }
 
-        public void SendAuctionResult(ulong connectionId, AuctionRequestKind request, AuctionResultCode result, long id)
+        public void SendAuctionResultEvent(ulong connectionId, AuctionRequestKind request, AuctionResultCode result, long id)
         {
             lock (_gate)
             {

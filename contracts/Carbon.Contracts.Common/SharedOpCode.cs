@@ -8,6 +8,6 @@ namespace Carbon.Contracts.Common;
 /// </summary>
 public static class SharedOpCode
 {
-    /// <summary>Generic result returned by every write handler (<see cref="MutationResult"/>).</summary>
-    public const ushort MutationResult = 0x0180;
+    /// <summary>Generic result returned by every write handler (<see cref="MutationResultEvent"/>).</summary>
+    public const ushort MutationResultEvent = 0x0180;
 }

@@ -19,7 +19,7 @@ namespace Carbon.Handlers.Bounties;
 
 /// <summary>Daily bounty board (ADR-077).</summary>
 /// <remarks>
-/// Handles query, accept, claim, and abandon requests and pushes BountyStatusSync.
+/// Handles query, accept, claim, and abandon requests and pushes BountyBoardReply.
 /// </remarks>
 [PacketHandler("Carbon.Bounties")]
 public sealed class BountyHandlers
@@ -35,7 +35,7 @@ public sealed class BountyHandlers
     }
 
     /// <summary>Opcode <c>0x6000</c>. Queries, accepts, claims, or abandons a daily bounty contract (ADR-077).</summary>
-    [PacketOpcode(AdventureOpCode.BountyAction)]
+    [PacketOpcode(AdventureOpCode.BountyBoardAction)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 10)]
     public async ValueTask HandleBountyActionAsync(IPacketContext<BountyBoardAction> context)
@@ -65,8 +65,8 @@ public sealed class BountyHandlers
         byte maxDailyTurns,
         CancellationToken ct)
     {
-        using PacketScope<BountyStatusSync> lease = PacketFactory<BountyStatusSync>.Acquire();
-        BountyStatusSync pkt = lease.Value;
+        using PacketScope<BountyBoardReply> lease = PacketFactory<BountyBoardReply>.Acquire();
+        BountyBoardReply pkt = lease.Value;
         pkt.Status = status;
         pkt.DayNumber = dayNumber;
         pkt.DailyTurnsUsed = dailyTurnsUsed;

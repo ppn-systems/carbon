@@ -145,7 +145,7 @@ internal sealed class ChunkDeltaFetch : IDisposable
             StructureCatalog structures = _structures.Current ?? throw new InvalidOperationException("structures.json has not been synced from the server yet.");
             bool receivedDelta = false;
             RequestOptions reqOpts = RequestOptions.Default.WithTimeout(1500).WithEncrypt(tcp.State.EncryptionEnabled);
-            using PacketScope<MapChunkRequest> reqLease = PacketFactory<MapChunkRequest>.Acquire();
+            using PacketScope<FetchMapChunk> reqLease = PacketFactory<FetchMapChunk>.Acquire();
             reqLease.Value.ChunkX = cx;
             reqLease.Value.ChunkY = cy;
             reqLease.Value.KnownRevision = this.Requests.KnownRevision(key);
@@ -154,7 +154,7 @@ internal sealed class ChunkDeltaFetch : IDisposable
             long plotMark = _farmPlots.Mark();
             bool completed = false;
 
-            await foreach (MapChunkDelta packet in tcp.StreamAnsweredAsync<MapChunkDelta>(
+            await foreach (FetchMapChunkReply packet in tcp.StreamAnsweredAsync<FetchMapChunkReply>(
                 reqLease.Value,
                 reqOpts,
                 _disposed).ConfigureAwait(false))

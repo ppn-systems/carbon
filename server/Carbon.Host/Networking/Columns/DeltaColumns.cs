@@ -8,7 +8,7 @@ using Carbon.Abstractions.World.Snapshots;
 namespace Carbon.Host.Networking.Columns;
 
 /// <summary>
-/// Poolable structure-of-arrays columns for <c>EntityDeltaBatch</c>, managed by Nalix
+/// Poolable structure-of-arrays columns for <c>EntityDeltaBatchEvent</c>, managed by Nalix
 /// <c>TypedObjectPool&lt;DeltaColumns&gt;</c> and exposed as exact-length <see cref="ReadOnlyMemory{T}"/> slices.
 /// </summary>
 internal sealed class DeltaColumns : IPoolable, IPoolStateTracked

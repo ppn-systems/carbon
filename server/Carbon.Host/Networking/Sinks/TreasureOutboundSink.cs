@@ -18,21 +18,21 @@ internal sealed class TreasureOutboundSink : ITreasureOutboundSink
     public TreasureOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
 
     /// <inheritdoc/>
-    public void SendTreasureStatus(ulong connectionId, TreasureEvent treasureEvent, byte tier, int centreX, int centreY, ushort radiusTiles)
+    public void SendTreasureChangedEvent(ulong connectionId, TreasureEvent treasureEvent, byte tier, int centreX, int centreY, ushort radiusTiles)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchTreasureStatusAsync(conn, treasureEvent, tier, centreX, centreY, radiusTiles, _sender);
+            _ = DispatchTreasureChangedEventAsync(conn, treasureEvent, tier, centreX, centreY, radiusTiles, _sender);
         }
     }
 
-    private static async Task DispatchTreasureStatusAsync(
+    private static async Task DispatchTreasureChangedEventAsync(
         IConnection connection, TreasureEvent treasureEvent, byte tier, int centreX, int centreY, ushort radiusTiles, StreamSender sender)
     {
         try
         {
-            using PacketScope<TreasureStatus> lease = PacketFactory<TreasureStatus>.Acquire();
-            TreasureStatus pkt = lease.Value;
+            using PacketScope<TreasureChangedEvent> lease = PacketFactory<TreasureChangedEvent>.Acquire();
+            TreasureChangedEvent pkt = lease.Value;
             pkt.Event = treasureEvent;
             pkt.Tier = tier;
             pkt.CentreX = centreX;
@@ -43,7 +43,7 @@ internal sealed class TreasureOutboundSink : ITreasureOutboundSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(TreasureStatus), ex);
+            sender.Report(nameof(TreasureChangedEvent), ex);
         }
     }
 }

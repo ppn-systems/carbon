@@ -93,7 +93,7 @@ internal sealed class LinkReconnect(
             _ = _state.Linked();
             RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled);
 
-            using AuthResult answer = await _signIn.SignInAsync(tcp, reqOpts, deadline.Token).ConfigureAwait(false);
+            using SignInResultEvent answer = await _signIn.SignInAsync(tcp, reqOpts, deadline.Token).ConfigureAwait(false);
             if (answer.Status is AuthStatus.InvalidCredentials or AuthStatus.Locked or AuthStatus.ProtocolMismatch)
             {
                 _ = _state.GiveUp();

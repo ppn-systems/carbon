@@ -58,7 +58,7 @@ public sealed class SystemNotices : ISystemNoticeService
 
             if (count > 0)
             {
-                _sink.SendSystemNotice(recipients.AsSpan(0, count), SystemNoticeKind.Announcement, [clean], 0U, _currentTick());
+                _sink.SendSystemNoticeEvent(recipients.AsSpan(0, count), SystemNoticeKind.Announcement, [clean], 0U, _currentTick());
             }
         }
         finally
@@ -77,13 +77,13 @@ public sealed class SystemNotices : ISystemNoticeService
         }
 
         uint id = _offers.Open(connectionId, kind, lifetime, onAnswer);
-        _sink.SendSystemNotice([member.ConnectionId], kind, ClampArgs(args), id, _currentTick());
+        _sink.SendSystemNoticeEvent([member.ConnectionId], kind, ClampArgs(args), id, _currentTick());
         return id;
     }
 
     /// <summary>Sends a notice to a member the caller already holds.</summary>
     internal void Tell(ChatMember member, SystemNoticeKind kind, params string[] args) =>
-        _sink.SendSystemNotice([member.ConnectionId], kind, ClampArgs(args), 0U, _currentTick());
+        _sink.SendSystemNoticeEvent([member.ConnectionId], kind, ClampArgs(args), 0U, _currentTick());
 
     private static string[] ClampArgs(string[]? args)
     {

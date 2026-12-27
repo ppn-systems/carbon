@@ -28,7 +28,7 @@ public readonly record struct BuildMutationOutcome(
     /// <returns>The result.</returns>
     public static BuildMutationOutcome Fail(BuildOutcomeCode code) => new(code, ConstructionStage.None, default, 0f);
 
-    /// <summary>Maps the detailed code onto the wire-level <see cref="OpStatus"/> used by <see cref="MutationResult"/>.</summary>
+    /// <summary>Maps the detailed code onto the wire-level <see cref="OpStatus"/> used by <see cref="MutationResultEvent"/>.</summary>
     /// <returns>The wire status.</returns>
     public OpStatus ToOpStatus() => this.Code switch
     {

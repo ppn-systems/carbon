@@ -16,12 +16,12 @@ using Nalix.Codec.Pooling;
 namespace Carbon.Infrastructure.Config;
 
 /// <summary>
-/// Builds manifest packets, validates untrusted <see cref="ConfigRequest"/> frames, and streams chunked pooled
-/// <see cref="ConfigDocument"/> packets (ADR-014).
+/// Builds manifest packets, validates untrusted <see cref="FetchConfigDocuments"/> frames, and streams chunked pooled
+/// <see cref="FetchConfigDocumentsReply"/> packets (ADR-014).
 /// </summary>
 internal static class ConfigDocumentStreamer
 {
-    public static ConfigManifest CreateManifest(ConfigDocumentSnapshot snapshot, FrozenSet<string> serverOnly)
+    public static ConfigManifestChangedEvent CreateManifest(ConfigDocumentSnapshot snapshot, FrozenSet<string> serverOnly)
     {
         List<string> names = new(snapshot.Entries.Length);
         List<ulong> hashes = new(snapshot.Entries.Length);
@@ -40,7 +40,7 @@ internal static class ConfigDocumentStreamer
             versions.Add(entry.Version);
         }
 
-        ConfigManifest manifest = ConfigManifest.Create();
+        ConfigManifestChangedEvent manifest = ConfigManifestChangedEvent.Create();
         manifest.ManifestVersion = snapshot.Catalog.ManifestVersion;
         manifest.Names = [.. names];
         manifest.ContentHashes = [.. hashes];
@@ -52,8 +52,8 @@ internal static class ConfigDocumentStreamer
     public static async ValueTask<ConfigRequestStatus> HandleRequestAsync(
         ConfigDocumentSnapshot snapshot,
         FrozenSet<string> serverOnly,
-        ConfigRequest request,
-        Func<ConfigDocument, CancellationToken, ValueTask> send,
+        FetchConfigDocuments request,
+        Func<FetchConfigDocumentsReply, CancellationToken, ValueTask> send,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -73,8 +73,8 @@ internal static class ConfigDocumentStreamer
             do
             {
                 int length = Math.Min(ConfigProtocolLimits.ChunkBytes, total - offset);
-                using PacketScope<ConfigDocument> lease = PacketFactory<ConfigDocument>.Acquire();
-                ConfigDocument chunk = lease.Value;
+                using PacketScope<FetchConfigDocumentsReply> lease = PacketFactory<FetchConfigDocumentsReply>.Acquire();
+                FetchConfigDocumentsReply chunk = lease.Value;
                 chunk.IsEndOfStream = false;
                 chunk.IsTerminator = false;
                 chunk.Name = document.Name;
@@ -97,9 +97,9 @@ internal static class ConfigDocumentStreamer
             while (offset < total);
         }
 
-        using (PacketScope<ConfigDocument> lease = PacketFactory<ConfigDocument>.Acquire())
+        using (PacketScope<FetchConfigDocumentsReply> lease = PacketFactory<FetchConfigDocumentsReply>.Acquire())
         {
-            ConfigDocument terminator = lease.Value;
+            FetchConfigDocumentsReply terminator = lease.Value;
             terminator.IsEndOfStream = true;
             terminator.IsTerminator = true;
             terminator.Name = string.Empty;
@@ -114,7 +114,7 @@ internal static class ConfigDocumentStreamer
         return ConfigRequestStatus.Ok;
     }
 
-    private static ConfigRequestStatus Validate(ConfigRequest request, ConfigDocumentSnapshot snapshot, FrozenSet<string> serverOnly)
+    private static ConfigRequestStatus Validate(FetchConfigDocuments request, ConfigDocumentSnapshot snapshot, FrozenSet<string> serverOnly)
     {
         string[]? names = request.Names;
         if (names is null)

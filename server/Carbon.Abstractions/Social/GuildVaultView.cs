@@ -5,7 +5,7 @@ using Carbon.Contracts.Social.GuildVault;
 
 namespace Carbon.Abstractions.Social;
 
-/// <summary>What one <c>GuildVaultStatus</c> packet says (ADR-085 D9). <see cref="SlotCount"/> 0 carries no vault.</summary>
+/// <summary>What one <c>GuildVaultChangedEvent</c> packet says (ADR-085 D9). <see cref="SlotCount"/> 0 carries no vault.</summary>
 /// <param name="Result">Outcome.</param>
 /// <param name="Action">Request answered.</param>
 /// <param name="Level">Guild level.</param>

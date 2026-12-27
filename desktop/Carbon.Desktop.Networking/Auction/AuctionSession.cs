@@ -15,8 +15,8 @@ using Nalix.SDK.Transport.Extensions;
 namespace Carbon.Desktop.Networking.Auction;
 
 /// <summary>
-/// The auction house (ADR-086): sends the three auction requests and keeps the latest <see cref="AuctionPage"/> and
-/// <see cref="AuctionOwnStatus"/> pushes (network thread) while the player wants the window.
+/// The auction house (ADR-086): sends the three auction requests and keeps the latest <see cref="ListAuctionsReply"/> and
+/// <see cref="OwnAuctionsChangedEvent"/> pushes (network thread) while the player wants the window.
 /// </summary>
 /// <param name="outbox">Where it sends from.</param>
 internal sealed class AuctionSession(PacketOutbox outbox) : SessionFeature, IAuctionSession
@@ -81,7 +81,7 @@ internal sealed class AuctionSession(PacketOutbox outbox) : SessionFeature, IAuc
             return false;
         }
 
-        _ = PacketOutbox.SendAsync<AuctionCreate>(session, p =>
+        _ = PacketOutbox.SendAsync<CreateAuction>(session, p =>
         {
             p.BagSlot = bagSlot;
             p.ExpectedItemId = itemId;
@@ -111,7 +111,7 @@ internal sealed class AuctionSession(PacketOutbox outbox) : SessionFeature, IAuc
 
     /// <summary>Takes a page of the search (network thread).</summary>
     /// <param name="pkt">The packet.</param>
-    public void OnPage(AuctionPage pkt)
+    public void OnPage(ListAuctionsReply pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         lock (_gate)
@@ -145,7 +145,7 @@ internal sealed class AuctionSession(PacketOutbox outbox) : SessionFeature, IAuc
 
     /// <summary>Takes the pushed own listings, claim box and terms (network thread).</summary>
     /// <param name="pkt">The packet.</param>
-    public void OnOwnStatus(AuctionOwnStatus pkt)
+    public void OnOwnStatus(OwnAuctionsChangedEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         lock (_gate)
@@ -173,7 +173,7 @@ internal sealed class AuctionSession(PacketOutbox outbox) : SessionFeature, IAuc
 
     /// <summary>Takes a reply (network thread).</summary>
     /// <param name="pkt">The packet.</param>
-    public void OnResult(AuctionResult pkt)
+    public void OnResult(AuctionResultEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         AuctionSearch? again = null;
@@ -216,7 +216,7 @@ internal sealed class AuctionSession(PacketOutbox outbox) : SessionFeature, IAuc
             return false;
         }
 
-        _ = PacketOutbox.SendAsync<AuctionQuery>(session, p =>
+        _ = PacketOutbox.SendAsync<ListAuctions>(session, p =>
         {
             p.Page = search.Page;
             p.Category = search.Category;
@@ -246,8 +246,8 @@ internal sealed class AuctionSession(PacketOutbox outbox) : SessionFeature, IAuc
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
     {
-        subscriptions.Add(tcp.On<AuctionPage>(this.OnPage));
-        subscriptions.Add(tcp.On<AuctionOwnStatus>(this.OnOwnStatus));
-        subscriptions.Add(tcp.On<AuctionResult>(this.OnResult));
+        subscriptions.Add(tcp.On<ListAuctionsReply>(this.OnPage));
+        subscriptions.Add(tcp.On<OwnAuctionsChangedEvent>(this.OnOwnStatus));
+        subscriptions.Add(tcp.On<AuctionResultEvent>(this.OnResult));
     }
 }

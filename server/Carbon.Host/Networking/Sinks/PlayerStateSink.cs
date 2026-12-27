@@ -32,16 +32,16 @@ internal sealed class PlayerStateSink : IPlayerStateSink
     }
 
     /// <inheritdoc/>
-    public void SendInventorySlotChanged(ulong connectionId, ushort slotIndex, uint itemId, int quantity, float durability, byte upgradeLevel = 0, float freshnessSeconds = 0f, ulong enchantLines = 0UL, byte enchantCount = 0, ushort sockets = 0)
+    public void SendInventorySlotChangedEvent(ulong connectionId, ushort slotIndex, uint itemId, int quantity, float durability, byte upgradeLevel = 0, float freshnessSeconds = 0f, ulong enchantLines = 0UL, byte enchantCount = 0, ushort sockets = 0)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchInventorySlotChangedAsync(conn, slotIndex, itemId, quantity, durability, upgradeLevel, freshnessSeconds, enchantLines, enchantCount, sockets, _sender);
+            _ = DispatchInventorySlotChangedEventAsync(conn, slotIndex, itemId, quantity, durability, upgradeLevel, freshnessSeconds, enchantLines, enchantCount, sockets, _sender);
         }
     }
 
     /// <inheritdoc/>
-    public void SendPlayerStatsSync(ulong connectionId, in PlayerStatsSnapshot snapshot, ReadOnlySpan<CooldownEntry> cooldowns = default)
+    public void SendPlayerStatsChangedEvent(ulong connectionId, in PlayerStatsSnapshot snapshot, ReadOnlySpan<CooldownEntry> cooldowns = default)
     {
         if (!_sender.TryResolveConnection(connectionId, out IConnection? conn) || conn is null)
         {
@@ -59,24 +59,24 @@ internal sealed class PlayerStateSink : IPlayerStateSink
             columns.CopyFrom(cooldowns);
         }
 
-        _ = DispatchPlayerStatsSyncAsync(conn, snapshot, columns, _cooldownColumns, _sender);
+        _ = DispatchPlayerStatsChangedEventAsync(conn, snapshot, columns, _cooldownColumns, _sender);
     }
 
     /// <inheritdoc/>
-    public void SendJourneyStatus(ulong connectionId, JourneyPhase phase, JourneyKind kind, JourneyStop reason, JourneyGoal goal, ulong goalId, uint milliseconds)
+    public void SendJourneyChangedEvent(ulong connectionId, JourneyPhase phase, JourneyKind kind, JourneyStop reason, JourneyGoal goal, ulong goalId, uint milliseconds)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchJourneyStatusAsync(conn, new JourneyNewsColumns(phase, kind, reason, goal, goalId, milliseconds), _sender);
+            _ = DispatchJourneyChangedEventAsync(conn, new JourneyNewsColumns(phase, kind, reason, goal, goalId, milliseconds), _sender);
         }
     }
 
-    private static async Task DispatchJourneyStatusAsync(IConnection connection, JourneyNewsColumns news, StreamSender sender)
+    private static async Task DispatchJourneyChangedEventAsync(IConnection connection, JourneyNewsColumns news, StreamSender sender)
     {
         try
         {
-            using PacketScope<JourneyStatus> lease = PacketFactory<JourneyStatus>.Acquire();
-            JourneyStatus packet = lease.Value;
+            using PacketScope<JourneyChangedEvent> lease = PacketFactory<JourneyChangedEvent>.Acquire();
+            JourneyChangedEvent packet = lease.Value;
             packet.Phase = news.Phase;
             packet.Kind = news.Kind;
             packet.Stop = news.Stop;
@@ -87,7 +87,7 @@ internal sealed class PlayerStateSink : IPlayerStateSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(JourneyStatus), ex);
+            sender.Report(nameof(JourneyChangedEvent), ex);
         }
     }
 
@@ -95,11 +95,11 @@ internal sealed class PlayerStateSink : IPlayerStateSink
         JourneyPhase Phase, JourneyKind Kind, JourneyStop Stop, JourneyGoal Goal, ulong GoalId, uint Milliseconds);
 
     /// <inheritdoc/>
-    public void SendItemDurabilityAlert(ulong connectionId, DurabilityAlertKind kind, uint itemId, byte upgradeLevel)
+    public void SendItemDurabilityAlertEvent(ulong connectionId, DurabilityAlertKind kind, uint itemId, byte upgradeLevel)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchItemDurabilityAlertAsync(conn, kind, itemId, upgradeLevel, _sender);
+            _ = DispatchItemDurabilityAlertEventAsync(conn, kind, itemId, upgradeLevel, _sender);
         }
     }
 
@@ -122,11 +122,11 @@ internal sealed class PlayerStateSink : IPlayerStateSink
     }
 
     /// <inheritdoc/>
-    public void SendPlayerDeath(ulong connectionId, in PlayerDeathSnapshot death)
+    public void SendPlayerDiedEvent(ulong connectionId, in PlayerDeathSnapshot death)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchPlayerDeathAsync(conn, death, _sender);
+            _ = DispatchPlayerDiedEventAsync(conn, death, _sender);
         }
     }
 
@@ -139,7 +139,7 @@ internal sealed class PlayerStateSink : IPlayerStateSink
         }
     }
 
-    private static async Task DispatchInventorySlotChangedAsync(
+    private static async Task DispatchInventorySlotChangedEventAsync(
         IConnection connection,
         ushort slotIndex,
         uint itemId,
@@ -154,8 +154,8 @@ internal sealed class PlayerStateSink : IPlayerStateSink
     {
         try
         {
-            using PacketScope<InventorySlotChanged> lease = PacketFactory<InventorySlotChanged>.Acquire();
-            InventorySlotChanged pkt = lease.Value;
+            using PacketScope<InventorySlotChangedEvent> lease = PacketFactory<InventorySlotChangedEvent>.Acquire();
+            InventorySlotChangedEvent pkt = lease.Value;
             pkt.SlotIndex = slotIndex;
             pkt.ItemId = (ushort)itemId;
             pkt.Count = quantity;
@@ -170,11 +170,11 @@ internal sealed class PlayerStateSink : IPlayerStateSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(InventorySlotChanged), ex);
+            sender.Report(nameof(InventorySlotChangedEvent), ex);
         }
     }
 
-    private static async Task DispatchPlayerStatsSyncAsync(
+    private static async Task DispatchPlayerStatsChangedEventAsync(
         IConnection connection,
         PlayerStatsSnapshot snapshot,
         CooldownColumns cooldowns,
@@ -183,9 +183,9 @@ internal sealed class PlayerStateSink : IPlayerStateSink
     {
         try
         {
-            using PacketScope<PlayerStatsSync> lease = PacketFactory<PlayerStatsSync>.Acquire();
-            PlayerStatsSync pkt = lease.Value;
-            PopulatePlayerStatsSync(pkt, in snapshot, cooldowns);
+            using PacketScope<PlayerStatsChangedEvent> lease = PacketFactory<PlayerStatsChangedEvent>.Acquire();
+            PlayerStatsChangedEvent pkt = lease.Value;
+            PopulatePlayerStatsChangedEvent(pkt, in snapshot, cooldowns);
 
             try
             {
@@ -198,7 +198,7 @@ internal sealed class PlayerStateSink : IPlayerStateSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(PlayerStatsSync), ex);
+            sender.Report(nameof(PlayerStatsChangedEvent), ex);
         }
         finally
         {
@@ -209,8 +209,8 @@ internal sealed class PlayerStateSink : IPlayerStateSink
         }
     }
 
-    internal static void PopulatePlayerStatsSync(
-        PlayerStatsSync pkt,
+    internal static void PopulatePlayerStatsChangedEvent(
+        PlayerStatsChangedEvent pkt,
         in PlayerStatsSnapshot snapshot,
         CooldownColumns cooldowns)
     {
@@ -245,7 +245,7 @@ internal sealed class PlayerStateSink : IPlayerStateSink
         pkt.EquippedSkillIds = snapshot.EquippedSkillIds;
     }
 
-    internal static void ClearPlayerStatsColumns(PlayerStatsSync pkt)
+    internal static void ClearPlayerStatsColumns(PlayerStatsChangedEvent pkt)
     {
         pkt.ProgressionBlob = ReadOnlyMemory<byte>.Empty;
         pkt.CooldownSkillIds = ReadOnlyMemory<ushort>.Empty;
@@ -253,12 +253,12 @@ internal sealed class PlayerStateSink : IPlayerStateSink
         pkt.EquippedSkillIds = ReadOnlyMemory<ushort>.Empty;
     }
 
-    private static async Task DispatchItemDurabilityAlertAsync(IConnection connection, DurabilityAlertKind kind, uint itemId, byte upgradeLevel, StreamSender sender)
+    private static async Task DispatchItemDurabilityAlertEventAsync(IConnection connection, DurabilityAlertKind kind, uint itemId, byte upgradeLevel, StreamSender sender)
     {
         try
         {
-            using PacketScope<ItemDurabilityAlert> lease = PacketFactory<ItemDurabilityAlert>.Acquire();
-            ItemDurabilityAlert pkt = lease.Value;
+            using PacketScope<ItemDurabilityAlertEvent> lease = PacketFactory<ItemDurabilityAlertEvent>.Acquire();
+            ItemDurabilityAlertEvent pkt = lease.Value;
             pkt.Kind = kind;
             pkt.ItemId = (ushort)itemId;
             pkt.UpgradeLevel = upgradeLevel;
@@ -267,7 +267,7 @@ internal sealed class PlayerStateSink : IPlayerStateSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(ItemDurabilityAlert), ex);
+            sender.Report(nameof(ItemDurabilityAlertEvent), ex);
         }
     }
 
@@ -275,8 +275,8 @@ internal sealed class PlayerStateSink : IPlayerStateSink
     {
         try
         {
-            using PacketScope<StaminaStatusSync> lease = PacketFactory<StaminaStatusSync>.Acquire();
-            StaminaStatusSync pkt = lease.Value;
+            using PacketScope<StaminaChangedEvent> lease = PacketFactory<StaminaChangedEvent>.Acquire();
+            StaminaChangedEvent pkt = lease.Value;
             pkt.Exhausted = exhausted;
             pkt.RefusalCount = refusalCount;
 
@@ -284,7 +284,7 @@ internal sealed class PlayerStateSink : IPlayerStateSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(StaminaStatusSync), ex);
+            sender.Report(nameof(StaminaChangedEvent), ex);
         }
     }
 
@@ -292,8 +292,8 @@ internal sealed class PlayerStateSink : IPlayerStateSink
     {
         try
         {
-            using PacketScope<MutationResult> lease = PacketFactory<MutationResult>.Acquire();
-            MutationResult pkt = lease.Value;
+            using PacketScope<MutationResultEvent> lease = PacketFactory<MutationResultEvent>.Acquire();
+            MutationResultEvent pkt = lease.Value;
             pkt.RequestOpCode = requestOpCode;
             pkt.Status = status;
 
@@ -301,16 +301,16 @@ internal sealed class PlayerStateSink : IPlayerStateSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(MutationResult), ex);
+            sender.Report(nameof(MutationResultEvent), ex);
         }
     }
 
-    private static async Task DispatchPlayerDeathAsync(IConnection connection, PlayerDeathSnapshot death, StreamSender sender)
+    private static async Task DispatchPlayerDiedEventAsync(IConnection connection, PlayerDeathSnapshot death, StreamSender sender)
     {
         try
         {
-            using PacketScope<PlayerDeath> lease = PacketFactory<PlayerDeath>.Acquire();
-            PlayerDeath pkt = lease.Value;
+            using PacketScope<PlayerDiedEvent> lease = PacketFactory<PlayerDiedEvent>.Acquire();
+            PlayerDiedEvent pkt = lease.Value;
             pkt.Cause = death.Cause;
             pkt.KillerArchetypeId = death.KillerArchetypeId;
             pkt.GoldDropped = death.GoldDropped;
@@ -321,7 +321,7 @@ internal sealed class PlayerStateSink : IPlayerStateSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(PlayerDeath), ex);
+            sender.Report(nameof(PlayerDiedEvent), ex);
         }
     }
 
@@ -329,8 +329,8 @@ internal sealed class PlayerStateSink : IPlayerStateSink
     {
         try
         {
-            using PacketScope<PlayerOxygenSync> lease = PacketFactory<PlayerOxygenSync>.Acquire();
-            PlayerOxygenSync pkt = lease.Value;
+            using PacketScope<PlayerOxygenChangedEvent> lease = PacketFactory<PlayerOxygenChangedEvent>.Acquire();
+            PlayerOxygenChangedEvent pkt = lease.Value;
             pkt.OxygenMs = oxygen.OxygenMs;
             pkt.MaxOxygenMs = oxygen.MaxOxygenMs;
 
@@ -338,7 +338,7 @@ internal sealed class PlayerStateSink : IPlayerStateSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(PlayerOxygenSync), ex);
+            sender.Report(nameof(PlayerOxygenChangedEvent), ex);
         }
     }
 }

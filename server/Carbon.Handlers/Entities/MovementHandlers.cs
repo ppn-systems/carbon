@@ -31,14 +31,14 @@ public sealed class MovementHandlers
     }
 
     /// <summary>Opcode <c>0x4000</c>. Enqueues client directional movement onto the next fixed world tick.</summary>
-    [PacketOpcode(EntityOpCode.MoveInput)]
+    [PacketOpcode(EntityOpCode.MoveCharacter)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketDelivery(DeliveryMethod.UnreliableSequenced, 1)]
-    public ValueTask HandleMoveInputAsync(IPacketContext<EntityMoveInput> context)
+    public ValueTask HandleMoveInputAsync(IPacketContext<MoveCharacter> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        EntityMoveInput req = context.Packet;
+        MoveCharacter req = context.Packet;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         _input.Resolve(connectionId).EnqueueMoveInput(connectionId,
             req.ClientTick,
@@ -50,13 +50,13 @@ public sealed class MovementHandlers
     }
 
     /// <summary>Opcode <c>0x4040</c>. Validates and queues a combat attack input.</summary>
-    [PacketOpcode(EntityOpCode.AttackInput)]
+    [PacketOpcode(EntityOpCode.PerformAttack)]
     [PacketPermission(PermissionLevel.USER)]
-    public ValueTask HandleAttackInputAsync(IPacketContext<EntityAttackInput> context)
+    public ValueTask HandleAttackInputAsync(IPacketContext<PerformAttack> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        EntityAttackInput req = context.Packet;
+        PerformAttack req = context.Packet;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         OpStatus status = _input.Resolve(connectionId).EnqueueAttackInput(connectionId,
             req.TargetNetworkId,
@@ -64,7 +64,7 @@ public sealed class MovementHandlers
             req.AbilitySlot);
 
         return req.SequenceId != 0
-            ? PacketReplies.SendMutationAsync(context, status, EntityOpCode.AttackInput)
+            ? PacketReplies.SendMutationAsync(context, status, EntityOpCode.PerformAttack)
             : ValueTask.CompletedTask;
     }
 }

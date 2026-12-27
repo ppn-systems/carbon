@@ -97,7 +97,7 @@ internal sealed class AuctionPreview(PreviewSeed seed) : UiPreview
             levels[i] = (byte)(items[i] == StarterGameCatalog.IronSword ? 8 - (i % 6) : 0);
         }
 
-        using AuctionPage page = new()
+        using ListAuctionsReply page = new()
         {
             Total = found == 0 ? 0 : 47,
             ListingIds = ids,
@@ -137,7 +137,7 @@ internal sealed class AuctionPreview(PreviewSeed seed) : UiPreview
             quantities[i] = money ? 0 : 10 + i;
         }
 
-        using AuctionOwnStatus status = new()
+        using OwnAuctionsChangedEvent status = new()
         {
             FeePercent = 2,
             TaxPercent = 5,

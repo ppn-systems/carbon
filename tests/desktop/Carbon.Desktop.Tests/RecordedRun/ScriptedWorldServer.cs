@@ -34,7 +34,7 @@ internal sealed class ScriptedWorldServer : IAsyncDisposable
     private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
     private readonly Channel<IPacket> _asked = Channel.CreateUnbounded<IPacket>();
     private readonly List<string> _received = [];
-    private readonly Channel<MapChunkRequest> _chunks = Channel.CreateUnbounded<MapChunkRequest>();
+    private readonly Channel<FetchMapChunk> _chunks = Channel.CreateUnbounded<FetchMapChunk>();
     private readonly CancellationTokenSource _stop = new();
     private Socket _socket = null!;
     private Task _reading = Task.CompletedTask;
@@ -46,17 +46,17 @@ internal sealed class ScriptedWorldServer : IAsyncDisposable
     public bool KeepsChunkRequests { get; set; }
 
     /// <summary>Waits for the client's next chunk request.</summary>
-    public async Task<MapChunkRequest> ExpectChunkAsync()
+    public async Task<FetchMapChunk> ExpectChunkAsync()
     {
         using CancellationTokenSource limit = new(Eventually.Limit);
         return await _chunks.Reader.ReadAsync(limit.Token).ConfigureAwait(false);
     }
 
     /// <summary>Takes the chunk requests that have arrived and were not waited for.</summary>
-    public List<MapChunkRequest> TakeChunks()
+    public List<FetchMapChunk> TakeChunks()
     {
-        List<MapChunkRequest> taken = [];
-        while (_chunks.Reader.TryRead(out MapChunkRequest? asked))
+        List<FetchMapChunk> taken = [];
+        while (_chunks.Reader.TryRead(out FetchMapChunk? asked))
         {
             taken.Add(asked);
         }
@@ -150,7 +150,7 @@ internal sealed class ScriptedWorldServer : IAsyncDisposable
     private async Task TakeAsync(IPacket asked)
     {
         string name = asked.GetType().Name;
-        if (asked is MapChunkRequest chunk)
+        if (asked is FetchMapChunk chunk)
         {
             // Sent from the pool, so their place among the others says nothing.
             if (this.KeepsChunkRequests)
@@ -169,11 +169,11 @@ internal sealed class ScriptedWorldServer : IAsyncDisposable
             }
         }
 
-        if (asked is AuthLogout)
+        if (asked is SignOut)
         {
-            await this.AnswerAsync<MutationResult>(asked, static result =>
+            await this.AnswerAsync<MutationResultEvent>(asked, static result =>
             {
-                result.RequestOpCode = IdentityOpCode.Logout;
+                result.RequestOpCode = IdentityOpCode.SignOut;
                 result.Status = OpStatus.Ok;
             }).ConfigureAwait(false);
         }

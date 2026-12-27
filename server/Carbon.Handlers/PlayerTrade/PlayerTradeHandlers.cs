@@ -18,7 +18,7 @@ namespace Carbon.Handlers.PlayerTrade;
 /// <summary>Player-to-player trade (ADR-059).</summary>
 /// <remarks>
 /// Requests are queued on the world tick (ADR-017); the trade state is pushed to both
-/// players with PlayerTradeStatus, so these handlers reply with a MutationResult only when the world refused the request.
+/// players with PlayerTradeChangedEvent, so these handlers reply with a MutationResultEvent only when the world refused the request.
 /// The packet rate limits only stop floods: the gameplay limit (3 requests a minute) is the world's.
 /// </remarks>
 [PacketHandler("Carbon.PlayerTrade")]
@@ -35,10 +35,10 @@ public sealed class PlayerTradeHandlers
     }
 
     /// <summary>Opcode <c>0x50E0</c>. Asks a nearby player to trade.</summary>
-    [PacketOpcode(ItemOpCode.PlayerTradeRequest)]
+    [PacketOpcode(ItemOpCode.RequestPlayerTrade)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(6, 5)]
-    public async ValueTask HandlePlayerTradeRequestAsync(IPacketContext<PlayerTradeRequest> context)
+    public async ValueTask HandleRequestPlayerTradeAsync(IPacketContext<RequestPlayerTrade> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -48,30 +48,30 @@ public sealed class PlayerTradeHandlers
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         ulong target = context.Packet.TargetNetworkId;
         WorldMutationOutcome outcome = await _trades.Resolve(connectionId).SubmitTradeRequestAsync(connectionId, target).ConfigureAwait(false);
-        await ReplyTradeFailureAsync(sender, outcome, ItemOpCode.PlayerTradeRequest, ct).ConfigureAwait(false);
+        await ReplyTradeFailureAsync(sender, outcome, ItemOpCode.RequestPlayerTrade, ct).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x50E2</c>. Accepts or declines a trade request.</summary>
-    [PacketOpcode(ItemOpCode.PlayerTradeRespond)]
+    [PacketOpcode(ItemOpCode.AnswerPlayerTrade)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
-    public async ValueTask HandlePlayerTradeRespondAsync(IPacketContext<PlayerTradeRespond> context)
+    public async ValueTask HandleAnswerPlayerTradeAsync(IPacketContext<AnswerPlayerTrade> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        PlayerTradeRespond p = context.Packet;
+        AnswerPlayerTrade p = context.Packet;
         WorldMutationOutcome outcome = await _trades.Resolve(connectionId).SubmitTradeRespondAsync(connectionId, p.RequesterNetworkId, p.Accept).ConfigureAwait(false);
-        await ReplyTradeFailureAsync(sender, outcome, ItemOpCode.PlayerTradeRespond, ct).ConfigureAwait(false);
+        await ReplyTradeFailureAsync(sender, outcome, ItemOpCode.AnswerPlayerTrade, ct).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x50E4</c>. Replaces the own offer in an open trade.</summary>
-    [PacketOpcode(ItemOpCode.PlayerTradeOffer)]
+    [PacketOpcode(ItemOpCode.SetPlayerTradeOffer)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
-    public async ValueTask HandlePlayerTradeOfferAsync(IPacketContext<PlayerTradeOffer> context)
+    public async ValueTask HandleSetPlayerTradeOfferAsync(IPacketContext<SetPlayerTradeOffer> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -80,13 +80,13 @@ public sealed class PlayerTradeHandlers
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        PlayerTradeOffer p = context.Packet;
-        if (p.BagSlots is not { Length: <= PlayerTradeOffer.MaxLines } bagSlots ||
+        SetPlayerTradeOffer p = context.Packet;
+        if (p.BagSlots is not { Length: <= SetPlayerTradeOffer.MaxLines } bagSlots ||
             p.ItemIds is not { } itemIds || itemIds.Length != bagSlots.Length ||
             p.Quantities is not { } quantities || quantities.Length != bagSlots.Length ||
             p.Gold < 0)
         {
-            await PacketReplies.SendMutationAsync(sender, OpStatus.Invalid, ItemOpCode.PlayerTradeOffer, ct).ConfigureAwait(false);
+            await PacketReplies.SendMutationAsync(sender, OpStatus.Invalid, ItemOpCode.SetPlayerTradeOffer, ct).ConfigureAwait(false);
             return;
         }
 
@@ -97,7 +97,7 @@ public sealed class PlayerTradeHandlers
             [.. bagSlots],
             [.. itemIds],
             [.. quantities]).ConfigureAwait(false);
-        await ReplyTradeFailureAsync(sender, outcome, ItemOpCode.PlayerTradeOffer, ct).ConfigureAwait(false);
+        await ReplyTradeFailureAsync(sender, outcome, ItemOpCode.SetPlayerTradeOffer, ct).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x50E6</c>. Lock, unlock, confirm or cancel.</summary>
@@ -116,7 +116,7 @@ public sealed class PlayerTradeHandlers
         await ReplyTradeFailureAsync(sender, outcome, ItemOpCode.PlayerTradeCommand, ct).ConfigureAwait(false);
     }
 
-    // The trade state itself already went out as a PlayerTradeStatus; only queue-level failures (rate limited,
+    // The trade state itself already went out as a PlayerTradeChangedEvent; only queue-level failures (rate limited,
     // shutting down) would otherwise go unanswered.
     private static ValueTask ReplyTradeFailureAsync(IPacketSender sender, WorldMutationOutcome outcome, ushort opCode, CancellationToken ct) =>
         outcome.Status == OpStatus.Ok

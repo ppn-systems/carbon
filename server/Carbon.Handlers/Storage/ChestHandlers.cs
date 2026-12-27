@@ -19,7 +19,7 @@ namespace Carbon.Handlers.Storage;
 /// <summary>Storage chests and nearby chests (ADR-072, ADR-123).</summary>
 /// <remarks>
 /// Storage chests (ADR-072). Requests are queued on the world tick (ADR-017); the chest state is pushed with
-/// ChestStatus to every player watching it, so these handlers reply only on failure.
+/// ChestChangedEvent to every player watching it, so these handlers reply only on failure.
 /// Nearby chests (ADR-123). Both requests run on the world tick (ADR-017) and are answered by a push, so these
 /// handlers reply only on failure.
 /// </remarks>
@@ -36,37 +36,37 @@ public sealed class ChestHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x5080</c>. Opens or closes a storage chest window; replies with <c>MutationResult</c> only on failure.</summary>
-    [PacketOpcode(ItemOpCode.ChestOpen)]
+    /// <summary>Opcode <c>0x5080</c>. Opens or closes a storage chest window; replies with <c>MutationResultEvent</c> only on failure.</summary>
+    [PacketOpcode(ItemOpCode.OpenChest)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 10)]
-    public async ValueTask HandleChestOpenAsync(IPacketContext<ChestOpenRequest> context)
+    public async ValueTask HandleChestOpenAsync(IPacketContext<OpenChest> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        ChestOpenRequest p = context.Packet;
+        OpenChest p = context.Packet;
         WorldMutationOutcome outcome = await _chests.Resolve(connectionId).SubmitChestOpenAsync(connectionId, p.TileX, p.TileY, p.Open).ConfigureAwait(false);
         if (outcome.Status != OpStatus.Ok)
         {
-            await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.ChestOpen, ct).ConfigureAwait(false);
+            await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.OpenChest, ct).ConfigureAwait(false);
         }
     }
 
-    /// <summary>Opcode <c>0x5082</c>. Moves items between the bag and a chest slot; replies with <c>MutationResult</c> only on failure.</summary>
-    [PacketOpcode(ItemOpCode.ChestTransfer)]
+    /// <summary>Opcode <c>0x5082</c>. Moves items between the bag and a chest slot; replies with <c>MutationResultEvent</c> only on failure.</summary>
+    [PacketOpcode(ItemOpCode.TransferChestItem)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(40, 20)]
-    public async ValueTask HandleChestTransferAsync(IPacketContext<ChestTransferRequest> context)
+    public async ValueTask HandleChestTransferAsync(IPacketContext<TransferChestItem> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        ChestTransferRequest p = context.Packet;
+        TransferChestItem p = context.Packet;
         WorldMutationOutcome outcome = await _chests.Resolve(connectionId).SubmitChestTransferAsync(
             connectionId,
             p.TileX,
@@ -78,15 +78,15 @@ public sealed class ChestHandlers
             p.ExpectedItemId).ConfigureAwait(false);
         if (outcome.Status != OpStatus.Ok)
         {
-            await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.ChestTransfer, ct).ConfigureAwait(false);
+            await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.TransferChestItem, ct).ConfigureAwait(false);
         }
     }
 
-    /// <summary>Opcode <c>0x5084</c>. Moves bag stacks into nearby chests; replies with <c>MutationResult</c> only on failure.</summary>
-    [PacketOpcode(ItemOpCode.QuickStack)]
+    /// <summary>Opcode <c>0x5084</c>. Moves bag stacks into nearby chests; replies with <c>MutationResultEvent</c> only on failure.</summary>
+    [PacketOpcode(ItemOpCode.QuickStackItems)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(2, 2)]
-    public async ValueTask HandleQuickStackAsync(IPacketContext<QuickStackRequest> context)
+    public async ValueTask HandleQuickStackAsync(IPacketContext<QuickStackItems> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -97,15 +97,15 @@ public sealed class ChestHandlers
         WorldMutationOutcome outcome = await _chests.Resolve(connectionId).SubmitQuickStackAsync(connectionId, excludedSlots).ConfigureAwait(false);
         if (outcome.Status != OpStatus.Ok)
         {
-            await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.QuickStack, ct).ConfigureAwait(false);
+            await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.QuickStackItems, ct).ConfigureAwait(false);
         }
     }
 
-    /// <summary>Opcode <c>0x5086</c>. Starts or stops the totals pushes of nearby chests; replies with <c>MutationResult</c> only on failure.</summary>
-    [PacketOpcode(ItemOpCode.StorageWatch)]
+    /// <summary>Opcode <c>0x5086</c>. Starts or stops the totals pushes of nearby chests; replies with <c>MutationResultEvent</c> only on failure.</summary>
+    [PacketOpcode(ItemOpCode.WatchStorage)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
-    public async ValueTask HandleStorageWatchAsync(IPacketContext<StorageWatchRequest> context)
+    public async ValueTask HandleStorageWatchAsync(IPacketContext<WatchStorage> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -118,7 +118,7 @@ public sealed class ChestHandlers
             : new WorldMutationOutcome(OpStatus.Invalid, 0);
         if (outcome.Status != OpStatus.Ok)
         {
-            await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.StorageWatch, ct).ConfigureAwait(false);
+            await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.WatchStorage, ct).ConfigureAwait(false);
         }
     }
 }

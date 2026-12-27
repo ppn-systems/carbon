@@ -21,7 +21,7 @@ using Nalix.SDK.Transport.Extensions;
 namespace Carbon.Desktop.Networking.Session;
 
 /// <summary>
-/// Says why an action was refused: one line for a <see cref="MutationResult"/> of a request nobody waits for, and one
+/// Says why an action was refused: one line for a <see cref="MutationResultEvent"/> of a request nobody waits for, and one
 /// for ground loot the bag cannot take, which the server leaves on the ground without a reply. A line shown recently is
 /// held back.
 /// </summary>
@@ -89,7 +89,7 @@ internal sealed class RefusalNotices(Action<HudNotice> notify, Func<long> millis
     }
 
     /// <summary>Takes a reply (network thread); replies to other requests are left to their waiters.</summary>
-    public void OnResult(MutationResult result)
+    public void OnResult(MutationResultEvent result)
     {
         ArgumentNullException.ThrowIfNull(result);
         if (KeyFor(result.RequestOpCode, result.Status) is string key)
@@ -174,21 +174,21 @@ internal sealed class RefusalNotices(Action<HudNotice> notify, Func<long> millis
         ItemOpCode.MoveInventorySlot or ItemOpCode.SplitInventorySlot or ItemOpCode.SortInventory => "move",
         ItemOpCode.DropInventoryItem => "drop",
         ItemOpCode.DestroyInventoryItem => "destroy",
-        EntityOpCode.PickupLoot => "pickup",
-        ItemOpCode.ChestOpen => "chest",
-        ItemOpCode.ChestTransfer => "chest_transfer",
-        ItemOpCode.QuickStack => "quick_stack",
-        ItemOpCode.TraderOpen => "trader",
-        ItemOpCode.PlayerTradeRequest or ItemOpCode.PlayerTradeRespond or ItemOpCode.PlayerTradeOffer or ItemOpCode.PlayerTradeCommand => "player_trade",
-        ItemOpCode.FurnaceOpen or ItemOpCode.FurnaceTransfer => "furnace",
-        MapOpCode.StructurePlace or MapOpCode.StructurePlaceBatch => "place",
-        MapOpCode.RoofToggle => "roof",
-        MapOpCode.StructureDemolish => "demolish",
-        MapOpCode.DoorToggle => "door",
-        MapOpCode.StructureRepair => "repair",
-        MapOpCode.StructureUninstall => "uninstall",
-        MapOpCode.PortalInteract => "portal",
-        MapOpCode.ShrinePray => "shrine",
+        EntityOpCode.PickUpLoot => "pickup",
+        ItemOpCode.OpenChest => "chest",
+        ItemOpCode.TransferChestItem => "chest_transfer",
+        ItemOpCode.QuickStackItems => "quick_stack",
+        ItemOpCode.OpenTrader => "trader",
+        ItemOpCode.RequestPlayerTrade or ItemOpCode.AnswerPlayerTrade or ItemOpCode.SetPlayerTradeOffer or ItemOpCode.PlayerTradeCommand => "player_trade",
+        ItemOpCode.OpenFurnace or ItemOpCode.TransferFurnaceItem => "furnace",
+        MapOpCode.PlaceStructure or MapOpCode.PlaceStructureBatch => "place",
+        MapOpCode.SetNoRoofZone => "roof",
+        MapOpCode.DemolishStructure => "demolish",
+        MapOpCode.ToggleDoor => "door",
+        MapOpCode.RepairStructure => "repair",
+        MapOpCode.UninstallStructure => "uninstall",
+        MapOpCode.UsePortal => "portal",
+        MapOpCode.PrayAtShrine => "shrine",
         _ => null,
     };
 
@@ -214,7 +214,7 @@ internal sealed class RefusalNotices(Action<HudNotice> notify, Func<long> millis
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
     {
-        subscriptions.Add(tcp.On<MutationResult>(this.OnResult));
+        subscriptions.Add(tcp.On<MutationResultEvent>(this.OnResult));
         subscriptions.Add(tcp.On<Directive>(this.OnDirective));
     }
 }

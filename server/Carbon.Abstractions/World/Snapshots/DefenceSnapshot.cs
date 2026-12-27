@@ -4,7 +4,7 @@ using Carbon.Contracts.Adventures.Defence;
 
 namespace Carbon.Abstractions.World.Snapshots;
 
-/// <summary>What one <c>DefenceStatus</c> packet carries (ADR-096 D8).</summary>
+/// <summary>What one <c>DefenceChangedEvent</c> packet carries (ADR-096 D8).</summary>
 public readonly record struct DefenceSnapshot(
     DefencePhase Phase,
     int PostTileX,

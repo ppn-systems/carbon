@@ -23,7 +23,7 @@ internal static class PacketOpcodes
                 }
                 else if (type.Name.EndsWith("OpCode", StringComparison.Ordinal))
                 {
-                    // A request is also known by the name of its opcode: "TraderOpen" for TraderOpenRequest.
+                    // A request is also known by the name of its opcode: "TraderOpen" for OpenTrader.
                     foreach (FieldInfo constant in type.GetFields(BindingFlags.Public | BindingFlags.Static))
                     {
                         opcodes[constant.Name] = Convert.ToUInt16(constant.GetRawConstantValue(), CultureInfo.InvariantCulture);

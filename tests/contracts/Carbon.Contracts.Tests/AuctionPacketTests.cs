@@ -13,8 +13,8 @@ public sealed class AuctionPacketTests
     [Fact]
     public void Query_RoundTrip_KeepsEveryField()
     {
-        using AuctionQuery query = new() { Page = 7, Category = 4, Tier = 2, Sort = AuctionSort.PriceDescending, ItemIds = [3, 9] };
-        using AuctionQuery copy = AuctionQuery.Deserialize(query.Serialize());
+        using ListAuctions query = new() { Page = 7, Category = 4, Tier = 2, Sort = AuctionSort.PriceDescending, ItemIds = [3, 9] };
+        using ListAuctions copy = ListAuctions.Deserialize(query.Serialize());
 
         Assert.Equal((query.Page, query.Category, query.Tier, query.Sort), (copy.Page, copy.Category, copy.Tier, copy.Sort));
         Assert.Equal(query.ItemIds, copy.ItemIds);
@@ -23,8 +23,8 @@ public sealed class AuctionPacketTests
     [Fact]
     public void CreateAndCommand_RoundTrip_KeepEveryField()
     {
-        using AuctionCreate create = new() { BagSlot = 35, ExpectedItemId = 1234, ExpectedQuantity = 99, Price = 100_000_000L };
-        using AuctionCreate created = AuctionCreate.Deserialize(create.Serialize());
+        using CreateAuction create = new() { BagSlot = 35, ExpectedItemId = 1234, ExpectedQuantity = 99, Price = 100_000_000L };
+        using CreateAuction created = CreateAuction.Deserialize(create.Serialize());
         using AuctionCommand command = new() { Action = AuctionRequestKind.Claim, Id = ulong.MaxValue / 3, Price = 5L };
         using AuctionCommand commanded = AuctionCommand.Deserialize(command.Serialize());
 
@@ -37,7 +37,7 @@ public sealed class AuctionPacketTests
     [Fact]
     public void Page_RoundTrip_KeepsEveryColumn()
     {
-        using AuctionPage page = new()
+        using ListAuctionsReply page = new()
         {
             Page = 3,
             Total = 61,
@@ -54,7 +54,7 @@ public sealed class AuctionPacketTests
             EnchantCounts = [2],
             Sockets = [0x0401],
         };
-        using AuctionPage copy = AuctionPage.Deserialize(page.Serialize());
+        using ListAuctionsReply copy = ListAuctionsReply.Deserialize(page.Serialize());
 
         Assert.Equal((page.Page, page.Total), (copy.Page, copy.Total));
         Assert.Equal(page.ListingIds, copy.ListingIds);
@@ -74,7 +74,7 @@ public sealed class AuctionPacketTests
     [Fact]
     public void OwnStatusAndResult_RoundTrip_KeepEveryField()
     {
-        using AuctionOwnStatus status = new()
+        using OwnAuctionsChangedEvent status = new()
         {
             FeePercent = 2,
             TaxPercent = 5,
@@ -94,9 +94,9 @@ public sealed class AuctionPacketTests
             EnchantCounts = [1, 0],
             Sockets = [0x0401, 0],
         };
-        using AuctionOwnStatus copy = AuctionOwnStatus.Deserialize(status.Serialize());
-        using AuctionResult result = new() { Request = AuctionRequestKind.Buy, Result = AuctionResultCode.PriceChanged, Id = 42UL };
-        using AuctionResult answered = AuctionResult.Deserialize(result.Serialize());
+        using OwnAuctionsChangedEvent copy = OwnAuctionsChangedEvent.Deserialize(status.Serialize());
+        using AuctionResultEvent result = new() { Request = AuctionRequestKind.Buy, Result = AuctionResultCode.PriceChanged, Id = 42UL };
+        using AuctionResultEvent answered = AuctionResultEvent.Deserialize(result.Serialize());
 
         Assert.Equal(
             (status.FeePercent, status.TaxPercent, status.MinFee, status.MinPrice, status.MaxPrice, status.MaxListings, status.ListingCount),

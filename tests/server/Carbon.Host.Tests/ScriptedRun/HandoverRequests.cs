@@ -387,7 +387,7 @@ internal sealed class HandoverRequests
         Action<PlayerState>? change = null) =>
         new(
             connection, who, start, _world.AuctionStore.HoldNextCommit, lose => _world.AuctionStore.LoseTheAnswer = lose,
-            table, operation, sunk, $"SendAuctionResult {connection} {kind} ", " ", change);
+            table, operation, sunk, $"SendAuctionResultEvent {connection} {kind} ", " ", change);
 
     private Task<(ulong Connection, CharacterRecord Record)> AtHouseAsync(long gold, params (int Slot, ItemSlot Item)[] bag) =>
         _world.JoinAsync(_world.NextName("Trader"), HandoverWorld.House, gold, bag);
@@ -453,7 +453,7 @@ internal sealed class HandoverRequests
         Action<PlayerState>? change = null) =>
         new(
             connection, who, start, _world.MailStore.HoldNextCommit, lose => _world.MailStore.LoseTheAnswer = lose,
-            "mails", operation, sunk, $"SendMailNotice {connection} {kind} ", " ", change);
+            "mails", operation, sunk, $"SendMailNoticeEvent {connection} {kind} ", " ", change);
 
     private async Task<Request> SendRequestAsync()
     {
@@ -517,7 +517,7 @@ internal sealed class HandoverRequests
 
         return new Request(
             who, _wardenRecord, start, _world.VaultStore.HoldNextCommit, lose => _world.VaultStore.LoseTheAnswer = lose,
-            "guild_vault_log", "INSERT", 0L, $"SendGuildVaultStatus {who} GuildVaultView{{Result=", ";", _ => expected = _world.Id("wood_sword"));
+            "guild_vault_log", "INSERT", 0L, $"SendGuildVaultChangedEvent {who} GuildVaultView{{Result=", ";", _ => expected = _world.Id("wood_sword"));
     }
 
     private sealed record Request(

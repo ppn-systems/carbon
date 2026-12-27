@@ -18,7 +18,7 @@ namespace Carbon.Handlers.Smelting;
 /// <summary>Furnace smelting (ADR-053).</summary>
 /// <remarks>
 /// Requests are queued on the world tick (ADR-017); the furnace state itself is pushed with
-/// FurnaceStatus to every player watching it, so these handlers reply only on failure.
+/// FurnaceChangedEvent to every player watching it, so these handlers reply only on failure.
 /// </remarks>
 [PacketHandler("Carbon.Smelting")]
 public sealed class FurnaceHandlers
@@ -33,11 +33,11 @@ public sealed class FurnaceHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x5060</c>. Opens or closes a furnace window; replies with <c>MutationResult</c> only on failure.</summary>
-    [PacketOpcode(ItemOpCode.FurnaceOpen)]
+    /// <summary>Opcode <c>0x5060</c>. Opens or closes a furnace window; replies with <c>MutationResultEvent</c> only on failure.</summary>
+    [PacketOpcode(ItemOpCode.OpenFurnace)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
-    public async ValueTask HandleFurnaceOpenAsync(IPacketContext<FurnaceOpenRequest> context)
+    public async ValueTask HandleFurnaceOpenAsync(IPacketContext<OpenFurnace> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -45,26 +45,26 @@ public sealed class FurnaceHandlers
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        FurnaceOpenRequest p = context.Packet;
+        OpenFurnace p = context.Packet;
         WorldMutationOutcome outcome = await _furnaces.Resolve(connectionId).SubmitFurnaceOpenAsync(connectionId, p.TileX, p.TileY, p.Open).ConfigureAwait(false);
         if (outcome.Status != OpStatus.Ok)
         {
-            await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.FurnaceOpen, ct).ConfigureAwait(false);
+            await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.OpenFurnace, ct).ConfigureAwait(false);
         }
     }
 
-    /// <summary>Opcode <c>0x5062</c>. Moves items between the bag and a furnace slot; replies with <c>MutationResult</c> only on failure.</summary>
-    [PacketOpcode(ItemOpCode.FurnaceTransfer)]
+    /// <summary>Opcode <c>0x5062</c>. Moves items between the bag and a furnace slot; replies with <c>MutationResultEvent</c> only on failure.</summary>
+    [PacketOpcode(ItemOpCode.TransferFurnaceItem)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(30, 5)]
-    public async ValueTask HandleFurnaceTransferAsync(IPacketContext<FurnaceTransferRequest> context)
+    public async ValueTask HandleFurnaceTransferAsync(IPacketContext<TransferFurnaceItem> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        FurnaceTransferRequest p = context.Packet;
+        TransferFurnaceItem p = context.Packet;
         WorldMutationOutcome outcome = await _furnaces.Resolve(connectionId).SubmitFurnaceTransferAsync(
             connectionId,
             p.TileX,
@@ -76,7 +76,7 @@ public sealed class FurnaceHandlers
             p.ExpectedItemId).ConfigureAwait(false);
         if (outcome.Status != OpStatus.Ok)
         {
-            await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.FurnaceTransfer, ct).ConfigureAwait(false);
+            await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.TransferFurnaceItem, ct).ConfigureAwait(false);
         }
     }
 }

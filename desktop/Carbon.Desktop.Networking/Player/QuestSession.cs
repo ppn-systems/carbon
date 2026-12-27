@@ -116,7 +116,7 @@ internal sealed class QuestSession(
     }
 
     /// <summary>Follows the server's status.</summary>
-    public void OnStatus(QuestStatus pkt) =>
+    public void OnStatus(QuestChangedEvent pkt) =>
         Volatile.Write(ref _quest, new Snapshot(new QuestView(true, pkt.Completed, pkt.Accepted, pkt.Progress, pkt.Tracked)));
 
     /// <summary>Forgets the status: the character is gone.</summary>
@@ -145,7 +145,7 @@ internal sealed class QuestSession(
             lease.Value.NpcNetworkId = npcNetworkId;
             lease.Value.Tracked = tracked;
             RequestOptions options = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
-            using MutationResult answer = await tcp.RequestAsync<MutationResult>(lease.Value, options, MutationReplies.QuestCommand, CancellationToken.None).ConfigureAwait(false);
+            using MutationResultEvent answer = await tcp.RequestAsync<MutationResultEvent>(lease.Value, options, MutationReplies.QuestCommand, CancellationToken.None).ConfigureAwait(false);
             string? key = answer.Status switch
             {
                 OpStatus.InventoryFull => "quest.error_full",
@@ -168,5 +168,5 @@ internal sealed class QuestSession(
     private sealed record Snapshot(QuestView View);
 
     /// <inheritdoc/>
-    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<QuestStatus>(this.OnStatus));
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<QuestChangedEvent>(this.OnStatus));
 }

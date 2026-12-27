@@ -36,18 +36,18 @@ public sealed class ChunkHandlers
     }
 
     /// <summary>Opcode <c>0x3000</c>. Streams chunk delta state when newer than the client's cached revision.</summary>
-    [PacketOpcode(MapOpCode.ChunkRequest)]
+    [PacketOpcode(MapOpCode.FetchMapChunk)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(120, 120)]
     [PacketTimeout(5_000)]
-    public async ValueTask HandleChunkRequestAsync(IPacketContext<MapChunkRequest> context)
+    public async ValueTask HandleChunkRequestAsync(IPacketContext<FetchMapChunk> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         // Captured before the first await: the pooled context may be recycled while it is suspended (audit TS-4).
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
-        MapChunkRequest req = context.Packet;
+        FetchMapChunk req = context.Packet;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         int chunkX = req.ChunkX;
         int chunkY = req.ChunkY;
@@ -56,7 +56,7 @@ public sealed class ChunkHandlers
         ChunkDeltaColumns columns = _columns.Get();
         try
         {
-            using PacketScope<MapChunkDelta> lease = PacketFactory<MapChunkDelta>.Acquire();
+            using PacketScope<FetchMapChunkReply> lease = PacketFactory<FetchMapChunkReply>.Acquire();
             if (_chunks.Resolve(connectionId).TryPopulateChunkDeltaPacket(connectionId, chunkX, chunkY, knownRevision, lease.Value, isEndOfStream: false, columns))
             {
                 try
@@ -75,9 +75,9 @@ public sealed class ChunkHandlers
         }
 
         // ADR-103: the plots of the chunk follow its delta, so a player who arrives later sees the crops.
-        for (int start = 0; ; start += FarmPlotSync.MaxPlots)
+        for (int start = 0; ; start += FarmPlotsChangedEvent.MaxPlots)
         {
-            using PacketScope<FarmPlotSync> plots = PacketFactory<FarmPlotSync>.Acquire();
+            using PacketScope<FarmPlotsChangedEvent> plots = PacketFactory<FarmPlotsChangedEvent>.Acquire();
             if (!_farming.Resolve(connectionId).TryPopulateFarmPlotSync(connectionId, chunkX, chunkY, start, plots.Value))
             {
                 break;
@@ -86,8 +86,8 @@ public sealed class ChunkHandlers
             await sender.SendAsync(plots.Value, ct).ConfigureAwait(false);
         }
 
-        using PacketScope<MapChunkDelta> termLease = PacketFactory<MapChunkDelta>.Acquire();
-        MapChunkDelta terminator = termLease.Value;
+        using PacketScope<FetchMapChunkReply> termLease = PacketFactory<FetchMapChunkReply>.Acquire();
+        FetchMapChunkReply terminator = termLease.Value;
         terminator.IsEndOfStream = true;
         terminator.IsTerminator = true;
         terminator.ChunkX = chunkX;

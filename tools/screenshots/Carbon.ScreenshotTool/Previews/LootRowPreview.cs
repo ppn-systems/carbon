@@ -43,7 +43,7 @@ internal sealed class LootRowPreview(PreviewSeed seed) : SamplePreview(seed, sho
         {
             (ushort itemId, byte upgrade, LootCurrency currency, int count, bool locked) = s_loot[i];
             (float sin, float cos) = MathF.SinCos((-MathF.PI * 7f / 8f) + (i * MathF.Tau / s_loot.Length));
-            using EntitySpawn spawn = new()
+            using EntityEnteredViewEvent spawn = new()
             {
                 NetworkId = LootNetworkIdBase + (ulong)i,
                 Kind = EntityKind.LootDrop,
@@ -59,7 +59,7 @@ internal sealed class LootRowPreview(PreviewSeed seed) : SamplePreview(seed, sho
                 LootOwnerNetworkId = locked ? LootNetworkIdBase : 0UL,
                 LootProtectionMs = locked ? 600_000U : 0U,
             };
-            client.Feature<RemoteEntitySession>().OnEntitySpawn(spawn);
+            client.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(spawn);
         }
 
         this.Pushed = true;

@@ -15,13 +15,13 @@ namespace Carbon.Desktop.Networking.Mail;
 
 /// <summary>
 /// Mail (ADR-110): sends the three mail requests, keeps the unread count and, while the player wants the window, the
-/// latest <see cref="MailPage"/> (network thread).
+/// latest <see cref="ListMailReply"/> (network thread).
 /// </summary>
 /// <param name="outbox">Where it sends from.</param>
 internal sealed class MailSession(PacketOutbox outbox) : SessionFeature, IMailSession
 {
     // The poll asks the same every minute, so what writes it is built once and a frame pays nothing for the clock.
-    private static readonly Action<MailQuery> s_poll = static p =>
+    private static readonly Action<ListMail> s_poll = static p =>
     {
         p.Open = false;
         p.Page = 0;
@@ -87,7 +87,7 @@ internal sealed class MailSession(PacketOutbox outbox) : SessionFeature, IMailSe
             return false;
         }
 
-        _ = PacketOutbox.SendAsync<MailSend>(session, p =>
+        _ = PacketOutbox.SendAsync<SendMail>(session, p =>
         {
             p.Recipient = draft.Recipient;
             p.Text = draft.Text;
@@ -119,7 +119,7 @@ internal sealed class MailSession(PacketOutbox outbox) : SessionFeature, IMailSe
 
     /// <summary>Takes a page of the inbox (network thread).</summary>
     /// <param name="pkt">The packet.</param>
-    public void OnPage(MailPage pkt)
+    public void OnPage(ListMailReply pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         lock (_gate)
@@ -139,7 +139,7 @@ internal sealed class MailSession(PacketOutbox outbox) : SessionFeature, IMailSe
 
     /// <summary>Takes an answer or an arrival (network thread).</summary>
     /// <param name="pkt">The packet.</param>
-    public void OnNotice(MailNotice pkt)
+    public void OnNotice(MailNoticeEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         bool again;
@@ -183,7 +183,7 @@ internal sealed class MailSession(PacketOutbox outbox) : SessionFeature, IMailSe
         }
     }
 
-    private static MailEntry[] Letters(MailPage pkt)
+    private static MailEntry[] Letters(ListMailReply pkt)
     {
         ulong[] ids = pkt.Ids ?? [];
         byte[] flags = pkt.LetterFlags ?? [];
@@ -227,14 +227,14 @@ internal sealed class MailSession(PacketOutbox outbox) : SessionFeature, IMailSe
         p.Page = (ushort)page;
     });
 
-    private bool SendQuery(Action<MailQuery> populate)
+    private bool SendQuery(Action<ListMail> populate)
     {
         if (_outbox.Ready is not { IsConnected: true } session)
         {
             return false;
         }
 
-        _ = PacketOutbox.SendAsync<MailQuery>(session, populate);
+        _ = PacketOutbox.SendAsync<ListMail>(session, populate);
         return true;
     }
 
@@ -256,7 +256,7 @@ internal sealed class MailSession(PacketOutbox outbox) : SessionFeature, IMailSe
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
     {
-        subscriptions.Add(tcp.On<MailPage>(this.OnPage));
-        subscriptions.Add(tcp.On<MailNotice>(this.OnNotice));
+        subscriptions.Add(tcp.On<ListMailReply>(this.OnPage));
+        subscriptions.Add(tcp.On<MailNoticeEvent>(this.OnNotice));
     }
 }

@@ -22,26 +22,26 @@ internal sealed class SocialOutboundSink : ISocialOutboundSink
     public SocialOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
 
     /// <inheritdoc/>
-    public void SendGuildVaultStatus(ulong connectionId, GuildVaultView view)
+    public void SendGuildVaultChangedEvent(ulong connectionId, GuildVaultView view)
     {
         ArgumentNullException.ThrowIfNull(view);
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchGuildVaultStatusAsync(conn, view, _sender);
+            _ = DispatchGuildVaultChangedEventAsync(conn, view, _sender);
         }
     }
 
     /// <inheritdoc/>
-    public void SendGuildVaultLog(ulong connectionId, IReadOnlyList<GuildVaultLogEntry> lines)
+    public void SendGuildVaultLogChangedEvent(ulong connectionId, IReadOnlyList<GuildVaultLogEntry> lines)
     {
         ArgumentNullException.ThrowIfNull(lines);
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchGuildVaultLogAsync(conn, lines, _sender);
+            _ = DispatchGuildVaultLogChangedEventAsync(conn, lines, _sender);
         }
     }
 
-    internal static void PopulateGuildVaultStatus(GuildVaultStatus pkt, GuildVaultView view)
+    internal static void PopulateGuildVaultChangedEvent(GuildVaultChangedEvent pkt, GuildVaultView view)
     {
         pkt.Result = view.Result;
         pkt.Action = view.Action;
@@ -68,7 +68,7 @@ internal sealed class SocialOutboundSink : ISocialOutboundSink
         (pkt.EnchantLines, pkt.EnchantCounts, pkt.Sockets) = (columns.EnchantLines, columns.EnchantCounts, columns.Sockets);
     }
 
-    internal static void PopulateGuildVaultLog(GuildVaultLog pkt, IReadOnlyList<GuildVaultLogEntry> lines)
+    internal static void PopulateGuildVaultLogChangedEvent(GuildVaultLogChangedEvent pkt, IReadOnlyList<GuildVaultLogEntry> lines)
     {
         int count = lines.Count;
         string[] names = new string[count];
@@ -93,46 +93,46 @@ internal sealed class SocialOutboundSink : ISocialOutboundSink
         pkt.UnixSeconds = times;
     }
 
-    private static async Task DispatchGuildVaultStatusAsync(IConnection connection, GuildVaultView view, StreamSender sender)
+    private static async Task DispatchGuildVaultChangedEventAsync(IConnection connection, GuildVaultView view, StreamSender sender)
     {
         try
         {
-            using PacketScope<GuildVaultStatus> lease = PacketFactory<GuildVaultStatus>.Acquire();
-            PopulateGuildVaultStatus(lease.Value, view);
+            using PacketScope<GuildVaultChangedEvent> lease = PacketFactory<GuildVaultChangedEvent>.Acquire();
+            PopulateGuildVaultChangedEvent(lease.Value, view);
             await StreamSender.WriteAsync(connection, lease.Value).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(GuildVaultStatus), ex);
+            sender.Report(nameof(GuildVaultChangedEvent), ex);
         }
     }
 
-    private static async Task DispatchGuildVaultLogAsync(IConnection connection, IReadOnlyList<GuildVaultLogEntry> lines, StreamSender sender)
+    private static async Task DispatchGuildVaultLogChangedEventAsync(IConnection connection, IReadOnlyList<GuildVaultLogEntry> lines, StreamSender sender)
     {
         try
         {
-            using PacketScope<GuildVaultLog> lease = PacketFactory<GuildVaultLog>.Acquire();
-            PopulateGuildVaultLog(lease.Value, lines);
+            using PacketScope<GuildVaultLogChangedEvent> lease = PacketFactory<GuildVaultLogChangedEvent>.Acquire();
+            PopulateGuildVaultLogChangedEvent(lease.Value, lines);
             await StreamSender.WriteAsync(connection, lease.Value).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(GuildVaultLog), ex);
+            sender.Report(nameof(GuildVaultLogChangedEvent), ex);
         }
     }
 
     /// <inheritdoc/>
-    public void SendFriendList(ulong connectionId, FriendListView view)
+    public void SendFriendListChangedEvent(ulong connectionId, FriendListView view)
     {
         ArgumentNullException.ThrowIfNull(view);
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchFriendListAsync(conn, view, _sender);
+            _ = DispatchFriendListChangedEventAsync(conn, view, _sender);
         }
     }
 
     /// <inheritdoc/>
-    public void SendFriendPresence(
+    public void SendFriendPresenceChangedEvent(
         ReadOnlySpan<ulong> recipientConnectionIds,
         string name,
         bool online,
@@ -142,17 +142,17 @@ internal sealed class SocialOutboundSink : ISocialOutboundSink
     {
         if (_sender.TryCollectTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            _ = DispatchFriendPresenceAsync(targets!, name, online, power, classId, lastOnlineUnixSeconds, _sender);
+            _ = DispatchFriendPresenceChangedEventAsync(targets!, name, online, power, classId, lastOnlineUnixSeconds, _sender);
         }
     }
 
     /// <inheritdoc/>
-    public void SendGuildInfo(ulong connectionId, GuildInfoView info)
+    public void SendGuildChangedEvent(ulong connectionId, GuildInfoView info)
     {
         ArgumentNullException.ThrowIfNull(info);
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchGuildInfoAsync(conn, info, _sender);
+            _ = DispatchGuildChangedEventAsync(conn, info, _sender);
         }
     }
 
@@ -185,12 +185,12 @@ internal sealed class SocialOutboundSink : ISocialOutboundSink
         }
     }
 
-    private static async Task DispatchFriendListAsync(IConnection connection, FriendListView view, StreamSender sender)
+    private static async Task DispatchFriendListChangedEventAsync(IConnection connection, FriendListView view, StreamSender sender)
     {
         try
         {
-            using PacketScope<FriendList> lease = PacketFactory<FriendList>.Acquire();
-            FriendList pkt = lease.Value;
+            using PacketScope<FriendListChangedEvent> lease = PacketFactory<FriendListChangedEvent>.Acquire();
+            FriendListChangedEvent pkt = lease.Value;
             pkt.Names = view.Names ?? [];
             pkt.Online = view.Online ?? [];
             pkt.Powers = view.Powers ?? [];
@@ -200,11 +200,11 @@ internal sealed class SocialOutboundSink : ISocialOutboundSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(FriendList), ex);
+            sender.Report(nameof(FriendListChangedEvent), ex);
         }
     }
 
-    private static async Task DispatchFriendPresenceAsync(
+    private static async Task DispatchFriendPresenceChangedEventAsync(
         List<IConnection> targets,
         string name,
         bool online,
@@ -215,18 +215,18 @@ internal sealed class SocialOutboundSink : ISocialOutboundSink
     {
         try
         {
-            using PacketScope<FriendPresence> lease = PacketFactory<FriendPresence>.Acquire();
-            FriendPresence pkt = lease.Value;
+            using PacketScope<FriendPresenceChangedEvent> lease = PacketFactory<FriendPresenceChangedEvent>.Acquire();
+            FriendPresenceChangedEvent pkt = lease.Value;
             pkt.Name = name ?? string.Empty;
             pkt.Online = online;
             pkt.Power = power;
             pkt.ClassId = classId;
             pkt.LastOnlineUnixSeconds = lastOnlineUnixSeconds;
-            await sender.BroadcastAsync(targets, pkt, nameof(FriendPresence)).ConfigureAwait(false);
+            await sender.BroadcastAsync(targets, pkt, nameof(FriendPresenceChangedEvent)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(FriendPresence), ex);
+            sender.Report(nameof(FriendPresenceChangedEvent), ex);
         }
         finally
         {
@@ -234,12 +234,12 @@ internal sealed class SocialOutboundSink : ISocialOutboundSink
         }
     }
 
-    private static async Task DispatchGuildInfoAsync(IConnection connection, GuildInfoView info, StreamSender sender)
+    private static async Task DispatchGuildChangedEventAsync(IConnection connection, GuildInfoView info, StreamSender sender)
     {
         try
         {
-            using PacketScope<GuildInfo> lease = PacketFactory<GuildInfo>.Acquire();
-            GuildInfo pkt = lease.Value;
+            using PacketScope<GuildChangedEvent> lease = PacketFactory<GuildChangedEvent>.Acquire();
+            GuildChangedEvent pkt = lease.Value;
             pkt.Name = info.Name;
             pkt.Tag = info.Tag;
             pkt.MyRank = info.MyRank;
@@ -258,7 +258,7 @@ internal sealed class SocialOutboundSink : ISocialOutboundSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(GuildInfo), ex);
+            sender.Report(nameof(GuildChangedEvent), ex);
         }
     }
 
@@ -266,8 +266,8 @@ internal sealed class SocialOutboundSink : ISocialOutboundSink
     {
         try
         {
-            using PacketScope<GuildDirectorySync> lease = PacketFactory<GuildDirectorySync>.Acquire();
-            GuildDirectorySync pkt = lease.Value;
+            using PacketScope<GuildDirectoryChangedEvent> lease = PacketFactory<GuildDirectoryChangedEvent>.Acquire();
+            GuildDirectoryChangedEvent pkt = lease.Value;
             pkt.Page = view.Page;
             pkt.TotalGuilds = view.TotalGuilds;
             pkt.TotalAllGuilds = view.TotalAllGuilds;
@@ -289,7 +289,7 @@ internal sealed class SocialOutboundSink : ISocialOutboundSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(GuildDirectorySync), ex);
+            sender.Report(nameof(GuildDirectoryChangedEvent), ex);
         }
     }
 
@@ -297,18 +297,18 @@ internal sealed class SocialOutboundSink : ISocialOutboundSink
     {
         try
         {
-            using PacketScope<GuildApplicationsSync> lease = PacketFactory<GuildApplicationsSync>.Acquire();
-            GuildApplicationsSync pkt = lease.Value;
+            using PacketScope<GuildApplicationsChangedEvent> lease = PacketFactory<GuildApplicationsChangedEvent>.Acquire();
+            GuildApplicationsChangedEvent pkt = lease.Value;
             pkt.ApplicantNames = view.ApplicantNames;
             pkt.ApplicantPowers = view.ApplicantPowers;
             pkt.ApplicantClassIds = view.ApplicantClassIds;
             pkt.ApplicantOnline = view.ApplicantOnline;
             pkt.AppliedUnixSeconds = view.AppliedUnixSeconds;
-            await sender.BroadcastAsync(targets, pkt, nameof(GuildApplicationsSync)).ConfigureAwait(false);
+            await sender.BroadcastAsync(targets, pkt, nameof(GuildApplicationsChangedEvent)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(GuildApplicationsSync), ex);
+            sender.Report(nameof(GuildApplicationsChangedEvent), ex);
         }
         finally
         {
@@ -320,15 +320,15 @@ internal sealed class SocialOutboundSink : ISocialOutboundSink
     {
         try
         {
-            using PacketScope<GuildTagSync> lease = PacketFactory<GuildTagSync>.Acquire();
+            using PacketScope<GuildTagsChangedEvent> lease = PacketFactory<GuildTagsChangedEvent>.Acquire();
             lease.Value.Replace = replace;
             lease.Value.Names = names ?? [];
             lease.Value.Tags = tags ?? [];
-            await sender.BroadcastAsync(targets, lease.Value, nameof(GuildTagSync)).ConfigureAwait(false);
+            await sender.BroadcastAsync(targets, lease.Value, nameof(GuildTagsChangedEvent)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(GuildTagSync), ex);
+            sender.Report(nameof(GuildTagsChangedEvent), ex);
         }
         finally
         {

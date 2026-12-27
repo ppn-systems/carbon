@@ -104,12 +104,12 @@ public sealed class JoinRecordedRunTests : IAsyncDisposable
         _state.Fill();
         _state.Write(_text, step + ": filled");
         Task<(bool Succeeded, string Message)> entering = _session.EnterWorldAsync(characterId);
-        CharacterSelect select = await _server.ExpectAsync<CharacterSelect>().ConfigureAwait(true);
+        SelectCharacter select = await _server.ExpectAsync<SelectCharacter>().ConfigureAwait(true);
         _state.Write(_text, $"{step}: asked, look {select.HasLook}");
         JoinRunPushes.Before(_features);
         _state.Write(_text, step + ": told before the answer");
-        await _server.AnswerAsync<CharacterEnterWorld>(select, static enter => World(enter, "skyhaven", "skyhaven")).ConfigureAwait(true);
-        InventoryRequest bag = await _server.ExpectAsync<InventoryRequest>().ConfigureAwait(true);
+        await _server.AnswerAsync<SelectCharacterReply>(select, static enter => World(enter, "skyhaven", "skyhaven")).ConfigureAwait(true);
+        ListInventory bag = await _server.ExpectAsync<ListInventory>().ConfigureAwait(true);
         _state.Write(_text, step + ": answered");
         JoinRunPushes.After(_features);
         _state.Write(_text, step + ": told after the answer");
@@ -128,7 +128,7 @@ public sealed class JoinRecordedRunTests : IAsyncDisposable
 
         _state.Fill();
         Task<(bool Succeeded, string Message)> entering = _session.EnterWorldAsync(s_second);
-        _ = await _server.ExpectAsync<CharacterSelect>().ConfigureAwait(true);
+        _ = await _server.ExpectAsync<SelectCharacter>().ConfigureAwait(true);
         (bool succeeded, string message) = await Eventually.CompletesAsync(entering, "the world entry ends").ConfigureAwait(true);
         _state.Write(_text, $"never answered: {succeeded} \"{message}\"");
         await this.SentAsync().ConfigureAwait(true);
@@ -138,9 +138,9 @@ public sealed class JoinRecordedRunTests : IAsyncDisposable
     {
         _state.Fill();
         Task<(bool Succeeded, string Message)> entering = _session.EnterWorldAsync(s_second, new Contracts.Identity.Characters.CharacterLook(1, 0, [0, 0, 0, 0]));
-        CharacterSelect select = await _server.ExpectAsync<CharacterSelect>().ConfigureAwait(true);
+        SelectCharacter select = await _server.ExpectAsync<SelectCharacter>().ConfigureAwait(true);
         _state.Write(_text, $"{step}: asked, look {select.HasLook}");
-        await _server.AnswerAsync<CharacterEnterWorld>(select, enter => enter.Status = status).ConfigureAwait(true);
+        await _server.AnswerAsync<SelectCharacterReply>(select, enter => enter.Status = status).ConfigureAwait(true);
         (bool succeeded, string message) = await Eventually.CompletesAsync(entering, "the world entry ends").ConfigureAwait(true);
         _state.Write(_text, $"{step}: {succeeded} \"{message}\"");
         await this.SentAsync().ConfigureAwait(true);
@@ -157,7 +157,7 @@ public sealed class JoinRecordedRunTests : IAsyncDisposable
     private async Task JourneyAsync(string step, string world, WorldKind kind, string generator)
     {
         _state.Fill();
-        using (WorldZoneTransfer transfer = new()
+        using (WorldZoneTransferredEvent transfer = new()
         {
             PlayerNetworkId = 10UL,
             WorldId = world,
@@ -192,12 +192,12 @@ public sealed class JoinRecordedRunTests : IAsyncDisposable
         _state.Write(_text, step + ": the link is lost");
         _state.Fill();
         Task<bool> returning = _features.RejoinAsync(_server.Client);
-        CharacterSelect select = await _server.ExpectAsync<CharacterSelect>().ConfigureAwait(true);
+        SelectCharacter select = await _server.ExpectAsync<SelectCharacter>().ConfigureAwait(true);
         _state.Write(_text, $"{step}: asked, look {select.HasLook}");
         JoinRunPushes.Before(_features);
         _state.Write(_text, step + ": told before the answer");
-        await _server.AnswerAsync<CharacterEnterWorld>(select, enter => World(enter, world, generator)).ConfigureAwait(true);
-        InventoryRequest bag = await _server.ExpectAsync<InventoryRequest>().ConfigureAwait(true);
+        await _server.AnswerAsync<SelectCharacterReply>(select, enter => World(enter, world, generator)).ConfigureAwait(true);
+        ListInventory bag = await _server.ExpectAsync<ListInventory>().ConfigureAwait(true);
         bool returned = await Eventually.CompletesAsync(returning, "the return to the title ends").ConfigureAwait(true);
         _state.Write(_text, $"{step}: answered {returned}");
         JoinRunPushes.After(_features);
@@ -221,15 +221,15 @@ public sealed class JoinRecordedRunTests : IAsyncDisposable
 
     private void Frame() => _session.Update(1.0 / 30.0, Vector2.Zero, sprint: false);
 
-    private async Task SendBagAsync(InventoryRequest request, int count)
+    private async Task SendBagAsync(ListInventory request, int count)
     {
-        await _server.AnswerAsync<InventorySlotItem>(request, line =>
+        await _server.AnswerAsync<ListInventoryReply>(request, line =>
         {
             line.SlotIndex = 0;
             line.ItemId = 1;
             line.Count = count;
         }).ConfigureAwait(true);
-        await _server.AnswerAsync<InventorySlotItem>(request, static line =>
+        await _server.AnswerAsync<ListInventoryReply>(request, static line =>
         {
             line.IsEndOfStream = true;
             line.IsTerminator = true;
@@ -254,7 +254,7 @@ public sealed class JoinRecordedRunTests : IAsyncDisposable
         _ = _text.Append("sent ").Append(sent).Append('\n');
     }
 
-    private static void World(CharacterEnterWorld enter, string world, string generator)
+    private static void World(SelectCharacterReply enter, string world, string generator)
     {
         enter.Status = OpStatus.Ok;
         enter.PlayerNetworkId = JoinRunPushes.Own;

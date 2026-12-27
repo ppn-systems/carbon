@@ -207,9 +207,9 @@ public sealed class WindowAllocationTests : IDisposable
         using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
             Substitute.For<IVectorArtLibrary>(), state);
         hud.WaystoneWindow.Show("overworld", 12, 12);
-        using (WaystoneList list = WaystoneSample.List(WaystoneWindowLayout.Rows + 1))
+        using (ListWaystonesReply list = WaystoneSample.List(WaystoneWindowLayout.Rows + 1))
         {
-            _world.Feature<TravelSession>().OnWaystoneList(list);
+            _world.Feature<TravelSession>().OnListWaystonesReply(list);
         }
 
         WaystoneModalWidget widget = new();
@@ -285,7 +285,7 @@ public sealed class WindowAllocationTests : IDisposable
     {
         ItemEnchantments none = default;
         none.TryAppend(new EnchantLine(_world.Items.Rules.Enchantments.All[0].Id, 1), out ItemEnchantments enchanted).Should().BeTrue();
-        using InventorySlotChanged sword = new()
+        using InventorySlotChangedEvent sword = new()
         {
             SlotIndex = 0,
             ItemId = (ushort)StarterGameCatalog.IronSword,
@@ -329,7 +329,7 @@ public sealed class WindowAllocationTests : IDisposable
     [Fact]
     public void Repair_WithAHoveredRow_AllocatesNothing()
     {
-        using InventorySlotChanged change = new() { SlotIndex = 0, ItemId = (ushort)StarterGameCatalog.IronSword, Count = 1, Durability = 10f };
+        using InventorySlotChangedEvent change = new() { SlotIndex = 0, ItemId = (ushort)StarterGameCatalog.IronSword, Count = 1, Durability = 10f };
         this._world.Parts.Carried.Inventory.OnSlotChanged(change);
         RepairModalWidget repair = new();
         RepairWindowState state = new();
@@ -403,7 +403,7 @@ public sealed class WindowAllocationTests : IDisposable
         ItemSlot[] bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
         _world.Items.Rules.Items.TryGet(worn, out ItemArchetype? piece).Should().BeTrue();
         int slot = PlayerInventoryLayout.GetQuickEquipSlotIndex(bag, piece!.EquipSlot);
-        using InventorySlotChanged change = new() { SlotIndex = (ushort)slot, ItemId = worn, Count = 1, Durability = piece.MaxDurability };
+        using InventorySlotChangedEvent change = new() { SlotIndex = (ushort)slot, ItemId = worn, Count = 1, Durability = piece.MaxDurability };
         this._world.Parts.Carried.Inventory.OnSlotChanged(change);
         this.DrawCodex(state);
 
@@ -648,7 +648,7 @@ public sealed class WindowAllocationTests : IDisposable
     [Fact]
     public void FestivalShop_AllocatesNothing_WithAPointerOnGoods()
     {
-        using SeasonStatus christmas = new() { Season = SeasonKind.Christmas };
+        using SeasonChangedEvent christmas = new() { Season = SeasonKind.Christmas };
         SeasonSession season = _world.Parts.Services.Season;
         season.OnStatus(christmas);
         FestivalShopWidget widget = new();
@@ -874,7 +874,7 @@ public sealed class WindowAllocationTests : IDisposable
 
     private void PutInBag(int slot, uint itemId, byte upgradeLevel = 0)
     {
-        using InventorySlotChanged change = new() { SlotIndex = (ushort)slot, ItemId = (ushort)itemId, Count = 1, Durability = 10f, UpgradeLevel = upgradeLevel };
+        using InventorySlotChangedEvent change = new() { SlotIndex = (ushort)slot, ItemId = (ushort)itemId, Count = 1, Durability = 10f, UpgradeLevel = upgradeLevel };
         this._world.Parts.Carried.Inventory.OnSlotChanged(change);
     }
 
@@ -883,11 +883,11 @@ public sealed class WindowAllocationTests : IDisposable
     {
         SocialSession social = this._world.Parts.Services.Social;
         long then = DateTimeOffset.UtcNow.AddDays(-3).ToUnixTimeSeconds();
-        using FriendList friends = new() { Names = ["Lan", "Minh"], Online = [1, 0], Powers = [14_000UL, 900UL], ClassIds = [1, 255], LastOnlineUnixSeconds = [0L, then] };
-        social.OnFriendList(friends);
-        using BlockedList blocked = new() { Names = ["Zara", "Adam"] };
-        social.OnBlockedList(blocked);
-        using GuildDirectorySync directory = new()
+        using FriendListChangedEvent friends = new() { Names = ["Lan", "Minh"], Online = [1, 0], Powers = [14_000UL, 900UL], ClassIds = [1, 255], LastOnlineUnixSeconds = [0L, then] };
+        social.OnFriendListChangedEvent(friends);
+        using BlockedListChangedEvent blocked = new() { Names = ["Zara", "Adam"] };
+        social.OnBlockedListChangedEvent(blocked);
+        using GuildDirectoryChangedEvent directory = new()
         {
             TotalGuilds = 2,
             TotalAllGuilds = 2,
@@ -904,13 +904,13 @@ public sealed class WindowAllocationTests : IDisposable
             Notices = ["Welcome", string.Empty],
             AppliedGuildTags = ["HE"],
         };
-        social.OnGuildDirectorySync(directory);
+        social.OnGuildDirectoryChangedEvent(directory);
         if (!inGuild)
         {
             return;
         }
 
-        using GuildInfo info = new()
+        using GuildChangedEvent info = new()
         {
             Name = "Knights",
             Tag = "KN",
@@ -926,8 +926,8 @@ public sealed class WindowAllocationTests : IDisposable
             LeaderboardRank = 3,
             TotalPower = 20_700UL,
         };
-        social.OnGuildInfo(info);
-        using GuildApplicationsSync applications = new()
+        social.OnGuildChangedEvent(info);
+        using GuildApplicationsChangedEvent applications = new()
         {
             ApplicantNames = ["Dax"],
             ApplicantPowers = [22_000UL],
@@ -935,7 +935,7 @@ public sealed class WindowAllocationTests : IDisposable
             ApplicantOnline = [1],
             AppliedUnixSeconds = [then],
         };
-        social.OnGuildApplicationsSync(applications);
+        social.OnGuildApplicationsChangedEvent(applications);
     }
 
     private (ushort Looked, ushort Worn) TwoPiecesForOneSlot()
@@ -967,7 +967,7 @@ public sealed class WindowAllocationTests : IDisposable
 
     private void Put(int slot, uint itemId, int count)
     {
-        using InventorySlotChanged change = new() { SlotIndex = (ushort)slot, ItemId = (ushort)itemId, Count = count };
+        using InventorySlotChangedEvent change = new() { SlotIndex = (ushort)slot, ItemId = (ushort)itemId, Count = count };
         this._world.Parts.Carried.Inventory.OnSlotChanged(change);
     }
 
@@ -1039,7 +1039,7 @@ public sealed class WindowAllocationTests : IDisposable
             items[i] = (ushort)catalog[i].Id;
         }
 
-        using CodexStatusSync status = new() { MonsterArchetypeIds = species, MonsterKillCounts = kills, DiscoveredItemIds = items };
+        using CodexChangedEvent status = new() { MonsterArchetypeIds = species, MonsterKillCounts = kills, DiscoveredItemIds = items };
         codex.OnStatus(status);
     }
 

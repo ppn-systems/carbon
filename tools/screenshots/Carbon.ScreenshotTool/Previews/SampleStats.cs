@@ -28,7 +28,7 @@ internal static class SampleStats
             progression.SetEquippedSkill(i, slots[i]);
         }
 
-        using PlayerStatsSync stats = new()
+        using PlayerStatsChangedEvent stats = new()
         {
             Power = client.LocalPlayerPower,
             CurrentHealth = 100f,
@@ -48,7 +48,7 @@ internal static class SampleStats
             TrainingTargetRank = sample.TrainingRank,
             TrainingFinishUtcMs = sample.TrainingFinishUtcMs,
         };
-        client.Feature<LocalStatsSession>().OnPlayerStatsSync(stats);
+        client.Feature<LocalStatsSession>().OnPlayerStatsChangedEvent(stats);
     }
 
     public static void Push(MultiplayerSession client, float health, bool withSkills = false, bool cooling = false, ulong potential = 0UL)
@@ -72,7 +72,7 @@ internal static class SampleStats
             }
         }
 
-        using PlayerStatsSync stats = new()
+        using PlayerStatsChangedEvent stats = new()
         {
             Power = client.LocalPlayerPower, // unchanged: a new figure would announce a breakthrough
             CurrentHealth = health,
@@ -89,6 +89,6 @@ internal static class SampleStats
             CooldownSkillIds = cooling ? slots : ReadOnlyMemory<ushort>.Empty,
             CooldownRemainingSeconds = cooling ? s_cooldownSeconds : ReadOnlyMemory<float>.Empty,
         };
-        client.Feature<LocalStatsSession>().OnPlayerStatsSync(stats);
+        client.Feature<LocalStatsSession>().OnPlayerStatsChangedEvent(stats);
     }
 }

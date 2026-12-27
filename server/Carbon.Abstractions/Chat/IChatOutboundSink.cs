@@ -9,7 +9,7 @@ namespace Carbon.Abstractions.Chat;
 /// <summary>Sends chat lines and system notices (ADR-058), one pooled packet per send shared by its recipients.</summary>
 public interface IChatOutboundSink
 {
-    /// <summary>Sends a <c>ChatMessage</c>.</summary>
+    /// <summary>Sends a <c>ChatMessageEvent</c>.</summary>
     /// <param name="recipientConnectionIds">Recipients.</param>
     /// <param name="channel">Channel.</param>
     /// <param name="senderId">Sender entity network id.</param>
@@ -17,7 +17,7 @@ public interface IChatOutboundSink
     /// <param name="text">Cleaned line.</param>
     /// <param name="serverTick">World tick.</param>
     /// <param name="isOutgoing">Whether this is the sender's copy of a whisper.</param>
-    void SendChatMessage(
+    void SendChatMessageEvent(
         ReadOnlySpan<ulong> recipientConnectionIds,
         ChatChannel channel,
         ulong senderId,
@@ -32,15 +32,15 @@ public interface IChatOutboundSink
     /// <param name="args">Arguments of the localized text.</param>
     /// <param name="noticeId">Offer id, or 0.</param>
     /// <param name="serverTick">World tick.</param>
-    void SendSystemNotice(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick);
+    void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick);
 
-    /// <summary>Sends a <c>ChatSettings</c> (the World line's diamond fee) to a player entering the world.</summary>
+    /// <summary>Sends a <c>ChatSettingsChangedEvent</c> (the World line's diamond fee) to a player entering the world.</summary>
     /// <param name="connectionId">The player's connection.</param>
     /// <param name="worldFeeDiamonds">Diamonds per World line.</param>
-    void SendChatSettings(ulong connectionId, ushort worldFeeDiamonds);
+    void SendChatSettingsChangedEvent(ulong connectionId, ushort worldFeeDiamonds);
 
-    /// <summary>Sends the player's synced blocked-player list (<c>BlockedList</c>, ADR-066).</summary>
+    /// <summary>Sends the player's synced blocked-player list (<c>BlockedListChangedEvent</c>, ADR-066).</summary>
     /// <param name="connectionId">The player's connection.</param>
     /// <param name="names">Blocked character names.</param>
-    void SendBlockedList(ulong connectionId, string[] names);
+    void SendBlockedListChangedEvent(ulong connectionId, string[] names);
 }

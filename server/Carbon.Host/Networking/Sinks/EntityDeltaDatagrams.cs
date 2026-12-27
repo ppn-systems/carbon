@@ -24,8 +24,8 @@ internal static class EntityDeltaDatagrams
         DeltaColumns columns,
         IBufferPoolManager? bufferPool)
     {
-        using PacketScope<EntityDeltaBatch> lease = PacketFactory<EntityDeltaBatch>.Acquire();
-        EntityDeltaBatch pkt = lease.Value;
+        using PacketScope<EntityDeltaBatchEvent> lease = PacketFactory<EntityDeltaBatchEvent>.Acquire();
+        EntityDeltaBatchEvent pkt = lease.Value;
         EntityDeltaPacket.Populate(pkt, in head, columns);
         try
         {
@@ -53,7 +53,7 @@ internal static class EntityDeltaDatagrams
 
                     int written = pkt.Serialize(buffer.AsSpan(0, bufferLength));
                     ValueTask send = sender.SendAsync(
-                        transport, buffer.AsMemory(0, written), DeliveryMethod.UnreliableSequenced, channel: 1, nameof(EntityDeltaBatch));
+                        transport, buffer.AsMemory(0, written), DeliveryMethod.UnreliableSequenced, channel: 1, nameof(EntityDeltaBatchEvent));
                     if (!send.IsCompletedSuccessfully)
                     {
                         pending ??= ListPool<Task>.Instance.Rent(4);
@@ -78,7 +78,7 @@ internal static class EntityDeltaDatagrams
     }
 
     // Measured on the packet itself: every column adds a fixed number of bytes per row.
-    private static int RowsPerDatagram(EntityDeltaBatch pkt, DeltaColumns columns)
+    private static int RowsPerDatagram(EntityDeltaBatchEvent pkt, DeltaColumns columns)
     {
         EntityDeltaPacket.Slice(pkt, columns, 0, 1);
         int oneRow = pkt.Length;

@@ -6,7 +6,7 @@ using Carbon.Contracts.Entities.Attacks;
 namespace Carbon.Desktop.Abstractions.World.Combat;
 
 /// <summary>
-/// Render-side view of the server-authoritative attack phase most recently announced by <c>EntityAttackPhase</c>,
+/// Render-side view of the server-authoritative attack phase most recently announced by <c>EntityAttackPhaseEvent</c>,
 /// advanced locally between packets. Purely presentational: the client never resolves hits from it.
 /// </summary>
 /// <param name="AttackKind">Attack kind (<see cref="AttackKind"/>).</param>

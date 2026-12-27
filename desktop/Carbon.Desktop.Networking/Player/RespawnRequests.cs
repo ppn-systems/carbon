@@ -33,11 +33,11 @@ internal sealed class RespawnRequests(Func<TcpSession?> tcp, SessionFeedback fee
         }
 
         RequestOptions options = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
-        using PacketScope<RespawnRequest> lease = PacketFactory<RespawnRequest>.Acquire();
+        using PacketScope<RespawnCharacter> lease = PacketFactory<RespawnCharacter>.Acquire();
         lease.Value.Mode = mode;
         try
         {
-            using MutationResult reply = await tcp.RequestAsync<MutationResult>(lease.Value, options, MutationReplies.Respawn, CancellationToken.None).ConfigureAwait(false);
+            using MutationResultEvent reply = await tcp.RequestAsync<MutationResultEvent>(lease.Value, options, MutationReplies.RespawnCharacter, CancellationToken.None).ConfigureAwait(false);
             return reply.Status;
         }
         catch (RequestRejectedException ex)

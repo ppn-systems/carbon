@@ -197,7 +197,7 @@ public sealed class FireLightTests
         await using ConfiguredAsyncDisposable disposal = session.ConfigureAwait(true);
         session.ReplicatedWorld.Simulation = new WorldSimulation(tickRate: 30);
         session.ReplicatedWorld.ChunkWorld = Loaded();
-        using (EntitySpawn spawn = new()
+        using (EntityEnteredViewEvent spawn = new()
         {
             NetworkId = 700UL,
             Kind = EntityKind.Player,
@@ -210,7 +210,7 @@ public sealed class FireLightTests
             EquippedWeaponId = (ushort)HandTorch,
         })
         {
-            session.Feature<RemoteEntitySession>().OnEntitySpawn(spawn);
+            session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(spawn);
         }
 
         using GeometryCapture capture = new();

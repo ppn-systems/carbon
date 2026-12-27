@@ -40,7 +40,7 @@ internal sealed class WorldEnvironmentState
     /// <summary>Whether a blood moon is running now: one that is only warned of is not.</summary>
     public bool IsBloodMoon => this.ActiveNightEvent == NightEventKind.BloodMoon && this.NightEventPhase == NightEventPhase.Active;
 
-    public byte MoonPhaseOverride { get; private set; } = WorldEnvironmentSync.AutoMoonPhase;
+    public byte MoonPhaseOverride { get; private set; } = WorldEnvironmentChangedEvent.AutoMoonPhase;
 
     /// <summary>Computes normalized in-game hour <c>[0, 24)</c> matching client atmospheric lighting.</summary>
     public float ComputeTimeOfDayHours(ulong serverTick, ushort tickRate) =>
@@ -56,7 +56,7 @@ internal sealed class WorldEnvironmentState
 
     /// <summary>Resolves the active moon phase, honoring any admin override.</summary>
     public MoonPhase ResolveMoonPhase(ulong serverTick, ushort tickRate) =>
-        WorldEnvironmentSync.TryDecodeMoonPhaseOverride(this.MoonPhaseOverride, out MoonPhase manual)
+        WorldEnvironmentChangedEvent.TryDecodeMoonPhaseOverride(this.MoonPhaseOverride, out MoonPhase manual)
             ? manual
             : WorldProgression.ComputeMoonPhase(this.ComputeLunarDayIndex(serverTick, tickRate));
 
@@ -119,9 +119,9 @@ internal sealed class WorldEnvironmentState
         };
     }
 
-    /// <summary>Sets an encoded <see cref="MoonPhase"/> override byte (<c>1..8</c>), or <see cref="WorldEnvironmentSync.AutoMoonPhase"/> for automatic progression.</summary>
+    /// <summary>Sets an encoded <see cref="MoonPhase"/> override byte (<c>1..8</c>), or <see cref="WorldEnvironmentChangedEvent.AutoMoonPhase"/> for automatic progression.</summary>
     public void SetMoonPhaseOverride(byte phaseOrAuto) =>
-        this.MoonPhaseOverride = phaseOrAuto is >= 1 and <= 8 ? phaseOrAuto : WorldEnvironmentSync.AutoMoonPhase;
+        this.MoonPhaseOverride = phaseOrAuto is >= 1 and <= 8 ? phaseOrAuto : WorldEnvironmentChangedEvent.AutoMoonPhase;
 
     /// <summary>Manually activates or clears a nocturnal world event.</summary>
     public void SetNightEventManual(NightEventKind kind, ulong currentTick, ushort tickRate)

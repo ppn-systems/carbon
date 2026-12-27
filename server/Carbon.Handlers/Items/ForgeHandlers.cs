@@ -32,7 +32,7 @@ public sealed class ForgeHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x50A0</c>. Queues a forge enhancement attempt and answers with <see cref="EnhancementResult"/> (ADR-024).</summary>
+    /// <summary>Opcode <c>0x50A0</c>. Queues a forge enhancement attempt and answers with <see cref="UpgradeInventoryItemReply"/> (ADR-024).</summary>
     [PacketOpcode(ItemOpCode.UpgradeInventoryItem)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
@@ -53,8 +53,8 @@ public sealed class ForgeHandlers
         ForgeEnhancementReceipt receipt = outcome.Status == OpStatus.Ok
             ? ForgeEnhancementReceipt.Unpack(outcome.Revision)
             : default;
-        using PacketScope<EnhancementResult> lease = PacketFactory<EnhancementResult>.Acquire();
-        EnhancementResult reply = lease.Value;
+        using PacketScope<UpgradeInventoryItemReply> lease = PacketFactory<UpgradeInventoryItemReply>.Acquire();
+        UpgradeInventoryItemReply reply = lease.Value;
         reply.Status = outcome.Status;
         reply.ItemId = receipt.ItemId;
         reply.Outcome = receipt.Outcome;
@@ -63,19 +63,19 @@ public sealed class ForgeHandlers
         await sender.ReplyAsync(reply, ct).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x50A2</c>. Queues repairing one item for materials and answers with <see cref="RepairItemResult"/> (ADR-028).</summary>
-    [PacketOpcode(ItemOpCode.RepairItemRequest)]
+    /// <summary>Opcode <c>0x50A2</c>. Queues repairing one item for materials and answers with <see cref="RepairItemReply"/> (ADR-028).</summary>
+    [PacketOpcode(ItemOpCode.RepairItem)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
     [PacketTimeout(5_000)]
-    public async ValueTask HandleRepairItemRequestAsync(IPacketContext<RepairItemRequest> context)
+    public async ValueTask HandleRepairItemAsync(IPacketContext<RepairItem> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        RepairItemRequest request = context.Packet;
+        RepairItem request = context.Packet;
         ushort slotIndex = request.SlotIndex;
         WorldMutationOutcome outcome = await _forge.Resolve(connectionId).SubmitRepairItemAsync(connectionId,
             slotIndex,
@@ -84,8 +84,8 @@ public sealed class ForgeHandlers
             request.Venue).ConfigureAwait(false);
 
         RepairReceipt receipt = RepairReceipt.Unpack(outcome.Revision);
-        using PacketScope<RepairItemResult> lease = PacketFactory<RepairItemResult>.Acquire();
-        RepairItemResult reply = lease.Value;
+        using PacketScope<RepairItemReply> lease = PacketFactory<RepairItemReply>.Acquire();
+        RepairItemReply reply = lease.Value;
         reply.Status = outcome.Status;
         reply.Error = outcome.Status == OpStatus.Ok ? RepairError.None : receipt.Error;
         reply.SlotIndex = slotIndex;
@@ -93,7 +93,7 @@ public sealed class ForgeHandlers
         await sender.ReplyAsync(reply, ct).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x50A6</c>. Queues one Enchanting panel action and answers with <see cref="EnchantItemResult"/> (ADR-052).</summary>
+    /// <summary>Opcode <c>0x50A6</c>. Queues one Enchanting panel action and answers with <see cref="EnchantItemReply"/> (ADR-052).</summary>
     [PacketOpcode(ItemOpCode.EnchantItemRequest)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
@@ -118,8 +118,8 @@ public sealed class ForgeHandlers
         // The reply carries the server-rolled line (ADR-052); the request only names the item, the scroll and the line.
         EnchantReceipt receipt = EnchantReceipt.Unpack(outcome.Revision);
         bool ok = outcome.Status == OpStatus.Ok;
-        using PacketScope<EnchantItemResult> lease = PacketFactory<EnchantItemResult>.Acquire();
-        EnchantItemResult reply = lease.Value;
+        using PacketScope<EnchantItemReply> lease = PacketFactory<EnchantItemReply>.Acquire();
+        EnchantItemReply reply = lease.Value;
         reply.Status = outcome.Status;
         reply.Error = ok ? EnchantError.None : receipt.Error == EnchantError.None ? EnchantError.InvalidRequest : receipt.Error;
         reply.SlotIndex = slotIndex;
@@ -130,7 +130,7 @@ public sealed class ForgeHandlers
         await sender.ReplyAsync(reply, ct).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x50A4</c>. Queues one socket action and answers with a <c>MutationResult</c> (ADR-093, ADR-099).</summary>
+    /// <summary>Opcode <c>0x50A4</c>. Queues one socket action and answers with a <c>MutationResultEvent</c> (ADR-093, ADR-099).</summary>
     [PacketOpcode(ItemOpCode.SocketItemRequest)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]

@@ -7,7 +7,7 @@ namespace Carbon.Economy.Currency;
 /// <summary>
 /// Server-authoritative outcome of an economy mutation: the wire-level <see cref="OpStatus"/> plus a detailed reason.
 /// </summary>
-/// <param name="Status">Canonical status sent to clients in <see cref="MutationResult"/>.</param>
+/// <param name="Status">Canonical status sent to clients in <see cref="MutationResultEvent"/>.</param>
 /// <param name="Error">Detailed reason code (<see cref="EconomyError.None"/> on success).</param>
 public readonly record struct EconomyOutcome(OpStatus Status, EconomyError Error)
 {

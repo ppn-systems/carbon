@@ -49,19 +49,19 @@ public sealed class ConfigSyncEndToEndTests : System.IDisposable
     /// <summary>Runs one manifest/request/stream exchange through the wire format; returns the requested names.</summary>
     private async Task<List<string>> RunAsync(GameConfigStore store, ConfigSyncClient client)
     {
-        using ConfigManifest sentManifest = store.CreateManifest();
-        using ConfigManifest manifest = ConfigManifest.Deserialize(sentManifest.Serialize());
+        using ConfigManifestChangedEvent sentManifest = store.CreateManifest();
+        using ConfigManifestChangedEvent manifest = ConfigManifestChangedEvent.Deserialize(sentManifest.Serialize());
         string[] names = client.HandleManifest(manifest);
         List<string> requested = [.. names];
         while (names.Length > 0)
         {
-            using ConfigRequest request = new() { ManifestVersion = client.ManifestVersion, Names = names };
-            using ConfigRequest received = ConfigRequest.Deserialize(request.Serialize());
-            List<ConfigDocument> stream = [];
+            using FetchConfigDocuments request = new() { ManifestVersion = client.ManifestVersion, Names = names };
+            using FetchConfigDocuments received = FetchConfigDocuments.Deserialize(request.Serialize());
+            List<FetchConfigDocumentsReply> stream = [];
             (await store.HandleRequestAsync(received, GameConfigStoreTests.Collect(stream)).ConfigureAwait(false)).Should().Be(ConfigRequestStatus.Ok);
 
             names = [];
-            foreach (ConfigDocument chunk in stream)
+            foreach (FetchConfigDocumentsReply chunk in stream)
             {
                 string[] retry = client.HandleDocument(chunk);
                 if (retry.Length > 0)

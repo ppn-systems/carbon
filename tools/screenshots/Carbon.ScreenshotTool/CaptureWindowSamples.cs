@@ -119,7 +119,7 @@ internal static class CaptureWindowSamples
 
         float tile = session.ChunkWorld.TileSize;
         hud.BountyBoardWindow.Show((int)(session.LocalPlayerInterpolatedPosition.X / tile), (int)(session.LocalPlayerInterpolatedPosition.Y / tile));
-        using BountyStatusSync status = new()
+        using BountyBoardReply status = new()
         {
             DayNumber = 12,
             SlotIndices = [0, 1, 2, 3, 4, 5, 6, 7],
@@ -146,7 +146,7 @@ internal static class CaptureWindowSamples
         ItemCatalog catalog = world.Items.Rules.ItemCatalog;
         ushort bread = (ushort)catalog.ResolveId("bread");
         ushort ingot = (ushort)catalog.ResolveId("iron_ingot");
-        using TowerStatus status = new()
+        using TowerChangedEvent status = new()
         {
             IsReply = true,
             HighestFloor = 12,
@@ -181,7 +181,7 @@ internal static class CaptureWindowSamples
             return;
         }
 
-        using WaystoneList list = new()
+        using ListWaystonesReply list = new()
         {
             Status = OpStatus.Ok,
             TileX = tile,
@@ -205,7 +205,7 @@ internal static class CaptureWindowSamples
                 (byte)BiomeKind.LushPlains, (byte)BiomeKind.LushPlains,
             ],
         };
-        session.Feature<TravelSession>().OnWaystoneList(list);
+        session.Feature<TravelSession>().OnListWaystonesReply(list);
     }
 
     // What a stone tells once used: two waystones and the bed, standing where the list says. Returns the used stone's tile.
@@ -226,7 +226,7 @@ internal static class CaptureWindowSamples
             world.ChunkWorld.Buildings.PlaceStructure(places[i].X, places[i].Y, in structure);
         }
 
-        using WaystoneList list = new()
+        using ListWaystonesReply list = new()
         {
             Status = OpStatus.Ok,
             TileX = places[0].X,
@@ -239,7 +239,7 @@ internal static class CaptureWindowSamples
             TileYs = [places[0].Y, places[1].Y, places[2].Y],
             Biomes = [(byte)BiomeKind.LushPlains, (byte)BiomeKind.LushPlains, (byte)BiomeKind.LushPlains],
         };
-        session.Feature<TravelSession>().OnWaystoneList(list);
+        session.Feature<TravelSession>().OnListWaystonesReply(list);
         return places[0];
     }
 

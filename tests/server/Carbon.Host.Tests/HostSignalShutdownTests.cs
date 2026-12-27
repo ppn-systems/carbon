@@ -265,24 +265,24 @@ public sealed class HostSignalShutdownTests
         TcpSession tcp = await ConnectAsync(port).ConfigureAwait(true);
         RequestOptions options = RequestOptions.Default.WithTimeout(15_000).WithEncrypt(true).WithFailOnDirective(true);
 
-        using AuthRegister register = new() { Username = name, Password = "sigterm-test-password", ClientProtocolVersion = WireProtocol.Version };
-        using AuthResult account = await tcp.RequestAsync<AuthResult>(register, options).ConfigureAwait(true);
+        using RegisterAccount register = new() { Username = name, Password = "sigterm-test-password", ClientProtocolVersion = WireProtocol.Version };
+        using SignInResultEvent account = await tcp.RequestAsync<SignInResultEvent>(register, options).ConfigureAwait(true);
         account.Status.Should().Be(AuthStatus.Ok);
 
         CharacterLook look = TestLooks.Human;
-        using CharacterCreate create = new()
+        using CreateCharacter create = new()
         {
             CharacterName = name,
             RaceId = look.RaceId,
             BodyType = look.BodyType,
             AppearanceOptions = look.ToOptionArray(),
         };
-        using MutationResult created = await tcp.RequestAsync<MutationResult>(create, options).ConfigureAwait(true);
+        using MutationResultEvent created = await tcp.RequestAsync<MutationResultEvent>(create, options).ConfigureAwait(true);
         created.Status.Should().Be(OpStatus.Ok);
 
         Guid characterId = Guid.Empty;
-        using CharacterListRequest list = new();
-        await foreach (CharacterSummary item in tcp.StreamAsync<CharacterSummary>(list, options).ConfigureAwait(true))
+        using ListCharacters list = new();
+        await foreach (ListCharactersReply item in tcp.StreamAsync<ListCharactersReply>(list, options).ConfigureAwait(true))
         {
             if (!item.IsTerminator && item.CharacterId != Guid.Empty)
             {
@@ -290,16 +290,16 @@ public sealed class HostSignalShutdownTests
             }
         }
 
-        using CharacterSelect select = new() { CharacterId = characterId, AppearanceOptions = [] };
-        using CharacterEnterWorld entered = await tcp.RequestAsync<CharacterEnterWorld>(select, options).ConfigureAwait(true);
+        using SelectCharacter select = new() { CharacterId = characterId, AppearanceOptions = [] };
+        using SelectCharacterReply entered = await tcp.RequestAsync<SelectCharacterReply>(select, options).ConfigureAwait(true);
         return tcp;
     }
 
     private static async Task GrantAsync(TcpSession owner, string guest)
     {
         RequestOptions options = RequestOptions.Default.WithTimeout(15_000).WithEncrypt(true).WithFailOnDirective(true);
-        using MapBuildPermissionUpdate grant = new() { TargetCharacterName = guest, Allow = true };
-        using MutationResult reply = await owner.RequestAsync<MutationResult>(grant, options).ConfigureAwait(true);
+        using SetBuildAccess grant = new() { TargetCharacterName = guest, Allow = true };
+        using MutationResultEvent reply = await owner.RequestAsync<MutationResultEvent>(grant, options).ConfigureAwait(true);
         reply.Status.Should().Be(OpStatus.Ok);
     }
 

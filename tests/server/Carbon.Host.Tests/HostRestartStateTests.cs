@@ -93,7 +93,7 @@ public sealed class HostRestartStateTests
 
                     // A new character already holds the first quest, to gather wood; turning it in pays and closes it.
                     using QuestCommand turnIn = new() { Action = QuestAction.TurnIn };
-                    using MutationResult turnedIn = await tcp.RequestAsync<MutationResult>(turnIn, s_request).ConfigureAwait(true);
+                    using MutationResultEvent turnedIn = await tcp.RequestAsync<MutationResultEvent>(turnIn, s_request).ConfigureAwait(true);
                     turnedIn.Status.Should().Be(OpStatus.Ok);
                     await Eventually.UntilAsync(() => pushes.Quest.Completed == 1, "the quest is closed").ConfigureAwait(true);
 
@@ -262,35 +262,35 @@ public sealed class HostRestartStateTests
         await LoginAsync(tcp, directory).ConfigureAwait(true);
 
         CharacterLook look = TestLooks.Human;
-        using CharacterCreate create = new()
+        using CreateCharacter create = new()
         {
             CharacterName = Name,
             RaceId = look.RaceId,
             BodyType = look.BodyType,
             AppearanceOptions = look.ToOptionArray(),
         };
-        using MutationResult created = await tcp.RequestAsync<MutationResult>(create, s_request).ConfigureAwait(true);
+        using MutationResultEvent created = await tcp.RequestAsync<MutationResultEvent>(create, s_request).ConfigureAwait(true);
         created.Status.Should().Be(OpStatus.Ok);
     }
 
     private static async Task LoginAsync(TcpSession tcp, string directory)
     {
         string file = Directory.GetFiles(directory, $"owner-{Name}.txt", SearchOption.AllDirectories).Should().ContainSingle().Which;
-        using AuthLogin login = new()
+        using SignIn login = new()
         {
             Username = Name,
             Password = (await File.ReadAllTextAsync(file).ConfigureAwait(true)).Trim(),
             ClientProtocolVersion = WireProtocol.Version,
         };
-        using AuthResult account = await tcp.RequestAsync<AuthResult>(login, s_request).ConfigureAwait(true);
+        using SignInResultEvent account = await tcp.RequestAsync<SignInResultEvent>(login, s_request).ConfigureAwait(true);
         account.Status.Should().Be(AuthStatus.Ok);
     }
 
     private static async Task<Guid> EnterAsync(TcpSession tcp)
     {
         Guid characterId = Guid.Empty;
-        using CharacterListRequest list = new();
-        await foreach (CharacterSummary item in tcp.StreamAsync<CharacterSummary>(list, s_request).ConfigureAwait(true))
+        using ListCharacters list = new();
+        await foreach (ListCharactersReply item in tcp.StreamAsync<ListCharactersReply>(list, s_request).ConfigureAwait(true))
         {
             if (!item.IsTerminator && item.CharacterId != Guid.Empty)
             {
@@ -298,23 +298,23 @@ public sealed class HostRestartStateTests
             }
         }
 
-        using CharacterSelect select = new() { CharacterId = characterId, AppearanceOptions = [] };
-        using CharacterEnterWorld entered = await tcp.RequestAsync<CharacterEnterWorld>(select, s_request).ConfigureAwait(true);
+        using SelectCharacter select = new() { CharacterId = characterId, AppearanceOptions = [] };
+        using SelectCharacterReply entered = await tcp.RequestAsync<SelectCharacterReply>(select, s_request).ConfigureAwait(true);
         return characterId;
     }
 
     private static async Task CommandAsync(TcpSession tcp, string text)
     {
-        using CommandExecute command = new() { Text = text };
-        using CommandFeedback feedback = await tcp.RequestAsync<CommandFeedback>(command, s_request).ConfigureAwait(true);
+        using RunCommandLine command = new() { Text = text };
+        using CommandFeedbackEvent feedback = await tcp.RequestAsync<CommandFeedbackEvent>(command, s_request).ConfigureAwait(true);
         feedback.IsError.Should().BeFalse("{0} must work, and it answered {1}", text, feedback.Code);
     }
 
     private static async Task<List<(ushort Slot, ushort Item, int Count)>> ReadBagAsync(TcpSession tcp)
     {
         List<(ushort, ushort, int)> bag = [];
-        using InventoryRequest request = new();
-        await foreach (InventorySlotItem item in tcp.StreamAsync<InventorySlotItem>(request, s_request).ConfigureAwait(true))
+        using ListInventory request = new();
+        await foreach (ListInventoryReply item in tcp.StreamAsync<ListInventoryReply>(request, s_request).ConfigureAwait(true))
         {
             if (!item.IsTerminator && item.ItemId != 0)
             {
@@ -352,10 +352,10 @@ public sealed class HostRestartStateTests
         {
             _subscriptions =
             [
-                tcp.On<WalletSync>(packet => Volatile.Write(ref _gold, packet.Gold)),
-                tcp.On<QuestStatus>(packet => Volatile.Write(ref _quest, Tuple.Create(packet.Completed, packet.Accepted, packet.Progress))),
-                tcp.On<GuildInfo>(packet => Volatile.Write(ref _guild, Tuple.Create(packet.Name, packet.Tag))),
-                tcp.On<PetStatus>(packet =>
+                tcp.On<WalletChangedEvent>(packet => Volatile.Write(ref _gold, packet.Gold)),
+                tcp.On<QuestChangedEvent>(packet => Volatile.Write(ref _quest, Tuple.Create(packet.Completed, packet.Accepted, packet.Progress))),
+                tcp.On<GuildChangedEvent>(packet => Volatile.Write(ref _guild, Tuple.Create(packet.Name, packet.Tag))),
+                tcp.On<PetsChangedEvent>(packet =>
                 {
                     Volatile.Write(ref _petCount, packet.Species.Length);
                     Volatile.Write(ref _activeSlot, packet.ActiveSlot);

@@ -23,13 +23,13 @@ internal sealed class StatusEffectSession(StatusEffectState effects, CorrectionR
 
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) =>
-        subscriptions.Add(tcp.On<StatusEffectSync>(this.OnStatusEffectSync));
+        subscriptions.Add(tcp.On<StatusEffectsChangedEvent>(this.OnStatusEffectsChangedEvent));
 
     /// <inheritdoc/>
     public override void OnConfigApplied(ConfigCatalog catalog) => _effects.ApplyConfig(catalog);
 
     /// <summary>Takes the server's list; it sends the whole list, and only when it changes.</summary>
-    public void OnStatusEffectSync(StatusEffectSync packet) => _replay.ApplyStatusEffects(CombatPacketViews.ToLocalStatusEffects(packet));
+    public void OnStatusEffectsChangedEvent(StatusEffectsChangedEvent packet) => _replay.ApplyStatusEffects(CombatPacketViews.ToLocalStatusEffects(packet));
 
     /// <summary>Empties the effects shown, as before the server pushes another character's.</summary>
     public void Clear()

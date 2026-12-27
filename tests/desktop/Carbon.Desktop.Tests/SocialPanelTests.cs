@@ -32,14 +32,14 @@ public sealed class SocialPanelTests
     public void SocialSession_PushedState_IsSorted_AndPresenceUpdatesOneFriend()
     {
         SocialSession session = new(Outbox.Offline, static () => { });
-        using FriendList list = new() { Names = ["Zed", "Ann", "Bob"], Online = [0, 0, 1] };
-        session.OnFriendList(list);
+        using FriendListChangedEvent list = new() { Names = ["Zed", "Ann", "Bob"], Online = [0, 0, 1] };
+        session.OnFriendListChangedEvent(list);
 
         session.Snapshot.Friends.Should().Equal(new FriendEntry("Bob", true), new FriendEntry("Ann", false), new FriendEntry("Zed", false));
         int revision = session.Snapshot.Revision;
 
-        using FriendPresence presence = new() { Name = "zed", Online = true, Power = 14_000UL, ClassId = 255 };
-        session.OnFriendPresence(presence);
+        using FriendPresenceChangedEvent presence = new() { Name = "zed", Online = true, Power = 14_000UL, ClassId = 255 };
+        session.OnFriendPresenceChangedEvent(presence);
 
         session.Snapshot.Revision.Should().BeGreaterThan(revision);
         session.Snapshot.FriendsOnline.Should().Be(2);
@@ -51,11 +51,11 @@ public sealed class SocialPanelTests
     public void SocialSession_BlockedDirectoryAndApplications_UpdateSnapshot()
     {
         SocialSession session = new(Outbox.Offline, static () => { });
-        using BlockedList blocked = new() { Names = ["Zara", "Adam"] };
-        session.OnBlockedList(blocked);
+        using BlockedListChangedEvent blocked = new() { Names = ["Zara", "Adam"] };
+        session.OnBlockedListChangedEvent(blocked);
         session.Snapshot.BlockedPlayersOrEmpty.Should().Equal("Adam", "Zara");
 
-        using GuildDirectorySync dir = new()
+        using GuildDirectoryChangedEvent dir = new()
         {
             Page = 0,
             TotalGuilds = 1,
@@ -74,12 +74,12 @@ public sealed class SocialPanelTests
             Notices = ["Welcome"],
             AppliedGuildTags = ["RL"],
         };
-        session.OnGuildDirectorySync(dir);
+        session.OnGuildDirectoryChangedEvent(dir);
         session.Snapshot.DirectoryOrEmpty.Entries.Should().ContainSingle();
         session.Snapshot.HasAppliedTo("rl").Should().BeTrue();
         session.Snapshot.HasAppliedTo("KN").Should().BeFalse();
 
-        using GuildApplicationsSync apps = new()
+        using GuildApplicationsChangedEvent apps = new()
         {
             ApplicantNames = ["Cid"],
             ApplicantPowers = [22_000UL],
@@ -87,7 +87,7 @@ public sealed class SocialPanelTests
             ApplicantOnline = [1],
             AppliedUnixSeconds = [1_765_000_500L],
         };
-        session.OnGuildApplicationsSync(apps);
+        session.OnGuildApplicationsChangedEvent(apps);
         session.Snapshot.ApplicationsOrEmpty.Should().ContainSingle().Which.Name.Should().Be("Cid");
     }
 
@@ -95,7 +95,7 @@ public sealed class SocialPanelTests
     public void SocialSession_GuildInfo_SortsMembers_AndTagsReplaceOrUpdate()
     {
         SocialSession session = new(Outbox.Offline, static () => { });
-        using GuildInfo info = new()
+        using GuildChangedEvent info = new()
         {
             Name = "Knights",
             Tag = "KN",
@@ -104,7 +104,7 @@ public sealed class SocialPanelTests
             MemberRanks = [(byte)GuildRank.Member, (byte)GuildRank.Leader, (byte)GuildRank.Officer],
             MemberOnline = [1, 0, 1],
         };
-        session.OnGuildInfo(info);
+        session.OnGuildChangedEvent(info);
 
         session.Snapshot.InGuild.Should().BeTrue();
         session.Snapshot.Members.Should().Equal(
@@ -112,10 +112,10 @@ public sealed class SocialPanelTests
             new GuildMemberEntry("Cid", GuildRank.Member, true),
             new GuildMemberEntry("Ann", GuildRank.Leader, false));
 
-        using GuildTagSync all = new() { Replace = true, Names = ["Ann", "Bob"], Tags = ["KN", "KN"] };
-        session.OnGuildTagSync(all);
-        using GuildTagSync change = new() { Replace = false, Names = ["bob", "Dax"], Tags = [string.Empty, "XY"] };
-        session.OnGuildTagSync(change);
+        using GuildTagsChangedEvent all = new() { Replace = true, Names = ["Ann", "Bob"], Tags = ["KN", "KN"] };
+        session.OnGuildTagsChangedEvent(all);
+        using GuildTagsChangedEvent change = new() { Replace = false, Names = ["bob", "Dax"], Tags = [string.Empty, "XY"] };
+        session.OnGuildTagsChangedEvent(change);
 
         session.GetGuildTag("ann").Should().Be("KN");
         session.GetGuildTag("Bob").Should().BeEmpty();

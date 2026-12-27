@@ -45,7 +45,7 @@ internal sealed class ZoneRun : IAsyncDisposable
     private readonly string _cache = Path.Combine(Path.GetTempPath(), $"carbon-zone-run-{Guid.NewGuid():N}");
     private readonly StringBuilder _text = new();
     private readonly List<(int X, int Y)> _watched = [];
-    private readonly List<MapChunkRequest> _unanswered = [];
+    private readonly List<FetchMapChunk> _unanswered = [];
     private readonly ScriptedMap _map = new();
     private readonly MultiplayerSession _session;
     private readonly JoinRunFeatures _features;
@@ -93,9 +93,9 @@ internal sealed class ZoneRun : IAsyncDisposable
 
         _features.SignIn(_server.Client, new ConfigCatalog(1U, [.. entries]));
         Task<(bool Succeeded, string Message)> entering = _session.EnterWorldAsync(s_hero);
-        CharacterSelect select = await _server.ExpectAsync<CharacterSelect>().ConfigureAwait(false);
-        await _server.AnswerAsync<CharacterEnterWorld>(select, this.World).ConfigureAwait(false);
-        InventoryRequest bag = await _server.ExpectAsync<InventoryRequest>().ConfigureAwait(false);
+        SelectCharacter select = await _server.ExpectAsync<SelectCharacter>().ConfigureAwait(false);
+        await _server.AnswerAsync<SelectCharacterReply>(select, this.World).ConfigureAwait(false);
+        ListInventory bag = await _server.ExpectAsync<ListInventory>().ConfigureAwait(false);
         await this.SendBagAsync(bag).ConfigureAwait(false);
         (bool succeeded, string message) = await Eventually.CompletesAsync(entering, "the world entry ends").ConfigureAwait(false);
         this.Line($"entered {succeeded} {message}");
@@ -124,13 +124,13 @@ internal sealed class ZoneRun : IAsyncDisposable
 
     public void Prop(int x, int y, float durability)
     {
-        using MapPropChanged packet = new() { TileX = x, TileY = y, Durability = durability };
+        using MapPropChangedEvent packet = new() { TileX = x, TileY = y, Durability = durability };
         _features.Take(packet);
     }
 
     public void Piece(int x, int y, bool built, bool damaged = false)
     {
-        using MapStructureChanged packet = new()
+        using MapStructureChangedEvent packet = new()
         {
             TileX = x,
             TileY = y,
@@ -147,7 +147,7 @@ internal sealed class ZoneRun : IAsyncDisposable
     public void Travel(string world)
     {
         _world = world;
-        using WorldZoneTransfer transfer = new()
+        using WorldZoneTransferredEvent transfer = new()
         {
             PlayerNetworkId = JoinRunPushes.Own,
             WorldId = world,
@@ -168,25 +168,25 @@ internal sealed class ZoneRun : IAsyncDisposable
         _world = world;
         _features.LoseTheConnection();
         Task<bool> returning = _features.RejoinAsync(_server.Client);
-        CharacterSelect select = await _server.ExpectAsync<CharacterSelect>().ConfigureAwait(false);
-        await _server.AnswerAsync<CharacterEnterWorld>(select, this.World).ConfigureAwait(false);
-        InventoryRequest bag = await _server.ExpectAsync<InventoryRequest>().ConfigureAwait(false);
+        SelectCharacter select = await _server.ExpectAsync<SelectCharacter>().ConfigureAwait(false);
+        await _server.AnswerAsync<SelectCharacterReply>(select, this.World).ConfigureAwait(false);
+        ListInventory bag = await _server.ExpectAsync<ListInventory>().ConfigureAwait(false);
         await this.SendBagAsync(bag).ConfigureAwait(false);
         this.Line($"returned {await Eventually.CompletesAsync(returning, "the return ends").ConfigureAwait(false)}");
     }
 
     /// <summary>Waits for the first four requests of a ring and writes them, and any that came beside them.</summary>
-    public async Task<List<MapChunkRequest>> FirstAskedAsync(string step)
+    public async Task<List<FetchMapChunk>> FirstAskedAsync(string step)
     {
-        List<MapChunkRequest> asked = await this.AskedAsync(step, 4).ConfigureAwait(false);
+        List<FetchMapChunk> asked = await this.AskedAsync(step, 4).ConfigureAwait(false);
         _ringLeft = Ring - asked.Count;
         return asked;
     }
 
     /// <summary>Waits for <paramref name="count"/> requests, then writes all that were sent up to now.</summary>
-    public async Task<List<MapChunkRequest>> AskedAsync(string step, int count)
+    public async Task<List<FetchMapChunk>> AskedAsync(string step, int count)
     {
-        List<MapChunkRequest> asked = [];
+        List<FetchMapChunk> asked = [];
         while (asked.Count < count)
         {
             asked.Add(await _server.ExpectChunkAsync().ConfigureAwait(false));
@@ -196,7 +196,7 @@ internal sealed class ZoneRun : IAsyncDisposable
         asked.AddRange(_server.TakeChunks());
         _unanswered.AddRange(asked);
         this.Line("== " + step);
-        foreach (MapChunkRequest request in asked.OrderBy(static r => (r.ChunkY, r.ChunkX)))
+        foreach (FetchMapChunk request in asked.OrderBy(static r => (r.ChunkY, r.ChunkX)))
         {
             this.Line(Name(request));
         }
@@ -207,15 +207,15 @@ internal sealed class ZoneRun : IAsyncDisposable
     /// <summary>Answers what is waiting and, one by one, every request that an answer lets through.</summary>
     public async Task AnswerEverythingAsync(uint revision)
     {
-        MapChunkRequest[] first = [.. _unanswered.Where(r => _ringLeft > 0).TakeLast(4)];
+        FetchMapChunk[] first = [.. _unanswered.Where(r => _ringLeft > 0).TakeLast(4)];
         _unanswered.Clear();
-        foreach (MapChunkRequest request in first)
+        foreach (FetchMapChunk request in first)
         {
             await this.ReplyAsync(request, revision, wall: false).ConfigureAwait(false);
             if (_ringLeft > 0)
             {
                 _ringLeft--;
-                MapChunkRequest next = await _server.ExpectChunkAsync().ConfigureAwait(false);
+                FetchMapChunk next = await _server.ExpectChunkAsync().ConfigureAwait(false);
                 this.Line("then " + Name(next));
                 _unanswered.Add(next);
             }
@@ -223,13 +223,13 @@ internal sealed class ZoneRun : IAsyncDisposable
 
         while (_unanswered.Count > 0)
         {
-            MapChunkRequest request = _unanswered[0];
+            FetchMapChunk request = _unanswered[0];
             _unanswered.RemoveAt(0);
             await this.ReplyAsync(request, revision, wall: false).ConfigureAwait(false);
             if (_ringLeft > 0)
             {
                 _ringLeft--;
-                MapChunkRequest next = await _server.ExpectChunkAsync().ConfigureAwait(false);
+                FetchMapChunk next = await _server.ExpectChunkAsync().ConfigureAwait(false);
                 this.Line("then " + Name(next));
                 _unanswered.Add(next);
             }
@@ -241,7 +241,7 @@ internal sealed class ZoneRun : IAsyncDisposable
     /// <summary>Answers the one request waiting.</summary>
     public async Task AnswerAsync(uint revision)
     {
-        foreach (MapChunkRequest request in _unanswered)
+        foreach (FetchMapChunk request in _unanswered)
         {
             await this.ReplyAsync(request, revision, wall: false).ConfigureAwait(false);
         }
@@ -251,7 +251,7 @@ internal sealed class ZoneRun : IAsyncDisposable
     }
 
     /// <summary>Sends a chunk's pieces and the end of its stream.</summary>
-    public async Task ReplyAsync(MapChunkRequest request, uint revision, bool wall)
+    public async Task ReplyAsync(FetchMapChunk request, uint revision, bool wall)
     {
         ChunkDelta delta = _map.Delta(request.ChunkX, request.ChunkY);
         if (wall)
@@ -264,11 +264,11 @@ internal sealed class ZoneRun : IAsyncDisposable
         if (!delta.Buildings.IsEmpty)
         {
             delta.RestoreRevision(revision);
-            await _server.AnswerAsync<MapChunkDelta>(request, packet => ChunkDeltaPacketMapper.PopulatePacket(delta, packet, isEndOfStream: false))
+            await _server.AnswerAsync<FetchMapChunkReply>(request, packet => ChunkDeltaPacketMapper.PopulatePacket(delta, packet, isEndOfStream: false))
                 .ConfigureAwait(false);
         }
 
-        await _server.AnswerAsync<MapChunkDelta>(request, static packet =>
+        await _server.AnswerAsync<FetchMapChunkReply>(request, static packet =>
         {
             packet.IsEndOfStream = true;
             packet.IsTerminator = true;
@@ -302,7 +302,7 @@ internal sealed class ZoneRun : IAsyncDisposable
         }
     }
 
-    private static string Name(MapChunkRequest request) => $"asks {request.ChunkX},{request.ChunkY} after {request.KnownRevision}";
+    private static string Name(FetchMapChunk request) => $"asks {request.ChunkX},{request.ChunkY} after {request.KnownRevision}";
 
     // A request is done once its answers are in the inbox.
     private Task SettleAsync() => Eventually.UntilAsync(() => _features.ChunkRequestsAreDone, "every chunk request ends");
@@ -321,14 +321,14 @@ internal sealed class ZoneRun : IAsyncDisposable
         }
     }
 
-    private async Task SendBagAsync(InventoryRequest request) =>
-        await _server.AnswerAsync<InventorySlotItem>(request, static line =>
+    private async Task SendBagAsync(ListInventory request) =>
+        await _server.AnswerAsync<ListInventoryReply>(request, static line =>
         {
             line.IsEndOfStream = true;
             line.IsTerminator = true;
         }).ConfigureAwait(false);
 
-    private void World(CharacterEnterWorld enter)
+    private void World(SelectCharacterReply enter)
     {
         enter.Status = OpStatus.Ok;
         enter.PlayerNetworkId = JoinRunPushes.Own;

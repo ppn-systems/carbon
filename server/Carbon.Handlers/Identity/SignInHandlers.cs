@@ -68,16 +68,16 @@ public sealed class SignInHandlers
     }
 
     /// <summary>Opcode <c>0x2000</c>. Registers a new account and elevates the session upon success.</summary>
-    [PacketOpcode(IdentityOpCode.Register)]
+    [PacketOpcode(IdentityOpCode.RegisterAccount)]
     [PacketPermission(PermissionLevel.NONE)]
     [PacketEncryption(true)]
     [PacketRateLimit(5, 5)]
     [PacketTimeout(10_000)]
-    public async ValueTask HandleRegisterAsync(IPacketContext<AuthRegister> context)
+    public async ValueTask HandleRegisterAsync(IPacketContext<RegisterAccount> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        AuthRegister req = context.Packet;
+        RegisterAccount req = context.Packet;
 
         // Captured before the first await: the pooled context may be recycled while the hash runs (audit TS-4).
         IConnection connection = context.Connection;
@@ -98,16 +98,16 @@ public sealed class SignInHandlers
     }
 
     /// <summary>Opcode <c>0x2002</c>. Authenticates an existing account and elevates the session upon success.</summary>
-    [PacketOpcode(IdentityOpCode.Login)]
+    [PacketOpcode(IdentityOpCode.SignIn)]
     [PacketPermission(PermissionLevel.NONE)]
     [PacketEncryption(true)]
     [PacketRateLimit(5, 5)]
     [PacketTimeout(10_000)]
-    public async ValueTask HandleLoginAsync(IPacketContext<AuthLogin> context)
+    public async ValueTask HandleLoginAsync(IPacketContext<SignIn> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        AuthLogin req = context.Packet;
+        SignIn req = context.Packet;
 
         // Captured before the first await: the pooled context may be recycled while the hash runs (audit TS-4).
         IConnection connection = context.Connection;
@@ -128,9 +128,9 @@ public sealed class SignInHandlers
     }
 
     /// <summary>Opcode <c>0x2004</c>. Logs out, removes world session, and clears connection identity.</summary>
-    [PacketOpcode(IdentityOpCode.Logout)]
+    [PacketOpcode(IdentityOpCode.SignOut)]
     [PacketPermission(PermissionLevel.USER)]
-    public async ValueTask HandleLogoutAsync(IPacketContext<AuthLogout> context)
+    public async ValueTask HandleLogoutAsync(IPacketContext<SignOut> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -151,20 +151,20 @@ public sealed class SignInHandlers
             await groups.RemoveFromGroupAsync(ConnectionGroupNames.Authenticated, connection, ct).ConfigureAwait(false);
         }
 
-        await PacketReplies.SendMutationAsync(sender, OpStatus.Ok, IdentityOpCode.Logout, ct).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, OpStatus.Ok, IdentityOpCode.SignOut, ct).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x2022</c>. Signs in with a remember-me token and elevates the session upon success.</summary>
-    [PacketOpcode(IdentityOpCode.TokenSignInRequest)]
+    [PacketOpcode(IdentityOpCode.SignInWithToken)]
     [PacketPermission(PermissionLevel.NONE)]
     [PacketEncryption(true)]
     [PacketRateLimit(5, 5)]
     [PacketTimeout(10_000)]
-    public async ValueTask HandleTokenSignInAsync(IPacketContext<TokenSignInRequest> context)
+    public async ValueTask HandleTokenSignInAsync(IPacketContext<SignInWithToken> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        TokenSignInRequest req = context.Packet;
+        SignInWithToken req = context.Packet;
         Bytes32 token = req.Token;
         ushort protocolVersion = req.ClientProtocolVersion;
 

@@ -21,8 +21,8 @@ public sealed class AuctionClientTests
     public void Pushes_WhileTheWindowIsNotWanted_AreIgnored()
     {
         AuctionSession auction = new(Outbox.Offline);
-        using AuctionPage page = Page();
-        using AuctionOwnStatus own = Own();
+        using ListAuctionsReply page = Page();
+        using OwnAuctionsChangedEvent own = Own();
 
         auction.OnPage(page);
         auction.OnOwnStatus(own);
@@ -43,8 +43,8 @@ public sealed class AuctionClientTests
     {
         AuctionSession auction = new(Outbox.Offline);
         _ = auction.TryOpen();
-        using AuctionPage page = Page();
-        using AuctionOwnStatus own = Own();
+        using ListAuctionsReply page = Page();
+        using OwnAuctionsChangedEvent own = Own();
         auction.OnPage(page);
         auction.OnOwnStatus(own);
 
@@ -62,13 +62,13 @@ public sealed class AuctionClientTests
     {
         AuctionSession auction = new(Outbox.Offline);
         _ = auction.TryOpen();
-        using AuctionResult refused = new() { Request = AuctionRequestKind.Query, Result = AuctionResultCode.OutOfReach };
+        using AuctionResultEvent refused = new() { Request = AuctionRequestKind.Query, Result = AuctionResultCode.OutOfReach };
         auction.OnResult(refused);
 
         Assert.True(auction.TryTakeReply(out AuctionReply reply));
         Assert.Equal(AuctionResultCode.OutOfReach, reply.Result);
         Assert.False(auction.TryTakeReply(out _));
-        using AuctionOwnStatus late = Own();
+        using OwnAuctionsChangedEvent late = Own();
         auction.OnOwnStatus(late);
         Assert.Null(auction.Active);
     }
@@ -89,7 +89,7 @@ public sealed class AuctionClientTests
         Assert.True(window.Bytes == 0L, window.ToString());
     }
 
-    private static AuctionPage Page() => new()
+    private static ListAuctionsReply Page() => new()
     {
         Total = 1,
         ListingIds = [42],
@@ -105,7 +105,7 @@ public sealed class AuctionClientTests
         EnchantCounts = [0],
     };
 
-    private static AuctionOwnStatus Own() => new()
+    private static OwnAuctionsChangedEvent Own() => new()
     {
         FeePercent = 2,
         TaxPercent = 5,

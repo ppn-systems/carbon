@@ -161,15 +161,15 @@ public sealed class ConstructionPhase3BuildTests
             _ = building.Resolve(Arg.Any<ulong>()).Returns(world);
             BuildingHandlers handlers = new(building, rights, transports);
 
-            IPacketContext<MapBuildPermissionUpdate> permCtx = Substitute.For<IPacketContext<MapBuildPermissionUpdate>>();
-            using MapBuildPermissionUpdate permPkt = new() { TargetCharacterName = "Alice", Allow = true };
+            IPacketContext<SetBuildAccess> permCtx = Substitute.For<IPacketContext<SetBuildAccess>>();
+            using SetBuildAccess permPkt = new() { TargetCharacterName = "Alice", Allow = true };
             _ = permCtx.Packet.Returns(permPkt);
             _ = permCtx.Connection.Returns(conn);
             _ = permCtx.Sender.Returns(sender);
             await handlers.HandleBuildPermissionUpdateAsync(permCtx).ConfigureAwait(true);
 
-            IPacketContext<MapRoofToggle> roofCtx = Substitute.For<IPacketContext<MapRoofToggle>>();
-            using MapRoofToggle roofPkt = new() { TileX = 7, TileY = 8, NoRoof = true };
+            IPacketContext<SetNoRoofZone> roofCtx = Substitute.For<IPacketContext<SetNoRoofZone>>();
+            using SetNoRoofZone roofPkt = new() { TileX = 7, TileY = 8, NoRoof = true };
             _ = roofCtx.Packet.Returns(roofPkt);
             _ = roofCtx.Connection.Returns(conn);
             _ = roofCtx.Sender.Returns(sender);

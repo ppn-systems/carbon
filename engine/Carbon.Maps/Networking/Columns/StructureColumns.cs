@@ -43,7 +43,7 @@ internal sealed class StructureColumns
         }
     }
 
-    public void ApplyTo(MapChunkDelta target)
+    public void ApplyTo(FetchMapChunkReply target)
     {
         target.StructureIndices = _indices.AsMemory(0, _count);
         target.StructureTypes = _types.AsMemory(0, _count);
@@ -52,7 +52,7 @@ internal sealed class StructureColumns
         target.StructureConnectivities = _connectivities.AsMemory(0, _count);
     }
 
-    public static void Clear(MapChunkDelta target)
+    public static void Clear(FetchMapChunkReply target)
     {
         target.StructureIndices = ReadOnlyMemory<ushort>.Empty;
         target.StructureTypes = ReadOnlyMemory<byte>.Empty;
@@ -74,7 +74,7 @@ internal sealed class StructureColumns
         }
     }
 
-    public static void ReadFrom(MapChunkDelta packet, BuildingChanges buildings, StructureCatalog catalog)
+    public static void ReadFrom(FetchMapChunkReply packet, BuildingChanges buildings, StructureCatalog catalog)
     {
         ReadOnlySpan<ushort> indices = packet.StructureIndices.Span;
         ReadOnlySpan<byte> types = packet.StructureTypes.Span;
@@ -84,7 +84,7 @@ internal sealed class StructureColumns
         if (types.Length != indices.Length || durabilities.Length != indices.Length ||
             doorStates.Length != indices.Length || connectivities.Length != indices.Length)
         {
-            throw new ArgumentException("Structure array lengths in MapChunkDelta must match StructureIndices.", nameof(packet));
+            throw new ArgumentException("Structure array lengths in FetchMapChunkReply must match StructureIndices.", nameof(packet));
         }
 
         for (int i = 0; i < indices.Length; i++)

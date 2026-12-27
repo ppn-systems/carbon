@@ -28,18 +28,18 @@ public sealed class SurvivalHandlers
     }
 
     /// <summary>Opcode <c>0x4080</c>. Starts resting (bed sleep or sitting) or stands the player up (ADR-018).</summary>
-    [PacketOpcode(EntityOpCode.RestRequest)]
+    [PacketOpcode(EntityOpCode.SetResting)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
-    public ValueTask HandleRestRequestAsync(IPacketContext<EntityRestRequest> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.RestRequest, (connId, req) =>
+    public ValueTask HandleRestRequestAsync(IPacketContext<SetResting> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.SetResting, (connId, req) =>
             _survival.SubmitSetRestingAsync(connId, req.Rest));
 
     /// <summary>Opcode <c>0x40C0</c>. A dead player asks to respawn at the sanctuary (ADR-031).</summary>
-    [PacketOpcode(EntityOpCode.RespawnRequest)]
+    [PacketOpcode(EntityOpCode.RespawnCharacter)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
-    public ValueTask HandleRespawnRequestAsync(IPacketContext<RespawnRequest> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.RespawnRequest, (connId, req) =>
+    public ValueTask HandleRespawnCharacterAsync(IPacketContext<RespawnCharacter> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.RespawnCharacter, (connId, req) =>
             _survival.SubmitRespawnAsync(connId, req.Mode));
 }

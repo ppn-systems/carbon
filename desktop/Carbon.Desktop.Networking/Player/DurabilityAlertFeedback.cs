@@ -11,7 +11,7 @@ using Carbon.Desktop.Abstractions.Hud;
 namespace Carbon.Desktop.Networking.Player;
 
 /// <summary>
-/// Turns the server's <c>ItemDurabilityAlert</c> (ADR-035) into client feedback: a break shows the localized
+/// Turns the server's <c>ItemDurabilityAlertEvent</c> (ADR-035) into client feedback: a break shows the localized
 /// "{item} broke!" toast, the same text floating over the player and an <see cref="ItemBreakEvent"/> for the shatter
 /// effect; the one-time warning shows "{item} is about to break, repair it". The server decides; this only shows it.
 /// </summary>

@@ -11,32 +11,32 @@ using Carbon.Contracts.Entities;
 
 namespace Carbon.Desktop.Tests;
 
-/// <summary>ADR-038: a wait for a <c>MutationResult</c> takes only the reply to its own request.</summary>
+/// <summary>ADR-038: a wait for a <c>MutationResultEvent</c> takes only the reply to its own request.</summary>
 public sealed class MutationRepliesTests
 {
     public static TheoryData<string, ushort> Filters => new()
     {
-        { nameof(MutationReplies.CharacterCreate), IdentityOpCode.CharacterCreate },
-        { nameof(MutationReplies.Logout), IdentityOpCode.Logout },
-        { nameof(MutationReplies.Respawn), EntityOpCode.RespawnRequest },
-        { nameof(MutationReplies.RememberTokenRevoke), IdentityOpCode.RememberTokenRevoke },
+        { nameof(MutationReplies.CreateCharacter), IdentityOpCode.CreateCharacter },
+        { nameof(MutationReplies.SignOut), IdentityOpCode.SignOut },
+        { nameof(MutationReplies.RespawnCharacter), EntityOpCode.RespawnCharacter },
+        { nameof(MutationReplies.RevokeRememberToken), IdentityOpCode.RevokeRememberToken },
     };
 
     [Theory]
     [MemberData(nameof(Filters))]
     public void Filter_MatchesItsOwnRequest_AndNotAMapEditsReply(string name, ushort requestOpCode)
     {
-        Func<MutationResult, bool> filter = name switch
+        Func<MutationResultEvent, bool> filter = name switch
         {
-            nameof(MutationReplies.CharacterCreate) => MutationReplies.CharacterCreate,
-            nameof(MutationReplies.Logout) => MutationReplies.Logout,
-            nameof(MutationReplies.Respawn) => MutationReplies.Respawn,
-            _ => MutationReplies.RememberTokenRevoke,
+            nameof(MutationReplies.CreateCharacter) => MutationReplies.CreateCharacter,
+            nameof(MutationReplies.SignOut) => MutationReplies.SignOut,
+            nameof(MutationReplies.RespawnCharacter) => MutationReplies.RespawnCharacter,
+            _ => MutationReplies.RevokeRememberToken,
         };
-        using MutationResult own = new() { Status = OpStatus.Ok, RequestOpCode = requestOpCode };
-        using MutationResult mapEdit = new() { Status = OpStatus.Ok, RequestOpCode = MapOpCode.PropHarvest };
+        using MutationResultEvent own = new() { Status = OpStatus.Ok, RequestOpCode = requestOpCode };
+        using MutationResultEvent mapEdit = new() { Status = OpStatus.Ok, RequestOpCode = MapOpCode.HarvestProp };
 
         filter(own).Should().BeTrue();
-        filter(mapEdit).Should().BeFalse("a harvest sent without waiting answers with a MutationResult too");
+        filter(mapEdit).Should().BeFalse("a harvest sent without waiting answers with a MutationResultEvent too");
     }
 }

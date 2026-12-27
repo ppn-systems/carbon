@@ -72,7 +72,7 @@ public sealed partial class LiveTestRulesTests
     public void ClaimedSends_ReadsOnlyShouldHaveSent()
     {
         SyntaxTree tree = Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(
-            "class C { void M() { live.ShouldHaveSent(typeof(Ns.CraftItem), typeof(MailSend)); Other(typeof(AuthLogin)); } }");
+            "class C { void M() { live.ShouldHaveSent(typeof(Ns.CraftItem), typeof(MailSend)); Other(typeof(SignIn)); } }");
 
         ClaimedSends([tree]).Should().BeEquivalentTo("CraftItem", "MailSend");
     }

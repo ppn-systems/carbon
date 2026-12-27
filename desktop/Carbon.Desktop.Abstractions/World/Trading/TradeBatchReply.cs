@@ -5,7 +5,7 @@ using Carbon.Contracts.Items.Traders;
 
 namespace Carbon.Desktop.Abstractions.World.Trading;
 
-/// <summary>The server's answer to a committed basket or cart (<c>TraderBatchResult</c>, ADR-025 D19).</summary>
+/// <summary>The server's answer to a committed basket or cart (<c>TradeBatchResultEvent</c>, ADR-025 D19).</summary>
 /// <param name="TraderNetworkId">Trader NPC network id.</param>
 /// <param name="Kind">Direction of the committed batch (<see cref="TradeBatchKind"/>).</param>
 /// <param name="Status">Wire status; <see cref="OpStatus.Ok"/> when every line was applied.</param>

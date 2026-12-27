@@ -27,7 +27,7 @@ public sealed class PartyClientTests
 
     private static void Roster(PartySession session, string[] names, bool[] online)
     {
-        using PartyStatus status = new() { Names = names, Online = online, LeaderIndex = 0, SelfIndex = 0 };
+        using PartyChangedEvent status = new() { Names = names, Online = online, LeaderIndex = 0, SelfIndex = 0 };
         session.OnStatus(status);
     }
 
@@ -35,7 +35,7 @@ public sealed class PartyClientTests
     public void Vitals_FillTheirMember_AndARosterChangeKeepsThem()
     {
         PartySession session = Session("An", "Binh", "Chi");
-        using PartyVitals vitals = new() { Slot = 2, Health = 7, MaxHealth = 10, WorldId = "overworld" };
+        using PartyVitalsChangedEvent vitals = new() { Slot = 2, Health = 7, MaxHealth = 10, WorldId = "overworld" };
         session.OnVitals(vitals);
 
         Roster(session, ["An", "Chi"], [true, true]);
@@ -51,7 +51,7 @@ public sealed class PartyClientTests
 
         Roster(session, ["An"], []);
         session.Current.Should().BeNull();
-        using PartyVitals vitals = new() { Slot = 0 };
+        using PartyVitalsChangedEvent vitals = new() { Slot = 0 };
         session.OnVitals(vitals);
         session.Current.Should().BeNull();
     }

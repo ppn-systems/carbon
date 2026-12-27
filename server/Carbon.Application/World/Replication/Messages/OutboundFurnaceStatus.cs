@@ -4,7 +4,7 @@ using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Application.World.Replication.Messages;
 
-/// <summary>A queued <c>FurnaceStatus</c> for one watching player (ADR-053).</summary>
+/// <summary>A queued <c>FurnaceChangedEvent</c> for one watching player (ADR-053).</summary>
 /// <param name="ConnectionId">The watching player's connection.</param>
 /// <param name="Status">The furnace state.</param>
 internal readonly record struct OutboundFurnaceStatus(ulong ConnectionId, FurnaceStatusSnapshot Status);

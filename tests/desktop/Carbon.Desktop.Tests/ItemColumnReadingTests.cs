@@ -51,7 +51,7 @@ public sealed class ItemColumnReadingTests
     {
         AuctionSession auction = new(Outbox.Offline);
         _ = auction.TryOpen();
-        using AuctionOwnStatus own = new()
+        using OwnAuctionsChangedEvent own = new()
         {
             ListingCount = 3,
             Ids = [1UL, 2UL, 3UL],
@@ -65,7 +65,7 @@ public sealed class ItemColumnReadingTests
             EnchantCounts = s_counts,
             Sockets = s_sockets,
         };
-        using AuctionPage page = new();
+        using ListAuctionsReply page = new();
         auction.OnPage(page);
         auction.OnOwnStatus(own);
 
@@ -79,7 +79,7 @@ public sealed class ItemColumnReadingTests
     {
         MailSession mail = new(Outbox.Offline);
         _ = mail.TryOpen();
-        using MailPage page = new()
+        using ListMailReply page = new()
         {
             Ids = [1UL],
             LetterFlags = [0],
@@ -107,7 +107,7 @@ public sealed class ItemColumnReadingTests
     [Fact]
     public void PlayerTrade_ReadsEveryColumn()
     {
-        using PlayerTradeStatus status = new()
+        using PlayerTradeChangedEvent status = new()
         {
             MyLineCount = 3,
             BagSlots = [0, 1, 2],
@@ -132,7 +132,7 @@ public sealed class ItemColumnReadingTests
     {
         ChestSession chest = new(Outbox.Offline, static (_, _, _) => { });
         chest.ExpectTileResponse(1, 2);
-        using ChestStatus status = new()
+        using ChestChangedEvent status = new()
         {
             Status = OpStatus.Ok,
             TileX = 1,
@@ -159,7 +159,7 @@ public sealed class ItemColumnReadingTests
     {
         GuildVaultSession vault = new(Outbox.Offline, static () => { });
         _ = vault.TryOpen();
-        using GuildVaultStatus status = new()
+        using GuildVaultChangedEvent status = new()
         {
             SlotCount = 18,
             SlotIndices = [4, 5, 6],

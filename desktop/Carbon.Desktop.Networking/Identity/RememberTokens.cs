@@ -35,8 +35,8 @@ internal sealed class RememberTokens(ServerConnection connection, Action onNewCo
     {
         TcpSession tcp = _connection.RequireSignedInTcp();
         RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
-        using PacketScope<RememberTokenRequest> lease = PacketFactory<RememberTokenRequest>.Acquire();
-        using RememberTokenResult reply = await tcp.RequestAsync<RememberTokenResult>(
+        using PacketScope<IssueRememberToken> lease = PacketFactory<IssueRememberToken>.Acquire();
+        using IssueRememberTokenReply reply = await tcp.RequestAsync<IssueRememberTokenReply>(
             lease.Value,
             reqOpts,
             predicate: null,
@@ -63,12 +63,12 @@ internal sealed class RememberTokens(ServerConnection connection, Action onNewCo
         {
             TcpSession tcp = _connection.RequireSignedInTcp();
             RequestOptions reqOpts = RequestOptions.Default.WithTimeout(10000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
-            using PacketScope<PasswordChangeRequest> lease = PacketFactory<PasswordChangeRequest>.Acquire();
+            using PacketScope<ChangePassword> lease = PacketFactory<ChangePassword>.Acquire();
             lease.Value.CurrentPassword = currentPassword;
             lease.Value.NewPassword = newPassword;
             try
             {
-                using PasswordChangeResult reply = await tcp.RequestAsync<PasswordChangeResult>(
+                using ChangePasswordReply reply = await tcp.RequestAsync<ChangePasswordReply>(
                     lease.Value,
                     reqOpts,
                     predicate: null,
@@ -134,11 +134,11 @@ internal sealed class RememberTokens(ServerConnection connection, Action onNewCo
         {
             TcpSession tcp = await _connection.OpenAsync(host.Trim(), tcpPort, _onNewConnection, ct).ConfigureAwait(false);
             RequestOptions reqOpts = RequestOptions.Default.WithTimeout(3000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
-            using PacketScope<RememberTokenRevoke> lease = PacketFactory<RememberTokenRevoke>.Acquire();
+            using PacketScope<RevokeRememberToken> lease = PacketFactory<RevokeRememberToken>.Acquire();
             lease.Value.Token = token;
             try
             {
-                using MutationResult _ = await tcp.RequestAsync<MutationResult>(lease.Value, reqOpts, MutationReplies.RememberTokenRevoke, ct).ConfigureAwait(false);
+                using MutationResultEvent _ = await tcp.RequestAsync<MutationResultEvent>(lease.Value, reqOpts, MutationReplies.RevokeRememberToken, ct).ConfigureAwait(false);
             }
             finally
             {

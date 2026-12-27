@@ -16,7 +16,7 @@ public interface ICombatEventSink
     /// the effect; <paramref name="statusEffectId"/> is 0 for a direct hit, and <paramref name="statusEffectLevel"/> is the
     /// pulsing effect's level (ADR-036; 0 for a direct hit).
     /// </summary>
-    void SendCombatHit(
+    void SendCombatHitEvent(
         ReadOnlySpan<ulong> recipientConnectionIds,
         ulong attackerNetworkId,
         ulong defenderNetworkId,
@@ -28,7 +28,7 @@ public interface ICombatEventSink
         byte statusEffectLevel);
 
     /// <summary>Broadcasts active ability cast VFX coordinates and rank tier (ADR-048) to AoI observers.</summary>
-    void SendSkillCastBroadcast(
+    void SendSkillCastEvent(
         ReadOnlySpan<ulong> recipientConnectionIds,
         ulong casterNetworkId,
         byte abilitySlot,
@@ -37,7 +37,7 @@ public interface ICombatEventSink
         byte skillRank);
 
     /// <summary>Tells the connections that know a player what that player does (ADR-135).</summary>
-    void SendPlayerActed(
+    void SendPlayerActedEvent(
         ReadOnlySpan<ulong> recipientConnectionIds,
         ulong networkId,
         PlayerAct act,
@@ -46,5 +46,5 @@ public interface ICombatEventSink
         float aimY);
 
     /// <summary>Broadcasts the start of a monster attack phase to AoI observers.</summary>
-    void SendEntityAttackPhase(ReadOnlySpan<ulong> recipientConnectionIds, in AttackPhaseSnapshot snapshot);
+    void SendEntityAttackPhaseEvent(ReadOnlySpan<ulong> recipientConnectionIds, in AttackPhaseSnapshot snapshot);
 }

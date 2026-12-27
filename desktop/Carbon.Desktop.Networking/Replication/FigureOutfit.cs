@@ -16,7 +16,7 @@ internal readonly record struct FigureOutfit(
     byte WeaponEnchantLines,
     ArmorVfx Armor)
 {
-    public static FigureOutfit Of(EntitySpawn pkt) => new(
+    public static FigureOutfit Of(EntityEnteredViewEvent pkt) => new(
         pkt.EquippedHeadId,
         pkt.EquippedChestId,
         pkt.EquippedLegsId,
@@ -28,7 +28,7 @@ internal readonly record struct FigureOutfit(
             pkt.HeadUpgradeLevel, pkt.HeadEnchantGlow, pkt.ChestUpgradeLevel, pkt.ChestEnchantGlow,
             pkt.LegsUpgradeLevel, pkt.LegsEnchantGlow, pkt.FeetUpgradeLevel, pkt.FeetEnchantGlow));
 
-    public static FigureOutfit Of(EntityEquipmentChanged pkt) => new(
+    public static FigureOutfit Of(EntityEquipmentChangedEvent pkt) => new(
         pkt.EquippedHeadId,
         pkt.EquippedChestId,
         pkt.EquippedLegsId,

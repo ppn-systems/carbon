@@ -47,7 +47,7 @@ internal sealed class AnvilRequests(
                 request.SlotIndex = slotIndex;
                 request.ProtectionItemId = protectionItemId;
                 request.SequenceId = seq;
-                using EnhancementResult reply = await tcp.RequestAsync<EnhancementResult>(
+                using UpgradeInventoryItemReply reply = await tcp.RequestAsync<UpgradeInventoryItemReply>(
                     request, options, predicate: null, CancellationToken.None).ConfigureAwait(false);
                 _results.ApplyForgeReply(reply.Status, reply.Outcome, reply.ItemId, reply.NewLevel, reply.ProtectionConsumed);
             },
@@ -68,7 +68,7 @@ internal sealed class AnvilRequests(
                 request.ScrollItemId = scrollItemId;
                 request.LineIndex = lineIndex;
                 request.SequenceId = seq;
-                using EnchantItemResult reply = await tcp.RequestAsync<EnchantItemResult>(
+                using EnchantItemReply reply = await tcp.RequestAsync<EnchantItemReply>(
                     request, options, predicate: null, CancellationToken.None).ConfigureAwait(false);
                 _results.ApplyEnchantReply(Outcome(reply), reply.Status);
             },
@@ -89,7 +89,7 @@ internal sealed class AnvilRequests(
                 request.SocketIndex = socketIndex;
                 request.GemSlotIndex = gemSlotIndex;
                 request.SequenceId = seq;
-                using MutationResult reply = await tcp.RequestAsync<MutationResult>(
+                using MutationResultEvent reply = await tcp.RequestAsync<MutationResultEvent>(
                     request, options, MutationReplies.SocketItem, CancellationToken.None).ConfigureAwait(false);
                 if (reply.Status != OpStatus.Ok)
                 {
@@ -99,7 +99,7 @@ internal sealed class AnvilRequests(
             _notices.OnSocketRefused);
     }
 
-    private static EnchantOutcomeView Outcome(EnchantItemResult reply) => new(
+    private static EnchantOutcomeView Outcome(EnchantItemReply reply) => new(
         reply.Status == OpStatus.Ok ? EnchantError.None : reply.Error == EnchantError.None ? EnchantError.InvalidRequest : reply.Error,
         reply.Action,
         reply.SlotIndex,

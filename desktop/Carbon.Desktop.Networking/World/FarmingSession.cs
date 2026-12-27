@@ -47,7 +47,7 @@ internal sealed class FarmingSession(PacketOutbox outbox, SessionFeedback feedba
     }
 
     /// <summary>Follows one plot push.</summary>
-    public void OnPlotSync(FarmPlotSync packet) => this.Plots.Apply(packet, Stopwatch.GetElapsedTime(0).TotalSeconds);
+    public void OnPlotSync(FarmPlotsChangedEvent packet) => this.Plots.Apply(packet, Stopwatch.GetElapsedTime(0).TotalSeconds);
 
     /// <summary>Follows the weather schedule, whose rain waters the plots (ADR-117).</summary>
     public void OnSchedule(bool rains) => this.Plots.SetRaining(rains, Stopwatch.GetElapsedTime(0).TotalSeconds);
@@ -78,7 +78,7 @@ internal sealed class FarmingSession(PacketOutbox outbox, SessionFeedback feedba
         OpStatus status;
         try
         {
-            using MutationResult answer = await tcp.RequestAsync<MutationResult>(lease.Value, options, MutationReplies.FarmAction, CancellationToken.None).ConfigureAwait(false);
+            using MutationResultEvent answer = await tcp.RequestAsync<MutationResultEvent>(lease.Value, options, MutationReplies.FarmAction, CancellationToken.None).ConfigureAwait(false);
             status = answer.Status;
         }
         catch (RequestRejectedException ex)
@@ -107,5 +107,5 @@ internal sealed class FarmingSession(PacketOutbox outbox, SessionFeedback feedba
     }
 
     /// <inheritdoc/>
-    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<FarmPlotSync>(this.OnPlotSync));
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<FarmPlotsChangedEvent>(this.OnPlotSync));
 }

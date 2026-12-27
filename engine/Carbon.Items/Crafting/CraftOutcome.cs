@@ -7,7 +7,7 @@ namespace Carbon.Items.Crafting;
 /// <summary>
 /// Server-authoritative outcome of a crafting operation: the wire-level <see cref="OpStatus"/> plus a detailed reason.
 /// </summary>
-/// <param name="Status">Canonical status sent to clients in <see cref="MutationResult"/>.</param>
+/// <param name="Status">Canonical status sent to clients in <see cref="MutationResultEvent"/>.</param>
 /// <param name="Failure">Detailed reason code (<see cref="CraftError.None"/> on success).</param>
 public readonly record struct CraftOutcome(OpStatus Status, CraftError Failure)
 {

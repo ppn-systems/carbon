@@ -312,7 +312,7 @@ public sealed partial class WorldMessageStreamTests
 
             void Plots(int x, int y)
             {
-                using FarmPlotSync packet = new();
+                using FarmPlotsChangedEvent packet = new();
                 bool any = world.TryPopulateFarmPlotSync(Owner, Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), 0, packet);
                 this.Sink.Note(
                     "plots", any, any ? packet.TileXs : [], any ? packet.TileYs : [], any ? packet.Crops : [],

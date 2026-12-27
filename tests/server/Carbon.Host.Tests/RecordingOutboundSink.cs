@@ -56,17 +56,17 @@ internal sealed class RecordingOutboundSink : TestSinks
     public List<(ulong ConnectionId, long Gold, long Diamonds, ulong Sequence)> WalletSyncs { get; } = [];
     public List<(ulong[] Recipients, string PlayerName, ushort ItemId, EnhancementOutcome Outcome, byte Level)> Announcements { get; } = [];
 
-    public override void SendEnhancementAnnouncement(ReadOnlySpan<ulong> recipientConnectionIds, string playerName, ushort itemId, EnhancementOutcome outcome, byte level) =>
+    public override void SendEnhancementAnnouncedEvent(ReadOnlySpan<ulong> recipientConnectionIds, string playerName, ushort itemId, EnhancementOutcome outcome, byte level) =>
         this.Announcements.Add((recipientConnectionIds.ToArray(), playerName, itemId, outcome, level));
 
-    public override void SendWalletSync(ulong connectionId, long gold, long diamonds, ulong sequence) =>
+    public override void SendWalletChangedEvent(ulong connectionId, long gold, long diamonds, ulong sequence) =>
         this.WalletSyncs.Add((connectionId, gold, diamonds, sequence));
 
     public List<(ulong ConnectionId, TraderStockSnapshot Stock)> TraderStocks { get; } = [];
 
     public List<(ulong ConnectionId, FurnaceStatusSnapshot Status)> FurnaceStatuses { get; } = [];
 
-    public override void SendFurnaceStatus(ulong connectionId, in FurnaceStatusSnapshot status) => this.FurnaceStatuses.Add((connectionId, status));
+    public override void SendFurnaceChangedEvent(ulong connectionId, in FurnaceStatusSnapshot status) => this.FurnaceStatuses.Add((connectionId, status));
 
     public List<(ulong ConnectionId, int Moved)> QuickStacks { get; } = [];
 
@@ -74,11 +74,11 @@ internal sealed class RecordingOutboundSink : TestSinks
 
     public override void SendQuickStack(ulong connectionId, int moved) => this.QuickStacks.Add((connectionId, moved));
 
-    public override void SendNearbyStorage(ulong connectionId, ushort[] itemIds, int[] totals) => this.NearbyStorages.Add((connectionId, itemIds, totals));
+    public override void SendNearbyStorageChangedEvent(ulong connectionId, ushort[] itemIds, int[] totals) => this.NearbyStorages.Add((connectionId, itemIds, totals));
 
     public List<(ulong ConnectionId, ChestStatusSnapshot Status)> ChestStatuses { get; } = [];
 
-    public override void SendChestStatus(ulong connectionId, in ChestStatusSnapshot status)
+    public override void SendChestChangedEvent(ulong connectionId, in ChestStatusSnapshot status)
     {
         this.ChestStatuses.Add((connectionId, status));
         this.DispatchOrder.Add($"chest:{connectionId}");
@@ -88,29 +88,29 @@ internal sealed class RecordingOutboundSink : TestSinks
 
     public List<(ulong ConnectionId, PlayerTradeStatusSnapshot Status)> PlayerTradeStatuses { get; } = [];
 
-    public override void SendPlayerTradeInvite(ulong connectionId, in PlayerTradeInviteSnapshot invite) => this.PlayerTradeInvites.Add((connectionId, invite));
+    public override void SendPlayerTradeInvitedEvent(ulong connectionId, in PlayerTradeInviteSnapshot invite) => this.PlayerTradeInvites.Add((connectionId, invite));
 
     public List<(ulong ConnectionId, DuelStatusSnapshot Status)> DuelStatuses { get; } = [];
 
     public List<(ulong ConnectionId, Carbon.Abstractions.World.Snapshots.PetStatusSnapshot Status)> PetStatuses { get; } = [];
 
-    public override void SendPetStatus(ulong connectionId, in Carbon.Abstractions.World.Snapshots.PetStatusSnapshot status) => this.PetStatuses.Add((connectionId, status));
+    public override void SendPetsChangedEvent(ulong connectionId, in Carbon.Abstractions.World.Snapshots.PetStatusSnapshot status) => this.PetStatuses.Add((connectionId, status));
 
-    public override void SendDuelStatus(ulong connectionId, in DuelStatusSnapshot status) => this.DuelStatuses.Add((connectionId, status));
+    public override void SendDuelChangedEvent(ulong connectionId, in DuelStatusSnapshot status) => this.DuelStatuses.Add((connectionId, status));
 
-    public override void SendPlayerTradeStatus(ulong connectionId, in PlayerTradeStatusSnapshot status) => this.PlayerTradeStatuses.Add((connectionId, status));
+    public override void SendPlayerTradeChangedEvent(ulong connectionId, in PlayerTradeStatusSnapshot status) => this.PlayerTradeStatuses.Add((connectionId, status));
 
     public List<(ulong[] Recipients, SystemNoticeKind Kind, string[] Args)> SystemNotices { get; } = [];
 
-    public override void SendSystemNotice(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick) =>
+    public override void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick) =>
         this.SystemNotices.Add((recipientConnectionIds.ToArray(), kind, args));
 
     public List<(ulong Connection, SeasonKind Season, long EndsAt)> SeasonStatuses { get; } = [];
 
-    public override void SendSeasonStatus(ulong connectionId, SeasonKind season, long endsAtUnixSeconds) =>
+    public override void SendSeasonChangedEvent(ulong connectionId, SeasonKind season, long endsAtUnixSeconds) =>
         this.SeasonStatuses.Add((connectionId, season, endsAtUnixSeconds));
 
-    public override void SendTraderStock(ulong connectionId, in TraderStockSnapshot stock) =>
+    public override void SendTraderStockChangedEvent(ulong connectionId, in TraderStockSnapshot stock) =>
         this.TraderStocks.Add((connectionId, stock with
         {
             ItemIds = stock.ItemIds.ToArray(),
@@ -128,31 +128,31 @@ internal sealed class RecordingOutboundSink : TestSinks
 
     public List<(ulong ConnectionId, JourneyPhase Phase, JourneyKind Kind, JourneyStop Reason, uint Milliseconds)> Journeys { get; } = [];
 
-    public override void SendJourneyStatus(ulong connectionId, JourneyPhase phase, JourneyKind kind, JourneyStop reason, JourneyGoal goal, ulong goalId, uint milliseconds) =>
+    public override void SendJourneyChangedEvent(ulong connectionId, JourneyPhase phase, JourneyKind kind, JourneyStop reason, JourneyGoal goal, ulong goalId, uint milliseconds) =>
         this.Journeys.Add((connectionId, phase, kind, reason, milliseconds));
 
     public List<(ulong ConnectionId, PlayerDeathSnapshot Death)> PlayerDeaths { get; } = [];
 
-    public override void SendPlayerDeath(ulong connectionId, in PlayerDeathSnapshot death) =>
+    public override void SendPlayerDiedEvent(ulong connectionId, in PlayerDeathSnapshot death) =>
         this.PlayerDeaths.Add((connectionId, death));
 
     public List<(ulong ConnectionId, PlayerNeedsSnapshot Needs)> NeedsSyncs { get; } = [];
     public List<(ulong ConnectionId, ushort SlotIndex, uint ItemId, float FreshnessSeconds)> SlotFreshness { get; } = [];
 
-    public override void SendEntitySpawn(ulong connectionId, in EntitySpawnSnapshot spawn)
+    public override void SendEntityEnteredViewEvent(ulong connectionId, in EntitySpawnSnapshot spawn)
     {
         this.Spawns.Add((connectionId, spawn));
         this.Visibility.Add((connectionId, spawn.NetworkId, true));
     }
 
-    public override void SendEntityDespawn(ulong connectionId, ulong networkId)
+    public override void SendEntityLeftViewEvent(ulong connectionId, ulong networkId)
     {
         this.Despawns.Add((connectionId, networkId));
         this.Visibility.Add((connectionId, networkId, false));
         this.DispatchOrder.Add($"despawn:{networkId}");
     }
 
-    public override void SendEntityDeltaBatch(
+    public override void SendEntityDeltaBatchEvent(
         ulong connectionId,
         ulong serverTick,
         uint lastProcessedClientTick,
@@ -223,7 +223,7 @@ internal sealed class RecordingOutboundSink : TestSinks
         bool isDeconstruction) =>
         this.ConstructionChanges.Add((tileX, tileY, stage, progress, isDeconstruction));
 
-    public override void SendCombatHit(ReadOnlySpan<ulong> recipientConnectionIds, ulong attackerNetworkId, ulong defenderNetworkId, float damage, float remainingHealth, bool isCritical, bool isKilled, ushort statusEffectId, byte statusEffectLevel)
+    public override void SendCombatHitEvent(ReadOnlySpan<ulong> recipientConnectionIds, ulong attackerNetworkId, ulong defenderNetworkId, float damage, float remainingHealth, bool isCritical, bool isKilled, ushort statusEffectId, byte statusEffectLevel)
     {
         this.CombatHits.Add((attackerNetworkId, defenderNetworkId, damage, isKilled));
         this.DispatchOrder.Add($"hit:{defenderNetworkId}");
@@ -231,7 +231,7 @@ internal sealed class RecordingOutboundSink : TestSinks
 
     public List<(ulong ConnectionId, DurabilityAlertKind Kind, uint ItemId, byte UpgradeLevel)> DurabilityAlerts { get; } = [];
 
-    public override void SendItemDurabilityAlert(ulong connectionId, DurabilityAlertKind kind, uint itemId, byte upgradeLevel) =>
+    public override void SendItemDurabilityAlertEvent(ulong connectionId, DurabilityAlertKind kind, uint itemId, byte upgradeLevel) =>
         this.DurabilityAlerts.Add((connectionId, kind, itemId, upgradeLevel));
 
     public List<(ulong ConnectionId, FishingPhase Phase, int TileX, int TileY, uint ItemId)> FishingStatuses { get; } = [];
@@ -242,64 +242,64 @@ internal sealed class RecordingOutboundSink : TestSinks
     /// <summary>Gets or sets who else hears of each rift state as it goes out, for a transcript.</summary>
     public Action<ulong, RiftStatusSnapshot>? RiftStatusSent { get; set; }
 
-    public override void SendRiftStatus(ulong connectionId, in RiftStatusSnapshot status)
+    public override void SendRiftChangedEvent(ulong connectionId, in RiftStatusSnapshot status)
     {
         this.RiftStatuses.Add((connectionId, status));
         this.RiftStatusSent?.Invoke(connectionId, status);
     }
-    public override void SendTowerStatus(ulong connectionId, in TowerStatusSnapshot status) =>
+    public override void SendTowerChangedEvent(ulong connectionId, in TowerStatusSnapshot status) =>
         this.TowerStatuses.Add((connectionId, status));
     public List<(ulong ConnectionId, DefenceSnapshot Status)> DefenceStatuses { get; } = [];
 
-    public override void SendDefenceStatus(ulong connectionId, in DefenceSnapshot status) => this.DefenceStatuses.Add((connectionId, status));
+    public override void SendDefenceChangedEvent(ulong connectionId, in DefenceSnapshot status) => this.DefenceStatuses.Add((connectionId, status));
 
     public List<(ulong ConnectionId, float X, float Y, ulong StrikeTick)> LightningWarnings { get; } = [];
 
     public List<(ulong ConnectionId, Carbon.Abstractions.World.Snapshots.WorldBossStatusSnapshot Status)> WorldBossStatuses { get; } = [];
 
-    public override void SendWorldBossStatus(ulong connectionId, in Carbon.Abstractions.World.Snapshots.WorldBossStatusSnapshot status) =>
+    public override void SendWorldBossChangedEvent(ulong connectionId, in Carbon.Abstractions.World.Snapshots.WorldBossStatusSnapshot status) =>
         this.WorldBossStatuses.Add((connectionId, status));
 
-    public override void SendLightningWarning(ulong connectionId, float x, float y, ulong strikeTick) =>
+    public override void SendLightningWarningEvent(ulong connectionId, float x, float y, ulong strikeTick) =>
         this.LightningWarnings.Add((connectionId, x, y, strikeTick));
 
     public List<(ulong ConnectionId, CharacterQuest Quest)> QuestStatuses { get; } = [];
 
     public List<(ulong ConnectionId, ShrinePhase Phase, ushort BlessingId, int[] TileXs, int[] TileYs)> ShrineStatuses { get; } = [];
 
-    public override void SendShrineStatus(ulong connectionId, ShrinePhase phase, ushort blessingId, int[] tileXs, int[] tileYs) =>
+    public override void SendShrineChangedEvent(ulong connectionId, ShrinePhase phase, ushort blessingId, int[] tileXs, int[] tileYs) =>
         this.ShrineStatuses.Add((connectionId, phase, blessingId, tileXs, tileYs));
 
-    public override void SendQuestStatus(ulong connectionId, CharacterQuest quest) => this.QuestStatuses.Add((connectionId, quest));
+    public override void SendQuestChangedEvent(ulong connectionId, CharacterQuest quest) => this.QuestStatuses.Add((connectionId, quest));
 
-    public override void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId) =>
+    public override void SendFishingChangedEvent(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId) =>
         this.FishingStatuses.Add((connectionId, phase, tileX, tileY, itemId));
 
     public List<(ulong[] Recipients, ulong NetworkId, SeenCast Cast, int TileX, int TileY, ushort ItemId)> AnglersSeen { get; } = [];
 
-    public override void SendAnglerSeen(ReadOnlySpan<ulong> recipientConnectionIds, ulong networkId, SeenCast cast, int tileX, int tileY, ushort itemId) =>
+    public override void SendAnglerSeenEvent(ReadOnlySpan<ulong> recipientConnectionIds, ulong networkId, SeenCast cast, int tileX, int tileY, ushort itemId) =>
         this.AnglersSeen.Add((recipientConnectionIds.ToArray(), networkId, cast, tileX, tileY, itemId));
 
     public List<(ulong ConnectionId, TreasureEvent Event, byte Tier, int CentreX, int CentreY, ushort Radius)> TreasureStatuses { get; } = [];
 
-    public override void SendTreasureStatus(ulong connectionId, TreasureEvent treasureEvent, byte tier, int centreX, int centreY, ushort radiusTiles) =>
+    public override void SendTreasureChangedEvent(ulong connectionId, TreasureEvent treasureEvent, byte tier, int centreX, int centreY, ushort radiusTiles) =>
         this.TreasureStatuses.Add((connectionId, treasureEvent, tier, centreX, centreY, radiusTiles));
 
-    public override void SendInventorySlotChanged(ulong connectionId, ushort slotIndex, uint itemId, int quantity, float durability, byte upgradeLevel = 0, float freshnessSeconds = 0f, ulong enchantLines = 0UL, byte enchantCount = 0, ushort sockets = 0)
+    public override void SendInventorySlotChangedEvent(ulong connectionId, ushort slotIndex, uint itemId, int quantity, float durability, byte upgradeLevel = 0, float freshnessSeconds = 0f, ulong enchantLines = 0UL, byte enchantCount = 0, ushort sockets = 0)
     {
         this.SlotChanges.Add((connectionId, slotIndex, itemId, quantity));
         this.DispatchOrder.Add($"slot:{connectionId}:{slotIndex}");
         this.SlotFreshness.Add((connectionId, slotIndex, itemId, freshnessSeconds));
     }
 
-    public override void SendEntityEquipmentChanged(ReadOnlySpan<ulong> recipientConnectionIds, ulong entityNetworkId, ushort headId, ushort chestId, ushort legsId, ushort feetId, ushort weaponId, byte weaponUpgrade, ulong power, float maxHealth = 0f, byte weaponEnchantLines = 0, ArmorVfxSnapshot armorFx = default)
+    public override void SendEntityEquipmentChangedEvent(ReadOnlySpan<ulong> recipientConnectionIds, ulong entityNetworkId, ushort headId, ushort chestId, ushort legsId, ushort feetId, ushort weaponId, byte weaponUpgrade, ulong power, float maxHealth = 0f, byte weaponEnchantLines = 0, ArmorVfxSnapshot armorFx = default)
     {
         this.EquipmentChanges.Add((entityNetworkId, chestId, weaponId, power));
         this.MaxHealthChanges.Add((recipientConnectionIds.ToArray(), entityNetworkId, maxHealth));
         this.ArmorFxChanges.Add((entityNetworkId, armorFx));
     }
 
-    public override void SendPlayerStatsSync(ulong connectionId, in PlayerStatsSnapshot snapshot, ReadOnlySpan<CooldownEntry> cooldowns = default)
+    public override void SendPlayerStatsChangedEvent(ulong connectionId, in PlayerStatsSnapshot snapshot, ReadOnlySpan<CooldownEntry> cooldowns = default)
     {
         this.LatestStats[connectionId] = snapshot;
         this.NeedsSyncs.Add((connectionId, snapshot.Needs));
@@ -314,19 +314,19 @@ internal sealed class RecordingOutboundSink : TestSinks
             prog.GetSkillRank(SkillCatalog.WhirlwindId)));
     }
 
-    public override void SendPlayerActed(ReadOnlySpan<ulong> recipientConnectionIds, ulong networkId, PlayerAct act, ushort itemId, float aimX, float aimY)
+    public override void SendPlayerActedEvent(ReadOnlySpan<ulong> recipientConnectionIds, ulong networkId, PlayerAct act, ushort itemId, float aimX, float aimY)
     {
         this.PlayerActs.Add((recipientConnectionIds.ToArray(), networkId, act, itemId, aimX, aimY));
         this.DispatchOrder.Add($"act:{networkId}");
     }
 
-    public override void SendSkillCastBroadcast(ReadOnlySpan<ulong> recipientConnectionIds, ulong casterNetworkId, byte abilitySlot, float aimX, float aimY, byte skillRank)
+    public override void SendSkillCastEvent(ReadOnlySpan<ulong> recipientConnectionIds, ulong casterNetworkId, byte abilitySlot, float aimX, float aimY, byte skillRank)
     {
         this.SkillCasts.Add((casterNetworkId, abilitySlot));
         this.DispatchOrder.Add($"cast:{casterNetworkId}");
     }
 
-    public override void SendEntityAttackPhase(ReadOnlySpan<ulong> recipientConnectionIds, in AttackPhaseSnapshot snapshot)
+    public override void SendEntityAttackPhaseEvent(ReadOnlySpan<ulong> recipientConnectionIds, in AttackPhaseSnapshot snapshot)
     {
         for (int i = 0; i < recipientConnectionIds.Length; i++)
         {
@@ -344,7 +344,7 @@ internal sealed class RecordingOutboundSink : TestSinks
     /// <summary>Gets or sets what happens once a move between worlds is done and is about to be told, such as a fault.</summary>
     public Action<ulong>? ZoneTransferSending { get; set; }
 
-    public override void SendWorldZoneTransfer(ulong connectionId, in WorldTransferOutcome transfer)
+    public override void SendWorldZoneTransferredEvent(ulong connectionId, in WorldTransferOutcome transfer)
     {
         this.ZoneTransfers.Add((connectionId, transfer));
         this.ZoneTransferSending?.Invoke(connectionId);

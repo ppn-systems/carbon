@@ -16,7 +16,7 @@ internal sealed class GuildTags
         !string.IsNullOrEmpty(playerName) && _tags.TryGetValue(playerName, out string? tag) ? tag : string.Empty;
 
     /// <summary>Takes pushed tags.</summary>
-    public void TakeLocked(GuildTagSync pkt)
+    public void TakeLocked(GuildTagsChangedEvent pkt)
     {
         string[] names = pkt.Names ?? [];
         if (pkt.Replace)

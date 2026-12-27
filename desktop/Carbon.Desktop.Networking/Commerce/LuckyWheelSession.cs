@@ -22,7 +22,7 @@ namespace Carbon.Desktop.Networking.Commerce;
 
 /// <summary>
 /// Client-side request coordinator for the Fortune Teller's Lucky Wheel (ADR-082).
-/// Prevents overlapping spin submissions while awaiting the server's authoritative <see cref="LuckyWheelSpinResult"/>.
+/// Prevents overlapping spin submissions while awaiting the server's authoritative <see cref="SpinLuckyWheelReply"/>.
 /// </summary>
 internal sealed class LuckyWheelSession(
     Func<TcpSession?> tcp, ReplicatedWorld world, LocalAvatar avatar, SyncedItemCatalog items, ItemRequestNumbers numbers)
@@ -113,13 +113,13 @@ internal sealed class LuckyWheelSession(
             }
 
             RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(session.State.EncryptionEnabled).WithFailOnDirective(true);
-            using PacketScope<LuckyWheelSpinRequest> lease = PacketFactory<LuckyWheelSpinRequest>.Acquire();
-            LuckyWheelSpinRequest request = lease.Value;
+            using PacketScope<SpinLuckyWheel> lease = PacketFactory<SpinLuckyWheel>.Acquire();
+            SpinLuckyWheel request = lease.Value;
             request.NpcNetworkId = npcNetworkId;
             request.SpinCount = spinCount;
             request.SequenceId = seq;
 
-            using LuckyWheelSpinResult reply = await session.RequestAsync<LuckyWheelSpinResult>(
+            using SpinLuckyWheelReply reply = await session.RequestAsync<SpinLuckyWheelReply>(
                 request,
                 reqOpts,
                 predicate: null,

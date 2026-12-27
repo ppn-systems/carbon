@@ -46,8 +46,8 @@ public sealed class IdentityHandlersRegisterTests
             IConnection connection = Substitute.For<IConnection>();
             connection.NetworkEndpoint.Returns(endpoint);
 
-            IPacketContext<AuthRegister> ctx = Substitute.For<IPacketContext<AuthRegister>>();
-            using AuthRegister registerPacket = new()
+            IPacketContext<RegisterAccount> ctx = Substitute.For<IPacketContext<RegisterAccount>>();
+            using RegisterAccount registerPacket = new()
             {
                 Username = "newcomer",
                 Password = "secret-pass",

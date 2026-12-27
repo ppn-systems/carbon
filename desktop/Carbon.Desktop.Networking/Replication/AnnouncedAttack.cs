@@ -37,7 +37,7 @@ internal sealed class AnnouncedAttack
     /// <param name="tickRate">Server ticks per second (0 is treated as 1).</param>
     /// <param name="attacker">Where the attacker stands, for a target that is not a place.</param>
     /// <param name="facing">Which way it faces, for a direction that is none.</param>
-    public bool Announce(EntityAttackPhase pkt, ushort tickRate, Vector2 attacker, Vector2 facing)
+    public bool Announce(EntityAttackPhaseEvent pkt, ushort tickRate, Vector2 attacker, Vector2 facing)
     {
         Vector2 target = float.IsFinite(pkt.TargetX) && float.IsFinite(pkt.TargetY) ? new Vector2(pkt.TargetX, pkt.TargetY) : attacker;
         if (this.IsTheRunningWindup(pkt))
@@ -76,11 +76,11 @@ internal sealed class AnnouncedAttack
     }
 
     // Progress counts through the whole attack, so the first word of a wind-up says 0 and a later one says more.
-    private bool IsTheRunningWindup(EntityAttackPhase pkt) =>
+    private bool IsTheRunningWindup(EntityAttackPhaseEvent pkt) =>
         this.Phase == AttackPhase.Windup && pkt.Phase == AttackPhase.Windup && pkt.AttackKind == this.Kind && pkt.Progress > 0f;
 
     /// <summary>Gets the announced direction as a unit vector; <see langword="null"/> when it is none.</summary>
-    public static Vector2? DirectionOf(EntityAttackPhase pkt)
+    public static Vector2? DirectionOf(EntityAttackPhaseEvent pkt)
     {
         Vector2 direction = new(pkt.DirectionX, pkt.DirectionY);
         return float.IsFinite(direction.X) && float.IsFinite(direction.Y) && direction.LengthSquared() > 1e-4f

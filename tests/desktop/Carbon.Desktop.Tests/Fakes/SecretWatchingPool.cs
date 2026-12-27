@@ -64,11 +64,11 @@ internal sealed class SecretWatchingPool : IObjectPoolManager
         ArgumentNullException.ThrowIfNull(obj);
         string? secrets = obj switch
         {
-            AuthLogin login => login.Password,
-            AuthRegister register => register.Password,
-            PasswordChangeRequest change => string.Concat(change.CurrentPassword, change.NewPassword),
-            TokenSignInRequest signIn => signIn.Token.IsZero ? string.Empty : "token",
-            RememberTokenRevoke revoke => revoke.Token.IsZero ? string.Empty : "token",
+            SignIn login => login.Password,
+            RegisterAccount register => register.Password,
+            ChangePassword change => string.Concat(change.CurrentPassword, change.NewPassword),
+            SignInWithToken signIn => signIn.Token.IsZero ? string.Empty : "token",
+            RevokeRememberToken revoke => revoke.Token.IsZero ? string.Empty : "token",
             _ => null,
         };
         lock (_gate)

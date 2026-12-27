@@ -41,8 +41,8 @@ internal sealed class CharacterRoster(ServerConnection connection, Action<Charac
         RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled);
 
         List<CharacterRosterEntry> roster = [];
-        using PacketScope<CharacterListRequest> lease = PacketFactory<CharacterListRequest>.Acquire();
-        await foreach (CharacterSummary item in tcp.StreamAnsweredAsync<CharacterSummary>(
+        using PacketScope<ListCharacters> lease = PacketFactory<ListCharacters>.Acquire();
+        await foreach (ListCharactersReply item in tcp.StreamAnsweredAsync<ListCharactersReply>(
             lease.Value,
             reqOpts,
             ct).ConfigureAwait(false))
@@ -88,19 +88,19 @@ internal sealed class CharacterRoster(ServerConnection connection, Action<Charac
         }
 
         RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
-        using PacketScope<CharacterCreate> lease = PacketFactory<CharacterCreate>.Acquire();
+        using PacketScope<CreateCharacter> lease = PacketFactory<CreateCharacter>.Acquire();
         lease.Value.CharacterName = characterName;
         lease.Value.RaceId = look.RaceId;
         lease.Value.BodyType = look.BodyType;
         lease.Value.AppearanceOptions = look.ToOptionArray();
 
-        MutationResult created;
+        MutationResultEvent created;
         try
         {
-            created = await tcp.RequestAsync<MutationResult>(
+            created = await tcp.RequestAsync<MutationResultEvent>(
                 lease.Value,
                 reqOpts,
-                MutationReplies.CharacterCreate,
+                MutationReplies.CreateCharacter,
                 ct).ConfigureAwait(false);
         }
         catch (RequestRejectedException ex)
@@ -114,7 +114,7 @@ internal sealed class CharacterRoster(ServerConnection connection, Action<Charac
             return new CharacterCreationOutcome(CharacterCreationStatus.NoAnswer);
         }
 
-        using MutationResult reply = created;
+        using MutationResultEvent reply = created;
         if (reply.Status == OpStatus.Ok)
         {
             _lookChosen(look);

@@ -25,7 +25,7 @@ internal sealed class BountyDonePreview(PreviewSeed seed) : UiPreview
             return null;
         }
 
-        using BountyStatusSync status = new()
+        using BountyBoardReply status = new()
         {
             Status = OpStatus.Ok,
             SlotIndices = [0, 1],

@@ -48,7 +48,7 @@ internal sealed class CombatHitSession : SessionFeature
         _own = own ?? throw new ArgumentNullException(nameof(own));
     }
 
-    public void OnCombatHit(CombatHit pkt)
+    public void OnCombatHitEvent(CombatHitEvent pkt)
     {
         lock (_world.Gate)
         {
@@ -82,7 +82,7 @@ internal sealed class CombatHitSession : SessionFeature
                     defenderState.Die(_clock.Time);
                     _world.Entities.Target.ReleaseIfLocked(pkt.DefenderNetworkId);
 
-                    // Promote killed monsters immediately instead of waiting for TCP EntityDespawn so moving
+                    // Promote killed monsters immediately instead of waiting for TCP EntityLeftViewEvent so moving
                     // targets cannot have health overwritten by an older in-flight delta or vanish silently.
                     if (defenderState.Kind == EntityKind.Monster)
                     {
@@ -131,7 +131,7 @@ internal sealed class CombatHitSession : SessionFeature
     }
 
     // The number over the one struck and the impact on them.
-    private void ShowLocked(CombatHit pkt, Vector2 worldPos, float defenderMax)
+    private void ShowLocked(CombatHitEvent pkt, Vector2 worldPos, float defenderMax)
     {
         if (CombatPacketViews.ToStrikeImpact(pkt.AttackerNetworkId, pkt.DefenderNetworkId, _avatar.NetworkId, worldPos, pkt.Damage, defenderMax, pkt.IsCritical, pkt.IsKilled) is StrikeImpactEvent strike)
         {
@@ -156,9 +156,9 @@ internal sealed class CombatHitSession : SessionFeature
 
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) =>
-        subscriptions.Add(tcp.On<CombatHit>(this.OnCombatHit));
+        subscriptions.Add(tcp.On<CombatHitEvent>(this.OnCombatHitEvent));
 
     /// <inheritdoc/>
     public override void SubscribeDatagrams(DatagramSession udp, CompositeSubscription subscriptions) =>
-        subscriptions.Add(udp.On<CombatHit>(this.OnCombatHit));
+        subscriptions.Add(udp.On<CombatHitEvent>(this.OnCombatHitEvent));
 }

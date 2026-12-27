@@ -6,7 +6,7 @@ using Carbon.Contracts.Config.ModAssets.S2C;
 namespace Carbon.Desktop.Networking.Configuration;
 
 /// <summary>
-/// Opens the server's mod asset stream for one <c>ModAssetRequest</c>, or returns <see langword="null"/> when no
+/// Opens the server's mod asset stream for one <c>FetchModAssets</c>, or returns <see langword="null"/> when no
 /// connected transport is available (ADR-071).
 /// </summary>
-internal delegate IAsyncEnumerable<ModAssetChunk>? ModAssetStreamFactory(uint manifestVersion, string[] paths);
+internal delegate IAsyncEnumerable<FetchModAssetsReply>? ModAssetStreamFactory(uint manifestVersion, string[] paths);

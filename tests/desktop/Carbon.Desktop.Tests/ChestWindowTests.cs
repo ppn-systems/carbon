@@ -75,7 +75,7 @@ public sealed class ChestWindowTests
         ChestSession session = new(Outbox.Offline, static (_, _, _) => { });
 
         // Unrequested status packet is ignored.
-        using ChestStatus unrequested = MakeStatus(OpStatus.Ok, 10, 20, slotIndex: 2, itemId: 15, quantity: 7, capacity: 27);
+        using ChestChangedEvent unrequested = MakeStatus(OpStatus.Ok, 10, 20, slotIndex: 2, itemId: 15, quantity: 7, capacity: 27);
         session.OnStatus(unrequested);
         session.Active.Should().BeNull();
 
@@ -92,7 +92,7 @@ public sealed class ChestWindowTests
         session.Active.Slots[2].Enchantments.Should().Be(new ItemEnchantments(0x0201UL, 1));
 
         // Paired 54-slot status packet expands Active to 54 slots cleanly.
-        using ChestStatus paired = MakeStatus(OpStatus.Ok, 10, 20, slotIndex: 53, itemId: 22, quantity: 3, capacity: 54);
+        using ChestChangedEvent paired = MakeStatus(OpStatus.Ok, 10, 20, slotIndex: 53, itemId: 22, quantity: 3, capacity: 54);
         session.OnStatus(paired);
         session.Active.Capacity.Should().Be(54);
         session.Active.IsDouble.Should().BeTrue();
@@ -100,13 +100,13 @@ public sealed class ChestWindowTests
         session.Active.Slots[53].ItemId.Should().Be(22);
 
         // Status packet for a different chest tile is ignored while viewing (10, 20).
-        using ChestStatus otherChest = MakeStatus(OpStatus.Ok, 99, 99, slotIndex: 0, itemId: 40, quantity: 1, capacity: 27);
+        using ChestChangedEvent otherChest = MakeStatus(OpStatus.Ok, 99, 99, slotIndex: 0, itemId: 40, quantity: 1, capacity: 27);
         session.OnStatus(otherChest);
         session.Active.TileX.Should().Be(10);
         session.Active.Slots[0].IsEmpty.Should().BeTrue();
 
         // OpStatus.NotFound closes the active chest and clears the pending request.
-        using ChestStatus gone = new() { Status = OpStatus.NotFound, TileX = 10, TileY = 20, Capacity = 27 };
+        using ChestChangedEvent gone = new() { Status = OpStatus.NotFound, TileX = 10, TileY = 20, Capacity = 27 };
         session.OnStatus(gone);
         session.Active.Should().BeNull();
         session.OnStatus(unrequested);
@@ -213,7 +213,7 @@ public sealed class ChestWindowTests
 
     private static Vector2 Center(RectangleF rect) => new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
 
-    private static ChestStatus MakeStatus(OpStatus status, int x, int y, byte slotIndex, ushort itemId, int quantity, byte capacity) => new()
+    private static ChestChangedEvent MakeStatus(OpStatus status, int x, int y, byte slotIndex, ushort itemId, int quantity, byte capacity) => new()
     {
         Status = status,
         TileX = x,

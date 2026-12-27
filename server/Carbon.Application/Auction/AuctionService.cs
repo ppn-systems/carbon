@@ -66,7 +66,7 @@ public sealed partial class AuctionService : IAuctionService
             long now = this.Now();
             await _store.ExpireAsync(now).ConfigureAwait(false);
             AuctionSearchResult result = await _store.SearchAsync(filter, now).ConfigureAwait(false);
-            _sink.SendAuctionPage(connectionId, filter.Page, result, who.AccountId, now);
+            _sink.SendListAuctionsReply(connectionId, filter.Page, result, who.AccountId, now);
             await this.SendOwnAsync(connectionId, who.CharacterId).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -258,7 +258,7 @@ public sealed partial class AuctionService : IAuctionService
         AuctionConfig config = _config();
         IReadOnlyList<AuctionListingRecord> listings = await _store.ListBySellerAsync(characterId).ConfigureAwait(false);
         IReadOnlyList<AuctionClaimRecord> claims = await _store.ListClaimsAsync(characterId, AuctionLimits.MaxClaimsShown).ConfigureAwait(false);
-        _sink.SendAuctionOwnStatus(
+        _sink.SendOwnAuctionsChangedEvent(
             connectionId,
             new AuctionOwnView(
                 (byte)config.FeePercent,
@@ -275,5 +275,5 @@ public sealed partial class AuctionService : IAuctionService
     private long Now() => _time.GetUtcNow().ToUnixTimeMilliseconds();
 
     private void Reply(ulong connectionId, AuctionRequestKind request, AuctionResultCode result, long id = 0L) =>
-        _sink.SendAuctionResult(connectionId, request, result, id);
+        _sink.SendAuctionResultEvent(connectionId, request, result, id);
 }

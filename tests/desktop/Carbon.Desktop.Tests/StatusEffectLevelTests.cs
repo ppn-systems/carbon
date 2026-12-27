@@ -139,7 +139,7 @@ public sealed class StatusEffectLevelTests
     [Fact]
     public void ToLocalStatusEffects_SyncWithLevels_KeepsEachLevelAndReadsMissingOrZeroAsOne()
     {
-        using StatusEffectSync sync = new()
+        using StatusEffectsChangedEvent sync = new()
         {
             EffectIds = new ushort[] { 1, 2, 3 },
             Stacks = new byte[] { 2, 1, 1 },

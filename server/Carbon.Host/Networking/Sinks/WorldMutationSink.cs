@@ -78,18 +78,18 @@ internal sealed class WorldMutationSink : IWorldMutationSink
     {
         try
         {
-            using PacketScope<MapPropChanged> lease = PacketFactory<MapPropChanged>.Acquire();
-            MapPropChanged pkt = lease.Value;
+            using PacketScope<MapPropChangedEvent> lease = PacketFactory<MapPropChangedEvent>.Acquire();
+            MapPropChangedEvent pkt = lease.Value;
             pkt.TileX = tileX;
             pkt.TileY = tileY;
             pkt.Durability = durability;
             pkt.IsDestroyed = isDestroyed;
             pkt.GrowthStage = growthStage;
-            await sender.BroadcastAsync(targets, pkt, nameof(MapPropChanged)).ConfigureAwait(false);
+            await sender.BroadcastAsync(targets, pkt, nameof(MapPropChangedEvent)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(MapPropChanged), ex);
+            sender.Report(nameof(MapPropChangedEvent), ex);
         }
         finally
         {
@@ -102,15 +102,15 @@ internal sealed class WorldMutationSink : IWorldMutationSink
     {
         try
         {
-            using PacketScope<MutationResult> lease = PacketFactory<MutationResult>.Acquire();
-            MutationResult pkt = lease.Value;
+            using PacketScope<MutationResultEvent> lease = PacketFactory<MutationResultEvent>.Acquire();
+            MutationResultEvent pkt = lease.Value;
             pkt.Status = status;
-            pkt.RequestOpCode = MapOpCode.StructurePlace;
+            pkt.RequestOpCode = MapOpCode.PlaceStructure;
             await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(MutationResult), ex);
+            sender.Report(nameof(MutationResultEvent), ex);
         }
     }
 
@@ -126,19 +126,19 @@ internal sealed class WorldMutationSink : IWorldMutationSink
     {
         try
         {
-            using PacketScope<MapStructureChanged> lease = PacketFactory<MapStructureChanged>.Acquire();
-            MapStructureChanged pkt = lease.Value;
+            using PacketScope<MapStructureChangedEvent> lease = PacketFactory<MapStructureChangedEvent>.Acquire();
+            MapStructureChangedEvent pkt = lease.Value;
             pkt.TileX = tileX;
             pkt.TileY = tileY;
             pkt.StructureType = structureType;
             pkt.DoorState = doorState;
             pkt.IsDamaged = isDamaged;
             pkt.NoRoof = noRoof;
-            await sender.BroadcastAsync(targets, pkt, nameof(MapStructureChanged)).ConfigureAwait(false);
+            await sender.BroadcastAsync(targets, pkt, nameof(MapStructureChangedEvent)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(MapStructureChanged), ex);
+            sender.Report(nameof(MapStructureChangedEvent), ex);
         }
         finally
         {
@@ -160,8 +160,8 @@ internal sealed class WorldMutationSink : IWorldMutationSink
     {
         try
         {
-            using PacketScope<MapConstructionChanged> lease = PacketFactory<MapConstructionChanged>.Acquire();
-            MapConstructionChanged pkt = lease.Value;
+            using PacketScope<MapConstructionChangedEvent> lease = PacketFactory<MapConstructionChangedEvent>.Acquire();
+            MapConstructionChangedEvent pkt = lease.Value;
             pkt.TileX = tileX;
             pkt.TileY = tileY;
             pkt.StructureType = structureType;
@@ -170,11 +170,11 @@ internal sealed class WorldMutationSink : IWorldMutationSink
             pkt.Size = size;
             pkt.Progress = progress;
             pkt.IsDeconstruction = isDeconstruction;
-            await sender.BroadcastAsync(targets, pkt, nameof(MapConstructionChanged)).ConfigureAwait(false);
+            await sender.BroadcastAsync(targets, pkt, nameof(MapConstructionChangedEvent)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(MapConstructionChanged), ex);
+            sender.Report(nameof(MapConstructionChangedEvent), ex);
         }
         finally
         {
@@ -198,19 +198,19 @@ internal sealed class WorldMutationSink : IWorldMutationSink
     {
         try
         {
-            using PacketScope<FarmPlotSync> lease = PacketFactory<FarmPlotSync>.Acquire();
-            FarmPlotSync pkt = lease.Value;
+            using PacketScope<FarmPlotsChangedEvent> lease = PacketFactory<FarmPlotsChangedEvent>.Acquire();
+            FarmPlotsChangedEvent pkt = lease.Value;
             pkt.TileXs = [plot.TileX];
             pkt.TileYs = [plot.TileY];
             pkt.Crops = [plot.Crop];
             pkt.PlotFlags = [plot.Flags];
             pkt.GrownSeconds = [plot.GrownSeconds];
             pkt.WateredSeconds = [plot.WateredSeconds];
-            await sender.SendAsync(connection, pkt, nameof(FarmPlotSync)).ConfigureAwait(false);
+            await sender.SendAsync(connection, pkt, nameof(FarmPlotsChangedEvent)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(FarmPlotSync), ex);
+            sender.Report(nameof(FarmPlotsChangedEvent), ex);
         }
     }
 }

@@ -19,7 +19,7 @@ internal static class EntitySnapshotApplier
     /// <param name="local">The local player's state; <see langword="null"/> when the batch is too old to say anything of it.</param>
     /// <param name="roster">Who is here; unknown ids are skipped.</param>
     public static void ApplyDeltaBatch(
-        EntityDeltaBatch pkt,
+        EntityDeltaBatchEvent pkt,
         double snapshotTime,
         ulong localNetworkId,
         HeroVitals? local,

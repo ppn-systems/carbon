@@ -16,7 +16,7 @@ using Nalix.SDK.Transport.Extensions;
 namespace Carbon.Desktop.Networking.Duels;
 
 /// <summary>
-/// Consensual duels (ADR-084): sends intents and keeps the latest <see cref="DuelStatus"/> for the HUD. Packets arrive on
+/// Consensual duels (ADR-084): sends intents and keeps the latest <see cref="DuelChangedEvent"/> for the HUD. Packets arrive on
 /// the network thread; the HUD reads an immutable snapshot.
 /// </summary>
 /// <param name="outbox">Where it sends from.</param>
@@ -58,7 +58,7 @@ internal sealed class DuelSession(PacketOutbox outbox, TimeProvider? clock = nul
 
     /// <summary>Takes a pushed duel state (network thread).</summary>
     /// <param name="pkt">The packet.</param>
-    public void OnStatus(DuelStatus pkt)
+    public void OnStatus(DuelChangedEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         DateTimeOffset now = _clock.GetUtcNow();
@@ -116,5 +116,5 @@ internal sealed class DuelSession(PacketOutbox outbox, TimeProvider? clock = nul
     }
 
     /// <inheritdoc/>
-    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<DuelStatus>(this.OnStatus));
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<DuelChangedEvent>(this.OnStatus));
 }

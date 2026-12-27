@@ -25,12 +25,12 @@ public sealed class AuctionSocketTests
         ItemSlot mine = new(9, 1, Sockets: new ItemSockets(0x0007));
         ItemSlot claimed = new(9, 1, Sockets: new ItemSockets(0x0f02));
         static AuctionListingRecord Listing(long id, ItemSlot item) => new(id, Guid.Empty, Guid.Empty, "Ann", item, 0, 0, 100L, 0L);
-        using AuctionPage page = new();
-        using AuctionOwnStatus own = new();
-        AuctionOutboundSink.PopulateAuctionPage(page, 0, new AuctionSearchResult(1, [Listing(1, found)]), Guid.NewGuid(), 0L);
-        AuctionOutboundSink.PopulateAuctionOwnStatus(own, new AuctionOwnView(2, 5, 1L, 1L, 100L, 10, [Listing(2, mine)], [new AuctionClaimRecord(3, 0L, claimed)], 0L));
-        using AuctionPage receivedPage = AuctionPage.Deserialize(page.Serialize());
-        using AuctionOwnStatus receivedOwn = AuctionOwnStatus.Deserialize(own.Serialize());
+        using ListAuctionsReply page = new();
+        using OwnAuctionsChangedEvent own = new();
+        AuctionOutboundSink.PopulateListAuctionsReply(page, 0, new AuctionSearchResult(1, [Listing(1, found)]), Guid.NewGuid(), 0L);
+        AuctionOutboundSink.PopulateOwnAuctionsChangedEvent(own, new AuctionOwnView(2, 5, 1L, 1L, 100L, 10, [Listing(2, mine)], [new AuctionClaimRecord(3, 0L, claimed)], 0L));
+        using ListAuctionsReply receivedPage = ListAuctionsReply.Deserialize(page.Serialize());
+        using OwnAuctionsChangedEvent receivedOwn = OwnAuctionsChangedEvent.Deserialize(own.Serialize());
 
         AuctionSession auction = new(Outbox.Offline);
         _ = auction.TryOpen();

@@ -19,16 +19,16 @@ internal sealed class FishingRequests(Func<TcpSession?> tcp)
     /// <summary>Casts at a water tile.</summary>
     public async Task<OpStatus> CastAsync(int tileX, int tileY)
     {
-        using PacketScope<FishingCast> lease = PacketFactory<FishingCast>.Acquire();
+        using PacketScope<CastFishingRod> lease = PacketFactory<CastFishingRod>.Acquire();
         lease.Value.TileX = tileX;
         lease.Value.TileY = tileY;
-        return await MutationRequests.SendAsync(_tcp(), lease.Value, MutationReplies.FishingCast).ConfigureAwait(false);
+        return await MutationRequests.SendAsync(_tcp(), lease.Value, MutationReplies.CastFishingRod).ConfigureAwait(false);
     }
 
     /// <summary>Reels the line in.</summary>
     public async Task<OpStatus> ReelAsync()
     {
-        using PacketScope<FishingReel> lease = PacketFactory<FishingReel>.Acquire();
-        return await MutationRequests.SendAsync(_tcp(), lease.Value, MutationReplies.FishingReel).ConfigureAwait(false);
+        using PacketScope<ReelFishingLine> lease = PacketFactory<ReelFishingLine>.Acquire();
+        return await MutationRequests.SendAsync(_tcp(), lease.Value, MutationReplies.ReelFishingLine).ConfigureAwait(false);
     }
 }

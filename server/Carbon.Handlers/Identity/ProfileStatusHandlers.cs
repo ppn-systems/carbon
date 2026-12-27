@@ -38,12 +38,12 @@ public sealed class ProfileStatusHandlers
     }
 
     /// <summary>Opcode <c>0x2060</c>. Probes whether a unified profile name is available, registered, or online (ADR-075).</summary>
-    [PacketOpcode(IdentityOpCode.ProfileStatusRequest)]
+    [PacketOpcode(IdentityOpCode.CheckProfileStatus)]
     [PacketPermission(PermissionLevel.NONE)]
     [PacketEncryption(true)]
     [PacketRateLimit(10, 5)]
     [PacketTimeout(5_000)]
-    public async ValueTask HandleProfileStatusAsync(IPacketContext<ProfileStatusRequest> context)
+    public async ValueTask HandleProfileStatusAsync(IPacketContext<CheckProfileStatus> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -55,7 +55,7 @@ public sealed class ProfileStatusHandlers
         ushort protocolVersion = context.Packet.ClientProtocolVersion;
         if (_loopback.Refuses(connection.NetworkEndpoint?.Address))
         {
-            await this.SendProfileStatusReplyAsync(sender, ProfileAvailability.Locked, ct).ConfigureAwait(false);
+            await this.SendCheckProfileStatusReplyAsync(sender, ProfileAvailability.Locked, ct).ConfigureAwait(false);
             return;
         }
 
@@ -63,15 +63,15 @@ public sealed class ProfileStatusHandlers
             .CheckProfileStatusAsync(profileName, protocolVersion, connection.NetworkEndpoint?.Address, _world.IsAccountOnline, ct)
             .ConfigureAwait(false);
 
-        await this.SendProfileStatusReplyAsync(sender, availability, ct).ConfigureAwait(false);
+        await this.SendCheckProfileStatusReplyAsync(sender, availability, ct).ConfigureAwait(false);
     }
 
-    private ValueTask SendProfileStatusReplyAsync(IPacketSender sender, ProfileAvailability availability, CancellationToken ct)
+    private ValueTask SendCheckProfileStatusReplyAsync(IPacketSender sender, ProfileAvailability availability, CancellationToken ct)
     {
-        PacketScope<ProfileStatusReply> lease = PacketFactory<ProfileStatusReply>.Acquire();
+        PacketScope<CheckProfileStatusReply> lease = PacketFactory<CheckProfileStatusReply>.Acquire();
         try
         {
-            ProfileStatusReply reply = lease.Value;
+            CheckProfileStatusReply reply = lease.Value;
             Vector2 spawn = _world.DefaultSpawnWorldPosition;
             reply.Availability = availability;
             reply.WorldSeed = _world.WorldSeed;

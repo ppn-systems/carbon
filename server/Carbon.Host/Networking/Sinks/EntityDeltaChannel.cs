@@ -58,7 +58,7 @@ internal sealed class EntityDeltaChannel(StreamSender sender, DatagramSender dat
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(EntityDeltaBatch), ex);
+            sender.Report(nameof(EntityDeltaBatchEvent), ex);
         }
         finally
         {
@@ -70,7 +70,7 @@ internal sealed class EntityDeltaChannel(StreamSender sender, DatagramSender dat
     {
         try
         {
-            using PacketScope<EntityDeltaBatch> lease = PacketFactory<EntityDeltaBatch>.Acquire();
+            using PacketScope<EntityDeltaBatchEvent> lease = PacketFactory<EntityDeltaBatchEvent>.Acquire();
             EntityDeltaPacket.Populate(lease.Value, in head, columns);
             try
             {
@@ -83,7 +83,7 @@ internal sealed class EntityDeltaChannel(StreamSender sender, DatagramSender dat
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(EntityDeltaBatch), ex);
+            sender.Report(nameof(EntityDeltaBatchEvent), ex);
         }
         finally
         {

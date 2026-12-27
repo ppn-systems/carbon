@@ -10,10 +10,10 @@ namespace Carbon.Application.Social.Vault;
 internal sealed class VaultMessages(ISocialOutboundSink sink)
 {
     public void Refuse(ulong connectionId, GuildVaultAction action, GuildVaultResult result) =>
-        sink.SendGuildVaultStatus(connectionId, new GuildVaultView(result, action, 0, 0, 0L, 0L, 0L, 0, []));
+        sink.SendGuildVaultChangedEvent(connectionId, new GuildVaultView(result, action, 0, 0, 0L, 0L, 0L, 0, []));
 
     public void SendStatus(ulong connectionId, GuildVaultAction action, GuildVaultResult result, VaultShown vault) =>
-        sink.SendGuildVaultStatus(
+        sink.SendGuildVaultChangedEvent(
             connectionId,
             new GuildVaultView(
                 result,
@@ -30,7 +30,7 @@ internal sealed class VaultMessages(ISocialOutboundSink sink)
     {
         if (lines is not null)
         {
-            sink.SendGuildVaultLog(connectionId, lines);
+            sink.SendGuildVaultLogChangedEvent(connectionId, lines);
         }
     }
 }

@@ -23,7 +23,7 @@ public sealed class EnchantPacketTests
     [Fact]
     public void ArmorFxBytes_AllEight_RoundTripOnSpawnAndEquipment()
     {
-        using EntitySpawn spawn = new()
+        using EntityEnteredViewEvent spawn = new()
         {
             NetworkId = 5,
             HeadUpgradeLevel = 1,
@@ -35,11 +35,11 @@ public sealed class EnchantPacketTests
             LegsEnchantGlow = 0x32,
             FeetEnchantGlow = 0x44,
         };
-        using EntitySpawn spawnCopy = EntitySpawn.Deserialize(spawn.Serialize());
+        using EntityEnteredViewEvent spawnCopy = EntityEnteredViewEvent.Deserialize(spawn.Serialize());
         Assert.Equal(new byte[] { 1, 4, 7, 10 }, new[] { spawnCopy.HeadUpgradeLevel, spawnCopy.ChestUpgradeLevel, spawnCopy.LegsUpgradeLevel, spawnCopy.FeetUpgradeLevel });
         Assert.Equal(new byte[] { 0x11, 0x23, 0x32, 0x44 }, new[] { spawnCopy.HeadEnchantGlow, spawnCopy.ChestEnchantGlow, spawnCopy.LegsEnchantGlow, spawnCopy.FeetEnchantGlow });
 
-        using EntityEquipmentChanged equipment = new()
+        using EntityEquipmentChangedEvent equipment = new()
         {
             NetworkId = 5,
             HeadUpgradeLevel = 2,
@@ -51,7 +51,7 @@ public sealed class EnchantPacketTests
             LegsEnchantGlow = 0x42,
             FeetEnchantGlow = 0x34,
         };
-        using EntityEquipmentChanged equipmentCopy = EntityEquipmentChanged.Deserialize(equipment.Serialize());
+        using EntityEquipmentChangedEvent equipmentCopy = EntityEquipmentChangedEvent.Deserialize(equipment.Serialize());
         Assert.Equal(new byte[] { 2, 5, 8, 9 }, new[] { equipmentCopy.HeadUpgradeLevel, equipmentCopy.ChestUpgradeLevel, equipmentCopy.LegsUpgradeLevel, equipmentCopy.FeetUpgradeLevel });
         Assert.Equal(new byte[] { 0x21, 0x13, 0x42, 0x34 }, new[] { equipmentCopy.HeadEnchantGlow, equipmentCopy.ChestEnchantGlow, equipmentCopy.LegsEnchantGlow, equipmentCopy.FeetEnchantGlow });
     }
@@ -79,19 +79,19 @@ public sealed class EnchantPacketTests
     [Fact]
     public void EnchantResultAndSlotPackets_RoundTrip_KeepTheEnchantFields()
     {
-        using EnchantItemResult result = new() { Status = OpStatus.Ok, Error = EnchantError.None, SlotIndex = 4, Action = EnchantAction.Enchant, LineIndex = 1, EnchantId = 9, Rank = 3 };
-        using EnchantItemResult resultCopy = EnchantItemResult.Deserialize(result.Serialize());
+        using EnchantItemReply result = new() { Status = OpStatus.Ok, Error = EnchantError.None, SlotIndex = 4, Action = EnchantAction.Enchant, LineIndex = 1, EnchantId = 9, Rank = 3 };
+        using EnchantItemReply resultCopy = EnchantItemReply.Deserialize(result.Serialize());
         Assert.Equal((byte)9, resultCopy.EnchantId);
         Assert.Equal((byte)3, resultCopy.Rank);
         Assert.Equal((byte)1, resultCopy.LineIndex);
 
-        using InventorySlotChanged changed = new() { SlotIndex = 4, ItemId = 3, Count = 1, EnchantLines = 0x0503_0201UL, EnchantCount = 2 };
-        using InventorySlotChanged changedCopy = InventorySlotChanged.Deserialize(changed.Serialize());
+        using InventorySlotChangedEvent changed = new() { SlotIndex = 4, ItemId = 3, Count = 1, EnchantLines = 0x0503_0201UL, EnchantCount = 2 };
+        using InventorySlotChangedEvent changedCopy = InventorySlotChangedEvent.Deserialize(changed.Serialize());
         Assert.Equal(0x0503_0201UL, changedCopy.EnchantLines);
         Assert.Equal((byte)2, changedCopy.EnchantCount);
 
-        using EntityEquipmentChanged equipment = new() { NetworkId = 7, EquippedWeaponId = 3, WeaponEnchantLines = 3 };
-        using EntityEquipmentChanged equipmentCopy = EntityEquipmentChanged.Deserialize(equipment.Serialize());
+        using EntityEquipmentChangedEvent equipment = new() { NetworkId = 7, EquippedWeaponId = 3, WeaponEnchantLines = 3 };
+        using EntityEquipmentChangedEvent equipmentCopy = EntityEquipmentChangedEvent.Deserialize(equipment.Serialize());
         Assert.Equal((byte)3, equipmentCopy.WeaponEnchantLines);
     }
 
@@ -104,12 +104,12 @@ public sealed class EnchantPacketTests
     public void WeaponEnchantLines_PackedGlowByte_RoundTripsUnchangedOnSpawnAndEquipment(byte packed)
     {
         // ADR-054 D2: the field stays one byte at the same order, so every packed glow value travels as is.
-        using EntitySpawn spawn = new() { NetworkId = 9, WeaponEnchantLines = packed };
-        using EntitySpawn spawnCopy = EntitySpawn.Deserialize(spawn.Serialize());
+        using EntityEnteredViewEvent spawn = new() { NetworkId = 9, WeaponEnchantLines = packed };
+        using EntityEnteredViewEvent spawnCopy = EntityEnteredViewEvent.Deserialize(spawn.Serialize());
         Assert.Equal(packed, spawnCopy.WeaponEnchantLines);
 
-        using EntityEquipmentChanged equipment = new() { NetworkId = 9, WeaponEnchantLines = packed };
-        using EntityEquipmentChanged equipmentCopy = EntityEquipmentChanged.Deserialize(equipment.Serialize());
+        using EntityEquipmentChangedEvent equipment = new() { NetworkId = 9, WeaponEnchantLines = packed };
+        using EntityEquipmentChangedEvent equipmentCopy = EntityEquipmentChangedEvent.Deserialize(equipment.Serialize());
         Assert.Equal(packed, equipmentCopy.WeaponEnchantLines);
     }
 

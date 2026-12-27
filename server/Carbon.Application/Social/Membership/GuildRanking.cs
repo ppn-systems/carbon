@@ -49,7 +49,7 @@ internal sealed class GuildRanking(SocialState state, GuildMemberTargets targets
         }
 
         state.NotifyAll(members, SystemNoticeKind.GuildRankChanged, memberName, ((byte)rank).ToString(CultureInfo.InvariantCulture));
-        messages.SendGuildInfo(guild);
+        messages.SendGuildChangedEvent(guild);
         applications.Send(sync);
         await state.DrainSavesAsync().ConfigureAwait(false);
     }

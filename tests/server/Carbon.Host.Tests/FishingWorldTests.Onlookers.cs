@@ -74,7 +74,7 @@ public sealed partial class FishingWorldTests
         }
 
         string[] lines = sink.Text.Split('\n');
-        bites = lines.Count(line => line.StartsWith($"SendFishingStatus {Conn} {FishingPhase.Bite} ", System.StringComparison.Ordinal));
+        bites = lines.Count(line => line.StartsWith($"SendFishingChangedEvent {Conn} {FishingPhase.Bite} ", System.StringComparison.Ordinal));
         // What goes to the angler alone is theirs to know; what names both or the partner is compared.
         return [.. lines.Where(line => IsFor(line, PartnerConn) || line.StartsWith("tick", System.StringComparison.Ordinal))];
     }
@@ -114,9 +114,9 @@ public sealed partial class FishingWorldTests
         f.Step(3);
 
         string[] since = [.. sink.Text.Split('\n').Skip(before - 1)];
-        string[] seen = [.. since.Where(line => line.StartsWith("SendAnglerSeen", System.StringComparison.Ordinal))];
-        seen.Should().Equal($"SendAnglerSeen [{PartnerConn},] {f.HeroNetworkId} {SeenCast.Lying} {f.WaterX} {f.StandY} 0");
-        int spawn = System.Array.FindIndex(since, line => line.StartsWith($"SendEntitySpawn {PartnerConn} ", System.StringComparison.Ordinal) &&
+        string[] seen = [.. since.Where(line => line.StartsWith("SendAnglerSeenEvent", System.StringComparison.Ordinal))];
+        seen.Should().Equal($"SendAnglerSeenEvent [{PartnerConn},] {f.HeroNetworkId} {SeenCast.Lying} {f.WaterX} {f.StandY} 0");
+        int spawn = System.Array.FindIndex(since, line => line.StartsWith($"SendEntityEnteredViewEvent {PartnerConn} ", System.StringComparison.Ordinal) &&
             line.Contains($"{f.HeroNetworkId}", System.StringComparison.Ordinal));
         spawn.Should().BeInRange(0, System.Array.IndexOf(since, seen[0]) - 1, "the angler is spawned before their line is told of");
     }
@@ -135,7 +135,7 @@ public sealed partial class FishingWorldTests
         f.SetHealth(50f);
         f.Step(3);
 
-        sink.Text.Should().NotContain("SendAnglerSeen");
+        sink.Text.Should().NotContain("SendAnglerSeenEvent");
     }
 
     [Fact]

@@ -48,7 +48,7 @@ public sealed class SignInCompletion
     public static ValueTask RefuseAsync(IPacketSender sender, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(sender);
-        return SendAuthResultAsync(sender, new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty), ct);
+        return SendSignInResultEventAsync(sender, new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty), ct);
     }
 
     /// <summary>Binds the connection to the account of a successful answer, then replies and sends the manifests.</summary>
@@ -89,7 +89,7 @@ public sealed class SignInCompletion
             }
         }
 
-        await SendAuthResultAsync(sender, outcome, ct).ConfigureAwait(false);
+        await SendSignInResultEventAsync(sender, outcome, ct).ConfigureAwait(false);
         if (outcome.Status == AuthStatus.Ok)
         {
             await ConfigHandlers.SendManifestAsync(_config, sender, ct).ConfigureAwait(false);
@@ -100,12 +100,12 @@ public sealed class SignInCompletion
         }
     }
 
-    private static ValueTask SendAuthResultAsync(IPacketSender sender, AuthOutcome outcome, CancellationToken ct)
+    private static ValueTask SendSignInResultEventAsync(IPacketSender sender, AuthOutcome outcome, CancellationToken ct)
     {
-        PacketScope<AuthResult> lease = PacketFactory<AuthResult>.Acquire();
+        PacketScope<SignInResultEvent> lease = PacketFactory<SignInResultEvent>.Acquire();
         try
         {
-            AuthResult reply = lease.Value;
+            SignInResultEvent reply = lease.Value;
             reply.Status = outcome.Status;
             reply.AccountId = outcome.AccountId;
             return sender.ReplyAsync(reply, ct).DisposeOnCompletionAsync(lease);

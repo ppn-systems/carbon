@@ -10,7 +10,7 @@ namespace Carbon.Handlers.Items;
 public static class RiftStatusPackets
 {
     /// <summary>Sets every field of <paramref name="packet"/> (a pooled packet keeps nothing).</summary>
-    public static void Populate(RiftStatus packet, in RiftStatusSnapshot status)
+    public static void Populate(RiftChangedEvent packet, in RiftStatusSnapshot status)
     {
         ArgumentNullException.ThrowIfNull(packet);
         packet.Status = status.Status;

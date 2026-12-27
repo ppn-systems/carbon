@@ -603,7 +603,7 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
         }
 
         watch.Stop();
-        using WorldBossStatus packet = new() { Phase = WorldBossPhase.Active };
+        using WorldBossChangedEvent packet = new() { Phase = WorldBossPhase.Active };
         int perSecond = packet.Serialize().Length * 50;
         output.WriteLine($"50 players: {watch.Elapsed.TotalMilliseconds / Ticks:F2} ms/tick, boss step {bytes / (double)Ticks:F1} B/tick, status {perSecond} B/s");
         (bytes / (double)Ticks).Should().BeLessThanOrEqualTo(ServerTickAllocationTests.MaxBytesPerTick);

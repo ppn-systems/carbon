@@ -148,7 +148,7 @@ public sealed class SingleplayerHostAuthTests
             _ = sender.ReplyAsync(Arg.Any<IPacket>(), Arg.Any<CancellationToken>())
                 .Returns(call =>
                 {
-                    if (call.ArgAt<IPacket>(0) is AuthResult authResult)
+                    if (call.ArgAt<IPacket>(0) is SignInResultEvent authResult)
                     {
                         lastStatus = authResult.Status;
                     }
@@ -157,8 +157,8 @@ public sealed class SingleplayerHostAuthTests
                 });
 #pragma warning restore CA2012
 
-            IPacketContext<AuthLogin> ctx = Substitute.For<IPacketContext<AuthLogin>>();
-            using AuthLogin loginPacket = new()
+            IPacketContext<SignIn> ctx = Substitute.For<IPacketContext<SignIn>>();
+            using SignIn loginPacket = new()
             {
                 Username = "local",
                 Password = EphemeralSecret,

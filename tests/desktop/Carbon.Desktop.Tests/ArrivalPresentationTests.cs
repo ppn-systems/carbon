@@ -48,11 +48,11 @@ public sealed class ArrivalPresentationTests
     public async Task FirstSpawn_WithTheBit_StartsAnArrival_AndWithoutItNone()
     {
         MultiplayerSession session = new(new ServerOptions(), new PathOptions());
-        using EntitySpawn newcomer = Spawn(Id, ActorVisualEffectMask.Arriving);
-        using EntitySpawn resident = Spawn(Id + 1, ActorVisualEffectMask.None);
+        using EntityEnteredViewEvent newcomer = Spawn(Id, ActorVisualEffectMask.Arriving);
+        using EntityEnteredViewEvent resident = Spawn(Id + 1, ActorVisualEffectMask.None);
 
-        session.Feature<RemoteEntitySession>().OnEntitySpawn(newcomer);
-        session.Feature<RemoteEntitySession>().OnEntitySpawn(resident);
+        session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(newcomer);
+        session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(resident);
         session.Feature<RemoteFrameSession>().Advance(0.1f);
 
         View(session, Id).ArrivalSeconds.Should().BeApproximately(0.1f, 1e-4f);
@@ -64,11 +64,11 @@ public sealed class ArrivalPresentationTests
     public async Task SpawnSentAgain_RestartsNothing()
     {
         MultiplayerSession session = new(new ServerOptions(), new PathOptions());
-        using EntitySpawn newcomer = Spawn(Id, ActorVisualEffectMask.Arriving);
-        session.Feature<RemoteEntitySession>().OnEntitySpawn(newcomer);
+        using EntityEnteredViewEvent newcomer = Spawn(Id, ActorVisualEffectMask.Arriving);
+        session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(newcomer);
         session.Feature<RemoteFrameSession>().Advance(0.3f);
 
-        session.Feature<RemoteEntitySession>().OnEntitySpawn(newcomer);
+        session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(newcomer);
 
         View(session, Id).ArrivalSeconds.Should().BeApproximately(0.3f, 1e-4f);
         await session.DisposeAsync().ConfigureAwait(true);
@@ -80,12 +80,12 @@ public sealed class ArrivalPresentationTests
     public async Task BitGoneEarly_LeavesATenthOfASecond(byte rank)
     {
         MultiplayerSession session = new(new ServerOptions(), new PathOptions());
-        using EntitySpawn newcomer = Spawn(Id, ActorVisualEffectMask.Arriving, rank);
-        using EntitySpawn done = Spawn(Id, ActorVisualEffectMask.None, rank);
-        session.Feature<RemoteEntitySession>().OnEntitySpawn(newcomer);
+        using EntityEnteredViewEvent newcomer = Spawn(Id, ActorVisualEffectMask.Arriving, rank);
+        using EntityEnteredViewEvent done = Spawn(Id, ActorVisualEffectMask.None, rank);
+        session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(newcomer);
         session.Feature<RemoteFrameSession>().Advance(0.2f);
 
-        session.Feature<RemoteEntitySession>().OnEntitySpawn(done);
+        session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(done);
 
         float duration = MonsterArrival.SecondsOf((MonsterRank)rank);
         View(session, Id).ArrivalSeconds.Should().BeApproximately(duration - ArrivalBeats.CatchUpSeconds, 1e-4f);
@@ -96,19 +96,19 @@ public sealed class ArrivalPresentationTests
     public async Task Newcomer_FirstSeen_FacesThePlayer_AndASpawnSentAgainKeepsThat()
     {
         MultiplayerSession session = new(new ServerOptions(), new PathOptions());
-        using EntitySpawn newcomer = Spawn(Id, ActorVisualEffectMask.Arriving);
+        using EntityEnteredViewEvent newcomer = Spawn(Id, ActorVisualEffectMask.Arriving);
         newcomer.PositionX = 96f;
         newcomer.PositionY = 0f;
-        using EntitySpawn resident = Spawn(Id + 1, ActorVisualEffectMask.None);
+        using EntityEnteredViewEvent resident = Spawn(Id + 1, ActorVisualEffectMask.None);
         resident.PositionX = 96f;
         resident.PositionY = 0f;
 
-        session.Feature<RemoteEntitySession>().OnEntitySpawn(newcomer);
-        session.Feature<RemoteEntitySession>().OnEntitySpawn(resident);
+        session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(newcomer);
+        session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(resident);
         Vector2 toPlayer = Vector2.Normalize(session.LocalPlayerInterpolatedPosition - new Vector2(96f, 0f));
         View(session, Id).FacingDirection.Should().Be(toPlayer);
         View(session, Id + 1).FacingDirection.Should().Be(new Vector2(0f, 1f));
-        session.Feature<RemoteEntitySession>().OnEntitySpawn(newcomer);
+        session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(newcomer);
 
         View(session, Id).FacingDirection.Should().Be(toPlayer);
         await session.DisposeAsync().ConfigureAwait(true);
@@ -127,13 +127,13 @@ public sealed class ArrivalPresentationTests
     public async Task RunCard_FoldsWhileABossArrives()
     {
         MultiplayerSession session = new(new ServerOptions(), new PathOptions());
-        using EntitySpawn ordinary = Spawn(Id, ActorVisualEffectMask.Arriving);
-        using EntitySpawn boss = Spawn(Id + 1, ActorVisualEffectMask.Arriving, (byte)MonsterRank.Boss);
-        session.Feature<RemoteEntitySession>().OnEntitySpawn(ordinary);
+        using EntityEnteredViewEvent ordinary = Spawn(Id, ActorVisualEffectMask.Arriving);
+        using EntityEnteredViewEvent boss = Spawn(Id + 1, ActorVisualEffectMask.Arriving, (byte)MonsterRank.Boss);
+        session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(ordinary);
         session.Feature<RemoteFrameSession>().Advance(0.1f);
         RunCardFold.IsFolded(session).Should().BeFalse("only a boss folds it");
 
-        session.Feature<RemoteEntitySession>().OnEntitySpawn(boss);
+        session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(boss);
         session.Feature<RemoteFrameSession>().Advance(0.1f);
         RunCardFold.IsFolded(session).Should().BeTrue();
         session.Feature<RemoteFrameSession>().Advance(MonsterArrival.BossSeconds);
@@ -416,7 +416,7 @@ public sealed class ArrivalPresentationTests
     private static RemoteEntityView View(MultiplayerSession session, ulong id) =>
         session.RemoteEntities.Single(entity => entity.NetworkId == id);
 
-    private static EntitySpawn Spawn(ulong id, ActorVisualEffectMask effects, byte rank = 0) => new()
+    private static EntityEnteredViewEvent Spawn(ulong id, ActorVisualEffectMask effects, byte rank = 0) => new()
     {
         NetworkId = id,
         Kind = EntityKind.Monster,

@@ -34,13 +34,13 @@ internal sealed class PlantedColumns
         }
     }
 
-    public void ApplyTo(MapChunkDelta target)
+    public void ApplyTo(FetchMapChunkReply target)
     {
         target.PlantedIndices = _indices.AsMemory(0, _count);
         target.PlantedTypes = _types.AsMemory(0, _count);
     }
 
-    public static void Clear(MapChunkDelta target)
+    public static void Clear(FetchMapChunkReply target)
     {
         target.PlantedIndices = ReadOnlyMemory<ushort>.Empty;
         target.PlantedTypes = ReadOnlyMemory<byte>.Empty;
@@ -56,13 +56,13 @@ internal sealed class PlantedColumns
         }
     }
 
-    public static void ReadFrom(MapChunkDelta packet, PropChanges props)
+    public static void ReadFrom(FetchMapChunkReply packet, PropChanges props)
     {
         ReadOnlySpan<ushort> indices = packet.PlantedIndices.Span;
         ReadOnlySpan<byte> types = packet.PlantedTypes.Span;
         if (types.Length != indices.Length)
         {
-            throw new ArgumentException("Planted array lengths in MapChunkDelta must match PlantedIndices.", nameof(packet));
+            throw new ArgumentException("Planted array lengths in FetchMapChunkReply must match PlantedIndices.", nameof(packet));
         }
 
         for (int i = 0; i < indices.Length; i++)

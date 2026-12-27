@@ -24,7 +24,7 @@ public sealed class WorldBossClientTests
     {
         ManualClock clock = new();
         WorldBossSession session = new(species => species == 7 ? "monster.glacial_titan.name" : null, clock);
-        using WorldBossStatus pkt = new()
+        using WorldBossChangedEvent pkt = new()
         {
             Phase = WorldBossPhase.Active,
             Species = 7,
@@ -55,7 +55,7 @@ public sealed class WorldBossClientTests
     public void Reset_ForgetsTheTurn()
     {
         WorldBossSession session = new(_ => null);
-        using WorldBossStatus pkt = new() { Phase = WorldBossPhase.Announced, TimeLeftMs = 600_000 };
+        using WorldBossChangedEvent pkt = new() { Phase = WorldBossPhase.Announced, TimeLeftMs = 600_000 };
         session.OnStatus(pkt);
         session.View.IsShown.Should().BeTrue();
 
@@ -68,7 +68,7 @@ public sealed class WorldBossClientTests
     public void Status_SaysWhereNothingCanBeBuilt()
     {
         WorldBossSession session = new(_ => null);
-        using WorldBossStatus pkt = new() { Phase = WorldBossPhase.Announced, X = 3216f, Y = 3216f, NoBuildTiles = 30 };
+        using WorldBossChangedEvent pkt = new() { Phase = WorldBossPhase.Announced, X = 3216f, Y = 3216f, NoBuildTiles = 30 };
         session.OnStatus(pkt);
 
         session.View.ForbidsBuilding(129, 100, 32f).Should().BeTrue("29 tiles out");

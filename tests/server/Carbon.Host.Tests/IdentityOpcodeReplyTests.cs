@@ -52,11 +52,11 @@ public sealed class IdentityOpcodeReplyTests
     public Task Register_AnswersTheAccountThenTheManifests() => RunAsync(async session =>
     {
         await session.RegisterAsync(Name, Password).ConfigureAwait(true);
-        session.Took().Should().Equal("group+ authenticated", "AuthResult Ok account", "ConfigManifest", "ModAssetManifest");
+        session.Took().Should().Equal("group+ authenticated", "SignInResultEvent Ok account", "ConfigManifestChangedEvent", "ModAssetManifestChangedEvent");
         session.Level.Should().Be(PermissionLevel.USER);
 
         await session.RegisterAsync(Name, Password).ConfigureAwait(true);
-        session.Took().Should().Equal("AuthResult AccountExists none");
+        session.Took().Should().Equal("SignInResultEvent AccountExists none");
         session.SignedIn.Should().BeTrue("a refused registration leaves the old sign-in");
     });
 
@@ -65,7 +65,7 @@ public sealed class IdentityOpcodeReplyTests
     {
         await session.RegisterAsync(Name, "x").ConfigureAwait(true);
 
-        session.Took().Should().Equal("AuthResult InvalidInput none");
+        session.Took().Should().Equal("SignInResultEvent InvalidInput none");
         session.Level.Should().Be(PermissionLevel.NONE);
     });
 
@@ -76,10 +76,10 @@ public sealed class IdentityOpcodeReplyTests
         _ = session.Took();
 
         await session.LoginAsync(Name, Password).ConfigureAwait(true);
-        session.Took().Should().Equal("leave-world", "group+ authenticated", "AuthResult Ok account", "ConfigManifest", "ModAssetManifest");
+        session.Took().Should().Equal("leave-world", "group+ authenticated", "SignInResultEvent Ok account", "ConfigManifestChangedEvent", "ModAssetManifestChangedEvent");
 
         await session.LoginAsync(Name, "wrong-password").ConfigureAwait(true);
-        session.Took().Should().Equal("AuthResult InvalidCredentials none");
+        session.Took().Should().Equal("SignInResultEvent InvalidCredentials none");
         session.SignedIn.Should().BeTrue("a failed sign-in leaves the old one");
     });
 
@@ -91,7 +91,7 @@ public sealed class IdentityOpcodeReplyTests
 
         await session.LogoutAsync().ConfigureAwait(true);
 
-        session.Took().Should().Equal("unpair", "leave-world", "group- authenticated", "MutationResult Ok 0x2004");
+        session.Took().Should().Equal("unpair", "leave-world", "group- authenticated", "MutationResultEvent Ok 0x2004");
         session.SignedIn.Should().BeFalse();
         session.Level.Should().Be(PermissionLevel.NONE);
     });
@@ -100,68 +100,68 @@ public sealed class IdentityOpcodeReplyTests
     public Task Characters_CreateListAndSelect_AnswerAsTheyDid() => RunAsync(async session =>
     {
         await session.ListAsync().ConfigureAwait(true);
-        session.Took().Should().Equal("CharacterSummary end ''");
+        session.Took().Should().Equal("ListCharactersReply end ''");
         await session.CreateAsync("hero").ConfigureAwait(true);
-        session.Took().Should().Equal("MutationResult Forbidden 0x2082");
+        session.Took().Should().Equal("MutationResultEvent Forbidden 0x2082");
         await session.SelectAsync(Guid.NewGuid()).ConfigureAwait(true);
-        session.Took().Should().Equal("CharacterEnterWorld Forbidden");
+        session.Took().Should().Equal("SelectCharacterReply Forbidden");
 
         await session.RegisterAsync(Name, Password).ConfigureAwait(true);
         _ = session.Took();
         await session.CreateAsync("!").ConfigureAwait(true);
-        session.Took().Should().Equal("MutationResult Invalid 0x2082");
+        session.Took().Should().Equal("MutationResultEvent Invalid 0x2082");
         await session.CreateAsync("hero", raceId: 999).ConfigureAwait(true);
-        session.Took().Should().Equal("MutationResult Invalid 0x2082");
+        session.Took().Should().Equal("MutationResultEvent Invalid 0x2082");
         await session.CreateAsync("hero").ConfigureAwait(true);
-        session.Took().Should().Equal("MutationResult Ok 0x2082");
+        session.Took().Should().Equal("MutationResultEvent Ok 0x2082");
         await session.CreateAsync("second").ConfigureAwait(true);
-        session.Took().Should().Equal("MutationResult Forbidden 0x2082");
+        session.Took().Should().Equal("MutationResultEvent Forbidden 0x2082");
 
         await session.ListAsync().ConfigureAwait(true);
-        session.Took().Should().Equal("CharacterSummary 'hero'", "CharacterSummary end ''");
+        session.Took().Should().Equal("ListCharactersReply 'hero'", "ListCharactersReply end ''");
 
         await session.SelectAsync(Guid.NewGuid()).ConfigureAwait(true);
-        session.Took().Should().Equal("CharacterEnterWorld NotFound");
+        session.Took().Should().Equal("SelectCharacterReply NotFound");
         await session.SelectAsync(session.CharacterId).ConfigureAwait(true);
-        session.Took().Should().Equal("enter-world", "superseded 7", "CharacterEnterWorld Ok", "visibility", "CommandTreeSync");
+        session.Took().Should().Equal("enter-world", "superseded 7", "SelectCharacterReply Ok", "visibility", "CommandTreeChangedEvent");
     });
 
     [Fact]
     public Task RememberTokens_IssueSignInAndRevoke_AnswerAsTheyDid() => RunAsync(async session =>
     {
         await session.IssueAsync().ConfigureAwait(true);
-        session.Took().Should().Equal("RememberTokenResult Forbidden no-token");
+        session.Took().Should().Equal("IssueRememberTokenReply Forbidden no-token");
 
         await session.RegisterAsync(Name, Password).ConfigureAwait(true);
         _ = session.Took();
         await session.IssueAsync().ConfigureAwait(true);
-        session.Took().Should().Equal("RememberTokenResult Ok token");
+        session.Took().Should().Equal("IssueRememberTokenReply Ok token");
 
         await session.TokenSignInAsync(session.Token).ConfigureAwait(true);
-        session.Took().Should().Equal("leave-world", "group+ authenticated", "AuthResult Ok account", "ConfigManifest", "ModAssetManifest");
+        session.Took().Should().Equal("leave-world", "group+ authenticated", "SignInResultEvent Ok account", "ConfigManifestChangedEvent", "ModAssetManifestChangedEvent");
 
         await session.RevokeAsync(session.Token).ConfigureAwait(true);
-        session.Took().Should().Equal("MutationResult Ok 0x2024");
+        session.Took().Should().Equal("MutationResultEvent Ok 0x2024");
         await session.TokenSignInAsync(session.Token).ConfigureAwait(true);
-        session.Took().Should().Equal("AuthResult InvalidCredentials none");
+        session.Took().Should().Equal("SignInResultEvent InvalidCredentials none");
     });
 
     [Fact]
     public Task ProfileStatusAndPasswordChange_AnswerAsTheyDid() => RunAsync(async session =>
     {
         await session.ProfileAsync(Name).ConfigureAwait(true);
-        session.Took().Should().Equal("ProfileStatusReply Available seed=7");
+        session.Took().Should().Equal("CheckProfileStatusReply Available seed=7");
         await session.ChangeAsync(Password, "another-horse").ConfigureAwait(true);
-        session.Took().Should().Equal("PasswordChangeResult WrongPassword");
+        session.Took().Should().Equal("ChangePasswordReply WrongPassword");
 
         await session.RegisterAsync(Name, Password).ConfigureAwait(true);
         _ = session.Took();
         await session.ProfileAsync(Name).ConfigureAwait(true);
-        session.Took().Should().Equal("ProfileStatusReply Registered seed=7");
+        session.Took().Should().Equal("CheckProfileStatusReply Registered seed=7");
         await session.ChangeAsync("wrong-password", "another-horse").ConfigureAwait(true);
-        session.Took().Should().Equal("PasswordChangeResult WrongPassword");
+        session.Took().Should().Equal("ChangePasswordReply WrongPassword");
         await session.ChangeAsync(Password, "another-horse").ConfigureAwait(true);
-        session.Took().Should().Equal("PasswordChangeResult Ok");
+        session.Took().Should().Equal("ChangePasswordReply Ok");
     });
 
     [Fact]
@@ -169,15 +169,15 @@ public sealed class IdentityOpcodeReplyTests
         async session =>
         {
             await session.RegisterAsync(Name, Password).ConfigureAwait(true);
-            session.Took().Should().Equal("AuthResult InvalidCredentials none");
+            session.Took().Should().Equal("SignInResultEvent InvalidCredentials none");
             await session.LoginAsync(Name, Password).ConfigureAwait(true);
-            session.Took().Should().Equal("AuthResult InvalidCredentials none");
+            session.Took().Should().Equal("SignInResultEvent InvalidCredentials none");
             await session.TokenSignInAsync(default).ConfigureAwait(true);
-            session.Took().Should().Equal("AuthResult InvalidCredentials none");
+            session.Took().Should().Equal("SignInResultEvent InvalidCredentials none");
             await session.ProfileAsync(Name).ConfigureAwait(true);
-            session.Took().Should().Equal("ProfileStatusReply Locked seed=7");
+            session.Took().Should().Equal("CheckProfileStatusReply Locked seed=7");
             await session.IssueAsync().ConfigureAwait(true);
-            session.Took().Should().Equal("RememberTokenResult Forbidden no-token");
+            session.Took().Should().Equal("IssueRememberTokenReply Forbidden no-token");
         },
         loopbackOnly: true);
 
@@ -283,67 +283,67 @@ public sealed class IdentityOpcodeReplyTests
 
         public async Task RegisterAsync(string username, string password)
         {
-            using AuthRegister packet = new() { Username = username, Password = password, ClientProtocolVersion = WireProtocol.Version };
+            using RegisterAccount packet = new() { Username = username, Password = password, ClientProtocolVersion = WireProtocol.Version };
             await this.Handlers.SignIn.HandleRegisterAsync(this.Context(packet)).ConfigureAwait(true);
         }
 
         public async Task LoginAsync(string username, string password)
         {
-            using AuthLogin packet = new() { Username = username, Password = password, ClientProtocolVersion = WireProtocol.Version };
+            using SignIn packet = new() { Username = username, Password = password, ClientProtocolVersion = WireProtocol.Version };
             await this.Handlers.SignIn.HandleLoginAsync(this.Context(packet)).ConfigureAwait(true);
         }
 
         public async Task LogoutAsync()
         {
-            using AuthLogout packet = new();
+            using SignOut packet = new();
             await this.Handlers.SignIn.HandleLogoutAsync(this.Context(packet)).ConfigureAwait(true);
         }
 
         public async Task TokenSignInAsync(Bytes32 token)
         {
-            using TokenSignInRequest packet = new() { Token = token, ClientProtocolVersion = WireProtocol.Version };
+            using SignInWithToken packet = new() { Token = token, ClientProtocolVersion = WireProtocol.Version };
             await this.Handlers.SignIn.HandleTokenSignInAsync(this.Context(packet)).ConfigureAwait(true);
         }
 
         public async Task IssueAsync()
         {
-            using RememberTokenRequest packet = new();
-            await this.Handlers.RememberTokens.HandleRememberTokenRequestAsync(this.Context(packet)).ConfigureAwait(true);
+            using IssueRememberToken packet = new();
+            await this.Handlers.RememberTokens.HandleIssueRememberTokenAsync(this.Context(packet)).ConfigureAwait(true);
         }
 
         public async Task RevokeAsync(Bytes32 token)
         {
-            using RememberTokenRevoke packet = new() { Token = token };
-            await this.Handlers.RememberTokens.HandleRememberTokenRevokeAsync(this.Context(packet)).ConfigureAwait(true);
+            using RevokeRememberToken packet = new() { Token = token };
+            await this.Handlers.RememberTokens.HandleRevokeRememberTokenAsync(this.Context(packet)).ConfigureAwait(true);
         }
 
         public async Task ListAsync()
         {
-            using CharacterListRequest packet = new();
+            using ListCharacters packet = new();
             await this.Handlers.Characters.HandleCharacterListAsync(this.Context(packet)).ConfigureAwait(true);
         }
 
         public async Task CreateAsync(string name, ushort raceId = 1)
         {
-            using CharacterCreate packet = new() { CharacterName = name, RaceId = raceId, AppearanceOptions = [0, 0, 0, 0] };
-            await this.Handlers.Characters.HandleCharacterCreateAsync(this.Context(packet)).ConfigureAwait(true);
+            using CreateCharacter packet = new() { CharacterName = name, RaceId = raceId, AppearanceOptions = [0, 0, 0, 0] };
+            await this.Handlers.Characters.HandleCreateCharacterAsync(this.Context(packet)).ConfigureAwait(true);
         }
 
         public async Task SelectAsync(Guid character)
         {
-            using CharacterSelect packet = new() { CharacterId = character };
-            await this.Handlers.Characters.HandleCharacterSelectAsync(this.Context(packet)).ConfigureAwait(true);
+            using SelectCharacter packet = new() { CharacterId = character };
+            await this.Handlers.Characters.HandleSelectCharacterAsync(this.Context(packet)).ConfigureAwait(true);
         }
 
         public async Task ProfileAsync(string name)
         {
-            using ProfileStatusRequest packet = new() { ProfileName = name, ClientProtocolVersion = WireProtocol.Version };
+            using CheckProfileStatus packet = new() { ProfileName = name, ClientProtocolVersion = WireProtocol.Version };
             await this.Handlers.ProfileStatus.HandleProfileStatusAsync(this.Context(packet)).ConfigureAwait(true);
         }
 
         public async Task ChangeAsync(string current, string next)
         {
-            using PasswordChangeRequest packet = new() { CurrentPassword = current, NewPassword = next };
+            using ChangePassword packet = new() { CurrentPassword = current, NewPassword = next };
             await this.Handlers.Passwords.HandlePasswordChangeAsync(this.Context(packet)).ConfigureAwait(true);
         }
 
@@ -389,36 +389,36 @@ public sealed class IdentityOpcodeReplyTests
         {
             switch (packet)
             {
-                case AuthResult auth:
-                    _journal.Add($"AuthResult {auth.Status} {(auth.AccountId == Guid.Empty ? "none" : "account")}");
+                case SignInResultEvent auth:
+                    _journal.Add($"SignInResultEvent {auth.Status} {(auth.AccountId == Guid.Empty ? "none" : "account")}");
                     break;
-                case CharacterSummary summary:
+                case ListCharactersReply summary:
                     if (!summary.IsEndOfStream)
                     {
                         this.CharacterId = summary.CharacterId;
                     }
 
-                    _journal.Add($"CharacterSummary {(summary.IsEndOfStream ? "end " : string.Empty)}'{summary.Name}'");
+                    _journal.Add($"ListCharactersReply {(summary.IsEndOfStream ? "end " : string.Empty)}'{summary.Name}'");
                     break;
-                case MutationResult mutation:
-                    _journal.Add($"MutationResult {mutation.Status} 0x{mutation.RequestOpCode:X4}");
+                case MutationResultEvent mutation:
+                    _journal.Add($"MutationResultEvent {mutation.Status} 0x{mutation.RequestOpCode:X4}");
                     break;
-                case CharacterEnterWorld enter:
-                    _journal.Add($"CharacterEnterWorld {enter.Status}");
+                case SelectCharacterReply enter:
+                    _journal.Add($"SelectCharacterReply {enter.Status}");
                     break;
-                case RememberTokenResult remember:
+                case IssueRememberTokenReply remember:
                     if (!remember.Token.IsZero)
                     {
                         this.Token = remember.Token;
                     }
 
-                    _journal.Add($"RememberTokenResult {remember.Status} {(remember.Token.IsZero ? "no-token" : "token")}");
+                    _journal.Add($"IssueRememberTokenReply {remember.Status} {(remember.Token.IsZero ? "no-token" : "token")}");
                     break;
-                case ProfileStatusReply profile:
-                    _journal.Add($"ProfileStatusReply {profile.Availability} seed={profile.WorldSeed}");
+                case CheckProfileStatusReply profile:
+                    _journal.Add($"CheckProfileStatusReply {profile.Availability} seed={profile.WorldSeed}");
                     break;
-                case PasswordChangeResult password:
-                    _journal.Add($"PasswordChangeResult {password.Code}");
+                case ChangePasswordReply password:
+                    _journal.Add($"ChangePasswordReply {password.Code}");
                     break;
                 default:
                     _journal.Add(packet.GetType().Name);

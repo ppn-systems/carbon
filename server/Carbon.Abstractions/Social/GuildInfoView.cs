@@ -4,7 +4,7 @@ using Carbon.Contracts.Social.Guilds;
 
 namespace Carbon.Abstractions.Social;
 
-/// <summary>A guild as one member sees it (the body of a <c>GuildInfo</c>, ADR-060, ADR-066). Empty name: in no guild.</summary>
+/// <summary>A guild as one member sees it (the body of a <c>GuildChangedEvent</c>, ADR-060, ADR-066). Empty name: in no guild.</summary>
 /// <param name="Name">Guild name, or empty.</param>
 /// <param name="Tag">Guild tag, or empty.</param>
 /// <param name="MyRank">The recipient's rank.</param>

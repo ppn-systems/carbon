@@ -22,7 +22,7 @@ using Nalix.SDK.Transport.Extensions;
 namespace Carbon.Desktop.Networking.Commerce;
 
 /// <summary>
-/// Trading with village traders (ADR-025): the server pushes <see cref="TraderStock"/>; the client keeps the last one as
+/// Trading with village traders (ADR-025): the server pushes <see cref="TraderStockChangedEvent"/>; the client keeps the last one as
 /// <see cref="ActiveTrader"/> while the window is open and sends the committed basket or cart as one batch (ADR-025 D18),
 /// queuing the answer for the window and showing a toast when one is refused.
 /// </summary>
@@ -48,7 +48,7 @@ internal sealed class TraderSession(PacketOutbox outbox, Action<string> notify) 
         }
 
         Volatile.Write(ref _requestedTrader, traderNetworkId);
-        _ = PacketOutbox.SendAsync<TraderOpenRequest>(session, p => p.TraderNetworkId = traderNetworkId);
+        _ = PacketOutbox.SendAsync<OpenTrader>(session, p => p.TraderNetworkId = traderNetworkId);
         return true;
     }
 
@@ -70,7 +70,7 @@ internal sealed class TraderSession(PacketOutbox outbox, Action<string> notify) 
             quantities[i] = (ushort)Math.Min(ushort.MaxValue, lines[i].Quantity);
         }
 
-        _ = this.CommitAsync<TraderSellBatchRequest>(session, traderNetworkId, TradeBatchKind.Sell, p =>
+        _ = this.CommitAsync<SellItemsToTrader>(session, traderNetworkId, TradeBatchKind.Sell, p =>
         {
             p.TraderNetworkId = traderNetworkId;
             p.SlotIndices = slots;
@@ -99,7 +99,7 @@ internal sealed class TraderSession(PacketOutbox outbox, Action<string> notify) 
             quantities[i] = (ushort)Math.Min(ushort.MaxValue, lines[i].Quantity);
         }
 
-        _ = this.CommitAsync<TraderBuyBatchRequest>(session, traderNetworkId, TradeBatchKind.Buy, p =>
+        _ = this.CommitAsync<BuyItemsFromTrader>(session, traderNetworkId, TradeBatchKind.Buy, p =>
         {
             p.TraderNetworkId = traderNetworkId;
             p.Epoch = epoch;
@@ -128,8 +128,8 @@ internal sealed class TraderSession(PacketOutbox outbox, Action<string> notify) 
         _replies.Clear();
     }
 
-    /// <summary>Handles a pushed <see cref="TraderStock"/> (network thread).</summary>
-    public void OnStock(TraderStock pkt)
+    /// <summary>Handles a pushed <see cref="TraderStockChangedEvent"/> (network thread).</summary>
+    public void OnStock(TraderStockChangedEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
 
@@ -187,21 +187,21 @@ internal sealed class TraderSession(PacketOutbox outbox, Action<string> notify) 
             RequestOptions options = RequestOptions.Default.WithTimeout(4000).WithEncrypt(session.State.EncryptionEnabled).WithFailOnDirective(true);
             using PacketScope<TPacket> lease = PacketFactory<TPacket>.Acquire();
             populate(lease.Value);
-            using TraderBatchResult reply = await session.RequestAsync<TraderBatchResult>(lease.Value, options, predicate: null, CancellationToken.None).ConfigureAwait(false);
+            using TradeBatchResultEvent reply = await session.RequestAsync<TradeBatchResultEvent>(lease.Value, options, predicate: null, CancellationToken.None).ConfigureAwait(false);
             answer = new TradeBatchReply(reply.TraderNetworkId, reply.Kind, reply.Status, reply.Error, reply.Line);
         }
         catch (RequestRejectedException ex)
         {
-            answer = new TradeBatchReply(traderNetworkId, kind, RequestRejections.StatusOf(ex, OpStatus.Invalid), TradeBatchError.None, TraderBatchResult.NoLine);
+            answer = new TradeBatchReply(traderNetworkId, kind, RequestRejections.StatusOf(ex, OpStatus.Invalid), TradeBatchError.None, TradeBatchResultEvent.NoLine);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            answer = new TradeBatchReply(traderNetworkId, kind, OpStatus.Invalid, TradeBatchError.None, TraderBatchResult.NoLine);
+            answer = new TradeBatchReply(traderNetworkId, kind, OpStatus.Invalid, TradeBatchError.None, TradeBatchResultEvent.NoLine);
         }
 
         conclude(answer);
     }
 
     /// <inheritdoc/>
-    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<TraderStock>(this.OnStock));
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<TraderStockChangedEvent>(this.OnStock));
 }

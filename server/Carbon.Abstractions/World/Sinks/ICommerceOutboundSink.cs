@@ -12,15 +12,15 @@ namespace Carbon.Abstractions.World.Sinks;
 public interface ICommerceOutboundSink
 {
     /// <summary>Pushes the owning player's server-authoritative gold and diamond balances (ADR-012).</summary>
-    void SendWalletSync(ulong connectionId, long gold, long diamonds, ulong sequence);
+    void SendWalletChangedEvent(ulong connectionId, long gold, long diamonds, ulong sequence);
 
     /// <summary>Pushes a trader's stock to the player trading with it (ADR-025).</summary>
-    void SendTraderStock(ulong connectionId, in TraderStockSnapshot stock);
+    void SendTraderStockChangedEvent(ulong connectionId, in TraderStockSnapshot stock);
 
     /// <summary>
     /// Sends a world-wide forge announcement (ADR-024): a high-level success or a destroyed item.
     /// </summary>
-    void SendEnhancementAnnouncement(
+    void SendEnhancementAnnouncedEvent(
         ReadOnlySpan<ulong> recipientConnectionIds,
         string playerName,
         ushort itemId,

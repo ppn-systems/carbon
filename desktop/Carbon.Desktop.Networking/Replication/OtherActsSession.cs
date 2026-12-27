@@ -54,7 +54,7 @@ internal sealed class OtherActsSession : SessionFeature
         _fireworks = fireworks ?? throw new ArgumentNullException(nameof(fireworks));
     }
 
-    public void OnSkillCastBroadcast(SkillCastBroadcast pkt)
+    public void OnSkillCastEvent(SkillCastEvent pkt)
     {
         // A firework is seen by everyone near, its own lighter included. The aim point is 64 units above where it was lit.
         if (AbilityInputEncoding.TryDecodeFireworkCast(pkt.AbilitySlot, out byte firework))
@@ -101,7 +101,7 @@ internal sealed class OtherActsSession : SessionFeature
     }
 
     /// <summary>Takes what another player does with their hands (ADR-135).</summary>
-    public void OnPlayerActed(PlayerActed pkt)
+    public void OnPlayerActedEvent(PlayerActedEvent pkt)
     {
         lock (_world.Gate)
         {
@@ -124,7 +124,7 @@ internal sealed class OtherActsSession : SessionFeature
         }
     }
 
-    public void OnEntityAttackPhase(EntityAttackPhase pkt)
+    public void OnEntityAttackPhaseEvent(EntityAttackPhaseEvent pkt)
     {
         lock (_world.Gate)
         {
@@ -145,8 +145,8 @@ internal sealed class OtherActsSession : SessionFeature
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
     {
-        subscriptions.Add(tcp.On<SkillCastBroadcast>(this.OnSkillCastBroadcast));
-        subscriptions.Add(tcp.On<PlayerActed>(this.OnPlayerActed));
-        subscriptions.Add(tcp.On<EntityAttackPhase>(this.OnEntityAttackPhase));
+        subscriptions.Add(tcp.On<SkillCastEvent>(this.OnSkillCastEvent));
+        subscriptions.Add(tcp.On<PlayerActedEvent>(this.OnPlayerActedEvent));
+        subscriptions.Add(tcp.On<EntityAttackPhaseEvent>(this.OnEntityAttackPhaseEvent));
     }
 }

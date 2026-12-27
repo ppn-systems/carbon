@@ -24,7 +24,7 @@ public sealed class DefenceSessionTests
 
     private static void Push(DefenceSession session, DefencePhase phase, ushort seconds = 0)
     {
-        using DefenceStatus status = new()
+        using DefenceChangedEvent status = new()
         {
             Phase = phase,
             Wave = 2,

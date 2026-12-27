@@ -13,7 +13,7 @@ namespace Carbon.Desktop.Networking.Social;
 internal static class GuildBook
 {
     /// <summary>Gets the snapshot with the player's own guild as told, members online first and then by rank.</summary>
-    public static SocialSnapshot With(SocialSnapshot snapshot, GuildInfo pkt, GuildMemberEntry[] members) => snapshot with
+    public static SocialSnapshot With(SocialSnapshot snapshot, GuildChangedEvent pkt, GuildMemberEntry[] members) => snapshot with
     {
         GuildName = pkt.Name ?? string.Empty,
         GuildTag = pkt.Tag ?? string.Empty,
@@ -27,7 +27,7 @@ internal static class GuildBook
     };
 
     /// <summary>Gets one page of the ranked guild directory and leaderboard.</summary>
-    public static GuildDirectorySnapshot Directory(GuildDirectorySync pkt)
+    public static GuildDirectorySnapshot Directory(GuildDirectoryChangedEvent pkt)
     {
         string[] names = pkt.Names ?? [];
         GuildDirectoryEntry[] entries = new GuildDirectoryEntry[names.Length];
@@ -59,7 +59,7 @@ internal static class GuildBook
     }
 
     /// <summary>Gets the pending join applications pushed to guild officers and the leader.</summary>
-    public static GuildApplicationEntry[] Applications(GuildApplicationsSync pkt)
+    public static GuildApplicationEntry[] Applications(GuildApplicationsChangedEvent pkt)
     {
         string[] names = pkt.ApplicantNames ?? [];
         GuildApplicationEntry[] entries = new GuildApplicationEntry[names.Length];
@@ -77,7 +77,7 @@ internal static class GuildBook
     }
 
     /// <summary>Gets the members of a pushed guild, those online first and then by rank.</summary>
-    public static GuildMemberEntry[] Members(GuildInfo pkt)
+    public static GuildMemberEntry[] Members(GuildChangedEvent pkt)
     {
         string[] names = pkt.MemberNames ?? [];
         GuildMemberEntry[] members = new GuildMemberEntry[names.Length];

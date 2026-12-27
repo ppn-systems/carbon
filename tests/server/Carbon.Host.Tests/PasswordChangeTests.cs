@@ -238,7 +238,7 @@ public sealed class PasswordChangeTests
     [Fact]
     public void Request_ReturnedToThePool_KeepsNoPassword()
     {
-        using PasswordChangeRequest request = new() { CurrentPassword = Old, NewPassword = New };
+        using ChangePassword request = new() { CurrentPassword = Old, NewPassword = New };
 
         request.ResetForPool();
 

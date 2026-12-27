@@ -9,7 +9,7 @@ namespace Carbon.Contracts.Adventures.Bounties.C2S;
 
 /// <summary>
 /// Client request to query, accept, claim, or abandon a daily bounty board contract (ADR-077).
-/// Always answered with <see cref="BountyStatusSync"/> carrying <see cref="BountyStatusSync.Status"/>.
+/// Always answered with <see cref="BountyBoardReply"/> carrying <see cref="BountyBoardReply.Status"/>.
 /// </summary>
 [Packet]
 [GenerateFormatter]
@@ -17,7 +17,7 @@ namespace Carbon.Contracts.Adventures.Bounties.C2S;
 public sealed partial class BountyBoardAction : PacketBase<BountyBoardAction>, IPacketStaticOpcode
 {
     /// <inheritdoc/>
-    public static ushort StaticOpCode => AdventureOpCode.BountyAction;
+    public static ushort StaticOpCode => AdventureOpCode.BountyBoardAction;
 
     /// <summary>Requested bounty board action.</summary>
     [SerializeOrder(0)]

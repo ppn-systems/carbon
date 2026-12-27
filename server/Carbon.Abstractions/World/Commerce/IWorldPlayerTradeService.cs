@@ -8,7 +8,7 @@ namespace Carbon.Abstractions.World.Commerce;
 /// <summary>
 /// Player-to-player trade (ADR-059): requests, answers, offers and the Lock / Confirm / Cancel buttons. Each request is
 /// queued and runs on the next world tick (ADR-017); the trade state it leaves goes to both players as a
-/// <c>PlayerTradeStatus</c>, so the outcome here only says whether the request was taken (<c>Ok</c>, with the
+/// <c>PlayerTradeChangedEvent</c>, so the outcome here only says whether the request was taken (<c>Ok</c>, with the
 /// <c>PlayerTradeResult</c> in <see cref="WorldMutationOutcome.Revision"/>), or refused by the queue itself.
 /// </summary>
 public interface IWorldPlayerTradeService

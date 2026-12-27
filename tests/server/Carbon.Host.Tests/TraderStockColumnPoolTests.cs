@@ -97,7 +97,7 @@ public sealed class TraderStockColumnPoolTests(ITestOutputHelper output)
     {
         using ObjectPoolManager manager = new();
         TypedObjectPool<TraderStockColumns> pool = manager.GetTypedPool<TraderStockColumns>();
-        using TraderStock packet = new();
+        using TraderStockChangedEvent packet = new();
         TraderStockSnapshot[] snapshots =
         [
             Snapshot(offers: 3, sells: 2, seed: 1),
@@ -114,7 +114,7 @@ public sealed class TraderStockColumnPoolTests(ITestOutputHelper output)
 
     private static void SendOnce(
         TypedObjectPool<TraderStockColumns> pool,
-        TraderStock packet,
+        TraderStockChangedEvent packet,
         TraderStockSnapshot[] snapshots)
     {
         for (int i = 0; i < snapshots.Length; i++)
@@ -122,7 +122,7 @@ public sealed class TraderStockColumnPoolTests(ITestOutputHelper output)
             ref readonly TraderStockSnapshot snapshot = ref snapshots[i];
             TraderStockColumns columns = pool.Get();
             columns.CopyFrom(in snapshot);
-            CommerceOutboundSink.PopulateTraderStock(
+            CommerceOutboundSink.PopulateTraderStockChangedEvent(
                 packet,
                 snapshot.TraderNetworkId,
                 snapshot.Kind,

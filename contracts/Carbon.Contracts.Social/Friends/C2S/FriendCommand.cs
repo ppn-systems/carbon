@@ -9,7 +9,7 @@ namespace Carbon.Contracts.Social.Friends.C2S;
 
 /// <summary>
 /// Asks an online player to be friends, or removes a friend (ADR-060). The server answers with system notices and a
-/// fresh <see cref="FriendList"/> when the list changed.
+/// fresh <see cref="FriendListChangedEvent"/> when the list changed.
 /// </summary>
 [Packet]
 [GenerateFormatter]

@@ -7,7 +7,7 @@ using Nalix.Codec.DataFrames;
 namespace Carbon.Contracts.Items.Crafting.C2S;
 
 /// <summary>
-/// Client requests crafting one or more outputs of a recipe. Server responds with <see cref="Common.MutationResult"/>.
+/// Client requests crafting one or more outputs of a recipe. Server responds with <see cref="Common.MutationResultEvent"/>.
 /// </summary>
 [Packet]
 [GenerateFormatter]

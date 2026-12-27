@@ -40,7 +40,7 @@ internal static class PacketReplies
         where TReq : IPacket => SendMutationAsync(context.Sender, status, requestOpCode, context.CancellationToken);
 
     /// <summary>
-    /// Sends a <see cref="MutationResult"/> through a sender captured before an <c>await</c>, so the pooled
+    /// Sends a <see cref="MutationResultEvent"/> through a sender captured before an <c>await</c>, so the pooled
     /// <see cref="IPacketContext{TPacket}"/> is never read after it may have been recycled.
     /// </summary>
     internal static ValueTask SendMutationAsync(
@@ -49,10 +49,10 @@ internal static class PacketReplies
         ushort requestOpCode,
         CancellationToken ct = default)
     {
-        PacketScope<MutationResult> lease = PacketFactory<MutationResult>.Acquire();
+        PacketScope<MutationResultEvent> lease = PacketFactory<MutationResultEvent>.Acquire();
         try
         {
-            MutationResult result = lease.Value;
+            MutationResultEvent result = lease.Value;
             result.Status = status;
             result.RequestOpCode = requestOpCode;
             return sender.ReplyAsync(result, ct).DisposeOnCompletionAsync(lease);

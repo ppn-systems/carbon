@@ -36,20 +36,20 @@ namespace Carbon.Contracts.Tests;
 public sealed class DeadFieldRemovalContractTests
 {
     [Fact]
-    public void EntityDespawn_RoundTrip_KeepsNetworkIdOnly()
+    public void EntityLeftViewEvent_RoundTrip_KeepsNetworkIdOnly()
     {
-        using EntityDespawn packet = new() { NetworkId = 0xABCD_0123_4567UL };
-        using EntityDespawn copy = EntityDespawn.Deserialize(packet.Serialize());
+        using EntityLeftViewEvent packet = new() { NetworkId = 0xABCD_0123_4567UL };
+        using EntityLeftViewEvent copy = EntityLeftViewEvent.Deserialize(packet.Serialize());
 
         Assert.Equal(0xABCD_0123_4567UL, copy.NetworkId);
         Assert.Equal(sizeof(ulong), PayloadLength(packet.Serialize()));
     }
 
     [Fact]
-    public void SkillCastBroadcast_RoundTrip_KeepsCasterSlotAndAim()
+    public void SkillCastEvent_RoundTrip_KeepsCasterSlotAndAim()
     {
-        using SkillCastBroadcast packet = new() { CasterNetworkId = 55UL, AbilitySlot = 2, AimX = 40.5f, AimY = -60.25f };
-        using SkillCastBroadcast copy = SkillCastBroadcast.Deserialize(packet.Serialize());
+        using SkillCastEvent packet = new() { CasterNetworkId = 55UL, AbilitySlot = 2, AimX = 40.5f, AimY = -60.25f };
+        using SkillCastEvent copy = SkillCastEvent.Deserialize(packet.Serialize());
 
         Assert.Equal(55UL, copy.CasterNetworkId);
         Assert.Equal((byte)2, copy.AbilitySlot);
@@ -59,10 +59,10 @@ public sealed class DeadFieldRemovalContractTests
     }
 
     [Fact]
-    public void MapPropChanged_RoundTrip_KeepsTileDurabilityDestroyedAndGrowthStage()
+    public void MapPropChangedEvent_RoundTrip_KeepsTileDurabilityDestroyedAndGrowthStage()
     {
-        using MapPropChanged packet = new() { TileX = -12, TileY = 300, Durability = 7.5f, IsDestroyed = true, GrowthStage = 1 };
-        using MapPropChanged copy = MapPropChanged.Deserialize(packet.Serialize());
+        using MapPropChangedEvent packet = new() { TileX = -12, TileY = 300, Durability = 7.5f, IsDestroyed = true, GrowthStage = 1 };
+        using MapPropChangedEvent copy = MapPropChangedEvent.Deserialize(packet.Serialize());
 
         Assert.Equal(-12, copy.TileX);
         Assert.Equal(300, copy.TileY);
@@ -73,10 +73,10 @@ public sealed class DeadFieldRemovalContractTests
     }
 
     [Fact]
-    public void MapStructureChanged_RoundTrip_KeepsTileTypeAndDoor()
+    public void MapStructureChangedEvent_RoundTrip_KeepsTileTypeAndDoor()
     {
-        using MapStructureChanged packet = new() { TileX = 9, TileY = -4, StructureType = 3, DoorState = 1 };
-        using MapStructureChanged copy = MapStructureChanged.Deserialize(packet.Serialize());
+        using MapStructureChangedEvent packet = new() { TileX = 9, TileY = -4, StructureType = 3, DoorState = 1 };
+        using MapStructureChangedEvent copy = MapStructureChangedEvent.Deserialize(packet.Serialize());
 
         Assert.Equal(9, copy.TileX);
         Assert.Equal(-4, copy.TileY);
@@ -88,10 +88,10 @@ public sealed class DeadFieldRemovalContractTests
     }
 
     [Fact]
-    public void EntityAttackInput_RoundTrip_KeepsTargetAimAndSlot()
+    public void PerformAttack_RoundTrip_KeepsTargetAimAndSlot()
     {
-        using EntityAttackInput packet = new() { TargetNetworkId = 901UL, AimX = 1.5f, AimY = -2.5f, AbilitySlot = 102 };
-        using EntityAttackInput copy = EntityAttackInput.Deserialize(packet.Serialize());
+        using PerformAttack packet = new() { TargetNetworkId = 901UL, AimX = 1.5f, AimY = -2.5f, AbilitySlot = 102 };
+        using PerformAttack copy = PerformAttack.Deserialize(packet.Serialize());
 
         Assert.Equal(901UL, copy.TargetNetworkId);
         Assert.Equal(1.5f, copy.AimX);
@@ -101,9 +101,9 @@ public sealed class DeadFieldRemovalContractTests
     }
 
     [Fact]
-    public void EnhancementResult_RoundTrip_KeepsStatusItemOutcomeLevelAndProtection()
+    public void UpgradeInventoryItemReply_RoundTrip_KeepsStatusItemOutcomeLevelAndProtection()
     {
-        using EnhancementResult packet = new()
+        using UpgradeInventoryItemReply packet = new()
         {
             Status = OpStatus.Ok,
             ItemId = 183,
@@ -111,7 +111,7 @@ public sealed class DeadFieldRemovalContractTests
             NewLevel = 0,
             ProtectionConsumed = true,
         };
-        using EnhancementResult copy = EnhancementResult.Deserialize(packet.Serialize());
+        using UpgradeInventoryItemReply copy = UpgradeInventoryItemReply.Deserialize(packet.Serialize());
 
         Assert.Equal(OpStatus.Ok, copy.Status);
         Assert.Equal((ushort)183, copy.ItemId);
@@ -122,10 +122,10 @@ public sealed class DeadFieldRemovalContractTests
     }
 
     [Fact]
-    public void EnhancementAnnouncement_RoundTrip_KeepsNameItemOutcomeAndLevel()
+    public void EnhancementAnnouncedEvent_RoundTrip_KeepsNameItemOutcomeAndLevel()
     {
-        using EnhancementAnnouncement packet = new() { PlayerName = "Smith", ItemId = 31, Outcome = EnhancementOutcome.Success, Level = 8 };
-        using EnhancementAnnouncement copy = EnhancementAnnouncement.Deserialize(packet.Serialize());
+        using EnhancementAnnouncedEvent packet = new() { PlayerName = "Smith", ItemId = 31, Outcome = EnhancementOutcome.Success, Level = 8 };
+        using EnhancementAnnouncedEvent copy = EnhancementAnnouncedEvent.Deserialize(packet.Serialize());
 
         Assert.Equal("Smith", copy.PlayerName);
         Assert.Equal((ushort)31, copy.ItemId);
@@ -134,10 +134,10 @@ public sealed class DeadFieldRemovalContractTests
     }
 
     [Fact]
-    public void PlayerOxygenSync_RoundTrip_KeepsOxygenOnly()
+    public void PlayerOxygenChangedEvent_RoundTrip_KeepsOxygenOnly()
     {
-        using PlayerOxygenSync packet = new() { OxygenMs = 12_500U, MaxOxygenMs = 30_000U };
-        using PlayerOxygenSync copy = PlayerOxygenSync.Deserialize(packet.Serialize());
+        using PlayerOxygenChangedEvent packet = new() { OxygenMs = 12_500U, MaxOxygenMs = 30_000U };
+        using PlayerOxygenChangedEvent copy = PlayerOxygenChangedEvent.Deserialize(packet.Serialize());
 
         Assert.Equal(12_500U, copy.OxygenMs);
         Assert.Equal(30_000U, copy.MaxOxygenMs);
@@ -145,10 +145,10 @@ public sealed class DeadFieldRemovalContractTests
     }
 
     [Fact]
-    public void ItemDurabilityAlert_RoundTrip_KeepsKindItemAndLevel()
+    public void ItemDurabilityAlertEvent_RoundTrip_KeepsKindItemAndLevel()
     {
-        using ItemDurabilityAlert packet = new() { Kind = DurabilityAlertKind.AboutToBreak, ItemId = 18, UpgradeLevel = 7 };
-        using ItemDurabilityAlert copy = ItemDurabilityAlert.Deserialize(packet.Serialize());
+        using ItemDurabilityAlertEvent packet = new() { Kind = DurabilityAlertKind.AboutToBreak, ItemId = 18, UpgradeLevel = 7 };
+        using ItemDurabilityAlertEvent copy = ItemDurabilityAlertEvent.Deserialize(packet.Serialize());
 
         Assert.Equal(DurabilityAlertKind.AboutToBreak, copy.Kind);
         Assert.Equal((ushort)18, copy.ItemId);
@@ -157,7 +157,7 @@ public sealed class DeadFieldRemovalContractTests
     }
 
     [Fact]
-    public void TraderStock_RoundTrip_KeepsStockPricesAndRepairFlag()
+    public void TraderStockChangedEvent_RoundTrip_KeepsStockPricesAndRepairFlag()
     {
         ushort[] itemIds = [4, 9];
         int[] unitPrices = [2, 15];
@@ -166,7 +166,7 @@ public sealed class DeadFieldRemovalContractTests
         ushort[] sellItemIds = [4];
         int[] sellPrices = [1];
 
-        using TraderStock packet = new()
+        using TraderStockChangedEvent packet = new()
         {
             TraderNetworkId = 77UL,
             Kind = TraderKind.Merchant,
@@ -180,7 +180,7 @@ public sealed class DeadFieldRemovalContractTests
             SellPrices = sellPrices,
             CanRepair = true,
         };
-        using TraderStock copy = TraderStock.Deserialize(packet.Serialize());
+        using TraderStockChangedEvent copy = TraderStockChangedEvent.Deserialize(packet.Serialize());
 
         Assert.Equal(77UL, copy.TraderNetworkId);
         Assert.Equal(TraderKind.Merchant, copy.Kind);
@@ -196,9 +196,9 @@ public sealed class DeadFieldRemovalContractTests
     }
 
     [Fact]
-    public void EntityAttackPhase_RoundTrip_KeepsShapeTimingAndProgress()
+    public void EntityAttackPhaseEvent_RoundTrip_KeepsShapeTimingAndProgress()
     {
-        using EntityAttackPhase packet = new()
+        using EntityAttackPhaseEvent packet = new()
         {
             NetworkId = 77UL,
             AttackKind = AttackKind.Spell,
@@ -213,7 +213,7 @@ public sealed class DeadFieldRemovalContractTests
             PhaseDurationTicks = 24,
             Progress = 0.25f,
         };
-        using EntityAttackPhase copy = EntityAttackPhase.Deserialize(packet.Serialize());
+        using EntityAttackPhaseEvent copy = EntityAttackPhaseEvent.Deserialize(packet.Serialize());
 
         Assert.Equal(77UL, copy.NetworkId);
         Assert.Equal(AttackKind.Spell, copy.AttackKind);
@@ -231,10 +231,10 @@ public sealed class DeadFieldRemovalContractTests
     }
 
     [Fact]
-    public void PlayerDeath_RoundTrip_KeepsCauseKillerAndDroppedGold()
+    public void PlayerDiedEvent_RoundTrip_KeepsCauseKillerAndDroppedGold()
     {
-        using PlayerDeath packet = new() { Cause = DeathCause.Monster, KillerArchetypeId = 40, GoldDropped = 1250L, LootLifetimeSeconds = 300, ReviveDiamonds = 3 };
-        using PlayerDeath copy = PlayerDeath.Deserialize(packet.Serialize());
+        using PlayerDiedEvent packet = new() { Cause = DeathCause.Monster, KillerArchetypeId = 40, GoldDropped = 1250L, LootLifetimeSeconds = 300, ReviveDiamonds = 3 };
+        using PlayerDiedEvent copy = PlayerDiedEvent.Deserialize(packet.Serialize());
 
         Assert.Equal(DeathCause.Monster, copy.Cause);
         Assert.Equal((ushort)40, copy.KillerArchetypeId);
@@ -245,22 +245,22 @@ public sealed class DeadFieldRemovalContractTests
     }
 
     [Fact]
-    public void MutationResult_RoundTrip_KeepsStatusAndTheRequestItAnswers()
+    public void MutationResultEvent_RoundTrip_KeepsStatusAndTheRequestItAnswers()
     {
-        using MutationResult packet = new() { Status = OpStatus.Conflict, RequestOpCode = IdentityOpCode.CharacterCreate };
-        using MutationResult copy = MutationResult.Deserialize(packet.Serialize());
+        using MutationResultEvent packet = new() { Status = OpStatus.Conflict, RequestOpCode = IdentityOpCode.CreateCharacter };
+        using MutationResultEvent copy = MutationResultEvent.Deserialize(packet.Serialize());
 
         Assert.Equal(OpStatus.Conflict, copy.Status);
-        Assert.Equal(IdentityOpCode.CharacterCreate, copy.RequestOpCode);
+        Assert.Equal(IdentityOpCode.CreateCharacter, copy.RequestOpCode);
         Assert.Equal(sizeof(byte) + sizeof(ushort), PayloadLength(packet.Serialize()));
     }
 
     [Fact]
-    public void AuthResult_RoundTrip_KeepsStatusAndAccount()
+    public void SignInResultEvent_RoundTrip_KeepsStatusAndAccount()
     {
         Guid account = Guid.NewGuid();
-        using AuthResult packet = new() { Status = AuthStatus.Ok, AccountId = account };
-        using AuthResult copy = AuthResult.Deserialize(packet.Serialize());
+        using SignInResultEvent packet = new() { Status = AuthStatus.Ok, AccountId = account };
+        using SignInResultEvent copy = SignInResultEvent.Deserialize(packet.Serialize());
 
         Assert.Equal(AuthStatus.Ok, copy.Status);
         Assert.Equal(account, copy.AccountId);
@@ -268,10 +268,10 @@ public sealed class DeadFieldRemovalContractTests
     }
 
     [Fact]
-    public void CharacterEnterWorld_RoundTrip_KeepsTheWorldParameters()
+    public void SelectCharacterReply_RoundTrip_KeepsTheWorldParameters()
     {
-        using CharacterEnterWorld packet = new() { Status = OpStatus.Ok, PlayerNetworkId = 55UL, WorldSeed = 1337UL, TileSize = 32f, Frequency = 0.0008f, TickRate = 30 };
-        using CharacterEnterWorld copy = CharacterEnterWorld.Deserialize(packet.Serialize());
+        using SelectCharacterReply packet = new() { Status = OpStatus.Ok, PlayerNetworkId = 55UL, WorldSeed = 1337UL, TileSize = 32f, Frequency = 0.0008f, TickRate = 30 };
+        using SelectCharacterReply copy = SelectCharacterReply.Deserialize(packet.Serialize());
 
         Assert.Equal(55UL, copy.PlayerNetworkId);
         Assert.Equal(1337UL, copy.WorldSeed);
@@ -281,10 +281,10 @@ public sealed class DeadFieldRemovalContractTests
     }
 
     [Fact]
-    public void MapStructurePlace_RoundTrip_KeepsTileAndType()
+    public void PlaceStructure_RoundTrip_KeepsTileAndType()
     {
-        using MapStructurePlace packet = new() { TileX = -100, TileY = 250, StructureType = 3, Rotation = 2 };
-        using MapStructurePlace copy = MapStructurePlace.Deserialize(packet.Serialize());
+        using PlaceStructure packet = new() { TileX = -100, TileY = 250, StructureType = 3, Rotation = 2 };
+        using PlaceStructure copy = PlaceStructure.Deserialize(packet.Serialize());
 
         Assert.Equal(-100, copy.TileX);
         Assert.Equal(250, copy.TileY);
@@ -300,7 +300,7 @@ public sealed class DeadFieldRemovalContractTests
     /// <summary>Bytes after the frame header, measured against a packet with no fields at all.</summary>
     private static int PayloadLength(byte[] frame)
     {
-        using InventoryRequest empty = new();
+        using ListInventory empty = new();
         return frame.Length - empty.Serialize().Length;
     }
 }

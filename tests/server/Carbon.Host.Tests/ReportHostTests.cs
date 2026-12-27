@@ -109,19 +109,19 @@ public sealed class ReportHostTests
         Guid targetAccount = await EnterAsync(target, "rudeone").ConfigureAwait(true);
 
         TaskCompletionSource echoed = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        using IDisposable subscription = target.On<ChatMessage>(message =>
+        using IDisposable subscription = target.On<ChatMessageEvent>(message =>
         {
             if (message.Channel == ChatChannel.Nearby)
             {
                 _ = echoed.TrySetResult();
             }
         });
-        using (ChatSend whisper = new() { Channel = ChatChannel.Whisper, TargetName = "reporter", Text = "a private insult" })
+        using (SendChatLine whisper = new() { Channel = ChatChannel.Whisper, TargetName = "reporter", Text = "a private insult" })
         {
             await target.SendAsync(whisper, encrypt: true).ConfigureAwait(true);
         }
 
-        using (ChatSend aloud = new() { Channel = ChatChannel.Nearby, Text = "something said aloud" })
+        using (SendChatLine aloud = new() { Channel = ChatChannel.Nearby, Text = "something said aloud" })
         {
             await target.SendAsync(aloud, encrypt: true).ConfigureAwait(true);
         }
@@ -136,31 +136,31 @@ public sealed class ReportHostTests
 
     private static async Task<CommandFeedbackCode> ReportAsync(TcpSession tcp)
     {
-        using CommandExecute command = new() { Text = "/report rudeone says rude things" };
-        using CommandFeedback feedback = await tcp.RequestAsync<CommandFeedback>(command, s_request).ConfigureAwait(true);
+        using RunCommandLine command = new() { Text = "/report rudeone says rude things" };
+        using CommandFeedbackEvent feedback = await tcp.RequestAsync<CommandFeedbackEvent>(command, s_request).ConfigureAwait(true);
         return feedback.Code;
     }
 
     private static async Task<Guid> EnterAsync(TcpSession tcp, string name)
     {
         Guid accountId;
-        using (AuthRegister register = new() { Username = name, Password = "password123", ClientProtocolVersion = WireProtocol.Version })
+        using (RegisterAccount register = new() { Username = name, Password = "password123", ClientProtocolVersion = WireProtocol.Version })
         {
-            using AuthResult account = await tcp.RequestAsync<AuthResult>(register, s_request).ConfigureAwait(true);
+            using SignInResultEvent account = await tcp.RequestAsync<SignInResultEvent>(register, s_request).ConfigureAwait(true);
             account.Status.Should().Be(AuthStatus.Ok);
             accountId = account.AccountId;
         }
 
-        using (CharacterCreate create = new() { CharacterName = name, RaceId = 1, BodyType = 0, AppearanceOptions = [0, 0, 0, 0] })
+        using (CreateCharacter create = new() { CharacterName = name, RaceId = 1, BodyType = 0, AppearanceOptions = [0, 0, 0, 0] })
         {
-            using MutationResult created = await tcp.RequestAsync<MutationResult>(create, s_request).ConfigureAwait(true);
+            using MutationResultEvent created = await tcp.RequestAsync<MutationResultEvent>(create, s_request).ConfigureAwait(true);
             created.Status.Should().Be(OpStatus.Ok);
         }
 
         Guid characterId = Guid.Empty;
-        using (CharacterListRequest list = new())
+        using (ListCharacters list = new())
         {
-            await foreach (CharacterSummary summary in tcp.StreamAsync<CharacterSummary>(list, s_request).ConfigureAwait(true))
+            await foreach (ListCharactersReply summary in tcp.StreamAsync<ListCharactersReply>(list, s_request).ConfigureAwait(true))
             {
                 if (summary.IsTerminator || summary.CharacterId == Guid.Empty)
                 {
@@ -171,8 +171,8 @@ public sealed class ReportHostTests
             }
         }
 
-        using CharacterSelect select = new() { CharacterId = characterId, AppearanceOptions = [] };
-        using CharacterEnterWorld entered = await tcp.RequestAsync<CharacterEnterWorld>(select, s_request).ConfigureAwait(true);
+        using SelectCharacter select = new() { CharacterId = characterId, AppearanceOptions = [] };
+        using SelectCharacterReply entered = await tcp.RequestAsync<SelectCharacterReply>(select, s_request).ConfigureAwait(true);
         entered.Status.Should().Be(OpStatus.Ok);
         return accountId;
     }

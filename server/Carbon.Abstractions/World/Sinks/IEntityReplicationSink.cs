@@ -11,13 +11,13 @@ namespace Carbon.Abstractions.World.Sinks;
 public interface IEntityReplicationSink
 {
     /// <summary>Sends an entity spawn message to the target connection.</summary>
-    void SendEntitySpawn(ulong connectionId, in EntitySpawnSnapshot spawn);
+    void SendEntityEnteredViewEvent(ulong connectionId, in EntitySpawnSnapshot spawn);
 
     /// <summary>Sends an entity despawn notification to the target connection.</summary>
-    void SendEntityDespawn(ulong connectionId, ulong networkId);
+    void SendEntityLeftViewEvent(ulong connectionId, ulong networkId);
 
     /// <summary>Sends a batched AoI entity delta update to the target connection.</summary>
-    void SendEntityDeltaBatch(
+    void SendEntityDeltaBatchEvent(
         ulong connectionId,
         ulong serverTick,
         uint lastProcessedClientTick,
@@ -26,7 +26,7 @@ public interface IEntityReplicationSink
         ReadOnlySpan<EntityDeltaEntry> entries);
 
     /// <summary>Broadcasts updated visible armor, held weapon, enhancement glow, and Power to AoI observers.</summary>
-    void SendEntityEquipmentChanged(
+    void SendEntityEquipmentChangedEvent(
         ReadOnlySpan<ulong> recipientConnectionIds,
         ulong entityNetworkId,
         ushort headId,

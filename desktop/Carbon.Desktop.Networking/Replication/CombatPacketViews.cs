@@ -41,9 +41,9 @@ internal static class CombatPacketViews
             : null;
 
     /// <summary>
-    /// Converts a <c>StatusEffectSync</c> into local entries (ADR-029 D9). A missing or zero level reads as I (ADR-036 D4).
+    /// Converts a <c>StatusEffectsChangedEvent</c> into local entries (ADR-029 D9). A missing or zero level reads as I (ADR-036 D4).
     /// </summary>
-    internal static LocalStatusEffect[] ToLocalStatusEffects(StatusEffectSync pkt)
+    internal static LocalStatusEffect[] ToLocalStatusEffects(StatusEffectsChangedEvent pkt)
     {
         ReadOnlySpan<ushort> effectIds = pkt.EffectIds.Span;
         ReadOnlySpan<byte> stacks = pkt.Stacks.Span;

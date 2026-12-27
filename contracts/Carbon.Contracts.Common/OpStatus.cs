@@ -3,7 +3,7 @@
 namespace Carbon.Contracts.Common;
 
 /// <summary>
-/// Canonical outcome status carried by <see cref="MutationResult"/> across all modules.
+/// Canonical outcome status carried by <see cref="MutationResultEvent"/> across all modules.
 /// Values are stable and ascending so the wire format stays additive: append, never renumber.
 /// </summary>
 public enum OpStatus : byte
