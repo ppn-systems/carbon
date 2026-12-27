@@ -28,7 +28,7 @@ namespace Carbon.Application.World.Combat;
 /// Player-versus-monster hit resolution and combat broadcasts (audit SOLID-1, extracted from
 /// <see cref="AuthoritativeWorld"/>). A hit needs line of sight, is mitigated by the monster's Defense, and either
 /// aggroes the monster (threat, chase, knockback, pack assist) or kills it; every hit is broadcast as a
-/// <c>CombatHit</c> to nearby players. Called only under the world lock.
+/// <c>CombatHitEvent</c> to nearby players. Called only under the world lock.
 /// </summary>
 internal sealed class CombatService
 {

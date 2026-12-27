@@ -35,7 +35,7 @@ public sealed partial class PacketResetCoverageTests
 
     [Fact]
     public void ServerToClientPackets_AreFound() =>
-        AllServerToClientPackets().Should().Contain(t => t.Name == "EntityDeltaBatch").And.HaveCountGreaterThan(20);
+        AllServerToClientPackets().Should().Contain(t => t.Name == "EntityDeltaBatchEvent").And.HaveCountGreaterThan(20);
 
     [Theory]
     [MemberData(nameof(ServerToClientPackets))]
@@ -68,9 +68,9 @@ public sealed partial class PacketResetCoverageTests
     /// </summary>
     private static readonly string[] s_knownResetDeviations =
     [
-        "EntitySpawn.Level",
-        "PlayerStatsSync.EatProgress",
-        "SkillCastBroadcast.SkillRank",
+        "EntityEnteredViewEvent.Level",
+        "PlayerStatsChangedEvent.EatProgress",
+        "SkillCastEvent.SkillRank",
     ];
 
     [Fact]

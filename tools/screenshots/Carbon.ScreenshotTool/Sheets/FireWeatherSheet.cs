@@ -63,7 +63,7 @@ internal sealed class FireWeatherSheet : IShowcaseSheet
         for (int row = 0; row < s_rows.Length; row++)
         {
             float ground = (FirstRow + (row * RowHeight) + 190f) / BoltZoom;
-            LightningView warning = new(new Vector2(800f / BoltZoom, ground), LightningWarning.WarningSeconds * 0.4f);
+            LightningView warning = new(new Vector2(800f / BoltZoom, ground), LightningWarningEvent.WarningSeconds * 0.4f);
             LightningRenderer.Draw(geom, in warning, TileSize);
             for (int i = 0; i < s_strikeTimes.Length; i++)
             {

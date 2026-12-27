@@ -4,7 +4,7 @@ using Carbon.Contracts.Adventures.Achievements.S2C;
 
 namespace Carbon.Contracts.Adventures.Achievements;
 
-/// <summary>Outcome carried by <see cref="AchievementStatus"/>.</summary>
+/// <summary>Outcome carried by <see cref="AchievementsChangedEvent"/>.</summary>
 public enum AchievementResult : byte
 {
     /// <summary>The state is current.</summary>

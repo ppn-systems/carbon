@@ -124,7 +124,7 @@ internal sealed class SocialDesk
             }
         }
 
-        public void SendFriendList(ulong connectionId, FriendListView view)
+        public void SendFriendListChangedEvent(ulong connectionId, FriendListView view)
         {
             lock (_gate)
             {
@@ -132,7 +132,7 @@ internal sealed class SocialDesk
             }
         }
 
-        public void SendSystemNotice(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick)
+        public void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick)
         {
             lock (_gate)
             {
@@ -143,11 +143,11 @@ internal sealed class SocialDesk
             }
         }
 
-        public void SendFriendPresence(ReadOnlySpan<ulong> recipientConnectionIds, string name, bool online, ulong power, byte classId, long lastOnlineUnixSeconds)
+        public void SendFriendPresenceChangedEvent(ReadOnlySpan<ulong> recipientConnectionIds, string name, bool online, ulong power, byte classId, long lastOnlineUnixSeconds)
         {
         }
 
-        public void SendGuildInfo(ulong connectionId, GuildInfoView info)
+        public void SendGuildChangedEvent(ulong connectionId, GuildInfoView info)
         {
         }
 
@@ -159,11 +159,11 @@ internal sealed class SocialDesk
         {
         }
 
-        public void SendGuildVaultStatus(ulong connectionId, GuildVaultView view)
+        public void SendGuildVaultChangedEvent(ulong connectionId, GuildVaultView view)
         {
         }
 
-        public void SendGuildVaultLog(ulong connectionId, IReadOnlyList<GuildVaultLogEntry> lines)
+        public void SendGuildVaultLogChangedEvent(ulong connectionId, IReadOnlyList<GuildVaultLogEntry> lines)
         {
         }
 
@@ -171,7 +171,7 @@ internal sealed class SocialDesk
         {
         }
 
-        public void SendChatMessage(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, ulong serverTick, bool isOutgoing)
+        public void SendChatMessageEvent(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, ulong serverTick, bool isOutgoing)
         {
             lock (_gate)
             {
@@ -179,11 +179,11 @@ internal sealed class SocialDesk
             }
         }
 
-        public void SendChatSettings(ulong connectionId, ushort worldFeeDiamonds)
+        public void SendChatSettingsChangedEvent(ulong connectionId, ushort worldFeeDiamonds)
         {
         }
 
-        public void SendBlockedList(ulong connectionId, string[] names)
+        public void SendBlockedListChangedEvent(ulong connectionId, string[] names)
         {
         }
     }

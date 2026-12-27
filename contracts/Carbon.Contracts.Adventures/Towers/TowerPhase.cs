@@ -4,7 +4,7 @@ using Carbon.Contracts.Adventures.Towers.S2C;
 
 namespace Carbon.Contracts.Adventures.Towers;
 
-/// <summary>State of the own tower run in a <see cref="TowerStatus"/>.</summary>
+/// <summary>State of the own tower run in a <see cref="TowerChangedEvent"/>.</summary>
 public enum TowerPhase : byte
 {
     /// <summary>No run.</summary>

@@ -101,10 +101,10 @@ internal sealed class PlayerTradeAnnouncer(PlayerRegistry players, OutboundTickB
     }
 
     private static byte Flags(TradeAgreement agreement, int side) => (byte)(
-        (agreement.IsLocked(side) ? PlayerTradeStatus.FlagMyLocked : 0) |
-        (agreement.IsLocked(1 - side) ? PlayerTradeStatus.FlagTheirLocked : 0) |
-        (agreement.IsConfirmed(side) ? PlayerTradeStatus.FlagMyConfirmed : 0) |
-        (agreement.IsConfirmed(1 - side) ? PlayerTradeStatus.FlagTheirConfirmed : 0));
+        (agreement.IsLocked(side) ? PlayerTradeChangedEvent.FlagMyLocked : 0) |
+        (agreement.IsLocked(1 - side) ? PlayerTradeChangedEvent.FlagTheirLocked : 0) |
+        (agreement.IsConfirmed(side) ? PlayerTradeChangedEvent.FlagMyConfirmed : 0) |
+        (agreement.IsConfirmed(1 - side) ? PlayerTradeChangedEvent.FlagTheirConfirmed : 0));
 
     private ushort CountdownMs(TradeAgreement agreement)
     {

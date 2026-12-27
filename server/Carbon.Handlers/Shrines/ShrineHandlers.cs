@@ -27,10 +27,10 @@ public sealed class ShrineHandlers
     }
 
     /// <summary>Opcode <c>0x30C0</c>. Starts a prayer at a shrine within reach (ADR-126).</summary>
-    [PacketOpcode(MapOpCode.ShrinePray)]
+    [PacketOpcode(MapOpCode.PrayAtShrine)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
-    public ValueTask HandleShrinePrayAsync(IPacketContext<ShrinePray> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.ShrinePray, (connId, req) =>
+    public ValueTask HandlePrayAtShrineAsync(IPacketContext<PrayAtShrine> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.PrayAtShrine, (connId, req) =>
             _shrines.Resolve(connId).SubmitShrinePrayAsync(connId, req.TileX, req.TileY));
 }

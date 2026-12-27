@@ -22,9 +22,9 @@ internal sealed class EnteredElsewhereSession(ServerConnection connection) : Ses
 
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) =>
-        subscriptions.Add(tcp.On<SystemNotice>(this.OnNotice));
+        subscriptions.Add(tcp.On<SystemNoticeEvent>(this.OnNotice));
 
-    private void OnNotice(SystemNotice pkt)
+    private void OnNotice(SystemNoticeEvent pkt)
     {
         if (pkt.Kind == SystemNoticeKind.EnteredElsewhere)
         {

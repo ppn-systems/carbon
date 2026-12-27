@@ -11,7 +11,7 @@ namespace Carbon.Application.World.Replication.Sending;
 internal static class LandSends
 {
     public static void LightningWarning(in OutboundLightningWarning m, OutboundBatch _, WorldSinks sinks) =>
-        sinks.Lightning.SendLightningWarning(m.ConnectionId, m.X, m.Y, m.StrikeTick);
+        sinks.Lightning.SendLightningWarningEvent(m.ConnectionId, m.X, m.Y, m.StrikeTick);
 
     public static void PropChange(in OutboundPropChange m, OutboundBatch batch, WorldSinks sinks) =>
         sinks.Mutations.SendPropChanged(

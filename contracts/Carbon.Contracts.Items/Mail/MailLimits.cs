@@ -19,9 +19,9 @@ public static class MailLimits
     /// <summary>Letters on one page of the inbox.</summary>
     public const int PageSize = 8;
 
-    /// <summary>Flag of <see cref="MailPage.LetterFlags"/>: the letter was opened.</summary>
+    /// <summary>Flag of <see cref="ListMailReply.LetterFlags"/>: the letter was opened.</summary>
     public const byte Read = 1;
 
-    /// <summary>Flag of <see cref="MailPage.LetterFlags"/>: the letter came back to its sender.</summary>
+    /// <summary>Flag of <see cref="ListMailReply.LetterFlags"/>: the letter came back to its sender.</summary>
     public const byte Returned = 2;
 }

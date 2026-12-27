@@ -277,7 +277,7 @@ internal sealed class MailFixture : IDisposable
             }
         }
 
-        public void SendMailPage(ulong connectionId, int page, MailInbox inbox, MailPostageTerms terms, long nowUnixMs)
+        public void SendListMailReply(ulong connectionId, int page, MailInbox inbox, MailPostageTerms terms, long nowUnixMs)
         {
             lock (_gate)
             {
@@ -286,7 +286,7 @@ internal sealed class MailFixture : IDisposable
             }
         }
 
-        public void SendMailNotice(ulong connectionId, MailRequestKind request, MailResultCode result, long mailId, int unread)
+        public void SendMailNoticeEvent(ulong connectionId, MailRequestKind request, MailResultCode result, long mailId, int unread)
         {
             lock (_gate)
             {

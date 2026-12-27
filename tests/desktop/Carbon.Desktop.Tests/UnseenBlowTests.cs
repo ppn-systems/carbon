@@ -24,8 +24,8 @@ public sealed class UnseenBlowTests
         MultiplayerSession session = new(new ServerOptions(), new PathOptions());
         session.ReplicatedWorld.Simulation = new WorldSimulation(tickRate: 30);
 
-        using CombatHit hit = new() { AttackerNetworkId = 5UL, DefenderNetworkId = 700UL, Damage = 12f, IsKilled = killing };
-        session.Feature<CombatHitSession>().OnCombatHit(hit);
+        using CombatHitEvent hit = new() { AttackerNetworkId = 5UL, DefenderNetworkId = 700UL, Damage = 12f, IsKilled = killing };
+        session.Feature<CombatHitSession>().OnCombatHitEvent(hit);
 
         List<CombatFeedbackEvent> numbers = [];
         List<StrikeImpactEvent> impacts = [];

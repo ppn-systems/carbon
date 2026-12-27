@@ -33,7 +33,7 @@ internal sealed class OwnBlows
     }
 
     /// <summary>Takes a blow on the hero standing at <paramref name="at"/> and gets their full health; under the world lock.</summary>
-    public float TakeLocked(CombatHit pkt, Vector2 at)
+    public float TakeLocked(CombatHitEvent pkt, Vector2 at)
     {
         _local.Health = pkt.RemainingHealth;
         if (pkt.Damage > 0f)

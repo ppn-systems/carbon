@@ -62,7 +62,7 @@ internal static class CaptureCodexSample
 
         ushort sword = (ushort)world.Items.Rules.ItemCatalog.ResolveId("iron_sword");
         found.Add(sword);
-        using CodexStatusSync status = new()
+        using CodexChangedEvent status = new()
         {
             DiscoveredBiomeMask = 0b0000_0000_0110_1111U,
             MonsterArchetypeIds = [.. species],

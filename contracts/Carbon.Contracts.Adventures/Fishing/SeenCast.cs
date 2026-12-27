@@ -5,7 +5,7 @@ using Carbon.Contracts.Adventures.Fishing.S2C;
 namespace Carbon.Contracts.Adventures.Fishing;
 
 /// <summary>
-/// What others see of a player's cast, as <see cref="AnglerSeen"/> reports it (ADR-153). No value says that a fish
+/// What others see of a player's cast, as <see cref="AnglerSeenEvent"/> reports it (ADR-153). No value says that a fish
 /// has bitten while the angler can still reel.
 /// </summary>
 public enum SeenCast : byte

@@ -19,26 +19,26 @@ internal sealed class RiftOutboundSink : IRiftOutboundSink
     public RiftOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
 
     /// <inheritdoc/>
-    public void SendRiftStatus(ulong connectionId, in RiftStatusSnapshot status)
+    public void SendRiftChangedEvent(ulong connectionId, in RiftStatusSnapshot status)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchRiftStatusAsync(conn, status, _sender);
+            _ = DispatchRiftChangedEventAsync(conn, status, _sender);
         }
     }
 
-    private static async Task DispatchRiftStatusAsync(IConnection connection, RiftStatusSnapshot status, StreamSender sender)
+    private static async Task DispatchRiftChangedEventAsync(IConnection connection, RiftStatusSnapshot status, StreamSender sender)
     {
         try
         {
-            using PacketScope<RiftStatus> lease = PacketFactory<RiftStatus>.Acquire();
-            RiftStatus packet = lease.Value;
+            using PacketScope<RiftChangedEvent> lease = PacketFactory<RiftChangedEvent>.Acquire();
+            RiftChangedEvent packet = lease.Value;
             RiftStatusPackets.Populate(packet, in status);
             await StreamSender.WriteAsync(connection, packet).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(RiftStatus), ex);
+            sender.Report(nameof(RiftChangedEvent), ex);
         }
     }
 }

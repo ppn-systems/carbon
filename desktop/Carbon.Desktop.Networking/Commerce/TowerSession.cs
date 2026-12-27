@@ -19,7 +19,7 @@ using Nalix.SDK.Transport.Extensions;
 namespace Carbon.Desktop.Networking.Commerce;
 
 /// <summary>
-/// The client side of the challenge tower (ADR-095): sends commands and follows the server's <see cref="TowerStatus"/>,
+/// The client side of the challenge tower (ADR-095): sends commands and follows the server's <see cref="TowerChangedEvent"/>,
 /// both replies and run pushes.
 /// </summary>
 /// <param name="tcp">The reliable session, or <see langword="null"/> while offline.</param>
@@ -61,7 +61,7 @@ internal sealed class TowerSession(Func<TcpSession?> tcp, Action<TowerEndReason>
     }
 
     /// <summary>Follows one reply or push.</summary>
-    public void OnStatus(TowerStatus packet)
+    public void OnStatus(TowerChangedEvent packet)
     {
         ArgumentNullException.ThrowIfNull(packet);
         TowerEndReason reason = TowerEndReason.None;
@@ -167,5 +167,5 @@ internal sealed class TowerSession(Func<TcpSession?> tcp, Action<TowerEndReason>
     }
 
     /// <inheritdoc/>
-    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<TowerStatus>(this.OnStatus));
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<TowerChangedEvent>(this.OnStatus));
 }

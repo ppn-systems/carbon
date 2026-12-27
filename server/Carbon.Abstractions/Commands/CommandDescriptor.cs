@@ -50,7 +50,7 @@ public sealed record CommandDescriptor(
     /// <summary>Gets the usage text for people.</summary>
     public string Usage => _usage ??= this.Note ?? CommandUsageText.Of(this.Name, this.Shape);
 
-    /// <summary>Formats this descriptor as a <see cref="Contracts.Social.Commands.S2C.CommandTreeSync"/> wire entry.</summary>
+    /// <summary>Formats this descriptor as a <see cref="Contracts.Social.Commands.S2C.CommandTreeChangedEvent"/> wire entry.</summary>
     public string ToWireEntry()
     {
         if (_wireEntry is null)

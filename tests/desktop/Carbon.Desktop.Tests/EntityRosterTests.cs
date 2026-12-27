@@ -115,7 +115,7 @@ public sealed class EntityRosterTests
 
     private RemoteEntityState Came(ulong id, EntityKind kind, float health, float x = 0f)
     {
-        using EntitySpawn spawn = new() { NetworkId = id, Kind = kind, PositionX = x, CurrentHealth = health, MaxHealth = 100f };
+        using EntityEnteredViewEvent spawn = new() { NetworkId = id, Kind = kind, PositionX = x, CurrentHealth = health, MaxHealth = 100f };
         RemoteEntityState figure = RemoteEntityState.FromSpawn(spawn, nameKey: null);
         _roster.Came(figure, serverTime: 0.0, player: Vector2.Zero);
         return figure;

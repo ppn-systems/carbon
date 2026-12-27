@@ -39,7 +39,7 @@ public sealed class ModAssetStoreTests : IDisposable
         await File.WriteAllBytesAsync(Path.Combine(modDir, "assets", "localization", "en.ini"), locPayload);
 
         GameConfigStore store = GameConfigStore.Load(_configDir.Path, modsDirectory: _modsRoot);
-        using ModAssetManifest manifest = store.CreateAssetManifest();
+        using ModAssetManifestChangedEvent manifest = store.CreateAssetManifest();
 
         manifest.ManifestVersion.Should().Be(1u);
         manifest.ModIds.Should().Equal("amber_pack");
@@ -58,8 +58,8 @@ public sealed class ModAssetStoreTests : IDisposable
         requested.Should().HaveCount(2);
 
         List<byte[]> receivedChunks = [];
-        using ModAssetRequest req = new() { ManifestVersion = manifest.ManifestVersion, Paths = requested };
-        ConfigRequestStatus status = await store.HandleAssetRequestAsync(req, (chunk, _) =>
+        using FetchModAssets req = new() { ManifestVersion = manifest.ManifestVersion, Paths = requested };
+        ConfigRequestStatus status = await store.HandleFetchModAssetsAsync(req, (chunk, _) =>
         {
             receivedChunks.Add(chunk.Serialize());
             return ValueTask.CompletedTask;
@@ -68,7 +68,7 @@ public sealed class ModAssetStoreTests : IDisposable
         status.Should().Be(ConfigRequestStatus.Ok);
         foreach (byte[] serialized in receivedChunks)
         {
-            using ModAssetChunk copy = ModAssetChunk.Deserialize(serialized);
+            using FetchModAssetsReply copy = FetchModAssetsReply.Deserialize(serialized);
             _ = syncClient.HandleChunk(copy);
         }
 
@@ -107,12 +107,12 @@ public sealed class ModAssetStoreTests : IDisposable
         events[0].ManifestVersion.Should().Be(2u);
         events[0].AssetCount.Should().Be(1);
 
-        using ModAssetRequest staleReq = new()
+        using FetchModAssets staleReq = new()
         {
             ManifestVersion = 1u,
             Paths = ["sfx_pack/localization/en.ini"],
         };
-        ConfigRequestStatus status = await store.HandleAssetRequestAsync(staleReq, (_, _) => ValueTask.CompletedTask);
+        ConfigRequestStatus status = await store.HandleFetchModAssetsAsync(staleReq, (_, _) => ValueTask.CompletedTask);
         status.Should().Be(ConfigRequestStatus.StaleManifest);
     }
 

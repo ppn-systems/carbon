@@ -17,15 +17,15 @@ public sealed class OutboundBatchOrderTests
 {
     private static readonly string[] s_order =
     [
-        "SendEntitySpawn", "SendSkillCastBroadcast", "SendPlayerActed", "SendCombatHit", "SendEntityDespawn",
-        "SendEntityDeltaBatch", "SendInventorySlotChanged", "SendTreasureStatus", "SendDefenceStatus", "SendQuestStatus",
-        "SendFishingStatus", "SendAnglerSeen", "SendRiftStatus", "SendTowerStatus", "SendWorldBossStatus",
-        "SendSeasonStatus", "SendShrineStatus", "SendLightningWarning", "SendItemDurabilityAlert", "SendPropChanged",
-        "SendStructureChanged", "SendBuildRefusal", "SendFarmPlot", "SendEntityEquipmentChanged", "SendPlayerStatsSync",
-        "SendStaminaStatus", "SendWalletSync", "SendWorldEnvironment", "SendStatusEffects", "SendPlayerOxygen",
-        "SendFurnaceStatus", "SendChestStatus", "SendQuickStack", "SendNearbyStorage", "SendPetStatus", "SendDuelStatus",
-        "SendGuildWarStatus", "SendPlayerTradeInvite", "SendPlayerTradeStatus", "SendTraderStock", "SendActionRefused",
-        "SendPlayerDeath", "SendEnhancementAnnouncement", "SendSystemNotice", "SendEntityAttackPhase",
+        "SendEntityEnteredViewEvent", "SendSkillCastEvent", "SendPlayerActedEvent", "SendCombatHitEvent", "SendEntityLeftViewEvent",
+        "SendEntityDeltaBatchEvent", "SendInventorySlotChangedEvent", "SendTreasureChangedEvent", "SendDefenceChangedEvent", "SendQuestChangedEvent",
+        "SendFishingChangedEvent", "SendAnglerSeenEvent", "SendRiftChangedEvent", "SendTowerChangedEvent", "SendWorldBossChangedEvent",
+        "SendSeasonChangedEvent", "SendShrineChangedEvent", "SendLightningWarningEvent", "SendItemDurabilityAlertEvent", "SendPropChanged",
+        "SendStructureChanged", "SendBuildRefusal", "SendFarmPlot", "SendEntityEquipmentChangedEvent", "SendPlayerStatsChangedEvent",
+        "SendStaminaStatus", "SendWalletChangedEvent", "SendWorldEnvironment", "SendStatusEffects", "SendPlayerOxygen",
+        "SendFurnaceChangedEvent", "SendChestChangedEvent", "SendQuickStack", "SendNearbyStorageChangedEvent", "SendPetsChangedEvent", "SendDuelChangedEvent",
+        "SendGuildWarChangedEvent", "SendPlayerTradeInvitedEvent", "SendPlayerTradeChangedEvent", "SendOpenTraderReply", "SendActionRefused",
+        "SendPlayerDiedEvent", "SendEnhancementAnnouncedEvent", "SendSystemNoticeEvent", "SendEntityAttackPhaseEvent",
         "SendConstructionChanged", "SendCodexProgress", "SendCodexStatus",
     ];
 

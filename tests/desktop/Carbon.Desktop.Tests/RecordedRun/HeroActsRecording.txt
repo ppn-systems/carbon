@@ -12,199 +12,199 @@ lock 0/0 cooldowns
 mana 80 stamina 100 flash 0
 at (272 1168) height 0
 == primary with a bare hand
-sent EntityAttackInput {TargetNetworkId=0 AimX=304 AimY=1168 AbilitySlot=0 Length=23}
+sent PerformAttack {TargetNetworkId=0 AimX=304 AimY=1168 AbilitySlot=0 Length=23}
 pose {Kind=Punch DurationSeconds=0.3 RemainingSeconds=0.3 AimDirection=(1 0) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=0 IsActive=True}
 facing (1 0) aim (1 0) swing 0.3
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (272 1168) height 0
 == again soon with a bare hand, south
-sent EntityAttackInput {TargetNetworkId=0 AimX=272 AimY=1200 AbilitySlot=0 Length=23}
+sent PerformAttack {TargetNetworkId=0 AimX=272 AimY=1200 AbilitySlot=0 Length=23}
 pose {Kind=Punch DurationSeconds=0.34 RemainingSeconds=0.34 AimDirection=(0 1) EquippedItemId=0 ComboStep=1 ImpactDistance=0 OnTile=False Mends=False Progress=0 IsActive=True}
 facing (0 1) aim (0 1) swing 0.34
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (272 1168) height 0
 == a rest
-sent EntityMoveInput ticks 76..76 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 76..76 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (0 1) aim (0 1) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (272 1168) height 0
 == primary with wood_pickaxe
-sent EntityAttackInput {TargetNetworkId=0 AimX=304 AimY=1168 AbilitySlot=0 Length=23}
+sent PerformAttack {TargetNetworkId=0 AimX=304 AimY=1168 AbilitySlot=0 Length=23}
 pose {Kind=PickaxeMine DurationSeconds=0.42 RemainingSeconds=0.42 AimDirection=(1 0) EquippedItemId=188 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=0 IsActive=True}
 facing (1 0) aim (1 0) swing 0.42
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (272 1168) height 0
 == again soon with wood_pickaxe, south
-sent EntityAttackInput {TargetNetworkId=0 AimX=272 AimY=1200 AbilitySlot=0 Length=23}
+sent PerformAttack {TargetNetworkId=0 AimX=272 AimY=1200 AbilitySlot=0 Length=23}
 pose {Kind=PickaxeMine DurationSeconds=0.42 RemainingSeconds=0.42 AimDirection=(0 1) EquippedItemId=188 ComboStep=1 ImpactDistance=0 OnTile=False Mends=False Progress=0 IsActive=True}
 facing (0 1) aim (0 1) swing 0.42
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (272 1168) height 0
 == a rest
-sent EntityMoveInput ticks 152..152 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 228..228 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 152..152 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 228..228 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (0 1) aim (0 1) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (272 1168) height 0
 == primary with hunting_bow
-sent EntityAttackInput {TargetNetworkId=0 AimX=304 AimY=1168 AbilitySlot=0 Length=23}
+sent PerformAttack {TargetNetworkId=0 AimX=304 AimY=1168 AbilitySlot=0 Length=23}
 pose {Kind=BowShot DurationSeconds=0.36 RemainingSeconds=0.36 AimDirection=(1 0) EquippedItemId=24 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=0 IsActive=True}
 facing (1 0) aim (1 0) swing 0.36
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (272 1168) height 0
 == again soon with hunting_bow, south
-sent EntityAttackInput {TargetNetworkId=0 AimX=272 AimY=1200 AbilitySlot=0 Length=23}
+sent PerformAttack {TargetNetworkId=0 AimX=272 AimY=1200 AbilitySlot=0 Length=23}
 pose {Kind=BowShot DurationSeconds=0.36 RemainingSeconds=0.36 AimDirection=(0 1) EquippedItemId=24 ComboStep=1 ImpactDistance=0 OnTile=False Mends=False Progress=0 IsActive=True}
 facing (0 1) aim (0 1) swing 0.36
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (272 1168) height 0
 == a rest
-sent EntityMoveInput ticks 304..304 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 304..304 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (0 1) aim (0 1) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (272 1168) height 0
 == primary with arcane_staff
-sent EntityAttackInput {TargetNetworkId=0 AimX=304 AimY=1168 AbilitySlot=0 Length=23}
+sent PerformAttack {TargetNetworkId=0 AimX=304 AimY=1168 AbilitySlot=0 Length=23}
 pose {Kind=StaffCast DurationSeconds=0.38 RemainingSeconds=0.38 AimDirection=(1 0) EquippedItemId=25 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=0 IsActive=True}
 facing (1 0) aim (1 0) swing 0.38
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (272 1168) height 0
 == again soon with arcane_staff, south
-sent EntityAttackInput {TargetNetworkId=0 AimX=272 AimY=1200 AbilitySlot=0 Length=23}
+sent PerformAttack {TargetNetworkId=0 AimX=272 AimY=1200 AbilitySlot=0 Length=23}
 pose {Kind=StaffCast DurationSeconds=0.38 RemainingSeconds=0.38 AimDirection=(0 1) EquippedItemId=25 ComboStep=1 ImpactDistance=0 OnTile=False Mends=False Progress=0 IsActive=True}
 facing (0 1) aim (0 1) swing 0.38
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (272 1168) height 0
 == a rest
-sent EntityMoveInput ticks 380..380 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 380..380 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (0 1) aim (0 1) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (272 1168) height 0
 == primary with sapling
-sent EntityAttackInput {TargetNetworkId=0 AimX=304 AimY=1168 AbilitySlot=0 Length=23}
+sent PerformAttack {TargetNetworkId=0 AimX=304 AimY=1168 AbilitySlot=0 Length=23}
 pose {Kind=Sow DurationSeconds=0.45 RemainingSeconds=0.45 AimDirection=(1 0) EquippedItemId=214 ComboStep=0 ImpactDistance=0 OnTile=True Mends=False Progress=0 IsActive=True}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (272 1168) height 0
 == again soon with sapling, south
-sent EntityAttackInput {TargetNetworkId=0 AimX=272 AimY=1200 AbilitySlot=0 Length=23}
+sent PerformAttack {TargetNetworkId=0 AimX=272 AimY=1200 AbilitySlot=0 Length=23}
 pose {Kind=Sow DurationSeconds=0.45 RemainingSeconds=0.45 AimDirection=(0 1) EquippedItemId=214 ComboStep=1 ImpactDistance=0 OnTile=True Mends=False Progress=0 IsActive=True}
 facing (0 1) aim (0 1) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (272 1168) height 0
 == a rest
-sent EntityMoveInput ticks 456..456 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 456..456 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (0 1) aim (0 1) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (272 1168) height 0
 == primary with wood_rod
-sent EntityAttackInput {TargetNetworkId=0 AimX=304 AimY=1168 AbilitySlot=0 Length=23}
+sent PerformAttack {TargetNetworkId=0 AimX=304 AimY=1168 AbilitySlot=0 Length=23}
 pose {Kind=AxeChop DurationSeconds=0.42 RemainingSeconds=0.42 AimDirection=(1 0) EquippedItemId=371 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=0 IsActive=True}
 facing (1 0) aim (1 0) swing 0.42
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (272 1168) height 0
 == again soon with wood_rod, south
-sent EntityMoveInput ticks 532..532 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityAttackInput {TargetNetworkId=0 AimX=272 AimY=1200 AbilitySlot=0 Length=23}
+sent MoveCharacter ticks 532..532 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent PerformAttack {TargetNetworkId=0 AimX=272 AimY=1200 AbilitySlot=0 Length=23}
 pose {Kind=AxeChop DurationSeconds=0.42 RemainingSeconds=0.42 AimDirection=(0 1) EquippedItemId=371 ComboStep=1 ImpactDistance=0 OnTile=False Mends=False Progress=0 IsActive=True}
 facing (0 1) aim (0 1) swing 0.42
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (272 1168) height 0
 == a rest
-sent EntityMoveInput ticks 608..608 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 608..608 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (0 1) aim (0 1) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (272 1168) height 0
 == a piece aimed out of reach
-sent EntityAttackInput {TargetNetworkId=0 AimX=1232 AimY=1168 AbilitySlot=0 Length=23}
+sent PerformAttack {TargetNetworkId=0 AimX=1232 AimY=1168 AbilitySlot=0 Length=23}
 pose {Kind=Sow DurationSeconds=0.45 RemainingSeconds=0.45 AimDirection=(1 0) EquippedItemId=214 ComboStep=0 ImpactDistance=0 OnTile=True Mends=False Progress=0 IsActive=True}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (272 1168) height 0
 == a rest
-sent EntityMoveInput ticks 684..684 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 684..684 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (272 1168) height 0
 == a swing at the locked target
-sent EntityAttackInput {TargetNetworkId=800 AimX=336 AimY=1168 AbilitySlot=0 Length=23}
+sent PerformAttack {TargetNetworkId=800 AimX=336 AimY=1168 AbilitySlot=0 Length=23}
 pose {Kind=SwordSlash DurationSeconds=0.36 RemainingSeconds=0.36 AimDirection=(1 0) EquippedItemId=189 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=0 IsActive=True}
 facing (1 0) aim (1 0) swing 0.36
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (272 1168) height 0
 == aimed at the hero's own feet
-sent EntityAttackInput {TargetNetworkId=800 AimX=272 AimY=1168 AbilitySlot=0 Length=23}
+sent PerformAttack {TargetNetworkId=800 AimX=272 AimY=1168 AbilitySlot=0 Length=23}
 pose {Kind=SwordSlash DurationSeconds=0.36 RemainingSeconds=0.36 AimDirection=(1 0) EquippedItemId=189 ComboStep=1 ImpactDistance=0 OnTile=False Mends=False Progress=0 IsActive=True}
 facing (1 0) aim (1 0) swing 0.36
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (272 1168) height 0
 == a rest
-sent EntityMoveInput ticks 760..760 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 760..760 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (272 1168) height 0
 == beside the water
-sent EntityMoveInput ticks 836..836 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 836..836 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (8816 272) height 0
 == a rod at water
-sent FishingCast {TileX=280 TileY=8 Length=14}
+sent CastFishingRod {TileX=280 TileY=8 Length=14}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (8912 272) height 0
 == the same again
-sent FishingCast {TileX=280 TileY=8 Length=14}
+sent CastFishingRod {TileX=280 TileY=8 Length=14}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (8912 272) height 0
 == a rest
-sent EntityMoveInput ticks 912..912 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 912..912 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (8912 272) height 0
 == a potion
-sent EntityMoveInput ticks 988..988 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityAttackInput {TargetNetworkId=0 AimX=304 AimY=1168 AbilitySlot=0 Length=23}
+sent MoveCharacter ticks 988..988 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent PerformAttack {TargetNetworkId=0 AimX=304 AimY=1168 AbilitySlot=0 Length=23}
 pose {Kind=Drink DurationSeconds=0.6 RemainingSeconds=0.6 AimDirection=(1 0) EquippedItemId=160 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=0 IsActive=True}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 65535=1.5
@@ -217,21 +217,21 @@ lock 0/0 cooldowns 65535=1.33
 mana 80 stamina 100 flash 0
 at (272 1168) height 0
 == a sword during the potion's wait
-sent EntityAttackInput {TargetNetworkId=0 AimX=304 AimY=1168 AbilitySlot=0 Length=23}
+sent PerformAttack {TargetNetworkId=0 AimX=304 AimY=1168 AbilitySlot=0 Length=23}
 pose {Kind=SwordSlash DurationSeconds=0.36 RemainingSeconds=0.36 AimDirection=(1 0) EquippedItemId=189 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=0 IsActive=True}
 facing (1 0) aim (1 0) swing 0.36
 lock 0/0 cooldowns 65535=1.33
 mana 80 stamina 100 flash 0
 at (272 1168) height 0
 == a rest
-sent EntityMoveInput ticks 1064..1064 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 1140..1140 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 1216..1216 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 1292..1292 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 1368..1368 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 1444..1444 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 1520..1520 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 1596..1596 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 1064..1064 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 1140..1140 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 1216..1216 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 1292..1292 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 1368..1368 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 1444..1444 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 1520..1520 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 1596..1596 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
@@ -245,27 +245,27 @@ lock 0/0 cooldowns
 mana 80 stamina 100 flash 0
 at (272 1168) height 0
 == an elixir with something to reset
-sent EntityAttackInput {TargetNetworkId=0 AimX=304 AimY=1168 AbilitySlot=0 Length=23}
+sent PerformAttack {TargetNetworkId=0 AimX=304 AimY=1168 AbilitySlot=0 Length=23}
 pose {Kind=Drink DurationSeconds=0.6 RemainingSeconds=0.6 AimDirection=(1 0) EquippedItemId=370 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=0 IsActive=True}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 65535=1.5
 mana 80 stamina 100 flash 0
 at (272 1168) height 0
 == a rest
-sent EntityMoveInput ticks 1672..1672 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 1748..1748 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 1824..1824 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 1900..1900 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 1976..1976 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 2052..2052 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 2128..2128 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 1672..1672 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 1748..1748 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 1824..1824 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 1900..1900 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 1976..1976 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 2052..2052 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 2128..2128 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (272 1168) height 0
 == a cast locks the hand
-sent EntityAttackInput {TargetNetworkId=0 AimX=336 AimY=1168 AbilitySlot=101 Length=23}
+sent PerformAttack {TargetNetworkId=0 AimX=336 AimY=1168 AbilitySlot=101 Length=23}
 pose {Kind=SpinSlash DurationSeconds=0.42 RemainingSeconds=0.42 AimDirection=(1 0) EquippedItemId=370 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=0 IsActive=True}
 facing (1 0) aim (1 0) swing 0.42
 lock 0.6/0.6 cooldowns 1=18
@@ -291,18 +291,18 @@ lock 0.6/0.6 cooldowns 1=18
 mana 0 stamina 100 flash 0
 at (272 1168) height 0
 == a rest
-sent EntityMoveInput ticks 2204..2204 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 2280..2280 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 2356..2356 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 2432..2432 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 2508..2508 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 2584..2584 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 2660..2660 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 2736..2736 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 2812..2812 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 2888..2888 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 2964..2964 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 3040..3040 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 2204..2204 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 2280..2280 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 2356..2356 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 2432..2432 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 2508..2508 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 2584..2584 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 2660..2660 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 2736..2736 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 2812..2812 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 2888..2888 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 2964..2964 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 3040..3040 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
@@ -316,24 +316,24 @@ lock 0/0 cooldowns
 mana 0 stamina 0 flash 0
 at (272 1168) height 0
 == a bow with no stamina
-sent EntityAttackInput {TargetNetworkId=0 AimX=304 AimY=1168 AbilitySlot=0 Length=23}
+sent PerformAttack {TargetNetworkId=0 AimX=304 AimY=1168 AbilitySlot=0 Length=23}
 pose {Kind=BowShot DurationSeconds=0.36 RemainingSeconds=0.36 AimDirection=(1 0) EquippedItemId=24 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=0 IsActive=True}
 facing (1 0) aim (1 0) swing 0.36
 lock 0/0 cooldowns 
 mana 0 stamina 0 flash 0
 at (272 1168) height 0
 == a sword with no stamina
-sent EntityAttackInput {TargetNetworkId=0 AimX=272 AimY=1200 AbilitySlot=0 Length=23}
+sent PerformAttack {TargetNetworkId=0 AimX=272 AimY=1200 AbilitySlot=0 Length=23}
 pose {Kind=SwordSlash DurationSeconds=0.36 RemainingSeconds=0.36 AimDirection=(0 1) EquippedItemId=189 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=0 IsActive=True}
 facing (0 1) aim (0 1) swing 0.36
 lock 0/0 cooldowns 
 mana 0 stamina 0 flash 0
 at (272 1168) height 0
 == a rest
-sent EntityMoveInput ticks 3116..3116 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 3192..3192 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 3268..3268 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 3344..3344 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 3116..3116 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 3192..3192 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 3268..3268 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 3344..3344 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (0 1) aim (0 1) swing 0
 lock 0/0 cooldowns 
@@ -347,51 +347,51 @@ lock 0/0 cooldowns
 mana 80 stamina 100 exhausted flash 1
 at (272 1168) height 0
 == a sword while exhausted
-sent EntityAttackInput {TargetNetworkId=0 AimX=272 AimY=1200 AbilitySlot=0 Length=23}
+sent PerformAttack {TargetNetworkId=0 AimX=272 AimY=1200 AbilitySlot=0 Length=23}
 pose {Kind=SwordSlash DurationSeconds=0.36 RemainingSeconds=0.36 AimDirection=(0 1) EquippedItemId=189 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=0 IsActive=True}
 facing (0 1) aim (0 1) swing 0.36
 lock 0/0 cooldowns 
 mana 80 stamina 100 exhausted flash 1
 at (272 1168) height 0
 == a rest
-sent EntityMoveInput ticks 3420..3420 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 3496..3496 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 3572..3572 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 3648..3648 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 3420..3420 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 3496..3496 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 3572..3572 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 3648..3648 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (0 1) aim (0 1) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (272 1168) height 0
 == a pickaxe while exhausted
-sent EntityAttackInput {TargetNetworkId=0 AimX=304 AimY=1168 AbilitySlot=0 Length=23}
+sent PerformAttack {TargetNetworkId=0 AimX=304 AimY=1168 AbilitySlot=0 Length=23}
 pose {Kind=PickaxeMine DurationSeconds=0.42 RemainingSeconds=0.42 AimDirection=(1 0) EquippedItemId=188 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=0 IsActive=True}
 facing (1 0) aim (1 0) swing 0.42
 lock 0/0 cooldowns 
 mana 80 stamina 100 exhausted flash 0
 at (272 1168) height 0
 == a rest
-sent EntityMoveInput ticks 3724..3724 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 3800..3800 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 3876..3876 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 3952..3952 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 3724..3724 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 3800..3800 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 3876..3876 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 3952..3952 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (272 1168) height 0
 == a staff while exhausted
-sent EntityAttackInput {TargetNetworkId=0 AimX=304 AimY=1168 AbilitySlot=0 Length=23}
+sent PerformAttack {TargetNetworkId=0 AimX=304 AimY=1168 AbilitySlot=0 Length=23}
 pose {Kind=StaffCast DurationSeconds=0.38 RemainingSeconds=0.38 AimDirection=(1 0) EquippedItemId=25 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=0 IsActive=True}
 facing (1 0) aim (1 0) swing 0.38
 lock 0/0 cooldowns 
 mana 80 stamina 100 exhausted flash 0
 at (272 1168) height 0
 == a rest
-sent EntityMoveInput ticks 4028..4028 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 4104..4104 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 4180..4180 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 4256..4256 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 4028..4028 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 4104..4104 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 4180..4180 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 4256..4256 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
@@ -424,7 +424,7 @@ lock 0/0 cooldowns
 mana 80 stamina 100 flash 0
 at (272 1168) height 0
 == a skill at the locked target: True
-sent EntityAttackInput {TargetNetworkId=800 AimX=368 AimY=1168 AbilitySlot=101 Length=23}
+sent PerformAttack {TargetNetworkId=800 AimX=368 AimY=1168 AbilitySlot=101 Length=23}
 pose {Kind=SpinSlash DurationSeconds=0.42 RemainingSeconds=0.42 AimDirection=(1 0) EquippedItemId=189 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=0 IsActive=True}
 facing (1 0) aim (1 0) swing 0.42
 lock 0.6/0.6 cooldowns 1=18
@@ -437,47 +437,47 @@ lock 0.6/0.6 cooldowns 1=18
 mana 68 stamina 86 flash 0
 at (272 1168) height 0
 == a rest
-sent EntityMoveInput ticks 4332..4332 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 4408..4408 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 4484..4484 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 4560..4560 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 4636..4636 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 4712..4712 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 4788..4788 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 4864..4864 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 4940..4940 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 5016..5016 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 5092..5092 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 5168..5168 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 4332..4332 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 4408..4408 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 4484..4484 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 4560..4560 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 4636..4636 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 4712..4712 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 4788..4788 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 4864..4864 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 4940..4940 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 5016..5016 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 5092..5092 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 5168..5168 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (272 1168) height 0
 == a skill that moves: True
-sent EntityAttackInput {TargetNetworkId=0 AimX=368 AimY=1168 AbilitySlot=104 Length=23}
+sent PerformAttack {TargetNetworkId=0 AimX=368 AimY=1168 AbilitySlot=104 Length=23}
 pose {Kind=EarthSlam DurationSeconds=0.46 RemainingSeconds=0.46 AimDirection=(1 0) EquippedItemId=189 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=0 IsActive=True}
 facing (1 0) aim (1 0) swing 0
 lock 0.95/0.95 cooldowns 4=35
 mana 64 stamina 82 flash 0
 at (272 1168) height 0
 == a rest
-sent EntityMoveInput ticks 5244..5244 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 5320..5320 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 5396..5396 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 5472..5472 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 5548..5548 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 5624..5624 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 5700..5700 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 5776..5776 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 5852..5852 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 5928..5928 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 6004..6004 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 6080..6080 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 6156..6156 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 6232..6232 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 6308..6308 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 6384..6384 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 5244..5244 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 5320..5320 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 5396..5396 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 5472..5472 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 5548..5548 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 5624..5624 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 5700..5700 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 5776..5776 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 5852..5852 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 5928..5928 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 6004..6004 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 6080..6080 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 6156..6156 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 6232..6232 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 6308..6308 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 6384..6384 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
@@ -519,10 +519,10 @@ lock 0/0 cooldowns
 mana 80 stamina 0 exhausted flash 1
 at (272 1168) height 0
 == a rest
-sent EntityMoveInput ticks 6460..6460 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 6536..6536 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 6612..6612 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 6688..6688 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 6460..6460 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 6536..6536 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 6612..6612 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 6688..6688 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
@@ -537,7 +537,7 @@ mana 80 stamina 100 flash 0
 at (272 1168) height 0
 harvest: True
 == a prop
-sent MapPropHarvest {TileX=14 TileY=8 Length=14}
+sent HarvestProp {TileX=14 TileY=8 Length=14}
 pose {Kind=PickaxeMine DurationSeconds=0.42 RemainingSeconds=0.42 AimDirection=(1 0.02) EquippedItemId=188 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=0 IsActive=True}
 facing (1 0.02) aim (1 0.02) swing 0.42
 lock 0/0 cooldowns 
@@ -545,15 +545,15 @@ mana 80 stamina 100 flash 0
 at (432 272) height 0
 harvest again at once: True
 == a prop again
-sent MapPropHarvest {TileX=14 TileY=8 Length=14}
+sent HarvestProp {TileX=14 TileY=8 Length=14}
 pose {Kind=PickaxeMine DurationSeconds=0.42 RemainingSeconds=0.42 AimDirection=(1 0.02) EquippedItemId=188 ComboStep=1 ImpactDistance=0 OnTile=False Mends=False Progress=0 IsActive=True}
 facing (1 0.02) aim (1 0.02) swing 0.42
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (432 272) height 0
 == a rest
-sent EntityMoveInput ticks 6764..6764 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 6840..6840 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 6764..6764 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 6840..6840 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0.02) aim (1 0.02) swing 0
 lock 0/0 cooldowns 
@@ -568,17 +568,17 @@ lock 0/0 cooldowns
 mana 80 stamina 0 exhausted flash 1
 at (432 272) height 0
 == a rest
-sent EntityMoveInput ticks 6916..6916 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 6992..6992 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 7068..7068 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 7144..7144 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 6916..6916 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 6992..6992 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 7068..7068 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 7144..7144 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0.02) aim (1 0.02) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (432 272) height 0
 == a cast beside the prop
-sent EntityAttackInput {TargetNetworkId=0 AimX=496 AimY=272 AbilitySlot=101 Length=23}
+sent PerformAttack {TargetNetworkId=0 AimX=496 AimY=272 AbilitySlot=101 Length=23}
 pose {Kind=SpinSlash DurationSeconds=0.42 RemainingSeconds=0.42 AimDirection=(1 0) EquippedItemId=188 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=0 IsActive=True}
 facing (1 0) aim (1 0) swing 0.42
 lock 0.6/0.6 cooldowns 1=18
@@ -592,17 +592,17 @@ lock 0.6/0.6 cooldowns 1=18
 mana 68 stamina 86 flash 0
 at (432 272) height 0
 == a rest
-sent EntityMoveInput ticks 7220..7220 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 7296..7296 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 7372..7372 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 7448..7448 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 7524..7524 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 7600..7600 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 7676..7676 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 7752..7752 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 7828..7828 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 7904..7904 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 7980..7980 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 7220..7220 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 7296..7296 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 7372..7372 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 7448..7448 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 7524..7524 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 7600..7600 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 7676..7676 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 7752..7752 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 7828..7828 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 7904..7904 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 7980..7980 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
@@ -611,15 +611,15 @@ at (432 272) height 0
 pickup nothing: False
 pickup: True
 == picking up
-sent EntityPickupLoot {LootNetworkId=77 Length=14}
+sent PickUpLoot {LootNetworkId=77 Length=14}
 pose {Kind=Pluck DurationSeconds=0.4 RemainingSeconds=0.4 AimDirection=(1 0) EquippedItemId=188 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=0 IsActive=True}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (432 272) height 0
 == a rest
-sent EntityMoveInput ticks 8056..8056 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 8132..8132 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 8056..8056 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 8132..8132 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
@@ -632,154 +632,154 @@ lock 0/0 cooldowns
 mana 80 stamina 100 flash 0
 at (272 1168) height 0
 == walking
-sent EntityMoveInput ticks 8173..8202 {DirectionX=1 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 8173..8202 {DirectionX=1 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (446 1168) height 0
 == sprinting
-sent EntityMoveInput ticks 8203..8232 {DirectionX=-1 DirectionY=-0 Sprint=True Jump=False Length=20}
+sent MoveCharacter ticks 8203..8232 {DirectionX=-1 DirectionY=-0 Sprint=True Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (-1 -0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 88 flash 0
 at (162 1168) height 0
 == in the air
-sent EntityMoveInput ticks 8233..8233 {DirectionX=-0 DirectionY=-1 Sprint=False Jump=True Length=20}
-sent EntityMoveInput ticks 8234..8241 {DirectionX=-0 DirectionY=-1 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 8233..8233 {DirectionX=-0 DirectionY=-1 Sprint=False Jump=True Length=20}
+sent MoveCharacter ticks 8234..8241 {DirectionX=-0 DirectionY=-1 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (-0 -1) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 88 flash 0
 at (152 1120) height 25.36
 == landed and standing
-sent EntityMoveInput ticks 8242..8242 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 8242..8242 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (-0 -1) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 92.2 flash 0
 at (152 1084.15) height 0
 == sprinting on, second 1
-sent EntityMoveInput ticks 8272..8301 {DirectionX=1 DirectionY=0 Sprint=True Jump=False Length=20}
+sent MoveCharacter ticks 8272..8301 {DirectionX=1 DirectionY=0 Sprint=True Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 80.2 flash 0
 at (442 1084.13) height 0
 == sprinting on, second 2
-sent EntityMoveInput ticks 8302..8331 {DirectionX=-1 DirectionY=-0 Sprint=True Jump=False Length=20}
+sent MoveCharacter ticks 8302..8331 {DirectionX=-1 DirectionY=-0 Sprint=True Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (-1 -0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 68.2 flash 0
 at (162 1084.13) height 0
 == sprinting on, second 3
-sent EntityMoveInput ticks 8332..8361 {DirectionX=1 DirectionY=0 Sprint=True Jump=False Length=20}
+sent MoveCharacter ticks 8332..8361 {DirectionX=1 DirectionY=0 Sprint=True Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 56.2 flash 0
 at (442 1084.13) height 0
 == sprinting on, second 4
-sent EntityMoveInput ticks 8362..8391 {DirectionX=-1 DirectionY=-0 Sprint=True Jump=False Length=20}
+sent MoveCharacter ticks 8362..8391 {DirectionX=-1 DirectionY=-0 Sprint=True Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (-1 -0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 44.2 flash 0
 at (162 1084.13) height 0
 == sprinting on, second 5
-sent EntityMoveInput ticks 8392..8421 {DirectionX=1 DirectionY=0 Sprint=True Jump=False Length=20}
+sent MoveCharacter ticks 8392..8421 {DirectionX=1 DirectionY=0 Sprint=True Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 32.2 flash 0
 at (442 1084.13) height 0
 == sprinting on, second 6
-sent EntityMoveInput ticks 8422..8451 {DirectionX=-1 DirectionY=-0 Sprint=True Jump=False Length=20}
+sent MoveCharacter ticks 8422..8451 {DirectionX=-1 DirectionY=-0 Sprint=True Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (-1 -0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 20.2 flash 0
 at (162 1084.13) height 0
 == sprinting on, second 7
-sent EntityMoveInput ticks 8452..8481 {DirectionX=1 DirectionY=0 Sprint=True Jump=False Length=20}
+sent MoveCharacter ticks 8452..8481 {DirectionX=1 DirectionY=0 Sprint=True Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 8.2 flash 0
 at (442 1084.13) height 0
 == sprinting on, second 8
-sent EntityMoveInput ticks 8482..8502 {DirectionX=-1 DirectionY=-0 Sprint=True Jump=False Length=20}
-sent EntityMoveInput ticks 8503..8511 {DirectionX=-1 DirectionY=-0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 8482..8502 {DirectionX=-1 DirectionY=-0 Sprint=True Jump=False Length=20}
+sent MoveCharacter ticks 8503..8511 {DirectionX=-1 DirectionY=-0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (-1 -0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 0 exhausted flash 0
 at (194 1084.13) height 0
 == sprinting on, second 9
-sent EntityMoveInput ticks 8512..8541 {DirectionX=1 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 8512..8541 {DirectionX=1 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 2.4 exhausted flash 0
 at (362 1084.13) height 0
 == sprinting on, second 10
-sent EntityMoveInput ticks 8542..8571 {DirectionX=-1 DirectionY=-0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 8542..8571 {DirectionX=-1 DirectionY=-0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (-1 -0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 10.4 exhausted flash 0
 at (194 1084.13) height 0
 == sprinting on, second 11
-sent EntityMoveInput ticks 8572..8601 {DirectionX=1 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 8572..8601 {DirectionX=1 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 18.4 exhausted flash 0
 at (362 1084.13) height 0
 == sprinting on, second 12
-sent EntityMoveInput ticks 8602..8626 {DirectionX=-1 DirectionY=-0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 8627..8631 {DirectionX=-1 DirectionY=-0 Sprint=True Jump=False Length=20}
+sent MoveCharacter ticks 8602..8626 {DirectionX=-1 DirectionY=-0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 8627..8631 {DirectionX=-1 DirectionY=-0 Sprint=True Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (-1 -0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 23.07 flash 0
 at (178 1084.13) height 0
 == a rest
-sent EntityMoveInput ticks 8632..8632 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 8708..8708 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 8784..8784 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 8860..8860 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 8632..8632 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 8708..8708 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 8784..8784 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 8860..8860 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (-1 -0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (118 1084.13) height 0
 == slowed
-sent EntityMoveInput ticks 8932..8961 {DirectionX=1 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 8932..8961 {DirectionX=1 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (222.4 1084.13) height 0
 == stunned
-sent EntityMoveInput ticks 8962..8962 {DirectionX=0 DirectionY=1 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 8962..8962 {DirectionX=0 DirectionY=1 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (243.91 1084.13) height 0
 == free again
-sent EntityMoveInput ticks 8992..9021 {DirectionX=0 DirectionY=1 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 8992..9021 {DirectionX=0 DirectionY=1 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (0 1) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (243.92 1258.13) height 0
 == standing past the keep-alive
-sent EntityMoveInput ticks 9022..9022 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 9098..9098 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 9022..9022 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 9098..9098 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (0 1) aim (1 0) swing 0
 lock 0/0 cooldowns 
@@ -787,15 +787,15 @@ mana 80 stamina 100 flash 0
 at (243.92 1294.13) height 0
 flight: True
 == flying
-sent CreativeFlightRequest {IsFlying=True Length=7}
-sent EntityMoveInput ticks 9173..9202 {DirectionX=1 DirectionY=0 Sprint=False Jump=False Length=20}
+sent SetCreativeFlight {IsFlying=True Length=7}
+sent MoveCharacter ticks 9173..9202 {DirectionX=1 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (692.51 1168) height 14
 == flying fast
-sent EntityMoveInput ticks 9203..9232 {DirectionX=0 DirectionY=1 Sprint=True Jump=False Length=20}
+sent MoveCharacter ticks 9203..9232 {DirectionX=0 DirectionY=1 Sprint=True Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (0 1) aim (1 0) swing 0
 lock 0/0 cooldowns 
@@ -803,8 +803,8 @@ mana 80 stamina 100 flash 0
 at (707 1704.51) height 14
 flight off: True
 == on foot again
-sent CreativeFlightRequest {IsFlying=False Length=7}
-sent EntityMoveInput ticks 9233..9262 {DirectionX=1 DirectionY=0 Sprint=False Jump=False Length=20}
+sent SetCreativeFlight {IsFlying=False Length=7}
+sent MoveCharacter ticks 9233..9262 {DirectionX=1 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
@@ -812,16 +812,16 @@ mana 80 stamina 100 flash 0
 at (863.6 1723) height 0
 flight without the trait: False
 == in the saddle
-sent EntityMoveInput ticks 9263..9263 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 9294..9323 {DirectionX=1 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 9263..9263 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 9294..9323 {DirectionX=1 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (593.9 1168) height 0
 == a jump in the saddle
-sent EntityMoveInput ticks 9324..9324 {DirectionX=1 DirectionY=0 Sprint=False Jump=True Length=20}
-sent EntityMoveInput ticks 9325..9344 {DirectionX=1 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 9324..9324 {DirectionX=1 DirectionY=0 Sprint=False Jump=True Length=20}
+sent MoveCharacter ticks 9325..9344 {DirectionX=1 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
@@ -837,7 +837,7 @@ cast in the saddle: False
 harvest in the saddle: False
 pickup in the saddle: True
 == acts in the saddle
-sent EntityPickupLoot {LootNetworkId=78 Length=14}
+sent PickUpLoot {LootNetworkId=78 Length=14}
 notice {Text=Skills cannot be used while riding Tone=Warning}
 pose {Kind=Pluck DurationSeconds=0.4 RemainingSeconds=0.4 AimDirection=(1 0) EquippedItemId=440 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=0 IsActive=True}
 facing (1 0) aim (1 0) swing 0
@@ -845,29 +845,29 @@ lock 0/0 cooldowns
 mana 80 stamina 100 flash 0
 at (827 1168) height 0
 == thrown from it
-sent EntityMoveInput ticks 9345..9374 {DirectionX=-1 DirectionY=-0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 9345..9374 {DirectionX=-1 DirectionY=-0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (-1 -0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (664.09 1168) height 0
 == up again
-sent EntityMoveInput ticks 9375..9404 {DirectionX=-1 DirectionY=-0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 9375..9404 {DirectionX=-1 DirectionY=-0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (-1 -0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (336.19 1168) height 0
 == a rest
-sent EntityMoveInput ticks 9405..9405 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
-sent EntityMoveInput ticks 9481..9481 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 9405..9405 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 9481..9481 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (-1 -0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (269.6 1168) height 0
 == in a boat
-sent EntityMoveInput ticks 9526..9555 {DirectionX=1 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 9526..9555 {DirectionX=1 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
@@ -888,35 +888,35 @@ lock 0/0 cooldowns
 mana 80 stamina 100 flash 0
 at (9120.84 272) height 0
 == swimming
-sent EntityMoveInput ticks 9556..9585 {DirectionX=1 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 9556..9585 {DirectionX=1 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 96.5 flash 0
 at (9214.88 272) height 0
 == home for the corrections
-sent EntityMoveInput ticks 9586..9586 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 9586..9586 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (272 1168) height 0
 == walked on
-sent EntityMoveInput ticks 9617..9636 {DirectionX=1 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 9617..9636 {DirectionX=1 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (386 1168) height 0
 == a small correction
-sent EntityMoveInput ticks 9637..9637 {DirectionX=1 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 9637..9637 {DirectionX=1 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
 mana 80 stamina 100 flash 0
 at (392 1168) height 0
 == faded
-sent EntityMoveInput ticks 9638..9638 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 9638..9638 {DirectionX=0 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 
@@ -929,7 +929,7 @@ lock 0/0 cooldowns
 mana 80 stamina 100 flash 0
 at (868.31 1371) height 0
 == thrown, with ticks unanswered
-sent EntityMoveInput ticks 9654..9674 {DirectionX=1 DirectionY=0 Sprint=False Jump=False Length=20}
+sent MoveCharacter ticks 9654..9674 {DirectionX=1 DirectionY=0 Sprint=False Jump=False Length=20}
 pose {Kind=None DurationSeconds=0 RemainingSeconds=0 AimDirection=(0 1) EquippedItemId=0 ComboStep=0 ImpactDistance=0 OnTile=False Mends=False Progress=1 IsActive=False}
 facing (1 0) aim (1 0) swing 0
 lock 0/0 cooldowns 

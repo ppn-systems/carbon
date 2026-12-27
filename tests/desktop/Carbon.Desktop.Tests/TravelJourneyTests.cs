@@ -70,7 +70,7 @@ public sealed class TravelJourneyTests
 
     private void Hear(JourneyPhase phase, JourneyKind kind, JourneyStop stop = JourneyStop.None, uint milliseconds = 0U)
     {
-        using JourneyStatus packet = new() { Phase = phase, Kind = kind, Stop = stop, Goal = JourneyGoal.Home, Milliseconds = milliseconds };
-        _travel.OnJourneyStatus(packet);
+        using JourneyChangedEvent packet = new() { Phase = phase, Kind = kind, Stop = stop, Goal = JourneyGoal.Home, Milliseconds = milliseconds };
+        _travel.OnJourneyChangedEvent(packet);
     }
 }

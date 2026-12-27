@@ -12,7 +12,7 @@ public sealed class JourneyStatusPacketTests
     [Fact]
     public void Status_RoundTrips()
     {
-        using JourneyStatus sent = new()
+        using JourneyChangedEvent sent = new()
         {
             Phase = JourneyPhase.Refused,
             Kind = JourneyKind.Recall,
@@ -21,7 +21,7 @@ public sealed class JourneyStatusPacketTests
             GoalId = ulong.MaxValue - 3UL,
             Milliseconds = 179_500U,
         };
-        using JourneyStatus copy = JourneyStatus.Deserialize(sent.Serialize());
+        using JourneyChangedEvent copy = JourneyChangedEvent.Deserialize(sent.Serialize());
 
         Assert.Equal(JourneyPhase.Refused, copy.Phase);
         Assert.Equal(JourneyKind.Recall, copy.Kind);

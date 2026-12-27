@@ -16,7 +16,7 @@ internal static class PlayerSends
     public static void SlotChange(in OutboundSlotChange m, OutboundBatch _, WorldSinks sinks)
     {
         ItemSlot slot = m.Slot;
-        sinks.Players.SendInventorySlotChanged(
+        sinks.Players.SendInventorySlotChangedEvent(
             m.ConnectionId,
             m.SlotIndex,
             slot.ItemId,
@@ -30,18 +30,18 @@ internal static class PlayerSends
     }
 
     public static void Quest(in OutboundQuestStatus m, OutboundBatch _, WorldSinks sinks) =>
-        sinks.Quests.SendQuestStatus(m.ConnectionId, m.Quest);
+        sinks.Quests.SendQuestChangedEvent(m.ConnectionId, m.Quest);
 
     public static void Fishing(in OutboundFishingStatus m, OutboundBatch _, WorldSinks sinks) =>
-        sinks.Fishing.SendFishingStatus(m.ConnectionId, m.Phase, m.TileX, m.TileY, m.ItemId);
+        sinks.Fishing.SendFishingChangedEvent(m.ConnectionId, m.Phase, m.TileX, m.TileY, m.ItemId);
 
     public static void DurabilityAlert(in OutboundDurabilityAlert m, OutboundBatch _, WorldSinks sinks) =>
-        sinks.Players.SendItemDurabilityAlert(m.ConnectionId, m.Kind, m.ItemId, m.UpgradeLevel);
+        sinks.Players.SendItemDurabilityAlertEvent(m.ConnectionId, m.Kind, m.ItemId, m.UpgradeLevel);
 
     public static void Stats(in OutboundStatsSync m, OutboundBatch batch, WorldSinks sinks)
     {
         PlayerStatsSnapshot snapshot = m.Snapshot;
-        sinks.Players.SendPlayerStatsSync(
+        sinks.Players.SendPlayerStatsChangedEvent(
             m.ConnectionId, in snapshot, CollectionsMarshal.AsSpan(batch.CooldownEntries).Slice(m.CooldownOffset, m.CooldownCount));
     }
 
@@ -60,7 +60,7 @@ internal static class PlayerSends
     public static void Pet(in OutboundPetStatus m, OutboundBatch _, WorldSinks sinks)
     {
         PetStatusSnapshot status = m.Status;
-        sinks.Pets.SendPetStatus(m.ConnectionId, in status);
+        sinks.Pets.SendPetsChangedEvent(m.ConnectionId, in status);
     }
 
     public static void ActionRefusal(in OutboundActionRefusal m, OutboundBatch _, WorldSinks sinks) =>
@@ -69,7 +69,7 @@ internal static class PlayerSends
     public static void Death(in OutboundPlayerDeath m, OutboundBatch _, WorldSinks sinks)
     {
         PlayerDeathSnapshot death = m.Death;
-        sinks.Players.SendPlayerDeath(m.ConnectionId, in death);
+        sinks.Players.SendPlayerDiedEvent(m.ConnectionId, in death);
     }
 
     public static void CodexProgress(in OutboundCodexProgress m, OutboundBatch _, WorldSinks sinks) =>
@@ -82,5 +82,5 @@ internal static class PlayerSends
     }
 
     public static void Journey(in OutboundJourneyStatus m, OutboundBatch _, WorldSinks sinks) =>
-        sinks.Players.SendJourneyStatus(m.ConnectionId, m.Phase, m.Kind, m.Stop, m.Goal, m.GoalId, m.Milliseconds);
+        sinks.Players.SendJourneyChangedEvent(m.ConnectionId, m.Phase, m.Kind, m.Stop, m.Goal, m.GoalId, m.Milliseconds);
 }

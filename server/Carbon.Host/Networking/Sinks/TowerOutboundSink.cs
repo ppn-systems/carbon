@@ -19,26 +19,26 @@ internal sealed class TowerOutboundSink : ITowerOutboundSink
     public TowerOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
 
     /// <inheritdoc/>
-    public void SendTowerStatus(ulong connectionId, in TowerStatusSnapshot status)
+    public void SendTowerChangedEvent(ulong connectionId, in TowerStatusSnapshot status)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchTowerStatusAsync(conn, status, _sender);
+            _ = DispatchTowerChangedEventAsync(conn, status, _sender);
         }
     }
 
-    private static async Task DispatchTowerStatusAsync(IConnection connection, TowerStatusSnapshot status, StreamSender sender)
+    private static async Task DispatchTowerChangedEventAsync(IConnection connection, TowerStatusSnapshot status, StreamSender sender)
     {
         try
         {
-            using PacketScope<TowerStatus> lease = PacketFactory<TowerStatus>.Acquire();
-            TowerStatus packet = lease.Value;
+            using PacketScope<TowerChangedEvent> lease = PacketFactory<TowerChangedEvent>.Acquire();
+            TowerChangedEvent packet = lease.Value;
             TowerStatusPackets.Populate(packet, in status);
             await StreamSender.WriteAsync(connection, packet).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(TowerStatus), ex);
+            sender.Report(nameof(TowerChangedEvent), ex);
         }
     }
 }

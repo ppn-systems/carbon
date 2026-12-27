@@ -36,7 +36,7 @@ internal sealed class PlotChunkState
         _tileSize = tileSize;
     }
 
-    public bool TryPopulate(ulong connectionId, int chunkX, int chunkY, int start, FarmPlotSync packet)
+    public bool TryPopulate(ulong connectionId, int chunkX, int chunkY, int start, FarmPlotsChangedEvent packet)
     {
         ArgumentNullException.ThrowIfNull(packet);
         lock (_gate)
@@ -55,7 +55,7 @@ internal sealed class PlotChunkState
                 return false;
             }
 
-            int count = Math.Min(FarmPlotSync.MaxPlots, plots.Count - start);
+            int count = Math.Min(FarmPlotsChangedEvent.MaxPlots, plots.Count - start);
             packet.TileXs = new int[count];
             packet.TileYs = new int[count];
             packet.Crops = new byte[count];

@@ -19,15 +19,15 @@ public interface IPlayerStateSink
     /// <paramref name="enchantLines"/> and <paramref name="enchantCount"/> are the packed enchant lines and counter (ADR-052);
     /// <paramref name="sockets"/> the packed gems (ADR-093).
     /// </remarks>
-    void SendInventorySlotChanged(ulong connectionId, ushort slotIndex, uint itemId, int quantity, float durability, byte upgradeLevel = 0, float freshnessSeconds = 0f, ulong enchantLines = 0UL, byte enchantCount = 0, ushort sockets = 0);
+    void SendInventorySlotChangedEvent(ulong connectionId, ushort slotIndex, uint itemId, int quantity, float durability, byte upgradeLevel = 0, float freshnessSeconds = 0f, ulong enchantLines = 0UL, byte enchantCount = 0, ushort sockets = 0);
 
     /// <summary>
     /// Pushes to the owner that an item is about to break, or broke and was destroyed (ADR-035).
     /// </summary>
-    void SendItemDurabilityAlert(ulong connectionId, DurabilityAlertKind kind, uint itemId, byte upgradeLevel);
+    void SendItemDurabilityAlertEvent(ulong connectionId, DurabilityAlertKind kind, uint itemId, byte upgradeLevel);
 
     /// <summary>Synchronizes the owning player's RPG vitals, flags, progression blob, and active cooldowns.</summary>
-    void SendPlayerStatsSync(ulong connectionId, in PlayerStatsSnapshot snapshot, ReadOnlySpan<CooldownEntry> cooldowns = default);
+    void SendPlayerStatsChangedEvent(ulong connectionId, in PlayerStatsSnapshot snapshot, ReadOnlySpan<CooldownEntry> cooldowns = default);
 
     /// <summary>
     /// Pushes the owning player's stamina exhaustion and refused-action count (ADR-033).
@@ -41,7 +41,7 @@ public interface IPlayerStateSink
     void SendActionRefused(ulong connectionId, ushort requestOpCode, OpStatus status);
 
     /// <summary>Tells a player they died and what it cost them (ADR-031).</summary>
-    void SendPlayerDeath(ulong connectionId, in PlayerDeathSnapshot death);
+    void SendPlayerDiedEvent(ulong connectionId, in PlayerDeathSnapshot death);
 
     /// <summary>
     /// Sends the owner's swim state and oxygen (ADR-032 D12), only when they change.
@@ -49,5 +49,5 @@ public interface IPlayerStateSink
     void SendPlayerOxygen(ulong connectionId, in PlayerOxygenSnapshot oxygen);
 
     /// <summary>Tells a traveller that their journey is being prepared, was broken or was refused (ADR-187 D6).</summary>
-    void SendJourneyStatus(ulong connectionId, JourneyPhase phase, JourneyKind kind, JourneyStop reason, JourneyGoal goal, ulong goalId, uint milliseconds);
+    void SendJourneyChangedEvent(ulong connectionId, JourneyPhase phase, JourneyKind kind, JourneyStop reason, JourneyGoal goal, ulong goalId, uint milliseconds);
 }

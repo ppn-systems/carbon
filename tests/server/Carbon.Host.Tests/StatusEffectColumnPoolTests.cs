@@ -115,8 +115,8 @@ public sealed class StatusEffectColumnPoolTests(ITestOutputHelper output)
         StatusEffectColumns columns = pool.Get();
         columns.CopyFrom(Entries(3));
 
-        using StatusEffectSync packet = new();
-        StatusEffectSink.PopulateStatusEffectSync(packet, columns);
+        using StatusEffectsChangedEvent packet = new();
+        StatusEffectSink.PopulateStatusEffectsChangedEvent(packet, columns);
 
         StatusEffectSink.ClearStatusEffectColumns(packet);
 
@@ -130,7 +130,7 @@ public sealed class StatusEffectColumnPoolTests(ITestOutputHelper output)
     {
         using ObjectPoolManager manager = new();
         TypedObjectPool<StatusEffectColumns> pool = manager.GetTypedPool<StatusEffectColumns>();
-        using StatusEffectSync packet = new();
+        using StatusEffectsChangedEvent packet = new();
         StatusEffectEntry[][] snapshots = [Entries(2), Entries(5), Entries(5), Entries(8)];
         AllocationResult window = AllocationProbe.Measure(1_000, warmupIterations: 1_000, _ => SendOnce(pool, packet, snapshots));
         output.WriteLine($"4 snapshots per iteration: {window}");
@@ -138,13 +138,13 @@ public sealed class StatusEffectColumnPoolTests(ITestOutputHelper output)
         window.Bytes.Should().Be(0, $"steady-state status-effect syncs must reuse columns ({window})");
     }
 
-    private static void SendOnce(TypedObjectPool<StatusEffectColumns> pool, StatusEffectSync packet, StatusEffectEntry[][] snapshots)
+    private static void SendOnce(TypedObjectPool<StatusEffectColumns> pool, StatusEffectsChangedEvent packet, StatusEffectEntry[][] snapshots)
     {
         foreach (StatusEffectEntry[] entries in snapshots)
         {
             StatusEffectColumns columns = pool.Get();
             columns.CopyFrom(entries);
-            StatusEffectSink.PopulateStatusEffectSync(packet, columns);
+            StatusEffectSink.PopulateStatusEffectsChangedEvent(packet, columns);
             StatusEffectSink.ClearStatusEffectColumns(packet);
             pool.Return(columns);
         }

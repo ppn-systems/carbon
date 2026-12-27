@@ -77,7 +77,7 @@ internal sealed class HandAction
         }
 
         // ADR-033 amendment: a melee, tool or bare-hand whiff is free, so only the server knows whether an exhausted swing
-        // connects (refused, the bar flashes from StaminaStatusSync) or whiffs. A shot always pays, so it is refused here.
+        // connects (refused, the bar flashes from StaminaChangedEvent) or whiffs. A shot always pays, so it is refused here.
         if (item is { ProjectileSpeed: > 0f } && _locomotion.RefuseSwingWhileExhausted(item))
         {
             return false;

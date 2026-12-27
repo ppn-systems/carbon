@@ -117,8 +117,8 @@ public sealed class PlantingTests
         (int x, int y, _) = FindOpenGround(server);
         Assert.Equal(PlantOutcome.Planted, server.PropEdits.Trees.TryPlantTree(x, y, s_rules, 0UL, TickRate, out MapProp sapling));
         Assert.True(server.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out ChunkDelta? delta));
-        using MapChunkDelta packet = SentChunk.Of(delta!);
-        using MapChunkDelta received = MapChunkDelta.Deserialize(packet.Serialize());
+        using FetchMapChunkReply packet = SentChunk.Of(delta!);
+        using FetchMapChunkReply received = FetchMapChunkReply.Deserialize(packet.Serialize());
 
         ChunkWorld2D client = new(new ProceduralWorldGenerator(Seed));
         client.ImportDelta(ChunkDeltaPacketMapper.FromPacket(received, TestStructures.Shipped));

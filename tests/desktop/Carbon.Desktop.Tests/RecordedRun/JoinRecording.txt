@@ -68,7 +68,7 @@ notices
 bag 1 world skyhaven/skyhaven ready True chestWatch Crafting
 forgotten AchievementSession ForgeSession LocalActionState LuckyWheelSession StatusEffectSession
 changed InventorySession
-sent CharacterSelect InventoryRequest BountyBoardAction
+sent SelectCharacter ListInventory BountyBoardAction
 == refused: asked, look True
 figures 0 deaths 0 target 0
 purse 0/0 walletNumber 0 needs 100/100
@@ -89,7 +89,7 @@ notices
 bag 0 world skyhaven/skyhaven ready True chestWatch Crafting
 forgotten AchievementSession ForgeSession InventorySession LocalActionState LuckyWheelSession StatusEffectSession
 changed 
-sent CharacterSelect
+sent SelectCharacter
 == busy: asked, look True
 figures 0 deaths 0 target 0
 purse 0/0 walletNumber 0 needs 100/100
@@ -110,7 +110,7 @@ notices
 bag 0 world skyhaven/skyhaven ready True chestWatch Crafting
 forgotten AchievementSession ForgeSession InventorySession LocalActionState LuckyWheelSession StatusEffectSession
 changed 
-sent CharacterSelect
+sent SelectCharacter
 == never answered: False "The server did not answer. Please try again."
 figures 0 deaths 0 target 0
 purse 0/0 walletNumber 0 needs 100/100
@@ -121,7 +121,7 @@ notices
 bag 0 world skyhaven/skyhaven ready True chestWatch Crafting
 forgotten AchievementSession ForgeSession InventorySession LocalActionState LuckyWheelSession StatusEffectSession
 changed 
-sent CharacterSelect
+sent SelectCharacter
 == a second hero on the same link: filled
 figures 1 deaths 0 target 700
 purse 500/3 walletNumber 107 needs 61/61
@@ -192,7 +192,7 @@ notices
 bag 1 world skyhaven/skyhaven ready True chestWatch Crafting
 forgotten AchievementSession ForgeSession LocalActionState LuckyWheelSession StatusEffectSession
 changed InventorySession
-sent CharacterSelect InventoryRequest BountyBoardAction
+sent SelectCharacter ListInventory BountyBoardAction
 == a journey out: at the packet
 figures 0 deaths 0 target 0
 purse 500/3 walletNumber 110 needs 61/61
@@ -213,7 +213,7 @@ notices filled
 bag 1 world cave_1/cavern ready True chestWatch None
 forgotten ChestSession DeathSession DefenceSession EnvironmentSession FarmingSession FishingSession LightningSession SeasonSession TowerSession TreasureSession WorldBossSession
 changed ForgeSession LocalActionState
-sent ChestOpenRequest
+sent OpenChest
 == a journey home: at the packet
 figures 0 deaths 0 target 0
 purse 500/3 walletNumber 111 needs 61/61
@@ -234,7 +234,7 @@ notices filled | filled
 bag 1 world skyhaven/skyhaven ready True chestWatch None
 forgotten ChestSession DeathSession DefenceSession EnvironmentSession FarmingSession FishingSession SeasonSession TowerSession TreasureSession WorldBossSession
 changed ForgeSession LocalActionState
-sent ChestOpenRequest
+sent OpenChest
 == a journey into the tower: at the packet
 figures 0 deaths 0 target 0
 purse 500/3 walletNumber 112 needs 61/61
@@ -255,7 +255,7 @@ notices filled | filled | filled
 bag 1 world tower/tower ready True chestWatch None
 forgotten ChestSession DeathSession DefenceSession EnvironmentSession FarmingSession FishingSession SeasonSession TreasureSession WorldBossSession
 changed ForgeSession LocalActionState
-sent ChestOpenRequest
+sent OpenChest
 == a journey out of the tower: at the packet
 figures 0 deaths 0 target 0
 purse 500/3 walletNumber 113 needs 61/61
@@ -276,7 +276,7 @@ notices filled | filled | filled | filled
 bag 1 world skyhaven/skyhaven ready True chestWatch None
 forgotten ChestSession DeathSession DefenceSession EnvironmentSession FarmingSession FishingSession SeasonSession TowerSession TreasureSession WorldBossSession
 changed ForgeSession LocalActionState
-sent ChestOpenRequest
+sent OpenChest
 == a return into the same world: the link is lost
 figures 0 deaths 0 target 0
 purse 500/3 walletNumber 114 needs 61/61
@@ -337,7 +337,7 @@ notices filled | filled | filled | filled | filled | Connection lost. Reconnecti
 bag 1 world skyhaven/skyhaven ready True chestWatch Crafting
 forgotten AchievementSession
 changed ForgeSession InventorySession LocalActionState
-sent FurnaceOpenRequest ChestOpenRequest CharacterSelect InventoryRequest BountyBoardAction
+sent OpenFurnace OpenChest SelectCharacter ListInventory BountyBoardAction
 == a return into another world: the link is lost
 figures 0 deaths 0 target 0
 purse 500/3 walletNumber 118 needs 61/61
@@ -398,7 +398,7 @@ notices filled | filled | filled | filled | filled | Connection lost. Reconnecti
 bag 1 world cave_1/cavern ready True chestWatch Crafting
 forgotten AchievementSession
 changed ForgeSession InventorySession LocalActionState
-sent FurnaceOpenRequest ChestOpenRequest CharacterSelect InventoryRequest BountyBoardAction
+sent OpenFurnace OpenChest SelectCharacter ListInventory BountyBoardAction
 == a sign-out: as ''
 figures 0 deaths 0 target 0
 purse 0/0 walletNumber 0 needs 100/100
@@ -409,7 +409,7 @@ notices
 bag 0 world cave_1/cavern ready False chestWatch None
 forgotten AchievementSession AuctionSession BountySession ChatSession ChestSession CodexSession DeathSession DefenceSession DuelSession EnvironmentSession FarmingSession FishingSession ForgeSession FurnaceSession GuildVaultSession GuildWarSession InventorySession LocalActionState LuckyWheelSession MailSession PartySession PetSession PlayerTradeSession QuestSession RiftSession SeasonSession SocialSession StatusEffectSession TowerSession TraderSession TravelSession TreasureSession WaterSession WorldBossSession
 changed 
-sent AuthLogout FurnaceOpenRequest ChestOpenRequest
+sent SignOut OpenFurnace OpenChest
 == another hero: filled
 figures 1 deaths 0 target 700
 purse 500/3 walletNumber 123 needs 61/61
@@ -480,4 +480,4 @@ notices
 bag 1 world skyhaven/skyhaven ready True chestWatch Crafting
 forgotten AchievementSession ForgeSession LocalActionState LuckyWheelSession StatusEffectSession
 changed InventorySession
-sent CharacterSelect InventoryRequest BountyBoardAction
+sent SelectCharacter ListInventory BountyBoardAction

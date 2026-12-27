@@ -6,7 +6,7 @@ using Carbon.Contracts.Social.Commands.S2C;
 namespace Carbon.Contracts.Social.Commands;
 
 /// <summary>
-/// Single source of truth for the <see cref="CommandTreeSync"/> entries, <c>"name|alias1,alias2|third"</c>: the third
+/// Single source of truth for the <see cref="CommandTreeChangedEvent"/> entries, <c>"name|alias1,alias2|third"</c>: the third
 /// part is a <see cref="CommandShape"/> (<c>=…</c>) or, for a mod's command, its description (<c>#…</c>) (ADR-132).
 /// </summary>
 public static class CommandTreeWireCodec

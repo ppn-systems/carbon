@@ -14,21 +14,21 @@ using Nalix.SDK.Transport.Extensions;
 namespace Carbon.Desktop.Networking.Player;
 
 /// <summary>
-/// The local player's death and respawn request (ADR-031). The server's <see cref="PlayerDeath"/> push opens the death
-/// state, and <see cref="TryRequestRespawn"/> sends one <c>RespawnRequest</c> at a time. When the server accepts it the
+/// The local player's death and respawn request (ADR-031). The server's <see cref="PlayerDiedEvent"/> push opens the death
+/// state, and <see cref="TryRequestRespawn"/> sends one <c>RespawnCharacter</c> at a time. When the server accepts it the
 /// state closes (it also accepts when the hero already stands); when it refuses, the player may ask again. Packet callbacks and the render thread both touch it, so
 /// every member is thread-safe.
 /// </summary>
-/// <param name="sendRespawnRequest">Sends a <c>RespawnRequest</c> and completes with the server's <c>MutationResult</c> status.</param>
+/// <param name="sendRespawnCharacter">Sends a <c>RespawnCharacter</c> and completes with the server's <c>MutationResult</c> status.</param>
 /// <param name="resolveMonsterNameKey">Maps a monster archetype id to its name's localization key (<see langword="null"/> when unknown).</param>
 /// <param name="canSend">Whether a request can be sent now.</param>
 /// <param name="clock">Counts down the dropped loot; the system clock when <see langword="null"/>.</param>
 internal sealed class DeathSession(
-    Func<RespawnMode, Task<OpStatus>> sendRespawnRequest, Func<ushort, string?> resolveMonsterNameKey, Func<bool> canSend, TimeProvider? clock = null) : SessionFeature, IDeathSession
+    Func<RespawnMode, Task<OpStatus>> sendRespawnCharacter, Func<ushort, string?> resolveMonsterNameKey, Func<bool> canSend, TimeProvider? clock = null) : SessionFeature, IDeathSession
 {
     private readonly Func<bool> _canSend = canSend ?? throw new ArgumentNullException(nameof(canSend));
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
-    private readonly Func<RespawnMode, Task<OpStatus>> _send = sendRespawnRequest ?? throw new ArgumentNullException(nameof(sendRespawnRequest));
+    private readonly Func<RespawnMode, Task<OpStatus>> _send = sendRespawnCharacter ?? throw new ArgumentNullException(nameof(sendRespawnCharacter));
     private readonly Func<ushort, string?> _monsterNameKey = resolveMonsterNameKey ?? throw new ArgumentNullException(nameof(resolveMonsterNameKey));
     private readonly Lock _gate = new();
     private DeathView? _death;
@@ -60,7 +60,7 @@ internal sealed class DeathSession(
     }
 
     /// <summary>Opens the death state from the server's push.</summary>
-    public void OnPlayerDeath(PlayerDeath packet)
+    public void OnPlayerDiedEvent(PlayerDiedEvent packet)
     {
         ArgumentNullException.ThrowIfNull(packet);
         string? killerKey = packet.Cause == DeathCause.Monster ? _monsterNameKey(packet.KillerArchetypeId) : null;
@@ -139,5 +139,5 @@ internal sealed class DeathSession(
 
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) =>
-        subscriptions.Add(tcp.On<PlayerDeath>(this.OnPlayerDeath));
+        subscriptions.Add(tcp.On<PlayerDiedEvent>(this.OnPlayerDiedEvent));
 }

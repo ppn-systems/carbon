@@ -56,11 +56,11 @@ public sealed class ChestRefusalTests : IDisposable
     }
 
     [Theory]
-    [InlineData(ItemOpCode.ChestOpen, OpStatus.Conflict, "chest.locked_by_boss")]
-    [InlineData(ItemOpCode.ChestOpen, OpStatus.Forbidden, "chest.error.not_yours")]
-    [InlineData(ItemOpCode.ChestTransfer, OpStatus.InventoryFull, "refusal.bag_full")]
-    [InlineData(ItemOpCode.ChestTransfer, OpStatus.Conflict, "chest.error.not_moved")]
-    [InlineData(ItemOpCode.ChestTransfer, OpStatus.Forbidden, "chest.error.transfer_forbidden")]
+    [InlineData(ItemOpCode.OpenChest, OpStatus.Conflict, "chest.locked_by_boss")]
+    [InlineData(ItemOpCode.OpenChest, OpStatus.Forbidden, "chest.error.not_yours")]
+    [InlineData(ItemOpCode.TransferChestItem, OpStatus.InventoryFull, "refusal.bag_full")]
+    [InlineData(ItemOpCode.TransferChestItem, OpStatus.Conflict, "chest.error.not_moved")]
+    [InlineData(ItemOpCode.TransferChestItem, OpStatus.Forbidden, "chest.error.transfer_forbidden")]
     public void ARefusedChestRequest_HasItsOwnSentence(ushort opCode, OpStatus status, string key)
     {
         RefusalNotices.KeyFor(opCode, status).Should().Be(key);

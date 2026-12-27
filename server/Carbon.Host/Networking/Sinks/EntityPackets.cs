@@ -9,7 +9,7 @@ namespace Carbon.Host.Networking.Sinks;
 internal static class EntityPackets
 {
     /// <summary>Writes every field of a spawn.</summary>
-    internal static void Fill(EntitySpawn pkt, in EntitySpawnSnapshot spawn)
+    internal static void Fill(EntityEnteredViewEvent pkt, in EntitySpawnSnapshot spawn)
     {
         pkt.NetworkId = spawn.NetworkId;
         pkt.Kind = spawn.Kind;
@@ -46,7 +46,7 @@ internal static class EntityPackets
     }
 
     /// <summary>Copies the worn-armour forge levels and glows onto an equipment broadcast (ADR-055).</summary>
-    internal static void FillArmorFx(EntityEquipmentChanged pkt, in ArmorVfxSnapshot fx)
+    internal static void FillArmorFx(EntityEquipmentChangedEvent pkt, in ArmorVfxSnapshot fx)
     {
         pkt.HeadUpgradeLevel = fx.HeadLevel;
         pkt.ChestUpgradeLevel = fx.ChestLevel;
@@ -59,7 +59,7 @@ internal static class EntityPackets
     }
 
     /// <summary>Copies the worn-armour forge levels and glows onto a spawn (ADR-055).</summary>
-    internal static void FillArmorFx(EntitySpawn pkt, in ArmorVfxSnapshot fx)
+    internal static void FillArmorFx(EntityEnteredViewEvent pkt, in ArmorVfxSnapshot fx)
     {
         pkt.HeadUpgradeLevel = fx.HeadLevel;
         pkt.ChestUpgradeLevel = fx.ChestLevel;

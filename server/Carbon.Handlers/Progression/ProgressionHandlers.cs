@@ -28,18 +28,18 @@ public sealed class ProgressionHandlers
     }
 
     /// <summary>Opcode <c>0x40A0</c>. Allocates an unspent attribute or skill mastery point.</summary>
-    [PacketOpcode(EntityOpCode.AllocateCharacterPoint)]
+    [PacketOpcode(EntityOpCode.AllocatePoint)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
-    public ValueTask HandleAllocatePointAsync(IPacketContext<EntityAllocatePoint> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.AllocateCharacterPoint, (connId, req) =>
+    public ValueTask HandleAllocatePointAsync(IPacketContext<AllocatePoint> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.AllocatePoint, (connId, req) =>
             _progression.Resolve(connId).SubmitAllocateCharacterPointAsync(connId, req.Kind, req.TargetId, req.Amount));
 
     /// <summary>Opcode <c>0x4060</c>. Assigns or clears one of the 9 active HUD skill slots (ADR-048).</summary>
     [PacketOpcode(EntityOpCode.EquipSkill)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
-    public ValueTask HandleEquipSkillAsync(IPacketContext<EntityEquipSkill> context) =>
+    public ValueTask HandleEquipSkillAsync(IPacketContext<EquipSkill> context) =>
         PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.EquipSkill, (connId, req) =>
             _progression.Resolve(connId).SubmitEquipSkillAsync(connId, req.SlotIndex, req.SkillId));
 
@@ -52,10 +52,10 @@ public sealed class ProgressionHandlers
             _progression.Resolve(connId).SubmitSkillTrainingAsync(connId, req.NpcNetworkId, req.SkillId, req.Operation));
 
     /// <summary>Opcode <c>0x40A4</c>. Consumes one attribute-reset elixir from the backpack and refunds 100% of spent Potential (ADR-081).</summary>
-    [PacketOpcode(EntityOpCode.CharacterRespecRequest)]
+    [PacketOpcode(EntityOpCode.ResetAttributes)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
-    public ValueTask HandleCharacterRespecRequestAsync(IPacketContext<CharacterRespecRequest> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.CharacterRespecRequest, (connId, _) =>
+    public ValueTask HandleResetAttributesAsync(IPacketContext<ResetAttributes> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.ResetAttributes, (connId, _) =>
             _progression.Resolve(connId).SubmitCharacterRespecAsync(connId));
 }

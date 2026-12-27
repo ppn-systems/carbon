@@ -41,7 +41,7 @@ internal sealed class PropColumns
         }
     }
 
-    public void ApplyTo(MapChunkDelta target)
+    public void ApplyTo(FetchMapChunkReply target)
     {
         target.PropIndices = _indices.AsMemory(0, _count);
         target.PropDurabilities = _durabilities.AsMemory(0, _count);
@@ -49,7 +49,7 @@ internal sealed class PropColumns
         target.PropGrowthStages = _growthStages.AsMemory(0, _count);
     }
 
-    public static void Clear(MapChunkDelta target)
+    public static void Clear(FetchMapChunkReply target)
     {
         target.PropIndices = ReadOnlyMemory<ushort>.Empty;
         target.PropDurabilities = ReadOnlyMemory<float>.Empty;
@@ -69,7 +69,7 @@ internal sealed class PropColumns
         }
     }
 
-    public static void ReadFrom(MapChunkDelta packet, PropChanges props)
+    public static void ReadFrom(FetchMapChunkReply packet, PropChanges props)
     {
         ReadOnlySpan<ushort> indices = packet.PropIndices.Span;
         ReadOnlySpan<float> durabilities = packet.PropDurabilities.Span;
@@ -77,7 +77,7 @@ internal sealed class PropColumns
         ReadOnlySpan<byte> growthStages = packet.PropGrowthStages.Span;
         if (durabilities.Length != indices.Length || destroyed.Length != indices.Length || growthStages.Length != indices.Length)
         {
-            throw new ArgumentException("Prop array lengths in MapChunkDelta must match PropIndices.", nameof(packet));
+            throw new ArgumentException("Prop array lengths in FetchMapChunkReply must match PropIndices.", nameof(packet));
         }
 
         for (int i = 0; i < indices.Length; i++)

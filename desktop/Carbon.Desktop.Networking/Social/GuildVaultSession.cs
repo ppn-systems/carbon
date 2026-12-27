@@ -13,8 +13,8 @@ using Carbon.Items.Containers;
 namespace Carbon.Desktop.Networking.Social;
 
 /// <summary>
-/// The guild vault (ADR-085): sends <see cref="GuildVaultCommand"/> and keeps the latest <see cref="GuildVaultStatus"/>
-/// and <see cref="GuildVaultLog"/> pushes (network thread) while the player wants the window.
+/// The guild vault (ADR-085): sends <see cref="GuildVaultCommand"/> and keeps the latest <see cref="GuildVaultChangedEvent"/>
+/// and <see cref="GuildVaultLogChangedEvent"/> pushes (network thread) while the player wants the window.
 /// </summary>
 /// <param name="outbox">Where it sends from.</param>
 /// <param name="reached">Told that the player reaches for the guild chest (ADR-135).</param>
@@ -96,7 +96,7 @@ internal sealed class GuildVaultSession(PacketOutbox outbox, Action reached) : I
 
     /// <summary>Takes a vault reply or push (network thread).</summary>
     /// <param name="pkt">The packet.</param>
-    public void OnStatus(GuildVaultStatus pkt)
+    public void OnStatus(GuildVaultChangedEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         lock (_gate)
@@ -141,7 +141,7 @@ internal sealed class GuildVaultSession(PacketOutbox outbox, Action reached) : I
 
     /// <summary>Takes the pushed log (network thread).</summary>
     /// <param name="pkt">The packet.</param>
-    public void OnLog(GuildVaultLog pkt)
+    public void OnLog(GuildVaultLogChangedEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         lock (_gate)

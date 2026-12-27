@@ -27,32 +27,32 @@ public sealed class AuctionHandlers
     }
 
     /// <summary>Opcode <c>0x5100</c>. Searches the listings.</summary>
-    [PacketOpcode(ItemOpCode.AuctionQuery)]
+    [PacketOpcode(ItemOpCode.ListAuctions)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
     [PacketTimeout(5_000)]
-    public async ValueTask HandleAuctionQueryAsync(IPacketContext<AuctionQuery> context)
+    public async ValueTask HandleListAuctionsAsync(IPacketContext<ListAuctions> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         // Copied before the first await: the pooled context may be recycled while suspended (audit TS-4).
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        AuctionQuery p = context.Packet;
+        ListAuctions p = context.Packet;
         ushort[] ids = p.ItemIds is { } matched ? [.. matched] : [];
         AuctionFilter filter = new(p.Page, p.Category, p.Tier, p.Sort, ids);
         await _auction.QueryAsync(connectionId, filter).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x5102</c>. Puts a bag stack up for sale; the reply follows once it is saved.</summary>
-    [PacketOpcode(ItemOpCode.AuctionCreate)]
+    [PacketOpcode(ItemOpCode.CreateAuction)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
-    public async ValueTask HandleAuctionCreateAsync(IPacketContext<AuctionCreate> context)
+    public async ValueTask HandleCreateAuctionAsync(IPacketContext<CreateAuction> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        AuctionCreate p = context.Packet;
+        CreateAuction p = context.Packet;
         (ushort slot, ushort item, int quantity, long price) = (p.BagSlot, p.ExpectedItemId, p.ExpectedQuantity, p.Price);
         await _auction.CreateAsync(connectionId, slot, item, quantity, price).ConfigureAwait(false);
     }

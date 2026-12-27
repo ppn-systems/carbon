@@ -325,7 +325,7 @@ public sealed class ReportCommandTests
     {
         public List<(ulong To, SystemNoticeKind Kind, string Args)> Notices { get; } = [];
 
-        public void SendChatMessage(
+        public void SendChatMessageEvent(
             ReadOnlySpan<ulong> recipientConnectionIds,
             ChatChannel channel,
             ulong senderNetworkId,
@@ -336,14 +336,14 @@ public sealed class ReportCommandTests
         {
         }
 
-        public void SendSystemNotice(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick) =>
+        public void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick) =>
             this.Notices.Add((recipientConnectionIds[0], kind, string.Join('|', args)));
 
-        public void SendChatSettings(ulong connectionId, ushort worldFeeDiamonds)
+        public void SendChatSettingsChangedEvent(ulong connectionId, ushort worldFeeDiamonds)
         {
         }
 
-        public void SendBlockedList(ulong connectionId, string[] names)
+        public void SendBlockedListChangedEvent(ulong connectionId, string[] names)
         {
         }
     }

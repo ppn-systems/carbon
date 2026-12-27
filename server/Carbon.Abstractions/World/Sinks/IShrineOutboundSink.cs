@@ -8,5 +8,5 @@ namespace Carbon.Abstractions.World.Sinks;
 public interface IShrineOutboundSink
 {
     /// <summary>Tells a player where their prayer stands and which shrines they used today (ADR-126 D13).</summary>
-    void SendShrineStatus(ulong connectionId, ShrinePhase phase, ushort blessingId, int[] tileXs, int[] tileYs);
+    void SendShrineChangedEvent(ulong connectionId, ShrinePhase phase, ushort blessingId, int[] tileXs, int[] tileYs);
 }

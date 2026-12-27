@@ -67,10 +67,10 @@ public sealed class TakeOverLiveTests
             int told = 0;
             live.Server.Sent.Arrives = async context =>
             {
-                if (context.Packet is InventoryRequest && Interlocked.Exchange(ref told, 1) == 0)
+                if (context.Packet is ListInventory && Interlocked.Exchange(ref told, 1) == 0)
                 {
-                    using PacketScope<SystemNotice> lease = PacketFactory<SystemNotice>.Acquire();
-                    SystemNotice notice = lease.Value;
+                    using PacketScope<SystemNoticeEvent> lease = PacketFactory<SystemNoticeEvent>.Acquire();
+                    SystemNoticeEvent notice = lease.Value;
                     notice.Kind = SystemNoticeKind.EnteredElsewhere;
                     notice.Args = [];
                     notice.NoticeId = 0U;

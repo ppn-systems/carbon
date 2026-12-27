@@ -37,7 +37,7 @@ public sealed class GoldRoomTests
     [OnEachProvider(false, Away.Offline)]
     [OnEachProvider(false, Away.EnteredAgain)]
     [OnEachProvider(true, Away.Online)]
-    public async Task MailSend_WhoseWalletFillsWhileHeld_KeepsRoomForWhatAFailureGivesBack(DatabaseProvider provider, bool commit, Away away)
+    public async Task SendMail_WhoseWalletFillsWhileHeld_KeepsRoomForWhatAFailureGivesBack(DatabaseProvider provider, bool commit, Away away)
     {
         using MailFixture f = await MailFixture.CreateAsync(provider).ConfigureAwait(true);
         CharacterRecord ann = await f.JoinAsync(Ann, "Ann", Gold).ConfigureAwait(true);

@@ -81,7 +81,7 @@ public sealed class RemoteStrikeSwingTests
 
     private static void Spawn(MultiplayerSession session, ulong networkId, EntityKind kind, float x, ushort weapon)
     {
-        using EntitySpawn spawn = new()
+        using EntityEnteredViewEvent spawn = new()
         {
             NetworkId = networkId,
             Kind = kind,
@@ -93,12 +93,12 @@ public sealed class RemoteStrikeSwingTests
             MaxHealth = 30f,
             EquippedWeaponId = weapon,
         };
-        session.Feature<RemoteEntitySession>().OnEntitySpawn(spawn);
+        session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(spawn);
     }
 
     private static void Hit(MultiplayerSession session, float damage, ushort statusEffectId, bool isKilled = false)
     {
-        using CombatHit hit = new()
+        using CombatHitEvent hit = new()
         {
             AttackerNetworkId = Attacker,
             DefenderNetworkId = Defender,
@@ -107,7 +107,7 @@ public sealed class RemoteStrikeSwingTests
             IsKilled = isKilled,
             StatusEffectId = statusEffectId,
         };
-        session.Feature<CombatHitSession>().OnCombatHit(hit);
+        session.Feature<CombatHitSession>().OnCombatHitEvent(hit);
     }
 
     private static RemoteEntityView View(MultiplayerSession session) =>

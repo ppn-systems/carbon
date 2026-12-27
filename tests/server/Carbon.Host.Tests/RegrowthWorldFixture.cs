@@ -161,7 +161,7 @@ internal sealed class RegrowthWorldFixture : IDisposable
     public static (bool Destroyed, TreeGrowthStage Stage) Probe(AuthoritativeWorld world, ulong connectionId, int x, int y)
     {
         // No packet: the chunk has no recorded changes, so the prop stands as generated.
-        using MapChunkDelta? packet = Recorded(world, connectionId, x, y);
+        using FetchMapChunkReply? packet = Recorded(world, connectionId, x, y);
         if (packet is null)
         {
             return (false, TreeGrowthStage.Mature);
@@ -177,16 +177,16 @@ internal sealed class RegrowthWorldFixture : IDisposable
     /// <summary>Gets whether the chunk delta records a tree a player planted on the tile (ADR-040).</summary>
     public static bool IsPlanted(AuthoritativeWorld world, ulong connectionId, int x, int y)
     {
-        using MapChunkDelta? packet = Recorded(world, connectionId, x, y);
+        using FetchMapChunkReply? packet = Recorded(world, connectionId, x, y);
         return packet is not null &&
             packet.PlantedIndices.Span.IndexOf((ushort)((Chunk2D.ToLocalCoord(y) * Chunk2D.Size) + Chunk2D.ToLocalCoord(x))) >= 0;
     }
 
     // The chunk as the server sends it to a hero in the world; null when nothing in it has changed.
-    private static MapChunkDelta? Recorded(AuthoritativeWorld world, ulong connectionId, int x, int y)
+    private static FetchMapChunkReply? Recorded(AuthoritativeWorld world, ulong connectionId, int x, int y)
     {
         world.Players.TryGetByConnection(connectionId, out _).Should().BeTrue("a chunk is served only to a hero in the world");
-        _ = ChunkAsk.Try(world, connectionId, Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out MapChunkDelta? packet);
+        _ = ChunkAsk.Try(world, connectionId, Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out FetchMapChunkReply? packet);
         return packet;
     }
 

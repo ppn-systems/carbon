@@ -79,7 +79,7 @@ internal sealed class MailPreview(PreviewSeed seed) : UiPreview
         ushort[] itemIds = claimed ? [4] : [(ushort)StarterGameCatalog.IronSword, 4, 5, 4];
         int[] quantities = claimed ? [12] : [1, 40, 12, 12];
         byte[] levels = claimed ? [0] : [8, 0, 0, 0];
-        using MailPage page = new()
+        using ListMailReply page = new()
         {
             Total = (ushort)count,
             Unread = (ushort)Math.Min(count, 2),

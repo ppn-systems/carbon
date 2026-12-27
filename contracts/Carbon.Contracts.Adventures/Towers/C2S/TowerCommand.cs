@@ -9,7 +9,7 @@ namespace Carbon.Contracts.Adventures.Towers.C2S;
 
 /// <summary>
 /// Client asks to query, enter, leave or claim from the challenge tower (ADR-095 D7). Sent from the tower window or the
-/// run display, and answered with <see cref="TowerStatus"/>.
+/// run display, and answered with <see cref="TowerChangedEvent"/>.
 /// </summary>
 [Packet]
 [GenerateFormatter]

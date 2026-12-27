@@ -19,7 +19,7 @@ namespace Carbon.Desktop.Networking.Bounties;
 
 /// <summary>
 /// Daily bounty board client session (ADR-077): sends <see cref="BountyBoardAction"/> requests and stores the latest
-/// <see cref="BountyStatusSync"/> snapshot, with the reason when it refused. A <see cref="SystemNoticeKind.WalletFull"/>
+/// <see cref="BountyBoardReply"/> snapshot, with the reason when it refused. A <see cref="SystemNoticeKind.WalletFull"/>
 /// line, before or after the answer, says that a refusal was about room for the money.
 /// </summary>
 /// <param name="outbox">Where it sends from.</param>
@@ -75,7 +75,7 @@ internal sealed class BountySession(PacketOutbox outbox, BountyClock clock) : Se
     }
 
     /// <summary>Follows the line that names what does not fit in the wallet (network thread).</summary>
-    public void OnNotice(SystemNotice pkt)
+    public void OnNotice(SystemNoticeEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         if (pkt.Kind != SystemNoticeKind.WalletFull)
@@ -91,8 +91,8 @@ internal sealed class BountySession(PacketOutbox outbox, BountyClock clock) : Se
         }
     }
 
-    /// <summary>Applies an incoming <see cref="BountyStatusSync"/> packet (network thread).</summary>
-    public void OnStatus(BountyStatusSync pkt)
+    /// <summary>Applies an incoming <see cref="BountyBoardReply"/> packet (network thread).</summary>
+    public void OnStatus(BountyBoardReply pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         BountyRefusal refusal = pkt.Status switch
@@ -183,7 +183,7 @@ internal sealed class BountySession(PacketOutbox outbox, BountyClock clock) : Se
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
     {
-        subscriptions.Add(tcp.On<BountyStatusSync>(this.OnStatus));
-        subscriptions.Add(tcp.On<SystemNotice>(this.OnNotice));
+        subscriptions.Add(tcp.On<BountyBoardReply>(this.OnStatus));
+        subscriptions.Add(tcp.On<SystemNoticeEvent>(this.OnNotice));
     }
 }

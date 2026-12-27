@@ -130,7 +130,7 @@ public sealed class CodexAndWardrobeServerTests
         world.TryEnterWorld(connId, starter).Status.Should().Be(OpStatus.Ok);
         await world.WaitForCodexHydrationAsync();
 
-        // Server pushes CodexStatusSync automatically on entry with spawn biome + starter inventory items.
+        // Server pushes CodexChangedEvent automatically on entry with spawn biome + starter inventory items.
         sink.LastCodexStatus.Should().NotBeNull();
         WorldCodexOutcome snapshot = sink.LastCodexStatus!.Value;
         snapshot.DiscoveredBiomeMask.Should().NotBe(0u);

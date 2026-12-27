@@ -19,20 +19,20 @@ internal sealed class FurnaceOutboundSink : IFurnaceOutboundSink
     public FurnaceOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
 
     /// <inheritdoc/>
-    public void SendFurnaceStatus(ulong connectionId, in FurnaceStatusSnapshot status)
+    public void SendFurnaceChangedEvent(ulong connectionId, in FurnaceStatusSnapshot status)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchFurnaceStatusAsync(conn, status, _sender);
+            _ = DispatchFurnaceChangedEventAsync(conn, status, _sender);
         }
     }
 
-    private static async Task DispatchFurnaceStatusAsync(IConnection connection, FurnaceStatusSnapshot status, StreamSender sender)
+    private static async Task DispatchFurnaceChangedEventAsync(IConnection connection, FurnaceStatusSnapshot status, StreamSender sender)
     {
         try
         {
-            using PacketScope<FurnaceStatus> lease = PacketFactory<FurnaceStatus>.Acquire();
-            FurnaceStatus pkt = lease.Value;
+            using PacketScope<FurnaceChangedEvent> lease = PacketFactory<FurnaceChangedEvent>.Acquire();
+            FurnaceChangedEvent pkt = lease.Value;
             FurnaceState f = status.Furnace;
             pkt.Status = status.Status;
             pkt.TileX = status.TileX;
@@ -53,7 +53,7 @@ internal sealed class FurnaceOutboundSink : IFurnaceOutboundSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(FurnaceStatus), ex);
+            sender.Report(nameof(FurnaceChangedEvent), ex);
         }
     }
 }

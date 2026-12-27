@@ -19,7 +19,7 @@ using Carbon.Desktop.Networking.Session;
 namespace Carbon.Desktop.Networking.Commerce;
 
 /// <summary>
-/// Repairing one item (ADR-028): sends <see cref="RepairItemRequest"/>, keeps the server's <see cref="RepairItemResult"/>
+/// Repairing one item (ADR-028): sends <see cref="RepairItem"/>, keeps the server's <see cref="RepairItemReply"/>
 /// for the repair window, and shows a localized toast when the server refuses. One request is in flight at a time.
 /// </summary>
 /// <param name="outbox">Where it sends from.</param>
@@ -92,12 +92,12 @@ internal sealed class RepairSession(PacketOutbox outbox, Action<string> notify, 
         try
         {
             RequestOptions options = RequestOptions.Default.WithTimeout(4000).WithEncrypt(session.State.EncryptionEnabled).WithFailOnDirective(true);
-            using PacketScope<RepairItemRequest> lease = PacketFactory<RepairItemRequest>.Acquire();
+            using PacketScope<RepairItem> lease = PacketFactory<RepairItem>.Acquire();
             lease.Value.SlotIndex = slotIndex;
             lease.Value.ExpectedItemId = expectedItemId;
             lease.Value.Steps = steps;
             lease.Value.Venue = venue;
-            using RepairItemResult reply = await session.RequestAsync<RepairItemResult>(lease.Value, options, predicate: null, CancellationToken.None).ConfigureAwait(false);
+            using RepairItemReply reply = await session.RequestAsync<RepairItemReply>(lease.Value, options, predicate: null, CancellationToken.None).ConfigureAwait(false);
             result = new RepairOutcomeView(reply.Status, reply.Error, reply.SlotIndex, reply.Steps);
         }
         catch (RequestRejectedException ex)

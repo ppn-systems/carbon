@@ -40,7 +40,7 @@ public sealed class DeathLiveTests
                 },
                 "the hero walks on").ConfigureAwait(true);
 
-            live.ShouldHaveSent(typeof(RespawnRequest));
+            live.ShouldHaveSent(typeof(RespawnCharacter));
         }
     }
 

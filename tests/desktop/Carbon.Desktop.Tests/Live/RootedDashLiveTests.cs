@@ -29,7 +29,7 @@ public sealed class RootedDashLiveTests
             SkillDefinition dash = SkillBookCatalog.Embedded.All.ToArray().First(static s => s.EffectKind == SkillEffectKind.DashStrike);
             local.Growth.Progression.SetSkillRank(dash.Id, 1);
             StatusEffectLoader.ShippedDefaults().TryGetByKey("slimed", out StatusEffectDefinition slimed).Should().BeTrue();
-            using (StatusEffectSync sync = new()
+            using (StatusEffectsChangedEvent sync = new()
             {
                 EffectIds = new ushort[] { slimed.Id },
                 Stacks = new byte[] { 1 },
@@ -41,7 +41,7 @@ public sealed class RootedDashLiveTests
                 Levels = new byte[] { 1 },
             })
             {
-                alice.Client.Feature<StatusEffectSession>().OnStatusEffectSync(sync);
+                alice.Client.Feature<StatusEffectSession>().OnStatusEffectsChangedEvent(sync);
             }
 
             alice.Client.TryCastSkill(dash.Id, alice.Position).Should().BeFalse();

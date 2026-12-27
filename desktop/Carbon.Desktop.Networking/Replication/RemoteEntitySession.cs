@@ -49,7 +49,7 @@ internal sealed class RemoteEntitySession : SessionFeature
         _spawned = spawned ?? throw new ArgumentNullException(nameof(spawned));
     }
 
-    public void OnEntitySpawn(EntitySpawn pkt)
+    public void OnEntityEnteredViewEvent(EntityEnteredViewEvent pkt)
     {
         if (pkt.NetworkId == _avatar.NetworkId)
         {
@@ -68,7 +68,7 @@ internal sealed class RemoteEntitySession : SessionFeature
         }
     }
 
-    public void OnEntityDespawn(EntityDespawn pkt)
+    public void OnEntityLeftViewEvent(EntityLeftViewEvent pkt)
     {
         lock (_world.Gate)
         {
@@ -80,7 +80,7 @@ internal sealed class RemoteEntitySession : SessionFeature
         }
     }
 
-    public void OnEntityEquipmentChanged(EntityEquipmentChanged pkt)
+    public void OnEntityEquipmentChangedEvent(EntityEquipmentChangedEvent pkt)
     {
         lock (_world.Gate)
         {
@@ -104,7 +104,7 @@ internal sealed class RemoteEntitySession : SessionFeature
     }
 
     /// <summary>Takes what another player is seen to do with a line (ADR-153).</summary>
-    public void OnAnglerSeen(AnglerSeen pkt)
+    public void OnAnglerSeenEvent(AnglerSeenEvent pkt)
     {
         lock (_world.Gate)
         {
@@ -116,7 +116,7 @@ internal sealed class RemoteEntitySession : SessionFeature
         }
     }
 
-    public void OnEntityDeltaBatch(EntityDeltaBatch pkt)
+    public void OnEntityDeltaBatchEvent(EntityDeltaBatchEvent pkt)
     {
         double snapshotTime = pkt.ServerTick / (double)_clock.TickRate;
         lock (_world.Gate)
@@ -133,14 +133,14 @@ internal sealed class RemoteEntitySession : SessionFeature
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
     {
-        subscriptions.Add(tcp.On<EntitySpawn>(this.OnEntitySpawn));
-        subscriptions.Add(tcp.On<EntityDespawn>(this.OnEntityDespawn));
-        subscriptions.Add(tcp.On<EntityDeltaBatch>(this.OnEntityDeltaBatch));
-        subscriptions.Add(tcp.On<EntityEquipmentChanged>(this.OnEntityEquipmentChanged));
-        subscriptions.Add(tcp.On<AnglerSeen>(this.OnAnglerSeen));
+        subscriptions.Add(tcp.On<EntityEnteredViewEvent>(this.OnEntityEnteredViewEvent));
+        subscriptions.Add(tcp.On<EntityLeftViewEvent>(this.OnEntityLeftViewEvent));
+        subscriptions.Add(tcp.On<EntityDeltaBatchEvent>(this.OnEntityDeltaBatchEvent));
+        subscriptions.Add(tcp.On<EntityEquipmentChangedEvent>(this.OnEntityEquipmentChangedEvent));
+        subscriptions.Add(tcp.On<AnglerSeenEvent>(this.OnAnglerSeenEvent));
     }
 
     /// <inheritdoc/>
     public override void SubscribeDatagrams(DatagramSession udp, CompositeSubscription subscriptions) =>
-        subscriptions.Add(udp.On<EntityDeltaBatch>(this.OnEntityDeltaBatch));
+        subscriptions.Add(udp.On<EntityDeltaBatchEvent>(this.OnEntityDeltaBatchEvent));
 }

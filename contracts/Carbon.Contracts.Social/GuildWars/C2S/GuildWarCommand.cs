@@ -9,7 +9,7 @@ namespace Carbon.Contracts.Social.GuildWars.C2S;
 
 /// <summary>
 /// One guild war request (ADR-097 D8): challenge, accept, decline, sign up or leave. The server answers with a
-/// <see cref="GuildWarStatus"/>.
+/// <see cref="GuildWarChangedEvent"/>.
 /// </summary>
 [Packet]
 [GenerateFormatter]

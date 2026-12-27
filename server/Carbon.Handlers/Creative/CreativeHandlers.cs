@@ -37,10 +37,10 @@ public sealed class CreativeHandlers
             _creative.Resolve(connId).SubmitCreativeSpawnItemAsync(connId, req.ItemId, req.Quantity, req.TargetSlot, req.Operation));
 
     /// <summary>Opcode <c>0x4002</c>. Toggles Creative Mode flight / no-clip locomotion (ADR-078).</summary>
-    [PacketOpcode(EntityOpCode.CreativeFlightRequest)]
+    [PacketOpcode(EntityOpCode.SetCreativeFlight)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
-    public ValueTask HandleCreativeFlightRequestAsync(IPacketContext<CreativeFlightRequest> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.CreativeFlightRequest, (connId, req) =>
+    public ValueTask HandleSetCreativeFlightAsync(IPacketContext<SetCreativeFlight> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.SetCreativeFlight, (connId, req) =>
             _creative.Resolve(connId).SubmitCreativeFlightAsync(connId, req.IsFlying));
 }
