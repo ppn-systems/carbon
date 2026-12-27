@@ -168,8 +168,8 @@ internal static class Startup
     private static void ConfigureObjectPools()
     {
         _ = ObjectPool.Default.SetMaxCapacity<DeltaColumns>(256);
-        _ = ObjectPool.Default.SetMaxCapacity<StatusEffectColumns>(128);
-        _ = ObjectPool.Default.SetMaxCapacity<CooldownColumns>(128);
+        _ = ObjectPool.Default.SetMaxCapacity<StatusEffectRows>(128);
+        _ = ObjectPool.Default.SetMaxCapacity<CooldownRows>(128);
         _ = ObjectPool.Default.SetMaxCapacity<TraderStockRows>(64);
         _ = ObjectPool.Default.SetMaxCapacity<ChunkDeltaColumns>(64);
     }

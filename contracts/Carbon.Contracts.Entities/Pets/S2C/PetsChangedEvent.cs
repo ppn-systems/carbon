@@ -5,11 +5,12 @@ using Carbon.Contracts.Entities.Pets.C2S;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Serialization;
 using Nalix.Codec.DataFrames;
+using Nalix.Codec.Serialization;
 
 namespace Carbon.Contracts.Entities.Pets.S2C;
 
 /// <summary>
-/// The owner's stable, as parallel arrays with one entry per pet, and the chosen pet (ADR-104 D7). Sent to the owner
+/// The owner's stable, its pets and the chosen one (ADR-104 D7). Sent to the owner
 /// only: at world entry, on every change and as the answer to a <see cref="PetCommand"/>.
 /// </summary>
 [Packet]
@@ -17,6 +18,8 @@ namespace Carbon.Contracts.Entities.Pets.S2C;
 [SerializePackable(SerializeLayout.Explicit)]
 public sealed partial class PetsChangedEvent : PacketBase<PetsChangedEvent>, IPacketStaticOpcode
 {
+    static PetsChangedEvent() => FormatterProvider.RegisterAllFormatters<PetWire>();
+
     /// <inheritdoc/>
     public static ushort StaticOpCode => EntityOpCode.PetsChangedEvent;
 
@@ -48,35 +51,7 @@ public sealed partial class PetsChangedEvent : PacketBase<PetsChangedEvent>, IPa
     [SerializeOrder(6)]
     public float HintY { get; set; }
 
-    /// <summary>Monster archetype per pet.</summary>
+    /// <summary>The pets, by stable slot.</summary>
     [SerializeOrder(7)]
-    public ReadOnlyMemory<ushort> Species { get; set; }
-
-    /// <summary><see cref="PetTrait"/> per pet.</summary>
-    [SerializeOrder(8)]
-    public ReadOnlyMemory<byte> Traits { get; set; }
-
-    /// <summary>Level per pet.</summary>
-    [SerializeOrder(9)]
-    public ReadOnlyMemory<byte> Levels { get; set; }
-
-    /// <summary>Experience toward the next level per pet.</summary>
-    [SerializeOrder(10)]
-    public ReadOnlyMemory<uint> Experience { get; set; }
-
-    /// <summary>Experience the next level needs per pet; 0 at the top level.</summary>
-    [SerializeOrder(11)]
-    public ReadOnlyMemory<uint> ExperienceToNext { get; set; }
-
-    /// <summary>Fullness per pet, 0 to 100; a pet at 0 does not fight.</summary>
-    [SerializeOrder(12)]
-    public ReadOnlyMemory<byte> Fullness { get; set; }
-
-    /// <summary>Health per pet, 0 to 100.</summary>
-    [SerializeOrder(13)]
-    public ReadOnlyMemory<byte> Health { get; set; }
-
-    /// <summary>Milliseconds until a knocked out pet returns, per pet; 0 when well.</summary>
-    [SerializeOrder(14)]
-    public ReadOnlyMemory<uint> KnockedOutMs { get; set; }
+    public ReadOnlyMemory<PetWire> Pets { get; set; }
 }

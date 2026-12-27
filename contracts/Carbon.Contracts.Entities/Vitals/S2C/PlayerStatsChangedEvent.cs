@@ -6,6 +6,7 @@ using Carbon.Contracts.Entities.Skills;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Serialization;
 using Nalix.Codec.DataFrames;
+using Nalix.Codec.Serialization;
 
 namespace Carbon.Contracts.Entities.Vitals.S2C;
 
@@ -18,6 +19,8 @@ namespace Carbon.Contracts.Entities.Vitals.S2C;
 [SerializePackable(SerializeLayout.Explicit)]
 public sealed partial class PlayerStatsChangedEvent : PacketBase<PlayerStatsChangedEvent>, IPacketStaticOpcode
 {
+    static PlayerStatsChangedEvent() => FormatterProvider.RegisterAllFormatters<SkillCooldownWire>();
+
     /// <inheritdoc/>
     public static ushort StaticOpCode => EntityOpCode.PlayerStatsChangedEvent;
 
@@ -69,71 +72,67 @@ public sealed partial class PlayerStatsChangedEvent : PacketBase<PlayerStatsChan
     [SerializeOrder(11)]
     public ReadOnlyMemory<byte> ProgressionBlob { get; set; }
 
-    /// <summary>Skill IDs currently on cooldown (parallel to <see cref="CooldownRemainingSeconds"/>).</summary>
+    /// <summary>Skills currently on cooldown.</summary>
     [SerializeOrder(12)]
-    public ReadOnlyMemory<ushort> CooldownSkillIds { get; set; }
-
-    /// <summary>Remaining cooldown duration in seconds matching <see cref="CooldownSkillIds"/>.</summary>
-    [SerializeOrder(13)]
-    public ReadOnlyMemory<float> CooldownRemainingSeconds { get; set; }
+    public ReadOnlyMemory<SkillCooldownWire> Cooldowns { get; set; }
 
     /// <summary>Current food level (hunger meter), <c>0..MaxFood</c>.</summary>
-    [SerializeOrder(14)]
+    [SerializeOrder(13)]
     public float Food { get; set; }
 
     /// <summary>Food capacity.</summary>
-    [SerializeOrder(15)]
+    [SerializeOrder(14)]
     public float MaxFood { get; set; }
 
     /// <summary>Hunger state: <c>0</c>=Fed, <c>1</c>=Hungry, <c>2</c>=UrgentlyHungry, <c>3</c>=Starving.</summary>
-    [SerializeOrder(16)]
+    [SerializeOrder(15)]
     public byte HungerState { get; set; }
 
     /// <summary>Malnutrition severity, <c>0..1</c> (1 is lethal).</summary>
-    [SerializeOrder(17)]
+    [SerializeOrder(16)]
     public float Malnutrition { get; set; }
 
     /// <summary>Mood value, <c>0..100</c>.</summary>
-    [SerializeOrder(18)]
+    [SerializeOrder(17)]
     public float Mood { get; set; }
 
     /// <summary>Whether the player currently has food poisoning.</summary>
-    [SerializeOrder(19)]
+    [SerializeOrder(18)]
     public bool FoodPoisoned { get; set; }
 
     /// <summary>Progress of the meal being eaten, <c>0..1</c>, or a negative value when not eating.</summary>
-    [SerializeOrder(20)]
+    [SerializeOrder(19)]
     public float EatProgress { get; set; } = -1f;
 
     /// <summary>Current rest level, <c>0..MaxRest</c> (ADR-018).</summary>
-    [SerializeOrder(21)]
+    [SerializeOrder(20)]
     public float Rest { get; set; }
 
     /// <summary>Rest capacity.</summary>
-    [SerializeOrder(22)]
+    [SerializeOrder(21)]
     public float MaxRest { get; set; }
 
     /// <summary>Rest state: <c>0</c>=Rested, <c>1</c>=Tired, <c>2</c>=VeryTired, <c>3</c>=Exhausted.</summary>
-    [SerializeOrder(23)]
+    [SerializeOrder(22)]
     public byte RestState { get; set; }
 
     /// <summary>How the player is resting right now.</summary>
-    [SerializeOrder(24)]
+    [SerializeOrder(23)]
     public RestMode RestMode { get; set; }
 
     /// <summary>9 active skill bar slot IDs (<c>0</c> = unassigned, ADR-048).</summary>
-    [SerializeOrder(25)]
+    [SerializeOrder(24)]
     public ReadOnlyMemory<ushort> EquippedSkillIds { get; set; }
 
     /// <summary>Skill ID currently in timed training (0 when idle, ADR-080).</summary>
-    [SerializeOrder(26)]
+    [SerializeOrder(25)]
     public ushort TrainingSkillId { get; set; }
 
     /// <summary>Target rank being trained (0 when idle, ADR-080).</summary>
-    [SerializeOrder(27)]
+    [SerializeOrder(26)]
     public byte TrainingTargetRank { get; set; }
 
     /// <summary>UTC Unix milliseconds when active skill training finishes (0 when idle, ADR-080).</summary>
-    [SerializeOrder(28)]
-    public long TrainingFinishUtcMs { get; set; }
+    [SerializeOrder(27)]
+    public long TrainingFinishAtUnixMs { get; set; }
 }

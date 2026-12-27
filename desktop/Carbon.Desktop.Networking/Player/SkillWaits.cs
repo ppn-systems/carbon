@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Carbon.Contracts.Entities.Attacks;
+using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Entities.Vitals.S2C;
 using Carbon.Desktop.Abstractions.World;
 
@@ -191,23 +192,20 @@ internal sealed class SkillWaits(Lock gate) : ISkillWaitsView
     {
         this.Cooldowns.Clear();
         float toldLock = 0f;
-        ReadOnlySpan<ushort> ids = stats.CooldownSkillIds.Span;
-        ReadOnlySpan<float> seconds = stats.CooldownRemainingSeconds.Span;
-        int count = Math.Min(ids.Length, seconds.Length);
-        for (int i = 0; i < count; i++)
+        foreach (SkillCooldownWire told in stats.Cooldowns.Span)
         {
-            if (seconds[i] <= 0f)
+            if (told.RemainingSeconds <= 0f)
             {
                 continue;
             }
 
-            if (ids[i] == AbilityInputEncoding.ActionLockCooldownId)
+            if (told.SkillId == AbilityInputEncoding.ActionLockCooldownId)
             {
-                toldLock = seconds[i];
+                toldLock = told.RemainingSeconds;
             }
             else
             {
-                this.Cooldowns[ids[i]] = seconds[i];
+                this.Cooldowns[told.SkillId] = told.RemainingSeconds;
             }
         }
 

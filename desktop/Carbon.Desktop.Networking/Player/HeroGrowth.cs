@@ -92,7 +92,7 @@ internal sealed class HeroGrowth
     {
         this.Traits = stats.Traits;
         _ = CharacterProgressionBinaryCodec.TryDeserializeInto(stats.ProgressionBlob.Span, this.Progression);
-        this.Progression.SetTraining(stats.TrainingSkillId, stats.TrainingTargetRank, stats.TrainingFinishUtcMs);
+        this.Progression.SetTraining(stats.TrainingSkillId, stats.TrainingTargetRank, stats.TrainingFinishAtUnixMs);
         this.Progression.SetUnlockedSkillMask(this.Progression.UnlockedSkillMask | stats.UnlockedSkillMask);
         ReadOnlySpan<ushort> equipped = stats.EquippedSkillIds.Span;
         int count = Math.Min(equipped.Length, CharacterProgressionState.MaxEquippedSkillSlots);

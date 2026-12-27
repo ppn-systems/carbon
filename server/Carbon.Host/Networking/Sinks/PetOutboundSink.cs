@@ -4,6 +4,7 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Contracts.Entities.Pets;
 using Carbon.Contracts.Entities.Pets.S2C;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
@@ -43,26 +44,21 @@ internal sealed class PetOutboundSink : IPetOutboundSink
 
     internal static void PopulatePetsChangedEvent(PetsChangedEvent pkt, in PetStatusSnapshot status)
     {
-        int count = status.Count;
-        ushort[] species = new ushort[count];
-        byte[] traits = new byte[count];
-        byte[] levels = new byte[count];
-        uint[] experience = new uint[count];
-        uint[] toNext = new uint[count];
-        byte[] fullness = new byte[count];
-        byte[] health = new byte[count];
-        uint[] knockedOut = new uint[count];
-        for (int i = 0; i < count; i++)
+        PetWire[] pets = new PetWire[status.Count];
+        for (int i = 0; i < pets.Length; i++)
         {
             PetSlotSnapshot slot = status.Slots[i];
-            species[i] = slot.Species;
-            traits[i] = (byte)slot.Trait;
-            levels[i] = slot.Level;
-            experience[i] = slot.Experience;
-            toNext[i] = slot.ExperienceToNext;
-            fullness[i] = slot.Fullness;
-            health[i] = slot.Health;
-            knockedOut[i] = slot.KnockedOutMs;
+            pets[i] = new PetWire
+            {
+                Species = slot.Species,
+                Trait = slot.Trait,
+                Level = slot.Level,
+                Experience = slot.Experience,
+                ExperienceToNext = slot.ExperienceToNext,
+                Fullness = slot.Fullness,
+                Health = slot.Health,
+                KnockedOutMs = slot.KnockedOutMs,
+            };
         }
 
         pkt.Result = status.Result;
@@ -72,13 +68,6 @@ internal sealed class PetOutboundSink : IPetOutboundSink
         pkt.HasHint = status.HasHint;
         pkt.HintX = status.HintX;
         pkt.HintY = status.HintY;
-        pkt.Species = species;
-        pkt.Traits = traits;
-        pkt.Levels = levels;
-        pkt.Experience = experience;
-        pkt.ExperienceToNext = toNext;
-        pkt.Fullness = fullness;
-        pkt.Health = health;
-        pkt.KnockedOutMs = knockedOut;
+        pkt.Pets = pets;
     }
 }

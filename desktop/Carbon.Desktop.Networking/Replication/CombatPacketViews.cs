@@ -2,9 +2,10 @@
 
 using System;
 using System.Numerics;
+using Carbon.Contracts.Entities.Vitals;
+using Carbon.Contracts.Entities.Vitals.S2C;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.StatusEffects;
-using Carbon.Contracts.Entities.Vitals.S2C;
 
 namespace Carbon.Desktop.Networking.Replication;
 
@@ -45,30 +46,20 @@ internal static class CombatPacketViews
     /// </summary>
     internal static LocalStatusEffect[] ToLocalStatusEffects(StatusEffectsChangedEvent pkt)
     {
-        ReadOnlySpan<ushort> effectIds = pkt.EffectIds.Span;
-        ReadOnlySpan<byte> stacks = pkt.Stacks.Span;
-        ReadOnlySpan<uint> remainingMs = pkt.RemainingMs.Span;
-        ReadOnlySpan<uint> durationMs = pkt.DurationMs.Span;
-        ReadOnlySpan<float> magnitudes = pkt.Magnitudes.Span;
-        ReadOnlySpan<byte> sourceKinds = pkt.SourceKinds.Span;
-        ReadOnlySpan<ushort> sourceIds = pkt.SourceIds.Span;
-        ReadOnlySpan<byte> levels = pkt.Levels.Span;
-
-        int count = Math.Min(
-            effectIds.Length,
-            Math.Min(Math.Min(stacks.Length, remainingMs.Length), Math.Min(Math.Min(durationMs.Length, magnitudes.Length), Math.Min(sourceKinds.Length, sourceIds.Length))));
-        LocalStatusEffect[] effects = new LocalStatusEffect[count];
-        for (int i = 0; i < count; i++)
+        ReadOnlySpan<StatusEffectWire> rows = pkt.Effects.Span;
+        LocalStatusEffect[] effects = new LocalStatusEffect[rows.Length];
+        for (int i = 0; i < rows.Length; i++)
         {
+            StatusEffectWire row = rows[i];
             effects[i] = new LocalStatusEffect(
-                effectIds[i],
-                stacks[i],
-                remainingMs[i] / 1000f,
-                durationMs[i] / 1000f,
-                magnitudes[i],
-                sourceKinds[i],
-                sourceIds[i],
-                i < levels.Length && levels[i] > 0 ? levels[i] : (byte)1);
+                row.EffectId,
+                row.Stacks,
+                row.RemainingMs / 1000f,
+                row.DurationMs / 1000f,
+                row.Magnitude,
+                row.SourceKind,
+                row.SourceId,
+                row.Level > 0 ? row.Level : (byte)1);
         }
 
         return effects;
