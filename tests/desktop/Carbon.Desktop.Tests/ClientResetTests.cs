@@ -41,9 +41,9 @@ public sealed class ClientResetTests : IAsyncDisposable
     [Fact]
     public void ConnectionLost_DuringDeathAndADuel_ClearsBoth()
     {
-        using PlayerDeath death = new();
-        using DuelStatus duel = new() { Phase = DuelPhase.Fighting, TimeLeftMs = 60_000U };
-        Feed(_client.Parts.Services.Death, "OnPlayerDeath", death);
+        using PlayerDiedEvent death = new();
+        using DuelChangedEvent duel = new() { Phase = DuelPhase.Fighting, TimeLeftMs = 60_000U };
+        Feed(_client.Parts.Services.Death, "OnPlayerDiedEvent", death);
         Feed(_client.Parts.Services.Duels, "OnStatus", duel);
         _client.Death.View.Should().NotBeNull();
         _client.Duels.Current.Should().NotBeNull();
@@ -57,10 +57,10 @@ public sealed class ClientResetTests : IAsyncDisposable
     [Fact]
     public void ZoneTransfer_DuringDeath_EndsTheDeath()
     {
-        using PlayerDeath death = new();
-        Feed(_client.Parts.Services.Death, "OnPlayerDeath", death);
+        using PlayerDiedEvent death = new();
+        Feed(_client.Parts.Services.Death, "OnPlayerDiedEvent", death);
 
-        using WorldZoneTransfer home = new()
+        using WorldZoneTransferredEvent home = new()
         {
             PlayerNetworkId = 10UL,
             WorldId = "skyhaven",
@@ -69,7 +69,7 @@ public sealed class ClientResetTests : IAsyncDisposable
             WorldSeed = 50501UL,
             Frequency = 0.02f,
         };
-        _client.Feature<WorldJourney>().OnWorldZoneTransfer(home);
+        _client.Feature<WorldJourney>().OnWorldZoneTransferredEvent(home);
 
         _client.Death.View.Should().BeNull();
     }
@@ -77,7 +77,7 @@ public sealed class ClientResetTests : IAsyncDisposable
     [Fact]
     public async Task Logout_AfterAWarNotice_TheNextSignInStartsWithout()
     {
-        using GuildWarStatus won = new() { Phase = GuildWarPhase.Ended, Result = GuildWarResult.Victory, OpponentName = "Wolves", Renown = 20 };
+        using GuildWarChangedEvent won = new() { Phase = GuildWarPhase.Ended, Result = GuildWarResult.Victory, OpponentName = "Wolves", Renown = 20 };
         Feed(_client.Parts.Services.GuildWars, "OnStatus", won);
         _client.GuildWars.LastNotice.Result.Should().Be(GuildWarResult.Victory);
 

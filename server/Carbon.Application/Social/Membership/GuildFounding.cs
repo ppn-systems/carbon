@@ -79,7 +79,7 @@ internal sealed class GuildFounding(
         }
 
         state.Notices.Notify(connectionId, SystemNoticeKind.GuildCreated, name, tag);
-        messages.SendGuildInfo(guild);
+        messages.SendGuildChangedEvent(guild);
         messages.SendTag(everyone, me.Name, tag);
         applications.SendUpdates(applicationUpdates);
         await state.DrainSavesAsync().ConfigureAwait(false);

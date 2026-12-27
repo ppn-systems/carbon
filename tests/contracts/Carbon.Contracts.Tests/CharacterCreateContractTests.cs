@@ -17,9 +17,9 @@ namespace Carbon.Contracts.Tests;
 public sealed class CharacterCreateContractTests
 {
     [Fact]
-    public void CharacterCreate_WireLayout_HasNameAndStructuredLookButNoClassOrPackedPreset()
+    public void CreateCharacter_WireLayout_HasNameAndStructuredLookButNoClassOrPackedPreset()
     {
-        (string Name, int Order)[] wireFields = [.. typeof(CharacterCreate)
+        (string Name, int Order)[] wireFields = [.. typeof(CreateCharacter)
             .GetProperties(BindingFlags.Instance | BindingFlags.Public)
             .Where(p => p.GetCustomAttribute<SerializeOrderAttribute>() is not null)
             .Select(p => (p.Name, p.GetCustomAttribute<SerializeOrderAttribute>()!.Order))
@@ -32,12 +32,12 @@ public sealed class CharacterCreateContractTests
     [Fact]
     public void Deserialize_ProtocolSevenPayloadWithPackedPresetByte_IsRejectedNotMisread()
     {
-        using CharacterCreate nameOnly = new() { CharacterName = "Ashborn" };
+        using CreateCharacter nameOnly = new() { CharacterName = "Ashborn" };
         byte[] full = nameOnly.Serialize();
         int nameEnd = IndexOfName(full, "Ashborn") + "Ashborn".Length;
         byte[] protocolSeven = [.. full[..nameEnd], 9];
 
-        CharacterCreate? read = CharacterCreate.Deserialize(protocolSeven);
+        CreateCharacter? read = CreateCharacter.Deserialize(protocolSeven);
 
         Assert.Null(read);
     }
@@ -45,7 +45,7 @@ public sealed class CharacterCreateContractTests
     [Fact]
     public void Deserialize_ProtocolEightPayload_RoundTripsNameAndLook()
     {
-        using CharacterCreate current = new()
+        using CreateCharacter current = new()
         {
             CharacterName = "Ashborn",
             RaceId = 513,
@@ -53,7 +53,7 @@ public sealed class CharacterCreateContractTests
             AppearanceOptions = [3, 0, 2, 1],
         };
 
-        using CharacterCreate read = CharacterCreate.Deserialize(current.Serialize());
+        using CreateCharacter read = CreateCharacter.Deserialize(current.Serialize());
 
         Assert.Equal("Ashborn", read.CharacterName);
         Assert.Equal((ushort)513, read.RaceId);

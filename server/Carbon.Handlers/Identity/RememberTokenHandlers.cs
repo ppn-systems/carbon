@@ -35,12 +35,12 @@ public sealed class RememberTokenHandlers
     }
 
     /// <summary>Opcode <c>0x2020</c>. Issues a remember-me token for the signed-in account.</summary>
-    [PacketOpcode(IdentityOpCode.RememberTokenRequest)]
+    [PacketOpcode(IdentityOpCode.IssueRememberToken)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketEncryption(true)]
     [PacketRateLimit(5, 5)]
     [PacketTimeout(5_000)]
-    public async ValueTask HandleRememberTokenRequestAsync(IPacketContext<RememberTokenRequest> context)
+    public async ValueTask HandleIssueRememberTokenAsync(IPacketContext<IssueRememberToken> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -64,12 +64,12 @@ public sealed class RememberTokenHandlers
     }
 
     /// <summary>Opcode <c>0x2024</c>. Revokes a remember-me token; holding the token is the authority.</summary>
-    [PacketOpcode(IdentityOpCode.RememberTokenRevoke)]
+    [PacketOpcode(IdentityOpCode.RevokeRememberToken)]
     [PacketPermission(PermissionLevel.NONE)]
     [PacketEncryption(true)]
     [PacketRateLimit(5, 5)]
     [PacketTimeout(5_000)]
-    public async ValueTask HandleRememberTokenRevokeAsync(IPacketContext<RememberTokenRevoke> context)
+    public async ValueTask HandleRevokeRememberTokenAsync(IPacketContext<RevokeRememberToken> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -78,7 +78,7 @@ public sealed class RememberTokenHandlers
         CancellationToken ct = context.CancellationToken;
         await _tokens.RevokeAsync(token, ct).ConfigureAwait(false);
         Bytes32.Wipe(ref token);
-        await PacketReplies.SendMutationAsync(sender, OpStatus.Ok, IdentityOpCode.RememberTokenRevoke, ct).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, OpStatus.Ok, IdentityOpCode.RevokeRememberToken, ct).ConfigureAwait(false);
     }
 
     private static ValueTask SendRememberTokenAsync(
@@ -88,10 +88,10 @@ public sealed class RememberTokenHandlers
         long expiresAtUnixSeconds,
         CancellationToken ct)
     {
-        PacketScope<RememberTokenResult> lease = PacketFactory<RememberTokenResult>.Acquire();
+        PacketScope<IssueRememberTokenReply> lease = PacketFactory<IssueRememberTokenReply>.Acquire();
         try
         {
-            RememberTokenResult reply = lease.Value;
+            IssueRememberTokenReply reply = lease.Value;
             reply.Status = status;
             reply.Token = token;
             reply.ExpiresAtUnixSeconds = expiresAtUnixSeconds;

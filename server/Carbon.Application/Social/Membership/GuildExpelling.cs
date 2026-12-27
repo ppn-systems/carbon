@@ -53,7 +53,7 @@ internal sealed class GuildExpelling(
         }
 
         state.NotifyAll(members, SystemNoticeKind.GuildKicked, memberName);
-        messages.SendGuildInfo(guild);
+        messages.SendGuildChangedEvent(guild);
         if (kickedConnection != 0UL)
         {
             messages.SendEmptyInfo(kickedConnection);

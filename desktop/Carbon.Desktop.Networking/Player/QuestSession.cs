@@ -116,7 +116,7 @@ internal sealed class QuestSession(
     }
 
     /// <summary>Follows the server's status.</summary>
-    public void OnStatus(QuestStatus pkt) =>
+    public void OnStatus(QuestChangedEvent pkt) =>
         Volatile.Write(ref _quest, new Snapshot(new QuestView(true, pkt.Completed, pkt.Accepted, pkt.Progress, pkt.Tracked)));
 
     /// <summary>Forgets the status: the character is gone.</summary>
@@ -168,5 +168,5 @@ internal sealed class QuestSession(
     private sealed record Snapshot(QuestView View);
 
     /// <inheritdoc/>
-    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<QuestStatus>(this.OnStatus));
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<QuestChangedEvent>(this.OnStatus));
 }

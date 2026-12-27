@@ -56,7 +56,7 @@ public sealed class FurnaceLiveTests
             bob.Client.Smelting.TryTake(FurnaceSlot.Output, (ushort)ingot).Should().BeTrue();
             await live.UntilAsync(() => bob.Count(ingot) == 1 && alice.Client.Smelting.Active?.OutputCount == 0, "bob has it and alice sees it gone").ConfigureAwait(true);
 
-            live.ShouldHaveSent(typeof(FurnaceOpenRequest), typeof(FurnaceTransferRequest));
+            live.ShouldHaveSent(typeof(OpenFurnace), typeof(TransferFurnaceItem));
         }
     }
 }

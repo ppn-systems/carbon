@@ -7,7 +7,7 @@ using Xunit;
 namespace Carbon.Contracts.Tests;
 
 /// <summary>
-/// ADR-038 batch 3: <c>EntityDeltaBatch</c>, the hottest S2C packet, carries per entity exactly an id, a position, a
+/// ADR-038 batch 3: <c>EntityDeltaBatchEvent</c>, the hottest S2C packet, carries per entity exactly an id, a position, a
 /// velocity and the health, with no dirty-mask byte.
 /// </summary>
 public sealed class EntityDeltaBatchLayoutTests
@@ -15,10 +15,10 @@ public sealed class EntityDeltaBatchLayoutTests
     private const int BytesPerEntity = sizeof(ulong) + (5 * sizeof(float));
 
     [Fact]
-    public void EntityDeltaBatch_RoundTrip_KeepsEveryColumn()
+    public void EntityDeltaBatchEvent_RoundTrip_KeepsEveryColumn()
     {
-        using EntityDeltaBatch packet = Batch(2);
-        using EntityDeltaBatch copy = EntityDeltaBatch.Deserialize(packet.Serialize());
+        using EntityDeltaBatchEvent packet = Batch(2);
+        using EntityDeltaBatchEvent copy = EntityDeltaBatchEvent.Deserialize(packet.Serialize());
 
         Assert.Equal(900UL, copy.ServerTick);
         Assert.Equal(42U, copy.LastProcessedClientTick);
@@ -33,19 +33,19 @@ public sealed class EntityDeltaBatchLayoutTests
     }
 
     [Fact]
-    public void EntityDeltaBatch_EachEntity_CostsOnlyItsIdPositionVelocityAndHealth()
+    public void EntityDeltaBatchEvent_EachEntity_CostsOnlyItsIdPositionVelocityAndHealth()
     {
-        using EntityDeltaBatch none = Batch(0);
-        using EntityDeltaBatch three = Batch(3);
+        using EntityDeltaBatchEvent none = Batch(0);
+        using EntityDeltaBatchEvent three = Batch(3);
 
         Assert.Equal(3 * BytesPerEntity, three.Serialize().Length - none.Serialize().Length);
     }
 
     [Fact]
     public void Version_IsAtLeastOneSinceTheDirtyMasksLeftTheLayout() =>
-        Assert.True(WireProtocol.Version >= 1, $"protocol {WireProtocol.Version} still expects EntityDeltaBatch.DirtyMasks");
+        Assert.True(WireProtocol.Version >= 1, $"protocol {WireProtocol.Version} still expects EntityDeltaBatchEvent.DirtyMasks");
 
-    private static EntityDeltaBatch Batch(int count)
+    private static EntityDeltaBatchEvent Batch(int count)
     {
         ulong[] networkIds = new ulong[count];
         float[] positionsX = new float[count];
@@ -63,7 +63,7 @@ public sealed class EntityDeltaBatchLayoutTests
             currentHealths[i] = 100f - i;
         }
 
-        return new EntityDeltaBatch
+        return new EntityDeltaBatchEvent
         {
             ServerTick = 900UL,
             LastProcessedClientTick = 42U,

@@ -3,6 +3,6 @@
 namespace Carbon.Configuration.Modding.Assets;
 
 /// <summary>
-/// One validated entry inside a server <c>ModAssetManifest</c> (ADR-071).
+/// One validated entry inside a server <c>ModAssetManifestChangedEvent</c> (ADR-071).
 /// </summary>
 public readonly record struct ModAssetManifestEntry(string Path, ulong ContentHash, int ByteLength);

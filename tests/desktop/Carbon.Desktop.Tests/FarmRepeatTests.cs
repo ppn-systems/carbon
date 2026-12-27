@@ -101,7 +101,7 @@ public sealed class FarmRepeatTests
         session[0] = Held("wheat_seed", session);
 
         s_structures.TryGet(StructureKind.FarmPlot, out StructureDefinition definition).Should().BeTrue();
-        using FarmPlotSync packet = new();
+        using FarmPlotsChangedEvent packet = new();
         packet.TileXs = new int[crops.Length];
         packet.TileYs = new int[crops.Length];
         packet.Crops = new byte[crops.Length];

@@ -7,17 +7,17 @@ namespace Carbon.Contracts.Entities.Attacks;
 /// <summary>
 /// Shared wire encoding helper separating hotbar slot actions (<c>0..8</c>),
 /// active skill activations (<c>100 + skillId</c>), and observer VFX cast codes
-/// (<c>SkillCastBroadcast.AbilitySlot</c>).
+/// (<c>SkillCastEvent.AbilitySlot</c>).
 /// </summary>
 public static class AbilityInputEncoding
 {
-    /// <summary>Offset added to active skill IDs (<c>1..109</c>) on <c>EntityAttackInput.AbilitySlot</c>.</summary>
+    /// <summary>Offset added to active skill IDs (<c>1..109</c>) on <c>PerformAttack.AbilitySlot</c>.</summary>
     public const byte SkillCodeOffset = 100;
 
-    /// <summary>Reserved cooldown ID on <c>PlayerStatsSync.CooldownSkillIds</c> representing active-skill cast lock.</summary>
+    /// <summary>Reserved cooldown ID on <c>PlayerStatsChangedEvent.CooldownSkillIds</c> representing active-skill cast lock.</summary>
     public const ushort ActionLockCooldownId = 0;
 
-    /// <summary>Reserved cooldown ID on <c>PlayerStatsSync.CooldownSkillIds</c> representing the potion wait; no skill has it.</summary>
+    /// <summary>Reserved cooldown ID on <c>PlayerStatsChangedEvent.CooldownSkillIds</c> representing the potion wait; no skill has it.</summary>
     public const ushort PotionCooldownId = ushort.MaxValue;
 
     /// <summary>Base VFX code reserved for player projectile casts (<c>210..219</c>).</summary>
@@ -31,7 +31,7 @@ public static class AbilityInputEncoding
     /// </summary>
     public const byte FireworkCastOffset = 250;
 
-    /// <summary>Encodes an active skill ID into an <c>EntityAttackInput.AbilitySlot</c> byte.</summary>
+    /// <summary>Encodes an active skill ID into an <c>PerformAttack.AbilitySlot</c> byte.</summary>
     public static byte EncodeSkill(ushort skillId) =>
         skillId is >= 1 and <= 109
             ? (byte)(SkillCodeOffset + skillId)
@@ -54,7 +54,7 @@ public static class AbilityInputEncoding
     public static byte EncodePlayerProjectileCast(byte projectileArchetype) =>
         (byte)(PlayerProjectileCastOffset + (projectileArchetype % PlayerProjectileCastCount));
 
-    /// <summary>Attempts to decode a player projectile archetype from <see cref="SkillCastBroadcast.AbilitySlot"/>.</summary>
+    /// <summary>Attempts to decode a player projectile archetype from <see cref="SkillCastEvent.AbilitySlot"/>.</summary>
     public static bool TryDecodePlayerProjectileCast(byte castCode, out byte projectileArchetype)
     {
         if (castCode >= PlayerProjectileCastOffset && castCode < PlayerProjectileCastOffset + PlayerProjectileCastCount)
@@ -70,7 +70,7 @@ public static class AbilityInputEncoding
     /// <summary>Encodes the firework of the season with value <paramref name="season"/> (<c>1..5</c>).</summary>
     public static byte EncodeFireworkCast(byte season) => (byte)(FireworkCastOffset + season - 1);
 
-    /// <summary>Attempts to decode the season of a firework from <see cref="SkillCastBroadcast.AbilitySlot"/>.</summary>
+    /// <summary>Attempts to decode the season of a firework from <see cref="SkillCastEvent.AbilitySlot"/>.</summary>
     public static bool TryDecodeFireworkCast(byte castCode, out byte season)
     {
         if (castCode >= FireworkCastOffset && castCode < FireworkCastOffset + 5)

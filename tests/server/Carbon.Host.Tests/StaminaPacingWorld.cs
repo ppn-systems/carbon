@@ -73,7 +73,7 @@ internal sealed class StaminaPacingWorld
     /// <summary>Gets a value indicating whether the server last reported the hero exhausted.</summary>
     public bool IsExhausted => this.Sink.StaminaStatuses.LastOrDefault(s => s.ConnectionId == HeroConnection).Exhausted;
 
-    /// <summary>Gets the server's running count of refused stamina actions (<c>StaminaStatusSync</c>).</summary>
+    /// <summary>Gets the server's running count of refused stamina actions (<c>StaminaChangedEvent</c>).</summary>
     public uint Refusals => this.Sink.StaminaStatuses.LastOrDefault(s => s.ConnectionId == HeroConnection).RefusalCount;
 
     /// <summary>

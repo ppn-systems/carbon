@@ -216,7 +216,7 @@ public sealed class CodexBestiaryRecordTests : IDisposable
         CodexSession codex = _world.Parts.Services.Codex;
         ushort[] species = [.. _world.Monsters.Current.Definitions.ToArray().Select(m => m.ArchetypeId)];
         ushort drop = (ushort)_world.Items.Rules.Recipes.All[0].Output.ItemId;
-        using CodexStatusSync status = new()
+        using CodexChangedEvent status = new()
         {
             DiscoveredBiomeMask = ushort.MaxValue,
             MonsterArchetypeIds = species,

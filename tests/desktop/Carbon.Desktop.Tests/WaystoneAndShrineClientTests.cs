@@ -76,7 +76,7 @@ public sealed class WaystoneAndShrineClientTests
     [InlineData(OpStatus.Conflict, "refusal.shrine.used")]
     [InlineData(OpStatus.RateLimited, "refusal.shrine.limit")]
     public void RefusedPrayer_SaysWhy(OpStatus status, string key) =>
-        RefusalNotices.KeyFor(MapOpCode.ShrinePray, status).Should().Be(key);
+        RefusalNotices.KeyFor(MapOpCode.PrayAtShrine, status).Should().Be(key);
 
     private static WaystoneDestinationView Entry(ulong id, string world, int tileX, int tileY) =>
         new(id, string.Empty, WaystoneDestinationKind.Waystone, world, tileX, tileY, BiomeKind.LushPlains);

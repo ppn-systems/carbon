@@ -19,26 +19,26 @@ internal sealed class MailOutboundSink : IMailOutboundSink
     public MailOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
 
     /// <inheritdoc/>
-    public void SendMailPage(ulong connectionId, int page, MailInbox inbox, MailPostageTerms terms, long nowUnixMs)
+    public void SendListMailReply(ulong connectionId, int page, MailInbox inbox, MailPostageTerms terms, long nowUnixMs)
     {
         ArgumentNullException.ThrowIfNull(inbox);
         ArgumentNullException.ThrowIfNull(terms);
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchMailPageAsync(conn, page, inbox, terms, nowUnixMs, _sender);
+            _ = DispatchListMailReplyAsync(conn, page, inbox, terms, nowUnixMs, _sender);
         }
     }
 
     /// <inheritdoc/>
-    public void SendMailNotice(ulong connectionId, MailRequestKind request, MailResultCode result, long mailId, int unread)
+    public void SendMailNoticeEvent(ulong connectionId, MailRequestKind request, MailResultCode result, long mailId, int unread)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchMailNoticeAsync(conn, request, result, mailId, unread, _sender);
+            _ = DispatchMailNoticeEventAsync(conn, request, result, mailId, unread, _sender);
         }
     }
 
-    internal static void PopulateMailPage(MailPage pkt, int page, MailInbox inbox, MailPostageTerms terms, long nowUnixMs)
+    internal static void PopulateListMailReply(ListMailReply pkt, int page, MailInbox inbox, MailPostageTerms terms, long nowUnixMs)
     {
         int count = inbox.Mails.Count;
         ulong[] ids = new ulong[count];
@@ -91,28 +91,28 @@ internal sealed class MailOutboundSink : IMailOutboundSink
         pkt.Sockets = columns.Sockets;
     }
 
-    private static async System.Threading.Tasks.Task DispatchMailPageAsync(
+    private static async System.Threading.Tasks.Task DispatchListMailReplyAsync(
         IConnection connection, int page, MailInbox inbox, MailPostageTerms terms, long nowUnixMs, StreamSender sender)
     {
         try
         {
-            using PacketScope<MailPage> lease = PacketFactory<MailPage>.Acquire();
-            PopulateMailPage(lease.Value, page, inbox, terms, nowUnixMs);
+            using PacketScope<ListMailReply> lease = PacketFactory<ListMailReply>.Acquire();
+            PopulateListMailReply(lease.Value, page, inbox, terms, nowUnixMs);
             await StreamSender.WriteAsync(connection, lease.Value).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(MailPage), ex);
+            sender.Report(nameof(ListMailReply), ex);
         }
     }
 
-    private static async System.Threading.Tasks.Task DispatchMailNoticeAsync(
+    private static async System.Threading.Tasks.Task DispatchMailNoticeEventAsync(
         IConnection connection, MailRequestKind request, MailResultCode result, long mailId, int unread, StreamSender sender)
     {
         try
         {
-            using PacketScope<MailNotice> lease = PacketFactory<MailNotice>.Acquire();
-            MailNotice pkt = lease.Value;
+            using PacketScope<MailNoticeEvent> lease = PacketFactory<MailNoticeEvent>.Acquire();
+            MailNoticeEvent pkt = lease.Value;
             pkt.Request = request;
             pkt.Result = result;
             pkt.Id = unchecked((ulong)mailId);
@@ -121,7 +121,7 @@ internal sealed class MailOutboundSink : IMailOutboundSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(MailNotice), ex);
+            sender.Report(nameof(MailNoticeEvent), ex);
         }
     }
 }

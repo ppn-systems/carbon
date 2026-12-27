@@ -131,13 +131,13 @@ public sealed class OlderRowTests
 
         public void Spawn(ulong id)
         {
-            using EntitySpawn spawn = new() { NetworkId = id, Kind = EntityKind.Player, Name = "other", Radius = 8f, CurrentHealth = 30f, MaxHealth = 30f };
-            _remotes.OnEntitySpawn(spawn);
+            using EntityEnteredViewEvent spawn = new() { NetworkId = id, Kind = EntityKind.Player, Name = "other", Radius = 8f, CurrentHealth = 30f, MaxHealth = 30f };
+            _remotes.OnEntityEnteredViewEvent(spawn);
         }
 
         public void Hear(ulong tick, params Row[] rows)
         {
-            using EntityDeltaBatch batch = new()
+            using EntityDeltaBatchEvent batch = new()
             {
                 ServerTick = tick,
                 SelfPositionX = tick,
@@ -149,7 +149,7 @@ public sealed class OlderRowTests
                 CurrentHealths = rows.Select(r => r.Health).ToArray(),
                 VisualEffects = rows.Select(r => (ushort)r.Effects).ToArray(),
             };
-            _remotes.OnEntityDeltaBatch(batch);
+            _remotes.OnEntityDeltaBatchEvent(batch);
         }
 
         public RemoteEntityView Of(ulong id) => this.Session.RemoteEntities.Single(v => v.NetworkId == id);
@@ -158,7 +158,7 @@ public sealed class OlderRowTests
         {
             // A zone is built from the synced structures.
             this.Session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(2, SyncedStructureCatalogTests.ShippedJson()));
-            using WorldZoneTransfer transfer = new()
+            using WorldZoneTransferredEvent transfer = new()
             {
                 PlayerNetworkId = Travelled,
                 WorldId = "cave_1",
@@ -167,7 +167,7 @@ public sealed class OlderRowTests
                 WorldSeed = 1337UL,
                 Frequency = 0.02f,
             };
-            this.Session.Feature<WorldJourney>().OnWorldZoneTransfer(transfer);
+            this.Session.Feature<WorldJourney>().OnWorldZoneTransferredEvent(transfer);
             this.Session.ReplicatedWorld.Drain(this.Session.Parts.Scene.Inbox);
         }
 

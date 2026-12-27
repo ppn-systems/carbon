@@ -5,7 +5,7 @@ using Carbon.Contracts.Adventures.LuckyWheel.S2C;
 namespace Carbon.Contracts.Adventures.LuckyWheel;
 
 /// <summary>
-/// Specific refusal reason returned by <see cref="LuckyWheelSpinResult"/> when a Lucky Wheel spin does not run (ADR-082).
+/// Specific refusal reason returned by <see cref="SpinLuckyWheelReply"/> when a Lucky Wheel spin does not run (ADR-082).
 /// </summary>
 public enum LuckyWheelError : byte
 {

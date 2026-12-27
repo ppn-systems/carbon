@@ -35,7 +35,7 @@ public sealed class ChunkRequestReachTests
         AuthoritativeWorld world = harness.World;
         (int cx, int cy) = FarVillageChunk(world, minChunks: 12);
 
-        ChunkAsk.Try(world, harness.Connections[0], cx, cy, out MapChunkDelta? packet).Should().BeFalse();
+        ChunkAsk.Try(world, harness.Connections[0], cx, cy, out FetchMapChunkReply? packet).Should().BeFalse();
         using (packet)
         {
             packet.Should().BeNull();
@@ -52,7 +52,7 @@ public sealed class ChunkRequestReachTests
         (int cx, int cy) = FarVillageChunk(world, minChunks: 12);
         EnterAtChunk(world, Visitor, cx, cy);
 
-        ChunkAsk.Try(world, Visitor, cx, cy, out MapChunkDelta? packet).Should().BeTrue();
+        ChunkAsk.Try(world, Visitor, cx, cy, out FetchMapChunkReply? packet).Should().BeTrue();
         using (packet)
         {
             packet!.StructureIndices.IsEmpty.Should().BeFalse("the village was built before its chunk was served");
@@ -75,7 +75,7 @@ public sealed class ChunkRequestReachTests
         EnterAtChunk(world, Visitor, cx - chunksWest, cy - chunksNorth);
 
         // Entering near the village streams chunks of its site, which builds it either way; only the reply differs.
-        ChunkAsk.Try(world, Visitor, cx, cy, out MapChunkDelta? packet).Should().Be(served);
+        ChunkAsk.Try(world, Visitor, cx, cy, out FetchMapChunkReply? packet).Should().Be(served);
         packet?.Dispose();
     }
 
@@ -87,7 +87,7 @@ public sealed class ChunkRequestReachTests
         AuthoritativeWorld world = harness.World;
         (int cx, int cy) = FarVillageChunk(world, minChunks: 12);
 
-        ChunkAsk.Try(world, 9_999UL, cx, cy, out MapChunkDelta? packet).Should().BeFalse();
+        ChunkAsk.Try(world, 9_999UL, cx, cy, out FetchMapChunkReply? packet).Should().BeFalse();
         using (packet)
         {
             packet.Should().BeNull();
@@ -156,7 +156,7 @@ public sealed class ChunkRequestReachTests
             {
                 for (int dx = -2; dx <= 2; dx++)
                 {
-                    _ = ChunkAsk.Try(world, connection, cx + dx, cy + dy, out MapChunkDelta? packet);
+                    _ = ChunkAsk.Try(world, connection, cx + dx, cy + dy, out FetchMapChunkReply? packet);
                     packet?.Dispose();
                 }
             }

@@ -137,7 +137,7 @@ public sealed class QuestGuideTests
             reach++;
         }
 
-        using QuestStatus status = new() { Completed = checked((ushort)reach), Accepted = true, Progress = 0 };
+        using QuestChangedEvent status = new() { Completed = checked((ushort)reach), Accepted = true, Progress = 0 };
         session.OnStatus(status);
         session.TryGetMarker(new SkyhavenGenerator(), Vector2.Zero, out _).Should().BeTrue();
 

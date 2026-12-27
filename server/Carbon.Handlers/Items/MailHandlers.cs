@@ -27,31 +27,31 @@ public sealed class MailHandlers
     }
 
     /// <summary>Opcode <c>0x5120</c>. The unread count, or a page of the inbox.</summary>
-    [PacketOpcode(ItemOpCode.MailQuery)]
+    [PacketOpcode(ItemOpCode.ListMail)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
     [PacketTimeout(5_000)]
-    public async ValueTask HandleMailQueryAsync(IPacketContext<MailQuery> context)
+    public async ValueTask HandleListMailAsync(IPacketContext<ListMail> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         // Copied before the first await: the pooled context may be recycled while suspended (audit TS-4).
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        MailQuery p = context.Packet;
+        ListMail p = context.Packet;
         (bool open, ushort page) = (p.Open, p.Page);
         await _mail.QueryAsync(connectionId, open, page).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x5122</c>. Sends a letter; the reply follows once it is saved.</summary>
-    [PacketOpcode(ItemOpCode.MailSend)]
+    [PacketOpcode(ItemOpCode.SendMail)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
-    public async ValueTask HandleMailSendAsync(IPacketContext<MailSend> context)
+    public async ValueTask HandleSendMailAsync(IPacketContext<SendMail> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        MailSend p = context.Packet;
+        SendMail p = context.Packet;
         ushort[] slots = p.BagSlots ?? [];
         ushort[] ids = p.ItemIds ?? [];
         int[] quantities = p.Quantities ?? [];

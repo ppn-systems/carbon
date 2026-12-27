@@ -14,7 +14,7 @@ using Carbon.Abstractions.Session;
 namespace Carbon.Handlers.Commands;
 
 /// <summary>
-/// Authoritative slash command packet handler (<see cref="SocialOpCode.CommandExecute"/>, ADR-065).
+/// Authoritative slash command packet handler (<see cref="SocialOpCode.RunCommandLine"/>, ADR-065).
 /// </summary>
 [PacketHandler("Carbon.Commands")]
 public sealed class CommandHandlers
@@ -47,11 +47,11 @@ public sealed class CommandHandlers
     /// Opcode <c>0x7020</c>. Begins the order and returns: the answer follows when the order has run, and the time limit of
     /// this request does not cut it off (ADR-137).
     /// </summary>
-    [PacketOpcode(SocialOpCode.CommandExecute)]
+    [PacketOpcode(SocialOpCode.RunCommandLine)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(12, 4)]
     [PacketTimeout(5_000)]
-    public ValueTask HandleCommandExecuteAsync(IPacketContext<CommandExecute> context)
+    public ValueTask HandleRunCommandLineAsync(IPacketContext<RunCommandLine> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 

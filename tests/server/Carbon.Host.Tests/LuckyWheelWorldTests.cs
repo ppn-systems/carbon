@@ -55,13 +55,13 @@ public sealed class LuckyWheelWorldTests
         string configDir = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
         GameConfigStore store = GameConfigStore.Load(configDir, ContentStep.ServerOnlyDocuments);
 
-        using ConfigManifest manifest = store.CreateManifest();
+        using ConfigManifestChangedEvent manifest = store.CreateManifest();
         manifest.Names.Should().Contain("lucky_wheel");
         manifest.Names.Should().NotContain("lucky_wheel_odds", "server drop-rate weights must never be advertised to clients");
 
         List<string> leakedChunks = [];
-        using ConfigRequest forbiddenReq = new() { ManifestVersion = manifest.ManifestVersion, Names = ["lucky_wheel_odds"] };
-        ConfigRequestStatus forbiddenStatus = await store.HandleRequestAsync(
+        using FetchConfigDocuments forbiddenReq = new() { ManifestVersion = manifest.ManifestVersion, Names = ["lucky_wheel_odds"] };
+        ConfigRequestStatus forbiddenStatus = await store.HandleFetchConfigDocumentsAsync(
             forbiddenReq,
             (chunk, ct) =>
             {
@@ -75,8 +75,8 @@ public sealed class LuckyWheelWorldTests
         leakedChunks.Should().BeEmpty();
 
         StringBuilder wheelPayload = new();
-        using ConfigRequest publicReq = new() { ManifestVersion = manifest.ManifestVersion, Names = ["lucky_wheel"] };
-        ConfigRequestStatus publicStatus = await store.HandleRequestAsync(
+        using FetchConfigDocuments publicReq = new() { ManifestVersion = manifest.ManifestVersion, Names = ["lucky_wheel"] };
+        ConfigRequestStatus publicStatus = await store.HandleFetchConfigDocumentsAsync(
             publicReq,
             (chunk, ct) =>
             {

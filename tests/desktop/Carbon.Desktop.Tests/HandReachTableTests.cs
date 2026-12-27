@@ -137,7 +137,7 @@ public sealed class HandReachTableTests
     {
         public ulong LootId { get; private set; }
 
-        public override void SendEntitySpawn(ulong connectionId, in EntitySpawnSnapshot spawn)
+        public override void SendEntityEnteredViewEvent(ulong connectionId, in EntitySpawnSnapshot spawn)
         {
             if (spawn.Kind == EntityKind.LootDrop)
             {
@@ -339,7 +339,7 @@ public sealed class HandReachTableTests
         private void ShowPlot()
         {
             FarmPlotStore store = new() { Rules = _rules };
-            using FarmPlotSync packet = new();
+            using FarmPlotsChangedEvent packet = new();
             packet.TileXs = [this.Thing];
             packet.TileYs = [_y];
             packet.Crops = new byte[1];

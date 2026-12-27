@@ -19,7 +19,7 @@ public sealed class LocalPlayerStateTests
     public void Reset_ClearsVitalsNeedsCooldownsAndWallet()
     {
         LocalPlayerState local = new(new Lock());
-        using PlayerStatsSync sync = new()
+        using PlayerStatsChangedEvent sync = new()
         {
             Power = 7_500UL,
             Potential = 420UL,
@@ -41,7 +41,7 @@ public sealed class LocalPlayerStateTests
         };
         _ = local.ApplyStatsSync(sync);
 
-        using WalletSync wallet = new() { Sequence = 2, Gold = 500, Diamonds = 12 };
+        using WalletChangedEvent wallet = new() { Sequence = 2, Gold = 500, Diamonds = 12 };
         local.Purse.Take(wallet).Should().BeTrue();
 
         local.Reset();
@@ -73,7 +73,7 @@ public sealed class LocalPlayerStateTests
             local.Waits.Cooldowns[ItemUseRules.PotionWaitId] = own;
         }
 
-        using PlayerStatsSync sync = new()
+        using PlayerStatsChangedEvent sync = new()
         {
             CooldownSkillIds = new[] { AbilityInputEncoding.PotionCooldownId },
             CooldownRemainingSeconds = new[] { pushed },
@@ -88,8 +88,8 @@ public sealed class LocalPlayerStateTests
     public void ApplyWalletSync_IgnoresOutOfOrderPackets()
     {
         LocalPlayerState local = new(new Lock());
-        using WalletSync newer = new() { Sequence = 5, Gold = 300, Diamonds = 8 };
-        using WalletSync stale = new() { Sequence = 4, Gold = 100, Diamonds = 1 };
+        using WalletChangedEvent newer = new() { Sequence = 5, Gold = 300, Diamonds = 8 };
+        using WalletChangedEvent stale = new() { Sequence = 4, Gold = 100, Diamonds = 1 };
 
         local.Purse.Take(newer).Should().BeTrue();
         local.Purse.Take(stale).Should().BeFalse();
@@ -101,8 +101,8 @@ public sealed class LocalPlayerStateTests
     public void ForgetWalletNumberAndNeeds_KeepsThePurseAndTakesTheNextMessage()
     {
         LocalPlayerState local = new(new Lock());
-        using WalletSync before = new() { Sequence = 9, Gold = 999, Diamonds = 3 };
-        using WalletSync afresh = new() { Sequence = 1, Gold = 1_000, Diamonds = 3 };
+        using WalletChangedEvent before = new() { Sequence = 9, Gold = 999, Diamonds = 3 };
+        using WalletChangedEvent afresh = new() { Sequence = 1, Gold = 1_000, Diamonds = 3 };
         _ = local.Purse.Take(before);
 
         local.Purse.ForgetNumber();
@@ -119,10 +119,10 @@ public sealed class LocalPlayerStateTests
     public void ApplyEnterWorld_EntryPushesInEitherOrder_KeepsWalletAndNeeds(bool pushesArriveFirst)
     {
         LocalPlayerState local = new(new Lock());
-        using WalletSync before = new() { Sequence = 9, Gold = 999 };
-        using WalletSync wallet = new() { Sequence = 3, Gold = 321, Diamonds = 4 };
-        using PlayerStatsSync needs = new() { Food = 25f, MaxFood = 100f, HungerState = 2 };
-        using CharacterEnterWorld enter = new();
+        using WalletChangedEvent before = new() { Sequence = 9, Gold = 999 };
+        using WalletChangedEvent wallet = new() { Sequence = 3, Gold = 321, Diamonds = 4 };
+        using PlayerStatsChangedEvent needs = new() { Food = 25f, MaxFood = 100f, HungerState = 2 };
+        using SelectCharacterReply enter = new();
         _ = local.Purse.Take(before);
 
         local.Purse.Empty();
@@ -162,7 +162,7 @@ public sealed class LocalPlayerStateTests
     public void ApplyStatsSync_ExtractsSharedActionLockSeparateFromSkillCooldownsAndDecaysIt()
     {
         LocalPlayerState local = new(new Lock());
-        using PlayerStatsSync sync = new()
+        using PlayerStatsChangedEvent sync = new()
         {
             Power = 5_000UL,
             Potential = 500UL,

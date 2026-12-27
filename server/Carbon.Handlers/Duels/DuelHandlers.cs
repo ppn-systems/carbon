@@ -51,7 +51,7 @@ public sealed class DuelHandlers
 
         WorldMutationOutcome outcome = await _duels.Resolve(connectionId).SubmitDuelCommandAsync(connectionId, action, target).ConfigureAwait(false);
 
-        // A refusal of the duel rules already went out as a DuelStatus; only a queue failure would go unanswered.
+        // A refusal of the duel rules already went out as a DuelChangedEvent; only a queue failure would go unanswered.
         if (outcome.Status != OpStatus.Ok)
         {
             await PacketReplies.SendMutationAsync(sender, outcome.Status, EntityOpCode.DuelCommand, ct).ConfigureAwait(false);

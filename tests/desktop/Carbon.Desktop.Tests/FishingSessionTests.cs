@@ -128,7 +128,7 @@ public sealed class FishingSessionTests
         FishingSession fishing = this.Session();
         Push(fishing, FishingPhase.Waiting);
 
-        using FishingStatus status = new() { Phase = FishingPhase.Caught, TileX = 1, TileY = 0, ItemId = 374 };
+        using FishingChangedEvent status = new() { Phase = FishingPhase.Caught, TileX = 1, TileY = 0, ItemId = 374 };
         fishing.OnStatus(status);
 
         fishing.View.ItemId.Should().Be(374U);
@@ -163,7 +163,7 @@ public sealed class FishingSessionTests
 
     private static void Push(FishingSession fishing, FishingPhase phase)
     {
-        using FishingStatus status = new() { Phase = phase, TileX = 1, TileY = 0 };
+        using FishingChangedEvent status = new() { Phase = phase, TileX = 1, TileY = 0 };
         fishing.OnStatus(status);
     }
 

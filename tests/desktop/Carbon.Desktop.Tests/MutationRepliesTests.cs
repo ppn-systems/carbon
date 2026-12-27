@@ -16,10 +16,10 @@ public sealed class MutationRepliesTests
 {
     public static TheoryData<string, ushort> Filters => new()
     {
-        { nameof(MutationReplies.CharacterCreate), IdentityOpCode.CharacterCreate },
-        { nameof(MutationReplies.Logout), IdentityOpCode.Logout },
-        { nameof(MutationReplies.Respawn), EntityOpCode.RespawnRequest },
-        { nameof(MutationReplies.RememberTokenRevoke), IdentityOpCode.RememberTokenRevoke },
+        { nameof(MutationReplies.CreateCharacter), IdentityOpCode.CreateCharacter },
+        { nameof(MutationReplies.SignOut), IdentityOpCode.SignOut },
+        { nameof(MutationReplies.RespawnCharacter), EntityOpCode.RespawnCharacter },
+        { nameof(MutationReplies.RevokeRememberToken), IdentityOpCode.RevokeRememberToken },
     };
 
     [Theory]
@@ -28,13 +28,13 @@ public sealed class MutationRepliesTests
     {
         Func<MutationResult, bool> filter = name switch
         {
-            nameof(MutationReplies.CharacterCreate) => MutationReplies.CharacterCreate,
-            nameof(MutationReplies.Logout) => MutationReplies.Logout,
-            nameof(MutationReplies.Respawn) => MutationReplies.Respawn,
-            _ => MutationReplies.RememberTokenRevoke,
+            nameof(MutationReplies.CreateCharacter) => MutationReplies.CreateCharacter,
+            nameof(MutationReplies.SignOut) => MutationReplies.SignOut,
+            nameof(MutationReplies.RespawnCharacter) => MutationReplies.RespawnCharacter,
+            _ => MutationReplies.RevokeRememberToken,
         };
         using MutationResult own = new() { Status = OpStatus.Ok, RequestOpCode = requestOpCode };
-        using MutationResult mapEdit = new() { Status = OpStatus.Ok, RequestOpCode = MapOpCode.PropHarvest };
+        using MutationResult mapEdit = new() { Status = OpStatus.Ok, RequestOpCode = MapOpCode.HarvestProp };
 
         filter(own).Should().BeTrue();
         filter(mapEdit).Should().BeFalse("a harvest sent without waiting answers with a MutationResult too");

@@ -19,7 +19,7 @@ internal sealed class PartyPreview(PreviewSeed seed, bool away) : OncePreview
             return false;
         }
 
-        using PartyStatus status = new()
+        using PartyChangedEvent status = new()
         {
             Names = [seed.Session.ActiveCharacterName, "Bao", "Cid"],
             Online = [true, !away, true],

@@ -46,7 +46,7 @@ public sealed class PartyLiveTests
             ChatLineFormatter.FormatNotice(bob.Lines.Last(IsPartyRefusal)).Should().Be(GameText.Get("chat.notice.party_refused.not_leader"));
             bob.Client.Parties.Current!.Members.Count.Should().Be(2);
 
-            live.ShouldHaveSent(typeof(PartyCommand), typeof(PartyPing), typeof(SystemNoticeAnswer));
+            live.ShouldHaveSent(typeof(PartyCommand), typeof(PingParty), typeof(AnswerSystemNotice));
         }
     }
 

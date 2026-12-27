@@ -18,30 +18,30 @@ internal sealed class PetOutboundSink : IPetOutboundSink
     public PetOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
 
     /// <inheritdoc/>
-    public void SendPetStatus(ulong connectionId, in PetStatusSnapshot status)
+    public void SendPetsChangedEvent(ulong connectionId, in PetStatusSnapshot status)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchPetStatusAsync(conn, status, _sender);
+            _ = DispatchPetsChangedEventAsync(conn, status, _sender);
         }
     }
 
-    private static async Task DispatchPetStatusAsync(IConnection connection, PetStatusSnapshot status, StreamSender sender)
+    private static async Task DispatchPetsChangedEventAsync(IConnection connection, PetStatusSnapshot status, StreamSender sender)
     {
         try
         {
-            using PacketScope<PetStatus> lease = PacketFactory<PetStatus>.Acquire();
-            PetStatus pkt = lease.Value;
-            PopulatePetStatus(pkt, in status);
+            using PacketScope<PetsChangedEvent> lease = PacketFactory<PetsChangedEvent>.Acquire();
+            PetsChangedEvent pkt = lease.Value;
+            PopulatePetsChangedEvent(pkt, in status);
             await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(PetStatus), ex);
+            sender.Report(nameof(PetsChangedEvent), ex);
         }
     }
 
-    internal static void PopulatePetStatus(PetStatus pkt, in PetStatusSnapshot status)
+    internal static void PopulatePetsChangedEvent(PetsChangedEvent pkt, in PetStatusSnapshot status)
     {
         int count = status.Count;
         ushort[] species = new ushort[count];

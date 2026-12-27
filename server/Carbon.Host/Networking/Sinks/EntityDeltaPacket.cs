@@ -9,7 +9,7 @@ namespace Carbon.Host.Networking.Sinks;
 /// <summary>Puts a head and its columns into a leased delta packet, and takes them out again.</summary>
 internal static class EntityDeltaPacket
 {
-    internal static void Populate(EntityDeltaBatch pkt, in DeltaHead head, DeltaColumns columns)
+    internal static void Populate(EntityDeltaBatchEvent pkt, in DeltaHead head, DeltaColumns columns)
     {
         pkt.ServerTick = head.ServerTick;
         pkt.LastProcessedClientTick = head.LastProcessedClientTick;
@@ -19,7 +19,7 @@ internal static class EntityDeltaPacket
     }
 
     /// <summary>Points the packet's columns at <paramref name="length"/> rows from <paramref name="start"/>.</summary>
-    internal static void Slice(EntityDeltaBatch pkt, DeltaColumns columns, int start, int length)
+    internal static void Slice(EntityDeltaBatchEvent pkt, DeltaColumns columns, int start, int length)
     {
         pkt.NetworkIds = columns.Ids.Slice(start, length);
         pkt.PositionsX = columns.PositionsX.Slice(start, length);
@@ -32,7 +32,7 @@ internal static class EntityDeltaPacket
     }
 
     // The columns go back to the pool after the send; the (possibly pooled) packet must not keep pointing at them.
-    internal static void Clear(EntityDeltaBatch pkt)
+    internal static void Clear(EntityDeltaBatchEvent pkt)
     {
         pkt.NetworkIds = ReadOnlyMemory<ulong>.Empty;
         pkt.PositionsX = ReadOnlyMemory<float>.Empty;

@@ -48,7 +48,7 @@ internal sealed class ScriptedBagServer : IAsyncDisposable
         byte[] length = await this.ReadAsync(sizeof(ushort), limit.Token).ConfigureAwait(false);
         byte[] payload = await this.ReadAsync(BinaryPrimitives.ReadUInt16LittleEndian(length) - sizeof(ushort), limit.Token)
             .ConfigureAwait(false);
-        using InventoryRequest request = InventoryRequest.Deserialize(payload);
+        using ListInventory request = ListInventory.Deserialize(payload);
         _sequence = request.Header.SequenceId;
     }
 
@@ -79,10 +79,10 @@ internal sealed class ScriptedBagServer : IAsyncDisposable
         await Task.CompletedTask.ConfigureAwait(false);
     }
 
-    private async Task SendAsync(Action<InventorySlotItem> fill)
+    private async Task SendAsync(Action<ListInventoryReply> fill)
     {
         byte[] frame;
-        using (PacketScope<InventorySlotItem> lease = PacketFactory<InventorySlotItem>.Acquire())
+        using (PacketScope<ListInventoryReply> lease = PacketFactory<ListInventoryReply>.Acquire())
         {
             fill(lease.Value);
             lease.Value.Header = lease.Value.Header with { SequenceId = _sequence };

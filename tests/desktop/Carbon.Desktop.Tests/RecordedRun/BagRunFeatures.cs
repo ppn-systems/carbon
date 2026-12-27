@@ -14,9 +14,9 @@ namespace Carbon.Desktop.Tests.RecordedRun;
 /// <summary>Who takes each packet of the bag's recorded run: the one place of it that knows the session's classes.</summary>
 internal sealed class BagRunFeatures(MultiplayerSession session)
 {
-    public void Take(InventorySlotChanged packet) => session.Feature<InventorySession>().OnSlotChanged(packet);
+    public void Take(InventorySlotChangedEvent packet) => session.Feature<InventorySession>().OnSlotChanged(packet);
 
-    public void Take(ItemDurabilityAlert packet) => session.Feature<InventorySession>().OnDurabilityAlert(packet);
+    public void Take(ItemDurabilityAlertEvent packet) => session.Feature<InventorySession>().OnDurabilityAlert(packet);
 
     /// <summary>Starts reading the server's whole bag.</summary>
     public Task FetchAsync(TcpSession tcp, CancellationToken ct) =>

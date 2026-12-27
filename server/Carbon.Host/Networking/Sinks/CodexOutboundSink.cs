@@ -45,8 +45,8 @@ internal sealed class CodexOutboundSink : ICodexOutboundSink
     {
         try
         {
-            using PacketScope<CodexStatusSync> lease = PacketFactory<CodexStatusSync>.Acquire();
-            CodexStatusSync pkt = lease.Value;
+            using PacketScope<CodexChangedEvent> lease = PacketFactory<CodexChangedEvent>.Acquire();
+            CodexChangedEvent pkt = lease.Value;
             pkt.DiscoveredBiomeMask = snapshot.DiscoveredBiomeMask;
             pkt.MonsterArchetypeIds = snapshot.MonsterArchetypeIds;
             pkt.MonsterKillCounts = snapshot.MonsterKillCounts;
@@ -69,7 +69,7 @@ internal sealed class CodexOutboundSink : ICodexOutboundSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(CodexStatusSync), ex);
+            sender.Report(nameof(CodexChangedEvent), ex);
         }
     }
 
@@ -83,8 +83,8 @@ internal sealed class CodexOutboundSink : ICodexOutboundSink
     {
         try
         {
-            using PacketScope<CodexProgressSync> lease = PacketFactory<CodexProgressSync>.Acquire();
-            CodexProgressSync pkt = lease.Value;
+            using PacketScope<CodexProgressedEvent> lease = PacketFactory<CodexProgressedEvent>.Acquire();
+            CodexProgressedEvent pkt = lease.Value;
             pkt.Kind = kind;
             pkt.TargetId = targetId;
             pkt.NewCount = newCount;
@@ -101,7 +101,7 @@ internal sealed class CodexOutboundSink : ICodexOutboundSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(CodexProgressSync), ex);
+            sender.Report(nameof(CodexProgressedEvent), ex);
         }
     }
 }

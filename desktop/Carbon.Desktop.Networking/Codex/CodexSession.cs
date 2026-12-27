@@ -14,7 +14,7 @@ namespace Carbon.Desktop.Networking.Codex;
 
 /// <summary>
 /// Client-side S2C Codex state receiver (ADR-079): merges incoming server-pushed
-/// <see cref="CodexStatusSync"/> and <see cref="CodexProgressSync"/> updates.
+/// <see cref="CodexChangedEvent"/> and <see cref="CodexProgressedEvent"/> updates.
 /// </summary>
 internal sealed class CodexSession : SessionFeature, ICodexSession
 {
@@ -42,8 +42,8 @@ internal sealed class CodexSession : SessionFeature, ICodexSession
         }
     }
 
-    /// <summary>Applies an incoming <see cref="CodexStatusSync"/> packet (network thread).</summary>
-    public void OnStatus(CodexStatusSync pkt)
+    /// <summary>Applies an incoming <see cref="CodexChangedEvent"/> packet (network thread).</summary>
+    public void OnStatus(CodexChangedEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
 
@@ -103,8 +103,8 @@ internal sealed class CodexSession : SessionFeature, ICodexSession
         }
     }
 
-    /// <summary>Applies a live <see cref="CodexProgressSync"/> update (network thread).</summary>
-    public void OnProgress(CodexProgressSync pkt)
+    /// <summary>Applies a live <see cref="CodexProgressedEvent"/> update (network thread).</summary>
+    public void OnProgress(CodexProgressedEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
 
@@ -175,7 +175,7 @@ internal sealed class CodexSession : SessionFeature, ICodexSession
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
     {
-        subscriptions.Add(tcp.On<CodexStatusSync>(this.OnStatus));
-        subscriptions.Add(tcp.On<CodexProgressSync>(this.OnProgress));
+        subscriptions.Add(tcp.On<CodexChangedEvent>(this.OnStatus));
+        subscriptions.Add(tcp.On<CodexProgressedEvent>(this.OnProgress));
     }
 }

@@ -71,7 +71,7 @@ public sealed class PlayerDeathStateTests
     }
 
     [Fact]
-    public async Task RespawnRequest_WhileDead_MovesToTheSanctuaryWithFullVitals()
+    public async Task RespawnCharacter_WhileDead_MovesToTheSanctuaryWithFullVitals()
     {
         DeathFixture f = DeathFixture.KillVictim();
 
@@ -125,7 +125,7 @@ public sealed class PlayerDeathStateTests
     [Theory]
     [InlineData(Carbon.Contracts.Entities.Death.RespawnMode.Sanctuary)]
     [InlineData(Carbon.Contracts.Entities.Death.RespawnMode.InPlaceWithDiamond)]
-    public async Task RespawnRequest_FromAHeroWhoStands_IsOkMovesNobodyAndTakesNothing(Carbon.Contracts.Entities.Death.RespawnMode mode)
+    public async Task RespawnCharacter_FromAHeroWhoStands_IsOkMovesNobodyAndTakesNothing(Carbon.Contracts.Entities.Death.RespawnMode mode)
     {
         RecordingOutboundSink sink = new();
         AuthoritativeWorld world = DeathFixture.CreateWorld(sink);

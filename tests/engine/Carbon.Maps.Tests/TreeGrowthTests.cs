@@ -183,8 +183,8 @@ public sealed class TreeGrowthTests
         (int x, int y, MapProp mature) = FindTree(server);
         FellToStump(server, x, y, mature, atTick: 0UL);
         Assert.True(server.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out ChunkDelta? delta));
-        using MapChunkDelta packet = SentChunk.Of(delta!);
-        using MapChunkDelta received = MapChunkDelta.Deserialize(packet.Serialize());
+        using FetchMapChunkReply packet = SentChunk.Of(delta!);
+        using FetchMapChunkReply received = FetchMapChunkReply.Deserialize(packet.Serialize());
 
         ChunkWorld2D client = new(new ProceduralWorldGenerator(Seed));
         client.ImportDelta(ChunkDeltaPacketMapper.FromPacket(received, TestStructures.Shipped));

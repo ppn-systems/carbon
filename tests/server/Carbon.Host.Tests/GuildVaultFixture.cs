@@ -314,7 +314,7 @@ internal sealed class GuildVaultFixture : IDisposable
             }
         }
 
-        public void SendGuildVaultStatus(ulong connectionId, GuildVaultView view)
+        public void SendGuildVaultChangedEvent(ulong connectionId, GuildVaultView view)
         {
             lock (_gate)
             {
@@ -322,7 +322,7 @@ internal sealed class GuildVaultFixture : IDisposable
             }
         }
 
-        public void SendGuildVaultLog(ulong connectionId, IReadOnlyList<GuildVaultLogEntry> lines)
+        public void SendGuildVaultLogChangedEvent(ulong connectionId, IReadOnlyList<GuildVaultLogEntry> lines)
         {
             lock (_gate)
             {
@@ -330,15 +330,15 @@ internal sealed class GuildVaultFixture : IDisposable
             }
         }
 
-        public void SendFriendList(ulong connectionId, FriendListView view)
+        public void SendFriendListChangedEvent(ulong connectionId, FriendListView view)
         {
         }
 
-        public void SendFriendPresence(ReadOnlySpan<ulong> recipientConnectionIds, string name, bool online, ulong power, byte classId, long lastOnlineUnixSeconds)
+        public void SendFriendPresenceChangedEvent(ReadOnlySpan<ulong> recipientConnectionIds, string name, bool online, ulong power, byte classId, long lastOnlineUnixSeconds)
         {
         }
 
-        public void SendGuildInfo(ulong connectionId, GuildInfoView info)
+        public void SendGuildChangedEvent(ulong connectionId, GuildInfoView info)
         {
         }
 

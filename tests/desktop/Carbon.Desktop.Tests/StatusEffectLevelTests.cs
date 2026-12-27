@@ -139,7 +139,7 @@ public sealed class StatusEffectLevelTests
     [Fact]
     public void ToLocalStatusEffects_SyncWithLevels_KeepsEachLevelAndReadsMissingOrZeroAsOne()
     {
-        using StatusEffectSync sync = new()
+        using StatusEffectsChangedEvent sync = new()
         {
             EffectIds = new ushort[] { 1, 2, 3 },
             Stacks = new byte[] { 2, 1, 1 },
@@ -163,7 +163,7 @@ public sealed class StatusEffectLevelTests
         StatusLevelLabels labels = new(s_english);
 
         CombatTextFeed.ComposeText(new CombatFeedbackEvent(default, 2.4f, false, false, StatusEffectId: 1, StatusEffectLevel: 3), labels)
-            .Should().Be("-3 III", "CombatHit.StatusEffectLevel names the pulse's level (ADR-036 D4)");
+            .Should().Be("-3 III", "CombatHitEvent.StatusEffectLevel names the pulse's level (ADR-036 D4)");
         CombatTextFeed.ComposeText(new CombatFeedbackEvent(default, 2.4f, false, false, StatusEffectId: 1, StatusEffectLevel: 1), labels)
             .Should().Be("-3", "level I keeps the bare number, like the strip icon");
         CombatTextFeed.ComposeText(new CombatFeedbackEvent(default, 7f, true, false, StatusEffectLevel: 3), labels)

@@ -10,7 +10,7 @@ namespace Carbon.Configuration.Sync;
 
 /// <summary>
 /// Client side of the server-authoritative config sync. Transport-agnostic: feed it the packets the server
-/// sends and send the returned names back in a <see cref="Contracts.Config.Documents.C2S.ConfigRequest"/>.
+/// sends and send the returned names back in a <see cref="Contracts.Config.Documents.C2S.FetchConfigDocuments"/>.
 /// </summary>
 /// <remarks>
 /// Flow:
@@ -65,7 +65,7 @@ public sealed class ConfigSyncClient
     /// <summary>Handles a manifest from the server.</summary>
     /// <param name="manifest">Manifest packet.</param>
     /// <returns>Names to request from the server; empty when nothing needs downloading.</returns>
-    public string[] HandleManifest(ConfigManifest manifest)
+    public string[] HandleManifest(ConfigManifestChangedEvent manifest)
     {
         ArgumentNullException.ThrowIfNull(manifest);
 
@@ -108,7 +108,7 @@ public sealed class ConfigSyncClient
     /// <summary>Handles one document chunk or the stream terminator.</summary>
     /// <param name="chunk">Document packet.</param>
     /// <returns>Names to request again (only at the end of a stream); usually empty.</returns>
-    public string[] HandleDocument(ConfigDocument chunk)
+    public string[] HandleDocument(FetchConfigDocumentsReply chunk)
     {
         ArgumentNullException.ThrowIfNull(chunk);
         if (this.State != ConfigSyncState.Downloading)
@@ -129,7 +129,7 @@ public sealed class ConfigSyncClient
         return chunk.IsEndOfStream ? this.EndOfStream() : [];
     }
 
-    private void Accept(PendingDocument pending, ConfigDocument chunk)
+    private void Accept(PendingDocument pending, FetchConfigDocumentsReply chunk)
     {
         ConfigManifestEntry entry = pending.Entry;
         ReadOnlySpan<byte> payload = chunk.Payload.Span;

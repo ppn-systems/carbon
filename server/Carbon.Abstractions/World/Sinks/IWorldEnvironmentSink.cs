@@ -13,5 +13,5 @@ public interface IWorldEnvironmentSink
     void SendWorldEnvironment(ulong connectionId, in WorldEnvironmentSnapshot environment);
 
     /// <summary>Pushes a cross-world zone transfer packet to <paramref name="connectionId"/>.</summary>
-    void SendWorldZoneTransfer(ulong connectionId, in WorldTransferOutcome transfer);
+    void SendWorldZoneTransferredEvent(ulong connectionId, in WorldTransferOutcome transfer);
 }

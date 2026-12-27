@@ -13,19 +13,19 @@ internal static class BodySends
     public static void Spawn(in OutboundSpawn m, OutboundBatch _, WorldSinks sinks)
     {
         EntitySpawnSnapshot snapshot = m.Snapshot;
-        sinks.Entities.SendEntitySpawn(m.ConnectionId, in snapshot);
+        sinks.Entities.SendEntityEnteredViewEvent(m.ConnectionId, in snapshot);
     }
 
     public static void SkillCast(in OutboundSkillCast m, OutboundBatch batch, WorldSinks sinks) =>
-        sinks.Combat.SendSkillCastBroadcast(
+        sinks.Combat.SendSkillCastEvent(
             batch.RecipientsOf(m.RecipientsOffset, m.RecipientsCount), m.CasterNetworkId, m.AbilitySlot, m.AimX, m.AimY, m.SkillRank);
 
     public static void PlayerAct(in OutboundPlayerAct m, OutboundBatch batch, WorldSinks sinks) =>
-        sinks.Combat.SendPlayerActed(
+        sinks.Combat.SendPlayerActedEvent(
             batch.RecipientsOf(m.RecipientsOffset, m.RecipientsCount), m.NetworkId, m.Act, m.ItemId, m.AimX, m.AimY);
 
     public static void CombatHit(in OutboundCombatHit m, OutboundBatch batch, WorldSinks sinks) =>
-        sinks.Combat.SendCombatHit(
+        sinks.Combat.SendCombatHitEvent(
             batch.RecipientsOf(m.RecipientsOffset, m.RecipientsCount),
             m.AttackerNetworkId,
             m.DefenderNetworkId,
@@ -37,10 +37,10 @@ internal static class BodySends
             m.StatusEffectLevel);
 
     public static void Despawn(in OutboundDespawn m, OutboundBatch _, WorldSinks sinks) =>
-        sinks.Entities.SendEntityDespawn(m.ConnectionId, m.NetworkId);
+        sinks.Entities.SendEntityLeftViewEvent(m.ConnectionId, m.NetworkId);
 
     public static void Delta(in OutboundDelta m, OutboundBatch batch, WorldSinks sinks) =>
-        sinks.Entities.SendEntityDeltaBatch(
+        sinks.Entities.SendEntityDeltaBatchEvent(
             m.ConnectionId,
             m.ServerTick,
             m.LastClientTick,
@@ -49,11 +49,11 @@ internal static class BodySends
             CollectionsMarshal.AsSpan(batch.DeltaEntries).Slice(m.Offset, m.Count));
 
     public static void AnglerSeen(in OutboundAnglerSeen m, OutboundBatch batch, WorldSinks sinks) =>
-        sinks.Fishing.SendAnglerSeen(
+        sinks.Fishing.SendAnglerSeenEvent(
             batch.RecipientsOf(m.RecipientsOffset, m.RecipientsCount), m.NetworkId, m.Cast, m.TileX, m.TileY, m.ItemId);
 
     public static void EquipmentChange(in OutboundEquipmentChange m, OutboundBatch batch, WorldSinks sinks) =>
-        sinks.Entities.SendEntityEquipmentChanged(
+        sinks.Entities.SendEntityEquipmentChangedEvent(
             batch.RecipientsOf(m.RecipientsOffset, m.RecipientsCount),
             m.NetworkId,
             m.HeadId,
@@ -70,6 +70,6 @@ internal static class BodySends
     public static void AttackPhase(in OutboundAttackPhase m, OutboundBatch batch, WorldSinks sinks)
     {
         AttackPhaseSnapshot snapshot = m.Snapshot;
-        sinks.Combat.SendEntityAttackPhase(batch.RecipientsOf(m.RecipientsOffset, m.RecipientsCount), in snapshot);
+        sinks.Combat.SendEntityAttackPhaseEvent(batch.RecipientsOf(m.RecipientsOffset, m.RecipientsCount), in snapshot);
     }
 }

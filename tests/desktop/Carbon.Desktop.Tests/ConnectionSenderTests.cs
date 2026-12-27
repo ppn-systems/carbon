@@ -32,14 +32,14 @@ public sealed class ConnectionSenderTests
         _ = await connection.OpenAsync("127.0.0.1", server.TcpPort, static () => { }, CancellationToken.None).ConfigureAwait(true);
         connection.IsUdpActive.Should().BeFalse();
 
-        using (PacketScope<ProfileStatusRequest> lease = PacketFactory<ProfileStatusRequest>.Acquire())
+        using (PacketScope<CheckProfileStatus> lease = PacketFactory<CheckProfileStatus>.Acquire())
         {
             lease.Value.ProfileName = "nobody";
             lease.Value.ClientProtocolVersion = WireProtocol.Version;
             await connection.Sender.SendGameplayAsync(lease.Value, DeliveryMethod.UnreliableSequenced, channel: 1).ConfigureAwait(true);
         }
 
-        await Eventually.UntilAsync(() => server.Sent.Contains(typeof(ProfileStatusRequest)), "the packet arrives over TCP").ConfigureAwait(true);
+        await Eventually.UntilAsync(() => server.Sent.Contains(typeof(CheckProfileStatus)), "the packet arrives over TCP").ConfigureAwait(true);
     }
 
     [Fact]

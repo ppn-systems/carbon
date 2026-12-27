@@ -216,7 +216,7 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
         raisedFor.Should().Be(1);
         _config.ManifestVersion.Should().Be(manifestBefore + 1);
         this.HashOf("items").Should().NotBe(itemsHashBefore);
-        using ConfigManifest manifest = _config.CreateManifest();
+        using ConfigManifestChangedEvent manifest = _config.CreateManifest();
         manifest.ManifestVersion.Should().Be(_config.ManifestVersion);
         manifest.ContentHashes[Array.IndexOf(manifest.Names, "items")].Should().Be(this.HashOf("items"));
 

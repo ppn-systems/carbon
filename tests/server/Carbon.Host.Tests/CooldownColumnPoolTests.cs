@@ -16,7 +16,7 @@ namespace Carbon.Host.Tests;
 /// <summary>
 /// <see cref="CooldownColumns"/> uses Nalix <see cref="TypedObjectPool{T}"/> with
 /// <see cref="Nalix.Abstractions.IPoolable"/> and <see cref="Nalix.Abstractions.IPoolStateTracked"/>, exposing exact-length
-/// <see cref="ReadOnlyMemory{T}"/> slices so 3Hz <c>PlayerStatsSync</c> cooldown dispatches allocate nothing in steady state.
+/// <see cref="ReadOnlyMemory{T}"/> slices so 3Hz <c>PlayerStatsChangedEvent</c> cooldown dispatches allocate nothing in steady state.
 /// </summary>
 public sealed class CooldownColumnPoolTests(ITestOutputHelper output)
 {
@@ -100,7 +100,7 @@ public sealed class CooldownColumnPoolTests(ITestOutputHelper output)
     {
         using ObjectPoolManager manager = new();
         TypedObjectPool<CooldownColumns> pool = manager.GetTypedPool<CooldownColumns>();
-        using PlayerStatsSync packet = new();
+        using PlayerStatsChangedEvent packet = new();
         PlayerStatsSnapshot snapshot = new(
             Power: 4_000UL,
             Potential: 210UL,
@@ -119,12 +119,12 @@ public sealed class CooldownColumnPoolTests(ITestOutputHelper output)
         AllocationResult window = AllocationProbe.Measure(1_000, warmupIterations: 1_000, _ => SendOnce(pool, packet, in snapshot, sets));
         output.WriteLine($"4 syncs per iteration: {window}");
 
-        window.Bytes.Should().Be(0, $"steady-state PlayerStatsSync cooldowns must allocate nothing ({window})");
+        window.Bytes.Should().Be(0, $"steady-state PlayerStatsChangedEvent cooldowns must allocate nothing ({window})");
     }
 
     private static void SendOnce(
         TypedObjectPool<CooldownColumns> pool,
-        PlayerStatsSync packet,
+        PlayerStatsChangedEvent packet,
         in PlayerStatsSnapshot snapshot,
         CooldownEntry[][] sets)
     {
@@ -132,7 +132,7 @@ public sealed class CooldownColumnPoolTests(ITestOutputHelper output)
         {
             CooldownColumns columns = pool.Get();
             columns.CopyFrom(entries);
-            PlayerStateSink.PopulatePlayerStatsSync(packet, in snapshot, columns);
+            PlayerStateSink.PopulatePlayerStatsChangedEvent(packet, in snapshot, columns);
             PlayerStateSink.ClearPlayerStatsColumns(packet);
             pool.Return(columns);
         }

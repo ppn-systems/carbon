@@ -120,9 +120,9 @@ public sealed class DeltaColumnPoolTests(ITestOutputHelper output)
         DeltaColumns columns = pool.Get();
         columns.CopyFrom(entries);
 
-        using EntityDeltaBatch pooled = new();
+        using EntityDeltaBatchEvent pooled = new();
         EntityDeltaPacket.Populate(pooled, new DeltaHead(42UL, 7U, 1f, 2f), columns);
-        using EntityDeltaBatch fresh = new()
+        using EntityDeltaBatchEvent fresh = new()
         {
             ServerTick = 42UL,
             LastProcessedClientTick = 7U,
@@ -151,8 +151,8 @@ public sealed class DeltaColumnPoolTests(ITestOutputHelper output)
         DeltaColumns columns = pool.Get();
         columns.CopyFrom(Entries(3));
 
-        using EntityDeltaBatch none = new();
-        using EntityDeltaBatch three = new();
+        using EntityDeltaBatchEvent none = new();
+        using EntityDeltaBatchEvent three = new();
         EntityDeltaPacket.Populate(none, new DeltaHead(1UL, 1U, 0f, 0f), DeltaColumns.Empty);
         EntityDeltaPacket.Populate(three, new DeltaHead(1UL, 1U, 0f, 0f), columns);
 
@@ -168,7 +168,7 @@ public sealed class DeltaColumnPoolTests(ITestOutputHelper output)
         DeltaColumns columns = pool.Get();
         columns.CopyFrom(Entries(3));
 
-        using EntityDeltaBatch packet = new();
+        using EntityDeltaBatchEvent packet = new();
         EntityDeltaPacket.Populate(packet, new DeltaHead(1UL, 1U, 0f, 0f), columns);
 
         EntityDeltaPacket.Clear(packet);
@@ -186,7 +186,7 @@ public sealed class DeltaColumnPoolTests(ITestOutputHelper output)
         // AGENTS.md rule 4: one delta batch per observer per tick. Varying counts still reuse the same pooled instance.
         using ObjectPoolManager manager = new();
         TypedObjectPool<DeltaColumns> pool = manager.GetTypedPool<DeltaColumns>();
-        using EntityDeltaBatch packet = new();
+        using EntityDeltaBatchEvent packet = new();
         EntityDeltaEntry[][] observers = [Entries(12), Entries(40), Entries(40), Entries(73)];
 
         AllocationResult window = AllocationProbe.Measure(1_000, warmupIterations: 1_000, tick => SendOnce(pool, packet, observers));
@@ -195,7 +195,7 @@ public sealed class DeltaColumnPoolTests(ITestOutputHelper output)
         window.Bytes.Should().Be(0, $"steady-state delta batches must reuse their columns ({window})");
     }
 
-    private static void SendOnce(TypedObjectPool<DeltaColumns> pool, EntityDeltaBatch packet, EntityDeltaEntry[][] observers)
+    private static void SendOnce(TypedObjectPool<DeltaColumns> pool, EntityDeltaBatchEvent packet, EntityDeltaEntry[][] observers)
     {
         foreach (EntityDeltaEntry[] entries in observers)
         {
@@ -207,7 +207,7 @@ public sealed class DeltaColumnPoolTests(ITestOutputHelper output)
         }
     }
 
-    private static byte[] Serialize(EntityDeltaBatch packet)
+    private static byte[] Serialize(EntityDeltaBatchEvent packet)
     {
         byte[] buffer = new byte[packet.Length];
         int written = packet.Serialize(buffer);

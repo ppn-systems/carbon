@@ -27,11 +27,11 @@ public sealed class SeasonHandlers
     }
 
     /// <summary>Opcode <c>0x60C0</c>. Trades event tokens at the festival keeper (ADR-109).</summary>
-    [PacketOpcode(AdventureOpCode.SeasonExchange)]
+    [PacketOpcode(AdventureOpCode.ExchangeSeasonTokens)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
     [PacketTimeout(5_000)]
-    public ValueTask HandleSeasonExchangeAsync(IPacketContext<SeasonExchange> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.SeasonExchange, (connId, req) =>
+    public ValueTask HandleExchangeSeasonTokensAsync(IPacketContext<ExchangeSeasonTokens> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.ExchangeSeasonTokens, (connId, req) =>
             _seasons.Resolve(connId).SubmitSeasonExchangeAsync(connId, req.KeeperNetworkId, req.ItemId, req.Quantity));
 }

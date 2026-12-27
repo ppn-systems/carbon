@@ -33,10 +33,10 @@ public sealed class ScheduledRainTests
     {
         FarmingSession farming = new(Outbox.Offline, new SessionFeedback(new Lock()), static (_, _, _) => { });
         EnvironmentSession sky = new(new ServerClock(), new Lock(), farming, () => true);
-        using WorldEnvironmentSync packet = new() { Weather = shown, ScheduleRains = rains };
+        using WorldEnvironmentChangedEvent packet = new() { Weather = shown, ScheduleRains = rains };
 
         farming.Plots.Rules = s_rules;
-        using FarmPlotSync plot = new()
+        using FarmPlotsChangedEvent plot = new()
         {
             TileXs = [1],
             TileYs = [2],
@@ -47,7 +47,7 @@ public sealed class ScheduledRainTests
         };
         farming.OnPlotSync(plot);
 
-        sky.OnWorldEnvironmentSync(packet);
+        sky.OnWorldEnvironmentChangedEvent(packet);
 
         farming.Plots.TryGet(1, 2, Stopwatch.GetElapsedTime(0).TotalSeconds, out FarmPlotView view).Should().BeTrue();
         view.Rained.Should().Be(rains);

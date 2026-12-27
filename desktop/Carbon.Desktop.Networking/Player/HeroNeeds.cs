@@ -54,7 +54,7 @@ internal sealed class HeroNeeds : INeedsView
     }
 
     /// <summary>Takes its share of the hero's numbers; a part the server left out stays.</summary>
-    public void Take(PlayerStatsSync stats)
+    public void Take(PlayerStatsChangedEvent stats)
     {
         if (stats.MaxFood > 0f)
         {

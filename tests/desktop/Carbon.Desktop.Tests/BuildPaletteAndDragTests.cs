@@ -32,7 +32,7 @@ public sealed class BuildPaletteAndDragTests
         tiles.Should().NotContain((1, 1));
 
         BuildDragPlanner.CollectTiles(BuildDrawMode.FilledRectangle, 0, 0, 10, 10, tiles);
-        tiles.Should().HaveCount(MapStructurePlaceBatch.MaxTiles);
+        tiles.Should().HaveCount(PlaceStructureBatch.MaxTiles);
     }
 
     [Fact]

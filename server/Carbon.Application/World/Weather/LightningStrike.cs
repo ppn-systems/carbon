@@ -35,7 +35,7 @@ internal sealed class LightningStrike(
             return;
         }
 
-        float radius = LightningWarning.RadiusTiles * ground.TileSize;
+        float radius = LightningWarningEvent.RadiusTiles * ground.TileSize;
         simulation.Overlaps.Circle(position, radius, _targets, out int count, WorldLayers.Player | WorldLayers.Monster);
         for (int i = 0; i < count; i++)
         {

@@ -8,5 +8,5 @@ namespace Carbon.Abstractions.World.Sinks;
 public interface IWorldBossOutboundSink
 {
     /// <summary>Sends a player its view of the world boss turn.</summary>
-    void SendWorldBossStatus(ulong connectionId, in WorldBossStatusSnapshot status);
+    void SendWorldBossChangedEvent(ulong connectionId, in WorldBossStatusSnapshot status);
 }
