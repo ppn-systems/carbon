@@ -554,7 +554,7 @@ public sealed class AuthoritativeWorld
     public bool TryResolveCavePortalAt(int tileX, int tileY, out Carbon.Maps.Caverns.CaveEntranceSite site) =>
         _parts.CavePortals.TryResolvePortalAt(tileX, tileY, out site);
 
-    /// <summary>Finds the nearest cave entrance/exit site in this world within 8 cells of <paramref name="fromTileX"/>, <paramref name="fromTileY"/>.</summary>
+    /// <summary>Finds the nearest cave entrance/exit site in this world within 12 cells of <paramref name="fromTileX"/>, <paramref name="fromTileY"/>.</summary>
     internal bool TryFindNearestCaveSite(int fromTileX, int fromTileY, out Carbon.Maps.Caverns.CaveEntranceSite site) =>
         _parts.CavePortals.TryFindNearestSite(fromTileX, fromTileY, out site);
 

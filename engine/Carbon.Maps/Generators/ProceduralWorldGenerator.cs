@@ -29,7 +29,7 @@ public sealed class ProceduralWorldGenerator : IWorldGenerator, IWildBalloonSite
     /// Bump it whenever any change alters generated output (the golden-hash test fails), so a client running
     /// a different generator refuses to play instead of silently desyncing.
     /// </summary>
-    public const ushort GeneratorVersion = 3;
+    public const ushort GeneratorVersion = 4;
 
     /// <summary>
     /// Default macro-scale spatial frequency producing expansive continental biomes (wavelength ~1250 tiles).

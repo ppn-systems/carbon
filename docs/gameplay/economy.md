@@ -68,6 +68,8 @@ A piece comes three ways. Its chances are server-only:
 
 A piece is only a little stronger than the best crafted one of its tier and kind, and leans on a stat that one lacks. [`balance-report.md`](../balance/balance-report.md) lists the expected kills for each piece and its strength.
 
+**Mines** ([mines.md](../world/mines.md)): the crypt chest and the miner's caches roll from the band of the mine's tier and distance (`treasure.json:mineBands`), so that the first lands give early materials and the last give the late ones.
+
 ## 4. Crafting & Smelting (`Carbon.Items.Crafting`)
 
 Instant server-side craft on the world tick (`BagCraft.CraftLocked` → `CraftingCheckout.TryCraft`):

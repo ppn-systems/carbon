@@ -99,7 +99,7 @@ tile 1 1: bare
 tile -31 -31: bare
 tile 1 -31: bare
 tile 33 -31: bare
-chunks 1,0
+chunks -7,-4 4,-5 1,0
 returned True
 == a return into the same zone
 asks -1,-1 after 0

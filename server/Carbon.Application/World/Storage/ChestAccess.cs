@@ -91,9 +91,9 @@ internal sealed class ChestAccess(
         !StructureOwners.IsFaction(_halves.OwnerOf(tileX, tileY)) &&
         this.MayOpen(actorId, tileX, tileY, structure.Type);
 
-    /// <summary>Gets whether a player may put into the chest: nothing goes into a crypt chest (ADR-126 D3).</summary>
+    /// <summary>Gets whether a player may put into the chest: nothing goes into a chest the world fills (ADR-126 D3).</summary>
     public bool TakesDeposits(int tileX, int tileY) =>
-        !_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) || structure.Type != StructureKind.CryptChest;
+        !_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) || !WorldChests.Fills(structure.Type);
 
     private bool IsSealed(int tileX, int tileY, StructureKind kind) => kind == StructureKind.CryptChest && _bossLock.IsLocked(tileX, tileY);
 

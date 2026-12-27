@@ -266,6 +266,8 @@ internal sealed class WorldFeatures
     public required CreatureSystems Creatures { get; init; }
     public required CryptChestFill CryptFill { get; init; }
 
+    public required MinerCacheRefill MinerCaches { get; init; }
+
     public required CryptRefill CryptRefill { get; init; }
     public required Combat.PlayerDamage Damage { get; init; }
     public required Combat.MonsterDeath Deaths { get; init; }

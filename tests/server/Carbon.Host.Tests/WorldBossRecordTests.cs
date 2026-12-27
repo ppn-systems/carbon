@@ -17,7 +17,7 @@ public sealed class WorldBossRecordTests(ITestOutputHelper output)
 
     [Theory]
     [InlineData(5UL, 1337UL, "128,-165;50,82;296,-158;-177,357;287,-6;-57,276;-227,363;-189,357;299,-155;71,-114")]
-    [InlineData(9UL, 4242UL, "-161,273;-67,349;176,203;-158,-156;152,-236;-81,58;75,-76;170,-178;-67,219;-187,-65")]
+    [InlineData(9UL, 4242UL, "-161,273;-67,349;365,28;-158,-156;152,-236;-81,58;75,-76;170,-178;-67,219;-187,-65")]
     public void Search_DrawsTheSameTilesForTenTurns(ulong secret, ulong seed, string recorded)
     {
         WorldBossFixture f = new(secret: secret, seed: seed);

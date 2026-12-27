@@ -1,0 +1,204 @@
+{
+  "schemaVersion": 2,
+  "structureType": 62,
+  "id": "miner_cache",
+  "displayName": "Miner's Cache",
+  "palette": {
+    "wood": "#8A5A30",
+    "woodDark": "#5A381C",
+    "woodHi": "#B8814A",
+    "iron": "#64748B",
+    "ironHi": "#CBD5E1",
+    "rope": "#D2B47A",
+    "glow": "#FFC86A",
+    "outline": "#090D16"
+  },
+  "shapes": [
+    {
+      "kind": "ellipse",
+      "x": 15,
+      "y": 28,
+      "rx": 14,
+      "ry": 3,
+      "color": "#00000050"
+    },
+    {
+      "kind": "line",
+      "x": 26,
+      "y": 5,
+      "x2": 21,
+      "y2": 27,
+      "thickness": 2.2,
+      "color": "$woodHi"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          19,
+          6
+        ],
+        [
+          25,
+          2
+        ],
+        [
+          26,
+          5.5
+        ],
+        [
+          21,
+          8
+        ]
+      ],
+      "color": "$iron",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          25,
+          2
+        ],
+        [
+          31,
+          5
+        ],
+        [
+          31,
+          8
+        ],
+        [
+          26,
+          5.5
+        ]
+      ],
+      "color": "$iron",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 3,
+      "y": 13,
+      "w": 20,
+      "h": 15,
+      "color": "$wood",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.2
+    },
+    {
+      "kind": "rect",
+      "x": 2,
+      "y": 10,
+      "w": 22,
+      "h": 5,
+      "color": "$woodHi",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "line",
+      "x": 3,
+      "y": 20,
+      "x2": 23,
+      "y2": 20,
+      "thickness": 1.2,
+      "color": "$woodDark"
+    },
+    {
+      "kind": "line",
+      "x": 3,
+      "y": 24.5,
+      "x2": 23,
+      "y2": 24.5,
+      "thickness": 1.2,
+      "color": "$woodDark"
+    },
+    {
+      "kind": "rect",
+      "x": 5,
+      "y": 10,
+      "w": 3,
+      "h": 18,
+      "color": "$iron",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.6
+    },
+    {
+      "kind": "rect",
+      "x": 18,
+      "y": 10,
+      "w": 3,
+      "h": 18,
+      "color": "$iron",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.6
+    },
+    {
+      "kind": "line",
+      "x": 10,
+      "y": 10,
+      "x2": 10,
+      "y2": 28,
+      "thickness": 1.4,
+      "color": "$rope"
+    },
+    {
+      "kind": "line",
+      "x": 16,
+      "y": 10,
+      "x2": 16,
+      "y2": 28,
+      "thickness": 1.4,
+      "color": "$rope"
+    },
+    {
+      "kind": "rect",
+      "x": 11,
+      "y": 15,
+      "w": 4,
+      "h": 5,
+      "color": "$glow",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.8
+    },
+    {
+      "kind": "ellipse",
+      "x": 12,
+      "y": 8,
+      "rx": 2.4,
+      "ry": 2.4,
+      "color": "$iron",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.8
+    },
+    {
+      "kind": "ellipse",
+      "x": 12,
+      "y": 8,
+      "rx": 1.1,
+      "ry": 1.1,
+      "color": "$glow"
+    },
+    {
+      "kind": "ellipse",
+      "x": 6.5,
+      "y": 12.5,
+      "rx": 0.8,
+      "ry": 0.8,
+      "color": "$ironHi"
+    },
+    {
+      "kind": "ellipse",
+      "x": 19.5,
+      "y": 12.5,
+      "rx": 0.8,
+      "ry": 0.8,
+      "color": "$ironHi"
+    }
+  ],
+  "openShapes": []
+}

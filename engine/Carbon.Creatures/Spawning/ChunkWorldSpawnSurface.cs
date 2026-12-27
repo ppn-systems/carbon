@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
@@ -53,6 +54,10 @@ public sealed class ChunkWorldSpawnSurface : ISpawnSurface
                !_world.Props.HasSolidPropAt(tx, ty) &&
                !this.IsBlockedByLandmark(tx, ty);
     }
+
+    /// <inheritdoc/>
+    public MineKind MineAt(Vector2 worldPosition) => _world.Generator.Caves?.MineOfTile(
+        (int)MathF.Floor(worldPosition.X / _world.TileSize), (int)MathF.Floor(worldPosition.Y / _world.TileSize)) ?? MineKind.Stone;
 
     /// <inheritdoc/>
     public bool TrySampleSpawnWater(Vector2 worldPosition, out WaterDepthTier tier)

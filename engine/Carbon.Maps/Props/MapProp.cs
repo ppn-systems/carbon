@@ -131,6 +131,17 @@ public readonly record struct MapProp(
         new(PropCategory.Mineral, false, PropDestructibility.Create(640f, 1), FootprintAnchor.CollisionOrRadius, 0f), // 32: StalagmiteSpire
         new(PropCategory.Mineral, false, PropDestructibility.Create(95f, 0), FootprintAnchor.Radius, 0f),            // 33: FloorSpikeTrap
         new(PropCategory.Flora, false, PropDestructibility.Create(85f, 0), FootprintAnchor.Radius, 0f),              // 34: ToxicSporeVent
+        new(PropCategory.Structure, false, PropDestructibility.Indestructible, FootprintAnchor.Radius, 0f),        // 35: IcicleCluster
+        new(PropCategory.Structure, false, PropDestructibility.Indestructible, FootprintAnchor.Radius, 0f),        // 36: FrozenBones
+        new(PropCategory.Structure, false, PropDestructibility.Indestructible, FootprintAnchor.Radius, 0f),        // 37: BuriedPillar
+        new(PropCategory.Structure, false, PropDestructibility.Indestructible, FootprintAnchor.Radius, 0f),        // 38: SandDrift
+        new(PropCategory.Structure, false, PropDestructibility.Indestructible, FootprintAnchor.Radius, 0f),        // 39: CaveRoots
+        new(PropCategory.Structure, false, PropDestructibility.Indestructible, FootprintAnchor.Radius, 0f),        // 40: GlowCaps
+        new(PropCategory.Structure, false, PropDestructibility.Indestructible, FootprintAnchor.Radius, 0f),        // 41: EmberCrack
+        new(PropCategory.Structure, false, PropDestructibility.Indestructible, FootprintAnchor.Radius, 0f),        // 42: BasaltShards
+        new(PropCategory.Mineral, false, PropDestructibility.Create(95f, 0), FootprintAnchor.Radius, 0f),            // 43: FrostRimeTrap
+        new(PropCategory.Mineral, false, PropDestructibility.Create(95f, 0), FootprintAnchor.Radius, 0f),            // 44: SandBladeTrap
+        new(PropCategory.Mineral, false, PropDestructibility.Create(95f, 0), FootprintAnchor.Radius, 0f),            // 45: EmberVent
     ];
 
     private static ref readonly PropSpec SpecFor(MapPropKind type)

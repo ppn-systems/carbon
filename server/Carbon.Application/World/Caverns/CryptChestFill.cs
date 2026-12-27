@@ -4,15 +4,14 @@ using System;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Storage;
 using Carbon.Application.World.Treasure;
-using Carbon.Items.Catalog;
 using Carbon.Maps.Building.Storage;
 using Carbon.Primitives.Random;
 
 namespace Carbon.Application.World.Caverns;
 
 /// <summary>
-/// What goes into a crypt chest (ADR-077): the roll of <see cref="CavernChestLootRoller"/> and, at times, a treasure map.
-/// Called only under the world lock.
+/// What goes into a crypt chest (ADR-077, ADR-194 D5): four to six stacks from the pool of its mine's strength and, at
+/// times, a treasure map. Called only under the world lock.
 /// </summary>
 internal sealed class CryptChestFill
 {
@@ -22,13 +21,12 @@ internal sealed class CryptChestFill
     private readonly ChestContents _chests;
     private readonly IGameplayEntropy _entropy;
     private readonly IWorldClock _clock;
-
-    private ItemCatalog? _cachedCatalog;
-    private CavernChestLootRoller.CavernChestLootTable? _cachedTable;
+    private readonly MineStrength _strength;
 
     /// <summary>Initializes a new instance of the <see cref="CryptChestFill"/> class.</summary>
     public CryptChestFill(
-        MapSources maps, WorldTables tables, TimeProvider time, ChestContents chests, IGameplayEntropy entropy, IWorldClock clock)
+        MapSources maps, WorldTables tables, TimeProvider time, ChestContents chests, IGameplayEntropy entropy, IWorldClock clock,
+        MineStrength strength)
     {
         _maps = maps ?? throw new ArgumentNullException(nameof(maps));
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));
@@ -36,21 +34,23 @@ internal sealed class CryptChestFill
         _chests = chests ?? throw new ArgumentNullException(nameof(chests));
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+        _strength = strength ?? throw new ArgumentNullException(nameof(strength));
     }
 
     /// <summary>Fills an empty <c>CryptChest</c> at (<paramref name="tileX"/>, <paramref name="tileY"/>).</summary>
     public void SeedLocked(int tileX, int tileY)
     {
-        ItemCatalog catalog = _tables.ItemRules.ItemCatalog;
-        if (!ReferenceEquals(catalog, _cachedCatalog) || _cachedTable is null)
-        {
-            _cachedCatalog = catalog;
-            _cachedTable = CavernChestLootRoller.BuildTable(catalog);
-        }
-
         long filledAt = _time.GetUtcNow().ToUnixTimeMilliseconds();
         Span<StoredItemSlot> loot = stackalloc StoredItemSlot[7];
-        int count = CavernChestLootRoller.Roll(_entropy, _cachedTable, tileX, tileY, _clock.CurrentTick, filledAt, loot[..6]);
+        int count = 0;
+        if (_tables.Treasure?.MineLoot is { } bands)
+        {
+            (int tier, double tiles) = _strength.At(tileX, tileY);
+            count = CavernChestLootRoller.Roll(
+                _entropy, bands.For(tier, tiles).Crypt, GameplayDomain.ChestLoot, (4, 6), tileX, tileY, _clock.CurrentTick,
+                filledAt, loot[..6]);
+        }
+
         uint mapId = _maps.RollCryptChestMapLocked(tileX, tileY, filledAt);
         if (mapId != 0U)
         {
