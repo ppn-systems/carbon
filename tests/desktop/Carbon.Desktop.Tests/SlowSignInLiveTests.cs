@@ -33,15 +33,19 @@ public sealed class SlowSignInLiveTests
         MultiplayerSession typed = Client(relay.Port);
         MultiplayerSession newcomer = Client(relay.Port);
         MultiplayerSession remembered = Client(relay.Port);
+        MultiplayerSession keeper = Client(relay.Port);
         await using ConfiguredAsyncDisposable first = typed.ConfigureAwait(true);
         await using ConfiguredAsyncDisposable second = newcomer.ConfigureAwait(true);
         await using ConfiguredAsyncDisposable third = remembered.ConfigureAwait(true);
+        await using ConfiguredAsyncDisposable fourth = keeper.ConfigureAwait(true);
 
-        // An account with a remembered sign-in, and every client connected, while the server is quick.
+        // Two accounts, one of them with a remembered sign-in, and every client connected, while the server is quick.
+        // Each sign-in below is of its own account: of two for one account at once, only one is kept.
         (await typed.RegisterAsync("127.0.0.1", relay.Port, "patient", "password123").ConfigureAwait(true)).Succeeded.Should().BeTrue();
-        RememberTokenGrant grant = (await typed.RequestRememberTokenAsync().ConfigureAwait(true))!;
+        (await keeper.RegisterAsync("127.0.0.1", relay.Port, "keeper", "password123").ConfigureAwait(true)).Succeeded.Should().BeTrue();
+        RememberTokenGrant grant = (await keeper.RequestRememberTokenAsync().ConfigureAwait(true))!;
         _ = await newcomer.CheckProfileStatusAsync("127.0.0.1", relay.Port, "newcomer").ConfigureAwait(true);
-        _ = await remembered.CheckProfileStatusAsync("127.0.0.1", relay.Port, "patient").ConfigureAwait(true);
+        _ = await remembered.CheckProfileStatusAsync("127.0.0.1", relay.Port, "keeper").ConfigureAwait(true);
         relay.ServerDelay = s_late;
 
         Task<AuthenticationOutcome> signIn = typed.LoginAsync("127.0.0.1", relay.Port, "patient", "password123");

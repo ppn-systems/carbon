@@ -13,7 +13,7 @@ namespace Carbon.Items.Crafting;
 public static class RecipeMatcher
 {
     /// <summary>
-    /// Validates station, level and skill requirements only.
+    /// Validates the recipe and its station only.
     /// </summary>
     /// <param name="recipe">Recipe to check.</param>
     /// <param name="context">Crafter state.</param>
@@ -30,11 +30,6 @@ public static class RecipeMatcher
         if (!context.IgnoreStation && recipe.Station != CraftingStation.None && recipe.Station != context.Station)
         {
             return CraftOutcome.Fail(CraftError.WrongStation);
-        }
-
-        if (recipe.Skill != CraftingSkill.None && context.SkillLevel < recipe.SkillLevel)
-        {
-            return CraftOutcome.Fail(CraftError.SkillTooLow);
         }
 
         return CraftOutcome.Ok;

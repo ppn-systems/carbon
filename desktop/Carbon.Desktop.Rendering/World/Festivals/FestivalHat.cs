@@ -10,8 +10,10 @@ namespace Carbon.Desktop.Rendering.World.Festivals;
 /// <summary>Who wears a festival's hat and how much room it takes: the one size the painter and the plates read.</summary>
 internal static class FestivalHat
 {
-    // How far up a figure the brim sits, and the height at which a hat is drawn one unit to the unit.
-    private const float BrimShare = 0.82f;
+    /// <summary>How far up a figure that stands still the brim sits.</summary>
+    public const float BrimShare = 0.82f;
+
+    // The height at which a hat is drawn one unit to the unit.
     private const float PlainHeight = 34f;
 
     /// <summary>Gets the season whose hat <paramref name="remote"/> wears; none for anyone else.</summary>
@@ -24,7 +26,7 @@ internal static class FestivalHat
                 : SeasonKind.None;
     }
 
-    /// <summary>Gets the units the brim stands above the feet of a figure <paramref name="height"/> tall.</summary>
+    /// <summary>Gets the units the brim stands above the feet of a figure <paramref name="height"/> tall that stands still.</summary>
     public static float Brim(float height) => height * BrimShare;
 
     /// <summary>Gets how large the hat of a figure <paramref name="height"/> tall is drawn.</summary>

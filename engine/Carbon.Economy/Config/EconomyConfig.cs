@@ -92,13 +92,11 @@ public sealed record EconomyConfig
         Require(this.Gold.LevelExponent is >= 0d and <= 3d, "gold.levelExponent must be in [0, 3]");
         Require(this.Gold.VariancePercent is >= 0 and <= 100, "gold.variancePercent must be in [0, 100]");
         Require(this.Gold.EliteMultiplier >= 1 && this.Gold.BossMultiplier >= 1, "gold multipliers must be >= 1");
-        Require(this.Gold.DistanceBonusPercentPerTier >= 0 && this.Gold.MaxDistanceTier >= 0, "gold distance bonus must be >= 0");
         Require(this.Gold.LowLevelGap >= 0, "gold.lowLevelGap must be >= 0");
         Require(this.Gold.LowLevelChancePercent is >= 0 and <= 100, "gold.lowLevelChancePercent must be in [0, 100]");
         Require(this.Gold.LowLevelMultiplierPercent is >= 0 and <= 100, "gold.lowLevelMultiplierPercent must be in [0, 100]");
         Require(this.Diamond.LevelBonusPercentPerLevel >= 0, "diamond.levelBonusPercentPerLevel must be >= 0");
         Require(this.Diamond.EliteMultiplier >= 1 && this.Diamond.BossMultiplier >= 1, "diamond multipliers must be >= 1");
-        Require(this.Diamond.DistanceBonusPercentPerTier >= 0, "diamond.distanceBonusPercentPerTier must be >= 0");
         Require(this.Diamond.MaxChancePpm is > 0 and <= 1_000_000, "diamond.maxChancePpm must be in (0, 1000000]");
         Require(
             !this.Diamond.Pity.Enabled
