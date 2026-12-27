@@ -220,7 +220,7 @@ internal static class TerrainShader
                 float wet = vSky == 2 ? uWeather.y : uWeather.x;
                 color.rgb *= mix(vec3(1.0), vec3({{WetTone.Red}}.0, {{WetTone.Green}}.0, {{WetTone.Blue}}.0) / 255.0, wet);
                 // The joints and shades that lie over paving are translucent and stay as they are.
-                if (vSky == 5 && color.a > 0.9 && wet > {{s_shineFrom}} && Shines(ivec2(floor((vWorld / {{s_snowCell}}) + {{CellOffset}})), wet))
+                if (vSky == 5 && uSky.b > 0.0 && color.a > 0.9 && wet > {{s_shineFrom}} && Shines(ivec2(floor((vWorld / {{s_snowCell}}) + {{CellOffset}})), wet))
                 {
                     color.rgb = mix(color.rgb, uSky, {{s_shineShare}});
                 }

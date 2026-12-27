@@ -82,7 +82,7 @@ internal sealed class FrameClocks
         this.UpdateImpact(world, ImpactView(rig, in step), feel, step.Dt);
         _props.Update(world, world, step.Dt, this.Time, feel, this.Plain);
         this.Strikes.Advance(world, chunks.TileSize, step.Dt, feel);
-        _art.Actors.BeginFrame(step.Dt, this.Time, _sky.Wind);
+        _art.Actors.BeginFrame(step.Dt, this.Time, _sky.Wind, this.Plain);
     }
 
     /// <summary>Moves the presentation of hits on.</summary>

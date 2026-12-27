@@ -46,10 +46,10 @@ internal sealed class TerrainPass : IDisposable
 
     /// <summary>Sets what the weather has left on the baked ground from the next <see cref="Begin"/> on; nothing bakes.</summary>
     /// <summary>Takes what lies on the ground and the light of the sky, whose hue wet paving gives back.</summary>
-    public void SetWeather(in GroundWeather ground, Vector3 ambient)
+    public void SetWeather(in GroundWeather ground, Vector3 ambient, bool shines = true)
     {
         _weather = new Vector3(ground.Wet, ground.Sand, ground.Snow);
-        _sky = SkyShine.Of(ambient);
+        _sky = shines ? SkyShine.Of(ambient) : default; // no tint: wet stone only darkens
     }
 
     /// <summary>Binds the shader and the camera.</summary>

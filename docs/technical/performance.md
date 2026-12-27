@@ -214,7 +214,8 @@ while the client starts, so it holds the compiling of the new methods: 16 chunks
 1.36–1.38 ms each on the base and 1.40–1.42 ms on the branch.
 
 At 1920×1080 the whole-frame test (`The_marks_of_the_weather_stay_in_their_budget_and_allocate_nothing`) holds the
-marks to 1,200 quads over the same ground gone dry, one more draw call at most and no byte.
+marks to 1,200 quads over the same ground gone dry, one more draw call at most and no byte. With four players running
+over the snow their prints may bring the marks to 1,800 quads (prompt 338).
 
 ### The drawing of shapes
 
