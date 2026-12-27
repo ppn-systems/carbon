@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Creatures.Definitions;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
 using Carbon.Application.World.Actors;
@@ -238,7 +239,7 @@ internal sealed class QuestWorldFixture
 
     private ulong Spawn(EntityKind kind, ushort archetypeId, Vector2 at, float health)
     {
-        NpcActorProfile profile = new(kind, archetypeId, "quest-target", 1, at, health, 0f, 8f, 0f, 1UL);
+        NpcActorProfile profile = new(kind, archetypeId, "quest-target", 1, at, health, 0f, 8f, 0f, 1UL, this.LootTableOf(archetypeId));
         if (kind == EntityKind.Npc)
         {
             return WorldProbe.Villagers(this.World).Spawn(profile);
@@ -253,6 +254,20 @@ internal sealed class QuestWorldFixture
         simulation.Entities.SetHealth(entity, new HealthComponent(health, health));
         WorldProbe.Actors(this.World)[netId] = profile;
         return netId;
+    }
+
+    // The table the monster's own definition names, as a born monster carries it.
+    private string? LootTableOf(ushort archetypeId)
+    {
+        foreach (MonsterDefinition definition in WorldProbe.Creatures(this.World).Definitions)
+        {
+            if (definition.ArchetypeId == archetypeId)
+            {
+                return definition.LootTableId;
+            }
+        }
+
+        return null;
     }
 
     public void Fish()

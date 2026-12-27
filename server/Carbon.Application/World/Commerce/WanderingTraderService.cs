@@ -75,7 +75,7 @@ internal sealed class WanderingTraderService
     /// <summary>Removes departed traders, then notifies and spawns around every player. Run about once a second.</summary>
     public void UpdateLocked(ulong tick)
     {
-        if (_landmarks is null || _tables.Economy?.Traders is not { } traders ||
+        if (_landmarks is null || _tables.Traders is not { } traders ||
             !traders.TryGet(TraderProfiles.Wanderer, out TraderProfile profile) ||
             profile.RestockSeconds < WanderingSchedule.VisitSeconds)
         {

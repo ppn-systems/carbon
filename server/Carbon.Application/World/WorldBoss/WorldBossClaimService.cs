@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
-using Carbon.Economy;
+using Carbon.Economy.Loot;
 using Carbon.Economy.WorldBoss;
 
 namespace Carbon.Application.World.WorldBoss;
@@ -26,20 +26,20 @@ internal sealed class WorldBossClaimService(
 {
     public void PayLocked()
     {
-        if (tables.Economy is not { WorldBoss: { } table } economy)
+        if (tables is not { WorldBoss: { } table, HunterIncome: { } income, Prices: { } prices })
         {
             return;
         }
 
         // One at a time: a claim leaves the board under its lock and is paid after the lock is released.
-        while (this.TryTake(table, economy, out WorldBossDue due))
+        while (this.TryTake(table, income, out WorldBossDue due))
         {
-            share.PayLocked(table, economy, in due);
+            share.PayLocked(table, prices, in due);
         }
     }
 
     // Takes the next claim this world can pay now. What cannot be paid stays, with the offline window anew.
-    private bool TryTake(WorldBossTable table, GameEconomy economy, [NotNullWhen(true)] out WorldBossDue due)
+    private bool TryTake(WorldBossTable table, HunterIncome income, [NotNullWhen(true)] out WorldBossDue due)
     {
         lock (board.Gate)
         {
@@ -56,7 +56,7 @@ internal sealed class WorldBossClaimService(
                         claims.RemoveAt(i);
                     }
                 }
-                else if (payability.TryPriceLocked(table, economy, state, claim, out int stage, out double budget, out bool told))
+                else if (payability.TryPriceLocked(table, income, state, claim, out int stage, out double budget, out bool told))
                 {
                     claims.RemoveAt(i);
                     due = new WorldBossDue(state, claim, stage, budget);

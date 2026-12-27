@@ -15,7 +15,7 @@ internal sealed class RiftDraw(GameplayEntropy entropy, WorldTicks ticks, TimePr
 {
     private long _ordinal;
 
-    public RiftTable? Table => tables.Economy?.Rift;
+    public RiftTable? Table => tables.Rift;
 
     public DateTimeOffset Now => time.GetUtcNow();
 

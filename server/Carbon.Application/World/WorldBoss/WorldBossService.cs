@@ -27,7 +27,7 @@ internal sealed class WorldBossService(
     /// <summary>Every tick: holds the running boss, or takes a step of the search for the next spot.</summary>
     public void StepLocked()
     {
-        if (tables.Economy?.WorldBoss is not { } table)
+        if (tables.WorldBoss is not { } table)
         {
             return;
         }
@@ -45,7 +45,7 @@ internal sealed class WorldBossService(
     /// <summary>Once a second: moves the turn on.</summary>
     public void StepSecondLocked()
     {
-        if (tables.Economy?.WorldBoss is not { } table)
+        if (tables.WorldBoss is not { } table)
         {
             return;
         }

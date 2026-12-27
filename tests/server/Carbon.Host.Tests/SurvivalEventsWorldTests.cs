@@ -40,7 +40,7 @@ public sealed class SurvivalEventsWorldTests
             Time = new ManualClock(),
         });
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
-        bag.SetSlot(0, new ItemSlot(world.Economy!.Items.ResolveId("cooked_meat"), 3));
+        bag.SetSlot(0, new ItemSlot(world.Features.Tables.Items!.ResolveId("cooked_meat"), 3));
         Vector2 spawn = world.DefaultSpawnWorldPosition;
         CharacterRecord record = new(
             Guid.NewGuid(), Guid.NewGuid(), "Eater", 1, default, spawn.X, spawn.Y, 100f, 100f, 0,

@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
-using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Hosting;
 using Carbon.Items.Catalog;
 using Carbon.Application.World.Players;
@@ -54,13 +53,13 @@ public sealed class LootLiesWhereOneCouldStepTests
         {
             Vector2 body = s_bodies[kill % s_bodies.Length];
             scene.Tick = 1_000UL + (ulong)kill;
-            _ = scene.Commerce.TryRollLoot(scene.Killer, "death_knight", 20, (ulong)kill, body);
+            _ = scene.Falls.Kill.TryRollLocked(scene.Killer, "death_knight", 20, (ulong)kill, body);
             for (int bonus = 1; bonus <= 3; bonus++)
             {
-                _ = scene.Commerce.TryRollLoot(scene.Killer, "slime", 20, (ulong)kill, body, bonusRoll: bonus);
+                _ = scene.Falls.Kill.TryRollLocked(scene.Killer, "slime", 20, (ulong)kill, body, bonusRoll: bonus);
             }
 
-            scene.Commerce.DropDefenceReward(scene.Killer, 20, (ulong)kill, body);
+            scene.Falls.Defence.Drop(scene.Killer, 20, (ulong)kill, body);
         }
 
         scene.Lying().Should().NotBeEmpty().And.OnlyContain(at => IsHome(at));
@@ -104,7 +103,7 @@ public sealed class LootLiesWhereOneCouldStepTests
         scene.Stand(StructureKind.GuardPost);
         Vector2 post = At(16f, 16f);
 
-        scene.Commerce.DropDefenceReward(scene.Killer, 20, 1UL, post);
+        scene.Falls.Defence.Drop(scene.Killer, 20, 1UL, post);
 
         scene.Lying().Should().Contain(post + new Vector2(0f, -14f), "the gold is thrown inside the post's own tile")
             .And.OnlyHaveUniqueItems();
@@ -151,8 +150,7 @@ public sealed class LootLiesWhereOneCouldStepTests
             WorldTables tables = TestTables.Of(economy.ItemRules, economy);
             this.ItemId = economy.ItemRules.ItemCatalog.TryGetByCode("stone_chunk", out ItemCatalogEntry? item) ? item.Id : 0U;
             GroundLootRig loot = new(_simulation, tables, _ids, _clock, _world);
-            this.Commerce = new EconomyService(
-                TestGameplayEntropy.Create(42UL), 30, tables, _clock, loot.Drops, new BagReplicator(new OutboundTickBuffer()));
+            this.Falls = new LootRig(TestGameplayEntropy.Create(42UL), _clock, tables, loot.Drops, new BagReplicator(new OutboundTickBuffer()));
             this.Treasure = new TreasureLoot(loot.Drops, tables, _clock, 30);
             this.Bag = new BagRig(OpenGround.World(), tables, _clock, loot.Drops);
             ConnectedPlayerSession session = new(1UL, Guid.NewGuid(), Guid.NewGuid(), "Killer", 900UL, 0, 0);
@@ -165,7 +163,7 @@ public sealed class LootLiesWhereOneCouldStepTests
 
         public PlayerState Killer { get; }
 
-        public EconomyService Commerce { get; }
+        public LootRig Falls { get; }
 
         public TreasureLoot Treasure { get; }
 

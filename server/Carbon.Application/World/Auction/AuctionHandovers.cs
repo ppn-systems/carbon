@@ -125,7 +125,7 @@ internal sealed class AuctionHandovers(LivingPlayers living, Func<Vector2, bool>
             return Refused(ticket, AuctionResultCode.SlotChanged);
         }
 
-        if (source.IsPerishable || needs.IsPerishableFood(source.ItemId) || tables.Economy?.Items.TryGet(source.ItemId, out ItemCatalogEntry? item) != true)
+        if (source.IsPerishable || needs.IsPerishableFood(source.ItemId) || tables.Items?.TryGet(source.ItemId, out ItemCatalogEntry? item) != true)
         {
             return Refused(ticket, AuctionResultCode.NotSellable);
         }

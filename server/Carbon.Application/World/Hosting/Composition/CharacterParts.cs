@@ -26,7 +26,7 @@ internal sealed class CharacterParts
 {
     public CharacterParts(WorldBlueprint built)
     {
-        built.Ground.CodexMetadata.Rebuild(built.Creature.CreatureCatalog, built.Dependencies.Economy);
+        built.Ground.CodexMetadata.Rebuild(built.Creature.CreatureCatalog, built.Ground.Tables.Loot, built.Ground.Tables.Items);
         CodexTransferCache codexCache = built.Ground.Shared.CodexCache;
         this.CodexSender = new CodexSender(built.Gate, built.Ground.Sinks.Codex, built.Ground.Outbound, built.Ground.CodexMetadata);
         this.AchievementRecorder = new Deeds.AchievementRecorder(built.Ground.Traits.IsRift, built.Ground.Shared.Achievements);
@@ -59,7 +59,7 @@ internal sealed class CharacterParts
         this.DuelTable = new Duels.DuelTable(built.Dependencies.TickRate);
         TradePairCheck tradePair = new(this.Proximity, this.SaveHolds, built.Ground.Players);
         this.BagLocks = new BagLocks(built.Ground.Players, this.TradeTable, this.SaveHolds);
-        this.Commerce = new EconomyService(built.Ground.Entropy, built.Dependencies.TickRate, built.Ground.Tables, built.Ground.Clock, built.Creature.GroundLoot, built.Ground.BagReplicator);
+        this.Throws = new ClaimedThrows(built.Creature.GroundLoot, built.Ground.Tables, built.Ground.Clock, built.Dependencies.TickRate);
         this.ProgressionService = new CharacterProgressionService(built.Ground.Simulation, built.Dependencies.Progression, built.Creature.CreatureCatalog, built.Ground.Tables,
             built.Ground.Clock, state => this.Changes!.MarkDirty(state, inventoryChanged: false), built.Ground.BagReplicator.StageWallet, built.Ground.Entropy);
         this.EnchantHooks = new EnchantStrikeHooks(built.Ground.Simulation, this.StatusEffects, built.Ground.Entropy, built.Ground.Clock, networkId => Monsters.ArchetypeMaps.OfActor(built.Ground.ActorsByNetworkId, networkId));
@@ -124,7 +124,7 @@ internal sealed class CharacterParts
 
     internal CombatService Combat { get; }
 
-    internal EconomyService Commerce { get; }
+    internal ClaimedThrows Throws { get; }
 
     // Built here, not with the duels: a trade request asks it.
     internal Duels.DuelTable DuelTable { get; }

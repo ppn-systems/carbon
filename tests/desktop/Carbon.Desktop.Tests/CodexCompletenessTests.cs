@@ -43,7 +43,8 @@ public sealed class CodexCompletenessTests : IDisposable
         _ = localizer.SetLanguage("en");
         GameText.Current = localizer;
         _world.Feature<GameConfigSession>().Apply(ShippedConfig.Catalog("items", "food", "recipes", "enhancement", "repair", "monsters", "progression", "enchantments"));
-        _metadata.Rebuild(_world.Monsters.Current, GameEconomy.LoadFromDirectory(RepositoryPaths.ConfigDirectory));
+        GameEconomy shipped = GameEconomy.LoadFromDirectory(RepositoryPaths.ConfigDirectory);
+        _metadata.Rebuild(_world.Monsters.Current, shipped.Loot, shipped.Items);
         this.Discover();
     }
 

@@ -584,7 +584,7 @@
  "Carbon.Host.Tests.DeltaColumnPoolTests": 0.3,
  "Carbon.Host.Tests.DuelRefusalOrderTests": 3.4,
  "Carbon.Host.Tests.DuelWorldTests": 17.1,
- "Carbon.Host.Tests.EconomyServiceTests": 0.0,
+ "Carbon.Host.Tests.KillLootTests": 0.0,
  "Carbon.Host.Tests.EnterWorldSessionBindingTests": 2.6,
  "Carbon.Host.Tests.EnterWorldStateTests": 0.8,
  "Carbon.Host.Tests.EntityDeltaDatagramTests": 3.6,

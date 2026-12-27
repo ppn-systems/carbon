@@ -50,7 +50,7 @@ internal sealed class TowerAdmission(
         lock (gate)
         {
             TowerRun? run = runs.Find(characterId);
-            if (run is null || tables.Economy?.Tower is null || !players.TryGetByConnection(connectionId, out _))
+            if (run is null || tables.Tower is null || !players.TryGetByConnection(connectionId, out _))
             {
                 if (run is not null)
                 {

@@ -35,7 +35,7 @@ internal sealed class FireworkLaunch(
             return;
         }
 
-        float pause = _tables.Economy?.Festivals?.FireworkCooldownSeconds ?? 3f;
+        float pause = _tables.Festivals?.FireworkCooldownSeconds ?? 3f;
         _cooldowns.Start(state.Entity, AbilityIds.Firework, (uint)SimulationTicks.RoundedUp(pause, tickRate));
         _held.Used(state, item.Id, inventoryChanged: true);
         _combat.QueueSkillCast(

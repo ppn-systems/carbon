@@ -9,5 +9,5 @@ namespace Carbon.Application.World.Bounties;
 internal sealed class BountyGoldCap(WorldTables tables, CharacterProgressionService progression)
 {
     public long Of(ulong power) =>
-        tables.Economy?.Config.Bounty.GetGoldCap(progression.Config.StagePower.GetEquivalentStage(power)) ?? long.MaxValue;
+        tables.Bounty?.GetGoldCap(progression.Config.StagePower.GetEquivalentStage(power)) ?? long.MaxValue;
 }

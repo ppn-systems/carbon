@@ -22,7 +22,7 @@ internal sealed class PrizeDrop(
     /// <summary>Runs once per tick under the world lock.</summary>
     public void StepLocked()
     {
-        if (tables.Economy?.Treasure is not { } table)
+        if (tables.Treasure is not { } table)
         {
             return;
         }

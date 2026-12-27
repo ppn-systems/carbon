@@ -21,7 +21,7 @@ internal sealed class BitingFish(
     public uint RollLocked(PlayerState state)
     {
         FishingLine line = state.Fishing;
-        FishingTable table = tables.Economy!.Fishing!;
+        FishingTable table = tables.Fishing!;
         _ = table.TryGetRod(line.RodItemId, out FishingRod rod);
         DeterministicRandom random = rolls.NextLocked(rolls.Key, state.Session.PlayerNetworkId);
         int hour = (int)environment.ComputeTimeOfDayHours(clock.CurrentTick, tickRate) % 24;

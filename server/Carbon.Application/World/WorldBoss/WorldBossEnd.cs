@@ -22,7 +22,7 @@ internal sealed class WorldBossEnd(
     /// <summary>Takes a killed monster; true when it was the event boss, which pays only through its claims.</summary>
     public bool TryTakeKilledLocked(ulong monsterNetworkId)
     {
-        if (fight.Phase != WorldBossPhase.Active || !fight.IsBoss(monsterNetworkId) || tables.Economy?.WorldBoss is not { } table)
+        if (fight.Phase != WorldBossPhase.Active || !fight.IsBoss(monsterNetworkId) || tables.WorldBoss is not { } table)
         {
             return false;
         }

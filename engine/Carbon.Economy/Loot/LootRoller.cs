@@ -55,8 +55,7 @@ public static class LootRoller
             for (int i = 0; i < guaranteed.Length; i++)
             {
                 LootEntry entry = guaranteed[i];
-                if (entry.AllowsLevel(level)
-                    && (itemKeepPercent >= 100 || random.NextInt(0, 100) < itemKeepPercent))
+                if (entry.AllowsLevel(level) && ItemDropKeep.Draw(itemKeepPercent, ref random))
                 {
                     truncated |= !Emit(output, ref count, entry.ItemId, RollQuantity(entry, ref random));
                 }
@@ -75,7 +74,7 @@ public static class LootRoller
             int rolls = table.GetRollCount(context);
             for (int r = 0; r < rolls && totalWeight > 0; r++)
             {
-                if (itemKeepPercent < 100 && random.NextInt(0, 100) >= itemKeepPercent)
+                if (!ItemDropKeep.Draw(itemKeepPercent, ref random))
                 {
                     continue;
                 }

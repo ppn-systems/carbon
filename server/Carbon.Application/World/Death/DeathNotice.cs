@@ -31,7 +31,7 @@ internal sealed class DeathNotice(
             cause = DeathCause.Unknown;
         }
 
-        ushort lootSeconds = goldDropped > 0L ? (ushort)Math.Clamp(tables.Economy?.Config.DeathPenalty.LootLifetimeSeconds ?? 0f, 0f, ushort.MaxValue) : (ushort)0;
+        ushort lootSeconds = goldDropped > 0L ? (ushort)Math.Clamp(tables.DeathPenalty?.LootLifetimeSeconds ?? 0f, 0f, ushort.MaxValue) : (ushort)0;
         outbound.Pending.PlayerDeaths.Add(new OutboundPlayerDeath(
             victim.Session.ConnectionId,
             new PlayerDeathSnapshot(cause, killerArchetype, cause == DeathCause.Unknown ? 0UL : killerNetworkId, goldDropped, lootSeconds, price.Diamonds)));

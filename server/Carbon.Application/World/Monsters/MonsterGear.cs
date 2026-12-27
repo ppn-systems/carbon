@@ -39,7 +39,7 @@ internal sealed class MonsterGear(
             born.Level,
             born.Rank,
             born.IsNight,
-            isArenaWorld ? null : tables.Economy?.Items,
+            isArenaWorld ? null : tables.Items,
             ref gearRng);
         if (wearsNothing)
         {

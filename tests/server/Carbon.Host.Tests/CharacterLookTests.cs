@@ -228,7 +228,7 @@ public sealed class CharacterLookTests : IDisposable
         string configDir = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
         NeedsConfig needs = NeedsConfig.LoadFromJson(File.ReadAllText(Path.Combine(configDir, "needs.json")));
         FoodCatalog food = FoodCatalog.LoadFromJson(File.ReadAllText(Path.Combine(configDir, "food.json")), needs.FoodMax);
-        world.ApplyGameData(new WorldCatalogSnapshot(world.Economy, needs, food, Races: races));
+        world.ApplyGameData(new WorldCatalogSnapshot(GameEconomy.LoadFromDirectory(configDir), needs, food, Races: races));
     }
 
     private async Task<Guid> AccountAsync(string username)
