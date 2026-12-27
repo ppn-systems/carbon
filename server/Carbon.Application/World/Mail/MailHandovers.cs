@@ -167,6 +167,6 @@ internal sealed class MailHandovers(PlayerRegistry players, WorldSimulation simu
         _ = characterId.TryWriteBytes(bytes);
         return System.Buffers.Binary.BinaryPrimitives.ReadUInt64LittleEndian(bytes);
     }
-    private bool IsNearMailbox(Vector2 position) => StationReach.IsNearStructure(
-        chunkWorld.Buildings, position, chunkWorld.TileSize, StructureKind.Mailbox, StructureKind.Mailbox, InteractionReach.Of(StructureKind.Mailbox).WholeTiles);
+    private bool IsNearMailbox(Vector2 position) => chunkWorld.Hand.TryFindPiece(
+        position, StructureKind.Mailbox, StructureKind.Mailbox, InteractionReach.Of(StructureKind.Mailbox), out _, out _);
 }

@@ -81,6 +81,6 @@ internal sealed class EntityPress(IWorldSession session, HudOverlayRenderer hud,
 
         return window == InteractionKind.Forge
             ? session.IsNearForgeStation()
-            : WindowOpener.IsInClickReach(session.LocalPlayerInterpolatedPosition, npc.Position);
+            : WindowOpener.IsInClickReach(session.ChunkWorld.Hand, session.LocalPlayerInterpolatedPosition, npc.Position);
     }
 }

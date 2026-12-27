@@ -4,7 +4,6 @@ using Carbon.Maps.Building.Structures;
 using System;
 using System.Numerics;
 using Carbon.Abstractions.World;
-using Carbon.Maps.Data;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Maps.Building;
@@ -47,7 +46,8 @@ internal sealed class TileReach
     /// <summary>Gets <c>structures.json</c>'s <c>placementReachTiles</c> (audit DUP-1).</summary>
     public float PlacementReachTiles => _catalog.Rules.PlacementReachTiles;
 
-    private ThingReach BuildReach => new(this.PlacementReachTiles, ReachMeasure.ToTileCentre);
+    /// <summary>Gets the reach of building, within which a door is opened too.</summary>
+    public ThingReach BuildReach => new(this.PlacementReachTiles, ReachMeasure.ToTileCentre);
 
     /// <summary>Gets the player when alive and the tile is in build reach and sight; otherwise says why not.</summary>
     public bool TryResolveAlivePlayer(
@@ -55,11 +55,27 @@ internal sealed class TileReach
         int tileX,
         int tileY,
         [NotNullWhen(true)] out PlayerState? state,
-        out WorldMutationOutcome failure) =>
-        this.TryResolveAlivePlayer(connectionId, tileX, tileY, this.BuildReach, out state, out failure);
+        out WorldMutationOutcome failure)
+    {
+        if (!this.TryResolveAlive(connectionId, out state, out failure))
+        {
+            return false;
+        }
 
-    /// <summary>Gets the player when alive and the tile is within <paramref name="reach"/> and in sight; otherwise says why not.</summary>
-    public bool TryResolveAlivePlayer(
+        if (!this.IsInSight(state.Entity, tileX, tileY))
+        {
+            failure = new WorldMutationOutcome(OpStatus.OutOfRange, 0);
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Gets the player when alive and their hand reaches the thing on the tile within <paramref name="reach"/> (ADR-174):
+    /// a door or a shrine, which what only stands about does not hide.
+    /// </summary>
+    public bool TryResolveAliveHand(
         ulong connectionId,
         int tileX,
         int tileY,
@@ -67,15 +83,26 @@ internal sealed class TileReach
         [NotNullWhen(true)] out PlayerState? state,
         out WorldMutationOutcome failure)
     {
-        if (!_players.TryGetByConnection(connectionId, out state) || state.IsDead)
+        if (!this.TryResolveAlive(connectionId, out state, out failure))
         {
-            failure = new WorldMutationOutcome(OpStatus.Forbidden, 0);
             return false;
         }
 
-        if (!this.IsWithin(state.Entity, tileX, tileY, reach) || !this.HasLineOfSight(state.Entity, tileX, tileY))
+        if (!_simulation.Entities.IsAlive(state.Entity) || !_simulation.Entities.HasTransform(state.Entity) ||
+            !_chunkWorld.Hand.ReachesTile(_simulation.Entities.GetTransform(state.Entity).Position, tileX, tileY, reach))
         {
             failure = new WorldMutationOutcome(OpStatus.OutOfRange, 0);
+            return false;
+        }
+
+        return true;
+    }
+
+    private bool TryResolveAlive(ulong connectionId, [NotNullWhen(true)] out PlayerState? state, out WorldMutationOutcome failure)
+    {
+        if (!_players.TryGetByConnection(connectionId, out state) || state.IsDead)
+        {
+            failure = new WorldMutationOutcome(OpStatus.Forbidden, 0);
             return false;
         }
 
@@ -97,26 +124,6 @@ internal sealed class TileReach
     private bool IsWithin(Entity entity, int tileX, int tileY, ThingReach reach) =>
         _simulation.Entities.IsAlive(entity) && _simulation.Entities.HasTransform(entity) &&
         reach.Covers(_simulation.Entities.GetTransform(entity).Position, _tileSize, tileX, tileY);
-
-    /// <summary>
-    /// Gets whether nothing hides what lies at <paramref name="point"/> from <paramref name="from"/>. What shares a tile with
-    /// something solid (rock, a wall, a station, a stump) is seen when that tile is, as a chest or a door on it would be.
-    /// </summary>
-    public bool HasClearLine(Vector2 from, Vector2 point)
-    {
-        int tileX = (int)MathF.Floor(point.X / _tileSize);
-        int tileY = (int)MathF.Floor(point.Y / _tileSize);
-        return _combat.HasLineOfSight(from, point) || (this.IsSolid(tileX, tileY) && this.HasClearLine(from, tileX, tileY));
-    }
-
-    // Rock and the sky's void, a wall or a station, a prop one walks into. Water hides nothing.
-    private bool IsSolid(int tileX, int tileY)
-    {
-        MapTile tile = _chunkWorld.Ground.PeekTile(tileX, tileY);
-        return tile.IsRock ||
-            _chunkWorld.Buildings.IsSolidAt(tileX, tileY) ||
-            (_chunkWorld.Props.TryGetPropAt(tileX, tileY, out MapProp prop) && prop.HasCollision);
-    }
 
     private bool HasLineOfSight(Entity entity, int tileX, int tileY) =>
         _simulation.Entities.IsAlive(entity) && _simulation.Entities.HasTransform(entity) &&

@@ -104,7 +104,7 @@ internal sealed class VillagerAttention
     private static void WatchPlayer(float seconds, RemoteEntityState villager, VillagerRegard regard, Vector2 player)
     {
         float distance = Vector2.Distance(villager.Motion.Position, player);
-        if (distance <= StationReach.NpcPx)
+        if (distance <= InteractionReach.TalkPx)
         {
             regard.BeyondSeconds = 0f;
             regard.WithinSeconds += seconds;
@@ -113,7 +113,7 @@ internal sealed class VillagerAttention
         }
 
         regard.WithinSeconds = 0f;
-        regard.BeyondSeconds = distance > StationReach.NpcPx + SlackPx ? regard.BeyondSeconds + seconds : 0f;
+        regard.BeyondSeconds = distance > InteractionReach.TalkPx + SlackPx ? regard.BeyondSeconds + seconds : 0f;
         if (regard.BeyondSeconds >= ForgetSeconds)
         {
             regard.WatchesHero = false;

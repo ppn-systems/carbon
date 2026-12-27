@@ -1,26 +1,26 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Enhancement;
+using Carbon.Economy.Loot;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
-using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Economy.Loot;
 
 namespace Carbon.Host.Tests;
 
@@ -217,13 +217,13 @@ public sealed class BagWorkTests
             GroundLootRig loot = new(this.Simulation, _tables, _ids, this.Clock);
             this.GroundLoot = loot.Drops;
             this.Book = loot.Book;
-            this.Bag = new BagRig(this.Buildings, _tables, this.Clock, this.GroundLoot);
+            this.Bag = new BagRig(this.World, _tables, this.Clock, this.GroundLoot);
             this.Pickup = new GroundLootPickupService(
                 this.Simulation,
                 loot.Book,
                 loot.Walkover,
                 this.Clock,
-                static (_, _) => true,
+                OpenGround.World().Hand,
                 new BagPickup(_tables, loot.Book, new BagReplicator(this.Outbound), new RecordingCharacterChanges(_ => this.DirtyMarks++), static _ => false, static (_, _) => { }),
                 new WalletPickup(loot.Book, new BagReplicator(this.Outbound), this.Clock, new RecordingCharacterChanges(_ => this.DirtyMarks++), LonePartyGold.Create(this.Simulation, new RecordingCharacterChanges(), new BagReplicator(this.Outbound), this.Clock)));
 
@@ -255,7 +255,9 @@ public sealed class BagWorkTests
 
         public WorldSimulation Simulation { get; } = new();
 
-        public BuildingGrid Buildings { get; } = new(TestStructures.Shipped, PieceListeners.None);
+        public ChunkWorld2D World { get; } = OpenGround.World();
+
+        public BuildingGrid Buildings => this.World.Buildings;
 
         public OutboundTickBuffer Outbound { get; } = new();
 

@@ -10,6 +10,10 @@ using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Progression.Actors;
 using Carbon.Testing;
+using Carbon.Maps.Biomes;
+using Carbon.Maps.Data;
+using Carbon.Maps.Generators;
+using Carbon.Maps.Streaming;
 using FluentAssertions;
 using Xunit;
 
@@ -47,12 +51,12 @@ public sealed class CraftingFeeDocumentTests
     [InlineData(CraftingStation.Alchemy, StructureKind.AlchemyBench)]
     public void IsAvailable_StationBuilt_IsReachedUpToFiveTiles(CraftingStation station, StructureKind built)
     {
-        BuildingGrid grid = new(TestStructures.Shipped, PieceListeners.None);
-        grid.ForcePlaceStructure(5, 0, built);
+        ChunkWorld2D world = Flat();
+        world.Buildings.ForcePlaceStructure(5, 0, built);
         Vector2 origin = new(16f, 16f);
 
-        CraftingVenueRule.IsAvailable(station, grid, origin, 32f, static (_, _, _) => false).Should().BeTrue();
-        CraftingVenueRule.IsAvailable(station, grid, new Vector2(-16f, 16f), 32f, static (_, _, _) => false).Should().BeFalse();
+        CraftingVenueRule.IsAvailable(station, world.Hand, origin, static (_, _, _) => false).Should().BeTrue();
+        CraftingVenueRule.IsAvailable(station, world.Hand, new Vector2(-16f, 16f), static (_, _, _) => false).Should().BeFalse();
     }
 
     [Theory]
@@ -60,19 +64,34 @@ public sealed class CraftingFeeDocumentTests
     [InlineData(CraftingStation.Alchemy, NpcCapabilities.Shrine)]
     public void IsAvailable_StationNpcInReach_Serves(CraftingStation station, NpcCapabilities serving)
     {
-        BuildingGrid grid = new(TestStructures.Shipped, PieceListeners.None);
+        ChunkWorld2D world = Flat();
 
-        CraftingVenueRule.IsAvailable(station, grid, Vector2.Zero, 32f, (_, radiusSquared, asked) =>
-            asked == serving && radiusSquared == StationReach.NpcPx * StationReach.NpcPx).Should().BeTrue();
-        CraftingVenueRule.IsAvailable(station, grid, Vector2.Zero, 32f, static (_, _, _) => false).Should().BeFalse();
+        CraftingVenueRule.IsAvailable(station, world.Hand, Vector2.Zero, (_, radiusSquared, asked) =>
+            asked == serving && radiusSquared == InteractionReach.TalkPx * InteractionReach.TalkPx).Should().BeTrue();
+        CraftingVenueRule.IsAvailable(station, world.Hand, Vector2.Zero, static (_, _, _) => false).Should().BeFalse();
     }
 
     [Fact]
     public void IsAvailable_HandAndFurnace_NeedNothingAndNeverServe()
     {
-        BuildingGrid grid = new(TestStructures.Shipped, PieceListeners.None);
+        ChunkWorld2D world = Flat();
 
-        CraftingVenueRule.IsAvailable(CraftingStation.None, grid, Vector2.Zero, 32f, static (_, _, _) => false).Should().BeTrue();
-        CraftingVenueRule.IsAvailable(CraftingStation.Furnace, grid, Vector2.Zero, 32f, static (_, _, _) => true).Should().BeFalse();
+        CraftingVenueRule.IsAvailable(CraftingStation.None, world.Hand, Vector2.Zero, static (_, _, _) => false).Should().BeTrue();
+        CraftingVenueRule.IsAvailable(CraftingStation.Furnace, world.Hand, Vector2.Zero, static (_, _, _) => true).Should().BeFalse();
+    }
+
+    // Level, open ground round the origin: nothing stands between a hand and what is built there.
+    private static ChunkWorld2D Flat()
+    {
+        ChunkWorld2D world = new(new ProceduralWorldGenerator(42UL), tileSize: 32f);
+        for (int y = -2; y <= 2; y++)
+        {
+            for (int x = -2; x <= 6; x++)
+            {
+                world.LayTile(x, y, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0, 0));
+            }
+        }
+
+        return world;
     }
 }

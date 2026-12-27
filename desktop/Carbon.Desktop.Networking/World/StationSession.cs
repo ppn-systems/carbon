@@ -37,7 +37,7 @@ internal sealed class StationSession
     }
 
     /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
-    public bool IsNearForgeStation(float maxDistance = StationReach.NpcPx)
+    public bool IsNearForgeStation(float maxDistance = InteractionReach.TalkPx)
     {
         if (!_avatar.IsReady || _world.ChunkWorld is null)
         {
@@ -45,26 +45,26 @@ internal sealed class StationSession
         }
 
         Vector2 playerPos = _avatar.Position;
-        float maxDistSq = maxDistance * maxDistance;
+        HandRule hand = _world.ChunkWorld.Hand;
         lock (_world.Gate)
         {
             foreach (RemoteEntityState s in _world.Entities)
             {
                 if (s.Kind == EntityKind.Npc &&
                     (_npcs.Current.GetSpec(s.ArchetypeId).Capabilities & NpcCapabilities.ForgeArtisan) != 0 &&
-                    Vector2.DistanceSquared(playerPos, s.Motion.Position) <= maxDistSq)
+                    hand.ReachesPoint(playerPos, s.Motion.Position, maxDistance))
                 {
                     return true;
                 }
             }
 
-            return IsAnvilInReach(_world.ChunkWorld.Buildings, playerPos, _avatar.TileSize);
+            return IsAnvilInReach(hand, playerPos);
         }
     }
 
-    /// <summary>Returns whether an intact forge anvil stands within the server's crafting reach (<see cref="StationReach"/>).</summary>
-    public static bool IsAnvilInReach(BuildingGrid buildings, Vector2 playerPos, float tileSize) =>
-        StationReach.IsNearStructure(buildings, playerPos, tileSize, StructureKind.ForgeAnvil, StructureKind.ForgeAnvil, StationReach.StructureTiles);
+    /// <summary>Returns whether an intact forge anvil stands within the server's crafting reach (<see cref="InteractionReach.Station"/>).</summary>
+    public static bool IsAnvilInReach(HandRule hand, Vector2 playerPos) =>
+        hand.TryFindPiece(playerPos, StructureKind.ForgeAnvil, StructureKind.ForgeAnvil, InteractionReach.Station, out _, out _);
 
     /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
     public int GetRepairStationTier(RepairVenue venue)
@@ -84,7 +84,7 @@ internal sealed class StationSession
                 {
                     if (s.Kind == EntityKind.Npc &&
                         (_npcs.Current.GetSpec(s.ArchetypeId).Capabilities & NpcCapabilities.ForgeArtisan) != 0 &&
-                        Vector2.DistanceSquared(playerPos, s.Motion.Position) <= table.Stations.BlacksmithReach * table.Stations.BlacksmithReach)
+                        _world.ChunkWorld.Hand.ReachesPoint(playerPos, s.Motion.Position, table.Stations.BlacksmithReach))
                     {
                         return table.Stations.Blacksmith;
                     }
@@ -93,25 +93,17 @@ internal sealed class StationSession
                 return 0;
             }
 
-            int ptx = (int)MathF.Floor(playerPos.X / _avatar.TileSize);
-            int pty = (int)MathF.Floor(playerPos.Y / _avatar.TileSize);
-            int best = 0;
-            int reach = table.Stations.StationReachTiles;
-            for (int dy = -reach; dy <= reach; dy++)
+            // The order the server asks in: the anvil is the better station, the workbench serves where none is reached.
+            ThingReach reach = new(table.Stations.StationReachTiles, ReachMeasure.TileSquare);
+            HandRule hand = _world.ChunkWorld.Hand;
+            if (hand.TryFindPiece(playerPos, StructureKind.ForgeAnvil, StructureKind.ForgeAnvil, reach, out _, out _))
             {
-                for (int dx = -reach; dx <= reach; dx++)
-                {
-                    if (_world.ChunkWorld.Buildings.TryGetStructure(ptx + dx, pty + dy, out StructureTile st) && !st.IsDestroyed)
-                    {
-                        int tier = st.Type == StructureKind.ForgeAnvil ? table.Stations.ForgeAnvil
-                            : st.Type == StructureKind.Workbench ? table.Stations.Workbench
-                            : 0;
-                        best = Math.Max(best, tier);
-                    }
-                }
+                return table.Stations.ForgeAnvil;
             }
 
-            return best;
+            return hand.TryFindPiece(playerPos, StructureKind.Workbench, StructureKind.Workbench, reach, out _, out _)
+                ? table.Stations.Workbench
+                : 0;
         }
     }
 }

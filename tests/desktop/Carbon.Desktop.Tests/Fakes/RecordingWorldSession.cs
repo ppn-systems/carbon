@@ -255,7 +255,7 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
     public global::Carbon.Configuration.Modding.Assets.ModAssetSyncProgress ModAssetSyncProgress => global::Carbon.Configuration.Modding.Assets.ModAssetSyncProgress.Idle;
 
-    public bool IsNearForgeStation(float maxDistance = StationReach.NpcPx) => Unused<bool>();
+    public bool IsNearForgeStation(float maxDistance = InteractionReach.TalkPx) => Unused<bool>();
     public void CopyConstructionMarkers(List<ConstructionMarker> destination) => Unused<bool>();
     public BuildOutcomeCode PreviewPlacement(int tileX, int tileY, StructureKind type, StructureRotation rotation, out int width, out int height) => throw NotUsed();
     public Task<ProfileStatusOutcome> CheckProfileStatusAsync(string host, ushort tcpPort, string profileName, CancellationToken ct = default) => Unused<Task<ProfileStatusOutcome>>();
