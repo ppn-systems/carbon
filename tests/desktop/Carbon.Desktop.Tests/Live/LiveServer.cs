@@ -194,7 +194,7 @@ internal sealed class LiveServer : IAsyncDisposable
             Time = new TickClock(ManualClock.DefaultStart, FixedTickClock.WorldTickRate, () => this.Worlds?.CurrentTick ?? 0UL, ClockTicks),
         });
 
-        ChatParts chat = new(chatRules, sinks.Chat, _stores.ChatModeration, () => this.Worlds.CurrentTick, fees: this.Worlds.SendersChat);
+        ChatParts chat = new(chatRules, sinks.Chat, _stores.ChatModeration, fees: this.Worlds.SendersChat);
         _roster = chat.Roster;
         _social = new SocialParts(
             new SocialRules(),

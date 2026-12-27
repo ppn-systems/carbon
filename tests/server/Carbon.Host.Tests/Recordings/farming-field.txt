@@ -3,8 +3,8 @@ SendQuestChangedEvent 81 CharacterQuest{Completed=0;Accepted=True;Progress=0;Hid
 SendQuestChangedEvent 81 CharacterQuest{Completed=0;Accepted=True;Progress=8;Hidden=False;QuestId="first_wood";}
 SendQuestChangedEvent 82 CharacterQuest{Completed=0;Accepted=True;Progress=0;Hidden=False;QuestId="first_wood";}
 SendQuestChangedEvent 82 CharacterQuest{Completed=0;Accepted=True;Progress=8;Hidden=False;QuestId="first_wood";}
-SendSystemNoticeEvent [81,] QuestReady ["first_wood",] 0 0
-SendSystemNoticeEvent [82,] QuestReady ["first_wood",] 0 0
+SendSystemNoticeEvent [81,] QuestReady ["first_wood",] 0
+SendSystemNoticeEvent [82,] QuestReady ["first_wood",] 0
 place FarmPlot -26,26 -> Ok
 place FarmPlot -25,26 -> Ok
 place FarmPlot -24,26 -> Ok
@@ -151,26 +151,26 @@ SendStructureChanged [81,82,] -24 29 1 0 False False
 SendStructureChanged [81,82,] -23 29 1 0 False False
 SendStructureChanged [81,82,] -24 27 0 0 True False
 SendStructureChanged [81,82,] -24 29 0 0 True False
-SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-26;TileY=26;Crop=0;Flags=0;GrownSeconds=0;WateredSeconds=0;}
-SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-25;TileY=26;Crop=0;Flags=0;GrownSeconds=0;WateredSeconds=0;}
-SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=0;Flags=0;GrownSeconds=0;WateredSeconds=0;}
-SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-23;TileY=26;Crop=0;Flags=0;GrownSeconds=0;WateredSeconds=0;}
-SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-22;TileY=26;Crop=0;Flags=0;GrownSeconds=0;WateredSeconds=0;}
-SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-24;TileY=28;Crop=0;Flags=0;GrownSeconds=0;WateredSeconds=0;}
-SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-26;TileY=26;Crop=1;Flags=0;GrownSeconds=0;WateredSeconds=0;}
-SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-25;TileY=26;Crop=2;Flags=0;GrownSeconds=0;WateredSeconds=0;}
-SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=3;Flags=0;GrownSeconds=0;WateredSeconds=0;}
-SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-23;TileY=26;Crop=4;Flags=0;GrownSeconds=0;WateredSeconds=0;}
-SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-22;TileY=26;Crop=5;Flags=0;GrownSeconds=0;WateredSeconds=0;}
-SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-24;TileY=28;Crop=5;Flags=0;GrownSeconds=0;WateredSeconds=0;}
-SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-26;TileY=26;Crop=1;Flags=0;GrownSeconds=0;WateredSeconds=0;}
-SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-26;TileY=26;Crop=1;Flags=0;GrownSeconds=0;WateredSeconds=0;}
-SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-26;TileY=26;Crop=1;Flags=0;GrownSeconds=0;WateredSeconds=0;}
-SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-26;TileY=26;Crop=1;Flags=0;GrownSeconds=0;WateredSeconds=0;}
-SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-26;TileY=26;Crop=1;Flags=0;GrownSeconds=0;WateredSeconds=1800;}
-SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-25;TileY=26;Crop=2;Flags=0;GrownSeconds=0;WateredSeconds=1800;}
-SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-24;TileY=28;Crop=5;Flags=1;GrownSeconds=300;WateredSeconds=0;}
-SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-24;TileY=28;Crop=5;Flags=0;GrownSeconds=300;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotWire{TileX=-26;TileY=26;Crop=None;Marks=None;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotWire{TileX=-25;TileY=26;Crop=None;Marks=None;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotWire{TileX=-24;TileY=26;Crop=None;Marks=None;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotWire{TileX=-23;TileY=26;Crop=None;Marks=None;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotWire{TileX=-22;TileY=26;Crop=None;Marks=None;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotWire{TileX=-24;TileY=28;Crop=None;Marks=None;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotWire{TileX=-26;TileY=26;Crop=Wheat;Marks=None;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotWire{TileX=-25;TileY=26;Crop=Carrot;Marks=None;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotWire{TileX=-24;TileY=26;Crop=Potato;Marks=None;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotWire{TileX=-23;TileY=26;Crop=Tomato;Marks=None;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotWire{TileX=-22;TileY=26;Crop=Pumpkin;Marks=None;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotWire{TileX=-24;TileY=28;Crop=Pumpkin;Marks=None;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotWire{TileX=-26;TileY=26;Crop=Wheat;Marks=None;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotWire{TileX=-26;TileY=26;Crop=Wheat;Marks=None;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotWire{TileX=-26;TileY=26;Crop=Wheat;Marks=None;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotWire{TileX=-26;TileY=26;Crop=Wheat;Marks=None;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotWire{TileX=-26;TileY=26;Crop=Wheat;Marks=None;GrownSeconds=0;WateredSeconds=1800;}
+SendFarmPlot [81,82,] FarmPlotWire{TileX=-25;TileY=26;Crop=Carrot;Marks=None;GrownSeconds=0;WateredSeconds=1800;}
+SendFarmPlot [81,82,] FarmPlotWire{TileX=-24;TileY=28;Crop=Pumpkin;Marks=Roofed;GrownSeconds=300;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotWire{TileX=-24;TileY=28;Crop=Pumpkin;Marks=None;GrownSeconds=300;WateredSeconds=0;}
 SendConstructionChanged [81,82,] -26 26 49 0 4 17 1 False
 SendConstructionChanged [81,82,] -25 26 49 0 4 17 1 False
 SendConstructionChanged [81,82,] -24 26 49 0 4 17 1 False
@@ -213,15 +213,15 @@ bag other 0:408x64:0 1:406x1:20 2:407x1:0 3:412x8:0 5:4x99:0
 == two hours later the sprinkler breaks
 SendStructureChanged [81,82,] -24 27 59 0 False False
 SendStructureChanged [81,82,] -24 27 0 0 True False
-SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-25;TileY=26;Crop=2;Flags=4;GrownSeconds=500;WateredSeconds=1300;}
-SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=3;Flags=4;GrownSeconds=500;WateredSeconds=0;}
-SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-23;TileY=26;Crop=4;Flags=4;GrownSeconds=500;WateredSeconds=0;}
-SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-24;TileY=28;Crop=5;Flags=4;GrownSeconds=300;WateredSeconds=0;}
-SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=3;Flags=4;GrownSeconds=500;WateredSeconds=0;}
-SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-25;TileY=26;Crop=2;Flags=0;GrownSeconds=1500;WateredSeconds=0;}
-SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=3;Flags=0;GrownSeconds=1800;WateredSeconds=0;}
-SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-23;TileY=26;Crop=4;Flags=0;GrownSeconds=2400;WateredSeconds=0;}
-SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-24;TileY=28;Crop=5;Flags=0;GrownSeconds=3600;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotWire{TileX=-25;TileY=26;Crop=Carrot;Marks=Sprinkled;GrownSeconds=500;WateredSeconds=1300;}
+SendFarmPlot [81,82,] FarmPlotWire{TileX=-24;TileY=26;Crop=Potato;Marks=Sprinkled;GrownSeconds=500;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotWire{TileX=-23;TileY=26;Crop=Tomato;Marks=Sprinkled;GrownSeconds=500;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotWire{TileX=-24;TileY=28;Crop=Pumpkin;Marks=Sprinkled;GrownSeconds=300;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotWire{TileX=-24;TileY=26;Crop=Potato;Marks=Sprinkled;GrownSeconds=500;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotWire{TileX=-25;TileY=26;Crop=Carrot;Marks=None;GrownSeconds=1500;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotWire{TileX=-24;TileY=26;Crop=Potato;Marks=None;GrownSeconds=1800;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotWire{TileX=-23;TileY=26;Crop=Tomato;Marks=None;GrownSeconds=2400;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotWire{TileX=-24;TileY=28;Crop=Pumpkin;Marks=None;GrownSeconds=3600;WateredSeconds=0;}
 SendConstructionChanged [81,82,] -24 27 59 0 4 17 1 False
 SendConstructionChanged [81,82,] -24 27 0 0 4 17 0 True
 sync -26,26 crop=1 flags=0 grown=1200 watered=0
@@ -294,10 +294,10 @@ SendInventorySlotChangedEvent 81 0 408 64 0 0 0 0 0 0
 SendInventorySlotChangedEvent 81 4 126 2 0 0 0 0 0 0
 SendInventorySlotChangedEvent 81 7 410 5 0 0 0 0 0 0
 SendInventorySlotChangedEvent 81 10 415 4 0 0 0 0 0 0
-SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-25;TileY=26;Crop=0;Flags=0;GrownSeconds=0;WateredSeconds=0;}
-SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-26;TileY=26;Crop=1;Flags=0;GrownSeconds=1200;WateredSeconds=0;}
-SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-26;TileY=26;Crop=0;Flags=0;GrownSeconds=0;WateredSeconds=0;}
-SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=0;Flags=0;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotWire{TileX=-25;TileY=26;Crop=None;Marks=None;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotWire{TileX=-26;TileY=26;Crop=Wheat;Marks=None;GrownSeconds=1200;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotWire{TileX=-26;TileY=26;Crop=None;Marks=None;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotWire{TileX=-24;TileY=26;Crop=None;Marks=None;GrownSeconds=0;WateredSeconds=0;}
 SendCodexProgress 81 ItemDiscovered 126 1 []
 SendCodexProgress 81 ItemDiscovered 415 1 []
 Harvest -24,26 slot=4 by=81 -> Ok
@@ -358,9 +358,9 @@ bag owner 0:405x3:0
 SendInventorySlotChangedEvent 961 1 0 0 0 0 0 0 0 0
 SendStructureChanged [961,962,] -24 26 49 0 False False
 SendStructureChanged [961,962,] -25 26 59 0 False False
-SendFarmPlot [961,962,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=0;Flags=0;GrownSeconds=0;WateredSeconds=0;}
-SendFarmPlot [961,962,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=1;Flags=0;GrownSeconds=0;WateredSeconds=0;}
-SendFarmPlot [961,962,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=1;Flags=4;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [961,962,] FarmPlotWire{TileX=-24;TileY=26;Crop=None;Marks=None;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [961,962,] FarmPlotWire{TileX=-24;TileY=26;Crop=Wheat;Marks=None;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [961,962,] FarmPlotWire{TileX=-24;TileY=26;Crop=Wheat;Marks=Sprinkled;GrownSeconds=0;WateredSeconds=0;}
 SendConstructionChanged [961,962,] -24 26 49 0 4 17 1 False
 SendConstructionChanged [961,962,] -25 26 59 0 4 17 1 False
 SendInventorySlotChangedEvent 961 0 405 2 0 0 0 0 0 0
@@ -375,14 +375,14 @@ bag owner 0:405x2:0
 == both built again
 SendStructureChanged [961,962,] -24 26 0 0 True False
 SendStructureChanged [961,962,] -25 26 0 0 True False
-SendFarmPlot [961,962,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=1;Flags=6;GrownSeconds=100;WateredSeconds=0;}
-SendFarmPlot [961,962,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=1;Flags=2;GrownSeconds=100;WateredSeconds=0;}
+SendFarmPlot [961,962,] FarmPlotWire{TileX=-24;TileY=26;Crop=Wheat;Marks=Removed, Sprinkled;GrownSeconds=100;WateredSeconds=0;}
+SendFarmPlot [961,962,] FarmPlotWire{TileX=-24;TileY=26;Crop=Wheat;Marks=Removed;GrownSeconds=100;WateredSeconds=0;}
 SendConstructionChanged [961,962,] -24 26 0 0 4 17 0 True
 SendConstructionChanged [961,962,] -25 26 0 0 4 17 0 True
 SendStructureChanged [961,962,] -24 26 49 0 False False
 SendStructureChanged [961,962,] -25 26 59 0 False False
-SendFarmPlot [961,962,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=1;Flags=0;GrownSeconds=100;WateredSeconds=0;}
-SendFarmPlot [961,962,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=1;Flags=4;GrownSeconds=100;WateredSeconds=0;}
+SendFarmPlot [961,962,] FarmPlotWire{TileX=-24;TileY=26;Crop=Wheat;Marks=None;GrownSeconds=100;WateredSeconds=0;}
+SendFarmPlot [961,962,] FarmPlotWire{TileX=-24;TileY=26;Crop=Wheat;Marks=Sprinkled;GrownSeconds=100;WateredSeconds=0;}
 sync crop=1 flags=4 grown=100
 row -24,26 owner crop=1 planted=1767323045 grown=100 settled=1767323745 watered=0
 bag owner 0:405x2:0

@@ -106,9 +106,9 @@ internal sealed class PartySession(PacketOutbox outbox, TimeProvider? clock = nu
     public void OnStatus(PartyChangedEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
-        string[] names = pkt.Names;
-        if (names is null || names.Length is 0 or > SocialLimits.MaxPartyMembers || pkt.Online is null ||
-            pkt.Online.Length != names.Length || pkt.SelfIndex >= names.Length || pkt.LeaderIndex >= names.Length)
+        PartyMemberWire[]? rows = pkt.Members;
+        if (rows is null || rows.Length is 0 or > SocialLimits.MaxPartyMembers ||
+            pkt.SelfIndex >= rows.Length || pkt.LeaderIndex >= rows.Length)
         {
             Volatile.Write(ref _current, null);
             this.ClearPings();
@@ -116,20 +116,21 @@ internal sealed class PartySession(PacketOutbox outbox, TimeProvider? clock = nu
         }
 
         PartyView? previous = this.Current;
-        PartyMemberView[] members = new PartyMemberView[names.Length];
-        for (int i = 0; i < names.Length; i++)
+        PartyMemberView[] members = new PartyMemberView[rows.Length];
+        for (int i = 0; i < rows.Length; i++)
         {
             // A member keeps what is known of it until its next vitals.
+            PartyMemberWire row = rows[i];
             PartyMemberView? known = null;
             for (int k = 0; previous is not null && k < previous.Members.Count; k++)
             {
-                if (string.Equals(previous.Members[k].Name, names[i], StringComparison.Ordinal))
+                if (string.Equals(previous.Members[k].Name, row.Name, StringComparison.Ordinal))
                 {
                     known = previous.Members[k];
                 }
             }
 
-            members[i] = known is null ? new PartyMemberView(names[i], pkt.Online[i]) : known with { Online = pkt.Online[i] };
+            members[i] = known is null ? new PartyMemberView(row.Name, row.IsOnline) : known with { Online = row.IsOnline };
         }
 
         Volatile.Write(ref _current, new PartyView(members, pkt.LeaderIndex, pkt.SelfIndex));

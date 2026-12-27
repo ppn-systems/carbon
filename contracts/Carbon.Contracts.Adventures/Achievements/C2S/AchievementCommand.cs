@@ -11,7 +11,7 @@ namespace Carbon.Contracts.Adventures.Achievements.C2S;
 
 /// <summary>
 /// One achievement request (ADR-108 D6): ask for progress or choose the shown title. The server answers with one
-/// <see cref="AchievementsChangedEvent"/> whose <see cref="AchievementsChangedEvent.IsReply"/> is set.
+/// <see cref="AchievementsChangedEvent"/>.
 /// </summary>
 [Packet]
 [GenerateFormatter]

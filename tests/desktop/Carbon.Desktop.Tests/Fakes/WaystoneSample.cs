@@ -16,12 +16,18 @@ internal static class WaystoneSample
         Status = OpStatus.Ok,
         TileX = 12,
         TileY = 12,
-        Ids = [.. Enumerable.Range(1, count).Select(i => (ulong)i)],
-        Names = [.. Enumerable.Range(1, count).Select(i => $"Stone {i}")],
-        Kinds = [.. Enumerable.Repeat((byte)WaystoneDestinationKind.Waystone, count)],
-        WorldIds = [.. Enumerable.Repeat("overworld", count)],
-        TileXs = [.. Enumerable.Range(1, count).Select(i => i * 12)],
-        TileYs = [.. Enumerable.Repeat(12, count)],
-        Biomes = [.. Enumerable.Repeat((byte)BiomeKind.LushPlains, count)],
+        Destinations =
+        [
+            .. Enumerable.Range(1, count).Select(i => new WaystoneWire
+            {
+                Id = (ulong)i,
+                Name = $"Stone {i}",
+                Kind = WaystoneDestinationKind.Waystone,
+                WorldId = "overworld",
+                TileX = i * 12,
+                TileY = 12,
+                Biome = (byte)BiomeKind.LushPlains,
+            }),
+        ],
     };
 }

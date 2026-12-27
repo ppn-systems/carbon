@@ -48,7 +48,6 @@ public sealed class ChatPacketTests
             SenderId = 9_000_000_123UL,
             SenderName = "Ann",
             Text = new string('x', ChatLimits.MaxTextLength),
-            ServerTick = 123_456UL,
             IsOutgoing = true,
         };
         using ChatMessageEvent copy = ChatMessageEvent.Deserialize(message.Serialize());
@@ -57,20 +56,18 @@ public sealed class ChatPacketTests
         Assert.Equal(9_000_000_123UL, copy.SenderId);
         Assert.Equal("Ann", copy.SenderName);
         Assert.Equal(ChatLimits.MaxTextLength, copy.Text.Length);
-        Assert.Equal(123_456UL, copy.ServerTick);
         Assert.True(copy.IsOutgoing);
     }
 
     [Fact]
     public void SystemNoticeEvent_RoundTrip_KeepsKindArgsAndOfferId()
     {
-        using SystemNoticeEvent notice = new() { Kind = SystemNoticeKind.GuildInvite, Args = ["Ann", "Đêm Trắng"], NoticeId = 7U, ServerTick = 99UL };
+        using SystemNoticeEvent notice = new() { Kind = SystemNoticeKind.GuildInvite, Args = ["Ann", "Đêm Trắng"], NoticeId = 7U };
         using SystemNoticeEvent copy = SystemNoticeEvent.Deserialize(notice.Serialize());
 
         Assert.Equal(SystemNoticeKind.GuildInvite, copy.Kind);
         Assert.Equal(["Ann", "Đêm Trắng"], copy.Args);
         Assert.Equal(7U, copy.NoticeId);
-        Assert.Equal(99UL, copy.ServerTick);
     }
 
     [Fact]

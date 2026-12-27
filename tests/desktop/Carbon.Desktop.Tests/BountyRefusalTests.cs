@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Networking.Replication;
+using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Contracts.Adventures.Bounties.S2C;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social.Chat;
@@ -11,6 +11,7 @@ using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Networking.Bounties;
+using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;
@@ -91,7 +92,7 @@ public sealed class BountyRefusalTests
 
     private static void Apply(BountySession session, OpStatus status, int slots)
     {
-        using BountyBoardReply packet = new() { Status = status, DayNumber = 1, SlotIndices = new byte[slots] };
+        using BountyBoardReply packet = new() { Status = status, DayNumber = 1, Contracts = new BountyContractWire[slots] };
         session.OnStatus(packet);
     }
 }

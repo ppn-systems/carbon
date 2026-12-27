@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -15,11 +14,14 @@ using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Adventures.Achievements.C2S;
 using Carbon.Contracts.Common.Characters;
+using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Entities.Presence.S2C;
+using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Entities.Vitals.S2C;
 using Carbon.Contracts.Items.Inventory.S2C;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
@@ -190,10 +192,16 @@ internal sealed class HeroActsRun : IAsyncDisposable
     {
         using InventorySlotChangedEvent held = new()
         {
-            SlotIndex = 0,
-            ItemId = code is null ? (ushort)0 : (ushort)this.Session.Items.Rules.ItemCatalog.ResolveId(code),
-            Count = code is null ? 0 : count,
-            Durability = code is null ? 0f : 100f,
+            Slot = new ItemSlotWire
+            {
+                SlotIndex = 0,
+                Stack = new ItemStackWire
+                {
+                    ItemId = code is null ? (ushort)0 : (ushort)this.Session.Items.Rules.ItemCatalog.ResolveId(code),
+                    Quantity = code is null ? 0 : count,
+                    Durability = code is null ? 0f : 100f,
+                },
+            },
         };
         this.Session.Feature<InventorySession>().OnSlotChanged(held);
     }
@@ -202,14 +210,7 @@ internal sealed class HeroActsRun : IAsyncDisposable
     {
         using StatusEffectsChangedEvent sync = new()
         {
-            EffectIds = ids,
-            Stacks = ids.Select(static _ => (byte)1).ToArray(),
-            RemainingMs = ids.Select(static _ => 600_000U).ToArray(),
-            DurationMs = ids.Select(static _ => 600_000U).ToArray(),
-            Magnitudes = ids.Select(static _ => 1f).ToArray(),
-            SourceKinds = ids.Select(static _ => (byte)0).ToArray(),
-            SourceIds = ids.Select(static _ => (ushort)0).ToArray(),
-            Levels = ids.Select(static _ => (byte)1).ToArray(),
+            Effects = ids.Select(static id => new StatusEffectWire { EffectId = id, Stacks = 1, RemainingMs = 600_000U, DurationMs = 600_000U, Magnitude = 1f, Level = 1 }).ToArray(),
         };
         this.Session.Feature<StatusEffectSession>().OnStatusEffectsChangedEvent(sync);
     }

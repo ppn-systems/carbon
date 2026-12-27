@@ -12,6 +12,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Contracts.Identity.Characters.C2S;
@@ -100,7 +101,7 @@ public sealed class CharacterHandlers
                 item.RaceId = c.Look.RaceId;
                 item.BodyType = c.Look.BodyType;
                 item.AppearanceOptions = c.Look.ToOptionArray(item.AppearanceOptions);
-                item.ClassId = (byte)c.Class;
+                item.ClassId = c.Class;
                 item.Traits = c.Flags;
                 await sender.ReplyAsync(item, ct).ConfigureAwait(false);
             }
@@ -270,8 +271,7 @@ public sealed class CharacterHandlers
             reply.MaxMana = result.MaxMana;
             reply.CurrentStamina = result.CurrentStamina;
             reply.MaxStamina = result.MaxStamina;
-            reply.Defense = result.Defense;
-            reply.ClassId = result.ClassId;
+            reply.ClassId = (HeroArchetypeClass)result.ClassId;
             reply.Traits = result.Traits;
             reply.UnlockedSkillMask = result.UnlockedSkillMask;
             reply.ProgressionBlob = result.ProgressionBlob is { Length: > 0 } blob ? blob : ReadOnlyMemory<byte>.Empty;

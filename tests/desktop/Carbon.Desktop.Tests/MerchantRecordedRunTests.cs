@@ -231,7 +231,7 @@ public sealed class MerchantRecordedRunTests
     }
 
     private static TraderView Stock(long epoch, int[] prices, ushort[] left, int[] sells) =>
-        new(1UL, TraderKind.General, epoch, DateTimeOffset.MaxValue, [7, 20], prices, [9, 2], left, [7, 8, 9], sells, false);
+        TraderViews.Of(1UL, TraderKind.General, epoch, DateTimeOffset.MaxValue, [7, 20], prices, left, [7, 8, 9], sells, false);
 
     private void Frame(string name)
     {

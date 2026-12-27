@@ -23,11 +23,7 @@ public sealed partial class GuildTagsChangedEvent : PacketBase<GuildTagsChangedE
     [SerializeOrder(0)]
     public bool Replace { get; set; }
 
-    /// <summary>Character names.</summary>
+    /// <summary>The tags.</summary>
     [SerializeOrder(1)]
-    public string[] Names { get; set; } = [];
-
-    /// <summary>The tag of the player at the same index; empty clears it.</summary>
-    [SerializeOrder(2)]
-    public string[] Tags { get; set; } = [];
+    public GuildTagWire[] Tags { get; set; } = [];
 }

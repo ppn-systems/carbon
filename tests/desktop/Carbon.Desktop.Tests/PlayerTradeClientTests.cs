@@ -5,19 +5,20 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
+using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Items.Exchange;
 using Carbon.Contracts.Items.Exchange.S2C;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Gameplay.PlayerTrade;
-using Carbon.Desktop.Networking.PlayerTrade;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.PlayerTrade;
+using Carbon.Desktop.Networking.PlayerTrade;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Testing;
-using Carbon.Desktop.Tests.Fakes;
-using Carbon.Items.Containers;
 using FluentAssertions;
 using Xunit;
 
@@ -39,17 +40,18 @@ public sealed class PlayerTradeClientTests
             PartnerName = "Bob",
             Revision = 4,
             ConfirmCountdownMs = 2500,
-            TradeFlags = PlayerTradeChangedEvent.FlagMyLocked | PlayerTradeChangedEvent.FlagTheirLocked | PlayerTradeChangedEvent.FlagTheirConfirmed,
+            Consent = TradeConsent.MyLocked | TradeConsent.TheirLocked | TradeConsent.TheirConfirmed,
             MyGold = 120,
             TheirGold = 5,
-            MyLineCount = 1,
-            BagSlots = [3, 7],
-            ItemIds = [11, 22],
-            Quantities = [1, 40],
-            Durabilities = [37.5f, 0f],
-            UpgradeLevels = [7, 0],
-            EnchantLines = [0x0302_0105UL, 0UL],
-            EnchantCounts = [2, 0],
+            MyLines =
+            [
+                new TradeLineWire
+                {
+                    BagSlot = 3,
+                    Stack = new ItemStackWire { ItemId = 11, Quantity = 1, Durability = 37.5f, UpgradeLevel = 7, EnchantLines = 0x0302_0105UL, EnchantCount = 2 },
+                },
+            ],
+            TheirLines = [new TradeLineWire { BagSlot = 7, Stack = new ItemStackWire { ItemId = 22, Quantity = 40 } }],
         };
 
         PlayerTradeView view = PlayerTradeSession.ToView(pkt, s_now);

@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Economy.Vault;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -16,13 +15,15 @@ using Carbon.Application.Chat;
 using Carbon.Application.Social;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Social.Friends;
 using Carbon.Contracts.Social.GuildVault;
 using Carbon.Contracts.Social.Guilds;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Economy;
 using Carbon.Economy.Config;
-using Carbon.Items.Catalog;
+using Carbon.Economy.Vault;
 using Carbon.Infrastructure.Persistence;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Worlds;
@@ -334,7 +335,7 @@ internal sealed class GuildVaultFixture : IDisposable
         {
         }
 
-        public void SendFriendPresenceChangedEvent(ReadOnlySpan<ulong> recipientConnectionIds, string name, bool online, ulong power, byte classId, long lastOnlineUnixSeconds)
+        public void SendFriendPresenceChangedEvent(ReadOnlySpan<ulong> recipientConnectionIds, FriendWire shown)
         {
         }
 
@@ -342,7 +343,7 @@ internal sealed class GuildVaultFixture : IDisposable
         {
         }
 
-        public void SendGuildTags(ReadOnlySpan<ulong> recipientConnectionIds, bool replace, string[] names, string[] tags)
+        public void SendGuildTags(ReadOnlySpan<ulong> recipientConnectionIds, bool replace, GuildTagWire[] tags)
         {
         }
 

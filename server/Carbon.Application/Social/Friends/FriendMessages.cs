@@ -4,6 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Carbon.Abstractions.Social;
+using Carbon.Contracts.Common.Characters;
+using Carbon.Contracts.Social.Friends;
 
 namespace Carbon.Application.Social.Friends;
 
@@ -15,26 +17,16 @@ internal sealed class FriendMessages(SocialState state, ISocialOutboundSink sink
 {
     public FriendListView BuildLocked(SocialMember member)
     {
-        int count = member.Friends.Count;
-        string[] names = new string[count];
-        byte[] online = new byte[count];
-        ulong[] powers = new ulong[count];
-        byte[] classIds = new byte[count];
-        long[] lastOnline = new long[count];
+        FriendWire[] friends = new FriendWire[member.Friends.Count];
         int i = 0;
         foreach (KeyValuePair<Guid, FriendRecord> friend in member.Friends)
         {
             FriendRecord stored = friend.Value;
             ShownCharacter seen = shown.ShownLocked(friend.Key, stored.FriendName, stored.Power, stored.ClassId, stored.LastOnlineUnixSeconds);
-            names[i] = stored.FriendName;
-            online[i] = seen.Online ? (byte)1 : (byte)0;
-            powers[i] = seen.Power;
-            classIds[i] = seen.ClassId;
-            lastOnline[i] = seen.LastOnlineUnixSeconds;
-            i++;
+            friends[i++] = ToWire(stored.FriendName, seen.Online, seen.Power, seen.ClassId, seen.LastOnlineUnixSeconds);
         }
 
-        return new FriendListView(names, online, powers, classIds, lastOnline);
+        return new FriendListView(friends);
     }
 
     /// <summary>Changes what the online friends of <paramref name="member"/> keep of them, and returns who those friends are.</summary>
@@ -60,7 +52,16 @@ internal sealed class FriendMessages(SocialState state, ISocialOutboundSink sink
     {
         if (friends.Count > 0)
         {
-            sink.SendFriendPresenceChangedEvent(CollectionsMarshal.AsSpan(friends), name, online, power, classId, lastOnlineUnixSeconds);
+            sink.SendFriendPresenceChangedEvent(CollectionsMarshal.AsSpan(friends), ToWire(name, online, power, classId, lastOnlineUnixSeconds));
         }
     }
+
+    private static FriendWire ToWire(string name, bool online, ulong power, byte classId, long lastOnlineUnixSeconds) => new()
+    {
+        Name = name,
+        IsOnline = online,
+        Power = power,
+        ClassId = (HeroArchetypeClass)classId,
+        LastOnlineAtUnixMs = lastOnlineUnixSeconds * 1000L,
+    };
 }

@@ -15,14 +15,12 @@ public sealed class SystemNotices : ISystemNoticeService
     private readonly ChatRoster _roster;
     private readonly ChatOffers _offers;
     private readonly IChatOutboundSink _sink;
-    private readonly Func<ulong> _currentTick;
 
-    internal SystemNotices(ChatRoster roster, ChatOffers offers, IChatOutboundSink sink, Func<ulong> currentTick)
+    internal SystemNotices(ChatRoster roster, ChatOffers offers, IChatOutboundSink sink)
     {
         _roster = roster;
         _offers = offers;
         _sink = sink;
-        _currentTick = currentTick;
     }
 
     /// <inheritdoc/>
@@ -58,7 +56,7 @@ public sealed class SystemNotices : ISystemNoticeService
 
             if (count > 0)
             {
-                _sink.SendSystemNoticeEvent(recipients.AsSpan(0, count), SystemNoticeKind.Announcement, [clean], 0U, _currentTick());
+                _sink.SendSystemNoticeEvent(recipients.AsSpan(0, count), SystemNoticeKind.Announcement, [clean], 0U);
             }
         }
         finally
@@ -77,13 +75,13 @@ public sealed class SystemNotices : ISystemNoticeService
         }
 
         uint id = _offers.Open(connectionId, kind, lifetime, onAnswer);
-        _sink.SendSystemNoticeEvent([member.ConnectionId], kind, ClampArgs(args), id, _currentTick());
+        _sink.SendSystemNoticeEvent([member.ConnectionId], kind, ClampArgs(args), id);
         return id;
     }
 
     /// <summary>Sends a notice to a member the caller already holds.</summary>
     internal void Tell(ChatMember member, SystemNoticeKind kind, params string[] args) =>
-        _sink.SendSystemNoticeEvent([member.ConnectionId], kind, ClampArgs(args), 0U, _currentTick());
+        _sink.SendSystemNoticeEvent([member.ConnectionId], kind, ClampArgs(args), 0U);
 
     private static string[] ClampArgs(string[]? args)
     {

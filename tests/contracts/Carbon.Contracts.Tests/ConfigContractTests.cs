@@ -16,19 +16,17 @@ public sealed class ConfigContractTests
         using ConfigManifestChangedEvent manifest = new()
         {
             ManifestVersion = 12,
-            Names = ["items", "monsters"],
-            ContentHashes = [0xCBF29CE484222325UL, ulong.MaxValue],
-            ByteLengths = [42, 4 * 1024 * 1024],
-            Versions = [1, 7],
+            Documents =
+            [
+                new() { Name = "items", ContentHash = 0xCBF29CE484222325UL, ByteLength = 42, Version = 1 },
+                new() { Name = "monsters", ContentHash = ulong.MaxValue, ByteLength = 4 * 1024 * 1024, Version = 7 },
+            ],
         };
 
         using ConfigManifestChangedEvent copy = ConfigManifestChangedEvent.Deserialize(manifest.Serialize());
 
         Assert.Equal(12u, copy.ManifestVersion);
-        Assert.Equal(manifest.Names, copy.Names);
-        Assert.Equal(manifest.ContentHashes, copy.ContentHashes);
-        Assert.Equal(manifest.ByteLengths, copy.ByteLengths);
-        Assert.Equal(manifest.Versions, copy.Versions);
+        Assert.Equal(manifest.Documents, copy.Documents);
     }
 
     [Fact]

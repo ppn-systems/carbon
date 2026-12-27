@@ -38,23 +38,19 @@ public sealed partial class WorldZoneTransferredEvent : PacketBase<WorldZoneTran
     [SerializeOrder(4)]
     public ulong WorldSeed { get; set; }
 
-    /// <summary>Physical tile dimension in world units.</summary>
-    [SerializeOrder(5)]
-    public float TileSize { get; set; }
-
     /// <summary>Macro terrain noise frequency.</summary>
-    [SerializeOrder(6)]
+    [SerializeOrder(5)]
     public float Frequency { get; set; }
 
     /// <summary>Arrival world X position.</summary>
-    [SerializeOrder(7)]
+    [SerializeOrder(6)]
     public float PositionX { get; set; }
 
     /// <summary>Arrival world Y position.</summary>
-    [SerializeOrder(8)]
+    [SerializeOrder(7)]
     public float PositionY { get; set; }
 
     /// <summary>Authoritative server tick in the destination world.</summary>
-    [SerializeOrder(9)]
+    [SerializeOrder(8)]
     public ulong ServerTick { get; set; }
 }

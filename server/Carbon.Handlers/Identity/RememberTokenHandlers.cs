@@ -94,7 +94,7 @@ public sealed class RememberTokenHandlers
             IssueRememberTokenReply reply = lease.Value;
             reply.Status = status;
             reply.Token = token;
-            reply.ExpiresAtUnixSeconds = expiresAtUnixSeconds;
+            reply.ExpiresAtUnixMs = expiresAtUnixSeconds * 1000L;
             return sender.ReplyAsync(reply, ct).DisposeOnCompletionAsync(lease);
         }
         catch

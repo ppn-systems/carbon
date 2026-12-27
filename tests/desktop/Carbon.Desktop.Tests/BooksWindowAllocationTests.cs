@@ -1,8 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.World.Bounties;
-using Carbon.Progression.Quests;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.IO;
 using System.Numerics;
@@ -11,15 +8,18 @@ using Carbon.Contracts.Adventures.Bounties.S2C;
 using Carbon.Contracts.Adventures.Quests.S2C;
 using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Contracts.Adventures.Rifts.S2C;
+using Carbon.Contracts.Adventures.Towers;
 using Carbon.Contracts.Adventures.Towers.S2C;
 using Carbon.Contracts.Entities.Pets;
 using Carbon.Contracts.Entities.Pets.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Bounties;
-using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Pets;
 using Carbon.Desktop.Hud.Quests;
 using Carbon.Desktop.Hud.Rift;
@@ -41,6 +41,7 @@ using Carbon.Graphics.Fonts.Model;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.OpenGL.Textures;
+using Carbon.Progression.Quests;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
@@ -131,13 +132,15 @@ public sealed class BooksWindowAllocationTests : IDisposable
         using BountyBoardReply status = new()
         {
             DayNumber = 12,
-            SlotIndices = [0, 1],
-            ObjectiveKinds = [1, 1],
-            SlotStates = [0, (byte)BountySlotState.Completed],
-            TargetIds = [0, 101],
-            RequiredCounts = [0, 8],
-            CurrentCounts = [0, 8],
-            RewardGolds = [40, 90],
+            Contracts =
+            [
+                new BountyContractWire { SlotIndex = 0, ObjectiveKind = (BountyObjectiveKind)1, RewardGold = 40 },
+                new BountyContractWire
+                {
+                    SlotIndex = 1, ObjectiveKind = (BountyObjectiveKind)1, State = BountySlotState.Completed,
+                    TargetId = 101, RequiredCount = 8, CurrentCount = 8, RewardGold = 90,
+                },
+            ],
             DailyTurnsUsed = 3,
             MaxDailyTurns = 10,
         };
@@ -164,9 +167,11 @@ public sealed class BooksWindowAllocationTests : IDisposable
             IsReply = true,
             HighestFloor = 12,
             ClaimedMask = 1,
-            RewardGolds = [200, 500],
-            RewardItemIds = [1, 0, 1, 1],
-            RewardItemCounts = [5, 0, 4, 10],
+            Rewards =
+            [
+                new TowerRewardWire { Gold = 200, FirstItemId = 1, FirstItemCount = 5 },
+                new TowerRewardWire { Gold = 500, FirstItemId = 1, FirstItemCount = 4, SecondItemId = 1, SecondItemCount = 10 },
+            ],
         };
         _world.Feature<TowerSession>().OnStatus(status);
         TowerModalWidget widget = new();
@@ -252,14 +257,11 @@ public sealed class BooksWindowAllocationTests : IDisposable
         {
             Presence = PetPresence.Following,
             ActiveSlot = 0,
-            Species = new ushort[] { 101, 103 },
-            Traits = "\u0001\u0004"u8.ToArray(),
-            Levels = "\u0002\u000b"u8.ToArray(),
-            Experience = new uint[] { 0, 5 },
-            ExperienceToNext = new uint[] { 80, 440 },
-            Fullness = "d("u8.ToArray(),
-            Health = "ZZ"u8.ToArray(),
-            KnockedOutMs = new uint[] { 0, 0 },
+            Pets = new PetWire[]
+            {
+                new() { Species = 101, Trait = (PetTrait)1, Level = 2, Experience = 0, ExperienceToNext = 80, Fullness = 100, Health = 90 },
+                new() { Species = 103, Trait = (PetTrait)4, Level = 11, Experience = 5, ExperienceToNext = 440, Fullness = 40, Health = 90 },
+            },
         };
         this._world.Parts.Services.Pets.OnStatus(status);
         PetModalWidget widget = new(new HudSurface(new HudUiState(), PlayerFiles.InMemory(), null!), new ManualClock());
@@ -274,7 +276,9 @@ public sealed class BooksWindowAllocationTests : IDisposable
         // A meal: the server's next word starts the moment, and frames in the middle of it are measured.
         widget.Render(in frame, choice, pointerDown: false);
         status.Result = PetResult.Fed;
-        status.Fullness = "dF"u8.ToArray();
+        PetWire[] pets = status.Pets.ToArray();
+        pets[1].Fullness = 70;
+        status.Pets = pets;
         this._world.Parts.Services.Pets.OnStatus(status);
         widget.Render(in frame, choice, pointerDown: false);
         HudWindowFrame later = frame with { AnimTime = frame.AnimTime + (PetMoments.FedSeconds * 0.5f) };
@@ -283,7 +287,9 @@ public sealed class BooksWindowAllocationTests : IDisposable
 
         // A level: its ring is drawn only then.
         status.Result = PetResult.LevelUp;
-        status.Levels = "\u0002\u000c"u8.ToArray();
+        pets = status.Pets.ToArray();
+        pets[1].Level = 12;
+        status.Pets = pets;
         this._world.Parts.Services.Pets.OnStatus(status);
         widget.Render(in frame, choice, pointerDown: false);
         widget.Moments.Result.Should().Be(PetResult.LevelUp);
@@ -335,9 +341,7 @@ public sealed class BooksWindowAllocationTests : IDisposable
         {
             IsReply = true,
             HighestFloor = 12,
-            RewardGolds = [200],
-            RewardItemIds = [1, 0],
-            RewardItemCounts = [5, 0],
+            Rewards = [new TowerRewardWire { Gold = 200, FirstItemId = 1, FirstItemCount = 5 }],
         };
         _world.Feature<TowerSession>().OnStatus(status);
         TowerModalWidget widget = new();

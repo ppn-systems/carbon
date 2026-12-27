@@ -35,11 +35,7 @@ public sealed partial class ChatMessageEvent : PacketBase<ChatMessageEvent>, IPa
     [SerializeOrder(3)]
     public string Text { get; set; } = string.Empty;
 
-    /// <summary>World tick when the server routed the line.</summary>
-    [SerializeOrder(4)]
-    public ulong ServerTick { get; set; }
-
     /// <summary><see langword="true"/> on the copy of a whisper sent back to its sender.</summary>
-    [SerializeOrder(5)]
+    [SerializeOrder(4)]
     public bool IsOutgoing { get; set; }
 }

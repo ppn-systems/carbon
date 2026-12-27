@@ -315,9 +315,10 @@ public sealed partial class WorldMessageStreamTests
             {
                 using FarmPlotsChangedEvent packet = new();
                 bool any = world.TryPopulateFarmPlotSync(Owner, Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), 0, packet);
+                FarmPlotWire[] rows = any ? packet.Plots : [];
                 this.Sink.Note(
-                    "plots", any, any ? packet.TileXs : [], any ? packet.TileYs : [], any ? packet.Crops : [],
-                    any ? packet.GrownSeconds : [], any ? packet.PlotFlags : []);
+                    "plots", any, rows.Select(static p => p.TileX).ToArray(), rows.Select(static p => p.TileY).ToArray(),
+                    rows.Select(static p => (byte)p.Crop).ToArray(), rows.Select(static p => p.GrownSeconds).ToArray(), rows.Select(static p => (byte)p.Marks).ToArray());
             }
 
             void Place(int x, int y, StructureKind type) =>

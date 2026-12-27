@@ -56,8 +56,8 @@ public sealed class LuckyWheelWorldTests
         GameConfigStore store = GameConfigStore.Load(configDir, ContentStep.ServerOnlyDocuments);
 
         using ConfigManifestChangedEvent manifest = store.CreateManifest();
-        manifest.Names.Should().Contain("lucky_wheel");
-        manifest.Names.Should().NotContain("lucky_wheel_odds", "server drop-rate weights must never be advertised to clients");
+        manifest.Documents.Select(static d => d.Name).Should().Contain("lucky_wheel");
+        manifest.Documents.Select(static d => d.Name).Should().NotContain("lucky_wheel_odds", "server drop-rate weights must never be advertised to clients");
 
         List<string> leakedChunks = [];
         using FetchConfigDocuments forbiddenReq = new() { ManifestVersion = manifest.ManifestVersion, Names = ["lucky_wheel_odds"] };

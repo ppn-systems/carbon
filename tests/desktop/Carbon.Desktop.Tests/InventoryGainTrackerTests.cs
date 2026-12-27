@@ -6,6 +6,7 @@ using System.Numerics;
 using System.Threading;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
+using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Items.Inventory.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Events;
@@ -215,14 +216,14 @@ public sealed class InventoryGainTrackerTests
     {
         using InventorySlotChangedEvent pkt = new()
         {
-            SlotIndex = slot,
-            ItemId = code is null ? (ushort)0 : Id(code),
-            Count = count,
-            Durability = durability,
-            UpgradeLevel = level,
+            Slot = new ItemSlotWire
+            {
+                SlotIndex = slot,
+                Stack = new ItemStackWire { ItemId = code is null ? (ushort)0 : Id(code), Quantity = count, Durability = durability, UpgradeLevel = level },
+            },
         };
-        ItemSlot next = new WireItem(pkt.Durability, pkt.UpgradeLevel, 0UL, 0, 0, 0f).Read(pkt.ItemId, pkt.Count);
-        bool changed = _bag.PutLocked(pkt.SlotIndex, in next);
+        ItemSlot next = pkt.Slot.ToItem();
+        bool changed = _bag.PutLocked(pkt.Slot.SlotIndex, in next);
         if (changed)
         {
             _tracker.TouchLocked();

@@ -74,8 +74,8 @@ public sealed partial class FarmingWorldTests
                 {
                     if (f.World.TryPopulateFarmPlotSync(Owner, cx, cy, 0, packet))
                     {
-                        sync.AddRange(Enumerable.Range(0, packet.TileXs.Length).Select(i =>
-                            $"sync {packet.TileXs[i]},{packet.TileYs[i]} crop={packet.Crops[i]} flags={packet.PlotFlags[i]} grown={packet.GrownSeconds[i]} watered={packet.WateredSeconds[i]}"));
+                        sync.AddRange(packet.Plots.Select(static p =>
+                            $"sync {p.TileX},{p.TileY} crop={(byte)p.Crop} flags={(byte)p.Marks} grown={p.GrownSeconds} watered={p.WateredSeconds}"));
                     }
                 }
             }
@@ -257,7 +257,7 @@ public sealed partial class FarmingWorldTests
         {
             using FarmPlotsChangedEvent packet = new();
             return f.World.TryPopulateFarmPlotSync(Conn, Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), 0, packet)
-                ? $"sync crop={packet.Crops[0]} flags={packet.PlotFlags[0]} grown={packet.GrownSeconds[0]}"
+                ? $"sync crop={(byte)packet.Plots[0].Crop} flags={(byte)packet.Plots[0].Marks} grown={packet.Plots[0].GrownSeconds}"
                 : "sync none";
         }
 

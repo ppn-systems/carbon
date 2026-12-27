@@ -15,7 +15,6 @@ public interface IChatOutboundSink
     /// <param name="senderId">Sender entity network id.</param>
     /// <param name="senderName">Sender name (the recipient's name on an outgoing whisper).</param>
     /// <param name="text">Cleaned line.</param>
-    /// <param name="serverTick">World tick.</param>
     /// <param name="isOutgoing">Whether this is the sender's copy of a whisper.</param>
     void SendChatMessageEvent(
         ReadOnlySpan<ulong> recipientConnectionIds,
@@ -23,7 +22,6 @@ public interface IChatOutboundSink
         ulong senderId,
         string senderName,
         string text,
-        ulong serverTick,
         bool isOutgoing);
 
     /// <summary>Sends a <c>SystemNoticeEvent</c>.</summary>
@@ -31,8 +29,7 @@ public interface IChatOutboundSink
     /// <param name="kind">What the line says.</param>
     /// <param name="args">Arguments of the localized text.</param>
     /// <param name="noticeId">Offer id, or 0.</param>
-    /// <param name="serverTick">World tick.</param>
-    void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick);
+    void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId);
 
     /// <summary>Sends a <c>ChatSettingsChangedEvent</c> (the World line's diamond fee) to a player entering the world.</summary>
     /// <param name="connectionId">The player's connection.</param>

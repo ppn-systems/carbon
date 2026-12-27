@@ -362,7 +362,7 @@ public sealed class HudModalPriorityTests : IDisposable
         switch (name)
         {
             case nameof(TradeWindow):
-                hud.TradeWindow.Show(new TraderView(1UL, TraderKind.None, 0L, DateTimeOffset.UnixEpoch, [], [], [], [], [], [], CanRepair: false));
+                hud.TradeWindow.Show(new TraderView(1UL, TraderKind.None, 0L, DateTimeOffset.UnixEpoch, [], [], CanRepair: false));
                 break;
             case nameof(RepairWindow):
                 hud.RepairWindow.State.Begin(RepairVenue.Blacksmith);

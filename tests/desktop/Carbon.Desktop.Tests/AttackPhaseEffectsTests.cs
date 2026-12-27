@@ -100,7 +100,7 @@ public sealed class AttackPhaseEffectsTests
             AttackKind = kind,
             TargetX = 50f,
             DirectionX = 1f,
-            VisualVfxId = (byte)VfxClipId.StunnedStars,
+            VisualVfxId = VfxClipId.StunnedStars,
         };
 
         Effects(MonsterRank.Normal, phase).Should().ContainSingle().Which.Position.Should().Be(new Vector2(x, 0f));
@@ -118,14 +118,14 @@ public sealed class AttackPhaseEffectsTests
             PhaseDurationTicks = 30,
             AreaRadius = 64f,
             DirectionX = 1f,
-            VisualVfxId = (byte)sheet,
+            VisualVfxId = sheet,
         };
         return packet;
     }
 
     private static List<WorldVfxEvent> Effects(MonsterRank rank, EntityAttackPhaseEvent phase)
     {
-        using EntityEnteredViewEvent spawn = new() { NetworkId = 5UL, Kind = EntityKind.Monster, MonsterRank = (byte)rank };
+        using EntityEnteredViewEvent spawn = new() { NetworkId = 5UL, Kind = EntityKind.Monster, MonsterRank = rank };
         RemoteEntityState caster = RemoteEntityState.FromSpawn(spawn, nameKey: null);
         caster.ApplyAttackPhase(phase, tickRate: 30);
         List<WorldVfxEvent> effects = [];

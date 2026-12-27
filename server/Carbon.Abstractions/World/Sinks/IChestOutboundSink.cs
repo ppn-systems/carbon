@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Contracts.Items.Storage;
 
 namespace Carbon.Abstractions.World.Sinks;
 
@@ -14,5 +15,5 @@ public interface IChestOutboundSink
     void SendQuickStack(ulong connectionId, int moved);
 
     /// <summary>Sends a <c>NearbyStorageChangedEvent</c> to one player; the arrays are the sink's to keep (ADR-123).</summary>
-    void SendNearbyStorageChangedEvent(ulong connectionId, ushort[] itemIds, int[] totals);
+    void SendNearbyStorageChangedEvent(ulong connectionId, NearbyItemWire[] items);
 }

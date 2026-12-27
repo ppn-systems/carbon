@@ -218,7 +218,7 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
         this.HashOf("items").Should().NotBe(itemsHashBefore);
         using ConfigManifestChangedEvent manifest = _config.CreateManifest();
         manifest.ManifestVersion.Should().Be(_config.ManifestVersion);
-        manifest.ContentHashes[Array.IndexOf(manifest.Names, "items")].Should().Be(this.HashOf("items"));
+        manifest.Documents.Single(static d => d.Name == "items").ContentHash.Should().Be(this.HashOf("items"));
 
         this.ShouldHoldTablesOfANewLoad(tablesBefore);
         _world.Features.Tables.Items!.TryGet(first.Id, out ItemCatalogEntry? swapped).Should().BeTrue();

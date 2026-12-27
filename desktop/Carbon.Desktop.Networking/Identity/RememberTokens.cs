@@ -43,7 +43,7 @@ internal sealed class RememberTokens(ServerConnection connection, Action onNewCo
             ct).ConfigureAwait(false);
 
         RememberTokenGrant? grant = reply.Status == OpStatus.Ok && !reply.Token.IsZero
-            ? new RememberTokenGrant(reply.Token, DateTimeOffset.FromUnixTimeSeconds(reply.ExpiresAtUnixSeconds))
+            ? new RememberTokenGrant(reply.Token, DateTimeOffset.FromUnixTimeMilliseconds(reply.ExpiresAtUnixMs))
             : null;
         reply.Token = Bytes32.Zero; // the pooled reply must not keep the secret
         return grant;

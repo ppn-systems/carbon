@@ -19,7 +19,7 @@ internal sealed class MailRequestGate(
     IMailStore store, IPreparedStepWorld<MailTicket> world, MailNews news, Func<MailConfig> config, ILogger logger, TimeProvider time)
 {
     public async ValueTask ServeAsync(
-        ulong connectionId, MailRequestKind request, long mailId, bool atMailbox, Func<MailAsker, Task> serve)
+        ulong connectionId, MailRequestKind request, bool atMailbox, Func<MailAsker, Task> serve)
     {
         try
         {
@@ -27,7 +27,7 @@ internal sealed class MailRequestGate(
             await world.PrepareAsync(who).ConfigureAwait(false);
             if (who.Result != MailResultCode.Ok)
             {
-                news.Notice(connectionId, request, who.Result, mailId);
+                news.Notice(connectionId, request, who.Result);
                 return;
             }
 
@@ -39,7 +39,7 @@ internal sealed class MailRequestGate(
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             MailLog.Failure(logger, request, ex);
-            news.Notice(connectionId, request, MailResultCode.StorageFailed, mailId);
+            news.Notice(connectionId, request, MailResultCode.StorageFailed);
         }
     }
 }

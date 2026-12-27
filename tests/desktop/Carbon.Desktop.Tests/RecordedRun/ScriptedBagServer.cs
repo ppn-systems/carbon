@@ -6,9 +6,10 @@ using System.Net;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Testing;
+using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Items.Inventory.C2S;
 using Carbon.Contracts.Items.Inventory.S2C;
+using Carbon.Testing;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
@@ -56,12 +57,12 @@ internal sealed class ScriptedBagServer : IAsyncDisposable
     public Task SendAsync(ushort slot, ushort itemId, int count, float durability = 0f, byte upgrade = 0, float freshness = 0f) =>
         this.SendAsync(line =>
         {
-            line.SlotIndex = slot;
-            line.ItemId = itemId;
-            line.Count = count;
-            line.Durability = durability;
-            line.UpgradeLevel = upgrade;
-            line.FreshnessSeconds = freshness;
+            line.Slot = new ItemSlotWire
+            {
+                SlotIndex = slot,
+                Stack = new ItemStackWire { ItemId = itemId, Quantity = count, Durability = durability, UpgradeLevel = upgrade },
+                FreshnessSeconds = freshness,
+            };
         });
 
     /// <summary>Ends the list.</summary>

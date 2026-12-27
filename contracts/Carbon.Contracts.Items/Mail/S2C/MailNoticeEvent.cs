@@ -26,11 +26,7 @@ public sealed partial class MailNoticeEvent : PacketBase<MailNoticeEvent>, IPack
     [SerializeOrder(1)]
     public MailResultCode Result { get; set; }
 
-    /// <summary>The letter, or 0.</summary>
-    [SerializeOrder(2)]
-    public ulong Id { get; set; }
-
     /// <summary>Unopened letters of the recipient.</summary>
-    [SerializeOrder(3)]
+    [SerializeOrder(2)]
     public ushort Unread { get; set; }
 }

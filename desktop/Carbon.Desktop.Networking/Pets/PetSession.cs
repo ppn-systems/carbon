@@ -48,20 +48,20 @@ internal sealed class PetSession(PacketOutbox outbox, TimeProvider? clock = null
     {
         ArgumentNullException.ThrowIfNull(pkt);
         DateTimeOffset now = _clock.GetUtcNow();
-        ReadOnlySpan<ushort> species = pkt.Species.Span;
-        PetSlotView[] slots = new PetSlotView[species.Length];
+        ReadOnlySpan<PetWire> pets = pkt.Pets.Span;
+        PetSlotView[] slots = new PetSlotView[pets.Length];
         for (int i = 0; i < slots.Length; i++)
         {
-            uint away = At(pkt.KnockedOutMs.Span, i);
+            PetWire pet = pets[i];
             slots[i] = new PetSlotView(
-                species[i],
-                (PetTrait)At(pkt.Traits.Span, i),
-                At(pkt.Levels.Span, i),
-                At(pkt.Experience.Span, i),
-                At(pkt.ExperienceToNext.Span, i),
-                At(pkt.Fullness.Span, i),
-                At(pkt.Health.Span, i),
-                away == 0U ? null : now.AddMilliseconds(away));
+                pet.Species,
+                pet.Trait,
+                pet.Level,
+                pet.Experience,
+                pet.ExperienceToNext,
+                pet.Fullness,
+                pet.Health,
+                pet.KnockedOutMs == 0U ? null : now.AddMilliseconds(pet.KnockedOutMs));
         }
 
         Volatile.Write(ref _current, new PetView(
@@ -76,9 +76,6 @@ internal sealed class PetSession(PacketOutbox outbox, TimeProvider? clock = null
 
     /// <summary>Forgets the stable (the world session ended).</summary>
     public void Reset() => Volatile.Write(ref _current, PetView.Empty);
-
-    private static T At<T>(ReadOnlySpan<T> values, int index)
-        where T : struct => index < values.Length ? values[index] : default;
 
     private static async Task SendAsync(TcpSession session, PetAction action, byte slot, byte bagSlot)
     {

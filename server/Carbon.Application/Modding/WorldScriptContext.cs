@@ -24,7 +24,6 @@ public sealed class WorldScriptContext : IScriptContext
     private readonly IWorldAdminService _world;
     private readonly ISystemNoticeService? _notices;
     private readonly ICommandOutboundSink? _outboundSink;
-    private readonly Func<ulong>? _getCurrentTick;
     private readonly ILogger? _logger;
 
     /// <summary>Initializes a new instance of the <see cref="WorldScriptContext"/> class.</summary>
@@ -32,13 +31,11 @@ public sealed class WorldScriptContext : IScriptContext
         IWorldAdminService world,
         ISystemNoticeService? notices = null,
         ICommandOutboundSink? outboundSink = null,
-        Func<ulong>? getCurrentTick = null,
         ILogger? logger = null)
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _notices = notices;
         _outboundSink = outboundSink;
-        _getCurrentTick = getCurrentTick;
         _logger = logger;
     }
 
@@ -74,8 +71,7 @@ public sealed class WorldScriptContext : IScriptContext
                 playerConnectionId,
                 CommandFeedbackCode.ModScriptMessage,
                 isError: false,
-                [message.Trim()],
-                _getCurrentTick?.Invoke() ?? 0UL);
+                [message.Trim()]);
         }
         else if (_logger is not null && _logger.IsEnabled(LogLevel.Information))
         {

@@ -26,5 +26,5 @@ public sealed partial class SeasonChangedEvent : PacketBase<SeasonChangedEvent>,
 
     /// <summary>Unix time in seconds at which the event ends; 0 when none runs or an administrator switched it on.</summary>
     [SerializeOrder(1)]
-    public long EndsAtUnixSeconds { get; set; }
+    public long EndsAtUnixMs { get; set; }
 }

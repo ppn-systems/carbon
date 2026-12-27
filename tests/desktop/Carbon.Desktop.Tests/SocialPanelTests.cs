@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Ui.Controls;
 using System.Numerics;
+using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Chat.S2C;
@@ -12,16 +12,17 @@ using Carbon.Contracts.Social.Guilds.S2C;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Social;
-using Carbon.Desktop.Networking.Social;
-using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Chat;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Social;
+using Carbon.Desktop.Hud.Social.Tabs;
+using Carbon.Desktop.Hud.Targeting;
+using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.Ui.Controls;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
-using Carbon.Desktop.Hud.Social.Tabs;
-using Carbon.Desktop.Hud.Targeting;
 
 namespace Carbon.Desktop.Tests;
 
@@ -32,13 +33,13 @@ public sealed class SocialPanelTests
     public void SocialSession_PushedState_IsSorted_AndPresenceUpdatesOneFriend()
     {
         SocialSession session = new(Outbox.Offline, static () => { });
-        using FriendListChangedEvent list = new() { Names = ["Zed", "Ann", "Bob"], Online = [0, 0, 1] };
+        using FriendListChangedEvent list = new() { Friends = [Friend("Zed", false), Friend("Ann", false), Friend("Bob", true)] };
         session.OnFriendListChangedEvent(list);
 
         session.Snapshot.Friends.Should().Equal(new FriendEntry("Bob", true), new FriendEntry("Ann", false), new FriendEntry("Zed", false));
         int revision = session.Snapshot.Revision;
 
-        using FriendPresenceChangedEvent presence = new() { Name = "zed", Online = true, Power = 14_000UL, ClassId = 255 };
+        using FriendPresenceChangedEvent presence = new() { Friend = new FriendWire { Name = "zed", IsOnline = true, Power = 14_000UL, ClassId = (HeroArchetypeClass)255 } };
         session.OnFriendPresenceChangedEvent(presence);
 
         session.Snapshot.Revision.Should().BeGreaterThan(revision);
@@ -61,17 +62,14 @@ public sealed class SocialPanelTests
             TotalGuilds = 1,
             TotalAllGuilds = 2,
             Sort = GuildDirectorySort.Rank,
-            Ranks = [1],
-            Names = ["Rồng Lửa"],
-            Tags = ["RL"],
-            LeaderNames = ["Ann"],
-            MemberCounts = [12],
-            OnlineCounts = [5],
-            MaxMembers = [50],
-            TotalPowers = [420_000UL],
-            AveragePowers = [35_000UL],
-            CreatedUnixSeconds = [1_764_000_000L],
-            Notices = ["Welcome"],
+            Guilds =
+            [
+                new GuildListingWire
+                {
+                    Rank = 1, Name = "Rồng Lửa", Tag = "RL", LeaderName = "Ann", MemberCount = 12, OnlineCount = 5, MaxMembers = 50,
+                    TotalPower = 420_000UL, AveragePower = 35_000UL, CreatedAtUnixMs = 1_764_000_000_000L, Notice = "Welcome",
+                },
+            ],
             AppliedGuildTags = ["RL"],
         };
         session.OnListGuildsReply(dir);
@@ -81,11 +79,7 @@ public sealed class SocialPanelTests
 
         using GuildApplicationsChangedEvent apps = new()
         {
-            ApplicantNames = ["Cid"],
-            ApplicantPowers = [22_000UL],
-            ApplicantClassIds = [1],
-            ApplicantOnline = [1],
-            AppliedUnixSeconds = [1_765_000_500L],
+            Applicants = [new GuildApplicantWire { Name = "Cid", Power = 22_000UL, ClassId = (HeroArchetypeClass)1, IsOnline = true, AppliedAtUnixMs = 1_765_000_500_000L }],
         };
         session.OnGuildApplicationsChangedEvent(apps);
         session.Snapshot.ApplicationsOrEmpty.Should().ContainSingle().Which.Name.Should().Be("Cid");
@@ -100,9 +94,7 @@ public sealed class SocialPanelTests
             Name = "Knights",
             Tag = "KN",
             MyRank = GuildRank.Officer,
-            MemberNames = ["Cid", "Ann", "Bob"],
-            MemberRanks = [(byte)GuildRank.Member, (byte)GuildRank.Leader, (byte)GuildRank.Officer],
-            MemberOnline = [1, 0, 1],
+            Members = [Member("Cid", GuildRank.Member, true), Member("Ann", GuildRank.Leader, false), Member("Bob", GuildRank.Officer, true)],
         };
         session.OnGuildChangedEvent(info);
 
@@ -112,9 +104,9 @@ public sealed class SocialPanelTests
             new GuildMemberEntry("Cid", GuildRank.Member, true),
             new GuildMemberEntry("Ann", GuildRank.Leader, false));
 
-        using GuildTagsChangedEvent all = new() { Replace = true, Names = ["Ann", "Bob"], Tags = ["KN", "KN"] };
+        using GuildTagsChangedEvent all = new() { Replace = true, Tags = [Tag("Ann", "KN"), Tag("Bob", "KN")] };
         session.OnGuildTagsChangedEvent(all);
-        using GuildTagsChangedEvent change = new() { Replace = false, Names = ["bob", "Dax"], Tags = [string.Empty, "XY"] };
+        using GuildTagsChangedEvent change = new() { Replace = false, Tags = [Tag("bob", string.Empty), Tag("Dax", "XY")] };
         session.OnGuildTagsChangedEvent(change);
 
         session.GetGuildTag("ann").Should().Be("KN");
@@ -262,5 +254,12 @@ public sealed class SocialPanelTests
         tag.Should().Be("RL");
         errOk.Should().BeEmpty();
     }
-}
 
+    // A row that says nothing of the class, as the entries expected here do.
+    private static FriendWire Friend(string name, bool online) => new() { Name = name, IsOnline = online, ClassId = (HeroArchetypeClass)255 };
+
+    private static GuildMemberWire Member(string name, GuildRank rank, bool online) =>
+        new() { Name = name, Rank = rank, IsOnline = online, ClassId = (HeroArchetypeClass)255 };
+
+    private static GuildTagWire Tag(string name, string tag) => new() { Name = name, Tag = tag };
+}

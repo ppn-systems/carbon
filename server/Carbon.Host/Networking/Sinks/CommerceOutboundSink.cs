@@ -10,7 +10,8 @@ using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Items.Forge.S2C;
 using Carbon.Contracts.Items.Traders;
 using Carbon.Contracts.Items.Traders.S2C;
-using Carbon.Host.Networking.Columns;
+using Carbon.Economy.Currency;
+using Carbon.Host.Networking.Rows;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 using Nalix.Framework.Memory.Objects;
@@ -22,12 +23,12 @@ namespace Carbon.Host.Networking.Sinks;
 internal sealed class CommerceOutboundSink : ICommerceOutboundSink
 {
     private readonly StreamSender _sender;
-    private readonly TypedObjectPool<TraderStockColumns> _traderStockColumns;
+    private readonly TypedObjectPool<TraderStockRows> _traderStockRows;
 
     public CommerceOutboundSink(StreamSender sender)
     {
         _sender = sender ?? throw new ArgumentNullException(nameof(sender));
-        _traderStockColumns = ObjectPool.Default.CreateTypedPool<TraderStockColumns>();
+        _traderStockRows = ObjectPool.Default.CreateTypedPool<TraderStockRows>();
     }
 
     /// <inheritdoc/>
@@ -47,15 +48,15 @@ internal sealed class CommerceOutboundSink : ICommerceOutboundSink
             return;
         }
 
-        TraderStockColumns columns;
+        TraderStockRows rows;
         if (stock.ItemIds.IsEmpty && stock.SellItemIds.IsEmpty)
         {
-            columns = TraderStockColumns.Empty;
+            rows = TraderStockRows.Empty;
         }
         else
         {
-            columns = _traderStockColumns.Get();
-            columns.CopyFrom(in stock);
+            rows = _traderStockRows.Get();
+            rows.CopyFrom(in stock);
         }
 
         _ = DispatchOpenTraderReplyAsync(
@@ -65,9 +66,9 @@ internal sealed class CommerceOutboundSink : ICommerceOutboundSink
             stock.Epoch,
             stock.SecondsUntilRestock,
             stock.CanRepair,
-            stock.Currency,
-            columns,
-            _traderStockColumns,
+            stock.Currency == (byte)CurrencyKind.Diamond,
+            rows,
+            _traderStockRows,
             _sender);
     }
 
@@ -110,22 +111,22 @@ internal sealed class CommerceOutboundSink : ICommerceOutboundSink
         long epoch,
         int secondsUntilRestock,
         bool canRepair,
-        byte currency,
-        TraderStockColumns columns,
-        TypedObjectPool<TraderStockColumns> pool,
+        bool usesDiamonds,
+        TraderStockRows rows,
+        TypedObjectPool<TraderStockRows> pool,
         StreamSender sender)
     {
         try
         {
             using PacketScope<OpenTraderReply> lease = PacketFactory<OpenTraderReply>.Acquire();
-            PopulateOpenTraderReply(lease.Value, traderNetworkId, kind, epoch, secondsUntilRestock, canRepair, currency, columns);
+            PopulateOpenTraderReply(lease.Value, traderNetworkId, kind, epoch, secondsUntilRestock, canRepair, usesDiamonds, rows);
             try
             {
                 await StreamSender.WriteAsync(connection, lease.Value).ConfigureAwait(false);
             }
             finally
             {
-                ClearTraderStockColumns(lease.Value);
+                ClearTraderStockRows(lease.Value);
             }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -134,9 +135,9 @@ internal sealed class CommerceOutboundSink : ICommerceOutboundSink
         }
         finally
         {
-            if (!ReferenceEquals(columns, TraderStockColumns.Empty))
+            if (!ReferenceEquals(rows, TraderStockRows.Empty))
             {
-                pool.Return(columns);
+                pool.Return(rows);
             }
         }
     }
@@ -148,31 +149,23 @@ internal sealed class CommerceOutboundSink : ICommerceOutboundSink
         long epoch,
         int secondsUntilRestock,
         bool canRepair,
-        byte currency,
-        TraderStockColumns columns)
+        bool usesDiamonds,
+        TraderStockRows rows)
     {
         pkt.TraderNetworkId = traderNetworkId;
         pkt.Kind = kind;
         pkt.Epoch = epoch;
         pkt.SecondsUntilRestock = secondsUntilRestock;
-        pkt.ItemIds = columns.ItemIds;
-        pkt.UnitPrices = columns.UnitPrices;
-        pkt.Stocked = columns.Stocked;
-        pkt.Remaining = columns.Remaining;
-        pkt.SellItemIds = columns.SellItemIds;
-        pkt.SellPrices = columns.SellPrices;
+        pkt.Offers = rows.Offers;
+        pkt.SellPrices = rows.SellPrices;
         pkt.CanRepair = canRepair;
-        pkt.Currency = currency;
+        pkt.UsesDiamonds = usesDiamonds;
     }
 
-    internal static void ClearTraderStockColumns(OpenTraderReply pkt)
+    internal static void ClearTraderStockRows(OpenTraderReply pkt)
     {
-        pkt.ItemIds = ReadOnlyMemory<ushort>.Empty;
-        pkt.UnitPrices = ReadOnlyMemory<int>.Empty;
-        pkt.Stocked = ReadOnlyMemory<ushort>.Empty;
-        pkt.Remaining = ReadOnlyMemory<ushort>.Empty;
-        pkt.SellItemIds = ReadOnlyMemory<ushort>.Empty;
-        pkt.SellPrices = ReadOnlyMemory<int>.Empty;
+        pkt.Offers = ReadOnlyMemory<TraderOfferWire>.Empty;
+        pkt.SellPrices = ReadOnlyMemory<TraderPriceWire>.Empty;
     }
 
     private static async Task DispatchEnhancementAnnouncedEventAsync(

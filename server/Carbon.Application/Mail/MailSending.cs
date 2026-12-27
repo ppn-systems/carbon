@@ -28,7 +28,7 @@ internal sealed class MailSending(
             return;
         }
 
-        await gate.ServeAsync(connectionId, MailRequestKind.Send, 0L, atMailbox: true, async asker =>
+        await gate.ServeAsync(connectionId, MailRequestKind.Send, atMailbox: true, async asker =>
         {
             MailAddressee to = await recipients.FindAsync(asker, name, message.Length > 0).ConfigureAwait(false);
             if (to.Refusal != MailResultCode.Ok)
@@ -76,12 +76,10 @@ internal sealed class MailSending(
             MailLog.Sent(logger, ticket.CharacterId, recipient.CharacterId, id, ticket.Attached.Length, ticket.Gold, ticket.Postage);
         }
 
-        // A refused send names no letter.
-        await news.AnswerAsync(
-            ticket.ConnectionId, ticket.CharacterId, MailRequestKind.Send, result, result == MailResultCode.Ok ? id : 0L).ConfigureAwait(false);
+        await news.AnswerAsync(ticket.ConnectionId, ticket.CharacterId, MailRequestKind.Send, result).ConfigureAwait(false);
         if (result == MailResultCode.Ok)
         {
-            await news.ArrivedAsync(recipient, id).ConfigureAwait(false);
+            await news.ArrivedAsync(recipient).ConfigureAwait(false);
         }
     }
 }

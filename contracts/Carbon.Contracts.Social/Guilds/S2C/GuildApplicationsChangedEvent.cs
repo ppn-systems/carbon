@@ -17,23 +17,7 @@ public sealed partial class GuildApplicationsChangedEvent : PacketBase<GuildAppl
     /// <inheritdoc/>
     public static ushort StaticOpCode => SocialOpCode.GuildApplicationsChangedEvent;
 
-    /// <summary>Applicant character names.</summary>
+    /// <summary>The pending applications.</summary>
     [SerializeOrder(0)]
-    public string[] ApplicantNames { get; set; } = [];
-
-    /// <summary>Applicant combat Power (SM, ADR-080).</summary>
-    [SerializeOrder(1)]
-    public ulong[] ApplicantPowers { get; set; } = [];
-
-    /// <summary>Applicant class identifier bytes.</summary>
-    [SerializeOrder(2)]
-    public byte[] ApplicantClassIds { get; set; } = [];
-
-    /// <summary>1 when the applicant is currently online, else 0.</summary>
-    [SerializeOrder(3)]
-    public byte[] ApplicantOnline { get; set; } = [];
-
-    /// <summary>Unix timestamp in seconds when each application was submitted.</summary>
-    [SerializeOrder(4)]
-    public long[] AppliedUnixSeconds { get; set; } = [];
+    public GuildApplicantWire[] Applicants { get; set; } = [];
 }

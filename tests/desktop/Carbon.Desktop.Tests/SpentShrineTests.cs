@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Carbon.Contracts.Maps.Shrines;
 using Carbon.Desktop.Abstractions.World.Travel;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Camera;
@@ -39,7 +40,7 @@ public sealed class SpentShrineTests
     {
         LightsOfTheProps(default).Should().ContainSingle("an awake shrine glows");
         LightsOfTheSky(default).Should().ContainSingle();
-        ShrineView spent = new([Tx], [Ty]);
+        ShrineView spent = new([new ShrineTileWire { TileX = Tx, TileY = Ty }]);
 
         LightsOfTheProps(spent).Should().BeEmpty();
         LightsOfTheSky(spent).Should().BeEmpty();
@@ -52,7 +53,7 @@ public sealed class SpentShrineTests
     public void A_spent_shrine_is_drawn_dimmed()
     {
         uint[] awake = Drawn(default);
-        uint[] asleep = Drawn(new ShrineView([Tx], [Ty]));
+        uint[] asleep = Drawn(new ShrineView([new ShrineTileWire { TileX = Tx, TileY = Ty }]));
 
         asleep.Should().Equal(awake.Select(Dimmed), "every shape of its own is at 0.6 of its brightness");
         ColorRgba rune = new(0x38, 0xBD, 0xF8, 255);

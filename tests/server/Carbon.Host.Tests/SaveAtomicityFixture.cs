@@ -321,7 +321,7 @@ internal sealed class SaveAtomicityFixture : IDisposable
         MailFixture.MailSink sink = new();
         MailFixture.LogLines log = new();
         ManualClock time = new();
-        ChatParts chat = new(new ChatRules(), new SocialDesk.Recorder(), _stores.ChatModeration, () => 1UL, time);
+        ChatParts chat = new(new ChatRules(), new SocialDesk.Recorder(), _stores.ChatModeration, time);
         MailService mail = new(
             new CrashingMail(_stores.Mail, this.Power), this.World.MailSteps, new MailPost(sink, _ => 0UL),
             new MailChatRules(chat.Moderation, []), () => this.Economy.Config.Mail, log, time);

@@ -35,35 +35,36 @@ public sealed class GuildVaultPacketTests
         using GuildVaultChangedEvent status = new()
         {
             Result = GuildVaultResult.DailyLimit,
-            Action = GuildVaultAction.Withdraw,
             Level = 3,
             SlotCount = 36,
             Donated = 40_000L,
             LevelGold = 35_000L,
             NextLevelGold = 95_000L,
             WithdrawalsLeft = 2,
-            SlotIndices = [4],
-            ItemIds = [9],
-            Quantities = [3],
-            Durabilities = [12.5f],
-            UpgradeLevels = [6],
-            FreshnessSeconds = [45.5f],
-            EnchantLines = [0x8301_0204UL],
-            EnchantCounts = [2],
+            Slots =
+            [
+                new()
+                {
+                    SlotIndex = 4,
+                    Stack = new()
+                    {
+                        ItemId = 9,
+                        Quantity = 3,
+                        Durability = 12.5f,
+                        UpgradeLevel = 6,
+                        EnchantLines = 0x8301_0204UL,
+                        EnchantCount = 2,
+                    },
+                    FreshnessSeconds = 45.5f,
+                },
+            ],
         };
         using GuildVaultChangedEvent copy = GuildVaultChangedEvent.Deserialize(status.Serialize());
 
         Assert.Equal(
-            (status.Result, status.Action, status.Level, status.SlotCount, status.Donated, status.LevelGold, status.NextLevelGold, status.WithdrawalsLeft),
-            (copy.Result, copy.Action, copy.Level, copy.SlotCount, copy.Donated, copy.LevelGold, copy.NextLevelGold, copy.WithdrawalsLeft));
-        Assert.Equal(status.SlotIndices, copy.SlotIndices);
-        Assert.Equal(status.ItemIds, copy.ItemIds);
-        Assert.Equal(status.Quantities, copy.Quantities);
-        Assert.Equal(status.Durabilities, copy.Durabilities);
-        Assert.Equal(status.UpgradeLevels, copy.UpgradeLevels);
-        Assert.Equal(status.FreshnessSeconds, copy.FreshnessSeconds);
-        Assert.Equal(status.EnchantLines, copy.EnchantLines);
-        Assert.Equal(status.EnchantCounts, copy.EnchantCounts);
+            (status.Result, status.Level, status.SlotCount, status.Donated, status.LevelGold, status.NextLevelGold, status.WithdrawalsLeft),
+            (copy.Result, copy.Level, copy.SlotCount, copy.Donated, copy.LevelGold, copy.NextLevelGold, copy.WithdrawalsLeft));
+        Assert.Equal(status.Slots, copy.Slots);
     }
 
     [Fact]
@@ -71,18 +72,14 @@ public sealed class GuildVaultPacketTests
     {
         using GuildVaultLogChangedEvent log = new()
         {
-            Names = ["Ann", "Bình"],
-            Kinds = [(byte)GuildVaultLogKind.Donate, (byte)GuildVaultLogKind.Withdraw],
-            ItemIds = [0, 9],
-            Amounts = [150_000L, 3L],
-            UnixSeconds = [1_800_000_000L, 1_800_000_100L],
+            Lines =
+            [
+                new() { Name = "Ann", Kind = GuildVaultLogKind.Donate, Amount = 150_000L, AtUnixMs = 1_800_000_000_000L },
+                new() { Name = "Bình", Kind = GuildVaultLogKind.Withdraw, ItemId = 9, Amount = 3L, AtUnixMs = 1_800_000_100_000L },
+            ],
         };
         using GuildVaultLogChangedEvent copy = GuildVaultLogChangedEvent.Deserialize(log.Serialize());
 
-        Assert.Equal(log.Names, copy.Names);
-        Assert.Equal(log.Kinds, copy.Kinds);
-        Assert.Equal(log.ItemIds, copy.ItemIds);
-        Assert.Equal(log.Amounts, copy.Amounts);
-        Assert.Equal(log.UnixSeconds, copy.UnixSeconds);
+        Assert.Equal(log.Lines, copy.Lines);
     }
 }

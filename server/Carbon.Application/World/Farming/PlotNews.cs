@@ -1,10 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
-using Carbon.Contracts.Maps.Farming.S2C;
+using Carbon.Contracts.Maps.Farming;
 using Carbon.Maps.Farming;
 
 namespace Carbon.Application.World.Farming;
@@ -24,14 +23,17 @@ internal sealed class PlotNews
     }
 
     /// <summary>Gets the plot as it is at <paramref name="now"/>; a removed or broken one is gone to the client.</summary>
-    public FarmPlotSnapshot SnapshotOf(FarmPlot plot, long now, bool removed = false) =>
-        new(
-            plot.TileX,
-            plot.TileY,
-            (byte)plot.Crop,
-            (byte)((plot.Roofed ? FarmPlotsChangedEvent.FlagRoofed : 0) | (plot.Sprinkled ? FarmPlotsChangedEvent.FlagSprinkled : 0) | (removed || plot.IsBroken ? FarmPlotsChangedEvent.FlagRemoved : 0)),
-            (int)plot.GrownAt(_climate.At(now)),
-            (int)Math.Max(0, plot.WateredUntil - now));
+    public FarmPlotWire SnapshotOf(FarmPlot plot, long now, bool removed = false) => new()
+    {
+        TileX = plot.TileX,
+        TileY = plot.TileY,
+        Crop = plot.Crop,
+        Marks = (plot.Roofed ? FarmPlotMarks.Roofed : FarmPlotMarks.None) |
+            (plot.Sprinkled ? FarmPlotMarks.Sprinkled : FarmPlotMarks.None) |
+            (removed || plot.IsBroken ? FarmPlotMarks.Removed : FarmPlotMarks.None),
+        GrownSeconds = (int)plot.GrownAt(_climate.At(now)),
+        WateredSeconds = (int)Math.Max(0, plot.WateredUntil - now),
+    };
 
     /// <summary>Call under the world lock.</summary>
     public void Changed(FarmPlot plot, bool removed = false)

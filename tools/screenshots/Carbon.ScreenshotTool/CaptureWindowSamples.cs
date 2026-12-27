@@ -1,9 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Contracts.Adventures.Bounties.S2C;
+using Carbon.Contracts.Adventures.Towers;
 using Carbon.Contracts.Adventures.Towers.S2C;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.Building;
@@ -110,6 +112,8 @@ internal static class CaptureWindowSamples
         }
     }
 
+    private static readonly int[] s_boardGolds = [40, 90, 180, 400, 900, 2000, 4000, 9000];
+
     // Eight contracts with the third ready to hand in, read at the player's own tile so that the board stays open.
     private static void Board(HudOverlayRenderer hud, IWorldReadModel world)
     {
@@ -123,13 +127,19 @@ internal static class CaptureWindowSamples
         using BountyBoardReply status = new()
         {
             DayNumber = 12,
-            SlotIndices = [0, 1, 2, 3, 4, 5, 6, 7],
-            ObjectiveKinds = [1, 1, 1, 1, 1, 1, 1, 1],
-            SlotStates = [0, 0, (byte)BountySlotState.Completed, 0, 0, 0, 0, 0],
-            TargetIds = [0, 0, FirstMonster(world), 0, 0, 0, 0, 0],
-            RequiredCounts = [0, 0, 8, 0, 0, 0, 0, 0],
-            CurrentCounts = [0, 0, 8, 0, 0, 0, 0, 0],
-            RewardGolds = [40, 90, 180, 400, 900, 2000, 4000, 9000],
+            Contracts =
+            [
+                .. s_boardGolds.Select((gold, i) => new BountyContractWire
+                {
+                    SlotIndex = (byte)i,
+                    ObjectiveKind = (BountyObjectiveKind)1,
+                    State = i == 2 ? BountySlotState.Completed : default,
+                    TargetId = i == 2 ? FirstMonster(world) : (ushort)0,
+                    RequiredCount = (ushort)(i == 2 ? 8 : 0),
+                    CurrentCount = (ushort)(i == 2 ? 8 : 0),
+                    RewardGold = gold,
+                }),
+            ],
             DailyTurnsUsed = 3,
             MaxDailyTurns = 10,
         };
@@ -152,9 +162,14 @@ internal static class CaptureWindowSamples
             IsReply = true,
             HighestFloor = 12,
             ClaimedMask = 1,
-            RewardGolds = [200, 500, 900, 1500, 2400],
-            RewardItemIds = [bread, 0, ingot, bread, ingot, 0, ingot, bread, ingot, bread],
-            RewardItemCounts = [5, 0, 4, 10, 8, 0, 12, 10, 20, 15],
+            Rewards =
+            [
+                new TowerRewardWire { Gold = 200, FirstItemId = bread, FirstItemCount = 5 },
+                new TowerRewardWire { Gold = 500, FirstItemId = ingot, FirstItemCount = 4, SecondItemId = bread, SecondItemCount = 10 },
+                new TowerRewardWire { Gold = 900, FirstItemId = ingot, FirstItemCount = 8 },
+                new TowerRewardWire { Gold = 1500, FirstItemId = ingot, FirstItemCount = 12, SecondItemId = bread, SecondItemCount = 10 },
+                new TowerRewardWire { Gold = 2400, FirstItemId = ingot, FirstItemCount = 20, SecondItemId = bread, SecondItemCount = 15 },
+            ],
         };
         session.Feature<TowerSession>().OnStatus(status);
     }
@@ -187,27 +202,25 @@ internal static class CaptureWindowSamples
             Status = OpStatus.Ok,
             TileX = tile,
             TileY = tile,
-            Ids = [1UL, 2UL, 3UL, 4UL, 5UL, 6UL, 7UL, 8UL, 9UL, 10UL],
-            Names = ["Cầu Đá", "North Gate", string.Empty, "Mỏ sắt phía đông", "Harbour", "Snow Pass", "Old Mill", string.Empty, "Deep Shaft", "Camp"],
-            Kinds =
+            Destinations =
             [
-                (byte)WaystoneDestinationKind.HomeBed, (byte)WaystoneDestinationKind.Waystone, (byte)WaystoneDestinationKind.Skyhaven,
-                (byte)WaystoneDestinationKind.Waystone, (byte)WaystoneDestinationKind.Waystone, (byte)WaystoneDestinationKind.Waystone,
-                (byte)WaystoneDestinationKind.Waystone, (byte)WaystoneDestinationKind.Waystone, (byte)WaystoneDestinationKind.Waystone,
-                (byte)WaystoneDestinationKind.Waystone,
-            ],
-            WorldIds = ["overworld", "overworld", "skyhaven", "overworld", "overworld", "overworld", "overworld", "overworld", "caverns", "overworld"],
-            TileXs = [40, tile, 0, 310, -150, 60, 25, 90, 3, -40],
-            TileYs = [-20, tile, 0, 45, 210, -480, 30, 90, 5, 12],
-            Biomes =
-            [
-                (byte)BiomeKind.LushPlains, (byte)BiomeKind.LushPlains, (byte)BiomeKind.LushPlains, (byte)BiomeKind.LushPlains,
-                (byte)BiomeKind.LushPlains, (byte)BiomeKind.LushPlains, (byte)BiomeKind.LushPlains, (byte)BiomeKind.LushPlains,
-                (byte)BiomeKind.LushPlains, (byte)BiomeKind.LushPlains,
+                Stone(1UL, "Cầu Đá", WaystoneDestinationKind.HomeBed, "overworld", 40, -20),
+                Stone(2UL, "North Gate", WaystoneDestinationKind.Waystone, "overworld", tile, tile),
+                Stone(3UL, string.Empty, WaystoneDestinationKind.Skyhaven, "skyhaven", 0, 0),
+                Stone(4UL, "Mỏ sắt phía đông", WaystoneDestinationKind.Waystone, "overworld", 310, 45),
+                Stone(5UL, "Harbour", WaystoneDestinationKind.Waystone, "overworld", -150, 210),
+                Stone(6UL, "Snow Pass", WaystoneDestinationKind.Waystone, "overworld", 60, -480),
+                Stone(7UL, "Old Mill", WaystoneDestinationKind.Waystone, "overworld", 25, 30),
+                Stone(8UL, string.Empty, WaystoneDestinationKind.Waystone, "overworld", 90, 90),
+                Stone(9UL, "Deep Shaft", WaystoneDestinationKind.Waystone, "caverns", 3, 5),
+                Stone(10UL, "Camp", WaystoneDestinationKind.Waystone, "overworld", -40, 12),
             ],
         };
         session.Feature<TravelSession>().OnListWaystonesReply(list);
     }
+
+    private static WaystoneWire Stone(ulong id, string name, WaystoneDestinationKind kind, string worldId, int tileX, int tileY) =>
+        new() { Id = id, Name = name, Kind = kind, WorldId = worldId, TileX = tileX, TileY = tileY, Biome = (byte)BiomeKind.LushPlains };
 
     // What a stone tells once used: two waystones and the bed, standing where the list says. Returns the used stone's tile.
     private static (int X, int Y) TellOwnPlaces(IWorldReadModel world)
@@ -232,13 +245,12 @@ internal static class CaptureWindowSamples
             Status = OpStatus.Ok,
             TileX = places[0].X,
             TileY = places[0].Y,
-            Ids = [1UL, 2UL, 3UL],
-            Names = ["Cầu Đá", "Old Mill", string.Empty],
-            Kinds = [(byte)WaystoneDestinationKind.Waystone, (byte)WaystoneDestinationKind.Waystone, (byte)WaystoneDestinationKind.HomeBed],
-            WorldIds = [world.WorldId, world.WorldId, world.WorldId],
-            TileXs = [places[0].X, places[1].X, places[2].X],
-            TileYs = [places[0].Y, places[1].Y, places[2].Y],
-            Biomes = [(byte)BiomeKind.LushPlains, (byte)BiomeKind.LushPlains, (byte)BiomeKind.LushPlains],
+            Destinations =
+            [
+                Stone(1UL, "Cầu Đá", WaystoneDestinationKind.Waystone, world.WorldId, places[0].X, places[0].Y),
+                Stone(2UL, "Old Mill", WaystoneDestinationKind.Waystone, world.WorldId, places[1].X, places[1].Y),
+                Stone(3UL, string.Empty, WaystoneDestinationKind.HomeBed, world.WorldId, places[2].X, places[2].Y),
+            ],
         };
         session.Feature<TravelSession>().OnListWaystonesReply(list);
         return places[0];

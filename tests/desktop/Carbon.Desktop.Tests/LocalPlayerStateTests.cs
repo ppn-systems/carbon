@@ -28,7 +28,6 @@ public sealed class LocalPlayerStateTests
             CurrentMana = 30f,
             MaxMana = 120f,
             MaxStamina = 140f,
-            Defense = 9f,
             Food = 25f,
             MaxFood = 100f,
             HungerState = 2,
@@ -36,8 +35,7 @@ public sealed class LocalPlayerStateTests
             MaxRest = 100f,
             RestState = 1,
             RestMode = RestMode.Sitting,
-            CooldownSkillIds = new ushort[] { 1 },
-            CooldownRemainingSeconds = new float[] { 4.5f },
+            Cooldowns = new SkillCooldownWire[] { new() { SkillId = 1, RemainingSeconds = 4.5f } },
         };
         _ = local.ApplyStatsSync(sync);
 
@@ -75,8 +73,7 @@ public sealed class LocalPlayerStateTests
 
         using PlayerStatsChangedEvent sync = new()
         {
-            CooldownSkillIds = new[] { AbilityInputEncoding.PotionCooldownId },
-            CooldownRemainingSeconds = new[] { pushed },
+            Cooldowns = new SkillCooldownWire[] { new() { SkillId = AbilityInputEncoding.PotionCooldownId, RemainingSeconds = pushed } },
         };
 
         _ = local.ApplyStatsSync(sync);
@@ -169,8 +166,11 @@ public sealed class LocalPlayerStateTests
             MaxHealth = 150f,
             MaxMana = 120f,
             MaxStamina = 110f,
-            CooldownSkillIds = new ushort[] { AbilityInputEncoding.ActionLockCooldownId, TestSkillIds.ThunderstrikeId },
-            CooldownRemainingSeconds = new float[] { 0.80f, 6.5f },
+            Cooldowns = new SkillCooldownWire[]
+            {
+                new() { SkillId = AbilityInputEncoding.ActionLockCooldownId, RemainingSeconds = 0.80f },
+                new() { SkillId = TestSkillIds.ThunderstrikeId, RemainingSeconds = 6.5f },
+            },
         };
         _ = local.ApplyStatsSync(sync);
 

@@ -78,12 +78,12 @@ internal sealed class SeasonSession(Func<TcpSession?> tcp, SyncedItemCatalog ite
     {
         lock (_gate)
         {
-            if (packet.Season != _season.Season || packet.EndsAtUnixSeconds != _season.EndsAtUnixSeconds)
+            if (packet.Season != _season.Season || packet.EndsAtUnixMs / 1000L != _season.EndsAtUnixSeconds)
             {
                 _generation++;
             }
 
-            _season = new SeasonView(packet.Season, packet.EndsAtUnixSeconds, null, _season.Answer);
+            _season = new SeasonView(packet.Season, packet.EndsAtUnixMs / 1000L, null, _season.Answer);
         }
     }
 
