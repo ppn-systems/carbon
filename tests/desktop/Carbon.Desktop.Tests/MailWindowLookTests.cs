@@ -141,7 +141,7 @@ public sealed class MailWindowLookTests : IDisposable
     [Fact]
     public void TheClaimedMark_AndTheCountOfUnread_HaveWordsInBothLanguages()
     {
-        ILocalizer previous = GameText.Current;
+        string language = GameText.Current.Language;
         try
         {
             foreach (string code in new[] { "en", "vi" })
@@ -155,7 +155,7 @@ public sealed class MailWindowLookTests : IDisposable
         }
         finally
         {
-            GameText.Current = previous;
+            _ = GameText.Current.SetLanguage(language);
         }
     }
 
