@@ -45,12 +45,11 @@ internal sealed class MotherlodeStrikes(
 
         crews.Take((tileX, tileY), _crew);
         this.Pay(tileX, tileY, was, now);
-        for (int stage = was + 1; stage <= now; stage++)
+        // A blow that destroys the mass calls no pack.
+        int woken = after.Destructibility.IsDestroyed ? 0 : MotherlodePackRules.PacksBetween(was, now);
+        for (int i = 0; i < woken; i++)
         {
-            if (MotherlodeStages.WakesPack(stage) && !after.Destructibility.IsDestroyed)
-            {
-                packs.Call(tileX, tileY, _crew.Count, state.Entity);
-            }
+            packs.Call(tileX, tileY, _crew.Count, state.Entity);
         }
 
         if (after.Destructibility.IsDestroyed)

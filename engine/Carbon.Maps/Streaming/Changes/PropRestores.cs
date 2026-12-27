@@ -28,9 +28,6 @@ public sealed class PropRestores
         _revision.Raise();
     }
 
-    /// <summary>Gets the time the prop on a local tile index comes back at.</summary>
-    public bool TryGet(int key, out long atUnixMs) => _atUnixMs.TryGetValue(key, out atUnixMs);
-
     /// <summary>Adds the local tile index of every prop whose time has come to <paramref name="due"/>.</summary>
     public void CollectDue(long nowUnixMs, List<int> due)
     {

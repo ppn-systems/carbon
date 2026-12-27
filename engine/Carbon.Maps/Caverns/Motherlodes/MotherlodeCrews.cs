@@ -28,9 +28,6 @@ public sealed class MotherlodeCrews
         }
     }
 
-    /// <summary>Gets how many take part in the stage being broken.</summary>
-    public int CountOf((int X, int Y) lode) => _crews.TryGetValue(lode, out List<Guid>? crew) ? crew.Count : 0;
-
     /// <summary>
     /// Writes those of the stage that just broke to <paramref name="into"/> and starts the next stage with nobody.
     /// </summary>

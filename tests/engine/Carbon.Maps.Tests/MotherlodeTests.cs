@@ -33,6 +33,14 @@ public sealed class MotherlodeTests
     public void WakesPack_IsTheSecondAndTheThirdStage() =>
         Enumerable.Range(1, MotherlodeStages.Count).Where(MotherlodeStages.WakesPack).Should().Equal(2, 3);
 
+    [Theory]
+    [InlineData(0, 1, 0)]
+    [InlineData(1, 2, 1)]
+    [InlineData(0, 3, 2)]
+    [InlineData(3, 4, 0)]
+    public void PacksBetween_CountsTheWakingStagesOfASpan(int was, int now, int packs) =>
+        MotherlodePackRules.PacksBetween(was, now).Should().Be(packs);
+
     [Fact]
     public void Crew_CountsEachStrikerOnce_AndTheNextStageStartsWithNobody()
     {
@@ -47,7 +55,9 @@ public sealed class MotherlodeTests
         crews.Take((1, 2), paid);
 
         paid.Should().Equal(first, second);
-        crews.CountOf((1, 2)).Should().Be(0);
+        List<Guid> next = [];
+        crews.Take((1, 2), next);
+        next.Should().BeEmpty();
     }
 
     [Fact]

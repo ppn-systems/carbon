@@ -20,9 +20,6 @@ namespace Carbon.Desktop.Rendering.Feedback;
 /// </summary>
 internal sealed class MotherlodeBreakPresenter(DebrisParticleEmitter debris, PropChipColors colors)
 {
-    // Nobody comes out nearer than this to a player, so no dust falls there either.
-    private const int QuietTiles = 11;
-
     private const int Sparks = 26;
     private const int DustCells = 34;
     private const float DustHeight = 46f;
@@ -45,7 +42,7 @@ internal sealed class MotherlodeBreakPresenter(DebrisParticleEmitter debris, Pro
             return;
         }
 
-        sound?.OnMotherlodeStage(impact.WorldPosition, WakesBetween(before, after));
+        sound?.OnMotherlodeStage(impact.WorldPosition, MotherlodePackRules.PacksBetween(before, after) > 0);
         if (still)
         {
             return;
@@ -57,7 +54,7 @@ internal sealed class MotherlodeBreakPresenter(DebrisParticleEmitter debris, Pro
         debris.SpawnRubble(MapPropKind.Motherlode, foot + new Vector2(-20f, 4f), 0f, colors);
         debris.SpawnRubble(MapPropKind.Motherlode, foot + new Vector2(22f, 6f), 0.04f, colors);
         debris.SpawnCells(foot, Sparks, ore, ore, 0f, seed, height: 30f);
-        if (!impact.IsDestroyed && WakesBetween(before, after))
+        if (!impact.IsDestroyed && MotherlodePackRules.PacksBetween(before, after) > 0)
         {
             this.Warn(site, world.TileSize, hero, seed);
         }
@@ -69,24 +66,11 @@ internal sealed class MotherlodeBreakPresenter(DebrisParticleEmitter debris, Pro
         for (int i = 0; i < mouths.Length; i++)
         {
             Vector2 at = new((mouths[i].X + 0.5f) * tileSize, (mouths[i].Y + 0.5f) * tileSize);
-            if (Vector2.DistanceSquared(at, hero) >= QuietTiles * tileSize * QuietTiles * tileSize)
+            if (!MotherlodePackRules.IsQuiet(hero, mouths[i].X, mouths[i].Y, tileSize))
             {
                 debris.SpawnDust(at, DustCells / 2, 0f, seed + (uint)i);
                 debris.SpawnCells(at, DustCells, JumpDustVfx.DustLight, JumpDustVfx.DustShade, 0f, seed + (uint)(i * 7), height: DustHeight);
             }
         }
-    }
-
-    private static bool WakesBetween(int before, int after)
-    {
-        for (int stage = before + 1; stage <= after; stage++)
-        {
-            if (MotherlodeStages.WakesPack(stage))
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

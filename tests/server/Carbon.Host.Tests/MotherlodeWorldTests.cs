@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.IO;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Common.Worlds;
@@ -11,6 +12,7 @@ using Carbon.Contracts.Common.Characters;
 using Carbon.Creatures;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Spawning.Config;
+using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
@@ -104,6 +106,7 @@ public sealed class MotherlodeWorldTests
                 GeneratorKind = WorldGeneratorFactory.CavernKind,
                 WorldSeed = Seed,
                 Creatures = Still(),
+                Economy = GameEconomy.Load(ShippedDocuments.With(("treasure.json", ShippedTreasure()))),
                 Entropy = TestGameplayEntropy.Create(Seed),
                 Time = this.Time,
             });
@@ -199,6 +202,9 @@ public sealed class MotherlodeWorldTests
         }
 
         private Vector2 PlaceBeside(int tilesAway) => new((_x + tilesAway + 0.5f) * 32f, (_y + 0.5f) * 32f);
+
+        private static string ShippedTreasure() =>
+            File.ReadAllText(Path.Combine(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!, "treasure.json"));
 
         // No wanderers above ground or below, so that every monster seen is one of a pack.
         private static CreatureContent Still()

@@ -23,9 +23,6 @@ namespace Carbon.Application.World.Caverns;
 internal sealed class MotherlodePacks(
     WorldSimulation simulation, ChunkWorld2D chunkWorld, CreatureSystems creatures, TilePresence presence, IWorldClock clock, ushort tickRate)
 {
-    /// <summary>No monster of a pack comes out nearer to a player than this, in tiles.</summary>
-    public const int FromPlayersTiles = 11;
-
     private const int MostPlaces = 8;
 
     private readonly List<MotherlodeCall> _calls = [];
@@ -66,7 +63,7 @@ internal sealed class MotherlodePacks(
         int count = 0;
         for (int i = 0; i < mouths.Length && count < places.Length; i++)
         {
-            if (!presence.IsNear(mouths[i].X, mouths[i].Y, FromPlayersTiles))
+            if (!presence.IsNear(mouths[i].X, mouths[i].Y, MotherlodePackRules.QuietTiles))
             {
                 places[count++] = new Vector2((mouths[i].X + 0.5f) * tile, (mouths[i].Y + 0.5f) * tile);
             }

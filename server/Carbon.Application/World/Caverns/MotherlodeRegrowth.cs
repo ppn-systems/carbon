@@ -15,8 +15,6 @@ namespace Carbon.Application.World.Caverns;
 /// </summary>
 internal sealed class MotherlodeRegrowth
 {
-    private const float DefaultHours = 20f;
-
     private readonly ChunkWorld2D _chunkWorld;
     private readonly WorldTables _tables;
     private readonly TimeProvider _time;
@@ -40,7 +38,11 @@ internal sealed class MotherlodeRegrowth
     /// <summary>Has the lode broken on a tile come back after its hours.</summary>
     public void Schedule(int tileX, int tileY)
     {
-        float hours = _tables.Treasure?.Settings.Motherlode.RegrowHours ?? DefaultHours;
+        if (_tables.Treasure?.Settings.Motherlode is not { RegrowHours: float hours })
+        {
+            return;
+        }
+
         _chunkWorld.PropEdits.Restoring.Schedule(tileX, tileY, _time.GetUtcNow().ToUnixTimeMilliseconds() + (long)(hours * 3_600_000d));
         _notice.MarkDirty(tileX, tileY);
     }

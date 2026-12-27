@@ -29,8 +29,6 @@ internal sealed class MotherlodePayout(
     GroundLootService groundLoot,
     PropHarvestReward reward)
 {
-    private const int DefaultShareVeins = 3;
-
     private Func<PlayerState, float>? _blessing;
 
     /// <summary>Takes the factor of a harvester's blessing (ADR-126 D11).</summary>
@@ -44,6 +42,11 @@ internal sealed class MotherlodePayout(
     /// <param name="stage">Which stage broke, from 1.</param>
     public void Pay(PlayerState state, MapPropKind ore, int tileX, int tileY, int stage)
     {
+        if (tables.Treasure?.Settings.Motherlode is not { } rules)
+        {
+            return;
+        }
+
         ulong tick = clock.CurrentTick;
         ulong lode = ((ulong)(uint)tileX << 34) ^ ((ulong)(uint)tileY << 2) ^ (uint)stage;
         Harvester harvester = new(
@@ -53,7 +56,7 @@ internal sealed class MotherlodePayout(
             _blessing?.Invoke(state) ?? 1f);
         Span<HarvestDrop> drops = stackalloc HarvestDrop[MotherlodeShare.MaxDrops];
         HarvestYield share = MotherlodeShare.Resolve(
-            tables.ItemRules, tables.PropHarvest, ore, tables.Treasure?.Settings.Motherlode.ShareVeins ?? DefaultShareVeins,
+            tables.ItemRules, tables.PropHarvest, ore, rules.ShareVeins,
             in harvester, entropy.KeyAt(tick), tick, lode, drops);
 
         BrokenProp broken = new(MapPropKind.Motherlode, TreeGrowthStage.Mature, tileX, tileY);
