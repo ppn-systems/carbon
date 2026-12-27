@@ -296,6 +296,7 @@
  "Carbon.Desktop.Tests.MonsterDeathStyleTests": 0.1,
  "Carbon.Desktop.Tests.MonsterDeathTests": 0.0,
  "Carbon.Desktop.Tests.MonsterHurtPoseTests": 0.0,
+ "Carbon.Desktop.Tests.MotherlodeSightingsTests": 0.5,
  "Carbon.Desktop.Tests.MountArtTests": 0.5,
  "Carbon.Desktop.Tests.MountLookTests": 0.9,
  "Carbon.Desktop.Tests.MountMotionTests": 0.4,
@@ -656,6 +657,7 @@
  "Carbon.Host.Tests.MonsterFightWorldTests": 6.4,
  "Carbon.Host.Tests.MonsterProcLevelWorldTests": 1.3,
  "Carbon.Host.Tests.MonsterThinkingRateWorldTests": 3.5,
+ "Carbon.Host.Tests.MotherlodeWorldTests": 3.0,
  "Carbon.Host.Tests.MountWorldTests": 22.4,
  "Carbon.Host.Tests.MultiPlayerStreamingTests": 0.7,
  "Carbon.Host.Tests.NearbyChatWorldTests": 1.0,
@@ -816,5 +818,7 @@
  "Carbon.Host.Tests.WorldPersistenceFlushTests": 0.8,
  "Carbon.Host.Tests.WorldSettingsTests": 7.6,
  "Carbon.Host.Tests.WorldTickHostedRunnerTests": 1.9,
- "Carbon.Host.Tests.WorldTickOrderTests": 0.3
+ "Carbon.Host.Tests.WorldTickOrderTests": 0.3,
+ "Carbon.Items.Tests.MotherlodeShareTests": 0.1,
+ "Carbon.Maps.Tests.MotherlodeTests": 9.0
 }
