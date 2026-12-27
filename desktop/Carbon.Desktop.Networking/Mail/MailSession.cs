@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Items;
@@ -10,6 +11,8 @@ using Carbon.Contracts.Items.Mail.S2C;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Containers;
+using Nalix.Abstractions.Networking.Packets;
+using Nalix.Codec.DataFrames;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 
@@ -106,13 +109,13 @@ internal sealed class MailSession(PacketOutbox outbox) : SessionFeature, IMailSe
     }
 
     /// <inheritdoc/>
-    public bool TryClaim(ulong mailId) => this.SendCommand(MailRequestKind.Claim, mailId);
+    public bool TryClaim(ulong mailId) => this.SendRequest<ClaimMail>(p => p.MailId = mailId);
 
     /// <inheritdoc/>
-    public bool TryDelete(ulong mailId) => this.SendCommand(MailRequestKind.Delete, mailId);
+    public bool TryDelete(ulong mailId) => this.SendRequest<DeleteMail>(p => p.MailId = mailId);
 
     /// <inheritdoc/>
-    public bool TryRead(ulong mailId) => this.SendCommand(MailRequestKind.Read, mailId);
+    public bool TryRead(ulong mailId) => this.SendRequest<MarkMailRead>(p => p.MailId = mailId);
 
     /// <inheritdoc/>
     public bool TryTakeReply(out MailReply reply)
@@ -234,22 +237,18 @@ internal sealed class MailSession(PacketOutbox outbox) : SessionFeature, IMailSe
         return true;
     }
 
-    private bool SendCommand(MailRequestKind action, ulong id)
+    private bool SendRequest<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(Action<TPacket> fill)
+        where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
     {
         if (this.Active is null || _outbox.Ready is not { IsConnected: true } session)
         {
             return false;
         }
 
-        _ = PacketOutbox.SendAsync<MailCommand>(session, p =>
-        {
-            p.Action = action;
-            p.Id = id;
-        });
+        _ = PacketOutbox.SendAsync<TPacket>(session, fill);
         return true;
     }
 
-    /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
     {
         subscriptions.Add(tcp.On<ListMailReply>(this.OnPage));

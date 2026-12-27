@@ -4,7 +4,6 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Inventory;
-using Carbon.Contracts.Maps.Farming;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Networking.Session;
@@ -89,16 +88,6 @@ internal sealed class OwnActs
         _ = _items.Rules.ItemCatalog.TryGet(held.Id, out ItemCatalogEntry? entry);
         return ItemActRules.OfHeld(held, entry, _foods.TryGet(_items, held.Id, out _));
     }
-
-    /// <summary>Gets what a farm request is.</summary>
-    public static PlayerAct OfFarm(FarmActionKind action) => action switch
-    {
-        FarmActionKind.Plant => PlayerAct.Sow,
-        FarmActionKind.Water => PlayerAct.Pour,
-        FarmActionKind.Harvest => PlayerAct.Pluck,
-        FarmActionKind.Clear => PlayerAct.Till, // pulled up with the hoe
-        FarmActionKind.None or _ => PlayerAct.None,
-    };
 
     /// <summary>Starts an act where the player stands, facing as they do.</summary>
     public void Begin(PlayerAct act, bool mends = false) => this.BeginAimed(act, _action.Facing, mends: mends);

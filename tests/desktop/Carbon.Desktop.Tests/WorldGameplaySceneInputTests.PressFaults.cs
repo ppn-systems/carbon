@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Items.Creative;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Props;
@@ -35,7 +34,7 @@ public sealed partial class WorldGameplaySceneInputTests
 
         this.Click(MouseButton.Middle, _camera.WorldToScreen(prop));
 
-        _session.Bag.Received(1).TryCreativeSpawnItem((ushort)expected!.Id, 1, 0, CreativeInventoryOp.SetSlot);
+        _session.Bag.Received(1).TryCreativeSetSlot((ushort)expected!.Id, 1, 0);
     }
 
     [Theory]

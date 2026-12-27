@@ -11,7 +11,6 @@ using Carbon.Contracts.Entities.Presence.C2S;
 using Carbon.Contracts.Entities.Skills.C2S;
 using Carbon.Contracts.Entities.Vitals.C2S;
 using Carbon.Contracts.Items.Crafting.C2S;
-using Carbon.Contracts.Items.Creative.C2S;
 using Carbon.Contracts.Items.Inventory.C2S;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Building.C2S;
@@ -111,17 +110,6 @@ internal sealed class GameplayCommandSender(IGameplayPacketTransport transport)
         p.Quantity = quantity;
         p.ExpectedItemId = expectedItemId;
         p.SequenceId = seq;
-        await _transport.SendTcpAsync(p).ConfigureAwait(false);
-    }
-
-    public async Task SendCreativeSpawnItemAsync(ushort itemId, ushort quantity, ushort targetSlot, Carbon.Contracts.Items.Creative.CreativeInventoryOp operation)
-    {
-        using PacketScope<CreativeSpawnItem> lease = PacketFactory<CreativeSpawnItem>.Acquire();
-        CreativeSpawnItem p = lease.Value;
-        p.ItemId = itemId;
-        p.Quantity = quantity;
-        p.TargetSlot = targetSlot;
-        p.Operation = operation;
         await _transport.SendTcpAsync(p).ConfigureAwait(false);
     }
 

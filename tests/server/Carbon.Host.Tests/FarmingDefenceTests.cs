@@ -14,6 +14,7 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
+using Carbon.Maps.Farming;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

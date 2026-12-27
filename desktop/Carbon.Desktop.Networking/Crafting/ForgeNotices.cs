@@ -11,6 +11,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Economy.Enchanting;
 using Carbon.Items.Enchanting;
 
 namespace Carbon.Desktop.Networking.Crafting;

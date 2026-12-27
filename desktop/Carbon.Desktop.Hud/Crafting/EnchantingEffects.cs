@@ -2,14 +2,14 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Items.Enchanting;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt.Items;
+using Carbon.Economy.Enchanting;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
+using Carbon.Items.Enchanting;
 
 namespace Carbon.Desktop.Hud.Crafting;
 

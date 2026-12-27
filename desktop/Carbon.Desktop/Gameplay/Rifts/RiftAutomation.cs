@@ -43,7 +43,7 @@ internal sealed class RiftAutomation(IWorldSession session, HudOverlayRenderer h
         if (agrees && rift.Phase == RiftPhase.Offer && (rift.AgreedMask & (1 << rift.SelfIndex)) == 0)
         {
             _nextFrame = frame + 60;
-            _ = _session.Rift.TrySend(RiftAction.Agree, 0UL, 0);
+            _ = _session.Rift.TryAnswer(accept: true);
         }
         else if (mode is "open" or "look" && rift.Phase == RiftPhase.None && (alone || _hud.State.Party is { Members.Count: > 1 }))
         {
@@ -62,7 +62,7 @@ internal sealed class RiftAutomation(IWorldSession session, HudOverlayRenderer h
             }
             else if (mode == "open")
             {
-                _ = _session.Rift.TrySend(RiftAction.Open, keeper, 1);
+                _ = _session.Rift.TryOpen(keeper, 1);
             }
         }
     }

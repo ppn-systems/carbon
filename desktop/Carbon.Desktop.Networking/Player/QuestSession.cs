@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Contracts.Adventures.Quests;
+using System.Diagnostics.CodeAnalysis;
 using Carbon.Contracts.Adventures.Quests.C2S;
 using Carbon.Contracts.Adventures.Quests.S2C;
 using Carbon.Contracts.Common;
@@ -17,6 +17,8 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Worlds;
 using Carbon.Progression.Actors;
 using Carbon.Progression.Quests;
+using Nalix.Abstractions.Networking.Packets;
+using Nalix.Codec.DataFrames;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
@@ -103,15 +105,27 @@ internal sealed class QuestSession(
         return false;
     }
 
-    /// <summary>Sends a quest command; the status push shows what happened.</summary>
-    public bool TrySend(QuestAction action, ulong npcNetworkId, bool tracked)
+    /// <inheritdoc/>
+    public bool TryAccept() => this.Ask<AcceptQuest>(static _ => { }, MutationReplies.AcceptQuest);
+
+    /// <inheritdoc/>
+    public bool TryTurnIn(ulong npcNetworkId) => this.Ask<TurnInQuest>(p => p.NpcNetworkId = npcNetworkId, MutationReplies.TurnInQuest);
+
+    /// <inheritdoc/>
+    public bool TryTrack(bool tracked) => this.Ask<TrackQuest>(p => p.Tracked = tracked, MutationReplies.TrackQuest);
+
+    /// <inheritdoc/>
+    public bool TrySkip() => this.Ask<SkipQuest>(static _ => { }, MutationReplies.SkipQuest);
+
+    private bool Ask<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(Action<TPacket> fill, Func<MutationResult, bool> reply)
+        where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
     {
         if (_outbox.Ready is not TcpSession { IsConnected: true } tcp)
         {
             return false;
         }
 
-        _ = this.SendAsync(tcp, action, npcNetworkId, tracked);
+        _ = this.SendAsync<TPacket>(tcp, fill, reply);
         return true;
     }
 
@@ -136,16 +150,15 @@ internal sealed class QuestSession(
             _npcs.Current.TryGetByCode(quest.Target, out npc);
     }
 
-    private async Task SendAsync(TcpSession tcp, QuestAction action, ulong npcNetworkId, bool tracked)
+    private async Task SendAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(TcpSession tcp, Action<TPacket> fill, Func<MutationResult, bool> reply)
+        where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
     {
         try
         {
-            using PacketScope<QuestCommand> lease = PacketFactory<QuestCommand>.Acquire();
-            lease.Value.Action = action;
-            lease.Value.NpcNetworkId = npcNetworkId;
-            lease.Value.Tracked = tracked;
+            using PacketScope<TPacket> lease = PacketFactory<TPacket>.Acquire();
+            fill(lease.Value);
             RequestOptions options = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
-            using MutationResult answer = await tcp.RequestAsync<MutationResult>(lease.Value, options, MutationReplies.QuestCommand, CancellationToken.None).ConfigureAwait(false);
+            using MutationResult answer = await tcp.RequestAsync<MutationResult>(lease.Value, options, reply, CancellationToken.None).ConfigureAwait(false);
             string? key = answer.Status switch
             {
                 OpStatus.InventoryFull => "quest.error_full",

@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Threading.Tasks;
-using Carbon.Contracts.Items.Auctions;
 
 namespace Carbon.Abstractions.Auction;
 
@@ -14,6 +13,12 @@ public interface IAuctionService
     /// <summary>Puts a bag stack up for sale.</summary>
     ValueTask CreateAsync(ulong connectionId, int bagSlot, ushort expectedItemId, int expectedQuantity, long price);
 
-    /// <summary>Buys, cancels or claims.</summary>
-    ValueTask CommandAsync(ulong connectionId, AuctionRequestKind action, long id, long price);
+    /// <summary>Buys a listing at the price the window showed.</summary>
+    ValueTask BuyAsync(ulong connectionId, long listingId, long price);
+
+    /// <summary>Takes the seller's own listing back.</summary>
+    ValueTask CancelAsync(ulong connectionId, long listingId);
+
+    /// <summary>Takes what an entry of the claim box holds.</summary>
+    ValueTask ClaimAsync(ulong connectionId, long claimId);
 }

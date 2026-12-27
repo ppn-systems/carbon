@@ -1,18 +1,19 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Networking.Session;
-using Carbon.Testing;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Hud;
-using System.Threading.Tasks;
-using System.Collections.Generic;
 using System;
+using System.Collections.Generic;
 using System.Threading;
+using System.Threading.Tasks;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Forge;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Crafting;
+using Carbon.Desktop.Networking.Session;
+using Carbon.Economy.Enchanting;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 

@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Adventures.Quests;
 using Carbon.Progression.Quests;
 
 namespace Carbon.Desktop.Abstractions.World.Quests;
@@ -23,10 +22,15 @@ public interface IQuestSession
     /// <returns><see langword="false"/> when there is no place to show.</returns>
     bool TryGetMarker(out QuestMarker marker);
 
-    /// <summary>Asks the server for a step of the quest.</summary>
-    /// <param name="action">The step.</param>
-    /// <param name="npcNetworkId">The NPC it is asked of.</param>
-    /// <param name="tracked">Whether the quest is tracked on the screen.</param>
-    /// <returns><see langword="false"/> when the request could not be sent.</returns>
-    bool TrySend(QuestAction action, ulong npcNetworkId, bool tracked);
+    /// <summary>Accepts the current quest.</summary>
+    bool TryAccept();
+
+    /// <summary>Turns the finished quest in at the giver.</summary>
+    bool TryTurnIn(ulong npcNetworkId);
+
+    /// <summary>Shows or hides the quest on the tracker.</summary>
+    bool TryTrack(bool tracked);
+
+    /// <summary>Skips the current quest.</summary>
+    bool TrySkip();
 }

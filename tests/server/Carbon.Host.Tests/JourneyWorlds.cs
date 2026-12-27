@@ -153,7 +153,7 @@ internal sealed class JourneyWorlds
     public async Task WaystoneUpAsync((int X, int Y) stone)
     {
         this.StandOn(stone.X - 1, stone.Y);
-        ValueTask<WaystoneListOutcome> listing = this.Directory.Travel.SubmitWaystoneCommandAsync(Conn, WaystoneCommandKind.List, stone.X, stone.Y, string.Empty);
+        ValueTask<WaystoneListOutcome> listing = this.Directory.Travel.SubmitWaystoneCommandAsync(Conn, WorldAsks.Waystone.List, stone.X, stone.Y, string.Empty);
         this.Directory.StepFixedTick();
         WaystoneListOutcome list = await listing.ConfigureAwait(true);
         ulong sky = list.Entries.Single(e => e.Kind == WaystoneDestinationKind.Skyhaven).Id;

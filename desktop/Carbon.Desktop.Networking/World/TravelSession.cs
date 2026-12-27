@@ -3,6 +3,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Diagnostics.CodeAnalysis;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Maps.Shrines;
@@ -16,6 +17,8 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Travel;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Maps.Biomes;
+using Nalix.Abstractions.Networking.Packets;
+using Nalix.Codec.DataFrames;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
@@ -74,14 +77,22 @@ internal sealed class TravelSession(Func<TcpSession?> tcp, Func<string> worldId,
         }
     }
 
-    public bool TrySendWaystoneCommand(WaystoneCommandKind kind, int tileX, int tileY, string name)
+    /// <inheritdoc/>
+    public bool TryListWaystones(int tileX, int tileY) => this.Ask<ListWaystones>(p => (p.TileX, p.TileY) = (tileX, tileY));
+
+    /// <inheritdoc/>
+    public bool TryRenameWaystone(int tileX, int tileY, string name) =>
+        this.Ask<RenameWaystone>(p => (p.TileX, p.TileY, p.Name) = (tileX, tileY, name));
+
+    private bool Ask<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(Action<TPacket> fill)
+        where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
     {
         if (_tcp() is not { IsConnected: true } session)
         {
             return false;
         }
 
-        _ = SendWaystoneAsync(session, kind, tileX, tileY, name);
+        _ = PacketOutbox.SendAsync<TPacket>(session, fill);
         return true;
     }
 
@@ -179,24 +190,6 @@ internal sealed class TravelSession(Func<TcpSession?> tcp, Func<string> worldId,
             _waystones = new WaystoneView(_waystones.Serial, OpStatus.Ok, 0, 0, null);
             _shrines = default;
             _journey = new JourneyView(_journey.Serial, false, default, default, 0UL, 0U);
-        }
-    }
-
-    private static async Task SendWaystoneAsync(TcpSession session, WaystoneCommandKind kind, int tileX, int tileY, string name)
-    {
-        try
-        {
-            using PacketScope<WaystoneCommand> lease = PacketFactory<WaystoneCommand>.Acquire();
-            WaystoneCommand command = lease.Value;
-            command.Kind = kind;
-            command.TileX = tileX;
-            command.TileY = tileY;
-            command.Name = name;
-            await session.SendAsync(command, session.State.EncryptionEnabled, CancellationToken.None).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            // A lost connection is reported by the session itself; the window can simply be asked again.
         }
     }
 

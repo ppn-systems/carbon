@@ -1,10 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Commands;
 using Carbon.Contracts.Entities.Growth;
-using System;
-using System.Threading.Tasks;
+using Carbon.Progression.Characters;
 
 namespace Carbon.Application.World.Progression;
 
@@ -21,7 +22,19 @@ internal sealed class ProgressionRequests(CharacterGrowth growth, AttributeReset
         commands.SubmitAsync(WorldCommandKind.AllocateCharacterPoint, connectionId, (ushort)kind, targetId, amount);
 
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitSkillTrainingAsync(ulong connectionId, ulong npcNetworkId, ushort skillId, SkillTrainingOp operation) =>
+    public ValueTask<WorldMutationOutcome> SubmitStartSkillTrainingAsync(ulong connectionId, ulong npcNetworkId, ushort skillId) =>
+        this.TrainAsync(connectionId, npcNetworkId, skillId, SkillTrainingOp.Start);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitSkipSkillTrainingAsync(ulong connectionId, ulong npcNetworkId) =>
+        this.TrainAsync(connectionId, npcNetworkId, 0, SkillTrainingOp.SkipWithDiamonds);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitCancelSkillTrainingAsync(ulong connectionId, ulong npcNetworkId) =>
+        this.TrainAsync(connectionId, npcNetworkId, 0, SkillTrainingOp.Cancel);
+
+    // How the world's own command holds the work; the tick reads it back.
+    private ValueTask<WorldMutationOutcome> TrainAsync(ulong connectionId, ulong npcNetworkId, ushort skillId, SkillTrainingOp operation) =>
         commands.SubmitEntityCommandAsync(WorldCommandKind.SkillTraining, connectionId, npcNetworkId, skillId, (ushort)operation);
 
     /// <inheritdoc/>

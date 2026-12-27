@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Adventures.Towers.C2S;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Serialization;
 using Nalix.Codec.DataFrames;
@@ -8,7 +7,7 @@ using Nalix.Codec.DataFrames;
 namespace Carbon.Contracts.Adventures.Towers.S2C;
 
 /// <summary>
-/// Tower progress and run state (ADR-095 D7). The reply to <see cref="TowerCommand"/>, and pushed to a climber when the
+/// Tower progress and run state (ADR-095 D7). The reply to the tower requests, and pushed to a climber when the
 /// run changes and once a second. It never carries the content of a wave that has not spawned.
 /// Rewards are filled only in replies; a push leaves them empty.
 /// </summary>

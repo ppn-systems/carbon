@@ -7,6 +7,7 @@ using Carbon.Items.Catalog;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Crafting;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Economy.Enchanting;
 
 namespace Carbon.Desktop.Networking.Crafting;
 
@@ -57,27 +58,95 @@ internal sealed class ForgeSession(PacketOutbox outbox, AnvilChecks checks, Anvi
     }
 
     /// <inheritdoc/>
-    public bool TryEnchant(ushort slotIndex, EnchantAction action, ushort scrollItemId, byte lineIndex)
+    public bool TryEnchant(ushort slotIndex, ushort scrollItemId)
     {
-        if (!_outbox.CanSend || !_checks.MayEnchant(slotIndex, action, scrollItemId, out ushort expectedItemId))
+        if (!this.MayAsk(slotIndex, EnchantAction.Enchant, scrollItemId, out ushort itemId))
         {
             return false;
         }
 
-        _requests.SendEnchant(slotIndex, expectedItemId, action, scrollItemId, lineIndex);
+        _requests.SendEnchant(slotIndex, itemId, scrollItemId);
         return true;
     }
 
     /// <inheritdoc/>
-    public bool TrySocket(SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex)
+    public bool TryCleanse(ushort slotIndex, ushort scrollItemId, byte lineIndex)
     {
-        // The socket tab only offers actions it could check; the server re-checks everything and rolls the cut (ADR-093).
-        if (!_outbox.CanSend || slotIndex >= PlayerInventoryLayout.TotalCapacity)
+        if (!this.MayAsk(slotIndex, EnchantAction.Cleanse, scrollItemId, out ushort itemId))
         {
             return false;
         }
 
-        _requests.SendSocket(action, slotIndex, socketIndex, gemSlotIndex);
+        _requests.SendCleanse(slotIndex, itemId, scrollItemId, lineIndex);
         return true;
     }
+
+    /// <inheritdoc/>
+    public bool TryReroll(ushort slotIndex, ushort scrollItemId, byte lineIndex)
+    {
+        if (!this.MayAsk(slotIndex, EnchantAction.Reroll, scrollItemId, out ushort itemId))
+        {
+            return false;
+        }
+
+        _requests.SendReroll(slotIndex, itemId, scrollItemId, lineIndex);
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public bool TrySetGem(ushort slotIndex, byte socketIndex, ushort gemSlotIndex)
+    {
+        if (!this.MaySocket(slotIndex))
+        {
+            return false;
+        }
+
+        _requests.SendSetGem(slotIndex, socketIndex, gemSlotIndex);
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public bool TryRemoveGem(ushort slotIndex, byte socketIndex)
+    {
+        if (!this.MaySocket(slotIndex))
+        {
+            return false;
+        }
+
+        _requests.SendRemoveGem(slotIndex, socketIndex);
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public bool TryCutGem(ushort slotIndex)
+    {
+        if (!this.MaySocket(slotIndex))
+        {
+            return false;
+        }
+
+        _requests.SendCutGem(slotIndex);
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public bool TryCombineGems(ushort slotIndex)
+    {
+        if (!this.MaySocket(slotIndex))
+        {
+            return false;
+        }
+
+        _requests.SendCombineGems(slotIndex);
+        return true;
+    }
+
+    private bool MayAsk(ushort slotIndex, EnchantAction action, ushort scrollItemId, out ushort expectedItemId)
+    {
+        expectedItemId = 0;
+        return _outbox.CanSend && _checks.MayEnchant(slotIndex, action, scrollItemId, out expectedItemId);
+    }
+
+    // The socket tab only offers what it could check; the server re-checks everything and rolls the cut (ADR-093).
+    private bool MaySocket(ushort slotIndex) => _outbox.CanSend && slotIndex < PlayerInventoryLayout.TotalCapacity;
 }

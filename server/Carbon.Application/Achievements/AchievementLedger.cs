@@ -82,14 +82,26 @@ public sealed class AchievementLedger : IAchievementRecorder, IAchievementServic
     public void OnPlayerLeft(ulong connectionId) => _book.Leave(connectionId);
 
     /// <inheritdoc/>
-    public void Handle(ulong connectionId, AchievementAction action, string titleId)
+    public void Refresh(ulong connectionId)
+    {
+        if (_book.TryRead(connectionId, out AchievementResult result, out AchievementView view))
+        {
+            this.Answer(result, view);
+        }
+    }
+
+    /// <inheritdoc/>
+    public void SelectTitle(ulong connectionId, string titleId)
     {
         ArgumentNullException.ThrowIfNull(titleId);
-        if (!_book.TryAnswer(connectionId, action, titleId, out AchievementResult result, out AchievementView view))
+        if (_book.TrySelectTitle(connectionId, titleId, out AchievementResult result, out AchievementView view))
         {
-            return;
+            this.Answer(result, view);
         }
+    }
 
+    private void Answer(AchievementResult result, in AchievementView view)
+    {
         _announcer.Tab(view, result);
         _announcer.Title(view);
         _storage.StartLoad(view.CharacterId);

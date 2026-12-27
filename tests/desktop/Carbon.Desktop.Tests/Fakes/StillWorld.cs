@@ -220,7 +220,11 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
 
     public bool TryRespecAttributes() => false;
 
-    public bool TrySkillTraining(ulong npcNetworkId, ushort skillId, global::Carbon.Contracts.Entities.Growth.SkillTrainingOp operation) => false;
+    public bool TryStartSkillTraining(ulong npcNetworkId, ushort skillId) => false;
+
+    public bool TrySkipSkillTraining(ulong npcNetworkId) => false;
+
+    public bool TryCancelSkillTraining(ulong npcNetworkId) => false;
 
     public bool TryEquipSkillSlot(byte slotIndex, ushort skillId) => false;
 
@@ -278,7 +282,13 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
 
     RiftView global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession.View => this.RiftState;
 
-    bool global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession.TrySend(global::Carbon.Contracts.Adventures.Rifts.RiftAction action, ulong npcNetworkId, byte tier) => false;
+    bool global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession.TryView(ulong npcNetworkId) => false;
+
+    bool global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession.TryOpen(ulong npcNetworkId, byte tier) => false;
+
+    bool global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession.TryAnswer(bool accept) => false;
+
+    bool global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession.TryLeave() => false;
 
     public global::Carbon.Desktop.Abstractions.World.Towers.ITowerSession Tower => QuietFeatures.Instance;
 

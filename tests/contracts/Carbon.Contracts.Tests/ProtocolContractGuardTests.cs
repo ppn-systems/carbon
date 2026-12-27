@@ -351,17 +351,15 @@ public sealed class ProtocolContractGuardTests
         Assert.Equal((ushort)100, allocCopy.Amount);
         Assert.Equal(11U, allocCopy.SequenceId);
 
-        using SkillTrainingRequest trainReq = new()
+        using StartSkillTraining trainReq = new()
         {
             NpcNetworkId = 88UL,
             SkillId = 3,
-            Operation = SkillTrainingOp.SkipWithDiamonds,
             SequenceId = 12,
         };
-        using SkillTrainingRequest trainCopy = SkillTrainingRequest.Deserialize(trainReq.Serialize());
+        using StartSkillTraining trainCopy = StartSkillTraining.Deserialize(trainReq.Serialize());
         Assert.Equal(88UL, trainCopy.NpcNetworkId);
         Assert.Equal((ushort)3, trainCopy.SkillId);
-        Assert.Equal(SkillTrainingOp.SkipWithDiamonds, trainCopy.Operation);
         Assert.Equal(12U, trainCopy.SequenceId);
 
         using PlayerStatsChangedEvent advStats = new()

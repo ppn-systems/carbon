@@ -1,7 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Items.Forge;
+using System;
 using Carbon.Desktop.Abstractions.World.Crafting;
+using Carbon.Economy.Gems;
 
 namespace Carbon.Desktop.Hud.Crafting;
 
@@ -12,5 +13,12 @@ namespace Carbon.Desktop.Hud.Crafting;
 /// <param name="GemSlotIndex">Bag slot of the gem an insert takes.</param>
 internal sealed record SocketRequest(SocketAction Action, ushort SlotIndex, byte SocketIndex, ushort GemSlotIndex) : IForgeRequest
 {
-    public bool TrySend(IForgeSession forge) => forge.TrySocket(this.Action, this.SlotIndex, this.SocketIndex, this.GemSlotIndex);
+    public bool TrySend(IForgeSession forge) => this.Action switch
+    {
+        SocketAction.Insert => forge.TrySetGem(this.SlotIndex, this.SocketIndex, this.GemSlotIndex),
+        SocketAction.Remove => forge.TryRemoveGem(this.SlotIndex, this.SocketIndex),
+        SocketAction.Cut => forge.TryCutGem(this.SlotIndex),
+        SocketAction.Combine => forge.TryCombineGems(this.SlotIndex),
+        _ => throw new InvalidOperationException($"No request for {this.Action}."),
+    };
 }

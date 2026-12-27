@@ -21,7 +21,7 @@ public sealed class ArenaEntryTests
         TowerWorldFixture.Climber hero = f.Join();
         f.Sink.ZoneTransferSending = static _ => throw new InvalidOperationException("the move cannot be told");
 
-        TowerStatusSnapshot reply = await f.SendAsync(hero, TowerAction.Enter, 1);
+        TowerStatusSnapshot reply = await f.SendAsync(hero, WorldAsks.Tower.Enter, 1);
 
         reply.Phase.Should().Be(TowerPhase.Fighting);
         f.WorldOf(hero).Should().BeSameAs(f.Tower);
@@ -32,8 +32,8 @@ public sealed class ArenaEntryTests
     {
         using RiftWorldFixture f = new();
         Hero[] party = f.Party("An", "Binh", "Chi");
-        await f.SendAsync(party[0], RiftAction.Open, 1);
-        await f.SendAsync(party[1], RiftAction.Agree);
+        await f.SendAsync(party[0], WorldAsks.Rift.Open, 1);
+        await f.SendAsync(party[1], WorldAsks.Rift.Agree);
         f.Sink.ZoneTransferSending = connection =>
         {
             if (connection == party[1].Connection)
@@ -42,7 +42,7 @@ public sealed class ArenaEntryTests
             }
         };
 
-        await f.SendAsync(party[2], RiftAction.Agree);
+        await f.SendAsync(party[2], WorldAsks.Rift.Agree);
         f.Step(3);
 
         party.Should().OnlyContain(hero => f.WorldOf(hero) == f.Rift);

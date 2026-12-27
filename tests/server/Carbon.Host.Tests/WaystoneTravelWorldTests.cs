@@ -36,7 +36,7 @@ public sealed class WaystoneTravelWorldTests
         Fixture f = new();
         await f.StartAsync().ConfigureAwait(true);
 
-        WaystoneListOutcome list = await f.CommandAsync(WaystoneCommandKind.List).ConfigureAwait(true);
+        WaystoneListOutcome list = await f.CommandAsync(WorldAsks.Waystone.List).ConfigureAwait(true);
 
         list.Status.Should().Be(OpStatus.Ok);
         list.Entries.Where(e => e.Kind == WaystoneDestinationKind.Waystone).Select(e => e.TileX)
@@ -53,7 +53,7 @@ public sealed class WaystoneTravelWorldTests
     {
         Fixture f = new();
         await f.StartAsync().ConfigureAwait(true);
-        WaystoneListOutcome list = await f.CommandAsync(WaystoneCommandKind.List).ConfigureAwait(true);
+        WaystoneListOutcome list = await f.CommandAsync(WorldAsks.Waystone.List).ConfigureAwait(true);
         ulong far = list.Entries.Single(e => e.TileX == f.FarX && e.Kind == WaystoneDestinationKind.Waystone).Id;
 
         (await f.TravelAsync(far, f.FarX, f.Y).ConfigureAwait(true)).Should().Be(OpStatus.OutOfRange);
@@ -74,7 +74,7 @@ public sealed class WaystoneTravelWorldTests
     {
         Fixture f = new();
         await f.StartAsync().ConfigureAwait(true);
-        WaystoneListOutcome list = await f.CommandAsync(WaystoneCommandKind.List).ConfigureAwait(true);
+        WaystoneListOutcome list = await f.CommandAsync(WorldAsks.Waystone.List).ConfigureAwait(true);
         ulong far = list.Entries.Single(e => e.TileX == f.FarX && e.Kind == WaystoneDestinationKind.Waystone).Id;
         await f.KillAsync().ConfigureAwait(true);
 
@@ -95,7 +95,7 @@ public sealed class WaystoneTravelWorldTests
         Fixture f = new();
         await f.StartAsync().ConfigureAwait(true);
 
-        WaystoneListOutcome outcome = await f.CommandAsync(WaystoneCommandKind.Rename, name).ConfigureAwait(true);
+        WaystoneListOutcome outcome = await f.CommandAsync(WorldAsks.Waystone.Rename, name).ConfigureAwait(true);
 
         outcome.Status.Should().Be(expected);
         f.NameAt(f.NearX).Should().Be(expected == OpStatus.Ok ? name : string.Empty);
@@ -108,7 +108,7 @@ public sealed class WaystoneTravelWorldTests
         await f.StartAsync().ConfigureAwait(true);
         f.Build(f.NearX, f.Y, ownerId: 12345UL);
 
-        WaystoneListOutcome outcome = await f.CommandAsync(WaystoneCommandKind.Rename, "mine").ConfigureAwait(true);
+        WaystoneListOutcome outcome = await f.CommandAsync(WorldAsks.Waystone.Rename, "mine").ConfigureAwait(true);
 
         outcome.Status.Should().Be(OpStatus.Forbidden);
         f.NameAt(f.NearX).Should().BeEmpty();
@@ -171,7 +171,7 @@ public sealed class WaystoneTravelWorldTests
 
         public string NameAt(int x) => this.Delta(x, this.Y).Contents.StructureNameAt(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(this.Y));
 
-        public async Task<WaystoneListOutcome> CommandAsync(WaystoneCommandKind kind, string name = "")
+        public async Task<WaystoneListOutcome> CommandAsync(WorldAsks.Waystone kind, string name = "")
         {
             ValueTask<WaystoneListOutcome> pending = _directory.SubmitWaystoneCommandAsync(Conn, kind, this.NearX, this.Y, name);
             _directory.StepFixedTick();

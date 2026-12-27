@@ -11,12 +11,11 @@ namespace Carbon.Contracts.Tests;
 public sealed class AchievementPacketTests
 {
     [Fact]
-    public void Command_RoundTrips()
+    public void SelectTitle_RoundTrips()
     {
-        using AchievementCommand sent = new() { Action = AchievementAction.SelectTitle, TitleId = "angler" };
-        using AchievementCommand copy = AchievementCommand.Deserialize(sent.Serialize());
+        using SelectTitle sent = new() { TitleId = "angler" };
+        using SelectTitle copy = SelectTitle.Deserialize(sent.Serialize());
 
-        Assert.Equal(AchievementAction.SelectTitle, copy.Action);
         Assert.Equal("angler", copy.TitleId);
     }
 

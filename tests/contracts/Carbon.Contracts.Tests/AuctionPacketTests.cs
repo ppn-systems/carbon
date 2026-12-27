@@ -26,13 +26,18 @@ public sealed class AuctionPacketTests
     {
         using CreateAuction create = new() { BagSlot = 35, ExpectedItemId = 1234, ExpectedQuantity = 99, Price = 100_000_000L };
         using CreateAuction created = CreateAuction.Deserialize(create.Serialize());
-        using AuctionCommand command = new() { Action = AuctionRequestKind.Claim, Id = ulong.MaxValue / 3, Price = 5L };
-        using AuctionCommand commanded = AuctionCommand.Deserialize(command.Serialize());
+        using BuyAuction buy = new() { ListingId = ulong.MaxValue / 3, Price = 5L };
+        using BuyAuction bought = BuyAuction.Deserialize(buy.Serialize());
+        using CancelAuction cancel = new() { ListingId = 41UL };
+        using CancelAuction cancelled = CancelAuction.Deserialize(cancel.Serialize());
+        using ClaimAuction claim = new() { ClaimId = 42UL };
+        using ClaimAuction claimed = ClaimAuction.Deserialize(claim.Serialize());
 
         Assert.Equal(
             (create.BagSlot, create.ExpectedItemId, create.ExpectedQuantity, create.Price),
             (created.BagSlot, created.ExpectedItemId, created.ExpectedQuantity, created.Price));
-        Assert.Equal((command.Action, command.Id, command.Price), (commanded.Action, commanded.Id, commanded.Price));
+        Assert.Equal((buy.ListingId, buy.Price), (bought.ListingId, bought.Price));
+        Assert.Equal((cancel.ListingId, claim.ClaimId), (cancelled.ListingId, claimed.ClaimId));
     }
 
     [Fact]

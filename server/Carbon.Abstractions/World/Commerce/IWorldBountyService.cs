@@ -2,7 +2,6 @@
 
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Contracts.Adventures.Bounties;
 
 namespace Carbon.Abstractions.World.Commerce;
 
@@ -11,21 +10,15 @@ namespace Carbon.Abstractions.World.Commerce;
 /// </summary>
 public interface IWorldBountyService
 {
-    /// <summary>
-    /// Executes a daily bounty board query, accept, abandon, or claim request for <paramref name="connectionId"/>.
-    /// </summary>
-    /// <param name="connectionId">Requesting player connection identifier.</param>
-    /// <param name="action">Requested bounty board action.</param>
-    /// <param name="slotIndex">Zero-based contract slot index (<c>0..3</c>).</param>
-    /// <param name="tileX">Bounty board tile X coordinate.</param>
-    /// <param name="tileY">Bounty board tile Y coordinate.</param>
-    /// <param name="ct">Cancellation token.</param>
-    /// <returns>The operation status, authoritative world day number, and updated daily entries.</returns>
-    ValueTask<WorldBountyOutcome> SubmitBountyActionAsync(
-        ulong connectionId,
-        BountyActionKind action,
-        byte slotIndex,
-        int tileX,
-        int tileY,
-        CancellationToken ct = default);
+    /// <summary>Answers with the daily board (ADR-077).</summary>
+    ValueTask<WorldBountyOutcome> ListBountiesAsync(ulong connectionId, CancellationToken ct = default);
+
+    /// <summary>Accepts a contract at the board on a tile.</summary>
+    ValueTask<WorldBountyOutcome> AcceptBountyAsync(ulong connectionId, byte slotIndex, int tileX, int tileY, CancellationToken ct = default);
+
+    /// <summary>Claims the pay of a contract.</summary>
+    ValueTask<WorldBountyOutcome> ClaimBountyAsync(ulong connectionId, byte slotIndex, int tileX, int tileY, CancellationToken ct = default);
+
+    /// <summary>Gives a contract up.</summary>
+    ValueTask<WorldBountyOutcome> AbandonBountyAsync(ulong connectionId, byte slotIndex, int tileX, int tileY, CancellationToken ct = default);
 }

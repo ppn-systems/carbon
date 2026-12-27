@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Threading;
-using System.Threading.Tasks;
 using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Contracts.Adventures.Bounties.C2S;
 using Carbon.Contracts.Adventures.Bounties.S2C;
@@ -11,14 +11,15 @@ using Carbon.Contracts.Social.Notices;
 using Carbon.Contracts.Social.Notices.S2C;
 using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Desktop.Networking.Session;
-using Nalix.Codec.Pooling;
+using Nalix.Abstractions.Networking.Packets;
+using Nalix.Codec.DataFrames;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Bounties;
 
 /// <summary>
-/// Daily bounty board client session (ADR-077): sends <see cref="BountyBoardAction"/> requests and stores the latest
+/// Daily bounty board client session (ADR-077): sends the board's requests and stores the latest
 /// <see cref="BountyBoardReply"/> snapshot, with the reason when it refused. A <see cref="SystemNoticeKind.WalletFull"/>
 /// line, before or after the answer, says that a refusal was about room for the money.
 /// </summary>
@@ -41,22 +42,17 @@ internal sealed class BountySession(PacketOutbox outbox, BountyClock clock) : Se
     public BountyBoardView Board => Volatile.Read(ref _snapshot).View;
 
     /// <inheritdoc/>
-    public bool TryQuery(int tileX = 0, int tileY = 0) =>
-        this.SendAction(BountyActionKind.Query, 0, tileX, tileY);
+    public bool TryQuery() => this.Send<ListBounties>(static _ => { }, changes: false);
 
-    /// <inheritdoc/>
     public bool TryAccept(byte slotIndex, int tileX = 0, int tileY = 0) =>
-        this.SendAction(BountyActionKind.Accept, slotIndex, tileX, tileY);
+        this.Send<AcceptBounty>(p => (p.SlotIndex, p.TileX, p.TileY) = (slotIndex, tileX, tileY), changes: true);
 
-    /// <inheritdoc/>
     public bool TryClaim(byte slotIndex, int tileX = 0, int tileY = 0) =>
-        this.SendAction(BountyActionKind.Claim, slotIndex, tileX, tileY);
+        this.Send<ClaimBounty>(p => (p.SlotIndex, p.TileX, p.TileY) = (slotIndex, tileX, tileY), changes: true);
 
-    /// <inheritdoc/>
     public bool TryAbandon(byte slotIndex, int tileX = 0, int tileY = 0) =>
-        this.SendAction(BountyActionKind.Abandon, slotIndex, tileX, tileY);
+        this.Send<AbandonBounty>(p => (p.SlotIndex, p.TileX, p.TileY) = (slotIndex, tileX, tileY), changes: true);
 
-    /// <inheritdoc/>
     public void AskAbandon(byte? slotIndex)
     {
         Snapshot current = Volatile.Read(ref _snapshot);
@@ -131,7 +127,8 @@ internal sealed class BountySession(PacketOutbox outbox, BountyClock clock) : Se
         Volatile.Write(ref _snapshot, new Snapshot(new BountyBoardView(pkt.DayNumber, views, pkt.DailyTurnsUsed, maxTurns, Refusal: refusal)));
     }
 
-    private bool SendAction(BountyActionKind action, byte slotIndex, int tileX, int tileY)
+    private bool Send<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(Action<TPacket> fill, bool changes)
+        where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
     {
         if (this.Connected() is not TcpSession session)
         {
@@ -139,33 +136,16 @@ internal sealed class BountySession(PacketOutbox outbox, BountyClock clock) : Se
         }
 
         // A board request may cross a change's answer; only a change starts a new question about the wallet.
-        if (action != BountyActionKind.Query)
+        if (changes)
         {
             _walletFull = false;
         }
 
-        _ = SendActionAsync(session, action, slotIndex, tileX, tileY);
+        _ = PacketOutbox.SendAsync<TPacket>(session, fill);
         return true;
     }
 
     private TcpSession? Connected() => _outbox.Ready is { IsConnected: true } session ? session : null;
-
-    private static async Task SendActionAsync(TcpSession session, BountyActionKind action, byte slotIndex, int tileX, int tileY)
-    {
-        try
-        {
-            using PacketScope<BountyBoardAction> lease = PacketFactory<BountyBoardAction>.Acquire();
-            BountyBoardAction pkt = lease.Value;
-            pkt.Action = action;
-            pkt.SlotIndex = slotIndex;
-            pkt.TileX = tileX;
-            pkt.TileY = tileY;
-            await session.SendAsync(pkt, session.State.EncryptionEnabled, CancellationToken.None).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-        }
-    }
 
     private sealed record Snapshot(BountyBoardView View);
 

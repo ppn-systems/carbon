@@ -44,6 +44,8 @@ internal static class WorldHandlerBindings
             .MapHandlers(() => new SurvivalHandlers(ports.Survival, transportRegistry))
             .MapHandlers(() => new InventoryHandlers(ports.Inventory, transportRegistry))
             .MapHandlers(() => new ForgeHandlers(ports.Forge, transportRegistry))
+            .MapHandlers(() => new EnchantHandlers(ports.Forge, transportRegistry))
+            .MapHandlers(() => new GemHandlers(ports.Forge, transportRegistry))
             .MapHandlers(() => new CreativeHandlers(ports.Creative, transportRegistry))
             .MapHandlers(() => new RiftHandlers(ports.Rift, transportRegistry))
             .MapHandlers(() => new TowerHandlers(ports.Tower, transportRegistry))

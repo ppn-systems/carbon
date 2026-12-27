@@ -122,14 +122,14 @@ public sealed class AchievementLedgerTests
         probe.Ledger.OnPlayerEntered(Ann, ann, "Ann", 101UL);
         probe.Ledger.OnPlayerEntered(Bob, Guid.NewGuid(), "Bob", 102UL);
 
-        probe.Ledger.Handle(Ann, AchievementAction.SelectTitle, "slayer");
+        probe.Ledger.SelectTitle(Ann, "slayer");
 
         probe.Statuses[^1].Result.Should().Be(AchievementResult.NotEarned);
         probe.Statuses[^1].Title.Should().BeEmpty();
         probe.Titles.Should().NotContain(t => t.Titles.Contains("slayer"));
 
         probe.Ledger.Add(ann, AchievementCounter.MonsterKills, 1_000U);
-        probe.Ledger.Handle(Ann, AchievementAction.SelectTitle, "slayer");
+        probe.Ledger.SelectTitle(Ann, "slayer");
 
         probe.Statuses[^1].Result.Should().Be(AchievementResult.Ok);
         (ulong[] to, _, string[] names, string[] titles) = probe.Titles[^1];

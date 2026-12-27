@@ -34,7 +34,7 @@ public sealed class BountyBoardWindow : HudWindow
     {
         ArgumentNullException.ThrowIfNull(session);
         this.Show(tileX, tileY);
-        _ = session.Bounties.TryQuery(tileX, tileY);
+        _ = session.Bounties.TryQuery();
     }
 
     /// <summary>Shows the window at a board without asking for its offers.</summary>
@@ -61,7 +61,7 @@ public sealed class BountyBoardWindow : HudWindow
     internal override void Sync(IWorldSession session, float dt)
     {
         _dayWatch ??= new BountyDayWatch(session);
-        _dayWatch.Update(this.IsOpen, this.BoardTile, Stopwatch.GetElapsedTime(0).TotalSeconds);
+        _dayWatch.Update(this.IsOpen, Stopwatch.GetElapsedTime(0).TotalSeconds);
         if (!this.IsOpen)
         {
             if (session.Bounties.Board.PendingAbandonSlot is not null)

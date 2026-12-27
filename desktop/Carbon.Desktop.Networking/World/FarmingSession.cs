@@ -4,18 +4,19 @@ using System;
 using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Diagnostics.CodeAnalysis;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Contracts.Maps.Farming;
 using Carbon.Contracts.Maps.Farming.C2S;
 using Carbon.Contracts.Maps.Farming.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Farming;
-using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
+using Nalix.Abstractions.Networking.Packets;
+using Nalix.Codec.DataFrames;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
@@ -55,30 +56,47 @@ internal sealed class FarmingSession(PacketOutbox outbox, SessionFeedback feedba
     /// <summary>Forgets every plot: the world is gone.</summary>
     public void Reset() => this.Plots.Reset();
 
-    /// <summary>Sends a farm action; the plot push shows what happened.</summary>
-    public bool TryFarm(FarmActionKind action, int tileX, int tileY)
+    /// <inheritdoc/>
+    public bool TryPlant(int tileX, int tileY) =>
+        this.Ask<PlantCrop>(PlayerAct.Sow, tileX, tileY, p => (p.TileX, p.TileY) = (tileX, tileY), MutationReplies.PlantCrop);
+
+    /// <inheritdoc/>
+    public bool TryWater(int tileX, int tileY) =>
+        this.Ask<WaterPlot>(PlayerAct.Pour, tileX, tileY, p => (p.TileX, p.TileY) = (tileX, tileY), MutationReplies.WaterPlot);
+
+    /// <inheritdoc/>
+    public bool TryHarvest(int tileX, int tileY) =>
+        this.Ask<HarvestPlot>(PlayerAct.Pluck, tileX, tileY, p => (p.TileX, p.TileY) = (tileX, tileY), MutationReplies.HarvestPlot);
+
+    /// <inheritdoc/>
+    public bool TryClearPlot(int tileX, int tileY) =>
+        this.Ask<ClearPlot>(PlayerAct.Till, tileX, tileY, p => (p.TileX, p.TileY) = (tileX, tileY), MutationReplies.ClearPlot);
+
+    // Sends one farm verb; the plot push shows what happened.
+    private bool Ask<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(
+        PlayerAct act, int tileX, int tileY, Action<TPacket> fill, Func<MutationResult, bool> reply)
+        where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
     {
         if (_outbox.Ready is not TcpSession tcp)
         {
             return false;
         }
 
-        _began(OwnActs.OfFarm(action), tileX, tileY);
-        _ = this.SendAsync(tcp, action, tileX, tileY);
+        _began(act, tileX, tileY);
+        _ = this.SendAsync<TPacket>(tcp, fill, reply);
         return true;
     }
 
-    private async Task SendAsync(TcpSession tcp, FarmActionKind action, int tileX, int tileY)
+    private async Task SendAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(TcpSession tcp, Action<TPacket> fill, Func<MutationResult, bool> reply)
+        where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
     {
-        using PacketScope<FarmAction> lease = PacketFactory<FarmAction>.Acquire();
-        lease.Value.Action = action;
-        lease.Value.TileX = tileX;
-        lease.Value.TileY = tileY;
+        using PacketScope<TPacket> lease = PacketFactory<TPacket>.Acquire();
+        fill(lease.Value);
         RequestOptions options = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
         OpStatus status;
         try
         {
-            using MutationResult answer = await tcp.RequestAsync<MutationResult>(lease.Value, options, MutationReplies.FarmAction, CancellationToken.None).ConfigureAwait(false);
+            using MutationResult answer = await tcp.RequestAsync<MutationResult>(lease.Value, options, reply, CancellationToken.None).ConfigureAwait(false);
             status = answer.Status;
         }
         catch (RequestRejectedException ex)

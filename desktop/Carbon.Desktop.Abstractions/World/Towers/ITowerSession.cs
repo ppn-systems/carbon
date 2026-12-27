@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Adventures.Towers;
 
 namespace Carbon.Desktop.Abstractions.World.Towers;
 
@@ -10,6 +9,15 @@ public interface ITowerSession
     /// <summary>Gets the latest state.</summary>
     TowerView View { get; }
 
-    /// <summary>Sends a command at a keeper; the answer shows in <see cref="View"/>.</summary>
-    bool TrySend(TowerAction action, ulong npcNetworkId, byte floor);
+    /// <summary>Asks the keeper for the progress and rewards.</summary>
+    bool TryView(ulong npcNetworkId);
+
+    /// <summary>Starts a run on a floor.</summary>
+    bool TryEnter(ulong npcNetworkId, byte floor);
+
+    /// <summary>Leaves the run.</summary>
+    bool TryLeave();
+
+    /// <summary>Claims the reward of a milestone floor.</summary>
+    bool TryClaimReward(ulong npcNetworkId, byte floor);
 }

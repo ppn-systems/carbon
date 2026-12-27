@@ -234,28 +234,17 @@ internal sealed class WorldFastTravelRouter : IWorldTravelService
             ? WorldTransferOutcome.Preparing()
             : WorldTransferOutcome.Failed(OpStatus.NotFound);
 
-    /// <summary>Renames the waystone used, or only lists its destinations (ADR-126 D6, D8).</summary>
-    public async ValueTask<WaystoneListOutcome> SubmitWaystoneCommandAsync(
-        ulong connectionId,
-        WaystoneCommandKind kind,
-        int tileX,
-        int tileY,
-        string name)
+    /// <summary>Lists where the waystone used can take the player (ADR-126 D8).</summary>
+    public ValueTask<WaystoneListOutcome> ListWaystonesAsync(ulong connectionId, int tileX, int tileY) =>
+        ValueTask.FromResult(WaystoneLists.Build(_resolveForConnection(connectionId), _places, _getDefaultWorld(), connectionId, tileX, tileY));
+
+    /// <summary>Renames the waystone used, then lists its destinations (ADR-126 D6).</summary>
+    public async ValueTask<WaystoneListOutcome> RenameWaystoneAsync(ulong connectionId, int tileX, int tileY, string name)
     {
         AuthoritativeWorld source = _resolveForConnection(connectionId);
-        if (kind == WaystoneCommandKind.Rename)
-        {
-            WorldMutationOutcome renamed = await source.Features.WaystoneRequests.SubmitRenameAsync(connectionId, tileX, tileY, name).ConfigureAwait(false);
-            if (renamed.Status != OpStatus.Ok)
-            {
-                return WaystoneListOutcome.Failed(renamed.Status);
-            }
-        }
-        else if (kind != WaystoneCommandKind.List)
-        {
-            return WaystoneListOutcome.Failed(OpStatus.Invalid);
-        }
-
-        return WaystoneLists.Build(source, _places, _getDefaultWorld(), connectionId, tileX, tileY);
+        WorldMutationOutcome renamed = await source.Features.WaystoneRequests.SubmitRenameAsync(connectionId, tileX, tileY, name).ConfigureAwait(false);
+        return renamed.Status == OpStatus.Ok
+            ? WaystoneLists.Build(source, _places, _getDefaultWorld(), connectionId, tileX, tileY)
+            : WaystoneListOutcome.Failed(renamed.Status);
     }
 }

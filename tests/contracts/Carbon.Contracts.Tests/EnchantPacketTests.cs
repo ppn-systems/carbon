@@ -57,29 +57,34 @@ public sealed class EnchantPacketTests
     }
 
     [Fact]
-    public void EnchantItemRequest_CarriesNoPriceOrOutcome_AndRoundTrips()
+    public void EnchantRequests_CarryNoPriceOrOutcome_AndRoundTrip()
     {
-        // The client names the item, the action, the scroll and the line; the server prices and rolls.
-        string[] fields = [.. typeof(EnchantItemRequest)
-            .GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
-            .Where(static p => p.GetCustomAttribute<SerializeOrderAttribute>() is not null)
-            .OrderBy(static p => p.GetCustomAttribute<SerializeOrderAttribute>()!.Order)
-            .Select(static p => p.Name)];
-        Assert.Equal(["SlotIndex", "ExpectedItemId", "Action", "ScrollItemId", "LineIndex"], fields);
+        // The client names the item, the scroll and the line; the server prices and rolls.
+        Assert.Equal(["SlotIndex", "ExpectedItemId", "ScrollItemId"], Fields<EnchantItem>());
+        Assert.Equal(["SlotIndex", "ExpectedItemId", "ScrollItemId", "LineIndex"], Fields<CleanseEnchant>());
+        Assert.Equal(["SlotIndex", "ExpectedItemId", "ScrollItemId", "LineIndex"], Fields<RerollEnchant>());
 
-        using EnchantItemRequest request = new() { SlotIndex = 36, ExpectedItemId = 17, Action = EnchantAction.Reroll, ScrollItemId = 252, LineIndex = 2 };
-        using EnchantItemRequest copy = EnchantItemRequest.Deserialize(request.Serialize());
+        using RerollEnchant request = new() { SlotIndex = 36, ExpectedItemId = 17, ScrollItemId = 252, LineIndex = 2 };
+        using RerollEnchant copy = RerollEnchant.Deserialize(request.Serialize());
         Assert.Equal((ushort)36, copy.SlotIndex);
         Assert.Equal((ushort)17, copy.ExpectedItemId);
-        Assert.Equal(EnchantAction.Reroll, copy.Action);
         Assert.Equal((ushort)252, copy.ScrollItemId);
         Assert.Equal((byte)2, copy.LineIndex);
     }
 
+    private static string[] Fields<TPacket>() =>
+    [
+        .. typeof(TPacket)
+            .GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+            .Where(static p => p.GetCustomAttribute<SerializeOrderAttribute>() is not null)
+            .OrderBy(static p => p.GetCustomAttribute<SerializeOrderAttribute>()!.Order)
+            .Select(static p => p.Name),
+    ];
+
     [Fact]
     public void EnchantResultAndSlotPackets_RoundTrip_KeepTheEnchantFields()
     {
-        using EnchantItemReply result = new() { Status = OpStatus.Ok, Error = EnchantError.None, SlotIndex = 4, Action = EnchantAction.Enchant, LineIndex = 1, EnchantId = 9, Rank = 3 };
+        using EnchantItemReply result = new() { Status = OpStatus.Ok, Error = EnchantError.None, SlotIndex = 4, LineIndex = 1, EnchantId = 9, Rank = 3 };
         using EnchantItemReply resultCopy = EnchantItemReply.Deserialize(result.Serialize());
         Assert.Equal((byte)9, resultCopy.EnchantId);
         Assert.Equal((byte)3, resultCopy.Rank);
@@ -117,11 +122,6 @@ public sealed class EnchantPacketTests
     }
 
     [Fact]
-    public void EnchantEnums_WireValues_AreStable()
-    {
-        Assert.Equal(0, (byte)EnchantAction.Enchant);
-        Assert.Equal(1, (byte)EnchantAction.Cleanse);
-        Assert.Equal(2, (byte)EnchantAction.Reroll);
+    public void EnchantEnums_WireValues_AreStable() =>
         Assert.Equal(10, (byte)EnchantError.NoSuchLine);
-    }
 }

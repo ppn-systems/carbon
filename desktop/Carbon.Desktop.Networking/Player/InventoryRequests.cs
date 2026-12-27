@@ -1,7 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Items.Creative;
+using System.Diagnostics.CodeAnalysis;
+using Carbon.Contracts.Items.Creative.C2S;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
@@ -10,6 +11,8 @@ using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
+using Nalix.Abstractions.Networking.Packets;
+using Nalix.Codec.DataFrames;
 
 namespace Carbon.Desktop.Networking.Player;
 
@@ -171,14 +174,24 @@ internal sealed class InventoryRequests(
     }
 
     /// <inheritdoc/>
-    public bool TryCreativeSpawnItem(ushort itemId, ushort quantity, ushort targetSlot, CreativeInventoryOp operation)
+    public bool TryCreativeAdd(ushort itemId, ushort quantity) => this.TryCreative<AddCreativeItem>(p => (p.ItemId, p.Quantity) = (itemId, quantity));
+
+    /// <inheritdoc/>
+    public bool TryCreativeSetSlot(ushort itemId, ushort quantity, ushort targetSlot) =>
+        this.TryCreative<SetCreativeSlot>(p => (p.ItemId, p.Quantity, p.TargetSlot) = (itemId, quantity, targetSlot));
+
+    /// <inheritdoc/>
+    public bool TryCreativeClear() => this.TryCreative<ClearCreativeBackpack>(static _ => { });
+
+    private bool TryCreative<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(Action<TPacket> fill)
+        where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
     {
-        if (!_outbox.CanSend || !_local.IsCreative)
+        if (!_outbox.CanSend || !_local.IsCreative || _outbox.Current is not { } session)
         {
             return false;
         }
 
-        _ = _commands.SendCreativeSpawnItemAsync(itemId, quantity, targetSlot, operation);
+        _ = PacketOutbox.SendAsync<TPacket>(session, fill);
         return true;
     }
 

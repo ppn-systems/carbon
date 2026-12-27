@@ -1,33 +1,31 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Combat.War;
-using Carbon.Creatures.Pets;
-using Carbon.Economy.Enhancement;
-using System.Threading.Tasks;
-using Carbon.Contracts.Adventures.Rifts;
-using Carbon.Contracts.Adventures.Towers;
-using Carbon.Contracts.Adventures.Treasure;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities.Death;
-using Carbon.Contracts.Entities.Growth;
-using Carbon.Contracts.Items.Creative;
-using Carbon.Contracts.Items.Forge;
-using Carbon.Contracts.Maps.Building;
-using Carbon.Contracts.Maps.Chunks.S2C;
-using Carbon.Contracts.Maps.Farming;
-using Carbon.Contracts.Maps.Farming.S2C;
-using Carbon.Contracts.Maps.Travel;
 using System;
-using Carbon.Maps.Networking;
-using System.Numerics;
-using Carbon.Items.Containers;
 using System.Collections.Generic;
-using Carbon.Abstractions.World.Snapshots;
+using System.Numerics;
+using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World;
 using Carbon.Application.World.Commands;
+using Carbon.Application.World.Creative;
+using Carbon.Combat.War;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities.Death;
+using Carbon.Contracts.Entities.Growth;
+using Carbon.Contracts.Items.Forge;
+using Carbon.Contracts.Maps.Building;
+using Carbon.Contracts.Maps.Chunks.S2C;
+using Carbon.Contracts.Maps.Farming.S2C;
+using Carbon.Creatures.Pets;
+using Carbon.Economy.Enchanting;
+using Carbon.Economy.Enhancement;
+using Carbon.Economy.Gems;
 using Carbon.Host.Composition;
+using Carbon.Items.Containers;
+using Carbon.Maps.Farming;
+using Carbon.Maps.Networking;
+using Carbon.Progression.Characters;
 
 namespace Carbon.Host.Tests;
 
@@ -52,9 +50,6 @@ internal static class WorldActions
     private static OpStatus RunFishing(AuthoritativeWorld world, WorldCommandKind kind, ulong connectionId, int tileX, int tileY) =>
         world.Features.FishingRequests.Run(new WorldCommand(kind, connectionId, tileX, tileY, default, default, 0, 0, 0, 0)).Status;
 
-
-    public static OpStatus TryTreasureAction(this AuthoritativeWorld world, ulong connectionId, TreasureAction action) =>
-        world.Features.TreasureRequests.TryTreasureAction(connectionId, action);
 
 
     public static ValueTask<WorldMutationOutcome> SubmitQuestAcceptAsync(this AuthoritativeWorld world, ulong connectionId) =>
@@ -102,7 +97,14 @@ internal static class WorldActions
 
 
     public static ValueTask<WorldMutationOutcome> SubmitFarmActionAsync(this AuthoritativeWorld world, ulong connectionId, FarmActionKind action, int tileX, int tileY) =>
-        world.Features.FarmRequests.SubmitFarmActionAsync(connectionId, action, tileX, tileY);
+        action switch
+        {
+            FarmActionKind.Plant => world.Features.FarmRequests.SubmitPlantAsync(connectionId, tileX, tileY),
+            FarmActionKind.Water => world.Features.FarmRequests.SubmitWaterAsync(connectionId, tileX, tileY),
+            FarmActionKind.Harvest => world.Features.FarmRequests.SubmitHarvestAsync(connectionId, tileX, tileY),
+            FarmActionKind.Clear => world.Features.FarmRequests.SubmitClearPlotAsync(connectionId, tileX, tileY),
+            FarmActionKind.None or _ => throw new ArgumentOutOfRangeException(nameof(action)),
+        };
 
     public static OpStatus TryFarmAction(this AuthoritativeWorld world, ulong connectionId, FarmActionKind action, int tileX, int tileY) =>
         world.Features.FarmRequests.TryFarmAction(connectionId, action, tileX, tileY);
@@ -181,10 +183,23 @@ internal static class WorldActions
         world.Features.ForgeRequests.SubmitRepairItemAsync(connectionId, slotIndex, expectedItemId, steps, venue);
 
     public static ValueTask<WorldMutationOutcome> SubmitEnchantItemAsync(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex) =>
-        world.Features.ForgeRequests.SubmitEnchantItemAsync(connectionId, slotIndex, expectedItemId, action, scrollItemId, lineIndex);
+        action switch
+        {
+            EnchantAction.Enchant => world.Features.ForgeRequests.SubmitEnchantAsync(connectionId, slotIndex, expectedItemId, scrollItemId),
+            EnchantAction.Cleanse => world.Features.ForgeRequests.SubmitCleanseAsync(connectionId, slotIndex, expectedItemId, scrollItemId, lineIndex),
+            EnchantAction.Reroll => world.Features.ForgeRequests.SubmitRerollAsync(connectionId, slotIndex, expectedItemId, scrollItemId, lineIndex),
+            _ => throw new ArgumentOutOfRangeException(nameof(action)),
+        };
 
     public static ValueTask<WorldMutationOutcome> SubmitSocketItemAsync(this AuthoritativeWorld world, ulong connectionId, SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex) =>
-        world.Features.ForgeRequests.SubmitSocketItemAsync(connectionId, action, slotIndex, socketIndex, gemSlotIndex);
+        action switch
+        {
+            SocketAction.Insert => world.Features.ForgeRequests.SubmitSetGemAsync(connectionId, slotIndex, socketIndex, gemSlotIndex),
+            SocketAction.Remove => world.Features.ForgeRequests.SubmitRemoveGemAsync(connectionId, slotIndex, socketIndex),
+            SocketAction.Cut => world.Features.ForgeRequests.SubmitCutGemAsync(connectionId, slotIndex),
+            SocketAction.Combine => world.Features.ForgeRequests.SubmitCombineGemsAsync(connectionId, slotIndex),
+            _ => throw new ArgumentOutOfRangeException(nameof(action)),
+        };
 
     public static WorldMutationOutcome TryEnhanceInventoryItem(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, ushort protectionItemId) =>
         world.TryEnhanceSeries(connectionId, slotIndex, protectionItemId, 1, new ForgeSeriesReport());
@@ -210,7 +225,12 @@ internal static class WorldActions
         new(kind, connectionId, 0, 0, default, default, arg0, arg1, arg2, arg3);
 
     public static ValueTask<WorldMutationOutcome> SubmitCreativeSpawnItemAsync(this AuthoritativeWorld world, ulong connectionId, ushort itemId, ushort quantity, ushort targetSlot, CreativeInventoryOp operation) =>
-        world.Features.CreativeRequests.SubmitCreativeSpawnItemAsync(connectionId, itemId, quantity, targetSlot, operation);
+        operation switch
+        {
+            CreativeInventoryOp.SetSlot => world.Features.CreativeRequests.SubmitCreativeSetSlotAsync(connectionId, itemId, quantity, targetSlot),
+            CreativeInventoryOp.ClearBackpack => world.Features.CreativeRequests.SubmitCreativeClearAsync(connectionId),
+            CreativeInventoryOp.AddToBag or _ => world.Features.CreativeRequests.SubmitCreativeAddAsync(connectionId, itemId, quantity),
+        };
 
     public static ValueTask<WorldMutationOutcome> SubmitCreativeFlightAsync(this AuthoritativeWorld world, ulong connectionId, bool isFlying) =>
         world.Features.CreativeRequests.SubmitCreativeFlightAsync(connectionId, isFlying);
@@ -226,12 +246,6 @@ internal static class WorldActions
 
     public static ValueTask<WorldMutationOutcome> SubmitDestroyInventoryItemAsync(this WorldDirectory worlds, ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId) =>
         worlds.ResolveForConnection(connectionId).SubmitDestroyInventoryItemAsync(connectionId, slotIndex, quantity, expectedItemId);
-
-    public static ValueTask<RiftStatusSnapshot> SubmitRiftCommandAsync(this WorldDirectory worlds, ulong connectionId, RiftAction action, ulong npcNetworkId, byte tier) =>
-        worlds.RiftRequests.SubmitRiftCommandAsync(connectionId, action, npcNetworkId, tier);
-
-    public static ValueTask<TowerStatusSnapshot> SubmitTowerCommandAsync(this WorldDirectory worlds, ulong connectionId, TowerAction action, ulong npcNetworkId, byte floor) =>
-        worlds.TowerRequests.SubmitTowerCommandAsync(connectionId, action, npcNetworkId, floor);
 
     public static void EnqueueMoveInput(this AuthoritativeWorld world, ulong connectionId, uint clientTick, Vector2 direction, bool sprint, bool jump = false) =>
         world.Features.InputRequests.EnqueueMoveInput(connectionId, clientTick, direction, sprint, jump);
@@ -336,10 +350,6 @@ internal static class WorldActions
 
     public static ValueTask<WorldTransferOutcome> SubmitPortalInteractAsync(this WorldDirectory worlds, ulong connectionId, string targetWorldId, int portalTileX, int portalTileY) =>
         worlds.Travel.SubmitPortalInteractAsync(connectionId, targetWorldId, portalTileX, portalTileY);
-
-    public static ValueTask<WaystoneListOutcome> SubmitWaystoneCommandAsync(
-        this WorldDirectory worlds, ulong connectionId, WaystoneCommandKind kind, int tileX, int tileY, string name) =>
-        worlds.Travel.SubmitWaystoneCommandAsync(connectionId, kind, tileX, tileY, name);
 
     public static ValueTask<WorldMutationOutcome> SubmitGuildWarCommandAsync(this WorldDirectory worlds, ulong connectionId, GuildWarAction action, string targetTag) =>
         worlds.GuildWarDesk.SubmitGuildWarCommandAsync(connectionId, action, targetTag);

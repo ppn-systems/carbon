@@ -103,7 +103,7 @@ public sealed class RiftRuleOrderTests
     {
         using RiftWorldFixture f = new();
         Hero[] party = f.Party("An", "Binh");
-        RiftStatusSnapshot offer = await f.SendAsync(party[0], RiftAction.Open, 1).ConfigureAwait(false);
+        RiftStatusSnapshot offer = await f.SendAsync(party[0], WorldAsks.Rift.Open, 1).ConfigureAwait(false);
         offer.Error.Should().Be(RiftError.None);
         return (offer.FirstModifier, offer.SecondModifier);
     }
