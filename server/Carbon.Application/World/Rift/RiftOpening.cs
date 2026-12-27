@@ -12,7 +12,7 @@ using Carbon.Items.Rift;
 namespace Carbon.Application.World.Rift;
 
 /// <summary>
-/// Opening an offer: the leader, the tier, the companions and their progress, the held pair. It reads the worlds before
+/// Opening an offer: who opens, the tier, the companions and their progress, the held pair. It reads the worlds before
 /// it takes the lock of the offers.
 /// </summary>
 internal sealed class RiftOpening(
@@ -34,7 +34,8 @@ internal sealed class RiftOpening(
             return RiftStatusSnapshot.Refused(OpStatus.Invalid, RiftError.InvalidRequest);
         }
 
-        if (!attendance.TryGetLedParty(leaderId, out long partyId))
+        long? party = attendance.PartyOf(leaderId);
+        if (party is not null && !attendance.Leads(leaderId))
         {
             return RiftStatusSnapshot.Refused(OpStatus.Forbidden, RiftError.NotLeader);
         }
@@ -44,10 +45,10 @@ internal sealed class RiftOpening(
             return RiftStatusSnapshot.Refused(OpStatus.Conflict, RiftError.TierLocked);
         }
 
-        List<RiftCandidate> asked = attendance.WhoCanBeAsked(leaderId);
-        if (asked.Count < RiftRules.MinMembers)
+        List<RiftCandidate> asked = party is null ? attendance.Alone(connectionId, leaderId) : attendance.WhoCanBeAsked(leaderId);
+        if (asked.Count == 0)
         {
-            return RiftStatusSnapshot.Refused(OpStatus.Conflict, RiftError.NotEnoughMembers);
+            return RiftStatusSnapshot.Refused(OpStatus.Invalid, RiftError.InvalidRequest);
         }
 
         Guid[] ids = new Guid[asked.Count];
@@ -61,17 +62,18 @@ internal sealed class RiftOpening(
             return RiftStatusSnapshot.Refused(OpStatus.Conflict, RiftError.Unavailable);
         }
 
-        return this.Post(connectionId, leaderId, partyId, tier, asked, ids, table);
+        return this.Post(connectionId, leaderId, party, tier, asked, ids, table);
     }
 
     private RiftStatusSnapshot Post(
-        ulong connectionId, Guid leaderId, long partyId, byte tier, List<RiftCandidate> asked, Guid[] ids, RiftTable table)
+        ulong connectionId, Guid leaderId, long? party, byte tier, List<RiftCandidate> asked, Guid[] ids, RiftTable table)
     {
+        RiftGroup group = RiftGroup.For(leaderId, party, asked.Count);
         (RiftModifier First, RiftModifier Second) rolled = draw.Roll();
         bool alreadyInRift = Array.Exists(ids, admission.HasRiftMember); // Takes the rift world's lock, so before ours.
         lock (offers.Gate)
         {
-            if (offers.IsTakenLocked(partyId) || alreadyInRift)
+            if (offers.IsTakenLocked(group, leaderId) || alreadyInRift)
             {
                 return RiftStatusSnapshot.Refused(OpStatus.Conflict, RiftError.InvalidRequest);
             }
@@ -84,8 +86,14 @@ internal sealed class RiftOpening(
             }
 
             ledger.Hold(ids, first, second, now, TimeSpan.FromSeconds(table.HeldModifierSeconds), drawn);
-            RiftOffer offer = new(partyId, leaderId, tier, first, second, draw.OfferDeadline, asked);
-            offer.Agree(leaderId, connectionId);
+            RiftOffer offer = new(group, leaderId, tier, (first, second), draw.OfferDeadline, asked, party);
+
+            // Alone, opening does not agree: both rules are seen first (ADR-189 D2).
+            if (!group.IsOfOne)
+            {
+                offer.Agree(leaderId, connectionId);
+            }
+
             offers.AddLocked(offer);
             telling.OfferedLocked(offer);
             telling.PushLocked(offer);

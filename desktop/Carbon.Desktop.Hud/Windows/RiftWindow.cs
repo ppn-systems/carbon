@@ -11,7 +11,7 @@ using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.Windows;
 
-/// <summary>The party rift window: the offer and the result (ADR-106).</summary>
+/// <summary>The rift window: the keeper's page, the offer and the result (ADR-106, ADR-189).</summary>
 public sealed class RiftWindow : HudWindow
 {
     private readonly HudSurface _surface;
@@ -41,9 +41,14 @@ public sealed class RiftWindow : HudWindow
 
     internal override bool TakesPointerOnly => true;
 
+    // Who would go, from the party the client knows: the button and the page follow it at once (ADR-189 D10).
+    private void ReadCompany(IWorldReadModel world) =>
+        _widget.Company.Read(_surface.State.Party, world.ActiveCharacterName, world.WorldId);
+
     internal override void Render(in HudWindowFrame f)
     {
         f.DrawScrim(138);
+        this.ReadCompany(f.World);
         _widget.Render(in f, this.Tier, _surface.State.PointerDown);
     }
 
@@ -60,7 +65,8 @@ public sealed class RiftWindow : HudWindow
         RectangleF panel = RiftWindowLayout.Panel(p.ViewportWidth, p.ViewportHeight);
         RiftView view = session.Rift.View;
         int tier = RiftModalWidget.ChosenTier(in view, this.Tier);
-        switch (RiftModalWidget.HitTest(in view, in panel, p.Mouse, this.Tier))
+        this.ReadCompany(session);
+        switch (RiftModalWidget.HitTest(in view, in panel, p.Mouse, this.Tier, _widget.Company.MayOpen))
         {
             case RiftWindowAction.Close:
                 this.Registry.Close(this);
@@ -132,7 +138,11 @@ public sealed class RiftWindow : HudWindow
         {
             targets.Add(RiftWindowLayout.TierDown(in panel));
             targets.Add(RiftWindowLayout.TierUp(in panel));
-            targets.Add(RiftWindowLayout.Primary(in panel));
+            this.ReadCompany(world);
+            if (_widget.Company.MayOpen)
+            {
+                targets.Add(RiftWindowLayout.Primary(in panel));
+            }
         }
 
         targets.Add(RiftWindowLayout.Close(in panel));

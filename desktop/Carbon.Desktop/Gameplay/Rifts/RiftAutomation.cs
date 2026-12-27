@@ -36,26 +36,31 @@ internal sealed class RiftAutomation(IWorldSession session, HudOverlayRenderer h
         }
 
         RiftView rift = _session.Rift.View;
-        if (mode == "agree" && rift.Phase == RiftPhase.Offer && (rift.AgreedMask & (1 << rift.SelfIndex)) == 0)
+        bool alone = _options.PartyAuto is null;
+
+        // A rift for one does not start by opening it: a capture that wants a run agrees as well.
+        bool agrees = mode == "agree" || (mode == "open" && alone && _options.RiftCapture is not "offer");
+        if (agrees && rift.Phase == RiftPhase.Offer && (rift.AgreedMask & (1 << rift.SelfIndex)) == 0)
         {
             _nextFrame = frame + 60;
             _ = _session.Rift.TrySend(RiftAction.Agree, 0UL, 0);
         }
-        else if (mode == "open" && rift.Phase == RiftPhase.None && _hud.State.Party is { Members.Count: > 1 })
+        else if (mode is "open" or "look" && rift.Phase == RiftPhase.None && (alone || _hud.State.Party is { Members.Count: > 1 }))
         {
             // A moment after the party forms, so both have arrived.
             _nextFrame = frame + 180;
             ulong keeper = this.FindKeeper();
             if (keeper == 0UL)
             {
+                _nextFrame = frame + 30;
                 return;
             }
 
-            if (!rift.HasProgress)
+            if (!rift.HasProgress || (mode == "look" && !_hud.RiftWindow.IsOpen))
             {
                 _hud.RiftWindow.Open(_session, keeper);
             }
-            else
+            else if (mode == "open")
             {
                 _ = _session.Rift.TrySend(RiftAction.Open, keeper, 1);
             }
@@ -73,6 +78,7 @@ internal sealed class RiftAutomation(IWorldSession session, HudOverlayRenderer h
         RiftView rift = _session.Rift.View;
         bool there = shot switch
         {
+            "keeper" => rift is { Phase: RiftPhase.None, HasProgress: true } && _hud.RiftWindow.IsOpen,
             "offer" => rift.Phase == RiftPhase.Offer,
             "room" => rift.IsRunning && rift.MonstersLeft > 0,
             "boss" => rift.IsRunning && rift.Room >= 4 && rift.MonstersLeft > 0,

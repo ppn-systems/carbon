@@ -8,7 +8,7 @@ using Carbon.Items.Rift;
 namespace Carbon.Application.World.Rift;
 
 /// <summary>
-/// A rift offered to a party and not yet started (ADR-106 D1, D5): who was asked, what each answered and what it comes
+/// A rift offered to a party or to one character and not yet started (ADR-106 D1, D5, ADR-189): who was asked, what each answered and what it comes
 /// to. It needs no world and no lock of its own; call it under the lock of the offers.
 /// </summary>
 internal sealed class RiftOffer
@@ -17,19 +17,23 @@ internal sealed class RiftOffer
     private RiftVerdict _verdict;
 
     public RiftOffer(
-        long partyId, Guid leaderId, int tier, RiftModifier first, RiftModifier second, ulong expiresTick,
-        IReadOnlyList<RiftCandidate> members)
+        RiftGroup group, Guid leaderId, int tier, (RiftModifier First, RiftModifier Second) rules, ulong expiresTick,
+        IReadOnlyList<RiftCandidate> members, long? partyAtOpening)
     {
-        this.PartyId = partyId;
+        this.Group = group;
+        this.PartyAtOpening = partyAtOpening;
         this.LeaderId = leaderId;
         this.Tier = tier;
-        this.First = first;
-        this.Second = second;
+        (this.First, this.Second) = rules;
         this.ExpiresTick = expiresTick;
         _members = [.. members];
     }
 
-    public long PartyId { get; }
+    /// <summary>Gets whose rift it is.</summary>
+    public RiftGroup Group { get; }
+
+    /// <summary>Gets the party the opener was in when they opened it, or <see langword="null"/>.</summary>
+    public long? PartyAtOpening { get; }
 
     public Guid LeaderId { get; }
 
@@ -112,7 +116,8 @@ internal sealed class RiftOffer
 
     /// <summary>
     /// Gets what the offer comes to at this tick: it starts when four have agreed, or when everyone who can still answer
-    /// has, or when the time is up, with at least two agreed. A verdict other than to wait stands for good.
+    /// has, or when the time is up, with as many agreed as <see cref="RiftRules.AgreedNeeded"/>. A verdict other than to
+    /// wait stands for good.
     /// </summary>
     public RiftVerdict Judge(ulong now)
     {
@@ -127,12 +132,12 @@ internal sealed class RiftOffer
         {
             agreed += member.HasAgreed ? 1 : 0;
 
-            // A member who was asked and is gone has answered; the leader was not asked.
+            // A member who was asked and is gone has answered; the leader was not asked, and one alone is its leader.
             allAnswered &= member.HasAgreed || member.HasDeclined || (member.ConnectionId == 0UL && member.CharacterId != this.LeaderId);
         }
 
         bool closed = allAnswered || now >= this.ExpiresTick;
-        if (agreed >= RiftRules.MaxMembers || (closed && agreed >= RiftRules.MinMembers))
+        if (agreed >= RiftRules.MaxMembers || (closed && agreed >= RiftRules.AgreedNeeded(_members.Length)))
         {
             _verdict = new RiftVerdict(RiftDecision.Start);
         }

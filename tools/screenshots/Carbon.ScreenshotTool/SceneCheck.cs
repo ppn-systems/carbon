@@ -78,6 +78,7 @@ internal static class SceneCheck
         bool riftShown = options.RiftCapture switch
         {
             null => true,
+            "keeper" => rift is { Phase: RiftPhase.None, HasProgress: true } && state.Windows.Current is RiftWindow,
             "offer" => rift.Phase == RiftPhase.Offer,
             "room" => rift.IsRunning && rift.MonstersLeft > 0,
             "boss" => rift.IsRunning && rift.Room >= RiftRules.Rooms && rift.MonstersLeft > 0,

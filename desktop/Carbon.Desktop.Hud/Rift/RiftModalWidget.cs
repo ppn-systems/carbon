@@ -15,6 +15,7 @@ using Carbon.Items.Rift;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 
 namespace Carbon.Desktop.Hud.Rift;
@@ -25,11 +26,18 @@ namespace Carbon.Desktop.Hud.Rift;
 /// </summary>
 internal sealed class RiftModalWidget
 {
-    private readonly CachedLabel<(int Best, int Taken, int Version)> _limits = new();
-    private readonly CachedLabel<(int Tier, int Level, int Version)> _tier = new();
+    private readonly RiftOpenPage _page = new();
+    private readonly CachedLabel<(int Tier, int Level, int Version)> _aloneHead = new();
+    private readonly CachedLabel<(int Seconds, int Version)> _aloneSeconds = new();
     private readonly CachedLabel<(int Tier, int Level, int Seconds, int Version)> _offer = new();
     private readonly CachedLabel<(string Name, int State, int Version)>[] _members = CachedLabel<(string Name, int State, int Version)>.Rows(RiftWindowLayout.MemberRows);
     private readonly RewardCells _reward = new();
+
+    /// <summary>Gets who would go into a rift opened now.</summary>
+    public RiftCompany Company => _page.Company;
+
+    /// <summary>Whether the offer is for the player alone (ADR-189 D2): they alone are asked, and nothing starts by itself.</summary>
+    public static bool IsAloneOffer(in RiftView view) => view.Phase == RiftPhase.Offer && view.MemberCount == 1;
 
     /// <summary>The tier the keeper's view opens: the chosen one, kept inside what the player may open.</summary>
     public static int ChosenTier(in RiftView view, int chosen)
@@ -39,7 +47,7 @@ internal sealed class RiftModalWidget
     }
 
     /// <summary>What a click asks for.</summary>
-    public static RiftWindowAction HitTest(in RiftView view, in RectangleF panel, Vector2 mouse, int chosen)
+    public static RiftWindowAction HitTest(in RiftView view, in RectangleF panel, Vector2 mouse, int chosen, bool mayOpen)
     {
         if (!panel.Contains(mouse) || RiftWindowLayout.Close(in panel).Contains(mouse))
         {
@@ -73,7 +81,7 @@ internal sealed class RiftModalWidget
                     return ChosenTier(in view, chosen) < view.MaxTier ? RiftWindowAction.TierUp : RiftWindowAction.None;
                 }
 
-                return RiftWindowLayout.Primary(in panel).Contains(mouse) ? RiftWindowAction.Open : RiftWindowAction.None;
+                return mayOpen && RiftWindowLayout.Primary(in panel).Contains(mouse) ? RiftWindowAction.Open : RiftWindowAction.None;
             case RiftPhase.Run:
             default:
                 return RiftWindowAction.None;
@@ -89,21 +97,42 @@ internal sealed class RiftModalWidget
         RiftView view = f.World.Rift.View;
         RectangleF panel = RiftWindowLayout.Panel(f.ViewportWidth, f.ViewportHeight);
         this.FillReward(in f, in view, in panel);
+        bool page = view.Phase == RiftPhase.None && view.HasProgress;
+        int tier = ChosenTier(in view, chosenTier);
+        if (page)
+        {
+            _page.Prepare(in f, in view, in panel, tier);
+        }
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
-        DrawSkin(in f, in view, in panel, chosenTier, pointerDown);
+        DrawSkin(in f, in view, in panel, pointerDown);
+        if (page)
+        {
+            _page.DrawSkin(in f, in view, in panel, tier, pointerDown);
+        }
+
         _reward.DrawSkin(in f);
         f.SpriteBatch.End();
 
         f.Geometry.Begin(f.ScreenProj);
         UiWindowFrame.DrawCloseGlyph(f.Geometry, in panel);
         _reward.DrawGeometry(in f);
+        if (page)
+        {
+            _page.DrawGeometry(in f);
+        }
+
         f.Geometry.End();
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
-        this.DrawText(in f, in view, in panel, chosenTier, pointerDown);
+        this.DrawText(in f, in view, in panel, pointerDown);
+        if (page)
+        {
+            _page.DrawText(in f, in view, in panel, tier, pointerDown);
+        }
+
         f.SpriteBatch.End();
-        if (!_reward.DrawCard(in f))
+        if (!(page && _page.DrawItemCard(in f)) && !_reward.DrawCard(in f))
         {
             _reward.HideCard();
         }
@@ -137,7 +166,7 @@ internal sealed class RiftModalWidget
         }
     }
 
-    private static void DrawSkin(in HudWindowFrame f, in RiftView view, in RectangleF panel, int chosen, bool pointerDown)
+    private static void DrawSkin(in HudWindowFrame f, in RiftView view, in RectangleF panel, bool pointerDown)
     {
         SpriteBatch spriteBatch = f.SpriteBatch;
         NineSliceUiSkin skin = f.Skin;
@@ -146,13 +175,18 @@ internal sealed class RiftModalWidget
         UiWindowFrame.Draw(spriteBatch, skin, in panel, UiButton.Resolve(in close, mouse, pointerDown));
         if (view.Phase == RiftPhase.Offer)
         {
+            bool alone = IsAloneOffer(in view);
             for (int i = 0; i < 2; i++)
             {
-                RectangleF rule = RiftWindowLayout.Rule(in panel, i);
+                RectangleF rule = alone ? RiftWindowLayout.AloneRule(in panel, i) : RiftWindowLayout.Rule(in panel, i);
                 UiRow.Draw(spriteBatch, skin, in rule, mouse is { } over && rule.Contains(over));
+                if (alone)
+                {
+                    skin.DrawEdge(spriteBatch, in rule, UiSide.Left, UiRow.ChosenBarWidth, UiPalette.Ember);
+                }
             }
 
-            for (int i = 0; i < view.MemberCount && i < RiftWindowLayout.MemberRows; i++)
+            for (int i = 0; !alone && i < view.MemberCount && i < RiftWindowLayout.MemberRows; i++)
             {
                 RectangleF member = RiftWindowLayout.Member(in panel, i);
                 UiRow.Draw(spriteBatch, skin, in member, mouse is { } over && member.Contains(over));
@@ -169,21 +203,14 @@ internal sealed class RiftModalWidget
             return;
         }
 
-        if (view.Phase == RiftPhase.None && view.HasProgress)
-        {
-            RectangleF stepper = RiftWindowLayout.Stepper(in panel);
-            UiStepper.Draw(spriteBatch, skin, in stepper, ChosenTier(in view, chosen), 1, view.MaxTier, hasMax: false, mouse, pointerDown);
-        }
-
-        if (view.Phase == RiftPhase.Ended || view.HasProgress)
+        if (view.Phase == RiftPhase.Ended)
         {
             RectangleF primary = RiftWindowLayout.Primary(in panel);
-            UiButtonKind kind = view.Phase == RiftPhase.Ended ? UiButtonKind.Secondary : UiButtonKind.Primary;
-            UiButton.Draw(spriteBatch, skin, in primary, kind, UiButton.Resolve(in primary, mouse, pointerDown));
+            UiButton.Draw(spriteBatch, skin, in primary, UiButtonKind.Secondary, UiButton.Resolve(in primary, mouse, pointerDown));
         }
     }
 
-    private void DrawText(in HudWindowFrame f, in RiftView view, in RectangleF panel, int chosen, bool pointerDown)
+    private void DrawText(in HudWindowFrame f, in RiftView view, in RectangleF panel, bool pointerDown)
     {
         SpriteBatch spriteBatch = f.SpriteBatch;
         BitmapFont font = f.Font;
@@ -217,27 +244,17 @@ internal sealed class RiftModalWidget
         {
             RectangleF waiting = RiftWindowLayout.TierText(in panel);
             UiText.DrawCenteredText(spriteBatch, font, GameText.Get("rift.loading"), in waiting, UiPalette.TextMuted, outline, UiMetrics.BodyScale);
-            return;
         }
-
-        string limits = _limits.Get(
-            (view.BestTier, view.RewardsToday, version),
-            static k => GameText.Format("rift.limits", new TextArg("tier", k.Best), new TextArg("taken", k.Taken)));
-        UiText.DrawTruncatedOutlinedString(spriteBatch, font, limits, new Vector2(x, panel.Y + UiMetrics.WindowContentTop), width, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
-        UiText.DrawTruncatedOutlinedString(spriteBatch, font, GameText.Get("rift.how"), new Vector2(x, panel.Y + 72f), width, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
-
-        int tier = ChosenTier(in view, chosen);
-        string label = _tier.Get(
-            (tier, RiftRules.LevelOf(tier), version),
-            static k => GameText.Format("rift.tier_level", new TextArg("tier", k.Tier), new TextArg("level", k.Level)));
-        RectangleF stepper = RiftWindowLayout.Stepper(in panel);
-        UiStepper.DrawText(spriteBatch, font, in stepper, label, default);
-        RectangleF open = RiftWindowLayout.Primary(in panel);
-        UiButton.DrawLabel(spriteBatch, font, GameText.Get("rift.open"), in open, UiButton.Resolve(in open, f.Mouse, pointerDown));
     }
 
     private void DrawOffer(in HudWindowFrame f, in RiftView view, in RectangleF panel, int version, bool pointerDown)
     {
+        if (IsAloneOffer(in view))
+        {
+            this.DrawAloneOffer(in f, in view, in panel, version, pointerDown);
+            return;
+        }
+
         SpriteBatch spriteBatch = f.SpriteBatch;
         BitmapFont font = f.Font;
         ColorRgba outline = UiPalette.TextOutline;
@@ -274,6 +291,42 @@ internal sealed class RiftModalWidget
         UiButton.DrawLabel(spriteBatch, font, GameText.Get("rift.agree"), in agree, UiButton.Resolve(in agree, f.Mouse, pointerDown, CanAgree(in view)));
         RectangleF decline = RiftWindowLayout.Decline(in panel);
         UiButton.DrawLabel(spriteBatch, font, GameText.Get("rift.decline"), in decline, UiButton.Resolve(in decline, f.Mouse, pointerDown));
+    }
+
+    // Alone nobody else is waited for: the two rules get the room, and the player says yes or no (ADR-189 D2).
+    private void DrawAloneOffer(in HudWindowFrame f, in RiftView view, in RectangleF panel, int version, bool pointerDown)
+    {
+        SpriteBatch spriteBatch = f.SpriteBatch;
+        BitmapFont font = f.Font;
+        ColorRgba outline = UiPalette.TextOutline;
+        float x = panel.X + UiMetrics.WindowInset;
+        float width = panel.Width - (UiMetrics.WindowInset * 2f);
+        string head = _aloneHead.Get(
+            (view.Tier, view.Level, version),
+            static k => GameText.Format("rift.tier_level", new TextArg("tier", k.Tier), new TextArg("level", k.Level)));
+        UiText.DrawTruncatedOutlinedString(
+            spriteBatch, font, head, new Vector2(x, panel.Y + UiMetrics.WindowContentTop), width, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
+        string seconds = _aloneSeconds.Get(
+            (view.SecondsLeft, version), static k => GameText.Format("rift.alone_seconds", new TextArg("seconds", k.Seconds)));
+        UiText.DrawTruncatedOutlinedString(
+            spriteBatch, font, seconds, new Vector2(x, panel.Y + 70f), width, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
+        TextLayoutOptions wrap = new(width - (UiMetrics.CardInset * 2f), wordWrap: true);
+        for (int i = 0; i < 2; i++)
+        {
+            RiftModifier modifier = i == 0 ? view.FirstModifier : view.SecondModifier;
+            RectangleF rule = RiftWindowLayout.AloneRule(in panel, i);
+            UiText.DrawTruncatedOutlinedString(
+                spriteBatch, font, RiftText.Name(modifier), new Vector2(rule.X + UiMetrics.CardInset, rule.Y + 28f),
+                wrap.MaxWidth, UiPalette.TextWarm, outline, UiMetrics.TitleScale);
+            spriteBatch.DrawOutlinedString(
+                font, RiftText.Description(modifier), new Vector2(rule.X + UiMetrics.CardInset, rule.Y + 68f), in wrap, UiPalette.TextPrimary,
+                outline, UiMetrics.BodyScale);
+        }
+
+        RectangleF enter = RiftWindowLayout.Agree(in panel);
+        UiButton.DrawLabel(spriteBatch, font, GameText.Get("rift.enter"), in enter, UiButton.Resolve(in enter, f.Mouse, pointerDown, CanAgree(in view)));
+        RectangleF later = RiftWindowLayout.Decline(in panel);
+        UiButton.DrawLabel(spriteBatch, font, GameText.Get("rift.later"), in later, UiButton.Resolve(in later, f.Mouse, pointerDown));
     }
 
     /// <summary>

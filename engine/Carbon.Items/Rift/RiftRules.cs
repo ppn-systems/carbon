@@ -4,14 +4,17 @@ using System;
 
 namespace Carbon.Items.Rift;
 
-/// <summary>Fixed rules of party rifts (ADR-106), shared by the server, the client and the balance simulation.</summary>
+/// <summary>Fixed rules of rifts (ADR-106, ADR-189), shared by the server, the client and the balance simulation.</summary>
 public static class RiftRules
 {
     /// <summary>Highest tier.</summary>
     public const int MaxTier = 20;
 
-    /// <summary>Fewest members of a run.</summary>
-    public const int MinMembers = 2;
+    /// <summary>Fewest members of a run (ADR-189 D1).</summary>
+    public const int MinMembers = 1;
+
+    /// <summary>Fewest who must agree where two or more were asked: a leader is never sent in alone (ADR-189 D3).</summary>
+    public const int PartyAgreed = 2;
 
     /// <summary>Most members of a run.</summary>
     public const int MaxMembers = 4;
@@ -21,6 +24,9 @@ public static class RiftRules
 
     /// <summary>Rooms of one run, the boss room last.</summary>
     public const int Rooms = MonsterRooms + 1;
+
+    /// <summary>Minutes on the clock of a run, as the client shows them; <c>rift.json</c>'s <c>runSeconds</c> agrees.</summary>
+    public const int ClockMinutes = 15;
 
     /// <summary>How long the members stay in a cleared room, so that its last monster is seen to die.</summary>
     public const int LastBlowSeconds = 2;
@@ -36,6 +42,12 @@ public static class RiftRules
 
     /// <summary>Monster level of the last tier.</summary>
     public const int LastLevel = 100;
+
+    /// <summary>
+    /// Monster health of a run for one, as a share of the base (ADR-189 D5): 1.6 for two, halved, so that one person
+    /// needs about as long as each of two.
+    /// </summary>
+    public const float SoloHealth = 0.8f;
 
     /// <summary>Extra monster health for each member above one, as a share of the base.</summary>
     public const float HealthPerExtraMember = 0.6f;
@@ -109,7 +121,10 @@ public static class RiftRules
     public static bool IsOpenTo(int tier, int best) => tier <= OpenTierFor(best);
 
     /// <summary>Gets the monster health multiplier for a run of <paramref name="members"/>.</summary>
-    public static float HealthFor(int members) => 1f + (HealthPerExtraMember * (Math.Max(1, members) - 1));
+    public static float HealthFor(int members) => members <= 1 ? SoloHealth : 1f + (HealthPerExtraMember * (members - 1));
+
+    /// <summary>Gets how many of those asked must agree and set out: one who was asked alone, else at least two.</summary>
+    public static int AgreedNeeded(int asked) => Math.Min(asked, PartyAgreed);
 
     /// <summary>Gets the UTC day of <paramref name="now"/>, on which the daily reward limit resets.</summary>
     public static int DayOf(DateTimeOffset now) => (int)(now.ToUnixTimeSeconds() / 86_400L);
