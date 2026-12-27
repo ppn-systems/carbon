@@ -21,4 +21,5 @@ public interface IWorldSession :
     IGameplayController,
     IGameConfigSource,
     IServerModAssetSource,
+    ILinkPing,
     IAsyncDisposable;

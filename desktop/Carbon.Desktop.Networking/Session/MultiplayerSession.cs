@@ -366,6 +366,12 @@ public sealed partial class MultiplayerSession : IWorldSession, IFigureForgettin
     public SessionLinkState LinkState => _connection.LinkState;
 
     /// <inheritdoc/>
+    public PingReading Ping => _connection.Ping.Reading;
+
+    /// <inheritdoc/>
+    public void MeasurePing() => _connection.Ping.Step();
+
+    /// <inheritdoc/>
     public ulong WorldSeed => _parts.Core.World.Seed;
 
     /// <inheritdoc/>

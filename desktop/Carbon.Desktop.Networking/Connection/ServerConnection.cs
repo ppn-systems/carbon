@@ -42,6 +42,7 @@ internal sealed class ServerConnection : IAsyncDisposable
         _links = new TransportLinks(serverPublicKeyHex, subscribeTcp, subscribeUdp, time);
         _datagrams = new DatagramBinder(_links, this.State);
         _sender = new ConnectionSender(_links, this.State, shutdown);
+        this.Ping = new PingMeter(new LinkPingTarget(this), time);
         this.Reconnect = new LinkReconnect(_links, this.State, this.SignIn, time, notify, shutdown);
     }
 
@@ -50,6 +51,9 @@ internal sealed class ServerConnection : IAsyncDisposable
 
     /// <summary>Gets the sign-in a reconnect repeats.</summary>
     public RememberedSignIn SignIn { get; } = new();
+
+    /// <summary>Gets what measures the round trip.</summary>
+    public PingMeter Ping { get; }
 
     /// <summary>Gets the reconnect.</summary>
     public LinkReconnect Reconnect { get; }

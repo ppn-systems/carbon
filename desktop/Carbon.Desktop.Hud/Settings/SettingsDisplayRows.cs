@@ -54,6 +54,10 @@ internal sealed class SettingsDisplayRows
                 () => this.Change(display.CyclePixelScale)),
             this.Switch("settings.show_realm_titles", () => display.ShowRealmTitles, () => display.ShowRealmTitles = !display.ShowRealmTitles),
             .. this.WindowRows(),
+            this.Switch("settings.show_ping", () => display.ShowPing, () => display.ShowPing = !display.ShowPing),
+            this.Switch("settings.show_debug", () => display.ShowDebug, () => display.ShowDebug = !display.ShowDebug),
+            SettingRow.Choice(
+                "settings.log_folder", static () => GameText.Get("settings.open_log_folder"), () => _context().OpenLogFolder?.Invoke()),
         ];
     }
 

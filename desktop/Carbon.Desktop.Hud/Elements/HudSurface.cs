@@ -1,7 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Windowing.Abstractions;
@@ -41,6 +43,18 @@ internal sealed class HudSurface(HudUiState state, PlayerFiles files, HudResourc
 
     /// <summary>Gets or sets the game window the display settings act on; <see langword="null"/> in tests and tools.</summary>
     public IGameWindow? Window { get; set; }
+
+    /// <summary>Gets or sets where the ping is read; <see langword="null"/> in tools and most tests.</summary>
+    public ILinkPing? Link { get; set; }
+
+    /// <summary>Gets the ping to show: a capture's own, or the session's.</summary>
+    public PingReading Ping => this.PinnedPing ?? this.Link?.Ping ?? default;
+
+    /// <summary>Gets or sets the ping a capture shows instead of the session's.</summary>
+    public PingReading? PinnedPing { get; set; }
+
+    /// <summary>Gets or sets what opens the folder of the log; <see langword="null"/> in tests and tools.</summary>
+    public Action? OpenLogFolder { get; set; }
 
     /// <summary>Maps a window-pixel point and window size onto the UI-scale canvas.</summary>
     public (Vector2 Point, int Width, int Height) ToCanvas(Vector2 windowPoint, int windowWidth, int windowHeight) =>

@@ -33,6 +33,13 @@ spawn_night        | CARBON_DEBUG_START_HOUR=23   | CARBON_WEATHER=clear
 spawn_rain         | CARBON_DEBUG_START_HOUR=11   | CARBON_WEATHER=rain
 forest_night       | CARBON_DEBUG_SPAWN_BIOME=AncientForest CARBON_DEBUG_START_HOUR=23 | CARBON_WEATHER=clear
 desert_night       | CARBON_DEBUG_SPAWN_BIOME=DuneDesert CARBON_DEBUG_START_HOUR=23    | CARBON_WEATHER=clear
+# the ping and the debug panel (prompt 352): the values are the scenario's own, never the machine's
+ping_poor          | CARBON_DEBUG_START_HOUR=11  | CARBON_WEATHER=clear CARBON_GRAPHICS_QUALITY=high CARBON_CAPTURE_PING=310
+ping_none          | CARBON_DEBUG_START_HOUR=11  | CARBON_WEATHER=clear CARBON_GRAPHICS_QUALITY=high CARBON_CAPTURE_PING=none
+ping_menu_open     | CARBON_DEBUG_START_HOUR=11  | CARBON_WEATHER=clear CARBON_GRAPHICS_QUALITY=high CARBON_CAPTURE_MODAL=settings
+ping_options       | CARBON_DEBUG_START_HOUR=11  | CARBON_WEATHER=clear CARBON_GRAPHICS_QUALITY=high CARBON_CAPTURE_MODAL=options
+debug_world        | CARBON_DEBUG_START_HOUR=11  | CARBON_WEATHER=clear CARBON_GRAPHICS_QUALITY=high CARBON_CAPTURE_DEBUG=1
+debug_menu         |                             | CARBON_AUTO_LOGIN=0 CARBON_GRAPHICS_QUALITY=high CARBON_CAPTURE_SCENE=start CARBON_CAPTURE_DEBUG=1
 
 # --- macro view (zoomed out) over the overworld spawn (new characters otherwise start in Skyhaven, ADR-050) ---
 macro_spawn        | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_OFFSET=0,0 CARBON_DEBUG_START_HOUR=11 | CARBON_MACRO_VIEW=1 CARBON_WEATHER=clear
