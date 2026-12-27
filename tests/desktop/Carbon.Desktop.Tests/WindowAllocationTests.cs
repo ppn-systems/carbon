@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Hud.Character.Skills;
 using NSubstitute;
@@ -596,10 +597,10 @@ public sealed class WindowAllocationTests : IDisposable
         AuctionContents contents = new(new AuctionTerms(2, 5, 1L, 1L, 100_000_000L, 10), 0, 1, [entry], [entry], [entry]);
         AuctionViewState view = new() { Tab = tab, SellSlot = 0, SellFee = 2L, SellTax = 5L, SellProceeds = 95L };
         view.Price.SetText("100");
-        AuctionModalWidget widget = new();
+        AuctionModalWidget widget = new(new HudSurface(new HudUiState(), PlayerFiles.InMemory(), null!));
         using GameFontSet fonts = new(_font);
         AuctionLayout layout = AuctionLayout.For(Width, Height);
-        Vector2 pointer = (tab == AuctionTab.Claims ? layout.ClaimRow(0) : tab == AuctionTab.Mine ? layout.MineRow(0) : layout.FoundRow(0)).Center;
+        Vector2 pointer = (tab == AuctionTab.Claims ? layout.Claim(0) : tab == AuctionTab.Mine ? layout.Mine(0) : layout.Found(0)).Center;
 
         this.Allocated(() =>
         {

@@ -23,8 +23,6 @@ namespace Carbon.Desktop.Hud.Auction;
 /// <param name="time">The clock the questions are asked by.</param>
 internal sealed class AuctionClicks(AuctionWindow window, ToastFeedWidget toasts, TimeProvider time)
 {
-    private const byte HighestTier = 6;
-
     private readonly AskFirst<(AuctionTarget Action, ulong Id, long Gold, int Slot, int Quantity)> _ask = new();
     private IWorldSession? _session;
 
@@ -50,9 +48,20 @@ internal sealed class AuctionClicks(AuctionWindow window, ToastFeedWidget toasts
     /// <summary>Handles the pointer and the wheel over the open window, once a frame.</summary>
     public void Handle(AuctionContents contents, in HudWindowInput input)
     {
-        if (this.View.Tab == AuctionTab.Search && input.Wheel != 0)
+        if (input.Confirm && this.View.Open != AuctionFilter.None)
         {
-            this.Turn(contents, Math.Sign(input.Wheel));
+            this.Take(this.View.Highlight);
+            return;
+        }
+
+        if (this.View.Tab == AuctionTab.Claims && this.Scroll(contents, in input))
+        {
+            return;
+        }
+
+        if (input.Wheel != 0 && this.View.Open == AuctionFilter.None)
+        {
+            this.Wheel(contents, Math.Sign(input.Wheel));
         }
 
         if (!input.LeftPressed)
@@ -61,14 +70,37 @@ internal sealed class AuctionClicks(AuctionWindow window, ToastFeedWidget toasts
         }
 
         AuctionLayout layout = AuctionLayout.For(input.ViewportWidth, input.ViewportHeight);
-        AuctionTarget target = layout.HitTest(input.Mouse, this.View.Tab, out int index);
-        if (target == AuctionTarget.Close || !layout.Window.Contains(input.Mouse))
+        AuctionTarget target = AuctionHit.Test(in layout, input.Mouse, this.View, out int index);
+        if (target == AuctionTarget.Close || (!layout.Window.Contains(input.Mouse) && target != AuctionTarget.Option))
         {
             window.Show(null);
             return;
         }
 
         this.Press(contents, target, index);
+    }
+
+    // The claim box's own bar: a press or a held drag on it is not a click on a row.
+    private bool Scroll(AuctionContents contents, in HudWindowInput input)
+    {
+        this.View.ClaimRows.Resize((contents.Claims.Count + 1) / 2, AuctionLayout.ClaimsInView / 2);
+        AuctionLayout layout = AuctionLayout.For(input.ViewportWidth, input.ViewportHeight);
+        return this.View.ClaimBar.HandlePointer(
+            layout.ClaimTrack, this.View.ClaimRows, input.Mouse, input.LeftPressed, input.LeftPressed || input.LeftHeld);
+    }
+
+    /// <summary>Takes the choice the open list marks, or <paramref name="index"/>, and closes the list.</summary>
+    public void Take(int index)
+    {
+        AuctionFilter open = this.View.Open;
+        this.View.Open = AuctionFilter.None;
+        if (AuctionFilterChoices.Take(open, index, this.View))
+        {
+            this.View.Chosen = 0UL;
+            this.SearchFromFirstPage();
+        }
+
+        this.View.Touch();
     }
 
     private void Press(AuctionContents contents, AuctionTarget target, int index)
@@ -88,26 +120,24 @@ internal sealed class AuctionClicks(AuctionWindow window, ToastFeedWidget toasts
         this.View.Name.IsFocused = target == AuctionTarget.Name;
         this.View.Price.IsFocused = target == AuctionTarget.Price;
 
+        // A press beside an open list closes it; on a chip it opens that one.
+        AuctionFilter open = this.View.Open;
+        if (target != AuctionTarget.Option)
+        {
+            this.View.Open = AuctionFilter.None;
+        }
+
         switch (target)
         {
             case AuctionTarget.Tab:
                 this.View.Tab = (AuctionTab)index;
                 break;
-            case AuctionTarget.Category:
-                this.View.Category = this.View.Category == AuctionLimits.Any
-                    ? (byte)ItemCategory.Resource
-                    : this.View.Category >= (byte)ItemCategory.Quest ? AuctionLimits.Any : (byte)(this.View.Category + 1);
-                this.SearchFromFirstPage();
+            case AuctionTarget.Filter when open != (AuctionFilter)index:
+                this.View.Open = (AuctionFilter)index;
+                this.View.Highlight = AuctionFilterChoices.Current(this.View.Open, this.View);
                 break;
-            case AuctionTarget.Tier:
-                this.View.Tier = this.View.Tier == AuctionLimits.Any
-                    ? (byte)0
-                    : this.View.Tier >= HighestTier ? AuctionLimits.Any : (byte)(this.View.Tier + 1);
-                this.SearchFromFirstPage();
-                break;
-            case AuctionTarget.Sort:
-                this.View.Sort = this.View.Sort >= AuctionSort.PriceDescending ? AuctionSort.EndingSoon : this.View.Sort + 1;
-                this.SearchFromFirstPage();
+            case AuctionTarget.Option:
+                this.Take(index);
                 break;
             case AuctionTarget.Previous:
                 this.Turn(contents, -1);
@@ -115,42 +145,21 @@ internal sealed class AuctionClicks(AuctionWindow window, ToastFeedWidget toasts
             case AuctionTarget.Next:
                 this.Turn(contents, 1);
                 break;
-            case AuctionTarget.Buy when index < contents.Found.Count && !contents.Found[index].Own:
-                AuctionEntry found = contents.Found[index];
-
-                if (found.Gold > this.Session.LocalPlayerGold)
-                {
-                    toasts.Push(GameText.Get("auction.error.not_enough_gold"), NoticeTone.Warning);
-                    break;
-                }
-
-                // Gold leaves the wallet for good: the first click asks, the second buys, at the price on screen.
-                if (this.Confirmed((AuctionTarget.Buy, found.Id, found.Gold, 0, 0)))
-                {
-                    _ = this.Session.Auction.TryBuy(found.Id, found.Gold);
-                }
-                else
-                {
-                    this.View.ConfirmBuy = found.Id;
-                }
-
+            case AuctionTarget.Row:
+                this.Choose(contents, index);
                 break;
-            case AuctionTarget.Cancel when index < contents.Mine.Count:
-                // The listing fee is not given back: the first click asks, the second cancels.
-                if (this.Confirmed((AuctionTarget.Cancel, contents.Mine[index].Id, 0L, 0, 0)))
-                {
-                    _ = this.Session.Auction.TryCancel(contents.Mine[index].Id);
-                }
-                else
-                {
-                    this.View.ConfirmCancel = contents.Mine[index].Id;
-                }
-
+            case AuctionTarget.Buy:
+                this.Buy(contents, confirmingBuy);
                 break;
             case AuctionTarget.BagSlot when !BagSlots.Read(this.Session, index).IsEmpty:
                 this.View.SellSlot = index;
+                this.View.ChosenOwn = 0UL;
+                this.View.Done.Clear();
                 break;
-            case AuctionTarget.Sell:
+            case AuctionTarget.PaneButton when this.View.ChosenOwn != 0UL:
+                this.Cancel(contents);
+                break;
+            case AuctionTarget.PaneButton:
                 this.Sell(contents);
                 break;
             case AuctionTarget.Claim when index < contents.Claims.Count:
@@ -159,9 +168,8 @@ internal sealed class AuctionClicks(AuctionWindow window, ToastFeedWidget toasts
             case AuctionTarget.None:
             case AuctionTarget.Close:
             case AuctionTarget.Name:
+            case AuctionTarget.Filter:
             case AuctionTarget.Price:
-            case AuctionTarget.Buy:
-            case AuctionTarget.Cancel:
             case AuctionTarget.BagSlot:
             case AuctionTarget.Claim:
             default:
@@ -169,6 +177,70 @@ internal sealed class AuctionClicks(AuctionWindow window, ToastFeedWidget toasts
         }
 
         this.View.Touch();
+    }
+
+    // Another listing takes the question back and what was just bought off the stage.
+    private void Choose(AuctionContents contents, int index)
+    {
+        if (this.View.Tab == AuctionTab.Search && index < contents.Found.Count)
+        {
+            this.View.Chosen = contents.Found[index].Id;
+            this.View.Done.Clear();
+        }
+        else if (this.View.Tab == AuctionTab.Mine && index < contents.Mine.Count)
+        {
+            this.View.ChosenOwn = contents.Mine[index].Id;
+            this.View.Done.Clear();
+        }
+    }
+
+    private void Buy(AuctionContents contents, ulong confirming)
+    {
+        // What was just bought stands on the stage: there is no button under it.
+        if (this.View.Done.Shown || AuctionPick.Found(contents, this.View) is not { Own: false } found)
+        {
+            return;
+        }
+
+        if (found.Gold > this.Session.LocalPlayerGold)
+        {
+            toasts.Push(GameText.Get("auction.error.not_enough_gold"), NoticeTone.Warning);
+            return;
+        }
+
+        if (confirming != found.Id)
+        {
+            _ask.Reset();
+        }
+
+        // Gold leaves the wallet for good: the first click asks, the second buys, at the price on screen.
+        if (!this.Confirmed((AuctionTarget.Buy, found.Id, found.Gold, 0, 0)))
+        {
+            this.View.Chosen = found.Id;
+            this.View.ConfirmBuy = found.Id;
+        }
+        else if (this.Session.Auction.TryBuy(found.Id, found.Gold))
+        {
+            this.View.Done.Ask(AuctionRequestKind.Buy, found.Item, found.Gold);
+        }
+    }
+
+    private void Cancel(AuctionContents contents)
+    {
+        if (AuctionPick.Own(contents, this.View) is not { } own)
+        {
+            return;
+        }
+
+        // The listing fee is not given back: the first click asks, the second cancels.
+        if (this.Confirmed((AuctionTarget.PaneButton, own.Id, 0L, 0, 0)))
+        {
+            _ = this.Session.Auction.TryCancel(own.Id);
+        }
+        else
+        {
+            this.View.ConfirmCancel = own.Id;
+        }
     }
 
     private bool Confirmed((AuctionTarget Action, ulong Id, long Gold, int Slot, int Quantity) subject) =>
@@ -186,7 +258,7 @@ internal sealed class AuctionClicks(AuctionWindow window, ToastFeedWidget toasts
         long price = AuctionSale.Price(this.View.Price.Text);
 
         // The window shows fee, tax and proceeds; only the second click lists.
-        if (!this.Confirmed((AuctionTarget.Sell, item.ItemId, price, this.View.SellSlot, item.Quantity)))
+        if (!this.Confirmed((AuctionTarget.PaneButton, item.ItemId, price, this.View.SellSlot, item.Quantity)))
         {
             this.View.ConfirmSell = true;
             return;
@@ -194,6 +266,7 @@ internal sealed class AuctionClicks(AuctionWindow window, ToastFeedWidget toasts
 
         if (this.Session.Auction.TryCreate((ushort)this.View.SellSlot, (ushort)item.ItemId, item.Quantity, price))
         {
+            this.View.Done.Ask(AuctionRequestKind.Create, in item, price);
             this.View.SellSlot = -1;
             this.View.Price.Clear();
             this.Reprice();
@@ -219,12 +292,25 @@ internal sealed class AuctionClicks(AuctionWindow window, ToastFeedWidget toasts
         this.View.Touch();
     }
 
+    private void Wheel(AuctionContents contents, int step)
+    {
+        if (this.View.Tab == AuctionTab.Search)
+        {
+            this.Turn(contents, step);
+        }
+        else if (this.View.Tab == AuctionTab.Claims)
+        {
+            _ = this.View.ClaimRows.Step(step);
+        }
+    }
+
     private void Turn(AuctionContents contents, int step)
     {
         int last = Math.Max(0, (contents.Total - 1) / AuctionLimits.PageSize);
         int page = Math.Clamp(contents.Page + step, 0, last);
         if (page != contents.Page)
         {
+            this.View.Chosen = 0UL;
             this.Search((ushort)page);
         }
     }

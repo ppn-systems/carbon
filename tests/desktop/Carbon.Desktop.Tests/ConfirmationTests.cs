@@ -72,19 +72,21 @@ public sealed class ConfirmationTests : IDisposable
         AuctionLayout layout = AuctionLayout.For(Width, Height);
         void Click(RectangleF rect) => this.Deliver(At(rect));
 
-        this.DoubleClick(() => Click(layout.Buy(0)));
+        this.DoubleClick(() => Click(layout.PaneButton));
         _hud.AuctionWindow.View.Tab = AuctionTab.Mine;
-        this.DoubleClick(() => Click(layout.Cancel(0)));
+        Click(layout.Mine(0));
+        this.DoubleClick(() => Click(layout.PaneButton));
+        _hud.AuctionWindow.View.ChosenOwn = 0UL;
         _hud.AuctionWindow.View.SellSlot = 0;
         _hud.AuctionWindow.View.Price.SetText("40");
-        this.DoubleClick(() => Click(layout.Sell));
+        this.DoubleClick(() => Click(layout.PaneButton));
 
         _session.Inner.Auction.DidNotReceiveWithAnyArgs().TryBuy(default, default);
         _session.Inner.Auction.DidNotReceiveWithAnyArgs().TryCancel(default);
         _session.Inner.Auction.DidNotReceiveWithAnyArgs().TryCreate(default, default, default, default);
 
         _clock.Advance(TimeSpan.FromSeconds(1.0));
-        Click(layout.Sell);
+        Click(layout.PaneButton);
         _session.Inner.Auction.Received(1).TryCreate(0, 4, 3, 40L);
     }
 
@@ -98,10 +100,10 @@ public sealed class ConfirmationTests : IDisposable
         AuctionLayout layout = AuctionLayout.For(Width, Height);
         _hud.AuctionWindow.View.Price.SetText("40");
 
-        this.Deliver(At(layout.Sell));
+        this.Deliver(At(layout.PaneButton));
         _clock.Advance(TimeSpan.FromSeconds(1.0));
         _hud.AuctionWindow.View.Price.SetText("400");
-        this.Deliver(At(layout.Sell));
+        this.Deliver(At(layout.PaneButton));
 
         _session.Inner.Auction.DidNotReceiveWithAnyArgs().TryCreate(default, default, default, default);
         _hud.AuctionWindow.View.ConfirmSell.Should().BeTrue();

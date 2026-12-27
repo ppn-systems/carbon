@@ -81,10 +81,10 @@ public sealed class AuctionClientTests
             [new AuctionEntry(1UL, 300L, 60, "Ann", false, ItemSlot.Empty)], [], []);
         IWorldInventoryView inventory = Substitute.For<IWorldInventoryView>();
         AuctionViewState view = new();
-        view.Labels.Refresh(contents, view, inventory, ItemSlot.Empty, null);
+        view.Labels.Refresh(contents, view, inventory);
         Assert.Single(view.Labels.Found);
 
-        AllocationResult window = AllocationProbe.Measure(100, warmupIterations: 100, _ => view.Labels.Refresh(contents, view, inventory, ItemSlot.Empty, null));
+        AllocationResult window = AllocationProbe.Measure(100, warmupIterations: 100, _ => view.Labels.Refresh(contents, view, inventory));
 
         Assert.True(window.Bytes == 0L, window.ToString());
     }

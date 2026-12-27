@@ -57,9 +57,9 @@ public sealed class AuctionRequestRecordTests : IDisposable
         this.Show();
         AuctionLayout layout = AuctionLayout.For(Width, Height);
 
-        this.Click(layout.Category).Should().Be("TrySearch(0,1,255,EndingSoon)");
-        this.Click(layout.Tier).Should().Be("TrySearch(0,1,0,EndingSoon)");
-        this.Click(layout.Sort).Should().Be("TrySearch(0,1,0,PriceAscending)");
+        this.Choose(layout, AuctionFilter.Category, 1).Should().Be("TrySearch(0,1,255,EndingSoon)");
+        this.Choose(layout, AuctionFilter.Tier, 1).Should().Be("TrySearch(0,1,0,EndingSoon)");
+        this.Choose(layout, AuctionFilter.Sort, 1).Should().Be("TrySearch(0,1,0,PriceAscending)");
         this.Wheel(1).Should().Be("TrySearch(1,1,0,PriceAscending)");
         this.Click(Carbon.Desktop.Ui.Controls.UiPager.NextRect(layout.Pager)).Should().Be("TrySearch(1,1,0,PriceAscending)");
     }
@@ -70,9 +70,11 @@ public sealed class AuctionRequestRecordTests : IDisposable
         this.Show();
         AuctionLayout layout = AuctionLayout.For(Width, Height);
 
-        this.Click(layout.Buy(0)).Should().BeEmpty("the first click asks");
-        this.Click(layout.Buy(0)).Should().Be("TryBuy(11,50)");
-        this.Click(layout.Buy(1)).Should().BeEmpty("it is the player's own");
+        this.Click(layout.PaneButton).Should().BeEmpty("the first click asks");
+        this.Click(layout.PaneButton).Should().Be("TryBuy(11,50)");
+        this.Click(layout.Found(1)).Should().BeEmpty();
+        this.Click(layout.PaneButton).Should().BeEmpty("it is the player's own");
+        this.Click(layout.PaneButton).Should().BeEmpty("it is the player's own");
     }
 
     [Fact]
@@ -82,12 +84,13 @@ public sealed class AuctionRequestRecordTests : IDisposable
         this.Window.View.Tab = AuctionTab.Mine;
         AuctionLayout layout = AuctionLayout.For(Width, Height);
 
-        this.Click(layout.Cancel(0)).Should().BeEmpty();
-        this.Click(layout.Cancel(0)).Should().Be("TryCancel(7)");
+        this.Click(layout.Mine(0)).Should().BeEmpty();
+        this.Click(layout.PaneButton).Should().BeEmpty();
+        this.Click(layout.PaneButton).Should().Be("TryCancel(7)");
         this.Click(layout.Bag.SlotRect(PlayerInventoryLayout.HotbarCount)).Should().BeEmpty();
         this.Window.View.Price.SetText("100");
-        this.Click(layout.Sell).Should().BeEmpty();
-        this.Click(layout.Sell).Should().Be($"TryCreate({PlayerInventoryLayout.HotbarCount},{Wood},4,100)");
+        this.Click(layout.PaneButton).Should().BeEmpty();
+        this.Click(layout.PaneButton).Should().Be($"TryCreate({PlayerInventoryLayout.HotbarCount},{Wood},4,100)");
     }
 
     [Fact]
@@ -96,7 +99,7 @@ public sealed class AuctionRequestRecordTests : IDisposable
         this.Show();
         this.Window.View.Tab = AuctionTab.Claims;
 
-        this.Click(AuctionLayout.For(Width, Height).Claim(0)).Should().Be("TryClaim(21)");
+        this.Click(AuctionLayout.For(Width, Height).ClaimButton(0)).Should().Be("TryClaim(21)");
     }
 
     private void Show()
@@ -116,6 +119,12 @@ public sealed class AuctionRequestRecordTests : IDisposable
         _clock.Advance(TimeSpan.FromSeconds(0.5));
         this.Window.HandleInput(_session, new HudWindowInput(drawn.Center, Width, Height, LeftPressed: true));
         return this.Asked();
+    }
+
+    private string Choose(AuctionLayout layout, AuctionFilter filter, int choice)
+    {
+        this.Click(layout.Chip(filter)).Should().BeEmpty("a chip opens its list");
+        return this.Click(layout.Option(filter, choice));
     }
 
     private string Wheel(int step)

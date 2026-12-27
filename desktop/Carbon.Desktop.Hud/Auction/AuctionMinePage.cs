@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Numerics;
+using System;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.ItemCells;
@@ -8,28 +8,45 @@ using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Hud.Auction;
 
-/// <summary>The upper half of "My listings": a row for each listing with its Cancel button.</summary>
+/// <summary>"My listings": the listings in two columns, a press choosing one into the pane, and the bag to sell from.</summary>
 internal sealed class AuctionMinePage
 {
-    public void DrawSkin(in HudWindowFrame f, in AuctionLayout layout, AuctionContents contents, AuctionViewState view, bool pointerDown)
+    private readonly ItemCellState[] _bag = new ItemCellState[PlayerInventoryLayout.BagLimit];
+
+    public void Read(in HudWindowFrame f, in AuctionLayout layout, AuctionViewState view, ReadOnlySpan<ItemSlot> bag)
+    {
+        BagPane pane = layout.Bag;
+        for (int i = 0; i < _bag.Length; i++)
+        {
+            bool hover = !bag[i].IsEmpty && f.Mouse is { } at && pane.SlotRect(i).Contains(at);
+            _bag[i] = ItemCellState.Of(f.World.Items.Rules, in bag[i]) with
+            {
+                Chosen = i == view.SellSlot && view.ChosenOwn == 0UL,
+                Refused = bag[i].IsPerishable,
+                Hover = hover,
+            };
+        }
+    }
+
+    public void DrawSkin(in HudWindowFrame f, in AuctionLayout layout, AuctionContents contents, AuctionViewState view)
     {
         AuctionRow[] rows = view.Labels.Mine;
         for (int i = 0; i < rows.Length && i < contents.Mine.Count; i++)
         {
             AuctionEntry entry = contents.Mine[i];
-            RectangleF line = layout.MineRow(i);
+            RectangleF line = layout.Mine(i);
             ItemRow.Draw(
                 f.SpriteBatch, f.Skin, in line, ItemCellState.Of(f.World.Items.Rules, entry.Item),
-                f.Mouse is { } at && line.Contains(at), chosen: false);
-            MoneyText.DrawSign(f.SpriteBatch, f.Skin, PriceAt(in f, in line, rows[i].Gold), diamond: false);
-            RectangleF cancel = layout.Cancel(i);
-            UiButton.Draw(
-                f.SpriteBatch, f.Skin, in cancel, view.ConfirmCancel == entry.Id ? UiButtonKind.Danger : UiButtonKind.Secondary,
-                UiButton.Resolve(in cancel, f.Mouse, pointerDown));
+                f.Mouse is { } at && line.Contains(at), entry.Id == view.ChosenOwn);
+            MoneyText.DrawSign(f.SpriteBatch, f.Skin, AuctionPrices.RightOf(in f, in line, rows[i].Gold), diamond: false);
         }
+
+        layout.Bag.Draw(f.SpriteBatch, f.Skin, _bag);
     }
 
     public void DrawIcons(in HudWindowFrame f, in AuctionLayout layout, AuctionContents contents)
@@ -37,34 +54,33 @@ internal sealed class AuctionMinePage
         for (int i = 0; i < contents.Mine.Count && i < AuctionLayout.MineRows; i++)
         {
             ItemRow.DrawIcon(
-                f.Geometry, f.Art, layout.MineRow(i), ItemCellState.Of(f.World.Items.Rules, contents.Mine[i].Item), f.AnimTime, f.Quality);
+                f.Geometry, f.Art, layout.Mine(i), ItemCellState.Of(f.World.Items.Rules, contents.Mine[i].Item), f.AnimTime, f.Quality);
         }
+
+        layout.Bag.DrawIcons(f.Geometry, f.Art, _bag, f.AnimTime, f.Quality);
     }
 
-    public void DrawText(in HudWindowFrame f, in AuctionLayout layout, AuctionContents contents, AuctionViewState view, bool pointerDown)
+    public void DrawText(in HudWindowFrame f, in AuctionLayout layout, AuctionContents contents, AuctionViewState view, ReadOnlySpan<ItemSlot> bag)
     {
         RectangleF caption = layout.MineCaption;
-        AuctionWords.Left(in f, view.Labels.MineHeader, caption.X, caption, UiPalette.TextMuted);
+        AuctionWords.Left(in f, view.Labels.MineHeader, caption.X, in caption, UiPalette.TextMuted);
         AuctionRow[] rows = view.Labels.Mine;
+        if (rows.Length == 0)
+        {
+            RectangleF empty = layout.Mine(2) with { Width = layout.Goods.Width };
+            AuctionWords.Center(in f, GameText.Get("auction.mine.empty"), in empty, UiPalette.TextMuted);
+        }
+
         for (int i = 0; i < rows.Length && i < contents.Mine.Count; i++)
         {
-            AuctionEntry entry = contents.Mine[i];
             AuctionRow row = rows[i];
-            RectangleF line = layout.MineRow(i);
+            RectangleF line = layout.Mine(i);
             ItemRow.DrawText(
-                f.SpriteBatch, f.Skin, f.Fonts, in line, ItemCellState.Of(f.World.Items.Rules, entry.Item), row.Item, default,
-                line.Width - AuctionLayout.NameRight);
-            AuctionWords.Right(in f, row.Amount, line.X + AuctionLayout.AmountRight, line, UiPalette.TextMuted);
-            AuctionWords.Left(in f, row.Time, line.X + AuctionLayout.MineTimeX, line, UiPalette.TextMuted);
-            MoneyText.DrawText(f.SpriteBatch, f.Skin, f.Font, row.Gold, PriceAt(in f, in line, row.Gold), diamond: false);
-            RectangleF cancel = layout.Cancel(i);
-            UiButton.DrawLabel(
-                f.SpriteBatch, f.Font, GameText.Get(view.ConfirmCancel == entry.Id ? "auction.confirm" : "auction.cancel"), in cancel,
-                UiButton.Resolve(in cancel, f.Mouse, pointerDown));
+                f.SpriteBatch, f.Skin, f.Fonts, in line, ItemCellState.Of(f.World.Items.Rules, contents.Mine[i].Item), row.Title,
+                row.Second, AuctionPrices.Room(in f, row.Gold));
+            MoneyText.DrawText(f.SpriteBatch, f.Skin, f.Font, row.Gold, AuctionPrices.RightOf(in f, in line, row.Gold), diamond: false);
         }
-    }
 
-    // The price ends before the Cancel button.
-    private static Vector2 PriceAt(in HudWindowFrame f, in RectangleF line, long gold) =>
-        new(System.MathF.Floor(line.Right - 92f - MoneyText.Measure(f.Skin, f.Font, gold)), line.Y + (line.Height * 0.5f));
+        layout.Bag.DrawText(f.SpriteBatch, f.Skin, f.Fonts, _bag, bag[.._bag.Length]);
+    }
 }
