@@ -3,8 +3,8 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Creatures.Definitions;
-using Carbon.Items.Catalog;
 using Carbon.Economy.Loot;
+using Carbon.Items.Catalog;
 
 namespace Carbon.Application.World.Codex;
 

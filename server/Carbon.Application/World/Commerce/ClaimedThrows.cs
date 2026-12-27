@@ -2,9 +2,9 @@
 
 using System;
 using System.Numerics;
+using Carbon.Abstractions.World;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Loot;
-using Carbon.Abstractions.World;
 using Carbon.Economy.Config;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Loot;

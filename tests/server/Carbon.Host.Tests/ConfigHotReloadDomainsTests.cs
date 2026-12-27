@@ -1,19 +1,22 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
-using Carbon.Items.Catalog;
 using Carbon.Application.World;
+using Carbon.Application.World.Hosting;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Config.S2C;
 using Carbon.Economy;
 using Carbon.Host.Configuration;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
+using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Hydrology;
 using Carbon.Infrastructure.Config;
@@ -190,6 +193,7 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
     [Fact]
     public void Reload_ChangedItemsAndNeeds_SwapsManifestAndRunningTablesTogether()
     {
+        Dictionary<string, object?> tablesBefore = this.HeldTables();
         ItemCatalog itemsBefore = _world.Features.Tables.Items!;
         ulong itemsHashBefore = this.HashOf("items");
         uint manifestBefore = _config.ManifestVersion;
@@ -216,7 +220,7 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
         manifest.ManifestVersion.Should().Be(_config.ManifestVersion);
         manifest.ContentHashes[Array.IndexOf(manifest.Names, "items")].Should().Be(this.HashOf("items"));
 
-        _world.Features.Tables.Items.Should().NotBeSameAs(itemsBefore);
+        this.ShouldHoldTablesOfANewLoad(tablesBefore);
         _world.Features.Tables.Items!.TryGet(first.Id, out ItemCatalogEntry? swapped).Should().BeTrue();
         swapped!.Name.Should().Be("Hot Reloaded Name");
         _world.ItemRules.Items.GetRequired(first.Id).DisplayName.Should().Be("Hot Reloaded Name", "item stats and recipes swap with the economy");
@@ -227,6 +231,7 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
     [Fact]
     public void Reload_SemanticallyInvalidDocument_RejectsWholeReloadAndKeepsManifestAndTables()
     {
+        Dictionary<string, object?> tablesBefore = this.HeldTables();
         ItemCatalog itemsBefore = _world.Features.Tables.Items!;
         uint manifestBefore = _config.ManifestVersion;
         ulong itemsHashBefore = this.HashOf("items");
@@ -245,7 +250,7 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
         raised.Should().BeFalse();
         _config.ManifestVersion.Should().Be(manifestBefore);
         this.HashOf("items").Should().Be(itemsHashBefore);
-        _world.Features.Tables.Items.Should().BeSameAs(itemsBefore);
+        this.ShouldStillHold(tablesBefore);
     }
 
     [Theory]
@@ -255,7 +260,7 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
     public void Reload_RestartRequiredDocumentChanged_IsRejectedAndSwapsNothing(string document)
     {
         uint manifestBefore = _config.ManifestVersion;
-        ItemCatalog itemsBefore = _world.Features.Tables.Items!;
+        Dictionary<string, object?> tablesBefore = this.HeldTables();
         this.Edit($"{document}.json", json => json.Insert(json.IndexOf('{', StringComparison.Ordinal) + 1, "\"_note\": \"edited\","));
         this.Edit("items.json", json => json.Replace("\"name\": \"", "\"name\": \"X", StringComparison.Ordinal));
 
@@ -263,7 +268,7 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
 
         reload.Refusal!.Reason.Should().Match($"*{document}*restart*");
         _config.ManifestVersion.Should().Be(manifestBefore);
-        _world.Features.Tables.Items.Should().BeSameAs(itemsBefore, "a rejected reload swaps no domain, even ones that were valid");
+        this.ShouldStillHold(tablesBefore);
     }
 
     [Fact]
@@ -274,6 +279,40 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
         ConfigReloadResult reload = _config.Reload();
 
         reload.Refusal!.Reason.Should().Contain("village_buildings").And.Contain("new build").And.NotContain("restart");
+    }
+
+    // By reflection, so a table added later is held too.
+    private Dictionary<string, object?> HeldTables() =>
+        typeof(WorldTables).GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .ToDictionary(table => table.Name, table => table.GetValue(_world.Features.Tables), StringComparer.Ordinal);
+
+    // A refused reload swaps no domain, even those whose documents were valid.
+    private void ShouldStillHold(Dictionary<string, object?> before)
+    {
+        foreach ((string name, object? now) in this.HeldTables())
+        {
+            if (now is ValueType)
+            {
+                now.Should().Be(before[name], "{0} stays", name);
+            }
+            else
+            {
+                now.Should().BeSameAs(before[name], "{0} stays", name);
+            }
+        }
+    }
+
+    // A number may well be the same in the new load; a table object never is.
+    private void ShouldHoldTablesOfANewLoad(Dictionary<string, object?> before)
+    {
+        foreach ((string name, object? now) in this.HeldTables())
+        {
+            now.Should().NotBeNull("{0} is loaded from the shipped config", name);
+            if (now is not ValueType)
+            {
+                now.Should().NotBeSameAs(before[name], "{0} comes from the new load", name);
+            }
+        }
     }
 
     public void Dispose()
