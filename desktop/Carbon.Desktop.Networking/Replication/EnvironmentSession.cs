@@ -125,7 +125,7 @@ internal sealed class EnvironmentSession(ServerClock clock, Lock worldGate, Farm
             }
 
             State? env = _state;
-            if (env is not null && WorldEnvironmentChangedEvent.TryDecodeMoonPhaseOverride(env.MoonPhaseOverride, out Carbon.Contracts.Maps.Environment.MoonPhase manual))
+            if (env?.HeldMoonPhase is { } manual)
             {
                 return manual;
             }
@@ -168,7 +168,7 @@ internal sealed class EnvironmentSession(ServerClock clock, Lock worldGate, Farm
             pkt.ServerTick,
             pkt.ActiveNightEvent,
             pkt.NightEventPhase,
-            pkt.MoonPhaseOverride);
+            pkt.HasMoonPhaseOverride ? pkt.MoonPhaseOverride : null);
         // ADR-117: the plots grow by the schedule, also while the sky shows the weather somebody set.
         _farming.OnSchedule(pkt.ScheduleRains);
     }
@@ -182,7 +182,7 @@ internal sealed class EnvironmentSession(ServerClock clock, Lock worldGate, Farm
         ulong ServerTick,
         NightEventKind ActiveNightEvent,
         NightEventPhase NightEventPhase,
-        byte MoonPhaseOverride);
+        Carbon.Contracts.Maps.Environment.MoonPhase? HeldMoonPhase);
 
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) =>

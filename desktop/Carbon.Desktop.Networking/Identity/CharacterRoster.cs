@@ -6,7 +6,6 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Contracts.Identity.Characters.C2S;
 using Carbon.Contracts.Identity.Characters.S2C;
@@ -63,7 +62,7 @@ internal sealed class CharacterRoster(ServerConnection connection, Action<Charac
                 item.PositionX,
                 item.PositionY,
                 look,
-                (HeroArchetypeClass)item.ClassId,
+                item.ClassId,
                 item.Traits));
         }
 

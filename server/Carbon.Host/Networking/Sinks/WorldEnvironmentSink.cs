@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Contracts.Maps.Environment;
 using Carbon.Contracts.Maps.Environment.S2C;
 using Carbon.Contracts.Maps.Travel.S2C;
 using Nalix.Abstractions.Networking;
@@ -52,7 +53,8 @@ internal sealed class WorldEnvironmentSink : IWorldEnvironmentSink
         pkt.ServerTick = environment.ServerTick;
         pkt.ActiveNightEvent = environment.ActiveNightEvent;
         pkt.NightEventPhase = environment.NightEventPhase;
-        pkt.MoonPhaseOverride = environment.MoonPhaseOverride;
+        pkt.HasMoonPhaseOverride = WorldEnvironmentChangedEvent.TryDecodeMoonPhaseOverride(environment.MoonPhaseOverride, out MoonPhase heldPhase);
+        pkt.MoonPhaseOverride = heldPhase;
         pkt.ScheduleRains = environment.ScheduleRains;
         await sender.SendAsync(connection, pkt, nameof(WorldEnvironmentChangedEvent)).ConfigureAwait(false);
     }

@@ -100,7 +100,7 @@ public sealed partial class SelectCharacterReply : PacketBase<SelectCharacterRep
 
     /// <summary>Character starting archetype class (<see cref="HeroArchetypeClass"/>).</summary>
     [SerializeOrder(19)]
-    public byte ClassId { get; set; }
+    public HeroArchetypeClass ClassId { get; set; }
 
     /// <summary>Persistent character lifecycle/unlock traits.</summary>
     [SerializeOrder(20)]

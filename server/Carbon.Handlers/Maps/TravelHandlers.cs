@@ -9,6 +9,7 @@ using Carbon.Abstractions.World.Admin;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
+using Carbon.Contracts.Maps.Environment;
 using Carbon.Contracts.Maps.Environment.S2C;
 using Carbon.Contracts.Maps.Travel;
 using Carbon.Contracts.Maps.Travel.C2S;
@@ -104,7 +105,8 @@ public sealed class TravelHandlers
             envPkt.ServerTick = env.ServerTick;
             envPkt.ActiveNightEvent = env.ActiveNightEvent;
             envPkt.NightEventPhase = env.NightEventPhase;
-            envPkt.MoonPhaseOverride = env.MoonPhaseOverride;
+            envPkt.HasMoonPhaseOverride = WorldEnvironmentChangedEvent.TryDecodeMoonPhaseOverride(env.MoonPhaseOverride, out MoonPhase heldPhase);
+            envPkt.MoonPhaseOverride = heldPhase;
             envPkt.ScheduleRains = env.ScheduleRains;
             await sender.ReplyAsync(envPkt, CancellationToken.None).ConfigureAwait(false);
         }

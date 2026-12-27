@@ -72,7 +72,7 @@ internal sealed class HeroGrowth
     /// <summary>Takes its share of the answer to an entry.</summary>
     public void Take(SelectCharacterReply enter)
     {
-        this.Class = (HeroArchetypeClass)enter.ClassId;
+        this.Class = enter.ClassId;
         this.Traits = enter.Traits;
         _ = CharacterProgressionBinaryCodec.TryDeserializeInto(enter.ProgressionBlob.Span, this.Progression);
         if (enter.UnlockedSkillMask != 0UL)

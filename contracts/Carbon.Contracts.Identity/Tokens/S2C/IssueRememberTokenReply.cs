@@ -30,7 +30,7 @@ public sealed partial class IssueRememberTokenReply : PacketBase<IssueRememberTo
     [SerializeOrder(1)]
     public Bytes32 Token { get; set; }
 
-    /// <summary>When the token stops working, in Unix seconds (UTC).</summary>
+    /// <summary>When the token stops working, in Unix milliseconds (UTC).</summary>
     [SerializeOrder(2)]
-    public long ExpiresAtUnixSeconds { get; set; }
+    public long ExpiresAtUnixMs { get; set; }
 }

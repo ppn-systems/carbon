@@ -169,7 +169,7 @@ internal sealed class CombatEventSink : ICombatEventSink
             pkt.HalfAngleRadians = snapshot.HalfAngleRadians;
             pkt.PhaseDurationTicks = snapshot.PhaseDurationTicks;
             pkt.Progress = snapshot.Progress;
-            pkt.VisualVfxId = snapshot.VisualVfxId;
+            pkt.VisualVfxId = (VfxClipId)snapshot.VisualVfxId;
             await sender.BroadcastAsync(targets, pkt, nameof(EntityAttackPhaseEvent)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)

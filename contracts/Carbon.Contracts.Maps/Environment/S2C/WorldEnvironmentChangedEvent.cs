@@ -70,14 +70,18 @@ public sealed partial class WorldEnvironmentChangedEvent : PacketBase<WorldEnvir
     [SerializeOrder(7)]
     public NightEventPhase NightEventPhase { get; set; }
 
-    /// <summary>Encoded <see cref="MoonPhase"/> override byte (<c>0</c> = <see cref="AutoMoonPhase"/>, <c>1..8</c> = phase + 1) (ADR-068).</summary>
+    /// <summary>Whether an admin holds the moon at <see cref="MoonPhaseOverride"/> instead of the lunar calendar (ADR-068).</summary>
     [SerializeOrder(8)]
-    public byte MoonPhaseOverride { get; set; }
+    public bool HasMoonPhaseOverride { get; set; }
+
+    /// <summary>The held phase; read only with <see cref="HasMoonPhaseOverride"/>.</summary>
+    [SerializeOrder(9)]
+    public MoonPhase MoonPhaseOverride { get; set; }
 
     /// <summary>
     /// Whether the schedule of the present period has rain or a storm, which is what waters farm plots; under
     /// <c>/weather</c> it can differ from <see cref="Weather"/> (ADR-117).
     /// </summary>
-    [SerializeOrder(9)]
+    [SerializeOrder(10)]
     public bool ScheduleRains { get; set; }
 }
