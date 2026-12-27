@@ -251,7 +251,7 @@
       "ingredients": [
         {
           "item": "leather",
-          "qty": 6
+          "qty": 3
         },
         {
           "item": "cloth",
@@ -267,7 +267,7 @@
         },
         {
           "item": "slime_core",
-          "qty": 2
+          "qty": 3
         }
       ],
       "outputs": [
@@ -287,7 +287,7 @@
       "ingredients": [
         {
           "item": "leather",
-          "qty": 10
+          "qty": 6
         },
         {
           "item": "cloth",
@@ -303,7 +303,7 @@
         },
         {
           "item": "slime_core",
-          "qty": 3
+          "qty": 4
         }
       ],
       "outputs": [
@@ -323,11 +323,11 @@
       "ingredients": [
         {
           "item": "leather",
-          "qty": 8
+          "qty": 5
         },
         {
           "item": "cloth",
-          "qty": 4
+          "qty": 3
         },
         {
           "item": "boar_hide",
@@ -339,7 +339,7 @@
         },
         {
           "item": "slime_core",
-          "qty": 2
+          "qty": 3
         }
       ],
       "outputs": [
@@ -359,7 +359,7 @@
       "ingredients": [
         {
           "item": "leather",
-          "qty": 6
+          "qty": 3
         },
         {
           "item": "wolf_pelt",
@@ -379,7 +379,7 @@
         },
         {
           "item": "slime_core",
-          "qty": 2
+          "qty": 3
         }
       ],
       "outputs": [
@@ -3573,7 +3573,7 @@
       "ingredients": [
         {
           "item": "leather",
-          "qty": 6
+          "qty": 3
         },
         {
           "item": "eel_skin",
@@ -3593,7 +3593,7 @@
         },
         {
           "item": "slime_core",
-          "qty": 2
+          "qty": 3
         }
       ],
       "outputs": [
