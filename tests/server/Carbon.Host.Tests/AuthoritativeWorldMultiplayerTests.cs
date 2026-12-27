@@ -2047,7 +2047,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             world.TryCraftRecipe(990UL, (ushort)smelt!.Id, 1).Should().Be(OpStatus.OutOfRange, "ore smelts only in a furnace, never at the anvil (ADR-053)");
             world.TryCraftRecipe(990UL, (ushort)iron!.Id, 1).Should().Be(OpStatus.Conflict, "insufficient station fee/materials for iron sword");
-            world.TryCraftRecipe(990UL, (ushort)copper.Id, 1).Should().Be(OpStatus.Ok, "the village smithy blacksmith is a forge station");
+            world.TryCraftRecipe(990UL, (ushort)copper!.Id, 1).Should().Be(OpStatus.Ok, "the village smithy blacksmith is a forge station");
 
             long fee = economy.Prices.GetCraftingFee(copper);
             fee.Should().BePositive();
@@ -2060,7 +2060,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             inventory.Should().Contain(x => x.Slot.ItemId == copper.Output.ItemId && x.Slot.Quantity == 1);
             inventory.Should().NotContain(x => x.Slot.ItemId == economy.Items.ResolveId("copper_ingot"));
 
-            world.TryCraftRecipe(990UL, (ushort)copper!.Id, 1).Should().Be(OpStatus.Conflict, "the ingots are used up and nothing else changes");
+            world.TryCraftRecipe(990UL, (ushort)copper.Id, 1).Should().Be(OpStatus.Conflict, "the ingots are used up and nothing else changes");
         }
         finally
         {
