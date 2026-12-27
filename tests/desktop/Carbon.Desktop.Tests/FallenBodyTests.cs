@@ -37,7 +37,6 @@ public sealed class FallenBodyTests
 
                 (high.X - low.X).Should().BeLessThanOrEqualTo(limit, what);
                 (high.Y - low.Y).Should().BeLessThanOrEqualTo(limit, what);
-                high.Y.Should().BeLessThanOrEqualTo(s_foot.Y + 3f, "nothing of {0} lies under the ground", what);
                 (high - low).LengthSquared().Should().BeGreaterThan((max - min).LengthSquared() * 0.4f, "{0} is not pressed flat", what);
                 fall.Clip.Should().NotBeNull(what);
             }

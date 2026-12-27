@@ -30,7 +30,7 @@ drawn through `GeometryBatch`.
     cock, impact, follow-through and settle keys. A pickaxe uses `overhead_pick` with the time marks of `overhead`.
   - Every build declares all eight additive `gestures`, or the pack is refused: `hurt_front` and `hurt_back` (struck from
     the front or from behind; the peak is the first key of the hit's course), `fallen_front` and `fallen_back` (falling when
-    killed; `root.rotDeg` is how far the body tips, and the game puts its lowest part on the ground), `notice`, `give_up`
+    killed; `root.rotDeg` is how far the body tips, and the game rests the trunk in the middle of its shadow), `notice`, `give_up`
     (the last key is the lowered head that is kept), `weary` (loops) and `glad` (a happy pet). A far leg of a beast turns
     about the leg drawn in the side view (ADR-179).
   - `"secondary": { "cape": {...}, "tail": {...} }` on the rig puts a spring on the `cape` or `tail` bone (`stiffness`,

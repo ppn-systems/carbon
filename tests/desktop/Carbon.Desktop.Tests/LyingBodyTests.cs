@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
@@ -19,7 +20,35 @@ public sealed class LyingBodyTests
     private static readonly VectorBoneId[] s_core = [VectorBoneId.Head, VectorBoneId.Headgear, VectorBoneId.Body];
 
     private static readonly VectorBoneId[] s_limbs =
-        [VectorBoneId.ArmFront, VectorBoneId.ArmBack, VectorBoneId.LegLeft, VectorBoneId.LegRight];
+        [VectorBoneId.ArmFront, VectorBoneId.ArmBack, VectorBoneId.LegLeft, VectorBoneId.LegRight, VectorBoneId.Tail];
+
+    [Fact]
+    public void A_fallen_body_of_every_build_rests_in_the_middle_of_its_shadow()
+    {
+        using AssertionScope scope = new();
+        foreach (CompiledVectorRig rig in FallenBodyTests.Falling())
+        {
+            float ground = 0f;
+            foreach (CompiledVectorShape shape in rig.Shapes)
+            {
+                if (shape.Bone == VectorBoneId.Root && shape.Kind == VectorShapeKind.Ellipse)
+                {
+                    ground = shape.P0.Y;
+                }
+            }
+
+            foreach (Vector2 blow in new[] { Vector2.UnitX, -Vector2.UnitX })
+            {
+                PoseGesture fall = FallPose.Of(rig, -Vector2.UnitX, blow, 1f);
+                (float _, float lowest) = Extent(rig, fall, s_core, s_limbs);
+
+                string what = $"{rig.Id} struck {(blow.X > 0f ? "from the front" : "from behind")}";
+
+                // Down is positive: something solid reaches the shadow's middle, and nothing solid hangs far below it.
+                lowest.Should().BeGreaterThanOrEqualTo(ground - 0.2f, what).And.BeLessThanOrEqualTo(ground + 3.2f, what);
+            }
+        }
+    }
 
     [Fact]
     public void A_fallen_person_lies_flat_and_no_limb_stands_above_the_trunk()
@@ -56,6 +85,42 @@ public sealed class LyingBodyTests
         checkedRigs.Should().BeGreaterThan(8);
     }
 
+    // Points around a shape, each with the radius that rounds it.
+    private static IEnumerable<(Vector2 Point, float Radius)> Outline(CompiledVectorShape shape)
+    {
+        switch (shape.Kind)
+        {
+            case VectorShapeKind.Ellipse:
+            case VectorShapeKind.Ring:
+                for (int i = 0; i < 64; i++)
+                {
+                    (float sin, float cos) = MathF.SinCos(i * MathF.Tau / 64f);
+                    yield return (shape.P0 + (shape.P1 * new Vector2(cos, sin)), 0f);
+                }
+
+                break;
+            case VectorShapeKind.Capsule:
+            case VectorShapeKind.Line:
+                yield return (shape.P0, shape.Thickness * 0.5f);
+                yield return (shape.P1, shape.Thickness * 0.5f);
+                break;
+            case VectorShapeKind.Rect:
+                yield return (shape.P0, 0f);
+                yield return (shape.P0 + shape.P1, 0f);
+                yield return (new Vector2(shape.P0.X + shape.P1.X, shape.P0.Y), 0f);
+                yield return (new Vector2(shape.P0.X, shape.P0.Y + shape.P1.Y), 0f);
+                break;
+            case VectorShapeKind.Polygon:
+            default:
+                foreach (Vector2 point in shape.PolygonPoints ?? [])
+                {
+                    yield return (point, 0f);
+                }
+
+                break;
+        }
+    }
+
     // The top and bottom of the shapes of some bones, in design units, as the side view draws them.
     private static (float Top, float Bottom) Extent(
         CompiledVectorRig rig, PoseGesture fall, ReadOnlySpan<VectorBoneId> first, ReadOnlySpan<VectorBoneId> second)
@@ -72,16 +137,13 @@ public sealed class LyingBodyTests
                 continue;
             }
 
-            Vector2 low = new(float.MaxValue);
-            Vector2 high = new(float.MinValue);
-            shape.Grow(ref low, ref high);
             BonePose bone = bones[(int)shape.Bone];
-            ShapePlacement placement = new(rig.GetBonePivot(shape.Bone), in bone, Vector2.Zero, 1f, 1f);
-            foreach (Vector2 corner in new[] { low, high, new Vector2(low.X, high.Y), new Vector2(high.X, low.Y) })
+            ShapePlacement placement = new(rig.GetBonePivot(shape.Bone), in bone, Vector2.Zero, -1f, 1f);
+            foreach ((Vector2 point, float radius) in Outline(shape))
             {
-                Vector2 placed = placement.Place(corner);
-                top = MathF.Min(top, placed.Y);
-                bottom = MathF.Max(bottom, placed.Y);
+                Vector2 placed = placement.Place(point);
+                top = MathF.Min(top, placed.Y - radius);
+                bottom = MathF.Max(bottom, placed.Y + radius);
             }
         }
 

@@ -477,11 +477,11 @@
               "scaleX": 0.7
             },
             "legLeft": {
-              "dx": 5,
+              "dx": 6,
               "rotDeg": 10
             },
             "legRight": {
-              "dx": -5,
+              "dx": -6,
               "rotDeg": -12
             },
             "root": {
@@ -670,11 +670,11 @@
               "scaleX": 0.7
             },
             "legLeft": {
-              "dx": 5,
+              "dx": 6,
               "rotDeg": 10
             },
             "legRight": {
-              "dx": -5,
+              "dx": -6,
               "rotDeg": -12
             },
             "root": {

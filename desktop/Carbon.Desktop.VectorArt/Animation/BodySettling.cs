@@ -7,12 +7,15 @@ using Carbon.Desktop.VectorArt.Characters;
 namespace Carbon.Desktop.VectorArt.Animation;
 
 /// <summary>
-/// Lays a falling body down (ADR-179 D9): tips it by the turn its gesture puts on <c>root</c>, then moves it so that what
-/// is lowest rests on the ground, centred over its place. So one gesture serves every rig of a build, whatever its legs
+/// Lays a falling body down (ADR-179 D9): tips it by the turn its gesture puts on <c>root</c>, then moves it so that its
+/// trunk or head rests in the middle of its contact shadow (a limb may lie a little lower), centred over its place. So one gesture serves every rig of a build, whatever its legs
 /// are, and no head ends under the ground. Allocates nothing.
 /// </summary>
 internal static class BodySettling
 {
+    // Design units a limb or a tail may lie below the ground line, so that the trunk comes down to it.
+    private const float Sink = 3f;
+
     /// <summary>Settles <paramref name="bones"/>.</summary>
     /// <param name="rig">The rig.</param>
     /// <param name="view">The way it is seen.</param>
@@ -25,12 +28,24 @@ internal static class BodySettling
         bones[(int)VectorBoneId.Root].RotRad = 0f;
         Vector2 min = new(float.MaxValue);
         Vector2 max = new(float.MinValue);
+        Vector2 trunkMin = new(float.MaxValue);
+        Vector2 trunkMax = new(float.MinValue);
+        float ground = 0f;
         foreach (CompiledVectorShape shape in rig.Shapes)
         {
-            if (shape.Bone != VectorBoneId.Root && shape.IsSeenFrom(view))
+            // The rig's own contact shadow is on the root: its middle is the ground a lying body rests on.
+            if (shape.Bone == VectorBoneId.Root && shape.Kind == VectorShapeKind.Ellipse)
             {
-                Span<BonePose> posed = bones.Slice((int)shape.Bone, 1);
-                Cover(rig, in shape, in posed[0], tilt, ref min, ref max);
+                ground = shape.P0.Y;
+            }
+            else if (IsSolid(shape.Bone) && shape.IsSeenFrom(view))
+            {
+                Vector2 pivot = rig.GetBonePivot(shape.Bone);
+                PosedReach.Cover(in shape, pivot, in bones[(int)shape.Bone], tilt, ref min, ref max);
+                if (shape.Bone is VectorBoneId.Body or VectorBoneId.Head)
+                {
+                    PosedReach.Cover(in shape, pivot, in bones[(int)shape.Bone], tilt, ref trunkMin, ref trunkMax);
+                }
             }
         }
 
@@ -39,8 +54,9 @@ internal static class BodySettling
             return;
         }
 
-        // Nothing goes under the ground, and by the end of the fall nothing is left in the air.
-        float down = max.Y > 0f ? -max.Y : -max.Y * progress;
+        // The trunk rests on the ground line and a limb under it may sink a little; by the end of the fall nothing is in the air.
+        float rests = MathF.Max(trunkMax.Y, max.Y - Sink);
+        float down = rests > ground ? ground - rests : (ground - rests) * progress;
         Vector2 shift = RigTilt.Rotate(new Vector2(-(min.X + max.X) * 0.5f * progress, down), -tilt);
         for (int b = (int)VectorBoneId.Cape; b < bones.Length; b++)
         {
@@ -50,27 +66,8 @@ internal static class BodySettling
         }
     }
 
-    private static void Cover(
-        CompiledVectorRig rig, in CompiledVectorShape shape, in BonePose bone, float tilt, ref Vector2 min, ref Vector2 max)
-    {
-        Vector2 low = new(float.MaxValue);
-        Vector2 high = new(float.MinValue);
-        shape.Grow(ref low, ref high);
-        if (low.X > high.X)
-        {
-            return;
-        }
-
-        Vector2 pivot = rig.GetBonePivot(shape.Bone);
-        (float sin, float cos) = MathF.SinCos(bone.RotRad);
-        for (int corner = 0; corner < 4; corner++)
-        {
-            float x = (((corner & 1) == 0 ? low.X : high.X) - pivot.X) * bone.ScaleX;
-            float y = (((corner & 2) == 0 ? low.Y : high.Y) - pivot.Y) * bone.ScaleY;
-            Vector2 placed = new(pivot.X + (x * cos) - (y * sin) + bone.Dx, pivot.Y + (x * sin) + (y * cos) + bone.Dy);
-            Vector2 turned = RigTilt.Rotate(placed, tilt);
-            min = Vector2.Min(min, turned);
-            max = Vector2.Max(max, turned);
-        }
-    }
+    // The trunk, the head, the limbs and the tail hold a body up; auras, capes and floating bits do not.
+    private static bool IsSolid(VectorBoneId bone) =>
+        bone is VectorBoneId.Body or VectorBoneId.Head or VectorBoneId.Headgear or VectorBoneId.ArmFront
+            or VectorBoneId.ArmBack or VectorBoneId.LegLeft or VectorBoneId.LegRight or VectorBoneId.Tail;
 }
