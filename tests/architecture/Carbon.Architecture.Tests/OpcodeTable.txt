@@ -37,8 +37,10 @@
 0x4060 Permission(USER) RateLimit(20,5) - -
 0x4080 Permission(USER) RateLimit(20,5) - -
 0x40A0 Permission(USER) RateLimit(20,5) - -
-0x40A2 Permission(USER) RateLimit(20,5) - -
 0x40A4 Permission(USER) RateLimit(10,5) - -
+0x40A6 Permission(USER) RateLimit(20,5,PolicyId=entities:skill-training) - -
+0x40AA Permission(USER) RateLimit(20,5,PolicyId=entities:skill-training) - -
+0x40AC Permission(USER) RateLimit(20,5,PolicyId=entities:skill-training) - -
 0x40C0 Permission(USER) RateLimit(20,5) - -
 0x40E2 Permission(USER) RateLimit(10,5,PolicyId=entities:duels) - -
 0x40E4 Permission(USER) RateLimit(10,5,PolicyId=entities:duels) - -

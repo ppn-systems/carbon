@@ -42,7 +42,6 @@ enum Carbon.Contracts.Entities.Duels.DuelPhase : Byte None=0 Invited=1 Countdown
 enum Carbon.Contracts.Entities.Duels.DuelResult : Byte None=0 Victory=1 Defeat=2 Draw=3 Cancelled=4 Declined=5 Expired=6 TooFar=7 Busy=8 InCombat=9 Dead=10 NotHere=11 Blocked=12 RateLimited=13 NotFound=14
 enum Carbon.Contracts.Entities.Growth.PointAllocationKind : Byte Attribute=0 Skill=1
 enum Carbon.Contracts.Entities.Growth.PrimaryAttributeId : UInt16 MaxHealth=0 MaxMana=1 Attack=2 SpellPower=3 Defense=4 MagicResist=5 MaxStamina=6 Critical=7 Agility=8
-enum Carbon.Contracts.Entities.Growth.SkillTrainingOp : Byte Start=0 SkipWithDiamonds=1 Cancel=2
 enum Carbon.Contracts.Entities.Pets.PetPresence : Byte None=0 Following=1 Hidden=2 KnockedOut=3
 enum Carbon.Contracts.Entities.Pets.PetResult : Byte None=0 Tamed=1 Missed=2 NoTarget=3 TooHealthy=4 StableFull=5 NotHere=6 Fed=7 NotFood=8 KnockedOut=9 Recovered=10 LevelUp=11 Released=12 Refused=13 NotYours=14
 enum Carbon.Contracts.Entities.Pets.PetTrait : Byte None=0 Fetch=1 Warn=2 Glow=3 Slow=4 Distract=5 Prospect=6

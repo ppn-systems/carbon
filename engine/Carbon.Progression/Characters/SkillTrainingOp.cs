@@ -1,11 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Entities.Growth.C2S;
-
-namespace Carbon.Contracts.Entities.Growth;
+namespace Carbon.Progression.Characters;
 
 /// <summary>
-/// Operations supported by <see cref="SkillTrainingRequest"/> at a Skill Master NPC (ADR-080).
+/// What can be done with timed skill training at a Skill Master NPC (ADR-080).
 /// </summary>
 public enum SkillTrainingOp : byte
 {

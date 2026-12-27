@@ -398,8 +398,11 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
 
         public bool TryRespecAttributes() => this.Inner.TryRespecAttributes();
 
-        public bool TrySkillTraining(ulong npcNetworkId, ushort skillId, global::Carbon.Contracts.Entities.Growth.SkillTrainingOp operation) =>
-            this.Inner.TrySkillTraining(npcNetworkId, skillId, operation);
+        public bool TryStartSkillTraining(ulong npcNetworkId, ushort skillId) => this.Inner.TryStartSkillTraining(npcNetworkId, skillId);
+
+        public bool TrySkipSkillTraining(ulong npcNetworkId) => this.Inner.TrySkipSkillTraining(npcNetworkId);
+
+        public bool TryCancelSkillTraining(ulong npcNetworkId) => this.Inner.TryCancelSkillTraining(npcNetworkId);
 
         public bool TryEquipSkillSlot(byte slotIndex, ushort skillId) => this.Inner.TryEquipSkillSlot(slotIndex, skillId);
 

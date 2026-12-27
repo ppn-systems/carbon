@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Reflection;
 using System.Threading.Tasks;
-using Carbon.Contracts.Entities.Growth;
 using Carbon.Data.Registry;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
@@ -79,7 +78,7 @@ public sealed class ConsumableUseLiveTests
             hero.Client.Events.DrainHudNotifications(notices);
             notices.Clear();
 
-            _ = hero.Client.Growth.TrySkillTraining(0UL, Whirlwind, SkillTrainingOp.Cancel);
+            _ = hero.Client.Growth.TryCancelSkillTraining(0UL);
             _ = await hero.StepUntilAsync(() =>
                 {
                     hero.Client.Events.DrainHudNotifications(notices);

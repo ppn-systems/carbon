@@ -17,6 +17,8 @@ namespace Carbon.Handlers.Progression;
 [PacketHandler("Carbon.Progression")]
 public sealed class ProgressionHandlers
 {
+    private const string TrainingBudget = "entities:skill-training";
+
     private readonly IConnectionPort<IWorldProgressionService> _progression;
     private readonly ISessionTransportRegistry _transports;
 
@@ -43,13 +45,29 @@ public sealed class ProgressionHandlers
         PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.EquipSkill, (connId, req) =>
             _progression.Resolve(connId).SubmitEquipSkillAsync(connId, req.SlotIndex, req.SkillId));
 
-    /// <summary>Opcode <c>0x40A2</c>. Starts, skips with Diamonds, or cancels timed skill training at a Skill Master NPC (ADR-080).</summary>
-    [PacketOpcode(EntityOpCode.SkillTrainingRequest)]
+    /// <summary>Opcode <c>0x40A6</c>. Starts timed skill training at a Skill Master NPC (ADR-080).</summary>
+    [PacketOpcode(EntityOpCode.StartSkillTraining)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(20, 5)]
-    public ValueTask HandleSkillTrainingAsync(IPacketContext<SkillTrainingRequest> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.SkillTrainingRequest, (connId, req) =>
-            _progression.Resolve(connId).SubmitSkillTrainingAsync(connId, req.NpcNetworkId, req.SkillId, req.Operation));
+    [PacketRateLimit(20, 5, PolicyId = TrainingBudget)]
+    public ValueTask HandleStartSkillTrainingAsync(IPacketContext<StartSkillTraining> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.StartSkillTraining, (connId, req) =>
+            _progression.Resolve(connId).SubmitStartSkillTrainingAsync(connId, req.NpcNetworkId, req.SkillId));
+
+    /// <summary>Opcode <c>0x40AA</c>. Finishes the running training for Diamonds (ADR-080).</summary>
+    [PacketOpcode(EntityOpCode.SkipSkillTraining)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5, PolicyId = TrainingBudget)]
+    public ValueTask HandleSkipSkillTrainingAsync(IPacketContext<SkipSkillTraining> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.SkipSkillTraining, (connId, req) =>
+            _progression.Resolve(connId).SubmitSkipSkillTrainingAsync(connId, req.NpcNetworkId));
+
+    /// <summary>Opcode <c>0x40AC</c>. Cancels the running training (ADR-080).</summary>
+    [PacketOpcode(EntityOpCode.CancelSkillTraining)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5, PolicyId = TrainingBudget)]
+    public ValueTask HandleCancelSkillTrainingAsync(IPacketContext<CancelSkillTraining> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.CancelSkillTraining, (connId, req) =>
+            _progression.Resolve(connId).SubmitCancelSkillTrainingAsync(connId, req.NpcNetworkId));
 
     /// <summary>Opcode <c>0x40A4</c>. Consumes one attribute-reset elixir from the backpack and refunds 100% of spent Potential (ADR-081).</summary>
     [PacketOpcode(EntityOpCode.ResetAttributes)]

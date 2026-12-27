@@ -59,8 +59,10 @@
 0x4060 Carbon.Contracts.Entities.Skills.C2S.EquipSkill 0:SlotIndex:Byte 1:SkillId:UInt16
 0x4080 Carbon.Contracts.Entities.Vitals.C2S.SetResting 0:Rest:Boolean
 0x40A0 Carbon.Contracts.Entities.Growth.C2S.AllocatePoint 0:Kind:Carbon.Contracts.Entities.Growth.PointAllocationKind 1:TargetId:UInt16 2:Amount:UInt16
-0x40A2 Carbon.Contracts.Entities.Growth.C2S.SkillTrainingRequest 0:NpcNetworkId:UInt64 1:SkillId:UInt16 2:Operation:Carbon.Contracts.Entities.Growth.SkillTrainingOp
 0x40A4 Carbon.Contracts.Entities.Growth.C2S.ResetAttributes
+0x40A6 Carbon.Contracts.Entities.Growth.C2S.StartSkillTraining 0:NpcNetworkId:UInt64 1:SkillId:UInt16
+0x40AA Carbon.Contracts.Entities.Growth.C2S.SkipSkillTraining 0:NpcNetworkId:UInt64
+0x40AC Carbon.Contracts.Entities.Growth.C2S.CancelSkillTraining 0:NpcNetworkId:UInt64
 0x40C0 Carbon.Contracts.Entities.Death.C2S.RespawnCharacter 0:Mode:Carbon.Contracts.Entities.Death.RespawnMode
 0x40E2 Carbon.Contracts.Entities.Duels.C2S.InviteToDuel 0:TargetNetworkId:UInt64
 0x40E4 Carbon.Contracts.Entities.Duels.C2S.AcceptDuel 0:TargetNetworkId:UInt64

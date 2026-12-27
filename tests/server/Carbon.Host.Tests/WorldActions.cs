@@ -24,6 +24,7 @@ using Carbon.Host.Composition;
 using Carbon.Items.Containers;
 using Carbon.Maps.Farming;
 using Carbon.Maps.Networking;
+using Carbon.Progression.Characters;
 
 namespace Carbon.Host.Tests;
 

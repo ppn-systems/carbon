@@ -14,7 +14,6 @@ using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Contracts.Common.Worlds;
-using Carbon.Contracts.Entities.Growth;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Economy.Vault;
@@ -113,7 +112,7 @@ public sealed class PersonLookupTests
         ulong master = f.Person(WorldActorCatalog.ScrollMerchant);
 
         ValueTask<WorldMutationOutcome> train =
-            f.World.Features.ProgressionRequests.SubmitSkillTrainingAsync(f.Arrange(who), master, 1, SkillTrainingOp.Start);
+            f.World.Features.ProgressionRequests.SubmitStartSkillTrainingAsync(f.Arrange(who), master, 1);
         f.World.StepFixedTick();
 
         (await train.ConfigureAwait(true)).Status.ToString().Should().Be(expected);

@@ -220,7 +220,11 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
 
     public bool TryRespecAttributes() => false;
 
-    public bool TrySkillTraining(ulong npcNetworkId, ushort skillId, global::Carbon.Contracts.Entities.Growth.SkillTrainingOp operation) => false;
+    public bool TryStartSkillTraining(ulong npcNetworkId, ushort skillId) => false;
+
+    public bool TrySkipSkillTraining(ulong npcNetworkId) => false;
+
+    public bool TryCancelSkillTraining(ulong npcNetworkId) => false;
 
     public bool TryEquipSkillSlot(byte slotIndex, ushort skillId) => false;
 

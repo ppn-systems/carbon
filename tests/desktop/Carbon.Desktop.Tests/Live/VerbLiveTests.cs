@@ -13,6 +13,7 @@ using Carbon.Contracts.Adventures.Towers.C2S;
 using Carbon.Contracts.Adventures.Towers.S2C;
 using Carbon.Contracts.Adventures.Treasure.C2S;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities.Growth.C2S;
 using Carbon.Contracts.Items.Auctions.C2S;
 using Carbon.Contracts.Items.Auctions.S2C;
 using Carbon.Contracts.Items.Creative.C2S;
@@ -75,6 +76,9 @@ public sealed class VerbLiveTests
             await verbs.AnsweredAsync<EnterTower, TowerChangedEvent>().ConfigureAwait(true);
             await verbs.AnsweredAsync<LeaveTower, TowerChangedEvent>().ConfigureAwait(true);
             await verbs.AnsweredAsync<ClaimTowerReward, TowerChangedEvent>().ConfigureAwait(true);
+            await verbs.MutatedAsync<StartSkillTraining>().ConfigureAwait(true);
+            await verbs.MutatedAsync<SkipSkillTraining>().ConfigureAwait(true);
+            await verbs.MutatedAsync<CancelSkillTraining>().ConfigureAwait(true);
             await verbs.MutatedAsync<PlantCrop>().ConfigureAwait(true);
             await verbs.MutatedAsync<WaterPlot>().ConfigureAwait(true);
             await verbs.MutatedAsync<HarvestPlot>().ConfigureAwait(true);
@@ -104,6 +108,7 @@ public sealed class VerbLiveTests
             await verbs.MutatedAsync<CombineGems>().ConfigureAwait(true);
 
             live.ShouldHaveSent(
+                typeof(StartSkillTraining), typeof(SkipSkillTraining), typeof(CancelSkillTraining),
                 typeof(ListAchievements), typeof(SelectTitle), typeof(ListBounties), typeof(AcceptBounty), typeof(ClaimBounty), typeof(AbandonBounty),
                 typeof(AcceptQuest), typeof(TurnInQuest), typeof(TrackQuest), typeof(SkipQuest), typeof(DigTreasure), typeof(AbandonTreasureHunt),
                 typeof(ViewRift), typeof(OpenRift), typeof(AnswerRift), typeof(LeaveRift), typeof(ViewTower), typeof(EnterTower), typeof(LeaveTower),
