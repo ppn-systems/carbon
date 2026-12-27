@@ -13,7 +13,7 @@ namespace Carbon.Application.World.Bouts;
 /// <summary>A damage pulse on a fighter of a bout, already applied by the status system. Call under the world lock.</summary>
 internal sealed class BoutPulse(WorldSimulation simulation, CombatService combat, BoutDefeat defeat)
 {
-    /// <summary>ADR-084 D4 and D6 for a damage pulse on a fighter, already applied by the status system.</summary>
+    /// <summary>Scales a pulse the opponent caused, shows it, and defeats the fighter it brings down (ADR-084 D4, D6).</summary>
     public void SettleLocked(PlayerState state, BoutFighter fighter, in StatusPulseEvent pulse)
     {
         HealthComponent hp = simulation.Entities.GetHealth(state.Entity);
