@@ -23,12 +23,15 @@ internal sealed class TickParts
         this.Despawns = new(built.Ground.Simulation, built.Creature.LyingLoot, built.Ground.ActorsByNetworkId, built.Hand.Projectiles);
         this.MonsterWatch = new(built.Creature.Creatures, built.Settlement.Replication, built.Dependencies.TileSize, built.Ground.Players, built.Ground.Simulation);
         HealthRegeneration regeneration = new(built.Ground.Simulation, built.Ground.Clock, built.Dependencies.TickRate, built.Character.Needs, built.Character.StatusEffects, built.Character.NeedsStatuses);
-        this.Observation = new(
+        this.Upkeep = new(
             built.Ground.Players, built.Ground.Simulation,
             new PlayerExploration(built.Ground.Traits, built.Ground.ChunkWorld, built.Character.Codex, built.Character.QuestGoals, built.Settlement.Population, built.Dependencies.TileSize),
-            new PlayerReport(built.Ground.Clock, built.Settlement.Replication, built.Character.Updates, built.Conflict.StatusPulses, built.Hand.Oxygen, built.Hand.Stamina, built.Hand.Gear),
             regeneration, built.Arena.LootPickup,
-            new Progression.SkillTrainingPulse(built.Character.ProgressionService, built.Ground.Time, built.Ground.Clock, built.Dependencies.TickRate));
+            new Progression.SkillTrainingPulse(built.Character.ProgressionService, built.Ground.Time, built.Ground.Clock, built.Dependencies.TickRate),
+            built.Hand.Gear);
+        this.Observation = new(
+            built.Ground.Players, built.Ground.Simulation,
+            new PlayerReport(built.Ground.Clock, built.Settlement.Replication, built.Character.Updates, built.Conflict.StatusPulses, built.Hand.Oxygen, built.Hand.Stamina));
         CavernHazardStep cavernHazards = new(
             built.Ground.Traits, built.Ground.Clock, built.Dependencies.TileSize, built.Ground.ChunkWorld, built.Ground.Simulation,
             new CavernHazardStrike(built.Defence.Duels, built.Ground.Simulation, built.Environment.Interruption, built.Character.StatusEffects, built.Character.Combat, built.Conflict.Death, built.Ground.Clock));
@@ -62,6 +65,8 @@ internal sealed class TickParts
     internal PlayerAttackStep PlayerAttacks { get; }
 
     internal PlayerPreparationStep Preparation { get; }
+
+    internal PlayerUpkeepStep Upkeep { get; }
 
     internal Rift.RiftPayoutStep RiftPayoutStep { get; }
 }

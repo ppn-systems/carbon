@@ -124,7 +124,7 @@ A boss is told first (0.6 s of a shadow growing on the ground, its rim dithered,
 
 ### 3.12 Shots
 
-A shot is told by its form, its element and its side (`World/Shots`, [ADR-164](../adr/ADR-164-shots-and-spells-one-can-tell-apart.md)). A hero's has a dark outline and a whole tail; a monster's a red leading edge and a broken tail. Numbers below 10 are heroes'.
+A shot is told by its form, its element and its side (`World/Shots`, [ADR-164](../adr/ADR-164-shots-and-spells-one-can-tell-apart.md)). One that can hurt you, a monster's or your opponent's, has a red leading edge and a broken tail; any other a dark outline and a whole tail. The server says which with each shot ([ADR-169](../adr/ADR-169-what-others-see-of-you.md) D9). Numbers below 10 are heroes'.
 
 | Number | Thrown by | Form | Element | Size |
 | :--- | :--- | :--- | :--- | :--- |
@@ -149,7 +149,7 @@ A shot is told by its form, its element and its side (`World/Shots`, [ADR-164](.
 | 23 | Tempest roc | Great feather | Storm | Heavy |
 | 24 | Sun scarab pharaoh | Great drop | Venom | Heavy |
 
-A shot of an element lights the ground in its colour, and a monster's plain shot gives a faint warm light; a hero's plain arrow gives none. A number without a row flies as number 1 or 11. Where a shot is gone, it bursts in its element for about 0.2 s. A shot is at most 40 rectangles (a heavy one 60) and a burst 40. With Reduce Flashes a shot has no pulse, white peak or light; with Reduce Motion it holds one picture and its burst is one fading picture; Low has no lights and half the tail and parts.
+A shot of an element lights the ground in its colour, and a hostile plain shot gives a faint warm light; a friendly plain arrow gives none. A number without a row flies as number 1 or 11. Where a shot is gone, it bursts in its element for about 0.2 s. A shot is at most 40 rectangles (a heavy one 60) and a burst 40. With Reduce Flashes a shot has no pulse, white peak or light; with Reduce Motion it holds one picture and its burst is one fading picture; Low has no lights and half the tail and parts.
 
 A status on a body grows in over 0.1 s and leaves over 0.2 s. A blow throws chips on whole art pixels that fade in steps; a hit on the hero throws a burst half the size of the hero's own hit, and a pulse of damage throws none. A potion's heal lets four leaves rise for 0.4 s.
 

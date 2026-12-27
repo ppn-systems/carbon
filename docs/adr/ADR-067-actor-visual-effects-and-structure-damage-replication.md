@@ -2,6 +2,7 @@
 
 - **Date**: 2026-12-08
 - **Status**: Accepted
+- **Amended 2026-12-26**: [ADR-169](ADR-169-what-others-see-of-you.md) adds bits 12 and 13 to the mask (D8) and says a quiet entity's row is sent again (D6).
 - **Scope**: `contracts/Carbon.Contracts.Entities/` (`ActorVisualEffectMask`, `S2C/EntitySpawn.cs`, `S2C/EntityDeltaBatch.cs`), `contracts/Carbon.Contracts.Maps/S2C/MapStructureChanged.cs`, `contracts/Carbon.Contracts.Common/WireProtocol.cs`, `engine/` (`Carbon.Combat`, `Carbon.Creatures`), `server/` (`Carbon.Abstractions`, `Carbon.Application`, `Carbon.Host`), `desktop/` (`Carbon.Desktop.Abstractions`, `Carbon.Desktop.Networking`, `Carbon.Desktop.Rendering`, `Carbon.Desktop.Audio`, `Carbon.Desktop`), `resources/audio/audio.json`, `tests/`
 
 ## Context

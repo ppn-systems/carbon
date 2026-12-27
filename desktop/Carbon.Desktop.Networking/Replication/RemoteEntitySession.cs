@@ -122,9 +122,10 @@ internal sealed class RemoteEntitySession : SessionFeature
         lock (_world.Gate)
         {
             _clock.Advance(snapshotTime);
-            _correction.Set(pkt.LastProcessedClientTick, new Vector2(pkt.SelfPositionX, pkt.SelfPositionY));
+            // What the batch says of the own hero is refused like any row once a newer one was taken.
+            bool newest = _correction.Set(pkt.ServerTick, pkt.LastProcessedClientTick, new Vector2(pkt.SelfPositionX, pkt.SelfPositionY));
 
-            EntitySnapshotApplier.ApplyDeltaBatch(pkt, snapshotTime, _avatar.NetworkId, _local.Vitals, _world.Entities);
+            EntitySnapshotApplier.ApplyDeltaBatch(pkt, snapshotTime, _avatar.NetworkId, newest ? _local.Vitals : null, _world.Entities);
             _world.Entities.Changed();
         }
     }

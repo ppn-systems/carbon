@@ -188,7 +188,7 @@ public sealed class ProjectileServiceTests
         }
     }
 
-    private sealed class FakePhysics : IWorldPhysics2D
+    internal sealed class FakePhysics : IWorldPhysics2D
     {
         public bool WallHit { get; set; }
 

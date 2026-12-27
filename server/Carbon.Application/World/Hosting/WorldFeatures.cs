@@ -176,6 +176,7 @@ internal sealed class WorldFeatures
     public required PropRegrowth PropRegrowth { get; init; }
 
     public required PropDebugScenes PropScenes { get; init; }
+    public required PlayerUpkeepStep Upkeep { get; init; }
     public required PlayerObservationStep Observation { get; init; }
     public required ShrineService Shrines { get; init; }
     public required LingerService Linger { get; init; }

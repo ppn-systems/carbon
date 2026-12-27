@@ -25,7 +25,9 @@ internal sealed class SkillVolley(ProjectileService projectiles, CriticalRolls c
         float range = spec.CastRange > 0f ? spec.CastRange : 240f;
         uint lifeTicks = (uint)Math.Max(12, SimulationTicks.RoundedUp(range / speed, tickRate));
         ushort visual = skill.ProjectileVisual > 0 ? skill.ProjectileVisual : (ushort)3;
-        float procChance = skill.ProcChanceAt(in spec);
+        ShotAffliction affliction = string.IsNullOrEmpty(skill.ProcEffectKey)
+            ? default
+            : new ShotAffliction(skill.ProcEffectKey, skill.ProcChanceAt(in spec), spec.ProcLevel, skill.Id);
 
         for (int i = 0; i < count; i++)
         {
@@ -44,9 +46,7 @@ internal sealed class SkillVolley(ProjectileService projectiles, CriticalRolls c
                 CombatRoll.ApplyCritical(damage, critical, state.Stats.CritDamage),
                 isCritical: critical,
                 lifeTicks,
-                skill.ProcEffectKey,
-                procChance,
-                spec.ProcLevel,
+                affliction,
                 boutId: state.Bout?.BoutId ?? 0U,
                 damageKind: skill.ScalingMode == SkillScalingMode.ArcaneSpell ? DamageKind.Magical : DamageKind.Physical);
         }
