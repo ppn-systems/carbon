@@ -20,7 +20,7 @@
 - **D7 — Rows.** Arrays in step become one array of a row type. Columns stay only where a packet goes out on the tick or in bulk and a test holds its cost. Every field of a server packet is read by the client and every field of a client packet by the server.
 - **D8 — Verbs.** One client packet per verb, with the fields that verb needs. The budget of a player does not grow by the split.
 
-D1 to D4 stand with the change that adds this record, D5 with the second; D6 to D8 follow, one change each.
+D1 to D4 stand with the change that adds this record and D5 with the second; D6 to D8 follow, one change each. `ContractUsageTests` holds D7.
 
 ## Alternatives considered
 
