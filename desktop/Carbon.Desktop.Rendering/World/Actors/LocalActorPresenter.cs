@@ -34,7 +34,6 @@ namespace Carbon.Desktop.Rendering.World.Actors;
 internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator motion, JumpMotionTracker jumpMotion, JumpDustVfx jumpDust, MountChoreography mounts, BoatChoreography boats, ActContactEffects acts)
 {
     private const string DownedClip = "downed";
-    private const string WalkClip = "walk";
     internal const ulong LocalActorTrackKey = ulong.MaxValue;
 
     private readonly CastDirector _fishing = new();
@@ -84,7 +83,8 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
             ? action.AimDirection
             : (world.Pose.Facing.LengthSquared() > 1e-4f ? world.Pose.Facing : world.Pose.AimDirection);
         // ADR-187 D5: a traveller preparing a journey turns to the viewer.
-        Direction8 dir8 = world.Travel.Journey.Preparing ? Direction8.South : motion.Face(LocalActorTrackKey, facing, action.IsActive || world.Pose.SwingTimer > 0f || world.Pose.HitFlashTimer > 0f, feel.ReduceMotion, animTime);
+        bool atOnce = action.IsActive || world.Pose.SwingTimer > 0f || world.Pose.HitFlashTimer > 0f;
+        Direction8 dir8 = world.Travel.Journey.Preparing ? Direction8.South : motion.Face(LocalActorTrackKey, facing, atOnce, feel.ReduceMotion, animTime);
         bool downed = previewDowned || fallen;
         bool moving = ActorGait.IsDrawnWalking(velocity);
         bool carried = riding || footing.Aboard || wade.State != SwimState.Walking;
@@ -185,7 +185,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
             ? 1f
             : action.IsActive
                 ? action.Progress
-                : (swingTimer > 0f ? 1f - Math.Clamp(swingTimer / 0.24f, 0f, 1f) : Waiting.Breath(LocalActorTrackKey, animTime));
+                : (swingTimer > 0f ? 1f - Math.Clamp(swingTimer / 0.24f, 0f, 1f) : animTime);
         float flash = feel.ScaleFlash(world.Pose.HitFlashTimer > 0f ? Math.Clamp(world.Pose.HitFlashTimer / HurtWindow.Seconds, 0f, 0.8f) : 0f);
 
         // The body commits toward the target in every facing (docs/art/combat-animation.md §3.3).
@@ -215,35 +215,12 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
             }
         }
 
-        (float runLean, float legSwing) = (0f, 1f);
-        if (hasRig && rig is not null && !isNorm && clip == WalkClip)
-        {
-            // Stride-synced: the walk advances with distance moved, so slows, wading and sprint change the cadence.
-            LocomotionSample stride = motion.Walk(LocalActorTrackKey, rig, velocity, animTime);
-            (clip, eval, runLean, legSwing) = (stride.Clip, stride.Time, stride.RunLean, stride.LegSwing);
-            if (isFlying && moving)
-            {
-                (runLean, legSwing) = (0.09f, 1f);
-            }
-        }
-
         // ADR-187 D5: a traveller stands still with their arms raised while the journey is prepared.
         if (world.Travel.Journey.Preparing && !isNorm && !riding && !footing.Aboard && JourneyPose.Fits(rig))
         {
-            (clip, eval, runLean, legSwing) = (JourneyPose.Clip, JourneyPose.At(animTime, feel.ReduceMotion), 0f, 1f);
+            (clip, eval) = (JourneyPose.Clip, JourneyPose.At(animTime, feel.ReduceMotion));
             isNorm = true;
         }
-
-        RigPoseLayers secondary = hasRig && rig is not null ? motion.Swing(LocalActorTrackKey, rig, ActorMotion.ForwardSpeed(velocity, facing), animTime, CapeBlow.Radians(world.ChunkWorld, footPos, motion.Wind, wade.IsWading), VectorRigRenderer.IsMirrored(dir8)) : default;
-
-        if (body.Pose.Clip is { } holding)
-        {
-            clip = holding;
-        }
-
-        bool onFoot = !downed && !carried && !isFlying && jumpHeight <= 1.5f && restClip is null && !body.Posed;
-        bool idle = onFoot && !moving && !isNorm && clip == ActorClipResolver.IdleClip && world.Pose.HitFlashTimer <= 0f;
-        RigPoseLayers bearing = hasRig && rig is not null ? motion.Bear(new Stance(LocalActorTrackKey, rig, velocity, animTime) { OnFoot = onFoot, Idle = idle, Hero = true, ReduceMotion = feel.ReduceMotion, Low = plain }) : default;
 
         CompiledVectorAnimation? legs = null;
         float legsTime = 0f;
@@ -277,6 +254,26 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
                 loadout = ActTool.Holding(loadout, shownId);
             }
 
+            FigureFrame frame = motion.Pose(new FigureMoment(LocalActorTrackKey, rig, clip, rowing ? boat.Stroke : eval, isNorm || rowing, velocity, animTime)
+            {
+                Facing = facing,
+                Feel = feel,
+                Low = plain,
+                OnFoot = !downed && !carried && !isFlying && jumpHeight <= 1.5f && restClip is null && !body.Posed,
+                MayWait = true,
+                Hero = true,
+                Breathes = true,
+                Flying = isFlying,
+                Down = downed,
+                Held = body.Pose.Clip,
+                Blow = CapeBlow.Radians(world.ChunkWorld, footPos, motion.Wind, wade.IsWading),
+                Mirrored = VectorRigRenderer.IsMirrored(dir8),
+                HitFlash = world.Pose.HitFlashTimer,
+                HurtAmplitude = 1f,
+                LegsClip = legs,
+                LegsTime = legsTime,
+                Upright = acting && feel.ReduceMotion,
+            });
             ActorMotion.DrawBehindFigure(batch, entityPos, world.Pose.Action);
             float glyphTime = feel.ReduceMotion || plain ? 0f : animTime;
             SignLevels levels = signs.Of(LocalActorTrackKey, localVfx);
@@ -294,9 +291,9 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
                     ? mounted.RiderFoot + lean
                     : stand + jumpOffset + new Vector2(0f, boat.ShowsHull || suppressWade ? 0f : wade.Sink) + lean,
                 dir8,
-                clip,
-                rowing ? boat.Stroke : eval,
-                isNorm || rowing,
+                frame.Clip,
+                frame.Time,
+                frame.Normalized,
                 0f,
                 flash,
                 equipped,
@@ -309,15 +306,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
                 overlayTime: animTime,
                 jumpPose: jumpPose,
                 tilt: mounted.RiderTilt,
-                layers: ActorMotion.WithHit(ActorMotion.Carrying(motion.Show(LocalActorTrackKey, rig, clip, rowing ? boat.Stroke : eval, isNorm || rowing, animTime), in bearing, in secondary) with
-                {
-                    RunLean = runLean,
-                    LegSwing = legSwing,
-                    HurtWeight = downed ? 0f : ActorMotion.HurtLayerWeight(world.Pose.HitFlashTimer, 1f),
-                    LegsClip = legs,
-                    LegsTime = legsTime,
-                    Upright = acting && feel.ReduceMotion,
-                }, world.Pose.HitFlashTimer, downed),
+                layers: frame.Layers,
                 reduceFlashes: feel.ReduceFlashes,
                 heldTipAngle: body.TipAngle,
                 heldTip: _rodTip,

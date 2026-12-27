@@ -59,6 +59,76 @@ internal sealed class FigureAnimator
     public Direction8 Face(ulong key, Vector2 heading, bool atOnce, bool reduceMotion, float animTime) =>
         _memory.Of(key, animTime).Turning.Face(heading, atOnce, reduceMotion, animTime);
 
+    /// <summary>
+    /// Gets the direction another figure is drawn facing: at once while it strikes, winds up, works or is hit. Its work
+    /// is told as its attack animation.
+    /// </summary>
+    public Direction8 Face(in RemoteEntityView figure, bool reduceMotion, float animTime) => this.Face(
+        figure.NetworkId,
+        ActorClipResolver.Facing(in figure),
+        figure.AttackAnimRemaining > 0f || figure.Attack.IsActive || figure.HitFlashRemaining > 0f,
+        reduceMotion,
+        animTime);
+
+    /// <summary>
+    /// Gets what is drawn of a figure this frame: the one place where its clip, its time and every layer are put
+    /// together.
+    /// </summary>
+    public FigureFrame Pose(in FigureMoment moment)
+    {
+        (string clip, float time, bool normalized) = (moment.Clip, moment.Time, moment.Normalized);
+        bool idle = !normalized && clip == ActorClipResolver.IdleClip;
+        if (idle && moment.Breathes)
+        {
+            time = Waiting.Breath(moment.Key, moment.AnimTime);
+        }
+
+        if (!normalized && moment.HoldsStill)
+        {
+            time = WorldActorRenderer.IdleTime(moment.Feel, clip, time);
+        }
+
+        (float runLean, float legSwing) = (0f, 1f);
+        if (!normalized && clip == Stride.WalkClip)
+        {
+            LocomotionSample stride = this.Walk(moment.Key, moment.Rig, moment.Velocity, moment.AnimTime, moment.Gait);
+            (clip, time, runLean, legSwing) = (stride.Clip, stride.Time, stride.RunLean, stride.LegSwing);
+            if (moment.Flying && ActorGait.IsDrawnWalking(moment.Velocity))
+            {
+                (runLean, legSwing) = (0.09f, 1f);
+            }
+        }
+
+        clip = moment.Held ?? clip;
+        RigPoseLayers bearing = this.Bear(new Stance(moment.Key, moment.Rig, moment.Velocity, moment.AnimTime)
+        {
+            OnFoot = moment.OnFoot,
+            Idle = idle && moment.MayWait && moment.HitFlash <= 0f && moment.Held is null && !ActorGait.IsDrawnWalking(moment.Velocity),
+            Hero = moment.Hero,
+            ReduceMotion = moment.Feel.ReduceMotion,
+            Low = moment.Low,
+        });
+        float forward = moment.Down ? 0f : ActorMotion.ForwardSpeed(moment.Velocity, moment.Facing);
+        RigPoseLayers springs = this.Swing(moment.Key, moment.Rig, forward, moment.AnimTime, moment.Blow, moment.Mirrored);
+        RigPoseLayers layers = this.Show(moment.Key, moment.Rig, clip, time, normalized, moment.AnimTime) with
+        {
+            RunLean = runLean,
+            LegSwing = legSwing,
+            SinkPixels = bearing.SinkPixels,
+            LeanRadians = bearing.LeanRadians,
+            Gesture = bearing.Gesture,
+            GestureTime = bearing.GestureTime,
+            GestureWeight = bearing.GestureWeight,
+            HurtWeight = moment.Down ? 0f : ActorMotion.HurtLayerWeight(moment.HitFlash, moment.HurtAmplitude),
+            CapeRadians = springs.CapeRadians,
+            TailRadians = springs.TailRadians,
+            LegsClip = moment.LegsClip,
+            LegsTime = moment.LegsTime,
+            Upright = moment.Upright,
+        };
+        return new FigureFrame(clip, time, normalized, ActorMotion.WithHit(layers, moment.HitFlash, moment.Down));
+    }
+
     /// <summary>Gets the gait of a monster or pet drawn <paramref name="drawnHeight"/> tall.</summary>
     public Gait GaitOf(MonsterCatalog catalog, ushort archetype, float drawnHeight) => new(drawnHeight, _paces.Of(catalog, archetype));
 

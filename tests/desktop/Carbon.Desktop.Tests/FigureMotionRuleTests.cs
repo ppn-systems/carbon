@@ -1,7 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Actors.Motion;
 using Carbon.Desktop.VectorArt;
@@ -57,6 +61,69 @@ public sealed class FigureMotionRuleTests
         _ = motion.Face(1UL, new Vector2(1f, 0f), false, false, 0f);
 
         motion.Face(1UL, new Vector2(-1f, 0f), atOnce: true, false, Frame).Should().Be(Direction8.West);
+    }
+
+    [Theory]
+    [InlineData(ActionAnimationKind.Fell, Direction8.West)]
+    [InlineData(ActionAnimationKind.Till, Direction8.West)]
+    [InlineData(ActionAnimationKind.Kneel, Direction8.West)]
+    [InlineData(ActionAnimationKind.None, Direction8.South)]
+    public void AnotherPlayerAtWork_FacesItInTheFirstFrame(ActionAnimationKind act, Direction8 shown)
+    {
+        FigureAnimator motion = new();
+        RunningAction running = new();
+        RemoteEntityView player = new(5UL, EntityKind.Player, "other", Vector2.Zero, Vector2.Zero, 8f, 100f, 100f, FacingDirection: new Vector2(1f, 0f));
+        _ = motion.Face(in player, false, 0f);
+        if (act != ActionAnimationKind.None)
+        {
+            running.Start(act);
+        }
+
+        // The picture of another player carries the time left of the act as its attack animation.
+        RemoteEntityView turned = player with { FacingDirection = new Vector2(-1f, 0f), ActiveActionKind = running.Kind, AttackAnimRemaining = running.RemainingSeconds };
+
+        // With nothing in hand the turn takes its picture from the front.
+        motion.Face(in turned, false, Frame).Should().Be(shown);
+    }
+
+    [Fact]
+    public void ActsBegin_ASecondApartInAGroupOfTen_AndTwoGroupsCanMeet()
+    {
+        ReadOnlySpan<CompiledVectorAnimation> acts = Wolf.Build!.Acts;
+        Dictionary<(ulong Id, long Period), float> begun = new();
+        for (ulong id = 100UL; id <= 110UL; id++)
+        {
+            bool acting = false;
+            for (int step = 0; step < 150_000; step++)
+            {
+                float clock = step * 0.02f;
+                bool now = Waiting.At(id, clock, 0f, acts).Act >= 0;
+                if (now && !acting)
+                {
+                    begun[(id, (long)MathF.Floor((clock - (id % 10)) / 10f))] = clock;
+                }
+
+                acting = now;
+            }
+        }
+
+        int met = 0;
+        foreach (((ulong id, long period), float start) in begun)
+        {
+            for (ulong other = id + 1UL; other <= 109UL; other++)
+            {
+                if (begun.TryGetValue((other, period), out float theirs))
+                {
+                    MathF.Abs(theirs - start).Should().BeGreaterThanOrEqualTo(0.97f, $"{id} and {other} in period {period}");
+                }
+            }
+
+            // 110 is of the next group: its jitter is its own.
+            met += id == 109UL && begun.TryGetValue((110UL, period + 1), out float next) && MathF.Abs(next - start) < 0.5f ? 1 : 0;
+        }
+
+        begun.Count.Should().BeGreaterThan(3000);
+        met.Should().BePositive();
     }
 
     [Fact]

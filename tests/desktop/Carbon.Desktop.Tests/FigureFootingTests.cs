@@ -60,6 +60,30 @@ public sealed class FigureFootingTests(ITestOutputHelper output)
         }
     }
 
+    [Theory]
+    [InlineData("\"legLeft\",", "\"legLft\",", "legLft")]
+    [InlineData("\"headgear\":", "\"headgaer\":", "headgaer")]
+    public void AMistypedBoneInABuild_IsRefused(string written, string mistyped, string word)
+    {
+        string copy = Path.Combine(Path.GetTempPath(), "carbon-builds-" + Path.GetRandomFileName());
+        try
+        {
+            CopyArt(VectorArtValidator.TryFindArtRootDirectory()!, copy);
+            string person = Path.Combine(copy, "builds", "person.cvg.json");
+            string text = File.ReadAllText(person);
+            text.Should().Contain(written);
+            File.WriteAllText(person, text.Replace(written, mistyped, StringComparison.Ordinal));
+
+            Action load = () => VectorArtLibrary.LoadFromDirectory(copy);
+
+            load.Should().Throw<InvalidDataException>().WithMessage($"*names no bone '{word}'*person.cvg.json*");
+        }
+        finally
+        {
+            Directory.Delete(copy, recursive: true);
+        }
+    }
+
     [Fact]
     public void The_feet_of_every_legged_rig_hold_at_patrol_pace()
     {

@@ -17,11 +17,12 @@ internal struct BodyWeight
     private float _since;
     private Vector2 _way;
 
-    /// <summary>Gets how far a start presses a body down, 0 to 1, <paramref name="since"/> seconds after it set off.</summary>
-    public static float Sink(float since, float seconds) => Pulse(since, seconds);
-
-    /// <summary>Gets how hard a stop braces a body, 0 to 1, <paramref name="since"/> seconds after it halted.</summary>
-    public static float Brace(float since, float seconds) => Pulse(since, seconds);
+    /// <summary>
+    /// Gets how hard a start presses a body down, or a stop braces it, 0 to 1, <paramref name="since"/> seconds after
+    /// it set off or halted.
+    /// </summary>
+    public static float Pulse(float since, float length) =>
+        since >= 0f && since < length ? MathF.Sin(MathF.PI * since / length) : 0f;
 
     /// <summary>Gets the weight of this frame: how far the body sinks and how it leans.</summary>
     /// <param name="velocity">World units a second.</param>
@@ -65,7 +66,4 @@ internal struct BodyWeight
 
     /// <summary>Forgets the walk, so a figure that was carried does not brace when it is put down.</summary>
     public void Reset() => _known = false;
-
-    private static float Pulse(float since, float length) =>
-        since >= 0f && since < length ? MathF.Sin(MathF.PI * since / length) : 0f;
 }

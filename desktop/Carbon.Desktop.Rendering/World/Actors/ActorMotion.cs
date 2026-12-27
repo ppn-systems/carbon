@@ -46,16 +46,4 @@ internal static class ActorMotion
         world.CopyInventorySlots(slots);
         return world.Items.Rules.GetBestBuildTool(slots);
     }
-
-    /// <summary>Puts the weight and small act of <paramref name="bearing"/> and the swing of <paramref name="springs"/> on <paramref name="layers"/>.</summary>
-    public static RigPoseLayers Carrying(RigPoseLayers layers, in RigPoseLayers bearing, in RigPoseLayers springs) => layers with
-    {
-        SinkPixels = bearing.SinkPixels,
-        LeanRadians = bearing.LeanRadians,
-        Gesture = bearing.Gesture,
-        GestureTime = bearing.GestureTime,
-        GestureWeight = bearing.GestureWeight,
-        CapeRadians = springs.CapeRadians,
-        TailRadians = springs.TailRadians,
-    };
 }

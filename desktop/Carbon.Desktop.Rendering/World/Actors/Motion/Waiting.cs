@@ -23,7 +23,8 @@ internal struct Waiting
 
     private const float BreathSpread = 0.12f;
 
-    // Acts come once a period; ids that differ by less than PeriodSeconds begin in different seconds.
+    // Acts come once a period, a second later for each id of a group of ten and by a jitter the group shares. So two of
+    // one group begin a second apart within a period; two groups, or one period and the next, can meet.
     private const int PeriodSeconds = 10;
     private const float JitterSeconds = 2.5f;
 

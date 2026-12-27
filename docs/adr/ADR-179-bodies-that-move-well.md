@@ -16,11 +16,13 @@ their legs, walked at a chase, and stood like statues while they waited. The mot
 - **D1 — Builds.** A *build* is what bodies of one shape share: which bones are legs, how they take their weight, and
   their small acts. There are seven: `person`, `giant`, `beast`, `crawler`, `flyer`, `swimmer`, `ooze`
   (`resources/art/builds/*.cvg.json`, listed under `builds` in `catalog.cvg.json`). Every hero and monster rig names one
-  with `build`; a missing or unknown word refuses the art with the file's name, for mods too. A villager is a `person`
+  with `build`; a missing or unknown word refuses the art with the file's name, for mods too, and so does a bone a build
+  mistypes. A villager is a `person`
   without saying so. A build's gestures are additive clips; a rig's own clip of the same name wins. Their offsets scale
   with `designHeight`. No class or switch knows a species.
-- **D2 — One answer per figure and frame.** `FigureAnimator` gives the drawn direction, the clip, its time and the
-  layers. The hero, other players, mounts and a fallen body ask it. Its memory is parts with one duty each (cross-fade,
+- **D2 — One answer per figure and frame.** `FigureAnimator` gives the drawn direction, and `Pose` turns what a figure
+  is about (`FigureMoment`) into the clip, its time and the layers (`FigureFrame`). Both presenters only draw that;
+  mounts and a fallen body ask it for the parts they need. Its memory is parts with one duty each (cross-fade,
   stride, springs, turning, weight, waiting), kept under one id and forgotten together.
 - **D3 — Weight.** Setting off sinks one art pixel and leans 5 degrees into the way over 0.12 s; pulling up leans 4
   degrees back over 0.18 s. From the front or back only the dip shows. A giant takes 1.6 times as long and a flyer leans

@@ -68,7 +68,8 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, FigureAnimato
         Vector2 footPos = footing.Foot;
         Vector2 jumpOffset = new(0f, -jumpHeight);
         Vector2 facing = ActorClipResolver.Facing(in remote);
-        Direction8 dir8 = (remote.VisualEffects & ActorVisualEffectMask.Preparing) != 0 ? Direction8.South : motion.Face(remote.NetworkId, facing, remote.AttackAnimRemaining > 0f || remote.Attack.IsActive || remote.HitFlashRemaining > 0f, feel.ReduceMotion, animTime);
+        bool preparing = (remote.VisualEffects & ActorVisualEffectMask.Preparing) != 0;
+        Direction8 dir8 = preparing ? Direction8.South : motion.Face(in remote, feel.ReduceMotion, animTime);
         bool moving = ActorGait.IsDrawnWalking(remote.Velocity);
         bool attacking = remote.AttackAnimRemaining > 0f;
         float sessionFlash = remote.HitFlashRemaining > 0f ? Math.Clamp(remote.HitFlashRemaining / HurtWindow.Seconds, 0f, 0.8f) : 0f;
@@ -255,13 +256,6 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, FigureAnimato
                 }
             }
 
-            eval = !norm && clip == ActorClipResolver.IdleClip && remote.Kind != EntityKind.Npc ? Waiting.Breath(remote.NetworkId, animTime) : eval;
-
-            if (!norm && remote.Kind is EntityKind.Monster or EntityKind.Npc)
-            {
-                eval = WorldActorRenderer.IdleTime(feel, clip, eval);
-            }
-
             bool acting = remoteAction.IsActive && ActPicture.IsAct(remoteAction.Kind);
             (CompiledVectorAnimation? legs, float legsTime) = (null, 0f);
             if (acting && rig is not null)
@@ -279,18 +273,6 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, FigureAnimato
             {
                 ActionState worked = acting ? remoteAction : default;
                 acts.Observe(remote.NetworkId, in worked, world, footPos, facing, !plain && !feel.ReduceMotion);
-            }
-
-            (float remoteRunLean, float remoteLegSwing) = (0f, 1f);
-            if (rig is not null && !norm && clip == WalkClip)
-            {
-                LocomotionSample stride = motion.Walk(remote.NetworkId, rig, remote.Velocity, animTime, motion.GaitOf(world.Monsters.Current, in remote, rig));
-                (clip, eval, remoteRunLean, remoteLegSwing) = (stride.Clip, stride.Time, stride.RunLean, stride.LegSwing);
-            }
-
-            if (body.Pose.Clip is { } holding)
-            {
-                clip = holding;
             }
 
             if (!body.Pose.ShowsRod)
@@ -326,16 +308,33 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, FigureAnimato
 
                 // Monster hurt recoil: knocked back along -facing and squashed; bosses take 40% amplitude.
                 float hurtAmplitude = remote.Kind == EntityKind.Monster && remote.Rank == MonsterRank.Boss ? 0.4f : 1f;
-                float hurtWeight = remoteDead ? 0f : ActorMotion.HurtLayerWeight(remote.HitFlashRemaining, remote.Attack.IsActive ? hurtAmplitude * MonsterHurtPose.MidSwingAmplitude : hurtAmplitude);
                 (Vector2 hurtOffset, Vector2? hurtSquash) = remote.Kind == EntityKind.Monster && !remote.Attack.IsActive
                     ? HurtRecoil.Sample(remote.HitFlashRemaining, hurtAmplitude, facing, feel.ReduceMotion)
                     : (Vector2.Zero, null);
 
                 float drawnHeight = ActorClipResolver.DrawnHeight(rig, in remote);
-                bool onFoot = !remoteDead && !remoteRiding && !footing.Aboard && !arriving && jumpHeight <= 1.5f && wade.State == SwimState.Walking && !body.Posed;
-                bool idle = remote.Kind != EntityKind.Npc && onFoot && !moving && !norm && clip == ActorClipResolver.IdleClip && remote.HitFlashRemaining <= 0f && !remote.Attack.IsActive; // villagers keep their own loops
-                RigPoseLayers bearing = motion.Bear(new Stance(remote.NetworkId, rig, remote.Velocity, animTime) { OnFoot = onFoot, Idle = idle, Hero = remote.Kind == EntityKind.Player, ReduceMotion = feel.ReduceMotion, Low = plain });
-                RigPoseLayers remoteSecondary = motion.Swing(remote.NetworkId, rig, remoteDead ? 0f : ActorMotion.ForwardSpeed(remote.Velocity, facing), animTime, CapeBlow.Radians(world.ChunkWorld, footPos, motion.Wind, wade.IsWading), VectorRigRenderer.IsMirrored(dir8));
+                FigureFrame frame = motion.Pose(new FigureMoment(remote.NetworkId, rig, clip, eval, norm, remote.Velocity, animTime)
+                {
+                    Facing = facing,
+                    Gait = motion.GaitOf(world.Monsters.Current, in remote, rig),
+                    Feel = feel,
+                    Low = plain,
+                    OnFoot = !remoteDead && !remoteRiding && !footing.Aboard && !arriving && !body.Posed
+                        && jumpHeight <= 1.5f && wade.State == SwimState.Walking,
+                    MayWait = remote.Kind != EntityKind.Npc && !remote.Attack.IsActive,
+                    Hero = remote.Kind == EntityKind.Player,
+                    Breathes = remote.Kind != EntityKind.Npc,
+                    HoldsStill = remote.Kind is EntityKind.Monster or EntityKind.Npc,
+                    Down = remoteDead,
+                    Held = body.Pose.Clip,
+                    Blow = CapeBlow.Radians(world.ChunkWorld, footPos, motion.Wind, wade.IsWading),
+                    Mirrored = VectorRigRenderer.IsMirrored(dir8),
+                    HitFlash = remote.HitFlashRemaining,
+                    HurtAmplitude = remote.Attack.IsActive ? hurtAmplitude * MonsterHurtPose.MidSwingAmplitude : hurtAmplitude,
+                    LegsClip = legs,
+                    LegsTime = legsTime,
+                    Upright = acting && feel.ReduceMotion,
+                });
                 ActorMotion.DrawBehindFigure(batch, remote.Position, in remoteAction);
                 float glyphTime = feel.ReduceMotion || plain ? 0f : animTime;
                 float figureHeight = drawnHeight * spawnScale;
@@ -345,7 +344,11 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, FigureAnimato
                     ActorStatusPainter.DrawBehind(batch, stand + jumpOffset, r, figureHeight, in levels, glyphTime, remote.NetworkId);
                 }
 
-                Vector2 figureFoot = (mounted.Mount is not null ? mounted.RiderFoot : stand + jumpOffset + new Vector2(0f, boat.ShowsHull || suppressWade ? 0f : wade.Sink)) + hurtOffset + new Vector2(trembleX, 0f) + (remoteAction.IsActive ? ActorClipResolver.AttackLean(in remoteAction) : Vector2.Zero);
+                Vector2 seat = mounted.Mount is not null
+                    ? mounted.RiderFoot
+                    : stand + jumpOffset + new Vector2(0f, boat.ShowsHull || suppressWade ? 0f : wade.Sink);
+                Vector2 lunge = remoteAction.IsActive ? ActorClipResolver.AttackLean(in remoteAction) : Vector2.Zero;
+                Vector2 figureFoot = seat + hurtOffset + new Vector2(trembleX, 0f) + lunge;
                 figureFoot += posed.Offset + new Vector2(0f, (posed.Sink * drawnHeight) - posed.Lift);
                 if (staged)
                 {
@@ -360,9 +363,9 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, FigureAnimato
                     rig,
                     figureFoot,
                     dir8,
-                    clip,
-                    eval,
-                    norm,
+                    frame.Clip,
+                    frame.Time,
+                    frame.Normalized,
                     drawnHeight * spawnScale,
                     flash,
                     equippedItem: remoteWeapon,
@@ -377,15 +380,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, FigureAnimato
                     tilt: mounted.RiderTilt,
                     opacity: spawnOpacity,
                     extraStretch: staged ? posed.Scale * (hurtSquash ?? Vector2.One) : hurtSquash,
-                    layers: ActorMotion.WithHit(ActorMotion.Carrying(motion.Show(remote.NetworkId, rig, clip, eval, norm, animTime), in bearing, in remoteSecondary) with
-                    {
-                        RunLean = remoteRunLean,
-                        LegSwing = remoteLegSwing,
-                        HurtWeight = hurtWeight,
-                        LegsClip = legs,
-                        LegsTime = legsTime,
-                        Upright = acting && feel.ReduceMotion,
-                    }, remote.HitFlashRemaining, remoteDead),
+                    layers: frame.Layers,
                     reduceFlashes: feel.ReduceFlashes,
                     heldTipAngle: body.TipAngle,
                     heldTip: _rodTip,

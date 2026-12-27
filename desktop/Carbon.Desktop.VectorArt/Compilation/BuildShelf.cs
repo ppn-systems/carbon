@@ -26,6 +26,22 @@ internal sealed class BuildShelf
             }
         }
 
+        foreach (string leg in dto.Legs)
+        {
+            RequireBone(leg, dto.Id, filePath);
+        }
+
+        foreach (CvgAnimationDto gesture in dto.Gestures.Values)
+        {
+            foreach (CvgKeyframeDto key in gesture.Tracks)
+            {
+                foreach (string bone in key.Bones.Keys)
+                {
+                    RequireBone(bone, dto.Id, filePath);
+                }
+            }
+        }
+
         _builds[kind] = (dto, filePath);
     }
 
@@ -69,6 +85,15 @@ internal sealed class BuildShelf
             dto.Weight.StartLeanDeg * (MathF.PI / 180f),
             dto.Weight.StopLeanDeg * (MathF.PI / 180f));
         return new CompiledBuild(kind, legs, weight, acts);
+    }
+
+    // A shape file's unknown bone falls to the body; a build moves bones, so a mistyped one is refused.
+    private static void RequireBone(string word, string buildId, string filePath)
+    {
+        if (CvgGeometryParser.KnownBone(word) is null)
+        {
+            throw new InvalidDataException($"Build '{buildId}' names no bone '{word}' in {filePath}");
+        }
     }
 
     // The offsets of a gesture are lengths, so they grow with the rig; turns and scales do not.

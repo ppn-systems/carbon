@@ -96,8 +96,8 @@ internal sealed class MountChoreography(IVectorArtLibrary? art, FigureAnimator m
             }
         }
 
-        float sink = !feel.ReduceMotion && !standing && wasStanding ? BodyWeight.Sink(since, MountStride.StartSeconds) : 0f;
-        float brace = !feel.ReduceMotion && standing && before is not null && !wasStanding ? BodyWeight.Brace(since, MountStride.StopSeconds) : 0f;
+        float sink = !feel.ReduceMotion && !standing && wasStanding ? BodyWeight.Pulse(since, MountStride.StartSeconds) : 0f;
+        float brace = !feel.ReduceMotion && standing && before is not null && !wasStanding ? BodyWeight.Pulse(since, MountStride.StopSeconds) : 0f;
         MountPose.Write(_bones, rig, view, new MountPoseInput(clip!, time, layers, life, sink, brace));
 
         float scale = rig.WorldHeight / rig.DesignHeight;
@@ -115,7 +115,7 @@ internal sealed class MountChoreography(IVectorArtLibrary? art, FigureAnimator m
             mirrored,
             rider.Foot,
             _bones[(int)VectorBoneId.Body].Dy * scale,
-            BodyBounce(clip!, time, sink > 0f ? BodyWeight.Sink(since - BounceLag, MountStride.StartSeconds) : 0f) * scale,
+            BodyBounce(clip!, time, sink > 0f ? BodyWeight.Pulse(since - BounceLag, MountStride.StartSeconds) : 0f) * scale,
             carries,
             galloping,
             changing ? change : null));
