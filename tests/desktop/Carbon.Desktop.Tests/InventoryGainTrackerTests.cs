@@ -93,19 +93,21 @@ public sealed class InventoryGainTrackerTests
         _combat.Should().BeEmpty();
     }
 
-    [Fact]
-    public void Step_WhenTheForgeRaisesALevel_ShowsTheForgeLine()
+    [Theory]
+    [InlineData(0, 1)] // a level won
+    [InlineData(8, 6)] // a series that dropped two
+    [InlineData(1, 0)]
+    public void Step_AfterAForgeReply_TheMovedPieceIsNoGain(byte before, byte after)
     {
-        this.Push(0, "wood_sword", 1);
+        this.Push(0, "wood_sword", 1, level: before);
         _tracker.RebaseLocked();
 
-        _tracker.NoteForgeLocked(Id("wood_sword"), 1, rose: true);
-        this.Push(0, "wood_sword", 1, level: 1);
+        _tracker.NoteForgeLocked(Id("wood_sword"), before, after);
+        this.Push(0, "wood_sword", 1, level: after);
         this.Settle();
 
-        string expected = GameText.Format("hud.item_forged", new TextArg("level", 1), new TextArg("item", Name("wood_sword")));
-        _hud.Should().Equal(HudNotice.Success(expected));
-        _combat.Should().ContainSingle().Which.IsCritical.Should().BeTrue();
+        _hud.Should().BeEmpty();
+        _combat.Should().BeEmpty();
     }
 
     [Theory]
@@ -119,7 +121,7 @@ public sealed class InventoryGainTrackerTests
 
         if (after < before)
         {
-            _tracker.NoteForgeLocked(Id("wood_sword"), after, rose: false);
+            _tracker.NoteForgeLocked(Id("wood_sword"), before, after);
         }
 
         this.Push(0, "wood_sword", 1);

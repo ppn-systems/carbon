@@ -28,7 +28,10 @@ internal sealed class ForgeResults(InventoryBag bag, ForgeNotices notices)
     /// <summary>Gets the seconds the last upgrade result still shows; read without the lock, like a HUD poll.</summary>
     public float FeedbackTimer { get; private set; }
 
-    /// <summary>Gets what the last upgrade did.</summary>
+    /// <summary>Gets what the last series of upgrades did and cost.</summary>
+    public ForgeSeriesView LastSeries { get; private set; } = ForgeSeriesView.None;
+
+    /// <summary>Gets what the last series did to the item, as one outcome.</summary>
     public EnhancementOutcome LastOutcome { get; private set; }
 
     /// <summary>Gets the level the last upgrade left.</summary>
@@ -71,19 +74,21 @@ internal sealed class ForgeResults(InventoryBag bag, ForgeNotices notices)
     }
 
     /// <summary>Records an upgrade reply and tells it; a refusal is told only.</summary>
-    public void ApplyForgeReply(OpStatus status, EnhancementOutcome outcome, ushort itemId, byte newLevel, bool protectionConsumed)
+    public void ApplyForgeReply(OpStatus status, ForgeSeriesView series)
     {
+        ArgumentNullException.ThrowIfNull(series);
         lock (_bag.Gate)
         {
             if (status == OpStatus.Ok)
             {
                 this.FeedbackTimer = FeedbackSeconds;
-                this.LastOutcome = outcome;
-                this.LastNewLevel = newLevel;
+                this.LastSeries = series;
+                this.LastOutcome = series.Net;
+                this.LastNewLevel = series.NewLevel;
                 _ = Interlocked.Increment(ref _forgeResultSerial);
             }
 
-            _notices.OnForgeResultLocked(status, outcome, itemId, newLevel, protectionConsumed);
+            _notices.OnForgeResultLocked(status, series);
         }
     }
 

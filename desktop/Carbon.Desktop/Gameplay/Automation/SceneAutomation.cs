@@ -17,6 +17,7 @@ namespace Carbon.Desktop.Gameplay.Automation;
 internal sealed class SceneAutomation(IWorldSession session, HudOverlayRenderer hud, TraderSearch traders, AutomationOptions options)
 {
     private readonly ForgeAutomation _forge = new(hud.State.Windows, hud.ForgeWindow, options);
+    private readonly ForgeSeriesAutomation _series = new(session, hud.ForgeWindow, options);
     private readonly TradeAutomation _trade = new(session, hud.TradeWindow, traders, options);
     private readonly FurnaceAutomation _furnace = new(session, options);
     private readonly MailAutomation _mail = new(session, hud.MailWindow, options);
@@ -28,6 +29,7 @@ internal sealed class SceneAutomation(IWorldSession session, HudOverlayRenderer 
     public void Step(int frame)
     {
         _forge.Step();
+        _series.Step(frame);
         _trade.Step(frame);
         _furnace.Step(frame);
         _mail.Automate(frame);
@@ -42,5 +44,6 @@ internal sealed class SceneAutomation(IWorldSession session, HudOverlayRenderer 
     /// <summary>Gets whether a capture still waits for one of the previews.</summary>
     public bool IsCaptureWaiting(int frame) =>
         _trade.IsCaptureWaiting(frame) || _repair.IsCaptureWaiting(frame) || _furnace.IsCaptureWaiting(frame) ||
-        _playerTrade.IsCaptureWaiting(frame) || _rift.IsCaptureWaiting(frame) || _mail.IsCaptureWaiting(frame);
+        _playerTrade.IsCaptureWaiting(frame) || _rift.IsCaptureWaiting(frame) || _mail.IsCaptureWaiting(frame) ||
+        _series.IsCaptureWaiting(frame);
 }

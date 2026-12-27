@@ -99,8 +99,8 @@
 0x5084 Carbon.Contracts.Items.Storage.C2S.QuickStackItems 0:ExcludedSlots:UInt64
 0x5085 Carbon.Contracts.Items.Storage.S2C.QuickStackItemsReply 0:Moved:Int32
 0x5086 Carbon.Contracts.Items.Storage.C2S.WatchStorage 0:Purpose:Carbon.Contracts.Items.Storage.StorageWatchPurpose
-0x50A0 Carbon.Contracts.Items.Forge.C2S.UpgradeInventoryItem 0:SlotIndex:UInt16 1:ProtectionItemId:UInt16
-0x50A1 Carbon.Contracts.Items.Forge.S2C.UpgradeInventoryItemReply 0:Status:Carbon.Contracts.Common.OpStatus 1:ItemId:UInt16 2:Outcome:Carbon.Contracts.Items.Forge.EnhancementOutcome 3:NewLevel:Byte 4:ProtectionConsumed:Boolean
+0x50A0 Carbon.Contracts.Items.Forge.C2S.UpgradeInventoryItem 0:SlotIndex:UInt16 1:ProtectionItemId:UInt16 2:Attempts:Byte
+0x50A1 Carbon.Contracts.Items.Forge.S2C.UpgradeInventoryItemReply 0:Status:Carbon.Contracts.Common.OpStatus 1:ItemId:UInt16 2:Outcome:Carbon.Contracts.Items.Forge.EnhancementOutcome 3:NewLevel:Byte 4:ProtectionConsumed:Boolean 5:Attempts:Byte 6:PreviousLevel:Byte 7:GoldSpent:Int64 8:ScrollsSpent:Byte 9:Stop:Carbon.Contracts.Items.Forge.SeriesStop 10:Materials:Carbon.Contracts.Items.Forge.SpentMaterialWire[]
 0x50A2 Carbon.Contracts.Items.Forge.C2S.RepairItem 0:SlotIndex:UInt16 1:ExpectedItemId:UInt16 2:Steps:Byte 3:Venue:Carbon.Contracts.Items.Forge.RepairVenue
 0x50A3 Carbon.Contracts.Items.Forge.S2C.RepairItemReply 0:Status:Carbon.Contracts.Common.OpStatus 1:Error:Carbon.Contracts.Items.Forge.RepairError 2:SlotIndex:UInt16 3:Steps:Byte
 0x50A4 Carbon.Contracts.Items.Forge.C2S.SocketItemRequest 0:Action:Carbon.Contracts.Items.Forge.SocketAction 1:SlotIndex:UInt16 2:SocketIndex:Byte 3:GemSlotIndex:UInt16

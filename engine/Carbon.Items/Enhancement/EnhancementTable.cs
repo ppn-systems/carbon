@@ -60,6 +60,14 @@ public sealed class EnhancementTable
         (outcome == EnhancementOutcome.Success && this.Announce.SuccessMinLevel > 0 && newLevel >= this.Announce.SuccessMinLevel)
         || (outcome == EnhancementOutcome.Destroyed && this.Announce.Destroyed);
 
+    /// <summary>Gets the scroll <paramref name="itemId"/> when it can change something on <paramref name="step"/>.</summary>
+    /// <param name="itemId">Item id of the scroll.</param>
+    /// <param name="step">Attempt row.</param>
+    /// <param name="protection">The scroll.</param>
+    /// <returns><see langword="false"/> for an item that is no scroll, or a scroll with nothing to keep there.</returns>
+    public bool TryGetProtectionFor(uint itemId, EnhancementStep step, out EnhancementProtection protection) =>
+        this.TryGetProtection(itemId, out protection) && protection.AppliesTo(step);
+
     /// <summary>Gets every attempt row of an item of <paramref name="itemTier"/>, indexed by current level.</summary>
     /// <param name="itemTier">Item tier (clamped to <c>1..</c><see cref="TierCount"/>).</param>
     /// <returns>The rows.</returns>

@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Contracts.Items.Forge;
+using Carbon.Contracts.Items.Forge.C2S;
 using Carbon.Items.Catalog;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Crafting;
@@ -26,6 +27,9 @@ internal sealed class ForgeSession(PacketOutbox outbox, AnvilChecks checks, Anvi
     public float FeedbackTimer => _results.FeedbackTimer;
 
     /// <inheritdoc/>
+    public ForgeSeriesView LastSeries => _results.LastSeries;
+
+    /// <inheritdoc/>
     public EnhancementOutcome LastOutcome => _results.LastOutcome;
 
     /// <inheritdoc/>
@@ -41,14 +45,14 @@ internal sealed class ForgeSession(PacketOutbox outbox, AnvilChecks checks, Anvi
     public EnchantOutcomeView LastEnchantResult => _results.LastEnchantResult;
 
     /// <inheritdoc/>
-    public bool TryUpgrade(ushort slotIndex, ushort protectionItemId = 0)
+    public bool TryUpgrade(ushort slotIndex, ushort protectionItemId = 0, byte attempts = 1)
     {
-        if (!_outbox.CanSend || !_checks.MayUpgrade(slotIndex, protectionItemId))
+        if (!_outbox.CanSend || attempts is < 1 or > UpgradeInventoryItem.MaxAttempts || !_checks.MayUpgrade(slotIndex, protectionItemId))
         {
             return false;
         }
 
-        _requests.SendUpgrade(slotIndex, protectionItemId);
+        _requests.SendUpgrade(slotIndex, protectionItemId, attempts);
         return true;
     }
 

@@ -29,7 +29,10 @@ internal sealed class EnhanceStageView
 
     public EnhanceStageView(ForgeEnhancementVfx vfx) => _vfx = vfx;
 
-    public void DrawGeometry(in ForgeFrame frame, in ItemSlot item)
+    /// <param name="frame">The window's frame.</param>
+    /// <param name="item">The piece on the anvil.</param>
+    /// <param name="captioned">Whether the stage names the outcome itself; a told series takes the place of the caption.</param>
+    public void DrawGeometry(in ForgeFrame frame, in ItemSlot item, bool captioned = true)
     {
         CompiledItemVectorArt? art = null;
         _ = !item.IsEmpty && frame.Window.Art is { } library && library.TryGetItem(item.ItemId, out art);
@@ -44,7 +47,7 @@ internal sealed class EnhanceStageView
                 new StageStyle(frame.Window.Quality, frame.Window.ReduceMotion, frame.ReduceFlashes)));
 
         // Over the smithy, so that the caption reads against it.
-        if (this.Shown(frame.Forge) != EnhancementOutcome.None)
+        if (captioned && this.Shown(frame.Forge) != EnhancementOutcome.None)
         {
             RectangleF band = this.Band(frame.Forge);
             frame.Window.Geometry.FillRectangle(in band, s_band);
@@ -55,11 +58,11 @@ internal sealed class EnhanceStageView
     internal static byte LevelShown(ForgeEnhancementVfx vfx, IWorldReadModel world, EnhancementOutcome outcome, byte from) =>
         vfx.IsPreview ? ForgeEnhancementVfx.LevelAfter(outcome, from) : world.Forge.LastNewLevel;
 
-    public void DrawText(in ForgeFrame frame, in ItemSlot item)
+    public void DrawText(in ForgeFrame frame, in ItemSlot item, bool captioned = true)
     {
         this.DrawGained(in frame, item.UpgradeLevel);
         EnhancementOutcome shown = this.Shown(frame.Forge);
-        if (shown == EnhancementOutcome.None)
+        if (!captioned || shown == EnhancementOutcome.None)
         {
             return;
         }

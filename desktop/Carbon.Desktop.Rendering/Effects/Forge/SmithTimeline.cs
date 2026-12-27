@@ -33,6 +33,9 @@ internal sealed class SmithTimeline<TResult>
 
     public SmithPhase Phase { get; private set; }
 
+    /// <summary>Gets how the work in hand is hammered.</summary>
+    public SmithRhythm Rhythm { get; private set; } = SmithRhythm.Single;
+
     /// <summary>Gets the seconds spent in the current phase.</summary>
     public float Time { get; private set; }
 
@@ -42,8 +45,11 @@ internal sealed class SmithTimeline<TResult>
     /// <summary>Gets whether the phase was set for a screenshot rather than by the server.</summary>
     public bool IsPreview { get; private set; }
 
-    public void Begin()
+    public void Begin() => this.Begin(SmithRhythm.Single);
+
+    public void Begin(SmithRhythm rhythm)
     {
+        this.Rhythm = rhythm;
         this.Phase = SmithPhase.Working;
         this.Time = 0f;
         this.IsPreview = false;
@@ -55,6 +61,7 @@ internal sealed class SmithTimeline<TResult>
     public void Preview(SmithPhase phase, TResult result, float seconds, bool freeze)
     {
         this.Phase = phase;
+        this.Rhythm = SmithRhythm.Single;
         this.Result = result;
         this.Time = MathF.Max(0f, seconds);
         this.IsPreview = true;
@@ -77,7 +84,7 @@ internal sealed class SmithTimeline<TResult>
         else if (serial != _seenSerial)
         {
             _seenSerial = serial;
-            if (this.Phase == SmithPhase.Working && this.Time < WorkDuration)
+            if (this.Phase == SmithPhase.Working && this.Time < this.Rhythm.Duration)
             {
                 _pending = latest;
                 _hasPending = true;
@@ -98,12 +105,12 @@ internal sealed class SmithTimeline<TResult>
         this.Time += MathF.Max(0f, dt);
         if (this.Phase == SmithPhase.Working)
         {
-            if ((int)(this.Time / BlowPeriod) > (int)(previous / BlowPeriod))
+            if ((int)(this.Time / this.Rhythm.Period) > (int)(previous / this.Rhythm.Period))
             {
                 beats |= SmithBeats.Blow;
             }
 
-            if (_hasPending && this.Time >= WorkDuration)
+            if (_hasPending && this.Time >= this.Rhythm.Duration)
             {
                 this.Resolve(_pending);
                 beats |= SmithBeats.Resolved;

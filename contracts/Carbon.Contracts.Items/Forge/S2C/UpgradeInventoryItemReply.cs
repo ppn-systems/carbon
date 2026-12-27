@@ -10,8 +10,8 @@ using Nalix.Codec.DataFrames;
 namespace Carbon.Contracts.Items.Forge.S2C;
 
 /// <summary>
-/// Server reply to <see cref="UpgradeInventoryItem"/> (ADR-024): whether the attempt ran and, when it did, the
-/// server-rolled outcome and the item's level afterwards. The changed slots arrive as <see cref="InventorySlotChangedEvent"/>.
+/// Server reply to <see cref="UpgradeInventoryItem"/> (ADR-024, ADR-197): whether the series ran and, when it did, what
+/// its attempts did and cost. The changed slots arrive as <see cref="InventorySlotChangedEvent"/>.
 /// </summary>
 [Packet]
 [GenerateFormatter]
@@ -21,7 +21,7 @@ public sealed partial class UpgradeInventoryItemReply : PacketBase<UpgradeInvent
     /// <inheritdoc/>
     public static ushort StaticOpCode => ItemOpCode.UpgradeInventoryItemReply;
 
-    /// <summary><see cref="OpStatus.Ok"/> when the attempt ran (any outcome), otherwise why it was rejected (nothing spent).</summary>
+    /// <summary><see cref="OpStatus.Ok"/> when at least one attempt ran (any outcome), otherwise why it was rejected (nothing spent).</summary>
     [SerializeOrder(0)]
     public OpStatus Status { get; set; }
 
@@ -29,15 +29,39 @@ public sealed partial class UpgradeInventoryItemReply : PacketBase<UpgradeInvent
     [SerializeOrder(1)]
     public ushort ItemId { get; set; }
 
-    /// <summary>The rolled outcome (<see cref="EnhancementOutcome.None"/> when <see cref="Status"/> is not Ok).</summary>
+    /// <summary>The rolled outcome of the last attempt (<see cref="EnhancementOutcome.None"/> when <see cref="Status"/> is not Ok).</summary>
     [SerializeOrder(2)]
     public EnhancementOutcome Outcome { get; set; }
 
-    /// <summary>Level after the attempt (<c>0</c> when destroyed).</summary>
+    /// <summary>Level after the series (<c>0</c> when destroyed).</summary>
     [SerializeOrder(3)]
     public byte NewLevel { get; set; }
 
-    /// <summary>Whether a protection scroll was spent and changed the outcome or guarded it.</summary>
+    /// <summary>Whether the last attempt spent a protection scroll.</summary>
     [SerializeOrder(4)]
     public bool ProtectionConsumed { get; set; }
+
+    /// <summary>Attempts made.</summary>
+    [SerializeOrder(5)]
+    public byte Attempts { get; set; }
+
+    /// <summary>Level before the series.</summary>
+    [SerializeOrder(6)]
+    public byte PreviousLevel { get; set; }
+
+    /// <summary>Gold paid by all attempts.</summary>
+    [SerializeOrder(7)]
+    public long GoldSpent { get; set; }
+
+    /// <summary>Protection scrolls spent by all attempts.</summary>
+    [SerializeOrder(8)]
+    public byte ScrollsSpent { get; set; }
+
+    /// <summary>Why the series ended.</summary>
+    [SerializeOrder(9)]
+    public SeriesStop Stop { get; set; }
+
+    /// <summary>The materials all attempts spent, one row per item.</summary>
+    [SerializeOrder(10)]
+    public SpentMaterialWire[] Materials { get; set; } = [];
 }

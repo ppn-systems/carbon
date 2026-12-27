@@ -19,16 +19,23 @@ using Carbon.Desktop.VectorArt.Interface;
 
 namespace Carbon.Desktop.Hud.Crafting;
 
-/// <summary>Under the anvil: the bar of the odds, the materials, the protection scrolls and the button with its price.</summary>
+/// <summary>Under the anvil: the bar of the odds, the materials, the protection scrolls, the attempts and the button with its price.</summary>
 internal sealed class EnhanceFootView
 {
     private readonly ForgeEnhancementVfx _vfx;
     private readonly ForgeOddsBar _oddsBar = new();
+    private readonly AttemptChipsView _attempts = new();
     private readonly CachedText _button = new();
     private readonly CachedLabel<(int Have, int Need, int Language)>[] _counts = CachedLabel<(int Have, int Need, int Language)>.Rows(MaxMaterialRows);
     private readonly CachedText[] _scrollChoices = CachedText.CreateArray(4);
 
-    public EnhanceFootView(ForgeEnhancementVfx vfx) => _vfx = vfx;
+    private readonly AttemptChoice _choice;
+
+    public EnhanceFootView(ForgeEnhancementVfx vfx, AttemptChoice choice)
+    {
+        _vfx = vfx;
+        _choice = choice;
+    }
 
     public void Forget() => _oddsBar.Forget();
 
@@ -70,12 +77,13 @@ internal sealed class EnhanceFootView
             UiChip.Draw(frame.Window.SpriteBatch, frame.Window.Skin, in chip, on: i == choice, hover: can && frame.Window.Mouse is { } over && chip.Contains(over));
         }
 
-        RectangleF button = GetForgeButtonRect(forge.Ox, forge.Oy);
+        _attempts.DrawSkin(in frame, _choice);
+        RectangleF button = GetButtonRect(forge.Ox, forge.Oy);
         UiButton.Draw(
             frame.Window.SpriteBatch,
             frame.Window.Skin,
             in button,
-            UiButtonKind.Primary,
+            _choice.IsArmed ? UiButtonKind.Danger : UiButtonKind.Primary,
             UiButton.Resolve(in button, frame.Window.Mouse, frame.PointerDown, plan.CanStart(_vfx.IsActive)));
     }
 
@@ -120,6 +128,7 @@ internal sealed class EnhanceFootView
 
         this.DrawMaterials(in frame, signs, plan, step);
         this.DrawChoices(in frame, step, choice);
+        _attempts.DrawText(in frame, _choice, plan, _vfx.IsActive);
         this.DrawButton(in frame, signs, plan, step);
     }
 
@@ -210,15 +219,10 @@ internal sealed class EnhanceFootView
     private void DrawButton(in ForgeFrame frame, UiGlyphQueue signs, EnhancePlan plan, EnhancementStep step)
     {
         ForgeContext forge = frame.Forge;
-        if (plan.Reason is { } reason && !_vfx.IsActive)
-        {
-            _ = TwoLineText.Draw(frame.Window.SpriteBatch, frame.Window.Font, GameText.Get(reason), GetReasonRect(forge.Ox, forge.Oy), UiPalette.DangerText, centered: true);
-        }
-
-        RectangleF button = GetForgeButtonRect(forge.Ox, forge.Oy);
+        RectangleF button = GetButtonRect(forge.Ox, forge.Oy);
         bool charging = _vfx.IsActive && _vfx.PlayingOutcome == EnhancementOutcome.None;
-        string action = charging
-            ? GameText.Get("forge.forging")
+        string action = charging ? GameText.Get("forge.forging")
+            : _choice.IsArmed ? GameText.Get("forge.confirm_break")
             : _button.Format("forge.button", new TextArg("level", plan.Level + 1));
         PriceLabel.Draw(
             frame.Window.SpriteBatch,
@@ -226,7 +230,7 @@ internal sealed class EnhanceFootView
             frame.Window.Skin,
             frame.Window.Font,
             action,
-            charging ? 0 : step.Gold,
+            charging || _choice.IsArmed ? 0 : step.Gold,
             plan.Affordable,
             in button,
             this.State(in frame, plan, in button));

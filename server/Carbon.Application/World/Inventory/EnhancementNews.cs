@@ -20,33 +20,33 @@ internal sealed class EnhancementNews(
 {
     private readonly List<ulong> _audience = new(64);
 
-    /// <summary>Records the deed of a success and grants what it teaches.</summary>
-    public void EarnedLocked(PlayerState state, in ForgeAttempt attempt, uint experience)
+    /// <summary>Records the deed of the level won and grants what it teaches.</summary>
+    public void EarnedLocked(PlayerState state, ForgeSeriesReport report)
     {
-        if (attempt.Outcome == EnhancementOutcome.Success)
+        if (report.Net != EnhancementOutcome.Success)
         {
-            deeds.RecordDeed(state, AchievementDeed.ItemEnhanced, attempt.ItemId);
+            return;
         }
 
-        if (experience > 0U)
+        deeds.RecordDeed(state, AchievementDeed.ItemEnhanced, report.ItemId);
+        power.Grant(state, report.Experience);
+    }
+
+    /// <summary>Tells the quests of the level won.</summary>
+    public void MarkedLocked(PlayerState state, ForgeSeriesReport report)
+    {
+        if (report.Net == EnhancementOutcome.Success)
         {
-            power.Grant(state, experience);
+            deeds.RecordQuestDeed(state, PlayerDeed.Enhance, 0U, 1);
         }
     }
 
-    /// <summary>Tells the quests of a success.</summary>
-    public void MarkedLocked(PlayerState state, in ForgeAttempt attempt)
+    /// <summary>Tells everyone, once, of how a series ended: a great level reached or a broken item.</summary>
+    public void AnnounceLocked(PlayerState state, ForgeSeriesReport report)
     {
-        if (attempt.Outcome == EnhancementOutcome.Success)
-        {
-            deeds.RecordQuestDeed(state, PlayerDeed.Enhance, 0U);
-        }
-    }
-
-    /// <summary>Tells everyone of a great success or a broken item.</summary>
-    public void AnnounceLocked(PlayerState state, in ForgeAttempt attempt)
-    {
-        if (!tables.ItemRules.Enhancement.IsAnnounced(attempt.Outcome, attempt.NewLevel))
+        EnhancementOutcome outcome = report.Net;
+        byte level = outcome == EnhancementOutcome.Destroyed ? report.LastPreviousLevel : report.LevelAfter;
+        if (!tables.ItemRules.Enhancement.IsAnnounced(outcome, level))
         {
             return;
         }
@@ -55,6 +55,6 @@ internal sealed class EnhancementNews(
         _audience.AddRange(players.ConnectionIds);
         (int offset, int count) = outbound.Pending.AddRecipients(CollectionsMarshal.AsSpan(_audience));
         outbound.Pending.EnhancementAnnouncements.Add(new OutboundEnhancementAnnouncement(
-            offset, count, state.SourceCharacter.Name, (ushort)attempt.ItemId, attempt.Outcome, attempt.IsDestroyed ? attempt.PreviousLevel : attempt.NewLevel));
+            offset, count, state.SourceCharacter.Name, (ushort)report.ItemId, outcome, level));
     }
 }

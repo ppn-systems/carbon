@@ -29,6 +29,7 @@ public sealed class GameplayEntropyGuardTests
     private static readonly Dictionary<string, string[]> s_rollApis = new(StringComparer.Ordinal)
     {
         ["ForgeEnhancer"] = ["CreateRandom"],
+        ["ForgeSeries"] = ["Run"],
         ["LootRoller"] = ["CreateRandom"],
         ["TraderStockRoller"] = ["Roll"],
         ["TraderBook"] = [".ctor"],
@@ -72,7 +73,7 @@ public sealed class GameplayEntropyGuardTests
     /// <summary>Receivers whose <c>Roll</c> / <c>Register</c> are gameplay rolls (other types have unrelated <c>Roll</c> methods).</summary>
     private static readonly HashSet<string> s_rollReceivers = new(StringComparer.Ordinal)
     {
-        "ForgeEnhancer", "LootRoller", "TraderStockRoller", "CombatRoll", "FoodPoisoningRoll", "CombatService", "CreatureSystems",
+        "ForgeEnhancer", "ForgeSeries", "LootRoller", "TraderStockRoller", "CombatRoll", "FoodPoisoningRoll", "CombatService", "CreatureSystems",
         "CavernChestLootRoller", "LuckyWheelRoller", "TowerWaveRoller",
     };
 
