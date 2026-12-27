@@ -36,6 +36,9 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
     // The part of something standing that lies open to the sky like a table top.
     private const float TopShare = 0.3f;
 
+    // The tiles of the chunk being baked that lie beside something that leaves traces.
+    private readonly bool[] _traced = new bool[Chunk2D.Size * Chunk2D.Size];
+
     private readonly ChunkGroundSampler _ground = new();
 
     // What the sky does to each tile of the chunk being baked.
@@ -118,6 +121,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
 
         // Building Structures (Floors first, then Walls, Doors, Furniture & Roof Interior Shading) in two passes
         // so multi-tile furniture (e.g. 2x1 market stalls, beds) is never overwritten by the next tile's FloorBeneath.
+        TraceBaker.Find(world, baseX, baseY, Chunk2D.Size, this.DrawsSeamDetail ? art : null, _traced);
         for (int ly = 0; ly < Chunk2D.Size; ly++)
         {
             float tileWorldY = cMinY + (ly * tileSize);
@@ -128,7 +132,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
                 int wty = (chunk.ChunkY * Chunk2D.Size) + ly;
                 int first = builder.VertexCount;
                 StructureTileBaker.BakeFloors(builder, wtx, wty, tileWorldX, tileWorldY, world, tileSize);
-                if (this.DrawsSeamDetail)
+                if (_traced[(ly * Chunk2D.Size) + lx])
                 {
                     TraceBaker.Bake(builder, wtx, wty, tileWorldX, tileWorldY, world, tileSize, art);
                 }

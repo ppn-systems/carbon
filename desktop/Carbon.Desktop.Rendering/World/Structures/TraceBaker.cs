@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Diagnostics.CodeAnalysis;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
@@ -19,10 +20,39 @@ internal static class TraceBaker
 {
     private const float Authored = 32f; // the units a tile is authored in
 
+    /// <summary>
+    /// Marks in <paramref name="beside"/>, row by row, the tiles of the square of <paramref name="size"/> tiles from
+    /// (<paramref name="left"/>, <paramref name="top"/>) that have a piece leaving traces within one tile, so that only
+    /// those are asked for theirs.
+    /// </summary>
+    public static void Find(ChunkWorld2D world, int left, int top, int size, IVectorArtLibrary? art, Span<bool> beside)
+    {
+        beside.Clear();
+        for (int y = -1; art is not null && y <= size; y++)
+        {
+            for (int x = -1; x <= size; x++)
+            {
+                if (!TryGetLeaver(world, left + x, top + y, art, out _, out _))
+                {
+                    continue;
+                }
+
+                for (int ty = Math.Max(0, y - 1); ty <= Math.Min(size - 1, y + 1); ty++)
+                {
+                    for (int tx = Math.Max(0, x - 1); tx <= Math.Min(size - 1, x + 1); tx++)
+                    {
+                        beside[(ty * size) + tx] = true;
+                    }
+                }
+            }
+        }
+    }
+
+    /// <summary>Bakes the traces on one tile.</summary>
     public static void Bake(
         ChunkMeshBuilder builder, int wtx, int wty, float x, float y, ChunkWorld2D world, float tileSize, IVectorArtLibrary? art)
     {
-        if (art is null || IsOpenWater(world, wtx, wty))
+        if (art is null)
         {
             return;
         }
@@ -30,23 +60,26 @@ internal static class TraceBaker
         // A thing over several tiles is met once for each of them that lies beside this one.
         Span<(int X, int Y)> seen = stackalloc (int, int)[9];
         int count = 0;
-        bool roofed = world.Buildings.Roofs.IsRoofedAt(wtx, wty);
         for (int dy = -1; dy <= 1; dy++)
         {
             for (int dx = -1; dx <= 1; dx++)
             {
-                if (!world.Buildings.TryGetStructure(wtx + dx, wty + dy, out StructureTile stands)
-                    || stands.IsDestroyed || !StructureNeighbours.Stands(stands)
-                    || !art.TryGetStructure((byte)stands.Type, out CompiledStructureArt? piece) || piece.Traces.Length == 0)
+                if (!TryGetLeaver(world, wtx + dx, wty + dy, art, out StructureTile stands, out CompiledStructureArt? piece))
                 {
                     continue;
                 }
 
                 bool hasRecord = world.Records.TryGetRecord(wtx + dx, wty + dy, out StructureRecord record);
                 (int X, int Y) anchor = hasRecord ? (wtx + dx - record.AnchorOffsetX, wty + dy - record.AnchorOffsetY) : (wtx + dx, wty + dy);
-                if (seen[..count].Contains(anchor) || world.Buildings.Roofs.IsRoofedAt(anchor.X, anchor.Y) != roofed)
+                if (seen[..count].Contains(anchor)
+                    || world.Buildings.Roofs.IsRoofedAt(anchor.X, anchor.Y) != world.Buildings.Roofs.IsRoofedAt(wtx, wty))
                 {
                     continue;
+                }
+
+                if (count == 0 && IsOpenWater(world, wtx, wty))
+                {
+                    return;
                 }
 
                 seen[count++] = anchor;
@@ -55,6 +88,16 @@ internal static class TraceBaker
                 Leave(builder, piece, drawing.Turns, anchor.X - wtx, anchor.Y - wty, new RectangleF(x, y, tileSize, tileSize));
             }
         }
+    }
+
+    // A piece that stands, whole, and whose art says what it leaves.
+    private static bool TryGetLeaver(
+        ChunkWorld2D world, int tx, int ty, IVectorArtLibrary art, out StructureTile stands, [NotNullWhen(true)] out CompiledStructureArt? piece)
+    {
+        piece = null;
+        return world.Buildings.TryGetStructure(tx, ty, out stands)
+            && !stands.IsDestroyed && StructureNeighbours.Stands(stands)
+            && art.TryGetStructure((byte)stands.Type, out piece) && piece.Traces.Length > 0;
     }
 
     // The marks of one piece whose anchor lies (tx, ty) tiles from the tile, as far as they fall on it.
