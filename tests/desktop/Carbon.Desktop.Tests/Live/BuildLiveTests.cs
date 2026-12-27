@@ -113,7 +113,7 @@ public sealed class BuildLiveTests
                 "the client hears of the floor beneath").ConfigureAwait(true);
 
             Stands(cook, potX, potY, StructureKind.CookingPot).Should().BeTrue();
-            live.ShouldHaveSent(typeof(MapStructurePlace), typeof(MapChunkRequest));
+            live.ShouldHaveSent(typeof(PlaceStructure), typeof(FetchMapChunk));
         }
     }
 
