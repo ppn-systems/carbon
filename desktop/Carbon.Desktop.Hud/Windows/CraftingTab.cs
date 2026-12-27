@@ -3,7 +3,6 @@
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Hud.ItemCells;
-using Carbon.Desktop.VectorArt.Items;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Crafting;
@@ -50,7 +49,7 @@ public sealed class CraftingTab : HudPlayerTab
         f.SpriteBatch.End();
 
         DisplaySettings display = _surface.Settings.Display;
-        ThingStageStyle style = new(f.Quality, ForgeSheen.QualityFor(display, _surface.QualityInUse), f.ReduceMotion, display.ReduceFlashes);
+        ThingStageStyle style = ThingStageStyle.Of(in f, display, _surface.QualityInUse);
         f.Geometry.Begin(f.ScreenProj);
         _widget.DrawGeometry(f.Geometry, f.World, f.Art, f.ViewportWidth, f.ViewportHeight, f.AnimTime, style);
         f.Geometry.End();

@@ -1,178 +1,151 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Villages;
 using System;
-using System.Collections.Generic;
-using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Bounties;
-using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Hud.Villages;
+using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Batching.Geometry;
-using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 
 namespace Carbon.Desktop.Hud.Bounties;
 
 /// <summary>
-/// The daily bounty board (ADR-077): the day's counters and rule, then eight contract cards in two columns. Targets stay
-/// sealed until a contract is accepted.
+/// The daily bounty board (ADR-077): a wall of eight posters and the pane of the chosen one. A creature stays sealed until
+/// its contract is taken.
 /// </summary>
 internal sealed class BountyBoardModalWidget
 {
-    private readonly CachedText _header = new();
-    private readonly CachedText _turnsLeft = new();
-    private readonly CachedText _activeLimit = new();
-    private readonly CachedText _exhaustedRule = new();
+    private readonly CachedText _title = new();
+    private readonly CachedText _turns = new();
     private readonly BountyDayText _day = new();
-    private readonly BountyCardPainter[] _cards = CreateCards();
-
-    /// <summary>The gold a card shows: the range of its rank, both ends held to the most the server says it pays.</summary>
-    internal static (int Min, int Max) GoldRange(in BountyContractView c) =>
-        (Math.Min(c.TierSpec.MinGold, c.RewardGold), Math.Min(c.TierSpec.MaxGold, c.RewardGold));
+    private readonly BountyPosterPainter[] _posters = CreatePosters();
+    private readonly BountyStagePainter _stage = new();
+    private readonly BountyPanePainter _pane = new();
+    private readonly BountyRewardRow _reward = new();
 
     /// <summary>Draws the board without its scrim, which the window draws.</summary>
-    public void Render(
-        SpriteBatch spriteBatch,
-        GeometryBatch geometryBatch,
-        NineSliceUiSkin skin,
-        BitmapFont font,
-        Matrix4x4 screenProj,
-        IWorldReadModel world,
-        int viewportWidth,
-        int viewportHeight,
-        Vector2? mouse,
-        bool pointerDown = false,
-        (int TileX, int TileY)? boardTile = null)
+    /// <param name="f">The frame.</param>
+    /// <param name="page">The board as this frame reads it.</param>
+    /// <param name="style">The player's settings for the stage.</param>
+    /// <param name="paidSince">When the moment of a contract handed in started.</param>
+    /// <param name="pointerDown">Whether the pointer is held.</param>
+    /// <param name="tile">The tile the board stands on, to name its village.</param>
+    public void Render(in HudWindowFrame f, in BountyPage page, in ThingStageStyle style, float paidSince, bool pointerDown, (int TileX, int TileY)? tile = null)
     {
-        ArgumentNullException.ThrowIfNull(spriteBatch);
-        ArgumentNullException.ThrowIfNull(geometryBatch);
-        ArgumentNullException.ThrowIfNull(skin);
-        ArgumentNullException.ThrowIfNull(font);
-        ArgumentNullException.ThrowIfNull(world);
-
-        (float ox, float oy) = BountyBoardLayout.Origin(viewportWidth, viewportHeight);
-        BountyBoardView board = world.Bounties.Board;
-        IReadOnlyList<BountyContractView> contracts = board.Contracts;
-        int count = Math.Min(contracts.Count, BountyBoardLayout.MaxSlots);
-        bool hasActive = board.HasActiveContract;
-        bool noTurns = board.RemainingDailyTurns <= 0;
-
-        spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        RectangleF panel = BountyBoardLayout.PanelRect(ox, oy);
-        RectangleF close = BountyBoardLayout.CloseRect(ox, oy);
-        UiWindowFrame.Draw(spriteBatch, skin, in panel, UiButton.Resolve(in close, mouse, pointerDown));
-        for (int i = 0; i < count; i++)
-        {
-            BountyContractView c = contracts[i];
-            RectangleF card = BountyBoardLayout.CardRect(ox, oy, i);
-            BountyCardPainter.DrawSkin(spriteBatch, skin, in card, in c, Button(board, in c, hasActive, noTurns), mouse, pointerDown);
-        }
-
-        spriteBatch.End();
-
-        geometryBatch.Begin(screenProj);
-        for (int i = 0; i < count; i++)
-        {
-            BountyContractView c = contracts[i];
-            BountyCardPainter.DrawGeometry(geometryBatch, BountyBoardLayout.CardRect(ox, oy, i), Button(board, in c, hasActive, noTurns).Dimmed);
-        }
-
-        UiWindowFrame.DrawCloseGlyph(geometryBatch, in panel);
-        geometryBatch.End();
-
-        spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        this.DrawHeader(spriteBatch, font, world, board, ox, oy);
-        DrawVillage(spriteBatch, font, world, boardTile, ox, oy);
-        string? tip = null;
-        RectangleF anchor = default;
-        for (int i = 0; i < count; i++)
-        {
-            BountyContractView c = contracts[i];
-            RectangleF card = BountyBoardLayout.CardRect(ox, oy, i);
-            if (_cards[i].DrawText(spriteBatch, font, world, in card, in c, Button(board, in c, hasActive, noTurns), mouse, pointerDown) is { } cut)
-            {
-                tip = cut;
-                anchor = BountyBoardLayout.TextRect(card);
-            }
-        }
-
-        if (tip is not null)
-        {
-            TextTip.Draw(spriteBatch, skin, font, tip, in anchor, viewportWidth, viewportHeight);
-        }
-
-        spriteBatch.End();
+        RectangleF panel = BountyBoardLayout.Panel(f.ViewportWidth, f.ViewportHeight);
+        this.DrawSkin(in f, in page, in panel, pointerDown);
+        this.DrawGeometry(in f, in page, in panel, in style, paidSince);
+        this.DrawText(in f, in page, in panel, pointerDown, tile);
     }
 
-    private static BountyBoardButton Button(BountyBoardView board, in BountyContractView c, bool hasActive, bool noTurns) =>
-        BountyBoardButton.For(in c, hasActive, noTurns, board.PendingAbandonSlot == c.SlotIndex);
+    private static BountyPosterPainter[] CreatePosters()
+    {
+        BountyPosterPainter[] posters = new BountyPosterPainter[BountyBoardLayout.MaxSlots];
+        for (int i = 0; i < posters.Length; i++)
+        {
+            posters[i] = new BountyPosterPainter();
+        }
 
-    private void DrawHeader(SpriteBatch spriteBatch, BitmapFont font, IWorldReadModel world, BountyBoardView board, float ox, float oy)
+        return posters;
+    }
+
+    private static int Hung(in BountyPage page) => Math.Min(page.Board.Contracts.Count, BountyBoardLayout.MaxSlots);
+
+    private void DrawSkin(in HudWindowFrame f, in BountyPage page, in RectangleF panel, bool pointerDown)
+    {
+        f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
+        RectangleF close = BountyBoardLayout.Close(in panel);
+        UiWindowFrame.Draw(f.SpriteBatch, f.Skin, in panel, UiButton.Resolve(in close, f.Mouse, pointerDown));
+        for (int i = 0; i < Hung(in page); i++)
+        {
+            BountyPosterPainter.DrawSkin(in f, in page, page.Board.Contracts[i], BountyBoardLayout.Poster(in panel, i), i == page.Chosen);
+        }
+
+        if (page.Contract is not null)
+        {
+            RectangleF stage = BountyBoardLayout.Stage(in panel);
+            ThingStage.DrawWell(f.SpriteBatch, f.Skin, in stage);
+            BountyPanePainter.DrawSkin(in f, in page, in panel, pointerDown);
+        }
+
+        f.SpriteBatch.End();
+    }
+
+    private void DrawGeometry(in HudWindowFrame f, in BountyPage page, in RectangleF panel, in ThingStageStyle style, float paidSince)
+    {
+        f.Geometry.Begin(f.ScreenProj);
+        for (int i = 0; i < Hung(in page); i++)
+        {
+            BountyPosterPainter.DrawGeometry(in f, in page, page.Board.Contracts[i], BountyBoardLayout.Poster(in panel, i));
+        }
+
+        if (page.Contract is { } c)
+        {
+            RectangleF stage = BountyBoardLayout.Stage(in panel);
+            _stage.DrawGeometry(in f, in page, c, in stage, in style, paidSince);
+            _reward.DrawGeometry(in f, c, BountyBoardLayout.Reward(in panel));
+        }
+
+        UiWindowFrame.DrawCloseGlyph(f.Geometry, in panel);
+        f.Geometry.End();
+    }
+
+    private void DrawText(in HudWindowFrame f, in BountyPage page, in RectangleF panel, bool pointerDown, (int TileX, int TileY)? tile)
+    {
+        f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
+        this.DrawHeader(in f, in page, in panel, tile);
+        for (int i = 0; i < Hung(in page); i++)
+        {
+            _posters[i].DrawText(in f, in page, page.Board.Contracts[i], BountyBoardLayout.Poster(in panel, i));
+        }
+
+        if (page.Contract is { } c)
+        {
+            _pane.DrawText(in f, in page, in panel, pointerDown);
+            _reward.DrawText(in f, c, BountyBoardLayout.RewardCaption(in panel), BountyBoardLayout.Reward(in panel));
+        }
+
+        f.SpriteBatch.End();
+    }
+
+    private void DrawHeader(in HudWindowFrame f, in BountyPage page, in RectangleF panel, (int TileX, int TileY)? tile)
     {
         ColorRgba outline = UiPalette.TextOutline;
-        bool hasActive = board.HasActiveContract;
-        bool noTurns = board.RemainingDailyTurns <= 0;
-        RectangleF counters = BountyBoardLayout.CountersRect(ox, oy);
-        string turns = _turnsLeft.Format("bounty.turns_left", new TextArg("left", board.RemainingDailyTurns), new TextArg("max", board.EffectiveMaxTurns));
-        string active = _activeLimit.Format("bounty.active_limit", new TextArg("count", hasActive ? 1 : 0));
-        float activeWidth = font.MeasureString(active, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width;
-        float turnsWidth = font.MeasureString(turns, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width;
-        float y = MathF.Floor(counters.Y + ((counters.Height - (font.LineHeight * UiMetrics.CaptionScale)) * 0.5f));
-        spriteBatch.DrawOutlinedString(font, active, new Vector2(counters.Right - activeWidth, y), hasActive ? UiPalette.TextWarm : UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
-        spriteBatch.DrawOutlinedString(
-            font, turns, new Vector2(counters.Right - activeWidth - UiMetrics.Space4 - turnsWidth, y), noTurns ? UiPalette.DangerText : UiPalette.TextWarm, outline, UiMetrics.CaptionScale);
+        BountyBoardView board = page.Board;
+        string title = _title.Format("bounty.title", TextArg.Ungrouped("day", board.DayNumber));
+        float left = panel.X + UiMetrics.WindowInset;
+        UiWindowFrame.DrawTitle(f.SpriteBatch, f.Font, title, left, panel.Y, BountyBoardLayout.Close(in panel).X - left - UiMetrics.Space2);
+        if (tile is { } at && VillageLookup.NameAt(f.World, at.TileX, at.TileY) is { } village)
+        {
+            RectangleF line = BountyBoardLayout.Village(in panel);
+            f.SpriteBatch.DrawOutlinedString(f.Font, village, new System.Numerics.Vector2(line.X, line.Y + UiMetrics.Space1), UiPalette.TextWarm, outline, UiMetrics.CaptionScale);
+        }
 
-        string title = _header.Format("bounty.title", TextArg.Ungrouped("day", board.DayNumber));
-        float left = ox + UiMetrics.WindowInset;
-        UiWindowFrame.DrawTitle(spriteBatch, font, title, left, oy, counters.Right - activeWidth - turnsWidth - UiMetrics.Space4 - UiMetrics.Space2 - left);
-
-        bool asking = board.PendingAbandonSlot is not null;
-        bool ready = board.HasReadyToClaim;
-        string rule = asking ? GameText.Get("bounty.rule_abandon")
-            : ready ? GameText.Get("bounty.rule_ready")
-            : hasActive ? GameText.Get("bounty.rule_busy")
-            : noTurns ? _exhaustedRule.Format("bounty.rule_exhausted", new TextArg("max", board.EffectiveMaxTurns))
-            : GameText.Get("bounty.rule_idle");
-        ColorRgba color = asking || (noTurns && !hasActive) ? UiPalette.DangerText : ready ? UiPalette.SuccessText : hasActive ? UiPalette.TextWarm : UiPalette.TextMuted;
-        RectangleF banner = BountyBoardLayout.BannerRect(ox, oy);
-        UiText.DrawCenteredTruncatedText(spriteBatch, font, rule, in banner, banner.Width, color, outline, UiMetrics.BodyScale);
+        if (board.Contracts.Count > 0)
+        {
+            string turns = _turns.Format("bounty.turns_left", new TextArg("left", board.RemainingDailyTurns), new TextArg("max", board.EffectiveMaxTurns));
+            RectangleF line = BountyBoardLayout.Turns(in panel);
+            float width = f.Font.MeasureString(turns, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width;
+            f.SpriteBatch.DrawOutlinedString(
+                f.Font, turns, new System.Numerics.Vector2(MathF.Floor(line.Right - width), line.Y + UiMetrics.Space1),
+                board.RemainingDailyTurns <= 0 ? UiPalette.DangerText : UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
+        }
 
         // A refusal takes the footer until the next answer, as the tower's window does.
-        string? footerText = board.Refusal != BountyRefusal.None
+        string? said = board.Refusal != BountyRefusal.None
             ? BountyTextFormatter.RefusalText(board.Refusal)
-            : _day.For(hasActive, world.Bounties.ClockHour);
-        if (footerText is not null)
+            : _day.For(board.HasActiveContract, f.World.Bounties.ClockHour);
+        if (said is not null)
         {
-            RectangleF footer = BountyBoardLayout.FooterRect(ox, oy);
-            ColorRgba footerColor = board.Refusal != BountyRefusal.None ? UiPalette.TextWarm : UiPalette.TextMuted;
-            UiText.DrawCenteredText(spriteBatch, font, footerText, in footer, footerColor, outline, UiMetrics.CaptionScale);
+            RectangleF footer = BountyBoardLayout.Footer(in panel);
+            UiText.DrawCenteredText(
+                f.SpriteBatch, f.Font, said, in footer, board.Refusal != BountyRefusal.None ? UiPalette.TextWarm : UiPalette.TextMuted, outline,
+                UiMetrics.CaptionScale);
         }
-    }
-
-    // At the left of the rule line, the village the board stands in.
-    private static void DrawVillage(SpriteBatch spriteBatch, BitmapFont font, IWorldReadModel world, (int TileX, int TileY)? boardTile, float ox, float oy)
-    {
-        if (boardTile is { } tile && VillageLookup.NameAt(world, tile.TileX, tile.TileY) is { } name)
-        {
-            RectangleF rule = BountyBoardLayout.BannerRect(ox, oy);
-            spriteBatch.DrawOutlinedString(
-                font, name, new Vector2(rule.X, rule.Y + UiMetrics.Space1), UiPalette.TextWarm, UiPalette.TextOutline, UiMetrics.CaptionScale);
-        }
-    }
-
-    private static BountyCardPainter[] CreateCards()
-    {
-        BountyCardPainter[] cards = new BountyCardPainter[BountyBoardLayout.MaxSlots];
-        for (int i = 0; i < cards.Length; i++)
-        {
-            cards[i] = new BountyCardPainter();
-        }
-
-        return cards;
     }
 }

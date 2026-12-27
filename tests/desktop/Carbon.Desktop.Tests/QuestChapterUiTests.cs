@@ -76,8 +76,10 @@ public sealed class QuestChapterUiTests
         RectangleF reason = QuestWindowLayout.Reason(in panel, canSkip);
 
         primary.X.Should().BeGreaterThanOrEqualTo(card.X);
-        track.Bottom.Should().BeLessThanOrEqualTo(primary.Y);
-        reason.X.Should().BeGreaterThanOrEqualTo(primary.Right);
+        primary.Bottom.Should().BeLessThanOrEqualTo(track.Y);
+        primary.Right.Should().BeLessThanOrEqualTo(card.Right);
+        track.X.Should().BeGreaterThanOrEqualTo(card.X);
+        reason.X.Should().BeGreaterThanOrEqualTo(track.Right);
         if (canSkip)
         {
             reason.Right.Should().BeLessThanOrEqualTo(skip.X);
