@@ -77,6 +77,7 @@ internal static class CvgGeometryParser
                 MathF.Max(0f, s.Shade))
             {
                 Bend = s.Bend,
+                Hangs = s.Hangs,
             };
         }
 

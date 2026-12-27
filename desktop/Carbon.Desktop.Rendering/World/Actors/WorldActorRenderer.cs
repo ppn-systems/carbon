@@ -59,6 +59,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
     public void BeginFrame(float dt, float animTime, in WindField wind)
     {
         _boats.Wind = wind;
+        _animStates.Wind = wind;
         _local?.ForgetCatch();
         _jumpDust.Update(dt);
         _acts.Update(dt);

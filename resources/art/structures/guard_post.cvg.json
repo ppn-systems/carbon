@@ -49,7 +49,8 @@
       "h": 9,
       "color": "$banner",
       "outlineColor": "$trim",
-      "outlineThickness": 1.0
+      "outlineThickness": 1.0,
+      "hangs": true
     },
     {
       "kind": "rect",
@@ -59,7 +60,8 @@
       "h": 9,
       "color": "$banner",
       "outlineColor": "$trim",
-      "outlineThickness": 1.0
+      "outlineThickness": 1.0,
+      "hangs": true
     },
     {
       "kind": "rect",

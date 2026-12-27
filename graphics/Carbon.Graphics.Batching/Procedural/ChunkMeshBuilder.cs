@@ -184,6 +184,31 @@ public sealed class ChunkMeshBuilder
     }
 
     /// <summary>
+    /// Marks the vertices added since <paramref name="firstVertex"/> by how far below the line a cloth hangs from they lie
+    /// (<see cref="GroundVertex.HangMark"/>); those on the line or above it stay.
+    /// </summary>
+    /// <param name="firstVertex">The first vertex of the shape.</param>
+    /// <param name="line">A point of the line it hangs from.</param>
+    /// <param name="down">The way from that line to the hem, square to the line.</param>
+    public void HangBelow(int firstVertex, Vector2 line, Vector2 down)
+    {
+        // A vertex this close to the line, as a share of the whole way down, is on it.
+        const float OnLine = 0.01f;
+        float length = down.LengthSquared();
+        if (length <= 0f)
+        {
+            return;
+        }
+
+        Span<GroundVertex> shape = CollectionsMarshal.AsSpan(_vertices)[firstVertex..];
+        for (int i = 0; i < shape.Length; i++)
+        {
+            float depth = Math.Clamp(Vector2.Dot(shape[i].Position - line, down) / length, 0f, 1f);
+            shape[i] = shape[i] with { Mark = depth < OnLine ? 0f : GroundVertex.HangMark + depth };
+        }
+    }
+
+    /// <summary>
     /// Moves the marks of the vertices added since <paramref name="firstVertex"/> into band <paramref name="band"/>
     /// (<see cref="GroundVertex.BandStride"/>); band 0 leaves them as they are.
     /// </summary>

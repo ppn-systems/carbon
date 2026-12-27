@@ -26,7 +26,8 @@
       "h": 18,
       "color": "$cloth",
       "outlineColor": "$dark",
-      "outlineThickness": 1.0
+      "outlineThickness": 1.0,
+      "hangs": true
     },
     {
       "kind": "rect",
@@ -34,7 +35,8 @@
       "y": 24,
       "w": 6,
       "h": 5,
-      "color": "$cloth"
+      "color": "$cloth",
+      "hangs": true
     },
     {
       "kind": "rect",
@@ -42,7 +44,8 @@
       "y": 24,
       "w": 6,
       "h": 5,
-      "color": "$cloth"
+      "color": "$cloth",
+      "hangs": true
     },
     {
       "kind": "ellipse",
@@ -50,7 +53,8 @@
       "y": 14,
       "rx": 4.5,
       "ry": 4.5,
-      "color": "$gold"
+      "color": "$gold",
+      "hangs": true
     },
     {
       "kind": "ellipse",
@@ -58,7 +62,8 @@
       "y": 14,
       "rx": 2,
       "ry": 2,
-      "color": "$dark"
+      "color": "$dark",
+      "hangs": true
     }
   ],
   "openShapes": []

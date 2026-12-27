@@ -15,8 +15,8 @@ namespace Carbon.Desktop.Rendering.World.Terrain;
 
 /// <summary>
 /// The shader of the baked chunk meshes, which reads <see cref="GroundVertex.Mark"/>: ground fragments are quantised to
-/// flat brightness steps with a 4x4 Bayer seam fixed to the world, and a bending vertex sways with the wind, further where
-/// the gust front of <see cref="WindField"/> passes it. The band of
+/// flat brightness steps with a 4x4 Bayer seam fixed to the world, a bending vertex sways with the wind and a hanging one is
+/// pushed east by it, further where the gust front of <see cref="WindField"/> passes it. The band of
 /// a mark (<see cref="SkyReach"/>) says what the sky does there: rain darkens it, or fresh snow gathers on it in clumps.
 /// </summary>
 internal static class TerrainShader
@@ -44,6 +44,14 @@ internal static class TerrainShader
     private const float BladeFlutter = 0.3f;
     private const int MostShift = 2;
 
+    // How far the hem of a cloth is pushed east, in world units: a little with the wind, further in a gust, with a flap
+    // that runs along the cloth; never west, never more than two art pixels.
+    private const float ClothReach = 3f;
+    private const float ClothCalm = 0.35f;
+    private const float ClothGust = 1.25f;
+    private const float ClothFlap = 0.2f;
+    private const float FlapAlong = 0.11f;
+
     // Fresh snow is a sheet that pales the whole of the ground, more the darker it is, and drifts on it: where a noise of
     // cells is below a threshold that rises with the snow. Two octaves of blocks and a little grain, so that they grow
     // together. A step of half a tone leads from the sheet into a drift.
@@ -65,6 +73,12 @@ internal static class TerrainShader
     private static readonly string s_bladeCalm = Number(BladeCalm);
     private static readonly string s_bladeGust = Number(BladeGust);
     private static readonly string s_bladeFlutter = Number(BladeFlutter);
+    private static readonly string s_clothReach = Number(ClothReach);
+    private static readonly string s_clothCalm = Number(ClothCalm);
+    private static readonly string s_clothGust = Number(ClothGust);
+    private static readonly string s_clothFlap = Number(ClothFlap);
+    private static readonly string s_flapAlong = Number(FlapAlong);
+    private static readonly string s_hang = Number(GroundVertex.HangMark);
     private static readonly string s_floor = SnowFloor.ToString("0.000", CultureInfo.InvariantCulture);
     private static readonly string s_ceiling = SnowCeiling.ToString("0.000", CultureInfo.InvariantCulture);
     private static readonly string s_step = SnowStep.ToString("0.000", CultureInfo.InvariantCulture);
@@ -103,9 +117,18 @@ internal static class TerrainShader
             {
                 float wave = 0.5 + (0.5 * sin((uWind.x * {{s_gustRate}}) - (position.x * {{s_gustEast}}) - (position.y * {{s_gustSouth}})));
                 float gust = wave * wave;
+                if (mark >= {{s_hang}})
+                {
+                    float flap = {{s_clothFlap}} * sin((uWind.x * {{s_flutterRate}}) - (position.x * {{s_flapAlong}}));
+                    float push = (mark - {{s_hang}}) * {{s_clothReach}} * ((uWind.y * ({{s_clothCalm}} + ({{s_clothGust}} * gust))) + flap);
+                    position.x += clamp(floor((push / uWind.z) + 0.5), 0.0, {{MostShift}}.0) * uWind.z;
+                }
+                else
+                {
                 float flutter = {{s_bladeFlutter}} * sin((uWind.x * {{s_flutterRate}}) + (position.x * 0.031) + (position.y * 0.017));
                 float sway = mark * {{s_bladeReach}} * ((uWind.y * ({{s_bladeCalm}} + ({{s_bladeGust}} * gust))) + flutter);
                 position.x += clamp(floor((sway / uWind.z) + 0.5), -{{MostShift}}.0, {{MostShift}}.0) * uWind.z;
+                }
             }
 
             gl_Position = uViewProjection * vec4(position, 0.0, 1.0);
@@ -209,7 +232,7 @@ internal static class TerrainShader
     /// </summary>
     public static int BladeShift(Vector2 world, in WindField wind, float mark, float artPixel)
     {
-        if (mark <= 0f || wind.Strength <= 0f)
+        if (mark <= 0f || mark >= GroundVertex.HangMark || wind.Strength <= 0f)
         {
             return 0;
         }
@@ -217,6 +240,22 @@ internal static class TerrainShader
         float flutter = BladeFlutter * MathF.Sin((wind.Time * WindField.FlutterRate) + (world.X * 0.031f) + (world.Y * 0.017f));
         float sway = mark * BladeReach * ((wind.Strength * (BladeCalm + (BladeGust * wind.Gust(world)))) + flutter);
         return Math.Clamp((int)MathF.Floor((sway / artPixel) + 0.5f), -MostShift, MostShift);
+    }
+
+    /// <summary>
+    /// Gets how many art pixels east the vertex of a cloth with <paramref name="mark"/> stands; the vertex shader computes
+    /// the same in 32-bit floats.
+    /// </summary>
+    public static int ClothShift(Vector2 world, in WindField wind, float mark, float artPixel)
+    {
+        if (mark <= GroundVertex.HangMark || wind.Strength <= 0f)
+        {
+            return 0;
+        }
+
+        float flap = ClothFlap * MathF.Sin((wind.Time * WindField.FlutterRate) - (world.X * FlapAlong));
+        float push = (mark - GroundVertex.HangMark) * ClothReach * ((wind.Strength * (ClothCalm + (ClothGust * wind.Gust(world)))) + flap);
+        return Math.Clamp((int)MathF.Floor((push / artPixel) + 0.5f), 0, MostShift);
     }
 
     /// <summary>
