@@ -14,13 +14,9 @@ internal sealed class CavernScatterPlacer(MineRow row)
         float upTo = 0f;
         foreach (MineScatter item in row.Scatter)
         {
-            if (item.NearWall && !spot.NearWall)
-            {
-                continue;
-            }
-
+            // A piece that hangs only by a wall leaves its share to the next one on open floor.
             upTo += item.Chance;
-            if (roll < upTo)
+            if (roll < upTo && (spot.NearWall || !item.NearWall))
             {
                 props.Add(stance.Put(in spot, item.Prop, isSolid: false));
                 return true;

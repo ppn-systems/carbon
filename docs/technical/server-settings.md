@@ -168,6 +168,6 @@ At start a refused file still stops the server.
 | Files | A reload |
 | :--- | :--- |
 | `achievements`, `chat`, `farming`, `farming_odds`, `monsters`, `npcs`, `pets`, `quests`, `spawning`, `structures`, `weather`, `worlds` | Is refused until the server is restarted. |
-| `village_buildings` | Is refused. The server and the client read the copy built into them, so an edit needs a new build. |
+| `mines`, `village_buildings` | Is refused. The server and the client read the copy built into them, so an edit needs a new build. |
 | `roles` | Takes the roles over and applies them to everyone signed in. A mod cannot change this file; the log says so when one tries. |
 | Every other file | Takes it over. |

@@ -9,6 +9,7 @@ using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Props;
+using Carbon.Primitives.Random;
 using FluentAssertions;
 using Xunit;
 
@@ -102,6 +103,20 @@ public sealed class MineKindTests
         }
 
         mines.Should().BeGreaterThan(0);
+    }
+
+    [Fact]
+    public void ShareOfAWallPiece_GoesToTheNextPieceOnOpenFloor()
+    {
+        CavernScatterPlacer placer = new(s_mines[MineKind.Stone]);
+        CavernSpot open = new(20, 20, 20, 20, NearWall: false, CavernChamberKind.GrandHall);
+        DeterministicRandom rng = new(1UL);
+        CavernStance stance = CavernStance.Draw(in open, 32f, ref rng);
+        List<CavernPropEntry> props = [];
+
+        placer.TryPlace(in open, 0f, in stance, props).Should().BeTrue();
+
+        props.Should().ContainSingle().Which.Prop.Type.Should().Be(MapPropKind.BonePile, "no cobweb hangs in the open, so bones lie there");
     }
 
     [Fact]

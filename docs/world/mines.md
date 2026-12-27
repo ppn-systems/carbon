@@ -1,0 +1,34 @@
+# Mines
+
+Cave entrances on the overworld lead down into caverns. Decided by [ADR-076](../adr/ADR-076-procedural-cave-entrances-and-underground-caverns.md) and [ADR-194](../adr/ADR-194-mines-worth-the-way-down.md). The kinds and their numbers are in `resources/config/mines.json`; chest loot is in `resources/config/treasure.json`, which the server never sends to clients.
+
+## Where they are
+
+`CaveEntranceResolver` cuts the world into square cells of `CaveEntranceResolver.CellSize` tiles and places at most one entrance in a cell, on dry flat land away from the origin and from villages. Every entrance has one pocket of caverns under it, and pockets never touch.
+
+## Five kinds
+
+The land above gives the kind. The entrance, the rock, the air and the props below show it at first sight.
+
+| Kind | Lies under | Props of its own | Trap |
+| :--- | :--- | :--- | :--- |
+| Stone | plains, forests, blossom woods, savanna | bones, webs, stalagmites | spikes (bleeding), spore vent (poisoned) |
+| Frost | tundra, alpine peaks | icicles, frozen bones | frost rime (slowed) |
+| Sand | dune desert, mesa | buried pillars, sand drifts | sand blades (bleeding) |
+| Bog | swamp, jungle | cave roots, glowing caps | spore vent (poisoned) |
+| Ember | volcanic ashland | cracks with embers, basalt | ember vent (burning) |
+
+Each kind also favours one ore of its tier's band and weighs up some of the cavern's monsters.
+
+## Traps
+
+A trap takes a share of the victim's full health that grows with the zone tier, and traps lie thicker with it. None lies near the ladder, and there is always a way past them to every chamber and chest. A warding potion shortens what a trap leaves behind.
+
+## Chests
+
+- **Crypt chest.** Guarded by the warden; its loot comes from the pool of the mine's strength. It fills again as [ADR-126](../adr/ADR-126-waystone-choice-crypt-refill-and-shrines.md) says.
+- **Miner's cache.** One or two in ore alcoves away from the crypt, unguarded. A cache holds a few stacks and fills again once it has stood empty for the crypt's refill time and nobody is near.
+
+## For operators
+
+`mines.json` is built into the server and the client, so an edit needs a new build. A world stored by an older generator version is refused at start: **a new world is needed** for this change.
