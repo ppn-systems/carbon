@@ -11,6 +11,7 @@ using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Presence;

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Economy;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Maps.Biomes;

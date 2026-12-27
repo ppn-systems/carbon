@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Items.Auctions;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.ItemCells;
@@ -22,7 +23,7 @@ internal sealed class AuctionSearchPage
     public void DrawSkin(in HudWindowFrame f, in AuctionLayout layout, AuctionContents contents, AuctionViewState view, bool pointerDown)
     {
         UiTextField.Draw(f.SpriteBatch, f.Skin, layout.Name, view.Name, Hovered(layout.Name, f.Mouse), magnifier: true);
-        UiChip.Draw(f.SpriteBatch, f.Skin, layout.Category, view.Category != AuctionLimits.Any || view.Open == AuctionFilter.Category, Hovered(layout.Category, f.Mouse));
+        UiChip.Draw(f.SpriteBatch, f.Skin, layout.Category, view.Category != ItemCategory.None || view.Open == AuctionFilter.Category, Hovered(layout.Category, f.Mouse));
         UiChip.Draw(f.SpriteBatch, f.Skin, layout.Tier, view.Tier != AuctionLimits.Any || view.Open == AuctionFilter.Tier, Hovered(layout.Tier, f.Mouse));
         UiChip.Draw(f.SpriteBatch, f.Skin, layout.Sort, view.Open == AuctionFilter.Sort, Hovered(layout.Sort, f.Mouse));
         ulong chosen = AuctionPick.Found(contents, view)?.Id ?? 0UL;
@@ -53,7 +54,7 @@ internal sealed class AuctionSearchPage
     {
         AuctionLabels labels = view.Labels;
         UiTextField.DrawText(f.SpriteBatch, f.Skin, f.Font, layout.Name, view.Name, GameText.Get("auction.search.name"), magnifier: true);
-        UiChip.DrawText(f.SpriteBatch, f.Font, labels.Category, layout.Category, view.Category != AuctionLimits.Any);
+        UiChip.DrawText(f.SpriteBatch, f.Font, labels.Category, layout.Category, view.Category != ItemCategory.None);
         UiChip.DrawText(f.SpriteBatch, f.Font, labels.Tier, layout.Tier, view.Tier != AuctionLimits.Any);
         UiChip.DrawText(f.SpriteBatch, f.Font, labels.Sort, layout.Sort, on: false);
         if (labels.Found.Length == 0)

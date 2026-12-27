@@ -13,6 +13,7 @@ using Carbon.Contracts.Items.Exchange;
 using Carbon.Contracts.Items.Mail;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Economy.Bounties;
 using Carbon.Application.World.Bounties;
 using Carbon.Application.World.Hosting;

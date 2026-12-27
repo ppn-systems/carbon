@@ -3,6 +3,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Items.Auctions.S2C;
+using Carbon.Contracts.Items.Inventory;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Serialization;
 using Nalix.Codec.DataFrames;
@@ -28,9 +29,9 @@ public sealed partial class ListAuctions : PacketBase<ListAuctions>, IPacketStat
     [SerializeOrder(0)]
     public ushort Page { get; set; }
 
-    /// <summary>Item category, or <see cref="AuctionLimits.Any"/>.</summary>
+    /// <summary>Item category, or <see cref="ItemCategory.None"/> for every category.</summary>
     [SerializeOrder(1)]
-    public byte Category { get; set; }
+    public ItemCategory Category { get; set; }
 
     /// <summary>Item tier (<c>items.json</c>), or <see cref="AuctionLimits.Any"/>.</summary>
     [SerializeOrder(2)]

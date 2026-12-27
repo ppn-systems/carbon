@@ -18,7 +18,6 @@ using Carbon.Contracts.Maps.Building.C2S;
 using Carbon.Contracts.Maps.Doors.C2S;
 using Carbon.Contracts.Maps.Harvesting.C2S;
 using Carbon.Contracts.Maps.Travel.C2S;
-using Carbon.Maps.Building.Structures;
 using Nalix.Abstractions.Networking.Datagrams;
 using Nalix.Codec.Pooling;
 
@@ -205,8 +204,8 @@ internal sealed class GameplayCommandSender(IGameplayPacketTransport transport)
         PlaceStructure p = lease.Value;
         p.TileX = tileX;
         p.TileY = tileY;
-        p.StructureType = (byte)structureType;
-        p.Rotation = (byte)rotation;
+        p.StructureType = structureType;
+        p.Rotation = rotation;
         await _transport.SendTcpAsync(p).ConfigureAwait(false);
     }
 
@@ -215,8 +214,8 @@ internal sealed class GameplayCommandSender(IGameplayPacketTransport transport)
         using PacketScope<PlaceStructureBatch> lease = PacketFactory<PlaceStructureBatch>.Acquire();
         PlaceStructureBatch p = lease.Value;
         p.Tiles = tiles;
-        p.StructureType = (byte)structureType;
-        p.Rotation = (byte)rotation;
+        p.StructureType = structureType;
+        p.Rotation = rotation;
         await _transport.SendTcpAsync(p).ConfigureAwait(false);
     }
 

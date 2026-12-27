@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Desktop.Abstractions.World.Farming;
 using Carbon.Contracts.Common.Characters;
@@ -331,8 +332,8 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
     public global::Carbon.Desktop.Abstractions.Chat.IChatSession Chat => Unused<global::Carbon.Desktop.Abstractions.Chat.IChatSession>();
     public global::Carbon.Desktop.Abstractions.Social.ISocialSession Social => Unused<global::Carbon.Desktop.Abstractions.Social.ISocialSession>();
     public bool TryHarvestNearbyProp() => throw NotUsed();
-    public bool TryPlaceStructure(int tileX, int tileY, Carbon.Maps.Building.Structures.StructureKind structureType, Carbon.Maps.Building.Structures.StructureRotation rotation = Carbon.Maps.Building.Structures.StructureRotation.North) => throw NotUsed();
-    public bool TryPlaceStructureBatch(ReadOnlySpan<(int X, int Y)> tiles, Carbon.Maps.Building.Structures.StructureKind structureType, Carbon.Maps.Building.Structures.StructureRotation rotation = Carbon.Maps.Building.Structures.StructureRotation.North) => throw NotUsed();
+    public bool TryPlaceStructure(int tileX, int tileY, Carbon.Contracts.Maps.Building.StructureKind structureType, Carbon.Contracts.Maps.Building.StructureRotation rotation = Carbon.Contracts.Maps.Building.StructureRotation.North) => throw NotUsed();
+    public bool TryPlaceStructureBatch(ReadOnlySpan<(int X, int Y)> tiles, Carbon.Contracts.Maps.Building.StructureKind structureType, Carbon.Contracts.Maps.Building.StructureRotation rotation = Carbon.Contracts.Maps.Building.StructureRotation.North) => throw NotUsed();
     public bool TryCastSkill(ushort skillId, Vector2 aimWorldPosition) => Unused<bool>();
     public void SetLockedTarget(ulong networkId) => Unused<bool>();
     public bool CycleNearestHostileTarget(float maxRange = 340f) => Unused<bool>();

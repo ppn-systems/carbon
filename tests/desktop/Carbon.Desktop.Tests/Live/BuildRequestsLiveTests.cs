@@ -10,6 +10,7 @@ using System.Reflection;
 using System.Threading.Tasks;
 using Carbon.Contracts.Adventures.WorldBosses;
 using Carbon.Contracts.Adventures.WorldBosses.S2C;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Building.C2S;
 using Carbon.Contracts.Maps.Chunks.C2S;
 using Carbon.Desktop.Networking.Bosses;

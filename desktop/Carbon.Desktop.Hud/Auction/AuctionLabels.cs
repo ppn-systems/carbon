@@ -69,7 +69,7 @@ internal sealed class AuctionLabels
         this.Mine = Rows(contents.Mine, AuctionLayout.MineRows, inventory, seller: false);
         this.Claims = Rows(contents.Claims, AuctionLimits.MaxClaimsShown, inventory, seller: false);
         this.Total = GameText.Format("auction.total", new TextArg("total", contents.Total));
-        this.Category = AuctionText.Category(view.Category == AuctionLimits.Any ? (byte)0 : view.Category);
+        this.Category = AuctionText.Category(view.Category);
         this.Tier = view.Tier == AuctionLimits.Any
             ? GameText.Get("auction.filter.any_tier")
             : GameText.Format("tooltip.tier", new TextArg("tier", view.Tier));

@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Text.Json;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Contracts.Items.Traders.C2S;
 using Carbon.Economy.Config;
 using Carbon.Economy.Currency;

@@ -6,10 +6,10 @@ using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Harvesting;
-using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Props;
 using Carbon.Maps.Props.Growth;
 

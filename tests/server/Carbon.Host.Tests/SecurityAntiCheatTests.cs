@@ -6,6 +6,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Handlers.Traders;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;

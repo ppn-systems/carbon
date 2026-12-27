@@ -214,7 +214,7 @@ public sealed class ExploredMapSaveTests : IDisposable
         {
             for (int x = 4; x < 12; x++)
             {
-                _world.Buildings.ForcePlaceStructure(x, y, Carbon.Maps.Building.Structures.StructureKind.WoodWall);
+                _world.Buildings.ForcePlaceStructure(x, y, Carbon.Contracts.Maps.Building.StructureKind.WoodWall);
             }
         }
     }

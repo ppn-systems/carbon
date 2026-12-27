@@ -27,13 +27,13 @@ public sealed partial class PlaceStructureBatch : PacketBase<PlaceStructureBatch
     [SerializeOrder(0)]
     public StructureTileWire[] Tiles { get; set; } = [];
 
-    /// <summary>Structure type (<c>Carbon.Maps.Building.StructureKind</c>).</summary>
+    /// <summary>What is placed.</summary>
     [SerializeOrder(1)]
-    public byte StructureType { get; set; }
+    public StructureKind StructureType { get; set; }
 
-    /// <summary>Placement rotation (<c>Carbon.Maps.Building.Structures.StructureRotation</c>).</summary>
+    /// <summary>Which way it faces.</summary>
     [SerializeOrder(2)]
-    public byte Rotation { get; set; }
+    public StructureRotation Rotation { get; set; }
 
     /// <inheritdoc/>
     public bool Validate([NotNullWhen(false)] out string? failureReason)

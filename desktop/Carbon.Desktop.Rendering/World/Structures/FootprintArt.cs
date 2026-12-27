@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;

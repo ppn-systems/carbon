@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Spawning.Config;
 using Carbon.Economy;

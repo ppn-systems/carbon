@@ -15,6 +15,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Duels;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Environment;
 using Carbon.Economy;
 using Carbon.Items.Catalog;

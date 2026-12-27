@@ -1,7 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Ui.Controls;
 using Carbon.Contracts.Items.Auctions;
+using Carbon.Contracts.Items.Inventory;
+using Carbon.Desktop.Ui.Controls;
 
 namespace Carbon.Desktop.Hud.Auction;
 
@@ -26,7 +27,7 @@ public sealed class AuctionViewState
     public AuctionTab Tab { get; set; }
 
     /// <summary>Gets or sets the category filter, or <see cref="AuctionLimits.Any"/>.</summary>
-    public byte Category { get; set; } = AuctionLimits.Any;
+    public ItemCategory Category { get; set; }
 
     /// <summary>Gets or sets the item tier filter, or <see cref="AuctionLimits.Any"/>.</summary>
     public byte Tier { get; set; } = AuctionLimits.Any;
@@ -88,7 +89,7 @@ public sealed class AuctionViewState
     public void Reset()
     {
         this.Tab = AuctionTab.Search;
-        this.Category = AuctionLimits.Any;
+        this.Category = ItemCategory.None;
         this.Tier = AuctionLimits.Any;
         this.Sort = AuctionSort.EndingSoon;
         this.SellSlot = -1;

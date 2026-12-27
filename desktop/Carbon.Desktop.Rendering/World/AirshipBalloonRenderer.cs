@@ -13,7 +13,7 @@ using Carbon.Graphics.Batching.Geometry;
 namespace Carbon.Desktop.Rendering.World;
 
 /// <summary>
-/// Draws the moored <see cref="Carbon.Maps.Building.Structures.StructureKind.AirshipBalloon"/> landmarks on the top
+/// Draws the moored <see cref="Carbon.Contracts.Maps.Building.StructureKind.AirshipBalloon"/> landmarks on the top
 /// foreground layer (ADR-050): the same cells the flight shows, on the world's art pixel grid and about as large in the world at every window size.
 /// </summary>
 internal sealed class AirshipBalloonRenderer

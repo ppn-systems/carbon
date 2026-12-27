@@ -24,9 +24,9 @@
 0x2820 Carbon.Contracts.Identity.Tokens.S2C.IssueRememberTokenReply 0:Status:Carbon.Contracts.Common.OpStatus 1:Token:Nalix.Abstractions.Primitives.Bytes32 2:ExpiresAtUnixSeconds:Int64
 0x3000 Carbon.Contracts.Maps.Chunks.C2S.FetchMapChunk 0:ChunkX:Int32 1:ChunkY:Int32 2:KnownRevision:UInt32
 0x3001 Carbon.Contracts.Maps.Chunks.S2C.FetchMapChunkReply 0:IsEndOfStream:Boolean 1:IsTerminator:Boolean 2:ChunkX:Int32 3:ChunkY:Int32 4:Revision:UInt32 5:PropIndices:ReadOnlyMemory<UInt16> 6:PropDurabilities:ReadOnlyMemory<Single> 7:PropDestroyed:ReadOnlyMemory<Boolean> 8:PropGrowthStages:ReadOnlyMemory<Byte> 9:StructureIndices:ReadOnlyMemory<UInt16> 10:StructureTypes:ReadOnlyMemory<Byte> 11:StructureDurabilities:ReadOnlyMemory<Single> 12:StructureDoorStates:ReadOnlyMemory<Byte> 13:StructureConnectivities:ReadOnlyMemory<Byte> 14:SiteIndices:ReadOnlyMemory<UInt16> 15:SiteTypes:ReadOnlyMemory<Byte> 16:SiteRotations:ReadOnlyMemory<Byte> 17:SiteStages:ReadOnlyMemory<Byte> 18:SiteSizes:ReadOnlyMemory<Byte> 19:SiteWorkDone:ReadOnlyMemory<Single> 20:SiteOwnerIds:ReadOnlyMemory<UInt64> 21:RecordIndices:ReadOnlyMemory<UInt16> 22:RecordOwnerIds:ReadOnlyMemory<UInt64> 23:RecordAnchorOffsets:ReadOnlyMemory<Byte> 24:RecordRotations:ReadOnlyMemory<Byte> 25:RecordFloorsBeneath:ReadOnlyMemory<Byte> 26:PlantedIndices:ReadOnlyMemory<UInt16> 27:PlantedTypes:ReadOnlyMemory<Byte> 28:NoRoofIndices:ReadOnlyMemory<UInt16>
-0x3020 Carbon.Contracts.Maps.Building.C2S.PlaceStructure 0:TileX:Int32 1:TileY:Int32 2:StructureType:Byte 3:Rotation:Byte
+0x3020 Carbon.Contracts.Maps.Building.C2S.PlaceStructure 0:TileX:Int32 1:TileY:Int32 2:StructureType:Carbon.Contracts.Maps.Building.StructureKind 3:Rotation:Carbon.Contracts.Maps.Building.StructureRotation
 0x3022 Carbon.Contracts.Maps.Building.C2S.DemolishStructure 0:TileX:Int32 1:TileY:Int32
-0x3024 Carbon.Contracts.Maps.Building.C2S.PlaceStructureBatch 0:Tiles:Carbon.Contracts.Maps.Building.StructureTileWire[] 1:StructureType:Byte 2:Rotation:Byte
+0x3024 Carbon.Contracts.Maps.Building.C2S.PlaceStructureBatch 0:Tiles:Carbon.Contracts.Maps.Building.StructureTileWire[] 1:StructureType:Carbon.Contracts.Maps.Building.StructureKind 2:Rotation:Carbon.Contracts.Maps.Building.StructureRotation
 0x3026 Carbon.Contracts.Maps.Building.C2S.RepairStructure 0:TileX:Int32 1:TileY:Int32
 0x3028 Carbon.Contracts.Maps.Building.C2S.UninstallStructure 0:TileX:Int32 1:TileY:Int32
 0x302A Carbon.Contracts.Maps.Building.C2S.SetBuildAccess 0:TargetCharacterName:String 1:Allow:Boolean
@@ -107,7 +107,7 @@
 0x50E2 Carbon.Contracts.Items.Exchange.C2S.AnswerPlayerTrade 0:RequesterNetworkId:UInt64 1:Accept:Boolean
 0x50E4 Carbon.Contracts.Items.Exchange.C2S.SetPlayerTradeOffer 0:SessionId:UInt32 1:Gold:Int64 2:Items:Carbon.Contracts.Items.BagItemWire[]
 0x50E6 Carbon.Contracts.Items.Exchange.C2S.PlayerTradeCommand 0:SessionId:UInt32 1:Action:Carbon.Contracts.Items.Exchange.PlayerTradeAction 2:Revision:UInt32
-0x5100 Carbon.Contracts.Items.Auctions.C2S.ListAuctions 0:Page:UInt16 1:Category:Byte 2:Tier:Byte 3:Sort:Carbon.Contracts.Items.Auctions.AuctionSort 4:ItemIds:UInt16[]
+0x5100 Carbon.Contracts.Items.Auctions.C2S.ListAuctions 0:Page:UInt16 1:Category:Carbon.Contracts.Items.Inventory.ItemCategory 2:Tier:Byte 3:Sort:Carbon.Contracts.Items.Auctions.AuctionSort 4:ItemIds:UInt16[]
 0x5101 Carbon.Contracts.Items.Auctions.S2C.ListAuctionsReply 0:Page:UInt16 1:Total:Int32 2:ListingIds:UInt64[] 3:Prices:Int64[] 4:SecondsLeft:Int32[] 5:SellerNames:String[] 6:Own:Byte[] 7:ItemIds:UInt16[] 8:Quantities:Int32[] 9:Durabilities:Single[] 10:UpgradeLevels:Byte[] 11:EnchantLines:UInt64[] 12:EnchantCounts:Byte[] 13:Sockets:UInt16[]
 0x5102 Carbon.Contracts.Items.Auctions.C2S.CreateAuction 0:BagSlot:UInt16 1:ExpectedItemId:UInt16 2:ExpectedQuantity:Int32 3:Price:Int64
 0x5104 Carbon.Contracts.Items.Auctions.C2S.AuctionCommand 0:Action:Carbon.Contracts.Items.Auctions.AuctionRequestKind 1:Id:UInt64 2:Price:Int64
