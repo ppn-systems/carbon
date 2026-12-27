@@ -225,7 +225,7 @@ internal abstract class MenuScene : GameScene
         base.Render(context, spriteBatch, dt);
         if (this.Flow.Overlay is { } overlay && this.Flow.Ui.FontSet is { } fonts)
         {
-            DebugOverlayFrame frame = new(dt, 8f, canvasHeight - 12f, InWorld: false, this.Flow.QualityInUse);
+            DebugOverlayFrame frame = new(dt, 8f, canvasHeight - 40f, InWorld: false, this.Flow.QualityInUse);
             overlay.Draw(context.Device, spriteBatch, skin, fonts.Caption, in proj, in frame);
         }
 

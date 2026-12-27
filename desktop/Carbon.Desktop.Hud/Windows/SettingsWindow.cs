@@ -76,7 +76,6 @@ public sealed class SettingsWindow : HudWindow
             f.World.IsLocalPlayerCreative ? Contracts.Common.GameMode.Creative : Contracts.Common.GameMode.Survival,
             InWorld: true,
             Window: _surface.Window,
-            Ping: _surface.PinnedPing ?? f.World.Ping,
             OpenLogFolder: _surface.OpenLogFolder);
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
         _widget.DrawSkin(f.SpriteBatch, f.Skin, f.ViewportWidth, f.ViewportHeight, f.Mouse, context, _modIcons, device);

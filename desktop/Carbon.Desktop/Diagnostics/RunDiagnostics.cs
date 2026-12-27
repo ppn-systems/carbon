@@ -7,7 +7,7 @@ namespace Carbon.Desktop.Diagnostics;
 /// <summary>What a run of the client keeps for finding its faults.</summary>
 /// <param name="ring">The last lines printed.</param>
 /// <param name="logFolder">Where the log files are; <see cref="string.Empty"/> when there are none.</param>
-internal sealed class ClientDiagnostics(LogRing ring, string logFolder)
+internal sealed class RunDiagnostics(LogRing ring, string logFolder)
 {
     /// <summary>Gets the last lines printed.</summary>
     public LogRing Ring { get; } = ring;
@@ -19,5 +19,5 @@ internal sealed class ClientDiagnostics(LogRing ring, string logFolder)
     public bool HasDrawn { get; set; }
 
     /// <summary>Diagnostics with nothing kept, for tools and tests.</summary>
-    public static ClientDiagnostics None() => new(new LogRing(), string.Empty);
+    public static RunDiagnostics None() => new(new LogRing(), string.Empty);
 }

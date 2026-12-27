@@ -1,27 +1,19 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Mail;
+using System;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.Diagnostics;
 
-/// <summary>Where the ping line stands in the HUD's right-hand column.</summary>
+/// <summary>Where the ping line stands: the middle of the screen's top edge. The top-centre cards start under it.</summary>
 internal static class PingLinePlace
 {
-    // The round map leaves the top corners of its band empty: the line reaches this far into the left one.
-    private const float IntoMapBand = 40f;
+    private const float Top = 4f;
 
-    /// <summary>Gets the line beside the minimap, or left of the clock under the mail icon when the minimap is hidden.</summary>
-    public static RectangleF Rect(int viewportWidth, bool showMinimap, float columnInset)
-    {
-        if (showMinimap)
-        {
-            RectangleF band = HudColumnLayout.GetMinimapFrameRect(viewportWidth, columnInset);
-            return new RectangleF(band.X + IntoMapBand - PingChip.Width, band.Y, PingChip.Width, PingChip.Height);
-        }
+    /// <summary>Gets the lowest line the ping reaches.</summary>
+    public static float Foot => Top + PingChip.Height;
 
-        RectangleF clock = HudColumnLayout.GetClockRect(viewportWidth, showMinimap: false, columnInset);
-        float top = MailIconWidget.Rect(in clock).Bottom + HudColumnLayout.Gap;
-        return new RectangleF(clock.X - 8f - PingChip.Width, top, PingChip.Width, PingChip.Height);
-    }
+    /// <summary>Gets the line on a canvas <paramref name="viewportWidth"/> wide.</summary>
+    public static RectangleF Rect(int viewportWidth) =>
+        new(MathF.Floor((viewportWidth - PingChip.Width) * 0.5f), Top, PingChip.Width, PingChip.Height);
 }

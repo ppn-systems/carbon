@@ -5,8 +5,6 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Hud.Diagnostics;
 using Carbon.Desktop.Hud.Rift;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
@@ -25,7 +23,6 @@ internal sealed class SettingsGameMenuPage(UiSettingsStore store, Func<double> c
 
     private readonly CachedText _languageText = new();
     private readonly LeaveConfirm _leaveRun = new();
-    private readonly PingChip _ping = new();
 
     /// <summary>Gets or sets whether a tower or rift run can be left from here.</summary>
     public bool CanLeaveRun { get; set; }
@@ -80,24 +77,10 @@ internal sealed class SettingsGameMenuPage(UiSettingsStore store, Func<double> c
 
             UiButton.Draw(pass.SpriteBatch, pass.Skin, in rect, kind, UiButton.Resolve(in rect, pass.Mouse, pointerDown: false));
         }
-
-        if (this.ShowsPing)
-        {
-            PingReading reading = this.Context.Ping;
-            RectangleF chip = PingRect(ox, oy);
-            PingChip.DrawSkin(pass.SpriteBatch, pass.Skin, in chip, in reading);
-        }
     }
 
     public override void DrawText(SpriteBatch spriteBatch, BitmapFont font, float ox, float oy)
     {
-        if (this.ShowsPing)
-        {
-            PingReading reading = this.Context.Ping;
-            RectangleF chip = PingRect(ox, oy);
-            _ping.DrawText(spriteBatch, font, in chip, in reading);
-        }
-
         for (int i = 0; i < EntryCount; i++)
         {
             if (this.TryGet((SettingsMenuEntry)i, ox, oy, out RectangleF rect))
@@ -107,11 +90,6 @@ internal sealed class SettingsGameMenuPage(UiSettingsStore store, Func<double> c
             }
         }
     }
-
-    // A server's menu says how good the link is, whether or not the HUD shows it.
-    private bool ShowsPing => !this.Context.IsSingleplayer && this.Context.Ping.State != PingState.None;
-
-    private static RectangleF PingRect(float ox, float oy) => new(ox + 12f, oy + 14f, PingChip.Width, PingChip.Height);
 
     private bool TryGet(SettingsMenuEntry entry, float ox, float oy, out RectangleF rect)
     {

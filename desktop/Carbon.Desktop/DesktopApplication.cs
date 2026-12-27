@@ -38,9 +38,9 @@ namespace Carbon.Desktop;
 internal static class DesktopApplication
 {
     /// <summary>Initializes networking pools, session, optional local host, and runs the window loop until exit.</summary>
-    public static async Task<int> RunAsync(DesktopOptions options, ICaptureSession? capture = null, ClientDiagnostics? diagnostics = null)
+    public static async Task<int> RunAsync(DesktopOptions options, ICaptureSession? capture = null, RunDiagnostics? diagnostics = null)
     {
-        diagnostics ??= ClientDiagnostics.None();
+        diagnostics ??= RunDiagnostics.None();
         ArgumentNullException.ThrowIfNull(options);
         ModAssetRoots modAssets = ClientModPacks.Discover(options.Paths.ResolveEffectiveModsDirectory());
         PlayerFiles files = PlayerFiles.OfPlayer();
@@ -68,7 +68,7 @@ internal static class DesktopApplication
         }
     }
 
-    private static void RunWindowLoop(Func<IWorldSession> openSession, ILocalWorld localWorld, DesktopOptions options, ModAssetRoots modAssets, PlayerFiles files, ICaptureSession? capture, ClientDiagnostics diagnostics)
+    private static void RunWindowLoop(Func<IWorldSession> openSession, ILocalWorld localWorld, DesktopOptions options, ModAssetRoots modAssets, PlayerFiles files, ICaptureSession? capture, RunDiagnostics diagnostics)
     {
         WindowSettings settings = new()
         {

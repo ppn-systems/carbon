@@ -29,7 +29,7 @@ public sealed class ClientStartTests
     {
         RecordingBox box = new();
         using StringWriter error = new();
-        StartFailure failure = new(new ClientDiagnostics(new LogRing(), "/home/player/logs"), box, error);
+        StartFailure failure = new(new RunDiagnostics(new LogRing(), "/home/player/logs"), box, error);
 
         int code = failure.Report(Thrown("OpenGL 3.3 is needed."));
 
@@ -44,7 +44,7 @@ public sealed class ClientStartTests
     {
         RecordingBox box = new();
         using StringWriter error = new();
-        ClientDiagnostics diagnostics = new(new LogRing(), "logs") { HasDrawn = true };
+        RunDiagnostics diagnostics = new(new LogRing(), "logs") { HasDrawn = true };
 
         int code = new StartFailure(diagnostics, box, error).Report(Thrown("late"));
 

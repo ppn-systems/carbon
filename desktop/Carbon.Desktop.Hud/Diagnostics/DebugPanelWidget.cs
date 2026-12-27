@@ -18,7 +18,7 @@ namespace Carbon.Desktop.Hud.Diagnostics;
 internal static class DebugPanelWidget
 {
     /// <summary>The width of the plate.</summary>
-    public const float Width = 292f;
+    public const float Width = 320f;
 
     private const float Pad = 8f;
     private const float Rule = 9f;

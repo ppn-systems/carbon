@@ -13,7 +13,7 @@ using Xunit;
 namespace Carbon.Desktop.Tests;
 
 /// <summary>What the client prints is kept: it goes on to the old stream, into the file and into the ring.</summary>
-public sealed class ClientLogTests : IDisposable
+public sealed class ConsoleLogTests : IDisposable
 {
     private readonly string _folder = Path.Combine(Path.GetTempPath(), $"carbon-log-{Guid.NewGuid():N}");
     private readonly ManualClock _clock = new();
@@ -30,7 +30,7 @@ public sealed class ClientLogTests : IDisposable
     public void Over_ALineWritten_ReachesTheOldStreamTheFileAndTheRing()
     {
         using StringWriter before = new() { NewLine = "\n" };
-        using (ClientLog log = ClientLog.Open(_folder, _clock))
+        using (ConsoleLog log = ConsoleLog.Open(_folder, _clock))
         {
             using TextWriter error = log.Over(before, isError: true);
             error.Write("[Auth] half ");
@@ -50,7 +50,7 @@ public sealed class ClientLogTests : IDisposable
         using StringWriter before = new() { NewLine = "\n" };
         const int threads = 8;
         const int each = 200;
-        using (ClientLog log = ClientLog.Open(_folder, _clock))
+        using (ConsoleLog log = ConsoleLog.Open(_folder, _clock))
         {
             using TextWriter output = TextWriter.Synchronized(log.Over(before, isError: false));
             _ = Parallel.For(0, threads, t =>
@@ -104,7 +104,7 @@ public sealed class ClientLogTests : IDisposable
         File.WriteAllText(_folder, "in the way");
         try
         {
-            using ClientLog log = ClientLog.Open(_folder, _clock);
+            using ConsoleLog log = ConsoleLog.Open(_folder, _clock);
             using StringWriter before = new();
             using TextWriter output = log.Over(before, isError: false);
 

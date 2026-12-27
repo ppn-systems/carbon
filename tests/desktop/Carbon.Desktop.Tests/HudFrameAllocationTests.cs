@@ -3,6 +3,7 @@
 using System;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud;
@@ -53,7 +54,8 @@ public sealed class HudFrameAllocationTests(ITestOutputHelper output) : IDisposa
         Localizer localizer = EnglishText.Create();
         _ = localizer.SetLanguage(language);
         GameText.Current = localizer;
-        StillWorld world = new();
+        // With a ping, so the line beside the minimap is in the frame.
+        StillWorld world = new() { Ping = new PingReading(PingState.Measured, 42, 44, 61, 0) };
         using GL gl = HeadlessGl.Create();
         using GraphicsDevice device = new(gl);
         using SpriteBatch sprites = new(device);

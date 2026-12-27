@@ -22,9 +22,9 @@ public static class Program
         }
 
         string logFolder = PlayerDataFolder.Of("logs");
-        using ClientLog log = ClientLog.Open(logFolder, TimeProvider.System);
+        using ConsoleLog log = ConsoleLog.Open(logFolder, TimeProvider.System);
         log.TakeConsole();
-        ClientDiagnostics diagnostics = new(log.Ring, logFolder);
+        RunDiagnostics diagnostics = new(log.Ring, logFolder);
         AppDomain.CurrentDomain.UnhandledException += static (_, e) => Console.Error.WriteLine($"[Fatal] {e.ExceptionObject}");
         StartFailure failure = new(diagnostics, OperatingSystem.IsWindows() ? new WindowsFailureBox() : null, Console.Error);
         try

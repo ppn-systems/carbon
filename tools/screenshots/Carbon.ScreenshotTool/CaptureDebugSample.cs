@@ -39,7 +39,7 @@ internal static class CaptureDebugSample
         "1.0.0");
 
     /// <summary>Gets diagnostics whose ring holds a few lines of a session, one of them an error.</summary>
-    public static ClientDiagnostics Diagnostics()
+    public static RunDiagnostics Diagnostics()
     {
         LogRing ring = new();
         ReadOnlySpan<string> lines =
@@ -60,6 +60,6 @@ internal static class CaptureDebugSample
             ring.Take(new LogLine(at.AddSeconds(i * 7), lines[i], IsError: i == 6));
         }
 
-        return new ClientDiagnostics(ring, string.Empty);
+        return new RunDiagnostics(ring, string.Empty);
     }
 }

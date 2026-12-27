@@ -76,7 +76,7 @@ internal sealed class ToolWords
     /// <summary>Gets <c>CARBON_CRAFTING_ITEM</c>.</summary>
     public string? CraftingItem { get; init; }
 
-    /// <summary>Gets the ping the HUD and the game menu show (<c>CARBON_CAPTURE_PING</c>): a time, or <c>none</c>; 42 when not given.</summary>
+    /// <summary>Gets the ping the HUD shows (<c>CARBON_CAPTURE_PING</c>): a time, or <c>none</c>; 42 when not given.</summary>
     public PingReading Ping { get; init; }
 
     /// <summary>Gets whether <c>CARBON_CAPTURE_DEBUG=1</c> shows the debug panel over a sample.</summary>

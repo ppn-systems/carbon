@@ -14,7 +14,7 @@ namespace Carbon.Desktop.Diagnostics;
 /// <param name="diagnostics">Where the log is and whether the game had started.</param>
 /// <param name="box">Shows the sentence; <see langword="null"/> where the system has no box for it.</param>
 /// <param name="error">Where the stack is written.</param>
-internal sealed class StartFailure(ClientDiagnostics diagnostics, IFailureBox? box, TextWriter error)
+internal sealed class StartFailure(RunDiagnostics diagnostics, IFailureBox? box, TextWriter error)
 {
     /// <summary>The exit code of a client that ended on a fault.</summary>
     public const int ExitCode = 1;

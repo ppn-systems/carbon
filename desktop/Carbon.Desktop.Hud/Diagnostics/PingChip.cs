@@ -44,10 +44,10 @@ internal sealed class PingChip
         : GameText.Get("debug.ping_unknown");
 
     /// <summary>Draws the plate and the bars.</summary>
-    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF rect, in PingReading reading)
+    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF rect, in PingReading reading, float opacity = 1f)
     {
         ArgumentNullException.ThrowIfNull(skin);
-        HudPlate.Draw(spriteBatch, skin, in rect);
+        HudPlate.Draw(spriteBatch, skin, in rect, opacity: opacity);
         ConnectionQuality quality = QualityOf(in reading);
         int lit = ConnectionSteps.Bars(quality);
         float foot = rect.Bottom - 5f;
@@ -55,12 +55,12 @@ internal sealed class PingChip
         {
             float height = 4f + (bar * 3.5f);
             ColorRgba color = bar < lit ? ConnectionSteps.Color(quality) : MenuPalette.MeterTrack;
-            skin.DrawFill(spriteBatch, new RectangleF(rect.X + BarsLeft + (bar * BarPitch), foot - height, BarWidth, height), color);
+            skin.DrawFill(spriteBatch, new RectangleF(rect.X + BarsLeft + (bar * BarPitch), foot - height, BarWidth, height), color.WithAlphaFactor(opacity));
         }
     }
 
     /// <summary>Draws the time beside the bars.</summary>
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, in RectangleF rect, in PingReading reading)
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, in RectangleF rect, in PingReading reading, float opacity = 1f)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(font);
@@ -68,6 +68,6 @@ internal sealed class PingChip
         TextMeasureOutcome size = font.MeasureString(text, TextLayoutOptions.Default);
         ColorRgba color = reading.State == PingState.Measured ? ConnectionSteps.Color(QualityOf(in reading)) : UiPalette.TextMuted;
         Vector2 at = new(rect.X + TextLeft, rect.Y + MathF.Floor((rect.Height - size.Height) * 0.5f));
-        spriteBatch.DrawOutlinedString(font, text, at, color, UiPalette.TextOutline, 1f);
+        spriteBatch.DrawOutlinedString(font, text, at, color.WithAlphaFactor(opacity), UiPalette.TextOutline.WithAlphaFactor(opacity), 1f);
     }
 }
