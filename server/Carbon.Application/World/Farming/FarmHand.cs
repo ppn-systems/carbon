@@ -2,7 +2,6 @@
 
 using Carbon.Contracts.Common;
 using System.Threading;
-using Carbon.Application.World.Commands;
 using Carbon.Application.World.Players;
 using Carbon.Maps.Farming;
 
@@ -30,16 +29,6 @@ internal sealed class FarmHand
         _work = work;
         _can = can;
     }
-
-    /// <summary>Gets the command that does an action on the tick, or the default for none.</summary>
-    public static WorldCommandKind CommandOf(FarmActionKind action) => action switch
-    {
-        FarmActionKind.Plant => WorldCommandKind.FarmPlant,
-        FarmActionKind.Water => WorldCommandKind.FarmWater,
-        FarmActionKind.Harvest => WorldCommandKind.FarmHarvest,
-        FarmActionKind.Clear => WorldCommandKind.FarmClear,
-        FarmActionKind.None or _ => default,
-    };
 
     public OpStatus Act(ulong connectionId, FarmActionKind action, int tileX, int tileY)
     {
