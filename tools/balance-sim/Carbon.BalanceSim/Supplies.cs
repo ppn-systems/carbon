@@ -13,11 +13,21 @@ namespace Carbon.BalanceSim;
 /// <summary>The scrolls, potions and masonry a player keeps making and buying beside its gear.</summary>
 internal sealed class Supplies(GameEconomy economy, GearLadder ladder, CharacterState state, Purse purse, Workshop workshop, Wardrobe wardrobe)
 {
+    private const long CoalSmeltReserveFloor = 200L;
+
+    // Surplus stockpile refinement sinks (masonry and ore smelting) crafted directly from ingredients above the floor.
+    private static readonly (string Code, int BatchPerHour, bool UsesCoal)[] s_stockRefinementCrafts =
+    [
+        ("stone_brick", 30, false),
+        ("copper_ingot", 16, true),
+        ("iron_ingot", 24, true),
+        ("gold_ingot", 16, true),
+    ];
+
     // Surplus stockpile sinks a survival/dungeon player crafts periodically once materials exceed Workshop.SurplusCraftFloor.
     private static readonly (string Code, int BatchPerHour, bool AllowVendorHerbs)[] s_stockConsumableCrafts =
     [
         ("hand_torch", 12, false),
-        ("stone_brick", 30, false),
         ("greater_health_potion", 32, false),
         ("soul_lantern", 16, false),
         ("ember_tonic", 32, false),
@@ -26,6 +36,8 @@ internal sealed class Supplies(GameEconomy economy, GearLadder ladder, Character
         ("slime_jelly_preserve", 6, true),
         ("mana_tonic", 8, true),
         ("resin_salve", 6, true),
+        ("silk_bandage", 8, false),
+        ("venom_draught", 6, false),
         ("home_recall_scroll", 6, false),
     ];
 
@@ -83,7 +95,30 @@ internal sealed class Supplies(GameEconomy economy, GearLadder ladder, Character
             }
         }
 
-        // Next craft potions, tonics, dungeon wards, lanterns and station/base masonry from surplus materials.
+        // Refine surplus masonry and ores directly from ingredients while preserving coal and kit reserves.
+        uint coalId = economy.Items.TryGetByCode("coal", out ItemCatalogEntry? coalEntry) ? coalEntry.Id : 0U;
+        foreach ((string code, int maxPerHour, bool usesCoal) in s_stockRefinementCrafts)
+        {
+            if (!economy.Items.TryGetByCode(code, out ItemCatalogEntry? refined))
+            {
+                continue;
+            }
+
+            for (int n = 0; n < maxPerHour; n++)
+            {
+                if (usesCoal && coalId != 0U && state.Stock.Count(coalId) <= CoalSmeltReserveFloor)
+                {
+                    break;
+                }
+
+                if (!workshop.TryCraftForStock(refined.Id, floor))
+                {
+                    break;
+                }
+            }
+        }
+
+        // Next craft potions, tonics, dungeon wards, lanterns and torches from surplus materials.
         foreach ((string code, int maxPerHour, bool allowHerbs) in s_stockConsumableCrafts)
         {
             if (!economy.Items.TryGetByCode(code, out ItemCatalogEntry? item))
