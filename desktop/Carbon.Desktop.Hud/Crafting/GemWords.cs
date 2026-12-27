@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Linq;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Desktop.Abstractions.Localization;
@@ -16,8 +15,6 @@ namespace Carbon.Desktop.Hud.Crafting;
 /// <summary>The words of the gem tab, built again only when what they say changes.</summary>
 internal sealed class GemWords
 {
-    private static readonly string[] s_kindKeys = [.. Enum.GetValues<GemKind>().Select(kind => "gem.kind." + kind.ToString().ToLowerInvariant())];
-
     private (GemPlan Plan, Gem Gem, int Held, int Language, ItemRules? Rules) _key;
 
     public string Name { get; private set; } = string.Empty;
@@ -50,7 +47,7 @@ internal sealed class GemWords
         }
 
         _key = key;
-        this.Kind = shown.IsValid ? GameText.Get(s_kindKeys[(int)shown.Kind]) : string.Empty;
+        this.Kind = shown.IsValid ? GameText.Get(KindKey(shown.Kind)) : string.Empty;
         this.Carried = GameText.Format("forge.socket.carried", new TextArg("count", held));
         this.Name = plan.Target.IsEmpty ? string.Empty : inventory.Items.GetDisplayName(plan.Target.ItemId);
         this.Held = string.Empty;
@@ -82,6 +79,23 @@ internal sealed class GemWords
             this.Effect = GameText.Get("forge.socket.cut_hint");
         }
     }
+
+    private static string KindKey(GemKind kind) => kind switch
+    {
+        GemKind.Ruby => "gem.kind.ruby",
+        GemKind.Sapphire => "gem.kind.sapphire",
+        GemKind.Emerald => "gem.kind.emerald",
+        GemKind.Topaz => "gem.kind.topaz",
+        GemKind.Amethyst => "gem.kind.amethyst",
+        GemKind.Citrine => "gem.kind.citrine",
+        GemKind.Aquamarine => "gem.kind.aquamarine",
+        GemKind.Pearl => "gem.kind.pearl",
+        GemKind.Garnet => "gem.kind.garnet",
+        GemKind.Turquoise => "gem.kind.turquoise",
+        GemKind.Jade => "gem.kind.jade",
+        GemKind.Onyx => "gem.kind.onyx",
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
+    };
 
     // What the chosen gem will do in this very piece stands in full before anything is paid.
     private void ReadSockets(ItemRules rules, in GemPlan plan, Gem gem)
