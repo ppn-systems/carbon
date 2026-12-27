@@ -117,7 +117,7 @@ public sealed class GeneratedReachTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void Skyhaven_EveryThingAndEveryPerson_IsReachedOnFoot()
+    public void Skyhaven_EveryThingAndEveryPerson_IsReachedOnFootOrByAJump()
     {
         ReachCount count = new();
         List<string> failures = [];
@@ -137,11 +137,13 @@ public sealed class GeneratedReachTests(ITestOutputHelper output)
         }
 
         output.WriteLine($"Skyhaven: {count}");
-        // Out of reach on foot under the server's old rule of sight too: the shrine of the summit stands on a plateau only
-        // a jump climbs, and the shrine of the lone island has sky all round it.
-        failures.Should().BeEquivalentTo(
-            "Skyhaven: no hand reaches the AncientShrine at (0, -39)",
-            "Skyhaven: no hand reaches the AncientShrine at (49, 7)");
+
+        // The shrine of the summit stands on a plateau one level up, which a jump climbs (ADR-174).
+        failures.Should().Equal("Skyhaven: no hand reaches the AncientShrine at (0, -39)");
+        failures.Clear();
+        place.Walk(spawnX, spawnY, spawnX, spawnY, radius, jumps: true);
+        place.Things(spawnX, spawnY, radius, "Skyhaven");
+        failures.Should().BeEmpty();
         count.Unexplained.Should().Be(0);
     }
 

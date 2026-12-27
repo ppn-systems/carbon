@@ -8,6 +8,7 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
+using Carbon.Physics.Obstacles;
 
 namespace Carbon.Maps.Tests;
 
@@ -37,9 +38,13 @@ internal sealed class GeneratedReachWorld(ChunkWorld2D world, ReachCount count, 
         }
     }
 
-    /// <summary>Walks from the tile nearest to the start: doors are opened on the way, and no step is jumped.</summary>
-    public void Walk(int startX, int startY, int centreX, int centreY, int radius)
+    /// <summary>
+    /// Walks from the tile nearest to the start: doors are opened on the way, and a step between levels is taken only
+    /// with <paramref name="jumps"/>.
+    /// </summary>
+    public void Walk(int startX, int startY, int centreX, int centreY, int radius, bool jumps = false)
     {
+        uint mask = jumps ? ~TerrainMask.Grounded : uint.MaxValue;
         Queue<(int X, int Y)> open = new();
         _walked.Clear();
         for (int ring = 0; ring <= 4 && open.Count == 0; ring++)
@@ -64,7 +69,7 @@ internal sealed class GeneratedReachWorld(ChunkWorld2D world, ReachCount count, 
             {
                 (int X, int Y) next = (at.X + dx, at.Y + dy);
                 if (Math.Abs(next.X - centreX) > radius || Math.Abs(next.Y - centreY) > radius || _walked.Contains(next) ||
-                    !this.CanStep(at, next))
+                    !this.CanStep(at, next, mask))
                 {
                     continue;
                 }
@@ -202,7 +207,7 @@ internal sealed class GeneratedReachWorld(ChunkWorld2D world, ReachCount count, 
         failures.Add($"{place}: nobody arrives beside the {kind} at ({x}, {y})");
     }
 
-    private bool CanStep((int X, int Y) from, (int X, int Y) to)
+    private bool CanStep((int X, int Y) from, (int X, int Y) to, uint mask)
     {
         if (world.Buildings.TryGetStructure(to.X, to.Y, out StructureTile piece) && piece.Category == StructureCategory.Door &&
             !piece.IsDestroyed)
@@ -218,7 +223,7 @@ internal sealed class GeneratedReachWorld(ChunkWorld2D world, ReachCount count, 
         // Out of a doorway the step is judged by height alone.
         return world.Buildings.TryGetStructure(from.X, from.Y, out StructureTile door) && door.Category == StructureCategory.Door
             ? world.Ground.PeekTile(from.X, from.Y).HeightLevel == world.Ground.PeekTile(to.X, to.Y).HeightLevel
-            : world.NavGrid.CanTraverse(from.X, from.Y, to.X, to.Y);
+            : world.NavGrid.CanTraverse(from.X, from.Y, to.X, to.Y, mask);
     }
 
     private static Vector2 Centre((int X, int Y) tile) => new((tile.X + 0.5f) * Size, (tile.Y + 0.5f) * Size);
