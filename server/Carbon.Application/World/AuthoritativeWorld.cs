@@ -703,8 +703,8 @@ public sealed class AuthoritativeWorld
         lock (_gate)
         {
             return _parts.Players.TryGetByConnection(connectionId, out PlayerState? state) &&
-                InteractionReach.Of(StructureKind.CaveEntrance).Covers(
-                    _parts.Simulation.Entities.GetTransform(state.Entity).Position, this.TileSize, tileX, tileY);
+                _parts.ChunkWorld.Hand.ReachesTile(
+                    _parts.Simulation.Entities.GetTransform(state.Entity).Position, tileX, tileY, InteractionReach.Of(StructureKind.CaveEntrance));
         }
     }
 

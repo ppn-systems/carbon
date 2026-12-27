@@ -33,10 +33,10 @@ public interface IWorldEconomyView
 
     /// <summary>
     /// Returns <see langword="true"/> when a Blacksmith NPC is within <paramref name="maxDistance"/> or an intact
-    /// <c>ForgeAnvil</c> within <see cref="StationReach.StructureTiles"/> tiles, the server's reach (audit DUP-3).
+    /// <c>ForgeAnvil</c> within <see cref="InteractionReach.Station"/>, the server's reach (audit DUP-3).
     /// </summary>
-    /// <param name="maxDistance">NPC reach in world units; the server uses <see cref="StationReach.NpcPx"/>.</param>
-    bool IsNearForgeStation(float maxDistance = StationReach.NpcPx);
+    /// <param name="maxDistance">NPC reach in world units; the server uses <see cref="InteractionReach.TalkPx"/>.</param>
+    bool IsNearForgeStation(float maxDistance = InteractionReach.TalkPx);
 
     /// <summary>
     /// Returns the tier (<c>repair.json → stations</c>) of the <paramref name="venue"/> in reach, as the server measures

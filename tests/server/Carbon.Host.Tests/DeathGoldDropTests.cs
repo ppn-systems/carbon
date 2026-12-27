@@ -15,7 +15,6 @@ using Carbon.Economy;
 using Carbon.Economy.Currency;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Maps.Building;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
@@ -172,13 +171,13 @@ public sealed class DeathGoldDropTests
             GroundLootRig loot = new(this.Simulation, tables, _ids, this.Clock, this.World);
             this.GroundLoot = loot.Drops;
             this.Book = loot.Book;
-            this.Bag = new BagRig(new BuildingGrid(TestStructures.Shipped, PieceListeners.None), tables, this.Clock, this.GroundLoot);
+            this.Bag = new BagRig(OpenGround.World(), tables, this.Clock, this.GroundLoot);
             this.Pickup = new GroundLootPickupService(
                 this.Simulation,
                 loot.Book,
                 loot.Walkover,
                 this.Clock,
-                static (_, _) => true,
+                OpenGround.World().Hand,
                 new BagPickup(tables, loot.Book, new BagReplicator(this.Outbound), new RecordingCharacterChanges(), static _ => false, static (_, _) => { }),
                 new WalletPickup(loot.Book, new BagReplicator(this.Outbound), this.Clock, new RecordingCharacterChanges(), LonePartyGold.Create(this.Simulation, new RecordingCharacterChanges(), new BagReplicator(this.Outbound), this.Clock)));
             this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), TickRate, tables, this.Clock, this.GroundLoot, new BagReplicator(this.Outbound));

@@ -30,7 +30,7 @@ internal sealed class ArenaParts
             built.Creature.LyingLoot,
             built.Creature.Walkover,
             built.Ground.Clock,
-            built.Hand.Reach.HasClearLine,
+            built.Ground.ChunkWorld.Hand,
             new BagPickup(
                 built.Ground.Tables, built.Creature.LyingLoot, built.Ground.BagReplicator, built.Character.Changes,
                 state => built.Character.BagLocks.IsBagLocked(state.Session.ConnectionId), built.Character.Codex.RecordItemDiscoveredLocked),

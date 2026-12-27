@@ -26,7 +26,7 @@ internal sealed class StationParts
         this.Trade = new TradeService(traderCounter, built.Character.BagLocks.IsBagLocked);
         this.TraderSales = new TraderSalesLedger(traderBook, built.Dependencies.TraderStock);
         FurnaceTiles furnaceTiles = new(built.Ground.ChunkWorld);
-        FurnaceReach furnaceReach = new(built.Ground.LivingPlayers, built.Ground.ChunkWorld, built.Ground.BuildRights.Table, furnaceTiles, built.Dependencies.TileSize);
+        FurnaceReach furnaceReach = new(built.Ground.LivingPlayers, built.Ground.ChunkWorld, built.Ground.BuildRights.Table, furnaceTiles);
         this.BurningFurnaces = new BurningFurnaces(built.Ground.ChunkWorld, built.Ground.Area, built.Ground.Outbound, built.Ground.Flusher);
         this.FurnaceWatchers = new FurnaceWatchers(furnaceReach, furnaceTiles, built.Ground.Players, this.BurningFurnaces, built.Ground.Tables, built.Ground.Outbound, built.Dependencies.TickRate);
         FurnaceChanges furnaceChanges = new(this.FurnaceWatchers, built.Ground.Flusher);
@@ -44,7 +44,7 @@ internal sealed class StationParts
         ChestAccess chestAccess = new(
             built.Ground.LivingPlayers, built.Ground.ChunkWorld, built.Ground.BuildRights.Table, chestHalves,
             new CryptBossLock(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Dependencies.TileSize, WorldLayers.Monster),
-            built.Dependencies.WorldId, built.Dependencies.TileSize);
+            built.Dependencies.WorldId);
         this.ChestWindows = new ChestWindows(built.Ground.Players, chestAccess, chestHalves, built.Ground.Outbound);
         this.ChestContents = new ChestContents(built.Ground.ChunkWorld, chestHalves, this.ChestWindows, built.Ground.Flusher.MarkTileDirty);
         this.ChestSpill = new ChestSpill(this.ChestContents, this.ChestWindows, chestHalves, built.Creature.GroundLoot, built.Dependencies.TileSize);

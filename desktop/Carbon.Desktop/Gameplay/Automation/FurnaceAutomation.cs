@@ -1,8 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.Configuration.Launch;
-using System;
-using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
@@ -26,36 +24,6 @@ internal sealed class FurnaceAutomation(IWorldSession session, AutomationOptions
         }
     }
 
-    private bool TryFindNearestFurnace(out int x, out int y)
-    {
-        x = 0;
-        y = 0;
-        float tile = session.ChunkWorld.TileSize;
-        Vector2 me = session.LocalPlayerInterpolatedPosition;
-        int ptx = (int)MathF.Floor(me.X / tile);
-        int pty = (int)MathF.Floor(me.Y / tile);
-        int best = int.MaxValue;
-        BuildingGrid buildings = session.ChunkWorld.Buildings;
-        for (int dy = -StationReach.StructureTiles; dy <= StationReach.StructureTiles; dy++)
-        {
-            for (int dx = -StationReach.StructureTiles; dx <= StationReach.StructureTiles; dx++)
-            {
-                int wx = ptx + dx;
-                int wy = pty + dy;
-                int d = (dx * dx) + (dy * dy);
-                if (d < best &&
-                    buildings.TryGetStructure(wx, wy, out StructureTile st) &&
-                    st.Type == StructureKind.Furnace &&
-                    !st.IsDestroyed &&
-                    StationReach.CanReachTile(buildings, me, tile, wx, wy, StationReach.StructureTiles))
-                {
-                    best = d;
-                    x = wx;
-                    y = wy;
-                }
-            }
-        }
-
-        return best != int.MaxValue;
-    }
+    private bool TryFindNearestFurnace(out int x, out int y) => session.ChunkWorld.Hand.TryFindPiece(
+        session.LocalPlayerInterpolatedPosition, StructureKind.Furnace, StructureKind.Furnace, InteractionReach.Station, out x, out y);
 }

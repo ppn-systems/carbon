@@ -40,8 +40,8 @@ place of arrival in [ADR-139](../adr/ADR-139-home-is-where-you-slept.md); the ti
 - Your home bed is the one you slept in last: your own, or one in the house of a player who gave you the right to it. It
   is saved with your character, and you are told when it changes. When it is gone or the right is taken back, home is your own bed with the lowest world,
   row and column.
-- A traveller to a bed or a waystone arrives on the nearest free tile beside it that no wall or door hides, at most three
-  tiles away. With no such tile they arrive in Skyhaven.
+- A traveller to a bed or a waystone arrives on the nearest free tile beside it that no wall, door, rock or step in
+  height parts from it, at most three tiles away ([ADR-174](../adr/ADR-174-what-the-hand-reaches.md)). With no such tile they arrive in Skyhaven.
 - The home recall scroll goes to the home bed, or else to a waystone, or else to Skyhaven. It stays in the bag while
   the character cannot travel (a commit holds it, another world still owes its save, a duel or a guild war), and comes
   back, to the bag or to the player's feet as their own, when the journey is refused after it was read. Either way the player is told why.
