@@ -54,7 +54,7 @@ internal sealed class BagRig
     public OpStatus Execute(PlayerState state, in SlotAsk ask, Vector2 position, List<(ushort SlotIndex, ItemSlot Slot)> changed)
     {
         changed.Clear();
-        WorldCommand command = new(ask.Kind, state.Session.ConnectionId, 0, 0, default, default, ask.SlotA, ask.SlotB, ask.Quantity, ask.ExpectedItemId, null!);
+        WorldCommand command = new(ask.Kind, state.Session.ConnectionId, 0, 0, default, default, ask.SlotA, ask.SlotB, ask.Quantity, ask.ExpectedItemId);
         return ask.Kind == WorldCommandKind.DropInventoryItem
             ? this.Drop.ArrangeLocked(state, position, in command, changed)
             : _slots.ArrangeLocked(state, position, in command, changed);

@@ -133,7 +133,7 @@ public sealed class WorldCommandExecutorTests
     {
         RecordingHandlers handlers = new();
         WorldCommandExecutor executor = Executor(handlers);
-        WorldCommand unknown = new((WorldCommandKind)250, Connection, 0, 0, StructureKind.None, StructureRotation.North, 0, 0, 0, 0, null!);
+        WorldCommand unknown = new((WorldCommandKind)250, Connection, 0, 0, StructureKind.None, StructureRotation.North, 0, 0, 0, 0);
 
         executor.Execute(unknown).Should().Be(new WorldMutationOutcome(OpStatus.Invalid, 0U));
         handlers.Calls.Should().BeEmpty();

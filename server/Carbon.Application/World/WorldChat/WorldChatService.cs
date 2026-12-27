@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Runtime.InteropServices;
+using Carbon.Application.World.Commands;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
@@ -9,7 +10,7 @@ using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Economy.Currency;
 using Carbon.Simulation.World;
-using System.Collections.Concurrent;
+using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
@@ -25,9 +26,11 @@ internal sealed class WorldChatService
     /// <summary>Radius (world units) around a spawned boss whose players get a <see cref="SystemNoticeKind.BossSpawned"/> line.</summary>
     public const float BossNoticeRadius = 1600f;
 
-    private readonly ConcurrentQueue<NearbyLookup> _nearbyLookups = new();
-    private readonly ConcurrentQueue<FeeCharge> _feeCharges = new();
-    private readonly Dictionary<string, string[]> _bossNoticeArgs = new(System.StringComparer.Ordinal);
+    private readonly AnsweredQueue<NearbyLookup, bool> _nearbyLookups = new();
+    private readonly AnsweredQueue<FeeCharge, bool> _feeCharges = new();
+    private readonly Func<NearbyLookup, bool> _find;
+    private readonly Func<FeeCharge, bool> _charge;
+    private readonly Dictionary<string, string[]> _bossNoticeArgs = new(StringComparer.Ordinal);
     private readonly List<ulong> _nearBoss = new(64);
 
     private readonly PlayerRegistry _players;
@@ -54,83 +57,70 @@ internal sealed class WorldChatService
         _progression = progression;
         _clock = clock;
         _bags = bags;
+        _find = this.FindNearbyLocked;
+        _charge = this.ChargeLocked;
     }
 
     /// <summary>Asks the tick for the connections near a player.</summary>
     public ValueTask<bool> CollectNearbyPlayersAsync(ulong connectionId, float radius, List<ulong> output)
     {
-        System.ArgumentNullException.ThrowIfNull(output);
-        NearbyLookup lookup = new(connectionId, radius * radius, output);
-        _nearbyLookups.Enqueue(lookup);
-        return new ValueTask<bool>(lookup.Completion.Task);
+        ArgumentNullException.ThrowIfNull(output);
+        return _nearbyLookups.SubmitAsync(new NearbyLookup(connectionId, radius * radius, output));
     }
 
     /// <summary>Asks the tick to take diamonds for a chat line.</summary>
     public ValueTask<bool> TryChargeDiamondsAsync(ulong connectionId, long diamonds)
     {
-        System.ArgumentOutOfRangeException.ThrowIfNegativeOrZero(diamonds);
-        FeeCharge charge = new(connectionId, CurrencyKind.Diamond, diamonds, CurrencyReason.ChatFee);
-        _feeCharges.Enqueue(charge);
-        return new ValueTask<bool>(charge.Completion.Task);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(diamonds);
+        return _feeCharges.SubmitAsync(new FeeCharge(connectionId, CurrencyKind.Diamond, diamonds, CurrencyReason.ChatFee));
     }
 
     /// <summary>Asks the tick to take the gold that founds a guild.</summary>
     public ValueTask<bool> TryChargeGoldAsync(ulong connectionId, long gold)
     {
-        System.ArgumentOutOfRangeException.ThrowIfNegativeOrZero(gold);
-        FeeCharge charge = new(connectionId, CurrencyKind.Gold, gold, CurrencyReason.GuildCreate);
-        _feeCharges.Enqueue(charge);
-        return new ValueTask<bool>(charge.Completion.Task);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(gold);
+        return _feeCharges.SubmitAsync(new FeeCharge(connectionId, CurrencyKind.Gold, gold, CurrencyReason.GuildCreate));
     }
 
     /// <summary>Applies the queued diamond and gold fees, all or nothing each. Call on the tick, under the world lock.</summary>
-    public void DrainFeeChargesLocked()
-    {
-        while (_feeCharges.TryDequeue(out FeeCharge? charge))
-        {
-            // A guild is saved apart from the founder's gold; a diamond fee buys nothing that is saved.
-            bool paid = _players.TryGetByConnection(charge.ConnectionId, out PlayerState? state) &&
-                (charge.Reason != CurrencyReason.GuildCreate || !_bags.IsBagLocked(charge.ConnectionId)) &&
-                state.Wallet.TrySpend(charge.Kind, charge.Amount, charge.Reason, _clock.CurrentTick).IsOk;
-            if (paid)
-            {
-                state!.IsPersistenceDirty = true;
-                _replicator.StageWallet(state);
-            }
-
-            _ = charge.Completion.TrySetResult(paid);
-        }
-    }
+    public void DrainFeeChargesLocked() => _feeCharges.Drain(_charge);
 
     /// <summary>Answers the queued Nearby lookups. Call on the tick, under the world lock.</summary>
-    public void DrainNearbyLookupsLocked()
-    {
-        while (_nearbyLookups.TryDequeue(out NearbyLookup? lookup))
-        {
-            bool found = _players.TryGetByConnection(lookup.ConnectionId, out PlayerState? sender) &&
-                _simulation.Entities.HasTransform(sender.Entity);
-            if (found)
-            {
-                Vector2 center = _simulation.Entities.GetTransform(sender!.Entity).Position;
-                this.CollectPlayersWithinLocked(center, lookup.RadiusSquared, lookup.Output);
-            }
+    public void DrainNearbyLookupsLocked() => _nearbyLookups.Drain(_find);
 
-            _ = lookup.Completion.TrySetResult(found);
-        }
+    /// <summary>Refuses every Nearby lookup and fee, waiting or later (world shutting down).</summary>
+    public void FailPendingRequests()
+    {
+        _nearbyLookups.Close(false);
+        _feeCharges.Close(false);
     }
 
-    /// <summary>Fails every queued Nearby lookup (world shutting down).</summary>
-    public void FailNearbyLookups()
+    private bool ChargeLocked(FeeCharge charge)
     {
-        while (_nearbyLookups.TryDequeue(out NearbyLookup? lookup))
+        // A guild is saved apart from the founder's gold; a diamond fee buys nothing that is saved.
+        bool paid = _players.TryGetByConnection(charge.ConnectionId, out PlayerState? state) &&
+            (charge.Reason != CurrencyReason.GuildCreate || !_bags.IsBagLocked(charge.ConnectionId)) &&
+            state.Wallet.TrySpend(charge.Kind, charge.Amount, charge.Reason, _clock.CurrentTick).IsOk;
+        if (paid)
         {
-            _ = lookup.Completion.TrySetResult(false);
+            state!.IsPersistenceDirty = true;
+            _replicator.StageWallet(state);
         }
 
-        while (_feeCharges.TryDequeue(out FeeCharge? charge))
+        return paid;
+    }
+
+    private bool FindNearbyLocked(NearbyLookup lookup)
+    {
+        bool found = _players.TryGetByConnection(lookup.ConnectionId, out PlayerState? sender) &&
+            _simulation.Entities.HasTransform(sender.Entity);
+        if (found)
         {
-            _ = charge.Completion.TrySetResult(false);
+            Vector2 center = _simulation.Entities.GetTransform(sender!.Entity).Position;
+            this.CollectPlayersWithinLocked(center, lookup.RadiusSquared, lookup.Output);
         }
+
+        return found;
     }
 
     /// <summary>Adds the connections of the players within <paramref name="radiusSquared"/> of <paramref name="center"/>. Under the world lock.</summary>
@@ -173,33 +163,13 @@ internal sealed class WorldChatService
         }
     }
 
-    private sealed class FeeCharge(ulong connectionId, CurrencyKind kind, long amount, CurrencyReason reason)
-    {
-        public ulong ConnectionId { get; } = connectionId;
-
-        public CurrencyKind Kind { get; } = kind;
-
-        public long Amount { get; } = amount;
-
-        public CurrencyReason Reason { get; } = reason;
-
-        public TaskCompletionSource<bool> Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    }
-
-    private sealed class NearbyLookup(ulong connectionId, float radiusSquared, List<ulong> output)
-    {
-        public ulong ConnectionId { get; } = connectionId;
-
-        public float RadiusSquared { get; } = radiusSquared;
-
-        public List<ulong> Output { get; } = output;
-
-        public TaskCompletionSource<bool> Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    }
-
     public void QueueSystemNoticeLocked(ulong connectionId, SystemNoticeKind kind, string[] args)
     {
         (int offset, int count) = _outbound.Pending.AddRecipient(connectionId);
         _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, count, kind, args));
     }
+
+    private readonly record struct FeeCharge(ulong ConnectionId, CurrencyKind Kind, long Amount, CurrencyReason Reason);
+
+    private readonly record struct NearbyLookup(ulong ConnectionId, float RadiusSquared, List<ulong> Output);
 }
