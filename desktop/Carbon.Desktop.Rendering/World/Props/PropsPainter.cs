@@ -22,10 +22,9 @@ internal sealed class PropsPainter(
         ref readonly PropPayload standing = ref props.Standing[index];
         // Trampled low vegetation bends only on Medium and up; the wind lean still applies everywhere.
         float sway = grass.Sway(in standing.Prop, frame.Wind, frame.TileSize, trampled: !frame.Plain);
-        bool asleep = SpentShrines.Holds(frame.World.Travel.Shrines, in standing.Prop, frame.TileSize);
         VectorPropRenderer.DrawGround(
             batch, in standing.Prop, art.Library, standing.ShakeOffset, standing.HitFlash, sway,
-            standing.ScaleY, standing.Shine, this.TrunkAlpha(in standing.Prop), asleep ? SpentShrines.Brightness : 0f);
+            standing.ScaleY, standing.Shine, this.TrunkAlpha(in standing.Prop), standing.Asleep ? SpentShrines.Brightness : 0f);
         marks.Caps.OnBody(batch, frame.Chunks, in standing.Prop, art.Library, standing.ShakeOffset);
         this.BurnBrazier(in frame, batch, in standing.Prop);
     }

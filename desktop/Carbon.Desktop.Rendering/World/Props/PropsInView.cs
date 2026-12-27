@@ -118,8 +118,10 @@ internal sealed class PropsInView(LoadedArt art, PropImpactPresenter impacts)
 
         bool struck = impacts.TryGetHit(tileX, tileY, out PropHitState hit);
         StruckLook look = StruckPropLook.Of(in prop, struck, in hit, frame.Feel, frame.Plain, artPixel);
-        _standing.Add(new PropPayload(in prop, look.Trunk, look.HitFlash, look.ScaleY, look.Shine));
-        if (!SpentShrines.Holds(frame.World.Travel.Shrines, in prop, frame.TileSize) &&
+        // Only a shrine asks what was prayed at: the list is read under its session's lock.
+        bool asleep = prop.Type == MapPropKind.AncientShrine && frame.World.Travel.Shrines.IsSpent(tileX, tileY);
+        _standing.Add(new PropPayload(in prop, look.Trunk, look.HitFlash, look.ScaleY, look.Shine, asleep));
+        if (!asleep &&
             PropLights.TryGet(in prop, art.Library, out Vector2 at, out float radius, out ColorRgba colour, out float intensity))
         {
             _lights.Add(new PointLight(at, radius, colour, intensity));

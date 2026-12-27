@@ -11,15 +11,16 @@ using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Passes;
 using Carbon.Desktop.Rendering.World.Props;
 using Carbon.Desktop.Rendering.World.Sky;
+using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
 using Xunit;
-using RectangleF = Carbon.Graphics.Batching.Common.RectangleF;
 
 namespace Carbon.Desktop.Tests;
 
@@ -47,6 +48,59 @@ public sealed class SpentShrineTests
     // The land round it has lights of its own.
     private static List<PointLight> AtTheShrine(List<PointLight> lights) => [.. lights.Where(light => Vector2.Distance(light.Position, s_centre) < 48f)];
 
+    [Fact]
+    public void A_spent_shrine_is_drawn_dimmed()
+    {
+        uint[] awake = Drawn(default);
+        uint[] asleep = Drawn(new ShrineView([Tx], [Ty]));
+
+        asleep.Should().Equal(awake.Select(Dimmed), "every shape of its own is at 0.6 of its brightness");
+        ColorRgba rune = new(0x38, 0xBD, 0xF8, 255);
+        awake.Should().Contain(rune.PackedValue);
+        asleep.Should().Contain(Dimmed(rune.PackedValue)).And.NotContain(rune.PackedValue);
+    }
+
+    private static uint Dimmed(uint packed)
+    {
+        uint dimmed = packed & 0xFF000000u;
+        for (int shift = 0; shift < 24; shift += 8)
+        {
+            dimmed |= (uint)(byte)(((packed >> shift) & 0xFFu) * 0.6f) << shift;
+        }
+
+        return dimmed;
+    }
+
+    // The colours of the shrine as the standing pass draws it.
+    private static uint[] Drawn(ShrineView spent)
+    {
+        RecordingWorldSession session = Session(spent);
+        LoadedArt art = new(s_art, new LootDropTracker());
+        PropImpactPresenter impacts = new(new CombatFeedbackTracker(), new ImpactPresenter(), s_art, new LootDropTracker());
+        PropsInView props = new(art, impacts);
+        WorldFrame frame = Frame(session);
+        props.Collect(in frame, default, 1.5f);
+        int shrine = 0;
+        while (props.Standing[shrine].Prop.WorldPosition != s_centre)
+        {
+            shrine++;
+        }
+
+        using HeadlessGeometry geometry = new(1.5f);
+        new PropsPainter(art, props, impacts, new GrassBend(), new HeroSight(), new WeatherMarks()).DrawStanding(in frame, geometry.Batch, shrine);
+        return [.. geometry.Vertices.ToArray().Select(v => v.Color)];
+    }
+
+    private static RecordingWorldSession Session(ShrineView spent) => new() { World = WorldWithAShrine(), Shrines = spent };
+
+    private static WorldFrame Frame(RecordingWorldSession session) => new()
+    {
+        World = session,
+        Chunks = session.ChunkWorld,
+        View = new ViewBounds(-1000f, -1000f, 1000f, 1000f),
+        Feel = ImpactFeelOptions.Default,
+    };
+
     private static ChunkWorld2D WorldWithAShrine()
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL));
@@ -58,16 +112,10 @@ public sealed class SpentShrineTests
 
     private static List<PointLight> LightsOfTheProps(ShrineView spent)
     {
-        RecordingWorldSession session = new() { World = WorldWithAShrine(), Shrines = spent };
+        RecordingWorldSession session = Session(spent);
         PropImpactPresenter impacts = new(new CombatFeedbackTracker(), new ImpactPresenter(), s_art, new LootDropTracker());
         PropsInView props = new(new(s_art, new LootDropTracker()), impacts);
-        WorldFrame frame = new()
-        {
-            World = session,
-            Chunks = session.ChunkWorld,
-            View = new ViewBounds(-1000f, -1000f, 1000f, 1000f),
-            Feel = ImpactFeelOptions.Default,
-        };
+        WorldFrame frame = Frame(session);
         List<PointLight> lights = [];
         props.Collect(in frame, default, 1.5f);
         props.HandLightsTo(lights);
