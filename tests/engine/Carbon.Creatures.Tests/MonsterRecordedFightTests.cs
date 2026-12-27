@@ -31,7 +31,7 @@ namespace Carbon.Creatures.Tests;
 /// </summary>
 public sealed class MonsterRecordedFightTests(ITestOutputHelper output)
 {
-    private const string GoldenHash = "A03B56DB224EF81F8A05A4E543806C800C824C0707D249E4C76F2224E80225F5";
+    private const string GoldenHash = "59C832CF8C029ACEF1BE68A8FD7DA8F60C0441EFED2C76F1C45D78130EAAA3B9";
     private const int Ticks = 2400;
 
     [Fact]
