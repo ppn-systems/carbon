@@ -109,6 +109,8 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
 
     public Carbon.Contracts.Maps.NightEventPhase NightEventPhase => default;
 
+    public double? ServerSeconds { get; set; }
+
     public float? TimeHour { get; set; } = 22f;
     public bool? IsNight => true;
     public WeatherKind? Weather { get; set; } = WeatherKind.Rain;

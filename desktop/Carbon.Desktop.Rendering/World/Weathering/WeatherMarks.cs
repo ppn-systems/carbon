@@ -102,6 +102,6 @@ internal sealed class WeatherMarks
         }
 
         BreathPainter.Draw(batch, _walkers.All, sky.Time, sky.ReduceMotion);
-        SteamPainter.Draw(batch, this.Puddles, frame.TileSize, in view, sky.Ground.SunOnWet, sky.Time, sky.ReduceMotion);
+        SteamPainter.Draw(batch, this.Puddles, frame.TileSize, in view, sky.Ground.SunOnWet, sky.Time, sky.Wind, sky.ReduceMotion);
     }
 }

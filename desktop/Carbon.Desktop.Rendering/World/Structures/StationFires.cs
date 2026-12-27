@@ -109,8 +109,9 @@ internal sealed class StationFires
         GeometryBatch batch, ChunkWorld2D chunkWorld, FlameShape shape, Vector2 foot, int tx, int ty, float seed, in FireScene scene)
     {
         int picture = PixelFlame.PictureAt(scene.Time, seed, scene.Still);
-        bool lean = !scene.Still && WindField.Gust(scene.Time, foot) > 0.5f;
-        bool low = scene.Rain > 0.05f && !chunkWorld.Buildings.Roofs.IsRoofedAt(tx, ty);
+        bool roofed = chunkWorld.Buildings.Roofs.IsRoofedAt(tx, ty);
+        bool lean = !scene.Still && !roofed && scene.Wind.Gust(foot) > 0.5f;
+        bool low = scene.Rain > 0.05f && !roofed;
         PixelFlame.Draw(batch, shape, foot, scene.Cell, picture, lean, low);
     }
 }

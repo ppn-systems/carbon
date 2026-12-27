@@ -20,7 +20,7 @@ internal sealed class GroundEffectsPass(DuelRingPresenter duelRing, WarFlagPrese
             duelRing.AppendLights(lights, frame.Light.Night);
         }
 
-        warFlags.Draw(batch, frame.TileSize, frame.Time, frame.Dt, frame.Wind, frame.Feel, frame.Plain);
+        warFlags.Draw(batch, frame.TileSize, frame.Time, frame.Dt, frame.Wind.Strength, frame.Feel, frame.Plain);
         moments.DrawGround(in frame, batch, lights);
         RiftView rift = frame.World.Rift.View;
         RiftPools.Draw(batch, in rift, frame.Hero, frame.TileSize, frame.Time, frame.Feel.ReduceMotion);

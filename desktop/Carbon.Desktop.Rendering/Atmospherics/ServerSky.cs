@@ -12,6 +12,7 @@ namespace Carbon.Desktop.Rendering.Atmospherics;
 /// <param name="NightEvent">The special night event.</param>
 /// <param name="NightEventPhase">Its lifecycle phase.</param>
 /// <param name="Night">Whether it is night there.</param>
+/// <param name="Seconds">The server's time in seconds, which the wind follows; <see langword="null"/> offline.</param>
 internal readonly record struct ServerSky(
     float? Hour = null,
     WeatherKind? Weather = null,
@@ -19,4 +20,5 @@ internal readonly record struct ServerSky(
     MoonPhase? Moon = null,
     NightEventKind NightEvent = NightEventKind.None,
     NightEventPhase NightEventPhase = NightEventPhase.None,
-    bool? Night = null);
+    bool? Night = null,
+    double? Seconds = null);

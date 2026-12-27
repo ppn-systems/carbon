@@ -61,22 +61,18 @@ internal static class FallingLeaves
     /// <param name="time">Animation time in seconds.</param>
     /// <param name="canopy">Where leaves leave the canopy (world position).</param>
     /// <param name="fallHeight">How far below the canopy the ground is, in world pixels.</param>
-    /// <param name="rain">Rain intensity, 0..1 (more wind, more leaves).</param>
+    /// <param name="wind">The wind: it carries the leaf, and its rain shakes more of them down.</param>
     /// <param name="position">The leaf's world position.</param>
     /// <param name="angle">The leaf's rotation in radians.</param>
     /// <returns>Visibility 0..1; 0 when this slot drops nothing in its current cycle.</returns>
-    internal static float Sample(uint seed, int slot, float time, Vector2 canopy, float fallHeight, float rain, out Vector2 position, out float angle) =>
-        SampleWithStrength(seed, slot, time, canopy, fallHeight, rain, WindField.Strength(time, rain), out position, out angle);
-
-    /// <summary>Samples one leaf slot using a precomputed <see cref="WindField.Strength"/> scalar.</summary>
-    public static float SampleWithStrength(uint seed, int slot, float time, Vector2 canopy, float fallHeight, float rain, float wind, out Vector2 position, out float angle)
+    internal static float Sample(uint seed, int slot, float time, Vector2 canopy, float fallHeight, in WindField wind, out Vector2 position, out float angle)
     {
         float offset = AmbientAnimator.Hash01(seed, 70 + slot) * CycleSeconds;
         float cycleTime = time + offset;
         int cycle = (int)MathF.Floor(cycleTime / CycleSeconds);
         float age = cycleTime - (cycle * CycleSeconds);
         uint cycleSeed = seed ^ (uint)(cycle * 0x2C1B3C6D);
-        float chance = 0.35f + (0.4f * Math.Clamp(rain, 0f, 1f));
+        float chance = 0.35f + (0.4f * Math.Clamp(wind.Rain, 0f, 1f));
         position = canopy;
         angle = 0f;
         if (age >= FallSeconds || AmbientAnimator.Hash01(cycleSeed, slot) > chance)
@@ -86,7 +82,7 @@ internal static class FallingLeaves
 
         float t = age / FallSeconds;
         Vector2 start = canopy + new Vector2((AmbientAnimator.Hash01(cycleSeed, 10 + slot) - 0.5f) * 36f, (AmbientAnimator.Hash01(cycleSeed, 20 + slot) - 0.5f) * 14f);
-        float drift = t * t * 46f * wind;                                         // pushed downwind, faster as it falls clear
+        float drift = wind.Carried(46f * t / FallSeconds, age);                    // pushed downwind, faster as it falls clear
         float flutter = MathF.Sin((age * 3.1f) + (slot * 1.7f)) * 7f * (1f - (t * 0.5f));
         position = start + new Vector2(drift + flutter, t * fallHeight);
         angle = (age * 2.4f) + (AmbientAnimator.Hash01(cycleSeed, 30 + slot) * MathF.Tau);
@@ -102,14 +98,12 @@ internal static class FallingLeaves
     /// <param name="canopy">Where leaves leave the canopy.</param>
     /// <param name="fallHeight">Canopy-to-ground distance in world pixels.</param>
     /// <param name="time">Animation time in seconds.</param>
-    /// <param name="rain">Rain intensity, 0..1.</param>
-    /// <param name="precomputedStrength">Optional precomputed wind strength scalar for this frame.</param>
-    public static void Draw(GeometryBatch batch, in MapProp tree, uint seed, Vector2 canopy, float fallHeight, float time, float rain, float? precomputedStrength = null)
+    /// <param name="wind">The wind of the frame.</param>
+    public static void Draw(GeometryBatch batch, in MapProp tree, uint seed, Vector2 canopy, float fallHeight, float time, in WindField wind)
     {
-        float wind = precomputedStrength ?? WindField.Strength(time, rain);
         for (int slot = 0; slot < SlotsPerTree; slot++)
         {
-            float visible = SampleWithStrength(seed, slot, time, canopy, fallHeight, rain, wind, out Vector2 p, out float angle);
+            float visible = Sample(seed, slot, time, canopy, fallHeight, in wind, out Vector2 p, out float angle);
             if (visible <= 0.01f || !TryGetColor(tree.Type, AmbientAnimator.Hash01(seed, 90 + slot), out ColorRgba color))
             {
                 continue;

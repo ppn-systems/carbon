@@ -3,6 +3,7 @@
 using System.Numerics;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.World.Farming;
+using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Graphics.Batching.Geometry;
 
 namespace Carbon.Desktop.Rendering.World.Farming;
@@ -16,7 +17,7 @@ internal static class PlotCrops
     private static readonly Vector2 s_front = new(16f, 27f);
 
     /// <summary>Draws the crop of a plot whose tile starts at <paramref name="origin"/>; an empty plot shows none.</summary>
-    public static void Draw(GeometryBatch batch, in FarmPlotView plot, Vector2 origin, float tile, float time, bool still)
+    public static void Draw(GeometryBatch batch, in FarmPlotView plot, Vector2 origin, float tile, in WindField wind, bool still)
     {
         if (plot.Crop == CropKind.None)
         {
@@ -25,7 +26,7 @@ internal static class PlotCrops
 
         float unit = tile / 32f;
         CropLook look = CropArt.LookOf(plot.Crop, plot.Stage, plot.StageShare);
-        int lean = CropSway.LeanAt(time, origin, still);
+        int lean = CropSway.LeanAt(in wind, origin, still);
         CropPainter.Draw(batch, in look, origin + (s_backLeft * unit), lean);
         CropPainter.Draw(batch, in look, origin + (s_backRight * unit), lean);
         CropPainter.Draw(batch, in look, origin + (s_front * unit), lean);

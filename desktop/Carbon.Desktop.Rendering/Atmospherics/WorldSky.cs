@@ -15,6 +15,7 @@ namespace Carbon.Desktop.Rendering.Atmospherics;
 internal sealed class WorldSky
 {
     private readonly bool _forcedRain;
+    private readonly WindClock _windClock = new();
     private WorldKind _kind = WorldKind.Overworld;
 
     /// <summary>Initializes a new instance of the <see cref="WorldSky"/> class.</summary>
@@ -62,6 +63,9 @@ internal sealed class WorldSky
     /// <summary>Gets what flies and falls overhead.</summary>
     public OverheadSky Overhead { get; }
 
+    /// <summary>Gets the wind of this frame.</summary>
+    public WindField Wind => new(_windClock.Time, this.Scene.Light.Rain);
+
     /// <summary>Gets or sets the player's settings the sky answers to.</summary>
     public ImpactFeelOptions Feel { get; set; } = ImpactFeelOptions.Default;
 
@@ -82,6 +86,7 @@ internal sealed class WorldSky
     public void Advance(in ServerSky said, float frameDt, float timeScale)
     {
         this.Report.Hear(in said);
+        _windClock.Advance(frameDt, said.Seconds);
         if (said.Hour is float hour)
         {
             this.Clock.SyncTo(hour);
@@ -156,7 +161,8 @@ internal sealed class WorldSky
             feel.ReduceFlashes,
             feel.ReduceMotion,
             this.Precipitation.FlockShare,
-            this.Memory.Now);
+            this.Memory.Now,
+            this.Wind);
     }
 
     // What moves on frame time.
@@ -165,6 +171,6 @@ internal sealed class WorldSky
         this.Clock.Animate(dt);
         float time = this.Clock.AnimationTime;
         this.Storm.Step(dt, time, this.Report.Weather == Contracts.Maps.WeatherKind.Thunder);
-        this.Overhead.Rain.Advance(dt, WindField.Strength(time, this.Scene.Light.Rain), this.Feel.ReduceMotion);
+        this.Overhead.Rain.Advance(dt, this.Wind.Strength, this.Feel.ReduceMotion);
     }
 }

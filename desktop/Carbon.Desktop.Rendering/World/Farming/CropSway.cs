@@ -14,5 +14,5 @@ internal static class CropSway
     private const float LeaningGust = 0.5f;
 
     /// <summary>Gets the lean in cells at <paramref name="position"/>; a still field, as on Low, never leans.</summary>
-    public static int LeanAt(float time, Vector2 position, bool still) => !still && WindField.Gust(time, position) > LeaningGust ? 1 : 0;
+    public static int LeanAt(in WindField wind, Vector2 position, bool still) => !still && wind.Gust(position) > LeaningGust ? 1 : 0;
 }

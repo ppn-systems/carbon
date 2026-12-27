@@ -9,6 +9,7 @@ using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World.Farming;
+using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Farming;
 using Carbon.Desktop.Tests.Fakes;
@@ -229,13 +230,13 @@ public sealed class FieldDrawingTests : IDisposable
         RectangleF view = new(0f, 0f, Tile * 16f, Tile * 10f);
         GeometryBatch batch = _capture.Batch;
 
-        _capture.Draw(b => FarmPlotRenderer.Draw(b, store, world, in view, 0d, 1f)).Count.Should().BeInRange(60 * 12, 12_500);
+        _capture.Draw(b => FarmPlotRenderer.Draw(b, store, world, in view, 0d, 1f, default)).Count.Should().BeInRange(60 * 12, 12_500);
 
         AllocationResult result;
         batch.Begin();
         result = AllocationProbe.Measure(600, 60, i =>
         {
-            FarmPlotRenderer.Draw(batch, store, world, in view, 0d, i / 60f);
+            FarmPlotRenderer.Draw(batch, store, world, in view, 0d, i / 60f, new WindField(i / 60f, 0f));
             batch.Flush();
         });
         batch.End();
@@ -249,7 +250,7 @@ public sealed class FieldDrawingTests : IDisposable
         (FarmPlotStore store, ChunkWorld2D world) = Field(columns: 3, rows: 3);
         RectangleF view = new(Tile * 40f, Tile * 40f, Tile * 4f, Tile * 4f);
 
-        _capture.Draw(b => FarmPlotRenderer.Draw(b, store, world, in view, 0d, 0f)).Should().BeEmpty();
+        _capture.Draw(b => FarmPlotRenderer.Draw(b, store, world, in view, 0d, 0f, default)).Should().BeEmpty();
     }
 
     private static (FarmPlotStore Store, ChunkWorld2D World) Field(int columns, int rows)
@@ -303,7 +304,7 @@ public sealed class FieldDrawingTests : IDisposable
     }
 
     private IReadOnlyList<Box> Crops(FarmPlotView plot, float time, bool still) =>
-        [.. Boxes(_capture.Draw(batch => PlotCrops.Draw(batch, in plot, s_origin, Tile, time, still)))];
+        [.. Boxes(_capture.Draw(batch => PlotCrops.Draw(batch, in plot, s_origin, Tile, new WindField(time, 0f), still)))];
 
     private IReadOnlyList<VertexColor> Spray(float time, bool still) =>
         _capture.Draw(batch => SprinklerSpray.Draw(batch, s_origin, 1, Tile, time, still));
@@ -311,7 +312,7 @@ public sealed class FieldDrawingTests : IDisposable
     private int VerticesOf(FarmPlotView plot, PlotSides neighbours) => _capture.Draw(batch =>
     {
         FieldSoil.Draw(batch, in plot, neighbours, s_origin, Tile);
-        PlotCrops.Draw(batch, in plot, s_origin, Tile, 0f, still: false);
+        PlotCrops.Draw(batch, in plot, s_origin, Tile, default, still: false);
     }).Count;
 
     private readonly record struct Box(float Left, float Top, float Right, float Bottom)

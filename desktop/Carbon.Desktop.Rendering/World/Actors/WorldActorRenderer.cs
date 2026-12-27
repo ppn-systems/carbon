@@ -56,8 +56,9 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
     public MonsterSpectacle Spectacle => _spectacle ??= new MonsterSpectacle(art);
 
     /// <summary>Advances transient ground jump particles and drops animation state of actors that left view, once per render frame.</summary>
-    public void BeginFrame(float dt, float animTime)
+    public void BeginFrame(float dt, float animTime, in WindField wind)
     {
+        _boats.Wind = wind;
         _local?.ForgetCatch();
         _jumpDust.Update(dt);
         _acts.Update(dt);

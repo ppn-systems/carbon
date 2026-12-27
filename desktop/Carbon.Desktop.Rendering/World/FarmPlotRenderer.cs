@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Farming;
+using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.World.Farming;
 using Carbon.Graphics.Batching.Common;
@@ -23,16 +24,16 @@ namespace Carbon.Desktop.Rendering.World;
 internal static class FarmPlotRenderer
 {
     /// <summary>Draws the plots whose tiles lie in view.</summary>
-    public static void Draw(GeometryBatch batch, IWorldReadModel world, ChunkWorld2D chunks, in ViewBounds view, float time)
+    public static void Draw(GeometryBatch batch, IWorldReadModel world, ChunkWorld2D chunks, in ViewBounds view, float time, in WindField wind)
     {
         if (world.Farming.Plots is { } plots)
         {
-            Draw(batch, plots, chunks, view.Rect, Stopwatch.GetElapsedTime(0).TotalSeconds, time);
+            Draw(batch, plots, chunks, view.Rect, Stopwatch.GetElapsedTime(0).TotalSeconds, time, in wind);
         }
     }
 
     /// <summary>Draws the field of <paramref name="plots"/> as it looks at <paramref name="now"/> on the client clock.</summary>
-    public static void Draw(GeometryBatch batch, FarmPlotStore plots, ChunkWorld2D chunks, in RectangleF view, double now, float time)
+    public static void Draw(GeometryBatch batch, FarmPlotStore plots, ChunkWorld2D chunks, in RectangleF view, double now, float time, in WindField wind)
     {
         float tile = chunks.TileSize;
 
@@ -53,7 +54,7 @@ internal static class FarmPlotRenderer
 
                 Vector2 origin = new(x * tile, y * tile);
                 FieldSoil.Draw(batch, in plot, NeighboursOf(chunks.Buildings, x, y), origin, tile);
-                PlotCrops.Draw(batch, in plot, origin, tile, time, still);
+                PlotCrops.Draw(batch, in plot, origin, tile, in wind, still);
             }
         }
 

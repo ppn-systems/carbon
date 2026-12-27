@@ -138,7 +138,7 @@ internal sealed class FireWeatherSheet : IShowcaseSheet
         RainField rain = new();
         rain.Advance(1f, 1.6f, reduceMotion);
         RectangleF shower = new(216f, top + 62f, 24f, 14f);
-        rain.Draw(geom, in shower, 0.06f, 1f, bands: false, low ? RainField.LowStreaks : RainField.Streaks);
+        rain.Draw(geom, in shower, 0.06f, new WindField(1f, 0f), bands: false, low ? RainField.LowStreaks : RainField.Streaks);
     }
 
     private static void Label(SheetSurface surface)
