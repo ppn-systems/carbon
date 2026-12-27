@@ -39,4 +39,5 @@ No packet, opcode or wire field was added: the mass is a prop, and its durabilit
 ## Consequences
 
 - A new world is needed.
+- The new scenes stay within the frame budget of [prompt 333](../execution/333-dark-places-worth-entering.md) as measured at High: no managed bytes in a quiet frame and at most 11 lights in view.
 - A crypt or cache roll reads the band of its tier and distance, so a late mine pays what a late player can use.
