@@ -191,4 +191,59 @@ public enum MapPropKind : byte
     /// Subterranean fungal fissure venting poisonous spores onto nearby explorers; can be smashed clear.
     /// </summary>
     ToxicSporeVent = 34,
+
+    /// <summary>
+    /// Icicles hanging from a frost mine's walls down to its floor.
+    /// </summary>
+    IcicleCluster = 35,
+
+    /// <summary>
+    /// Bones locked in a sheet of ice, in frost mines.
+    /// </summary>
+    FrozenBones = 36,
+
+    /// <summary>
+    /// The broken top of a pillar buried in the sand of a sand mine.
+    /// </summary>
+    BuriedPillar = 37,
+
+    /// <summary>
+    /// Sand drifted against the walls of a sand mine.
+    /// </summary>
+    SandDrift = 38,
+
+    /// <summary>
+    /// Roots breaking through the walls of a bog mine.
+    /// </summary>
+    CaveRoots = 39,
+
+    /// <summary>
+    /// Glowing caps of a bog mine.
+    /// </summary>
+    GlowCaps = 40,
+
+    /// <summary>
+    /// A crack in the floor of an ember mine with embers in it.
+    /// </summary>
+    EmberCrack = 41,
+
+    /// <summary>
+    /// Short basalt columns of an ember mine.
+    /// </summary>
+    BasaltShards = 42,
+
+    /// <summary>
+    /// A rime of ice needles on the floor that hurts and slows; can be smashed.
+    /// </summary>
+    FrostRimeTrap = 43,
+
+    /// <summary>
+    /// Blades buried in sand that cut and leave a bleeding wound; can be smashed.
+    /// </summary>
+    SandBladeTrap = 44,
+
+    /// <summary>
+    /// A vent in the floor that spits fire and sets who steps on it alight; can be smashed.
+    /// </summary>
+    EmberVent = 45,
 }

@@ -108,6 +108,9 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
     /// <summary>Whether the own character lies down: on the death screen, or fallen in a rift, which shows none (ADR-106).</summary>
     internal static bool IsLocalFallen(IWorldReadModel world) => world.Death.View is not null || world.Rift.View.IsSelfDown;
 
+    /// <summary>Gets where the head of the remote figure drawn last carries a hat, or <see langword="null"/>.</summary>
+    public Vector2? RemoteHeadSeat => _remote?.HeadSeat;
+
     public void DrawRemoteEntity(
         GeometryBatch batch,
         IWorldReadModel world,

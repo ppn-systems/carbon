@@ -18,7 +18,7 @@ namespace Carbon.Application.World.Admin;
 /// </summary>
 internal static class WorldLandmarkLocator
 {
-    private const int CaveSearchCellRadius = 8;
+    private const int CaveSearchCellRadius = 12;
 
     public static WorldAdminOutcome LocateTarget(IWorldGenerator generator, string rawTarget, int fromX, int fromY)
     {

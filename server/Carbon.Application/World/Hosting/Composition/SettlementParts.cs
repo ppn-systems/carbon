@@ -42,7 +42,8 @@ internal sealed class SettlementParts
             built.Character.Changes);
         this.TokenDrop = new(
             seasonNow, built.Ground.Tables, built.Ground.Entropy, built.Creature.GroundLoot, built.Ground.Clock, built.Dependencies.TickRate);
-        this.Sites = new Carbon.Maps.Landmarks.GeneratedSiteStreamer(built.Ground.ChunkWorld, built.Treasure.CryptFill.SeedLocked);
+        this.Sites = new Carbon.Maps.Landmarks.GeneratedSiteStreamer(
+            built.Ground.ChunkWorld, built.Treasure.CryptFill.SeedLocked, built.Treasure.MinerCaches.OnCacheLocked);
         this.Population = new WorldPopulation(villagePopulation, this.Sites, built.Ground.Flusher, built.Dependencies.TileSize);
         BountyProgressBook? bountyBook = built.Ground.Shared.Bounties?.Progress;
         BountyToday bountyToday = new(built.Ground.Clock, built.Dependencies.TickRate);

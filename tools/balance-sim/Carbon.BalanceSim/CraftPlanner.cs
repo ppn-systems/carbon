@@ -12,7 +12,6 @@ namespace Carbon.BalanceSim;
 /// Works out how the character gets a list of items from its <see cref="Stockpile"/>: units already held first, then
 /// any <c>recipes.json</c> recipe (furnace smelts burn fuel, station crafts pay <see cref="Economy.Vendor.PriceBook.GetCraftingFee"/>),
 /// then the generic vendor. A plan is a dry run; <see cref="CraftPlan"/> is committed only when the wallet covers it.
-/// Crafting skill levels are assumed met (the average player levels them alongside combat).
 /// </summary>
 internal sealed class CraftPlanner
 {
@@ -178,7 +177,7 @@ internal sealed class CraftPlanner
                 plan.Restore(mark);
                 if (subMissing != 0U)
                 {
-                    int score = scoreSource?.Invoke(subMissing) ?? (recipe.UnlockLevel <= level ? 1 : 0);
+                    int score = scoreSource?.Invoke(subMissing) ?? 0;
                     if (bestRecipeMissing == 0U || score > bestRecipeScore)
                     {
                         bestRecipeMissing = subMissing;

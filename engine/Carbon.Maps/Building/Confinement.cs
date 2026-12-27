@@ -53,7 +53,7 @@ internal sealed class Confinement
     private static bool Bars(in StructureTile tile) => tile.IsSolid && tile.Category != StructureCategory.Door;
 
     private static bool Stores(StructureKind kind) =>
-        kind is StructureKind.WoodChest or StructureKind.CryptChest or StructureKind.Furnace;
+        kind is StructureKind.WoodChest or StructureKind.CryptChest or StructureKind.MinerCache or StructureKind.Furnace;
 
     // Steps as movement takes them: a bridge deck carries over anything, a hero swims, and a jump climbs or drops one level.
     private AreaStep Judge(in BuildActor actor, int fromX, int fromY, int toX, int toY)

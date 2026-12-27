@@ -97,7 +97,7 @@ internal sealed class MonsterPlacer
         if (_surface.TrySampleSpawnBiome(position, out BiomeKind biome))
         {
             isLand = true;
-            table = _species.Land(biome);
+            table = biome == BiomeKind.Cavern ? _species.Mine(_surface.MineAt(position)) : _species.Land(biome);
         }
         else if (biome is BiomeKind.DeepOcean or BiomeKind.ShallowWater &&
                  _surface.TrySampleSpawnWater(position, out WaterDepthTier tier))

@@ -32,7 +32,7 @@ internal sealed class ActionParts
             new Weather.LightningStrike(
                 built.Dependencies.Weather, built.Ground.Rain, built.Ground.Simulation, built.Ground.Players, built.Ground.ChunkWorld,
                 new Weather.LightningPlayerBlow(built.Ground.Simulation, built.Ground.Clock, toll, built.Character.Combat),
-                new Weather.LightningMonsterBlow(built.Ground.Simulation, built.Character.Combat, built.Treasure.TreasureGuards, built.Ground.ActorsByNetworkId, built.Environment.BossFight)));
+                new Weather.LightningMonsterBlow(built.Ground.Simulation, built.Character.Combat, built.Treasure.TreasureGuards, built.Conflict.Deaths, built.Environment.BossFight)));
         Combat.ShotPath path = new(built.Ground.Simulation, AuthoritativeWorld.DefaultEntityRadius);
         Combat.ShotAfflictions afflictions = new(built.Character.StatusEffects, built.Ground.Entropy, built.Ground.Clock);
         this.ProjectileImpacts = new Combat.ShotImpacts(

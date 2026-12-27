@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
-using System.Globalization;
 using System.Numerics;
 using System.Threading.Tasks;
 using System.Threading;
@@ -10,7 +9,6 @@ using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Hosting.Composition;
-using Carbon.Application.World.Actors;
 using Carbon.Application.World.Combat;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.PlayerTrade;
@@ -23,13 +21,8 @@ using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Identity.Characters;
-using Carbon.Contracts.Maps.Building;
 using Carbon.Creatures;
 using Carbon.Items.Catalog;
-using Carbon.Items.Definitions;
-using Carbon.Maps.Building;
-using Carbon.Maps.Building.Furnaces;
-using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Props.Growth;
 using Carbon.Maps.Streaming;
@@ -39,8 +32,6 @@ using Carbon.Simulation.World;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
 using Carbon.Survival.Stamina;
-using Microsoft.Extensions.Logging;
-using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World;
 
@@ -303,85 +294,12 @@ public sealed class AuthoritativeWorld
     internal Hosting.WorldFeatures Features => _parts;
 
     /// <summary>Hydrates persisted chunk deltas and trader state from storage into the world before accepting players.</summary>
-    public async Task InitializeFromStoreAsync(CancellationToken ct = default) =>
-        await this.InitializeFromStoreAsync(await _parts.ChunkDeltaStore.LoadAllAsync(ct).ConfigureAwait(false), ct).ConfigureAwait(false);
+    public Task InitializeFromStoreAsync(CancellationToken ct = default) =>
+        _parts.StoreHydration.InitializeAsync(ct);
 
     /// <summary>The same, from chunk rows already read, which several worlds share.</summary>
-    internal async Task InitializeFromStoreAsync(IReadOnlyList<ChunkDeltaRecord> deltas, CancellationToken ct)
-    {
-        IReadOnlyList<TraderStockRecord> sales = await _parts.TraderSales.ReadAsync(ct).ConfigureAwait(false);
-        IReadOnlyList<FarmPlotRecord> plots = _parts.Fields is null ? [] : await _parts.Fields.Import.ReadAsync(this.WorldId, ct).ConfigureAwait(false);
-        lock (_gate)
-        {
-            _parts.TraderSales.ImportLocked(sales);
-            int otherGenerator = 0;
-            for (int i = 0; i < deltas.Count; i++)
-            {
-                if (!string.Equals(deltas[i].WorldId, this.WorldId, StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-
-                ChunkDelta domainDelta;
-                try
-                {
-                    domainDelta = ChunkDelta.Deserialize(deltas[i].Payload, _parts.Clock.CurrentTick, _parts.ChunkWorld.Generator.Structures);
-                }
-                catch (FormatException ex)
-                {
-                    // An unreadable row is dropped, so the chunk comes back from its baseline (ADR-119). Boot never fails on a stored row.
-                    if (_parts.Logger.IsEnabled(LogLevel.Warning))
-                    {
-                        _parts.Logger.LogWarning(
-                            "Dropped the stored delta of chunk ({ChunkX}, {ChunkY}): {Reason}",
-                            deltas[i].ChunkX,
-                            deltas[i].ChunkY,
-                            ex.Message);
-                    }
-
-                    continue;
-                }
-
-                if (domainDelta.Buildings.LeftOutStructureCount > 0 && _parts.Logger.IsEnabled(LogLevel.Warning))
-                {
-                    _parts.Logger.LogWarning(
-                        "Left out {Count} stored structures of chunk ({ChunkX}, {ChunkY}): structures.json does not know their kind.",
-                        domainDelta.Buildings.LeftOutStructureCount,
-                        deltas[i].ChunkX,
-                        deltas[i].ChunkY);
-                }
-
-                if (!_parts.ChunkWorld.ImportDelta(domainDelta))
-                {
-                    otherGenerator++;
-                }
-            }
-
-            if (otherGenerator > 0 && _parts.Logger.IsEnabled(LogLevel.Warning))
-            {
-                _parts.Logger.LogWarning(
-                    "Skipped {Count} stored chunk deltas of world {WorldId}: another generator version made them, so those chunks grow from the seed.",
-                    otherGenerator,
-                    this.WorldId);
-            }
-
-            Vector2 originSpawn = _parts.ChunkWorld.SpawnWorldPosition;
-            _parts.ChunkWorld.UpdateAroundPosition(originSpawn, chunkRadius: StreamChunkRadius, evictionRadius: 8);
-            _parts.Population.PopulateAround(originSpawn);
-
-            // ADR-096 D8: a restart cancels battles; what broke is built again before the furnaces are counted.
-            List<(int X, int Y)> rebuilt = _parts.RaidRecovery.CancelSavedLocked();
-            _parts.Fields?.Import.Import(plots, rebuilt);
-
-            // ADR-053: furnaces that were smelting when the world was saved carry on.
-            _parts.FurnaceRebuild.RebuildLocked();
-            _parts.ChestContents.RebuildLocked();
-            _parts.Doorways.CloseAutoOpenedLocked();
-
-            // Last: who is watered takes the plots, the sprinklers built again and the rights, which WorldLoader loaded before this.
-            _parts.Fields?.Import.RestoreSprinklers();
-        }
-    }
+    internal Task InitializeFromStoreAsync(IReadOnlyList<ChunkDeltaRecord> deltas, CancellationToken ct) =>
+        _parts.StoreHydration.InitializeAsync(deltas, ct);
 
     /// <summary>Computes the progression zone tier at the given world-unit coordinates.</summary>
     public byte GetZoneTier(float positionX, float positionY) =>
@@ -629,103 +547,23 @@ public sealed class AuthoritativeWorld
     /// Flushes only the transferred character record and any dirty bounty progress for that character (ADR-050, ADR-077),
     /// avoiding a full-world persistence flush on zone transitions.
     /// </summary>
-    internal async Task FlushTransferredPlayerAsync(CharacterRecord transferredRecord, CancellationToken ct = default)
-    {
-        ArgumentNullException.ThrowIfNull(transferredRecord);
-
-        // Before the first await: a save that fails must leave the record to be retried with the plots.
-        lock (_gate)
-        {
-            _parts.Owed.HoldTransfer(transferredRecord);
-        }
-
-        await _parts.HuntFlush.FlushAsync(ct).ConfigureAwait(false);
-        if (_parts.RiftSaves is { } rifts)
-        {
-            await rifts.SaveAsync(ct).ConfigureAwait(false); // Before the wallet it paid into.
-        }
-
-        await _parts.Saves.SaveTransferredAsync(transferredRecord, ct).ConfigureAwait(false);
-        if (_parts.BountyBook is { } bounties)
-        {
-            await bounties.Writer.FlushAsync(transferredRecord.Id, ct).ConfigureAwait(false);
-        }
-
-        await _parts.CodexSaver.FlushCharacterDirtyAsync(transferredRecord.Id, ct).ConfigureAwait(false);
-    }
+    internal Task FlushTransferredPlayerAsync(CharacterRecord transferredRecord, CancellationToken ct = default) =>
+        _parts.TransferredPlayerFlush.FlushAsync(transferredRecord, ct);
 
     /// <summary>Checks whether <paramref name="tileX"/>, <paramref name="tileY"/> is a valid cave portal in this world.</summary>
-    public bool TryResolveCavePortalAt(int tileX, int tileY, out Carbon.Maps.Caverns.CaveEntranceSite site)
-    {
-        if (_parts.Generator.Caves is { } caves)
-        {
-            (int cx, int cy) = Carbon.Maps.Caverns.CaveEntranceResolver.CellOfTile(tileX, tileY);
-            Carbon.Maps.Caverns.CaveEntranceSite candidate = caves.GetCell(cx, cy);
-            if (candidate.Exists && candidate.TileX == tileX && candidate.TileY == tileY)
-            {
-                site = candidate;
-                return true;
-            }
-        }
+    public bool TryResolveCavePortalAt(int tileX, int tileY, out Carbon.Maps.Caverns.CaveEntranceSite site) =>
+        _parts.CavePortals.TryResolvePortalAt(tileX, tileY, out site);
 
-        site = default;
-        return false;
-    }
-
-    /// <summary>Finds the nearest cave entrance/exit site in this world within 8 cells of <paramref name="fromTileX"/>, <paramref name="fromTileY"/>.</summary>
-    internal bool TryFindNearestCaveSite(int fromTileX, int fromTileY, out Carbon.Maps.Caverns.CaveEntranceSite site)
-    {
-        if (_parts.Generator.Caves is { } caves)
-        {
-            return caves.TryFindNearest(fromTileX, fromTileY, maxCellRadius: 8, out site);
-        }
-
-        site = default;
-        return false;
-    }
+    /// <summary>Finds the nearest cave entrance/exit site in this world within 12 cells of <paramref name="fromTileX"/>, <paramref name="fromTileY"/>.</summary>
+    internal bool TryFindNearestCaveSite(int fromTileX, int fromTileY, out Carbon.Maps.Caverns.CaveEntranceSite site) =>
+        _parts.CavePortals.TryFindNearestSite(fromTileX, fromTileY, out site);
 
     /// <summary>Checks whether the player bound to <paramref name="connectionId"/> stands within reach of a cave mouth at <paramref name="tileX"/>, <paramref name="tileY"/>.</summary>
-    public bool IsNearPortalTile(ulong connectionId, int tileX, int tileY)
-    {
-        lock (_gate)
-        {
-            return _parts.Players.TryGetByConnection(connectionId, out PlayerState? state) &&
-                _parts.ChunkWorld.Hand.ReachesTile(
-                    _parts.Simulation.Entities.GetTransform(state.Entity).Position, tileX, tileY, InteractionReach.Of(StructureKind.CaveEntrance));
-        }
-    }
+    public bool IsNearPortalTile(ulong connectionId, int tileX, int tileY) =>
+        _parts.CavePortals.IsNearPortalTile(connectionId, tileX, tileY);
 
     /// <summary>Completes every queued command with a failure (host shutdown, ADR-017 D4).</summary>
-    public void FailPendingCommands()
-    {
-        _parts.Commands.FailAll(OpStatus.Conflict);
-        _parts.Trade.FailPendingCommands();
-        _parts.Furnaces.FailPendingCommands();
-        _parts.Chests.FailPendingCommands();
-        lock (_gate)
-        {
-            _parts.GuildVault.Commits.CloseLocked();
-            _parts.Auction.Commits.CloseLocked();
-            _parts.Mail.Commits.CloseLocked();
-        }
-
-        _parts.PlayerTrade.FailPendingCommands();
-        _parts.Duels.FailPendingCommands();
-        _parts.Warfield.War?.Inbox.FailPendingCommands();
-        lock (_gate)
-        {
-            // No more ticks: nothing is won any more, then end duels so the final flush saves restored players, and let
-            // the lingering leave.
-            _parts.Prize.CloseLocked();
-            _parts.Duels.CancelAllLocked();
-            _parts.Linger.CloseLocked();
-        }
-
-        _parts.LuckyWheel.FailPending();
-        _parts.TowerKeeper.FailPendingTowerPayments();
-        _parts.Chat.FailNearbyLookups();
-        _parts.Admin.FailPending();
-    }
+    public void FailPendingCommands() => _parts.PendingCommandDrain.FailAll();
 
     /// <summary>Stops the generator's background builds once no tick runs again (ADR-045 D10).</summary>
     public bool StopBackgroundBuilds(TimeSpan timeout) =>
@@ -755,102 +593,8 @@ public sealed class AuthoritativeWorld
     /// <param name="overrides">The overrides read from the host configuration.</param>
     /// <returns>A one-line description of what was applied, for the boot log.</returns>
     /// <exception cref="ArgumentException">The biome name is unknown or no tile of it was found.</exception>
-    public string ApplyDebugOverrides(WorldDebugOverrides overrides)
-    {
-        ArgumentNullException.ThrowIfNull(overrides);
-        if (!overrides.IsActive)
-        {
-            return "none";
-        }
-
-        lock (_gate)
-        {
-            (int spawnX, int spawnY) = _parts.ChunkWorld.SpawnTile;
-            bool movesSpawn = false;
-            if (_parts.Generator is ProceduralWorldGenerator procGen)
-            {
-                (spawnX, spawnY) = DebugSpawnResolver.Resolve(procGen, _parts.ChunkWorld.SpawnTile, overrides, out movesSpawn);
-                if (movesSpawn)
-                {
-                    _parts.DebugArrival.SpawnPosition = new Vector2((spawnX + 0.5f) * this.TileSize, (spawnY + 0.5f) * this.TileSize);
-                }
-            }
-            else if (overrides.SpawnTile is (int tileX, int tileY))
-            {
-                // A hand-crafted hub (Skyhaven, ADR-050) has no biomes or villages to search, but an exact tile still works.
-                (spawnX, spawnY) = (tileX, tileY);
-                movesSpawn = true;
-                _parts.DebugArrival.SpawnPosition = new Vector2((spawnX + 0.5f) * this.TileSize, (spawnY + 0.5f) * this.TileSize);
-            }
-
-            _parts.DebugArrival.StartLevel = overrides.StartLevel ?? 0;
-            _parts.DebugArrival.StatusEffects = overrides.StatusEffects;
-            if (overrides.StartHour is float hour)
-            {
-                // The clock is a pure function of the tick (WorldProgression), so the start hour is a tick offset.
-                float hoursAhead = (((hour - WorldProgression.DefaultStartHour) % 24f) + 24f) % 24f;
-                double seconds = hoursAhead / 24.0 * WorldProgression.DefaultDayLengthSeconds;
-                _parts.Clock.WindTo((ulong)SimulationTicks.Nearest(seconds, this.TickRate));
-            }
-
-            int staged = (overrides.UseTreeStages ? _parts.PropScenes.StageTreesAroundLocked(spawnX, spawnY) : 0) +
-                (overrides.UsePlantedGrove ? _parts.PropScenes.PlantGroveLocked(spawnX, spawnY) : 0);
-            if (overrides.UseFurnace)
-            {
-                this.PlaceDebugFurnaceLocked(spawnX, spawnY);
-            }
-
-            if (overrides.UseFarmField)
-            {
-                _parts.Fields?.Debug.Plant(spawnX, spawnY);
-            }
-
-            if (overrides.UseMeeting)
-            {
-                DebugMeeting.Stage(_parts.VillagerSpawner, spawnX, spawnY);
-            }
-
-            if (Carbon.Economy.Seasons.SeasonCodes.TryParse(overrides.Season, out Carbon.Contracts.Common.Seasons.SeasonKind forced))
-            {
-                _parts.Shared.SeasonSwitch.Force(forced);
-            }
-
-            string spawnText = movesSpawn ? $"{spawnX},{spawnY}" : "default";
-            string hourText = overrides.StartHour?.ToString("0.##", CultureInfo.InvariantCulture) ?? "default";
-            return $"spawn={spawnText}, startHour={hourText}, startLevel={overrides.StartLevel?.ToString(CultureInfo.InvariantCulture) ?? "default"}, treeStages={staged}";
-        }
-    }
-
-    /// <summary>
-    /// Debug screenshots (<c>CARBON_DEBUG_FURNACE</c>, ADR-053): a furnace two tiles east of the spawn with copper ore, coal
-    /// and two finished ingots, burning from the first tick.
-    /// </summary>
-    private void PlaceDebugFurnaceLocked(int spawnX, int spawnY)
-    {
-        int x = spawnX + 2;
-        int y = spawnY;
-        _parts.ChunkWorld.Buildings.ForcePlaceStructure(x, y, StructureKind.Furnace);
-        ItemCatalog items = _parts.Tables.ItemRules.ItemCatalog;
-        if (!_parts.ChunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out ChunkDelta? delta) || delta is null ||
-            !items.TryGetByCode("copper_ore", out ItemCatalogEntry? ore) ||
-            !items.TryGetByCode("coal", out ItemCatalogEntry? coal) ||
-            !items.TryGetByCode("copper_ingot", out ItemCatalogEntry? ingot))
-        {
-            return;
-        }
-
-        FurnaceState loaded = new()
-        {
-            InputItemId = (ushort)ore.Id,
-            InputCount = 12,
-            FuelItemId = (ushort)coal.Id,
-            FuelCount = 3,
-            OutputItemId = (ushort)ingot.Id,
-            OutputCount = 2,
-        };
-        delta.Contents.SetFurnace(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), in loaded);
-        _parts.FurnaceRebuild.RebuildLocked();
-    }
+    public string ApplyDebugOverrides(WorldDebugOverrides overrides) =>
+        _parts.DebugStaging.Apply(overrides);
 
     /// <summary>Gets the lock the world's state changes under.</summary>
     internal Lock Gate => _gate;

@@ -139,6 +139,8 @@ internal static class WorldSeams
 
         internal Application.World.Caverns.CryptRefill CryptRefill => world.Features.CryptRefill;
 
+        internal Application.World.Caverns.MinerCacheRefill MinerCaches => world.Features.MinerCaches;
+
         internal StructureCatalog StructureCatalog => world.Features.Construction.Catalog;
 
         internal GuildWarService? War => world.Features.Warfield.War;

@@ -3,6 +3,7 @@
 using System;
 using System.Buffers.Binary;
 using Carbon.Maps.Caverns;
+using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Props;
@@ -21,18 +22,18 @@ public sealed class CavernFingerprintTests
     private const float TileSize = 32f;
 
     [Theory]
-    [InlineData(1337UL, 0, 18058040789860267536UL)]
-    [InlineData(1337UL, 1, 6073509138354118279UL)]
-    [InlineData(4242UL, 0, 1448048472182113844UL)]
-    [InlineData(4242UL, 1, 4760376020667898436UL)]
-    [InlineData(987654321UL, 0, 2861050169111308746UL)]
-    [InlineData(987654321UL, 1, 3687463662907617790UL)]
+    [InlineData(1337UL, 0, 4287585459125139130UL)]
+    [InlineData(1337UL, 1, 3110798744259509519UL)]
+    [InlineData(4242UL, 0, 6045495472579992182UL)]
+    [InlineData(4242UL, 1, 2897254614797245745UL)]
+    [InlineData(987654321UL, 0, 1475841701185254369UL)]
+    [InlineData(987654321UL, 1, 15498981057814396624UL)]
     public void Pocket_SeedAndEntrance_MatchesTheGoldenFingerprint(ulong seed, int entrance, ulong golden)
     {
         CavernWorldGenerator generator = new(seed);
         CaveEntranceSite site = FindActiveSite(generator.Caves, entrance);
 
-        CavernPocketPlan plan = CavernPocketPlan.Build(seed, in site, TileSize);
+        CavernPocketPlan plan = CavernPocketPlan.Build(seed, in site, TileSize, MineCatalog.Shipped);
 
         plan.HasGrandHall.Should().BeTrue("the fingerprint must cover a great hall");
         ulong hash = HashSites(Fnv1a64.OffsetBasis, plan);

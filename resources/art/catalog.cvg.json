@@ -3209,6 +3209,72 @@
       "id": "toxic_spore_vent",
       "displayName": "Toxic Spore Vent",
       "file": "props/toxic_spore_vent.cvg.json"
+    },
+    {
+      "propType": 35,
+      "id": "icicle_cluster",
+      "displayName": "Icicle Cluster",
+      "file": "props/icicle_cluster.cvg.json"
+    },
+    {
+      "propType": 36,
+      "id": "frozen_bones",
+      "displayName": "Frozen Bones",
+      "file": "props/frozen_bones.cvg.json"
+    },
+    {
+      "propType": 37,
+      "id": "buried_pillar",
+      "displayName": "Buried Pillar",
+      "file": "props/buried_pillar.cvg.json"
+    },
+    {
+      "propType": 38,
+      "id": "sand_drift",
+      "displayName": "Sand Drift",
+      "file": "props/sand_drift.cvg.json"
+    },
+    {
+      "propType": 39,
+      "id": "cave_roots",
+      "displayName": "Cave Roots",
+      "file": "props/cave_roots.cvg.json"
+    },
+    {
+      "propType": 40,
+      "id": "glow_caps",
+      "displayName": "Glowing Caps",
+      "file": "props/glow_caps.cvg.json"
+    },
+    {
+      "propType": 41,
+      "id": "ember_crack",
+      "displayName": "Ember Crack",
+      "file": "props/ember_crack.cvg.json"
+    },
+    {
+      "propType": 42,
+      "id": "basalt_shards",
+      "displayName": "Basalt Shards",
+      "file": "props/basalt_shards.cvg.json"
+    },
+    {
+      "propType": 43,
+      "id": "frost_rime_trap",
+      "displayName": "Frost Rime Trap",
+      "file": "props/frost_rime_trap.cvg.json"
+    },
+    {
+      "propType": 44,
+      "id": "sand_blade_trap",
+      "displayName": "Sand Blade Trap",
+      "file": "props/sand_blade_trap.cvg.json"
+    },
+    {
+      "propType": 45,
+      "id": "ember_vent",
+      "displayName": "Ember Vent",
+      "file": "props/ember_vent.cvg.json"
     }
   ],
   "biomes": [
@@ -3519,6 +3585,12 @@
       "id": "crypt_chest",
       "displayName": "Crypt Chest",
       "file": "structures/crypt_chest.cvg.json"
+    },
+    {
+      "structureType": 62,
+      "id": "miner_cache",
+      "displayName": "Miner's Cache",
+      "file": "structures/miner_cache.cvg.json"
     },
     {
       "structureType": 36,
@@ -3845,10 +3917,6 @@
     {
       "id": "status_protected",
       "file": "ui/status_protected.cvg.json"
-    },
-    {
-      "id": "repair",
-      "file": "ui/repair.cvg.json"
     },
     {
       "id": "minimap_village",

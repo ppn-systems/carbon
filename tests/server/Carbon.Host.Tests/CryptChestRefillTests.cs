@@ -6,11 +6,14 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Maps.Weather;
 using Carbon.Application.World;
+using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Players;
 using Carbon.Combat.Statuses;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
+using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Creatures;
@@ -22,6 +25,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Data;
+using Carbon.Contracts.Maps.Environment;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
@@ -126,6 +130,46 @@ public sealed class CryptChestRefillTests
     }
 
     [Fact]
+    public void AWardenKilledByLightning_FillsTheChest_AndPaysNothing()
+    {
+        WeatherRules storm = WeatherRules.LoadFromJson("""
+            {
+              "version": 1, "periodSeconds": 600, "clearPercent": 67, "rainPercent": 0, "thunderPercent": 33,
+              "rainFishingWaitMultiplier": 0.8, "rainMonsterDetectionMultiplier": 0.85,
+              "lightningMeanSeconds": 1, "lightningDamageFraction": 0.15, "lightningSpreadTiles": 0
+            }
+            """);
+        Fixture f = new(storm);
+        _ = f.Seed();
+        f.Empty();
+        f.Time.Advance(TimeSpan.FromHours(3));
+        while (storm.Resolve(f.Entropy.WeatherKey, f.Time.Now.ToUnixTimeSeconds() / 600) != WeatherKind.Thunder)
+        {
+            f.Time.Advance(TimeSpan.FromSeconds(600));
+        }
+
+        for (int i = 0; i < 300 && f.Sink.LightningWarnings.Count == 0; i++)
+        {
+            f.Step(1);
+        }
+
+        (ulong _, float x, float y, ulong _) = f.Sink.LightningWarnings[0];
+        Entity warden = f.SpawnWarden();
+        f.World.Simulation.Entities.SetHealth(warden, new HealthComponent(0.5f, 100f));
+        for (int i = 0; i < 60 && f.World.Simulation.Entities.IsAlive(warden); i++)
+        {
+            // Held in the ring: a warden walks.
+            ref Transform2D transform = ref f.World.Simulation.Entities.GetTransform(warden);
+            transform = transform with { Position = new Vector2(x, y) };
+            f.Step(1);
+        }
+
+        f.World.Simulation.Entities.IsAlive(warden).Should().BeFalse();
+        f.Chest!.IsEmpty.Should().BeFalse();
+        f.World.LyingLoot.Count.Should().Be(0);
+    }
+
+    [Fact]
     public async Task Deposit_IntoACryptChest_IsRefused()
     {
         Fixture f = new();
@@ -158,7 +202,8 @@ public sealed class CryptChestRefillTests
     {
         private readonly CreatureContent _creatures = TestCreatures.WithoutWanderers();
 
-        public Fixture()
+        /// <param name="weather">A sky that strikes; the delver then stands away from the village, where lightning never falls.</param>
+        public Fixture(WeatherRules? weather = null)
         {
             static string Read(string file) => File.ReadAllText(Path.Combine(s_configDir, file));
             GameEconomy economy = GameEconomy.Load(ShippedDocuments.With(("treasure.json", Read("treasure.json"))));
@@ -167,16 +212,19 @@ public sealed class CryptChestRefillTests
             {
                 Economy = economy,
                 Creatures = _creatures,
-                Entropy = TestGameplayEntropy.Create(126UL),
+                Entropy = this.Entropy,
                 Time = this.Time,
+                Weather = weather,
+                WorldKind = WorldKind.Overworld,
             });
 
-            Vector2 spawn = this.World.DefaultSpawnWorldPosition;
+            Vector2 spawn = this.World.DefaultSpawnWorldPosition + new Vector2(weather is null ? 0f : 300f * 32f, 0f);
             CharacterRecord hero = new(
                 Guid.NewGuid(), Guid.NewGuid(), "Delver", 100UL, default, spawn.X, spawn.Y, 100f, 100f, 0,
                 InventoryBinaryCodec.Serialize(new InventoryContainer(PlayerInventoryLayout.TotalCapacity)),
                 DateTimeOffset.UnixEpoch, Flags: CharacterTraits.StarterLoadoutGranted);
             this.World.TryEnterWorld(Conn, hero).Status.Should().Be(OpStatus.Ok);
+            this.World.RefreshPlayerVisibility(Conn); // As the sign-in handler does.
             this.Step(1);
             this.ChestX = (int)MathF.Floor(spawn.X / 32f) + 2;
             this.ChestY = (int)MathF.Floor(spawn.Y / 32f);
@@ -184,6 +232,8 @@ public sealed class CryptChestRefillTests
         }
 
         public AuthoritativeWorld World { get; }
+
+        public GameplayEntropy Entropy { get; } = TestGameplayEntropy.Create(126UL);
 
         public RecordingOutboundSink Sink { get; }
 

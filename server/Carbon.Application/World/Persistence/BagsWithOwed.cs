@@ -35,9 +35,9 @@ internal sealed class BagsWithOwed(
         return batch;
     }
 
-    /// <summary>Call under the world lock, once the hunts are stored or held back.</summary>
+    /// <summary>Call under the world lock, once the hunts and day counts are stored or held back.</summary>
     public void AddOwedLocked(CollectedSave collected) =>
-        collected.Owed = owed.AddTo(collected.Batch, collected.Hunts, collected.HuntsFailed, collected.HoldsAll);
+        collected.Owed = owed.AddTo(collected.Batch, collected.Unstored, collected.HoldsAll);
 
     public Task SaveAsync(CollectedSave collected, CancellationToken ct) => flusher.SaveAsync(collected.Batch, ct);
 

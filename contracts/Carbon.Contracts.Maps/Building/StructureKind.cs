@@ -309,5 +309,10 @@ public enum StructureKind : byte
     SteelSprinkler = 60,
 
     /// <summary>The name board at the entrance of a village (ADR-152 D4); only villages place it.</summary>
-    VillageSign = 61
+    VillageSign = 61,
+
+    /// <summary>
+    /// A miner's cache in an ore alcove of a cavern: a small world-owned chest that fills again by itself (ADR-194 D5).
+    /// </summary>
+    MinerCache = 62,
 }

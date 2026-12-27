@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Spawning.Config;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Hydrology;
 
 namespace Carbon.Creatures.Spawning;
@@ -16,6 +17,7 @@ internal sealed class SpeciesSpawnTables
 {
     private readonly Table?[] _land = new Table?[byte.MaxValue + 1];
     private readonly Table?[] _water = new Table?[(int)WaterDepthTier.Abyss + 1];
+    private readonly Table?[] _mines = new Table?[MineCatalog.Shipped.Rows.Length];
 
     /// <summary>Initializes a new instance of the <see cref="SpeciesSpawnTables"/> class from the configured tables.</summary>
     /// <exception cref="ArgumentException">
@@ -35,6 +37,7 @@ internal sealed class SpeciesSpawnTables
             RequireHabitat(catalog, table.Entries, table.Biome.ToString(), tier: null);
         }
 
+        this.BuildMines(catalog, config);
         for (int t = 0; t < config.WaterSpawnTables.Count; t++)
         {
             WaterSpawnTable table = config.WaterSpawnTables[t];
@@ -50,6 +53,9 @@ internal sealed class SpeciesSpawnTables
 
     /// <summary>Gets the table of a land biome, or <see langword="null"/> where nothing lives.</summary>
     public Table? Land(BiomeKind biome) => _land[(byte)biome];
+
+    /// <summary>Gets the table of a kind of mine: what every cavern holds, with its own species weighed up (ADR-194 D3).</summary>
+    public Table? Mine(MineKind kind) => _mines[(int)kind] ?? _land[(byte)BiomeKind.Cavern];
 
     /// <summary>Gets the table of a water depth (ADR-032 D14), or <see langword="null"/> where nothing lives.</summary>
     public Table? Water(WaterDepthTier tier) => _water[(int)tier];
@@ -67,6 +73,51 @@ internal sealed class SpeciesSpawnTables
 
         monsterIndex = 0;
         return false;
+    }
+
+    private void BuildMines(MonsterCatalog catalog, SpawningConfig config)
+    {
+        SpawnTable? caverns = null;
+        foreach (SpawnTable table in config.SpawnTables)
+        {
+            caverns = table.Biome == BiomeKind.Cavern ? table : caverns;
+        }
+
+        if (caverns is null)
+        {
+            return;
+        }
+
+        foreach (MineRow row in MineCatalog.Shipped.Rows)
+        {
+            List<SpawnTableEntry> entries = [.. caverns.Entries];
+            foreach ((string monster, float weight) in row.Monsters)
+            {
+                // A mod or a test may ship without a species a mine favours; it then has nothing to weigh up.
+                if (!catalog.TryGetIndex(monster, out _))
+                {
+                    continue;
+                }
+
+                int at = entries.FindIndex(e => string.Equals(e.Monster, monster, StringComparison.Ordinal));
+                if (at < 0)
+                {
+                    entries.Add(new SpawnTableEntry { Monster = monster, Weight = weight });
+                }
+                else
+                {
+                    entries[at] = entries[at] with
+                    {
+                        Weight = entries[at].Weight + weight,
+                        NightWeight = entries[at].NightWeight is { } night ? night + weight : null,
+                    };
+                }
+            }
+
+            string name = $"{row.Kind} mine";
+            _mines[(int)row.Kind] = Table.Create(catalog, entries, name);
+            RequireHabitat(catalog, entries, name, tier: null);
+        }
     }
 
     // A land table (no tier) may hold only land monsters, and a water table only creatures living in its tier.

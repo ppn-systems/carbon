@@ -59,7 +59,8 @@ public static class VectorRigRenderer
         bool reduceFlashes = false,
         float? heldTipAngle = null,
         HeldTip? heldTip = null,
-        int heldBend = 0)
+        int heldBend = 0,
+        HeadSeat? headSeat = null)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(rig);
@@ -228,6 +229,8 @@ public static class VectorRigRenderer
 
         RigOverlayPainter.DrawInFront(batch, rig, bones, footPosition, sx, sy, isSide, isNorth, overlayTime, alpha, overlays);
         heldTip?.Position = tip;
+        headSeat?.Position = new ShapePlacement(rig.GetBonePivot(VectorBoneId.Head), in bones[(int)VectorBoneId.Head], footPosition, sx, sy)
+            .Place(new Vector2(0f, -headSeat.Share * rig.DesignHeight));
     }
 
     /// <summary>

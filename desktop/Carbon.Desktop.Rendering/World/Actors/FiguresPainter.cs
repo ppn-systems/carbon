@@ -22,7 +22,7 @@ internal sealed class FiguresPainter(LoadedArt art, FiguresInView figures, Impac
         ref readonly RemoteEntityView remote = ref CollectionsMarshal.AsSpan(figures.Remotes)[index];
         RemoteEntityView figure = StruckFigure.Of(in remote, impact.RecoilFor(remote.NetworkId));
         art.Actors.DrawRemoteEntity(batch, frame.World, in figure, impact, frame.Feel, lights, frame.Time, frame.Plain, frame.IsNight);
-        hats.DrawCostume(batch, frame.World, in remote);
+        hats.DrawCostume(batch, frame.World, in remote, art.Actors.RemoteHeadSeat);
     }
 
     public void DrawDying(in WorldFrame frame, GeometryBatch batch, int index) =>

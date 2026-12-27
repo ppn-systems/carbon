@@ -16,14 +16,17 @@ public sealed class CavePortalStreamer
 {
     private readonly ChunkWorld2D _world;
     private readonly Action<int, int>? _onCryptChestPlaced;
+    private readonly Action<int, int, bool>? _onMinerCache;
     private readonly HashSet<long> _materializedCells = [];
 
     /// <summary>Initializes a new instance of the <see cref="CavePortalStreamer"/> class.</summary>
-    public CavePortalStreamer(ChunkWorld2D world, Action<int, int>? onCryptChestPlaced = null)
+    public CavePortalStreamer(
+        ChunkWorld2D world, Action<int, int>? onCryptChestPlaced = null, Action<int, int, bool>? onMinerCache = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         _world = world;
         _onCryptChestPlaced = onCryptChestPlaced;
+        _onMinerCache = onMinerCache;
     }
 
     /// <summary>Ensures the cave portal for the cell owning <paramref name="chunkX"/>, <paramref name="chunkY"/> is materialized.</summary>
@@ -108,6 +111,12 @@ public sealed class CavePortalStreamer
         {
             _onCryptChestPlaced?.Invoke(chestTile.TileX, chestTile.TileY);
             placed++;
+        }
+
+        if (_world.Generator is ICavernPocketSites mine && portalKind == StructureKind.CaveExit)
+        {
+            placed += CavernMinerCacheMaterializer.Materialize(
+                _world, mine, _world.Generator.Structures, in site, touchedChunks, _onMinerCache);
         }
 
         return placed;

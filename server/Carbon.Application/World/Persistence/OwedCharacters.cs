@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Farming;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Treasure;
 
 namespace Carbon.Application.World.Persistence;
 
@@ -20,6 +19,7 @@ internal sealed class OwedCharacters
     private readonly CharacterSaveQueue _saves;
     private readonly PlayerRegistry _players;
     private readonly WorldPersistenceFlusher _flusher;
+    private readonly UnstoredEarnings _earnings;
     private readonly Dictionary<Guid, CharacterRecord> _owed = [];
 
     /// <param name="plots">The plots whose unsaved rows owe a leaver, or null where plots are not stored.</param>
@@ -27,8 +27,12 @@ internal sealed class OwedCharacters
     /// <param name="saves">The records waiting to be saved.</param>
     /// <param name="players">The players in this world.</param>
     /// <param name="flusher">The batch of a world save.</param>
-    public OwedCharacters(FarmPlotBook? plots, CharacterSaveHolds holds, CharacterSaveQueue saves, PlayerRegistry players, WorldPersistenceFlusher flusher)
+    /// <param name="earnings">What must be stored before a bag, else the leaver is owed here.</param>
+    public OwedCharacters(
+        FarmPlotBook? plots, CharacterSaveHolds holds, CharacterSaveQueue saves, PlayerRegistry players, WorldPersistenceFlusher flusher,
+        UnstoredEarnings earnings)
     {
+        _earnings = earnings;
         _plots = plots;
         _holds = holds;
         _saves = saves;
@@ -61,12 +65,12 @@ internal sealed class OwedCharacters
     }
 
     /// <summary>
-    /// A character that leaves while plots are unsaved, or before what it exchanged items with is saved, is saved with
-    /// them, as in a flush.
+    /// A character that leaves while plots or its earnings are unsaved, or before what it exchanged items with is saved, is
+    /// saved with them, as in a flush.
     /// </summary>
     public void OweUnsaved(CharacterRecord character, bool exchanged = false)
     {
-        if (exchanged || (_plots is not null && (_plots.HasChanges || this.PlotsSaving)))
+        if (exchanged || _earnings.Has(character.Id) || (_plots is not null && (_plots.HasChanges || this.PlotsSaving)))
         {
             _owed[character.Id] = character;
             _holds.Owe(character.Id);
@@ -95,24 +99,31 @@ internal sealed class OwedCharacters
     }
 
     /// <summary>
-    /// Adds the owed records to the batch by hand: their characters have left. One whose hunt was not saved waits, and so
-    /// do its plots. Returns the added records.
+    /// Adds the owed records to the batch by hand: their characters have left. One whose earnings were not stored waits, and
+    /// so do its plots. Returns the added records.
     /// </summary>
-    public List<CharacterRecord> AddTo(WorldPersistenceFlusher.FlushBatch batch, TreasureHuntLedger.Batch hunts, bool huntsFailed, bool traded)
+    public List<CharacterRecord> AddTo(WorldPersistenceFlusher.FlushBatch batch, IReadOnlySet<Guid> unstored, bool holdAll)
     {
         List<CharacterRecord> added = [];
         HashSet<Guid> waiting = [];
 
-        // A record held back for its hunt since it was collected is not written by this batch.
+        // A record held back for its earnings since it was collected is not written by this batch.
         _ = batch.CoveredOwed.RemoveAll(o => !batch.Characters.Exists(c => c.Id == o.Id));
         foreach ((Guid id, CharacterRecord left) in _owed)
         {
-            if (huntsFailed && (traded || hunts.HasHuntOf(id)))
+            if (holdAll || unstored.Contains(id))
             {
                 _ = waiting.Add(id);
             }
             else if (batch.Characters.Find(c => c.Id == id) is not { } collected)
             {
+                // What was earned since the save was collected waits too.
+                if (_earnings.Has(id))
+                {
+                    _ = waiting.Add(id);
+                    continue;
+                }
+
                 // Back in this world, the live state is the newer one.
                 added.Add(_saves.TryGetPending(_players.Values, id, out CharacterRecord? live) ? live! : left);
                 batch.CoveredOwed.Add(left);

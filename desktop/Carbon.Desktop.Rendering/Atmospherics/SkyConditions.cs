@@ -2,6 +2,7 @@
 
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Maps.Environment;
+using Carbon.Maps.Caverns.Kinds;
 
 namespace Carbon.Desktop.Rendering.Atmospherics;
 
@@ -16,6 +17,7 @@ namespace Carbon.Desktop.Rendering.Atmospherics;
 /// <param name="Flash">The lightning flash as the player is shown it, 0..1.</param>
 /// <param name="NightVision">Whether the local player sees in the dark.</param>
 /// <param name="Arena">Whether the hero stands in an arena under the ground, which is less dark than a cave.</param>
+/// <param name="Mine">The kind of mine around the hero, whose air has its own light.</param>
 internal readonly record struct SkyConditions(
     WorldKind Kind,
     float Hour,
@@ -26,4 +28,5 @@ internal readonly record struct SkyConditions(
     bool Thunder,
     float Flash,
     bool NightVision,
-    bool Arena = false);
+    bool Arena = false,
+    MineKind Mine = MineKind.Stone);

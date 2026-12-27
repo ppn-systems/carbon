@@ -22,7 +22,7 @@ public static class CraftingQuantityRule
         ArgumentNullException.ThrowIfNull(recipe);
         ArgumentNullException.ThrowIfNull(stacks);
 
-        CraftContext context = new(recipe.Station, ushort.MaxValue, ushort.MaxValue);
+        CraftContext context = new(recipe.Station);
         Span<int> missing = stackalloc int[recipe.Ingredients.Count];
         int count = 0;
         while (count < limit)

@@ -17,9 +17,11 @@ Surface Overworld mineral veins, field boulders, and scrub stones were overly de
 - **D2 — Sparse Deterministic Cave Entrances (`CaveEntranceResolver`)**:
   - Partition the world into `448 × 448`-tile cells (`CellMargin = 96`), gating ~58% of cells to place a single `StructureKind.CaveEntrance` (`27`) on dry, flat land at least `110` tiles from `(0, 0)` and `48` tiles clear of Overworld `PointOfInterestResolver` villages/shrines.
   - Pair each Overworld `CaveEntrance` 1:1 at the same `(TileX, TileY)` with an underground `StructureKind.CaveExit` (`28`) inside `"caverns"`.
+  - Amended by [ADR-194](ADR-194-mines-worth-the-way-down.md): cell size, chance and generator version.
 - **D3 — Bounded Multi-Chamber Cavern Generation (`CavernWorldGenerator`, `CavernPocketPlan`)**:
   - Each active `CaveEntranceSite` carves an isolated `160 × 160`-tile (`HalfExtent = 80`) pocket of 7–10 chambers connected by a Prim's MST + loop Bezier tunnel network, domain-warped walls, morphological smoothing, flood-fill connectivity verification, walkable `HeightLevel = 1` stone terraces in grand halls, and rich tier-scaled mineral veins + bioluminescent `MushroomCluster` scatter.
   - Warm chunk queries read from a bounded `ConcurrentDictionary` cache (`MaxCachedPlans = 256`) with zero heap allocations.
+  - Amended by [ADR-194](ADR-194-mines-worth-the-way-down.md): five kinds of mine.
 - **D4 — Overworld Mineral Density Rebalance**:
   - Reduce Overworld vein node frequency (`% 5` → `% 9`), field boulder frequency (`% 37` → `% 79`, noise threshold `0.58` → `0.68`), biome `VeinThreshold` (+0.03), and scrub boulder/stone scatter (~55% reduction).
 - **D5 — Underground Darkness, Slower Dungeon Spawning & Sanctuary Respawn**:

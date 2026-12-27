@@ -2010,7 +2010,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
     }
 
     [Fact]
-    public async Task ForgeRecipe_AtVillageSmithy_EnforcesUnlockLevelAndChargesStationFee()
+    public async Task ForgeRecipe_AtVillageSmithy_ChargesStationFee()
     {
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-forge-craft-{Guid.NewGuid():N}.db");
         try
@@ -2039,7 +2039,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             bag.SetSlot(2, new ItemSlot(economy.Items.ResolveId("iron_ingot"), 4));
             bag.SetSlot(3, new ItemSlot(economy.Items.ResolveId("copper_ore"), 2));
             CharacterRecord smith = new(
-                Guid.NewGuid(), Guid.NewGuid(), "Smith", (ushort)copper!.UnlockLevel, default,
+                Guid.NewGuid(), Guid.NewGuid(), "Smith", 1UL, default,
                 (fx + 0.5f) * 32f, (fy + 0.5f) * 32f,
                 100f, 100f, 0, InventoryBinaryCodec.Serialize(bag), ManualClock.DefaultStart, Gold: 100);
             world.TryEnterWorld(990UL, smith).Status.Should().Be(OpStatus.Ok);
@@ -2047,7 +2047,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             world.TryCraftRecipe(990UL, (ushort)smelt!.Id, 1).Should().Be(OpStatus.OutOfRange, "ore smelts only in a furnace, never at the anvil (ADR-053)");
             world.TryCraftRecipe(990UL, (ushort)iron!.Id, 1).Should().Be(OpStatus.Conflict, "insufficient station fee/materials for iron sword");
-            world.TryCraftRecipe(990UL, (ushort)copper.Id, 1).Should().Be(OpStatus.Ok, "the village smithy blacksmith is a forge station");
+            world.TryCraftRecipe(990UL, (ushort)copper!.Id, 1).Should().Be(OpStatus.Ok, "the village smithy blacksmith is a forge station");
 
             long fee = economy.Prices.GetCraftingFee(copper);
             fee.Should().BePositive();
