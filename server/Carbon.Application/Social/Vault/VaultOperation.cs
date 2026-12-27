@@ -76,9 +76,10 @@ internal sealed class VaultOperation(
         bool committed = false;
         try
         {
-            await ticket.PriorWrites.ConfigureAwait(false);
+            HeldStep step = ticket.Held!;
+            await step.PriorWrites.ConfigureAwait(false);
             GuildVaultCommit commit = new(
-                Guid.NewGuid(), guildId, ticket.Character!, ticket.Changed, after.Level, donated, LineFor(member, request.Action, ticket, now), dayStart);
+                Guid.NewGuid(), guildId, step.Record, ticket.Changed, after.Level, donated, LineFor(member, request.Action, ticket, now), dayStart);
             committed = await records.CommitAsync(commit).ConfigureAwait(false);
         }
         finally

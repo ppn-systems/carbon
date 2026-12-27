@@ -520,7 +520,7 @@ public sealed class TreasureWorldTests
         int y = (int)f.SpawnTile.Y;
         f.World.Chunks.LayTile(x, y, new MapTile(BiomeKind.LushPlains, 0.4f, 0.5f, 0.5f, IsSolid: false, Variant: 0));
 
-        f.World.Crypts.SeedCavernChestLocked(x, y);
+        f.World.CryptFill.SeedLocked(x, y);
 
         f.World.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out ChunkDelta? delta).Should().BeTrue();
         delta!.Contents.TryGetChest(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), out ChestState? chest).Should().BeTrue();

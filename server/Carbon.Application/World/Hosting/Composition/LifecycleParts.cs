@@ -18,7 +18,7 @@ internal sealed class LifecycleParts
 
         this.Reload = new WorldReload(
             built.Ground.Tables, built.Character.EnchantHooks, built.Character.ArchetypeByMonsterId, built.Character.Needs, built.Ground.Players, built.Character.ProgressionService, built.Character.StatusEffects, built.Character.MonsterHits,
-            built.Hand.Stamina, built.Ground.ChunkWorld, built.Hand.PropRegrowth, built.Ground.CodexMetadata, built.Creature.CreatureCatalog);
+            built.Hand.Stamina, built.Ground.ChunkWorld, built.Ground.CodexMetadata, built.Creature.CreatureCatalog);
         built.Environment.WorldBossSearch?.PrepareSites();
         this.MoveInputs = new PlayerMoveInputs(built.Ground.Players);
         this.Night = new Weather.NightState(

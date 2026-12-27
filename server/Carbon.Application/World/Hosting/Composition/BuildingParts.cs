@@ -39,7 +39,7 @@ internal sealed class BuildingParts
         this.Strikes = new StructureStrikes(this.Engine.Rights, this.Engine.Authority, new RaidGroundStrikes(built.Settlement.Defence, buildings, this.Engine.Raids), drops, changes);
         this.Restoration = new RuinRestoration(this.Engine.Raids, this.Engine.Catalog, changes);
         this.PropSwing = new PropSwing(
-            built.Ground.Simulation, built.Hand.SwingTarget, built.Hand.PropStrikes, built.Hand.PropNotice, built.Ground.BagReplicator,
+            built.Ground.Simulation, built.Hand.SwingTarget, built.Hand.PropBlow, built.Hand.PropNotice,
             new StructureBlowService(actors, this.Strikes, buildings, built.Ground.Tables, built.Ground.Outbound));
 
         AutoDoors automatic = new(buildings, this.Engine.Records, built.Ground.BuildRights.Table, this.Engine.Catalog, tileSize);
@@ -56,7 +56,8 @@ internal sealed class BuildingParts
                 this.Engine.Catalog);
         }
 
-        this.Saplings = new SaplingPlanting(built.Hand.PropRegrowth, arrivalGround, built.Ground.Traits.IsBuildingForbidden);
+        this.Saplings = new SaplingPlanting(
+            built.Hand.Reach, arrivalGround, built.Ground.Tables, built.Hand.Trees, built.Hand.PropNotice, built.Ground.BagReplicator, built.Character.Changes);
         BuilderLookup builders = new(built.Ground.Players, actors, built.Hand.Reach);
         Placing placing = new(new ReservedGround(built.Environment.BossGround, arrivalGround), this.Creative, orderPlacement, materials);
         this.Placements = new PlacementRequests(built.Gate, builders, built.Hand.Reach, tools, placing, pauses, built.Ground.ChunkWorld);

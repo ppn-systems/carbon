@@ -12,7 +12,7 @@ internal sealed class DefenceParts
     {
         Duels.DuelTable duels = built.Character.DuelTable;
         Duels.DuelPairCheck duelPair = new(built.Character.Proximity, !built.Ground.Traits.IsTown && !built.Ground.Traits.IsArena,
-            connectionId => built.Character.TradeTable.TryGet(connectionId, out _) || built.Field.GuildVault.IsBusy(connectionId), built.Character.Blocks);
+            built.Character.BagLocks.TradesOrIsHeld, built.Character.Blocks);
         Duels.DuelRing ring = new(built.Ground.Simulation, built.Character.Proximity, built.Dependencies.TileSize);
         this.LateDuelBouts = new();
         Duels.DuelHold hold = new(built.Ground.Simulation, built.Character.StatusEffects, this.LateDuelBouts);

@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Economy.Vault;
 using System.Linq;
 using System.Threading.Tasks;
-using Carbon.Application.World.Storage;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.C2S;
 using Carbon.Desktop.Abstractions.World.Combat;
@@ -25,7 +25,7 @@ public sealed class GuildVaultLiveTests
         await using (live.ConfigureAwait(true))
         {
             uint log = live.Item("wood_log");
-            (int x, int y) = GuildVaultWorldService.ChestTile;
+            (int x, int y) = GuildVaultSite.Tile;
             LiveHeroClient alice = await live.JoinAsync("alice", new HeroSeed { Tile = (x, y + 1), Gold = 100_000, Bag = bag => bag.SetSlot(0, new ItemSlot(log, 10)) }).ConfigureAwait(true);
             LiveHeroClient bob = await live.JoinAsync("bob", new HeroSeed { Tile = (x + 1, y + 1) }).ConfigureAwait(true);
 

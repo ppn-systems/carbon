@@ -235,7 +235,7 @@ public sealed partial class TreasureAndCatchRecordingTests
         {
             int x = s.StandX - 3 - i;
             s.World.Chunks.LayTile(x, s.StandY, Scene.Ground(water: false));
-            s.World.Crypts.SeedCavernChestLocked(x, s.StandY);
+            s.World.CryptFill.SeedLocked(x, s.StandY);
             s.World.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(s.StandY), out ChunkDelta? delta).Should().BeTrue();
             delta!.Contents.TryGetChest(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(s.StandY), out ChestState? chest).Should().BeTrue();
             text.Append(CultureInfo.InvariantCulture, $"chest {i}:");

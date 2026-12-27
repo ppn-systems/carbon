@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Economy.Vault;
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.World;
 using Carbon.Items.Catalog;
@@ -21,7 +22,6 @@ using Carbon.Application.Mail;
 using Carbon.Application.Social;
 using Carbon.Application.World;
 using Carbon.Application.World.PlayerTrade;
-using Carbon.Application.World.Storage;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Social;
@@ -258,7 +258,7 @@ internal sealed partial class MarketScene(TranscriptSink text, ManualClock clock
     {
         const ulong Leader = 1301UL;
         const ulong Member = 1302UL;
-        (int x, int y) = GuildVaultWorldService.ChestTile;
+        (int x, int y) = GuildVaultSite.Tile;
         Vector2 chest = ScriptStage.Centre(x, y + 1);
         CharacterRecord leader = await this.JoinAsync(
             directory, stores, stage, Leader, "Leader", "skyhaven", chest, 200_000L, (0, _cast.Item("wood_log", 50))).ConfigureAwait(false);
