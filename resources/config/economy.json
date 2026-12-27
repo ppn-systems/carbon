@@ -107,7 +107,8 @@
     "maxGold": 100000000
   },
   "bounty": {
-    "goldPerStage": 10
+    "goldPerStage": 10,
+    "minTicketStage": 35
   },
   "designTargets": {
     "wayUp": {

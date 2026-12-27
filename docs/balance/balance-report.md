@@ -8,39 +8,36 @@ Player model: 18 s between fights, 75 % fighting / 15 % mining / 10 % town, 42 %
 
 ## Violations
 
-0 critical, 29 warnings.
+0 critical, 26 warnings.
 
 | Severity | Rule | Subject | Detail |
 | --- | --- | --- | --- |
-| Warning | dead-material | moth_dust | 3,294 obtained, 1.1 % used by crafts, upgrades, repairs and consumables |
+| Warning | dead-material | gnoll_hide | 1,013 obtained, 0.2 % used by crafts, upgrades, repairs and consumables |
+| Warning | dead-material | amber_sap | 137 obtained, 4.4 % used by crafts, upgrades, repairs and consumables |
+| Warning | dead-material | enchant_scroll_ancient | 104 obtained, 3.8 % used by crafts, upgrades, repairs and consumables |
+| Warning | dead-material | lurker_hide | 1,882 obtained, 3.6 % used by crafts, upgrades, repairs and consumables |
+| Warning | dead-material | silk_thread | 1,088 obtained, 3.4 % used by crafts, upgrades, repairs and consumables |
+| Warning | dead-material | reaver_shell | 681 obtained, 3.1 % used by crafts, upgrades, repairs and consumables |
+| Warning | dead-material | beast_pelt | 1,426 obtained, 3.0 % used by crafts, upgrades, repairs and consumables |
 | Warning | dead-material | rope | 231 obtained, 2.6 % used by crafts, upgrades, repairs and consumables |
 | Warning | dead-material | heartwood | 3,066 obtained, 2.5 % used by crafts, upgrades, repairs and consumables |
 | Warning | dead-material | gold_ingot | 4,469 obtained, 2.2 % used by crafts, upgrades, repairs and consumables |
-| Warning | dead-material | silk_thread | 1,088 obtained, 3.4 % used by crafts, upgrades, repairs and consumables |
+| Warning | dead-material | moth_dust | 3,294 obtained, 1.1 % used by crafts, upgrades, repairs and consumables |
 | Warning | dead-material | yeti_fur | 468 obtained, 0.4 % used by crafts, upgrades, repairs and consumables |
-| Warning | dead-material | gnoll_hide | 1,013 obtained, 0.2 % used by crafts, upgrades, repairs and consumables |
+| Warning | dead-material | iron_ore | 746 obtained, 4.8 % used by crafts, upgrades, repairs and consumables |
 | Warning | dead-material | crude_iron | 4,326 obtained, 0.1 % used by crafts, upgrades, repairs and consumables |
 | Warning | dead-material | bone | 7,198 obtained, 0.1 % used by crafts, upgrades, repairs and consumables |
 | Warning | dead-material | stone_chunk | 5,125 obtained, 0.0 % used by crafts, upgrades, repairs and consumables |
 | Warning | dead-material | gold_ore | 167 obtained, 0.0 % used by crafts, upgrades, repairs and consumables |
 | Warning | dead-material | bone_dust | 2,384 obtained, 0.0 % used by crafts, upgrades, repairs and consumables |
 | Warning | dead-material | orc_tusk | 1,076 obtained, 0.0 % used by crafts, upgrades, repairs and consumables |
-| Warning | dead-material | lurker_hide | 1,882 obtained, 3.6 % used by crafts, upgrades, repairs and consumables |
-| Warning | dead-material | enchant_scroll_ancient | 104 obtained, 3.8 % used by crafts, upgrades, repairs and consumables |
-| Warning | dead-material | amber_sap | 137 obtained, 4.4 % used by crafts, upgrades, repairs and consumables |
 | Warning | dead-material | copper_ore | 262 obtained, 4.6 % used by crafts, upgrades, repairs and consumables |
-| Warning | dead-material | iron_ore | 746 obtained, 4.8 % used by crafts, upgrades, repairs and consumables |
-| Warning | dead-material | beast_pelt | 1,426 obtained, 3.0 % used by crafts, upgrades, repairs and consumables |
-| Warning | dead-material | reaver_shell | 681 obtained, 3.1 % used by crafts, upgrades, repairs and consumables |
-| Warning | ttk-outlier | bloom_moth @ S44 | TTK 4.0 s = 0.40× the stage median (BlossomWoods TropicalJungle) |
 | Warning | ttk-outlier | skeleton_archer @ S87 | TTK 2.7 s = 0.34× the stage median (BeachSand LushPlains AncientForest DuneDesert RedMesa Cavern) |
 | Warning | ttk-outlier | bloom_moth @ S87 | TTK 2.7 s = 0.34× the stage median (BlossomWoods TropicalJungle) |
 | Warning | ttk-outlier | skeleton_archer @ S64 | TTK 2.6 s = 0.36× the stage median (BeachSand LushPlains AncientForest DuneDesert RedMesa Cavern) |
 | Warning | ttk-outlier | bloom_moth @ S64 | TTK 2.6 s = 0.36× the stage median (BlossomWoods TropicalJungle) |
 | Warning | ttk-outlier | skeleton_archer @ S44 | TTK 3.9 s = 0.39× the stage median (BeachSand LushPlains AncientForest DuneDesert RedMesa Cavern) |
-| Warning | wheel-stake | lucky wheel 1-7 | a spin is worth 236 gold, above its stake of 25 |
-| Warning | wheel-stake | lucky wheel 8-19 | a spin is worth 236 gold, above its stake of 79 |
-| Warning | wheel-stake | lucky wheel 20-34 | a spin is worth 236 gold, above its stake of 156 |
+| Warning | ttk-outlier | bloom_moth @ S44 | TTK 4.0 s = 0.40× the stage median (BlossomWoods TropicalJungle) |
 
 ## Dark Fantasy Power Realms (12 Tiers, ADR-080)
 
@@ -236,20 +233,17 @@ Gold per hour, items at the best price a trader pays, against the gold looted an
 | fishing | 35–54 | 92 | 2,029 | 0.05 | yes | best rod, water, hour and biome |
 | fishing | 55–74 | 92 | 3,400 | 0.03 | yes | best rod, water, hour and biome |
 | fishing | 75–155 | 92 | 5,130 | 0.02 | yes | best rod, water, hour and biome |
-| bounties | 1–7 | 460 | 348 | 1.32 | yes | best tier Wood |
-| bounties | 8–19 | 1,017 | 1,274 | 0.80 | yes | best tier Bronze |
-| bounties | 20–34 | 1,379 | 1,146 | 1.20 | yes | best tier Iron |
+| bounties | 1–7 | 374 | 348 | 1.08 | yes | best tier Wood |
+| bounties | 8–19 | 951 | 1,274 | 0.75 | yes | best tier Bronze |
+| bounties | 20–34 | 1,377 | 1,146 | 1.20 | yes | best tier Iron |
 | bounties | 35–54 | 1,814 | 2,029 | 0.89 | yes | best tier Silver |
 | bounties | 55–74 | 2,332 | 3,400 | 0.69 | yes | best tier Gold |
 | bounties | 75–155 | 3,519 | 5,130 | 0.69 | yes | best tier Platinum |
 
-Lucky wheel: one spin against its stake, the capped bounty gold given up for its ticket. A spin above the stake is critical from stage 35 up and a warning below, where the prizes do not scale with the stage and a rare spin is luck, not an income.
+Lucky wheel: one spin against its stake, the capped bounty gold given up for its ticket from `bounty.minTicketStage` up. A spin above the stake is critical from stage 35 up and a warning below, where the prizes do not scale with the stage and a rare spin is luck, not an income.
 
 | Stages | Spin value | Stake |
 | --- | ---: | ---: |
-| 1–7 | 236 | 25 |
-| 8–19 | 236 | 79 |
-| 20–34 | 236 | 156 |
 | 35–54 | 236 | 240 |
 | 55–74 | 236 | 330 |
 | 75–155 | 236 | 520 |

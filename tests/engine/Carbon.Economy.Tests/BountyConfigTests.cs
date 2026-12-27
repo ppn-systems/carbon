@@ -21,4 +21,15 @@ public sealed class BountyConfigTests
 
         load.Should().Throw<InvalidDataException>().WithMessage("*goldPerStage*");
     }
+
+    [Fact]
+    public void LoadFromJson_MinTicketStageOfNothing_IsRejected()
+    {
+        string json = ShippedConfig.Read("economy.json");
+        json.Should().Contain("\"minTicketStage\": 35", "the case must change the shipped document");
+
+        Action load = () => EconomyConfig.LoadFromJson(json.Replace("\"minTicketStage\": 35", "\"minTicketStage\": 0", StringComparison.Ordinal));
+
+        load.Should().Throw<InvalidDataException>().WithMessage("*minTicketStage*");
+    }
 }
