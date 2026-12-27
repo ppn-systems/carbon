@@ -74,15 +74,14 @@ public sealed class WorldFrameRuleTests
     }
 
     [Theory]
-    [InlineData(EntityKind.Monster, 0.2f, 0f, false, 0.2f)]
-    [InlineData(EntityKind.Monster, 0.2f, 0.3f, false, 0.3f)]
-    [InlineData(EntityKind.Monster, 0.2f, 0f, true, 0f)]
-    [InlineData(EntityKind.Player, 0.2f, 0f, false, 0f)]
-    public void StruckFigure_TakesTheLongerHitWindow(EntityKind kind, float window, float told, bool reduceMotion, float shown)
+    [InlineData(EntityKind.Monster, 0.2f, 0f, 0.2f)]
+    [InlineData(EntityKind.Monster, 0.2f, 0.3f, 0.3f)]
+    [InlineData(EntityKind.Player, 0.2f, 0f, 0f)]
+    public void StruckFigure_TakesTheLongerHitWindow(EntityKind kind, float window, float told, float shown)
     {
         RemoteEntityView figure = new(1UL, kind, "a", Vector2.Zero, Vector2.Zero, 8f, 1f, 1f) { HitFlashRemaining = told };
 
-        StruckFigure.Of(in figure, window, reduceMotion).HitFlashRemaining.Should().Be(shown);
+        StruckFigure.Of(in figure, window).HitFlashRemaining.Should().Be(shown);
     }
 
     [Theory]

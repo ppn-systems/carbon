@@ -8,8 +8,8 @@ namespace Carbon.Desktop.VectorArt.Animation;
 
 /// <summary>
 /// Composes the bones of one draw from their sources, in this order: the clip, the clip before it fading out, the legs
-/// walking apart, Reduce Motion's upright trunk, the hurt recoil, the springs, the run lean and tilt, and the jump.
-/// Draws nothing and allocates nothing (ADR-063).
+/// walking apart, the small act, the stance, the feeling, the sink of a step, Reduce Motion's upright trunk, the hit, the
+/// springs, the run lean and tilt, the jump and the fall. Draws nothing and allocates nothing (ADR-063, ADR-179).
 /// </summary>
 internal static class PoseComposer
 {
@@ -47,12 +47,9 @@ internal static class PoseComposer
             }
         }
 
-        if (layers.Gesture is { } gesture && layers.GestureWeight > 0f)
-        {
-            Span<BonePose> added = stackalloc BonePose[(int)VectorBoneId.Count];
-            gesture.Sample(layers.GestureTime, isNormalized: true, added);
-            BonePose.ApplyAdditive(bones, added, layers.GestureWeight);
-        }
+        Add(layers.Act, bones);
+        Add(layers.Bearing, bones);
+        Add(layers.Mood, bones);
 
         if (layers.SinkPixels > 0f && rig.Build is { } stander)
         {
@@ -64,10 +61,7 @@ internal static class PoseComposer
             StandUpright(bones);
         }
 
-        if (layers.HurtWeight > 0f)
-        {
-            Recoil(rig, bones, layers.HurtWeight);
-        }
+        Add(layers.Hurt, bones);
 
         bones[(int)VectorBoneId.Cape].RotRad += layers.CapeRadians;
         bones[(int)VectorBoneId.Tail].RotRad += layers.TailRadians;
@@ -89,6 +83,22 @@ internal static class PoseComposer
         if (jump.IsActive)
         {
             JumpPoseCompositor.ApplyPoseOverlay(bones, in jump, side, moment.View == RigView.Back);
+        }
+
+        if (layers.Fall.IsActive)
+        {
+            Add(layers.Fall, bones);
+            BodySettling.Settle(rig, moment.View, moment.Mirrored, bones, layers.Fall.Time);
+        }
+    }
+
+    private static void Add(in PoseGesture gesture, Span<BonePose> bones)
+    {
+        if (gesture.IsActive)
+        {
+            Span<BonePose> added = stackalloc BonePose[(int)VectorBoneId.Count];
+            gesture.Clip!.Sample(gesture.Time, isNormalized: true, added);
+            BonePose.ApplyAdditive(bones, added, gesture.Weight);
         }
     }
 
@@ -120,21 +130,5 @@ internal static class PoseComposer
                 bones[b].Dx = 0f;
             }
         }
-    }
-
-    // The rig's own hurt clip when it has one, otherwise the procedural recoil, added over the pose.
-    private static void Recoil(CompiledVectorRig rig, Span<BonePose> bones, float weight)
-    {
-        Span<BonePose> hurt = stackalloc BonePose[(int)VectorBoneId.Count];
-        if (rig.TryGetAnimation(MonsterHurtPose.ClipName, out CompiledVectorAnimation? hurtClip))
-        {
-            hurtClip.Sample(0f, isNormalized: true, hurt);
-        }
-        else
-        {
-            MonsterHurtPose.WriteProceduralPose(hurt);
-        }
-
-        BonePose.ApplyAdditive(bones, hurt, weight);
     }
 }

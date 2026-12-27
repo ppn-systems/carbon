@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Pets;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Networking.Replication;
@@ -30,14 +31,18 @@ internal sealed class PetSettling
     internal const float ShakeAfterStillSeconds = 0.4f;
 
     private readonly List<(Vector2 Position, Vector2 Facing)> _players = new();
+    private readonly PetGladness _gladness = new();
 
     /// <summary>Advances every pet by one frame.</summary>
     /// <param name="seconds">Frame time.</param>
     /// <param name="world">Everybody else in the replicated world.</param>
     /// <param name="player">Where the player stands and looks; <see langword="null"/> while unknown.</param>
     /// <param name="chunks">The terrain, which says where water is; <see langword="null"/> before there is one.</param>
-    public void Advance(float seconds, EntityRoster world, (Vector2 Position, Vector2 Facing)? player, ChunkWorld2D? chunks)
+    /// <param name="pets">What the server last told of the player's own pet.</param>
+    public void Advance(
+        float seconds, EntityRoster world, (Vector2 Position, Vector2 Facing)? player, ChunkWorld2D? chunks, PetView pets)
     {
+        _gladness.Hear(seconds, pets);
         _players.Clear();
         if (player is { } local)
         {
@@ -69,6 +74,7 @@ internal sealed class PetSettling
         repose.SinceSwing = swings ? 0f : repose.SinceSwing + seconds;
         repose.IsWet |= wading;
         repose.Look = null;
+        _gladness.Advance(seconds, pet.NetworkId, repose, swings, !busy && !wading && repose.ShakeSeconds < 0f && !repose.IsWet);
         if (busy || wading)
         {
             // A shake cut short is still to come.

@@ -77,10 +77,15 @@ internal sealed class FigureAnimator
     public FigureFrame Pose(in FigureMoment moment)
     {
         (string clip, float time, bool normalized) = (moment.Clip, moment.Time, moment.Normalized);
+        ref FigureRecord felt = ref _memory.Of(moment.Key, moment.AnimTime);
+        Struck struck = felt.Hit.Step(moment.HitFlash, moment.BlowAway, moment.Facing, moment.BlowShare, moment.AnimTime);
+        Feeling feeling = moment.Seen is { } seen
+            ? felt.Mood.Step(in seen, moment.Velocity, moment.Gait.Pace, moment.AnimTime)
+            : Feeling.None;
         bool idle = !normalized && clip == ActorClipResolver.IdleClip;
         if (idle && moment.Breathes)
         {
-            time = Waiting.Breath(moment.Key, moment.AnimTime);
+            time = Waiting.Breath(moment.Key, moment.AnimTime) + feeling.Breathed;
         }
 
         if (!normalized && moment.HoldsStill)
@@ -103,7 +108,8 @@ internal sealed class FigureAnimator
         RigPoseLayers bearing = this.Bear(new Stance(moment.Key, moment.Rig, moment.Velocity, moment.AnimTime)
         {
             OnFoot = moment.OnFoot,
-            Idle = idle && moment.MayWait && moment.HitFlash <= 0f && moment.Held is null && !ActorGait.IsDrawnWalking(moment.Velocity),
+            Idle = idle && moment.MayWait && moment.HitFlash <= 0f && moment.Held is null && !ActorGait.IsDrawnWalking(moment.Velocity)
+                && moment.Posture.Act != PetAct.Glad && feeling is { Weary: <= 0f, Notice: < 0f, GiveUp: < 0f, Low: <= 0f },
             Hero = moment.Hero,
             ReduceMotion = moment.Feel.ReduceMotion,
             Low = moment.Low,
@@ -116,17 +122,15 @@ internal sealed class FigureAnimator
             LegSwing = legSwing,
             SinkPixels = bearing.SinkPixels,
             LeanRadians = bearing.LeanRadians,
-            Gesture = bearing.Gesture,
-            GestureTime = bearing.GestureTime,
-            GestureWeight = bearing.GestureWeight,
-            HurtWeight = moment.Down ? 0f : ActorMotion.HurtLayerWeight(moment.HitFlash, moment.HurtAmplitude),
+            Act = bearing.Act,
             CapeRadians = springs.CapeRadians,
             TailRadians = springs.TailRadians,
             LegsClip = moment.LegsClip,
             LegsTime = moment.LegsTime,
             Upright = moment.Upright,
         };
-        return new FigureFrame(clip, time, normalized, ActorMotion.WithHit(layers, moment.HitFlash, moment.Down));
+        FigureFrame frame = new(clip, time, normalized, ActorMotion.WithHit(layers, moment.HitFlash, moment.Down));
+        return Reactions.Onto(in frame, in moment, in feeling, in struck);
     }
 
     /// <summary>Gets the gait of a monster or pet drawn <paramref name="drawnHeight"/> tall.</summary>
@@ -167,9 +171,7 @@ internal sealed class FigureAnimator
         {
             SinkPixels = sink,
             LeanRadians = lean,
-            Gesture = act,
-            GestureTime = progress,
-            GestureWeight = share,
+            Act = new PoseGesture(act, progress, share),
         };
     }
 

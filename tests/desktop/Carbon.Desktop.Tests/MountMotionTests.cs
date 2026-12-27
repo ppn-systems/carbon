@@ -163,18 +163,6 @@ public sealed class MountMotionTests
     }
 
     [Fact]
-    public void StruckFigure_WithReducedMotion_IsNeitherShovedNorSquashed()
-    {
-        (Vector2 offset, Vector2? squash) = HurtRecoil.Sample(0.12f, 1f, Vector2.UnitX, reduceMotion: false);
-        (Vector2 calm, Vector2? flat) = HurtRecoil.Sample(0.12f, 1f, Vector2.UnitX, reduceMotion: true);
-
-        offset.Should().NotBe(Vector2.Zero);
-        squash.Should().NotBeNull();
-        calm.Should().Be(Vector2.Zero);
-        flat.Should().BeNull();
-    }
-
-    [Fact]
     public void RiderWhoComesIntoViewMounted_StartsNoChange()
     {
         MountStage stage = new();

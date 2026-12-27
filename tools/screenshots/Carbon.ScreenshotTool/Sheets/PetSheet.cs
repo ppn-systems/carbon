@@ -36,6 +36,7 @@ internal sealed class PetSheet : IShowcaseSheet
     {
         RenderRest(surface, "pets_rest.bmp");
         RenderShake(surface, "pets_shake.bmp");
+        RenderGlad(surface, "pets_glad.bmp");
         surface.Geometry.MinLineThickness = 0f;
     }
 
@@ -90,6 +91,47 @@ internal sealed class PetSheet : IShowcaseSheet
         geom.End();
         Names(surface);
         surface.Save(file);
+    }
+
+    // The two hops of a glad pet from the front and from the side; on the right the same in solid black.
+    private static void RenderGlad(SheetSurface surface, string file)
+    {
+        GeometryBatch geom = surface.Geometry;
+        float[] moments = [0f, 0.09f, 0.27f, 0.45f, 0.63f, 0.81f];
+        Begin(surface);
+        for (int row = 0; row < s_species.Length; row++)
+        {
+            for (int i = 0; i < moments.Length; i++)
+            {
+                DrawGlad(surface, row, new Vector2(60f + (i * 62f), Foot(row)), Direction8.South, moments[i]);
+                DrawGlad(surface, row, new Vector2(440f + (i * 62f), Foot(row)), Direction8.East, moments[i]);
+            }
+        }
+
+        geom.FillRectangle(new RectangleF(810f / Zoom, 0f, 480f / Zoom, surface.Height / Zoom), s_paper);
+        for (int row = 0; row < s_species.Length; row++)
+        {
+            for (int i = 0; i < moments.Length; i++)
+            {
+                int body = geom.BeginVeil();
+                DrawGlad(surface, row, new Vector2(870f + (i * 72f), Foot(row)), Direction8.East, moments[i]);
+                _ = geom.TintBelow(body, float.MinValue, SheetColours.Black, 1f);
+            }
+        }
+
+        geom.End();
+        Names(surface);
+        surface.Save(file);
+    }
+
+    private static void DrawGlad(SheetSurface surface, int row, Vector2 foot, Direction8 direction, float time)
+    {
+        if (surface.Art.TryGetMonster(s_species[row].Id, out CompiledVectorRig? rig))
+        {
+            RigPoseLayers layers = new() { Mood = new PoseGesture(rig.Build!.Gestures.Glad, time) };
+            VectorRigRenderer.DrawEntityRig(
+                surface.Geometry, rig, foot / Zoom, direction, "idle", 0f, isNormalized: false, art: surface.Art, layers: layers);
+        }
     }
 
     private static float Foot(int row) => (row * RowHeight) + 108f;

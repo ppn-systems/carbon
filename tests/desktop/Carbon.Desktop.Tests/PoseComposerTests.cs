@@ -75,7 +75,7 @@ public sealed class PoseComposerTests
     {
         BonePose[] still = Compose(Moment("idle", 0f));
 
-        BonePose[] hurt = Compose(Moment("idle", 0f) with { Layers = new RigPoseLayers { HurtWeight = 1f } });
+        BonePose[] hurt = Compose(Moment("idle", 0f) with { Layers = new RigPoseLayers { Hurt = new PoseGesture(s_hero.Build!.Gestures.HurtFront, 0f) } });
         BonePose[] jumping = Compose(Moment("idle", 0f) with { Jump = new JumpVisualState(0.6f, 0.5f, 0f, false) });
 
         hurt.Should().NotEqual(still);

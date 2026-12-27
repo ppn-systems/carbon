@@ -21,7 +21,7 @@ public sealed class MonsterHurtPoseTests
     [Fact]
     public void Sample_AfterDuration_IsIdentity()
     {
-        (float offset, System.Numerics.Vector2 stretch) = MonsterHurtPose.Sample(hitAge: 0.18f, amplitude: 1f);
+        (float offset, System.Numerics.Vector2 stretch) = MonsterHurtPose.Sample(hitAge: 0.28f, amplitude: 1f);
 
         offset.Should().Be(0f);
         stretch.Should().Be(System.Numerics.Vector2.One);

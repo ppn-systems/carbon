@@ -13,4 +13,7 @@ public enum PetAct : byte
 
     /// <summary>It shakes the water off.</summary>
     Shakes = 2,
+
+    /// <summary>It hops twice: it was fed, rose a level or came out of a fight.</summary>
+    Glad = 3,
 }

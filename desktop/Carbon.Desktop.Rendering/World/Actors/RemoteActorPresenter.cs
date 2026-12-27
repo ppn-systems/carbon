@@ -306,11 +306,9 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, FigureAnimato
                     remoteLoadout = default;
                 }
 
-                // Monster hurt recoil: knocked back along -facing and squashed; bosses take 40% amplitude.
+                // Bosses give way less, and a strike that is under way keeps its timing (ADR-179 D8).
                 float hurtAmplitude = remote.Kind == EntityKind.Monster && remote.Rank == MonsterRank.Boss ? 0.4f : 1f;
-                (Vector2 hurtOffset, Vector2? hurtSquash) = remote.Kind == EntityKind.Monster && !remote.Attack.IsActive
-                    ? HurtRecoil.Sample(remote.HitFlashRemaining, hurtAmplitude, facing, feel.ReduceMotion)
-                    : (Vector2.Zero, null);
+                (bool own, float share) = impact.BlowOn(remote.NetworkId);
 
                 float drawnHeight = ActorClipResolver.DrawnHeight(rig, in remote);
                 FigureFrame frame = motion.Pose(new FigureMoment(remote.NetworkId, rig, clip, eval, norm, remote.Velocity, animTime)
@@ -330,6 +328,11 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, FigureAnimato
                     Blow = CapeBlow.Radians(world.ChunkWorld, footPos, motion.Wind, wade.IsWading),
                     Mirrored = VectorRigRenderer.IsMirrored(dir8),
                     HitFlash = remote.HitFlashRemaining,
+                    BlowAway = own ? remote.Position - world.LocalPlayerInterpolatedPosition : default,
+                    BlowShare = share,
+                    Shoves = remote.Kind == EntityKind.Monster && !remote.Attack.IsActive,
+                    Seen = Sighting.Of(world, in remote),
+                    Posture = remote.Posture,
                     HurtAmplitude = remote.Attack.IsActive ? hurtAmplitude * MonsterHurtPose.MidSwingAmplitude : hurtAmplitude,
                     LegsClip = legs,
                     LegsTime = legsTime,
@@ -348,7 +351,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, FigureAnimato
                     ? mounted.RiderFoot
                     : stand + jumpOffset + new Vector2(0f, boat.ShowsHull || suppressWade ? 0f : wade.Sink);
                 Vector2 lunge = remoteAction.IsActive ? ActorClipResolver.AttackLean(in remoteAction) : Vector2.Zero;
-                Vector2 figureFoot = seat + hurtOffset + new Vector2(trembleX, 0f) + lunge;
+                Vector2 figureFoot = seat + frame.Shove + new Vector2(trembleX, 0f) + lunge;
                 figureFoot += posed.Offset + new Vector2(0f, (posed.Sink * drawnHeight) - posed.Lift);
                 if (staged)
                 {
@@ -379,7 +382,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, FigureAnimato
                     jumpPose: jumpPose,
                     tilt: mounted.RiderTilt,
                     opacity: spawnOpacity,
-                    extraStretch: staged ? posed.Scale * (hurtSquash ?? Vector2.One) : hurtSquash,
+                    extraStretch: staged ? posed.Scale * (frame.Squash ?? Vector2.One) : frame.Squash,
                     layers: frame.Layers,
                     reduceFlashes: feel.ReduceFlashes,
                     heldTipAngle: body.TipAngle,

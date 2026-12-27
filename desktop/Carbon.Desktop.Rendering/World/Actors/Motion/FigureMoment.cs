@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.VectorArt.Animation;
@@ -57,6 +58,21 @@ internal readonly record struct FigureMoment(
     public bool Mirrored { get; init; }
 
     public float HitFlash { get; init; }
+
+    /// <summary>Gets the way from the attacker to the figure; zero for a blow from where it faces.</summary>
+    public System.Numerics.Vector2 BlowAway { get; init; }
+
+    /// <summary>Gets the share of its health the last blow took, 0 where that is not told.</summary>
+    public float BlowShare { get; init; }
+
+    /// <summary>Gets whether a hit drives it from its place: a monster that is not in a strike.</summary>
+    public bool Shoves { get; init; }
+
+    /// <summary>Gets what is seen of a monster that its mood is read from.</summary>
+    public Sighting? Seen { get; init; }
+
+    /// <summary>Gets what a pet does of its own.</summary>
+    public PetPosture Posture { get; init; }
 
     public float HurtAmplitude { get; init; }
 

@@ -114,7 +114,7 @@ internal sealed class HeroFigures
             equipment: equipment,
             art: _surface.Art,
             overlayTime: shown.Time,
-            layers: new RigPoseLayers { HurtWeight = shown.Hurt, HitRemaining = shown.Hurt > 0f ? 0.1f : 0f });
+            layers: new RigPoseLayers { Hurt = new PoseGesture(rig.Build!.Gestures.HurtFront, 0f, shown.Hurt), HitRemaining = shown.Hurt > 0f ? 0.1f : 0f });
     }
 }
 

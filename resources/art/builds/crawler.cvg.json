@@ -251,6 +251,897 @@
           }
         }
       ]
+    },
+    "hurt_front": {
+      "duration": 0.28,
+      "loop": false,
+      "tracks": [
+        {
+          "t": 0,
+          "bones": {
+            "head": {
+              "dx": -3,
+              "dy": -2,
+              "rotDeg": -20
+            },
+            "headgear": {
+              "dx": -3,
+              "dy": -2,
+              "rotDeg": -20
+            },
+            "body": {
+              "dx": -2.6,
+              "dy": 0.6,
+              "rotDeg": -14
+            },
+            "tail": {
+              "dx": -2,
+              "rotDeg": 26
+            },
+            "aura": {
+              "dx": -2
+            },
+            "armFront": {
+              "dx": -1.5,
+              "dy": -2.4,
+              "rotDeg": -44
+            },
+            "armBack": {
+              "dx": -2.4,
+              "dy": -1,
+              "rotDeg": -18
+            },
+            "legLeft": {
+              "dx": -3.4,
+              "dy": 0.4,
+              "rotDeg": 24
+            },
+            "legRight": {
+              "dx": -2.6,
+              "rotDeg": 18
+            }
+          }
+        }
+      ]
+    },
+    "hurt_back": {
+      "duration": 0.28,
+      "loop": false,
+      "tracks": [
+        {
+          "t": 0,
+          "bones": {
+            "head": {
+              "dx": 3,
+              "dy": 2,
+              "rotDeg": 20
+            },
+            "headgear": {
+              "dx": 3,
+              "dy": 2,
+              "rotDeg": 20
+            },
+            "body": {
+              "dx": 2.6,
+              "dy": 0.6,
+              "rotDeg": 14
+            },
+            "tail": {
+              "dx": 2,
+              "dy": -2.4,
+              "rotDeg": 36
+            },
+            "aura": {
+              "dx": 2
+            },
+            "armFront": {
+              "dx": 3.2,
+              "dy": 0.4,
+              "rotDeg": -24
+            },
+            "armBack": {
+              "dx": 2.6,
+              "rotDeg": -18
+            },
+            "legLeft": {
+              "dx": 1.6,
+              "dy": -2.4,
+              "rotDeg": -40
+            },
+            "legRight": {
+              "dx": 1.6,
+              "dy": -1,
+              "rotDeg": -20
+            }
+          }
+        }
+      ]
+    },
+    "fallen_front": {
+      "duration": 1,
+      "loop": false,
+      "tracks": [
+        {
+          "t": 0,
+          "bones": {
+            "head": {},
+            "headgear": {},
+            "body": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "tail": {},
+            "aura": {}
+          }
+        },
+        {
+          "t": 0.34,
+          "ease": "in",
+          "bones": {
+            "head": {
+              "dx": -1,
+              "dy": 1,
+              "rotDeg": -10
+            },
+            "headgear": {
+              "dx": -1,
+              "dy": 1,
+              "rotDeg": -10
+            },
+            "body": {
+              "dy": 1.6,
+              "rotDeg": -8
+            },
+            "armFront": {
+              "rotDeg": -40
+            },
+            "armBack": {
+              "rotDeg": -20
+            },
+            "legLeft": {
+              "rotDeg": 30
+            },
+            "legRight": {
+              "rotDeg": 20
+            },
+            "tail": {
+              "dy": 2
+            },
+            "aura": {
+              "dy": 2
+            }
+          }
+        },
+        {
+          "t": 1,
+          "bones": {
+            "head": {
+              "dx": -1.5,
+              "dy": 2.6,
+              "rotDeg": -18
+            },
+            "headgear": {
+              "dx": -1.5,
+              "dy": 2.6,
+              "rotDeg": -18
+            },
+            "body": {
+              "dy": 2.4,
+              "rotDeg": -6
+            },
+            "armFront": {
+              "dx": 2,
+              "dy": 1,
+              "rotDeg": -74
+            },
+            "armBack": {
+              "dx": 1,
+              "dy": 1.5,
+              "rotDeg": -52
+            },
+            "legLeft": {
+              "dx": -2,
+              "dy": 1,
+              "rotDeg": 72
+            },
+            "legRight": {
+              "dx": -1,
+              "dy": 1.5,
+              "rotDeg": 50
+            },
+            "tail": {
+              "dy": 3,
+              "rotDeg": -46
+            },
+            "aura": {
+              "dy": 4
+            }
+          }
+        }
+      ]
+    },
+    "fallen_back": {
+      "duration": 1,
+      "loop": false,
+      "tracks": [
+        {
+          "t": 0,
+          "bones": {
+            "head": {},
+            "headgear": {},
+            "body": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "tail": {},
+            "aura": {}
+          }
+        },
+        {
+          "t": 0.34,
+          "ease": "in",
+          "bones": {
+            "head": {
+              "dx": 1,
+              "dy": 2,
+              "rotDeg": 12
+            },
+            "headgear": {
+              "dx": 1,
+              "dy": 2,
+              "rotDeg": 12
+            },
+            "body": {
+              "dy": 1.6,
+              "rotDeg": 8
+            },
+            "armFront": {
+              "rotDeg": 30
+            },
+            "armBack": {
+              "rotDeg": 20
+            },
+            "legLeft": {
+              "rotDeg": -30
+            },
+            "legRight": {
+              "rotDeg": -20
+            },
+            "tail": {
+              "dy": 1
+            },
+            "aura": {
+              "dy": 2
+            }
+          }
+        },
+        {
+          "t": 1,
+          "bones": {
+            "head": {
+              "dx": 1.5,
+              "dy": 3.6,
+              "rotDeg": 16
+            },
+            "headgear": {
+              "dx": 1.5,
+              "dy": 3.6,
+              "rotDeg": 16
+            },
+            "body": {
+              "dy": 2.4,
+              "rotDeg": 6
+            },
+            "armFront": {
+              "dx": 1,
+              "dy": 1,
+              "rotDeg": 66
+            },
+            "armBack": {
+              "dy": 1.5,
+              "rotDeg": 48
+            },
+            "legLeft": {
+              "dx": -1,
+              "dy": 1,
+              "rotDeg": -70
+            },
+            "legRight": {
+              "dy": 1.5,
+              "rotDeg": -52
+            },
+            "tail": {
+              "dy": 2,
+              "rotDeg": 20
+            },
+            "aura": {
+              "dy": 4
+            }
+          }
+        }
+      ]
+    },
+    "notice": {
+      "duration": 0.35,
+      "loop": false,
+      "tracks": [
+        {
+          "t": 0,
+          "bones": {
+            "head": {},
+            "headgear": {},
+            "body": {},
+            "armFront": {},
+            "armBack": {},
+            "tail": {},
+            "aura": {}
+          }
+        },
+        {
+          "t": 0.3,
+          "ease": "out",
+          "bones": {
+            "head": {
+              "dx": -1,
+              "dy": -4,
+              "rotDeg": -18
+            },
+            "headgear": {
+              "dx": -1,
+              "dy": -4,
+              "rotDeg": -18
+            },
+            "body": {
+              "dy": -2.2,
+              "rotDeg": -10
+            },
+            "armFront": {
+              "dy": -4.5,
+              "rotDeg": -54
+            },
+            "armBack": {
+              "dy": -2.5,
+              "rotDeg": -30
+            },
+            "tail": {
+              "dy": -2,
+              "rotDeg": 26
+            },
+            "aura": {
+              "dy": -2
+            }
+          }
+        },
+        {
+          "t": 0.62,
+          "bones": {
+            "head": {
+              "dx": -1,
+              "dy": -4,
+              "rotDeg": -18
+            },
+            "headgear": {
+              "dx": -1,
+              "dy": -4,
+              "rotDeg": -18
+            },
+            "body": {
+              "dy": -2.2,
+              "rotDeg": -10
+            },
+            "armFront": {
+              "dy": -4.5,
+              "rotDeg": -54
+            },
+            "armBack": {
+              "dy": -2.5,
+              "rotDeg": -30
+            },
+            "tail": {
+              "dy": -2,
+              "rotDeg": 26
+            },
+            "aura": {
+              "dy": -2
+            }
+          }
+        },
+        {
+          "t": 0.86,
+          "bones": {
+            "head": {
+              "dx": 2,
+              "dy": 1,
+              "rotDeg": 8
+            },
+            "headgear": {
+              "dx": 2,
+              "dy": 1,
+              "rotDeg": 8
+            },
+            "body": {
+              "dx": 1,
+              "dy": 0.8,
+              "rotDeg": 5
+            },
+            "armFront": {},
+            "armBack": {},
+            "tail": {},
+            "aura": {}
+          }
+        },
+        {
+          "t": 1,
+          "bones": {
+            "head": {},
+            "headgear": {},
+            "body": {},
+            "armFront": {},
+            "armBack": {},
+            "tail": {},
+            "aura": {}
+          }
+        }
+      ]
+    },
+    "give_up": {
+      "duration": 0.7,
+      "loop": false,
+      "tracks": [
+        {
+          "t": 0,
+          "bones": {
+            "head": {},
+            "headgear": {},
+            "body": {}
+          }
+        },
+        {
+          "t": 0.16,
+          "bones": {
+            "head": {
+              "dx": -2.8,
+              "rotDeg": -14
+            },
+            "headgear": {
+              "dx": -2.8,
+              "rotDeg": -14
+            },
+            "body": {
+              "dx": -1.2,
+              "rotDeg": -4
+            }
+          }
+        },
+        {
+          "t": 0.38,
+          "bones": {
+            "head": {
+              "dx": 2.8,
+              "rotDeg": 14
+            },
+            "headgear": {
+              "dx": 2.8,
+              "rotDeg": 14
+            },
+            "body": {
+              "dx": 1.2,
+              "rotDeg": 4
+            }
+          }
+        },
+        {
+          "t": 0.54,
+          "bones": {
+            "head": {
+              "rotDeg": -3
+            },
+            "headgear": {
+              "rotDeg": -3
+            },
+            "body": {}
+          }
+        },
+        {
+          "t": 1,
+          "bones": {
+            "head": {
+              "dx": 0.8,
+              "dy": 2.6,
+              "rotDeg": 15
+            },
+            "headgear": {
+              "dx": 0.8,
+              "dy": 2.6,
+              "rotDeg": 15
+            },
+            "body": {
+              "dy": 1.4,
+              "rotDeg": 3
+            }
+          }
+        }
+      ]
+    },
+    "weary": {
+      "duration": 1.6,
+      "loop": true,
+      "tracks": [
+        {
+          "t": 0,
+          "bones": {
+            "head": {
+              "dx": 1.2,
+              "dy": 2.8,
+              "rotDeg": 16
+            },
+            "headgear": {
+              "dx": 1.2,
+              "dy": 2.8,
+              "rotDeg": 16
+            },
+            "body": {
+              "dy": 1.6,
+              "rotDeg": 5
+            },
+            "armFront": {
+              "dy": 2,
+              "rotDeg": 14
+            },
+            "armBack": {
+              "dy": 1.6,
+              "rotDeg": 10
+            },
+            "tail": {
+              "dy": 3,
+              "rotDeg": -34
+            }
+          }
+        },
+        {
+          "t": 0.25,
+          "bones": {
+            "head": {
+              "dx": 1.2,
+              "dy": 3.6,
+              "rotDeg": 16
+            },
+            "headgear": {
+              "dx": 1.2,
+              "dy": 3.6,
+              "rotDeg": 16
+            },
+            "body": {
+              "dy": 2.7,
+              "rotDeg": 5
+            },
+            "armFront": {
+              "dy": 3,
+              "rotDeg": 14
+            },
+            "armBack": {
+              "dy": 2.6,
+              "rotDeg": 10
+            },
+            "tail": {
+              "dy": 4,
+              "rotDeg": -34
+            }
+          }
+        },
+        {
+          "t": 0.5,
+          "bones": {
+            "head": {
+              "dx": 1.2,
+              "dy": 2.8,
+              "rotDeg": 16
+            },
+            "headgear": {
+              "dx": 1.2,
+              "dy": 2.8,
+              "rotDeg": 16
+            },
+            "body": {
+              "dy": 1.6,
+              "rotDeg": 5
+            },
+            "armFront": {
+              "dy": 2,
+              "rotDeg": 14
+            },
+            "armBack": {
+              "dy": 1.6,
+              "rotDeg": 10
+            },
+            "tail": {
+              "dy": 3,
+              "rotDeg": -34
+            }
+          }
+        },
+        {
+          "t": 0.75,
+          "bones": {
+            "head": {
+              "dx": 1.2,
+              "dy": 3.6,
+              "rotDeg": 16
+            },
+            "headgear": {
+              "dx": 1.2,
+              "dy": 3.6,
+              "rotDeg": 16
+            },
+            "body": {
+              "dy": 2.7,
+              "rotDeg": 5
+            },
+            "armFront": {
+              "dy": 3,
+              "rotDeg": 14
+            },
+            "armBack": {
+              "dy": 2.6,
+              "rotDeg": 10
+            },
+            "tail": {
+              "dy": 4,
+              "rotDeg": -34
+            }
+          }
+        },
+        {
+          "t": 1,
+          "bones": {
+            "head": {
+              "dx": 1.2,
+              "dy": 2.8,
+              "rotDeg": 16
+            },
+            "headgear": {
+              "dx": 1.2,
+              "dy": 2.8,
+              "rotDeg": 16
+            },
+            "body": {
+              "dy": 1.6,
+              "rotDeg": 5
+            },
+            "armFront": {
+              "dy": 2,
+              "rotDeg": 14
+            },
+            "armBack": {
+              "dy": 1.6,
+              "rotDeg": 10
+            },
+            "tail": {
+              "dy": 3,
+              "rotDeg": -34
+            }
+          }
+        }
+      ]
+    },
+    "glad": {
+      "duration": 0.9,
+      "loop": false,
+      "tracks": [
+        {
+          "t": 0,
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "tail": {},
+            "aura": {},
+            "legLeft": {},
+            "legRight": {},
+            "armBack": {},
+            "armFront": {}
+          }
+        },
+        {
+          "t": 0.09,
+          "bones": {
+            "body": {
+              "dy": 1.8
+            },
+            "head": {
+              "dy": 1.2
+            },
+            "headgear": {
+              "dy": 1.2
+            },
+            "tail": {
+              "dy": 1.2
+            },
+            "aura": {
+              "dy": 1.2
+            },
+            "legLeft": {
+              "dy": 1.2,
+              "rotDeg": -12
+            },
+            "legRight": {
+              "dy": 1.2
+            },
+            "armBack": {
+              "dy": 1.2
+            },
+            "armFront": {
+              "dy": 1.2,
+              "rotDeg": 12
+            }
+          }
+        },
+        {
+          "t": 0.27,
+          "ease": "in",
+          "bones": {
+            "body": {
+              "dy": -5.5
+            },
+            "head": {
+              "dy": -7.0,
+              "rotDeg": -14
+            },
+            "headgear": {
+              "dy": -7.0,
+              "rotDeg": -14
+            },
+            "tail": {
+              "dy": -7.5,
+              "rotDeg": 36
+            },
+            "aura": {
+              "dy": -5.5
+            },
+            "legLeft": {
+              "dy": -5.5,
+              "rotDeg": 26
+            },
+            "legRight": {
+              "dy": -5.5,
+              "rotDeg": 18
+            },
+            "armBack": {
+              "dy": -7.5,
+              "rotDeg": -40
+            },
+            "armFront": {
+              "dy": -8.5,
+              "rotDeg": -70
+            }
+          }
+        },
+        {
+          "t": 0.45,
+          "ease": "out",
+          "bones": {
+            "body": {
+              "dy": 1.8
+            },
+            "head": {
+              "dy": 1.2
+            },
+            "headgear": {
+              "dy": 1.2
+            },
+            "tail": {
+              "dy": 1.2
+            },
+            "aura": {
+              "dy": 1.2
+            },
+            "legLeft": {
+              "dy": 1.2,
+              "rotDeg": -12
+            },
+            "legRight": {
+              "dy": 1.2
+            },
+            "armBack": {
+              "dy": 1.2
+            },
+            "armFront": {
+              "dy": 1.2,
+              "rotDeg": 12
+            }
+          }
+        },
+        {
+          "t": 0.63,
+          "ease": "in",
+          "bones": {
+            "body": {
+              "dy": -5.5
+            },
+            "head": {
+              "dy": -7.0,
+              "rotDeg": -14
+            },
+            "headgear": {
+              "dy": -7.0,
+              "rotDeg": -14
+            },
+            "tail": {
+              "dy": -7.5,
+              "rotDeg": 36
+            },
+            "aura": {
+              "dy": -5.5
+            },
+            "legLeft": {
+              "dy": -5.5,
+              "rotDeg": 26
+            },
+            "legRight": {
+              "dy": -5.5,
+              "rotDeg": 18
+            },
+            "armBack": {
+              "dy": -7.5,
+              "rotDeg": -40
+            },
+            "armFront": {
+              "dy": -8.5,
+              "rotDeg": -70
+            }
+          }
+        },
+        {
+          "t": 0.81,
+          "bones": {
+            "body": {
+              "dy": 1.32
+            },
+            "head": {
+              "dy": 0.72
+            },
+            "headgear": {
+              "dy": 0.72
+            },
+            "tail": {
+              "dy": 0.72
+            },
+            "aura": {
+              "dy": 0.72
+            },
+            "legLeft": {
+              "dy": 0.72,
+              "rotDeg": -12
+            },
+            "legRight": {
+              "dy": 0.72
+            },
+            "armBack": {
+              "dy": 0.72
+            },
+            "armFront": {
+              "dy": 0.72,
+              "rotDeg": 12
+            }
+          }
+        },
+        {
+          "t": 1,
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "tail": {},
+            "aura": {},
+            "legLeft": {},
+            "legRight": {},
+            "armBack": {},
+            "armFront": {}
+          }
+        }
+      ]
     }
   }
 }

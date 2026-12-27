@@ -154,7 +154,8 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, FigureAnimat
             ActorFooting footing = fallen.Footing;
             if (footing.IsGrounded && frame.Opacity >= 0.5f)
             {
-                ActorFeedbackRenderer.DrawActorShadow(batch, in sun, footing.Foot + (fallen.Blow * frame.Push), footing.Radius, footing.Height * frame.Scale.Y, footing.Jump);
+                // A body that lies casts a wide, low shadow.
+                ActorFeedbackRenderer.DrawActorShadow(batch, in sun, footing.Foot + (fallen.Blow * frame.Push), footing.Radius * (1f + (0.5f * frame.Fall)), footing.Height * frame.Scale.Y * (1f - (0.6f * frame.Fall)), footing.Jump);
             }
         }
     }
@@ -236,7 +237,7 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, FigureAnimat
             batch,
             rig,
             foot + (blow * frame.Push) + new Vector2(frame.Tremble * cell, -frame.Lift),
-            DirectionExtensions.FromVector(facing, Direction8.South),
+            frame.Falls ? Profile(facing, blow) : DirectionExtensions.FromVector(facing, Direction8.South),
             pose.Clip,
             pose.Time,
             pose.IsNormalized,
@@ -248,12 +249,26 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, FigureAnimat
             overlays: overlays,
             opacity: frame.Opacity,
             squashY: frame.Scale.Y,
-            tilt: SignedDeathTilt(blow, frame.TiltRadians),
+            layers: new RigPoseLayers { Fall = FallOf(rig, facing, blow, frame.Fall) },
             extraStretch: frame.Scale.X != 1f ? new Vector2(frame.Scale.X, 1f) : null);
     }
 
-    /// <summary>Signs the tilt so that a toppling body goes over to the side the blow came down on.</summary>
-    internal static float SignedDeathTilt(Vector2 blow, float magnitudeRadians) => blow.X < 0f ? -magnitudeRadians : magnitudeRadians;
+    /// <summary>
+    /// Gets the fall of the rig's build for the side of the killing blow, <paramref name="progress"/> of the way down
+    /// (ADR-179 D9).
+    /// </summary>
+    internal static PoseGesture FallOf(CompiledVectorRig rig, Vector2 facing, Vector2 blow, float progress) =>
+        progress > 0f && rig.Build is { Gestures: { } gestures }
+            ? new PoseGesture(Vector2.Dot(blow, facing) > 0.25f * facing.Length() ? gestures.FallenBack : gestures.FallenFront, progress)
+            : default;
+
+    // A body that goes down is seen from the side: front and back say nothing of which way it fell. One that faced up or
+    // down keeps its back to where the blow drives it.
+    private static Direction8 Profile(Vector2 facing, Vector2 blow)
+    {
+        float across = MathF.Abs(facing.X) > 0.3f ? facing.X : -blow.X;
+        return across < 0f ? Direction8.West : Direction8.East;
+    }
 
     private int Take(IWorldReadModel world, in DyingMonsterView entry, float animTime)
     {

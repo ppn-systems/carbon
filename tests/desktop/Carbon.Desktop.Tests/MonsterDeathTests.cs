@@ -59,8 +59,8 @@ public sealed class MonsterDeathTests
 
         MonsterDeathPose.Sample(0.11f, MonsterDeathStyle.Topple, in timeline, false).HitFlash.Should().Be(1f);
         MonsterDeathPose.Sample(0.42f, MonsterDeathStyle.Topple, in timeline, false).Tremble.Should().NotBe(0);
-        MonsterDeathPose.Sample(0.89f, MonsterDeathStyle.Topple, in timeline, false).TiltRadians.Should().Be(0f);
-        MonsterDeathPose.Sample(1.25f, MonsterDeathStyle.Topple, in timeline, false).TiltRadians.Should().BeApproximately(MonsterDeathPose.ToppleRadians, 0.001f);
+        MonsterDeathPose.Sample(0.89f, MonsterDeathStyle.Topple, in timeline, false).Fall.Should().Be(0f);
+        MonsterDeathPose.Sample(1.25f, MonsterDeathStyle.Topple, in timeline, false).Fall.Should().Be(1f);
         MonsterDeathPose.Sample(1.5f, MonsterDeathStyle.Topple, in timeline, false).Light.Should().BeApproximately(0.5f, 0.01f);
         MonsterDeathPose.Sample(1.99f, MonsterDeathStyle.Topple, in timeline, false).Opacity.Should().Be(1f);
     }
@@ -83,7 +83,7 @@ public sealed class MonsterDeathTests
         foreach (float t in new[] { 0.01f, 0.23f, 0.28f, 0.7f })
         {
             MonsterDeathFrame frame = MonsterDeathPose.Sample(t, MonsterDeathStyle.Topple, in timeline, reduceMotion: true);
-            (frame.Scale, frame.TiltRadians, frame.Push, frame.Lift, frame.Opacity).Should().Be((Vector2.One, 0f, 0f, 0f, 1f));
+            (frame.Scale, frame.Fall, frame.Push, frame.Lift, frame.Opacity).Should().Be((Vector2.One, 0f, 0f, 0f, 1f));
         }
 
         MonsterDeathPose.Sample(0.85f, MonsterDeathStyle.Topple, in timeline, reduceMotion: true).Opacity.Should().BeLessThan(1f);

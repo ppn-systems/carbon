@@ -20,13 +20,11 @@ public sealed class MonsterDeathStyleTests
     private static readonly MonsterDeathTimeline s_ordinary = MonsterDeathTimeline.For(MonsterRank.Normal, low: false);
 
     [Fact]
-    public void Sample_Collapse_SinksToAThirdOfItsHeightWithoutTipping()
+    public void Sample_Collapse_KeepsItsSizeAndGoesAllTheWayDown()
     {
         MonsterDeathFrame body = At(0.5f, MonsterDeathStyle.Collapse);
 
-        body.Scale.Y.Should().BeApproximately(0.35f, 0.001f);
-        body.TiltRadians.Should().Be(0f);
-        body.Opacity.Should().Be(1f);
+        (body.Scale, body.Fall, body.Falls, body.Opacity).Should().Be((Vector2.One, 1f, true, 1f));
     }
 
     [Fact]
@@ -37,7 +35,7 @@ public sealed class MonsterDeathStyleTests
             MonsterDeathFrame body = At(t, MonsterDeathStyle.Splat);
             body.Scale.X.Should().BeApproximately(1.6f, 0.001f);
             body.Scale.Y.Should().BeApproximately(0.3f, 0.001f);
-            body.TiltRadians.Should().Be(0f);
+            body.Fall.Should().Be(0f);
         }
     }
 
@@ -52,12 +50,13 @@ public sealed class MonsterDeathStyleTests
     }
 
     [Fact]
-    public void Sample_Topple_FallsOnItsSideKeepingItsHeight()
+    public void Sample_Topple_GathersSpeedAsItGoesOver()
     {
-        MonsterDeathFrame body = At(0.5f, MonsterDeathStyle.Topple);
+        MonsterDeathTimeline timeline = MonsterDeathTimeline.For(MonsterRank.Normal, low: false);
+        float half = (timeline.StaggerEndSeconds + timeline.LandSeconds) * 0.5f;
 
-        body.TiltRadians.Should().BeApproximately(MonsterDeathPose.ToppleRadians, 0.001f);
-        body.Scale.Y.Should().BeGreaterThan(0.9f);
+        At(half, MonsterDeathStyle.Topple).Fall.Should().BeLessThan(At(half, MonsterDeathStyle.Collapse).Fall);
+        (At(0.5f, MonsterDeathStyle.Topple).Fall, At(0.5f, MonsterDeathStyle.Topple).Scale).Should().Be((1f, Vector2.One));
     }
 
     [Theory]
