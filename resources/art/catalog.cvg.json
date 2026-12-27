@@ -3275,6 +3275,12 @@
       "id": "ember_vent",
       "displayName": "Ember Vent",
       "file": "props/ember_vent.cvg.json"
+    },
+    {
+      "propType": 46,
+      "id": "motherlode",
+      "displayName": "Motherlode",
+      "file": "props/motherlode.cvg.json"
     }
   ],
   "biomes": [

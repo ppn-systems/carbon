@@ -20,6 +20,13 @@ internal sealed class PropsPainter(
     public void DrawStanding(in WorldFrame frame, GeometryBatch batch, int index)
     {
         ref readonly PropPayload standing = ref props.Standing[index];
+        if (standing.Prop.Type == MapPropKind.Motherlode)
+        {
+            MotherlodePainter.Draw(
+                batch, in standing.Prop, standing.Prop.WorldPosition + standing.ShakeOffset, standing.HitFlash, frame.Time, frame.Feel.ReduceMotion);
+            return;
+        }
+
         // Trampled low vegetation bends only on Medium and up; the wind lean still applies everywhere.
         float sway = grass.Sway(in standing.Prop, frame.Wind, frame.TileSize, trampled: !frame.Plain);
         VectorPropRenderer.DrawGround(
