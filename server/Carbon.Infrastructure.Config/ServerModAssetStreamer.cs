@@ -25,34 +25,22 @@ internal static class ServerModAssetStreamer
         ServerModSummary[] mods = snapshot.ServerMods;
         ServerModAssetEntry[] entries = snapshot.Entries;
 
-        string[] modIds = new string[mods.Length];
-        string[] modNames = new string[mods.Length];
-        string[] modVersions = new string[mods.Length];
+        ModWire[] modRows = new ModWire[mods.Length];
         for (int i = 0; i < mods.Length; i++)
         {
-            modIds[i] = mods[i].Id;
-            modNames[i] = mods[i].Name;
-            modVersions[i] = mods[i].Version;
+            modRows[i] = new ModWire { Id = mods[i].Id, Name = mods[i].Name, Version = mods[i].Version };
         }
 
-        string[] paths = new string[entries.Length];
-        ulong[] hashes = new ulong[entries.Length];
-        int[] lengths = new int[entries.Length];
+        ModAssetFileWire[] files = new ModAssetFileWire[entries.Length];
         for (int i = 0; i < entries.Length; i++)
         {
-            paths[i] = entries[i].WirePath;
-            hashes[i] = entries[i].ContentHash;
-            lengths[i] = entries[i].ByteLength;
+            files[i] = new ModAssetFileWire { Path = entries[i].WirePath, ContentHash = entries[i].ContentHash, ByteLength = entries[i].ByteLength };
         }
 
         ModAssetManifestChangedEvent manifest = ModAssetManifestChangedEvent.Create();
         manifest.ManifestVersion = snapshot.ManifestVersion;
-        manifest.ModIds = modIds;
-        manifest.ModNames = modNames;
-        manifest.ModVersions = modVersions;
-        manifest.Paths = paths;
-        manifest.ContentHashes = hashes;
-        manifest.ByteLengths = lengths;
+        manifest.Mods = modRows;
+        manifest.Files = files;
         return manifest;
     }
 

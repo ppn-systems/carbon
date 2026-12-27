@@ -18,16 +18,16 @@ internal sealed class ShrineOutboundSink : IShrineOutboundSink
     public ShrineOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
 
     /// <inheritdoc/>
-    public void SendShrineChangedEvent(ulong connectionId, ShrinePhase phase, ushort blessingId, int[] tileXs, int[] tileYs)
+    public void SendShrineChangedEvent(ulong connectionId, ShrinePhase phase, ushort blessingId, ShrineTileWire[] used)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchShrineChangedEventAsync(conn, phase, blessingId, tileXs, tileYs, _sender);
+            _ = DispatchShrineChangedEventAsync(conn, phase, blessingId, used, _sender);
         }
     }
 
     private static async Task DispatchShrineChangedEventAsync(
-        IConnection connection, ShrinePhase phase, ushort blessingId, int[] tileXs, int[] tileYs, StreamSender sender)
+        IConnection connection, ShrinePhase phase, ushort blessingId, ShrineTileWire[] used, StreamSender sender)
     {
         try
         {
@@ -35,8 +35,7 @@ internal sealed class ShrineOutboundSink : IShrineOutboundSink
             ShrineChangedEvent packet = lease.Value;
             packet.Phase = phase;
             packet.BlessingId = blessingId;
-            packet.TileXs = tileXs;
-            packet.TileYs = tileYs;
+            packet.Used = used;
             await StreamSender.WriteAsync(connection, packet).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)

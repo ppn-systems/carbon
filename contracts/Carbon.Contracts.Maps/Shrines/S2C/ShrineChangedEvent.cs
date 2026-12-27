@@ -27,11 +27,7 @@ public sealed partial class ShrineChangedEvent : PacketBase<ShrineChangedEvent>,
     [SerializeOrder(1)]
     public ushort BlessingId { get; set; }
 
-    /// <summary>Tile X of each shrine used today.</summary>
+    /// <summary>Every shrine used today.</summary>
     [SerializeOrder(2)]
-    public int[] TileXs { get; set; } = [];
-
-    /// <summary>Tile Y of each shrine used today.</summary>
-    [SerializeOrder(3)]
-    public int[] TileYs { get; set; } = [];
+    public ShrineTileWire[] Used { get; set; } = [];
 }

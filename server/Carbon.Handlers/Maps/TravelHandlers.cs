@@ -3,7 +3,10 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Admin;
+using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.Environment.S2C;
@@ -14,9 +17,6 @@ using Carbon.Handlers.Internal;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 using Nalix.Codec.Pooling;
-using Carbon.Abstractions.Session;
-using Carbon.Abstractions.World.Snapshots;
-using Carbon.Abstractions.World.Admin;
 
 namespace Carbon.Handlers.Maps;
 
@@ -142,34 +142,25 @@ public sealed class TravelHandlers
     private static void Fill(ListWaystonesReply packet, in WaystoneListOutcome outcome, int tileX, int tileY)
     {
         WaystoneEntry[] entries = outcome.Entries;
-        ulong[] ids = new ulong[entries.Length];
-        string[] names = new string[entries.Length];
-        byte[] kinds = new byte[entries.Length];
-        string[] worldIds = new string[entries.Length];
-        int[] tileXs = new int[entries.Length];
-        int[] tileYs = new int[entries.Length];
-        byte[] biomes = new byte[entries.Length];
+        WaystoneWire[] rows = new WaystoneWire[entries.Length];
         for (int i = 0; i < entries.Length; i++)
         {
             WaystoneEntry entry = entries[i];
-            ids[i] = entry.Id;
-            names[i] = entry.Name;
-            kinds[i] = (byte)entry.Kind;
-            worldIds[i] = entry.WorldId;
-            tileXs[i] = entry.TileX;
-            tileYs[i] = entry.TileY;
-            biomes[i] = entry.Biome;
+            rows[i] = new WaystoneWire
+            {
+                Id = entry.Id,
+                Name = entry.Name,
+                Kind = entry.Kind,
+                WorldId = entry.WorldId,
+                TileX = entry.TileX,
+                TileY = entry.TileY,
+                Biome = entry.Biome,
+            };
         }
 
         packet.Status = outcome.Status;
         packet.TileX = tileX;
         packet.TileY = tileY;
-        packet.Ids = ids;
-        packet.Names = names;
-        packet.Kinds = kinds;
-        packet.WorldIds = worldIds;
-        packet.TileXs = tileXs;
-        packet.TileYs = tileYs;
-        packet.Biomes = biomes;
+        packet.Destinations = rows;
     }
 }

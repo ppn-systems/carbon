@@ -4,10 +4,10 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Sinks;
-using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.Building.S2C;
+using Carbon.Contracts.Maps.Farming;
 using Carbon.Contracts.Maps.Farming.S2C;
 using Carbon.Contracts.Maps.Harvesting.S2C;
 using Nalix.Abstractions.Networking;
@@ -183,7 +183,7 @@ internal sealed class WorldMutationSink : IWorldMutationSink
     }
 
     /// <inheritdoc/>
-    public void SendFarmPlot(ReadOnlySpan<ulong> recipientConnectionIds, FarmPlotSnapshot plot)
+    public void SendFarmPlot(ReadOnlySpan<ulong> recipientConnectionIds, FarmPlotWire plot)
     {
         for (int i = 0; i < recipientConnectionIds.Length; i++)
         {
@@ -194,18 +194,13 @@ internal sealed class WorldMutationSink : IWorldMutationSink
         }
     }
 
-    private static async Task DispatchFarmPlotAsync(IConnection connection, FarmPlotSnapshot plot, StreamSender sender)
+    private static async Task DispatchFarmPlotAsync(IConnection connection, FarmPlotWire plot, StreamSender sender)
     {
         try
         {
             using PacketScope<FarmPlotsChangedEvent> lease = PacketFactory<FarmPlotsChangedEvent>.Acquire();
             FarmPlotsChangedEvent pkt = lease.Value;
-            pkt.TileXs = [plot.TileX];
-            pkt.TileYs = [plot.TileY];
-            pkt.Crops = [plot.Crop];
-            pkt.PlotFlags = [plot.Flags];
-            pkt.GrownSeconds = [plot.GrownSeconds];
-            pkt.WateredSeconds = [plot.WateredSeconds];
+            pkt.Plots = [plot];
             await sender.SendAsync(connection, pkt, nameof(FarmPlotsChangedEvent)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)

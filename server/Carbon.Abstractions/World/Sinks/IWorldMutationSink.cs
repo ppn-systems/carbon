@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Contracts.Common;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Contracts.Maps.Farming;
 
 namespace Carbon.Abstractions.World.Sinks;
 
@@ -27,7 +27,7 @@ public interface IWorldMutationSink
     void SendBuildRefusal(ulong connectionId, OpStatus status);
 
     /// <summary>Sends one changed farm plot to connections in range (ADR-103).</summary>
-    void SendFarmPlot(ReadOnlySpan<ulong> recipientConnectionIds, FarmPlotSnapshot plot);
+    void SendFarmPlot(ReadOnlySpan<ulong> recipientConnectionIds, FarmPlotWire plot);
 
     /// <summary>Broadcasts a construction site or deconstruction stage / progress update to connections in range.</summary>
     void SendConstructionChanged(

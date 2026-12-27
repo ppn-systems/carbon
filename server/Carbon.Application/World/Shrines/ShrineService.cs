@@ -211,16 +211,18 @@ internal sealed class ShrineService
     {
         int today = this.Today;
         string[] tiles = state.Shrines.Day == today && !string.IsNullOrEmpty(state.Shrines.Tiles) ? state.Shrines.Tiles.Split(';') : [];
-        int[] xs = new int[tiles.Length];
-        int[] ys = new int[tiles.Length];
+        ShrineTileWire[] used = new ShrineTileWire[tiles.Length];
         for (int i = 0; i < tiles.Length; i++)
         {
             int comma = tiles[i].IndexOf(',', StringComparison.Ordinal);
-            xs[i] = int.Parse(tiles[i].AsSpan(0, comma), CultureInfo.InvariantCulture);
-            ys[i] = int.Parse(tiles[i].AsSpan(comma + 1), CultureInfo.InvariantCulture);
+            used[i] = new ShrineTileWire
+            {
+                TileX = int.Parse(tiles[i].AsSpan(0, comma), CultureInfo.InvariantCulture),
+                TileY = int.Parse(tiles[i].AsSpan(comma + 1), CultureInfo.InvariantCulture),
+            };
         }
 
-        _outbound.Pending.ShrineStatuses.Add(new OutboundShrineStatus(state.Session.ConnectionId, phase, blessingId, xs, ys));
+        _outbound.Pending.ShrineStatuses.Add(new OutboundShrineStatus(state.Session.ConnectionId, phase, blessingId, used));
     }
 
     private static string Encode(int tileX, int tileY) => string.Create(CultureInfo.InvariantCulture, $"{tileX},{tileY}");

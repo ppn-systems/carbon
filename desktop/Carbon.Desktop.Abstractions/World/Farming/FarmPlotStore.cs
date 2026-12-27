@@ -49,14 +49,12 @@ public sealed class FarmPlotStore
     public void Apply(FarmPlotsChangedEvent packet, double now)
     {
         ArgumentNullException.ThrowIfNull(packet);
-        int count = Math.Min(packet.TileXs.Length, Math.Min(packet.TileYs.Length, packet.Crops.Length));
-        count = Math.Min(count, Math.Min(packet.PlotFlags.Length, Math.Min(packet.GrownSeconds.Length, packet.WateredSeconds.Length)));
         lock (_gate)
         {
-            for (int i = 0; i < count; i++)
+            foreach (FarmPlotWire plot in packet.Plots)
             {
-                long key = TileKey.Pack(packet.TileXs[i], packet.TileYs[i]);
-                if ((packet.PlotFlags[i] & FarmPlotsChangedEvent.FlagRemoved) != 0)
+                long key = TileKey.Pack(plot.TileX, plot.TileY);
+                if ((plot.Marks & FarmPlotMarks.Removed) != 0)
                 {
                     _ = _plots.Remove(key);
                     continue;
@@ -64,11 +62,11 @@ public sealed class FarmPlotStore
 
                 _plots[key] = new Entry
                 {
-                    Crop = (CropKind)packet.Crops[i],
-                    Roofed = (packet.PlotFlags[i] & FarmPlotsChangedEvent.FlagRoofed) != 0,
-                    Sprinkled = (packet.PlotFlags[i] & FarmPlotsChangedEvent.FlagSprinkled) != 0,
-                    Grown = packet.GrownSeconds[i],
-                    WaterLeft = packet.WateredSeconds[i],
+                    Crop = plot.Crop,
+                    Roofed = (plot.Marks & FarmPlotMarks.Roofed) != 0,
+                    Sprinkled = (plot.Marks & FarmPlotMarks.Sprinkled) != 0,
+                    Grown = plot.GrownSeconds,
+                    WaterLeft = plot.WateredSeconds,
                     At = now,
                     Seen = ++_received,
                 };
