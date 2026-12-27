@@ -66,6 +66,8 @@ internal static class AudioCueIds
     public const string OtherFarmSow = "farm_sow_other";
     public const string OtherFarmPour = "farm_pour_other";
     public const string OtherDigSpade = "dig_spade_other";
+    public const string FireworkRise = "firework_rise";
+    public const string FireworkBurst = "firework_burst";
     public const string HarvestBreak = "harvest_break";
     public const string LootItem = "loot_item";
     public const string LootGold = "loot_gold";

@@ -98,14 +98,14 @@ internal sealed class SoundRunScript(SoundRunStage stage)
         stage.Note("three fireworks");
         for (byte kind = 1; kind <= 3; kind++)
         {
-            stage.Fireworks.Add((stage.Position + new Vector2(100f * kind, 0f), kind, 0f));
+            stage.Fireworks.Add((stage.Position + new Vector2(100f * kind, 0f), kind, 0f, kind));
             stage.Run(0.5f);
         }
 
         stage.Run(3f);
         stage.Fireworks.Clear();
         stage.Note("one found in the sky");
-        stage.Fireworks.Add((stage.Position, 4, 0.5f));
+        stage.Fireworks.Add((stage.Position, 4, 0.5f, 4));
         stage.Run(3f);
         stage.Fireworks.Clear();
     }

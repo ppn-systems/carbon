@@ -2996,6 +2996,39 @@
       "priority": 55,
       "spatial": true,
       "maxDistance": 560
+    },
+    {
+      "id": "firework_rise",
+      "files": [
+        "sfx/world/firework_rise.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.4,
+      "pitchMin": 0.95,
+      "pitchMax": 1.05,
+      "volumeJitter": 0.1,
+      "maxInstances": 4,
+      "cooldownMs": 0,
+      "priority": 45,
+      "spatial": true,
+      "maxDistance": 1000
+    },
+    {
+      "id": "firework_burst",
+      "files": [
+        "sfx/world/firework_burst_1.ogg",
+        "sfx/world/firework_burst_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.7,
+      "pitchMin": 0.95,
+      "pitchMax": 1.05,
+      "volumeJitter": 0.1,
+      "maxInstances": 4,
+      "cooldownMs": 0,
+      "priority": 45,
+      "spatial": true,
+      "maxDistance": 1400
     }
   ]
 }

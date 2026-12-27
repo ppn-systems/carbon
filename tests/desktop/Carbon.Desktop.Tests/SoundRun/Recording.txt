@@ -535,7 +535,14 @@
   play dig_spade_other 0.11 +0.29
   play dig_spade_other 0.11 +0.29
 ## three fireworks
+  play firework_rise 0.13 +0.17
+  play firework_rise 0.10 +0.34
+  play firework_burst 0.23 +0.12
+  play firework_rise 0.08 +0.51
+  play firework_burst 0.19 +0.24
+  play firework_burst 0.16 +0.36
 ## one found in the sky
+  play firework_burst 0.23 0.00
 ## a craft in its window
   play ui_open 0.10 0.00
 ## a furnace gives two pieces

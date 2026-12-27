@@ -7,6 +7,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Abstractions.World.Seasons;
 using Carbon.Desktop.Audio;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
@@ -72,7 +73,7 @@ internal sealed class SoundRunStage
     public ushort Mount;
     public int CraftsDone;
     public int FurnaceOutput;
-    public List<(Vector2 Position, byte Kind, float Age)> Fireworks { get; } = [];
+    public List<(Vector2 Position, byte Kind, float Age, uint Number)> Fireworks { get; } = [];
     public List<RemoteEntityView> Remotes { get; } = [];
 
     public override string ToString() => _output.ToString();
@@ -131,6 +132,18 @@ internal sealed class SoundRunStage
         }
     }
 
+    private FireworkView[] Sky()
+    {
+        FireworkView[] sky = new FireworkView[this.Fireworks.Count];
+        for (int i = 0; i < sky.Length; i++)
+        {
+            (Vector2 position, byte kind, float age, uint number) = this.Fireworks[i];
+            sky[i] = new FireworkView(position, kind, age, number);
+        }
+
+        return sky;
+    }
+
     private WorldSoundFrame Compose() => new()
     {
         Listener = this.Position,
@@ -167,5 +180,6 @@ internal sealed class SoundRunStage
             this.StrikeAt,
             this.Severed),
         Line = new WaterLine(this.Fishing, this.Float, 0.3f, 0.2f),
+        Fireworks = this.Sky(),
     };
 }

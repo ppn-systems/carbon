@@ -7,9 +7,11 @@ using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Seasons;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Boats;
 using Carbon.Desktop.Rendering.World.Fishing;
@@ -31,6 +33,7 @@ namespace Carbon.Desktop.Gameplay.Audio;
 internal sealed class WorldSoundProbe
 {
     private readonly ItemSlot[] _bag = new ItemSlot[128];
+    private readonly FireworkView[] _sky = new FireworkView[FireworkLights.Shots];
     private readonly DoorSounds _doors = new();
     private readonly WindowNumbering _windows = new();
 
@@ -56,6 +59,7 @@ internal sealed class WorldSoundProbe
         HudWindow? window = hud.Windows.Current;
         FishingView line = session.Fishing.View;
         (uint strikes, Vector2 struck) = session.Lightning.Landed();
+        int shots = session.Season.CopyFireworks(_sky);
         BiomeKind ground = world.Chunks.LoadTile(ptx, pty).Biome;
         return new WorldSoundFrame
         {
@@ -103,6 +107,7 @@ internal sealed class WorldSoundProbe
                 new Vector2((line.TileX + 0.5f) * tileSize, (line.TileY + 0.5f) * tileSize),
                 CastStory.LandsAfter(still),
                 CastStory.BreaksAfter(still)),
+            Fireworks = _sky.AsMemory(0, shots),
         };
     }
 

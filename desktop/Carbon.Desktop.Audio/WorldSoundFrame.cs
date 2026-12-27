@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.World.Seasons;
 
 namespace Carbon.Desktop.Audio;
 
@@ -30,4 +32,7 @@ public record struct WorldSoundFrame
 
     /// <summary>Gets or sets the line in the water.</summary>
     public WaterLine Line { get; set; }
+
+    /// <summary>Gets or sets the fireworks in the sky, valid until the probe reads again.</summary>
+    public ReadOnlyMemory<FireworkView> Fireworks { get; set; }
 }
