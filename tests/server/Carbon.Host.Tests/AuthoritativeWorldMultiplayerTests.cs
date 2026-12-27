@@ -2060,7 +2060,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             inventory.Should().Contain(x => x.Slot.ItemId == copper.Output.ItemId && x.Slot.Quantity == 1);
             inventory.Should().NotContain(x => x.Slot.ItemId == economy.Items.ResolveId("copper_ingot"));
 
-            world.TryCraftRecipe(990UL, (ushort)copper.Id, 1).Should().Be(OpStatus.Conflict, "the ingots are used up and nothing else changes");
+            world.TryCraftRecipe(990UL, (ushort)copper!.Id, 1).Should().Be(OpStatus.Conflict, "the ingots are used up and nothing else changes");
         }
         finally
         {
