@@ -138,7 +138,7 @@ public sealed class BagRequestsLiveTests
         {
             object packet = context.Packet;
             Type type = packet.GetType();
-            if (type.Namespace == typeof(SortInventory).Namespace)
+            if (type.Assembly == typeof(SortInventory).Assembly && type.Namespace!.EndsWith(".C2S", StringComparison.Ordinal))
             {
                 IEnumerable<string> members = type.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
                     .Where(static p => p.Name is not ("StaticOpCode" or "Header" or "Length"))
