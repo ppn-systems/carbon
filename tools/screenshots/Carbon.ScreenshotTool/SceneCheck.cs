@@ -2,8 +2,8 @@
 
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Rifts;
+using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Gameplay.Automation;

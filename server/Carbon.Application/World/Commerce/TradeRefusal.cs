@@ -3,6 +3,7 @@
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Items.Traders;
 
 namespace Carbon.Application.World.Commerce;
 

@@ -3,8 +3,8 @@
 using Carbon.Desktop.Abstractions.World.Defence;
 using System;
 using System.Threading;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Adventures.Defence;
+using Carbon.Contracts.Adventures.Defence.S2C;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;

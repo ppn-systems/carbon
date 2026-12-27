@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Threading.Tasks;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.C2S;
+using Carbon.Contracts.Items.Mail;
+using Carbon.Contracts.Items.Mail.C2S;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Hud.Mail;

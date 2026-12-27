@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Worlds;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Underground;
@@ -122,7 +122,7 @@ internal sealed class WorldSky
             this.Report.NightEvent,
             this.Report.NightEventPhase,
             this.Report.Rain,
-            this.Report.Weather == Contracts.Maps.WeatherKind.Thunder,
+            this.Report.Weather == Contracts.Maps.Environment.WeatherKind.Thunder,
             this.Storm.ShownFlash(in feel),
             this.Scene.NightVisionActive,
             this.Arrival.Spot.Place is UndergroundPlace.RiftRoom or UndergroundPlace.TowerArena)));
@@ -170,7 +170,7 @@ internal sealed class WorldSky
     {
         this.Clock.Animate(dt);
         float time = this.Clock.AnimationTime;
-        this.Storm.Step(dt, time, this.Report.Weather == Contracts.Maps.WeatherKind.Thunder);
+        this.Storm.Step(dt, time, this.Report.Weather == Contracts.Maps.Environment.WeatherKind.Thunder);
         this.Overhead.Rain.Advance(dt, this.Wind.Strength, this.Feel.ReduceMotion);
     }
 }

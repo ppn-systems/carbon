@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 using Carbon.Configuration;
 using Carbon.Configuration.Caching;
 using Carbon.Configuration.Catalog;
-using Carbon.Contracts.Config.S2C;
+using Carbon.Contracts.Config.Documents.S2C;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Testing;
 using FluentAssertions;

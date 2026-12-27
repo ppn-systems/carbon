@@ -4,8 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
 using Carbon.Economy.Rift;
 using Carbon.Items.Rift;
 

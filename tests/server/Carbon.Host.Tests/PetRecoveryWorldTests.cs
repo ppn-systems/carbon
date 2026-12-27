@@ -3,7 +3,7 @@
 using System;
 using System.Linq;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Pets;
 using Carbon.Creatures.Pets;
 using FluentAssertions;
 using Xunit;

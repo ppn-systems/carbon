@@ -3,8 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Items.Exchange;
+using Carbon.Contracts.Social.Notices;
 using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;

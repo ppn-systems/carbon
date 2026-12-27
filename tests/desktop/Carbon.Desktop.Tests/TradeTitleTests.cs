@@ -2,7 +2,7 @@
 
 using FluentAssertions;
 using Xunit;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Traders;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Trade;
 

@@ -15,6 +15,7 @@ using Carbon.Application.World;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Items.Mail;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Placement;
@@ -23,7 +24,6 @@ using Carbon.Items.Serialization;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Contracts.Items;
 using Carbon.Maps.Props;
 using F = Carbon.Host.Tests.SaveAtomicityFixture;
 

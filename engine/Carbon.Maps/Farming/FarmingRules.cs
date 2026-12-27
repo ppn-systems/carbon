@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Maps.Farming;
 using Carbon.Maps.Building.Structures;
 using Carbon.Primitives.Validation;
 

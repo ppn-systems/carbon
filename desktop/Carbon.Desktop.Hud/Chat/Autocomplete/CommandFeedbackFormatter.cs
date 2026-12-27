@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Commands;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Festivals;
 

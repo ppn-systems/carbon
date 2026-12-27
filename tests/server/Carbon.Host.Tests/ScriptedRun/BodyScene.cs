@@ -9,7 +9,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Duels;
 using Carbon.Creatures;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;

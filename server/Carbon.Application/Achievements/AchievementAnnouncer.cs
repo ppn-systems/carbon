@@ -5,7 +5,8 @@ using System.Collections.Generic;
 using Carbon.Abstractions.Achievements;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Social;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Adventures.Achievements;
+using Carbon.Contracts.Social.Notices;
 using Carbon.Progression.Achievements;
 
 namespace Carbon.Application.Achievements;

@@ -3,9 +3,10 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Fishing;
+using Carbon.Contracts.Common.Worlds;
+using Carbon.Contracts.Entities.Attacks;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World;

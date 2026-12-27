@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Identity;
+using Carbon.Contracts.Identity.Passwords;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Menu.Joining;
 using Carbon.Desktop.Ui.Menu.Forms;

@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Admin;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Commands;
 
 namespace Carbon.Application.Commands.Moderation;
 

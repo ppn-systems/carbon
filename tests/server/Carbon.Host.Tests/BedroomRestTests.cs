@@ -7,7 +7,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Vitals;
 using Carbon.Economy;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;

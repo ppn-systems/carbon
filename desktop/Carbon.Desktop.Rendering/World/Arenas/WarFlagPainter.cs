@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.GuildWars;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;

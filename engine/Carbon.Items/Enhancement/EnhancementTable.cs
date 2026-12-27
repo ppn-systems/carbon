@@ -2,7 +2,7 @@
 
 using System;
 using System.Diagnostics.CodeAnalysis;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Items.Forge;
 
 namespace Carbon.Items.Enhancement;
 

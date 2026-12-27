@@ -4,8 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Sinks;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Adventures.Fishing;
+using Carbon.Contracts.Adventures.Fishing.S2C;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 

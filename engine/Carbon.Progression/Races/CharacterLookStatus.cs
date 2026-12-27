@@ -2,7 +2,7 @@
 
 namespace Carbon.Progression.Races;
 
-/// <summary>Result of checking a <see cref="Carbon.Contracts.Identity.CharacterLook"/> against <c>races.json</c>.</summary>
+/// <summary>Result of checking a <see cref="Carbon.Contracts.Identity.Characters.CharacterLook"/> against <c>races.json</c>.</summary>
 public enum CharacterLookStatus : byte
 {
     /// <summary>Every value names something the race catalog defines.</summary>

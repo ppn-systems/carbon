@@ -5,7 +5,7 @@ using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Pets;
 using Carbon.Creatures.Pets;
 
 namespace Carbon.Application.World.Pets;

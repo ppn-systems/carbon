@@ -1,12 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Wire;
+using Carbon.Contracts.Identity.Tokens.C2S;
+using Carbon.Contracts.Identity.Tokens.S2C;
 using Nalix.Abstractions.Primitives;
 using Nalix.Codec.Security.Primitives;
 using Nalix.Environment.Random;
 using Xunit;
-using Carbon.Contracts.Identity.C2S;
-using Carbon.Contracts.Identity.S2C;
 
 namespace Carbon.Contracts.Tests;
 

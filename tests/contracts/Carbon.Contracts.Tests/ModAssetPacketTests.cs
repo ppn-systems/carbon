@@ -1,10 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Linq;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Config;
-using Carbon.Contracts.Config.C2S;
-using Carbon.Contracts.Config.S2C;
+using Carbon.Contracts.Common.Wire;
+using Carbon.Contracts.Config.Documents;
+using Carbon.Contracts.Config.ModAssets;
+using Carbon.Contracts.Config.ModAssets.C2S;
+using Carbon.Contracts.Config.ModAssets.S2C;
 using Xunit;
 
 namespace Carbon.Contracts.Tests;

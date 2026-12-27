@@ -4,9 +4,9 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Entities;
-using Carbon.Contracts.Entities.C2S;
+using Carbon.Contracts.Entities.Movement.C2S;
 using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.C2S;
+using Carbon.Contracts.Items.Creative.C2S;
 using Carbon.Handlers.Internal;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
@@ -28,7 +28,7 @@ public sealed class CreativeHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x400D</c>. Spawns, sets, or clears items in Creative Mode (ADR-078).</summary>
+    /// <summary>Opcode <c>0x5020</c>. Spawns, sets, or clears items in Creative Mode (ADR-078).</summary>
     [PacketOpcode(ItemOpCode.CreativeSpawnItem)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(60, 10)]
@@ -36,7 +36,7 @@ public sealed class CreativeHandlers
         PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.CreativeSpawnItem, (connId, req) =>
             _creative.Resolve(connId).SubmitCreativeSpawnItemAsync(connId, req.ItemId, req.Quantity, req.TargetSlot, req.Operation));
 
-    /// <summary>Opcode <c>0x1208</c>. Toggles Creative Mode flight / no-clip locomotion (ADR-078).</summary>
+    /// <summary>Opcode <c>0x4002</c>. Toggles Creative Mode flight / no-clip locomotion (ADR-078).</summary>
     [PacketOpcode(EntityOpCode.CreativeFlightRequest)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]

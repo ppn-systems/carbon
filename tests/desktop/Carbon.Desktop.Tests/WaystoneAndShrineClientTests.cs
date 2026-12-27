@@ -3,6 +3,7 @@
 using System.Linq;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
+using Carbon.Contracts.Maps.Travel;
 using Carbon.Desktop.Abstractions.World.Travel;
 using Carbon.Desktop.Hud.Travel;
 using Carbon.Desktop.Networking.Session;

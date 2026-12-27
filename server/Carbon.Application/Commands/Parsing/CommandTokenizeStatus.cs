@@ -11,7 +11,7 @@ public enum CommandTokenizeStatus : byte
     /// <summary>Input contained only whitespace or a bare slash.</summary>
     Empty = 1,
 
-    /// <summary>Input exceeded <see cref="Contracts.Social.ChatLimits.MaxCommandLength"/>.</summary>
+    /// <summary>Input exceeded <see cref="Contracts.Social.Chat.ChatLimits.MaxCommandLength"/>.</summary>
     TooLong = 2,
 
     /// <summary>Input ended inside an unclosed double-quoted argument.</summary>

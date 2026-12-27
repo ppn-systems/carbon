@@ -8,7 +8,7 @@ using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
 using Carbon.Configuration.Merging;
 using Carbon.Configuration.Modding;
-using Carbon.Contracts.Config;
+using Carbon.Contracts.Config.Documents;
 
 namespace Carbon.Infrastructure.Config;
 

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
-using Carbon.Contracts.Config.S2C;
+using Carbon.Contracts.Config.Documents.S2C;
 
 namespace Carbon.Desktop.Networking.Configuration;
 

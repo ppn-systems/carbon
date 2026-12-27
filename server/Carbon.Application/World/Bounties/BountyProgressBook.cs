@@ -5,8 +5,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Players;
+using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
 using Carbon.Economy.Bounties;
 using Microsoft.Extensions.Logging;
 

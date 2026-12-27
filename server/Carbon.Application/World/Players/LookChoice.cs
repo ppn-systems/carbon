@@ -3,7 +3,7 @@
 using System;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Hosting;
-using Carbon.Contracts.Identity;
+using Carbon.Contracts.Identity.Characters;
 using Carbon.Progression.Races;
 
 namespace Carbon.Application.World.Players;

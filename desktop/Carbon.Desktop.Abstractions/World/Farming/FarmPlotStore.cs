@@ -3,8 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
-using Carbon.Contracts.Maps;
-using Carbon.Contracts.Maps.S2C;
+using Carbon.Contracts.Maps.Farming;
+using Carbon.Contracts.Maps.Farming.S2C;
 using Carbon.Maps.Data;
 using Carbon.Maps.Farming;
 

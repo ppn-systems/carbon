@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Vitals;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;

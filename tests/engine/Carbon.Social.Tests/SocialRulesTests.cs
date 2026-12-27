@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Guilds;
 using Carbon.Social.Friends;
 using Carbon.Social.Guilds;
 using FluentAssertions;

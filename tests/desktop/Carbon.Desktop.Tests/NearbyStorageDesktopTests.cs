@@ -2,8 +2,8 @@
 
 using System;
 using System.Linq;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Items.Storage;
+using Carbon.Contracts.Items.Storage.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Build;

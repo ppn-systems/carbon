@@ -8,8 +8,8 @@ using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Pairs;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Entities.Duels;
+using Carbon.Contracts.Social.Notices;
 
 namespace Carbon.Application.World.Duels;
 

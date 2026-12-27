@@ -7,7 +7,8 @@ using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
-using Carbon.Contracts.Entities.C2S;
+using Carbon.Contracts.Entities.Pets;
+using Carbon.Contracts.Entities.Pets.C2S;
 using Carbon.Handlers.Internal;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
@@ -28,7 +29,7 @@ public sealed class PetHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x120C</c>. Summons, dismisses, feeds or releases a pet (ADR-104).</summary>
+    /// <summary>Opcode <c>0x4100</c>. Summons, dismisses, feeds or releases a pet (ADR-104).</summary>
     [PacketOpcode(EntityOpCode.PetCommand)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]

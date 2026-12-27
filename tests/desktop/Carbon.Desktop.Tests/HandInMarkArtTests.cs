@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Quests;

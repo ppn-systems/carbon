@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Application.Identity;
-using Carbon.Contracts.Identity;
+using Carbon.Contracts.Identity.Characters;
 
 namespace Carbon.Application.Permissions;
 

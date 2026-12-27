@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.GuildVault;
+using Carbon.Contracts.Social.Guilds;
 using Carbon.Economy.Config;
 using Carbon.Economy.Vault;
 using Xunit;

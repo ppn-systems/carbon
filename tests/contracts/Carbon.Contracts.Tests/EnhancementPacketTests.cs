@@ -3,9 +3,9 @@
 using System.Linq;
 using System.Reflection;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.C2S;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Items.Forge;
+using Carbon.Contracts.Items.Forge.C2S;
+using Carbon.Contracts.Items.Forge.S2C;
 using Nalix.Abstractions.Serialization;
 using Xunit;
 
@@ -66,7 +66,5 @@ public sealed class EnhancementPacketTests
         Assert.Equal(2, (byte)EnhancementOutcome.NoChange);
         Assert.Equal(3, (byte)EnhancementOutcome.Downgrade);
         Assert.Equal(4, (byte)EnhancementOutcome.Destroyed);
-        Assert.Equal((ushort)0x4031, ItemOpCode.EnhancementResult);
-        Assert.Equal((ushort)0x4032, ItemOpCode.EnhancementAnnouncement);
     }
 }

@@ -138,11 +138,11 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
 
     /// <inheritdoc/>
     public bool TrySetCheatsEnabled(bool enabled) =>
-        this.TrySendControlLine(Carbon.Contracts.Common.SidecarControlCommand.FormatCheats(enabled));
+        this.TrySendControlLine(Carbon.Contracts.Common.Sidecar.SidecarControlCommand.FormatCheats(enabled));
 
     /// <inheritdoc/>
-    public bool TrySetGameMode(Carbon.Contracts.Common.GameMode mode) =>
-        this.TrySendControlLine(Carbon.Contracts.Common.SidecarControlCommand.FormatGameMode(mode));
+    public bool TrySetGameMode(Carbon.Contracts.Common.Sidecar.GameMode mode) =>
+        this.TrySendControlLine(Carbon.Contracts.Common.Sidecar.SidecarControlCommand.FormatGameMode(mode));
 
     private bool TrySendControlLine(string line)
     {

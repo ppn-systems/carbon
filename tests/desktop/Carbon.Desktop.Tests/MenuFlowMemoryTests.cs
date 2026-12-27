@@ -14,7 +14,7 @@ using Carbon.Desktop.Audio;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Testing;
 using Carbon.Configuration.Modding.Assets;
-using Carbon.Contracts.Identity;
+using Carbon.Contracts.Identity.Characters;
 using Carbon.Desktop.Abstractions.Localization;
 
 namespace Carbon.Desktop.Tests;

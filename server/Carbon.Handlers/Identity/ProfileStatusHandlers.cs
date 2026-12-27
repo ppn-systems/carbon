@@ -7,8 +7,9 @@ using System.Numerics;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Identity;
-using Carbon.Contracts.Identity.C2S;
-using Carbon.Contracts.Identity.S2C;
+using Carbon.Contracts.Identity.Profiles;
+using Carbon.Contracts.Identity.Profiles.C2S;
+using Carbon.Contracts.Identity.Profiles.S2C;
 using Nalix.Abstractions.Networking;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
@@ -36,7 +37,7 @@ public sealed class ProfileStatusHandlers
         _loopback = loopback ?? throw new ArgumentNullException(nameof(loopback));
     }
 
-    /// <summary>Opcode <c>0x010A</c>. Probes whether a unified profile name is available, registered, or online (ADR-075).</summary>
+    /// <summary>Opcode <c>0x2060</c>. Probes whether a unified profile name is available, registered, or online (ADR-075).</summary>
     [PacketOpcode(IdentityOpCode.ProfileStatusRequest)]
     [PacketPermission(PermissionLevel.NONE)]
     [PacketEncryption(true)]

@@ -2,12 +2,13 @@
 
 using System;
 using System.Numerics;
+using Carbon.Contracts.Adventures.Bounties;
+using Carbon.Contracts.Adventures.Bounties.S2C;
+using Carbon.Contracts.Adventures.Towers.S2C;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.S2C;
-using Carbon.Contracts.Maps;
-using Carbon.Contracts.Maps.S2C;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Maps.Travel;
+using Carbon.Contracts.Maps.Travel.S2C;
+using Carbon.Contracts.Social.GuildVault;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World;

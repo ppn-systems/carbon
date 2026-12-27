@@ -17,7 +17,7 @@ public interface IWorldCreativeService
         ushort itemId,
         ushort quantity,
         ushort targetSlot,
-        Carbon.Contracts.Items.CreativeInventoryOp operation);
+        Carbon.Contracts.Items.Creative.CreativeInventoryOp operation);
 
     /// <summary>
     /// Queues toggling Creative Mode flight and no-clip locomotion (ADR-078); rejected with

@@ -3,8 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Items.Exchange;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;

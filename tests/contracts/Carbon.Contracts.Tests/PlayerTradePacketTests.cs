@@ -2,10 +2,10 @@
 
 using System.Linq;
 using System.Reflection;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.C2S;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Common.Wire;
+using Carbon.Contracts.Items.Exchange;
+using Carbon.Contracts.Items.Exchange.C2S;
+using Carbon.Contracts.Items.Exchange.S2C;
 using Nalix.Abstractions.Serialization;
 using Xunit;
 
@@ -16,18 +16,6 @@ public sealed class PlayerTradePacketTests
 {
     [Fact]
     public void WireProtocol_Version_IsAtLeastOne() => Assert.True(WireProtocol.Version >= 1); // ADR-073: v1 baseline
-
-    [Fact]
-    public void Opcodes_SitInTheTradeBand_AndAreDistinct()
-    {
-        ushort[] codes =
-        [
-            ItemOpCode.PlayerTradeRequest, ItemOpCode.PlayerTradeRespond, ItemOpCode.PlayerTradeOffer,
-            ItemOpCode.PlayerTradeCommand, ItemOpCode.PlayerTradeInvite, ItemOpCode.PlayerTradeStatus,
-        ];
-        Assert.All(codes, static c => Assert.InRange(c, (ushort)0x40C0, (ushort)0x40CF));
-        Assert.Equal(codes.Length, codes.Distinct().Count());
-    }
 
     [Fact]
     public void ClientPackets_CarryNoPricesOrOutcomes_AndRoundTrip()

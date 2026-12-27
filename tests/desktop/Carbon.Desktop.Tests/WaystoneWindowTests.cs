@@ -3,7 +3,7 @@
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Numerics;
-using Carbon.Contracts.Maps.S2C;
+using Carbon.Contracts.Maps.Travel.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Travel;

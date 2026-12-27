@@ -3,8 +3,8 @@
 using System;
 using System.Numerics;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Rifts;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Items.Rift;
 using Carbon.Maps.Rift;
 using Carbon.Simulation.ECS;

@@ -2,8 +2,11 @@
 
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Entities.Duels;
+using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Social.Friends;
+using Carbon.Contracts.Social.Guilds;
+using Carbon.Contracts.Social.Parties;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;

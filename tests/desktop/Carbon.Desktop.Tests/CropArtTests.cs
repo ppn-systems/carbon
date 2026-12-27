@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Maps.Farming;
 using Carbon.Desktop.Rendering.World.Farming;
 using Carbon.Maps.Farming;
 using FluentAssertions;

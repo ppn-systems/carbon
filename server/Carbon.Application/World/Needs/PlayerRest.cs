@@ -5,7 +5,7 @@ using Carbon.Application.World.Deeds;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Vitals;
 using Carbon.Maps.Hydrology;
 using Carbon.Progression.Quests;
 using Carbon.Simulation.ECS.Components;

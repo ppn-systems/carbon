@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Identity;
+using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Identity.Characters;
 
 namespace Carbon.Abstractions.World.Snapshots;
 

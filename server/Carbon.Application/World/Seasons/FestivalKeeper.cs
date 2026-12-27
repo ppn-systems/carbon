@@ -2,7 +2,7 @@
 
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Hosting;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Seasons;
 using Carbon.Economy.Settlements;
 using Carbon.Maps.Settlements;
 using Carbon.Simulation.ECS;

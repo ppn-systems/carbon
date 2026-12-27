@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Abstractions.Achievements;
 using Carbon.Abstractions.World;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Adventures.Achievements;
 using Carbon.Progression.Achievements;
 
 namespace Carbon.Application.Achievements;

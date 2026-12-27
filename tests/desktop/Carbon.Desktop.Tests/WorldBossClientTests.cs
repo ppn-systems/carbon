@@ -1,9 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Contracts.Maps;
-using Carbon.Contracts.Maps.S2C;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Adventures.WorldBosses;
+using Carbon.Contracts.Adventures.WorldBosses.S2C;
+using Carbon.Contracts.Social.Chat;
+using Carbon.Contracts.Social.Notices;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.World.Bosses;
 using Carbon.Desktop.Hud.Chat;

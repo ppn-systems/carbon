@@ -5,7 +5,8 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
 using Carbon.Application.Social.Friends;
 using Carbon.Application.Social.Membership;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Friends;
+using Carbon.Contracts.Social.Guilds;
 
 namespace Carbon.Application.Social;
 

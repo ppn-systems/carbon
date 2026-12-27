@@ -5,7 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Characters;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Graphics.Windowing.Input;

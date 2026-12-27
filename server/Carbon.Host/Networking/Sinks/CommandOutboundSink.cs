@@ -3,8 +3,8 @@
 using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
-using Carbon.Contracts.Social;
-using Carbon.Contracts.Social.S2C;
+using Carbon.Contracts.Social.Commands;
+using Carbon.Contracts.Social.Commands.S2C;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 

@@ -11,11 +11,10 @@ using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.World;
 using Carbon.Application.Commands.Selectors;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Commands;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Application.Commands.Resolution;
 using Carbon.Application.Commands.Binding;
-using Carbon.Contracts.Social.Commands;
 
 namespace Carbon.Application.Commands.BuiltIn;
 

@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Parties;
 using Carbon.Application.Parties;
 using Carbon.Testing;
 using FluentAssertions;
@@ -31,7 +31,7 @@ public sealed class PartyAllocationTests
                 parties.Presence.OnPlayerEntered(connection, Guid.NewGuid(), name, connection);
                 if (i > 0)
                 {
-                    parties.Service.Command((ulong)((p * 5) + 1), Carbon.Contracts.Social.PartyAction.Invite, name);
+                    parties.Service.Command((ulong)((p * 5) + 1), Carbon.Contracts.Social.Parties.PartyAction.Invite, name);
                     notices.Answer(connection, accept: true);
                 }
             }
@@ -90,7 +90,7 @@ public sealed class PartyAllocationTests
             parties.Presence.OnPlayerEntered(connection, Guid.NewGuid(), name, connection);
             if (connection > 1UL)
             {
-                parties.Service.Command(1UL, Carbon.Contracts.Social.PartyAction.Invite, name);
+                parties.Service.Command(1UL, Carbon.Contracts.Social.Parties.PartyAction.Invite, name);
                 notices.Answer(connection, accept: true);
             }
         }
@@ -98,7 +98,7 @@ public sealed class PartyAllocationTests
         List<ulong> recipients = new(8);
         AllocationResult window = AllocationProbe.Measure(100, warmupIterations: 100, iteration =>
         {
-            parties.Service.Ping(1UL, 3, 4, Carbon.Contracts.Social.PartyPingKind.Go);
+            parties.Service.Ping(1UL, 3, 4, Carbon.Contracts.Social.Parties.PartyPingKind.Go);
             recipients.Clear();
             _ = parties.Roster.TryCollectPartyRecipients(1UL, recipients);
         });

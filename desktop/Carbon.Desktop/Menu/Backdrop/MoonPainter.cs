@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Maps.Environment;
 using Carbon.Desktop.Rendering.Cells;
 using Carbon.Desktop.Rendering.World.Sky;
 

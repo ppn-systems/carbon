@@ -5,7 +5,7 @@ using System.Numerics;
 using Carbon.Application.World.Combat;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Attacks;
 using Carbon.Items.Definitions;
 using Carbon.Simulation.World;
 using Carbon.Primitives.Time;

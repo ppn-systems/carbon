@@ -4,7 +4,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Progression;
-using Carbon.Contracts.Identity;
+using Carbon.Contracts.Identity.Characters;
 
 namespace Carbon.Application.World.Players;
 

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.GuildWars;
 using Carbon.Application.World.Hosting;
 
 namespace Carbon.Application.World.War;

@@ -10,7 +10,7 @@ using Carbon.Application.World.Needs;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Statuses;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities.Death;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;

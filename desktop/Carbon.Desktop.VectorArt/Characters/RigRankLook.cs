@@ -2,7 +2,8 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Attacks;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.VectorArt.Characters;

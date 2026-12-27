@@ -3,10 +3,19 @@
 using System;
 using System.Linq;
 using System.Reflection;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Adventures.Achievements.S2C;
+using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Social;
-using Carbon.Contracts.Social.C2S;
-using Carbon.Contracts.Social.S2C;
+using Carbon.Contracts.Social.Chat.S2C;
+using Carbon.Contracts.Social.Friends;
+using Carbon.Contracts.Social.Friends.C2S;
+using Carbon.Contracts.Social.Friends.S2C;
+using Carbon.Contracts.Social.Guilds;
+using Carbon.Contracts.Social.Guilds.C2S;
+using Carbon.Contracts.Social.Guilds.S2C;
+using Carbon.Contracts.Social.Parties;
+using Carbon.Contracts.Social.Parties.C2S;
+using Carbon.Contracts.Social.Parties.S2C;
 using Xunit;
 
 namespace Carbon.Contracts.Tests;
@@ -101,7 +110,9 @@ public sealed class SocialPacketTests
             .Select(p => p.Name)];
         Assert.Equal(["Name", "Online", "Power", "ClassId", "LastOnlineUnixSeconds"], wireFields);
 
-        foreach (Type packetType in typeof(SocialOpCode).Assembly.GetTypes())
+        // Titles and achievements stand beside names, so they are held to the same rule.
+        foreach (Type packetType in typeof(SocialOpCode).Assembly.GetTypes().Concat(typeof(AchievementStatus).Assembly.GetTypes()
+            .Where(static t => t.Namespace == typeof(AchievementStatus).Namespace)))
         {
             // ADR-101 D7: party members are shown on each other's map, and only to each other.
             if (packetType == typeof(PartyVitals))

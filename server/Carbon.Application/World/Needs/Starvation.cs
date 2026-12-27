@@ -6,7 +6,7 @@ using Carbon.Application.World.Combat;
 using Carbon.Application.World.Death;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities.Death;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Needs;

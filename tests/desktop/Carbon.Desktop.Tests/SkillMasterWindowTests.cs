@@ -7,7 +7,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Gameplay.Input;
 using System.Numerics;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Growth;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;

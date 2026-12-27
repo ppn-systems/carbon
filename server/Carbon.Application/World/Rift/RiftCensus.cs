@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 

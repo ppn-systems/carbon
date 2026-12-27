@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Loot;
 using Carbon.Economy.Treasure;

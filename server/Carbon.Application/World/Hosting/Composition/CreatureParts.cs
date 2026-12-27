@@ -5,7 +5,7 @@ using Carbon.Application.World.Construction;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.StatusEffects;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Worlds;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures;
 using Carbon.Items.Systems;

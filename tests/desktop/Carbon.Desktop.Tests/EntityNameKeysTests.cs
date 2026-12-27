@@ -3,7 +3,7 @@
 using System.IO;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Testing;
 using FluentAssertions;

@@ -3,7 +3,7 @@
 using System;
 using System.IO;
 using System.Numerics;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities.Death;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Menu;

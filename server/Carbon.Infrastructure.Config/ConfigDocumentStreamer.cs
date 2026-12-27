@@ -8,9 +8,9 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Configuration;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
-using Carbon.Contracts.Config;
-using Carbon.Contracts.Config.C2S;
-using Carbon.Contracts.Config.S2C;
+using Carbon.Contracts.Config.Documents;
+using Carbon.Contracts.Config.Documents.C2S;
+using Carbon.Contracts.Config.Documents.S2C;
 using Nalix.Codec.Pooling;
 
 namespace Carbon.Infrastructure.Config;

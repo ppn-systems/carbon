@@ -9,6 +9,7 @@ using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Combat.Attacks;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Characters;
 using Carbon.Creatures;
 using Carbon.Creatures.Definitions;
 using Carbon.Items.Catalog;

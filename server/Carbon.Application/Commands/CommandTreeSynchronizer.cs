@@ -8,7 +8,7 @@ using Carbon.Abstractions.Permissions;
 namespace Carbon.Application.Commands;
 
 /// <summary>
-/// Builds and pushes permission-filtered <see cref="Contracts.Social.S2C.CommandTreeSync"/> snapshots (ADR-065).
+/// Builds and pushes permission-filtered <see cref="Contracts.Social.Commands.S2C.CommandTreeSync"/> snapshots (ADR-065).
 /// </summary>
 public sealed class CommandTreeSynchronizer : ICommandTreeSynchronizer
 {
@@ -51,7 +51,7 @@ public sealed class CommandTreeSynchronizer : ICommandTreeSynchronizer
         return [.. entries];
     }
 
-    /// <summary>Pushes filtered <see cref="Contracts.Social.S2C.CommandTreeSync"/> to one connection if online.</summary>
+    /// <summary>Pushes filtered <see cref="Contracts.Social.Commands.S2C.CommandTreeSync"/> to one connection if online.</summary>
     public void SyncCommandTreeToConnection(ulong connectionId, string characterName)
     {
         if (!_roleTracker.TryGetCaller(connectionId, characterName, out CommandCaller? caller) || caller is null)
@@ -62,7 +62,7 @@ public sealed class CommandTreeSynchronizer : ICommandTreeSynchronizer
         _outboundSink.SendCommandTree(connectionId, this.BuildCommandTree(caller));
     }
 
-    /// <summary>Pushes refreshed <see cref="Contracts.Social.S2C.CommandTreeSync"/> entries to every active connection.</summary>
+    /// <summary>Pushes refreshed <see cref="Contracts.Social.Commands.S2C.CommandTreeSync"/> entries to every active connection.</summary>
     public void BroadcastCommandTrees()
     {
         List<OnlinePlayerEntry> players = [];

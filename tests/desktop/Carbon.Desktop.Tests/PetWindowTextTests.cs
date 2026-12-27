@@ -3,7 +3,7 @@
 using System;
 using System.IO;
 using System.Linq;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Pets;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Pets;
 using Carbon.Desktop.Ui.Fonts;

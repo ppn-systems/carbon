@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Application.Chat;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Chat;
 using FluentAssertions;
 using Xunit;
 

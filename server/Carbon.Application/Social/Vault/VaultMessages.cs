@@ -2,7 +2,7 @@
 
 using System.Collections.Generic;
 using Carbon.Abstractions.Social;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.GuildVault;
 
 namespace Carbon.Application.Social.Vault;
 

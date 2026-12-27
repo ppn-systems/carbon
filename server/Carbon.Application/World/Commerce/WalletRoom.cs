@@ -2,7 +2,7 @@
 
 using System.Globalization;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Notices;
 using Carbon.Economy.Currency;
 using Carbon.Application.World.WorldChat;
 

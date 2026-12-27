@@ -6,7 +6,7 @@ using System.Numerics;
 using System.Threading;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Items.Inventory.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Hud;

@@ -3,7 +3,7 @@
 using System;
 using System.Buffers.Binary;
 using System.IO;
-using Carbon.Contracts.Identity;
+using Carbon.Contracts.Identity.Characters;
 
 namespace Carbon.Progression.Races;
 

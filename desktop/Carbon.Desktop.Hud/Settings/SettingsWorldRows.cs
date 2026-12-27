@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Sidecar;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;

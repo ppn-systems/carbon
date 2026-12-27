@@ -5,9 +5,10 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Handlers.Items;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.C2S;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Adventures;
+using Carbon.Contracts.Adventures.Rifts;
+using Carbon.Contracts.Adventures.Rifts.C2S;
+using Carbon.Contracts.Adventures.Rifts.S2C;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 using Nalix.Codec.Pooling;
@@ -30,8 +31,8 @@ public sealed class RiftHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x4084</c>. Queries, opens, answers or leaves a rift (ADR-106).</summary>
-    [PacketOpcode(ItemOpCode.RiftCommand)]
+    /// <summary>Opcode <c>0x6100</c>. Queries, opens, answers or leaves a rift (ADR-106).</summary>
+    [PacketOpcode(AdventureOpCode.RiftCommand)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(5, 5)]
     [PacketTimeout(5_000)]

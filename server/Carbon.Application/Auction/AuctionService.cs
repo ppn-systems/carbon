@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.World;
 using Carbon.Application.Persistence;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Auctions;
 using Carbon.Economy.Auction;
 using Carbon.Economy.Config;
 using Microsoft.Extensions.Logging;

@@ -2,7 +2,7 @@
 
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Pets;
 
 namespace Carbon.Desktop.Abstractions.World.Pets;
 

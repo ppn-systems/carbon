@@ -3,7 +3,7 @@
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Threading.Tasks;
-using Carbon.Contracts.Maps.S2C;
+using Carbon.Contracts.Maps.Environment.S2C;
 using Carbon.Desktop.Networking.Session;
 using FluentAssertions;
 using Xunit;

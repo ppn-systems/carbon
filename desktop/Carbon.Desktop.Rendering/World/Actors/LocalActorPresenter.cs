@@ -3,7 +3,8 @@
 using Carbon.Desktop.Rendering.World.Actors.Motion;
 using System;
 using System.Numerics;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Entities.Vitals;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Effects;

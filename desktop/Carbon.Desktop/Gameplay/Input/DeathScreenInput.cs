@@ -5,7 +5,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Death;
 
 namespace Carbon.Desktop.Gameplay.Input;
 

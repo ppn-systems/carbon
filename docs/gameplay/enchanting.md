@@ -113,12 +113,12 @@ minute on worn and held gear.
 
 ## 5. Server & Desktop Flow
 
-1. Client sends `EnchantItemRequest` (`0x40B8`: slot, expected item, action, scroll, line), queued via ADR-017.
+1. Client sends `EnchantItemRequest` (`0x50A6`: slot, expected item, action, scroll, line), queued via ADR-017.
 2. `Enchanter.TryApply` checks forge reach, item kind, scroll grade vs tier, line cap, pool, scroll and gold before
    spending; then takes the gold (`CurrencyReason.Enchanting`) and the scroll and rolls on `GameplayDomain.Enchant`
    (ADR-026).
 3. The server sends the changed slots (`InventorySlotChanged` with `EnchantLines` / `EnchantCount`), the stats and the
-   wallet, then `EnchantItemResult` (`0x40B9`); others see the held weapon's enchant aura through `EntityEquipmentChanged` (line count and dominant category packed in `WeaponEnchantLines`, see [Forge Enhancement §4](enhancement.md#4-visuals-forge-sheen-vs-enchant-aura)).
+   wallet, then `EnchantItemResult` (`0x50A7`); others see the held weapon's enchant aura through `EntityEquipmentChanged` (line count and dominant category packed in `WeaponEnchantLines`, see [Forge Enhancement §4](enhancement.md#4-visuals-forge-sheen-vs-enchant-aura)).
 4. The client (the forge window's Enchant tab) plays the rune effect, flashes the changed line and floats the new
    line's name; a refusal shakes the item and flashes the button red. The piece stands on a stage, the carried scrolls
    are cells and each line shows its name and its effect. The reason a scroll cannot be used stands beside the button

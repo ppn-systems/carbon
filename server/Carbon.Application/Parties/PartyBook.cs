@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Parties;
 
 namespace Carbon.Application.Parties;
 

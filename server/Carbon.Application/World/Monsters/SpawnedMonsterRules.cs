@@ -4,7 +4,7 @@ using Carbon.Application.World.Defence;
 using Carbon.Application.World.Treasure;
 using Carbon.Application.World.WorldBoss;
 using Carbon.Application.World.WorldChat;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Creatures.Definitions;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;

@@ -5,7 +5,7 @@ using Carbon.Application.Social;
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.PlayerTrade;
 using Carbon.Combat.War;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Notices;
 using FluentAssertions;
 using Xunit;
 

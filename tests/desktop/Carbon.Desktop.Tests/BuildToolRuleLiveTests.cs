@@ -5,7 +5,7 @@ using Carbon.Desktop.Abstractions.World.Construction;
 using System;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Characters;
 using Carbon.Maps.Building.Structures;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;

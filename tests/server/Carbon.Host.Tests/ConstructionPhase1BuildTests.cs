@@ -10,7 +10,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Maps.C2S;
+using Carbon.Contracts.Maps.Building.C2S;
 using Carbon.Host.Tests.Fakes;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;

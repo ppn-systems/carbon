@@ -2,7 +2,8 @@
 
 using System.Collections.Generic;
 using Carbon.Abstractions.Social;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.GuildWars;
+using Carbon.Contracts.Social.Notices;
 using Carbon.Social.Guilds;
 
 namespace Carbon.Application.World.War;

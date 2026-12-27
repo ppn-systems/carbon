@@ -2,7 +2,7 @@
 
 using System;
 using System.Linq;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Items.Forge;
 using Carbon.Economy;
 using Carbon.Economy.Currency;
 using Carbon.Items.Containers;

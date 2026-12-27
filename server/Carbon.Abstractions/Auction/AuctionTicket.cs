@@ -3,7 +3,7 @@
 using Carbon.Items.Containers;
 using System;
 using System.Threading.Tasks;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Auctions;
 using Carbon.Abstractions.World;
 
 namespace Carbon.Abstractions.Auction;

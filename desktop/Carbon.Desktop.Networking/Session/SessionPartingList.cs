@@ -21,7 +21,7 @@ using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Networking.Storage;
 using Carbon.Desktop.Networking.World;
 using System.Numerics;
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Maps.Travel;
 using System;
 
 namespace Carbon.Desktop.Networking.Session;

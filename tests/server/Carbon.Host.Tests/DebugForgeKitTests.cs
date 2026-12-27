@@ -5,7 +5,7 @@ using System.IO;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
 using Carbon.Application.Identity;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Wire;
 using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;

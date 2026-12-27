@@ -4,7 +4,7 @@ using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Death;
 using Carbon.Economy.Currency;
 using Carbon.Simulation.World;
 

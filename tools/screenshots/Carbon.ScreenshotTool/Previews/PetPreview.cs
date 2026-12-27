@@ -2,8 +2,8 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Entities.Pets;
+using Carbon.Contracts.Entities.Pets.S2C;
 using Carbon.Desktop.Networking.Pets;
 
 namespace Carbon.ScreenshotTool.Previews;

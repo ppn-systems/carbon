@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.GuildVault;
 using Carbon.Items.Containers;
 using Carbon.Abstractions.World;
 

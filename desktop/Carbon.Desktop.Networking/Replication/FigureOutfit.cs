@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Entities.Presence.S2C;
 using Carbon.Desktop.Abstractions.World;
 
 namespace Carbon.Desktop.Networking.Replication;

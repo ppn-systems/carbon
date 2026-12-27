@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System;
 using System.Threading;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Crafting;
 using FluentAssertions;

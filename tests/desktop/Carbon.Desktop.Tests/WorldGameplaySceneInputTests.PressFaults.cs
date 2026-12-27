@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Creative;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Props;

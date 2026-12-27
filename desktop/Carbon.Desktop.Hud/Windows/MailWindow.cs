@@ -6,7 +6,7 @@ using Carbon.Desktop.Abstractions.Session;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Mail;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Mail;

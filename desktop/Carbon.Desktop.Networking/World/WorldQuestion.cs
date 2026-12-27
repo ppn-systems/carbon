@@ -3,9 +3,9 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Contracts.Identity;
-using Carbon.Contracts.Identity.C2S;
-using Carbon.Contracts.Identity.S2C;
+using Carbon.Contracts.Identity.Characters;
+using Carbon.Contracts.Identity.Characters.C2S;
+using Carbon.Contracts.Identity.Characters.S2C;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;

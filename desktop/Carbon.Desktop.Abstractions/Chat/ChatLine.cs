@@ -1,7 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Chat;
+using Carbon.Contracts.Social.Commands;
+using Carbon.Contracts.Social.Notices;
 
 namespace Carbon.Desktop.Abstractions.Chat;
 
@@ -48,7 +50,7 @@ public sealed class ChatLine
     /// <summary>Gets whether the line still offers Accept/Decline.</summary>
     public bool HasOpenOffer => this.NoticeId != 0U && !this.IsClosed;
 
-    /// <summary>Gets the slash-command feedback code when this system line came from <c>0x5018</c> (ADR-065).</summary>
+    /// <summary>Gets the slash-command feedback code when this system line came from <c>0x7821</c> (ADR-065).</summary>
     public CommandFeedbackCode CommandFeedbackCode { get; init; }
 
     /// <summary>Gets whether the slash-command feedback represents an error or refusal.</summary>

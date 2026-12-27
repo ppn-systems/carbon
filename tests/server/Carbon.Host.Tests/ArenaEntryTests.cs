@@ -3,7 +3,8 @@
 using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Rifts;
+using Carbon.Contracts.Adventures.Towers;
 using FluentAssertions;
 using Xunit;
 using Hero = Carbon.Host.Tests.RiftWorldFixture.Hero;

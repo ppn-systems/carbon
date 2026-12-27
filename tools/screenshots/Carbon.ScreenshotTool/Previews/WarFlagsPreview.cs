@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Social;
-using Carbon.Contracts.Social.S2C;
+using Carbon.Contracts.Social.GuildWars;
+using Carbon.Contracts.Social.GuildWars.S2C;
 using Carbon.Desktop.Networking.GuildWars;
 
 namespace Carbon.ScreenshotTool.Previews;

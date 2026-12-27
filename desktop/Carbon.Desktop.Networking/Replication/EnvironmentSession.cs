@@ -2,8 +2,8 @@
 
 using System;
 using System.Threading;
-using Carbon.Contracts.Maps;
-using Carbon.Contracts.Maps.S2C;
+using Carbon.Contracts.Maps.Environment;
+using Carbon.Contracts.Maps.Environment.S2C;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Networking.World;
@@ -125,7 +125,7 @@ internal sealed class EnvironmentSession(ServerClock clock, Lock worldGate, Farm
             }
 
             State? env = _state;
-            if (env is not null && WorldEnvironmentSync.TryDecodeMoonPhaseOverride(env.MoonPhaseOverride, out Carbon.Contracts.Maps.MoonPhase manual))
+            if (env is not null && WorldEnvironmentSync.TryDecodeMoonPhaseOverride(env.MoonPhaseOverride, out Carbon.Contracts.Maps.Environment.MoonPhase manual))
             {
                 return manual;
             }

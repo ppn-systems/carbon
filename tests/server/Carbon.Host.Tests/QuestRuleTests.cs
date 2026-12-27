@@ -10,7 +10,7 @@ using Carbon.Abstractions.Security;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Quests;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Creatures;
 using Carbon.Economy;
 using Carbon.Economy.Currency;

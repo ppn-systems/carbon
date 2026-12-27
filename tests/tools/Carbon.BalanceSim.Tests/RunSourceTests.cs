@@ -2,7 +2,7 @@
 
 using System;
 using System.Linq;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Economy.Tower;
 using Carbon.Items.Tower;
 using Carbon.Progression.Quests;

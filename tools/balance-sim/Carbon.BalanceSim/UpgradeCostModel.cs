@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Items.Forge;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Enchanting;
 using Carbon.Economy.Enhancement;

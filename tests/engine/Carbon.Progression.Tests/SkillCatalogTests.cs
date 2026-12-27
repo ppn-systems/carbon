@@ -3,7 +3,8 @@
 using Carbon.Data.Registry;
 using System;
 using System.Collections.Generic;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Attacks;
+using Carbon.Contracts.Entities.Skills;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Progression.Characters;

@@ -2,7 +2,7 @@
 
 using System.Text;
 using System;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Growth;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Progression.Characters;
 

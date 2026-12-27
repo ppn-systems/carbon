@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Linq;
-using Carbon.Contracts.Config;
-using Carbon.Contracts.Config.C2S;
-using Carbon.Contracts.Config.S2C;
+using Carbon.Contracts.Config.Documents;
+using Carbon.Contracts.Config.Documents.C2S;
+using Carbon.Contracts.Config.Documents.S2C;
 using Xunit;
 
 namespace Carbon.Contracts.Tests;

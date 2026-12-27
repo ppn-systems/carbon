@@ -2,7 +2,7 @@
 
 using Carbon.Host.Networking.Sinks;
 using System;
-using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Entities.Presence.S2C;
 using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Framework.Memory.Objects;

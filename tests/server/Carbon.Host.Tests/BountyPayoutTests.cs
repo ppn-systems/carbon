@@ -3,7 +3,7 @@
 using System.IO;
 using System.Linq;
 using Carbon.Application.Bounties;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Creatures;
 using Carbon.Creatures.Spawning.Config;
 using Carbon.Testing;

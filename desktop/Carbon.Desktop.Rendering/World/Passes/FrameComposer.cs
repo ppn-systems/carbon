@@ -42,7 +42,7 @@ internal sealed class FrameComposer(IGraphicsDevice device, WorldSky sky, Impact
         Vector2 centre = PixelCameraSnap.SnapPosition(position + impact.CameraOffset(settings.Feel), rig.Camera.Zoom, pixelScale);
         Vector2 shift = position - centre;
 
-        bool dungeon = world.WorldKind == Contracts.Common.WorldKind.Dungeon;
+        bool dungeon = world.WorldKind == Contracts.Common.Worlds.WorldKind.Dungeon;
         if (!dungeon)
         {
             // No rain falls in a cave: the look at the biome waits for the way out.

@@ -5,7 +5,7 @@ using System;
 using System.IO;
 using System.Numerics;
 using System.Text.Json;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Rendering.Effects;

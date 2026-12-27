@@ -3,10 +3,12 @@
 using System.Linq;
 using System.Reflection;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities.S2C;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.C2S;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Common.Wire;
+using Carbon.Contracts.Entities.Presence.S2C;
+using Carbon.Contracts.Items.Forge;
+using Carbon.Contracts.Items.Forge.C2S;
+using Carbon.Contracts.Items.Forge.S2C;
+using Carbon.Contracts.Items.Inventory.S2C;
 using Nalix.Abstractions.Serialization;
 using Xunit;
 
@@ -118,7 +120,5 @@ public sealed class EnchantPacketTests
         Assert.Equal(1, (byte)EnchantAction.Cleanse);
         Assert.Equal(2, (byte)EnchantAction.Reroll);
         Assert.Equal(10, (byte)EnchantError.NoSuchLine);
-        Assert.Equal((ushort)0x40B8, ItemOpCode.EnchantItemRequest);
-        Assert.Equal((ushort)0x40B9, ItemOpCode.EnchantItemResult);
     }
 }

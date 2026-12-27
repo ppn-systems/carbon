@@ -3,7 +3,7 @@
 using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Sinks;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Adventures.Quests.S2C;
 using Carbon.Progression.Quests;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;

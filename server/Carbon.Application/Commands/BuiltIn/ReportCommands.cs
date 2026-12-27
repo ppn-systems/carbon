@@ -10,10 +10,10 @@ using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
 using Carbon.Application.Chat;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Commands;
+using Carbon.Contracts.Social.Notices;
 using Microsoft.Extensions.Logging;
 using Carbon.Application.Commands.Binding;
-using Carbon.Contracts.Social.Commands;
 
 namespace Carbon.Application.Commands.BuiltIn;
 

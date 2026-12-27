@@ -2,8 +2,8 @@
 
 using Carbon.Host.Networking.Sinks;
 using System;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Items.Traders;
+using Carbon.Contracts.Items.Traders.S2C;
 using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Framework.Memory.Objects;

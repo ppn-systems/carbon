@@ -7,7 +7,7 @@ using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Adventures.WorldBosses;
 using Carbon.Economy.WorldBoss;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;

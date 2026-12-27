@@ -2,7 +2,8 @@
 
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Replication;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Items.Forge;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Items.Containers;
 using FluentAssertions;
 using Xunit;

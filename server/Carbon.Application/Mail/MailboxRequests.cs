@@ -2,7 +2,7 @@
 
 using System.Threading.Tasks;
 using Carbon.Abstractions.Mail;
-using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.Mail;
 using Carbon.Economy.Config;
 using Microsoft.Extensions.Logging;
 

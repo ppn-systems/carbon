@@ -5,7 +5,7 @@ using System;
 using System.IO;
 using System.Numerics;
 using System.Text.Json.Nodes;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;

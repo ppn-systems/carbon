@@ -3,10 +3,10 @@
 using System;
 using System.Threading;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.C2S;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Items.Smelting;
+using Carbon.Contracts.Items.Smelting.C2S;
+using Carbon.Contracts.Items.Smelting.S2C;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Maps.Data;

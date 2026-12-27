@@ -7,7 +7,7 @@ using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
-using Carbon.Contracts.Identity;
+using Carbon.Contracts.Identity.Passwords;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.Identity;

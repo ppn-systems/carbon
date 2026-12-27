@@ -30,7 +30,7 @@ public interface IBagRequests
     bool TryDestroyInventoryItem(ushort slotIndex, int quantity);
 
     /// <summary>Requests spawning, assigning, or clearing inventory slots in Creative Mode (ADR-078).</summary>
-    bool TryCreativeSpawnItem(ushort itemId, ushort quantity, ushort targetSlot, Carbon.Contracts.Items.CreativeInventoryOp operation);
+    bool TryCreativeSpawnItem(ushort itemId, ushort quantity, ushort targetSlot, Carbon.Contracts.Items.Creative.CreativeInventoryOp operation);
 
     /// <summary>Attempts to craft <paramref name="quantity"/> instances of <paramref name="recipeId"/>.</summary>
     bool TryCraftRecipe(ushort recipeId, ushort quantity = 1);

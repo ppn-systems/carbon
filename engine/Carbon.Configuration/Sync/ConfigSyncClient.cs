@@ -4,13 +4,13 @@ using System;
 using System.Collections.Generic;
 using Carbon.Configuration.Caching;
 using Carbon.Configuration.Catalog;
-using Carbon.Contracts.Config.S2C;
+using Carbon.Contracts.Config.Documents.S2C;
 
 namespace Carbon.Configuration.Sync;
 
 /// <summary>
 /// Client side of the server-authoritative config sync. Transport-agnostic: feed it the packets the server
-/// sends and send the returned names back in a <see cref="Contracts.Config.C2S.ConfigRequest"/>.
+/// sends and send the returned names back in a <see cref="Contracts.Config.Documents.C2S.ConfigRequest"/>.
 /// </summary>
 /// <remarks>
 /// Flow:

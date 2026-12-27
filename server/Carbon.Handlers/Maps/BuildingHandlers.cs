@@ -6,7 +6,8 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
-using Carbon.Contracts.Maps.C2S;
+using Carbon.Contracts.Maps.Building.C2S;
+using Carbon.Contracts.Maps.Doors.C2S;
 using Carbon.Handlers.Internal;
 using Carbon.Maps.Building.Structures;
 using Nalix.Abstractions.Networking;
@@ -32,7 +33,7 @@ public sealed class BuildingHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x1104</c>. Places a player structure blueprint on a valid tile within range (requires owning a matching kit).</summary>
+    /// <summary>Opcode <c>0x3020</c>. Places a player structure blueprint on a valid tile within range (requires owning a matching kit).</summary>
     [PacketOpcode(MapOpCode.StructurePlace)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
@@ -61,7 +62,7 @@ public sealed class BuildingHandlers
         await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.StructurePlace, ct).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x1107</c>. Places a batch of blueprints along a dragged line or rectangle (ADR-046).</summary>
+    /// <summary>Opcode <c>0x3024</c>. Places a batch of blueprints along a dragged line or rectangle (ADR-046).</summary>
     [PacketOpcode(MapOpCode.StructurePlaceBatch)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
@@ -98,7 +99,7 @@ public sealed class BuildingHandlers
         await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.StructurePlaceBatch, ct).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x1105</c>. Demolishes an existing constructed structure within range.</summary>
+    /// <summary>Opcode <c>0x3022</c>. Demolishes an existing constructed structure within range.</summary>
     [PacketOpcode(MapOpCode.StructureDemolish)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
@@ -106,7 +107,7 @@ public sealed class BuildingHandlers
         PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.StructureDemolish, (connId, req) =>
             _building.Resolve(connId).SubmitDemolishStructureAsync(connId, req.TileX, req.TileY));
 
-    /// <summary>Opcode <c>0x1106</c>. Toggles a constructed door open or closed within range.</summary>
+    /// <summary>Opcode <c>0x3040</c>. Toggles a constructed door open or closed within range.</summary>
     [PacketOpcode(MapOpCode.DoorToggle)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
@@ -114,7 +115,7 @@ public sealed class BuildingHandlers
         PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.DoorToggle, (connId, req) =>
             _building.Resolve(connId).SubmitToggleDoorAsync(connId, req.TileX, req.TileY));
 
-    /// <summary>Opcode <c>0x1108</c>. Starts or continues repair work on a damaged constructed structure within range.</summary>
+    /// <summary>Opcode <c>0x3026</c>. Starts or continues repair work on a damaged constructed structure within range.</summary>
     [PacketOpcode(MapOpCode.StructureRepair)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
@@ -122,7 +123,7 @@ public sealed class BuildingHandlers
         PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.StructureRepair, (connId, req) =>
             _building.Resolve(connId).SubmitRepairStructureAsync(connId, req.TileX, req.TileY));
 
-    /// <summary>Opcode <c>0x1109</c>. Uninstalls a minifiable constructed structure within range and refunds its kit.</summary>
+    /// <summary>Opcode <c>0x3028</c>. Uninstalls a minifiable constructed structure within range and refunds its kit.</summary>
     [PacketOpcode(MapOpCode.StructureUninstall)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
@@ -130,7 +131,7 @@ public sealed class BuildingHandlers
         PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.StructureUninstall, (connId, req) =>
             _building.Resolve(connId).SubmitUninstallStructureAsync(connId, req.TileX, req.TileY));
 
-    /// <summary>Opcode <c>0x110A</c>. Grants or revokes shared building and door access for a named character.</summary>
+    /// <summary>Opcode <c>0x302A</c>. Grants or revokes shared building and door access for a named character.</summary>
     [PacketOpcode(MapOpCode.BuildPermissionUpdate)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
@@ -154,7 +155,7 @@ public sealed class BuildingHandlers
         await PacketReplies.SendMutationAsync(sender, outcome.Status, MapOpCode.BuildPermissionUpdate, ct).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x110B</c>. Marks or clears an open-sky no-roof zone on a constructed tile within range.</summary>
+    /// <summary>Opcode <c>0x302C</c>. Marks or clears an open-sky no-roof zone on a constructed tile within range.</summary>
     [PacketOpcode(MapOpCode.RoofToggle)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]

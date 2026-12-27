@@ -7,7 +7,8 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Notices;
+using Carbon.Contracts.Social.Parties;
 using FluentAssertions;
 using Xunit;
 

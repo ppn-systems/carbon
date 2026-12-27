@@ -7,7 +7,7 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.AI.Components;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Creatures;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;

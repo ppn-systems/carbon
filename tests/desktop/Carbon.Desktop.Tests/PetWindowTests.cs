@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Entities.Pets;
+using Carbon.Contracts.Entities.Pets.S2C;
 using Carbon.Desktop.Abstractions.World.Pets;
 using Carbon.Desktop.Networking.Pets;
 using Carbon.Desktop.Tests.Fakes;

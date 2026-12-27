@@ -12,7 +12,7 @@ using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Application.World;
-using Carbon.Contracts.Identity;
+using Carbon.Contracts.Identity.Characters;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Host.Networking;

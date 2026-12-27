@@ -3,7 +3,7 @@
 using Carbon.Progression.Rewards;
 using Carbon.Application.World.Pets;
 using System.Numerics;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 
 namespace Carbon.Application.World.Actors;
 

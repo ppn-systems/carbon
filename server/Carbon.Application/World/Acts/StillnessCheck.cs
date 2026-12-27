@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Maps.Travel;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Acts;

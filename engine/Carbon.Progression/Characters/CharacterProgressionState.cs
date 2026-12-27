@@ -2,7 +2,8 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Growth;
+using Carbon.Contracts.Entities.Skills;
 
 namespace Carbon.Progression.Characters;
 

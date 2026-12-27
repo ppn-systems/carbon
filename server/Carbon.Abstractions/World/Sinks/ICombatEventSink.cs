@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 
 namespace Carbon.Abstractions.World.Sinks;
 

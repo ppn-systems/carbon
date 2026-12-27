@@ -1,5 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Social.Guilds.C2S;
+using Carbon.Contracts.Social.Guilds.S2C;
+
 namespace Carbon.Contracts.Social;
 
 /// <summary>Limits of friends and guilds (ADR-060), shared so the client shows what the server enforces.</summary>
@@ -50,10 +53,10 @@ public static class SocialLimits
     /// <summary>Most pending join applications one character may have open at once (ADR-066).</summary>
     public const int MaxPendingApplicationsPerPlayer = 5;
 
-    /// <summary>Guild entries returned per page in <see cref="S2C.GuildDirectorySync"/> (ADR-066).</summary>
+    /// <summary>Guild entries returned per page in <see cref="GuildDirectorySync"/> (ADR-066).</summary>
     public const int GuildDirectoryPageSize = 20;
 
-    /// <summary>Longest search query accepted by <see cref="C2S.GuildDirectoryRequest"/> (ADR-066).</summary>
+    /// <summary>Longest search query accepted by <see cref="GuildDirectoryRequest"/> (ADR-066).</summary>
     public const int MaxGuildSearchLength = 24;
 
     /// <summary>Lines of the vault log a guild shows (ADR-085 D6).</summary>

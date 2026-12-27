@@ -3,7 +3,7 @@
 using Carbon.Application.World.Death;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities.Death;
 using Carbon.Progression.Characters;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;

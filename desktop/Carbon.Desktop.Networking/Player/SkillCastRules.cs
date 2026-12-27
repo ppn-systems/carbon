@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Combat.Statuses;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Attacks;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;

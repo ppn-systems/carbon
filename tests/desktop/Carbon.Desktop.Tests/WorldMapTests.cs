@@ -7,7 +7,7 @@ using Carbon.Desktop.VectorArt;
 using System.IO;
 using System.Linq;
 using System.Numerics;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Minimap;

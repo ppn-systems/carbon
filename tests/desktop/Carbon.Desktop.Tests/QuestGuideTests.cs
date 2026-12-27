@@ -3,7 +3,7 @@
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Adventures.Quests.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World.Quests;
 using Carbon.Desktop.Hud.Common;

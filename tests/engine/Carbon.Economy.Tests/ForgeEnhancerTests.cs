@@ -3,6 +3,7 @@
 using System;
 using System.IO;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Items.Forge;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Enhancement;
 using Carbon.Items.Catalog;

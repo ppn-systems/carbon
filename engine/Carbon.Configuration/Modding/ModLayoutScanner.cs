@@ -4,7 +4,7 @@ using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.IO;
-using Carbon.Contracts.Config;
+using Carbon.Contracts.Config.Documents;
 
 namespace Carbon.Configuration.Modding;
 

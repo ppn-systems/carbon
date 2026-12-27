@@ -3,8 +3,8 @@
 using System;
 using Carbon.Desktop.Hud.Elements;
 using System.Numerics;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Maps.Environment;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Overlays;

@@ -9,8 +9,8 @@ using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Social;
+using Carbon.Contracts.Items.Exchange;
+using Carbon.Contracts.Social.Notices;
 
 namespace Carbon.Application.World.PlayerTrade;
 

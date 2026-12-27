@@ -6,7 +6,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Text;
 using Carbon.Combat.Attacks;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Attacks;
 using Carbon.Creatures.Definitions;
 using Carbon.Simulation.ECS.Systems;
 using FluentAssertions;

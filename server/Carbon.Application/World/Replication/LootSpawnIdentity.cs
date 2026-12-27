@@ -3,7 +3,7 @@
 using System;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Loot;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Loot;
 using Carbon.Items.Containers;

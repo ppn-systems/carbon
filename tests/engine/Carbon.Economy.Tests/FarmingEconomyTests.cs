@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Maps.Farming;
 using Carbon.Economy.Trading;
 using Carbon.Economy.Vendor;
 using Carbon.Items.Crafting;

@@ -6,7 +6,7 @@ using Carbon.AI.Threat;
 using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Hosting;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Creatures;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;

@@ -2,7 +2,7 @@
 
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities.Death;
 using System.Numerics;
 
 namespace Carbon.Application.World.Death;

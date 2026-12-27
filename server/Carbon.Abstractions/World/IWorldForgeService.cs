@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Abstractions.World.Commerce;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Items.Forge;
 using System.Threading.Tasks;
 
 namespace Carbon.Abstractions.World;

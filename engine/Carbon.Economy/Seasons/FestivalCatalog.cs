@@ -4,7 +4,7 @@ using System;
 using System.Collections.Immutable;
 using System.IO;
 using System.Reflection;
-using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Seasons;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Primitives.Validation;

@@ -124,7 +124,7 @@ internal sealed class UpkeepScene(TranscriptSink text, ManualClock clock, GameEc
         _yard.Own(_owner, x + 2, y, StructureKind.Sprinkler);
         text.Note("upkeep seed", _yard.World.TrySelectHotbarSlot(Owner, 7));
         _yard.Pass(1);
-        text.Note("upkeep plant", _yard.World.TryFarmAction(Owner, Carbon.Contracts.Maps.FarmActionKind.Plant, x + 1, y));
+        text.Note("upkeep plant", _yard.World.TryFarmAction(Owner, Carbon.Contracts.Maps.Farming.FarmActionKind.Plant, x + 1, y));
         _yard.Pass(2);
         this.State("farm stands");
         await _yard.WritePlotsAsync("farm stands").ConfigureAwait(false);

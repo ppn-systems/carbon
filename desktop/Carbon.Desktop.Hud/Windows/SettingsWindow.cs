@@ -73,7 +73,7 @@ public sealed class SettingsWindow : HudWindow
             state.IsSingleplayer,
             state.LocalCheatsEnabled,
             state.LocalCheatsUsed,
-            f.World.IsLocalPlayerCreative ? Contracts.Common.GameMode.Creative : Contracts.Common.GameMode.Survival,
+            f.World.IsLocalPlayerCreative ? Contracts.Common.Sidecar.GameMode.Creative : Contracts.Common.Sidecar.GameMode.Survival,
             InWorld: true,
             Window: _surface.Window,
             OpenLogFolder: _surface.OpenLogFolder);
@@ -172,7 +172,7 @@ public sealed class SettingsWindow : HudWindow
                     _surface.State.IsSingleplayer,
                     _surface.State.LocalCheatsEnabled,
                     _surface.State.LocalCheatsUsed,
-                    _surface.State.IsCreativeMode ? Contracts.Common.GameMode.Creative : Contracts.Common.GameMode.Survival,
+                    _surface.State.IsCreativeMode ? Contracts.Common.Sidecar.GameMode.Creative : Contracts.Common.Sidecar.GameMode.Survival,
                     InWorld: true,
                     Window: _surface.Window,
                     OpenLogFolder: _surface.OpenLogFolder))
