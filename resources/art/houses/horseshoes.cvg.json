@@ -6,19 +6,23 @@
   "homes": ["smithy"],
   "walls": ["plaster", "stone", "clay"],
   "palette": {
-    "iron": "#3E4450",
+    "iron": "#2B303A",
     "shine": "#9AA2B4"
   },
   "shapes": [
-    { "kind": "rect", "x": 0, "y": 8, "w": 9, "h": 10, "color": "#0F172A", "shade": 0 },
-    { "kind": "rect", "x": 2, "y": 10, "w": 5, "h": 8, "color": "$shine", "shade": 0 },
-    { "kind": "rect", "x": 3, "y": 12, "w": 3, "h": 6, "color": "#0F172A", "shade": 0 },
-    { "kind": "rect", "x": 10, "y": 15, "w": 9, "h": 10, "color": "#0F172A", "shade": 0 },
-    { "kind": "rect", "x": 12, "y": 17, "w": 5, "h": 8, "color": "$shine", "shade": 0 },
-    { "kind": "rect", "x": 13, "y": 19, "w": 3, "h": 6, "color": "#0F172A", "shade": 0 },
-    { "kind": "rect", "x": 4, "y": 6, "w": 1, "h": 3, "color": "$iron", "shade": 0 },
-    { "kind": "rect", "x": 14, "y": 13, "w": 1, "h": 3, "color": "$iron", "shade": 0 },
-    { "kind": "rect", "x": 2, "y": 10, "w": 5, "h": 1, "color": "$iron", "shade": 0 },
-    { "kind": "rect", "x": 12, "y": 17, "w": 5, "h": 1, "color": "$iron", "shade": 0 }
+    { "kind": "rect", "x": 4, "y": 6, "w": 1, "h": 3, "color": "$shine", "shade": 0 },
+    { "kind": "rect", "x": 0, "y": 8, "w": 3, "h": 10, "color": "$iron", "shade": 0 },
+    { "kind": "rect", "x": 6, "y": 8, "w": 3, "h": 10, "color": "$iron", "shade": 0 },
+    { "kind": "rect", "x": 1, "y": 16, "w": 7, "h": 3, "color": "$iron", "shade": 0 },
+    { "kind": "rect", "x": 1, "y": 9, "w": 1, "h": 8, "color": "$shine", "shade": 0 },
+    { "kind": "rect", "x": 7, "y": 9, "w": 1, "h": 8, "color": "$shine", "shade": 0 },
+    { "kind": "rect", "x": 2, "y": 17, "w": 5, "h": 1, "color": "$shine", "shade": 0 },
+    { "kind": "rect", "x": 15, "y": 13, "w": 1, "h": 3, "color": "$shine", "shade": 0 },
+    { "kind": "rect", "x": 11, "y": 15, "w": 3, "h": 10, "color": "$iron", "shade": 0 },
+    { "kind": "rect", "x": 17, "y": 15, "w": 3, "h": 10, "color": "$iron", "shade": 0 },
+    { "kind": "rect", "x": 12, "y": 23, "w": 7, "h": 3, "color": "$iron", "shade": 0 },
+    { "kind": "rect", "x": 12, "y": 16, "w": 1, "h": 8, "color": "$shine", "shade": 0 },
+    { "kind": "rect", "x": 18, "y": 16, "w": 1, "h": 8, "color": "$shine", "shade": 0 },
+    { "kind": "rect", "x": 13, "y": 24, "w": 5, "h": 1, "color": "$shine", "shade": 0 }
   ]
 }

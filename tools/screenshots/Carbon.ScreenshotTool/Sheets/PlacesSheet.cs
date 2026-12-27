@@ -16,7 +16,7 @@ namespace Carbon.ScreenshotTool.Sheets;
 
 /// <summary>
 /// <c>places.bmp</c> from <c>--showcase</c>: every body of every prop on its foot line, then the shrines awake and spent,
-/// lit and in black.
+/// lit and in black, and the things of houses in colour and in black.
 /// </summary>
 internal sealed class PlacesSheet : IShowcaseSheet
 {
@@ -25,8 +25,13 @@ internal sealed class PlacesSheet : IShowcaseSheet
     private const float CellHeight = 68f;
     private const int Columns = 8;
     private const float ShrineZoom = 4f;
+    private const float ThingZoom = 2.5f;
+    private const int ThingColumns = 4;
 
     private static readonly ColorRgba s_backdrop = new(96, 112, 82, 255);
+    private static readonly ColorRgba s_plaster = new(216, 195, 154, 255);
+    private static readonly ColorRgba s_clay = new(201, 154, 99, 255);
+    private static readonly ColorRgba s_deck = new(182, 138, 92, 255);
     private static readonly ColorRgba s_foot = new(230, 60, 60, 200);
 
     public void Draw(SheetSurface surface)
@@ -61,6 +66,7 @@ internal sealed class PlacesSheet : IShowcaseSheet
         Label(surface, bodies);
         surface.Save("places.bmp");
         Shrines(surface);
+        HouseThings(surface);
     }
 
     private static void Shrines(SheetSurface surface)
@@ -97,6 +103,39 @@ internal sealed class PlacesSheet : IShowcaseSheet
         surface.Sprites.End();
         surface.Save("places_shrines.bmp");
     }
+
+    // Every thing against a front of each wall's colour, its black shape beside it.
+    private static void HouseThings(SheetSurface surface)
+    {
+        GeometryBatch geom = surface.Geometry;
+        IReadOnlyList<CompiledHouseArt> things = surface.Art.HouseThings;
+        surface.Clear(s_backdrop);
+        geom.Begin(Matrix4x4.CreateScale(ThingZoom, ThingZoom, 1f) * surface.Screen);
+        for (int i = 0; i < things.Count; i++)
+        {
+            Vector2 at = ThingAt(i);
+            ColorRgba wall = things[i].Place == HouseThingPlace.Deck ? s_deck :
+                (things[i].Walls & HouseWalls.Plaster) != 0 ? s_plaster : s_clay;
+            geom.FillRectangle(new RectangleF(at.X - 4f, at.Y - 2f, 52f, 34f), wall);
+            foreach (CompiledVectorShape shape in things[i].Shapes)
+            {
+                geom.FillRectangle(new RectangleF(at.X + shape.P0.X, at.Y + shape.P0.Y, shape.P1.X, shape.P1.Y), shape.Color);
+                geom.FillRectangle(new RectangleF(at.X + 56f + shape.P0.X, at.Y + shape.P0.Y, shape.P1.X, shape.P1.Y), ColorRgba.Black);
+            }
+        }
+
+        geom.End();
+        surface.Sprites.Begin(DepthSortMode.Immediate, transformMatrix: surface.Screen);
+        for (int i = 0; i < things.Count; i++)
+        {
+            surface.Label(things[i].Id, (ThingAt(i) + new Vector2(0f, 34f)) * ThingZoom, ColorRgba.White, 0.8f);
+        }
+
+        surface.Sprites.End();
+        surface.Save("places_houses.bmp");
+    }
+
+    private static Vector2 ThingAt(int index) => new(10f + (125f * (index % ThingColumns)), 8f + (48f * (index / ThingColumns)));
 
     private static void Label(SheetSurface surface, List<(CompiledPropArt Art, int Body)> bodies)
     {
