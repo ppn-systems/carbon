@@ -124,7 +124,7 @@ public sealed class ForgeWindowRecordTests : IDisposable
         }
 
         Gem ruby = Gem.Of(GemKind.Ruby, 1);
-        _world.Inventory[0] = new ItemSlot(piece, 1, Sockets: default(ItemSockets).With(1, Gem.Of(GemKind.Topaz, 2)));
+        _world.Inventory[0] = new ItemSlot(piece, 1, Sockets: default(ItemSockets).DrillNext().DrillNext().With(1, Gem.Of(GemKind.Topaz, 2)));
         _world.Inventory[1] = new ItemSlot(_items.Rules.Gems.ItemOf(ruby), 3);
         _world.Inventory[2] = new ItemSlot(_items.Rules.Gems.RoughGemItemId, 1);
 

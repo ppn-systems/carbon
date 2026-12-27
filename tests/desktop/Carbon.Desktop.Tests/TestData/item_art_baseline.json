@@ -956,6 +956,15 @@
       "heldVisible": false
     },
     {
+      "id": "socket_drill",
+      "itemId": 531,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
       "id": "starfall_ingot",
       "itemId": 253,
       "gripX": 0.0,

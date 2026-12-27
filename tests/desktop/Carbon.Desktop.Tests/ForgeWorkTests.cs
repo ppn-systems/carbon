@@ -197,7 +197,7 @@ public sealed class ForgeWorkTests : IDisposable
     {
         uint piece = (uint)Enumerable.Range(1, 2000).First(i => _items.Rules.Gems.GetSocketCount((uint)i) > 0);
         Gem gem = new(1);
-        ItemSlot target = new(piece, 1);
+        ItemSlot target = new(piece, 1) { Sockets = default(ItemSockets).DrillNext() };
         Gem picked = situation is "empty socket, no gem" ? default : gem;
         _world.Inventory[1] = new ItemSlot(_items.Rules.Gems.ItemOf(gem), 1);
         switch (situation)

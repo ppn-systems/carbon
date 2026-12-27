@@ -75,7 +75,6 @@ internal sealed class DrillPress
     /// <param name="answer">The session's last answer.</param>
     public void Step(float dt, uint serial, DrillSeriesView answer)
     {
-        ArgumentNullException.ThrowIfNull(answer);
         if (!this.IsActive)
         {
             return;

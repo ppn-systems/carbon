@@ -10,10 +10,10 @@ namespace Carbon.Desktop.Abstractions.World;
 /// <param name="Attempts">Attempts made; each took one bit.</param>
 /// <param name="Stop">Why it ended.</param>
 /// <param name="GoldSpent">Gold paid.</param>
-public sealed record DrillSeriesView(ushort ItemId, byte Socket, int Attempts, SeriesStop Stop, long GoldSpent)
+public readonly record struct DrillSeriesView(ushort ItemId, byte Socket, int Attempts, SeriesStop Stop, long GoldSpent)
 {
     /// <summary>Gets the view of no series.</summary>
-    public static DrillSeriesView None { get; } = new(0, 0, 0, SeriesStop.None, 0L);
+    public static DrillSeriesView None => default;
 
     /// <summary>Gets whether the socket opened.</summary>
     public bool Opened => this.Stop == SeriesStop.Reached;

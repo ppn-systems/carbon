@@ -59,7 +59,7 @@ public sealed class ChangedControlTests : IDisposable
         _world.Inner.IsNearForgeStation(Arg.Any<float>()).Returns(true);
         uint piece = (uint)Enumerable.Range(1, 2000).First(i => items.Rules.Gems.GetSocketCount((uint)i) > 0);
         Gem gem = new(1);
-        _world.Inventory[0] = new ItemSlot(piece, 1);
+        _world.Inventory[0] = new ItemSlot(piece, 1) { Sockets = default(ItemSockets).DrillNext() };
         _world.Inventory[1] = new ItemSlot(items.Rules.Gems.ItemOf(gem), 1);
         _forge.SocketMode = true;
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);

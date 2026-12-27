@@ -115,7 +115,7 @@ public sealed class WindowFocusControlsTests : IDisposable
     public void GemTab_OffersItsSocketsItsGemsAndTheActionOnlyWhenItCanBeTaken()
     {
         uint piece = (uint)Enumerable.Range(1, 2000).First(i => _items.Rules.Gems.GetSocketCount((uint)i) == 1);
-        _world.Inventory[0] = new ItemSlot(piece, 1);
+        _world.Inventory[0] = new ItemSlot(piece, 1) { Sockets = default(ItemSockets).DrillNext() };
         this.OpenForge(tab: 2);
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
         List<RectangleF> always =
