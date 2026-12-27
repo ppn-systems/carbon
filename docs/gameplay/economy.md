@@ -46,7 +46,7 @@ Everything thrown to the ground (kills and their bonus rolls, defence rewards, t
    - **Soft pity (`LootPityState`)**: after `economy.json:diamond.pity.softStartKills` dry kills the chance rises with each kill; a Diamond is certain at `economy.json:diamond.pity.hardCapKills`.
    - **Diamond sinks**: In-place revive ([ADR-031](../adr/ADR-031-player-death-state-respawn-and-gold-drop.md)), the World chat fee for each sent line ([ADR-058](../adr/ADR-058-chat.md)), the Skill Tome Shop (`scroll_merchant`, including `marrow_cleansing_elixir` via `diamondPrice`, [ADR-081](../adr/ADR-081-tier-weapon-wear-band-upgrade-income-and-potential-respec.md)), and finishing a timed skill training at once (`SkillTrainingOp.SkipWithDiamonds`, [ADR-080](../adr/ADR-080-power-potential-progression-and-timed-skill-mastery.md)).
 
-A bonus roll, from a monster's rank (`spawning.json:ranks`) or a Blood Moon (`spawning.json:bloodMoon.bonusLootRolls`), runs these steps again for the same kill. The config and the code also hold a distance bonus (`economy.json:gold.distanceBonusPercentPerTier`, `economy.json:diamond.distanceBonusPercentPerTier`), but no kill passes a distance tier, so it never applies.
+A bonus roll, from a monster's rank (`spawning.json:ranks`) or a Blood Moon (`spawning.json:bloodMoon.bonusLootRolls`), runs these steps again for the same kill.
 
 **Fishing** is a second source of food and a small one of gold: fish come out of the water, not from a loot table, and selling them stays under half of hunting gold from the stage where a hero can come by the rod ([fishing.md](../world/fishing.md), [ADR-083](../adr/ADR-083-fishing.md)).
 

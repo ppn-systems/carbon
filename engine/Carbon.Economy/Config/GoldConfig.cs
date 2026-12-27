@@ -22,12 +22,6 @@ public sealed record GoldConfig
     /// <summary>Gets the gold multiplier for bosses.</summary>
     public int BossMultiplier { get; set; } = 12;
 
-    /// <summary>Gets the bonus percent per distance tier from the world origin.</summary>
-    public int DistanceBonusPercentPerTier { get; set; } = 10;
-
-    /// <summary>Gets the highest distance tier that still adds bonus.</summary>
-    public int MaxDistanceTier { get; set; } = 10;
-
     /// <summary>Gets how many levels below the player a monster may be before it counts as trivial ("gray").</summary>
     public int LowLevelGap { get; set; } = 8;
 
