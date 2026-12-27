@@ -13,6 +13,8 @@ using Carbon.Application.World;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Projectiles;
+using Carbon.Application.World.Replication.Messages;
+using Carbon.Application.World.Replication.Sending;
 using Carbon.Combat.Attacks;
 using Carbon.Combat.Statuses;
 using Carbon.Abstractions.World.Snapshots;
@@ -623,8 +625,14 @@ internal sealed class FallScene(TranscriptSink text, ManualClock clock, GameEcon
         bool missed = false;
         for (int i = 0; i < 200 && !missed; i++)
         {
-            missed = !world.Features.BoutStrikes.StrikeOpponentLocked(
+            OutboundKind<OutboundCombatHit> hits = WorldProbe.Outbound(world).Pending.CombatHits;
+            int queued = hits.Count;
+            bool struck = world.Features.BoutStrikes.StrikeOpponentLocked(
                 Player(Ada), Player(Ben), stand, Vector2.UnitY, 1f, isCritical: false, knockbackSpeed: 0f, weaponStrike: true, DamageKind.Physical);
+
+            // Only a dodge leaves a hit of nothing: a lost bout or a blocked line queues none.
+            missed = !struck && hits.Count > queued && hits[queued].Damage == 0f &&
+                hits[queued].DefenderNetworkId == Player(Ben).Session.PlayerNetworkId;
         }
 
         text.Note($"duel strike avoided {missed}");

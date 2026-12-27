@@ -15,7 +15,8 @@ internal sealed class ConflictParts
         this.RevivalPrice = new(built.Ground.Tables);
         this.Death = new Death.PlayerDeath(
             new Death.FallSettlement(built.Arena.Warfield, built.Defence.Duels, built.Arena.Tower.Fates, built.Arena.Rift.Fates),
-            new Death.DeathEndings(built.Hand.Protection, built.Environment.Meals, built.Environment.Rest),
+            built.Hand.Protection,
+            new Death.DeathEndings(built.Environment.Meals, built.Environment.Rest),
             built.Environment.FallenBody,
             new Death.DeathGold(built.Character.SaveHolds, built.Character.Commerce, built.Character.ProgressionService),
             new Death.DeathNotice(built.Ground.Outbound, built.Ground.ActorsByNetworkId, built.Ground.Tables, this.RevivalPrice),

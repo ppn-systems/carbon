@@ -13,6 +13,7 @@ namespace Carbon.Application.World.Death;
 /// </summary>
 internal sealed class PlayerDeath(
     FallSettlement settlement,
+    PlayerProtection protection,
     DeathEndings endings,
     FallenBody body,
     DeathGold gold,
@@ -26,7 +27,7 @@ internal sealed class PlayerDeath(
             return;
         }
 
-        endings.EndProtectionLocked(victim);
+        protection.EndLocked(victim);
         body.LayDownLocked(victim);
         endings.EndMealAndSleepLocked(victim);
         body.LetGoLocked(victim, deathPos);
