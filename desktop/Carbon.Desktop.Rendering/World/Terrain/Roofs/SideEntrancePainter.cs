@@ -14,6 +14,16 @@ internal sealed class SideEntrancePainter(float tileSize)
 
     private readonly Vector2[] _gable = new Vector2[3];
 
+    /// <summary>Gets what the entrance covers of the roof, for what lies on it to keep clear of.</summary>
+    public RectangleF AreaOf(in RoofRoom room)
+    {
+        float tx = room.DoorX * tileSize;
+        float ty = room.DoorY * tileSize;
+        return room.DoorX == room.MinX || room.DoorX == room.MaxX
+            ? new RectangleF(tx - 12f, ty - 4f, tileSize + 18f, tileSize + 5f)
+            : new RectangleF(tx - 4f, ty - 12f, tileSize + 8f, 20f);
+    }
+
     public void Draw(GeometryBatch batch, in RoofRoom room, in RoofPalette p, float alpha)
     {
         float tx = room.DoorX * tileSize;

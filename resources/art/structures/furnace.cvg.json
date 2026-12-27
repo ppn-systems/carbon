@@ -608,5 +608,16 @@
       "ry": 1.4,
       "color": "$glow"
     }
+  ],
+  "traces": [
+    { "kind": "rect", "x": -9, "y": 21, "w": 15, "h": 13.5, "color": "#0F172A2C", "shade": 0 },
+    { "kind": "rect", "x": 24, "y": 27, "w": 18, "h": 10.5, "color": "#0F172A2C", "shade": 0 },
+    { "kind": "rect", "x": 1.5, "y": 31.5, "w": 24, "h": 6, "color": "#0F172A2C", "shade": 0 },
+    { "kind": "rect", "x": -13.5, "y": 33, "w": 3, "h": 3, "color": "#14161C", "shade": 0 },
+    { "kind": "rect", "x": -4.5, "y": 39, "w": 4.5, "h": 3, "color": "#14161C", "shade": 0 },
+    { "kind": "rect", "x": 9, "y": 40.5, "w": 3, "h": 3, "color": "#14161C", "shade": 0 },
+    { "kind": "rect", "x": 33, "y": 39, "w": 3, "h": 3, "color": "#14161C", "shade": 0 },
+    { "kind": "rect", "x": 43.5, "y": 30, "w": 3, "h": 3, "color": "#14161C", "shade": 0 },
+    { "kind": "rect", "x": 39, "y": 19.5, "w": 3, "h": 1.5, "color": "#14161C", "shade": 0 }
   ]
 }

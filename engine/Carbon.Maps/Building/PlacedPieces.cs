@@ -42,9 +42,7 @@ internal sealed class PlacedPieces
         foreach ((int tx, int ty) in site.Footprint)
         {
             // ADR-192 D2: a floor finished where a piece stands lies beneath it, and the piece is not touched.
-            if (definition.Category == StructureCategory.Floor &&
-                _grid.TryGetStructure(tx, ty, out StructureTile standing) && standing.IsOccupied &&
-                standing.Category != StructureCategory.Floor)
+            if (_grid.TryGetStructure(tx, ty, out StructureTile standing) && FloorUnderneath.Covers(definition, standing))
             {
                 this.LayBeneath(tx, ty, definition.Type, site.OwnerId, replaceRefundSink);
                 continue;

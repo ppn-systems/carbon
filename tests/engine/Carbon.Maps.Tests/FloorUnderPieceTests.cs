@@ -80,6 +80,46 @@ public sealed class FloorUnderPieceTests
     }
 
     [Fact]
+    public void PlaceBlueprint_FloorLaidByAFriend_IsThePieceOwnersAndGivesNoRightOnceTrustIsTaken()
+    {
+        this.Build(Owner, StructureKind.WoodChest);
+        _permissions.Grant(OwnerId, StrangerId);
+        this.Build(Stranger, StructureKind.WoodFloor);
+
+        _permissions.Revoke(OwnerId, StrangerId);
+
+        _records.TryGetRecord(1, 0, out StructureRecord record).Should().BeTrue();
+        record.FloorOwnerId.Should().Be(OwnerId);
+        _service.Upkeep.ApplyDeconstructionWork(Stranger, 1, 0, 10_000f, _bag).Code.Should().Be(BuildOutcomeCode.PermissionDenied);
+        this.TypeOnTile().Should().Be(StructureKind.WoodChest);
+    }
+
+    [Fact]
+    public void CancelBlueprint_FriendsFloorFrameUnderAPiece_IsTheOwnersToCancel()
+    {
+        this.Build(Owner, StructureKind.WoodChest);
+        _permissions.Grant(OwnerId, StrangerId);
+        this.Order(Stranger, StructureKind.WoodFloor).IsSuccess.Should().BeTrue();
+        _permissions.Revoke(OwnerId, StrangerId);
+
+        _service.Sites.CancelBlueprint(Stranger, 1, 0, _bag).Code.Should().Be(BuildOutcomeCode.PermissionDenied);
+        _service.Sites.CancelBlueprint(Owner, 1, 0, _bag).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public void PlaceBlueprint_FloorUnderAPieceOfNobody_IsTheLayers()
+    {
+        _grid.ForcePlaceStructure(1, 0, StructureKind.CookingPot);
+        _records.SetRecord(1, 0, new StructureRecord(0, 0, 0, StructureRotation.North, StructureKind.None));
+
+        this.Build(Stranger, StructureKind.WoodFloor);
+
+        _records.TryGetRecord(1, 0, out StructureRecord record).Should().BeTrue();
+        record.OwnerId.Should().Be(0UL);
+        record.FloorOwnerId.Should().Be(StrangerId);
+    }
+
+    [Fact]
     public void PlaceBlueprint_FloorUnderAPieceWhileAFrame_IsStillTakenDownLeavingAnOrdinaryFrame()
     {
         this.Build(Owner, StructureKind.CookingPot);

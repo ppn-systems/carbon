@@ -59,9 +59,8 @@ public sealed class ConstructionSites
             return BuildMutationOutcome.Fail(BuildOutcomeCode.OutOfReach);
         }
 
-        // ADR-136 D5: a site that replaces a piece is that piece's owner's from the start; an upgrade changes no owner.
-        ulong replaced = isReplacement ? _rule.OwnerReplaced(definition, worldTileX, worldTileY) : 0UL;
-        ulong owner = replaced != 0UL ? replaced : actor.ActorId;
+        ulong held = _rule.SiteOwner(definition, worldTileX, worldTileY, isReplacement);
+        ulong owner = held != 0UL ? held : actor.ActorId;
         ConstructionSite site = new(type, rotation, owner, footprint)
         {
             IsReplacement = isReplacement,

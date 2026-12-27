@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.VectorArt;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -21,7 +22,7 @@ internal sealed class HousesInView(float tileSize)
     private readonly List<int> _buildingOf = new(64);
     private readonly List<Building> _buildings = new(32);
 
-    private readonly record struct Building(TileBounds Bounds, int Rooms, int Tiles, bool IsSnowed);
+    private readonly record struct Building(TileBounds Bounds, int Rooms, int Tiles, bool IsSnowed, RoofEmblem Trade = RoofEmblem.None);
 
     public int RoomCount => _rooms.Count;
 
@@ -44,6 +45,16 @@ internal sealed class HousesInView(float tileSize)
     public int FloorTilesIn(int building) => _buildings[building].Tiles;
 
     public bool IsSnowed(int building) => _buildings[building].IsSnowed;
+
+    /// <summary>Gets what the building is by, as <see cref="HouseTrade"/> read it.</summary>
+    public RoofEmblem TradeOf(int building) => _buildings[building].Trade;
+
+    public void SetTrade(int building, RoofEmblem trade) => _buildings[building] = _buildings[building] with { Trade = trade };
+
+    public void MoveIn(int room, HouseUses use) => _rooms[room] = _rooms[room] with { Use = use };
+
+    /// <summary>Has a room hang the sign of its building's trade.</summary>
+    public void HangSign(int room, RoofEmblem trade) => _rooms[room] = _rooms[room] with { Emblem = trade };
 
     /// <summary>Gets the building with these bounds, or -1: its place in the list changes with every scan.</summary>
     public int IndexOfBuilding(TileBounds bounds)

@@ -74,7 +74,7 @@ internal sealed class ChunkRefresh(ReplicatedWorld world)
             }
 
             // A floor being laid under a piece is baked beneath it.
-            if (FloorSitesUnderPieces.StageAt(world, x, y) != FloorSitesUnderPieces.StageOf(in sent, site))
+            if (FloorSitesUnderPieces.StageAt(world, x, y) != FloorSitesUnderPieces.StageOf(world, in sent, site))
             {
                 _world.Changed.QueueMeshesAround(x, y, 1);
             }

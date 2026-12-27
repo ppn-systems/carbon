@@ -162,5 +162,14 @@
       "thickness": 0.8,
       "color": "$ink"
     }
+  ],
+  "traces": [
+    { "kind": "rect", "x": 19.5, "y": 36, "w": 10.5, "h": 7.5, "color": "#E8E2D0", "shade": 0 },
+    { "kind": "rect", "x": 30, "y": 37.5, "w": 3, "h": 4.5, "color": "#E8E2D0", "shade": 0 },
+    { "kind": "rect", "x": 21, "y": 43.5, "w": 6, "h": 1.5, "color": "#E8E2D0", "shade": 0 },
+    { "kind": "rect", "x": 21, "y": 38, "w": 6, "h": 1.5, "color": "#0F172A2C", "shade": 0 },
+    { "kind": "rect", "x": 21, "y": 41, "w": 4.5, "h": 1.5, "color": "#0F172A2C", "shade": 0 },
+    { "kind": "rect", "x": -6, "y": 36, "w": 4.5, "h": 3, "color": "#FFF4D82E", "shade": 0 },
+    { "kind": "rect", "x": 1.5, "y": 40.5, "w": 3, "h": 1.5, "color": "#0F172A2C", "shade": 0 }
   ]
 }

@@ -2,7 +2,9 @@
 
 using System;
 using System.Threading.Tasks;
+using Carbon.Contracts.Common;
 using Carbon.Maps.Building.Furnaces;
+using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
@@ -82,6 +84,26 @@ public sealed class FloorUnderPieceWorldTests
 
         f.Structure(chest, row).Type.Should().Be(StructureKind.CookingPot);
         f.Record(chest, row).FloorBeneath.Should().Be(StructureKind.WoodFloor);
+    }
+
+    [Fact]
+    public async Task Demolish_PieceWithAFloorFrameUnderIt_CancelsTheFrameFirstThenTakesThePiece()
+    {
+        using DefenceWorldFixture f = await DefenceWorldFixture.CreateAsync().ConfigureAwait(true);
+        Guid owner = await f.EnterAsync(DefenceWorldFixture.Conn, horns: 0).ConfigureAwait(true);
+        (int x, int y) = (f.SpawnX, f.SpawnY + 2);
+        f.Place(owner, x, y, StructureKind.CookingPot);
+        BuildActor actor = new(StructureOwners.OwnerIdOf(owner), f.SpawnX, f.SpawnY, 3);
+        f.World.Features.Construction.Sites.PlaceBlueprint(actor, x, y, StructureKind.WoodFloor, StructureRotation.North)
+            .IsSuccess.Should().BeTrue();
+
+        f.World.Features.Structures.TryDemolish(DefenceWorldFixture.Conn, x, y).Status.Should().Be(OpStatus.Ok);
+        f.World.Chunks.SiteBook.TryGetSiteAt(x, y, out _, out _, out _).Should().BeFalse("the first order cancels the frame");
+        f.Structure(x, y).Type.Should().Be(StructureKind.CookingPot);
+
+        f.World.Features.Structures.TryDemolish(DefenceWorldFixture.Conn, x, y).Status.Should().Be(OpStatus.Ok);
+        f.Step(DefenceWorldFixture.TickRate * 30);
+        f.World.Chunks.Buildings.TryGetStructure(x, y, out _).Should().BeFalse("the next order takes the piece");
     }
 
     private static void Fill(DefenceWorldFixture f, int x, int y)

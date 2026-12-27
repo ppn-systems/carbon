@@ -28,7 +28,7 @@ internal sealed class StructureCompletion(
             achievements.OnAchievementDeedLocked(builder, AchievementDeed.StructureBuilt, (uint)kind);
         }
 
-        // A floor laid under a piece is its layer's, not the piece owner's (ADR-192 D4).
+        // A floor under a piece may be another's than the piece: the one that lay there before (ADR-192 D4).
         if (!records.TryGetRecord(tileX, tileY, out StructureRecord record))
         {
             return;

@@ -12,14 +12,7 @@ namespace Carbon.Maps.Building;
 /// </summary>
 internal sealed class UnderFloorRule(BuildingGrid grid, RecordBook records, StructureCatalog catalog, BuildAuthority authority)
 {
-    /// <summary>Gets whether this is a floor ordered where a piece stands that may have one under it.</summary>
-    public static bool Covers(StructureDefinition incoming, in StructureTile standing) =>
-        incoming.Category == StructureCategory.Floor &&
-        standing.IsOccupied && !standing.IsDestroyed &&
-        standing.Category is StructureCategory.Station or StructureCategory.Furniture or StructureCategory.Pillar or
-            StructureCategory.Door;
-
-    /// <summary>Judges a floor on a tile whose piece <see cref="Covers"/> it.</summary>
+    /// <summary>Judges a floor on a tile whose piece <see cref="FloorUnderneath"/> covers it.</summary>
     /// <param name="floor">The floor ordered.</param>
     /// <param name="x">World tile X.</param>
     /// <param name="y">World tile Y.</param>
@@ -30,8 +23,7 @@ internal sealed class UnderFloorRule(BuildingGrid grid, RecordBook records, Stru
         replacesFloor = false;
 
         // D3: nothing under a bridge or what stands on one, under soil, or under what the world made for itself.
-        if (floor.IsBridge ||
-            !records.TryGetRecord(x, y, out StructureRecord record) ||
+        if (!records.TryGetRecord(x, y, out StructureRecord record) ||
             !grid.TryGetStructure(x, y, out StructureTile standing) ||
             !catalog.TryGet(standing.Type, out StructureDefinition piece) ||
             !piece.Buildable ||
@@ -48,7 +40,8 @@ internal sealed class UnderFloorRule(BuildingGrid grid, RecordBook records, Stru
 
     /// <summary>
     /// Judges whether the actor may lay a floor under the piece on a tile (D4): the right to change the piece and, where a
-    /// floor lies, that floor. Without it a stranger's floor would give them the floor owner's right over the piece.
+    /// floor lies, that floor. The floor laid there is the piece owner's, so it
+    /// gives its layer no right over the piece.
     /// </summary>
     public BuildOutcomeCode JudgeRight(in BuildActor actor, int x, int y)
     {

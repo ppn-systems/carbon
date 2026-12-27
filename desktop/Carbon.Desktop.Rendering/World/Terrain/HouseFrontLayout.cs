@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
+using Carbon.Desktop.VectorArt;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 
@@ -11,12 +12,13 @@ namespace Carbon.Desktop.Rendering.World.Terrain;
 
 /// <summary>
 /// Where the fronts of the roofed rooms are: the runs of south wall that face the open, the tile each sign hangs on and
-/// the windows. All rooms are laid out against one set of used columns, so no room paints over a neighbour's window.
+/// the windows, and the things the household keeps against the wall. All rooms are laid out against one set of used columns, so no room paints over a neighbour's window.
 /// Computed once per grid change (<see cref="Clear"/>, then <see cref="AddRoom"/> in room order).
 /// </summary>
 internal sealed class HouseFrontLayout
 {
     private const int MaxWindowsPerRoom = 6;
+    private const int Liked = 12; // the kinds a household offers its wall, best first
 
     /// <summary>UI: height of the front in world pixels; the roof ends this far above the south edge of the house.</summary>
     internal const float Height = 30f;
@@ -27,10 +29,18 @@ internal sealed class HouseFrontLayout
     private readonly List<Window> _windows = new(192);
     private readonly List<(int Row, int Column)> _scratch = new(64);
     private readonly HashSet<(int X, int Y)> _claimed = new(256);
+    private readonly List<WallThing> _things = new(64);
+    private readonly HouseShelf _shelf;
+    private readonly CompiledHouseArt[] _picks = new CompiledHouseArt[Liked];
 
     /// <summary>Initializes a new instance of the <see cref="HouseFrontLayout"/> class.</summary>
     /// <param name="tileSize">Tile edge in world pixels.</param>
-    public HouseFrontLayout(float tileSize) => _tileSize = tileSize;
+    /// <param name="shelf">The things there are for a house to keep.</param>
+    public HouseFrontLayout(float tileSize, HouseShelf shelf)
+    {
+        _tileSize = tileSize;
+        _shelf = shelf;
+    }
 
     /// <summary>A run of south wall that faces the open: columns <see cref="X0"/> (inclusive) to <see cref="X1"/> (exclusive) of one row.</summary>
     internal readonly record struct Span(int X0, int X1, int Row);
@@ -39,7 +49,7 @@ internal sealed class HouseFrontLayout
     internal readonly record struct Window(float X, float Y, bool Dark);
 
     // The front of one room: its spans, windows and the tile its sign hangs on.
-    private readonly record struct Front(int SpanStart, int SpanCount, int WindowStart, int WindowCount, int SignColumn, int SignRow);
+    private readonly record struct Front(int SpanStart, int SpanCount, int WindowStart, int WindowCount, int SignColumn, int SignRow, int ThingStart, int ThingCount);
 
     /// <summary>Gets the spans of the front of room <paramref name="room"/>.</summary>
     internal ReadOnlySpan<Span> SpansOf(int room) =>
@@ -48,6 +58,10 @@ internal sealed class HouseFrontLayout
     /// <summary>Gets the windows of the front of room <paramref name="room"/>.</summary>
     internal ReadOnlySpan<Window> WindowsOf(int room) =>
         CollectionsMarshal.AsSpan(_windows).Slice(_fronts[room].WindowStart, _fronts[room].WindowCount);
+
+    /// <summary>Gets the things against the front of room <paramref name="room"/>.</summary>
+    internal ReadOnlySpan<WallThing> ThingsOf(int room) =>
+        CollectionsMarshal.AsSpan(_things).Slice(_fronts[room].ThingStart, _fronts[room].ThingCount);
 
     /// <summary>Gets the column the sign of room <paramref name="room"/> hangs on, or <see cref="int.MinValue"/>.</summary>
     internal int SignColumnOf(int room) => _fronts[room].SignColumn;
@@ -65,6 +79,7 @@ internal sealed class HouseFrontLayout
         _spans.Clear();
         _windows.Clear();
         _claimed.Clear();
+        _things.Clear();
     }
 
     /// <summary>Lays out the front of the next room, in room order.</summary>
@@ -72,7 +87,15 @@ internal sealed class HouseFrontLayout
     /// <param name="room">The room.</param>
     /// <param name="floor">The room's floor tiles.</param>
     /// <param name="roofed">Every floor and door tile under some roof.</param>
-    public void AddRoom(BuildingGrid grid, in RoofRoom room, ReadOnlySpan<(int X, int Y)> floor, IReadOnlyDictionary<(int X, int Y), int> roofed)
+    /// <param name="house">A number of the whole house, so that all its rooms keep the same kinds of thing.</param>
+    /// <param name="spare">The quads the house still has for its things.</param>
+    public void AddRoom(
+        BuildingGrid grid,
+        in RoofRoom room,
+        ReadOnlySpan<(int X, int Y)> floor,
+        IReadOnlyDictionary<(int X, int Y), int> roofed,
+        uint house,
+        ref int spare)
     {
         // A south wall tile is a boundary with no roof or wall south of it, and belongs to one room only.
         _scratch.Clear();
@@ -116,7 +139,27 @@ internal sealed class HouseFrontLayout
             this.PlaceWindows(grid, _spans[i], signColumn, signRow, MaxWindowsPerRoom - (_windows.Count - windowStart));
         }
 
-        _fronts.Add(new Front(spanStart, _spans.Count - spanStart, windowStart, _windows.Count - windowStart, signColumn, signRow));
+        int thingStart = _things.Count;
+        int count = _shelf.Pick(HouseThingPlace.Wall, room.Use, HouseShelf.WallsOf(room.Style), house, _picks);
+        FrontWall wall = new()
+        {
+            Grid = grid,
+            Spans = CollectionsMarshal.AsSpan(_spans)[spanStart..],
+            Windows = CollectionsMarshal.AsSpan(_windows)[windowStart..],
+            Sign = (signColumn, signRow),
+            TileSize = _tileSize,
+        };
+        WallThingLayout.Place(in wall, _picks.AsSpan(0, count), ref spare, _things);
+
+        _fronts.Add(new Front(
+            spanStart,
+            _spans.Count - spanStart,
+            windowStart,
+            _windows.Count - windowStart,
+            signColumn,
+            signRow,
+            thingStart,
+            _things.Count - thingStart));
     }
 
     internal static bool TryGetDoor(BuildingGrid grid, int x, int y, out StructureTile door) =>
