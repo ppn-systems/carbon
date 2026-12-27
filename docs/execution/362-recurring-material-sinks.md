@@ -2,7 +2,7 @@
 
 > **Type:** feat
 > **Scope:** resources/config, tools/balance-sim
-> **Depends on:** 361 (and through it 359 and 360; runs after all three merge so drop and craft ledgers are final); active neighbours 358 (mine yields and `resources/config/loot.json`) and 346 part 2 (`docs/gameplay/economy.md`, `docs/balance/README.md`)
+> **Depends on:** 361 (and through it 363 and 360; runs after all three merge so drop and craft ledgers are final); active neighbours 358 (mine yields and `resources/config/loot.json`), 346 part 2 (`docs/gameplay/economy.md`, `docs/balance/README.md`), and 359 (`fix/359-faults-the-documents-showed`: if merged on `origin/master`, omit `unlockLevel` and `skillLevel` on new `recipes.json` entries per its D4)
 > **Declared paths:**
 > - `resources/config/{recipes,enhancement,repair,economy,progression}.json`
 > - `tools/balance-sim/Carbon.BalanceSim/{Supplies,Forging,ProgressionSimulator,Workshop}.cs`
@@ -61,4 +61,4 @@ tools/ci/verify.sh --merge-master
 
 ## Out of scope
 
-- New item archetypes (`items.json`), new C# server systems (guild tribute, buy orders, structure upgrade levels, ammunition types), fishing tables (361), monster stats (359) or bounty ticket rules (360).
+- New item archetypes (`items.json`), new C# server systems (guild tribute, buy orders, structure upgrade levels, ammunition types), fishing tables (361), monster stats (363) or bounty ticket rules (360).
