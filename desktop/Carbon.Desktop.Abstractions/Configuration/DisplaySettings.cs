@@ -19,6 +19,12 @@ public sealed class DisplaySettings : IPlayerFileGroup
     /// <summary>Gets or sets whether the minimap under the HUD clock is visible (on by default; <c>[M]</c> toggles it).</summary>
     public bool ShowMinimap { get; set; } = true;
 
+    /// <summary>Gets or sets whether the ping to the server shows at the top of the screen (on by default; never in the player's own world).</summary>
+    public bool ShowPing { get; set; } = true;
+
+    /// <summary>Gets or sets whether the debug panel lies over the menus and the world (off by default).</summary>
+    public bool ShowDebug { get; set; }
+
     /// <summary>Gets or sets whether floating combat damage/heal/XP numbers render over actors.</summary>
     public bool ShowCombatNumbers { get; set; } = true;
 
@@ -129,6 +135,12 @@ public sealed class DisplaySettings : IPlayerFileGroup
             case "show_minimap" when isBool:
                 this.ShowMinimap = flag;
                 return true;
+            case "show_ping" when isBool:
+                this.ShowPing = flag;
+                return true;
+            case "show_debug" when isBool:
+                this.ShowDebug = flag;
+                return true;
             case "show_combat_numbers" when isBool:
                 this.ShowCombatNumbers = flag;
                 return true;
@@ -172,6 +184,8 @@ public sealed class DisplaySettings : IPlayerFileGroup
     public IEnumerable<(string Name, string Value)> Entries() =>
     [
         ("show_minimap", SettingText.Of(this.ShowMinimap)),
+        ("show_ping", SettingText.Of(this.ShowPing)),
+        ("show_debug", SettingText.Of(this.ShowDebug)),
         ("show_combat_numbers", SettingText.Of(this.ShowCombatNumbers)),
         ("show_realm_titles", SettingText.Of(this.ShowRealmTitles)),
         ("screen_shake", SettingText.Of(this.ScreenShake)),

@@ -203,6 +203,12 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
     public float BuildReachTiles => this.World is null ? Unused<float>() : 4f;
     public StructureCatalog? StructureDefinitions => this.FarmPlots is null && this.World is null ? Unused<StructureCatalog?>() : StructureCatalog.LoadEmbedded();
     public SessionLinkState LinkState => Unused<SessionLinkState>();
+
+    public PingReading Ping => default;
+
+    public void MeasurePing()
+    {
+    }
     public string ActiveCharacterName => Unused<string>();
     public Guid ActiveCharacterId => Unused<Guid>();
     public CharacterLook LocalPlayerLook => Unused<CharacterLook>();

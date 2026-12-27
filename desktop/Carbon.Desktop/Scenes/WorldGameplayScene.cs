@@ -13,6 +13,8 @@ using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Gameplay.Treasure;
 using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Chat;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
@@ -145,6 +147,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _hudRenderer = new HudOverlayRenderer(context.Device, _options.Paths.MapsDirectory, _worldRenderer.VectorArt, _hudState, _flow.Ui, _flow.Files);
         _hudRenderer.Map.Place = _flow.Target.PlayPlace;
         _hudRenderer.Surface.Window = _flow.Window;
+        _hudRenderer.Surface.Link = _session;
+        _hudRenderer.Surface.OpenLogFolder = _flow.OpenLogFolder;
         if (_flow.Audio is not null)
         {
             _sound = new SceneSound(_flow.Audio, _session, _camera, _worldRenderer);
@@ -436,6 +440,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         LuckyWheelSounds.Play(_hudRenderer.LuckyWheelWindow, _flow.Audio);
 
         base.Render(context, spriteBatch, dt);
+        this.DrawOverlay(context, spriteBatch, dt);
         _screenshots.AfterDraw(context.Window.Device.Gl, context.Window.Width, context.Window.Height);
 
         _frameCount++;
@@ -455,6 +460,23 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             Console.WriteLine($"[OpenGL Error] {glError}");
         }
 #endif
+    }
+
+    // Over the HUD and its windows, at the left foot: above the chat, under the party's frames. A hidden HUD hides it too.
+    private void DrawOverlay(SceneContext context, SpriteBatch spriteBatch, double dt)
+    {
+        if (_flow.Overlay is not { } overlay || !_hudState.IsVisible)
+        {
+            return;
+        }
+
+        HudSurface surface = _hudRenderer!.Surface;
+        (_, int width, int height) = surface.ToCanvas(Vector2.Zero, context.WindowWidth, context.WindowHeight);
+        DebugOverlayFrame frame = new(
+            dt, surface.LeftColumn.Bottom + 8f, ChatPanelLayout.GetPanelRect(width, height).Y - 8f, InWorld: true, surface.QualityInUse);
+        float scale = surface.Resources.UiScale.Scale;
+        Matrix4x4 projection = ScreenProjection.TopLeft(context.WindowWidth / scale, context.WindowHeight / scale);
+        overlay.Draw(context.Device, spriteBatch, surface.Resources.UiSkin, surface.Resources.ActiveHudFontSet.Caption, in projection, in frame);
     }
 
     /// <inheritdoc/>

@@ -20,8 +20,8 @@ internal static class SettingsModalLayout
     internal const float MenuServerPanelH = 378f;
     internal const float OptionsPanelW = 660f;
     internal const float AudioPanelH = 310f;
-    internal const float DisplayPanelH = 430f;
-    internal const float DisplaySingleplayerPanelH = 470f;
+    internal const float DisplayPanelH = 470f;
+    internal const float DisplaySingleplayerPanelH = 510f;
     internal const float ControlsPanelW = 880f;
     internal const float ControlsPanelH = 548f;
     internal const float ModsPanelW = 880f;
@@ -97,11 +97,11 @@ internal static class SettingsModalLayout
 
     /// <summary>Gets the singleplayer-only Allow Cheats row on the bottom-left of the Options grid.</summary>
     internal static RectangleF GetLocalCheatsButtonRect(float ox, float oy) =>
-        GetDisplayOptionRect(ox, oy, 16);
+        GetDisplayOptionRect(ox, oy, 18);
 
     /// <summary>Gets the singleplayer-only Game Mode row on the bottom-right of the Options grid (ADR-078).</summary>
     internal static RectangleF GetLocalGameModeButtonRect(float ox, float oy) =>
-        GetDisplayOptionRect(ox, oy, 17);
+        GetDisplayOptionRect(ox, oy, 19);
 
     internal static (float Ox, float Oy) OriginFor(float w, float h, int viewportWidth, int viewportHeight) =>
         (MathF.Floor((viewportWidth - w) * 0.5f), MathF.Floor((viewportHeight - h) * 0.5f));

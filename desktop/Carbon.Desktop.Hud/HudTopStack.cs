@@ -58,9 +58,10 @@ internal sealed class HudTopStack
     public bool IsEvicted(TopBanner banner) => _banners.IsEvicted(banner);
 
     /// <summary>Places the cards. <paramref name="sideReach"/> is the half width from which a card reaches the side card.</summary>
-    public void Arrange(in TopCards cards, float sideReach, int viewportHeight, float frameDt)
+    public void Arrange(in TopCards cards, float sideReach, int viewportHeight, float frameDt, float taken = 0f)
     {
-        _cursor = 0f;
+        // What already stands at the top, as the ping line does, is not covered.
+        _cursor = taken > 0f ? taken + Gap : 0f;
         _sideBottom = 0f;
         this.Bottom = 0f;
         _reach = sideReach;

@@ -127,6 +127,8 @@ internal sealed class SettingsPagesStage : IDisposable
             ["language"] = settings.General.Language,
             ["language_shown"] = GameText.Current.Language,
             ["minimap"] = settings.Display.ShowMinimap.ToString(),
+            ["ping"] = settings.Display.ShowPing.ToString(),
+            ["debug"] = settings.Display.ShowDebug.ToString(),
             ["combat_numbers"] = settings.Display.ShowCombatNumbers.ToString(),
             ["realm_titles"] = settings.Display.ShowRealmTitles.ToString(),
             ["screen_shake"] = settings.Display.ScreenShake.ToString(),

@@ -175,6 +175,17 @@ jobs:
           test -f "$client_bin" || { echo "::error::Missing $client_bin"; exit 1; }
           test -f "$host_bin" || { echo "::error::Missing $host_bin"; exit 1; }
 
+          # The client is a window program: a console one opens a terminal beside the game. The subsystem stands 92 bytes
+          # into the PE header, whose offset stands at byte 60; 2 is "Windows GUI".
+          if [[ "$RID" == win-* ]]; then
+            pe=$(od -An -tu4 -j60 -N4 "$client_bin" | tr -d ' ')
+            subsystem=$(od -An -tu2 -j$((pe + 92)) -N2 "$client_bin" | tr -d ' ')
+            if [ "$subsystem" != "2" ]; then
+              echo "::error::$client_bin has PE subsystem $subsystem, not 2 (Windows GUI)"
+              exit 1
+            fi
+          fi
+
           leftover=$(find "$pub_dir" -type f \( -name "*.pdb" -o -name "*.xml" \) | wc -l)
           if [ "$leftover" -ne 0 ]; then
             echo "::error::Found unexpected .pdb/.xml files in desktop publish output ($leftover)"

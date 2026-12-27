@@ -60,6 +60,7 @@ public sealed class HudElements
                 this.Target,
                 new ClockElement(surface, clock),
                 new MailIconElement(surface, column),
+                this.PingLine = new PingLineElement(surface),
                 this.Minimap = new MinimapElement(surface, map.Minimap, map.Exploration, map.Window),
                 new WayArrowsElement(surface, map.Villages),
                 playerFrame,
@@ -173,6 +174,9 @@ public sealed class HudElements
 
     /// <summary>Gets the tower run display and its Leave button.</summary>
     public TowerRunElement TowerRun { get; }
+
+    /// <summary>Gets the ping line.</summary>
+    internal PingLineElement PingLine { get; }
 
     /// <summary>Gets the chat panel and its clicks.</summary>
     public ChatElement Chat { get; }

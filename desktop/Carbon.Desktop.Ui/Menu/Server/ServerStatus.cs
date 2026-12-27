@@ -14,15 +14,7 @@ internal readonly record struct ServerStatus(ServerHealth Health, ConnectionQual
     public static readonly ServerStatus Checking = new(ServerHealth.Checking, ConnectionQuality.Unknown);
 
     /// <summary>Gets the lit signal bars, 0–4.</summary>
-    public int Bars => this.Quality switch
-    {
-        ConnectionQuality.Excellent => 4,
-        ConnectionQuality.Good => 3,
-        ConnectionQuality.Fair => 2,
-        ConnectionQuality.Poor => 1,
-        ConnectionQuality.Unknown => 0,
-        _ => 0,
-    };
+    public int Bars => ConnectionSteps.Bars(this.Quality);
 
     /// <summary>Gets the localization key of the status word.</summary>
     public string StatusKey => this.Health switch
@@ -45,21 +37,11 @@ internal readonly record struct ServerStatus(ServerHealth Health, ConnectionQual
     };
 
     /// <summary>
-    /// Classifies a check: no answer is unreachable; otherwise the time to connect sets the quality (under 60 ms
-    /// excellent, under 120 ms good, under 250 ms fair, slower poor).
+    /// Classifies a check: no answer is unreachable; otherwise the time to connect sets the quality
+    /// (<see cref="ConnectionSteps.Of"/>).
     /// </summary>
-    public static ServerStatus FromProbe(TimeSpan? connectTime)
-    {
-        if (connectTime is not { } time || time < TimeSpan.Zero)
-        {
-            return new ServerStatus(ServerHealth.Unreachable, ConnectionQuality.Unknown);
-        }
-
-        double ms = time.TotalMilliseconds;
-        ConnectionQuality quality = ms < 60 ? ConnectionQuality.Excellent
-            : ms < 120 ? ConnectionQuality.Good
-            : ms < 250 ? ConnectionQuality.Fair
-            : ConnectionQuality.Poor;
-        return new ServerStatus(ServerHealth.Online, quality);
-    }
+    public static ServerStatus FromProbe(TimeSpan? connectTime) =>
+        connectTime is not { } time || time < TimeSpan.Zero
+            ? new ServerStatus(ServerHealth.Unreachable, ConnectionQuality.Unknown)
+            : new ServerStatus(ServerHealth.Online, ConnectionSteps.Of(time.TotalMilliseconds));
 }

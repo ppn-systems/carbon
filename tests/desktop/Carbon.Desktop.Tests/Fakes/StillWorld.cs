@@ -31,7 +31,7 @@ namespace Carbon.Desktop.Tests.Fakes;
 /// A read model that holds still: figures of each kind around a house and a campfire on a rainy night. It is a plain
 /// class, so that reading it allocates nothing and a whole frame drawn from it can be counted.
 /// </summary>
-internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.World.ISkyView,
+internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.Session.ILinkPing, Carbon.Desktop.Abstractions.World.ISkyView,
     Carbon.Desktop.Abstractions.World.IHeroGrowth, Carbon.Desktop.Abstractions.World.IHeroPose,
     Carbon.Desktop.Abstractions.World.ICombatEventFeed, Carbon.Desktop.Abstractions.World.IChunkChanges,
     Carbon.Desktop.Abstractions.World.INeedsView, Carbon.Desktop.Abstractions.World.ISkillWaitsView, Carbon.Desktop.Abstractions.World.Fishing.IFishingSession, global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession
@@ -78,6 +78,12 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
 
     public bool IsConnected => true;
     public SessionLinkState LinkState => SessionLinkState.Online;
+
+    public PingReading Ping { get; set; }
+
+    public void MeasurePing()
+    {
+    }
     public string ActiveCharacterName => "Hero";
     public Guid ActiveCharacterId { get; } = new("11111111-2222-3333-4444-555555555555");
     // A look of a shipped race, as every character has one: resolving its rig is part of a frame.

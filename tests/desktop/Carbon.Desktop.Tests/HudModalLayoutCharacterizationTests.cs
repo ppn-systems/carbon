@@ -96,7 +96,7 @@ public sealed class HudModalLayoutCharacterizationTests
         Expect(SettingsModalLayout.GetMenuModsRect(10f, 20f), 20f, 234f, 440f, 40f);
         Expect(SettingsModalLayout.GetMenuReturnToTitleRect(10f, 20f), 20f, 288f, 440f, 42f);
         Expect(SettingsModalLayout.GetOptionButtonRect(10f, 20f, 3, 1), 344f, 186f, 310f, 36f);
-        Expect(SettingsModalLayout.GetDoneButtonRect(10f, 20f, 660f, SettingsPage.Options), 210f, 394f, 260f, 40f);
+        Expect(SettingsModalLayout.GetDoneButtonRect(10f, 20f, 660f, SettingsPage.Options), 210f, 434f, 260f, 40f);
         Expect(SettingsModalLayout.GetDisplayOptionRect(10f, 20f, 13), 344f, 306f, 310f, 36f);
         Expect(SettingsModalLayout.GetDoneButtonRect(10f, 20f, 660f, SettingsPage.Controls), 210f, 512f, 260f, 40f);
         Expect(SettingsModalLayout.GetDoneButtonRect(10f, 20f, 880f, SettingsPage.Mods), 320f, 476f, 260f, 40f);
@@ -105,7 +105,7 @@ public sealed class HudModalLayoutCharacterizationTests
         SettingsModalLayout.Frame(SettingsPage.Menu, 1280, 720, isSingleplayer: true).Should().Be((410f, 197f, 460f, 326f));
         Expect(SettingsModalLayout.GetMenuAccountRect(10f, 20f), 20f, 340f, 214f, 42f);
         Expect(SettingsModalLayout.GetMenuSignOutRect(10f, 20f), 246f, 340f, 214f, 42f);
-        SettingsModalLayout.Frame(SettingsPage.Options, 1280, 720).Should().Be((310f, 145f, 660f, 430f));
+        SettingsModalLayout.Frame(SettingsPage.Options, 1280, 720).Should().Be((310f, 125f, 660f, 470f));
         SettingsModalLayout.Frame(SettingsPage.Audio, 1280, 720).Should().Be((310f, 205f, 660f, 310f));
         SettingsModalLayout.Frame(SettingsPage.Controls, 1280, 720).Should().Be((200f, 86f, 880f, 548f));
         SettingsModalLayout.Frame(SettingsPage.Mods, 1280, 720).Should().Be((200f, 105f, 880f, 510f));

@@ -11,6 +11,7 @@ using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Diagnostics;
+using Carbon.Desktop.Hud.Diagnostics;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Networking.Servers;
@@ -37,8 +38,9 @@ namespace Carbon.Desktop;
 internal static class DesktopApplication
 {
     /// <summary>Initializes networking pools, session, optional local host, and runs the window loop until exit.</summary>
-    public static async Task<int> RunAsync(DesktopOptions options, ICaptureSession? capture = null)
+    public static async Task<int> RunAsync(DesktopOptions options, ICaptureSession? capture = null, RunDiagnostics? diagnostics = null)
     {
+        diagnostics ??= RunDiagnostics.None();
         ArgumentNullException.ThrowIfNull(options);
         ModAssetRoots modAssets = ClientModPacks.Discover(options.Paths.ResolveEffectiveModsDirectory());
         PlayerFiles files = PlayerFiles.OfPlayer();
@@ -54,7 +56,7 @@ internal static class DesktopApplication
 
         try
         {
-            RunWindowLoop(() => connecting.GetAwaiter().GetResult(), localWorld, options, modAssets, files, capture);
+            RunWindowLoop(() => connecting.GetAwaiter().GetResult(), localWorld, options, modAssets, files, capture, diagnostics);
             return 0;
         }
         finally
@@ -66,7 +68,7 @@ internal static class DesktopApplication
         }
     }
 
-    private static void RunWindowLoop(Func<IWorldSession> openSession, ILocalWorld localWorld, DesktopOptions options, ModAssetRoots modAssets, PlayerFiles files, ICaptureSession? capture)
+    private static void RunWindowLoop(Func<IWorldSession> openSession, ILocalWorld localWorld, DesktopOptions options, ModAssetRoots modAssets, PlayerFiles files, ICaptureSession? capture, RunDiagnostics diagnostics)
     {
         WindowSettings settings = new()
         {
@@ -98,6 +100,11 @@ internal static class DesktopApplication
                 menuFlow.Window = w;
                 menuFlow.GraphicsChip = w.Device.Capabilities?.Renderer;
                 menuFlow.Capture = capture;
+                menuFlow.OpenLogFolder = new LogFolder(diagnostics.LogFolder).Open;
+                menuFlow.Overlay = new DebugOverlay(files.Settings.Settings.Display, new DebugPanelText(diagnostics.Ring), ComposeDebugFacts(menuFlow))
+                {
+                    Pinned = capture?.PinnedDebugFacts,
+                };
                 sceneDirector.ChangeScene(
                     options.Server.AutoLogin || capture?.SkipSplash == true
                         ? new StartScene(menuFlow)
@@ -115,6 +122,7 @@ internal static class DesktopApplication
             {
                 frameStats?.BeginFrame();
                 FullscreenShortcut.Apply(window, sceneDirector?.CurrentScene, GameText.Keys);
+                menuFlow?.Session.MeasurePing();
                 sceneDirector?.Update(dt);
                 audio?.Update((float)dt);
             };
@@ -125,6 +133,7 @@ internal static class DesktopApplication
                 if (sceneDirector is not null && spriteBatch is not null)
                 {
                     sceneDirector.Render(spriteBatch, dt);
+                    diagnostics.HasDrawn = true;
                     // Render can close the window (auto-exit), and Closing nulls sceneDirector: re-read it.
                     frameStats?.EndFrame(sceneDirector?.CurrentScene?.GetType().Name ?? "none");
                 }
@@ -188,6 +197,12 @@ internal static class DesktopApplication
             new EffectiveModAssets(session, options.Paths, modAssets, ui, audio, settings),
             new RememberedSignIns(session, accounts, target, notice),
             new HeroWorldEntry(session, files.Heroes));
+    }
+
+    private static Func<DebugSample, DebugFacts> ComposeDebugFacts(MenuFlow flow)
+    {
+        DebugFactsSource source = new(flow);
+        return sample => source.Take(in sample);
     }
 
     private static void TryApplyWindowIcon(WindowSettings settings)
