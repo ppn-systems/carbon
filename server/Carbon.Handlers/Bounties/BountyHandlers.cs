@@ -34,7 +34,7 @@ public sealed class BountyHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x40E0</c>. Queries, accepts, claims, or abandons a daily bounty contract (ADR-077).</summary>
+    /// <summary>Opcode <c>0x6000</c>. Queries, accepts, claims, or abandons a daily bounty contract (ADR-077).</summary>
     [PacketOpcode(AdventureOpCode.BountyAction)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 10)]

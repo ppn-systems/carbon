@@ -26,7 +26,7 @@ public sealed class FishingHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x40F8</c>. Casts the held rod at a water tile (ADR-083).</summary>
+    /// <summary>Opcode <c>0x6080</c>. Casts the held rod at a water tile (ADR-083).</summary>
     [PacketOpcode(AdventureOpCode.FishingCast)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
@@ -35,7 +35,7 @@ public sealed class FishingHandlers
         PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.FishingCast, (connId, req) =>
             _fishing.Resolve(connId).SubmitFishingCastAsync(connId, req.TileX, req.TileY));
 
-    /// <summary>Opcode <c>0x40F9</c>. Reels in the running cast (ADR-083).</summary>
+    /// <summary>Opcode <c>0x6082</c>. Reels in the running cast (ADR-083).</summary>
     [PacketOpcode(AdventureOpCode.FishingReel)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]

@@ -29,7 +29,7 @@ public sealed class DuelHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x120B</c>. Invites to, answers or forfeits a duel (ADR-084).</summary>
+    /// <summary>Opcode <c>0x40E0</c>. Invites to, answers or forfeits a duel (ADR-084).</summary>
     [PacketOpcode(EntityOpCode.DuelCommand)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]

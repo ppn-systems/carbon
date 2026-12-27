@@ -34,7 +34,7 @@ public sealed class PasswordHandlers
         _passwords = passwords;
     }
 
-    /// <summary>Opcode <c>0x010B</c>. Changes the password, or only signs every other device out.</summary>
+    /// <summary>Opcode <c>0x2040</c>. Changes the password, or only signs every other device out.</summary>
     [PacketOpcode(IdentityOpCode.PasswordChange)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketEncryption(true)]

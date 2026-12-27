@@ -41,7 +41,7 @@ public sealed class SocialHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x5004</c>. Sends a friend request or removes a friend.</summary>
+    /// <summary>Opcode <c>0x7060</c>. Sends a friend request or removes a friend.</summary>
     /// <param name="context">The packet context.</param>
     /// <returns>A task that completes when the command was applied or refused.</returns>
     [PacketOpcode(SocialOpCode.FriendCommand)]
@@ -58,7 +58,7 @@ public sealed class SocialHandlers
         await _social.FriendAsync(connectionId, action, targetName).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x5005</c>. Runs a guild command.</summary>
+    /// <summary>Opcode <c>0x70A0</c>. Runs a guild command.</summary>
     /// <param name="context">The packet context.</param>
     /// <returns>A task that completes when the command was applied or refused.</returns>
     [PacketOpcode(SocialOpCode.GuildCommand)]
@@ -78,7 +78,7 @@ public sealed class SocialHandlers
         await _social.GuildAsync(connectionId, action, targetName, guildName, guildTag, notice).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x5007</c>. Queries the ranked guild directory and leaderboard.</summary>
+    /// <summary>Opcode <c>0x70A2</c>. Queries the ranked guild directory and leaderboard.</summary>
     /// <param name="context">The packet context.</param>
     /// <returns>A task that completes when the response page is queued.</returns>
     [PacketOpcode(SocialOpCode.GuildDirectoryRequest)]
@@ -96,7 +96,7 @@ public sealed class SocialHandlers
         await _social.RequestGuildDirectoryAsync(connectionId, searchQuery, sort, page).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x5008</c>. Runs a guild vault command; the reply follows once its outcome is saved.</summary>
+    /// <summary>Opcode <c>0x70E0</c>. Runs a guild vault command; the reply follows once its outcome is saved.</summary>
     /// <param name="context">The packet context.</param>
     /// <returns>A task that completes when the reply is queued.</returns>
     [PacketOpcode(SocialOpCode.GuildVaultCommand)]
@@ -112,7 +112,7 @@ public sealed class SocialHandlers
         await _social.GuildVaultAsync(connectionId, request).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x5009</c>. Challenges, answers, signs up for or leaves a guild war (ADR-097).</summary>
+    /// <summary>Opcode <c>0x7100</c>. Challenges, answers, signs up for or leaves a guild war (ADR-097).</summary>
     /// <param name="context">The packet context.</param>
     /// <returns>A task that completes when the request was applied or refused.</returns>
     [PacketOpcode(SocialOpCode.GuildWarCommand)]

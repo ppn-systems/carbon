@@ -26,7 +26,7 @@ public sealed class MailHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x4094</c>. The unread count, or a page of the inbox.</summary>
+    /// <summary>Opcode <c>0x5120</c>. The unread count, or a page of the inbox.</summary>
     [PacketOpcode(ItemOpCode.MailQuery)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
@@ -42,7 +42,7 @@ public sealed class MailHandlers
         await _mail.QueryAsync(connectionId, open, page).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x4095</c>. Sends a letter; the reply follows once it is saved.</summary>
+    /// <summary>Opcode <c>0x5122</c>. Sends a letter; the reply follows once it is saved.</summary>
     [PacketOpcode(ItemOpCode.MailSend)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
@@ -68,7 +68,7 @@ public sealed class MailHandlers
         await _mail.SendAsync(connectionId, recipient, text, gold, lines).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x4096</c>. Claims, deletes or marks a letter read; the reply follows once it is saved.</summary>
+    /// <summary>Opcode <c>0x5124</c>. Claims, deletes or marks a letter read; the reply follows once it is saved.</summary>
     [PacketOpcode(ItemOpCode.MailCommand)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]

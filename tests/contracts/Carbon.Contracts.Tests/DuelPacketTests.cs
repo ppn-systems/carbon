@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Common.Wire;
-using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Entities.Duels.C2S;
 using Carbon.Contracts.Entities.Duels.S2C;
@@ -13,12 +12,7 @@ namespace Carbon.Contracts.Tests;
 public sealed class DuelPacketTests
 {
     [Fact]
-    public void Opcodes_AreTheAssignedOnes_AndTheProtocolVersionStays()
-    {
-        Assert.Equal((ushort)0x120B, EntityOpCode.DuelCommand);
-        Assert.Equal((ushort)0x123D, EntityOpCode.DuelStatus);
-        Assert.Equal(1, WireProtocol.Version);
-    }
+    public void TheProtocolVersion_Stays() => Assert.Equal(1, WireProtocol.Version);
 
     [Fact]
     public void Command_CarriesAnActionAndATarget_AndRoundTrips()

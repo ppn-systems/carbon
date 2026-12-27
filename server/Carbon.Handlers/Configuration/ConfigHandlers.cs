@@ -36,7 +36,7 @@ public sealed partial class ConfigHandlers
     }
 
     /// <summary>
-    /// Opcode <c>0x0201</c>. Streams the requested documents. A rejected request still ends the client's stream with a
+    /// Opcode <c>0x1000</c>. Streams the requested documents. A rejected request still ends the client's stream with a
     /// terminator; a stale request is first answered with the current manifest so the client re-syncs against it.
     /// </summary>
     [PacketOpcode(ConfigOpCode.Request)]
@@ -77,7 +77,7 @@ public sealed partial class ConfigHandlers
     }
 
     /// <summary>
-    /// Opcode <c>0x0202</c>. Streams requested server mod asset files (ADR-071). Rejected or empty requests always
+    /// Opcode <c>0x1020</c>. Streams requested server mod asset files (ADR-071). Rejected or empty requests always
     /// terminate the stream cleanly; stale requests resend the current <see cref="ModAssetManifest"/> first.
     /// </summary>
     [PacketOpcode(ConfigOpCode.AssetRequest)]

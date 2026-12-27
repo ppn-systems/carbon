@@ -44,7 +44,7 @@ public sealed class CommandHandlers
     }
 
     /// <summary>
-    /// Opcode <c>0x5006</c>. Begins the order and returns: the answer follows when the order has run, and the time limit of
+    /// Opcode <c>0x7020</c>. Begins the order and returns: the answer follows when the order has run, and the time limit of
     /// this request does not cut it off (ADR-137).
     /// </summary>
     [PacketOpcode(SocialOpCode.CommandExecute)]

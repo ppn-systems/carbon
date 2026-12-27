@@ -7,7 +7,7 @@ using Nalix.Codec.DataFrames;
 namespace Carbon.Contracts.Maps.Building.C2S;
 
 /// <summary>
-/// Opcode <c>0x110A</c>. Client asks the server to grant or revoke shared building and door access
+/// Opcode <c>0x302A</c>. Client asks the server to grant or revoke shared building and door access
 /// for another player character by name (ADR-046 D1/D3).
 /// </summary>
 [Packet]

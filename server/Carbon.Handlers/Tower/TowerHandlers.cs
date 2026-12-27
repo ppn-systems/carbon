@@ -31,7 +31,7 @@ public sealed class TowerHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x40D8</c>. Queries, enters, leaves or claims from the challenge tower (ADR-095).</summary>
+    /// <summary>Opcode <c>0x6120</c>. Queries, enters, leaves or claims from the challenge tower (ADR-095).</summary>
     [PacketOpcode(AdventureOpCode.TowerCommand)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(5, 5)]

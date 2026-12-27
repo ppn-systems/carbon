@@ -26,7 +26,7 @@ public sealed class HarvestHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x1103</c>. Applies tool-tiered harvesting damage to a natural prop within range.</summary>
+    /// <summary>Opcode <c>0x3060</c>. Applies tool-tiered harvesting damage to a natural prop within range.</summary>
     [PacketOpcode(MapOpCode.PropHarvest)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]

@@ -25,7 +25,7 @@ public sealed class PartyHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x500A</c>. Invites, leaves, removes, promotes or disbands.</summary>
+    /// <summary>Opcode <c>0x7080</c>. Invites, leaves, removes, promotes or disbands.</summary>
     /// <param name="context">The packet context.</param>
     [PacketOpcode(SocialOpCode.PartyCommand)]
     [PacketPermission(PermissionLevel.USER)]
@@ -43,7 +43,7 @@ public sealed class PartyHandlers
         _parties.Command(_transports.ResolveLogicalConnectionId(context.Connection), action, context.Packet.TargetName);
     }
 
-    /// <summary>Opcode <c>0x500C</c>. Pings a tile for the sender's party; the service checks it.</summary>
+    /// <summary>Opcode <c>0x7082</c>. Pings a tile for the sender's party; the service checks it.</summary>
     /// <param name="context">The packet context.</param>
     [PacketOpcode(SocialOpCode.PartyPing)]
     [PacketPermission(PermissionLevel.USER)]

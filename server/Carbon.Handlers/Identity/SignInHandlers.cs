@@ -67,7 +67,7 @@ public sealed class SignInHandlers
         _groups = groups ?? throw new ArgumentNullException(nameof(groups));
     }
 
-    /// <summary>Opcode <c>0x0101</c>. Registers a new account and elevates the session upon success.</summary>
+    /// <summary>Opcode <c>0x2000</c>. Registers a new account and elevates the session upon success.</summary>
     [PacketOpcode(IdentityOpCode.Register)]
     [PacketPermission(PermissionLevel.NONE)]
     [PacketEncryption(true)]
@@ -97,7 +97,7 @@ public sealed class SignInHandlers
         await _completion.CompleteAsync(connection, sender, connectionId, outcome, ct).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x0102</c>. Authenticates an existing account and elevates the session upon success.</summary>
+    /// <summary>Opcode <c>0x2002</c>. Authenticates an existing account and elevates the session upon success.</summary>
     [PacketOpcode(IdentityOpCode.Login)]
     [PacketPermission(PermissionLevel.NONE)]
     [PacketEncryption(true)]
@@ -127,7 +127,7 @@ public sealed class SignInHandlers
         await _completion.CompleteAsync(connection, sender, connectionId, outcome, ct).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x0106</c>. Logs out, removes world session, and clears connection identity.</summary>
+    /// <summary>Opcode <c>0x2004</c>. Logs out, removes world session, and clears connection identity.</summary>
     [PacketOpcode(IdentityOpCode.Logout)]
     [PacketPermission(PermissionLevel.USER)]
     public async ValueTask HandleLogoutAsync(IPacketContext<AuthLogout> context)
@@ -154,7 +154,7 @@ public sealed class SignInHandlers
         await PacketReplies.SendMutationAsync(sender, OpStatus.Ok, IdentityOpCode.Logout, ct).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x0108</c>. Signs in with a remember-me token and elevates the session upon success.</summary>
+    /// <summary>Opcode <c>0x2022</c>. Signs in with a remember-me token and elevates the session upon success.</summary>
     [PacketOpcode(IdentityOpCode.TokenSignInRequest)]
     [PacketPermission(PermissionLevel.NONE)]
     [PacketEncryption(true)]

@@ -26,7 +26,7 @@ public sealed class FarmHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x110D</c>. Plants, waters, harvests or clears a farm plot (ADR-103).</summary>
+    /// <summary>Opcode <c>0x3080</c>. Plants, waters, harvests or clears a farm plot (ADR-103).</summary>
     [PacketOpcode(MapOpCode.FarmAction)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]

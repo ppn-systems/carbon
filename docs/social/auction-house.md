@@ -44,7 +44,7 @@ Refusals reach the player as `AuctionResultCode` and are worded by the client.
 
 ## Server
 
-Opcodes `0x4060–0x4062` (client) and `0x4068–0x406A` (server). Each change holds the character, waits for older saves,
+Opcodes `0x5100`, `0x5102`, `0x5104` (client) and `0x5101`, `0x5900`, `0x5901` (server). Each change holds the character, waits for older saves,
 keeps wallet room for the gold it may give back or bring in ([economy.md](../gameplay/economy.md)),
 and commits listing, claim box, bag and wallet in one database transaction (tables
 `auction_listings` and `auction_claims`) on the same path as the guild vault. When the answer to a commit is lost, the

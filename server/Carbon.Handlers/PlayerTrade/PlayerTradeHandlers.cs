@@ -34,7 +34,7 @@ public sealed class PlayerTradeHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x40C0</c>. Asks a nearby player to trade.</summary>
+    /// <summary>Opcode <c>0x50E0</c>. Asks a nearby player to trade.</summary>
     [PacketOpcode(ItemOpCode.PlayerTradeRequest)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(6, 5)]
@@ -51,7 +51,7 @@ public sealed class PlayerTradeHandlers
         await ReplyTradeFailureAsync(sender, outcome, ItemOpCode.PlayerTradeRequest, ct).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x40C1</c>. Accepts or declines a trade request.</summary>
+    /// <summary>Opcode <c>0x50E2</c>. Accepts or declines a trade request.</summary>
     [PacketOpcode(ItemOpCode.PlayerTradeRespond)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
@@ -67,7 +67,7 @@ public sealed class PlayerTradeHandlers
         await ReplyTradeFailureAsync(sender, outcome, ItemOpCode.PlayerTradeRespond, ct).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x40C2</c>. Replaces the own offer in an open trade.</summary>
+    /// <summary>Opcode <c>0x50E4</c>. Replaces the own offer in an open trade.</summary>
     [PacketOpcode(ItemOpCode.PlayerTradeOffer)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
@@ -100,7 +100,7 @@ public sealed class PlayerTradeHandlers
         await ReplyTradeFailureAsync(sender, outcome, ItemOpCode.PlayerTradeOffer, ct).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x40C3</c>. Lock, unlock, confirm or cancel.</summary>
+    /// <summary>Opcode <c>0x50E6</c>. Lock, unlock, confirm or cancel.</summary>
     [PacketOpcode(ItemOpCode.PlayerTradeCommand)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]

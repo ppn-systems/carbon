@@ -31,7 +31,7 @@ public sealed class RiftHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x4084</c>. Queries, opens, answers or leaves a rift (ADR-106).</summary>
+    /// <summary>Opcode <c>0x6100</c>. Queries, opens, answers or leaves a rift (ADR-106).</summary>
     [PacketOpcode(AdventureOpCode.RiftCommand)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(5, 5)]

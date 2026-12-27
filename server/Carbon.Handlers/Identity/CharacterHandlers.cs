@@ -64,7 +64,7 @@ public sealed class CharacterHandlers
         _sessionSuperseded = sessionSuperseded ?? throw new ArgumentNullException(nameof(sessionSuperseded));
     }
 
-    /// <summary>Opcode <c>0x0103</c>. Streams all characters belonging to the signed-in account.</summary>
+    /// <summary>Opcode <c>0x2080</c>. Streams all characters belonging to the signed-in account.</summary>
     [PacketOpcode(IdentityOpCode.CharacterListRequest)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
@@ -115,7 +115,7 @@ public sealed class CharacterHandlers
         await sender.ReplyAsync(terminator, ct).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x0104</c>. Creates a new character starting near the world origin spawn.</summary>
+    /// <summary>Opcode <c>0x2082</c>. Creates a new character starting near the world origin spawn.</summary>
     [PacketOpcode(IdentityOpCode.CharacterCreate)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
@@ -165,7 +165,7 @@ public sealed class CharacterHandlers
         await PacketReplies.SendMutationAsync(sender, status, IdentityOpCode.CharacterCreate, ct).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x0105</c>. Spawns an owned character into the authoritative world simulation.</summary>
+    /// <summary>Opcode <c>0x2084</c>. Spawns an owned character into the authoritative world simulation.</summary>
     [PacketOpcode(IdentityOpCode.CharacterSelect)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]

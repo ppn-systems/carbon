@@ -27,7 +27,7 @@ public sealed class SurvivalHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x1205</c>. Starts resting (bed sleep or sitting) or stands the player up (ADR-018).</summary>
+    /// <summary>Opcode <c>0x4080</c>. Starts resting (bed sleep or sitting) or stands the player up (ADR-018).</summary>
     [PacketOpcode(EntityOpCode.RestRequest)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
@@ -35,7 +35,7 @@ public sealed class SurvivalHandlers
         PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.RestRequest, (connId, req) =>
             _survival.SubmitSetRestingAsync(connId, req.Rest));
 
-    /// <summary>Opcode <c>0x1207</c>. A dead player asks to respawn at the sanctuary (ADR-031).</summary>
+    /// <summary>Opcode <c>0x40C0</c>. A dead player asks to respawn at the sanctuary (ADR-031).</summary>
     [PacketOpcode(EntityOpCode.RespawnRequest)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]

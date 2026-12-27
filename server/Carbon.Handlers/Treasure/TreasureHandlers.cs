@@ -26,7 +26,7 @@ public sealed class TreasureHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x4070</c>. Digs for the treasure or gives the hunt up (ADR-088).</summary>
+    /// <summary>Opcode <c>0x60A0</c>. Digs for the treasure or gives the hunt up (ADR-088).</summary>
     [PacketOpcode(AdventureOpCode.TreasureDig)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]

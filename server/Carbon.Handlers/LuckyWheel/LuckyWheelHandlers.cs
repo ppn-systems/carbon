@@ -29,7 +29,7 @@ public sealed class LuckyWheelHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x40F0</c>. Queues a <c>1x</c> or <c>10x</c> Lucky Wheel spin and answers with <see cref="LuckyWheelSpinResult"/> (ADR-082).</summary>
+    /// <summary>Opcode <c>0x60E0</c>. Queues a <c>1x</c> or <c>10x</c> Lucky Wheel spin and answers with <see cref="LuckyWheelSpinResult"/> (ADR-082).</summary>
     [PacketOpcode(AdventureOpCode.LuckyWheelSpinRequest)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]

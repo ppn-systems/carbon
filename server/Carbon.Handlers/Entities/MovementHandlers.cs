@@ -30,7 +30,7 @@ public sealed class MovementHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x1201</c>. Enqueues client directional movement onto the next fixed world tick.</summary>
+    /// <summary>Opcode <c>0x4000</c>. Enqueues client directional movement onto the next fixed world tick.</summary>
     [PacketOpcode(EntityOpCode.MoveInput)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketDelivery(DeliveryMethod.UnreliableSequenced, 1)]
@@ -49,7 +49,7 @@ public sealed class MovementHandlers
         return ValueTask.CompletedTask;
     }
 
-    /// <summary>Opcode <c>0x1202</c>. Validates and queues a combat attack input.</summary>
+    /// <summary>Opcode <c>0x4040</c>. Validates and queues a combat attack input.</summary>
     [PacketOpcode(EntityOpCode.AttackInput)]
     [PacketPermission(PermissionLevel.USER)]
     public ValueTask HandleAttackInputAsync(IPacketContext<EntityAttackInput> context)

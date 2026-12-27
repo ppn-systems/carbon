@@ -26,7 +26,7 @@ public sealed class ShrineHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x110F</c>. Starts a prayer at a shrine within reach (ADR-126).</summary>
+    /// <summary>Opcode <c>0x30C0</c>. Starts a prayer at a shrine within reach (ADR-126).</summary>
     [PacketOpcode(MapOpCode.ShrinePray)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]

@@ -40,7 +40,7 @@ public sealed class TraderHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x4040</c>. Opens a trader; replies with <c>MutationResult</c> only on failure.</summary>
+    /// <summary>Opcode <c>0x50C0</c>. Opens a trader; replies with <c>MutationResult</c> only on failure.</summary>
     [PacketOpcode(ItemOpCode.TraderOpen)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
@@ -60,7 +60,7 @@ public sealed class TraderHandlers
         }
     }
 
-    /// <summary>Opcode <c>0x4052</c>. Sells a whole basket, all or nothing; replies with <see cref="TraderBatchResult"/> (ADR-025 D18).</summary>
+    /// <summary>Opcode <c>0x50C2</c>. Sells a whole basket, all or nothing; replies with <see cref="TraderBatchResult"/> (ADR-025 D18).</summary>
     [PacketOpcode(ItemOpCode.TraderSellBatch)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
@@ -101,7 +101,7 @@ public sealed class TraderHandlers
         await ReplyBatchAsync(sender, trader, TradeBatchKind.Sell, outcome, ct).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x4053</c>. Buys a whole cart, all or nothing; replies with <see cref="TraderBatchResult"/> (ADR-025 D18).</summary>
+    /// <summary>Opcode <c>0x50C4</c>. Buys a whole cart, all or nothing; replies with <see cref="TraderBatchResult"/> (ADR-025 D18).</summary>
     [PacketOpcode(ItemOpCode.TraderBuyBatch)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]

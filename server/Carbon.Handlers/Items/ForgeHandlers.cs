@@ -32,7 +32,7 @@ public sealed class ForgeHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x4005</c>. Queues a forge enhancement attempt and answers with <see cref="EnhancementResult"/> (ADR-024).</summary>
+    /// <summary>Opcode <c>0x50A0</c>. Queues a forge enhancement attempt and answers with <see cref="EnhancementResult"/> (ADR-024).</summary>
     [PacketOpcode(ItemOpCode.UpgradeInventoryItem)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
@@ -63,7 +63,7 @@ public sealed class ForgeHandlers
         await sender.ReplyAsync(reply, ct).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x4050</c>. Queues repairing one item for materials and answers with <see cref="RepairItemResult"/> (ADR-028).</summary>
+    /// <summary>Opcode <c>0x50A2</c>. Queues repairing one item for materials and answers with <see cref="RepairItemResult"/> (ADR-028).</summary>
     [PacketOpcode(ItemOpCode.RepairItemRequest)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
@@ -93,7 +93,7 @@ public sealed class ForgeHandlers
         await sender.ReplyAsync(reply, ct).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x40B8</c>. Queues one Enchanting panel action and answers with <see cref="EnchantItemResult"/> (ADR-052).</summary>
+    /// <summary>Opcode <c>0x50A6</c>. Queues one Enchanting panel action and answers with <see cref="EnchantItemResult"/> (ADR-052).</summary>
     [PacketOpcode(ItemOpCode.EnchantItemRequest)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
@@ -130,7 +130,7 @@ public sealed class ForgeHandlers
         await sender.ReplyAsync(reply, ct).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x40A4</c>. Queues one socket action and answers with a <c>MutationResult</c> (ADR-093, ADR-099).</summary>
+    /// <summary>Opcode <c>0x50A4</c>. Queues one socket action and answers with a <c>MutationResult</c> (ADR-093, ADR-099).</summary>
     [PacketOpcode(ItemOpCode.SocketItemRequest)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]

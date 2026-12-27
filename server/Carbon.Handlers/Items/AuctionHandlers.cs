@@ -26,7 +26,7 @@ public sealed class AuctionHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x4060</c>. Searches the listings.</summary>
+    /// <summary>Opcode <c>0x5100</c>. Searches the listings.</summary>
     [PacketOpcode(ItemOpCode.AuctionQuery)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
@@ -43,7 +43,7 @@ public sealed class AuctionHandlers
         await _auction.QueryAsync(connectionId, filter).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x4061</c>. Puts a bag stack up for sale; the reply follows once it is saved.</summary>
+    /// <summary>Opcode <c>0x5102</c>. Puts a bag stack up for sale; the reply follows once it is saved.</summary>
     [PacketOpcode(ItemOpCode.AuctionCreate)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
@@ -57,7 +57,7 @@ public sealed class AuctionHandlers
         await _auction.CreateAsync(connectionId, slot, item, quantity, price).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x4062</c>. Buys, cancels or claims; the reply follows once it is saved.</summary>
+    /// <summary>Opcode <c>0x5104</c>. Buys, cancels or claims; the reply follows once it is saved.</summary>
     [PacketOpcode(ItemOpCode.AuctionCommand)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]

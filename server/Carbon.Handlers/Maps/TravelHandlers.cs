@@ -38,7 +38,7 @@ public sealed class TravelHandlers
         _visibility = visibility;
     }
 
-    /// <summary>Opcode <c>0x110C</c>. Requests boarding a world portal or Skyhaven airship/balloon dock (ADR-050).</summary>
+    /// <summary>Opcode <c>0x30A0</c>. Requests boarding a world portal or Skyhaven airship/balloon dock (ADR-050).</summary>
     [PacketOpcode(MapOpCode.PortalInteract)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
@@ -110,7 +110,7 @@ public sealed class TravelHandlers
         }
     }
 
-    /// <summary>Opcode <c>0x110E</c>. Lists where the waystone used can take the player, or renames it (ADR-126).</summary>
+    /// <summary>Opcode <c>0x30A2</c>. Lists where the waystone used can take the player, or renames it (ADR-126).</summary>
     [PacketOpcode(MapOpCode.WaystoneCommand)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]

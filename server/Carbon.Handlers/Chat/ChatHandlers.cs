@@ -38,7 +38,7 @@ public sealed class ChatHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x5001</c>. Routes one chat line.</summary>
+    /// <summary>Opcode <c>0x7000</c>. Routes one chat line.</summary>
     /// <param name="context">The packet context.</param>
     /// <returns>A task that completes when the line was routed or refused.</returns>
     [PacketOpcode(SocialOpCode.ChatSend)]
@@ -57,7 +57,7 @@ public sealed class ChatHandlers
         await _chat.SubmitAsync(connectionId, channel, targetName, text).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x5002</c>. Blocks or unblocks a player.</summary>
+    /// <summary>Opcode <c>0x7002</c>. Blocks or unblocks a player.</summary>
     /// <param name="context">The packet context.</param>
     /// <returns>A task that completes when the change was applied.</returns>
     [PacketOpcode(SocialOpCode.ChatBlock)]
@@ -74,7 +74,7 @@ public sealed class ChatHandlers
         await _blocks.SetBlockedAsync(connectionId, targetName, block).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x5003</c>. Answers a system notice offer.</summary>
+    /// <summary>Opcode <c>0x7040</c>. Answers a system notice offer.</summary>
     /// <param name="context">The packet context.</param>
     /// <returns>A completed task.</returns>
     [PacketOpcode(SocialOpCode.SystemNoticeAnswer)]

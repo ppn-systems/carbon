@@ -36,7 +36,7 @@ public interface IChatSession
     /// <summary>Gets the authorized server commands synced for this session (ADR-065).</summary>
     IReadOnlyList<CommandTreeEntry> AvailableCommands => [];
 
-    /// <summary>Sends a slash command string to the server (<c>0x5006</c>, ADR-065).</summary>
+    /// <summary>Sends a slash command string to the server (<c>0x7020</c>, ADR-065).</summary>
     bool TrySendCommand(string rawCommand) => false;
 
     /// <summary>Moves the lines received since the last call into <paramref name="output"/> (UI thread).</summary>

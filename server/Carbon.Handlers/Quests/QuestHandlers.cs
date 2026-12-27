@@ -28,7 +28,7 @@ public sealed class QuestHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x408C</c>. Accepts, turns in, tracks or skips the current quest (ADR-107, ADR-121).</summary>
+    /// <summary>Opcode <c>0x6020</c>. Accepts, turns in, tracks or skips the current quest (ADR-107, ADR-121).</summary>
     [PacketOpcode(AdventureOpCode.QuestCommand)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]

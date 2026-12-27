@@ -1,183 +1,183 @@
-0x00F0 Carbon.Contracts.Common.MutationResult 0:Status:Carbon.Contracts.Common.OpStatus 1:RequestOpCode:UInt16
-0x0101 Carbon.Contracts.Identity.C2S.AuthRegister 0:Username:String 1:Password:String 2:ClientProtocolVersion:UInt16
-0x0102 Carbon.Contracts.Identity.C2S.AuthLogin 0:Username:String 1:Password:String 2:ClientProtocolVersion:UInt16
-0x0103 Carbon.Contracts.Identity.C2S.CharacterListRequest
-0x0104 Carbon.Contracts.Identity.C2S.CharacterCreate 0:CharacterName:String 1:RaceId:UInt16 2:BodyType:Byte 3:AppearanceOptions:Byte[]
-0x0105 Carbon.Contracts.Identity.C2S.CharacterSelect 0:CharacterId:Guid 1:HasLook:Boolean 2:RaceId:UInt16 3:BodyType:Byte 4:AppearanceOptions:Byte[]
-0x0106 Carbon.Contracts.Identity.C2S.AuthLogout
-0x0107 Carbon.Contracts.Identity.C2S.RememberTokenRequest
-0x0108 Carbon.Contracts.Identity.C2S.TokenSignInRequest 0:Token:Nalix.Abstractions.Primitives.Bytes32 1:ClientProtocolVersion:UInt16
-0x0109 Carbon.Contracts.Identity.C2S.RememberTokenRevoke 0:Token:Nalix.Abstractions.Primitives.Bytes32
-0x010A Carbon.Contracts.Identity.C2S.ProfileStatusRequest 0:ProfileName:String 1:ClientProtocolVersion:UInt16
-0x010B Carbon.Contracts.Identity.C2S.PasswordChangeRequest 0:CurrentPassword:String 1:NewPassword:String
-0x0110 Carbon.Contracts.Identity.S2C.AuthResult 0:Status:Carbon.Contracts.Identity.AuthStatus 1:AccountId:Guid
-0x0111 Carbon.Contracts.Identity.S2C.CharacterEnterWorld 0:Status:Carbon.Contracts.Common.OpStatus 1:PlayerNetworkId:UInt64 2:WorldSeed:UInt64 3:TileSize:Single 4:Frequency:Single 5:PositionX:Single 6:PositionY:Single 7:ServerTick:UInt64 8:TickRate:UInt16 9:SelectedHotbarSlot:Byte 10:Power:UInt64 11:Potential:UInt64 12:CurrentHealth:Single 13:MaxHealth:Single 14:CurrentMana:Single 15:MaxMana:Single 16:CurrentStamina:Single 17:MaxStamina:Single 18:Defense:Single 19:ClassId:Byte 20:Traits:Carbon.Contracts.Common.CharacterTraits 21:UnlockedSkillMask:UInt64 22:ProgressionBlob:ReadOnlyMemory<Byte> 23:RaceId:UInt16 24:BodyType:Byte 25:AppearanceOptions:Byte[] 26:WorldId:String 27:WorldKind:Carbon.Contracts.Common.WorldKind 28:GeneratorKind:String
-0x0112 Carbon.Contracts.Identity.S2C.RememberTokenResult 0:Status:Carbon.Contracts.Common.OpStatus 1:Token:Nalix.Abstractions.Primitives.Bytes32 2:ExpiresAtUnixSeconds:Int64
-0x0113 Carbon.Contracts.Identity.S2C.ProfileStatusReply 0:Availability:Carbon.Contracts.Identity.ProfileAvailability 1:WorldSeed:UInt64 2:TileSize:Single 3:Frequency:Single 4:SpawnX:Single 5:SpawnY:Single
-0x0114 Carbon.Contracts.Identity.S2C.PasswordChangeResult 0:Code:Carbon.Contracts.Identity.PasswordChangeCode
-0x0120 Carbon.Contracts.Identity.S2C.CharacterSummary 0:IsEndOfStream:Boolean 1:IsTerminator:Boolean 2:CharacterId:Guid 3:Name:String 4:Power:UInt64 5:ZoneTier:Byte 6:PositionX:Single 7:PositionY:Single 8:ClassId:Byte 9:Traits:Carbon.Contracts.Common.CharacterTraits 10:RaceId:UInt16 11:BodyType:Byte 12:AppearanceOptions:Byte[]
-0x0201 Carbon.Contracts.Config.C2S.ConfigRequest 0:ManifestVersion:UInt32 1:Names:String[]
-0x0202 Carbon.Contracts.Config.C2S.ModAssetRequest 0:ManifestVersion:UInt32 1:Paths:String[]
-0x0210 Carbon.Contracts.Config.S2C.ConfigManifest 0:ManifestVersion:UInt32 1:Names:String[] 2:ContentHashes:UInt64[] 3:ByteLengths:Int32[] 4:Versions:UInt32[]
-0x0211 Carbon.Contracts.Config.S2C.ModAssetManifest 0:ManifestVersion:UInt32 1:ModIds:String[] 2:ModNames:String[] 3:ModVersions:String[] 4:Paths:String[] 5:ContentHashes:UInt64[] 6:ByteLengths:Int32[]
-0x0220 Carbon.Contracts.Config.S2C.ConfigDocument 0:IsEndOfStream:Boolean 1:IsTerminator:Boolean 2:Name:String 3:ContentHash:UInt64 4:Version:UInt32 5:TotalLength:Int32 6:Offset:Int32 7:Payload:ReadOnlyMemory<Byte>
-0x0221 Carbon.Contracts.Config.S2C.ModAssetChunk 0:IsEndOfStream:Boolean 1:IsTerminator:Boolean 2:Path:String 3:ContentHash:UInt64 4:TotalLength:Int32 5:Offset:Int32 6:Payload:ReadOnlyMemory<Byte>
-0x1102 Carbon.Contracts.Maps.C2S.MapChunkRequest 0:ChunkX:Int32 1:ChunkY:Int32 2:KnownRevision:UInt32
-0x1103 Carbon.Contracts.Maps.C2S.MapPropHarvest 0:TileX:Int32 1:TileY:Int32
-0x1104 Carbon.Contracts.Maps.C2S.MapStructurePlace 0:TileX:Int32 1:TileY:Int32 2:StructureType:Byte 3:Rotation:Byte
-0x1105 Carbon.Contracts.Maps.C2S.MapStructureDemolish 0:TileX:Int32 1:TileY:Int32
-0x1106 Carbon.Contracts.Maps.C2S.MapDoorToggle 0:TileX:Int32 1:TileY:Int32
-0x1107 Carbon.Contracts.Maps.C2S.MapStructurePlaceBatch 0:TileXs:Int32[] 1:TileYs:Int32[] 2:StructureType:Byte 3:Rotation:Byte
-0x1108 Carbon.Contracts.Maps.C2S.MapStructureRepair 0:TileX:Int32 1:TileY:Int32
-0x1109 Carbon.Contracts.Maps.C2S.MapStructureUninstall 0:TileX:Int32 1:TileY:Int32
-0x110A Carbon.Contracts.Maps.C2S.MapBuildPermissionUpdate 0:TargetCharacterName:String 1:Allow:Boolean
-0x110B Carbon.Contracts.Maps.C2S.MapRoofToggle 0:TileX:Int32 1:TileY:Int32 2:NoRoof:Boolean
-0x110C Carbon.Contracts.Maps.C2S.PortalInteract 0:TargetWorldId:String 1:PortalTileX:Int32 2:PortalTileY:Int32
-0x110D Carbon.Contracts.Maps.C2S.FarmAction 0:Action:Carbon.Contracts.Maps.FarmActionKind 1:TileX:Int32 2:TileY:Int32
-0x110E Carbon.Contracts.Maps.C2S.WaystoneCommand 0:Kind:Carbon.Contracts.Maps.WaystoneCommandKind 1:TileX:Int32 2:TileY:Int32 3:Name:String
-0x110F Carbon.Contracts.Maps.C2S.ShrinePray 0:TileX:Int32 1:TileY:Int32
-0x1111 Carbon.Contracts.Maps.S2C.WaystoneList 0:Status:Carbon.Contracts.Common.OpStatus 1:TileX:Int32 2:TileY:Int32 3:Ids:UInt64[] 4:Names:String[] 5:Kinds:Byte[] 6:WorldIds:String[] 7:TileXs:Int32[] 8:TileYs:Int32[] 9:Biomes:Byte[]
-0x1120 Carbon.Contracts.Maps.S2C.MapChunkDelta 0:IsEndOfStream:Boolean 1:IsTerminator:Boolean 2:ChunkX:Int32 3:ChunkY:Int32 4:Revision:UInt32 5:PropIndices:ReadOnlyMemory<UInt16> 6:PropDurabilities:ReadOnlyMemory<Single> 7:PropDestroyed:ReadOnlyMemory<Boolean> 8:PropGrowthStages:ReadOnlyMemory<Byte> 9:StructureIndices:ReadOnlyMemory<UInt16> 10:StructureTypes:ReadOnlyMemory<Byte> 11:StructureDurabilities:ReadOnlyMemory<Single> 12:StructureDoorStates:ReadOnlyMemory<Byte> 13:StructureConnectivities:ReadOnlyMemory<Byte> 14:SiteIndices:ReadOnlyMemory<UInt16> 15:SiteTypes:ReadOnlyMemory<Byte> 16:SiteRotations:ReadOnlyMemory<Byte> 17:SiteStages:ReadOnlyMemory<Byte> 18:SiteSizes:ReadOnlyMemory<Byte> 19:SiteWorkDone:ReadOnlyMemory<Single> 20:SiteOwnerIds:ReadOnlyMemory<UInt64> 21:RecordIndices:ReadOnlyMemory<UInt16> 22:RecordOwnerIds:ReadOnlyMemory<UInt64> 23:RecordAnchorOffsets:ReadOnlyMemory<Byte> 24:RecordRotations:ReadOnlyMemory<Byte> 25:RecordFloorsBeneath:ReadOnlyMemory<Byte> 26:PlantedIndices:ReadOnlyMemory<UInt16> 27:PlantedTypes:ReadOnlyMemory<Byte> 28:NoRoofIndices:ReadOnlyMemory<UInt16>
-0x1131 Carbon.Contracts.Maps.S2C.MapPropChanged 0:TileX:Int32 1:TileY:Int32 2:Durability:Single 3:IsDestroyed:Boolean 4:GrowthStage:Byte
-0x1132 Carbon.Contracts.Maps.S2C.MapStructureChanged 0:TileX:Int32 1:TileY:Int32 2:StructureType:Byte 3:DoorState:Byte 4:IsDamaged:Boolean 5:NoRoof:Boolean
-0x1133 Carbon.Contracts.Maps.S2C.MapConstructionChanged 0:TileX:Int32 1:TileY:Int32 2:StructureType:Byte 3:Rotation:Byte 4:Stage:Byte 5:Size:Byte 6:Progress:Single 7:IsDeconstruction:Boolean
-0x1134 Carbon.Contracts.Maps.S2C.WorldZoneTransfer 0:PlayerNetworkId:UInt64 1:WorldId:String 2:WorldKind:Carbon.Contracts.Common.WorldKind 3:GeneratorKind:String 4:WorldSeed:UInt64 5:TileSize:Single 6:Frequency:Single 7:PositionX:Single 8:PositionY:Single 9:ServerTick:UInt64
-0x1135 Carbon.Contracts.Maps.S2C.WorldEnvironmentSync 0:TimeOffsetTicks:Int64 1:IsTimeFrozen:Boolean 2:FrozenHour:Single 3:Weather:Carbon.Contracts.Maps.WeatherKind 4:RainIntensity:Single 5:ServerTick:UInt64 6:ActiveNightEvent:Carbon.Contracts.Maps.NightEventKind 7:NightEventPhase:Carbon.Contracts.Maps.NightEventPhase 8:MoonPhaseOverride:Byte 9:ScheduleRains:Boolean
-0x1136 Carbon.Contracts.Maps.S2C.LightningWarning 0:X:Single 1:Y:Single 2:StrikeTick:UInt64
-0x1137 Carbon.Contracts.Maps.S2C.WorldBossStatus 0:Phase:Carbon.Contracts.Maps.WorldBossPhase 1:Species:UInt16 2:X:Single 3:Y:Single 4:TimeLeftMs:UInt32 5:HealthPermille:UInt16 6:DamagePermille:UInt16 7:Hits:UInt16 8:NearSeconds:UInt16 9:Qualified:Boolean 10:Gold:Int64 11:Items:UInt16 12:NoBuildTiles:UInt16
-0x1138 Carbon.Contracts.Maps.S2C.FarmPlotSync 0:TileXs:Int32[] 1:TileYs:Int32[] 2:Crops:Byte[] 3:PlotFlags:Byte[] 4:GrownSeconds:Int32[] 5:WateredSeconds:Int32[]
-0x1139 Carbon.Contracts.Maps.S2C.SeasonStatus 0:Season:Carbon.Contracts.Common.SeasonKind 1:EndsAtUnixSeconds:Int64
-0x113A Carbon.Contracts.Maps.S2C.ShrineStatus 0:Phase:Carbon.Contracts.Maps.ShrinePhase 1:BlessingId:UInt16 2:TileXs:Int32[] 3:TileYs:Int32[]
-0x113B Carbon.Contracts.Maps.S2C.JourneyStatus 0:Phase:Carbon.Contracts.Maps.JourneyPhase 1:Kind:Carbon.Contracts.Maps.JourneyKind 2:Stop:Carbon.Contracts.Maps.JourneyStop 3:Goal:Carbon.Contracts.Maps.JourneyGoal 4:GoalId:UInt64 5:Milliseconds:UInt32
-0x1201 Carbon.Contracts.Entities.C2S.EntityMoveInput 0:ClientTick:UInt32 1:DirectionX:Single 2:DirectionY:Single 3:Sprint:Boolean 4:Jump:Boolean
-0x1202 Carbon.Contracts.Entities.C2S.EntityAttackInput 0:TargetNetworkId:UInt64 1:AimX:Single 2:AimY:Single 3:AbilitySlot:Byte
-0x1203 Carbon.Contracts.Entities.C2S.EntityPickupLoot 0:LootNetworkId:UInt64
-0x1204 Carbon.Contracts.Entities.C2S.EntityAllocatePoint 0:Kind:Carbon.Contracts.Entities.PointAllocationKind 1:TargetId:UInt16 2:Amount:UInt16
-0x1205 Carbon.Contracts.Entities.C2S.EntityRestRequest 0:Rest:Boolean
-0x1206 Carbon.Contracts.Entities.C2S.EntityEquipSkill 0:SlotIndex:Byte 1:SkillId:UInt16
-0x1207 Carbon.Contracts.Entities.C2S.RespawnRequest 0:Mode:Carbon.Contracts.Entities.RespawnMode
-0x1208 Carbon.Contracts.Entities.C2S.CreativeFlightRequest 0:IsFlying:Boolean
-0x1209 Carbon.Contracts.Entities.C2S.SkillTrainingRequest 0:NpcNetworkId:UInt64 1:SkillId:UInt16 2:Operation:Carbon.Contracts.Entities.SkillTrainingOp
-0x120A Carbon.Contracts.Entities.C2S.CharacterRespecRequest 0:Reserved:Byte
-0x120B Carbon.Contracts.Entities.C2S.DuelCommand 0:Action:Carbon.Contracts.Entities.DuelAction 1:TargetNetworkId:UInt64
-0x120C Carbon.Contracts.Entities.C2S.PetCommand 0:Action:Carbon.Contracts.Entities.PetAction 1:Slot:Byte 2:BagSlot:Byte
-0x1230 Carbon.Contracts.Entities.S2C.EntitySpawn 0:NetworkId:UInt64 1:Kind:Carbon.Contracts.Entities.EntityKind 2:ArchetypeId:UInt16 3:Name:String 4:PositionX:Single 5:PositionY:Single 6:VelocityX:Single 7:VelocityY:Single 8:Radius:Single 9:CurrentHealth:Single 10:MaxHealth:Single 11:EquippedHeadId:UInt16 12:EquippedChestId:UInt16 13:EquippedLegsId:UInt16 14:EquippedFeetId:UInt16 15:EquippedWeaponId:UInt16 16:Level:UInt16 17:LootCount:Int32 18:WeaponUpgradeLevel:Byte 19:LootCurrency:Carbon.Contracts.Entities.LootCurrency 20:LootOwnerNetworkId:UInt64 21:LootProtectionMs:UInt32 22:RaceId:UInt16 23:BodyType:Byte 24:AppearanceOptions:Byte[] 25:MonsterRank:Byte 26:WeaponEnchantLines:Byte 27:HeadUpgradeLevel:Byte 28:ChestUpgradeLevel:Byte 29:LegsUpgradeLevel:Byte 30:FeetUpgradeLevel:Byte 31:HeadEnchantGlow:Byte 32:ChestEnchantGlow:Byte 33:LegsEnchantGlow:Byte 34:FeetEnchantGlow:Byte 35:VisualEffects:UInt16 36:Power:UInt64 37:IsHostile:Boolean
-0x1231 Carbon.Contracts.Entities.S2C.EntityDespawn 0:NetworkId:UInt64
-0x1232 Carbon.Contracts.Entities.S2C.EntityDeltaBatch 0:ServerTick:UInt64 1:LastProcessedClientTick:UInt32 2:SelfPositionX:Single 3:SelfPositionY:Single 4:NetworkIds:ReadOnlyMemory<UInt64> 5:PositionsX:ReadOnlyMemory<Single> 6:PositionsY:ReadOnlyMemory<Single> 7:VelocitiesX:ReadOnlyMemory<Single> 8:VelocitiesY:ReadOnlyMemory<Single> 9:CurrentHealths:ReadOnlyMemory<Single> 10:JumpHeights:ReadOnlyMemory<Single> 11:VisualEffects:ReadOnlyMemory<UInt16>
-0x1233 Carbon.Contracts.Entities.S2C.CombatHit 0:AttackerNetworkId:UInt64 1:DefenderNetworkId:UInt64 2:Damage:Single 3:RemainingHealth:Single 4:IsCritical:Boolean 5:IsKilled:Boolean 6:StatusEffectId:UInt16 7:StatusEffectLevel:Byte
-0x1234 Carbon.Contracts.Entities.S2C.EntityEquipmentChanged 0:NetworkId:UInt64 1:EquippedHeadId:UInt16 2:EquippedChestId:UInt16 3:EquippedLegsId:UInt16 4:EquippedFeetId:UInt16 5:EquippedWeaponId:UInt16 6:WeaponUpgradeLevel:Byte 7:Power:UInt64 8:MaxHealth:Single 9:WeaponEnchantLines:Byte 10:HeadUpgradeLevel:Byte 11:ChestUpgradeLevel:Byte 12:LegsUpgradeLevel:Byte 13:FeetUpgradeLevel:Byte 14:HeadEnchantGlow:Byte 15:ChestEnchantGlow:Byte 16:LegsEnchantGlow:Byte 17:FeetEnchantGlow:Byte
-0x1235 Carbon.Contracts.Entities.S2C.PlayerStatsSync 0:Power:UInt64 1:Potential:UInt64 2:CurrentHealth:Single 3:MaxHealth:Single 4:CurrentMana:Single 5:MaxMana:Single 6:CurrentStamina:Single 7:MaxStamina:Single 8:Defense:Single 9:Traits:Carbon.Contracts.Common.CharacterTraits 10:UnlockedSkillMask:Carbon.Contracts.Entities.CharacterSkillMask 11:ProgressionBlob:ReadOnlyMemory<Byte> 12:CooldownSkillIds:ReadOnlyMemory<UInt16> 13:CooldownRemainingSeconds:ReadOnlyMemory<Single> 14:Food:Single 15:MaxFood:Single 16:HungerState:Byte 17:Malnutrition:Single 18:Mood:Single 19:FoodPoisoned:Boolean 20:EatProgress:Single 21:Rest:Single 22:MaxRest:Single 23:RestState:Byte 24:RestMode:Carbon.Contracts.Entities.RestMode 25:EquippedSkillIds:ReadOnlyMemory<UInt16> 26:TrainingSkillId:UInt16 27:TrainingTargetRank:Byte 28:TrainingFinishUtcMs:Int64
-0x1236 Carbon.Contracts.Entities.S2C.SkillCastBroadcast 0:CasterNetworkId:UInt64 1:AbilitySlot:Byte 2:AimX:Single 3:AimY:Single 4:SkillRank:Byte
-0x1237 Carbon.Contracts.Entities.S2C.WalletSync 0:Gold:Int64 1:Diamonds:Int64 2:Sequence:UInt64
-0x1238 Carbon.Contracts.Entities.S2C.EntityAttackPhase 0:NetworkId:UInt64 1:AttackKind:Carbon.Contracts.Entities.AttackKind 2:Phase:Carbon.Contracts.Entities.AttackPhase 3:Shape:Carbon.Contracts.Entities.AttackAreaShape 4:TargetX:Single 5:TargetY:Single 6:DirectionX:Single 7:DirectionY:Single 8:AreaRadius:Single 9:HalfAngleRadians:Single 10:PhaseDurationTicks:UInt16 11:Progress:Single 12:VisualVfxId:Byte
-0x1239 Carbon.Contracts.Entities.S2C.StatusEffectSync 0:EffectIds:ReadOnlyMemory<UInt16> 1:Stacks:ReadOnlyMemory<Byte> 2:RemainingMs:ReadOnlyMemory<UInt32> 3:DurationMs:ReadOnlyMemory<UInt32> 4:Magnitudes:ReadOnlyMemory<Single> 5:SourceKinds:ReadOnlyMemory<Byte> 6:SourceIds:ReadOnlyMemory<UInt16> 7:Levels:ReadOnlyMemory<Byte>
-0x123A Carbon.Contracts.Entities.S2C.PlayerDeath 0:Cause:Carbon.Contracts.Common.DeathCause 1:KillerArchetypeId:UInt16 2:GoldDropped:Int64 3:LootLifetimeSeconds:UInt16 4:ReviveDiamonds:Int32
-0x123B Carbon.Contracts.Entities.S2C.PlayerOxygenSync 0:OxygenMs:UInt32 1:MaxOxygenMs:UInt32
-0x123C Carbon.Contracts.Entities.S2C.StaminaStatusSync 0:Exhausted:Boolean 1:RefusalCount:UInt32
-0x123D Carbon.Contracts.Entities.S2C.DuelStatus 0:Phase:Carbon.Contracts.Entities.DuelPhase 1:Result:Carbon.Contracts.Entities.DuelResult 2:Incoming:Boolean 3:OpponentNetworkId:UInt64 4:CenterX:Single 5:CenterY:Single 6:Radius:Single 7:TimeLeftMs:UInt32 8:ReturnMs:UInt32
-0x123E Carbon.Contracts.Entities.S2C.PetStatus 0:Result:Carbon.Contracts.Entities.PetResult 1:Presence:Carbon.Contracts.Entities.PetPresence 2:ActiveSlot:Byte 3:ActiveNetworkId:UInt64 4:HasHint:Boolean 5:HintX:Single 6:HintY:Single 7:Species:ReadOnlyMemory<UInt16> 8:Traits:ReadOnlyMemory<Byte> 9:Levels:ReadOnlyMemory<Byte> 10:Experience:ReadOnlyMemory<UInt32> 11:ExperienceToNext:ReadOnlyMemory<UInt32> 12:Fullness:ReadOnlyMemory<Byte> 13:Health:ReadOnlyMemory<Byte> 14:KnockedOutMs:ReadOnlyMemory<UInt32>
-0x123F Carbon.Contracts.Entities.S2C.PlayerActed 0:NetworkId:UInt64 1:Act:Carbon.Contracts.Entities.PlayerAct 2:ItemId:UInt16 3:AimX:Single 4:AimY:Single
-0x4001 Carbon.Contracts.Items.C2S.InventoryRequest
-0x4002 Carbon.Contracts.Items.C2S.SelectHotbarSlot 0:SlotIndex:Byte
-0x4003 Carbon.Contracts.Items.C2S.CraftItem 0:RecipeId:UInt16 1:Quantity:UInt16
-0x4004 Carbon.Contracts.Items.C2S.MoveInventorySlot 0:FromSlot:UInt16 1:ToSlot:UInt16 2:ExpectedItemId:UInt16
-0x4005 Carbon.Contracts.Items.C2S.UpgradeInventoryItem 0:SlotIndex:UInt16 1:ProtectionItemId:UInt16
-0x4006 Carbon.Contracts.Items.C2S.DropInventoryItem 0:SlotIndex:UInt16 1:Quantity:Int32 2:ExpectedItemId:UInt16
-0x400A Carbon.Contracts.Items.C2S.SplitInventorySlot 0:FromSlot:UInt16 1:ToSlot:UInt16 2:Quantity:UInt16 3:ExpectedItemId:UInt16
-0x400B Carbon.Contracts.Items.C2S.SortInventory
-0x400C Carbon.Contracts.Items.C2S.DestroyInventoryItem 0:SlotIndex:UInt16 1:Quantity:Int32 2:ExpectedItemId:UInt16
-0x400D Carbon.Contracts.Items.C2S.CreativeSpawnItem 0:ItemId:UInt16 1:Quantity:UInt16 2:TargetSlot:UInt16 3:Operation:Carbon.Contracts.Items.CreativeInventoryOp
-0x4020 Carbon.Contracts.Items.S2C.InventorySlotItem 0:IsEndOfStream:Boolean 1:IsTerminator:Boolean 2:SlotIndex:UInt16 3:ItemId:UInt16 4:Count:Int32 5:Durability:Single 6:UpgradeLevel:Byte 7:FreshnessSeconds:Single 8:EnchantLines:UInt64 9:EnchantCount:Byte 10:Sockets:UInt16
-0x4030 Carbon.Contracts.Items.S2C.InventorySlotChanged 0:SlotIndex:UInt16 1:ItemId:UInt16 2:Count:Int32 3:Durability:Single 4:UpgradeLevel:Byte 5:FreshnessSeconds:Single 6:EnchantLines:UInt64 7:EnchantCount:Byte 8:Sockets:UInt16
-0x4031 Carbon.Contracts.Items.S2C.EnhancementResult 0:Status:Carbon.Contracts.Common.OpStatus 1:ItemId:UInt16 2:Outcome:Carbon.Contracts.Common.EnhancementOutcome 3:NewLevel:Byte 4:ProtectionConsumed:Boolean
-0x4032 Carbon.Contracts.Items.S2C.EnhancementAnnouncement 0:PlayerName:String 1:ItemId:UInt16 2:Outcome:Carbon.Contracts.Common.EnhancementOutcome 3:Level:Byte
-0x4040 Carbon.Contracts.Items.C2S.TraderOpenRequest 0:TraderNetworkId:UInt64
-0x4048 Carbon.Contracts.Items.S2C.TraderStock 0:TraderNetworkId:UInt64 1:Kind:Carbon.Contracts.Items.TraderKind 2:Epoch:Int64 3:SecondsUntilRestock:Int32 4:ItemIds:ReadOnlyMemory<UInt16> 5:UnitPrices:ReadOnlyMemory<Int32> 6:Stocked:ReadOnlyMemory<UInt16> 7:Remaining:ReadOnlyMemory<UInt16> 8:SellItemIds:ReadOnlyMemory<UInt16> 9:SellPrices:ReadOnlyMemory<Int32> 10:CanRepair:Boolean 11:Currency:Byte
-0x4050 Carbon.Contracts.Items.C2S.RepairItemRequest 0:SlotIndex:UInt16 1:ExpectedItemId:UInt16 2:Steps:Byte 3:Venue:Carbon.Contracts.Common.RepairVenue
-0x4051 Carbon.Contracts.Items.S2C.RepairItemResult 0:Status:Carbon.Contracts.Common.OpStatus 1:Error:Carbon.Contracts.Common.RepairError 2:SlotIndex:UInt16 3:Steps:Byte
-0x4052 Carbon.Contracts.Items.C2S.TraderSellBatchRequest 0:TraderNetworkId:UInt64 1:SlotIndices:UInt16[] 2:ItemIds:UInt16[] 3:Quantities:UInt16[] 4:ExpectedGold:Int64
-0x4053 Carbon.Contracts.Items.C2S.TraderBuyBatchRequest 0:TraderNetworkId:UInt64 1:Epoch:Int64 2:StockSlots:Byte[] 3:ItemIds:UInt16[] 4:Quantities:UInt16[] 5:ExpectedGold:Int64
-0x4054 Carbon.Contracts.Items.S2C.TraderBatchResult 0:TraderNetworkId:UInt64 1:Kind:Carbon.Contracts.Items.TradeBatchKind 2:Status:Carbon.Contracts.Common.OpStatus 3:Error:Carbon.Contracts.Common.TradeBatchError 4:Line:Byte
-0x4060 Carbon.Contracts.Items.C2S.AuctionQuery 0:Page:UInt16 1:Category:Byte 2:Tier:Byte 3:Sort:Carbon.Contracts.Items.AuctionSort 4:ItemIds:UInt16[]
-0x4061 Carbon.Contracts.Items.C2S.AuctionCreate 0:BagSlot:UInt16 1:ExpectedItemId:UInt16 2:ExpectedQuantity:Int32 3:Price:Int64
-0x4062 Carbon.Contracts.Items.C2S.AuctionCommand 0:Action:Carbon.Contracts.Items.AuctionRequestKind 1:Id:UInt64 2:Price:Int64
-0x4068 Carbon.Contracts.Items.S2C.AuctionPage 0:Page:UInt16 1:Total:Int32 2:ListingIds:UInt64[] 3:Prices:Int64[] 4:SecondsLeft:Int32[] 5:SellerNames:String[] 6:Own:Byte[] 7:ItemIds:UInt16[] 8:Quantities:Int32[] 9:Durabilities:Single[] 10:UpgradeLevels:Byte[] 11:EnchantLines:UInt64[] 12:EnchantCounts:Byte[] 13:Sockets:UInt16[]
-0x4069 Carbon.Contracts.Items.S2C.AuctionOwnStatus 0:FeePercent:Byte 1:TaxPercent:Byte 2:MinFee:Int64 3:MinPrice:Int64 4:MaxPrice:Int64 5:MaxListings:Byte 6:ListingCount:Byte 7:Ids:UInt64[] 8:Gold:Int64[] 9:SecondsLeft:Int32[] 10:ItemIds:UInt16[] 11:Quantities:Int32[] 12:Durabilities:Single[] 13:UpgradeLevels:Byte[] 14:EnchantLines:UInt64[] 15:EnchantCounts:Byte[] 16:Sockets:UInt16[]
-0x406A Carbon.Contracts.Items.S2C.AuctionResult 0:Request:Carbon.Contracts.Items.AuctionRequestKind 1:Result:Carbon.Contracts.Items.AuctionResultCode 2:Id:UInt64
-0x4070 Carbon.Contracts.Items.C2S.TreasureDig 0:Action:Carbon.Contracts.Items.TreasureAction
-0x4074 Carbon.Contracts.Items.S2C.TreasureStatus 0:Event:Carbon.Contracts.Items.TreasureEvent 1:Tier:Byte 2:CentreX:Int32 3:CentreY:Int32 4:RadiusTiles:UInt16
-0x4076 Carbon.Contracts.Items.C2S.SeasonExchange 0:KeeperNetworkId:UInt64 1:ItemId:UInt16 2:Quantity:UInt16
-0x4084 Carbon.Contracts.Items.C2S.RiftCommand 0:Action:Carbon.Contracts.Items.RiftAction 1:NpcNetworkId:UInt64 2:Tier:Byte
-0x4085 Carbon.Contracts.Items.S2C.RiftStatus 0:Status:Carbon.Contracts.Common.OpStatus 1:Error:Carbon.Contracts.Items.RiftError 2:IsReply:Boolean 3:Phase:Carbon.Contracts.Items.RiftPhase 4:EndReason:Carbon.Contracts.Items.RiftEndReason 5:Tier:Byte 6:Level:Byte 7:FirstModifier:Carbon.Contracts.Items.RiftModifier 8:SecondModifier:Carbon.Contracts.Items.RiftModifier 9:Room:Byte 10:MonstersLeft:Byte 11:SecondsLeft:UInt16 12:BestTier:Byte 13:MaxTier:Byte 14:RewardsToday:Byte 15:Gold:Int32 16:SelfIndex:Byte 17:MemberCount:Byte 18:AgreedMask:Byte 19:DownMask:Byte 20:AwayMask:Byte 21:RespawnSeconds:Byte 22:Member0:String 23:Member1:String 24:Member2:String 25:Member3:String 26:Member4:String 27:Shards:Byte 28:Scrolls:Byte 29:ItemsMailed:Boolean
-0x408C Carbon.Contracts.Items.C2S.QuestCommand 0:Action:Carbon.Contracts.Items.QuestAction 1:Tracked:Boolean 2:NpcNetworkId:UInt64
-0x408D Carbon.Contracts.Items.S2C.QuestStatus 0:Completed:UInt16 1:Accepted:Boolean 2:Progress:UInt32 3:Tracked:Boolean
-0x4090 Carbon.Contracts.Items.S2C.ItemDurabilityAlert 0:Kind:Carbon.Contracts.Common.DurabilityAlertKind 1:ItemId:UInt16 2:UpgradeLevel:Byte
-0x4094 Carbon.Contracts.Items.C2S.MailQuery 0:Open:Boolean 1:Page:UInt16
-0x4095 Carbon.Contracts.Items.C2S.MailSend 0:Recipient:String 1:Text:String 2:Gold:Int64 3:BagSlots:UInt16[] 4:ItemIds:UInt16[] 5:Quantities:Int32[]
-0x4096 Carbon.Contracts.Items.C2S.MailCommand 0:Action:Carbon.Contracts.Items.MailRequestKind 1:Id:UInt64
-0x4098 Carbon.Contracts.Items.S2C.MailPage 0:Page:UInt16 1:Total:UInt16 2:Unread:UInt16 3:Postage:Int64 4:PostagePerItem:Int64 5:GoldPercent:Byte 6:MaxGold:Int64 7:Ids:UInt64[] 8:LetterFlags:Byte[] 9:SenderNames:String[] 10:Texts:String[] 11:Gold:Int64[] 12:SecondsLeft:Int32[] 13:ItemCounts:Byte[] 14:ItemIds:UInt16[] 15:Quantities:Int32[] 16:Durabilities:Single[] 17:UpgradeLevels:Byte[] 18:EnchantLines:UInt64[] 19:EnchantCounts:Byte[] 20:Sockets:UInt16[]
-0x4099 Carbon.Contracts.Items.S2C.MailNotice 0:Request:Carbon.Contracts.Items.MailRequestKind 1:Result:Carbon.Contracts.Items.MailResultCode 2:Id:UInt64 3:Unread:UInt16
-0x40A4 Carbon.Contracts.Items.C2S.SocketItemRequest 0:Action:Carbon.Contracts.Common.SocketAction 1:SlotIndex:UInt16 2:SocketIndex:Byte 3:GemSlotIndex:UInt16
-0x40A8 Carbon.Contracts.Items.S2C.DefenceStatus 0:Phase:Carbon.Contracts.Items.DefencePhase 1:PostTileX:Int32 2:PostTileY:Int32 3:Wave:Byte 4:WaveCount:Byte 5:MonstersLeft:UInt16 6:PostDurability:Single 7:Seconds:UInt16
-0x40B0 Carbon.Contracts.Items.C2S.FurnaceOpenRequest 0:TileX:Int32 1:TileY:Int32 2:Open:Boolean
-0x40B1 Carbon.Contracts.Items.C2S.FurnaceTransferRequest 0:TileX:Int32 1:TileY:Int32 2:Slot:Carbon.Contracts.Items.FurnaceSlot 3:Take:Boolean 4:BagSlot:UInt16 5:Quantity:UInt16 6:ExpectedItemId:UInt16
-0x40B4 Carbon.Contracts.Items.S2C.FurnaceStatus 0:Status:Carbon.Contracts.Common.OpStatus 1:TileX:Int32 2:TileY:Int32 3:InputItemId:UInt16 4:InputCount:UInt16 5:FuelItemId:UInt16 6:FuelCount:UInt16 7:OutputItemId:UInt16 8:OutputCount:UInt16 9:FuelCharge:UInt16 10:FuelChargeMax:UInt16 11:ProgressSeconds:Single 12:SmeltSeconds:Single 13:IsLit:Boolean
-0x40B8 Carbon.Contracts.Items.C2S.EnchantItemRequest 0:SlotIndex:UInt16 1:ExpectedItemId:UInt16 2:Action:Carbon.Contracts.Common.EnchantAction 3:ScrollItemId:UInt16 4:LineIndex:Byte
-0x40B9 Carbon.Contracts.Items.S2C.EnchantItemResult 0:Status:Carbon.Contracts.Common.OpStatus 1:Error:Carbon.Contracts.Common.EnchantError 2:SlotIndex:UInt16 3:Action:Carbon.Contracts.Common.EnchantAction 4:LineIndex:Byte 5:EnchantId:Byte 6:Rank:Byte
-0x40C0 Carbon.Contracts.Items.C2S.PlayerTradeRequest 0:TargetNetworkId:UInt64
-0x40C1 Carbon.Contracts.Items.C2S.PlayerTradeRespond 0:RequesterNetworkId:UInt64 1:Accept:Boolean
-0x40C2 Carbon.Contracts.Items.C2S.PlayerTradeOffer 0:SessionId:UInt32 1:Gold:Int64 2:BagSlots:UInt16[] 3:ItemIds:UInt16[] 4:Quantities:UInt16[]
-0x40C3 Carbon.Contracts.Items.C2S.PlayerTradeCommand 0:SessionId:UInt32 1:Action:Carbon.Contracts.Items.PlayerTradeAction 2:Revision:UInt32
-0x40C8 Carbon.Contracts.Items.S2C.PlayerTradeInvite 0:RequesterNetworkId:UInt64 1:RequesterName:String 2:ExpiresInSeconds:Byte
-0x40C9 Carbon.Contracts.Items.S2C.PlayerTradeStatus 0:SessionId:UInt32 1:Phase:Carbon.Contracts.Items.PlayerTradePhase 2:Result:Carbon.Contracts.Items.PlayerTradeResult 3:PartnerNetworkId:UInt64 4:PartnerName:String 5:Revision:UInt32 6:ConfirmCountdownMs:UInt16 7:TradeFlags:Byte 8:MyGold:Int64 9:TheirGold:Int64 10:MyLineCount:Byte 11:BagSlots:UInt16[] 12:ItemIds:UInt16[] 13:Quantities:UInt16[] 14:Durabilities:Single[] 15:UpgradeLevels:Byte[] 16:EnchantLines:UInt64[] 17:EnchantCounts:Byte[] 18:Sockets:UInt16[]
-0x40D0 Carbon.Contracts.Items.C2S.ChestOpenRequest 0:TileX:Int32 1:TileY:Int32 2:Open:Boolean
-0x40D1 Carbon.Contracts.Items.C2S.ChestTransferRequest 0:TileX:Int32 1:TileY:Int32 2:ChestSlot:Byte 3:Take:Boolean 4:BagSlot:UInt16 5:Quantity:UInt16 6:ExpectedItemId:UInt16
-0x40D2 Carbon.Contracts.Items.C2S.QuickStackRequest 0:ExcludedSlots:UInt64
-0x40D3 Carbon.Contracts.Items.C2S.StorageWatchRequest 0:Purpose:Carbon.Contracts.Items.StorageWatchPurpose
-0x40D4 Carbon.Contracts.Items.S2C.ChestStatus 0:Status:Carbon.Contracts.Common.OpStatus 1:TileX:Int32 2:TileY:Int32 3:Capacity:Byte 4:SlotIndices:Byte[] 5:ItemIds:UInt16[] 6:Quantities:Int32[] 7:Durabilities:Single[] 8:UpgradeLevels:Byte[] 9:FreshnessSeconds:Single[] 10:EnchantLines:UInt64[] 11:EnchantCounts:Byte[] 12:Sockets:UInt16[]
-0x40D5 Carbon.Contracts.Items.S2C.NearbyStorage 0:ItemIds:UInt16[] 1:Totals:Int32[]
-0x40D6 Carbon.Contracts.Items.S2C.QuickStackResult 0:Moved:Int32
-0x40D8 Carbon.Contracts.Items.C2S.TowerCommand 0:Action:Carbon.Contracts.Items.TowerAction 1:NpcNetworkId:UInt64 2:Floor:Byte
-0x40DC Carbon.Contracts.Items.S2C.TowerStatus 0:Status:Carbon.Contracts.Common.OpStatus 1:Error:Carbon.Contracts.Items.TowerError 2:IsReply:Boolean 3:Phase:Carbon.Contracts.Items.TowerPhase 4:EndReason:Carbon.Contracts.Items.TowerEndReason 5:Floor:Byte 6:MonstersLeft:Byte 7:SecondsLeft:UInt16 8:HighestFloor:Byte 9:ClaimedMask:Byte 10:RewardGolds:Int32[] 11:RewardItemIds:UInt16[] 12:RewardItemCounts:UInt16[]
-0x40E0 Carbon.Contracts.Items.C2S.BountyBoardAction 0:Action:Carbon.Contracts.Items.BountyActionKind 1:SlotIndex:Byte 2:TileX:Int32 3:TileY:Int32
-0x40E4 Carbon.Contracts.Items.S2C.BountyStatusSync 0:Status:Carbon.Contracts.Common.OpStatus 1:DayNumber:Int32 2:SlotIndices:Byte[] 3:ObjectiveKinds:Byte[] 4:SlotStates:Byte[] 5:TargetIds:UInt16[] 6:RequiredCounts:UInt16[] 7:CurrentCounts:UInt16[] 8:RewardGolds:Int32[] 9:RewardPotentials:UInt64[] 10:RewardItemIds:UInt16[] 11:RewardItemCounts:UInt16[] 12:RewardDiamonds:Int32[] 13:DailyTurnsUsed:Byte 14:MaxDailyTurns:Byte
-0x40EC Carbon.Contracts.Items.S2C.CodexStatusSync 0:DiscoveredBiomeMask:UInt32 1:MonsterArchetypeIds:UInt16[] 2:MonsterKillCounts:UInt32[] 3:DiscoveredItemIds:UInt16[] 4:DropOwnerArchetypeIds:UInt16[] 5:DropItemIds:UInt16[]
-0x40ED Carbon.Contracts.Items.S2C.CodexProgressSync 0:Kind:Carbon.Contracts.Items.CodexProgressKind 1:TargetId:UInt16 2:NewCount:UInt32 3:UnlockedDropItemIds:UInt16[]
-0x40F0 Carbon.Contracts.Items.C2S.LuckyWheelSpinRequest 0:NpcNetworkId:UInt64 1:SpinCount:Byte
-0x40F1 Carbon.Contracts.Items.S2C.LuckyWheelSpinResult 0:Status:Carbon.Contracts.Common.OpStatus 1:Error:Carbon.Contracts.Items.LuckyWheelError 2:SpinCount:Byte 3:WedgeIndices:ReadOnlyMemory<Byte>
-0x40F8 Carbon.Contracts.Items.C2S.FishingCast 0:TileX:Int32 1:TileY:Int32
-0x40F9 Carbon.Contracts.Items.C2S.FishingReel
-0x40FC Carbon.Contracts.Items.S2C.FishingStatus 0:Phase:Carbon.Contracts.Items.FishingPhase 1:TileX:Int32 2:TileY:Int32 3:ItemId:UInt16
-0x40FD Carbon.Contracts.Items.S2C.AnglerSeen 0:NetworkId:UInt64 1:Cast:Carbon.Contracts.Items.SeenCast 2:TileX:Int32 3:TileY:Int32 4:ItemId:UInt16
-0x5001 Carbon.Contracts.Social.C2S.ChatSend 0:Channel:Carbon.Contracts.Social.ChatChannel 1:TargetName:String 2:Text:String
-0x5002 Carbon.Contracts.Social.C2S.ChatBlockRequest 0:TargetName:String 1:Block:Boolean
-0x5003 Carbon.Contracts.Social.C2S.SystemNoticeAnswer 0:NoticeId:UInt32 1:Accept:Boolean
-0x5004 Carbon.Contracts.Social.C2S.FriendCommand 0:Action:Carbon.Contracts.Social.FriendAction 1:TargetName:String
-0x5005 Carbon.Contracts.Social.C2S.GuildCommand 0:Action:Carbon.Contracts.Social.GuildAction 1:TargetName:String 2:GuildName:String 3:GuildTag:String 4:Notice:String
-0x5006 Carbon.Contracts.Social.C2S.CommandExecute 0:Text:String
-0x5007 Carbon.Contracts.Social.C2S.GuildDirectoryRequest 0:SearchQuery:String 1:Sort:Carbon.Contracts.Social.GuildDirectorySort 2:Page:UInt16
-0x5008 Carbon.Contracts.Social.C2S.GuildVaultCommand 0:Action:Carbon.Contracts.Social.GuildVaultAction 1:VaultSlot:Byte 2:BagSlot:UInt16 3:Quantity:UInt16 4:ExpectedItemId:UInt16 5:Gold:Int64
-0x5009 Carbon.Contracts.Social.C2S.GuildWarCommand 0:Action:Carbon.Contracts.Social.GuildWarAction 1:TargetTag:String
-0x500A Carbon.Contracts.Social.C2S.PartyCommand 0:Action:Carbon.Contracts.Social.PartyAction 1:TargetName:String
-0x500B Carbon.Contracts.Social.C2S.AchievementCommand 0:Action:Carbon.Contracts.Social.AchievementAction 1:TitleId:String
-0x500C Carbon.Contracts.Social.C2S.PartyPing 0:TileX:Int32 1:TileY:Int32 2:Kind:Carbon.Contracts.Social.PartyPingKind
-0x5010 Carbon.Contracts.Social.S2C.ChatMessage 0:Channel:Carbon.Contracts.Social.ChatChannel 1:SenderId:UInt64 2:SenderName:String 3:Text:String 4:ServerTick:UInt64 5:IsOutgoing:Boolean
-0x5011 Carbon.Contracts.Social.S2C.SystemNotice 0:Kind:Carbon.Contracts.Social.SystemNoticeKind 1:Args:String[] 2:NoticeId:UInt32 3:ServerTick:UInt64
-0x5012 Carbon.Contracts.Social.S2C.ChatSettings 0:WorldFeeDiamonds:UInt16
-0x5013 Carbon.Contracts.Social.S2C.FriendList 0:Names:String[] 1:Online:Byte[] 2:Powers:UInt64[] 3:ClassIds:Byte[] 4:LastOnlineUnixSeconds:Int64[]
-0x5014 Carbon.Contracts.Social.S2C.FriendPresence 0:Name:String 1:Online:Boolean 2:Power:UInt64 3:ClassId:Byte 4:LastOnlineUnixSeconds:Int64
-0x5015 Carbon.Contracts.Social.S2C.GuildInfo 0:Name:String 1:Tag:String 2:MyRank:Carbon.Contracts.Social.GuildRank 3:MemberNames:String[] 4:MemberRanks:Byte[] 5:MemberOnline:Byte[] 6:CreateCostGold:UInt32 7:MemberPowers:UInt64[] 8:MemberClassIds:Byte[] 9:MemberLastOnlineUnixSeconds:Int64[] 10:CreatedUnixSeconds:Int64 11:Notice:String 12:LeaderboardRank:UInt16 13:TotalPower:UInt64
-0x5016 Carbon.Contracts.Social.S2C.GuildTagSync 0:Replace:Boolean 1:Names:String[] 2:Tags:String[]
-0x5017 Carbon.Contracts.Social.S2C.CommandTreeSync 0:Entries:String[]
-0x5018 Carbon.Contracts.Social.S2C.CommandFeedback 0:Code:Carbon.Contracts.Social.CommandFeedbackCode 1:IsError:Boolean 2:Args:String[] 3:ServerTick:UInt64
-0x5019 Carbon.Contracts.Social.S2C.BlockedList 0:Names:String[]
-0x501A Carbon.Contracts.Social.S2C.GuildDirectorySync 0:Page:UInt16 1:TotalGuilds:UInt16 2:TotalAllGuilds:UInt16 3:Sort:Carbon.Contracts.Social.GuildDirectorySort 4:Ranks:UInt16[] 5:Names:String[] 6:Tags:String[] 7:LeaderNames:String[] 8:MemberCounts:Byte[] 9:OnlineCounts:Byte[] 10:MaxMembers:Byte[] 11:TotalPowers:UInt64[] 12:AveragePowers:UInt64[] 13:CreatedUnixSeconds:Int64[] 14:Notices:String[] 15:AppliedGuildTags:String[] 16:Renowns:UInt32[]
-0x501B Carbon.Contracts.Social.S2C.GuildApplicationsSync 0:ApplicantNames:String[] 1:ApplicantPowers:UInt64[] 2:ApplicantClassIds:Byte[] 3:ApplicantOnline:Byte[] 4:AppliedUnixSeconds:Int64[]
-0x501C Carbon.Contracts.Social.S2C.GuildVaultStatus 0:Result:Carbon.Contracts.Social.GuildVaultResult 1:Action:Carbon.Contracts.Social.GuildVaultAction 2:Level:Byte 3:SlotCount:Byte 4:Donated:Int64 5:LevelGold:Int64 6:NextLevelGold:Int64 7:WithdrawalsLeft:Byte 8:SlotIndices:Byte[] 9:ItemIds:UInt16[] 10:Quantities:Int32[] 11:Durabilities:Single[] 12:UpgradeLevels:Byte[] 13:FreshnessSeconds:Single[] 14:EnchantLines:UInt64[] 15:EnchantCounts:Byte[] 16:Sockets:UInt16[]
-0x501D Carbon.Contracts.Social.S2C.GuildVaultLog 0:Names:String[] 1:Kinds:Byte[] 2:ItemIds:UInt16[] 3:Amounts:Int64[] 4:UnixSeconds:Int64[]
-0x501E Carbon.Contracts.Social.S2C.GuildWarStatus 0:Phase:Carbon.Contracts.Social.GuildWarPhase 1:Result:Carbon.Contracts.Social.GuildWarResult 2:OpponentName:String 3:OpponentTag:String 4:Incoming:Boolean 5:SignedUp:Boolean 6:Arena:Byte 7:Side:Byte 8:OwnCount:Byte 9:EnemyCount:Byte 10:OwnScore:UInt16 11:EnemyScore:UInt16 12:CentreFlag:Carbon.Contracts.Social.GuildWarFlagOwner 13:NorthFlag:Carbon.Contracts.Social.GuildWarFlagOwner 14:SouthFlag:Carbon.Contracts.Social.GuildWarFlagOwner 15:TimeLeftMs:UInt32 16:RespawnMs:UInt32 17:Renown:UInt16
-0x5020 Carbon.Contracts.Social.S2C.PartyStatus 0:Names:String[] 1:Online:Boolean[] 2:LeaderIndex:Byte 3:SelfIndex:Byte
-0x5021 Carbon.Contracts.Social.S2C.PartyVitals 0:Slot:Byte 1:Health:Int32 2:MaxHealth:Int32 3:Mana:Int32 4:MaxMana:Int32 5:Power:UInt64 6:X:Int32 7:Y:Int32 8:WorldId:String 9:IsDead:Boolean
-0x5022 Carbon.Contracts.Social.S2C.AchievementStatus 0:IsReply:Boolean 1:Result:Carbon.Contracts.Social.AchievementResult 2:TitleId:String 3:Counters:UInt32[] 4:EarnedIds:String[]
-0x5023 Carbon.Contracts.Social.S2C.PlayerTitleSync 0:Replace:Boolean 1:Names:String[] 2:TitleIds:String[]
-0x5024 Carbon.Contracts.Social.S2C.PartyPingShown 0:SenderName:String 1:TileX:Int32 2:TileY:Int32 3:Kind:Carbon.Contracts.Social.PartyPingKind
+0x0180 Carbon.Contracts.Common.MutationResult 0:Status:Carbon.Contracts.Common.OpStatus 1:RequestOpCode:UInt16
+0x1000 Carbon.Contracts.Config.Documents.C2S.ConfigRequest 0:ManifestVersion:UInt32 1:Names:String[]
+0x1001 Carbon.Contracts.Config.Documents.S2C.ConfigDocument 0:IsEndOfStream:Boolean 1:IsTerminator:Boolean 2:Name:String 3:ContentHash:UInt64 4:Version:UInt32 5:TotalLength:Int32 6:Offset:Int32 7:Payload:ReadOnlyMemory<Byte>
+0x1020 Carbon.Contracts.Config.ModAssets.C2S.ModAssetRequest 0:ManifestVersion:UInt32 1:Paths:String[]
+0x1021 Carbon.Contracts.Config.ModAssets.S2C.ModAssetChunk 0:IsEndOfStream:Boolean 1:IsTerminator:Boolean 2:Path:String 3:ContentHash:UInt64 4:TotalLength:Int32 5:Offset:Int32 6:Payload:ReadOnlyMemory<Byte>
+0x1800 Carbon.Contracts.Config.Documents.S2C.ConfigManifest 0:ManifestVersion:UInt32 1:Names:String[] 2:ContentHashes:UInt64[] 3:ByteLengths:Int32[] 4:Versions:UInt32[]
+0x1820 Carbon.Contracts.Config.ModAssets.S2C.ModAssetManifest 0:ManifestVersion:UInt32 1:ModIds:String[] 2:ModNames:String[] 3:ModVersions:String[] 4:Paths:String[] 5:ContentHashes:UInt64[] 6:ByteLengths:Int32[]
+0x2000 Carbon.Contracts.Identity.SignIn.C2S.AuthRegister 0:Username:String 1:Password:String 2:ClientProtocolVersion:UInt16
+0x2002 Carbon.Contracts.Identity.SignIn.C2S.AuthLogin 0:Username:String 1:Password:String 2:ClientProtocolVersion:UInt16
+0x2004 Carbon.Contracts.Identity.SignIn.C2S.AuthLogout
+0x2020 Carbon.Contracts.Identity.Tokens.C2S.RememberTokenRequest
+0x2022 Carbon.Contracts.Identity.Tokens.C2S.TokenSignInRequest 0:Token:Nalix.Abstractions.Primitives.Bytes32 1:ClientProtocolVersion:UInt16
+0x2024 Carbon.Contracts.Identity.Tokens.C2S.RememberTokenRevoke 0:Token:Nalix.Abstractions.Primitives.Bytes32
+0x2040 Carbon.Contracts.Identity.Passwords.C2S.PasswordChangeRequest 0:CurrentPassword:String 1:NewPassword:String
+0x2041 Carbon.Contracts.Identity.Passwords.S2C.PasswordChangeResult 0:Code:Carbon.Contracts.Identity.Passwords.PasswordChangeCode
+0x2060 Carbon.Contracts.Identity.Profiles.C2S.ProfileStatusRequest 0:ProfileName:String 1:ClientProtocolVersion:UInt16
+0x2061 Carbon.Contracts.Identity.Profiles.S2C.ProfileStatusReply 0:Availability:Carbon.Contracts.Identity.Profiles.ProfileAvailability 1:WorldSeed:UInt64 2:TileSize:Single 3:Frequency:Single 4:SpawnX:Single 5:SpawnY:Single
+0x2080 Carbon.Contracts.Identity.Characters.C2S.CharacterListRequest
+0x2081 Carbon.Contracts.Identity.Characters.S2C.CharacterSummary 0:IsEndOfStream:Boolean 1:IsTerminator:Boolean 2:CharacterId:Guid 3:Name:String 4:Power:UInt64 5:ZoneTier:Byte 6:PositionX:Single 7:PositionY:Single 8:ClassId:Byte 9:Traits:Carbon.Contracts.Common.Characters.CharacterTraits 10:RaceId:UInt16 11:BodyType:Byte 12:AppearanceOptions:Byte[]
+0x2082 Carbon.Contracts.Identity.Characters.C2S.CharacterCreate 0:CharacterName:String 1:RaceId:UInt16 2:BodyType:Byte 3:AppearanceOptions:Byte[]
+0x2084 Carbon.Contracts.Identity.Characters.C2S.CharacterSelect 0:CharacterId:Guid 1:HasLook:Boolean 2:RaceId:UInt16 3:BodyType:Byte 4:AppearanceOptions:Byte[]
+0x2085 Carbon.Contracts.Identity.Characters.S2C.CharacterEnterWorld 0:Status:Carbon.Contracts.Common.OpStatus 1:PlayerNetworkId:UInt64 2:WorldSeed:UInt64 3:TileSize:Single 4:Frequency:Single 5:PositionX:Single 6:PositionY:Single 7:ServerTick:UInt64 8:TickRate:UInt16 9:SelectedHotbarSlot:Byte 10:Power:UInt64 11:Potential:UInt64 12:CurrentHealth:Single 13:MaxHealth:Single 14:CurrentMana:Single 15:MaxMana:Single 16:CurrentStamina:Single 17:MaxStamina:Single 18:Defense:Single 19:ClassId:Byte 20:Traits:Carbon.Contracts.Common.Characters.CharacterTraits 21:UnlockedSkillMask:UInt64 22:ProgressionBlob:ReadOnlyMemory<Byte> 23:RaceId:UInt16 24:BodyType:Byte 25:AppearanceOptions:Byte[] 26:WorldId:String 27:WorldKind:Carbon.Contracts.Common.Worlds.WorldKind 28:GeneratorKind:String
+0x2800 Carbon.Contracts.Identity.SignIn.S2C.AuthResult 0:Status:Carbon.Contracts.Identity.SignIn.AuthStatus 1:AccountId:Guid
+0x2820 Carbon.Contracts.Identity.Tokens.S2C.RememberTokenResult 0:Status:Carbon.Contracts.Common.OpStatus 1:Token:Nalix.Abstractions.Primitives.Bytes32 2:ExpiresAtUnixSeconds:Int64
+0x3000 Carbon.Contracts.Maps.Chunks.C2S.MapChunkRequest 0:ChunkX:Int32 1:ChunkY:Int32 2:KnownRevision:UInt32
+0x3001 Carbon.Contracts.Maps.Chunks.S2C.MapChunkDelta 0:IsEndOfStream:Boolean 1:IsTerminator:Boolean 2:ChunkX:Int32 3:ChunkY:Int32 4:Revision:UInt32 5:PropIndices:ReadOnlyMemory<UInt16> 6:PropDurabilities:ReadOnlyMemory<Single> 7:PropDestroyed:ReadOnlyMemory<Boolean> 8:PropGrowthStages:ReadOnlyMemory<Byte> 9:StructureIndices:ReadOnlyMemory<UInt16> 10:StructureTypes:ReadOnlyMemory<Byte> 11:StructureDurabilities:ReadOnlyMemory<Single> 12:StructureDoorStates:ReadOnlyMemory<Byte> 13:StructureConnectivities:ReadOnlyMemory<Byte> 14:SiteIndices:ReadOnlyMemory<UInt16> 15:SiteTypes:ReadOnlyMemory<Byte> 16:SiteRotations:ReadOnlyMemory<Byte> 17:SiteStages:ReadOnlyMemory<Byte> 18:SiteSizes:ReadOnlyMemory<Byte> 19:SiteWorkDone:ReadOnlyMemory<Single> 20:SiteOwnerIds:ReadOnlyMemory<UInt64> 21:RecordIndices:ReadOnlyMemory<UInt16> 22:RecordOwnerIds:ReadOnlyMemory<UInt64> 23:RecordAnchorOffsets:ReadOnlyMemory<Byte> 24:RecordRotations:ReadOnlyMemory<Byte> 25:RecordFloorsBeneath:ReadOnlyMemory<Byte> 26:PlantedIndices:ReadOnlyMemory<UInt16> 27:PlantedTypes:ReadOnlyMemory<Byte> 28:NoRoofIndices:ReadOnlyMemory<UInt16>
+0x3020 Carbon.Contracts.Maps.Building.C2S.MapStructurePlace 0:TileX:Int32 1:TileY:Int32 2:StructureType:Byte 3:Rotation:Byte
+0x3022 Carbon.Contracts.Maps.Building.C2S.MapStructureDemolish 0:TileX:Int32 1:TileY:Int32
+0x3024 Carbon.Contracts.Maps.Building.C2S.MapStructurePlaceBatch 0:TileXs:Int32[] 1:TileYs:Int32[] 2:StructureType:Byte 3:Rotation:Byte
+0x3026 Carbon.Contracts.Maps.Building.C2S.MapStructureRepair 0:TileX:Int32 1:TileY:Int32
+0x3028 Carbon.Contracts.Maps.Building.C2S.MapStructureUninstall 0:TileX:Int32 1:TileY:Int32
+0x302A Carbon.Contracts.Maps.Building.C2S.MapBuildPermissionUpdate 0:TargetCharacterName:String 1:Allow:Boolean
+0x302C Carbon.Contracts.Maps.Building.C2S.MapRoofToggle 0:TileX:Int32 1:TileY:Int32 2:NoRoof:Boolean
+0x3040 Carbon.Contracts.Maps.Doors.C2S.MapDoorToggle 0:TileX:Int32 1:TileY:Int32
+0x3060 Carbon.Contracts.Maps.Harvesting.C2S.MapPropHarvest 0:TileX:Int32 1:TileY:Int32
+0x3080 Carbon.Contracts.Maps.Farming.C2S.FarmAction 0:Action:Carbon.Contracts.Maps.Farming.FarmActionKind 1:TileX:Int32 2:TileY:Int32
+0x30A0 Carbon.Contracts.Maps.Travel.C2S.PortalInteract 0:TargetWorldId:String 1:PortalTileX:Int32 2:PortalTileY:Int32
+0x30A2 Carbon.Contracts.Maps.Travel.C2S.WaystoneCommand 0:Kind:Carbon.Contracts.Maps.Travel.WaystoneCommandKind 1:TileX:Int32 2:TileY:Int32 3:Name:String
+0x30A3 Carbon.Contracts.Maps.Travel.S2C.WaystoneList 0:Status:Carbon.Contracts.Common.OpStatus 1:TileX:Int32 2:TileY:Int32 3:Ids:UInt64[] 4:Names:String[] 5:Kinds:Byte[] 6:WorldIds:String[] 7:TileXs:Int32[] 8:TileYs:Int32[] 9:Biomes:Byte[]
+0x30C0 Carbon.Contracts.Maps.Shrines.C2S.ShrinePray 0:TileX:Int32 1:TileY:Int32
+0x3820 Carbon.Contracts.Maps.Building.S2C.MapStructureChanged 0:TileX:Int32 1:TileY:Int32 2:StructureType:Byte 3:DoorState:Byte 4:IsDamaged:Boolean 5:NoRoof:Boolean
+0x3821 Carbon.Contracts.Maps.Building.S2C.MapConstructionChanged 0:TileX:Int32 1:TileY:Int32 2:StructureType:Byte 3:Rotation:Byte 4:Stage:Byte 5:Size:Byte 6:Progress:Single 7:IsDeconstruction:Boolean
+0x3860 Carbon.Contracts.Maps.Harvesting.S2C.MapPropChanged 0:TileX:Int32 1:TileY:Int32 2:Durability:Single 3:IsDestroyed:Boolean 4:GrowthStage:Byte
+0x3880 Carbon.Contracts.Maps.Farming.S2C.FarmPlotSync 0:TileXs:Int32[] 1:TileYs:Int32[] 2:Crops:Byte[] 3:PlotFlags:Byte[] 4:GrownSeconds:Int32[] 5:WateredSeconds:Int32[]
+0x38A0 Carbon.Contracts.Maps.Travel.S2C.WorldZoneTransfer 0:PlayerNetworkId:UInt64 1:WorldId:String 2:WorldKind:Carbon.Contracts.Common.Worlds.WorldKind 3:GeneratorKind:String 4:WorldSeed:UInt64 5:TileSize:Single 6:Frequency:Single 7:PositionX:Single 8:PositionY:Single 9:ServerTick:UInt64
+0x38A1 Carbon.Contracts.Maps.Travel.S2C.JourneyStatus 0:Phase:Carbon.Contracts.Maps.Travel.JourneyPhase 1:Kind:Carbon.Contracts.Maps.Travel.JourneyKind 2:Stop:Carbon.Contracts.Maps.Travel.JourneyStop 3:Goal:Carbon.Contracts.Maps.Travel.JourneyGoal 4:GoalId:UInt64 5:Milliseconds:UInt32
+0x38C0 Carbon.Contracts.Maps.Shrines.S2C.ShrineStatus 0:Phase:Carbon.Contracts.Maps.Shrines.ShrinePhase 1:BlessingId:UInt16 2:TileXs:Int32[] 3:TileYs:Int32[]
+0x38E0 Carbon.Contracts.Maps.Environment.S2C.WorldEnvironmentSync 0:TimeOffsetTicks:Int64 1:IsTimeFrozen:Boolean 2:FrozenHour:Single 3:Weather:Carbon.Contracts.Maps.Environment.WeatherKind 4:RainIntensity:Single 5:ServerTick:UInt64 6:ActiveNightEvent:Carbon.Contracts.Maps.Environment.NightEventKind 7:NightEventPhase:Carbon.Contracts.Maps.Environment.NightEventPhase 8:MoonPhaseOverride:Byte 9:ScheduleRains:Boolean
+0x38E1 Carbon.Contracts.Maps.Environment.S2C.LightningWarning 0:X:Single 1:Y:Single 2:StrikeTick:UInt64
+0x38E2 Carbon.Contracts.Maps.Environment.S2C.SeasonStatus 0:Season:Carbon.Contracts.Common.Seasons.SeasonKind 1:EndsAtUnixSeconds:Int64
+0x4000 Carbon.Contracts.Entities.Movement.C2S.EntityMoveInput 0:ClientTick:UInt32 1:DirectionX:Single 2:DirectionY:Single 3:Sprint:Boolean 4:Jump:Boolean
+0x4002 Carbon.Contracts.Entities.Movement.C2S.CreativeFlightRequest 0:IsFlying:Boolean
+0x4020 Carbon.Contracts.Entities.Presence.C2S.EntityPickupLoot 0:LootNetworkId:UInt64
+0x4040 Carbon.Contracts.Entities.Attacks.C2S.EntityAttackInput 0:TargetNetworkId:UInt64 1:AimX:Single 2:AimY:Single 3:AbilitySlot:Byte
+0x4060 Carbon.Contracts.Entities.Skills.C2S.EntityEquipSkill 0:SlotIndex:Byte 1:SkillId:UInt16
+0x4080 Carbon.Contracts.Entities.Vitals.C2S.EntityRestRequest 0:Rest:Boolean
+0x40A0 Carbon.Contracts.Entities.Growth.C2S.EntityAllocatePoint 0:Kind:Carbon.Contracts.Entities.Growth.PointAllocationKind 1:TargetId:UInt16 2:Amount:UInt16
+0x40A2 Carbon.Contracts.Entities.Growth.C2S.SkillTrainingRequest 0:NpcNetworkId:UInt64 1:SkillId:UInt16 2:Operation:Carbon.Contracts.Entities.Growth.SkillTrainingOp
+0x40A4 Carbon.Contracts.Entities.Growth.C2S.CharacterRespecRequest 0:Reserved:Byte
+0x40C0 Carbon.Contracts.Entities.Death.C2S.RespawnRequest 0:Mode:Carbon.Contracts.Entities.Death.RespawnMode
+0x40E0 Carbon.Contracts.Entities.Duels.C2S.DuelCommand 0:Action:Carbon.Contracts.Entities.Duels.DuelAction 1:TargetNetworkId:UInt64
+0x4100 Carbon.Contracts.Entities.Pets.C2S.PetCommand 0:Action:Carbon.Contracts.Entities.Pets.PetAction 1:Slot:Byte 2:BagSlot:Byte
+0x4820 Carbon.Contracts.Entities.Presence.S2C.EntitySpawn 0:NetworkId:UInt64 1:Kind:Carbon.Contracts.Entities.Presence.EntityKind 2:ArchetypeId:UInt16 3:Name:String 4:PositionX:Single 5:PositionY:Single 6:VelocityX:Single 7:VelocityY:Single 8:Radius:Single 9:CurrentHealth:Single 10:MaxHealth:Single 11:EquippedHeadId:UInt16 12:EquippedChestId:UInt16 13:EquippedLegsId:UInt16 14:EquippedFeetId:UInt16 15:EquippedWeaponId:UInt16 16:Level:UInt16 17:LootCount:Int32 18:WeaponUpgradeLevel:Byte 19:LootCurrency:Carbon.Contracts.Entities.Presence.LootCurrency 20:LootOwnerNetworkId:UInt64 21:LootProtectionMs:UInt32 22:RaceId:UInt16 23:BodyType:Byte 24:AppearanceOptions:Byte[] 25:MonsterRank:Byte 26:WeaponEnchantLines:Byte 27:HeadUpgradeLevel:Byte 28:ChestUpgradeLevel:Byte 29:LegsUpgradeLevel:Byte 30:FeetUpgradeLevel:Byte 31:HeadEnchantGlow:Byte 32:ChestEnchantGlow:Byte 33:LegsEnchantGlow:Byte 34:FeetEnchantGlow:Byte 35:VisualEffects:UInt16 36:Power:UInt64 37:IsHostile:Boolean
+0x4821 Carbon.Contracts.Entities.Presence.S2C.EntityDespawn 0:NetworkId:UInt64
+0x4822 Carbon.Contracts.Entities.Presence.S2C.EntityDeltaBatch 0:ServerTick:UInt64 1:LastProcessedClientTick:UInt32 2:SelfPositionX:Single 3:SelfPositionY:Single 4:NetworkIds:ReadOnlyMemory<UInt64> 5:PositionsX:ReadOnlyMemory<Single> 6:PositionsY:ReadOnlyMemory<Single> 7:VelocitiesX:ReadOnlyMemory<Single> 8:VelocitiesY:ReadOnlyMemory<Single> 9:CurrentHealths:ReadOnlyMemory<Single> 10:JumpHeights:ReadOnlyMemory<Single> 11:VisualEffects:ReadOnlyMemory<UInt16>
+0x4823 Carbon.Contracts.Entities.Presence.S2C.EntityEquipmentChanged 0:NetworkId:UInt64 1:EquippedHeadId:UInt16 2:EquippedChestId:UInt16 3:EquippedLegsId:UInt16 4:EquippedFeetId:UInt16 5:EquippedWeaponId:UInt16 6:WeaponUpgradeLevel:Byte 7:Power:UInt64 8:MaxHealth:Single 9:WeaponEnchantLines:Byte 10:HeadUpgradeLevel:Byte 11:ChestUpgradeLevel:Byte 12:LegsUpgradeLevel:Byte 13:FeetUpgradeLevel:Byte 14:HeadEnchantGlow:Byte 15:ChestEnchantGlow:Byte 16:LegsEnchantGlow:Byte 17:FeetEnchantGlow:Byte
+0x4824 Carbon.Contracts.Entities.Presence.S2C.PlayerActed 0:NetworkId:UInt64 1:Act:Carbon.Contracts.Entities.Presence.PlayerAct 2:ItemId:UInt16 3:AimX:Single 4:AimY:Single
+0x4840 Carbon.Contracts.Entities.Attacks.S2C.CombatHit 0:AttackerNetworkId:UInt64 1:DefenderNetworkId:UInt64 2:Damage:Single 3:RemainingHealth:Single 4:IsCritical:Boolean 5:IsKilled:Boolean 6:StatusEffectId:UInt16 7:StatusEffectLevel:Byte
+0x4841 Carbon.Contracts.Entities.Attacks.S2C.EntityAttackPhase 0:NetworkId:UInt64 1:AttackKind:Carbon.Contracts.Entities.Attacks.AttackKind 2:Phase:Carbon.Contracts.Entities.Attacks.AttackPhase 3:Shape:Carbon.Contracts.Entities.Attacks.AttackAreaShape 4:TargetX:Single 5:TargetY:Single 6:DirectionX:Single 7:DirectionY:Single 8:AreaRadius:Single 9:HalfAngleRadians:Single 10:PhaseDurationTicks:UInt16 11:Progress:Single 12:VisualVfxId:Byte
+0x4860 Carbon.Contracts.Entities.Skills.S2C.SkillCastBroadcast 0:CasterNetworkId:UInt64 1:AbilitySlot:Byte 2:AimX:Single 3:AimY:Single 4:SkillRank:Byte
+0x4880 Carbon.Contracts.Entities.Vitals.S2C.PlayerStatsSync 0:Power:UInt64 1:Potential:UInt64 2:CurrentHealth:Single 3:MaxHealth:Single 4:CurrentMana:Single 5:MaxMana:Single 6:CurrentStamina:Single 7:MaxStamina:Single 8:Defense:Single 9:Traits:Carbon.Contracts.Common.Characters.CharacterTraits 10:UnlockedSkillMask:Carbon.Contracts.Entities.Skills.CharacterSkillMask 11:ProgressionBlob:ReadOnlyMemory<Byte> 12:CooldownSkillIds:ReadOnlyMemory<UInt16> 13:CooldownRemainingSeconds:ReadOnlyMemory<Single> 14:Food:Single 15:MaxFood:Single 16:HungerState:Byte 17:Malnutrition:Single 18:Mood:Single 19:FoodPoisoned:Boolean 20:EatProgress:Single 21:Rest:Single 22:MaxRest:Single 23:RestState:Byte 24:RestMode:Carbon.Contracts.Entities.Vitals.RestMode 25:EquippedSkillIds:ReadOnlyMemory<UInt16> 26:TrainingSkillId:UInt16 27:TrainingTargetRank:Byte 28:TrainingFinishUtcMs:Int64
+0x4881 Carbon.Contracts.Entities.Vitals.S2C.WalletSync 0:Gold:Int64 1:Diamonds:Int64 2:Sequence:UInt64
+0x4882 Carbon.Contracts.Entities.Vitals.S2C.StatusEffectSync 0:EffectIds:ReadOnlyMemory<UInt16> 1:Stacks:ReadOnlyMemory<Byte> 2:RemainingMs:ReadOnlyMemory<UInt32> 3:DurationMs:ReadOnlyMemory<UInt32> 4:Magnitudes:ReadOnlyMemory<Single> 5:SourceKinds:ReadOnlyMemory<Byte> 6:SourceIds:ReadOnlyMemory<UInt16> 7:Levels:ReadOnlyMemory<Byte>
+0x4883 Carbon.Contracts.Entities.Vitals.S2C.PlayerOxygenSync 0:OxygenMs:UInt32 1:MaxOxygenMs:UInt32
+0x4884 Carbon.Contracts.Entities.Vitals.S2C.StaminaStatusSync 0:Exhausted:Boolean 1:RefusalCount:UInt32
+0x48C0 Carbon.Contracts.Entities.Death.S2C.PlayerDeath 0:Cause:Carbon.Contracts.Entities.Death.DeathCause 1:KillerArchetypeId:UInt16 2:GoldDropped:Int64 3:LootLifetimeSeconds:UInt16 4:ReviveDiamonds:Int32
+0x48E0 Carbon.Contracts.Entities.Duels.S2C.DuelStatus 0:Phase:Carbon.Contracts.Entities.Duels.DuelPhase 1:Result:Carbon.Contracts.Entities.Duels.DuelResult 2:Incoming:Boolean 3:OpponentNetworkId:UInt64 4:CenterX:Single 5:CenterY:Single 6:Radius:Single 7:TimeLeftMs:UInt32 8:ReturnMs:UInt32
+0x4900 Carbon.Contracts.Entities.Pets.S2C.PetStatus 0:Result:Carbon.Contracts.Entities.Pets.PetResult 1:Presence:Carbon.Contracts.Entities.Pets.PetPresence 2:ActiveSlot:Byte 3:ActiveNetworkId:UInt64 4:HasHint:Boolean 5:HintX:Single 6:HintY:Single 7:Species:ReadOnlyMemory<UInt16> 8:Traits:ReadOnlyMemory<Byte> 9:Levels:ReadOnlyMemory<Byte> 10:Experience:ReadOnlyMemory<UInt32> 11:ExperienceToNext:ReadOnlyMemory<UInt32> 12:Fullness:ReadOnlyMemory<Byte> 13:Health:ReadOnlyMemory<Byte> 14:KnockedOutMs:ReadOnlyMemory<UInt32>
+0x5000 Carbon.Contracts.Items.Inventory.C2S.InventoryRequest
+0x5001 Carbon.Contracts.Items.Inventory.S2C.InventorySlotItem 0:IsEndOfStream:Boolean 1:IsTerminator:Boolean 2:SlotIndex:UInt16 3:ItemId:UInt16 4:Count:Int32 5:Durability:Single 6:UpgradeLevel:Byte 7:FreshnessSeconds:Single 8:EnchantLines:UInt64 9:EnchantCount:Byte 10:Sockets:UInt16
+0x5002 Carbon.Contracts.Items.Inventory.C2S.SelectHotbarSlot 0:SlotIndex:Byte
+0x5004 Carbon.Contracts.Items.Inventory.C2S.MoveInventorySlot 0:FromSlot:UInt16 1:ToSlot:UInt16 2:ExpectedItemId:UInt16
+0x5006 Carbon.Contracts.Items.Inventory.C2S.DropInventoryItem 0:SlotIndex:UInt16 1:Quantity:Int32 2:ExpectedItemId:UInt16
+0x5008 Carbon.Contracts.Items.Inventory.C2S.SplitInventorySlot 0:FromSlot:UInt16 1:ToSlot:UInt16 2:Quantity:UInt16 3:ExpectedItemId:UInt16
+0x500A Carbon.Contracts.Items.Inventory.C2S.SortInventory
+0x500C Carbon.Contracts.Items.Inventory.C2S.DestroyInventoryItem 0:SlotIndex:UInt16 1:Quantity:Int32 2:ExpectedItemId:UInt16
+0x5020 Carbon.Contracts.Items.Creative.C2S.CreativeSpawnItem 0:ItemId:UInt16 1:Quantity:UInt16 2:TargetSlot:UInt16 3:Operation:Carbon.Contracts.Items.Creative.CreativeInventoryOp
+0x5040 Carbon.Contracts.Items.Crafting.C2S.CraftItem 0:RecipeId:UInt16 1:Quantity:UInt16
+0x5060 Carbon.Contracts.Items.Smelting.C2S.FurnaceOpenRequest 0:TileX:Int32 1:TileY:Int32 2:Open:Boolean
+0x5062 Carbon.Contracts.Items.Smelting.C2S.FurnaceTransferRequest 0:TileX:Int32 1:TileY:Int32 2:Slot:Carbon.Contracts.Items.Smelting.FurnaceSlot 3:Take:Boolean 4:BagSlot:UInt16 5:Quantity:UInt16 6:ExpectedItemId:UInt16
+0x5080 Carbon.Contracts.Items.Storage.C2S.ChestOpenRequest 0:TileX:Int32 1:TileY:Int32 2:Open:Boolean
+0x5082 Carbon.Contracts.Items.Storage.C2S.ChestTransferRequest 0:TileX:Int32 1:TileY:Int32 2:ChestSlot:Byte 3:Take:Boolean 4:BagSlot:UInt16 5:Quantity:UInt16 6:ExpectedItemId:UInt16
+0x5084 Carbon.Contracts.Items.Storage.C2S.QuickStackRequest 0:ExcludedSlots:UInt64
+0x5085 Carbon.Contracts.Items.Storage.S2C.QuickStackResult 0:Moved:Int32
+0x5086 Carbon.Contracts.Items.Storage.C2S.StorageWatchRequest 0:Purpose:Carbon.Contracts.Items.Storage.StorageWatchPurpose
+0x50A0 Carbon.Contracts.Items.Forge.C2S.UpgradeInventoryItem 0:SlotIndex:UInt16 1:ProtectionItemId:UInt16
+0x50A1 Carbon.Contracts.Items.Forge.S2C.EnhancementResult 0:Status:Carbon.Contracts.Common.OpStatus 1:ItemId:UInt16 2:Outcome:Carbon.Contracts.Items.Forge.EnhancementOutcome 3:NewLevel:Byte 4:ProtectionConsumed:Boolean
+0x50A2 Carbon.Contracts.Items.Forge.C2S.RepairItemRequest 0:SlotIndex:UInt16 1:ExpectedItemId:UInt16 2:Steps:Byte 3:Venue:Carbon.Contracts.Items.Forge.RepairVenue
+0x50A3 Carbon.Contracts.Items.Forge.S2C.RepairItemResult 0:Status:Carbon.Contracts.Common.OpStatus 1:Error:Carbon.Contracts.Items.Forge.RepairError 2:SlotIndex:UInt16 3:Steps:Byte
+0x50A4 Carbon.Contracts.Items.Forge.C2S.SocketItemRequest 0:Action:Carbon.Contracts.Items.Forge.SocketAction 1:SlotIndex:UInt16 2:SocketIndex:Byte 3:GemSlotIndex:UInt16
+0x50A6 Carbon.Contracts.Items.Forge.C2S.EnchantItemRequest 0:SlotIndex:UInt16 1:ExpectedItemId:UInt16 2:Action:Carbon.Contracts.Items.Forge.EnchantAction 3:ScrollItemId:UInt16 4:LineIndex:Byte
+0x50A7 Carbon.Contracts.Items.Forge.S2C.EnchantItemResult 0:Status:Carbon.Contracts.Common.OpStatus 1:Error:Carbon.Contracts.Items.Forge.EnchantError 2:SlotIndex:UInt16 3:Action:Carbon.Contracts.Items.Forge.EnchantAction 4:LineIndex:Byte 5:EnchantId:Byte 6:Rank:Byte
+0x50C0 Carbon.Contracts.Items.Traders.C2S.TraderOpenRequest 0:TraderNetworkId:UInt64
+0x50C2 Carbon.Contracts.Items.Traders.C2S.TraderSellBatchRequest 0:TraderNetworkId:UInt64 1:SlotIndices:UInt16[] 2:ItemIds:UInt16[] 3:Quantities:UInt16[] 4:ExpectedGold:Int64
+0x50C4 Carbon.Contracts.Items.Traders.C2S.TraderBuyBatchRequest 0:TraderNetworkId:UInt64 1:Epoch:Int64 2:StockSlots:Byte[] 3:ItemIds:UInt16[] 4:Quantities:UInt16[] 5:ExpectedGold:Int64
+0x50E0 Carbon.Contracts.Items.Exchange.C2S.PlayerTradeRequest 0:TargetNetworkId:UInt64
+0x50E2 Carbon.Contracts.Items.Exchange.C2S.PlayerTradeRespond 0:RequesterNetworkId:UInt64 1:Accept:Boolean
+0x50E4 Carbon.Contracts.Items.Exchange.C2S.PlayerTradeOffer 0:SessionId:UInt32 1:Gold:Int64 2:BagSlots:UInt16[] 3:ItemIds:UInt16[] 4:Quantities:UInt16[]
+0x50E6 Carbon.Contracts.Items.Exchange.C2S.PlayerTradeCommand 0:SessionId:UInt32 1:Action:Carbon.Contracts.Items.Exchange.PlayerTradeAction 2:Revision:UInt32
+0x5100 Carbon.Contracts.Items.Auctions.C2S.AuctionQuery 0:Page:UInt16 1:Category:Byte 2:Tier:Byte 3:Sort:Carbon.Contracts.Items.Auctions.AuctionSort 4:ItemIds:UInt16[]
+0x5101 Carbon.Contracts.Items.Auctions.S2C.AuctionPage 0:Page:UInt16 1:Total:Int32 2:ListingIds:UInt64[] 3:Prices:Int64[] 4:SecondsLeft:Int32[] 5:SellerNames:String[] 6:Own:Byte[] 7:ItemIds:UInt16[] 8:Quantities:Int32[] 9:Durabilities:Single[] 10:UpgradeLevels:Byte[] 11:EnchantLines:UInt64[] 12:EnchantCounts:Byte[] 13:Sockets:UInt16[]
+0x5102 Carbon.Contracts.Items.Auctions.C2S.AuctionCreate 0:BagSlot:UInt16 1:ExpectedItemId:UInt16 2:ExpectedQuantity:Int32 3:Price:Int64
+0x5104 Carbon.Contracts.Items.Auctions.C2S.AuctionCommand 0:Action:Carbon.Contracts.Items.Auctions.AuctionRequestKind 1:Id:UInt64 2:Price:Int64
+0x5120 Carbon.Contracts.Items.Mail.C2S.MailQuery 0:Open:Boolean 1:Page:UInt16
+0x5121 Carbon.Contracts.Items.Mail.S2C.MailPage 0:Page:UInt16 1:Total:UInt16 2:Unread:UInt16 3:Postage:Int64 4:PostagePerItem:Int64 5:GoldPercent:Byte 6:MaxGold:Int64 7:Ids:UInt64[] 8:LetterFlags:Byte[] 9:SenderNames:String[] 10:Texts:String[] 11:Gold:Int64[] 12:SecondsLeft:Int32[] 13:ItemCounts:Byte[] 14:ItemIds:UInt16[] 15:Quantities:Int32[] 16:Durabilities:Single[] 17:UpgradeLevels:Byte[] 18:EnchantLines:UInt64[] 19:EnchantCounts:Byte[] 20:Sockets:UInt16[]
+0x5122 Carbon.Contracts.Items.Mail.C2S.MailSend 0:Recipient:String 1:Text:String 2:Gold:Int64 3:BagSlots:UInt16[] 4:ItemIds:UInt16[] 5:Quantities:Int32[]
+0x5124 Carbon.Contracts.Items.Mail.C2S.MailCommand 0:Action:Carbon.Contracts.Items.Mail.MailRequestKind 1:Id:UInt64
+0x5800 Carbon.Contracts.Items.Inventory.S2C.InventorySlotChanged 0:SlotIndex:UInt16 1:ItemId:UInt16 2:Count:Int32 3:Durability:Single 4:UpgradeLevel:Byte 5:FreshnessSeconds:Single 6:EnchantLines:UInt64 7:EnchantCount:Byte 8:Sockets:UInt16
+0x5801 Carbon.Contracts.Items.Inventory.S2C.ItemDurabilityAlert 0:Kind:Carbon.Contracts.Items.Inventory.DurabilityAlertKind 1:ItemId:UInt16 2:UpgradeLevel:Byte
+0x5860 Carbon.Contracts.Items.Smelting.S2C.FurnaceStatus 0:Status:Carbon.Contracts.Common.OpStatus 1:TileX:Int32 2:TileY:Int32 3:InputItemId:UInt16 4:InputCount:UInt16 5:FuelItemId:UInt16 6:FuelCount:UInt16 7:OutputItemId:UInt16 8:OutputCount:UInt16 9:FuelCharge:UInt16 10:FuelChargeMax:UInt16 11:ProgressSeconds:Single 12:SmeltSeconds:Single 13:IsLit:Boolean
+0x5880 Carbon.Contracts.Items.Storage.S2C.ChestStatus 0:Status:Carbon.Contracts.Common.OpStatus 1:TileX:Int32 2:TileY:Int32 3:Capacity:Byte 4:SlotIndices:Byte[] 5:ItemIds:UInt16[] 6:Quantities:Int32[] 7:Durabilities:Single[] 8:UpgradeLevels:Byte[] 9:FreshnessSeconds:Single[] 10:EnchantLines:UInt64[] 11:EnchantCounts:Byte[] 12:Sockets:UInt16[]
+0x5881 Carbon.Contracts.Items.Storage.S2C.NearbyStorage 0:ItemIds:UInt16[] 1:Totals:Int32[]
+0x58A0 Carbon.Contracts.Items.Forge.S2C.EnhancementAnnouncement 0:PlayerName:String 1:ItemId:UInt16 2:Outcome:Carbon.Contracts.Items.Forge.EnhancementOutcome 3:Level:Byte
+0x58C0 Carbon.Contracts.Items.Traders.S2C.TraderStock 0:TraderNetworkId:UInt64 1:Kind:Carbon.Contracts.Items.Traders.TraderKind 2:Epoch:Int64 3:SecondsUntilRestock:Int32 4:ItemIds:ReadOnlyMemory<UInt16> 5:UnitPrices:ReadOnlyMemory<Int32> 6:Stocked:ReadOnlyMemory<UInt16> 7:Remaining:ReadOnlyMemory<UInt16> 8:SellItemIds:ReadOnlyMemory<UInt16> 9:SellPrices:ReadOnlyMemory<Int32> 10:CanRepair:Boolean 11:Currency:Byte
+0x58C1 Carbon.Contracts.Items.Traders.S2C.TraderBatchResult 0:TraderNetworkId:UInt64 1:Kind:Carbon.Contracts.Items.Traders.TradeBatchKind 2:Status:Carbon.Contracts.Common.OpStatus 3:Error:Carbon.Contracts.Items.Traders.TradeBatchError 4:Line:Byte
+0x58E0 Carbon.Contracts.Items.Exchange.S2C.PlayerTradeInvite 0:RequesterNetworkId:UInt64 1:RequesterName:String 2:ExpiresInSeconds:Byte
+0x58E1 Carbon.Contracts.Items.Exchange.S2C.PlayerTradeStatus 0:SessionId:UInt32 1:Phase:Carbon.Contracts.Items.Exchange.PlayerTradePhase 2:Result:Carbon.Contracts.Items.Exchange.PlayerTradeResult 3:PartnerNetworkId:UInt64 4:PartnerName:String 5:Revision:UInt32 6:ConfirmCountdownMs:UInt16 7:TradeFlags:Byte 8:MyGold:Int64 9:TheirGold:Int64 10:MyLineCount:Byte 11:BagSlots:UInt16[] 12:ItemIds:UInt16[] 13:Quantities:UInt16[] 14:Durabilities:Single[] 15:UpgradeLevels:Byte[] 16:EnchantLines:UInt64[] 17:EnchantCounts:Byte[] 18:Sockets:UInt16[]
+0x5900 Carbon.Contracts.Items.Auctions.S2C.AuctionOwnStatus 0:FeePercent:Byte 1:TaxPercent:Byte 2:MinFee:Int64 3:MinPrice:Int64 4:MaxPrice:Int64 5:MaxListings:Byte 6:ListingCount:Byte 7:Ids:UInt64[] 8:Gold:Int64[] 9:SecondsLeft:Int32[] 10:ItemIds:UInt16[] 11:Quantities:Int32[] 12:Durabilities:Single[] 13:UpgradeLevels:Byte[] 14:EnchantLines:UInt64[] 15:EnchantCounts:Byte[] 16:Sockets:UInt16[]
+0x5901 Carbon.Contracts.Items.Auctions.S2C.AuctionResult 0:Request:Carbon.Contracts.Items.Auctions.AuctionRequestKind 1:Result:Carbon.Contracts.Items.Auctions.AuctionResultCode 2:Id:UInt64
+0x5920 Carbon.Contracts.Items.Mail.S2C.MailNotice 0:Request:Carbon.Contracts.Items.Mail.MailRequestKind 1:Result:Carbon.Contracts.Items.Mail.MailResultCode 2:Id:UInt64 3:Unread:UInt16
+0x6000 Carbon.Contracts.Adventures.Bounties.C2S.BountyBoardAction 0:Action:Carbon.Contracts.Adventures.Bounties.BountyActionKind 1:SlotIndex:Byte 2:TileX:Int32 3:TileY:Int32
+0x6001 Carbon.Contracts.Adventures.Bounties.S2C.BountyStatusSync 0:Status:Carbon.Contracts.Common.OpStatus 1:DayNumber:Int32 2:SlotIndices:Byte[] 3:ObjectiveKinds:Byte[] 4:SlotStates:Byte[] 5:TargetIds:UInt16[] 6:RequiredCounts:UInt16[] 7:CurrentCounts:UInt16[] 8:RewardGolds:Int32[] 9:RewardPotentials:UInt64[] 10:RewardItemIds:UInt16[] 11:RewardItemCounts:UInt16[] 12:RewardDiamonds:Int32[] 13:DailyTurnsUsed:Byte 14:MaxDailyTurns:Byte
+0x6020 Carbon.Contracts.Adventures.Quests.C2S.QuestCommand 0:Action:Carbon.Contracts.Adventures.Quests.QuestAction 1:Tracked:Boolean 2:NpcNetworkId:UInt64
+0x6060 Carbon.Contracts.Adventures.Achievements.C2S.AchievementCommand 0:Action:Carbon.Contracts.Adventures.Achievements.AchievementAction 1:TitleId:String
+0x6080 Carbon.Contracts.Adventures.Fishing.C2S.FishingCast 0:TileX:Int32 1:TileY:Int32
+0x6082 Carbon.Contracts.Adventures.Fishing.C2S.FishingReel
+0x60A0 Carbon.Contracts.Adventures.Treasure.C2S.TreasureDig 0:Action:Carbon.Contracts.Adventures.Treasure.TreasureAction
+0x60C0 Carbon.Contracts.Adventures.Seasons.C2S.SeasonExchange 0:KeeperNetworkId:UInt64 1:ItemId:UInt16 2:Quantity:UInt16
+0x60E0 Carbon.Contracts.Adventures.LuckyWheel.C2S.LuckyWheelSpinRequest 0:NpcNetworkId:UInt64 1:SpinCount:Byte
+0x60E1 Carbon.Contracts.Adventures.LuckyWheel.S2C.LuckyWheelSpinResult 0:Status:Carbon.Contracts.Common.OpStatus 1:Error:Carbon.Contracts.Adventures.LuckyWheel.LuckyWheelError 2:SpinCount:Byte 3:WedgeIndices:ReadOnlyMemory<Byte>
+0x6100 Carbon.Contracts.Adventures.Rifts.C2S.RiftCommand 0:Action:Carbon.Contracts.Adventures.Rifts.RiftAction 1:NpcNetworkId:UInt64 2:Tier:Byte
+0x6120 Carbon.Contracts.Adventures.Towers.C2S.TowerCommand 0:Action:Carbon.Contracts.Adventures.Towers.TowerAction 1:NpcNetworkId:UInt64 2:Floor:Byte
+0x6820 Carbon.Contracts.Adventures.Quests.S2C.QuestStatus 0:Completed:UInt16 1:Accepted:Boolean 2:Progress:UInt32 3:Tracked:Boolean
+0x6840 Carbon.Contracts.Adventures.Codex.S2C.CodexStatusSync 0:DiscoveredBiomeMask:UInt32 1:MonsterArchetypeIds:UInt16[] 2:MonsterKillCounts:UInt32[] 3:DiscoveredItemIds:UInt16[] 4:DropOwnerArchetypeIds:UInt16[] 5:DropItemIds:UInt16[]
+0x6841 Carbon.Contracts.Adventures.Codex.S2C.CodexProgressSync 0:Kind:Carbon.Contracts.Adventures.Codex.CodexProgressKind 1:TargetId:UInt16 2:NewCount:UInt32 3:UnlockedDropItemIds:UInt16[]
+0x6860 Carbon.Contracts.Adventures.Achievements.S2C.AchievementStatus 0:IsReply:Boolean 1:Result:Carbon.Contracts.Adventures.Achievements.AchievementResult 2:TitleId:String 3:Counters:UInt32[] 4:EarnedIds:String[]
+0x6861 Carbon.Contracts.Adventures.Achievements.S2C.PlayerTitleSync 0:Replace:Boolean 1:Names:String[] 2:TitleIds:String[]
+0x6880 Carbon.Contracts.Adventures.Fishing.S2C.FishingStatus 0:Phase:Carbon.Contracts.Adventures.Fishing.FishingPhase 1:TileX:Int32 2:TileY:Int32 3:ItemId:UInt16
+0x6881 Carbon.Contracts.Adventures.Fishing.S2C.AnglerSeen 0:NetworkId:UInt64 1:Cast:Carbon.Contracts.Adventures.Fishing.SeenCast 2:TileX:Int32 3:TileY:Int32 4:ItemId:UInt16
+0x68A0 Carbon.Contracts.Adventures.Treasure.S2C.TreasureStatus 0:Event:Carbon.Contracts.Adventures.Treasure.TreasureEvent 1:Tier:Byte 2:CentreX:Int32 3:CentreY:Int32 4:RadiusTiles:UInt16
+0x6900 Carbon.Contracts.Adventures.Rifts.S2C.RiftStatus 0:Status:Carbon.Contracts.Common.OpStatus 1:Error:Carbon.Contracts.Adventures.Rifts.RiftError 2:IsReply:Boolean 3:Phase:Carbon.Contracts.Adventures.Rifts.RiftPhase 4:EndReason:Carbon.Contracts.Adventures.Rifts.RiftEndReason 5:Tier:Byte 6:Level:Byte 7:FirstModifier:Carbon.Contracts.Adventures.Rifts.RiftModifier 8:SecondModifier:Carbon.Contracts.Adventures.Rifts.RiftModifier 9:Room:Byte 10:MonstersLeft:Byte 11:SecondsLeft:UInt16 12:BestTier:Byte 13:MaxTier:Byte 14:RewardsToday:Byte 15:Gold:Int32 16:SelfIndex:Byte 17:MemberCount:Byte 18:AgreedMask:Byte 19:DownMask:Byte 20:AwayMask:Byte 21:RespawnSeconds:Byte 22:Member0:String 23:Member1:String 24:Member2:String 25:Member3:String 26:Member4:String 27:Shards:Byte 28:Scrolls:Byte 29:ItemsMailed:Boolean
+0x6920 Carbon.Contracts.Adventures.Towers.S2C.TowerStatus 0:Status:Carbon.Contracts.Common.OpStatus 1:Error:Carbon.Contracts.Adventures.Towers.TowerError 2:IsReply:Boolean 3:Phase:Carbon.Contracts.Adventures.Towers.TowerPhase 4:EndReason:Carbon.Contracts.Adventures.Towers.TowerEndReason 5:Floor:Byte 6:MonstersLeft:Byte 7:SecondsLeft:UInt16 8:HighestFloor:Byte 9:ClaimedMask:Byte 10:RewardGolds:Int32[] 11:RewardItemIds:UInt16[] 12:RewardItemCounts:UInt16[]
+0x6940 Carbon.Contracts.Adventures.Defence.S2C.DefenceStatus 0:Phase:Carbon.Contracts.Adventures.Defence.DefencePhase 1:PostTileX:Int32 2:PostTileY:Int32 3:Wave:Byte 4:WaveCount:Byte 5:MonstersLeft:UInt16 6:PostDurability:Single 7:Seconds:UInt16
+0x6960 Carbon.Contracts.Adventures.WorldBosses.S2C.WorldBossStatus 0:Phase:Carbon.Contracts.Adventures.WorldBosses.WorldBossPhase 1:Species:UInt16 2:X:Single 3:Y:Single 4:TimeLeftMs:UInt32 5:HealthPermille:UInt16 6:DamagePermille:UInt16 7:Hits:UInt16 8:NearSeconds:UInt16 9:Qualified:Boolean 10:Gold:Int64 11:Items:UInt16 12:NoBuildTiles:UInt16
+0x7000 Carbon.Contracts.Social.Chat.C2S.ChatSend 0:Channel:Carbon.Contracts.Social.Chat.ChatChannel 1:TargetName:String 2:Text:String
+0x7002 Carbon.Contracts.Social.Chat.C2S.ChatBlockRequest 0:TargetName:String 1:Block:Boolean
+0x7020 Carbon.Contracts.Social.Commands.C2S.CommandExecute 0:Text:String
+0x7040 Carbon.Contracts.Social.Notices.C2S.SystemNoticeAnswer 0:NoticeId:UInt32 1:Accept:Boolean
+0x7060 Carbon.Contracts.Social.Friends.C2S.FriendCommand 0:Action:Carbon.Contracts.Social.Friends.FriendAction 1:TargetName:String
+0x7080 Carbon.Contracts.Social.Parties.C2S.PartyCommand 0:Action:Carbon.Contracts.Social.Parties.PartyAction 1:TargetName:String
+0x7082 Carbon.Contracts.Social.Parties.C2S.PartyPing 0:TileX:Int32 1:TileY:Int32 2:Kind:Carbon.Contracts.Social.Parties.PartyPingKind
+0x70A0 Carbon.Contracts.Social.Guilds.C2S.GuildCommand 0:Action:Carbon.Contracts.Social.Guilds.GuildAction 1:TargetName:String 2:GuildName:String 3:GuildTag:String 4:Notice:String
+0x70A2 Carbon.Contracts.Social.Guilds.C2S.GuildDirectoryRequest 0:SearchQuery:String 1:Sort:Carbon.Contracts.Social.Guilds.GuildDirectorySort 2:Page:UInt16
+0x70E0 Carbon.Contracts.Social.GuildVault.C2S.GuildVaultCommand 0:Action:Carbon.Contracts.Social.GuildVault.GuildVaultAction 1:VaultSlot:Byte 2:BagSlot:UInt16 3:Quantity:UInt16 4:ExpectedItemId:UInt16 5:Gold:Int64
+0x7100 Carbon.Contracts.Social.GuildWars.C2S.GuildWarCommand 0:Action:Carbon.Contracts.Social.GuildWars.GuildWarAction 1:TargetTag:String
+0x7800 Carbon.Contracts.Social.Chat.S2C.ChatMessage 0:Channel:Carbon.Contracts.Social.Chat.ChatChannel 1:SenderId:UInt64 2:SenderName:String 3:Text:String 4:ServerTick:UInt64 5:IsOutgoing:Boolean
+0x7801 Carbon.Contracts.Social.Chat.S2C.ChatSettings 0:WorldFeeDiamonds:UInt16
+0x7802 Carbon.Contracts.Social.Chat.S2C.BlockedList 0:Names:String[]
+0x7820 Carbon.Contracts.Social.Commands.S2C.CommandTreeSync 0:Entries:String[]
+0x7821 Carbon.Contracts.Social.Commands.S2C.CommandFeedback 0:Code:Carbon.Contracts.Social.Commands.CommandFeedbackCode 1:IsError:Boolean 2:Args:String[] 3:ServerTick:UInt64
+0x7840 Carbon.Contracts.Social.Notices.S2C.SystemNotice 0:Kind:Carbon.Contracts.Social.Notices.SystemNoticeKind 1:Args:String[] 2:NoticeId:UInt32 3:ServerTick:UInt64
+0x7860 Carbon.Contracts.Social.Friends.S2C.FriendList 0:Names:String[] 1:Online:Byte[] 2:Powers:UInt64[] 3:ClassIds:Byte[] 4:LastOnlineUnixSeconds:Int64[]
+0x7861 Carbon.Contracts.Social.Friends.S2C.FriendPresence 0:Name:String 1:Online:Boolean 2:Power:UInt64 3:ClassId:Byte 4:LastOnlineUnixSeconds:Int64
+0x7880 Carbon.Contracts.Social.Parties.S2C.PartyStatus 0:Names:String[] 1:Online:Boolean[] 2:LeaderIndex:Byte 3:SelfIndex:Byte
+0x7881 Carbon.Contracts.Social.Parties.S2C.PartyVitals 0:Slot:Byte 1:Health:Int32 2:MaxHealth:Int32 3:Mana:Int32 4:MaxMana:Int32 5:Power:UInt64 6:X:Int32 7:Y:Int32 8:WorldId:String 9:IsDead:Boolean
+0x7882 Carbon.Contracts.Social.Parties.S2C.PartyPingShown 0:SenderName:String 1:TileX:Int32 2:TileY:Int32 3:Kind:Carbon.Contracts.Social.Parties.PartyPingKind
+0x78A0 Carbon.Contracts.Social.Guilds.S2C.GuildInfo 0:Name:String 1:Tag:String 2:MyRank:Carbon.Contracts.Social.Guilds.GuildRank 3:MemberNames:String[] 4:MemberRanks:Byte[] 5:MemberOnline:Byte[] 6:CreateCostGold:UInt32 7:MemberPowers:UInt64[] 8:MemberClassIds:Byte[] 9:MemberLastOnlineUnixSeconds:Int64[] 10:CreatedUnixSeconds:Int64 11:Notice:String 12:LeaderboardRank:UInt16 13:TotalPower:UInt64
+0x78A1 Carbon.Contracts.Social.Guilds.S2C.GuildTagSync 0:Replace:Boolean 1:Names:String[] 2:Tags:String[]
+0x78A2 Carbon.Contracts.Social.Guilds.S2C.GuildDirectorySync 0:Page:UInt16 1:TotalGuilds:UInt16 2:TotalAllGuilds:UInt16 3:Sort:Carbon.Contracts.Social.Guilds.GuildDirectorySort 4:Ranks:UInt16[] 5:Names:String[] 6:Tags:String[] 7:LeaderNames:String[] 8:MemberCounts:Byte[] 9:OnlineCounts:Byte[] 10:MaxMembers:Byte[] 11:TotalPowers:UInt64[] 12:AveragePowers:UInt64[] 13:CreatedUnixSeconds:Int64[] 14:Notices:String[] 15:AppliedGuildTags:String[] 16:Renowns:UInt32[]
+0x78A3 Carbon.Contracts.Social.Guilds.S2C.GuildApplicationsSync 0:ApplicantNames:String[] 1:ApplicantPowers:UInt64[] 2:ApplicantClassIds:Byte[] 3:ApplicantOnline:Byte[] 4:AppliedUnixSeconds:Int64[]
+0x78E0 Carbon.Contracts.Social.GuildVault.S2C.GuildVaultStatus 0:Result:Carbon.Contracts.Social.GuildVault.GuildVaultResult 1:Action:Carbon.Contracts.Social.GuildVault.GuildVaultAction 2:Level:Byte 3:SlotCount:Byte 4:Donated:Int64 5:LevelGold:Int64 6:NextLevelGold:Int64 7:WithdrawalsLeft:Byte 8:SlotIndices:Byte[] 9:ItemIds:UInt16[] 10:Quantities:Int32[] 11:Durabilities:Single[] 12:UpgradeLevels:Byte[] 13:FreshnessSeconds:Single[] 14:EnchantLines:UInt64[] 15:EnchantCounts:Byte[] 16:Sockets:UInt16[]
+0x78E1 Carbon.Contracts.Social.GuildVault.S2C.GuildVaultLog 0:Names:String[] 1:Kinds:Byte[] 2:ItemIds:UInt16[] 3:Amounts:Int64[] 4:UnixSeconds:Int64[]
+0x7900 Carbon.Contracts.Social.GuildWars.S2C.GuildWarStatus 0:Phase:Carbon.Contracts.Social.GuildWars.GuildWarPhase 1:Result:Carbon.Contracts.Social.GuildWars.GuildWarResult 2:OpponentName:String 3:OpponentTag:String 4:Incoming:Boolean 5:SignedUp:Boolean 6:Arena:Byte 7:Side:Byte 8:OwnCount:Byte 9:EnemyCount:Byte 10:OwnScore:UInt16 11:EnemyScore:UInt16 12:CentreFlag:Carbon.Contracts.Social.GuildWars.GuildWarFlagOwner 13:NorthFlag:Carbon.Contracts.Social.GuildWars.GuildWarFlagOwner 14:SouthFlag:Carbon.Contracts.Social.GuildWars.GuildWarFlagOwner 15:TimeLeftMs:UInt32 16:RespawnMs:UInt32 17:Renown:UInt16

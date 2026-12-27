@@ -26,7 +26,7 @@ public sealed class SeasonHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x4076</c>. Trades event tokens at the festival keeper (ADR-109).</summary>
+    /// <summary>Opcode <c>0x60C0</c>. Trades event tokens at the festival keeper (ADR-109).</summary>
     [PacketOpcode(AdventureOpCode.SeasonExchange)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]

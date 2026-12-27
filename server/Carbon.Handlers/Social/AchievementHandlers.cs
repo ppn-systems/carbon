@@ -29,7 +29,7 @@ public sealed class AchievementHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x500B</c>. Sends progress or chooses the shown title.</summary>
+    /// <summary>Opcode <c>0x6060</c>. Sends progress or chooses the shown title.</summary>
     /// <param name="context">The packet context.</param>
     [PacketOpcode(AdventureOpCode.AchievementCommand)]
     [PacketPermission(PermissionLevel.USER)]

@@ -1,9 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Linq;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Wire;
-using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.Storage.C2S;
 using Carbon.Contracts.Items.Storage.S2C;
 using FluentAssertions;
@@ -16,14 +14,6 @@ public sealed class ChestPacketTests
 {
     [Fact]
     public void WireProtocol_Version_IsOne() => WireProtocol.Version.Should().Be(1);
-
-    [Fact]
-    public void Opcodes_SitInTheChestBand_AndAreDistinct()
-    {
-        ushort[] codes = [ItemOpCode.ChestOpen, ItemOpCode.ChestTransfer, ItemOpCode.ChestStatus];
-        codes.Should().AllSatisfy(c => c.Should().BeInRange(0x40D0, 0x40DF));
-        codes.Distinct().Should().HaveCount(codes.Length);
-    }
 
     [Fact]
     public void ChestOpenRequest_RoundTrips()
