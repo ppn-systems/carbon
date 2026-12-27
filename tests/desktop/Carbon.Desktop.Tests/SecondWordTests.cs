@@ -78,7 +78,7 @@ public sealed class SecondWordTests : IAsyncDisposable
         state.Attack.View().Target.Should().Be(new Vector2(100f, 100f));
         state.Attack.View().Direction.Should().Be(Vector2.UnitY);
         state.Attack.View().PhaseProgress.Should().BeApproximately(clock, 0.01f, "the warning runs on");
-        state.FacingDir.Should().Be(Vector2.UnitY);
+        state.Motion.FacingDir.Should().Be(Vector2.UnitY);
         _layer.ActiveCount.Should().Be(2, "no second warning");
         _stage.Heard().Should().BeEmpty("no second voice");
     }
@@ -113,7 +113,7 @@ public sealed class SecondWordTests : IAsyncDisposable
         RemoteEntityState state = this.State();
         state.Attack.Advance(seconds);
         _voices.Look();
-        RemoteEntityView seen = new(Caster, EntityKind.Monster, "elite", state.Position, Vector2.Zero, 8f, 50f, 50f, ArchetypeId: 101, Attack: state.Attack.View());
+        RemoteEntityView seen = new(Caster, EntityKind.Monster, "elite", state.Motion.Position, Vector2.Zero, 8f, 50f, 50f, ArchetypeId: 101, Attack: state.Attack.View());
         _voices.Observe(in seen);
     }
 }

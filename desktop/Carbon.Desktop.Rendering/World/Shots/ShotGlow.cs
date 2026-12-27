@@ -9,20 +9,20 @@ using Carbon.Graphics.Batching.Common;
 namespace Carbon.Desktop.Rendering.World.Shots;
 
 /// <summary>
-/// The light a shot gives the ground: its element's colour, and a faint warm one for a monster's plain shot, which must be
-/// dodged by night. A hero's plain arrow gives none.
+/// The light a shot gives the ground: its element's colour, and a faint warm one for a hostile plain shot, which must be
+/// dodged by night. A friendly plain arrow gives none.
 /// </summary>
 internal static class ShotGlow
 {
     private static readonly ColorRgba s_warm = new(255, 226, 180);
 
     /// <summary>Gets the light of <paramref name="kind"/> at <paramref name="at"/>, if the settings allow one.</summary>
-    public static bool TryOf(ShotKind kind, Vector2 at, in ShotSettings settings, out PointLight light)
+    public static bool TryOf(ShotKind kind, bool hostile, Vector2 at, in ShotSettings settings, out PointLight light)
     {
         ArgumentNullException.ThrowIfNull(kind);
         light = default;
         bool plain = kind.Element == Element.Plain;
-        if ((plain && !ShotSide.IsMonsters(kind.Number)) || !EffectLights.Allowed(settings.Low, settings.ReduceFlashes))
+        if ((plain && !hostile) || !EffectLights.Allowed(settings.Low, settings.ReduceFlashes))
         {
             return false;
         }

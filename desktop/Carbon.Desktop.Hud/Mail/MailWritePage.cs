@@ -9,18 +9,25 @@ using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Fonts.Layout;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Hud.Mail;
 
-/// <summary>A new letter: recipient and message, the bag to attach from, and what goes with it and what it costs.</summary>
+/// <summary>
+/// A new letter: the bag and what goes with it on the left, on the right the recipient, the message as it will read, and
+/// Send, which is off without a recipient and says so.
+/// </summary>
 internal sealed class MailWritePage
 {
-    private const int PreviewLines = 4;
+    private const float LineHeight = 20f;
 
     private readonly ItemCellState[] _bag = new ItemCellState[PlayerInventoryLayout.BagLimit];
     private readonly ItemCellState[] _attached = new ItemCellState[MailLimits.MaxItems];
+
+    /// <summary>Gets whether the letter has somebody to go to.</summary>
+    public static bool HasRecipient(MailViewState view) => view.Recipient.Text.AsSpan().Trim().Length > 0;
 
     public void Read(in HudWindowFrame f, in MailLayout layout, MailViewState view, ReadOnlySpan<ItemSlot> bag)
     {
@@ -55,8 +62,9 @@ internal sealed class MailWritePage
         Field(in f, layout.Gold, view.Gold);
         MoneyText.DrawSign(f.SpriteBatch, f.Skin, AmountAt(in f, layout.Cost(0), view.Labels.Postage), diamond: false);
         MoneyText.DrawSign(f.SpriteBatch, f.Skin, AmountAt(in f, layout.Cost(1), view.Labels.Total), diamond: false);
+        this.DrawCaret(in f, layout.Message, view);
         RectangleF send = layout.Send;
-        UiButton.Draw(f.SpriteBatch, f.Skin, in send, UiButtonKind.Primary, UiButton.Resolve(in send, f.Mouse, pointerDown));
+        UiButton.Draw(f.SpriteBatch, f.Skin, in send, UiButtonKind.Primary, SendState(in f, in send, view, pointerDown));
     }
 
     public void DrawIcons(in HudWindowFrame f, in MailLayout layout)
@@ -73,12 +81,14 @@ internal sealed class MailWritePage
         MailWords.At(in f, GameText.Get("mail.to"), to.X, to.Y - 17f, UiPalette.TextMuted, UiMetrics.CaptionScale);
         MailWords.At(in f, GameText.Get("mail.message"), message.X, message.Y - 17f, UiPalette.TextMuted, UiMetrics.CaptionScale);
         UiTextField.DrawText(f.SpriteBatch, f.Skin, f.Font, to, view.Recipient, GameText.Get("mail.to.placeholder"));
-        UiTextField.DrawText(f.SpriteBatch, f.Skin, f.Font, message, view.Message, GameText.Get("mail.message.placeholder"));
-
-        // The box shows one line; a longer message is repeated, wrapped, under it.
-        for (int i = 0; view.Labels.Preview.Count > 1 && i < view.Labels.Preview.Count && i < PreviewLines; i++)
+        if (view.Message.Text.Length == 0)
         {
-            MailWords.At(in f, view.Labels.Preview[i], message.X + UiMetrics.Space2, message.Bottom + 6f + (i * 18f), UiPalette.TextMuted);
+            MailWords.At(in f, GameText.Get("mail.message.placeholder"), message.X + UiMetrics.Space3, message.Y + UiMetrics.Space2, UiPalette.TextMuted);
+        }
+
+        for (int i = 0; i < view.Labels.Written.Count; i++)
+        {
+            MailWords.At(in f, view.Labels.Written[i], message.X + UiMetrics.Space3, message.Y + UiMetrics.Space2 + (i * LineHeight), UiPalette.TextPrimary);
         }
 
         layout.Bag.DrawText(f.SpriteBatch, f.Skin, f.Fonts, _bag, bag[.._bag.Length]);
@@ -86,13 +96,21 @@ internal sealed class MailWritePage
         CaptionLine.Draw(f.SpriteBatch, f.Font, in caption, GameText.Get("mail.attached"));
         layout.Attached.DrawText(f.SpriteBatch, f.Skin, f.Fonts, _attached);
         UiTextField.DrawText(f.SpriteBatch, f.Skin, f.Font, layout.Gold, view.Gold, GameText.Get("mail.attach_gold"));
-        this.DrawCost(in f, layout.Cost(0), GameText.Get("mail.postage"), view.Labels.Postage, UiPalette.TextMuted);
-        this.DrawCost(in f, layout.Cost(1), GameText.Get("mail.total"), view.Labels.Total, UiPalette.TextPrimary);
+        DrawCost(in f, layout.Cost(0), GameText.Get("mail.postage"), view.Labels.Postage, UiPalette.TextMuted);
+        DrawCost(in f, layout.Cost(1), GameText.Get("mail.total"), view.Labels.Total, UiPalette.TextPrimary);
+        if (!HasRecipient(view))
+        {
+            MailWords.Center(in f, GameText.Get("mail.need_recipient"), layout.SendReason, UiPalette.TextWarm);
+        }
+
         RectangleF send = layout.Send;
         UiButton.DrawLabel(
             f.SpriteBatch, f.Font, GameText.Get(view.ConfirmSend ? "mail.confirm" : "mail.send"), in send,
-            UiButton.Resolve(in send, f.Mouse, pointerDown));
+            SendState(in f, in send, view, pointerDown));
     }
+
+    private static UiButtonState SendState(in HudWindowFrame f, in RectangleF send, MailViewState view, bool pointerDown) =>
+        UiButton.Resolve(in send, f.Mouse, pointerDown, HasRecipient(view));
 
     private static void Field(in HudWindowFrame f, in RectangleF box, TextFieldBuffer field) =>
         UiTextField.Draw(f.SpriteBatch, f.Skin, box, field, f.Mouse is { } at && box.Contains(at));
@@ -100,9 +118,23 @@ internal sealed class MailWritePage
     private static Vector2 AmountAt(in HudWindowFrame f, in RectangleF line, long gold) =>
         new(MathF.Floor(line.Right - MoneyText.Measure(f.Skin, f.Font, gold)), line.Y + (line.Height * 0.5f));
 
-    private void DrawCost(in HudWindowFrame f, in RectangleF line, string label, long gold, ColorRgba color)
+    private static void DrawCost(in HudWindowFrame f, in RectangleF line, string label, long gold, ColorRgba color)
     {
         MailWords.At(in f, label, line.X, line.Y + 2f, color, UiMetrics.CaptionScale);
         MoneyText.DrawText(f.SpriteBatch, f.Skin, f.Font, gold, AmountAt(in f, in line, gold), diamond: false);
+    }
+
+    // The caret stands after the last word of the last line.
+    private void DrawCaret(in HudWindowFrame f, in RectangleF message, MailViewState view)
+    {
+        if (!view.Message.CaretShows)
+        {
+            return;
+        }
+
+        int last = view.Labels.Written.Count - 1;
+        float width = last < 0 ? 0f : f.Font.MeasureString(view.Labels.Written[last], TextLayoutOptions.Default, UiMetrics.BodyScale).Width;
+        float y = message.Y + UiMetrics.Space2 + (Math.Max(0, last) * LineHeight);
+        f.Skin.DrawFill(f.SpriteBatch, new RectangleF(MathF.Floor(message.X + UiMetrics.Space3 + width + 1f), y, 2f, 16f), UiPalette.TextPrimary);
     }
 }

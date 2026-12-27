@@ -17,16 +17,16 @@ public enum AuctionTarget
     /// <summary>The name search box.</summary>
     Name,
 
-    /// <summary>The category filter.</summary>
-    Category,
+    /// <summary>A filter chip; the index is the filter.</summary>
+    Filter,
 
-    /// <summary>The tier filter.</summary>
-    Tier,
+    /// <summary>A choice of the open list; the index is its place.</summary>
+    Option,
 
-    /// <summary>The order button.</summary>
-    Sort,
+    /// <summary>A listing; the index is its place.</summary>
+    Row,
 
-    /// <summary>The buy button of a search row.</summary>
+    /// <summary>The buy button of the pane.</summary>
     Buy,
 
     /// <summary>The previous page button.</summary>
@@ -35,18 +35,15 @@ public enum AuctionTarget
     /// <summary>The next page button.</summary>
     Next,
 
-    /// <summary>The cancel button of an own listing.</summary>
-    Cancel,
-
-    /// <summary>A bag slot of the sell panel.</summary>
+    /// <summary>A bag slot of the sell page.</summary>
     BagSlot,
 
     /// <summary>The price box.</summary>
     Price,
 
-    /// <summary>The sell button.</summary>
-    Sell,
+    /// <summary>The pane's button on the own page: list, or take down.</summary>
+    PaneButton,
 
-    /// <summary>The claim button of a claim box entry.</summary>
+    /// <summary>The claim button of a claim box entry; the index is the entry.</summary>
     Claim,
 }

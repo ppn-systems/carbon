@@ -55,10 +55,11 @@ public sealed class AuctionConfirmTests : IDisposable
         _hud.AuctionWindow.View.Tab = AuctionTab.Mine;
         AuctionLayout layout = AuctionLayout.For(Width, Height);
 
-        this.Click(layout.Cancel(0));
+        this.Click(layout.Mine(0));
+        this.Click(layout.PaneButton);
         _session.Inner.Auction.DidNotReceiveWithAnyArgs().TryCancel(default);
         _clock.Advance(TimeSpan.FromSeconds(1.0));
-        this.Click(layout.Cancel(0));
+        this.Click(layout.PaneButton);
 
         _session.Inner.Auction.Received(1).TryCancel(7UL);
     }
@@ -69,8 +70,8 @@ public sealed class AuctionConfirmTests : IDisposable
         _hud.AuctionWindow.Show(Contents(found: [new AuctionEntry(9UL, 101L, 60, "Ann", false, ItemSlot.Empty)]));
         AuctionLayout layout = AuctionLayout.For(Width, Height);
 
-        this.Click(layout.Buy(0));
-        this.Click(layout.Buy(0));
+        this.Click(layout.PaneButton);
+        this.Click(layout.PaneButton);
 
         Assert.Equal(0UL, _hud.AuctionWindow.View.ConfirmBuy);
         _session.Inner.Auction.DidNotReceiveWithAnyArgs().TryBuy(default, default);
@@ -91,10 +92,10 @@ public sealed class AuctionConfirmTests : IDisposable
         AuctionLayout layout = AuctionLayout.For(Width, Height);
         AuctionSalePanel panel = new();
 
-        panel.Read(new SyncedItemCatalog().Rules, null, in layout, contents, view, bag);
+        panel.Read(contents, view, bag);
 
         panel.ReasonKey.Should().Be(reason);
-        RectangleF sell = layout.Sell;
+        RectangleF sell = layout.PaneButton;
         panel.SellState(sell.Center, in sell, pointerDown: false)
             .Should().Be(reason is null ? UiButtonState.Hover : UiButtonState.Disabled);
     }
@@ -110,7 +111,7 @@ public sealed class AuctionConfirmTests : IDisposable
         _hud.AuctionWindow.View.Tab = AuctionTab.Mine;
         _hud.AuctionWindow.View.SellSlot = slot;
         _hud.AuctionWindow.View.Price.SetText(price);
-        RectangleF sell = AuctionLayout.For(Width, Height).Sell;
+        RectangleF sell = AuctionLayout.For(Width, Height).PaneButton;
 
         this.Click(sell);
         _clock.Advance(TimeSpan.FromSeconds(1.0));
@@ -127,9 +128,9 @@ public sealed class AuctionConfirmTests : IDisposable
 
         view.Labels.Refresh(
             new AuctionContents(default, 0, 0, [], [], [new AuctionEntry(1UL, 49_985L, 0, "", false, ItemSlot.Empty)]),
-            view, Substitute.For<IWorldInventoryView>(), ItemSlot.Empty, font: null);
+            view, Substitute.For<IWorldInventoryView>());
 
-        view.Labels.Claims[0].Item.Should().Contain("49,985");
+        view.Labels.Claims[0].Title.Should().Contain("49,985");
     }
 
     private static AuctionContents Contents(AuctionEntry[]? found = null, AuctionEntry[]? mine = null) =>

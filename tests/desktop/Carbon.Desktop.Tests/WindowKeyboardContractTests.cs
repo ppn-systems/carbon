@@ -412,8 +412,8 @@ public sealed class WindowKeyboardContractTests : IDisposable
             new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 1,
             [new AuctionEntry(9UL, 50L, 60, "Seller", false, new ItemSlot(StarterGameCatalog.IronSword, 1))], [], []));
 
-        // Tab to the buy button: three tabs and four filters come before it.
-        for (int i = 0; i < 8; i++)
+        // Tab to the buy button: three tabs, four filters and the listing come before it.
+        for (int i = 0; i < 9; i++)
         {
             _ = this.Apply(default(DesktopInputFrame) with { ChatTabPressed = true });
         }

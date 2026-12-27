@@ -115,6 +115,15 @@ internal sealed class ActionHarness
         return joined;
     }
 
+    /// <summary>Runs ticks of the world, shots included.</summary>
+    public void Step(int ticks)
+    {
+        for (int i = 0; i < ticks; i++)
+        {
+            _world.StepFixedTick();
+        }
+    }
+
     /// <summary>Stuns the player.</summary>
     public void Stun() => _world.StatusRules.Apply(this.Player.Entity, "stunned", StatusSource.Monster).Should().BeTrue();
 

@@ -142,18 +142,13 @@ public sealed class StatusEffectDefinition
             "slowed" => ActorVisualEffectMask.Slowed,
             "iron_aegis" => ActorVisualEffectMask.IronAegis,
             "unsaddled" => ActorVisualEffectMask.Unsaddled,
+            "weakness" => ActorVisualEffectMask.Weakened,
+            "blindness" => ActorVisualEffectMask.Blinded,
             _ => ActorVisualEffectMask.None,
         };
 
-        if (stun)
-        {
-            mask |= ActorVisualEffectMask.Stunned;
-        }
-
-        if (root)
-        {
-            mask |= ActorVisualEffectMask.Slimed;
-        }
+        mask |= stun ? ActorVisualEffectMask.Stunned : ActorVisualEffectMask.None;
+        mask |= root ? ActorVisualEffectMask.Slimed : ActorVisualEffectMask.None;
 
         return mask;
     }

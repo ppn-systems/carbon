@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
@@ -87,24 +86,19 @@ internal sealed class FramePictures
     {
         // A projectile is drawn at the newest time: delayed, it would hit before it is seen to arrive.
         double sampleTime = s.Kind == EntityKind.Projectile ? _clock.Time : renderTime;
-        TransformSnapshot sampled = s.Interpolation.Count > 0
-            ? s.Interpolation.Sample(sampleTime, maxExtrapolationSeconds: 0.1f)
-            : new TransformSnapshot(0.0, s.Position, s.Velocity);
-        Vector2 viewPos = s.Interpolation.Count > 0 ? sampled.Position : s.Position;
-        Vector2 viewVel = s.Interpolation.Count > 0 ? sampled.Velocity : s.Velocity;
-        float viewJumpHeight = s.Interpolation.Count > 0 ? sampled.JumpHeight : s.JumpHeight;
+        TransformSnapshot drawn = s.Motion.Sample(sampleTime);
 
         return new RemoteEntityView(
             s.NetworkId,
             s.Kind,
             s.NameKey is not null && text.TryGet(s.NameKey, out string localizedName) ? localizedName : s.Name,
-            viewPos,
-            viewVel,
+            drawn.Position,
+            drawn.Velocity,
             s.Radius,
             s.CurrentHealth,
             s.MaxHealth,
             s.ArchetypeId,
-            s.Regard?.Facing(s.FacingDir) ?? s.Repose?.Facing(s.FacingDir) ?? s.FacingDir,
+            s.Regard?.Facing(s.Motion.FacingDir) ?? s.Repose?.Facing(s.Motion.FacingDir) ?? s.Motion.FacingDir,
             s.Action.RemainingSeconds,
             s.Action.DurationSeconds > 0f ? s.Action.DurationSeconds : IdleSwingSeconds,
             s.HitFlashTimer,
@@ -123,7 +117,7 @@ internal sealed class FramePictures
             s.Action.ComboStep,
             s.Look,
             s.Rank,
-            viewJumpHeight,
+            drawn.JumpHeight,
             s.SpawnAgeSeconds,
             s.Outfit.WeaponEnchantLines,
             s.Outfit.Armor,
@@ -134,7 +128,8 @@ internal sealed class FramePictures
             s.ActItemId,
             s.Repose?.Posture ?? default,
             s.Cast,
-            SilentAct: s.SilentAct);
+            SilentAct: s.SilentAct,
+            IsHostile: s.IsHostile);
     }
 
     /// <summary>Gets whether ground loot <paramref name="s"/> is still reserved for another player (ADR-019); the server decides.</summary>

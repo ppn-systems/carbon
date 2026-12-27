@@ -201,7 +201,7 @@ view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } IsLootLocked=True SpawnAgeSeconds=0.2 Power=100 ArrivalSeconds=Infinity }
 target 0 hp 77/100 flash 0 vignette 0
 == a late one
-view {NetworkId=700 Name=ann Position=(100.05 40) Velocity=(30 0) Radius=7 CurrentHealth=119 MaxHealth=120 FacingDirection=(1 0) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } JumpHeight=0.3 SpawnAgeSeconds=0.2 Power=100 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100.05 40) Velocity=(30 0) Radius=7 CurrentHealth=108 MaxHealth=120 FacingDirection=(1 0) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } JumpHeight=0.3 SpawnAgeSeconds=0.2 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=0.2 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(57.933 0) Velocity=(-40 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(-1 0) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } JumpHeight=0.4 SpawnAgeSeconds=0.2 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=0.2 Power=100 ArrivalSeconds=Infinity }
@@ -215,7 +215,7 @@ view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } IsLootLocked=True SpawnAgeSeconds=0.2 Power=100 ArrivalSeconds=Infinity }
 target 0 hp 77/100 flash 0 vignette 0
 == of somebody unknown
-view {NetworkId=700 Name=ann Position=(102.05 40) Velocity=(30 0) Radius=7 CurrentHealth=119 MaxHealth=120 FacingDirection=(1 0) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } JumpHeight=0.3 SpawnAgeSeconds=0.2 Power=100 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(102.05 40) Velocity=(30 0) Radius=7 CurrentHealth=108 MaxHealth=120 FacingDirection=(1 0) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } JumpHeight=0.3 SpawnAgeSeconds=0.2 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=0.2 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(55.267 0) Velocity=(-40 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(-1 0) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } JumpHeight=0.4 SpawnAgeSeconds=0.2 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=0.2 Power=100 ArrivalSeconds=Infinity }
