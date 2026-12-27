@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Economy.Vault;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -17,8 +18,6 @@ using Carbon.Application.Mail;
 using Carbon.Application.Social;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Social.GuildVault;
-using Carbon.Contracts.Social.Guilds;
 using Carbon.Economy;
 using Carbon.Economy.Auction;
 using Carbon.Host.Tests.Fakes;
@@ -217,7 +216,7 @@ internal sealed class HandoverWorld : IDisposable
 
     public async Task FoundGuildAsync(ulong leader)
     {
-        await this.ServeAsync(this.Social.Requests.GuildAsync(leader, GuildAction.Create, null, "Iron Oath", "IO").AsTask()).ConfigureAwait(false);
+        await this.ServeAsync(this.Social.Requests.GuildAsync(leader, GuildVerb.Create, null, "Iron Oath", "IO").AsTask()).ConfigureAwait(false);
         IReadOnlyList<GuildRecord> guilds = await this.Stores.Social.Guilds.LoadGuildsAsync().ConfigureAwait(false);
         this.Goods.Guild = guilds.Single().GuildId;
     }
@@ -226,8 +225,7 @@ internal sealed class HandoverWorld : IDisposable
         this.ServeAsync(this.VaultRequestAsync(connection, action, vaultSlot, bagSlot, quantity, gold, item));
 
     public Task VaultRequestAsync(ulong connection, GuildVaultAction action, int vaultSlot, int bagSlot, int quantity, long gold, uint item) =>
-        this.Social.Requests.GuildVaultAsync(
-            connection, new GuildVaultRequest(action, (byte)vaultSlot, (ushort)bagSlot, (ushort)quantity, (ushort)item, gold)).AsTask();
+        this.Social.Requests.VaultAsync(connection, action, (byte)vaultSlot, (ushort)bagSlot, (ushort)quantity, (ushort)item, gold).AsTask();
 
     /// <summary>Writes what changed in anybody's holdings and checks that the step left the sum as <paramref name="expected"/>.</summary>
     public async Task<SortedDictionary<uint, long>> CountAsync(string step, SortedDictionary<uint, long>? expected = null)

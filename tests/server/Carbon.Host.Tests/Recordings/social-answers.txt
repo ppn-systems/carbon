@@ -1,21 +1,3 @@
-Nobody friend None null
-Nobody friend None '  '
-Nobody friend None 'xxx…'x40
-Nobody friend None 'Nobody'
-Nobody friend None 'self'
-Nobody friend None 'Str'
-Nobody friend None 'Blk'
-Nobody friend None 'Solo'
-Nobody friend None 'mem'
-Nobody friend None 'Mem'
-Nobody friend None 'Off'
-Nobody friend None 'Odo'
-Nobody friend None 'Lea'
-Nobody friend None 'Gone'
-Nobody friend None 'App'
-Nobody friend None 'Abs'
-Nobody friend None 'Pal'
-Nobody friend Request null
 Nobody friend Request '  '
 Nobody friend Request 'xxx…'x40
 Nobody friend Request 'Nobody'
@@ -32,7 +14,6 @@ Nobody friend Request 'Gone'
 Nobody friend Request 'App'
 Nobody friend Request 'Abs'
 Nobody friend Request 'Pal'
-Nobody friend Remove null
 Nobody friend Remove '  '
 Nobody friend Remove 'xxx…'x40
 Nobody friend Remove 'Nobody'
@@ -49,24 +30,6 @@ Nobody friend Remove 'Gone'
 Nobody friend Remove 'App'
 Nobody friend Remove 'Abs'
 Nobody friend Remove 'Pal'
-Nobody friend 200 null
-Nobody friend 200 '  '
-Nobody friend 200 'xxx…'x40
-Nobody friend 200 'Nobody'
-Nobody friend 200 'self'
-Nobody friend 200 'Str'
-Nobody friend 200 'Blk'
-Nobody friend 200 'Solo'
-Nobody friend 200 'mem'
-Nobody friend 200 'Mem'
-Nobody friend 200 'Off'
-Nobody friend 200 'Odo'
-Nobody friend 200 'Lea'
-Nobody friend 200 'Gone'
-Nobody friend 200 'App'
-Nobody friend 200 'Abs'
-Nobody friend 200 'Pal'
-Nobody guild Invite null
 Nobody guild Invite '  '
 Nobody guild Invite 'xxx…'x40
 Nobody guild Invite 'Nobody'
@@ -83,7 +46,6 @@ Nobody guild Invite 'Gone'
 Nobody guild Invite 'App'
 Nobody guild Invite 'Abs'
 Nobody guild Invite 'Pal'
-Nobody guild Kick null
 Nobody guild Kick '  '
 Nobody guild Kick 'xxx…'x40
 Nobody guild Kick 'Nobody'
@@ -100,7 +62,6 @@ Nobody guild Kick 'Gone'
 Nobody guild Kick 'App'
 Nobody guild Kick 'Abs'
 Nobody guild Kick 'Pal'
-Nobody guild Promote null
 Nobody guild Promote '  '
 Nobody guild Promote 'xxx…'x40
 Nobody guild Promote 'Nobody'
@@ -117,7 +78,6 @@ Nobody guild Promote 'Gone'
 Nobody guild Promote 'App'
 Nobody guild Promote 'Abs'
 Nobody guild Promote 'Pal'
-Nobody guild Demote null
 Nobody guild Demote '  '
 Nobody guild Demote 'xxx…'x40
 Nobody guild Demote 'Nobody'
@@ -134,7 +94,6 @@ Nobody guild Demote 'Gone'
 Nobody guild Demote 'App'
 Nobody guild Demote 'Abs'
 Nobody guild Demote 'Pal'
-Nobody guild TransferLeader null
 Nobody guild TransferLeader '  '
 Nobody guild TransferLeader 'xxx…'x40
 Nobody guild TransferLeader 'Nobody'
@@ -151,7 +110,6 @@ Nobody guild TransferLeader 'Gone'
 Nobody guild TransferLeader 'App'
 Nobody guild TransferLeader 'Abs'
 Nobody guild TransferLeader 'Pal'
-Nobody guild AcceptApplication null
 Nobody guild AcceptApplication '  '
 Nobody guild AcceptApplication 'xxx…'x40
 Nobody guild AcceptApplication 'Nobody'
@@ -168,7 +126,6 @@ Nobody guild AcceptApplication 'Gone'
 Nobody guild AcceptApplication 'App'
 Nobody guild AcceptApplication 'Abs'
 Nobody guild AcceptApplication 'Pal'
-Nobody guild DeclineApplication null
 Nobody guild DeclineApplication '  '
 Nobody guild DeclineApplication 'xxx…'x40
 Nobody guild DeclineApplication 'Nobody'
@@ -185,11 +142,8 @@ Nobody guild DeclineApplication 'Gone'
 Nobody guild DeclineApplication 'App'
 Nobody guild DeclineApplication 'Abs'
 Nobody guild DeclineApplication 'Pal'
-Nobody guild None
 Nobody guild Leave
 Nobody guild Disband
-Nobody guild 200
-Nobody guild Create null null
 Nobody guild Create 'ab' 'AB'
 Nobody guild Create 'Wolves' 'A'
 Nobody guild Create 'Wolves' 'A-B'
@@ -200,19 +154,16 @@ Nobody guild Create '  Grey   Wolves ' ' gw '
 Nobody guild Create 'KNIGHTS' 'XX'
 Nobody guild Create 'Wolves' 'kn'
 Nobody guild Create 'Thi…'x25 'WW'
-Nobody guild Apply null
 Nobody guild Apply '  '
 Nobody guild Apply 'KN'
 Nobody guild Apply ' kn '
 Nobody guild Apply 'RG'
 Nobody guild Apply 'ZZ'
-Nobody guild CancelApplication null
 Nobody guild CancelApplication '  '
 Nobody guild CancelApplication 'KN'
 Nobody guild CancelApplication ' kn '
 Nobody guild CancelApplication 'RG'
 Nobody guild CancelApplication 'ZZ'
-Nobody guild SetNotice null
 Nobody guild SetNotice '  '
 Nobody guild SetNotice '  R…'x22
 Nobody guild SetNotice 'nnn…'x200
@@ -241,59 +192,12 @@ Nobody directory 200 'nothing' page 1
 App grows
 vault of a server without one
 
-Str friend None null
-Str friend None '  '
-Str friend None 'xxx…'x40
-Str friend None 'Nobody'
-Str friend None 'self'
-Str friend None 'Str'
-Str friend None 'Blk'
-Str friend None 'Solo'
-Str friend None 'mem'
-Str friend None 'Mem'
-Str friend None 'Off'
-Str friend None 'Odo'
-Str friend None 'Lea'
-Str friend None 'Gone'
-Str friend None 'App'
-Str friend None 'Abs'
-Str friend None 'Pal'
-Str friend Request 'self'
-Str friend Request 'Str'
-Str friend 200 null
-Str friend 200 '  '
-Str friend 200 'xxx…'x40
-Str friend 200 'Nobody'
-Str friend 200 'self'
-Str friend 200 'Str'
-Str friend 200 'Blk'
-Str friend 200 'Solo'
-Str friend 200 'mem'
-Str friend 200 'Mem'
-Str friend 200 'Off'
-Str friend 200 'Odo'
-Str friend 200 'Lea'
-Str friend 200 'Gone'
-Str friend 200 'App'
-Str friend 200 'Abs'
-Str friend 200 'Pal'
-Str guild None
-Str guild 200
-  notice [Str] MessageRejected()
-
-Str friend Request null
 Str friend Request '  '
-Str friend Remove null
 Str friend Remove '  '
-Str guild Invite null
 Str guild Invite '  '
-Str guild Kick null
 Str guild Kick '  '
-Str guild Promote null
 Str guild Promote '  '
-Str guild Demote null
 Str guild Demote '  '
-Str guild TransferLeader null
 Str guild TransferLeader '  '
   notice [Str] PlayerNotFound()
 
@@ -309,6 +213,10 @@ Str guild TransferLeader 'xxx…'x40
 Str friend Request 'Nobody'
 Str friend Remove 'Nobody'
   notice [Str] PlayerNotFound(Nobody)
+
+Str friend Request 'self'
+Str friend Request 'Str'
+  notice [Str] MessageRejected()
 
 Str friend Request 'Blk'
   notice [Str] FriendRequestSent(Blk)
@@ -460,60 +368,12 @@ Str friend Remove 'Pal'
   notice [Pal] FriendRemoved(Str)
   store unfriend Str Pal
 
-Mem friend None null
-Mem friend None '  '
-Mem friend None 'xxx…'x40
-Mem friend None 'Nobody'
-Mem friend None 'self'
-Mem friend None 'Str'
-Mem friend None 'Blk'
-Mem friend None 'Solo'
-Mem friend None 'mem'
-Mem friend None 'Mem'
-Mem friend None 'Off'
-Mem friend None 'Odo'
-Mem friend None 'Lea'
-Mem friend None 'Gone'
-Mem friend None 'App'
-Mem friend None 'Abs'
-Mem friend None 'Pal'
-Mem friend Request 'self'
-Mem friend Request 'mem'
-Mem friend Request 'Mem'
-Mem friend 200 null
-Mem friend 200 '  '
-Mem friend 200 'xxx…'x40
-Mem friend 200 'Nobody'
-Mem friend 200 'self'
-Mem friend 200 'Str'
-Mem friend 200 'Blk'
-Mem friend 200 'Solo'
-Mem friend 200 'mem'
-Mem friend 200 'Mem'
-Mem friend 200 'Off'
-Mem friend 200 'Odo'
-Mem friend 200 'Lea'
-Mem friend 200 'Gone'
-Mem friend 200 'App'
-Mem friend 200 'Abs'
-Mem friend 200 'Pal'
-Mem guild None
-Mem guild 200
-  notice [Mem] MessageRejected()
-
-Mem friend Request null
 Mem friend Request '  '
-Mem friend Remove null
 Mem friend Remove '  '
-Mem guild Invite null
 Mem guild Invite '  '
-Mem guild Kick null
 Mem guild Kick '  '
-Mem guild Promote null
 Mem guild Promote '  '
-Mem guild Demote null
 Mem guild Demote '  '
-Mem guild TransferLeader null
 Mem guild TransferLeader '  '
   notice [Mem] PlayerNotFound()
 
@@ -529,6 +389,11 @@ Mem guild TransferLeader 'xxx…'x40
 Mem friend Request 'Nobody'
 Mem friend Remove 'Nobody'
   notice [Mem] PlayerNotFound(Nobody)
+
+Mem friend Request 'self'
+Mem friend Request 'mem'
+Mem friend Request 'Mem'
+  notice [Mem] MessageRejected()
 
 Mem friend Request 'Str'
   offer [Str] FriendInvite(Mem)
@@ -677,59 +542,12 @@ Mem friend Remove 'Pal'
   notice [Pal] FriendRemoved(Mem)
   store unfriend Mem Pal
 
-Off friend None null
-Off friend None '  '
-Off friend None 'xxx…'x40
-Off friend None 'Nobody'
-Off friend None 'self'
-Off friend None 'Str'
-Off friend None 'Blk'
-Off friend None 'Solo'
-Off friend None 'mem'
-Off friend None 'Mem'
-Off friend None 'Off'
-Off friend None 'Odo'
-Off friend None 'Lea'
-Off friend None 'Gone'
-Off friend None 'App'
-Off friend None 'Abs'
-Off friend None 'Pal'
-Off friend Request 'self'
-Off friend Request 'Off'
-Off friend 200 null
-Off friend 200 '  '
-Off friend 200 'xxx…'x40
-Off friend 200 'Nobody'
-Off friend 200 'self'
-Off friend 200 'Str'
-Off friend 200 'Blk'
-Off friend 200 'Solo'
-Off friend 200 'mem'
-Off friend 200 'Mem'
-Off friend 200 'Off'
-Off friend 200 'Odo'
-Off friend 200 'Lea'
-Off friend 200 'Gone'
-Off friend 200 'App'
-Off friend 200 'Abs'
-Off friend 200 'Pal'
-Off guild None
-Off guild 200
-  notice [Off] MessageRejected()
-
-Off friend Request null
 Off friend Request '  '
-Off friend Remove null
 Off friend Remove '  '
-Off guild Invite null
 Off guild Invite '  '
-Off guild Kick null
 Off guild Kick '  '
-Off guild Promote null
 Off guild Promote '  '
-Off guild Demote null
 Off guild Demote '  '
-Off guild TransferLeader null
 Off guild TransferLeader '  '
   notice [Off] PlayerNotFound()
 
@@ -746,6 +564,10 @@ Off friend Request 'Nobody'
 Off friend Remove 'Nobody'
 Off guild Invite 'Nobody'
   notice [Off] PlayerNotFound(Nobody)
+
+Off friend Request 'self'
+Off friend Request 'Off'
+  notice [Off] MessageRejected()
 
 Off friend Request 'Str'
   offer [Str] FriendInvite(Off)
@@ -898,59 +720,12 @@ Off friend Remove 'Pal'
   notice [Pal] FriendRemoved(Off)
   store unfriend Off Pal
 
-Lea friend None null
-Lea friend None '  '
-Lea friend None 'xxx…'x40
-Lea friend None 'Nobody'
-Lea friend None 'self'
-Lea friend None 'Str'
-Lea friend None 'Blk'
-Lea friend None 'Solo'
-Lea friend None 'mem'
-Lea friend None 'Mem'
-Lea friend None 'Off'
-Lea friend None 'Odo'
-Lea friend None 'Lea'
-Lea friend None 'Gone'
-Lea friend None 'App'
-Lea friend None 'Abs'
-Lea friend None 'Pal'
-Lea friend Request 'self'
-Lea friend Request 'Lea'
-Lea friend 200 null
-Lea friend 200 '  '
-Lea friend 200 'xxx…'x40
-Lea friend 200 'Nobody'
-Lea friend 200 'self'
-Lea friend 200 'Str'
-Lea friend 200 'Blk'
-Lea friend 200 'Solo'
-Lea friend 200 'mem'
-Lea friend 200 'Mem'
-Lea friend 200 'Off'
-Lea friend 200 'Odo'
-Lea friend 200 'Lea'
-Lea friend 200 'Gone'
-Lea friend 200 'App'
-Lea friend 200 'Abs'
-Lea friend 200 'Pal'
-Lea guild None
-Lea guild 200
-  notice [Lea] MessageRejected()
-
-Lea friend Request null
 Lea friend Request '  '
-Lea friend Remove null
 Lea friend Remove '  '
-Lea guild Invite null
 Lea guild Invite '  '
-Lea guild Kick null
 Lea guild Kick '  '
-Lea guild Promote null
 Lea guild Promote '  '
-Lea guild Demote null
 Lea guild Demote '  '
-Lea guild TransferLeader null
 Lea guild TransferLeader '  '
   notice [Lea] PlayerNotFound()
 
@@ -967,6 +742,10 @@ Lea friend Request 'Nobody'
 Lea friend Remove 'Nobody'
 Lea guild Invite 'Nobody'
   notice [Lea] PlayerNotFound(Nobody)
+
+Lea friend Request 'self'
+Lea friend Request 'Lea'
+  notice [Lea] MessageRejected()
 
 Lea friend Request 'Str'
   offer [Str] FriendInvite(Lea)
@@ -1119,59 +898,12 @@ Lea friend Remove 'Pal'
   notice [Pal] FriendRemoved(Lea)
   store unfriend Lea Pal
 
-Solo friend None null
-Solo friend None '  '
-Solo friend None 'xxx…'x40
-Solo friend None 'Nobody'
-Solo friend None 'self'
-Solo friend None 'Str'
-Solo friend None 'Blk'
-Solo friend None 'Solo'
-Solo friend None 'mem'
-Solo friend None 'Mem'
-Solo friend None 'Off'
-Solo friend None 'Odo'
-Solo friend None 'Lea'
-Solo friend None 'Gone'
-Solo friend None 'App'
-Solo friend None 'Abs'
-Solo friend None 'Pal'
-Solo friend Request 'self'
-Solo friend Request 'Solo'
-Solo friend 200 null
-Solo friend 200 '  '
-Solo friend 200 'xxx…'x40
-Solo friend 200 'Nobody'
-Solo friend 200 'self'
-Solo friend 200 'Str'
-Solo friend 200 'Blk'
-Solo friend 200 'Solo'
-Solo friend 200 'mem'
-Solo friend 200 'Mem'
-Solo friend 200 'Off'
-Solo friend 200 'Odo'
-Solo friend 200 'Lea'
-Solo friend 200 'Gone'
-Solo friend 200 'App'
-Solo friend 200 'Abs'
-Solo friend 200 'Pal'
-Solo guild None
-Solo guild 200
-  notice [Solo] MessageRejected()
-
-Solo friend Request null
 Solo friend Request '  '
-Solo friend Remove null
 Solo friend Remove '  '
-Solo guild Invite null
 Solo guild Invite '  '
-Solo guild Kick null
 Solo guild Kick '  '
-Solo guild Promote null
 Solo guild Promote '  '
-Solo guild Demote null
 Solo guild Demote '  '
-Solo guild TransferLeader null
 Solo guild TransferLeader '  '
   notice [Solo] PlayerNotFound()
 
@@ -1188,6 +920,10 @@ Solo friend Request 'Nobody'
 Solo friend Remove 'Nobody'
 Solo guild Invite 'Nobody'
   notice [Solo] PlayerNotFound(Nobody)
+
+Solo friend Request 'self'
+Solo friend Request 'Solo'
+  notice [Solo] MessageRejected()
 
 Solo friend Request 'Str'
   offer [Str] FriendInvite(Solo)
@@ -1440,23 +1176,18 @@ Str guild DeclineApplication 'Abs'
 Str guild DeclineApplication 'Pal'
 Str guild Leave
 Str guild Disband
-Str guild Apply null
 Str guild Apply '  '
 Str guild Apply 'ZZ'
-Str guild SetNotice null
 Str guild SetNotice '  '
 Str guild SetNotice '  R…'x22
 Str guild SetNotice 'ab'
 Str guild SetNotice 'Old notice'
   notice [Str] NotInGuild()
 
-Str guild AcceptApplication null
 Str guild AcceptApplication '  '
 Str guild AcceptApplication 'xxx…'x40
-Str guild DeclineApplication null
 Str guild DeclineApplication '  '
 Str guild DeclineApplication 'xxx…'x40
-Str guild CancelApplication null
 Str guild CancelApplication '  '
 Str guild CancelApplication 'KN'
 Str guild CancelApplication ' kn '
@@ -1466,7 +1197,6 @@ Str guild CancelApplication 'KN'
 Str guild CancelApplication 'RG'
   notice [Str] GuildApplicationNotFound()
 
-Str guild Create null null
 Str guild Create 'ab' 'AB'
 Str guild Create 'Wolves' 'A'
 Str guild Create 'Wolves' 'A-B'
@@ -1579,7 +1309,6 @@ Mem guild DeclineApplication 'App'
 Mem guild DeclineApplication 'Abs'
 Mem guild DeclineApplication 'Pal'
 Mem guild Disband
-Mem guild SetNotice null
 Mem guild SetNotice '  '
 Mem guild SetNotice '  R…'x22
 Mem guild SetNotice 'ab'
@@ -1614,17 +1343,13 @@ Mem guild TransferLeader 'Solo'
 Mem guild TransferLeader 'App'
 Mem guild TransferLeader 'Abs'
 Mem guild TransferLeader 'Pal'
-Mem guild Apply null
 Mem guild Apply '  '
   notice [Mem] NotInGuild()
 
-Mem guild AcceptApplication null
 Mem guild AcceptApplication '  '
 Mem guild AcceptApplication 'xxx…'x40
-Mem guild DeclineApplication null
 Mem guild DeclineApplication '  '
 Mem guild DeclineApplication 'xxx…'x40
-Mem guild CancelApplication null
 Mem guild CancelApplication '  '
 Mem guild CancelApplication 'KN'
 Mem guild CancelApplication ' kn '
@@ -1645,7 +1370,6 @@ Mem guild Leave
   tags [Lea,Off,Mem,Solo,Str,App,Blk,Odo,Pal] Mem=
   store guild Knights/KN created=1795953600 renown=4 notice='Old notice' Lea:Leader:102:3:0:1796125400,Off:Officer:103:3:0:1796125400,Gone:Member:100:1:1796125400:1796125400,Odo:Officer:109:3:0:1796125400
 
-Mem guild Create null null
 Mem guild Create 'ab' 'AB'
 Mem guild Create 'Wolves' 'A'
 Mem guild Create 'Wolves' 'A-B'
@@ -1795,7 +1519,6 @@ Off guild TransferLeader 'Solo'
 Off guild TransferLeader 'App'
 Off guild TransferLeader 'Abs'
 Off guild TransferLeader 'Pal'
-Off guild Apply null
 Off guild Apply '  '
   notice [Off] NotInGuild()
 
@@ -1856,7 +1579,6 @@ Lea guild Kick 'Gone'
   tags [Lea,Off,Mem,Solo,Str,App,Blk,Odo,Pal] Gone=
   store guild Knights/KN created=1795953600 renown=4 notice='Old notice' Lea:Leader:102:3:0:1796125400,Off:Officer:103:3:0:1796125400,Mem:Member:104:3:0:1796125400,Odo:Officer:109:3:0:1796125400
 
-Off guild AcceptApplication null
 Off guild AcceptApplication '  '
 Off guild AcceptApplication 'xxx…'x40
 Off guild AcceptApplication 'Nobody'
@@ -1871,7 +1593,6 @@ Off guild AcceptApplication 'Odo'
 Off guild AcceptApplication 'Lea'
 Off guild AcceptApplication 'Gone'
 Off guild AcceptApplication 'Pal'
-Off guild DeclineApplication null
 Off guild DeclineApplication '  '
 Off guild DeclineApplication 'xxx…'x40
 Off guild DeclineApplication 'Nobody'
@@ -1886,7 +1607,6 @@ Off guild DeclineApplication 'Odo'
 Off guild DeclineApplication 'Lea'
 Off guild DeclineApplication 'Gone'
 Off guild DeclineApplication 'Pal'
-Off guild CancelApplication null
 Off guild CancelApplication '  '
 Off guild CancelApplication 'KN'
 Off guild CancelApplication ' kn '
@@ -1952,7 +1672,6 @@ Off guild Leave
   tags [Lea,Off,Mem,Solo,Str,App,Blk,Odo,Pal] Off=
   store guild Knights/KN created=1795953600 renown=4 notice='Old notice' Lea:Leader:102:3:0:1796125400,Mem:Member:104:3:0:1796125400,Gone:Member:100:1:1796125400:1796125400,Odo:Officer:109:3:0:1796125400
 
-Off guild Create null null
 Off guild Create 'ab' 'AB'
 Off guild Create 'Wolves' 'A'
 Off guild Create 'Wolves' 'A-B'
@@ -1962,7 +1681,6 @@ Off guild Create 'Wolves' 'fuck'
 Off guild Create 'Thi…'x25 'WW'
   notice [Off] GuildNameInvalid()
 
-Off guild SetNotice null
 Off guild SetNotice '  '
   notice [Lea] GuildNoticeUpdated(Off)
   notice [Off] GuildNoticeUpdated(Off)
@@ -2137,7 +1855,6 @@ Lea guild TransferLeader 'Solo'
 Lea guild TransferLeader 'App'
 Lea guild TransferLeader 'Abs'
 Lea guild TransferLeader 'Pal'
-Lea guild Apply null
 Lea guild Apply '  '
   notice [Lea] NotInGuild()
 
@@ -2279,7 +1996,6 @@ Lea guild TransferLeader 'Gone'
   info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Officer:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Leader:0:100:1:1796125400,Odo:Officer:1:109:3:0
   store guild Knights/KN created=1795953600 renown=4 notice='Old notice' Lea:Officer:102:3:0:1796125400,Off:Officer:103:3:0:1796125400,Mem:Member:104:3:0:1796125400,Gone:Leader:100:1:1796125400:1796125400,Odo:Officer:109:3:0:1796125400
 
-Lea guild AcceptApplication null
 Lea guild AcceptApplication '  '
 Lea guild AcceptApplication 'xxx…'x40
 Lea guild AcceptApplication 'Nobody'
@@ -2294,7 +2010,6 @@ Lea guild AcceptApplication 'Odo'
 Lea guild AcceptApplication 'Lea'
 Lea guild AcceptApplication 'Gone'
 Lea guild AcceptApplication 'Pal'
-Lea guild DeclineApplication null
 Lea guild DeclineApplication '  '
 Lea guild DeclineApplication 'xxx…'x40
 Lea guild DeclineApplication 'Nobody'
@@ -2309,7 +2024,6 @@ Lea guild DeclineApplication 'Odo'
 Lea guild DeclineApplication 'Lea'
 Lea guild DeclineApplication 'Gone'
 Lea guild DeclineApplication 'Pal'
-Lea guild CancelApplication null
 Lea guild CancelApplication '  '
 Lea guild CancelApplication 'KN'
 Lea guild CancelApplication ' kn '
@@ -2333,7 +2047,6 @@ Lea guild Disband
   tags [Lea,Off,Mem,Solo,Str,App,Blk,Odo,Pal] Lea=,Off=,Mem=,Gone=,Odo=
   store delete guild Knights
 
-Lea guild Create null null
 Lea guild Create 'ab' 'AB'
 Lea guild Create 'Wolves' 'A'
 Lea guild Create 'Wolves' 'A-B'
@@ -2343,7 +2056,6 @@ Lea guild Create 'Wolves' 'fuck'
 Lea guild Create 'Thi…'x25 'WW'
   notice [Lea] GuildNameInvalid()
 
-Lea guild SetNotice null
 Lea guild SetNotice '  '
   notice [Lea] GuildNoticeUpdated(Lea)
   notice [Off] GuildNoticeUpdated(Lea)
@@ -2520,7 +2232,6 @@ Solo guild TransferLeader 'Gone'
 Solo guild TransferLeader 'App'
 Solo guild TransferLeader 'Abs'
 Solo guild TransferLeader 'Pal'
-Solo guild Apply null
 Solo guild Apply '  '
   notice [Solo] NotInGuild()
 
@@ -2534,7 +2245,6 @@ Solo guild TransferLeader 'self'
 Solo guild TransferLeader 'Solo'
   notice [Solo] GuildPermissionDenied()
 
-Solo guild AcceptApplication null
 Solo guild AcceptApplication '  '
 Solo guild AcceptApplication 'xxx…'x40
 Solo guild AcceptApplication 'Nobody'
@@ -2550,7 +2260,6 @@ Solo guild AcceptApplication 'Lea'
 Solo guild AcceptApplication 'Gone'
 Solo guild AcceptApplication 'Abs'
 Solo guild AcceptApplication 'Pal'
-Solo guild DeclineApplication null
 Solo guild DeclineApplication '  '
 Solo guild DeclineApplication 'xxx…'x40
 Solo guild DeclineApplication 'Nobody'
@@ -2566,7 +2275,6 @@ Solo guild DeclineApplication 'Lea'
 Solo guild DeclineApplication 'Gone'
 Solo guild DeclineApplication 'Abs'
 Solo guild DeclineApplication 'Pal'
-Solo guild CancelApplication null
 Solo guild CancelApplication '  '
 Solo guild CancelApplication 'KN'
 Solo guild CancelApplication ' kn '
@@ -2605,7 +2313,6 @@ Solo guild Disband
   tags [Lea,Off,Mem,Solo,Str,App,Blk,Odo,Pal] Solo=
   store delete guild Rangers
 
-Solo guild Create null null
 Solo guild Create 'ab' 'AB'
 Solo guild Create 'Wolves' 'A'
 Solo guild Create 'Wolves' 'A-B'
@@ -2615,7 +2322,6 @@ Solo guild Create 'Wolves' 'fuck'
 Solo guild Create 'Thi…'x25 'WW'
   notice [Solo] GuildNameInvalid()
 
-Solo guild SetNotice null
 Solo guild SetNotice '  '
   notice [Solo] GuildNoticeUpdated(Solo)
   info [Solo] Rangers/RG Leader cost=0 created=1796040000 rank=2 total=105 notice='' Solo:Leader:1:105:3:0

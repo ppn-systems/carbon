@@ -14,15 +14,13 @@ using Carbon.Items.Containers;
 namespace Carbon.Desktop.Networking.Social;
 
 /// <summary>
-/// The guild vault (ADR-085): sends <see cref="GuildVaultCommand"/> and keeps the latest <see cref="GuildVaultChangedEvent"/>
+/// The guild vault (ADR-085): sends the vault requests and keeps the latest <see cref="GuildVaultChangedEvent"/>
 /// and <see cref="GuildVaultLogChangedEvent"/> pushes (network thread) while the player wants the window.
 /// </summary>
 /// <param name="outbox">Where it sends from.</param>
 /// <param name="reached">Told that the player reaches for the guild chest (ADR-135).</param>
 internal sealed class GuildVaultSession(PacketOutbox outbox, Action reached) : IGuildVaultSession
 {
-    private const ushort AnyBagSlot = ushort.MaxValue;
-
     private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
     private readonly Action _reached = reached ?? throw new ArgumentNullException(nameof(reached));
     private readonly Lock _gate = new();
@@ -42,13 +40,14 @@ internal sealed class GuildVaultSession(PacketOutbox outbox, Action reached) : I
             _refusal = GuildVaultResult.Ok;
         }
 
-        bool sent = this.Send(GuildVaultAction.Open, byte.MaxValue, AnyBagSlot, 0, 0L);
-        if (sent)
+        if (_outbox.Ready is not { IsConnected: true } session)
         {
-            _reached();
+            return false;
         }
 
-        return sent;
+        _ = PacketOutbox.SendAsync<OpenGuildVault>(session, static _ => { });
+        _reached();
+        return true;
     }
 
     /// <summary>Forgets the vault and a refusal not shown yet (the world session ended).</summary>
@@ -73,16 +72,52 @@ internal sealed class GuildVaultSession(PacketOutbox outbox, Action reached) : I
     }
 
     /// <inheritdoc/>
-    public bool TryDeposit(byte vaultSlot, ushort bagSlot, ushort itemId, ushort quantity = 0) =>
-        this.Active is not null && this.Send(GuildVaultAction.Deposit, vaultSlot, bagSlot, itemId, 0L, quantity);
+    public bool TryDeposit(byte vaultSlot, ushort bagSlot, ushort itemId, ushort quantity = 0)
+    {
+        if (this.Active is null || _outbox.Ready is not { IsConnected: true } session)
+        {
+            return false;
+        }
+
+        _ = PacketOutbox.SendAsync<DepositInGuildVault>(session, p =>
+        {
+            p.VaultSlot = vaultSlot;
+            p.BagSlot = bagSlot;
+            p.Quantity = quantity;
+            p.ExpectedItemId = itemId;
+        });
+        return true;
+    }
 
     /// <inheritdoc/>
-    public bool TryWithdraw(byte vaultSlot, ushort bagSlot, ushort itemId) =>
-        this.Active is not null && this.Send(GuildVaultAction.Withdraw, vaultSlot, bagSlot, itemId, 0L);
+    public bool TryWithdraw(byte vaultSlot, ushort bagSlot, ushort itemId)
+    {
+        if (this.Active is null || _outbox.Ready is not { IsConnected: true } session)
+        {
+            return false;
+        }
+
+        _ = PacketOutbox.SendAsync<WithdrawFromGuildVault>(session, p =>
+        {
+            p.VaultSlot = vaultSlot;
+            p.BagSlot = bagSlot;
+            p.Quantity = 0;
+            p.ExpectedItemId = itemId;
+        });
+        return true;
+    }
 
     /// <inheritdoc/>
-    public bool TryDonate(long gold) =>
-        gold > 0L && this.Active is not null && this.Send(GuildVaultAction.Donate, byte.MaxValue, AnyBagSlot, 0, gold);
+    public bool TryDonate(long gold)
+    {
+        if (gold <= 0L || this.Active is null || _outbox.Ready is not { IsConnected: true } session)
+        {
+            return false;
+        }
+
+        _ = PacketOutbox.SendAsync<DonateToGuild>(session, p => p.Gold = gold);
+        return true;
+    }
 
     /// <inheritdoc/>
     public GuildVaultResult TryTakeRefusal()
@@ -160,24 +195,5 @@ internal sealed class GuildVaultSession(PacketOutbox outbox, Action reached) : I
 
             Volatile.Write(ref _active, _active with { Log = lines });
         }
-    }
-
-    private bool Send(GuildVaultAction action, byte vaultSlot, ushort bagSlot, ushort itemId, long gold, ushort quantity = 0)
-    {
-        if (_outbox.Ready is not { IsConnected: true } session)
-        {
-            return false;
-        }
-
-        _ = PacketOutbox.SendAsync<GuildVaultCommand>(session, p =>
-        {
-            p.Action = action;
-            p.VaultSlot = vaultSlot;
-            p.BagSlot = bagSlot;
-            p.Quantity = quantity;
-            p.ExpectedItemId = itemId;
-            p.Gold = gold;
-        });
-        return true;
     }
 }

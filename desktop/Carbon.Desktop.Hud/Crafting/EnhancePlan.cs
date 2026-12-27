@@ -14,6 +14,7 @@ namespace Carbon.Desktop.Hud.Crafting;
 /// <param name="ValueNow">The stat share in percent, or the durability, now.</param>
 /// <param name="ValueNext">The same after the step.</param>
 /// <param name="Affordable">Whether the gold covers the step.</param>
+/// <param name="Payable">How many attempts the bag and purse pay for at this step's price.</param>
 internal readonly record struct EnhancePlan(
     EnhancementStep? Step,
     byte Level,
@@ -23,8 +24,12 @@ internal readonly record struct EnhancePlan(
     bool WearOnly,
     long ValueNow,
     long ValueNext,
-    bool Affordable)
+    bool Affordable,
+    int Payable)
 {
+    /// <summary>Gets whether an attempt could destroy the piece, with the scroll that is picked and carried.</summary>
+    public bool CanBreak => this.Step is not null && this.Odds.Destroy > 0;
+
     /// <summary>Gets whether the forge can start, with the hammer <paramref name="working"/> or not.</summary>
     public bool CanStart(bool working) => !working && this.Step is not null && this.Reason is null;
 }

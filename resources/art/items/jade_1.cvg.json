@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "itemId": 525,
+  "id": "jade_1",
+  "displayName": "Jade I",
+  "tier": 3,
+  "categoryLabel": "Gem",
+  "accentColor": "#A7D9A0",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "ring",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": 0.0,
+      "rx": 6.04,
+      "ry": 6.04,
+      "thickness": 6.52,
+      "color": "#0F172A"
+    },
+    {
+      "kind": "ring",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": 0.0,
+      "rx": 6.04,
+      "ry": 6.04,
+      "thickness": 5.18,
+      "color": "#A7D9A0"
+    },
+    {
+      "kind": "ring",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": 0.0,
+      "rx": 7.29,
+      "ry": 7.29,
+      "thickness": 1.63,
+      "color": "#E3F4DC"
+    },
+    {
+      "kind": "ring",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": 0.0,
+      "rx": 4.41,
+      "ry": 4.41,
+      "thickness": 1.25,
+      "color": "#5E9461"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -4.22,
+      "y": -4.22,
+      "rx": 0.77,
+      "ry": 0.77,
+      "color": "#FFFFFF"
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": -7.09,
+      "y": 0.0,
+      "x2": -4.99,
+      "y2": 0.0,
+      "thickness": 1.05,
+      "color": "#4C7A52"
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": 4.99,
+      "y": 0.0,
+      "x2": 7.09,
+      "y2": 0.0,
+      "thickness": 1.05,
+      "color": "#4C7A52"
+    }
+  ]
+}

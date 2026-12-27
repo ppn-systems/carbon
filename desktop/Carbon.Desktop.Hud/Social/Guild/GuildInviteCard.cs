@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Contracts.Social.Guilds;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Hud.Social.Tabs;
@@ -23,7 +22,7 @@ internal sealed class GuildInviteCard
         string target = state.InviteMemberInput.Text.Trim();
         if (target.Length > 0)
         {
-            _ = social.TryGuild(GuildAction.Invite, target);
+            _ = social.GuildRequests.TryInvite(target);
         }
     }
 

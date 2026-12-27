@@ -42,6 +42,6 @@ public sealed class PetWindowTests
         view.Hint.Should().Be(new Vector2(10f, 20f));
         view.Slots[0].KnockedOutUntil.Should().NotBeNull();
         view.Slots[1].Should().Match<PetSlotView>(p => p.Trait == PetTrait.Slow && p.Level == 11 && p.KnockedOutUntil == null);
-        session.TrySend(PetAction.Summon, 0, 0).Should().BeFalse("there is no session to send on");
+        session.TrySummon(0).Should().BeFalse("there is no session to send on");
     }
 }

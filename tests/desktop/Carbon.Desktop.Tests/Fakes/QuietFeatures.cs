@@ -8,7 +8,6 @@ using Carbon.Contracts.Adventures.Quests;
 using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Contracts.Adventures.Towers;
 using Carbon.Contracts.Entities.Death;
-using Carbon.Contracts.Entities.Pets;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Maps.Farming;
 using Carbon.Contracts.Maps.Travel;
@@ -109,7 +108,13 @@ internal sealed class QuietFeatures :
 
     PetView IPetSession.View => PetView.Empty;
 
-    bool IPetSession.TrySend(PetAction action, byte slot, byte bagSlot) => false;
+    bool IPetSession.TrySummon(byte slot) => false;
+
+    bool IPetSession.TryDismiss() => false;
+
+    bool IPetSession.TryFeed(byte slot, byte bagSlot) => false;
+
+    bool IPetSession.TryRelease(byte slot) => false;
 
     CodexView ICodexSession.View => CodexView.Empty;
 
@@ -151,7 +156,9 @@ internal sealed class QuietFeatures :
         return false;
     }
 
-    bool IForgeSession.TryUpgrade(ushort slotIndex, ushort protectionItemId) => false;
+    bool IForgeSession.TryUpgrade(ushort slotIndex, ushort protectionItemId, byte attempts) => false;
+
+    ForgeSeriesView IForgeSession.LastSeries => ForgeSeriesView.None;
 
     bool IForgeSession.TryEnchant(ushort slotIndex, EnchantAction action, ushort scrollItemId, byte lineIndex) => false;
 

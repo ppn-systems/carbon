@@ -131,14 +131,5 @@ internal sealed class GuildDirectoryQueries(GuildRegistry registry, GuildApplica
         return list;
     }
 
-    internal static string CleanSearch(string? raw)
-    {
-        if (string.IsNullOrWhiteSpace(raw))
-        {
-            return string.Empty;
-        }
-
-        string trimmed = raw.Trim();
-        return trimmed.Length > SocialLimits.MaxGuildSearchLength ? trimmed[..SocialLimits.MaxGuildSearchLength] : trimmed;
-    }
+    internal static string CleanSearch(string? raw) => raw?.Trim() ?? string.Empty;
 }

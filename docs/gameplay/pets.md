@@ -59,7 +59,7 @@ Duels, the guild war, the challenge tower, rifts, swimming, boats, riding a moun
 
 - `GameAction.Pets` opens the pet window. A small frame at the top left shows the active pet, and an arrow when its trait has found
   something.
-- `PetCommand` (`0x4100`, client to server) summons, dismisses, feeds and releases. `PetsChangedEvent` (`0x4900`) carries the
+- `SummonPet` (`0x4102`), `DismissPet` (`0x4104`), `FeedPet` (`0x4106`) and `ReleasePet` (`0x4108`), client to server, summon, dismiss, feed and release. `PetsChangedEvent` (`0x4900`) carries the
   stable and the pet that is out. A pet enters view as `EntityKind.Pet`.
 - The stable is saved in the `pets` column of the character.
 

@@ -104,8 +104,19 @@ public static class EntityOpCode
     // ── Duels ───────────────────────────────────────────────────────────────────
     // Duels by consent.
 
-    /// <summary>Client request to invite to, answer or forfeit a duel (ADR-084).</summary>
-    public const ushort DuelCommand = 0x40E0;
+    // 0x40E0 was DuelCommand; retired (ADR-191 D8).
+
+    /// <summary>Challenges a player to a duel (ADR-084).</summary>
+    public const ushort InviteToDuel = 0x40E2;
+
+    /// <summary>Accepts a waiting invitation (ADR-084).</summary>
+    public const ushort AcceptDuel = 0x40E4;
+
+    /// <summary>Declines a waiting invitation (ADR-084).</summary>
+    public const ushort DeclineDuel = 0x40E6;
+
+    /// <summary>Gives up the running duel, or withdraws the own invitation (ADR-084).</summary>
+    public const ushort ForfeitDuel = 0x40E8;
 
     /// <summary>Tells a player where their duel stands (ADR-084).</summary>
     public const ushort DuelChangedEvent = 0x48E0;
@@ -113,8 +124,19 @@ public static class EntityOpCode
     // ── Pets ────────────────────────────────────────────────────────────────────
     // The pet that follows a player.
 
-    /// <summary>Client request to summon, dismiss, feed or release a pet (ADR-104).</summary>
-    public const ushort PetCommand = 0x4100;
+    // 0x4100 was PetCommand; retired (ADR-191 D8).
+
+    /// <summary>Makes the pet of a stable slot follow (ADR-104).</summary>
+    public const ushort SummonPet = 0x4102;
+
+    /// <summary>Puts the following pet away (ADR-104).</summary>
+    public const ushort DismissPet = 0x4104;
+
+    /// <summary>Feeds the pet of a stable slot one food item (ADR-104).</summary>
+    public const ushort FeedPet = 0x4106;
+
+    /// <summary>Releases the pet of a stable slot for good (ADR-104).</summary>
+    public const ushort ReleasePet = 0x4108;
 
     /// <summary>The local player's stable and chosen pet (ADR-104).</summary>
     public const ushort PetsChangedEvent = 0x4900;

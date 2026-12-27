@@ -2,7 +2,6 @@
 
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Contracts.Social.Guilds;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
@@ -136,8 +135,9 @@ internal sealed class SocialInvitesTab : ISocialPage
             if ((accept.Contains(mouse) || decline.Contains(mouse)) &&
                 _applicationRows[(index - rows.Range.First) % CachedRows].Takes(applications[index].Name, frame.Seconds))
             {
-                _ = frame.Social.TryGuild(
-                    accept.Contains(mouse) ? GuildAction.AcceptApplication : GuildAction.DeclineApplication, applications[index].Name);
+                IGuildApplicationRequests guild = frame.Social.ApplicationRequests;
+                string applicant = applications[index].Name;
+                _ = accept.Contains(mouse) ? guild.TryAcceptApplication(applicant) : guild.TryDeclineApplication(applicant);
             }
         }
 

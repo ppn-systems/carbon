@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Concurrent;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.Persistence;
+using Carbon.Application.World.Commands;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Adventures.Towers;
 using Carbon.Contracts.Common;
@@ -26,7 +26,8 @@ internal sealed class TowerKeeperService(
     TimeProvider time,
     ILogger logger)
 {
-    private readonly ConcurrentQueue<PendingPayment> _payments = new();
+    private readonly AnsweredQueue<Payment, TowerError> _payments = new();
+    private readonly Func<Payment, TowerError> _pay = payment => PayLocked(reach, payout, payment);
 
     /// <summary>Checks that the player is alive and next to the Tower Keeper of this world.</summary>
     public TowerError ValidateTowerKeeper(ulong connectionId, ulong npcNetworkId, out Guid characterId)
@@ -171,9 +172,7 @@ internal sealed class TowerKeeperService(
         }
 
         // ADR-017: the wallet and the bag change on the tick.
-        PendingPayment payment = new(connectionId, npcNetworkId, characterId, band);
-        _payments.Enqueue(payment);
-        TowerError paid = await payment.Completion.Task.ConfigureAwait(false);
+        TowerError paid = await _payments.SubmitAsync(new Payment(connectionId, npcNetworkId, characterId, band)).ConfigureAwait(false);
         if (paid != TowerError.None)
         {
             try
@@ -216,41 +215,23 @@ internal sealed class TowerKeeperService(
     }
 
     /// <summary>Pays the claims that are marked and wait for a tick.</summary>
-    public void DrainTowerPaymentsLocked()
+    public void DrainTowerPaymentsLocked() => _payments.Drain(_pay);
+
+    /// <summary>Answers the claims a stopping world pays no more, waiting or later, so they are given back.</summary>
+    public void FailPendingTowerPayments() => _payments.Close(TowerError.Unavailable);
+
+    private static TowerError PayLocked(TowerKeeperReach reach, TowerPayout payout, Payment payment)
     {
-        while (_payments.TryDequeue(out PendingPayment? payment))
+        TowerError error = reach.ValidateLocked(payment.ConnectionId, payment.NpcNetworkId, out PlayerState? state);
+        if (error != TowerError.None)
         {
-            TowerError error = reach.ValidateLocked(payment.ConnectionId, payment.NpcNetworkId, out PlayerState? state);
-            if (error == TowerError.None)
-            {
-                error = state!.SourceCharacter.Id == payment.CharacterId
-                    ? payout.Pay(payment.ConnectionId, state, payment.Band)
-                    : TowerError.InvalidRequest;
-            }
-
-            _ = payment.Completion.TrySetResult(error);
+            return error;
         }
+
+        return state!.SourceCharacter.Id == payment.CharacterId
+            ? payout.Pay(payment.ConnectionId, state, payment.Band)
+            : TowerError.InvalidRequest;
     }
 
-    /// <summary>Answers the claims a stopping world pays no more, so they are given back.</summary>
-    public void FailPendingTowerPayments()
-    {
-        while (_payments.TryDequeue(out PendingPayment? payment))
-        {
-            _ = payment.Completion.TrySetResult(TowerError.Unavailable);
-        }
-    }
-
-    private sealed class PendingPayment(ulong connectionId, ulong npcNetworkId, Guid characterId, TowerBand band)
-    {
-        public ulong ConnectionId { get; } = connectionId;
-
-        public ulong NpcNetworkId { get; } = npcNetworkId;
-
-        public Guid CharacterId { get; } = characterId;
-
-        public TowerBand Band { get; } = band;
-
-        public TaskCompletionSource<TowerError> Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    }
+    private readonly record struct Payment(ulong ConnectionId, ulong NpcNetworkId, Guid CharacterId, TowerBand Band);
 }

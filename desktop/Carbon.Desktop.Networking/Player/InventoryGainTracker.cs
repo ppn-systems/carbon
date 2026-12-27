@@ -17,7 +17,7 @@ namespace Carbon.Desktop.Networking.Player;
 /// <summary>
 /// Announces what the player really gained. It counts what is carried by item and forge level, waits until the pushes of
 /// one server action have settled (a steady stream is cut at a short gap), and reports only a net change: moving, equipping, splitting and swapping add nothing.
-/// Food that turned into its spoiled item is a warning, and a level a forge reply reported as risen is the forge message. The caller holds the world lock.
+/// Food that turned into its spoiled item is a warning, and a level a forge reply reported as moved is no gain (the reply tells it). The caller holds the world lock.
 /// </summary>
 /// <param name="bag">The bag that is counted.</param>
 /// <param name="items">The item names.</param>
@@ -80,15 +80,14 @@ internal sealed class InventoryGainTracker(
     }
 
     /// <summary>
-    /// Takes a forge reply that moved <paramref name="itemId"/> one level to <paramref name="newLevel"/>: up when
-    /// <paramref name="rose"/>. Without it a level change is an ordinary trade.
+    /// Takes a forge reply that moved <paramref name="itemId"/> from <paramref name="from"/> to <paramref name="to"/>, so
+    /// the piece is not counted as gained. Without it a level change is an ordinary trade.
     /// </summary>
-    public void NoteForgeLocked(uint itemId, byte newLevel, bool rose)
+    public void NoteForgeLocked(uint itemId, byte from, byte to)
     {
-        int from = rose ? newLevel - 1 : newLevel + 1;
-        if (from is >= 0 and <= byte.MaxValue)
+        if (from != to)
         {
-            _forged.Add((itemId, (byte)from, newLevel));
+            _forged.Add((itemId, from, to));
         }
     }
 
@@ -113,7 +112,7 @@ internal sealed class InventoryGainTracker(
         this.CollectDelta();
         this.AnnounceSpoiled();
         Vector2 playerPosition = _position();
-        this.AnnounceForged(playerPosition);
+        this.SettleForged();
         for (int i = 0; i < _keys.Count; i++)
         {
             int gained = _delta[_keys[i]];
@@ -188,8 +187,8 @@ internal sealed class InventoryGainTracker(
         }
     }
 
-    // Only the forge reply makes a level change the forge's work: a rise is announced, a fall is not a gain.
-    private void AnnounceForged(Vector2 playerPosition)
+    // A level change the forge reply reported is the same piece: neither side is a gain.
+    private void SettleForged()
     {
         for (int i = 0; i < _forged.Count; i++)
         {
@@ -201,12 +200,6 @@ internal sealed class InventoryGainTracker(
 
             _delta[(itemId, from)]++;
             _delta[(itemId, to)]--;
-            if (to > from)
-            {
-                string message = GameText.Format("hud.item_forged", new TextArg("level", to), new TextArg("item", _items.GetDisplayName(itemId)));
-                _feedback.Combat.Add(new CombatFeedbackEvent(playerPosition + new Vector2(0f, -14f), to, IsCritical: true, IsHeal: true, Label: message));
-                _feedback.Notices.Add(HudNotice.Success(message));
-            }
         }
 
         _forged.Clear();

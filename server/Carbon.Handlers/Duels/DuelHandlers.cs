@@ -1,13 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
-using Carbon.Contracts.Common;
+using Carbon.Combat.Duels;
 using Carbon.Contracts.Entities;
-using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Entities.Duels.C2S;
 using Carbon.Handlers.Internal;
 using Nalix.Abstractions.Networking.Packets;
@@ -19,42 +17,74 @@ namespace Carbon.Handlers.Duels;
 [PacketHandler("Carbon.Duels")]
 public sealed class DuelHandlers
 {
+    /// <summary>The verbs about a duel share one budget (ADR-191 D8).</summary>
+    private const string Budget = "entities:duels";
+
     private readonly IConnectionPort<IWorldDuelService> _duels;
     private readonly ISessionTransportRegistry _transports;
 
     /// <summary>Initializes a new instance of the <see cref="DuelHandlers"/> class.</summary>
+    /// <param name="duels">Duels of the world a player stands in.</param>
+    /// <param name="transports">Resolves the logical connection of a packet.</param>
     public DuelHandlers(IConnectionPort<IWorldDuelService> duels, ISessionTransportRegistry transports)
     {
         _duels = duels ?? throw new ArgumentNullException(nameof(duels));
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x40E0</c>. Invites to, answers or forfeits a duel (ADR-084).</summary>
-    [PacketOpcode(EntityOpCode.DuelCommand)]
+    /// <summary>Opcode <c>0x40E2</c>. Challenges a player.</summary>
+    /// <param name="context">The packet context.</param>
+    [PacketOpcode(EntityOpCode.InviteToDuel)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5)]
-    public async ValueTask HandleDuelCommandAsync(IPacketContext<DuelCommand> context)
+    [PacketRateLimit(10, 5, PolicyId = Budget)]
+    public ValueTask HandleInviteToDuelAsync(IPacketContext<InviteToDuel> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        // Captured before the first await: the pooled context may be recycled while suspended.
-        IPacketSender sender = context.Sender;
-        CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        DuelAction action = context.Packet.Action;
-        ulong target = context.Packet.TargetNetworkId;
-        if (action is < DuelAction.Invite or > DuelAction.Forfeit)
-        {
-            await PacketReplies.SendMutationAsync(sender, OpStatus.Invalid, EntityOpCode.DuelCommand, ct).ConfigureAwait(false);
-            return;
-        }
+        return PacketReplies.AnswerFailureAsync(
+            context.Sender, _duels.Resolve(connectionId).SubmitDuelCommandAsync(connectionId, DuelAction.Invite, context.Packet.TargetNetworkId), EntityOpCode.InviteToDuel, context.CancellationToken);
+    }
 
-        WorldMutationOutcome outcome = await _duels.Resolve(connectionId).SubmitDuelCommandAsync(connectionId, action, target).ConfigureAwait(false);
+    /// <summary>Opcode <c>0x40E4</c>. Accepts an invitation.</summary>
+    /// <param name="context">The packet context.</param>
+    [PacketOpcode(EntityOpCode.AcceptDuel)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5, PolicyId = Budget)]
+    public ValueTask HandleAcceptDuelAsync(IPacketContext<AcceptDuel> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
 
-        // A refusal of the duel rules already went out as a DuelChangedEvent; only a queue failure would go unanswered.
-        if (outcome.Status != OpStatus.Ok)
-        {
-            await PacketReplies.SendMutationAsync(sender, outcome.Status, EntityOpCode.DuelCommand, ct).ConfigureAwait(false);
-        }
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        return PacketReplies.AnswerFailureAsync(
+            context.Sender, _duels.Resolve(connectionId).SubmitDuelCommandAsync(connectionId, DuelAction.Accept, context.Packet.TargetNetworkId), EntityOpCode.AcceptDuel, context.CancellationToken);
+    }
+
+    /// <summary>Opcode <c>0x40E6</c>. Declines an invitation.</summary>
+    /// <param name="context">The packet context.</param>
+    [PacketOpcode(EntityOpCode.DeclineDuel)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5, PolicyId = Budget)]
+    public ValueTask HandleDeclineDuelAsync(IPacketContext<DeclineDuel> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        return PacketReplies.AnswerFailureAsync(
+            context.Sender, _duels.Resolve(connectionId).SubmitDuelCommandAsync(connectionId, DuelAction.Decline, context.Packet.TargetNetworkId), EntityOpCode.DeclineDuel, context.CancellationToken);
+    }
+
+    /// <summary>Opcode <c>0x40E8</c>. Gives up.</summary>
+    /// <param name="context">The packet context.</param>
+    [PacketOpcode(EntityOpCode.ForfeitDuel)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5, PolicyId = Budget)]
+    public ValueTask HandleForfeitDuelAsync(IPacketContext<ForfeitDuel> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        return PacketReplies.AnswerFailureAsync(
+            context.Sender, _duels.Resolve(connectionId).SubmitDuelCommandAsync(connectionId, DuelAction.Forfeit, 0UL), EntityOpCode.ForfeitDuel, context.CancellationToken);
     }
 }

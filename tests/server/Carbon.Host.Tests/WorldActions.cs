@@ -1,5 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Combat.War;
+using Carbon.Creatures.Pets;
+using Carbon.Economy.Enhancement;
 using System.Threading.Tasks;
 using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Contracts.Adventures.Towers;
@@ -7,7 +10,6 @@ using Carbon.Contracts.Adventures.Treasure;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Death;
 using Carbon.Contracts.Entities.Growth;
-using Carbon.Contracts.Entities.Pets;
 using Carbon.Contracts.Items.Creative;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Maps.Building;
@@ -15,7 +17,6 @@ using Carbon.Contracts.Maps.Chunks.S2C;
 using Carbon.Contracts.Maps.Farming;
 using Carbon.Contracts.Maps.Farming.S2C;
 using Carbon.Contracts.Maps.Travel;
-using Carbon.Contracts.Social.GuildWars;
 using System;
 using Carbon.Maps.Networking;
 using System.Numerics;
@@ -49,7 +50,7 @@ internal static class WorldActions
         RunFishing(world, WorldCommandKind.FishingReel, connectionId, 0, 0);
 
     private static OpStatus RunFishing(AuthoritativeWorld world, WorldCommandKind kind, ulong connectionId, int tileX, int tileY) =>
-        world.Features.FishingRequests.Run(new WorldCommand(kind, connectionId, tileX, tileY, default, default, 0, 0, 0, 0, null!)).Status;
+        world.Features.FishingRequests.Run(new WorldCommand(kind, connectionId, tileX, tileY, default, default, 0, 0, 0, 0)).Status;
 
 
     public static OpStatus TryTreasureAction(this AuthoritativeWorld world, ulong connectionId, TreasureAction action) =>
@@ -119,7 +120,7 @@ internal static class WorldActions
 
     public static WorldMutationOutcome TryHarvestProp(this AuthoritativeWorld world, ulong connectionId, int tileX, int tileY) =>
         world.Features.Harvest.Run(new WorldCommand(
-            WorldCommandKind.HarvestProp, connectionId, tileX, tileY, default, default, 0, 0, 0, 0, new TaskCompletionSource<WorldMutationOutcome>()));
+            WorldCommandKind.HarvestProp, connectionId, tileX, tileY, default, default, 0, 0, 0, 0));
 
 
     public static ValueTask<LuckyWheelSpinReceipt> SubmitLuckyWheelSpinAsync(this AuthoritativeWorld world, ulong connectionId, ulong npcNetworkId, byte spinCount) =>
@@ -173,8 +174,8 @@ internal static class WorldActions
     public static OpStatus TryDropInventoryItem(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId = 0) =>
         world.Features.ItemDrop.Run(Command(WorldCommandKind.DropInventoryItem, connectionId, slotIndex, arg2: quantity, arg3: expectedItemId)).Status;
 
-    public static ValueTask<WorldMutationOutcome> SubmitUpgradeInventoryItemAsync(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, ushort protectionItemId = 0) =>
-        world.Features.ForgeRequests.SubmitUpgradeInventoryItemAsync(connectionId, slotIndex, protectionItemId);
+    public static async ValueTask<WorldMutationOutcome> SubmitUpgradeInventoryItemAsync(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, ushort protectionItemId = 0) =>
+        new((await world.Features.ForgeRequests.SubmitUpgradeInventoryItemAsync(connectionId, slotIndex, protectionItemId, 1).ConfigureAwait(false)).Status, 0U);
 
     public static ValueTask<WorldMutationOutcome> SubmitRepairItemAsync(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue) =>
         world.Features.ForgeRequests.SubmitRepairItemAsync(connectionId, slotIndex, expectedItemId, steps, venue);
@@ -186,8 +187,12 @@ internal static class WorldActions
         world.Features.ForgeRequests.SubmitSocketItemAsync(connectionId, action, slotIndex, socketIndex, gemSlotIndex);
 
     public static WorldMutationOutcome TryEnhanceInventoryItem(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, ushort protectionItemId) =>
-        world.Features.EnhanceWork.Run(Command(
-            WorldCommandKind.UpgradeInventoryItem, connectionId, slotIndex, protectionItemId));
+        world.TryEnhanceSeries(connectionId, slotIndex, protectionItemId, 1, new ForgeSeriesReport());
+
+    /// <summary>A series of at most <paramref name="attempts"/> attempts (ADR-197); <paramref name="report"/> takes what it did.</summary>
+    public static WorldMutationOutcome TryEnhanceSeries(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, ushort protectionItemId, byte attempts, ForgeSeriesReport report) =>
+        world.Features.EnhanceWork.Run(
+            Command(WorldCommandKind.UpgradeInventoryItem, connectionId, slotIndex, protectionItemId, attempts) with { Payload = report });
 
     public static WorldMutationOutcome TryRepairItem(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue) =>
         world.Features.RepairWork.Run(Command(WorldCommandKind.RepairItem, connectionId, slotIndex, expectedItemId, steps, (ushort)venue));
@@ -202,7 +207,7 @@ internal static class WorldActions
     // One command as the queue builds it, run at once by its handler: no gate of the queue stands before it.
     private static WorldCommand Command(
         WorldCommandKind kind, ulong connectionId, ushort arg0 = 0, ushort arg1 = 0, int arg2 = 0, ushort arg3 = 0) =>
-        new(kind, connectionId, 0, 0, default, default, arg0, arg1, arg2, arg3, null!);
+        new(kind, connectionId, 0, 0, default, default, arg0, arg1, arg2, arg3);
 
     public static ValueTask<WorldMutationOutcome> SubmitCreativeSpawnItemAsync(this AuthoritativeWorld world, ulong connectionId, ushort itemId, ushort quantity, ushort targetSlot, CreativeInventoryOp operation) =>
         world.Features.CreativeRequests.SubmitCreativeSpawnItemAsync(connectionId, itemId, quantity, targetSlot, operation);
@@ -247,18 +252,18 @@ internal static class WorldActions
         world.Features.SurvivalRequests.SubmitRespawnAsync(connectionId, mode);
 
     public static OpStatus TryAllocateCharacterPoint(this AuthoritativeWorld world, ulong connectionId, PointAllocationKind kind, ushort targetId, ushort amount = 1) =>
-        RunProgression(world, new WorldCommand(WorldCommandKind.AllocateCharacterPoint, connectionId, 0, 0, default, default, (ushort)kind, targetId, amount, 0, null!));
+        RunProgression(world, new WorldCommand(WorldCommandKind.AllocateCharacterPoint, connectionId, 0, 0, default, default, (ushort)kind, targetId, amount, 0));
 
     public static OpStatus TrySkillTraining(this AuthoritativeWorld world, ulong connectionId, ulong npcNetworkId, ushort skillId, SkillTrainingOp operation) =>
         RunProgression(world, new WorldCommand(
             WorldCommandKind.SkillTraining, connectionId, unchecked((int)(uint)npcNetworkId), unchecked((int)(uint)(npcNetworkId >> 32)),
-            default, default, skillId, (ushort)operation, 0, 0, null!));
+            default, default, skillId, (ushort)operation, 0, 0));
 
     public static OpStatus TryEquipSkillSlot(this AuthoritativeWorld world, ulong connectionId, byte slotIndex, ushort skillId) =>
-        RunProgression(world, new WorldCommand(WorldCommandKind.EquipSkillSlot, connectionId, 0, 0, default, default, slotIndex, skillId, 0, 0, null!));
+        RunProgression(world, new WorldCommand(WorldCommandKind.EquipSkillSlot, connectionId, 0, 0, default, default, slotIndex, skillId, 0, 0));
 
     public static OpStatus TryCharacterRespec(this AuthoritativeWorld world, ulong connectionId) =>
-        RunProgression(world, new WorldCommand(WorldCommandKind.CharacterRespec, connectionId, 0, 0, default, default, 0, 0, 0, 0, null!));
+        RunProgression(world, new WorldCommand(WorldCommandKind.CharacterRespec, connectionId, 0, 0, default, default, 0, 0, 0, 0));
 
     private static OpStatus RunProgression(AuthoritativeWorld world, in WorldCommand command) =>
         world.Features.ProgressionRequests.Run(in command).Status;

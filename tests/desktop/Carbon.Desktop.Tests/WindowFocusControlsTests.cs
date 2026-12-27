@@ -103,6 +103,7 @@ public sealed class WindowFocusControlsTests : IDisposable
             ForgeAnvilLayout.GetGearCellRect(ox, oy, 0),
             EnhanceLayout.GetProtectionRect(ox, oy, -1, table.Protections.Length),
             EnhanceLayout.GetProtectionRect(ox, oy, choice, table.Protections.Length),
+            .. Enumerable.Range(0, AttemptChoice.Counts.Length).Select(i => EnhanceLayout.GetAttemptRect(ox, oy, i)),
             ForgeAnvilLayout.GetCloseButtonRect(ox, oy),
             .. Switch(ox, oy),
         ];
@@ -122,7 +123,8 @@ public sealed class WindowFocusControlsTests : IDisposable
             .. Tabs(ox, oy),
             ForgeAnvilLayout.GetGearCellRect(ox, oy, 0),
             SocketLayout.SocketRect(ox, oy, 0, 1),
-            .. Enumerable.Range(1, Gem.MaxCode).Select(code => SocketLayout.GemRect(ox, oy, new Gem((byte)code))),
+            .. Enum.GetValues<GemKind>().Select(kind => SocketLayout.KindRect(ox, oy, kind)),
+            .. Enumerable.Range(1, Gem.Levels).Select(level => SocketLayout.LevelRect(ox, oy, level)),
             ForgeAnvilLayout.GetCloseButtonRect(ox, oy),
             .. Switch(ox, oy),
         ];

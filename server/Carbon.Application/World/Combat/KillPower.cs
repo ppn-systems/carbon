@@ -52,7 +52,7 @@ internal sealed class KillPower(
 
         if (reward > 0UL)
         {
-            power.Grant(attacker, reward);
+            power.GrantKill(attacker, reward);
         }
     }
 
@@ -68,7 +68,7 @@ internal sealed class KillPower(
         _ = meta.ExperiencePool.DrainRemaining(progression.Config, meta.Level, attacker.Power, out ulong remaining);
         if (remaining > 0UL)
         {
-            power.Grant(attacker, remaining);
+            power.GrantKill(attacker, remaining);
         }
     }
 
@@ -91,7 +91,7 @@ internal sealed class KillPower(
                 progression.Config.StagePower.GetEquivalentStage(member.Power),
                 ref carry);
             member.PartyRewardCarry = carry;
-            power.Grant(member, reward);
+            power.GrantKill(member, reward);
         }
     }
 }

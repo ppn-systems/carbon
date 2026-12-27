@@ -78,16 +78,16 @@ public sealed class ForgeWindowRecordTests : IDisposable
 
         this.Note("open");
         this.Press(Piece(1), "risky sword");
-        this.Press(ActionButton, "action");
+        this.Press(EnhanceButton, "action");
         this.Press(Protection(scroll, table.Protections.Length), "scroll chip");
-        this.Press(ActionButton, "action");
+        this.Press(EnhanceButton, "action");
         this.Press(Protection(-1, table.Protections.Length), "no scroll chip");
         this.Press(Piece(2), "third piece");
-        this.Press(ActionButton, "action");
+        this.Press(EnhanceButton, "action");
         this.Keys("keys");
-        _world.Inner.Forge.TryUpgrade(Arg.Any<ushort>(), Arg.Any<ushort>()).Returns(true);
-        this.Press(ActionButton, "action");
-        this.Press(ActionButton, "action during the work");
+        _world.Inner.Forge.TryUpgrade(Arg.Any<ushort>(), Arg.Any<ushort>(), Arg.Any<byte>()).Returns(true);
+        this.Press(EnhanceButton, "action");
+        this.Press(EnhanceButton, "action during the work");
         this.Press(Close, "close");
 
         _transcript.ToString().ReplaceLineEndings("\n").Should().Be(Enhance);
@@ -125,12 +125,12 @@ public sealed class ForgeWindowRecordTests : IDisposable
 
         Gem ruby = Gem.Of(GemKind.Ruby, 1);
         _world.Inventory[0] = new ItemSlot(piece, 1, Sockets: default(ItemSockets).With(1, Gem.Of(GemKind.Topaz, 2)));
-        _world.Inventory[1] = new ItemSlot(ruby.ItemId, 3);
+        _world.Inventory[1] = new ItemSlot(_items.Rules.Gems.ItemOf(ruby), 3);
         _world.Inventory[2] = new ItemSlot(_items.Rules.Gems.RoughGemItemId, 1);
 
         this.Press(Tab(2), "gem tab");
         this.Press(ActionButton, "insert without a gem");
-        this.Press(GemCell(ruby), "ruby");
+        this.Press(Kind(GemKind.Ruby), "ruby");
         this.Press(ActionButton, "insert");
         this.Press(Socket(1), "set socket");
         this.Press(ActionButton, "remove");
@@ -215,6 +215,21 @@ public sealed class ForgeWindowRecordTests : IDisposable
         _ = _transcript.Append('\n');
     }
 
+    private static RectangleF EnhanceButton
+    {
+        get
+        {
+            (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
+            return EnhanceLayout.GetButtonRect(ox, oy);
+        }
+    }
+
+    private static RectangleF Attempts(int index)
+    {
+        (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
+        return EnhanceLayout.GetAttemptRect(ox, oy, index);
+    }
+
     private Dictionary<RectangleF, string> Names()
     {
         Dictionary<RectangleF, string> names = [];
@@ -249,12 +264,23 @@ public sealed class ForgeWindowRecordTests : IDisposable
             names[Socket(i)] = $"socket{i}";
         }
 
-        for (byte code = 1; code <= Carbon.Items.Sockets.Gem.MaxCode; code++)
+        foreach (GemKind kind in Enum.GetValues<GemKind>())
         {
-            names[GemCell(new Gem(code))] = $"gem{code}";
+            names[Kind(kind)] = $"kind{(int)kind}";
+        }
+
+        for (int level = 1; level <= Carbon.Items.Sockets.Gem.Levels; level++)
+        {
+            names[Level(level)] = $"level{level}";
         }
 
         names[ActionButton] = "action";
+        names[EnhanceButton] = "action";
+        for (int i = 0; i < AttemptChoice.Counts.Length; i++)
+        {
+            names[Attempts(i)] = $"x{AttemptChoice.Counts[i]}";
+        }
+
         names[Close] = "close";
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
         RectangleF window = ForgeAnvilLayout.GetWindowRect(ox, oy);
@@ -266,14 +292,14 @@ public sealed class ForgeWindowRecordTests : IDisposable
     private const string Enhance =
         "open: slot 36\n" +
         "risky sword: slot 0\n" +
-        "action: TryUpgrade(0,0) slot 0\n" +
+        "action: TryUpgrade(0,0,1) slot 0\n" +
         "scroll chip: slot 0\n" +
-        "action: TryUpgrade(0,205) slot 0\n" +
+        "action: TryUpgrade(0,205,1) slot 0\n" +
         "no scroll chip: slot 0\n" +
         "third piece: slot 1\n" +
-        "action: TryUpgrade(1,0) slot 1\n" +
-        "keys: tab0 tab1 tab2 piece0 piece1 piece2 scroll-1 scroll0 action close toCrafting toForge\n" +
-        "action: TryUpgrade(1,0) slot 1\n" +
+        "action: TryUpgrade(1,0,1) slot 1\n" +
+        "keys: tab0 tab1 tab2 piece0 piece1 piece2 scroll-1 scroll0 x1 x10 x100 action close toCrafting toForge\n" +
+        "action: TryUpgrade(1,0,1) slot 1\n" +
         "action during the work: slot 1\n" +
         "close: closed\n";
 
@@ -295,7 +321,7 @@ public sealed class ForgeWindowRecordTests : IDisposable
         "insert: TrySocket(Insert,0,0,1) slot 0\n" +
         "set socket: slot 0\n" +
         "remove: TrySocket(Remove,0,1,0) slot 0\n" +
-        "keys: tab0 tab1 tab2 piece0 piece1 piece2 socket0 socket1 gem1 gem2 gem3 gem4 gem5 gem6 gem7 gem8 gem9 gem10 gem11 gem12 gem13 gem14 gem15 action close toCrafting toForge\n" +
+        "keys: tab0 tab1 tab2 piece0 piece1 piece2 socket0 socket1 kind0 kind1 kind2 kind3 kind4 kind5 kind6 kind7 kind8 kind9 kind10 kind11 level1 level2 level3 action close toCrafting toForge\n" +
         "ruby in the list: slot 1\n" +
         "combine: TrySocket(Combine,1,0,0) slot 1\n" +
         "rough gem in the list: slot 2\n" +

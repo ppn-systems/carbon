@@ -81,7 +81,7 @@ public sealed class RefusalNoticesTests
     public void OnDirective_AOneWayRequestRefusedAsTooFast_SaysSoOnce()
     {
         RefusalNotices notices = this.Notices();
-        using Directive refused = new() { Reason = ProtocolReason.RATE_LIMITED, Arg0 = PartyCommand.StaticOpCode };
+        using Directive refused = new() { Reason = ProtocolReason.RATE_LIMITED, Arg0 = InviteToParty.StaticOpCode };
 
         notices.OnDirective(refused);
         notices.OnDirective(refused);
@@ -93,7 +93,7 @@ public sealed class RefusalNoticesTests
     [InlineData(ProtocolReason.RATE_LIMITED, MapOpCode.SetBuildAccess)]
     [InlineData(ProtocolReason.RATE_LIMITED, ItemOpCode.UpgradeInventoryItem)]
     [InlineData(ProtocolReason.RATE_LIMITED, EntityOpCode.MoveCharacter)]
-    [InlineData(ProtocolReason.FORBIDDEN, SocialOpCode.PartyCommand)]
+    [InlineData(ProtocolReason.FORBIDDEN, SocialOpCode.InviteToParty)]
     public void OnDirective_ForAWaitedRequestInputOrAnotherReason_SaysNothing(ProtocolReason reason, ushort opCode)
     {
         using Directive refused = new() { Reason = reason, Arg0 = opCode };

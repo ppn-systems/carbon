@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Entities.Pets.C2S;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Serialization;
 using Nalix.Codec.DataFrames;
@@ -11,7 +10,7 @@ namespace Carbon.Contracts.Entities.Pets.S2C;
 
 /// <summary>
 /// The owner's stable, its pets and the chosen one (ADR-104 D7). Sent to the owner
-/// only: at world entry, on every change and as the answer to a <see cref="PetCommand"/>.
+/// only: at world entry, on every change and as the answer to a pet request.
 /// </summary>
 [Packet]
 [GenerateFormatter]

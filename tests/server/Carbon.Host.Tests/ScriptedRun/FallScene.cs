@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Combat.Duels;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -22,11 +23,9 @@ using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Death;
-using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Contracts.Social.Parties;
 using Carbon.Creatures;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
@@ -131,9 +130,9 @@ internal sealed class FallScene(TranscriptSink text, ManualClock clock, GameEcon
             ScriptStage.State(world, connection).Wallet.TryCredit(CurrencyKind.Diamond, connection == Dan ? 0L : 20L, CurrencyReason.MonsterLoot, 1UL);
         }
 
-        parties.Service.Command(Ada, PartyAction.Invite, "Ben");
+        parties.Service.Command(Ada, PartyVerb.Invite, "Ben");
         notices.Answer(Ben, accept: true);
-        parties.Service.Command(Ada, PartyAction.Invite, "Cat");
+        parties.Service.Command(Ada, PartyVerb.Invite, "Cat");
         notices.Answer(Cat, accept: true);
         _services.Flush();
 

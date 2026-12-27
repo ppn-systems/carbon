@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Abstractions.World;
-using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
@@ -16,13 +15,13 @@ using Carbon.Primitives.Random;
 namespace Carbon.Application.World.Inventory;
 
 /// <summary>
-/// One enhancement attempt at a forge (ADR-024), with the news of a great success or a broken item. Its rolls come from
-/// the server's secret entropy and its own count of attempts (ADR-026).
+/// A series of enhancement attempts at a forge (ADR-024, ADR-197), with the news of a great success or a broken item. Its
+/// rolls come from the server's secret entropy and its own count of attempts (ADR-026).
 /// </summary>
 internal sealed class EnhanceWork(
     BagWorkRunner runner, CraftingVenueQuery venues, WorldTables tables, IWorldClock clock, IGameplayEntropy entropy,
     EnhancementNews news)
-    : IBagWork<ForgeAttempt>, IWorldCommandHandler
+    : IBagWork<ForgeSeriesDone>, IWorldCommandHandler
 {
     private ulong _attempts;
 
@@ -33,73 +32,55 @@ internal sealed class EnhanceWork(
     public WorldMutationOutcome Run(in WorldCommand command) => runner.Run(this, in command);
 
     /// <summary>
-    /// Runs one forge enhancement attempt on the item in <paramref name="slotIndex"/> (ADR-024): requires a forge in reach,
-    /// then <see cref="ForgeEnhancer"/> checks every cost, spends the gold fee, materials and the optional protection
-    /// scroll exactly once, rolls and writes the outcome. Returns <see cref="OpStatus.Ok"/> once the attempt ran
-    /// (<paramref name="attempt"/> tells the outcome; <paramref name="experience"/> is what a success earns), or the reason
+    /// Runs the series <paramref name="order"/> asks for (ADR-197): requires a forge in reach, then
+    /// <see cref="ForgeSeries"/> checks every cost, spends it, rolls and writes each outcome. Returns
+    /// <see cref="OpStatus.Ok"/> once an attempt ran (<paramref name="report"/> tells what the series did), or the reason
     /// nothing was spent.
     /// </summary>
-    public OpStatus UpgradeLocked(
-        PlayerState state, ushort slotIndex, ushort protectionItemId, Vector2 position,
-        out ForgeAttempt attempt, out uint experience)
+    public OpStatus UpgradeLocked(PlayerState state, in ForgeSeriesOrder order, Vector2 position, ForgeSeriesReport report)
     {
         ArgumentNullException.ThrowIfNull(state);
-        attempt = ForgeAttempt.Rejected(OpStatus.Invalid);
-        experience = 0U;
         if (!venues.IsNearForgeStation(position))
         {
-            attempt = ForgeAttempt.Rejected(OpStatus.OutOfRange);
             return OpStatus.OutOfRange;
         }
 
-        if (slotIndex >= state.Inventory.Capacity)
-        {
-            return OpStatus.Invalid;
-        }
-
         ulong tick = clock.CurrentTick;
-        DeterministicRandom random = ForgeEnhancer.CreateRandom(entropy.KeyAt(tick), tick, state.Session.PlayerNetworkId, ++_attempts);
-        attempt = ForgeEnhancer.TryEnhance(tables.ItemRules, state.Wallet, state.Inventory, slotIndex, protectionItemId, ref random, tick);
-        if (attempt.Status != OpStatus.Ok)
-        {
-            return attempt.Status;
-        }
-
-        if (attempt.Outcome == EnhancementOutcome.Success)
-        {
-            experience = (uint)(20 + (attempt.NewLevel * 5));
-        }
-
-        return OpStatus.Ok;
+        return ForgeSeries.Run(
+            tables.ItemRules, state.Wallet, state.Inventory, in order, entropy.KeyAt(tick), tick, state.Session.PlayerNetworkId,
+            ref _attempts, report);
     }
 
     /// <inheritdoc/>
-    public WorkDone<ForgeAttempt> DoLocked(PlayerState state, Vector2 position, in WorldCommand command)
+    public WorkDone<ForgeSeriesDone> DoLocked(PlayerState state, Vector2 position, in WorldCommand command)
     {
         ArgumentNullException.ThrowIfNull(state);
-        ushort slotIndex = command.Arg0;
-        OpStatus status = this.UpgradeLocked(
-            state, slotIndex, command.Arg1, position, out ForgeAttempt attempt, out uint experience);
-        if (status != OpStatus.Ok)
+        if (command.Payload is not ForgeSeriesReport report)
         {
-            return WorkDone<ForgeAttempt>.Refuse(status);
+            return WorkDone<ForgeSeriesDone>.Refuse(OpStatus.Invalid);
         }
 
-        news.EarnedLocked(state, in attempt, experience);
+        ushort slotIndex = command.Arg0;
+        ForgeSeriesOrder order = new(slotIndex, command.Arg1, command.Arg2);
+        OpStatus status = this.UpgradeLocked(state, in order, position, report);
+        if (status != OpStatus.Ok)
+        {
+            return WorkDone<ForgeSeriesDone>.Refuse(status);
+        }
 
-        bool held = attempt.Outcome != EnhancementOutcome.NoChange &&
-            InventorySlotRules.IsHeldOrWorn(slotIndex, state.Session.SelectedHotbarSlot);
-        ForgeEnhancementReceipt receipt = new(
-            attempt.Outcome, (ushort)attempt.ItemId, attempt.PreviousLevel, attempt.NewLevel, attempt.ProtectionConsumed);
-        return new WorkDone<ForgeAttempt>(
-            new WorldMutationOutcome(OpStatus.Ok, receipt.Pack()),
-            new BagChange(Recomputes: true, SendsStats: true, TellsLevelUp: true, PurseChanged: attempt.GoldSpent > 0L, ShowsLook: held),
-            attempt);
+        news.EarnedLocked(state, report);
+
+        bool changed = report.Stop == SeriesStop.Broken || report.LevelAfter != report.LevelBefore;
+        bool held = changed && InventorySlotRules.IsHeldOrWorn(slotIndex, state.Session.SelectedHotbarSlot);
+        return new WorkDone<ForgeSeriesDone>(
+            new WorldMutationOutcome(OpStatus.Ok, 0U),
+            new BagChange(Recomputes: true, SendsStats: true, TellsLevelUp: true, PurseChanged: report.GoldSpent > 0L, ShowsLook: held),
+            new ForgeSeriesDone(report));
     }
 
     /// <inheritdoc/>
-    public void MarkedLocked(PlayerState state, in WorldCommand command, in ForgeAttempt result) => news.MarkedLocked(state, in result);
+    public void MarkedLocked(PlayerState state, in WorldCommand command, in ForgeSeriesDone result) => news.MarkedLocked(state, result.Report);
 
     /// <inheritdoc/>
-    public void ToldLocked(PlayerState state, in WorldCommand command, in ForgeAttempt result) => news.AnnounceLocked(state, in result);
+    public void ToldLocked(PlayerState state, in WorldCommand command, in ForgeSeriesDone result) => news.AnnounceLocked(state, result.Report);
 }

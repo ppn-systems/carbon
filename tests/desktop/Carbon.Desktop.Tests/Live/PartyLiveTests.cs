@@ -28,7 +28,7 @@ public sealed class PartyLiveTests
             LiveHeroClient alice = await live.JoinAsync("alice", new HeroSeed { Tile = (x, y) }).ConfigureAwait(true);
             LiveHeroClient bob = await live.JoinAsync("bob", new HeroSeed { Tile = (x + 1, y) }).ConfigureAwait(true);
 
-            alice.Client.Parties.TrySend(PartyAction.Invite, "bob").Should().BeTrue();
+            alice.Client.Parties.TryInvite("bob").Should().BeTrue();
             await live.UntilAsync(() => bob.Lines.Any(l => l.HasOpenOffer), "bob is invited").ConfigureAwait(true);
             bob.Client.Chat.TryAnswer(bob.Lines.First(l => l.HasOpenOffer).NoticeId, accept: true).Should().BeTrue();
             await live.UntilAsync(
@@ -41,12 +41,12 @@ public sealed class PartyLiveTests
             bob.Client.Parties.TryPing(x + 2, y, PartyPingKind.Go).Should().BeTrue();
             await live.UntilAsync(() => alice.Client.Parties.Pings.Any(p => p.SenderName == "bob" && p.TileX == x + 2), "alice sees bob's ping").ConfigureAwait(true);
 
-            bob.Client.Parties.TrySend(PartyAction.Kick, "alice").Should().BeTrue();
+            bob.Client.Parties.TryKick("alice").Should().BeTrue();
             await live.UntilAsync(() => bob.Lines.Any(IsPartyRefusal), "bob is refused").ConfigureAwait(true);
             ChatLineFormatter.FormatNotice(bob.Lines.Last(IsPartyRefusal)).Should().Be(GameText.Get("chat.notice.party_refused.not_leader"));
             bob.Client.Parties.Current!.Members.Count.Should().Be(2);
 
-            live.ShouldHaveSent(typeof(PartyCommand), typeof(PingParty), typeof(AnswerSystemNotice));
+            live.ShouldHaveSent(typeof(InviteToParty), typeof(KickPartyMember), typeof(PingParty), typeof(AnswerSystemNotice));
         }
     }
 

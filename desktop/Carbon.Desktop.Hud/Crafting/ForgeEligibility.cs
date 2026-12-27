@@ -42,7 +42,7 @@ internal static class ForgeEligibility
 
         for (int s = 0; tab == ForgeTab.Gems && s < PlayerInventoryLayout.BagLimit && s < slots.Length; s++)
         {
-            Gem gem = Gem.FromItem(slots[s].ItemId);
+            Gem gem = rules.Gems.GemOf(slots[s].ItemId);
             if (!slots[s].IsEmpty && (slots[s].ItemId == rules.Gems.RoughGemItemId || (gem.IsValid && gem.Level < Gem.Levels)))
             {
                 eligible.Add((ushort)s);

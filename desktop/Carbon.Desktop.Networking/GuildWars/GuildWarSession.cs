@@ -2,14 +2,12 @@
 
 using System;
 using System.Threading;
-using System.Threading.Tasks;
 using Carbon.Combat.War;
 using Carbon.Contracts.Social.GuildWars;
 using Carbon.Contracts.Social.GuildWars.C2S;
 using Carbon.Contracts.Social.GuildWars.S2C;
 using Carbon.Desktop.Abstractions.World.GuildWars;
 using Carbon.Desktop.Networking.Session;
-using Nalix.Codec.Pooling;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 
@@ -47,7 +45,7 @@ internal sealed class GuildWarSession(PacketOutbox outbox, TimeProvider? clock =
     }
 
     /// <inheritdoc/>
-    public bool TrySend(GuildWarAction action, string targetTag)
+    public bool TryChallenge(string targetTag)
     {
         ArgumentNullException.ThrowIfNull(targetTag);
         if (_outbox.Ready is not { IsConnected: true } session)
@@ -55,7 +53,55 @@ internal sealed class GuildWarSession(PacketOutbox outbox, TimeProvider? clock =
             return false;
         }
 
-        _ = SendAsync(session, action, targetTag);
+        _ = PacketOutbox.SendAsync<ChallengeGuild>(session, p => p.TargetTag = targetTag);
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public bool TryAccept()
+    {
+        if (_outbox.Ready is not { IsConnected: true } session)
+        {
+            return false;
+        }
+
+        _ = PacketOutbox.SendAsync<AcceptGuildWar>(session, static _ => { });
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public bool TryDecline()
+    {
+        if (_outbox.Ready is not { IsConnected: true } session)
+        {
+            return false;
+        }
+
+        _ = PacketOutbox.SendAsync<DeclineGuildWar>(session, static _ => { });
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public bool TrySignUp()
+    {
+        if (_outbox.Ready is not { IsConnected: true } session)
+        {
+            return false;
+        }
+
+        _ = PacketOutbox.SendAsync<SignUpForGuildWar>(session, static _ => { });
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public bool TryLeave()
+    {
+        if (_outbox.Ready is not { IsConnected: true } session)
+        {
+            return false;
+        }
+
+        _ = PacketOutbox.SendAsync<LeaveGuildWar>(session, static _ => { });
         return true;
     }
 
@@ -109,21 +155,6 @@ internal sealed class GuildWarSession(PacketOutbox outbox, TimeProvider? clock =
         {
             Volatile.Write(ref _current, null);
             _lastNotice = default;
-        }
-    }
-
-    private static async Task SendAsync(TcpSession session, GuildWarAction action, string targetTag)
-    {
-        try
-        {
-            using PacketScope<GuildWarCommand> lease = PacketFactory<GuildWarCommand>.Acquire();
-            lease.Value.Action = action;
-            lease.Value.TargetTag = targetTag;
-            await session.SendAsync(lease.Value, session.State.EncryptionEnabled, CancellationToken.None).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            // A dropped connection is handled by the session's own fault path.
         }
     }
 

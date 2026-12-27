@@ -3,7 +3,6 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Contracts.Social.Guilds;
 using Carbon.Social.Guilds;
 
 namespace Carbon.Application.Social.Membership;
@@ -14,7 +13,7 @@ namespace Carbon.Application.Social.Membership;
 /// </summary>
 internal sealed class MembershipTurns(SocialState state, GuildSeats seats, GuildTurns turns, Func<ulong, Guid, ValueTask<bool>> mayEmpty)
 {
-    public async ValueTask RunAsync(ulong connectionId, GuildAction action, Func<ValueTask> change)
+    public async ValueTask RunAsync(ulong connectionId, MembershipChange kind, Func<ValueTask> change)
     {
         if (!seats.TryGet(connectionId, out GuildSeat seat))
         {
@@ -26,7 +25,7 @@ internal sealed class MembershipTurns(SocialState state, GuildSeats seats, Guild
         SemaphoreSlim turn = await turns.TakeAsync(guildId).ConfigureAwait(false);
         try
         {
-            if (!this.WouldEmptyGuild(connectionId, action) || await mayEmpty(connectionId, guildId).ConfigureAwait(false))
+            if (!this.WouldEmptyGuild(connectionId, kind) || await mayEmpty(connectionId, guildId).ConfigureAwait(false))
             {
                 await change().ConfigureAwait(false);
             }
@@ -37,7 +36,7 @@ internal sealed class MembershipTurns(SocialState state, GuildSeats seats, Guild
         }
     }
 
-    private bool WouldEmptyGuild(ulong connectionId, GuildAction action)
+    private bool WouldEmptyGuild(ulong connectionId, MembershipChange kind)
     {
         lock (state.Gate)
         {
@@ -46,9 +45,9 @@ internal sealed class MembershipTurns(SocialState state, GuildSeats seats, Guild
                 return false;
             }
 
-            return action == GuildAction.Disband
+            return kind == MembershipChange.Disband
                 ? GuildPermissions.CanDisband(seat.Record.Rank)
-                : action == GuildAction.Leave && seat.Guild.Members.Count <= 1;
+                : kind == MembershipChange.Leave && seat.Guild.Members.Count <= 1;
         }
     }
 }

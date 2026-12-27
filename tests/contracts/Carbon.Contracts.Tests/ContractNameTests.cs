@@ -24,9 +24,8 @@ public sealed class ContractNameTests
     /// </summary>
     private static readonly string[] s_splitByVerbLater =
     [
-        "AchievementCommand", "AuctionCommand", "BountyBoardAction", "CreativeSpawnItem", "DuelCommand",
-        "EnchantItemRequest", "FarmAction", "FriendCommand", "GuildCommand", "GuildVaultCommand", "GuildWarCommand",
-        "MailCommand", "PartyCommand", "PetCommand", "PlayerTradeCommand", "QuestCommand", "RiftCommand",
+        "AchievementCommand", "AuctionCommand", "BountyBoardAction", "CreativeSpawnItem", "EnchantItemRequest",
+        "FarmAction", "MailCommand", "PlayerTradeCommand", "QuestCommand", "RiftCommand",
         "SkillTrainingRequest", "SocketItemRequest", "TowerCommand", "TreasureDig", "WaystoneCommand",
     ];
 

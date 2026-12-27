@@ -111,6 +111,32 @@ public static class ItemEnhancementPolicy
     }
 
     /// <summary>
+    /// Gets how many attempts on <paramref name="step"/> the bag and the purse pay for, each at the same price: what a
+    /// window may say before a series. A series that drops a level pays another row's price from then on.
+    /// </summary>
+    /// <param name="slots">Inventory slots the attempts spend from.</param>
+    /// <param name="step">The attempt row.</param>
+    /// <param name="protectionItemId">The picked scroll that applies to the row, or <c>0</c> for none.</param>
+    /// <param name="gold">Gold in the purse.</param>
+    public static int CountPayable(ReadOnlySpan<ItemSlot> slots, EnhancementStep step, uint protectionItemId, long gold)
+    {
+        ArgumentNullException.ThrowIfNull(step);
+        long count = step.Gold > 0 ? Math.Max(0L, gold) / step.Gold : int.MaxValue;
+        ReadOnlySpan<RecipeIngredient> materials = step.MaterialSpan;
+        for (int i = 0; i < materials.Length; i++)
+        {
+            count = Math.Min(count, InventoryContainer.CountItem(slots, materials[i].ItemId) / NeededQuantity(materials[i], protectionItemId));
+        }
+
+        if (protectionItemId != 0U)
+        {
+            count = Math.Min(count, InventoryContainer.CountItem(slots, protectionItemId));
+        }
+
+        return (int)Math.Min(count, int.MaxValue);
+    }
+
+    /// <summary>
     /// Gets whether forging <paramref name="itemId"/> raises only its maximum durability: a tool that neither chops,
     /// mines nor builds (mounts, boats, fishing rods, the watering can) has no stat the level multiplies.
     /// </summary>

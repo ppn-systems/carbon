@@ -90,33 +90,28 @@ internal sealed class GuildWarInteraction(IWorldSession session, HudOverlayRende
             return false;
         }
 
-        GuildWarAction action = GuildWarWidget.ButtonAction(war);
-        if (action != GuildWarAction.None && GuildWarWidget.ButtonRect(ui.CanvasWidth, war).Contains(mouse))
+        if (GuildWarWidget.Button(war) is { } first && GuildWarWidget.ButtonRect(ui.CanvasWidth, war).Contains(mouse))
         {
-            this.Press(action);
-            return true;
+            this.Press(first);
         }
-
-        GuildWarAction second = GuildWarWidget.SecondButtonAction(war);
-        if (second != GuildWarAction.None && GuildWarWidget.SecondButtonRect(ui.CanvasWidth, war).Contains(mouse))
+        else if (GuildWarWidget.SecondButton(war) is { } second && GuildWarWidget.SecondButtonRect(ui.CanvasWidth, war).Contains(mouse))
         {
             this.Press(second);
-            return true;
         }
 
         return true;
     }
 
     // The server refuses a member's answer too; saying so here spares the trip.
-    private void Press(GuildWarAction action)
+    private void Press(GuildWarButton button)
     {
-        if (action is GuildWarAction.Accept or GuildWarAction.Decline && !_hud.State.CanAnswerGuildWar)
+        if (button.AnswersChallenge && !_hud.State.CanAnswerGuildWar)
         {
             _hud.Toasts.Push(GameText.Get(GuildWarWidget.ResultKey(GuildWarResult.NotOfficer)), NoticeTone.Warning);
             return;
         }
 
-        _ = _session.GuildWars.TrySend(action, string.Empty);
+        _ = button.Send(_session.GuildWars);
     }
 
     // An answered or lapsed challenge and a joined or closed sign-up take the chat's buttons with them, whoever acted.
@@ -137,7 +132,7 @@ internal sealed class GuildWarInteraction(IWorldSession session, HudOverlayRende
     /// <param name="tag">Guild tag.</param>
     public void Challenge(string tag)
     {
-        if (_session.GuildWars.TrySend(GuildWarAction.Challenge, tag))
+        if (_session.GuildWars.TryChallenge(tag))
         {
             _hud.Toasts.Push(GameText.Format("guild_war.challenge_sent", new TextArg("tag", tag)));
         }
@@ -172,16 +167,16 @@ internal sealed class GuildWarInteraction(IWorldSession session, HudOverlayRende
         GuildWarView? war = _hud.State.GuildWar;
         if (war is null && mode.StartsWith("challenge:", StringComparison.Ordinal) && _phaseFrame == 0)
         {
-            _ = _session.GuildWars.TrySend(GuildWarAction.Challenge, mode["challenge:".Length..]);
+            _ = _session.GuildWars.TryChallenge(mode["challenge:".Length..]);
         }
         else if (mode == "accept" && war is { Phase: GuildWarPhase.Challenged, Incoming: true })
         {
-            _ = _session.GuildWars.TrySend(GuildWarAction.Accept, string.Empty);
+            _ = _session.GuildWars.TryAccept();
         }
 
         if (war is { Phase: GuildWarPhase.SignUp, SignedUp: false })
         {
-            _ = _session.GuildWars.TrySend(GuildWarAction.SignUp, string.Empty);
+            _ = _session.GuildWars.TrySignUp();
         }
     }
 }

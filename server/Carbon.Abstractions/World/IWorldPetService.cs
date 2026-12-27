@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Entities.Pets;
+using Carbon.Creatures.Pets;
 using System.Threading.Tasks;
 
 namespace Carbon.Abstractions.World;

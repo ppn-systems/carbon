@@ -24,6 +24,7 @@ internal sealed class CharacterSheetModalWidget
     private readonly SheetHeroCard _hero = new();
     private readonly AttributeList _attributes = new();
     private readonly PotentialHeader _potential = new();
+    private readonly KillGainsLine _gains = new();
     private readonly SheetTips _tips;
     private readonly CachedLabel<(bool Creative, int Count, int Version)> _respecLabel = new();
 
@@ -111,7 +112,8 @@ internal sealed class CharacterSheetModalWidget
         this.DrawRespecLabel(in f, respec, respecState);
         _hero.DrawText(f.SpriteBatch, f.Fonts, f.World, _preview.Level, in layout);
         _numbers.DrawText(f.SpriteBatch, font, _preview, in layout);
-        _potential.DrawText(f.SpriteBatch, font, f.World, in layout);
+        bool told = _gains.Draw(f.SpriteBatch, font, _preview.Gains, layout.Hint);
+        _potential.DrawText(f.SpriteBatch, font, f.World, in layout, showHint: !told);
         _attributes.DrawText(f.SpriteBatch, font, f.World, _preview, in layout);
         SheetTipTarget target = _tips.At(font, f.World, in layout, f.Mouse);
         if (target.Kind != SheetTipKind.None)

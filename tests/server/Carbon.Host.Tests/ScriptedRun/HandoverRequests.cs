@@ -13,7 +13,6 @@ using Carbon.Application.World.Duels;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Mail;
-using Carbon.Contracts.Social.GuildVault;
 using Carbon.Items.Catalog;
 using Carbon.Economy.Auction;
 using Carbon.Economy.Mail;

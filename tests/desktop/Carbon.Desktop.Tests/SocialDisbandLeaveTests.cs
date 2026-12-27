@@ -28,20 +28,21 @@ public sealed class SocialDisbandLeaveTests
     public SocialDisbandLeaveTests() => _widget = new SocialModalWidget(_state);
 
     [Theory]
-    [InlineData(GuildRank.Leader, 2, SocialConfirmKind.DisbandGuild, GuildAction.Disband)]
-    [InlineData(GuildRank.Leader, 1, SocialConfirmKind.LeaveGuild, GuildAction.Leave)]
-    [InlineData(GuildRank.Member, 2, SocialConfirmKind.LeaveGuild, GuildAction.Leave)]
-    public void LastButton_AsksAndSendsOnlyAfterTheDialogButton(GuildRank rank, int members, SocialConfirmKind kind, GuildAction sent)
+    [InlineData(GuildRank.Leader, 2, SocialConfirmKind.DisbandGuild, true)]
+    [InlineData(GuildRank.Leader, 1, SocialConfirmKind.LeaveGuild, false)]
+    [InlineData(GuildRank.Member, 2, SocialConfirmKind.LeaveGuild, false)]
+    public void LastButton_AsksAndSendsOnlyAfterTheDialogButton(GuildRank rank, int members, SocialConfirmKind kind, bool disbands)
     {
         this.PressTheLastButton(rank, members);
         _state.ConfirmKind.Should().Be(kind);
 
         _widget.HandleEnterPressed(_social, 0L).Should().BeTrue();
-        _ = _social.DidNotReceiveWithAnyArgs().TryGuild(default, default!);
+        _social.MembershipRequests.ReceivedCalls().Should().BeEmpty();
         _state.HasConfirmDialog.Should().BeTrue("Enter does not answer a question that destroys");
 
         this.Click(Middle(_widget.Dialog.Layout(Width, Height).Confirm));
-        _ = _social.Received(1).TryGuild(sent, string.Empty);
+        _ = _social.MembershipRequests.Received(disbands ? 1 : 0).TryDisband();
+        _ = _social.MembershipRequests.Received(disbands ? 0 : 1).TryLeave();
         _state.HasConfirmDialog.Should().BeFalse();
     }
 
@@ -53,7 +54,7 @@ public sealed class SocialDisbandLeaveTests
         this.Click(Middle(_widget.Dialog.Layout(Width, Height).Cancel));
 
         _state.HasConfirmDialog.Should().BeFalse();
-        _ = _social.DidNotReceiveWithAnyArgs().TryGuild(default, default!);
+        _social.MembershipRequests.ReceivedCalls().Should().BeEmpty();
     }
 
     private static Vector2 Middle(in RectangleF rect) => new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));

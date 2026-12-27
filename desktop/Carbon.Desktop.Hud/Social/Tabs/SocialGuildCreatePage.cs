@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Social.Guilds;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Hud.Social.Guild;
@@ -52,7 +51,7 @@ internal sealed class SocialGuildCreatePage : ISocialPage
         if (ValidateCreateForm(
             state.CreateNameInput.Text, state.CreateTagInput.Text, balance, social.Snapshot.CreateCostGold, out string name, out string tag, out _))
         {
-            _ = social.TryGuild(GuildAction.Create, string.Empty, name, tag);
+            _ = social.GuildRequests.TryFound(name, tag);
         }
     }
 

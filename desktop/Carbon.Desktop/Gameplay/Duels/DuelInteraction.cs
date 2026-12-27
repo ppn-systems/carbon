@@ -143,12 +143,19 @@ internal sealed class DuelInteraction(IWorldSession session, HudOverlayRenderer 
         {
             if (hit == InvitationHit.Accept)
             {
-                this.Answer(DuelAction.Accept, duel);
+                this.Accept(duel);
             }
             else if (hit == InvitationHit.Dismiss)
             {
                 // Forfeit also withdraws an invitation the local player sent.
-                this.Answer(invitation.IsOwn ? DuelAction.Forfeit : DuelAction.Decline, duel);
+                if (invitation.IsOwn)
+                {
+                    _ = _session.Duels.TryForfeit();
+                }
+                else
+                {
+                    this.Decline(duel);
+                }
             }
 
             return true;
@@ -162,16 +169,24 @@ internal sealed class DuelInteraction(IWorldSession session, HudOverlayRenderer 
         RectangleF banner = DuelBannerLayout.Banner(canvasWidth, _hud.Surface.TopStack.Duel);
         if (DuelBannerLayout.GiveUp(in banner).Contains(mouse))
         {
-            this.Answer(DuelAction.Forfeit, duel);
+            _ = _session.Duels.TryForfeit();
         }
 
         return true;
     }
 
     // The card stays until the server says so; the chat line of an answered invitation goes at once.
-    private void Answer(DuelAction action, DuelView duel)
+    private void Accept(DuelView duel)
     {
-        if (_session.Duels.TrySend(action, duel.OpponentNetworkId) && action is DuelAction.Accept or DuelAction.Decline)
+        if (_session.Duels.TryAccept(duel.OpponentNetworkId))
+        {
+            this.CloseInvitationLine(duel.OpponentName);
+        }
+    }
+
+    private void Decline(DuelView duel)
+    {
+        if (_session.Duels.TryDecline(duel.OpponentNetworkId))
         {
             this.CloseInvitationLine(duel.OpponentName);
         }
@@ -190,7 +205,7 @@ internal sealed class DuelInteraction(IWorldSession session, HudOverlayRenderer 
         {
             if (remotes[i].Kind == EntityKind.Player && string.Equals(remotes[i].Name, name, StringComparison.OrdinalIgnoreCase))
             {
-                if (_session.Duels.TrySend(DuelAction.Invite, remotes[i].NetworkId))
+                if (_session.Duels.TryInvite(remotes[i].NetworkId))
                 {
                     _hud.Toasts.Push(GameText.Get("duel.invite_sent"));
                 }

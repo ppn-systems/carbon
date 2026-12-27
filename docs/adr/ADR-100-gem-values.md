@@ -3,6 +3,7 @@
 - **Date**: 2026-12-23
 - **Status**: Accepted
 - **Amends**: [ADR-093](ADR-093-gem-sockets.md) D2
+- **Amended by**: [ADR-198](ADR-198-more-gems.md) (bảng trị số: bảy loại mới)
 - **Scope**: `resources/config/`, `engine/Carbon.Items/`
 
 ## Context

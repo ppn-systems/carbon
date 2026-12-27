@@ -1,7 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
@@ -18,12 +20,18 @@ internal sealed class EnhanceView
     private readonly EnhanceNotesView _notes;
     private readonly EnhanceFootView _foot;
 
-    public EnhanceView(ForgeEnhancementVfx vfx, ForgeWork work)
+    private readonly ForgeReceiptView _receiptView = new();
+    private readonly ForgeEnhancementVfx _vfx;
+    private readonly ForgeReceipt _receipt;
+
+    public EnhanceView(ForgeEnhancementVfx vfx, ForgeWork work, AttemptChoice choice, ForgeReceipt receipt)
     {
         _work = work;
+        _vfx = vfx;
+        _receipt = receipt;
         _stage = new EnhanceStageView(vfx);
         _notes = new EnhanceNotesView(vfx, work);
-        _foot = new EnhanceFootView(vfx);
+        _foot = new EnhanceFootView(vfx, choice);
     }
 
     public void Forget() => _foot.Forget();
@@ -43,7 +51,13 @@ internal sealed class EnhanceView
     public void DrawGeometry(in ForgeFrame frame, EnhancePlan plan)
     {
         ItemSlot item = frame.Forge.Item;
-        _stage.DrawGeometry(in frame, in item);
+        ForgeSeriesView? series = this.Series(frame.Forge);
+        _stage.DrawGeometry(in frame, in item, captioned: series is null);
+        if (series is not null)
+        {
+            _receiptView.DrawGeometry(in frame, series);
+        }
+
         if (this.ShowsFoot(plan))
         {
             _foot.DrawGeometry(in frame, plan);
@@ -53,7 +67,13 @@ internal sealed class EnhanceView
     public void DrawText(in ForgeFrame frame, UiGlyphQueue signs, EnhancePlan plan, int choice)
     {
         ItemSlot item = frame.Forge.Item;
-        _stage.DrawText(in frame, in item);
+        ForgeSeriesView? series = this.Series(frame.Forge);
+        _stage.DrawText(in frame, in item, captioned: series is null);
+        if (series is not null)
+        {
+            _receiptView.DrawText(in frame, signs, series);
+        }
+
         if (_work.Broken.IsEmpty && item.IsEmpty)
         {
             _ = TwoLineText.Draw(
@@ -81,4 +101,7 @@ internal sealed class EnhanceView
     }
 
     private bool ShowsFoot(EnhancePlan plan) => plan.Step is not null && _work.Broken.IsEmpty;
+
+    private ForgeSeriesView? Series(in ForgeContext context) => _receipt.Read(
+        in context, _vfx.IsActive && _vfx.PlayingOutcome == EnhancementOutcome.None, !_work.Broken.IsEmpty);
 }

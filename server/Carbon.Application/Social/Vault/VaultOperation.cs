@@ -27,7 +27,7 @@ internal sealed class VaultOperation(
     VaultViewers viewers,
     VaultMessages messages)
 {
-    public async Task RunAsync(GuildSeat member, GuildVaultRequest request)
+    public async Task RunAsync(GuildSeat member, VaultOrder request)
     {
         GuildConfig rules = config();
         Guid guildId = member.Guild.Id;
@@ -104,7 +104,7 @@ internal sealed class VaultOperation(
         await viewers.PublishAsync(member, request.Action, changed, rules, dayStart).ConfigureAwait(false);
     }
 
-    private static GuildVaultTicket TicketFor(GuildSeat member, GuildVaultRequest request, GuildVaultRecord vault, GuildVaultProgress progress)
+    private static GuildVaultTicket TicketFor(GuildSeat member, VaultOrder request, GuildVaultRecord vault, GuildVaultProgress progress)
     {
         ItemSlot[] slots = new ItemSlot[SocialLimits.MaxGuildVaultSlots];
         foreach (GuildVaultSlotRecord slot in vault.Slots)
@@ -120,8 +120,8 @@ internal sealed class VaultOperation(
             ConnectionId = member.Member.ConnectionId,
             CharacterId = member.Member.CharacterId,
             Action = request.Action,
-            VaultSlot = request.VaultSlot == byte.MaxValue ? -1 : request.VaultSlot,
-            BagSlot = request.BagSlot == ushort.MaxValue ? -1 : request.BagSlot,
+            VaultSlot = request.VaultSlot,
+            BagSlot = request.BagSlot,
             Quantity = request.Quantity,
             ExpectedItemId = request.ExpectedItemId,
             Gold = request.Gold,

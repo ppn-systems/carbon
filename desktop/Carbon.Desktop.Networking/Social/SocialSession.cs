@@ -3,8 +3,6 @@
 using System;
 using System.Threading;
 using Carbon.Contracts.Social.Chat.S2C;
-using Carbon.Contracts.Social.Friends;
-using Carbon.Contracts.Social.Friends.C2S;
 using Carbon.Contracts.Social.Friends.S2C;
 using Carbon.Contracts.Social.GuildVault.S2C;
 using Carbon.Contracts.Social.Guilds;
@@ -18,7 +16,7 @@ using Nalix.SDK.Transport.Extensions;
 namespace Carbon.Desktop.Networking.Social;
 
 /// <summary>
-/// Friends and guilds (ADR-060): sends <see cref="FriendCommand"/> and <see cref="GuildCommand"/>, and turns the
+/// Friends and guilds (ADR-060): holds what sends the requests, and turns the
 /// <see cref="FriendListChangedEvent"/>, <see cref="FriendPresenceChangedEvent"/>, <see cref="GuildChangedEvent"/> and <see cref="GuildTagsChangedEvent"/> pushes
 /// (network thread) into an immutable <see cref="SocialSnapshot"/> and a name-to-tag map the UI reads.
 /// </summary>
@@ -38,6 +36,18 @@ internal sealed class SocialSession(PacketOutbox outbox, Action vaultReached, Fu
     public IGuildVaultSession Vault => _vault;
 
     /// <inheritdoc/>
+    public IFriendRequests FriendRequests { get; } = new FriendRequests(outbox);
+
+    /// <inheritdoc/>
+    public IGuildRequests GuildRequests { get; } = new GuildRequests(outbox);
+
+    /// <inheritdoc/>
+    public IGuildMembershipRequests MembershipRequests { get; } = new GuildMembershipRequests(outbox);
+
+    /// <inheritdoc/>
+    public IGuildApplicationRequests ApplicationRequests { get; } = new GuildApplicationRequests(outbox);
+
+    /// <inheritdoc/>
     public SocialSnapshot Snapshot => Volatile.Read(ref _snapshot);
 
     /// <inheritdoc/>
@@ -50,41 +60,6 @@ internal sealed class SocialSession(PacketOutbox outbox, Action vaultReached, Fu
         {
             return _tags.OfLocked(playerName);
         }
-    }
-
-    /// <inheritdoc/>
-    public bool TryFriend(FriendAction action, string targetName)
-    {
-        if (string.IsNullOrWhiteSpace(targetName) || this.Connected() is not TcpSession session)
-        {
-            return false;
-        }
-
-        _ = PacketOutbox.SendAsync<FriendCommand>(session, p =>
-        {
-            p.Action = action;
-            p.TargetName = targetName.Trim();
-        });
-        return true;
-    }
-
-    /// <inheritdoc/>
-    public bool TryGuild(GuildAction action, string targetName, string guildName = "", string guildTag = "", string notice = "")
-    {
-        if (this.Connected() is not TcpSession session)
-        {
-            return false;
-        }
-
-        _ = PacketOutbox.SendAsync<GuildCommand>(session, p =>
-        {
-            p.Action = action;
-            p.TargetName = targetName?.Trim() ?? string.Empty;
-            p.GuildName = guildName ?? string.Empty;
-            p.GuildTag = guildTag?.Trim() ?? string.Empty;
-            p.Notice = notice ?? string.Empty;
-        });
-        return true;
     }
 
     /// <inheritdoc/>

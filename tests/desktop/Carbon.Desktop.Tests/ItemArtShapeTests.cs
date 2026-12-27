@@ -108,6 +108,13 @@ public sealed class ItemArtShapeTests
     [InlineData("sapphire")]
     [InlineData("topaz")]
     [InlineData("amethyst")]
+    [InlineData("citrine")]
+    [InlineData("aquamarine")]
+    [InlineData("pearl")]
+    [InlineData("garnet")]
+    [InlineData("turquoise")]
+    [InlineData("jade")]
+    [InlineData("onyx")]
     public void A_gem_shows_its_grade_in_black(string cut)
     {
         using GeometryCapture capture = new();

@@ -147,7 +147,7 @@ public sealed class RequestRejectionTests
         {
             notices.Clear();
             clock.Restart();
-            forge.SendUpgrade(0, 0);
+            forge.SendUpgrade(0, 0, 1);
             await Eventually.UntilAsync(
                 () =>
                 {
@@ -188,7 +188,7 @@ public sealed class RequestRejectionTests
         await using ConfiguredAsyncDisposable clientScope = client.ConfigureAwait(true);
         AnvilRequests forge = Forge(() => tcp, client);
 
-        forge.SendUpgrade(0, 0);
+        forge.SendUpgrade(0, 0, 1);
 
         // Past the 4 s request timeout: the absence of a callback is the behaviour under test.
         await Task.Delay(TimeSpan.FromSeconds(5)).ConfigureAwait(true);
