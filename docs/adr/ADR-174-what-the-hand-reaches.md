@@ -33,7 +33,7 @@
 - **D7 — Người chơi được nói thật.** Phím và click chỉ mời cái luật cho phép; click vào người buôn vẫn gửi yêu cầu từ mọi nơi để được nghe câu từ chối. Không có status hay gói tin mới; câu "quá xa" đổi thành "không với tới được từ đây".
 
 - **D8 — Không gì trong thế giới sinh ra bị mất chỗ đứng để dùng.** Một test đi bộ qua các làng, hang, hầm và Skyhaven của bốn seed hỏi mọi vật. Một ngoại lệ: **rương hầm mộ được với qua một bậc** (lên hay xuống). Hang đặt nền quanh rương cao hơn hay thấp hơn một bậc mà không làm lối lên, ở khoảng một phần ba số hầm; theo D2 người ta phải nhảy mới mở được, có rương nằm trong hố không mở được từ đâu cả. Đá, tường và cửa vẫn cản.
-  Hai đền cầu nguyện của Skyhaven (trên đỉnh và trên đảo lẻ) vốn đã không đi bộ tới được theo đường nhìn cũ của máy chủ; luật này không đổi điều đó.
+  Hai đền cầu nguyện của Skyhaven vốn không đi bộ tới được. Đền trên đỉnh (0, -39) đứng trên nền cao một bậc: nhảy lên là đứng cạnh được, đó là một lối, nên nó ở nguyên. Đền trên đảo lẻ (49, 7) có trời vây bốn phía, không nhảy, cầu hay khinh khí cầu nào tới; nó được dời ra mép đồng cỏ nhìn sang đảo, ở (37, 7). Vì thế bản đồ sinh ra đã đổi và phiên bản bộ sinh lên 3.
 
 ## Alternatives considered
 

@@ -34,8 +34,7 @@ public sealed class ChunkConstructionEnvironment : IConstructionEnvironment
     /// blocks construction until cleared.
     /// </remarks>
     public bool HasSolidProp(int worldTileX, int worldTileY) =>
-        _world.Props.HasActivePropAt(worldTileX, worldTileY) ||
-        _world.Props.HasGrowingTreeAt(worldTileX, worldTileY);
+        _world.Props.HasActivePropAt(worldTileX, worldTileY);
 
     /// <inheritdoc/>
     public bool IsKeptClear(int worldTileX, int worldTileY) =>

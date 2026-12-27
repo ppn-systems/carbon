@@ -1,5 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Simulation.ECS.Components;
+using Carbon.Maps.Biomes;
+using Carbon.Application.World.Players;
+using System.Numerics;
 using Carbon.Economy.Vault;
 using System;
 using System.Collections.Generic;
@@ -466,6 +470,47 @@ public sealed class GuildVaultTests
 
         f.Gold(Ann).Should().Be(100L);
         (await f.SavedVaultAsync().ConfigureAwait(true)).Donated.Should().Be(0L);
+    }
+
+    [Theory]
+    [OnEachProvider(HandReachWorldTests.Between.Nothing)]
+    [OnEachProvider(HandReachWorldTests.Between.Table)]
+    [OnEachProvider(HandReachWorldTests.Between.Wall)]
+    [OnEachProvider(HandReachWorldTests.Between.Rock)]
+    [OnEachProvider(HandReachWorldTests.Between.Step)]
+    public async Task Open_TwoTilesFromTheChest_IsGrantedUnlessRockAWallOrAStepStandsBetween(
+        DatabaseProvider provider, HandReachWorldTests.Between between)
+    {
+        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync(provider).ConfigureAwait(true);
+        await f.JoinWorldAsync(Ann, "Ann").ConfigureAwait(true);
+        await f.FoundAsync(Ann).ConfigureAwait(true);
+
+        // Ground laid by hand round the chest, the hero two tiles west of it.
+        (int x, int y) = GuildVaultSite.Tile;
+        ChunkWorld2D world = f.World.DefaultWorld.Chunks;
+        for (int ty = y - 3; ty <= y + 3; ty++)
+        {
+            for (int tx = x - 4; tx <= x + 2; tx++)
+            {
+                byte height = (byte)(between == HandReachWorldTests.Between.Step && tx >= x ? 1 : 0);
+                world.LayTile(tx, ty, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, between == HandReachWorldTests.Between.Rock && tx == x - 1, 0, height));
+            }
+        }
+
+        if (between is HandReachWorldTests.Between.Wall or HandReachWorldTests.Between.Table)
+        {
+            world.Buildings.ForcePlaceStructure(
+                x - 1, y, between == HandReachWorldTests.Between.Wall ? StructureKind.StoneWall : StructureKind.WoodTable);
+        }
+
+        f.World.DefaultWorld.Players.TryGetByConnection(Ann, out PlayerState? ann).Should().BeTrue();
+        float tile = f.World.DefaultWorld.TileSize;
+        f.World.DefaultWorld.Simulation.Entities.SetTransform(ann!.Entity, new Transform2D(new Vector2((x - 1.5f) * tile, (y + 0.5f) * tile)));
+
+        GuildVaultResult expected = between is HandReachWorldTests.Between.Nothing or HandReachWorldTests.Between.Table
+            ? GuildVaultResult.Ok
+            : GuildVaultResult.OutOfReach;
+        (await f.SendAsync(Ann, GuildVaultAction.Open).ConfigureAwait(true)).Result.Should().Be(expected);
     }
 
     [Theory]

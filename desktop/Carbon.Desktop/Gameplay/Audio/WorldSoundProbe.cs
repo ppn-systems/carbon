@@ -76,7 +76,7 @@ internal sealed class WorldSoundProbe
         FishingView line = session.Fishing.View;
         (uint strikes, Vector2 struck) = session.Lightning.Landed();
         int shots = session.Season.CopyFireworks(_sky);
-        BiomeKind ground = world.Chunks.LoadTile(ptx, pty).Biome;
+        BiomeKind ground = world.Ground.PeekTile(ptx, pty).Biome;
         return new WorldSoundFrame
         {
             Listener = listener,

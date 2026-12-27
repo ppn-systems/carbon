@@ -43,7 +43,7 @@ internal sealed class WorldSceneTelemetry
         Action<int, int>? onChunkChanged = null)
     {
         ChunkWorld2D chunkWorld = terrain.ChunkWorld;
-        MapTile currentTile = chunkWorld.Chunks.LoadTile(ptx, pty);
+        MapTile currentTile = chunkWorld.Ground.PeekTile(ptx, pty);
 
         if (currentTile.Biome != _lastBiome)
         {
