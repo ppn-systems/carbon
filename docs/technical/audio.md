@@ -11,7 +11,7 @@ How sound works in the desktop client (ADR-057). Audio is client-only. The serve
 | `OggAssetSource` | same | Decodes and streams `.ogg` with NVorbis. |
 | `GameAudio` | `desktop/Carbon.Desktop.Audio` | One per process: settings, window focus, output device, UI hover/click. |
 | `WorldSoundDirector` | same | Keeps the order in which the voices speak in a frame, and the frame before. |
-| The voices | same | One class per subject, each with its own state: `HeroMovementVoice`, `ActVoice`, `SpoilsVoice`, `ResultsVoice`, `DoorVoice`, `JourneyVoice`, `CastVoice` (fishing), `ThunderQueue`, `HeartbeatVoice`, `HearthVoice` (fires and rain), `WreckVoice`, `SheetVoice`, `ActorVoices`, `ArrowVoice`, `StatusVoice`, `BossVoice`, `BlowVoice`, `MusicVoice`. |
+| The voices | same | One class per subject, each with its own state: `HeroMovementVoice`, `ActVoice`, `SpoilsVoice`, `ResultsVoice`, `DoorVoice`, `JourneyVoice`, `CastVoice` (fishing), `ThunderQueue`, `FireworkVoice`, `CraftVoice`, `PasserVoice`, `HeartbeatVoice`, `HearthVoice` (fires and rain), `WreckVoice`, `SheetVoice`, `ActorVoices`, `ArrowVoice`, `StatusVoice`, `BossVoice`, `BlowVoice`, `MusicVoice`. |
 | `SightMemory`, `SightedRound` | same | Who is in sight, just come or gone, and one look at them shown to each voice that speaks of them. |
 | `WorldSoundProbe` | `desktop/Carbon.Desktop/Gameplay/Audio` | Reads the per-frame `WorldSoundFrame` from the session. |
 
@@ -58,9 +58,10 @@ There are five buses: Master, Music, SFX, Ambience and UI.
 | Group | Cues | Trigger |
 | :--- | :--- | :--- |
 | Swings | `combat_swing_sword/axe/pickaxe/punch`, `combat_bow_shot`, `combat_staff_cast` | The local action starts (by `ActionAnimationKind`). |
+| Work of the hands | `farm_till`, `farm_sow`, `farm_pour`, `dig_spade`, `harvest_pick` | The act reaches its contact, see [Acts](#acts). |
 | Hits | `combat_hit`, `combat_crit`, `combat_player_hurt`, `combat_player_hurt_other` | A strike reaches contact (`ImpactPresenter`): the hero's own hit, the hero hurt, another player hurt. |
 | Creatures | `creature_<family>_windup/strike/hurt/death`, each with a `_boss` cue | See [Creature voices](#creature-voices). `combat_monster_hurt` and `combat_monster_death` remain for a monster without a family (a mod's) or one the hero never saw. |
-| Other players | `combat_swing_*_other`, `combat_bow_shot_other`, `combat_staff_cast_other`: the hero's files, placed in the world | Another player's weapon swing starts. Meals and other actions add no sound. |
+| Other players | `combat_swing_*_other`, `combat_bow_shot_other`, `combat_staff_cast_other`, `farm_*_other`, `dig_spade_other`, `harvest_pick_other`: the hero's files, placed in the world | Another player's weapon swing or work of the hands, see [Acts](#acts). |
 | Other players' skills | `combat_skill_*`, placed in the world | Another player casts a skill that has an element; a skill done with a weapon is heard as the swing. A skill does not wait for the quiet time a swing set. A passive read from its scroll is silent. |
 | Boss | `combat_boss_telegraph`, `combat_boss_roar`, `combat_boss_enrage`, `combat_boss_death` | Telegraph: a monster's warning or charge-up VFX. Roar: once, at the boss's entrance, or at its first wound within 640 px when it was there all along; a boss that has roared stays quiet until the world changes. The wounded boss is engaged within 640 px and stays engaged up to 800 px. Enrage: the boss drops to 45 % HP or below. Death: the engaged boss is killed, also when it has left the world before the blow that killed it is shown (the director remembers it for 3 s). |
 | Thunder | `thunder_crack`, `thunder_roll` | A warned lightning strike lands. See [Thunder and low health](#thunder-and-low-health). |
@@ -68,7 +69,10 @@ There are five buses: Master, Music, SFX, Ambience and UI.
 | Projectiles | `combat_projectile_launch`, `combat_projectile_impact` | A projectile entity appears or disappears. |
 | Skills | `combat_skill_fire/lightning/arcane/earth/shadow/guard/nature` | The act of a skill, once per cast. The effect sheets of a cast are silent. Other effect sheets (not of a cast) still sound by their element. |
 | Player | `combat_player_death`, `combat_level_up`, `music_death_sting` | The hero dies; the level goes up. |
-| Footsteps | `step_grass/sand/stone/snow/water/wood` | See [Steps](#steps). The floor tile is used first, then the biome; water when wading. |
+| Footsteps | `step_grass/sand/stone/snow/water/wood`, `hoof_soft/hard`, `step_heavy`, `wing_beat`, each but the last two with an `_other` cue | See [Steps](#steps) and [Others nearby](#others-nearby). The floor tile is used first, then the biome; water when wading. |
+| Riding and boats | `mount_call`, `mount_call_other`, `boat_wash`, `boat_wash_other` | See [Animals and boats](#animals-and-boats). |
+| Festival | `firework_rise`, `firework_burst` | A firework is lit, and 0.7 s later it bursts where the picture does. One already in the sky when it is first seen only bursts. |
+| Goods | `craft_done`, `smelt_done` | The goods of a craft the hero asked for arrive in the bag within 3 s (a refusal brings none); the open furnace gives a further piece, at most once a second. |
 | Movement | `move_jump`, `move_land`, `move_splash`, `move_swim` | Jump height edges and water state changes. |
 | Fishing | `fishing_land`, `move_splash`, `fishing_lift`, `fishing_snap` | The float seen to land, the bite, the fish breaking out, the line snapping. A nibble has none. The first three are placed at the float. |
 | Harvest | `harvest_chop/mine/pick/break`, `build_break` | A prop impact (tree, ore, bush, destroyed structure), when the blade arrives. A wall of stone or metal sounds like rock, one of wood like wood. A felled tree's `harvest_break` is heard when it meets the ground. |
@@ -108,7 +112,41 @@ There are five buses: Master, Music, SFX, Ambience and UI.
 
 ## Steps
 
-A step is heard each 68 world units the drawn hero has moved, each 81 when faster than halfway between the walk and the sprint speed. The first step of a walk comes after half that. Who stands makes no step and no stroke, whatever key is held. A leap of more than one tile in a frame counts nothing, and aboard a boat there is no step. On an animal the ground is heard at the animal's pace.
+The hero's step is heard each 68 world units the drawn hero has moved, each 81 when faster than halfway between the walk and the sprint speed. The first step of a walk comes after half that. Who stands makes no step and no stroke, whatever key is held. A leap of more than one tile in a frame counts nothing. Aboard a boat there is no step, only the wash. On a horse or another hoofed animal the hoofs are heard each 81 units, hard on stone and wood and soft on everything else; a wolf's paws sound as steps.
+
+## Acts
+
+`ActPicture` says when the picture of an act reaches what it works on, and the hero and everybody else are heard at that moment: a dig is four contacts. An act the picture does not show is not heard (a carried rider's work), except that a sower who walks is shown sowing. The hero's reaping sounds on a tile only; a prop that is picked has its own sound.
+
+## Others nearby
+
+The probe hands over at most 16 players and monsters within 560 px of the camera, nearest first. `PasserVoice` gives them their steps, hoofs, wings, washes and animal calls:
+
+| Who | Heard as | Every |
+| :--- | :--- | :--- |
+| Players, beasts, undead and humanoid monsters | steps on what is under them | 68 units, 81 running |
+| Riders of a hoofed animal | hoofs, hard or soft | 81 |
+| Stone monsters, and every boss that does not fly or slide | `step_heavy` | 110 |
+| Flying monsters | `wing_beat` | 90 |
+| Players aboard | `boat_wash_other` | 138 |
+
+`CreatureGaits` and `MountGaits` hold the tables; a test fails for a monster or a mount without an entry. At most 4 of these sounds play at once, a nearer passer taking the place of the farthest, and none starts while the load cap holds the effects down. Whoever has just come into sight is no news, and a lost link forgets everybody.
+
+## Animals and boats
+
+An animal is called when a rider goes from on foot to riding, at most once in 1.5 s for one rider, and never for the hero in the first frame of a world. A boat under way washes each 138 units, rowed or under sail; a boat that lies still is silent.
+
+## Silent on purpose
+
+| What | Why |
+| :--- | :--- |
+| Another reaching into a chest, a furnace or at a switch | It tells nobody else anything, and a town would rattle all day. |
+| The start of taking a building down | The blows that follow are heard. |
+| Kneeling | A still pose with nothing that would make a noise. |
+| Another's meal or drink | It is their own business, and it would be heard as the hero's. |
+| Getting off an animal | Only the call says that something arrived. |
+| Pets, villagers, slimes, insects, casters that only move | No step worth hearing; their attacks and hurts keep their voices. |
+| Whoever swims in deep water, jumps, lies dead or stands | No foot touches the ground. |
 
 ## Who is in sight
 
@@ -155,11 +193,11 @@ Music is stereo Ogg Vorbis at 112 kbps and all of it together stays under 25 MB.
 5. Play it with `GameAudio.Play("cue_id")` (non-positional) or `PlayAt("cue_id", worldPosition)`.
 6. Run `Carbon.Graphics.Audio.Tests`. It checks that every file exists, decodes, is mono where required, and has a CC0 attribution entry. Run `CueCatalogueTests` too: it checks that every id the client can request is in the catalog, and that no cue is left unused.
 
-To regenerate the shipped set from the sources, run `tools/audio/build_audio_assets.py`, then run the mastering pass below. It needs the sound effect pack named in the script and, in one folder, the file of every `MUSIC` entry (each entry names its page). The script also holds each track's loop points.
+The sounds with a seed of their own are built without any download by `tools/audio/build_audio_assets.py --synthesized` (`--force <path>` builds one of them again); the same seed gives the same samples. `tools/audio/listening_reel.py` writes the listening sheet of the newest of them to `docs/audio/`.
+
+To regenerate the whole shipped set from the sources, run `tools/audio/build_audio_assets.py`, then run the mastering pass below. It needs the sound effect pack named in the script and, in one folder, the file of every `MUSIC` entry (each entry names its page). The script also holds each track's loop points.
 
 ## Mastering
-
-The creature, thunder and heartbeat clips are synthesized, so `build_creatures()` in the build script rebuilds them without the downloaded packs.
 
 `tools/audio/master_audio.py` processes the shipped `.ogg` files in place. It needs numpy, scipy and ffmpeg with libvorbis. It tags each file it writes with `CARBON_MASTERED=1` and skips tagged files, so a second run changes nothing. A new or regenerated file is untagged and gets mastered on the next run. `--force` re-masters everything.
 
@@ -169,7 +207,7 @@ The creature, thunder and heartbeat clips are synthesized, so `build_creatures()
 | Ambience and SFX loops | DC removal, EQ applied circularly so the seam stays continuous | −21 LUFS for beds and rain, −22 for the furnace, −24 for the campfire; peak ≤ −3 dBTP |
 | One-shot SFX | DC removal, category EQ (low-pass on noisy steps, swings, eating and projectiles; a 3.5 kHz dip on shrill chimes), 1 ms fade-in, 8 ms fade-out | Loudest 100 ms window per category (−11 to −15 dBFS, at most +6 dB boost), true peak ≤ −3 dBTP |
 
-The category tables are at the top of the script. `tools/audio/measure_audio.py [audio root] [out.csv]` writes the per-file numbers: loudness, peaks, clipped samples, DC, band energy, edge levels and loop seams. `ShippedAudioLevelTests` fails if any shipped file decodes to full scale.
+The category tables are at the top of the script. `tools/audio/measure_audio.py [file...]` prints the per-file numbers as a table: length, peak, loudest 100 ms, centre of the spectrum, edge samples, DC and clipped samples. `ShippedAudioLevelTests` fails if any shipped file decodes to full scale.
 
 ## Runtime libraries
 

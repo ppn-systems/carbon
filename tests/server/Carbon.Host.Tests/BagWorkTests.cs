@@ -109,7 +109,7 @@ public sealed class BagWorkTests
         Harness h = new();
         h.GroundLoot.Spawn(new Vector2(10f, 0f), new ItemSlot(StackableItemId, 4));
 
-        h.Pickup.TryPickup(h.Player, h.LastLootNetworkId, 36f * 36f).Should().BeTrue();
+        h.Pickup.TryPickup(h.Player, h.LastLootNetworkId, 36f).Should().BeTrue();
 
         h.Player.Inventory.CountItem(StackableItemId).Should().Be(4);
         h.Outbound.Pending.SlotChanges.Should().NotBeEmpty();
@@ -122,7 +122,7 @@ public sealed class BagWorkTests
         Harness h = new();
         h.GroundLoot.Spawn(new Vector2(500f, 0f), new ItemSlot(StackableItemId, 4));
 
-        h.Pickup.TryPickup(h.Player, h.LastLootNetworkId, 36f * 36f).Should().BeFalse();
+        h.Pickup.TryPickup(h.Player, h.LastLootNetworkId, 36f).Should().BeFalse();
 
         h.Player.Inventory.CountItem(StackableItemId).Should().Be(0);
         h.DirtyMarks.Should().Be(0);

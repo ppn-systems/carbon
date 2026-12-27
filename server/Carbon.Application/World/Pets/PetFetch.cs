@@ -40,7 +40,7 @@ internal sealed class PetFetch
         {
             if (_near[i].Drop.IsFetchableBy(owner.Session.CharacterId, now))
             {
-                _ = _pickup.TryPickup(owner, _near[i].NetworkId, reach * reach);
+                _ = _pickup.TryPickup(owner, _near[i].NetworkId, reach);
             }
         }
     }

@@ -68,7 +68,7 @@ public sealed class AudioEngine : IDisposable
     internal int ActiveVoiceCount => _voices.ActiveCount;
 
     /// <summary>Gets the factor applied to every SFX voice by the cap on their summed load (1 when under it).</summary>
-    internal float SfxLoadScale => _voices.SfxLoadScale;
+    public float SfxLoadScale => _voices.SfxLoadScale;
 
     /// <summary>Gets the current linear gain applied to music and ambience by ducking (1 when nothing ducks).</summary>
     internal float DuckLevel => _bed.Level;

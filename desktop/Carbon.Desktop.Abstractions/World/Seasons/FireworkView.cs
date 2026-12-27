@@ -8,4 +8,9 @@ namespace Carbon.Desktop.Abstractions.World.Seasons;
 /// <param name="Position">Where it was lit, in world units.</param>
 /// <param name="Kind">Which firework, 1 to 5.</param>
 /// <param name="AgeSeconds">Seconds since it was lit.</param>
-public readonly record struct FireworkView(Vector2 Position, byte Kind, float AgeSeconds);
+/// <param name="Number">Tells it from every other one the session has seen: a later one has a higher number.</param>
+public readonly record struct FireworkView(Vector2 Position, byte Kind, float AgeSeconds, uint Number = 0)
+{
+    /// <summary>Seconds it rises before it bursts; its sound and its picture are both made to it.</summary>
+    public const float RiseSeconds = 0.7f;
+}

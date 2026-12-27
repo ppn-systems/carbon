@@ -181,7 +181,7 @@ internal static class WorldProbe
         ulong pile = stacks.Keys.Cast<ulong>().Single(id => !before.Contains(id));
         lock (Gate(world))
         {
-            _ = Parts(world).LootPickup.TryPickup(picker, pile, 10_000f);
+            _ = Parts(world).LootPickup.TryPickup(picker, pile, 100f);
         }
     }
 

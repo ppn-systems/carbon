@@ -50,7 +50,11 @@ LOOP_LUFS = {"ambience/": -21.0, "sfx/world/rain_loop.ogg": -21.0, "sfx/world/ca
 
 # One-shot targets: loudest 100 ms RMS window, dBFS. First match wins.
 ONE_SHOT_TARGETS = [
-    (r"sfx/world/step_", -15.0),
+    (r"sfx/world/(step_|hoof_)", -15.0),
+    (r"sfx/world/(wing_|boat_)", -16.0),
+    (r"sfx/world/(farm_|mount_|firework_rise)", -13.0),
+    (r"sfx/world/firework_burst", -11.0),
+    (r"sfx/systems/(craft|smelt)_done", -14.0),
     (r"sfx/world/(swim|splash|land|jump)", -14.0),
     (r"sfx/ui/", -14.0),
     (r"sfx/combat/(hit|crit|monster_hurt|punch|player_hurt)", -11.0),

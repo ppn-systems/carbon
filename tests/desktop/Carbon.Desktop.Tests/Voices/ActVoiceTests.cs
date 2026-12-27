@@ -20,8 +20,8 @@ public sealed class ActVoiceTests
         HeroStance swinging = idle with { Action = new ActionState(ActionAnimationKind.SwordSlash, 0.4f, 0.4f, Vector2.UnitX, 0U, 0) };
         HeroStance later = idle with { Action = swinging.Action with { RemainingSeconds = 0.3f } };
 
-        voice.Update(swinging, idle);
-        voice.Update(later, swinging);
+        voice.Update(swinging, idle, 32f, 0.05f);
+        voice.Update(later, swinging, 32f, 0.05f);
 
         _stage.Heard().Should().ContainSingle().Which.Should().StartWith("swing_sword");
     }

@@ -65,16 +65,16 @@ internal sealed class GroundLootPickupService
         _walkover.Collect(playerPos, state.Session.CharacterId, _pickupScratch);
         for (int i = 0; i < _pickupScratch.Count; i++)
         {
-            _ = this.TryPickup(state, _pickupScratch[i], GroundDrop.AutoCollectRadius * GroundDrop.AutoCollectRadius);
+            _ = this.TryPickup(state, _pickupScratch[i], GroundDrop.AutoCollectRadius);
         }
     }
 
     /// <summary>
     /// Takes the ground-loot stack <paramref name="lootNetId"/>, or as much of it as fits, when it lies within
-    /// <paramref name="maxRangeSq"/>, is the player's to take and the hand reaches it (ADR-174). Returns
+    /// <paramref name="maxRange"/>, is the player's to take and the hand reaches it (ADR-174). Returns
     /// <see langword="false"/> when nothing was taken.
     /// </summary>
-    public bool TryPickup(PlayerState state, ulong lootNetId, float maxRangeSq)
+    public bool TryPickup(PlayerState state, ulong lootNetId, float maxRange)
     {
         ArgumentNullException.ThrowIfNull(state);
         if (_bag.IsLocked(state) ||
@@ -86,7 +86,7 @@ internal sealed class GroundLootPickupService
 
         Vector2 playerPos = _simulation.Entities.GetTransform(state.Entity).Position;
         if (!located.Drop.CanBePickedUpBy(state.Session.CharacterId, _clock.CurrentTick) ||
-            !_hand.ReachesPoint(playerPos, located.Position, MathF.Sqrt(maxRangeSq)))
+            !_hand.ReachesPoint(playerPos, located.Position, maxRange))
         {
             return false;
         }

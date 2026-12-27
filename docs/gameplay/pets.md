@@ -28,7 +28,11 @@ A player tames a common wild beast, and it follows, fights and grows beside them
 - At most six pets, and one follows. Pets cannot be traded or sold, and releasing one loses it.
 - A pet waits at its owner's heel. While the owner walks, now and then it runs 44 to 64 px ahead for 1.5 s and comes back (`PetDash`), never onto blocked ground, over a ledge or into water it would have to swim.
 - Drawn only (`PetSettling`): a pet that has stood for 4 s sits (slime, moth, boar and golem settle their own way) and looks the way a player within 64 px looks; out of the water it shakes itself. Reduce Motion holds the sitting pose and leaves the shake out; Low has no drops.
-- A pet eats meat, fish or crops (`foodItems`). The pet window feeds it the item in the player's hand.
+- A pet eats meat, fish or crops (`foodItems`). The pet window shows the thing in the player's hand and feeds it;
+  with an empty hand **Feed** is off and says why.
+- The window shows the stable as six cells and the chosen pet on a stage. A flag marks the pet that is out, a cross a
+  knocked out one and "!" a hungry one. A knocked out pet shows the time until it is back.
+- A meal and a level gained are seen on the pet: it hops, or its level swells and a ring of light opens.
 - Releasing a pet in the window takes a second press on Release; a double click does nothing.
 - A full pet starves in 30 minutes of following. A hungry pet follows but does not fight.
 - At 0 health it is knocked out and is whole again after 3 minutes, also across a relog and whether or not it was sent home or changed for another. A pet never dies.

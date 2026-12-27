@@ -14,7 +14,8 @@ internal sealed class FireworkShow
     private const float LifeSeconds = 2.4f;
 
     private readonly Lock _gate = new();
-    private readonly (Vector2 Position, byte Kind, long LitAt)[] _shots = new (Vector2, byte, long)[Capacity];
+    private readonly (Vector2 Position, byte Kind, long LitAt, uint Number)[] _shots = new (Vector2, byte, long, uint)[Capacity];
+    private uint _lit;
     private readonly TimeProvider _time;
     private int _next;
 
@@ -24,7 +25,7 @@ internal sealed class FireworkShow
     {
         lock (_gate)
         {
-            _shots[_next] = (position, kind, _time.GetTimestamp());
+            _shots[_next] = (position, kind, _time.GetTimestamp(), ++_lit);
             _next = (_next + 1) % Capacity;
         }
     }
@@ -34,7 +35,7 @@ internal sealed class FireworkShow
         int count = 0;
         lock (_gate)
         {
-            foreach ((Vector2 position, byte kind, long litAt) in _shots)
+            foreach ((Vector2 position, byte kind, long litAt, uint number) in _shots)
             {
                 if (kind == 0 || count >= destination.Length)
                 {
@@ -44,7 +45,7 @@ internal sealed class FireworkShow
                 float age = (float)_time.GetElapsedTime(litAt).TotalSeconds;
                 if (age < LifeSeconds)
                 {
-                    destination[count++] = new FireworkView(position, kind, age);
+                    destination[count++] = new FireworkView(position, kind, age, number);
                 }
             }
         }

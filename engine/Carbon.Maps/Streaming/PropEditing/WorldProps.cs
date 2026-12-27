@@ -91,15 +91,14 @@ public sealed class WorldProps
     }
 
     /// <summary>
-    /// Gets whether a tree that is not full grown stands on the tile (a stump or a sapling). It does not block movement, but
-    /// nothing is built on it: dig the stump up first (ADR-040 D1).
+    /// Gets whether a tree that is not full grown stands on the tile (a stump or a sapling), without generating missing
+    /// chunks. It does not block movement, but nothing is built on it: dig the stump up first (ADR-040 D1).
     /// </summary>
     /// <param name="worldTileX">World tile X.</param>
     /// <param name="worldTileY">World tile Y.</param>
     /// <returns><see langword="true"/> for a standing stump or sapling.</returns>
     public bool HasGrowingTreeAt(int worldTileX, int worldTileY) =>
-        this.TryGetPropAt(worldTileX, worldTileY, out MapProp prop) &&
-        !prop.Destructibility.IsDestroyed &&
+        this.TryPeekPropAt(worldTileX, worldTileY, out MapProp prop) &&
         prop.GrowthStage is TreeGrowthStage.Stump or TreeGrowthStage.Sapling;
 
     /// <summary>

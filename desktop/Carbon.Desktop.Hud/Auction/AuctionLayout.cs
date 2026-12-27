@@ -63,10 +63,10 @@ internal readonly record struct AuctionLayout(Vector2 Origin)
     public RectangleF PaneButton => new(
         this.Stage.X, this.Pane.Bottom - UiMetrics.CardInset - ButtonHeight, this.Stage.Width, ButtonHeight);
 
-    /// <summary>The line above the pane's button: why it is off.</summary>
     /// <summary>Gets a line of words in the pane, under what stands on the stage.</summary>
     public RectangleF PaneLine(int line) => new(this.Stage.X, this.Stage.Bottom + 36f + (line * 22f), this.Stage.Width, 20f);
 
+    /// <summary>The line above the pane's button: why it is off.</summary>
     public RectangleF PaneReason => new(this.Stage.X, this.PaneButton.Y - 26f, this.Stage.Width, 20f);
 
     public RectangleF Price => new(this.Stage.X, this.Stage.Bottom + 36f, this.Stage.Width, UiTextField.Height);

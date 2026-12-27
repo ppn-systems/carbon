@@ -38,7 +38,7 @@ public sealed class KillLootPickupTests
     private const ulong KillTick = 1_000UL;
     private const ulong ProtectionTicks = 60UL * TickRate;
     private const ulong LifetimeTicks = 180UL * TickRate;
-    private const float PickupRangeSq = 84f * 84f;
+    private const float PickupRange = 84f;
 
     /// <summary>The shipped economy with a guaranteed gold drop, so every kill drops a gold pile.</summary>
     private static readonly GameEconomy s_alwaysGold = LoadShippedEconomy(json => json.Replace("\"dropChancePercent\": 70", "\"dropChancePercent\": 100", StringComparison.Ordinal));
@@ -84,7 +84,7 @@ public sealed class KillLootPickupTests
         (ulong goldId, GroundDrop gold) = h.SingleGoldPileWithId();
         h.Tick = KillTick + 30UL;
 
-        h.Pickup.TryPickup(h.Killer, goldId, PickupRangeSq).Should().BeTrue();
+        h.Pickup.TryPickup(h.Killer, goldId, PickupRange).Should().BeTrue();
 
         h.Killer.Wallet.Gold.Should().Be(gold.CurrencyAmount);
         h.Outbound.Pending.WalletSyncs.Should().ContainSingle().Which.Should().Be(
@@ -101,13 +101,13 @@ public sealed class KillLootPickupTests
         (ulong goldId, GroundDrop gold) = h.SingleGoldPileWithId();
 
         h.Tick = KillTick + ProtectionTicks - 1UL;
-        h.Pickup.TryPickup(h.Bystander, goldId, PickupRangeSq).Should().BeFalse("the killer still owns the pile");
+        h.Pickup.TryPickup(h.Bystander, goldId, PickupRange).Should().BeFalse("the killer still owns the pile");
         h.Bystander.Wallet.Gold.Should().Be(0L);
         h.Outbound.Pending.WalletSyncs.Should().BeEmpty();
         h.Book.TryGet(goldId, out _).Should().BeTrue();
 
         h.Tick = KillTick + ProtectionTicks;
-        h.Pickup.TryPickup(h.Bystander, goldId, PickupRangeSq).Should().BeTrue("protection is over, anyone may take it");
+        h.Pickup.TryPickup(h.Bystander, goldId, PickupRange).Should().BeTrue("protection is over, anyone may take it");
         h.Bystander.Wallet.Gold.Should().Be(gold.CurrencyAmount);
         h.Killer.Wallet.Gold.Should().Be(0L);
     }
@@ -120,10 +120,10 @@ public sealed class KillLootPickupTests
         ulong itemId = h.Ids().First(id => h.Book.TryGet(id, out GroundDrop e) && !e.IsCurrency);
         h.Tick = KillTick + 30UL;
 
-        h.Pickup.TryPickup(h.Bystander, itemId, PickupRangeSq).Should().BeFalse();
+        h.Pickup.TryPickup(h.Bystander, itemId, PickupRange).Should().BeFalse();
         h.Bystander.Inventory.Slots.ToArray().Should().OnlyContain(s => s.IsEmpty);
 
-        h.Pickup.TryPickup(h.Killer, itemId, PickupRangeSq).Should().BeTrue();
+        h.Pickup.TryPickup(h.Killer, itemId, PickupRange).Should().BeTrue();
     }
 
     [Fact]
@@ -137,8 +137,8 @@ public sealed class KillLootPickupTests
         PlayerState reconnected = h.ReconnectKiller();
 
         reconnected.Session.PlayerNetworkId.Should().NotBe(h.Killer.Session.PlayerNetworkId, "a reconnect gets a new entity");
-        h.Pickup.TryPickup(h.Bystander, goldId, PickupRangeSq).Should().BeFalse("the reservation survives the owner's reconnect");
-        h.Pickup.TryPickup(reconnected, goldId, PickupRangeSq).Should().BeTrue("the reservation is keyed by character, not network id");
+        h.Pickup.TryPickup(h.Bystander, goldId, PickupRange).Should().BeFalse("the reservation survives the owner's reconnect");
+        h.Pickup.TryPickup(reconnected, goldId, PickupRange).Should().BeTrue("the reservation is keyed by character, not network id");
         reconnected.Wallet.Gold.Should().Be(gold.CurrencyAmount);
     }
 

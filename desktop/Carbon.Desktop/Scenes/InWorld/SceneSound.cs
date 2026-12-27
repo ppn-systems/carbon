@@ -35,12 +35,13 @@ internal sealed class SceneSound
         hud.ForgeWindow.Vfx.SfxCue += this.Director.OnForgeCue;
         hud.PlayerTradeWindow.SfxCue += this.Director.OnPlayerTradeCue;
         duels.FightStarted += this.Director.OnNotification;
+        hud.CraftingTab.Asked += recipe => _probe.CraftAsked(_session, recipe);
     }
 
     /// <summary>Sounds a frame that shows the world, under the death screen and the pause menu too.</summary>
     public void Play(HudUiState state, float dt)
     {
-        WorldSoundFrame frame = _probe.Read(_session, state, _camera.Position, _world.NightFactor > 0.5f, _world.RainIntensity, _world.Feel.ReduceMotion);
+        WorldSoundFrame frame = _probe.Read(_session, state, _camera.Position, _world.NightFactor > 0.5f, _world.RainIntensity, _world.Feel.ReduceMotion, dt);
         this.Director.Update(in frame, _session.RemoteEntities, dt);
     }
 }

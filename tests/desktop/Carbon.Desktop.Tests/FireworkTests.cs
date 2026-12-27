@@ -23,7 +23,7 @@ public sealed class FireworkTests
     public void A_firework_has_only_whole_art_pixels()
     {
         using HeadlessGeometry geometry = new(ArtPixel);
-        for (float age = 0f; age < FireworkShape.RiseSeconds + FireworkShape.BurstSeconds; age += 1f / 30f)
+        for (float age = 0f; age < FireworkView.RiseSeconds + FireworkShape.BurstSeconds; age += 1f / 30f)
         {
             geometry.Clear();
             FireworkView shot = new(s_launch, 2, age);
@@ -41,9 +41,9 @@ public sealed class FireworkTests
     [Fact]
     public void A_burst_lights_the_ground_for_a_moment()
     {
-        FireworkShape.Light(FireworkShape.RiseSeconds - 0.01f).Should().Be(0f);
-        FireworkShape.Light(FireworkShape.RiseSeconds).Should().Be(FireworkShape.LightIntensity);
-        FireworkShape.Light(FireworkShape.RiseSeconds + FireworkShape.LightSeconds).Should().Be(0f);
+        FireworkShape.Light(FireworkView.RiseSeconds - 0.01f).Should().Be(0f);
+        FireworkShape.Light(FireworkView.RiseSeconds).Should().Be(FireworkShape.LightIntensity);
+        FireworkShape.Light(FireworkView.RiseSeconds + FireworkShape.LightSeconds).Should().Be(0f);
     }
 
     [Fact]

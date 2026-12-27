@@ -7,6 +7,9 @@ Sources:
   * Procedural sounds synthesized here (numpy), released by Carbon under CC0.
 
 Usage:
+  python3 tools/audio/build_audio_assets.py --synthesized [--force <path under resources/audio>]
+      Builds, without any download, the sounds that have a seed of their own, and only those that are missing
+      (--force builds one of them again), and puts their lines in place in ATTRIBUTION.txt.
   python3 tools/audio/build_audio_assets.py --sfx-pack <dir of "The Essential Retro ... By Juhani Junkala">
       --music <folder holding every MUSIC source file, under the name on its page; unpack the archives into it>
 Run tools/audio/master_audio.py afterwards. Requires numpy and ffmpeg (libvorbis).
@@ -492,6 +495,135 @@ def heartbeat(n):
     return x
 
 
+# --------------------------------------------------------------------------- acts, fireworks, passers, boats
+
+
+def t_of(n):
+    return np.arange(n) / SR
+
+
+def muffled(n, lo, hi):
+    """Noise between two edges that fall off steeply enough to place the centre of the spectrum."""
+    return bandpass(bandpass(noise(n), lo, hi), lo, hi)
+
+
+def dense(x, drive=2.0):
+    """Rounds the peaks off, so a sound with a sharp start can still be as loud as its target."""
+    return np.tanh(x / (np.max(np.abs(x)) or 1.0) * drive)
+
+
+def farm_till(n):
+    thud = tone(glide(n, 190, 90)) * env(n, 0.003, 0.07)
+    earth = muffled(n, 200, 800) * env(n, 0.004, 0.1) * 4
+    grit = clicks(n, 6, 300, 1500, 0.02) * env(n, 0.01, 0.14)
+    return dense(thud + earth + grit, 1.8)
+
+
+def farm_sow(n):
+    seeds = clicks(n, 22, 2200, 5200, 0.012, 0.85) * swell(n, 0.25)
+    x = seeds + muffled(n, 2500, 4800) * swell(n, 0.3) * 0.5
+    return dense(bandpass(bandpass(x, 1800, 3400), 1800, 3400), 3.5)
+
+
+def farm_pour(n):
+    stream = muffled(n, 700, 2600) * swell(n, 0.15) * 3
+    drops = np.zeros(n)
+    for _ in range(24):
+        p, m = int(rng.integers(0, n - seconds(0.06))), seconds(0.05)
+        drops[p:p + m] += tone(glide(m, rng.uniform(700, 1300), rng.uniform(1400, 2400))) * env(m, 0.004, 0.015)
+    return dense(stream + drops * swell(n, 0.2) * 0.8, 1.6)
+
+
+def firework_rise(n):
+    wobble = 1 + 0.02 * np.sin(2 * np.pi * 23 * t_of(n))
+    whistle = tone(glide(n, 1500, 3400) * wobble) * swell(n, 0.7)
+    hiss = muffled(n, 1800, 4500) * swell(n, 0.5) * 1.5
+    return dense(whistle + hiss, 1.4)
+
+
+def firework_burst(n):
+    bang = muffled(n, 150, 1400) * env(n, 0.002, 0.22) * 7
+    boom = tone(glide(n, 130, 55)) * env(n, 0.002, 0.25)
+    sparks = clicks(n, 46, 900, 3800, 0.012, 0.9) * swell(n, 0.25) * 0.9
+    tail = muffled(n, 300, 1800) * env(n, 0.02, 0.6) * 1.5
+    return dense(bang + boom + sparks + tail, 2.6)
+
+
+def craft_done(n):
+    x = np.zeros(n)
+    for at, f in ((0.0, 880), (0.13, 1320)):
+        p = seconds(at)
+        m = n - p
+        x[p:] += (tone(np.full(m, f)) + 0.35 * tone(np.full(m, f * 2.01))) * env(m, 0.003, 0.11)
+    tap = muffled(n, 700, 2500) * env(n, 0.001, 0.015) * 2
+    return dense(x + tap, 1.5)
+
+
+def smelt_done(n):
+    bell = sum(tone(np.full(n, f)) * a for f, a in ((2093, 1.0), (3136, 0.6), (4186, 0.25))) * env(n, 0.002, 0.2)
+    hiss = muffled(n, 2500, 6000) * env(n, 0.02, 0.18) * 0.6
+    return dense(bell + hiss, 1.3)
+
+
+def mount_call(n):
+    throat = voice(n, rng.uniform(620, 700), rng.uniform(330, 390), 5, 0.35, 28, 0.09, 9) * swell(n, 0.15)
+    breath = muffled(n, 400, 1400) * swell(n, 0.4) * 0.8
+    return dense(throat + breath, 1.6)
+
+
+def hoof_soft(n):
+    thud = tone(glide(n, rng.uniform(150, 190), 80)) * env(n, 0.002, 0.04)
+    earth = muffled(n, 100, 500) * env(n, 0.002, 0.035) * 6
+    return dense(thud + earth, 2.0)
+
+
+def hoof_hard(n):
+    f = rng.uniform(950, 1100)
+    clop = (tone(glide(n, f, f * 0.8)) + 0.5 * tone(glide(n, f * 1.7, f * 1.4))) * env(n, 0.001, 0.03)
+    knock_of_it = muffled(n, 800, 2400) * env(n, 0.001, 0.02) * 4
+    return dense(clop + knock_of_it, 2.2)
+
+
+def step_heavy(n):
+    thud = tone(glide(n, rng.uniform(95, 115), 48)) * env(n, 0.003, 0.1)
+    ground = muffled(n, 60, 280) * env(n, 0.004, 0.09) * 8
+    rubble = clicks(n, 5, 150, 600, 0.03) * env(n, 0.02, 0.15) * 0.5
+    return dense(thud + ground + rubble, 2.2)
+
+
+def wing_beat(n):
+    air = muffled(n, 150, 900) * np.sin(np.pi * t_of(n) / (n / SR)) ** 3 * 5
+    return dense(air + muffled(n, 200, 600) * swell(n, 0.35) * 2, 1.3)
+
+
+def boat_wash(n):
+    water = muffled(n, 300, 1500) * swell(n, 0.35) * 4
+    lap = splash(0.8)
+    lap = bandpass(lap, 200, 1800)
+    water[:len(lap)] += lap * swell(len(lap), 0.2) * 1.2
+    return dense(water, 1.5)
+
+
+# Path under resources/audio -> (length in seconds, builder of the samples).
+ACTS = {}
+for name, takes, length, clip in (
+        ("world/farm_till", 2, 0.30, farm_till),
+        ("world/farm_sow", 2, 0.25, farm_sow),
+        ("world/farm_pour", 2, 0.90, farm_pour),
+        ("world/firework_rise", 1, 0.70, firework_rise),
+        ("world/firework_burst", 2, 1.40, firework_burst),
+        ("systems/craft_done", 1, 0.50, craft_done),
+        ("systems/smelt_done", 1, 0.60, smelt_done),
+        ("world/mount_call", 2, 0.60, mount_call),
+        ("world/hoof_soft", 2, 0.22, hoof_soft),
+        ("world/hoof_hard", 2, 0.22, hoof_hard),
+        ("world/step_heavy", 2, 0.35, step_heavy),
+        ("world/wing_beat", 2, 0.30, wing_beat),
+        ("world/boat_wash", 3, 0.80, boat_wash)):
+    for take in range(1, takes + 1):
+        ACTS[f"sfx/{name}{'_' + str(take) if takes > 1 else ''}.ogg"] = (length, clip)
+
+
 def creature_files():
     """Output path -> (length, builder) for everything synthesized in this block."""
     files = {}
@@ -510,20 +642,67 @@ def creature_files():
 SECOND_TAKE_PITCH = 1.12
 
 
-def build_creatures(out):
-    """Writes the block's files. Each has its own seed, so one can be rebuilt without moving the others."""
+CREDIT = "original, Carbon (procedural, tools/audio/build_audio_assets.py)"
+CAVE = "ambience/cave.ogg"
+EDGE_SECONDS = 0.004
+
+
+def seeded_files():
+    """Every file that has a seed of its own, so any one of them can be built without moving the others."""
+    return [*creature_files(), *ACTS, CAVE]
+
+
+def build_seeded_file(out, dst):
+    """Writes one of them and answers with its line for ATTRIBUTION.txt."""
     global rng
-    shared, credits = rng, []
-    for dst, (length, builder) in creature_files().items():
-        rng = np.random.default_rng([130, *dst.encode()])
+    if dst == CAVE:
+        encode_array(ambience(cave), os.path.join(out, dst), AMB_SR)
+        return (dst, CREDIT, "-", CC0, "synthesized seamless loop")
+    length, builder = ACTS[dst] if dst in ACTS else creature_files()[dst]
+    shared = rng
+    rng = np.random.default_rng([130, *dst.encode()])
+    if dst in ACTS:
+        # A breath of silence at either end: the lossy encoder smears a sharp start back onto the first sample.
+        edge = np.zeros(seconds(EDGE_SECONDS))
+        x = np.concatenate([edge, builder(seconds(length) - 2 * len(edge)), edge])
+    else:
         x = builder(seconds(length))
-        if dst.endswith("_2.ogg") and dst.startswith("sfx/creatures/"):
-            # The second take is the throat a little higher, so the two do not sound like one.
-            x = np.interp(np.arange(0, len(x) - 1, SECOND_TAKE_PITCH), np.arange(len(x)), x)
-        encode_array(norm(x, 0.8), os.path.join(out, dst), SR)
-        credits.append((dst, "original, Carbon (procedural, tools/audio/build_audio_assets.py)", "-", CC0, "synthesized"))
+    if dst.endswith("_2.ogg") and dst.startswith("sfx/creatures/"):
+        # The second take is the throat a little higher, so the two do not sound like one.
+        x = np.interp(np.arange(0, len(x) - 1, SECOND_TAKE_PITCH), np.arange(len(x)), x)
+    encode_array(norm(x, 0.8), os.path.join(out, dst), SR)
     rng = shared
-    return credits
+    return (dst, CREDIT, "-", CC0, "synthesized")
+
+
+def build_synthesized(out, force=None):
+    """The run without downloads: builds what is missing (and the forced one) and credits it in place."""
+    if force and force not in seeded_files():
+        raise SystemExit(f"{force} has no seed of its own; only {', '.join(seeded_files())} can be forced")
+    built = [build_seeded_file(out, dst) for dst in seeded_files() if dst == force or not os.path.exists(os.path.join(out, dst))]
+    credit_in_place(os.path.join(out, "ATTRIBUTION.txt"), built)
+    for dst, *_ in built:
+        print(f"built {dst}")
+
+
+def credit_line(dst, author, url, lic, note):
+    return f"{dst} | {author} | {url} | {lic} | {note}\n"
+
+
+def credit_in_place(path, credits):
+    """Puts each line where its path sorts in the list of files; every other line stays as it is."""
+    with open(path, encoding="utf-8", newline="") as f:
+        lines = f.readlines()
+    first = next(i for i, line in enumerate(lines) if line.startswith("Files (path")) + 1
+    for credit in credits:
+        line, dst = credit_line(*credit), credit[0]
+        paths = [other.split(" | ")[0] for other in lines[first:]]
+        if dst in paths:
+            lines[first + paths.index(dst)] = line
+        else:
+            lines.insert(first + sum(other < dst for other in paths), line)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.writelines(lines)
 
 
 # Output path -> path inside the Juhani Junkala SFX pack.
@@ -668,10 +847,17 @@ def ffmpeg(src, dst, extra):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--sfx-pack", required=True)
-    ap.add_argument("--music", required=True)
+    ap.add_argument("--synthesized", action="store_true", help="only the sounds with a seed of their own, only where missing")
+    ap.add_argument("--force", metavar="PATH", help="with --synthesized: build this file again")
+    ap.add_argument("--sfx-pack")
+    ap.add_argument("--music")
     args = ap.parse_args()
     out = os.path.abspath(OUT)
+    if args.synthesized or args.force:
+        build_synthesized(out, args.force)
+        return
+    if not args.sfx_pack or not args.music:
+        ap.error("--sfx-pack and --music are needed, or --synthesized")
     credits = []
 
     for dst, src in PACK.items():
@@ -691,7 +877,7 @@ def main():
         encode_array(ambience(builder, secs), os.path.join(out, dst), AMB_SR)
         credits.append((dst, "original, Carbon (procedural, tools/audio/build_audio_assets.py)", "-", CC0, "synthesized seamless loop"))
 
-    credits.extend(build_creatures(out))
+    credits.extend(build_seeded_file(out, dst) for dst in seeded_files() if dst != CAVE)
 
     for cue, builder in AMBIENCE.items():
         dst = f"ambience/{cue[4:]}.ogg"
@@ -708,8 +894,8 @@ def main():
         f.write(f"  original, Carbon - procedural sounds synthesized by tools/audio/build_audio_assets.py - {CC0}\n\n")
         f.write("Runtime libraries (not audio assets): OpenAL Soft (LGPL-2.0-or-later, dynamically loaded, replaceable), NVorbis (MIT), Silk.NET OpenAL bindings (MIT). See docs/audio.md.\n\n")
         f.write("Files (path | author | source | license | note)\n")
-        for dst, author, url, lic, note in sorted(credits):
-            f.write(f"{dst} | {author} | {url} | {lic} | {note}\n")
+        for credit in sorted(credits):
+            f.write(credit_line(*credit))
 
 
 if __name__ == "__main__":
