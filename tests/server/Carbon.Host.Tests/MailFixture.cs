@@ -367,10 +367,26 @@ internal sealed class MailFixture : IDisposable
 
         public Task<bool> IsCommittedAsync(Guid operationId, CancellationToken ct = default) => this.Seen().IsCommittedAsync(operationId, ct);
 
-        public Task DeliverAsync(MailRecord mail, long nowUnixMs, CancellationToken ct = default) => this.Seen().DeliverAsync(mail, nowUnixMs, ct);
+        /// <summary>Gets the id of every letter written, in the order it was written.</summary>
+        public List<long> Written { get; } = [];
+
+        public async Task DeliverAsync(MailRecord mail, long nowUnixMs, CancellationToken ct = default)
+        {
+            await this.Seen().DeliverAsync(mail, nowUnixMs, ct).ConfigureAwait(false);
+            this.Written.Add(mail.MailId);
+        }
 
         public Task<MailResultCode> SendAsync(MailSendCommit send, CancellationToken ct = default) =>
-            this.CommitAsync(store => store.SendAsync(send, ct));
+            this.CommitAsync(async store =>
+            {
+                MailResultCode result = await store.SendAsync(send, ct).ConfigureAwait(false);
+                if (result == MailResultCode.Ok)
+                {
+                    this.Written.Add(send.Mail.MailId);
+                }
+
+                return result;
+            });
 
         public Task<MailResultCode> ClaimAsync(MailClaimCommit claim, CancellationToken ct = default) =>
             this.CommitAsync(store => store.ClaimAsync(claim, ct));
