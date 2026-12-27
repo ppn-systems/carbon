@@ -72,6 +72,14 @@ internal sealed record WorldSettingsComparison(IReadOnlyList<string> Differing, 
             differences.Add($"generator '{stored.Generator}', not '{now.Generator}' (worlds.json)");
         }
 
+        if (stored.GeneratorVersion != now.GeneratorVersion)
+        {
+            // No setting changes it: this build would drop every stored change of another version.
+            differences.Add(string.Create(
+                CultureInfo.InvariantCulture,
+                $"generator version {stored.GeneratorVersion}, not {now.GeneratorVersion} (this build of the server)"));
+        }
+
         return differences;
     }
 }

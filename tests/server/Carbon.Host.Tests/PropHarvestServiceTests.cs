@@ -6,6 +6,7 @@ using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Text.Json;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Loot;
@@ -91,8 +92,9 @@ public sealed class PropHarvestServiceTests
     [InlineData(0UL, false)]
     public void Strike_BreakingTheProp_SchedulesItsConfiguredRegrowth(ulong delayTicks, bool comesBack)
     {
-        Harness h = new() { RegrowDelayTicks = delayTicks };
-        (int tx, int ty, MapProp prop) = h.FindDestructibleProp();
+        Harness h = new();
+        (int tx, int ty, MapProp prop) = h.FindDestructibleProp(category: PropCategory.Flora);
+        h.RegrowAfter(prop.Type, delayTicks);
         ItemSlot tool = h.StrongestToolFor(prop);
 
         PropStrikeOutcome last = default;
@@ -191,9 +193,7 @@ public sealed class PropHarvestServiceTests
             BuildingRig building = new(this.Chunks, this.Simulation, _tables, TileSize, this.Outbound, this.DirtyChunks, loot);
             this.Reach = new PropSwingTarget(this.Chunks, TileSize, (_, _, _) => true);
             this.Strikes = new PropStrikeService(
-                new PropDamage(
-                    this.Chunks, () => PropRegrowthRules.LoadEmbedded().Trees, _ => this.RegrowDelayTicks, TestClock.At(100UL), 30, this.DirtyChunks),
-                () => PropRegrowthRules.LoadEmbedded().Trees,
+                new PropDamage(this.Chunks, _tables, TestClock.At(100UL), 30, this.DirtyChunks),
                 _tables,
                 new EquipmentWearService(_tables, this.Outbound, new BagReplicator(this.Outbound), new RecordingCharacterChanges(), new NoWornGear()),
                 new PropHarvestReward(_ => { }, _ => { }, (_, xp) => this.ExperienceGrants.Add(xp)),
@@ -201,9 +201,8 @@ public sealed class PropHarvestServiceTests
             this.Swing = new PropSwing(
                 this.Simulation,
                 this.Reach,
-                this.Strikes,
-                new PropChangeNotice(this.Outbound, (_, _) => (0, 1)),
-                new BagReplicator(this.Outbound),
+                new PropBlow(this.Strikes, new PropChangeNotice(this.Outbound, (_, _) => (0, 1), (_, _) => { }), new BagReplicator(this.Outbound)),
+                new PropChangeNotice(this.Outbound, (_, _) => (0, 1), (_, _) => { }),
                 building.Blows);
 
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Tester", 900UL, 0, 0);
@@ -236,8 +235,29 @@ public sealed class PropHarvestServiceTests
             return ids;
         }
 
-        /// <summary>Gets or sets the regrowth delay every destroyed prop is scheduled with (0 = never comes back).</summary>
-        public ulong RegrowDelayTicks { get; set; } = 900UL;
+        /// <summary>Runs the harness on rules under which a destroyed <paramref name="type"/> comes back after the ticks (0 = never).</summary>
+        public void RegrowAfter(MapPropKind type, ulong delayTicks)
+        {
+            string listed = delayTicks == 0UL
+                ? string.Empty
+                : $"\"{JsonNamingPolicy.CamelCase.ConvertName(type.ToString())}\": {delayTicks / 30UL}";
+            string json = $$"""
+                {
+                  "spawnForage": { "respawnSeconds": 45 },
+                  "blockedRetrySeconds": 2,
+                  "regrowSeconds": { {{listed}} },
+                  "trees": {
+                    "deferWithinTiles": 0,
+                    "stump": { "seconds": 6, "durability": 30, "yield": 1, "saplingChance": 0.5 },
+                    "sapling": { "seconds": 4, "durability": 10, "yield": 0 },
+                    "young": { "seconds": 20, "durabilityShare": 0.5, "yield": 2 },
+                    "mature": { "yield": 3, "saplingChance": 0.2 },
+                    "dig": { "bareHandDamage": 4, "axeEfficiency": 0.5 }
+                  }
+                }
+                """;
+            _tables.SwapPropRegrowth(PropRegrowthRules.LoadFromJson(json));
+        }
 
         public WorldSimulation Simulation { get; } = new();
 
@@ -257,7 +277,7 @@ public sealed class PropHarvestServiceTests
 
         public PlayerState Player { get; }
 
-        public (int TileX, int TileY, MapProp Prop) FindDestructibleProp(byte minimumTier = 0, bool trees = false)
+        public (int TileX, int TileY, MapProp Prop) FindDestructibleProp(byte minimumTier = 0, bool trees = false, PropCategory? category = null)
         {
             for (int r = 0; r <= 96; r++)
             {
@@ -270,7 +290,8 @@ public sealed class PropHarvestServiceTests
                             prop.Destructibility.IsDestructible &&
                             !prop.Destructibility.IsDestroyed &&
                             prop.Destructibility.HarvestTier >= minimumTier &&
-                            MapProp.IsTree(prop.Type) == trees)
+                            MapProp.IsTree(prop.Type) == trees &&
+                            (category is null || prop.Category == category))
                         {
                             return (dx, dy, prop);
                         }

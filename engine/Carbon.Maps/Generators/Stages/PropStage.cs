@@ -4,6 +4,7 @@ using System;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
+using Carbon.Maps.Landmarks.Balloons;
 using Carbon.Maps.Noise;
 using Carbon.Maps.Props;
 
@@ -21,22 +22,26 @@ public sealed class PropStage : IChunkStage
     private readonly PointOfInterestResolver _landmarks;
     private readonly ElevationStage? _terrain;
     private readonly CaveEntranceResolver? _caves;
+    private readonly WildBalloonResolver? _balloons;
 
     /// <summary>Initializes a new instance of the <see cref="PropStage"/> class.</summary>
     /// <param name="seed">World seed.</param>
     /// <param name="landmarks">Landmark resolver, whose footprints stay clear of props.</param>
     /// <param name="terrain">Optional terrain elevation stage for cross-chunk cliff edge checks.</param>
     /// <param name="caves">Optional cave entrance resolver whose mouths stay clear of props.</param>
+    /// <param name="balloons">Optional resolver of moored balloons, whose camps stay clear of props.</param>
     public PropStage(
         ulong seed,
         PointOfInterestResolver landmarks,
         ElevationStage? terrain = null,
-        CaveEntranceResolver? caves = null)
+        CaveEntranceResolver? caves = null,
+        WildBalloonResolver? balloons = null)
     {
         _seed = seed;
         _landmarks = landmarks ?? throw new ArgumentNullException(nameof(landmarks));
         _terrain = terrain;
         _caves = caves;
+        _balloons = balloons;
         _foliage = new FractalNoise2D(seed ^ 0xFEEDFACECAFEBEEFUL);
         _minerals = new FractalNoise2D(seed ^ 0xDEADBEEF1337CAFEUL);
     }
@@ -63,14 +68,16 @@ public sealed class PropStage : IChunkStage
             }
         }
 
+        WildBalloonSite camp = this.CampNear(context);
         for (int i = 0; i < tiles.Length; i++)
         {
             ref readonly TileSample s = ref tiles[i];
             int lx = i % Chunk2D.Size;
             int ly = i / Chunk2D.Size;
 
-            // Settlement footprints and cave mouths stay clear.
+            // Settlement footprints, cave mouths and balloon camps stay clear.
             if (_landmarks.TryGetAt(s.WorldX, s.WorldY, out _) ||
+                WildBalloonResolver.InCamp(in camp, s.WorldX, s.WorldY) ||
                 (chunkNearCave &&
                  (((long)(s.WorldX - cellSite.TileX) * (s.WorldX - cellSite.TileX)) +
                   ((long)(s.WorldY - cellSite.TileY) * (s.WorldY - cellSite.TileY)) <= 16L)))
@@ -106,6 +113,23 @@ public sealed class PropStage : IChunkStage
                 chunk.Props.Add(prop);
             }
         }
+    }
+
+    // Asked once a chunk. A camp lies well inside its cell, so only the chunk's own cell can reach the chunk.
+    private WildBalloonSite CampNear(ChunkContext context)
+    {
+        if (_balloons is null)
+        {
+            return default;
+        }
+
+        int minX = context.ChunkX * Chunk2D.Size;
+        int minY = context.ChunkY * Chunk2D.Size;
+        (int cellX, int cellY) = WildBalloonResolver.CellOfTile(minX, minY);
+        return WildBalloonResolver.CouldStandNear(
+            cellX, cellY, minX, minY, minX + Chunk2D.Size - 1, minY + Chunk2D.Size - 1, WildBalloonResolver.CampReach)
+                ? _balloons.GetCell(cellX, cellY)
+                : default;
     }
 
     private bool HasAdjacentCliffTransition(

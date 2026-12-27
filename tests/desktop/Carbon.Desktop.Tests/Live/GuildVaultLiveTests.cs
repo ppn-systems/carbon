@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Economy.Vault;
 using System.Linq;
 using System.Threading.Tasks;
-using Carbon.Application.World.Storage;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.C2S;
 using Carbon.Desktop.Abstractions.World.Combat;
@@ -25,7 +25,7 @@ public sealed class GuildVaultLiveTests
         await using (live.ConfigureAwait(true))
         {
             uint log = live.Item("wood_log");
-            (int x, int y) = GuildVaultWorldService.ChestTile;
+            (int x, int y) = GuildVaultSite.Tile;
             LiveHeroClient alice = await live.JoinAsync("alice", new HeroSeed { Tile = (x, y + 1), Gold = 100_000, Bag = bag => bag.SetSlot(0, new ItemSlot(log, 10)) }).ConfigureAwait(true);
             LiveHeroClient bob = await live.JoinAsync("bob", new HeroSeed { Tile = (x + 1, y + 1) }).ConfigureAwait(true);
 
@@ -40,7 +40,7 @@ public sealed class GuildVaultLiveTests
 
             await live.UntilAsync(() => bob.See(alice) is not null, "bob sees alice").ConfigureAwait(true);
             alice.Client.Social.Vault.TryOpen().Should().BeTrue();
-            alice.Client.CurrentAction.Kind.Should().Be(ActionAnimationKind.Reach, "the own hero reaches at the click");
+            alice.Client.Pose.Action.Kind.Should().Be(ActionAnimationKind.Reach, "the own hero reaches at the click");
             await live.UntilAsync(() => bob.See(alice)?.ActiveActionKind == ActionAnimationKind.Reach, "bob sees alice reach for the guild chest").ConfigureAwait(true);
             bob.Client.Social.Vault.TryOpen().Should().BeTrue();
             await live.UntilAsync(() => alice.Client.Social.Vault.Active is not null && bob.Client.Social.Vault.Active is not null, "both windows open").ConfigureAwait(true);

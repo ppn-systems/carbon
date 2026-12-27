@@ -21,7 +21,7 @@ internal readonly record struct AttributeOffer(uint Points, uint Max, ulong Cost
     public static AttributeOffer For(IWorldReadModel world, PrimaryAttributeId attribute)
     {
         ArgumentNullException.ThrowIfNull(world);
-        uint points = world.GetAttributePoints(attribute);
+        uint points = world.Growth.GetAttributePoints(attribute);
         if (world.Progression?.Current is not { } config)
         {
             return new AttributeOffer(points, 0U, 0UL, Open: false, Affordable: false);

@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Social;
 using Carbon.Items.Containers;
 using Carbon.Abstractions.World;
@@ -49,21 +48,18 @@ public sealed class GuildVaultTicket : IPreparedTicket<GuildVaultTicket>
     /// <summary>Gets or sets the outcome of the tick's checks.</summary>
     public GuildVaultResult Result { get; set; } = GuildVaultResult.Unavailable;
 
-    /// <summary>Gets or sets the stack that moves.</summary>
-    public ItemSlot Moved { get; set; }
-
     /// <summary>Gets the vault slots the operation changed.</summary>
     public List<GuildVaultSlotRecord> Changed { get; } = [];
 
-    /// <summary>Gets or sets the character as it must be saved with the vault.</summary>
-    public CharacterRecord? Character { get; set; }
-
-    /// <summary>Gets or sets the older saves of this character that must finish before the commit.</summary>
-    public Task PriorWrites { get; set; } = Task.CompletedTask;
+    /// <summary>Gets or sets the stack a deposit takes from the bag or a withdrawal brings to it; nothing otherwise.</summary>
+    public ItemSlot Moved { get; set; }
 
     /// <summary>Gets or sets the save the world needs before it can prepare this request; nothing is held meanwhile.</summary>
     public Task? SaveFirst { get; set; }
 
     /// <summary>Gets or sets the world that prepared the operation.</summary>
     public IPreparedStepWorld<GuildVaultTicket>? Origin { get; set; }
+
+    /// <inheritdoc/>
+    public HeldStep? Held { get; set; }
 }

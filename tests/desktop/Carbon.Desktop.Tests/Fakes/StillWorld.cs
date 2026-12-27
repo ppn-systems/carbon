@@ -32,6 +32,8 @@ namespace Carbon.Desktop.Tests.Fakes;
 /// class, so that reading it allocates nothing and a whole frame drawn from it can be counted.
 /// </summary>
 internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.World.ISkyView,
+    Carbon.Desktop.Abstractions.World.IHeroGrowth, Carbon.Desktop.Abstractions.World.IHeroPose,
+    Carbon.Desktop.Abstractions.World.ICombatEventFeed, Carbon.Desktop.Abstractions.World.IChunkChanges,
     Carbon.Desktop.Abstractions.World.INeedsView, Carbon.Desktop.Abstractions.World.ISkillWaitsView, Carbon.Desktop.Abstractions.World.Fishing.IFishingSession, global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession
 {
     private const float Tile = 32f;
@@ -87,7 +89,7 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
     public ChunkWorld2D ChunkWorld { get; }
     public WorldSimulation Simulation { get; }
     public Vector2 LocalPlayerInterpolatedPosition { get; set; }
-    public Vector2 LocalFacingDirection { get; set; } = Vector2.UnitX;
+    public Vector2 Facing { get; set; } = Vector2.UnitX;
     public float LocalPlayerJumpHeight { get; set; }
     public IReadOnlyList<RemoteEntityView> RemoteEntities => _entities;
     public List<RemoteEntityView> Entities => _entities;
@@ -173,16 +175,44 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
     public float LockRemaining => 0f;
 
     public float LockDuration => 0f;
-    public HeroArchetypeClass LocalPlayerClass => default;
+    public HeroArchetypeClass HeroClass => default;
     public CharacterTraits LocalCharacterTraits => default;
-    public CharacterSkillMask LocalUnlockedSkillMask => default;
+    public CharacterSkillMask UnlockedSkillMask => default;
     public uint GetAttributePoints(PrimaryAttributeId attribute) => 5U;
     public byte GetSkillRank(ushort skillId) => 1;
-    public Vector2 LastAttackDirection => Vector2.UnitX;
-    public float AttackSwingTimer { get; set; } = 0.15f;
-    public float LocalHitFlashTimer => 0f;
-    public ActionState CurrentAction => default;
+    public Vector2 AimDirection => Vector2.UnitX;
+    public float SwingTimer { get; set; } = 0.15f;
+    public float HitFlashTimer => 0f;
+    public ActionState Action => default;
     public ulong LockedTargetNetworkId => 4UL;
+
+    public global::Carbon.Desktop.Abstractions.World.IHeroGrowth Growth => this;
+
+    public global::Carbon.Desktop.Abstractions.World.IHeroPose Pose => this;
+
+    public global::Carbon.Desktop.Abstractions.World.ICombatEventFeed Events => this;
+
+    public global::Carbon.Desktop.Abstractions.World.IChunkChanges ChunkChanges => this;
+
+    public ushort RaceId => 1;
+
+    public ushort TrainingSkillId => 0;
+
+    public byte TrainingTargetRank => 0;
+
+    public long TrainingFinishUtcMs => 0L;
+
+    public void CopyEquippedSkillSlots(Span<ushort> destination) => destination.Clear();
+
+    public bool TryAllocateCharacterPoint(global::Carbon.Contracts.Entities.PointAllocationKind kind, ushort targetId, ushort amount = 1) => false;
+
+    public bool TryRespecAttributes() => false;
+
+    public bool TrySkillTraining(ulong npcNetworkId, ushort skillId, global::Carbon.Contracts.Entities.SkillTrainingOp operation) => false;
+
+    public bool TryEquipSkillSlot(byte slotIndex, ushort skillId) => false;
+
+    public bool TryToggleRest() => false;
 
     /// <summary>Puts an item into the selected hotbar slot, or empties it with 0.</summary>
     public void Hold(uint itemId) => _slots[this.SelectedHotbarSlot] = itemId == 0U ? ItemSlot.Empty : new ItemSlot(itemId, 1);
@@ -193,7 +223,7 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
     public void StandHero(Vector2 position)
     {
         this.LocalPlayerInterpolatedPosition = position;
-        this.AttackSwingTimer = 0f;
+        this.SwingTimer = 0f;
         this.EatProgress = -1f;
         this.LocalPlayer = this.Simulation.SpawnEntity(position, 7f);
     }

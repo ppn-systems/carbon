@@ -28,7 +28,8 @@ internal static class MapLandmarkMapper
         MapLandmarkKind.DesertVillage => PointOfInterestKind.DesertVillage,
         MapLandmarkKind.SnowVillage => PointOfInterestKind.SnowVillage,
         MapLandmarkKind.SwampVillage => PointOfInterestKind.SwampVillage,
-        MapLandmarkKind.None or MapLandmarkKind.CaveEntrance or MapLandmarkKind.CaveExit or _ => PointOfInterestKind.None,
+        MapLandmarkKind.None or MapLandmarkKind.CaveEntrance or MapLandmarkKind.CaveExit or MapLandmarkKind.Balloon
+            or _ => PointOfInterestKind.None,
     };
 
     public static MapLandmarkKind FromCavePortal(StructureKind portalKind)

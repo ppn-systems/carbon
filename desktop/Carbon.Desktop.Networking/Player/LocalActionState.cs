@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 
 namespace Carbon.Desktop.Networking.Player;
@@ -10,7 +11,7 @@ namespace Carbon.Desktop.Networking.Player;
 /// How the local player is posed right now: facing, aim, the running action and the flashes after a hit. Predicted by
 /// actions and movement, struck by combat hits, and run down by the frame.
 /// </summary>
-internal sealed class LocalActionState
+internal sealed class LocalActionState : IHeroPose
 {
     private readonly RunningAction _running = new();
     private Vector2 _strikeAim;

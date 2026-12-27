@@ -53,17 +53,16 @@ internal sealed class PaceForecast
         bool sprinting = _locomotion.PredictStaminaTick(fdt, sprint && moving && !aboard && !riding, moving);
         this.FromStats(out float statsScale, out float manaRegenPerSecond);
 
-        // As the server: hunger, tiredness and food poisoning slow everyone but a creative player.
-        float needsScale = _local.Growth.IsCreative
-            ? 1f
-            : NeedsSystem.SpeedScale(_gameData.Foods.Needs, (HungerState)_local.Needs.HungerState, (RestState)_local.Needs.RestState, _local.Needs.FoodPoisoned);
+        bool creative = _local.Growth.IsCreative;
+        float needsScale = NeedsSystem.SpeedScale(
+            _gameData.Foods.Needs, (HungerState)_local.Needs.HungerState, (RestState)_local.Needs.RestState, _local.Needs.FoodPoisoned);
         float footSpeed = held
             ? 0f
-            : HeroPace.Speed(_local.Growth.IsCreativeFlying, sprinting, mountSpeed: 0f, statsScale, needsScale, statusScale);
+            : HeroPace.Speed(_local.Growth.IsCreativeFlying, sprinting, mountSpeed: 0f, statsScale, creative, needsScale, statusScale);
         // A replay takes this up again when the saddle does.
         float rideSpeed = held || mountSpeed <= 0f
             ? 0f
-            : HeroPace.Speed(flying: false, sprinting: false, mountSpeed, statsScale, needsScale, statusScale);
+            : HeroPace.Speed(flying: false, sprinting: false, mountSpeed, statsScale, creative, needsScale, statusScale);
 
         _local.Vitals.RegenerateMana(fdt, manaRegenPerSecond);
         return new Pace(held, moving, aboard, unsaddled, riding, sprinting, hullSpeed, footSpeed, rideSpeed);

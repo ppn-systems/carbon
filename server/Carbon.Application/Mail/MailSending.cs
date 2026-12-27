@@ -57,7 +57,7 @@ internal sealed class MailSending(
         long id = Random.Shared.NextInt64(1L, long.MaxValue);
         MailResultCode result = await step.RunAsync(ticket, (operationId, now) => store.SendAsync(new MailSendCommit(
             operationId,
-            ticket.Character!,
+            ticket.Held!.Record,
             new MailRecord(
                 id,
                 ticket.CharacterId,
@@ -66,14 +66,14 @@ internal sealed class MailSending(
                 recipient.Name,
                 message,
                 ticket.Gold,
-                ticket.Moved,
+                ticket.Attached,
                 MailRules.ExpiresAt(config, now)),
             config.SendsPerDay,
             to.InboxSize,
             now))).ConfigureAwait(false);
         if (result == MailResultCode.Ok)
         {
-            MailLog.Sent(logger, ticket.CharacterId, recipient.CharacterId, id, ticket.Moved.Length, ticket.Gold, ticket.Postage);
+            MailLog.Sent(logger, ticket.CharacterId, recipient.CharacterId, id, ticket.Attached.Length, ticket.Gold, ticket.Postage);
         }
 
         // A refused send names no letter.

@@ -64,14 +64,14 @@ internal sealed class CharacterStatsPreview
         Span<uint> points = stackalloc uint[Attributes.Length];
         for (int i = 0; i < Attributes.Length; i++)
         {
-            points[i] = combat.GetAttributePoints(Attributes[i]);
+            points[i] = combat.Growth.GetAttributePoints(Attributes[i]);
         }
 
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         inventory.CopyInventorySlots(slots);
         int stage = config?.StagePower.GetEquivalentStage(combat.LocalPlayerPower) ?? 1;
         // The race's numbers, a mod's race among them, as the server's own config lists them (ADR-042).
-        StatBlock? race = world.Races.Current?.FindRace(world.LocalPlayerRaceId)?.StatModifiers;
+        StatBlock? race = world.Races.Current?.FindRace(world.Growth.RaceId)?.StatModifiers;
         return this.Update(config, inventory.Items.Rules, stage, combat.LocalPlayerPotential, points, slots, inventory.SelectedHotbarSlot, hovered, combat.LocalPlayerPower, race);
     }
 

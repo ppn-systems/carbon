@@ -67,7 +67,7 @@ public sealed class BuildLiveTests
             {
                 _ = bob.Client.TryTriggerPrimaryAction(aim);
                 int frames = 0;
-                await live.UntilAsync(() => ++frames > 30 && bob.Client.AttackSwingTimer <= 0f, "the swing is over").ConfigureAwait(true);
+                await live.UntilAsync(() => ++frames > 30 && bob.Client.Pose.SwingTimer <= 0f, "the swing is over").ConfigureAwait(true);
             }
 
             await live.UntilAsync(() => bob.Notices.Contains(notYourBuilding), "bob is told").ConfigureAwait(true);

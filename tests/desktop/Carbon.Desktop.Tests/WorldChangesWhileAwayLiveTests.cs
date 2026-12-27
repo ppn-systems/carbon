@@ -222,7 +222,7 @@ public sealed class WorldChangesWhileAwayLiveTests
             PlayerState settler = this.PlayerOf(Settler);
             float before = Durability(this.World.Chunks, _tree);
             List<HudNotice> notices = [];
-            this.Client.DrainHudNotifications(notices);
+            this.Client.Events.DrainHudNotifications(notices);
             notices.Clear();
 
             (int X, int Y)[] sides = [(0, 1), (0, -1), (1, 0), (-1, 0)];
@@ -239,7 +239,7 @@ public sealed class WorldChangesWhileAwayLiveTests
             after.Should().BeLessThan(before, "the chop landed");
             (await _hero.StepUntilAsync(() => Durability(this.Client.ChunkWorld, _tree) <= after).ConfigureAwait(true))
                 .Should().BeTrue("the hero is told of the chop wherever they stand");
-            this.Client.DrainHudNotifications(notices);
+            this.Client.Events.DrainHudNotifications(notices);
             return [.. notices.Select(notice => notice.Text).Where(text => text == ToolWarningText.Describe(ToolStrikeOutcome.SwordMisuseOnWood, 0))];
         }
 
@@ -249,13 +249,13 @@ public sealed class WorldChangesWhileAwayLiveTests
             await this.MoveHeroAsync(new((_tree.X + 2.5f) * 32f, (_tree.Y + 0.5f) * 32f)).ConfigureAwait(true);
             float before = Durability(this.World.Chunks, _tree);
             List<HudNotice> notices = [];
-            this.Client.DrainHudNotifications(notices);
+            this.Client.Events.DrainHudNotifications(notices);
             notices.Clear();
 
             this.Client.TryHarvestNearbyProp().Should().BeTrue();
             (await _hero.StepUntilAsync(() => Durability(this.Client.ChunkWorld, _tree) < before).ConfigureAwait(true))
                 .Should().BeTrue("the key struck the tree");
-            this.Client.DrainHudNotifications(notices);
+            this.Client.Events.DrainHudNotifications(notices);
             return [.. notices.Select(notice => notice.Text).Where(text => text == ToolWarningText.Describe(ToolStrikeOutcome.SwordMisuseOnWood, 0))];
         }
 

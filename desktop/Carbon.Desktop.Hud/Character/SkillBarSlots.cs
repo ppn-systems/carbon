@@ -26,7 +26,7 @@ internal sealed class SkillBarSlots
 
     public int Load(IWorldCombatView world)
     {
-        world.CopyEquippedSkillSlots(_equipped);
+        world.Growth.CopyEquippedSkillSlots(_equipped);
         this.Count = 0;
         for (int i = 0; i < _equipped.Length; i++)
         {
@@ -43,7 +43,7 @@ internal sealed class SkillBarSlots
 
     public static int CountShown(IWorldCombatView world, Span<ushort> buffer)
     {
-        world.CopyEquippedSkillSlots(buffer);
+        world.Growth.CopyEquippedSkillSlots(buffer);
         int count = 0;
         for (int i = 0; i < buffer.Length && i < HudBarLayout.SkillBarSlotCount; i++)
         {
@@ -57,5 +57,5 @@ internal sealed class SkillBarSlots
     }
 
     private static bool IsShown(IWorldCombatView world, ushort skillId) =>
-        skillId != 0 && Catalog(world).TryGet(skillId, out _) && world.GetSkillRank(skillId) > 0;
+        skillId != 0 && Catalog(world).TryGet(skillId, out _) && world.Growth.GetSkillRank(skillId) > 0;
 }

@@ -32,7 +32,7 @@ internal sealed class RankMoments
         for (int i = 0; i < skills.Count; i++)
         {
             ushort id = skills[i].Id;
-            byte rank = world.GetSkillRank(id);
+            byte rank = world.Growth.GetSkillRank(id);
             if (!_seen.TryGetValue(id, out (byte Rank, float At) seen))
             {
                 _seen[id] = (rank, float.NegativeInfinity);

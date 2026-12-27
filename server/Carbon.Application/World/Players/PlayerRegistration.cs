@@ -11,7 +11,7 @@ namespace Carbon.Application.World.Players;
 /// <summary>Lists an arrived player and tells those who keep their own account of players. Under the world lock.</summary>
 internal sealed class PlayerRegistration(
     PlayerRegistry players,
-    HeldCharacterSettlement settlement,
+    KeptGoldRoom goldRoom,
     WarfieldService warfield,
     AoiReplicator replication)
 {
@@ -20,7 +20,7 @@ internal sealed class PlayerRegistration(
     {
         PetStable.AdmitLocked(state, character.Pets);
         players.Add(state);
-        settlement.RestoreGoldRoom(state);
+        goldRoom.Restore(state);
         warfield.AttachWarFighterLocked(state);
         replication.Track(connectionId);
     }

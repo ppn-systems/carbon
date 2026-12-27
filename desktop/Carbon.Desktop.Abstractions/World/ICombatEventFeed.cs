@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.Events;
+using Carbon.Desktop.Abstractions.Hud;
 
 namespace Carbon.Desktop.Abstractions.World;
 
@@ -30,4 +31,7 @@ public interface ICombatEventFeed
     void DrainVfxEvents(List<WorldVfxEvent> destination)
     {
     }
+
+    /// <summary>Drains recent loot, craft, or warning toast notifications for the HUD feed.</summary>
+    void DrainHudNotifications(List<HudNotice> destination);
 }

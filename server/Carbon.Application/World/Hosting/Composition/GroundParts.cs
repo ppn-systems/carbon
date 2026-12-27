@@ -58,7 +58,7 @@ internal sealed class GroundParts
         this.Time = built.Dependencies.Time;
         this.Tables = new WorldTables(
             built.Dependencies.Economy?.ItemRules ?? ItemRules.LoadShippedDefaults(), built.Dependencies.Economy, built.Dependencies.Skills,
-            built.Dependencies.Races, built.Dependencies.PropHarvest);
+            built.Dependencies.Races, built.Dependencies.PropHarvest, built.Dependencies.PropRegrowth);
 
         this.Shared = built.Dependencies.Shared;
         this.PartyShare = new PartyShare(this.Shared.Parties);

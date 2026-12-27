@@ -127,7 +127,7 @@ internal sealed class SkillBarWidget
                 hoveredX = rect.X;
             }
 
-            SkillSpec spec = skill.EvaluateRank(world.GetSkillRank(skill.Id));
+            SkillSpec spec = skill.EvaluateRank(world.Growth.GetSkillRank(skill.Id));
             int slot = _slots.Slot(i);
             // Pixel icons keep whole cells (docs/art/hud-ui.md), so a press sinks one by a unit instead of shrinking it.
             Vector2 sink = _reactions.IconScale(SlotReactions.Skill(slot), _reduceMotion) < 1f ? Vector2.UnitY : Vector2.Zero;
@@ -217,7 +217,7 @@ internal sealed class SkillBarWidget
 
     private static SkillSpec Cost(IWorldCombatView world, SkillDefinition skill, out bool lacks)
     {
-        SkillSpec spec = skill.EvaluateRank(world.GetSkillRank(skill.Id));
+        SkillSpec spec = skill.EvaluateRank(world.Growth.GetSkillRank(skill.Id));
         lacks = Read(world, skill.Id, in spec).Lacks;
         return spec;
     }
@@ -245,7 +245,7 @@ internal sealed class SkillBarWidget
 
     private void UpdateTooltip(IWorldCombatView world, SkillDefinition skill)
     {
-        byte rank = world.GetSkillRank(skill.Id);
+        byte rank = world.Growth.GetSkillRank(skill.Id);
         _ = _tooltip.Update(skill, rank, world.LocalPlayerMaxMana, world.LocalPlayerMaxStamina, SkillNeed.Of(world, skill, rank));
     }
 }

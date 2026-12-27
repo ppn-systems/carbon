@@ -4,15 +4,15 @@ using System;
 using System.Numerics;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Actors;
-using Carbon.Maps.Caverns;
+using Carbon.Maps.Landmarks;
 using Carbon.Maps.Data;
 
 namespace Carbon.Application.World.Replication;
 
-/// <summary>Fills in what stands around a position: villagers and cave mouths. Call under the world lock.</summary>
+/// <summary>Fills in what stands around a position: villagers, cave mouths and moored balloons. Call under the world lock.</summary>
 internal sealed class WorldPopulation(
     VillagePopulation villages,
-    CavePortalStreamer cavePortals,
+    GeneratedSiteStreamer sites,
     WorldPersistenceFlusher flusher,
     float tileSize)
 {
@@ -21,6 +21,6 @@ internal sealed class WorldPopulation(
         villages.PopulateAround(worldPos, radius: 2);
         int centerChunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(worldPos.X / tileSize));
         int centerChunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(worldPos.Y / tileSize));
-        _ = cavePortals.EnsureAroundChunkRadius(centerChunkX, centerChunkY, AuthoritativeWorld.StreamChunkRadius, flusher.DirtyChunks);
+        _ = sites.EnsureAround(centerChunkX, centerChunkY, AuthoritativeWorld.StreamChunkRadius, flusher.DirtyChunks);
     }
 }

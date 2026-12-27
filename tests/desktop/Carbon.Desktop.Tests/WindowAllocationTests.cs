@@ -8,7 +8,6 @@ using Carbon.Desktop.VectorArt;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using System.Reflection;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
@@ -56,7 +55,6 @@ using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Networking.Codex;
 using Carbon.Desktop.Networking.Commerce;
 using Carbon.Desktop.Networking.Configuration;
-using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Networking.World;
@@ -262,7 +260,7 @@ public sealed class WindowAllocationTests : IDisposable
         _wheel.OnOpened(_world);
         this.DrawWheel();
         byte[] wedges = new byte[spins];
-        this.Private<LuckyWheelSession>("_luckyWheel").ApplyReply(new LuckyWheelOutcomeView(OpStatus.Ok, LuckyWheelError.None, (byte)spins, wedges));
+        this._world.Parts.Hero.LuckyWheel.ApplyReply(new LuckyWheelOutcomeView(OpStatus.Ok, LuckyWheelError.None, (byte)spins, wedges));
         this.DrawWheel();
         _wheel.HandleEscape(_world).Should().BeTrue("the running spin is skipped");
         _wheel.IsShowcaseOpen.Should().BeTrue();
@@ -284,7 +282,7 @@ public sealed class WindowAllocationTests : IDisposable
             EnchantLines = enchanted.PackedLines,
             EnchantCount = enchanted.AppliedCount,
         };
-        this.Private<InventorySession>("_inventory").OnSlotChanged(sword);
+        this._world.Parts.Carried.Inventory.OnSlotChanged(sword);
         _world.Items.Rules.ItemCatalog.TryGetByCode("enchant_scroll_minor", out ItemCatalogEntry? scroll).Should().BeTrue();
         this.Put(1, scroll!.Id, 3);
         _forge.EnchantMode = true;
@@ -320,7 +318,7 @@ public sealed class WindowAllocationTests : IDisposable
     public void Repair_WithAHoveredRow_AllocatesNothing()
     {
         using InventorySlotChanged change = new() { SlotIndex = 0, ItemId = (ushort)StarterGameCatalog.IronSword, Count = 1, Durability = 10f };
-        this.Private<InventorySession>("_inventory").OnSlotChanged(change);
+        this._world.Parts.Carried.Inventory.OnSlotChanged(change);
         RepairModalWidget repair = new();
         RepairWindowState state = new();
         state.Begin(RepairVenue.Station);
@@ -394,7 +392,7 @@ public sealed class WindowAllocationTests : IDisposable
         _world.Items.Rules.Items.TryGet(worn, out ItemArchetype? piece).Should().BeTrue();
         int slot = PlayerInventoryLayout.GetQuickEquipSlotIndex(bag, piece!.EquipSlot);
         using InventorySlotChanged change = new() { SlotIndex = (ushort)slot, ItemId = worn, Count = 1, Durability = piece.MaxDurability };
-        this.Private<InventorySession>("_inventory").OnSlotChanged(change);
+        this._world.Parts.Carried.Inventory.OnSlotChanged(change);
         this.DrawCodex(state);
 
         this.DetailText().Should().NotBe(alone);
@@ -615,8 +613,7 @@ public sealed class WindowAllocationTests : IDisposable
     public void FestivalShop_AllocatesNothing_WithAPointerOnGoods()
     {
         using SeasonStatus christmas = new() { Season = SeasonKind.Christmas };
-        SeasonSession season = (SeasonSession)typeof(MultiplayerSession)
-            .GetField("_season", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_world)!;
+        SeasonSession season = _world.Parts.Services.Season;
         season.OnStatus(christmas);
         FestivalShopWidget widget = new();
         using GameFontSet fonts = new(_font);
@@ -667,7 +664,7 @@ public sealed class WindowAllocationTests : IDisposable
     public void SocialWindow_WithARowHovered_AllocatesNothing(SocialTab tab, bool inGuild, SocialGuildBrowserMode mode, float rowX, float rowY)
     {
         this.MeetPeople(inGuild);
-        SocialSession social = this.Private<SocialSession>("_social");
+        SocialSession social = this._world.Parts.Services.Social;
         SocialModalState state = new(static () => { }) { GuildBrowserMode = mode };
         state.OnOpened(tab);
         SocialModalWidget widget = new(state);
@@ -766,7 +763,7 @@ public sealed class WindowAllocationTests : IDisposable
         RespecQuestion reset = new();
         if (respec)
         {
-            this.Private<LocalPlayerState>("_local").Growth.Progression.AddAttribute(PrimaryAttributeId.Attack, 3U);
+            this._world.Parts.Core.Local.Growth.Progression.AddAttribute(PrimaryAttributeId.Attack, 3U);
             reset.Open(now: 0.0);
         }
         else
@@ -842,13 +839,13 @@ public sealed class WindowAllocationTests : IDisposable
     private void PutInBag(int slot, uint itemId, byte upgradeLevel = 0)
     {
         using InventorySlotChanged change = new() { SlotIndex = (ushort)slot, ItemId = (ushort)itemId, Count = 1, Durability = 10f, UpgradeLevel = upgradeLevel };
-        this.Private<InventorySession>("_inventory").OnSlotChanged(change);
+        this._world.Parts.Carried.Inventory.OnSlotChanged(change);
     }
 
     // Friends, members, applications, blocked names and directory entries, online and long gone.
     private void MeetPeople(bool inGuild)
     {
-        SocialSession social = this.Private<SocialSession>("_social");
+        SocialSession social = this._world.Parts.Services.Social;
         long then = DateTimeOffset.UtcNow.AddDays(-3).ToUnixTimeSeconds();
         using FriendList friends = new() { Names = ["Lan", "Minh"], Online = [1, 0], Powers = [14_000UL, 900UL], ClassIds = [1, 255], LastOnlineUnixSeconds = [0L, then] };
         social.OnFriendList(friends);
@@ -935,7 +932,7 @@ public sealed class WindowAllocationTests : IDisposable
     private void Put(int slot, uint itemId, int count)
     {
         using InventorySlotChanged change = new() { SlotIndex = (ushort)slot, ItemId = (ushort)itemId, Count = count };
-        this.Private<InventorySession>("_inventory").OnSlotChanged(change);
+        this._world.Parts.Carried.Inventory.OnSlotChanged(change);
     }
 
     private Vector2? _wheelPointer;
@@ -986,13 +983,10 @@ public sealed class WindowAllocationTests : IDisposable
     private HudWindowFrame Frame(Vector2 mouse, float time = 0f) =>
         new(_world, null, _sprites, _geometry, _skin, _fonts!, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, mouse, time, 1f);
 
-    private T Private<T>(string field) =>
-        (T)typeof(MultiplayerSession).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_world)!;
-
     // Every monster killed often enough for its whole page, and every item found.
     private void Discover(uint killed = 100U)
     {
-        CodexSession codex = this.Private<CodexSession>("_codex");
+        CodexSession codex = this._world.Parts.Services.Codex;
         ReadOnlySpan<MonsterDefinition> monsters = _world.Monsters.Current.Definitions;
         ushort[] species = new ushort[monsters.Length];
         uint[] kills = new uint[monsters.Length];

@@ -44,7 +44,7 @@ public sealed class CharacterSheetRecordTests : IDisposable
         _ = _progression.Apply(new ConfigCatalog(1, [new ConfigCatalogEntry("progression", ConfigContentHash.Compute(bytes), 1, bytes)]));
         _session.Inner.Progression.Returns(_progression);
         _session.Inner.LocalPlayerPower.Returns(1_000_000UL);
-        _session.Inner.GetAttributePoints(PrimaryAttributeId.Attack).Returns(4U);
+        _session.Inner.Growth.GetAttributePoints(PrimaryAttributeId.Attack).Returns(4U);
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
             Substitute.For<IVectorArtLibrary>(), _state);
         _hud.CharacterTab.Time = _clock;
@@ -120,7 +120,7 @@ public sealed class CharacterSheetRecordTests : IDisposable
         _hud.CharacterTab.CloseCharacterRespecPopup();
         _state.Windows.Open(_hud.PlayerWindow);
         _hud.PlayerWindow.ActiveTab = PlayerModalTab.Character;
-        _session.Inner.ClearReceivedCalls();
+        _session.Inner.Growth.ClearReceivedCalls();
     }
 
     private string Press(Vector2 at)
@@ -129,7 +129,7 @@ public sealed class CharacterSheetRecordTests : IDisposable
         _ = _hud.CharacterTab.HandlePointer(_session, in pointer);
         _ = _hud.CharacterTab.HandleWheel(_session, in pointer, 1).Should().BeFalse();
         _hud.CharacterTab.HandleDrag(_session, in pointer);
-        string? bought = _session.Inner.ReceivedCalls().Where(c => c.GetMethodInfo().Name == nameof(_session.Inner.TryAllocateCharacterPoint))
+        string? bought = _session.Inner.Growth.ReceivedCalls().Where(c => c.GetMethodInfo().Name == nameof(_session.Inner.Growth.TryAllocateCharacterPoint))
             .Select(c => $"buy {(ushort)c.GetArguments()[1]!}x{(ushort)c.GetArguments()[2]!}").FirstOrDefault();
         return bought
             ?? (_hud.CharacterTab.IsCharacterUpgradePopupOpen ? "ask"

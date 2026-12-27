@@ -48,13 +48,13 @@ internal sealed class JoinRunState(MultiplayerSession session, JoinRunFeatures f
         feedback.Vfx.Add(default);
         feedback.Notify(HudNotice.Info("filled"));
 
-        object zone = JoinRunFeatures.Field(session, "_zone");
-        Call(JoinRunFeatures.Field(zone, "ChunkRequests"), "Received", ChunkKey, 7U);
+        object fetch = session.Parts.Scene.ChunkFetch;
+        Call(JoinRunFeatures.Field(fetch, "Requests"), "Received", ChunkKey, 7U);
         session.ReplicatedWorld.Changed.AddWhole(900, 900);
-        object movement = JoinRunFeatures.Field(session, "_movement");
-        Call(JoinRunFeatures.Field(JoinRunFeatures.Field(movement, "_replay"), "Reconciler"), "RecordPredictedTick", Activator.CreateInstance<Carbon.Prediction.Reconciliation.PredictedTickRecord>());
-        Call(JoinRunFeatures.Field(session, "_correction"), "Set", 3U, new Vector2(5f, 5f), Vector2.Zero);
-        object chest = JoinRunFeatures.Field(session, "_chest");
+        object movement = session.Parts.Hero.Movement;
+        Call(JoinRunFeatures.Field(movement, "_replay"), "Record", Activator.CreateInstance<Carbon.Prediction.Reconciliation.PredictedTickRecord>());
+        Call(session.Parts.Core.Correction, "Set", 3U, new Vector2(5f, 5f), Vector2.Zero);
+        object chest = session.Parts.Services.Chest;
         System.Reflection.FieldInfo watching = chest.GetType().GetField("_watching", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
         watching.SetValue(chest, Enum.ToObject(watching.FieldType, 1));
         _generation = session.ReplicatedWorld.Generation;
@@ -70,26 +70,26 @@ internal sealed class JoinRunState(MultiplayerSession session, JoinRunFeatures f
         this.Line(text, "figures", JoinRunFeatures.Field(entities, "Count"),
             "deaths", JoinRunFeatures.Field(JoinRunFeatures.Field(entities, "_dying"), "_count"),
             "target", JoinRunFeatures.Field(target, "NetworkId"));
-        object local = JoinRunFeatures.Field(session, "_local");
+        object local = session.Parts.Core.Local;
         this.Line(text, "purse", $"{session.LocalPlayerGold}/{session.LocalPlayerDiamonds}",
             "walletNumber", JoinRunFeatures.Field(JoinRunFeatures.Field(local, "Purse"), "WalletSequence"),
             "needs", $"{Number(session.Needs.Food)}/{Number(session.Needs.Rest)}");
         this.Line(text, "health", Number(session.LocalPlayerHealth), "power", session.LocalPlayerPower,
             "wait", Number(session.Waits.Cooldown(WaitingSkill)), "lock", Number(session.Waits.LockRemaining));
-        object zone = JoinRunFeatures.Field(session, "_zone");
-        object movement = JoinRunFeatures.Field(session, "_movement");
+        object fetch = session.Parts.Scene.ChunkFetch;
+        object movement = session.Parts.Hero.Movement;
         this.Line(text, "generation", session.ReplicatedWorld.Generation - _generation,
-            "chunkRequests", Call(JoinRunFeatures.Field(zone, "ChunkRequests"), "KnownRevision", ChunkKey),
+            "chunkRequests", Call(JoinRunFeatures.Field(fetch, "Requests"), "KnownRevision", ChunkKey),
             "changedChunk", session.ReplicatedWorld.Changed.Whole.Contains((900, 900)),
-            "predicted", JoinRunFeatures.Field(JoinRunFeatures.Field(JoinRunFeatures.Field(movement, "_replay"), "Reconciler"), "BufferedTickCount"),
-            "correction", JoinRunFeatures.Field(JoinRunFeatures.Field(session, "_correction"), "IsPending"));
+            "predicted", JoinRunFeatures.Field(JoinRunFeatures.Field(movement, "_replay"), "BufferedTickCount"),
+            "correction", JoinRunFeatures.Field(session.Parts.Core.Correction, "IsPending"));
         SessionFeedback feedback = session.Feedback;
         this.Line(text, "numbers", feedback.Combat.Count, "impacts", feedback.StrikeImpacts.Count + feedback.PropImpacts.Count,
             "broken", feedback.ItemBreaks.Count, "sheets", feedback.Vfx.Count);
         this.Line(text, "notices", string.Join(" | ", feedback.Notices.Select(static n => n.Text)));
         this.Line(text, "bag", session.GetInventorySlot(0).ItemId,
             "world", $"{session.WorldId}/{session.GeneratorKind}", "ready", session.IsReady,
-            "chestWatch", JoinRunFeatures.Field(JoinRunFeatures.Field(session, "_chest"), "_watching"));
+            "chestWatch", JoinRunFeatures.Field(session.Parts.Services.Chest, "_watching"));
 
         List<string> gone = [];
         List<string> changed = [];

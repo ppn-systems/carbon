@@ -39,7 +39,7 @@ internal sealed class SpriteVfxLayer
     public void Update(IWorldReadModel world, SpriteVfxLibrary library, float frameDt)
     {
         _drainScratch.Clear();
-        world.DrainVfxEvents(_drainScratch);
+        world.Events.DrainVfxEvents(_drainScratch);
 
         for (int i = 0; i < _drainScratch.Count; i++)
         {

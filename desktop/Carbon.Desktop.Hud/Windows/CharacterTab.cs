@@ -77,7 +77,7 @@ public sealed class CharacterTab : HudPlayerTab
         {
             if (_respec.Click(session, p.Mouse, p.ViewportWidth, p.ViewportHeight, this.Now))
             {
-                _ = session.TryRespecAttributes();
+                _ = session.Growth.TryRespecAttributes();
             }
         }
         else if (_attribute.Attribute is { } asked)
@@ -85,7 +85,7 @@ public sealed class CharacterTab : HudPlayerTab
             ushort steps = _attribute.Click(session, p.Mouse, p.ViewportWidth, p.ViewportHeight, p.Shift, this.Now);
             if (steps > 0)
             {
-                _ = session.TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)asked, steps);
+                _ = session.Growth.TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)asked, steps);
             }
         }
         else if (!this.Contains(p.Mouse, p.ViewportWidth, p.ViewportHeight))
@@ -127,7 +127,7 @@ public sealed class CharacterTab : HudPlayerTab
         }
 
         AttributeCostConfig cost = progression.AttributeSteps.GetAttributeCost(attribute);
-        uint steps = session.GetAttributePoints(attribute);
+        uint steps = session.Growth.GetAttributePoints(attribute);
         uint remaining = progression.AttributeSteps.GetRemainingSteps(attribute, steps, session.LocalPlayerPower);
         if (remaining >= 2U && session.LocalPlayerPotential >= cost.ComputeBatchCost(steps, 2))
         {
@@ -135,7 +135,7 @@ public sealed class CharacterTab : HudPlayerTab
         }
         else if (remaining >= 1U && session.LocalPlayerPotential >= cost.ComputeStepCost(steps))
         {
-            _ = session.TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)attribute, 1);
+            _ = session.Growth.TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)attribute, 1);
         }
     }
 
