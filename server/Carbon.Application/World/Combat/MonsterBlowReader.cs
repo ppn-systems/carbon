@@ -10,6 +10,7 @@ using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
+using Carbon.Combat.Attacks;
 
 namespace Carbon.Application.World.Combat;
 
@@ -37,8 +38,26 @@ internal sealed class MonsterBlowReader
         _catalog = catalog;
     }
 
-    /// <summary>The blow of the monster's attack with <paramref name="profile"/>; <see langword="null"/> when it is no monster.</summary>
-    public MonsterBlow? Read(Entity attacker, ulong attackerNetworkId, AttackKind kind, AttackProfileDefinition? profile)
+    /// <summary>The blow of the monster's swing; only an attack under way has a profile.</summary>
+    public MonsterBlow? ReadSwing(Entity attacker, ulong attackerNetworkId)
+    {
+        AttackKind kind = _simulation.Entities.TryGetComponent(attacker, out AttackStateComponent attack) ? attack.Kind : AttackKind.Melee;
+        return this.Read(attacker, attackerNetworkId, kind, attack.Phase != AttackPhase.None ? this.Profile(attack.ProfileId) : null);
+    }
+
+    /// <summary>The blow of the monster's shot, whose profile counts in whatever phase the attack is.</summary>
+    public MonsterBlow? ReadShot(Entity attacker, ulong attackerNetworkId) =>
+        this.Read(
+            attacker,
+            attackerNetworkId,
+            AttackKind.Projectile,
+            _simulation.Entities.TryGetComponent(attacker, out AttackStateComponent attack) ? this.Profile(attack.ProfileId) : null);
+
+    private AttackProfileDefinition? Profile(ushort profileId) =>
+        _catalog.TryGetAttackProfileDefinition(profileId, out AttackProfileDefinition? profile) ? profile : null;
+
+    // The blow of the monster's attack with the profile; null when it is no monster.
+    private MonsterBlow? Read(Entity attacker, ulong attackerNetworkId, AttackKind kind, AttackProfileDefinition? profile)
     {
         if (!_actorsByNetworkId.TryGetValue(attackerNetworkId, out NpcActorProfile actor))
         {

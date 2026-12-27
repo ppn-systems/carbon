@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Bouts;
+using Carbon.Application.World.Rift;
 using Carbon.Application.World.Entropy;
 using System.Collections.Generic;
 using System.Numerics;
@@ -24,10 +25,10 @@ internal sealed class ProjectileImpactService : IProjectileHitHandler
     private readonly CombatService _combat;
     private readonly StatusEffectService _statusEffects;
     private readonly GameplayEntropy _entropy;
-    private readonly PlayerDamageService _damage;
+    private readonly PlayerDamage _damage;
     private readonly IWorldClock _clock;
     private readonly BoutService _opponents;
-    private readonly MonsterBlowReactions _reactions;
+    private readonly RiftModifierEffects? _rift;
     private readonly float _entityRadius;
     private readonly Entity[] _struckScratch = new Entity[1];
 
@@ -38,10 +39,10 @@ internal sealed class ProjectileImpactService : IProjectileHitHandler
         CombatService combat,
         StatusEffectService statusEffects,
         GameplayEntropy entropy,
-        PlayerDamageService damage,
+        PlayerDamage damage,
         IWorldClock clock,
         BoutService opponents,
-        MonsterBlowReactions reactions,
+        RiftModifierEffects? rift,
         float entityRadius)
     {
         _players = players;
@@ -52,7 +53,7 @@ internal sealed class ProjectileImpactService : IProjectileHitHandler
         _damage = damage;
         _clock = clock;
         _opponents = opponents;
-        _reactions = reactions;
+        _rift = rift;
         _entityRadius = entityRadius;
     }
 
@@ -169,7 +170,7 @@ internal sealed class ProjectileImpactService : IProjectileHitHandler
             projectile.Blow);
         if (_simulation.TryGetEntityByNetworkId(projectile.OwnerNetworkId, out Entity shooter))
         {
-            _reactions.Struck(shooter, dealt);
+            _rift?.MonsterHit(shooter, dealt);
         }
 
         return true;

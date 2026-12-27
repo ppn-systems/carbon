@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Combat;
 using System;
 using System.Collections.Generic;
 using Carbon.Combat.Statuses;
@@ -63,39 +64,31 @@ internal sealed class MonsterHitStatuses
     /// <summary>
     /// Applies the effects of one hit: the heavy-hit effect when the mitigated damage reaches the configured share of max
     /// HP, then each proc whose roll succeeds. A proc with <c>minDamageFraction</c> rolls only on a hit that heavy. A
-    /// proc's level grows with the attacker's level and at night (ADR-036 D8). The victim's <paramref name="ward"/>
-    /// (ADR-052 ward lines) and <c>dungeon_ward</c> shorten some effects.
+    /// proc's level grows with the attacker's level and at night (ADR-036 D8). The victim's ward (ADR-052 ward lines) and
+    /// <c>dungeon_ward</c> shorten some effects.
     /// </summary>
     /// <returns>Whether the victim's buffer changed.</returns>
-    public bool OnMonsterHit(
-        Entity victim,
-        ulong victimNetworkId,
-        Entity attacker,
-        ulong attackerNetworkId,
-        ushort attackerArchetypeId,
-        float dealt,
-        float victimMaxHealth,
-        ulong tick,
-        int attackerLevel = 1,
-        bool isNight = false,
-        int extraProcLevel = 0,
-        string? attackProcEffectKey = null,
-        float attackProcChance = 1f,
-        byte attackProcLevel = 1,
-        StatusDurationWard ward = default,
-        string? rareProcEffectKey = null,
-        float rareProcChance = 0f,
-        byte rareProcLevel = 1)
+    public bool OnMonsterHit(in LandedMonsterHit landed)
     {
+        float dealt = landed.Dealt;
         if (dealt <= 0f)
         {
             return false;
         }
 
+        Entity victim = landed.Victim;
+        Entity attacker = landed.Attacker;
+        float victimMaxHealth = landed.VictimMaxHealth;
+        ushort attackerArchetypeId = landed.Blow.ArchetypeId;
+        MonsterBlowProc attack = landed.Blow.Attack;
+        MonsterBlowProc rare = landed.Blow.Rare;
+        int extraProcLevel = landed.Blow.ProcLevelBonus;
+        StatusDurationWard ward = landed.Ward;
+
         StatusEffectCatalog catalog = _statusEffects.Catalog;
         bool hasHeavy = catalog.HeavyHitEffect is not null && victimMaxHealth > 0f && dealt >= catalog.HeavyHitMinDamageFraction * victimMaxHealth;
-        bool hasAttackProc = !string.IsNullOrEmpty(attackProcEffectKey) && attackProcChance > 0f;
-        bool hasRareProc = !string.IsNullOrEmpty(rareProcEffectKey) && rareProcChance > 0f;
+        bool hasAttackProc = !string.IsNullOrEmpty(attack.EffectKey) && attack.Chance > 0f;
+        bool hasRareProc = !string.IsNullOrEmpty(rare.EffectKey) && rare.Chance > 0f;
         bool hasArchetypeProcs = _procsByArchetype.TryGetValue(attackerArchetypeId, out MonsterProcEntry[]? procs) && procs.Length > 0;
         if (!hasHeavy && !hasAttackProc && !hasRareProc && !hasArchetypeProcs)
         {
@@ -118,20 +111,21 @@ internal sealed class MonsterHitStatuses
             ward = ward with { HasDungeonWard = true };
         }
 
-        Hit hit = new(victim, attacker, attackerArchetypeId, victimNetworkId, attackerNetworkId, tick, _entropy.KeyAt(tick), ward);
+        ulong tick = landed.Tick;
+        Hit hit = new(victim, attacker, attackerArchetypeId, landed.VictimNetworkId, landed.AttackerNetworkId, tick, _entropy.KeyAt(tick), ward);
 
         if (hasAttackProc &&
-            catalog.TryGetByKey(attackProcEffectKey!, out StatusEffectDefinition attackProc) &&
-            hit.Roll(AttackProcIndex) < attackProcChance)
+            catalog.TryGetByKey(attack.EffectKey!, out StatusEffectDefinition attackProc) &&
+            hit.Roll(AttackProcIndex) < attack.Chance)
         {
-            changed |= this.ApplyProc(in hit, attackProc, 0f, Math.Max((byte)1, attackProcLevel) + extraProcLevel);
+            changed |= this.ApplyProc(in hit, attackProc, 0f, Math.Max((byte)1, attack.Level) + extraProcLevel);
         }
 
         if (hasRareProc &&
-            catalog.TryGetByKey(rareProcEffectKey!, out StatusEffectDefinition rareProc) &&
-            hit.Roll(RareProcIndex) < rareProcChance)
+            catalog.TryGetByKey(rare.EffectKey!, out StatusEffectDefinition rareProc) &&
+            hit.Roll(RareProcIndex) < rare.Chance)
         {
-            changed |= this.ApplyProc(in hit, rareProc, 0f, Math.Max((byte)1, rareProcLevel) + extraProcLevel);
+            changed |= this.ApplyProc(in hit, rareProc, 0f, Math.Max((byte)1, rare.Level) + extraProcLevel);
         }
 
         if (!hasArchetypeProcs)
@@ -149,7 +143,7 @@ internal sealed class MonsterHitStatuses
 
             if (hit.Roll(i) < proc.Chance)
             {
-                int rawLevel = catalog.ProcLevels.LevelOf(proc, attackerLevel, isNight) + extraProcLevel;
+                int rawLevel = catalog.ProcLevels.LevelOf(proc, landed.Blow.Level, landed.IsNight) + extraProcLevel;
                 changed |= this.ApplyProc(in hit, proc.Effect, proc.DurationSeconds, rawLevel);
             }
         }

@@ -161,6 +161,7 @@ internal static class WorldFeaturesAssembly
         CryptFill = built.Treasure.CryptFill,
         CryptRefill = built.Treasure.CryptRefill,
         Damage = built.Action.Damage,
+        MonsterStrikes = built.Action.Strikes,
         Deaths = built.Conflict.Deaths,
         Hurters = built.Conflict.Hurters,
         DebugArrival = built.Ground.DebugArrival,

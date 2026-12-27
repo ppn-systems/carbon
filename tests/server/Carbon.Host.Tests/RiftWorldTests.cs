@@ -737,7 +737,7 @@ public sealed class RiftWorldTests
         float max = simulation.Entities.GetHealth(monster).Max;
         simulation.Entities.SetHealth(monster, new Carbon.Simulation.ECS.Components.HealthComponent(max / 2f, max));
 
-        _ = f.Rift.Damage.ApplyMonsterHit(monster, f.State(party[0]).Entity, 5f);
+        _ = f.Rift.MonsterStrikes.ApplyMonsterHit(monster, f.State(party[0]).Entity, 5f);
 
         simulation.Entities.GetHealth(monster).Current.Should().BeGreaterThan(max / 2f);
     }

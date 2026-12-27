@@ -230,7 +230,7 @@ public sealed class FairFightWorldTests
         float other = arena.Health(arena.State(first).Entity);
         Entity shooter = arena.Spawn("dune_scorpion", origin - new Vector2(0f, 64f));
 
-        _ = arena.World.Damage.LaunchMonsterProjectile(new ProjectileLaunchRequest(
+        _ = arena.World.MonsterStrikes.LaunchMonsterProjectile(new ProjectileLaunchRequest(
             shooter, origin, new Vector2(3000f, 0f), 20f, uint.MaxValue, 10U, 6f, 6));
         arena.Step(1);
 
@@ -250,7 +250,7 @@ public sealed class FairFightWorldTests
         arena.Place(Hero, origin + new Vector2(60f, 0f));
         Entity shooter = arena.Spawn("dune_scorpion", origin);
         arena.Aim(shooter, "dune_scorpion", AttackKind.Projectile);
-        _ = arena.World.Damage.LaunchMonsterProjectile(new ProjectileLaunchRequest(
+        _ = arena.World.MonsterStrikes.LaunchMonsterProjectile(new ProjectileLaunchRequest(
             shooter, origin, new Vector2(300f, 0f), 20f, uint.MaxValue, 30U, 6f, 6));
         arena.World.Simulation.DespawnEntity(shooter);
         float health = arena.Health(hero.Entity);
@@ -271,7 +271,7 @@ public sealed class FairFightWorldTests
         Vector2 origin = arena.At(0);
         arena.Place(Hero, origin + new Vector2(60f, 0f));
         Entity shooter = arena.Spawn("dune_scorpion", origin);
-        _ = arena.World.Damage.LaunchMonsterProjectile(new ProjectileLaunchRequest(
+        _ = arena.World.MonsterStrikes.LaunchMonsterProjectile(new ProjectileLaunchRequest(
             shooter, origin, new Vector2(300f, 0f), 5_000f, uint.MaxValue, 30U, 6f, 6));
         arena.World.Simulation.DespawnEntity(shooter);
 

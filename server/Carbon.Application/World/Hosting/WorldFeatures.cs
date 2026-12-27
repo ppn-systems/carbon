@@ -267,8 +267,9 @@ internal sealed class WorldFeatures
     public required CryptChestFill CryptFill { get; init; }
 
     public required CryptRefill CryptRefill { get; init; }
-    public required Combat.PlayerDamageService Damage { get; init; }
+    public required Combat.PlayerDamage Damage { get; init; }
     public required Combat.MonsterDeath Deaths { get; init; }
+    public required Combat.MonsterStrikes MonsterStrikes { get; init; }
 
     public required Combat.RecentHurters Hurters { get; init; }
     public required DebugArrival DebugArrival { get; init; }

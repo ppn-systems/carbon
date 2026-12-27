@@ -356,7 +356,7 @@ internal sealed class FallScene(TranscriptSink text, ManualClock clock, GameEcon
         }
 
         void Blow(Entity monster, ulong connection, float damage) =>
-            text.Note("blow", connection, world.Features.Damage.ApplyMonsterHit(monster, Hero(connection), damage));
+            text.Note("blow", connection, world.Features.MonsterStrikes.ApplyMonsterHit(monster, Hero(connection), damage));
 
         float Health(ulong connection) => world.Simulation.Entities.GetHealth(Hero(connection)).Current;
 
@@ -500,7 +500,7 @@ internal sealed class FallScene(TranscriptSink text, ManualClock clock, GameEcon
         Entity shooter = Attacker(stand + new Vector2(120f, 40f), monster: 1);
         Heal(Ben);
         world.Simulation.Entities.SetHealth(Hero(Ben), new HealthComponent(1f, world.Simulation.Entities.GetHealth(Hero(Ben)).Max));
-        text.Note("shot", world.Features.Damage.LaunchMonsterProjectile(new ProjectileLaunchRequest(
+        text.Note("shot", world.Features.MonsterStrikes.LaunchMonsterProjectile(new ProjectileLaunchRequest(
             shooter, stand + new Vector2(100f, 40f), new Vector2(-400f, 0f), 100_000f, creatures.Spawning.TargetLayerMask, 60U, 6f, 0)) != Entity.Null);
         world.Simulation.DespawnEntity(shooter);
         _ = WorldProbe.Actors(world).Remove(_nextFake);

@@ -88,7 +88,7 @@ public sealed class SmallBonusWorldTests
         for (int hit = 0; hit < 12; hit++)
         {
             SetHealth(world, hero.Entity, 100f);
-            world.Damage.ApplyMonsterHit(monster, hero.Entity, 60f);
+            world.MonsterStrikes.ApplyMonsterHit(monster, hero.Entity, 60f);
             taken += 100f - world.Simulation.Entities.GetHealth(hero.Entity).Current;
             float whole = MathF.Floor(taken * 0.005f);
             // The reflected point goes through the slime's armor like any hit, so a little less than the point arrives.
