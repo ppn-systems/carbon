@@ -13,18 +13,12 @@ using Carbon.Graphics.OpenGL.Abstractions;
 namespace Carbon.Desktop.Diagnostics;
 
 /// <summary>
-/// The debug panel over the menus and the world, while the player has it on. It times every frame, and asks for its facts
-/// at most four times a second.
+/// The debug panel over the menus and the world, while the player has it on. <see cref="DebugSampler"/> says when its
+/// facts are taken again.
 /// </summary>
 internal sealed class DebugOverlay(DisplaySettings display, DebugPanelText text, Func<DebugSample, DebugFacts> facts)
 {
-    private const double RefreshSeconds = 0.25;
-
-    private readonly FramePace _pace = new();
-    private double _due;
-    private long _drawsAfter;
-    private long _verticesAfter;
-    private bool _counted;
+    private readonly DebugSampler _sampler = new();
 
     /// <summary>Gets or sets the facts a capture shows instead of the game's.</summary>
     public DebugFacts? Pinned { get; set; }
@@ -37,43 +31,24 @@ internal sealed class DebugOverlay(DisplaySettings display, DebugPanelText text,
     {
         ArgumentNullException.ThrowIfNull(device);
         ArgumentNullException.ThrowIfNull(spriteBatch);
-        _pace.Add(frame.Seconds);
+        _sampler.Time(frame.Seconds);
         if (!this.IsShown)
         {
-            _counted = false;
-            _due = 0d;
+            _sampler.Forget();
             return;
         }
 
-        this.Refresh(device, in frame);
+        if (_sampler.TryTake(frame.Seconds, device.DrawCallCount, device.VertexCount, frame.InWorld, frame.Quality, out DebugSample sample))
+        {
+            DebugFacts taken = this.Pinned is { } pinned
+                ? pinned with { Place = frame.InWorld ? pinned.Place : null }
+                : facts(sample);
+            text.Take(in taken);
+        }
+
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: projection);
         DebugPanelWidget.Draw(spriteBatch, skin, font, frame.Top, frame.Bottom, text);
         spriteBatch.End();
-        _drawsAfter = device.DrawCallCount;
-        _verticesAfter = device.VertexCount;
-        _counted = true;
-    }
-
-    // The counters run on: a frame is what was counted since the panel last ended.
-    private void Refresh(IGraphicsDevice device, in DebugOverlayFrame frame)
-    {
-        _due -= frame.Seconds;
-        if (_due > 0d && _counted)
-        {
-            return;
-        }
-
-        _due = RefreshSeconds;
-        DebugSample sample = new(
-            _pace.Fps,
-            _pace.WorstMs,
-            _counted ? device.DrawCallCount - _drawsAfter : 0L,
-            _counted ? device.VertexCount - _verticesAfter : 0L,
-            frame.InWorld,
-            frame.Quality);
-        DebugFacts taken = this.Pinned is { } pinned
-            ? pinned with { Place = frame.InWorld ? pinned.Place : null }
-            : facts(sample);
-        text.Take(in taken);
+        _sampler.Drawn(device.DrawCallCount, device.VertexCount);
     }
 }

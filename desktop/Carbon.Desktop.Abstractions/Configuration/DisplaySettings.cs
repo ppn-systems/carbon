@@ -19,7 +19,7 @@ public sealed class DisplaySettings : IPlayerFileGroup
     /// <summary>Gets or sets whether the minimap under the HUD clock is visible (on by default; <c>[M]</c> toggles it).</summary>
     public bool ShowMinimap { get; set; } = true;
 
-    /// <summary>Gets or sets whether the ping to the server shows beside the minimap (on by default; never in the player's own world).</summary>
+    /// <summary>Gets or sets whether the ping to the server shows at the top of the screen (on by default; never in the player's own world).</summary>
     public bool ShowPing { get; set; } = true;
 
     /// <summary>Gets or sets whether the debug panel lies over the menus and the world (off by default).</summary>

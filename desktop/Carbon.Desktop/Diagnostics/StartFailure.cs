@@ -19,6 +19,9 @@ internal sealed class StartFailure(RunDiagnostics diagnostics, IFailureBox? box,
     /// <summary>The exit code of a client that ended on a fault.</summary>
     public const int ExitCode = 1;
 
+    // The game's name, the same in every language: the box needs no words from a file to have a title.
+    private const string Title = "Carbon";
+
     /// <summary>Records <paramref name="fault"/> and returns the exit code.</summary>
     public int Report(Exception fault)
     {
@@ -27,7 +30,7 @@ internal sealed class StartFailure(RunDiagnostics diagnostics, IFailureBox? box,
         error.Flush();
         if (!diagnostics.HasDrawn)
         {
-            box?.Show(GameText.Get("hud.window.app_title"), Sentence(fault, diagnostics.LogFolder));
+            box?.Show(Title, Sentence(fault, diagnostics.LogFolder));
         }
 
         return ExitCode;
@@ -39,11 +42,16 @@ internal sealed class StartFailure(RunDiagnostics diagnostics, IFailureBox? box,
         string path = Path.Combine(logFolder, LogFile.FileName);
         try
         {
-            return GameText.Format("startup.failed", new TextArg("reason", reason), new TextArg("path", path));
+            if (GameText.Current.TryGet("startup.failed", out _))
+            {
+                return GameText.Format("startup.failed", new TextArg("reason", reason), new TextArg("path", path));
+            }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            return string.Join(Environment.NewLine, reason, path); // the words themselves are what is missing
+            // The words themselves are what failed to load.
         }
+
+        return string.Join(Environment.NewLine, reason, path);
     }
 }

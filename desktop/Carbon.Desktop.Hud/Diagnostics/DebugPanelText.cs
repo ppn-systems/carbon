@@ -60,10 +60,11 @@ internal sealed class DebugPanelText(LogRing log)
         this.TakeLog();
     }
 
-    // Without a number there is nothing to say: no old one stays on the screen.
+    // No old number stays for now; what the last minute came to stays, which matters most while nothing answers.
     private void AddPing(in PingReading ping)
     {
-        if (ping.State != PingState.Measured)
+        bool known = ping.State == PingState.Measured;
+        if (!known && ping.Worst == 0 && ping.Lost == 0)
         {
             _facts[_factCount++] = GameText.Get("debug.ping_none");
             return;
@@ -71,7 +72,7 @@ internal sealed class DebugPanelText(LogRing log)
 
         this.Add(
             "debug.ping",
-            new TextArg("now", ping.Milliseconds),
+            known ? new TextArg("now", ping.Milliseconds) : new TextArg("now", GameText.Get("debug.ping_unknown")),
             new TextArg("avg", ping.Average),
             new TextArg("worst", ping.Worst),
             new TextArg("lost", ping.Lost));

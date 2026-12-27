@@ -5,16 +5,26 @@ using System.Collections.Generic;
 using System.IO;
 using System.Xml.Linq;
 using Carbon.Desktop.Abstractions.Diagnostics;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Diagnostics;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Testing;
 using FluentAssertions;
+using NSubstitute;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
 
 /// <summary>The client starts without a terminal, and a start that fails still says so.</summary>
-public sealed class ClientStartTests
+[Collection("GameText")]
+public sealed class ClientStartTests : IDisposable
 {
+    private readonly ILocalizer _previous = GameText.Current;
+
+    public ClientStartTests() => GameText.Current = EnglishText.Create();
+
+    public void Dispose() => GameText.Current = _previous;
+
     [Fact]
     public void The_client_is_a_window_program()
     {
@@ -37,6 +47,28 @@ public sealed class ClientStartTests
         box.Shown.Should().ContainSingle().Which.Should().Be(
             ("Carbon", $"Carbon could not start: OpenGL 3.3 is needed. The log is at {Path.Combine("/home/player/logs", LogFile.FileName)}."));
         error.ToString().Should().Contain("[Fatal] System.InvalidOperationException: OpenGL 3.3 is needed.").And.Contain(nameof(Thrown));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Report_WordsMissingOrUnreadable_ShowsTheReasonAndTheLog(bool unreadable)
+    {
+        ILocalizer words = new KeyLocalizer();
+        if (unreadable)
+        {
+            words = Substitute.For<ILocalizer>();
+            _ = words.TryGet(default!, out _).ReturnsForAnyArgs(static _ => throw new InvalidDataException("broken locale file"));
+        }
+
+        GameText.Current = words;
+        RecordingBox box = new();
+        using StringWriter error = new();
+
+        _ = new StartFailure(new RunDiagnostics(new LogRing(), "logs"), box, error).Report(Thrown("No window."));
+
+        box.Shown.Should().ContainSingle().Which.Should().Be(
+            ("Carbon", string.Join(Environment.NewLine, "No window", Path.Combine("logs", LogFile.FileName))));
     }
 
     [Fact]

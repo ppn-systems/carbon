@@ -11,6 +11,7 @@ using Carbon.Desktop.Diagnostics;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Diagnostics;
 using Carbon.Desktop.Menu;
+using Carbon.Desktop.Networking.Connection;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
@@ -64,6 +65,24 @@ public sealed class DebugOverlayTests : IDisposable
 
         _ = text.Facts.ToArray().Should().Contain("Own world").And.NotContain(line => line.StartsWith("Tile", StringComparison.Ordinal));
         _ = text.Facts[1].Should().Be("Ping —");
+    }
+
+    [Fact]
+    public void Take_ThreeLostPingsAfterAnAnswer_ShowsADashForNowAndKeepsTheRest()
+    {
+        DateTimeOffset at = DateTimeOffset.UnixEpoch;
+        PingHistory history = new();
+        history.Answered(at, 40);
+        for (int i = 1; i <= 3; i++)
+        {
+            history.Lost(at.AddSeconds(2 * i));
+        }
+
+        DebugPanelText text = new(new LogRing());
+
+        text.Take(s_facts with { Ping = history.Reading() });
+
+        _ = text.Facts[1].Should().Be("Ping — · avg 40 · worst 40 · lost 3");
     }
 
     [Fact]

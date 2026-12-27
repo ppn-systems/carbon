@@ -61,8 +61,9 @@ public sealed class LogFile : ILogSink, IDisposable
                 File.Move(path, Path.Combine(folder, PreviousFileName), overwrite: true);
             }
 
-            // Shared for reading, so that the file can be opened or followed while the game runs.
-            FileStream stream = new(path, FileMode.Create, FileAccess.Write, FileShare.Read | FileShare.Delete);
+            // Shared for reading only: the file can be followed while the game runs, and on Windows a second client cannot
+            // rename it away, so it goes without a file.
+            FileStream stream = new(path, FileMode.Create, FileAccess.Write, FileShare.Read);
             return new LogFile(new StreamWriter(stream, s_encoding) { AutoFlush = true, NewLine = "\n" }, maxBytes);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
