@@ -64,6 +64,30 @@ public static class ActPicture
     /// </summary>
     public static int Strokes(ActionAnimationKind kind) => kind == ActionAnimationKind.Dig ? 4 : 1;
 
+    /// <summary>
+    /// Gets whether an act passes a contact between two moments of it, each the share of it gone by: once a stroke, and
+    /// sooner while mending. What is no act has no contact.
+    /// </summary>
+    /// <param name="kind">The action.</param>
+    /// <param name="mends">Whether the hammer mends.</param>
+    /// <param name="from">The earlier moment; 0 for an act that has just begun.</param>
+    /// <param name="to">The later moment.</param>
+    public static bool PassesContact(ActionAnimationKind kind, bool mends, float from, float to)
+    {
+        float contact = ContactFraction(kind, mends);
+        int strokes = Strokes(kind);
+        for (int i = 0; contact > 0f && i < strokes; i++)
+        {
+            float at = (i + contact) / strokes;
+            if (from < at && to >= at)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>Gets the contact of the clip an action plays: mending is two quick strokes and lands sooner.</summary>
     public static float ContactFraction(ActionAnimationKind kind, bool mends) =>
         mends && kind == ActionAnimationKind.Hammer ? 0.30f : ContactFraction(kind);

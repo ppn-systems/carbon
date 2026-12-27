@@ -2,29 +2,19 @@
 
 using System.Numerics;
 using Carbon.Maps.Hydrology;
-using Carbon.Simulation.ECS.Systems;
 
 namespace Carbon.Desktop.Audio;
 
 /// <summary>
-/// The hero's jumps, landings, splashes, strokes and steps. Steps and strokes follow the hero as drawn, not the keys: who
-/// stands is silent, whatever is held down.
+/// The hero's jumps, landings, splashes, strokes, steps, the wash of their boat and the call of their animal. Steps, strokes
+/// and the wash follow the hero as drawn, not the keys: who stands or lies still is silent, whatever is held down.
 /// </summary>
 internal sealed class HeroMovementVoice(GameAudio audio)
 {
-    /// <summary>World units between two steps at a walk.</summary>
-    public const float WalkStride = 68f;
-
-    /// <summary>World units between two steps at a run.</summary>
-    public const float RunStride = 81f;
-
-    // Halfway between a walk and a sprint; above it the stride is a runner's.
-    private const float RunPace = (MovementSystem.BaseWalkSpeed + MovementSystem.SprintSpeed) / 2f;
     private const float StrokeSeconds = 0.85f;
-    private const float StillUnits = 0.01f;
 
-    private bool _walking;
-    private float _walked;
+    private Stride _stride;
+    private RidingCall _call;
     private float _strokeWait;
 
     /// <summary>Plays what this frame's stance brings.</summary>
@@ -49,15 +39,18 @@ internal sealed class HeroMovementVoice(GameAudio audio)
 
         float moved = Vector2.Distance(now.Position, before.Position);
 
-        // A leap of more than a tile is no walk: the hero was put somewhere else.
-        if (moved > tileSize)
+        if (Stride.IsLeap(moved, tileSize))
         {
             return;
         }
 
-        if (moved <= StillUnits || dead || now.Aboard)
+        if (Stride.IsStill(moved) || dead)
         {
             this.Forget();
+        }
+        else if (now.Aboard)
+        {
+            this.Way(Gait.Boat, in now, moved, tileSize, dt);
         }
         else if (inDeepWater)
         {
@@ -65,14 +58,27 @@ internal sealed class HeroMovementVoice(GameAudio audio)
         }
         else if (grounded)
         {
-            this.Step(in now, moved, dt);
+            // On an animal it is the animal that is heard.
+            this.Way(now.Mount == 0 ? Gait.Feet : MountGaits.Of(now.Mount) ?? Gait.Feet, in now, moved, tileSize, dt);
         }
     }
 
-    /// <summary>Starts over.</summary>
+    /// <summary>Calls the hero's animal when they have just got on it.</summary>
+    public void Ride(ushort mount, float dt)
+    {
+        if (_call.Take(mount, dt))
+        {
+            audio.Play(AudioCueIds.MountCall);
+        }
+    }
+
+    /// <summary>Arrives in another world: what the hero rides there is no news.</summary>
+    public void Arrive() => _call.Forget();
+
+    /// <summary>Starts the walk over.</summary>
     public void Forget()
     {
-        _walking = false;
+        _stride.Reset();
         _strokeWait = 0f;
     }
 
@@ -86,22 +92,11 @@ internal sealed class HeroMovementVoice(GameAudio audio)
         }
     }
 
-    private void Step(in HeroStance now, float moved, float dt)
+    private void Way(Gait gait, in HeroStance now, float moved, float tileSize, float dt)
     {
-        float stride = moved > RunPace * dt ? RunStride : WalkStride;
-
-        // The first step of a walk comes after half a stride.
-        if (!_walking)
+        if (_stride.Take(moved, GaitSounds.StrideOf(gait, moved, dt), tileSize))
         {
-            _walking = true;
-            _walked = stride / 2f;
-        }
-
-        _walked += moved;
-        if (_walked >= stride)
-        {
-            _walked %= stride;
-            audio.Play(WorldSoundCues.StepCue(now.Biome, now.Floor, now.Swim));
+            audio.Play(GaitSounds.OwnCue(gait, now.Biome, now.Floor, now.Swim));
         }
     }
 }

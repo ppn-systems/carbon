@@ -7,14 +7,18 @@ using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Seasons;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Boats;
 using Carbon.Desktop.Rendering.World.Fishing;
 using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building;
@@ -30,8 +34,22 @@ namespace Carbon.Desktop.Gameplay.Audio;
 internal sealed class WorldSoundProbe
 {
     private readonly ItemSlot[] _bag = new ItemSlot[128];
+    private readonly FireworkView[] _sky = new FireworkView[FireworkLights.Shots];
     private readonly DoorSounds _doors = new();
+    private readonly CraftWatch _crafts = new();
+    private readonly PasserLook _passers = new();
     private readonly WindowNumbering _windows = new();
+
+    /// <summary>Takes note that the hero asked for this recipe, so that the arrival of its goods is heard.</summary>
+    public void CraftAsked(IWorldSession session, ushort recipeId)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        if (session.Items.Rules.Recipes.TryGet(recipeId, out CraftingRecipe? recipe))
+        {
+            session.CopyInventorySlots(_bag);
+            _crafts.Await(recipe.Output.ItemId, _bag);
+        }
+    }
 
     /// <summary>Builds this frame's snapshot.</summary>
     /// <param name="session">The world session.</param>
@@ -40,8 +58,9 @@ internal sealed class WorldSoundProbe
     /// <param name="night">Whether it is night.</param>
     /// <param name="rain">Rain intensity.</param>
     /// <param name="still">Whether motion is reduced, so that a cast has no flight to wait for.</param>
+    /// <param name="dt">Seconds since the last frame.</param>
     /// <returns>The snapshot.</returns>
-    public WorldSoundFrame Read(IWorldSession session, HudUiState hud, Vector2 listener, bool night, float rain, bool still = false)
+    public WorldSoundFrame Read(IWorldSession session, HudUiState hud, Vector2 listener, bool night, float rain, bool still = false, float dt = 0f)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(hud);
@@ -52,9 +71,11 @@ internal sealed class WorldSoundProbe
         int pty = (int)MathF.Floor(player.Y / tileSize);
         BuildingGrid buildings = world.Buildings;
         session.CopyInventorySlots(_bag);
+        _crafts.Look(_bag, dt);
         HudWindow? window = hud.Windows.Current;
         FishingView line = session.Fishing.View;
         (uint strikes, Vector2 struck) = session.Lightning.Landed();
+        int shots = session.Season.CopyFireworks(_sky);
         BiomeKind ground = world.Ground.PeekTile(ptx, pty).Biome;
         return new WorldSoundFrame
         {
@@ -68,7 +89,8 @@ internal sealed class WorldSoundProbe
                 session.Pose.Action,
                 SoundOf(session, session.Pose.Action.EquippedItemId),
                 EffectsOn(session),
-                BoatAboard.IsLocal(session)),
+                BoatAboard.IsLocal(session),
+                RiddenBy(session, player)),
             Health = new HeroHealth(session.LocalPlayerHealth, session.LocalPlayerMaxHealth, session.Death.View is not null),
             Purse = new HeroPurse(
                 session.LocalPlayerGold,
@@ -101,6 +123,11 @@ internal sealed class WorldSoundProbe
                 new Vector2((line.TileX + 0.5f) * tileSize, (line.TileY + 0.5f) * tileSize),
                 CastStory.LandsAfter(still),
                 CastStory.BreaksAfter(still)),
+            Fireworks = _sky.AsMemory(0, shots),
+            Passers = _passers.Look(session, listener),
+            Made = new MadeGoods(
+                _crafts.Done,
+                session.Smelting.Active is { } furnace ? new FurnaceOutput(furnace.TileX, furnace.TileY, furnace.OutputCount) : null),
         };
     }
 
@@ -110,10 +137,28 @@ internal sealed class WorldSoundProbe
         : buildings.Roofs.IsRoofedAt(tileX, tileY) ? RainPlace.Roof
         : RainPlace.OpenSky;
 
-    private static StructureKind FloorAt(BuildingGrid buildings, int tileX, int tileY) =>
+    internal static StructureKind FloorAt(BuildingGrid buildings, int tileX, int tileY) =>
         buildings.TryGetStructure(tileX, tileY, out StructureTile under) && under.Category == StructureCategory.Floor && !under.IsDestroyed
             ? under.Type
             : StructureKind.None;
+
+    // The animal under the hero: one who flies or has fallen is on none.
+    private static ushort RiddenBy(IWorldSession session, Vector2 position)
+    {
+        if (session.IsLocalPlayerCreativeFlying || WorldActorRenderer.IsLocalFallen(session))
+        {
+            return 0;
+        }
+
+        uint held = session.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount ? session.GetInventorySlot(session.SelectedHotbarSlot).ItemId : 0U;
+        return (ushort)MountRiding.Resolve(
+            session.ChunkWorld,
+            session.WorldKind,
+            session.WorldId,
+            ActorMotion.HeldDefinition(session, held),
+            WorldActorRenderer.ResolveLocalStatusVisuals(session).VisualEffects,
+            position);
+    }
 
     private static ActorVisualEffectMask EffectsOn(IWorldSession session)
     {

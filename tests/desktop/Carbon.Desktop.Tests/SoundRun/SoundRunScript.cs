@@ -26,6 +26,7 @@ internal sealed class SoundRunScript(SoundRunStage stage)
     private const ushort Wolf = 103;
     private const ushort Slime = 101;
     private const ulong Other = 9;
+    private const ushort BoatItem = 403;
 
     public void Play()
     {
@@ -44,6 +45,183 @@ internal sealed class SoundRunScript(SoundRunStage stage)
         this.Windows();
         this.Health();
         this.Journeys();
+        this.Field();
+        this.Dig();
+        this.Festival();
+        this.Workshop();
+        this.Street();
+        this.Rides();
+        this.Row();
+    }
+
+    // What a hand does, heard at its contact: the hero's field and another's.
+    private void Field()
+    {
+        stage.Remotes.Clear();
+        stage.Run(1f);
+        stage.Note("a field, worked by the hero");
+        foreach (ActionAnimationKind kind in (ActionAnimationKind[])[ActionAnimationKind.Till, ActionAnimationKind.Sow, ActionAnimationKind.Pour, ActionAnimationKind.Pluck])
+        {
+            stage.Note("own " + kind);
+            this.Act(kind, onTile: true, seconds: 1.2f);
+        }
+
+        stage.Note("something picked up off the ground");
+        this.Act(ActionAnimationKind.Pluck, onTile: false, seconds: 1.2f);
+        stage.Note("a meal and a drink");
+        stage.Consumed = ConsumedSound.Meal;
+        this.Act(ActionAnimationKind.ConsumeItem, onTile: false, seconds: 1.2f);
+        stage.Consumed = ConsumedSound.Drink;
+        this.Act(ActionAnimationKind.Drink, onTile: false, seconds: 1.2f);
+        stage.Consumed = ConsumedSound.Silent;
+
+        foreach (ActionAnimationKind kind in (ActionAnimationKind[])[ActionAnimationKind.Till, ActionAnimationKind.Sow, ActionAnimationKind.Pour, ActionAnimationKind.Pluck])
+        {
+            stage.Note("another's " + kind);
+            this.OtherAct(kind, 1.2f, Vector2.Zero);
+        }
+
+        stage.Note("another sows walking");
+        this.OtherAct(ActionAnimationKind.Sow, 1.2f, new Vector2(60f, 0f));
+    }
+
+    private void Dig()
+    {
+        stage.Note("own dig");
+        this.Act(ActionAnimationKind.Dig, onTile: true, seconds: 3f);
+        stage.Note("another digs");
+        this.OtherAct(ActionAnimationKind.Dig, 3f, Vector2.Zero);
+    }
+
+    private void Festival()
+    {
+        stage.Note("three fireworks");
+        for (byte kind = 1; kind <= 3; kind++)
+        {
+            stage.Fireworks.Add((stage.Position + new Vector2(100f * kind, 0f), kind, 0f, kind));
+            stage.Run(0.5f);
+        }
+
+        stage.Run(3f);
+        stage.Fireworks.Clear();
+        stage.Note("one found in the sky");
+        stage.Fireworks.Add((stage.Position, 4, 0.5f, 4));
+        stage.Run(3f);
+        stage.Fireworks.Clear();
+    }
+
+    private void Workshop()
+    {
+        stage.Note("a craft in its window");
+        stage.WindowOpen = true;
+        stage.Windows++;
+        stage.Run(0.5f);
+        stage.CraftsDone++;
+        stage.Bag += 1;
+        stage.Run(1f);
+        stage.Note("a furnace gives two pieces");
+        stage.FurnaceOutput = 1;
+        stage.Run(1.5f);
+        stage.FurnaceOutput = 2;
+        stage.Run(1.5f);
+        stage.WindowOpen = false;
+        stage.Windows++;
+        stage.FurnaceOutput = 0;
+        stage.Run(1f);
+    }
+
+    private void Street()
+    {
+        foreach ((string name, ushort archetype) in ((string, ushort)[])[("players", 0), ("wolves", Wolf), ("golems", 102), ("harpies", 125), ("slimes", Slime)])
+        {
+            stage.Note("five " + name + " pass, the link lost in the middle");
+            for (int i = 0; i < 5; i++)
+            {
+                Vector2 at = stage.Position + new Vector2(-240f + (20f * i), 40f * i);
+                stage.Remotes.Add(archetype == 0 ? Player((ulong)(2000 + i), at) : Monster((ulong)(2100 + i), archetype, at));
+            }
+
+            this.Move(1.5f, new Vector2(120f, 0f));
+            stage.Severed = true;
+            stage.Run(0.3f);
+            stage.Severed = false;
+            this.Move(1f, new Vector2(120f, 0f));
+            stage.Remotes.Clear();
+            stage.Run(1f);
+        }
+    }
+
+    private void Rides()
+    {
+        foreach (ushort mount in (ushort[])[440, 441, 442])
+        {
+            stage.Note("the hero rides " + mount);
+            stage.Mount = mount;
+            stage.Run(0.3f);
+            stage.Walk(1.5f, 360f);
+            stage.Note("on stone");
+            stage.Floor = StructureKind.StoneFloor;
+            stage.Walk(1f, 360f);
+            stage.Floor = StructureKind.None;
+            stage.Mount = 0;
+            stage.Run(2f);
+        }
+
+        stage.Note("another gets on a horse and rides");
+        stage.Remotes.Add(Player(Other, stage.Position + new Vector2(-240f, 0f)));
+        stage.Run(0.3f);
+        stage.Remotes[0] = stage.Remotes[0] with { EquippedWeaponId = 440 };
+        this.Move(2f, new Vector2(240f, 0f));
+        stage.Remotes.Clear();
+        stage.Run(1f);
+    }
+
+    private void Row()
+    {
+        stage.Note("the hero rows");
+        stage.Biome = BiomeKind.DeepOcean;
+        stage.Aboard = true;
+        stage.Walk(3f, 180f);
+        stage.Note("and lies still");
+        stage.Run(1f);
+        stage.Aboard = false;
+        stage.Note("another rows past");
+        stage.Remotes.Add(Player(Other, stage.Position + new Vector2(-240f, 0f)) with { EquippedWeaponId = BoatItem });
+        this.Move(3f, new Vector2(160f, 0f));
+        stage.Remotes.Clear();
+        stage.Biome = BiomeKind.LushPlains;
+        stage.Run(1f);
+    }
+
+    // Moves everybody in sight this fast for so long.
+    private void Move(float seconds, Vector2 unitsPerSecond)
+    {
+        for (int i = 0; i < (int)MathF.Round(seconds / SoundRunStage.Frame); i++)
+        {
+            for (int r = 0; r < stage.Remotes.Count; r++)
+            {
+                stage.Remotes[r] = stage.Remotes[r] with { Position = stage.Remotes[r].Position + (unitsPerSecond * SoundRunStage.Frame), Velocity = unitsPerSecond };
+            }
+
+            stage.Step();
+        }
+    }
+
+    private void OtherAct(ActionAnimationKind kind, float seconds, Vector2 velocity)
+    {
+        RemoteEntityView player = Player(Other, stage.Position + new Vector2(96f, 0f)) with { Velocity = velocity };
+        stage.Remotes.Add(player);
+        stage.Step();
+        for (float left = seconds; left > 0f; left -= SoundRunStage.Frame)
+        {
+            stage.Remotes[0] = player with { ActiveActionKind = kind, AttackAnimDuration = seconds, AttackAnimRemaining = left };
+            stage.Step();
+        }
+
+        stage.Remotes[0] = player;
+        stage.Run(1f);
+        stage.Remotes.Clear();
+        stage.Run(1f);
     }
 
     private void Movement()
@@ -139,12 +317,11 @@ internal sealed class SoundRunScript(SoundRunStage stage)
         stage.Consumed = ConsumedSound.Silent;
     }
 
-    private void Act(ActionAnimationKind kind, bool onTile, Action? started = null)
+    private void Act(ActionAnimationKind kind, bool onTile, Action? started = null, float seconds = 0.4f)
     {
-        const float Seconds = 0.4f;
-        for (int i = 0; i < 8; i++)
+        for (int i = 0; i < (int)MathF.Round(seconds / SoundRunStage.Frame); i++)
         {
-            stage.Action = new ActionState(kind, Seconds, Seconds - (i * SoundRunStage.Frame), Vector2.UnitX, 0U, 0, OnTile: onTile);
+            stage.Action = new ActionState(kind, seconds, seconds - (i * SoundRunStage.Frame), Vector2.UnitX, 0U, 0, OnTile: onTile);
             if (i == 0)
             {
                 started?.Invoke();

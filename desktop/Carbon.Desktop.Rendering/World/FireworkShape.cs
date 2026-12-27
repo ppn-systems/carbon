@@ -2,16 +2,16 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.World.Seasons;
 
 namespace Carbon.Desktop.Rendering.World;
 
 /// <summary>
-/// Where a firework's cells are at an age, from the age alone: it rises for <see cref="RiseSeconds"/>, then
+/// Where a firework's cells are at an age, from the age alone: it rises for <see cref="FireworkView.RiseSeconds"/>, then
 /// <see cref="Sparks"/> sparks fly out, fall and go out cluster by cluster.
 /// </summary>
 internal static class FireworkShape
 {
-    public const float RiseSeconds = 0.7f;
     public const float BurstSeconds = 1.7f;
     public const float RiseHeight = 96f;
     public const int Sparks = 28;
@@ -28,14 +28,14 @@ internal static class FireworkShape
     /// <summary>Gets the strength of the light the burst gives.</summary>
     public static float Light(float age)
     {
-        float since = age - RiseSeconds;
+        float since = age - FireworkView.RiseSeconds;
         return since >= 0f && since < LightSeconds ? LightIntensity * (1f - (since / LightSeconds)) : 0f;
     }
 
     /// <summary>Gets cell <paramref name="index"/> of the rising trail, 0 its head, above the launch point.</summary>
     public static Vector2 Trail(Vector2 launch, float age, int index)
     {
-        float rise = Math.Clamp(age / RiseSeconds, 0f, 1f);
+        float rise = Math.Clamp(age / FireworkView.RiseSeconds, 0f, 1f);
         float height = RiseHeight * rise * (2f - rise);
 
         // The trail shortens as the rocket slows.
@@ -43,7 +43,7 @@ internal static class FireworkShape
     }
 
     /// <summary>Gets how far through its burst a firework is, from 0 to 1.</summary>
-    public static float Burst(float age) => Math.Clamp((age - RiseSeconds) / BurstSeconds, 0f, 1f);
+    public static float Burst(float age) => Math.Clamp((age - FireworkView.RiseSeconds) / BurstSeconds, 0f, 1f);
 
     /// <summary>Gets spark <paramref name="index"/> at <paramref name="t"/> of the burst.</summary>
     public static Vector2 Spark(Vector2 launch, byte kind, int index, float t)
