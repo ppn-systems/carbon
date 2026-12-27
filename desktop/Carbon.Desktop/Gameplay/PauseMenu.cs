@@ -3,8 +3,6 @@
 using System;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Contracts.Adventures.Rifts;
-using Carbon.Contracts.Adventures.Towers;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
@@ -55,8 +53,8 @@ internal sealed class PauseMenu(
                 break;
             case SettingsModalAction.LeaveRun:
                 _ = session.Rift.View.IsRunning
-                    ? session.Rift.TrySend(RiftAction.Leave, 0UL, 0)
-                    : session.Tower.TrySend(TowerAction.Leave, 0UL, 0);
+                    ? session.Rift.TryLeave()
+                    : session.Tower.TryLeave();
                 hud.State.Windows.Close(hud.SettingsWindow);
                 break;
             case SettingsModalAction.ReturnToTitle:

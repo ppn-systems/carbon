@@ -29,8 +29,14 @@ public interface IBagRequests
     /// <summary>Requests destroying <paramref name="quantity"/> units (<c>&lt;= 0</c> = all) of <paramref name="slotIndex"/> permanently (ADR-020).</summary>
     bool TryDestroyInventoryItem(ushort slotIndex, int quantity);
 
-    /// <summary>Requests spawning, assigning, or clearing inventory slots in Creative Mode (ADR-078).</summary>
-    bool TryCreativeSpawnItem(ushort itemId, ushort quantity, ushort targetSlot, Carbon.Contracts.Items.Creative.CreativeInventoryOp operation);
+    /// <summary>Asks for an item of the catalog in the bag (creative mode).</summary>
+    bool TryCreativeAdd(ushort itemId, ushort quantity);
+
+    /// <summary>Asks to set one slot (creative mode).</summary>
+    bool TryCreativeSetSlot(ushort itemId, ushort quantity, ushort targetSlot);
+
+    /// <summary>Asks to empty the backpack (creative mode).</summary>
+    bool TryCreativeClear();
 
     /// <summary>Attempts to craft <paramref name="quantity"/> instances of <paramref name="recipeId"/>.</summary>
     bool TryCraftRecipe(ushort recipeId, ushort quantity = 1);

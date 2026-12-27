@@ -24,14 +24,14 @@ public sealed class BountyCommandTests
         board.Die();
         long gold = board.Hero.Wallet.Gold;
 
-        foreach (BountyActionKind action in new[] { BountyActionKind.Claim, BountyActionKind.Abandon })
+        foreach (WorldAsks.Bounty action in new[] { WorldAsks.Bounty.Claim, WorldAsks.Bounty.Abandon })
         {
             WorldBountyOutcome refused = await board.ActAsync(action).ConfigureAwait(true);
             refused.Status.Should().Be(OpStatus.Forbidden);
             refused.Entries[0].State.Should().Be(BountySlotState.Completed);
         }
 
-        (await board.ActAsync(BountyActionKind.Accept, 1).ConfigureAwait(true)).Status.Should().Be(OpStatus.Forbidden);
+        (await board.ActAsync(WorldAsks.Bounty.Accept, 1).ConfigureAwait(true)).Status.Should().Be(OpStatus.Forbidden);
         board.Hero.Wallet.Gold.Should().Be(gold);
     }
 
@@ -40,7 +40,7 @@ public sealed class BountyCommandTests
     {
         (BountyBoardFixture board, _) = await CompletedAsync().ConfigureAwait(true);
 
-        Task<WorldBountyOutcome> claim = board.Send(BountyActionKind.Claim);
+        Task<WorldBountyOutcome> claim = board.Send(WorldAsks.Bounty.Claim);
         claim.IsCompleted.Should().BeFalse("it waits for the tick");
         board.Die();
         board.Step();
@@ -53,8 +53,8 @@ public sealed class BountyCommandTests
     {
         (BountyBoardFixture board, BountyContractTemplate contract) = await CompletedAsync().ConfigureAwait(true);
 
-        Task<WorldBountyOutcome> first = board.Send(BountyActionKind.Claim);
-        Task<WorldBountyOutcome> second = board.Send(BountyActionKind.Claim);
+        Task<WorldBountyOutcome> first = board.Send(WorldAsks.Bounty.Claim);
+        Task<WorldBountyOutcome> second = board.Send(WorldAsks.Bounty.Claim);
         board.Step();
 
         (await first.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
@@ -85,7 +85,7 @@ public sealed class BountyCommandTests
     private static async Task<(BountyBoardFixture Board, BountyContractTemplate Contract)> CompletedAsync()
     {
         BountyBoardFixture board = new();
-        WorldBountyOutcome accepted = await board.ActAsync(BountyActionKind.Accept).ConfigureAwait(true);
+        WorldBountyOutcome accepted = await board.ActAsync(WorldAsks.Bounty.Accept).ConfigureAwait(true);
         BountyContractTemplate contract = board.Service.GetCharacterContracts(board.HeroId, accepted.DayNumber, turnNumber: 1)[0];
         for (int i = 0; i < contract.RequiredCount; i++)
         {

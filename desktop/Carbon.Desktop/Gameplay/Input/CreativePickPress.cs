@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Items.Creative;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Session;
@@ -61,6 +60,6 @@ internal sealed class CreativePickPress(IWorldSession session, HudOverlayRendere
     private void Take(uint itemId)
     {
         ushort slot = (ushort)Math.Clamp((int)session.SelectedHotbarSlot, 0, PlayerInventoryLayout.HotbarCount - 1);
-        _ = session.Bag.TryCreativeSpawnItem((ushort)itemId, 1, slot, CreativeInventoryOp.SetSlot);
+        _ = session.Bag.TryCreativeSetSlot((ushort)itemId, 1, slot);
     }
 }

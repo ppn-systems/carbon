@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Items.Forge;
 using Carbon.Economy.Currency;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;

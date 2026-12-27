@@ -44,8 +44,16 @@ public static class ItemOpCode
     // ── Creative ────────────────────────────────────────────────────────────────
     // Items taken from the catalog of creative mode.
 
-    /// <summary>Client requests spawning, setting, or clearing inventory items in Creative Mode (ADR-078).</summary>
-    public const ushort CreativeSpawnItem = 0x5020;
+    // 0x5020 retired: it was CreativeSpawnItem.
+
+    /// <summary>Client takes an item of the catalog in Creative Mode (ADR-078).</summary>
+    public const ushort AddCreativeItem = 0x5022;
+
+    /// <summary>Client sets one inventory slot in Creative Mode (ADR-078).</summary>
+    public const ushort SetCreativeSlot = 0x5024;
+
+    /// <summary>Client empties its backpack in Creative Mode (ADR-078).</summary>
+    public const ushort ClearCreativeBackpack = 0x5026;
 
     // ── Crafting ────────────────────────────────────────────────────────────────
     // Making an item from materials.
@@ -104,14 +112,35 @@ public static class ItemOpCode
     /// <summary>S2C: the outcome of <see cref="RepairItem"/>.</summary>
     public const ushort RepairItemReply = 0x50A3;
 
-    /// <summary>C2S: insert or remove a gem, cut a rough gem or combine gems at a forge, answered with a <c>MutationResult</c>.</summary>
-    public const ushort SocketItemRequest = 0x50A4;
+    // 0x50A4 retired: it was SocketItemRequest.
 
-    /// <summary>C2S: enchant, cleanse or reroll one item with a scroll at a forge, answered with <see cref="EnchantItemReply"/>.</summary>
-    public const ushort EnchantItemRequest = 0x50A6;
+    /// <summary>C2S: enchant an item with a scroll, answered with <see cref="EnchantItemReply"/>.</summary>
+    public const ushort EnchantItem = 0x50A8;
 
-    /// <summary>S2C: the outcome of <see cref="EnchantItemRequest"/>.</summary>
-    public const ushort EnchantItemReply = 0x50A7;
+    /// <summary>C2S: take one enchantment off, answered with <see cref="EnchantItemReply"/>.</summary>
+    public const ushort CleanseEnchant = 0x50AA;
+
+    /// <summary>C2S: roll one enchantment again, answered with <see cref="EnchantItemReply"/>.</summary>
+    public const ushort RerollEnchant = 0x50AC;
+
+    /// <summary>C2S: set a gem into a socket, answered with a <c>MutationResult</c>.</summary>
+    public const ushort SetGem = 0x50AE;
+
+    /// <summary>C2S: take a gem out of a socket, answered with a <c>MutationResult</c>.</summary>
+    public const ushort RemoveGem = 0x50B0;
+
+    /// <summary>C2S: cut a rough gem, answered with a <c>MutationResult</c>.</summary>
+    public const ushort CutGem = 0x50B2;
+
+    /// <summary>C2S: combine gems, answered with a <c>MutationResult</c>.</summary>
+    public const ushort CombineGems = 0x50B4;
+
+    // 0x50A6 retired: it was EnchantItemRequest.
+
+    // 0x50A7 retired: it was EnchantItemReply.
+
+    /// <summary>S2C: the outcome of <see cref="EnchantItem"/>, <see cref="CleanseEnchant"/> or <see cref="RerollEnchant"/>.</summary>
+    public const ushort EnchantItemReply = 0x58A1;
 
     /// <summary>World-wide notice of a notable enhancement (a high-level success or a destroyed item).</summary>
     public const ushort EnhancementAnnouncedEvent = 0x58A0;
@@ -146,8 +175,19 @@ public static class ItemOpCode
     /// <summary>C2S: replace the own offer in an open trade.</summary>
     public const ushort SetPlayerTradeOffer = 0x50E4;
 
-    /// <summary>C2S: lock, unlock, confirm or cancel a trade.</summary>
-    public const ushort PlayerTradeCommand = 0x50E6;
+    // 0x50E6 retired: it was PlayerTradeCommand.
+
+    /// <summary>C2S: lock the offers of a trade.</summary>
+    public const ushort LockPlayerTrade = 0x50E8;
+
+    /// <summary>C2S: take the own lock back.</summary>
+    public const ushort UnlockPlayerTrade = 0x50EA;
+
+    /// <summary>C2S: confirm the locked offers.</summary>
+    public const ushort ConfirmPlayerTrade = 0x50EC;
+
+    /// <summary>C2S: cancel a trade or a request to trade.</summary>
+    public const ushort CancelPlayerTrade = 0x50EE;
 
     /// <summary>S2C: a nearby player asks to trade.</summary>
     public const ushort PlayerTradeInvitedEvent = 0x58E0;
@@ -167,8 +207,16 @@ public static class ItemOpCode
     /// <summary>C2S: put a bag stack up for sale.</summary>
     public const ushort CreateAuction = 0x5102;
 
-    /// <summary>C2S: buy, cancel or claim.</summary>
-    public const ushort AuctionCommand = 0x5104;
+    // 0x5104 retired: it was AuctionCommand.
+
+    /// <summary>C2S: buy a listing.</summary>
+    public const ushort BuyAuction = 0x5106;
+
+    /// <summary>C2S: take the own listing back.</summary>
+    public const ushort CancelAuction = 0x5108;
+
+    /// <summary>C2S: claim an entry of the claim box.</summary>
+    public const ushort ClaimAuction = 0x510A;
 
     /// <summary>S2C: own listings and claim box.</summary>
     public const ushort OwnAuctionsReply = 0x5900;
@@ -188,8 +236,16 @@ public static class ItemOpCode
     /// <summary>C2S: send a letter; answered with <see cref="MailNoticeEvent"/>.</summary>
     public const ushort SendMail = 0x5122;
 
-    /// <summary>C2S: claim, delete or mark a letter read; answered with <see cref="MailNoticeEvent"/>.</summary>
-    public const ushort MailCommand = 0x5124;
+    // 0x5124 retired: it was MailCommand.
+
+    /// <summary>C2S: take what a letter carries; answered with <see cref="MailNoticeEvent"/>.</summary>
+    public const ushort ClaimMail = 0x5126;
+
+    /// <summary>C2S: delete a letter; answered with <see cref="MailNoticeEvent"/>.</summary>
+    public const ushort DeleteMail = 0x5128;
+
+    /// <summary>C2S: mark a letter read; answered with <see cref="MailNoticeEvent"/>.</summary>
+    public const ushort MarkMailRead = 0x512A;
 
     /// <summary>S2C: the outcome of a mail request, or the arrival of a letter.</summary>
     public const ushort MailNoticeEvent = 0x5920;

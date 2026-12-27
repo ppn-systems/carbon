@@ -1,25 +1,23 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Economy.Vault;
 using System;
 using System.IO;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Maps.Farming;
-using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.World;
 using Carbon.Abstractions.Auction;
+using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
+using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Contracts.Common.Worlds;
-using Carbon.Contracts.Entities.Growth;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Auctions;
-using Carbon.Contracts.Maps.Farming;
+using Carbon.Economy.Vault;
+using Carbon.Maps.Farming;
 using Carbon.Progression.Actors;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
@@ -114,7 +112,7 @@ public sealed class PersonLookupTests
         ulong master = f.Person(WorldActorCatalog.ScrollMerchant);
 
         ValueTask<WorldMutationOutcome> train =
-            f.World.Features.ProgressionRequests.SubmitSkillTrainingAsync(f.Arrange(who), master, 1, SkillTrainingOp.Start);
+            f.World.Features.ProgressionRequests.SubmitStartSkillTrainingAsync(f.Arrange(who), master, 1);
         f.World.StepFixedTick();
 
         (await train.ConfigureAwait(true)).Status.ToString().Should().Be(expected);

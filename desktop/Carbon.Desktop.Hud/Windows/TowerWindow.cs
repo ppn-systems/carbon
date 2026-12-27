@@ -3,7 +3,6 @@
 using Carbon.Desktop.Abstractions.Session;
 using System;
 using System.Numerics;
-using Carbon.Contracts.Adventures.Towers;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Tower;
@@ -48,10 +47,17 @@ public sealed class TowerWindow : HudWindow
         }
 
         TowerView view = session.Tower.View;
-        TowerAction action = TowerModalWidget.HitTest(in view, in panel, p.Mouse, out byte floor);
-        if (action != TowerAction.Query)
+        switch (TowerModalWidget.HitTest(in view, in panel, p.Mouse, out byte floor))
         {
-            _ = session.Tower.TrySend(action, this.NpcNetworkId, floor);
+            case TowerClick.Enter:
+                _ = session.Tower.TryEnter(this.NpcNetworkId, floor);
+                break;
+            case TowerClick.Claim:
+                _ = session.Tower.TryClaimReward(this.NpcNetworkId, floor);
+                break;
+            case TowerClick.None:
+            default:
+                break;
         }
 
         return true;
@@ -73,7 +79,7 @@ public sealed class TowerWindow : HudWindow
     {
         ArgumentNullException.ThrowIfNull(world);
         this.Show(npcNetworkId);
-        _ = world.Tower.TrySend(TowerAction.Query, npcNetworkId, 0);
+        _ = world.Tower.TryView(npcNetworkId);
     }
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)

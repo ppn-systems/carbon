@@ -68,7 +68,7 @@ notices
 bag 1 world skyhaven/skyhaven ready True chestWatch Crafting
 forgotten AchievementSession ForgeSession LocalActionState LuckyWheelSession StatusEffectSession
 changed InventorySession
-sent SelectCharacter ListInventory BountyBoardAction
+sent SelectCharacter ListInventory ListBounties
 == refused: asked, look True
 figures 0 deaths 0 target 0
 purse 0/0 walletNumber 0 needs 100/100
@@ -192,7 +192,7 @@ notices
 bag 1 world skyhaven/skyhaven ready True chestWatch Crafting
 forgotten AchievementSession ForgeSession LocalActionState LuckyWheelSession StatusEffectSession
 changed InventorySession
-sent SelectCharacter ListInventory BountyBoardAction
+sent SelectCharacter ListInventory ListBounties
 == a journey out: at the packet
 figures 0 deaths 0 target 0
 purse 500/3 walletNumber 110 needs 61/61
@@ -337,7 +337,7 @@ notices filled | filled | filled | filled | filled | Connection lost. Reconnecti
 bag 1 world skyhaven/skyhaven ready True chestWatch Crafting
 forgotten AchievementSession
 changed ForgeSession InventorySession LocalActionState
-sent OpenFurnace OpenChest SelectCharacter ListInventory BountyBoardAction
+sent OpenFurnace OpenChest SelectCharacter ListInventory ListBounties
 == a return into another world: the link is lost
 figures 0 deaths 0 target 0
 purse 500/3 walletNumber 118 needs 61/61
@@ -398,7 +398,7 @@ notices filled | filled | filled | filled | filled | Connection lost. Reconnecti
 bag 1 world cave_1/cavern ready True chestWatch Crafting
 forgotten AchievementSession
 changed ForgeSession InventorySession LocalActionState
-sent OpenFurnace OpenChest SelectCharacter ListInventory BountyBoardAction
+sent OpenFurnace OpenChest SelectCharacter ListInventory ListBounties
 == a sign-out: as ''
 figures 0 deaths 0 target 0
 purse 0/0 walletNumber 0 needs 100/100
@@ -480,4 +480,4 @@ notices
 bag 1 world skyhaven/skyhaven ready True chestWatch Crafting
 forgotten AchievementSession ForgeSession LocalActionState LuckyWheelSession StatusEffectSession
 changed InventorySession
-sent SelectCharacter ListInventory BountyBoardAction
+sent SelectCharacter ListInventory ListBounties

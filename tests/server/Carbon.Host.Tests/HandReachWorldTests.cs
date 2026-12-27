@@ -13,12 +13,10 @@ using Carbon.Application.World;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Contracts.Maps.Farming;
 using Carbon.Economy;
 using Carbon.Economy.Config;
 using Carbon.Economy.Loot;
@@ -182,7 +180,7 @@ public sealed class HandReachWorldTests
                 case Use.BountyBoard:
                     this.Build(StructureKind.BountyBoard);
                     WorldBountyOutcome board = await BountyRequests.AnswerAsync(
-                        _world, _world.Bounties.SubmitBountyActionAsync(Conn, BountyActionKind.Accept, 0, thing, _y)).ConfigureAwait(true);
+                        _world, _world.Bounties.AskBountyAsync(Conn, WorldAsks.Bounty.Accept, 0, thing, _y)).ConfigureAwait(true);
                     return board.Status == OpStatus.Ok;
                 case Use.Plot:
                     // Built by the world's own path, which gives the plot its record.

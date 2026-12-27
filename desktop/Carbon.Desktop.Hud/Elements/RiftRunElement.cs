@@ -7,7 +7,6 @@ using Carbon.Graphics.Batching.Sprites;
 using System;
 using System.Diagnostics;
 using System.Numerics;
-using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.Elements;
@@ -77,7 +76,7 @@ public sealed class RiftRunElement : HudElementView
 
         if (_leave.Press(Stopwatch.GetElapsedTime(0).TotalSeconds))
         {
-            _ = world.Rift.TrySend(RiftAction.Leave, 0UL, 0);
+            _ = world.Rift.TryLeave();
         }
 
         return true;

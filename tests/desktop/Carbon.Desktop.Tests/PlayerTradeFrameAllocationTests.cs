@@ -86,6 +86,12 @@ public sealed class PlayerTradeFrameAllocationTests : IDisposable
 
         public bool TrySetOffer(PlayerTradeView shown, long gold, ReadOnlySpan<PlayerTradeLine> lines) => false;
 
-        public bool TrySend(PlayerTradeView shown, PlayerTradeAction action) => false;
+        public bool TryLock(PlayerTradeView shown) => false;
+
+        public bool TryUnlock(PlayerTradeView shown) => false;
+
+        public bool TryConfirm(PlayerTradeView shown) => false;
+
+        public bool TryCancel(PlayerTradeView shown) => false;
     }
 }

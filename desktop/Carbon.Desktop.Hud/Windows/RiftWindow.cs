@@ -78,13 +78,13 @@ public sealed class RiftWindow : HudWindow
                 this.Tier = tier + 1;
                 break;
             case RiftWindowAction.Open:
-                _ = session.Rift.TrySend(RiftAction.Open, this.NpcNetworkId, (byte)tier);
+                _ = session.Rift.TryOpen(this.NpcNetworkId, (byte)tier);
                 break;
             case RiftWindowAction.Agree:
-                _ = session.Rift.TrySend(RiftAction.Agree, 0UL, 0);
+                _ = session.Rift.TryAnswer(accept: true);
                 break;
             case RiftWindowAction.Decline:
-                _ = session.Rift.TrySend(RiftAction.Decline, 0UL, 0);
+                _ = session.Rift.TryAnswer(accept: false);
                 break;
             case RiftWindowAction.None:
             default:
@@ -114,7 +114,7 @@ public sealed class RiftWindow : HudWindow
     {
         ArgumentNullException.ThrowIfNull(world);
         this.Show(npcNetworkId);
-        _ = world.Rift.TrySend(RiftAction.Query, npcNetworkId, 0);
+        _ = world.Rift.TryView(npcNetworkId);
     }
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)

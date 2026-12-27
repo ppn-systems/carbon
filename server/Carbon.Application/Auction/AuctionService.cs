@@ -49,7 +49,7 @@ public sealed partial class AuctionService : IAuctionService
     {
         try
         {
-            if (filter.Sort > AuctionSort.PriceDescending || filter.Page < 0)
+            if (filter.Sort > AuctionSort.PriceDescending || !Enum.IsDefined(filter.Category) || filter.Page < 0)
             {
                 this.Reply(connectionId, AuctionRequestKind.Query, AuctionResultCode.Invalid);
                 return;
@@ -124,14 +124,20 @@ public sealed partial class AuctionService : IAuctionService
     }
 
     /// <inheritdoc/>
-    public async ValueTask CommandAsync(ulong connectionId, AuctionRequestKind action, long id, long price)
-    {
-        if (action is not (AuctionRequestKind.Buy or AuctionRequestKind.Cancel or AuctionRequestKind.Claim))
-        {
-            this.Reply(connectionId, action, AuctionResultCode.Invalid);
-            return;
-        }
+    public ValueTask BuyAsync(ulong connectionId, long listingId, long price) =>
+        this.SettleAsync(connectionId, AuctionRequestKind.Buy, listingId, price);
 
+    /// <inheritdoc/>
+    public ValueTask CancelAsync(ulong connectionId, long listingId) =>
+        this.SettleAsync(connectionId, AuctionRequestKind.Cancel, listingId, 0L);
+
+    /// <inheritdoc/>
+    public ValueTask ClaimAsync(ulong connectionId, long claimId) =>
+        this.SettleAsync(connectionId, AuctionRequestKind.Claim, claimId, 0L);
+
+    // Buying, cancelling and claiming move what is held for a listing or a claim, in one committed step.
+    private async ValueTask SettleAsync(ulong connectionId, AuctionRequestKind action, long id, long price)
+    {
         try
         {
             await _store.ExpireAsync(this.Now()).ConfigureAwait(false);
@@ -164,7 +170,7 @@ public sealed partial class AuctionService : IAuctionService
             {
                 ConnectionId = connectionId,
                 Kind = action,
-                Price = action == AuctionRequestKind.Buy ? price : 0L,
+                Price = price,
                 Listing = listing,
                 Claim = claim,
             };

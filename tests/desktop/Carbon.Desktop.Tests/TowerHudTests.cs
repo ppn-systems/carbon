@@ -23,33 +23,33 @@ public sealed class TowerHudTests
     private static readonly TowerView s_progress = new() { HasProgress = true, HighestFloor = 10, ClaimedMask = 0b01 };
 
     [Theory]
-    [InlineData(0, TowerAction.Enter, 1)]
-    [InlineData(2, TowerAction.Enter, 11)]
-    [InlineData(3, TowerAction.Query, 0)] // floor 16 needs floor 15 cleared
-    public void StartButtons_AskForTheFloorsTheProgressUnlocks(int index, TowerAction expected, int floor)
+    [InlineData(0, (int)TowerClick.Enter, 1)]
+    [InlineData(2, (int)TowerClick.Enter, 11)]
+    [InlineData(3, (int)TowerClick.None, 0)] // floor 16 needs floor 15 cleared
+    public void StartButtons_AskForTheFloorsTheProgressUnlocks(int index, int expected, int floor)
     {
         RectangleF panel = TowerWindowLayout.Panel(1280, 720);
         TowerView view = s_progress;
 
-        TowerAction action = TowerModalWidget.HitTest(in view, in panel, Centre(TowerWindowLayout.Start(in panel, index)), out byte asked);
+        TowerClick action = TowerModalWidget.HitTest(in view, in panel, Centre(TowerWindowLayout.Start(in panel, index)), out byte asked);
 
-        action.Should().Be(expected);
+        action.Should().Be((TowerClick)expected);
         asked.Should().Be((byte)floor);
     }
 
     [Theory]
-    [InlineData(0, TowerAction.Query, 0)] // already claimed this week
-    [InlineData(1, TowerAction.Claim, 10)]
-    [InlineData(2, TowerAction.Query, 0)] // not reached
-    public void ClaimButtons_AskOnlyForReachedUnpaidMilestones(int index, TowerAction expected, int floor)
+    [InlineData(0, (int)TowerClick.None, 0)] // already claimed this week
+    [InlineData(1, (int)TowerClick.Claim, 10)]
+    [InlineData(2, (int)TowerClick.None, 0)] // not reached
+    public void ClaimButtons_AskOnlyForReachedUnpaidMilestones(int index, int expected, int floor)
     {
         RectangleF panel = TowerWindowLayout.Panel(1280, 720);
         TowerView view = s_progress;
         RectangleF row = TowerWindowLayout.Row(in panel, index);
 
-        TowerAction action = TowerModalWidget.HitTest(in view, in panel, Centre(TowerWindowLayout.Claim(in row)), out byte asked);
+        TowerClick action = TowerModalWidget.HitTest(in view, in panel, Centre(TowerWindowLayout.Claim(in row)), out byte asked);
 
-        action.Should().Be(expected);
+        action.Should().Be((TowerClick)expected);
         asked.Should().Be((byte)floor);
     }
 
@@ -65,7 +65,7 @@ public sealed class TowerHudTests
     {
         List<TowerEndReason> ended = [];
         TowerSession session = new(() => null, ended.Add);
-        session.TrySend(TowerAction.Query, 1UL, 0).Should().BeFalse("offline");
+        session.TryView(1UL).Should().BeFalse("offline");
 
         using TowerChangedEvent progress = new() { IsReply = true, HighestFloor = 10, ClaimedMask = 1, Rewards = [new TowerRewardWire { Gold = 150, FirstItemId = 1, FirstItemCount = 2 }] };
         session.OnStatus(progress);

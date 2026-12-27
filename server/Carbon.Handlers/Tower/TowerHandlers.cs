@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Handlers.Items;
 using Carbon.Contracts.Adventures;
-using Carbon.Contracts.Adventures.Towers;
 using Carbon.Contracts.Adventures.Towers.C2S;
 using Carbon.Contracts.Adventures.Towers.S2C;
 using Nalix.Abstractions.Networking.Packets;
@@ -21,6 +20,8 @@ namespace Carbon.Handlers.Tower;
 [PacketHandler("Carbon.Tower")]
 public sealed class TowerHandlers
 {
+    private const string Budget = "adventures:tower";
+
     private readonly IWorldTowerService _tower;
     private readonly ISessionTransportRegistry _transports;
 
@@ -31,27 +32,63 @@ public sealed class TowerHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x6120</c>. Queries, enters, leaves or claims from the challenge tower (ADR-095).</summary>
-    [PacketOpcode(AdventureOpCode.TowerCommand)]
+    /// <summary>Answers with progress and rewards (ADR-095).</summary>
+    [PacketOpcode(AdventureOpCode.ViewTower)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(5, 5)]
+    [PacketRateLimit(5, 5, PolicyId = Budget)]
     [PacketTimeout(5_000)]
-    public async ValueTask HandleTowerCommandAsync(IPacketContext<TowerCommand> context)
+    public ValueTask HandleViewTowerAsync(IPacketContext<ViewTower> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        IPacketSender sender = context.Sender;
-        CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        TowerCommand request = context.Packet;
-        TowerAction action = request.Action;
-        ulong npcNetworkId = request.NpcNetworkId;
-        byte floor = request.Floor;
-        TowerStatusSnapshot status = await _tower.SubmitTowerCommandAsync(connectionId, action, npcNetworkId, floor).ConfigureAwait(false);
+        return ReplyAsync(context.Sender, _tower.ViewTowerAsync(connectionId, context.Packet.NpcNetworkId), context.CancellationToken);
+    }
 
+    /// <summary>Starts a run.</summary>
+    [PacketOpcode(AdventureOpCode.EnterTower)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(5, 5, PolicyId = Budget)]
+    [PacketTimeout(5_000)]
+    public ValueTask HandleEnterTowerAsync(IPacketContext<EnterTower> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        return ReplyAsync(context.Sender, _tower.EnterTowerAsync(connectionId, context.Packet.NpcNetworkId, context.Packet.Floor), context.CancellationToken);
+    }
+
+    /// <summary>Leaves the run.</summary>
+    [PacketOpcode(AdventureOpCode.LeaveTower)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(5, 5, PolicyId = Budget)]
+    [PacketTimeout(5_000)]
+    public ValueTask HandleLeaveTowerAsync(IPacketContext<LeaveTower> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        return ReplyAsync(context.Sender, _tower.LeaveTowerAsync(connectionId), context.CancellationToken);
+    }
+
+    /// <summary>Claims a milestone reward.</summary>
+    [PacketOpcode(AdventureOpCode.ClaimTowerReward)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(5, 5, PolicyId = Budget)]
+    [PacketTimeout(5_000)]
+    public ValueTask HandleClaimTowerRewardAsync(IPacketContext<ClaimTowerReward> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        return ReplyAsync(context.Sender, _tower.ClaimTowerRewardAsync(connectionId, context.Packet.NpcNetworkId, context.Packet.Floor), context.CancellationToken);
+    }
+
+    private static async ValueTask ReplyAsync(IPacketSender sender, ValueTask<TowerStatusSnapshot> asked, CancellationToken ct)
+    {
+        TowerStatusSnapshot status = await asked.ConfigureAwait(false);
         using PacketScope<TowerChangedEvent> lease = PacketFactory<TowerChangedEvent>.Acquire();
-        TowerChangedEvent reply = lease.Value;
-        TowerStatusPackets.Populate(reply, in status);
-        await sender.ReplyAsync(reply, ct).ConfigureAwait(false);
+        TowerStatusPackets.Populate(lease.Value, in status);
+        await sender.ReplyAsync(lease.Value, ct).ConfigureAwait(false);
     }
 }

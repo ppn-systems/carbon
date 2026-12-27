@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Items.Creative;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
@@ -76,7 +75,7 @@ internal sealed class BagRequests(InventoryDialogState question, CharacterMarks 
     /// <summary>Clears the bag without asking: the question has been answered.</summary>
     public bool SendClear(IWorldSession session)
     {
-        bool sent = session.Bag.TryCreativeSpawnItem(0, 0, 0, CreativeInventoryOp.ClearBackpack);
+        bool sent = session.Bag.TryCreativeClear();
         toasts.Push(GameText.Get("creative.bag_cleared"), NoticeTone.Info);
         return sent;
     }

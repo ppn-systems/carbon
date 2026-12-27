@@ -8,7 +8,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Application.World;
 using Carbon.Application.World.Treasure;
 using Carbon.Testing;
@@ -128,7 +127,7 @@ public sealed class UnstoredEarningsTests
         Task save = WorldProbe.Parts(f.Rift).Saves.SaveAsync(CancellationToken.None);
         await Eventually.CompletesAsync(rift.Entered.Task, "the save is in the store of counts").ConfigureAwait(true);
         _ = f.Rift.RiftLedger.RecordClear(party[1].Record.Id, 1, 1, 3);
-        Task<RiftStatusSnapshot> leaving = f.SendAsync(party[1], RiftAction.Leave);
+        Task<RiftStatusSnapshot> leaving = f.SendAsync(party[1], WorldAsks.Rift.Leave);
         f.Step(3);
         held.SetResult();
         _ = await leaving.ConfigureAwait(true);

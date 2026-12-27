@@ -25,7 +25,7 @@ public sealed class RiftOfferFaultTests
     {
         using RiftWorldFixture f = new();
         Hero[] party = f.Party(members == 2 ? ["An", "Binh"] : ["An", "Binh", "Chi"]);
-        await f.SendAsync(party[0], RiftAction.Open, 1);
+        await f.SendAsync(party[0], WorldAsks.Rift.Open, 1);
         if (agreeWithZonesTaken)
         {
             f.FillZones();
@@ -34,12 +34,12 @@ public sealed class RiftOfferFaultTests
         RiftStatusSnapshot reply = default;
         if (members == 3)
         {
-            await f.SendAsync(party[1], RiftAction.Agree);
-            reply = await f.SendAsync(party[2], RiftAction.Decline);
+            await f.SendAsync(party[1], WorldAsks.Rift.Agree);
+            reply = await f.SendAsync(party[2], WorldAsks.Rift.Decline);
         }
         else
         {
-            reply = await f.SendAsync(party[1], agreeWithZonesTaken ? RiftAction.Agree : RiftAction.Decline);
+            reply = await f.SendAsync(party[1], agreeWithZonesTaken ? WorldAsks.Rift.Agree : WorldAsks.Rift.Decline);
         }
 
         reply.Status.Should().Be(Carbon.Contracts.Common.OpStatus.Ok);
@@ -52,15 +52,15 @@ public sealed class RiftOfferFaultTests
         using RiftWorldFixture f = new();
         Hero[] old = f.Party("An", "Binh", "Chi");
         Hero leader = f.Join("Dung");
-        await f.SendAsync(old[0], RiftAction.Open, 1);
+        await f.SendAsync(old[0], WorldAsks.Rift.Open, 1);
         f.Parties.Service.Command(old[1].Connection, PartyVerb.Leave, null);
         f.Parties.Service.Command(leader.Connection, PartyVerb.Invite, "Binh");
         f.Notices.Answer(old[1].Connection, accept: true);
         f.Step(1);
-        (await f.SendAsync(leader, RiftAction.Open, 1)).Error.Should().Be(RiftError.None);
+        (await f.SendAsync(leader, WorldAsks.Rift.Open, 1)).Error.Should().Be(RiftError.None);
 
-        RiftStatusSnapshot mine = await f.SendAsync(old[1], RiftAction.Query);
-        RiftStatusSnapshot agreed = await f.SendAsync(old[1], RiftAction.Agree);
+        RiftStatusSnapshot mine = await f.SendAsync(old[1], WorldAsks.Rift.Query);
+        RiftStatusSnapshot agreed = await f.SendAsync(old[1], WorldAsks.Rift.Agree);
 
         mine.Member0.Should().Be("Dung");
         agreed.Error.Should().Be(RiftError.None);
@@ -71,8 +71,8 @@ public sealed class RiftOfferFaultTests
     {
         using RiftWorldFixture f = new();
         Hero[] party = f.Party("An", "Binh", "Chi");
-        await f.SendAsync(party[0], RiftAction.Open, 1);
-        await f.SendAsync(party[1], RiftAction.Agree);
+        await f.SendAsync(party[0], WorldAsks.Rift.Open, 1);
+        await f.SendAsync(party[1], WorldAsks.Rift.Agree);
 
         f.Directory.Doors.IsClosed = true;
         f.Step(1);
@@ -92,8 +92,8 @@ public sealed class RiftOfferFaultTests
     {
         using RiftWorldFixture f = new();
         Hero[] party = f.Party("An", "Binh", "Chi");
-        await f.SendAsync(party[0], RiftAction.Open, 1);
-        await f.SendAsync(party[1], RiftAction.Agree);
+        await f.SendAsync(party[0], WorldAsks.Rift.Open, 1);
+        await f.SendAsync(party[1], WorldAsks.Rift.Agree);
         switch (how)
         {
             case "leaves the party":
@@ -118,27 +118,28 @@ public sealed class RiftOfferFaultTests
     {
         using RiftWorldFixture f = new();
         Hero[] party = f.Party("An", "Binh", "Chi");
-        await f.SendAsync(party[0], RiftAction.Open, 1);
-        await f.SendAsync(party[1], RiftAction.Agree);
+        await f.SendAsync(party[0], WorldAsks.Rift.Open, 1);
+        await f.SendAsync(party[1], WorldAsks.Rift.Agree);
 
         f.Parties.Service.Command(party[0].Connection, PartyVerb.Leave, null);
         f.Step(1);
 
         (f.LastStatus(party[1]).Phase, f.LastStatus(party[1]).EndReason).Should().Be((RiftPhase.Ended, RiftEndReason.Cancelled));
         f.Notices.Lines.Count(line => line.Kind == SystemNoticeKind.RiftCancelled).Should().Be(3);
-        (await f.SendAsync(party[2], RiftAction.Agree)).Error.Should().Be(RiftError.InvalidRequest);
+        (await f.SendAsync(party[2], WorldAsks.Rift.Agree)).Error.Should().Be(RiftError.InvalidRequest);
     }
 
     // No step between: the answer itself has to see what calls the offer off.
     [Theory]
-    [InlineData("the doors close", RiftAction.Decline)]
-    [InlineData("the leader leaves the party", RiftAction.Agree)]
-    public async Task Offer_CalledOffInTheTickOfTheLastAnswer_SendsNobodyIn(string what, RiftAction last)
+    [InlineData("the doors close", (int)WorldAsks.Rift.Decline)]
+    [InlineData("the leader leaves the party", (int)WorldAsks.Rift.Agree)]
+    public async Task Offer_CalledOffInTheTickOfTheLastAnswer_SendsNobodyIn(string what, int lastAsked)
     {
+        WorldAsks.Rift last = (WorldAsks.Rift)lastAsked;
         using RiftWorldFixture f = new();
         Hero[] party = f.Party("An", "Binh", "Chi");
-        await f.SendAsync(party[0], RiftAction.Open, 1);
-        await f.SendAsync(party[1], RiftAction.Agree);
+        await f.SendAsync(party[0], WorldAsks.Rift.Open, 1);
+        await f.SendAsync(party[1], WorldAsks.Rift.Agree);
         if (what == "the doors close")
         {
             f.Directory.Doors.IsClosed = true;
@@ -159,8 +160,8 @@ public sealed class RiftOfferFaultTests
     {
         using RiftWorldFixture f = new();
         Hero[] party = f.Party("An", "Binh", "Chi");
-        await f.SendAsync(party[0], RiftAction.Open, 1);
-        await f.SendAsync(party[1], RiftAction.Agree);
+        await f.SendAsync(party[0], WorldAsks.Rift.Open, 1);
+        await f.SendAsync(party[1], WorldAsks.Rift.Agree);
 
         f.Step((RiftWorldFixture.OfferSeconds * RiftWorldFixture.TickRate) - 1);
         f.WorldOf(party[0]).Should().BeSameAs(f.Town);
@@ -175,14 +176,14 @@ public sealed class RiftOfferFaultTests
         using RiftWorldFixture f = new();
         Hero[] party = f.Party("An", "Binh", "Chi", "Dung");
         f.Step(30);
-        await f.SendAsync(party[0], RiftAction.Open, 1);
-        await f.SendAsync(party[1], RiftAction.Agree);
+        await f.SendAsync(party[0], WorldAsks.Rift.Open, 1);
+        await f.SendAsync(party[1], WorldAsks.Rift.Agree);
         Action step = WorldProbe.RiftOfferStep(f.Directory);
         f.Step(10);
 
         AllocationResult window = AllocationProbe.Measure(30, warmupIterations: 30, _ => step());
 
         window.Bytes.Should().Be(0, $"{window}");
-        (await f.SendAsync(party[2], RiftAction.Query)).Phase.Should().Be(RiftPhase.Offer);
+        (await f.SendAsync(party[2], WorldAsks.Rift.Query)).Phase.Should().Be(RiftPhase.Offer);
     }
 }

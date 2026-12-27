@@ -31,18 +31,18 @@ internal sealed class TowerModalWidget
 
     public static int StartFloor(int index) => 1 + (index * TowerRules.MilestoneFloors);
 
-    /// <summary>The command a click asks for, if any.</summary>
+    /// <summary>What a click asks for, if anything.</summary>
     /// <param name="view">The server's state.</param>
     /// <param name="panel">The window rectangle.</param>
     /// <param name="mouse">The click.</param>
     /// <param name="floor">The floor to start on or to claim.</param>
-    /// <returns><see cref="TowerAction.Enter"/>, <see cref="TowerAction.Claim"/>, or <see cref="TowerAction.Query"/> for nothing.</returns>
-    public static TowerAction HitTest(in TowerView view, in RectangleF panel, Vector2 mouse, out byte floor)
+    /// <returns><see cref="TowerClick.Enter"/>, <see cref="TowerClick.Claim"/>, or <see cref="TowerClick.None"/>.</returns>
+    public static TowerClick HitTest(in TowerView view, in RectangleF panel, Vector2 mouse, out byte floor)
     {
         floor = 0;
         if (!view.HasProgress)
         {
-            return TowerAction.Query;
+            return TowerClick.None;
         }
 
         for (int i = 0; i < TowerRules.MilestoneCount; i++)
@@ -50,18 +50,18 @@ internal sealed class TowerModalWidget
             if (TowerWindowLayout.Start(in panel, i).Contains(mouse) && TowerRules.CanStartAt(StartFloor(i), view.HighestFloor))
             {
                 floor = (byte)StartFloor(i);
-                return TowerAction.Enter;
+                return TowerClick.Enter;
             }
 
             RectangleF row = TowerWindowLayout.Row(in panel, i);
             if (TowerWindowLayout.Claim(in row).Contains(mouse) && CanClaim(in view, i))
             {
                 floor = (byte)((i + 1) * TowerRules.MilestoneFloors);
-                return TowerAction.Claim;
+                return TowerClick.Claim;
             }
         }
 
-        return TowerAction.Query;
+        return TowerClick.None;
     }
 
     /// <summary>Draws the window on the shared frame (docs/art/hud-ui.md).</summary>

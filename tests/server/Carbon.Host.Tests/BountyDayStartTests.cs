@@ -10,7 +10,6 @@ using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Maps.Building;
@@ -55,7 +54,7 @@ public sealed class BountyDayStartTests
         InMemoryBountyStore store = new();
         Hero hero = new(store);
         byte slot = 0;
-        WorldBountyOutcome accepted = await hero.ActAsync(BountyActionKind.Accept, slot).ConfigureAwait(true);
+        WorldBountyOutcome accepted = await hero.ActAsync(WorldAsks.Bounty.Accept, slot).ConfigureAwait(true);
         accepted.Status.Should().Be(OpStatus.Ok);
         ushort target = accepted.Entries[slot].TargetId;
         ushort required = accepted.Entries[slot].RequiredCount;
@@ -72,14 +71,14 @@ public sealed class BountyDayStartTests
         }
         else
         {
-            (await hero.ActAsync(BountyActionKind.Abandon, slot).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+            (await hero.ActAsync(WorldAsks.Bounty.Abandon, slot).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
         }
 
         WorldProbe.Clock(hero.World).WindTo(TicksPerDay);
         switch (start)
         {
             case Start.ContractEnded:
-                (await hero.ActAsync(BountyActionKind.Claim, slot).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+                (await hero.ActAsync(WorldAsks.Bounty.Claim, slot).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
                 break;
             case Start.Kill:
                 hero.Kill(target);
@@ -93,7 +92,7 @@ public sealed class BountyDayStartTests
         }
 
         // The board is looked at before the store can be written again: a day that began has handed over its rows by now.
-        WorldBountyOutcome board = await hero.ActAsync(BountyActionKind.Query).ConfigureAwait(true);
+        WorldBountyOutcome board = await hero.ActAsync(WorldAsks.Bounty.Query).ConfigureAwait(true);
         store.Down = false;
         await hero.FlushAsync().ConfigureAwait(true);
 
@@ -131,8 +130,8 @@ public sealed class BountyDayStartTests
 
         public AuthoritativeWorld World { get; }
 
-        public Task<WorldBountyOutcome> ActAsync(BountyActionKind action, byte slot = 0) =>
-            BountyRequests.AnswerAsync(this.World, this.World.Bounties.SubmitBountyActionAsync(Connection, action, slot, _tileX, _tileY));
+        public Task<WorldBountyOutcome> ActAsync(WorldAsks.Bounty action, byte slot = 0) =>
+            BountyRequests.AnswerAsync(this.World, this.World.Bounties.AskBountyAsync(Connection, action, slot, _tileX, _tileY));
 
         public void Kill(ushort archetypeId)
         {

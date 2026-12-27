@@ -24,7 +24,7 @@ public sealed class RiftAloneTests
         Hero hero = f.Join("Solo");
         f.State(hero).Quest = QuestWorldFixture.QuestAt("together_rift_one");
 
-        RiftStatusSnapshot offer = await f.SendAsync(hero, RiftAction.Open, 1);
+        RiftStatusSnapshot offer = await f.SendAsync(hero, WorldAsks.Rift.Open, 1);
 
         offer.Phase.Should().Be(RiftPhase.Offer);
         offer.MemberCount.Should().Be(1);
@@ -34,7 +34,7 @@ public sealed class RiftAloneTests
         f.Step(3);
         f.WorldOf(hero).Should().BeSameAs(f.Town, "nothing starts by itself");
 
-        await f.SendAsync(hero, RiftAction.Agree);
+        await f.SendAsync(hero, WorldAsks.Rift.Agree);
         f.Step(3);
         f.WorldOf(hero).Should().BeSameAs(f.Rift);
         f.LastStatus(hero).Phase.Should().Be(RiftPhase.Run);
@@ -57,19 +57,19 @@ public sealed class RiftAloneTests
     {
         using RiftWorldFixture f = new();
         Hero hero = f.Join("Solo");
-        RiftStatusSnapshot first = await f.SendAsync(hero, RiftAction.Open, 1);
+        RiftStatusSnapshot first = await f.SendAsync(hero, WorldAsks.Rift.Open, 1);
 
         f.StepSeconds(RiftWorldFixture.OfferSeconds + 1);
 
         f.WorldOf(hero).Should().BeSameAs(f.Town);
         f.LastStatus(hero).Phase.Should().Be(RiftPhase.Ended);
         f.LastStatus(hero).EndReason.Should().Be(RiftEndReason.Cancelled);
-        (await f.SendAsync(hero, RiftAction.Agree)).Error.Should().Be(RiftError.InvalidRequest);
+        (await f.SendAsync(hero, WorldAsks.Rift.Agree)).Error.Should().Be(RiftError.InvalidRequest);
         for (int i = 0; i < 6; i++)
         {
-            RiftStatusSnapshot again = await f.SendAsync(hero, RiftAction.Open, 1);
+            RiftStatusSnapshot again = await f.SendAsync(hero, WorldAsks.Rift.Open, 1);
             (again.FirstModifier, again.SecondModifier).Should().Be((first.FirstModifier, first.SecondModifier));
-            await f.SendAsync(hero, RiftAction.Decline);
+            await f.SendAsync(hero, WorldAsks.Rift.Decline);
         }
     }
 
@@ -78,14 +78,14 @@ public sealed class RiftAloneTests
     {
         using RiftWorldFixture f = new();
         Hero hero = f.Join("Solo");
-        await f.SendAsync(hero, RiftAction.Open, 1);
+        await f.SendAsync(hero, WorldAsks.Rift.Open, 1);
 
         CharacterRecord saved = await f.DisconnectAsync(hero);
         f.Step(2);
         Hero back = f.Join("Solo", saved);
 
         f.LastStatus(back).Phase.Should().Be(RiftPhase.Offer, "the offer follows the new connection");
-        (await f.SendAsync(back, RiftAction.Agree)).Error.Should().Be(RiftError.None);
+        (await f.SendAsync(back, WorldAsks.Rift.Agree)).Error.Should().Be(RiftError.None);
         f.Step(3);
         f.WorldOf(back).Should().BeSameAs(f.Rift);
     }
@@ -101,11 +101,11 @@ public sealed class RiftAloneTests
         f.Notices.Answer(away.Connection, accept: true);
         f.Step(2);
 
-        RiftStatusSnapshot offer = await f.SendAsync(leader, RiftAction.Open, 1);
+        RiftStatusSnapshot offer = await f.SendAsync(leader, WorldAsks.Rift.Open, 1);
 
         offer.MemberCount.Should().Be(1);
         offer.AgreedMask.Should().Be(0);
-        await f.SendAsync(leader, RiftAction.Agree);
+        await f.SendAsync(leader, WorldAsks.Rift.Agree);
         f.Step(3);
         f.WorldOf(leader).Should().BeSameAs(f.Rift);
         f.WorldOf(away).Should().BeSameAs(f.Rift);
@@ -117,9 +117,9 @@ public sealed class RiftAloneTests
     {
         using RiftWorldFixture f = new();
         Hero[] party = f.Party("An", "Binh");
-        await f.SendAsync(party[0], RiftAction.Open, 1);
+        await f.SendAsync(party[0], WorldAsks.Rift.Open, 1);
 
-        await f.SendAsync(party[1], RiftAction.Decline);
+        await f.SendAsync(party[1], WorldAsks.Rift.Decline);
         f.StepSeconds(RiftWorldFixture.OfferSeconds + 1);
 
         party.Should().OnlyContain(h => f.WorldOf(h) == f.Town);
@@ -134,7 +134,7 @@ public sealed class RiftAloneTests
         using RiftWorldFixture f = new();
         Hero hero = f.Join("Solo");
         Hero host = f.Join("Host");
-        await f.SendAsync(hero, RiftAction.Open, 1);
+        await f.SendAsync(hero, WorldAsks.Rift.Open, 1);
         f.Parties.Service.Command(host.Connection, PartyVerb.Invite, "Solo");
         f.Notices.Answer(hero.Connection, accept: true);
 
@@ -144,7 +144,7 @@ public sealed class RiftAloneTests
             f.LastStatus(hero).EndReason.Should().Be(RiftEndReason.Cancelled);
         }
 
-        RiftStatusSnapshot reply = await f.SendAsync(hero, RiftAction.Agree);
+        RiftStatusSnapshot reply = await f.SendAsync(hero, WorldAsks.Rift.Agree);
 
         reply.Phase.Should().NotBe(RiftPhase.Offer);
         f.Step(3);

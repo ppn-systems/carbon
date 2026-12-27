@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Items.Forge;
+using Carbon.Economy.Gems;
 using Carbon.Items.Containers;
 using Carbon.Items.Sockets;
 

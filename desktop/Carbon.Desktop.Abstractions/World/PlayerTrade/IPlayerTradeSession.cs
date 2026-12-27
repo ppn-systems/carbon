@@ -40,9 +40,15 @@ public interface IPlayerTradeSession
     /// <returns><see langword="true"/> when the offer was sent.</returns>
     bool TrySetOffer(PlayerTradeView shown, long gold, ReadOnlySpan<PlayerTradeLine> lines);
 
-    /// <summary>Presses Lock, Unlock, Confirm or Cancel for the trade the player was shown, at the revision it had.</summary>
-    /// <param name="shown">The trade as the player saw it.</param>
-    /// <param name="action">The button.</param>
-    /// <returns><see langword="true"/> when the press was sent.</returns>
-    bool TrySend(PlayerTradeView shown, PlayerTradeAction action);
+    /// <summary>Locks the own offer as the window shows it.</summary>
+    bool TryLock(PlayerTradeView shown);
+
+    /// <summary>Takes the own lock back.</summary>
+    bool TryUnlock(PlayerTradeView shown);
+
+    /// <summary>Confirms the locked trade as the window shows it.</summary>
+    bool TryConfirm(PlayerTradeView shown);
+
+    /// <summary>Cancels the trade or the request.</summary>
+    bool TryCancel(PlayerTradeView shown);
 }

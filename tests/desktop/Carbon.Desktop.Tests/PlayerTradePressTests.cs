@@ -220,9 +220,17 @@ public sealed class PlayerTradePressTests : IDisposable
             return true;
         }
 
-        public bool TrySend(PlayerTradeView shown, PlayerTradeAction action)
+        public bool TryLock(PlayerTradeView shown) => this.Press("Lock", shown);
+
+        public bool TryUnlock(PlayerTradeView shown) => this.Press("Unlock", shown);
+
+        public bool TryConfirm(PlayerTradeView shown) => this.Press("Confirm", shown);
+
+        public bool TryCancel(PlayerTradeView shown) => this.Press("Cancel", shown);
+
+        private bool Press(string press, PlayerTradeView shown)
         {
-            this.Presses.Add($"{action}@{shown.Revision}");
+            this.Presses.Add($"{press}@{shown.Revision}");
             return true;
         }
     }

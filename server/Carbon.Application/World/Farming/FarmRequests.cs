@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Commands;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Maps.Farming;
+using Carbon.Maps.Farming;
 using Carbon.Contracts.Maps.Farming.S2C;
 
 namespace Carbon.Application.World.Farming;
@@ -18,13 +18,20 @@ internal sealed class FarmRequests(FarmFields? fields, WorldCommandQueue command
         [WorldCommandKind.FarmPlant, WorldCommandKind.FarmWater, WorldCommandKind.FarmHarvest, WorldCommandKind.FarmClear];
 
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitFarmActionAsync(ulong connectionId, FarmActionKind action, int tileX, int tileY)
-    {
-        WorldCommandKind kind = FarmHand.CommandOf(action);
-        return kind == default
-            ? ValueTask.FromResult(new WorldMutationOutcome(OpStatus.Invalid, 0))
-            : commands.SubmitAsync(kind, connectionId, tileX: tileX, tileY: tileY);
-    }
+    public ValueTask<WorldMutationOutcome> SubmitPlantAsync(ulong connectionId, int tileX, int tileY) =>
+        commands.SubmitAsync(WorldCommandKind.FarmPlant, connectionId, tileX: tileX, tileY: tileY);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitWaterAsync(ulong connectionId, int tileX, int tileY) =>
+        commands.SubmitAsync(WorldCommandKind.FarmWater, connectionId, tileX: tileX, tileY: tileY);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitHarvestAsync(ulong connectionId, int tileX, int tileY) =>
+        commands.SubmitAsync(WorldCommandKind.FarmHarvest, connectionId, tileX: tileX, tileY: tileY);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitClearPlotAsync(ulong connectionId, int tileX, int tileY) =>
+        commands.SubmitAsync(WorldCommandKind.FarmClear, connectionId, tileX: tileX, tileY: tileY);
 
     /// <summary>Does the action with the held item on the spot; a refused request changes nothing.</summary>
     public OpStatus TryFarmAction(ulong connectionId, FarmActionKind action, int tileX, int tileY) =>

@@ -68,7 +68,22 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
         _commands.SubmitTargetedAsync(WorldCommandKind.PlayerTradeOffer, connectionId, sessionId, new OfferPayload(gold, bagSlots, itemIds, quantities));
 
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitTradeCommandAsync(ulong connectionId, uint sessionId, PlayerTradeAction action, uint revision) =>
+    public ValueTask<WorldMutationOutcome> SubmitTradeLockAsync(ulong connectionId, uint sessionId, uint revision) =>
+        this.SubmitPressAsync(connectionId, sessionId, PlayerTradeAction.Lock, revision);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitTradeUnlockAsync(ulong connectionId, uint sessionId) =>
+        this.SubmitPressAsync(connectionId, sessionId, PlayerTradeAction.Unlock, 0U);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitTradeConfirmAsync(ulong connectionId, uint sessionId, uint revision) =>
+        this.SubmitPressAsync(connectionId, sessionId, PlayerTradeAction.Confirm, revision);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitTradeCancelAsync(ulong connectionId, uint sessionId) =>
+        this.SubmitPressAsync(connectionId, sessionId, PlayerTradeAction.Cancel, 0U);
+
+    private ValueTask<WorldMutationOutcome> SubmitPressAsync(ulong connectionId, uint sessionId, PlayerTradeAction action, uint revision) =>
         _commands.SubmitTargetedAsync(WorldCommandKind.PlayerTradeCommand, connectionId, sessionId, (byte)action, 0, unchecked((int)revision));
 
     /// <summary>Fails every queued request (world shutting down).</summary>

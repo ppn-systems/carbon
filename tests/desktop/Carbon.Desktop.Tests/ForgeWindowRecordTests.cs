@@ -305,11 +305,11 @@ public sealed class ForgeWindowRecordTests : IDisposable
 
     private const string Enchant =
         "enchant tab: slot 0\n" +
-        "action: TryEnchant(0,Enchant,260,0) slot 0\n" +
+        "action: TryEnchant(0,260) slot 0\n" +
         "cleanse scroll: slot 0\n" +
         "action without a line: slot 0\n" +
         "second line: slot 0\n" +
-        "action: TryEnchant(0,Cleanse,263,1) slot 0\n" +
+        "action: TryCleanse(0,263,1) slot 0\n" +
         "keys: tab0 tab1 tab2 piece0 choice0 choice1 choice2 choice3 choice4 line0 line1 action close toCrafting toForge\n" +
         "reroll scroll, not carried: slot 0\n" +
         "action: slot 0\n";
@@ -318,14 +318,14 @@ public sealed class ForgeWindowRecordTests : IDisposable
         "gem tab: slot 0\n" +
         "insert without a gem: slot 0\n" +
         "ruby: slot 0\n" +
-        "insert: TrySocket(Insert,0,0,1) slot 0\n" +
+        "insert: TrySetGem(0,0,1) slot 0\n" +
         "set socket: slot 0\n" +
-        "remove: TrySocket(Remove,0,1,0) slot 0\n" +
+        "remove: TryRemoveGem(0,1) slot 0\n" +
         "keys: tab0 tab1 tab2 piece0 piece1 piece2 socket0 socket1 kind0 kind1 kind2 kind3 kind4 kind5 kind6 kind7 kind8 kind9 kind10 kind11 level1 level2 level3 action close toCrafting toForge\n" +
         "ruby in the list: slot 1\n" +
-        "combine: TrySocket(Combine,1,0,0) slot 1\n" +
+        "combine: TryCombineGems(1) slot 1\n" +
         "rough gem in the list: slot 2\n" +
-        "cut: TrySocket(Cut,2,0,0) slot 2\n";
+        "cut: TryCutGem(2) slot 2\n";
 
     // A notch of the wheel is one row of the grid: four pieces.
     private const string Wheels =

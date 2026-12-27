@@ -12,7 +12,21 @@ namespace Carbon.Application.World.Rift;
 internal sealed class RiftRequests(RiftOfferService? offers) : IWorldRiftService
 {
     /// <inheritdoc/>
-    public ValueTask<RiftStatusSnapshot> SubmitRiftCommandAsync(ulong connectionId, RiftAction action, ulong npcNetworkId, byte tier) =>
-        offers?.SubmitAsync(connectionId, action, npcNetworkId, tier)
-            ?? ValueTask.FromResult(RiftStatusSnapshot.Refused(OpStatus.NotFound, RiftError.Unavailable));
+    public ValueTask<RiftStatusSnapshot> ViewRiftAsync(ulong connectionId, ulong npcNetworkId) =>
+        offers?.ViewAsync(connectionId, npcNetworkId) ?? UnavailableAsync();
+
+    /// <inheritdoc/>
+    public ValueTask<RiftStatusSnapshot> OpenRiftAsync(ulong connectionId, ulong npcNetworkId, byte tier) =>
+        offers?.OpenAsync(connectionId, npcNetworkId, tier) ?? UnavailableAsync();
+
+    /// <inheritdoc/>
+    public ValueTask<RiftStatusSnapshot> AnswerRiftAsync(ulong connectionId, bool accept) =>
+        offers is null ? UnavailableAsync() : ValueTask.FromResult(offers.Answer(connectionId, accept));
+
+    /// <inheritdoc/>
+    public ValueTask<RiftStatusSnapshot> LeaveRiftAsync(ulong connectionId) =>
+        offers is null ? UnavailableAsync() : ValueTask.FromResult(offers.Leave(connectionId));
+
+    private static ValueTask<RiftStatusSnapshot> UnavailableAsync() =>
+        ValueTask.FromResult(RiftStatusSnapshot.Refused(OpStatus.NotFound, RiftError.Unavailable));
 }

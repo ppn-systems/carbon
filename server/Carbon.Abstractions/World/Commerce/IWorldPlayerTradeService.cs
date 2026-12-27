@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Threading.Tasks;
-using Carbon.Contracts.Items.Exchange;
 
 namespace Carbon.Abstractions.World.Commerce;
 
@@ -36,11 +35,15 @@ public interface IWorldPlayerTradeService
     /// <returns>The outcome.</returns>
     ValueTask<WorldMutationOutcome> SubmitTradeOfferAsync(ulong connectionId, uint sessionId, long gold, ushort[] bagSlots, ushort[] itemIds, ushort[] quantities);
 
-    /// <summary>Queues a Lock, Unlock, Confirm or Cancel press in trade <paramref name="sessionId"/>.</summary>
-    /// <param name="connectionId">Player connection.</param>
-    /// <param name="sessionId">The trade.</param>
-    /// <param name="action">The button.</param>
-    /// <param name="revision">The offer revision the window showed.</param>
-    /// <returns>The outcome.</returns>
-    ValueTask<WorldMutationOutcome> SubmitTradeCommandAsync(ulong connectionId, uint sessionId, PlayerTradeAction action, uint revision);
+    /// <summary>Locks the own offer at the revision the window showed (ADR-059).</summary>
+    ValueTask<WorldMutationOutcome> SubmitTradeLockAsync(ulong connectionId, uint sessionId, uint revision);
+
+    /// <summary>Takes the own lock back.</summary>
+    ValueTask<WorldMutationOutcome> SubmitTradeUnlockAsync(ulong connectionId, uint sessionId);
+
+    /// <summary>Confirms the locked trade at the revision the window showed.</summary>
+    ValueTask<WorldMutationOutcome> SubmitTradeConfirmAsync(ulong connectionId, uint sessionId, uint revision);
+
+    /// <summary>Cancels a trade or a request to trade.</summary>
+    ValueTask<WorldMutationOutcome> SubmitTradeCancelAsync(ulong connectionId, uint sessionId);
 }

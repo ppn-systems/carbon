@@ -2,7 +2,6 @@
 
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Carbon.Contracts.Items.Mail;
 
 namespace Carbon.Abstractions.Mail;
 
@@ -15,6 +14,12 @@ public interface IMailService
     /// <summary>Sends a letter.</summary>
     ValueTask SendAsync(ulong connectionId, string recipient, string text, long gold, IReadOnlyList<MailLine> lines);
 
-    /// <summary>Claims, deletes or marks a letter read.</summary>
-    ValueTask CommandAsync(ulong connectionId, MailRequestKind action, long mailId);
+    /// <summary>Takes the gold and items of a letter.</summary>
+    ValueTask ClaimAsync(ulong connectionId, long mailId);
+
+    /// <summary>Deletes a letter.</summary>
+    ValueTask DeleteAsync(ulong connectionId, long mailId);
+
+    /// <summary>Marks a letter read.</summary>
+    ValueTask MarkReadAsync(ulong connectionId, long mailId);
 }

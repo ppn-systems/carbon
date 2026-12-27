@@ -3,6 +3,7 @@
 using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Crafting;
+using Carbon.Economy.Enchanting;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using Xunit;

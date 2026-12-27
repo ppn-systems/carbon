@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.Exchange;
@@ -10,6 +11,8 @@ using Carbon.Contracts.Items.Exchange.S2C;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Containers;
+using Nalix.Abstractions.Networking.Packets;
+using Nalix.Codec.DataFrames;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 
@@ -104,7 +107,18 @@ internal sealed class PlayerTradeSession(PacketOutbox outbox, TimeProvider? cloc
     }
 
     /// <inheritdoc/>
-    public bool TrySend(PlayerTradeView shown, PlayerTradeAction action)
+    public bool TryLock(PlayerTradeView shown) =>
+        this.Press<LockPlayerTrade>(shown, p => (p.SessionId, p.Revision) = (shown.SessionId, shown.Revision));
+
+    public bool TryUnlock(PlayerTradeView shown) => this.Press<UnlockPlayerTrade>(shown, p => p.SessionId = shown.SessionId);
+
+    public bool TryConfirm(PlayerTradeView shown) =>
+        this.Press<ConfirmPlayerTrade>(shown, p => (p.SessionId, p.Revision) = (shown.SessionId, shown.Revision));
+
+    public bool TryCancel(PlayerTradeView shown) => this.Press<CancelPlayerTrade>(shown, p => p.SessionId = shown.SessionId);
+
+    private bool Press<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(PlayerTradeView shown, Action<TPacket> fill)
+        where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
     {
         ArgumentNullException.ThrowIfNull(shown);
         if (this.Connected() is not TcpSession session)
@@ -112,17 +126,10 @@ internal sealed class PlayerTradeSession(PacketOutbox outbox, TimeProvider? cloc
             return false;
         }
 
-        _ = PacketOutbox.SendAsync<PlayerTradeCommand>(session, p =>
-        {
-            p.SessionId = shown.SessionId;
-            p.Action = action;
-            p.Revision = shown.Revision;
-        });
+        _ = PacketOutbox.SendAsync<TPacket>(session, fill);
         return true;
     }
 
-    /// <summary>Takes a trade request (network thread).</summary>
-    /// <param name="pkt">The packet.</param>
     public void OnInvite(PlayerTradeInvitedEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);

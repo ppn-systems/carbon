@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.Session;
 using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Auctions.C2S;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
@@ -16,6 +15,8 @@ namespace Carbon.Handlers.Items;
 [PacketHandler("Carbon.Items.AuctionHouse")]
 public sealed class AuctionHandlers
 {
+    private const string Budget = "items:auction";
+
     private readonly IAuctionService _auction;
     private readonly ISessionTransportRegistry _transports;
 
@@ -57,17 +58,42 @@ public sealed class AuctionHandlers
         await _auction.CreateAsync(connectionId, slot, item, quantity, price).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x5104</c>. Buys, cancels or claims; the reply follows once it is saved.</summary>
-    [PacketOpcode(ItemOpCode.AuctionCommand)]
+    /// <summary>Buys a listing. The reply follows once it is saved.</summary>
+    [PacketOpcode(ItemOpCode.BuyAuction)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5)]
-    public async ValueTask HandleAuctionCommandAsync(IPacketContext<AuctionCommand> context)
+    [PacketRateLimit(10, 5, PolicyId = Budget)]
+    public ValueTask HandleBuyAuctionAsync(IPacketContext<BuyAuction> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        AuctionCommand p = context.Packet;
-        (AuctionRequestKind action, ulong id, long price) = (p.Action, p.Id, p.Price);
-        await _auction.CommandAsync(connectionId, action, unchecked((long)id), price).ConfigureAwait(false);
+        BuyAuction p = context.Packet;
+        return _auction.BuyAsync(connectionId, unchecked((long)p.ListingId), p.Price);
+    }
+
+    /// <summary>Takes the own listing back. The reply follows once it is saved.</summary>
+    [PacketOpcode(ItemOpCode.CancelAuction)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5, PolicyId = Budget)]
+    public ValueTask HandleCancelAuctionAsync(IPacketContext<CancelAuction> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        CancelAuction p = context.Packet;
+        return _auction.CancelAsync(connectionId, unchecked((long)p.ListingId));
+    }
+
+    /// <summary>Claims an entry of the claim box. The reply follows once it is saved.</summary>
+    [PacketOpcode(ItemOpCode.ClaimAuction)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5, PolicyId = Budget)]
+    public ValueTask HandleClaimAuctionAsync(IPacketContext<ClaimAuction> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        ClaimAuction p = context.Packet;
+        return _auction.ClaimAsync(connectionId, unchecked((long)p.ClaimId));
     }
 }

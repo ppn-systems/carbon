@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Adventures.Quests;
 using Carbon.Progression.Quests;
 using Carbon.Desktop.Abstractions.World.Quests;
 using Carbon.Desktop.Hud.Quests;
@@ -28,7 +27,13 @@ public sealed class QuestTrackerTests
             return false;
         }
 
-        public bool TrySend(QuestAction action, ulong npcNetworkId, bool tracked) => false;
+        public bool TryAccept() => false;
+
+        public bool TryTurnIn(ulong npcNetworkId) => false;
+
+        public bool TryTrack(bool tracked) => false;
+
+        public bool TrySkip() => false;
     }
 
     [Fact]

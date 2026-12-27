@@ -137,16 +137,16 @@ internal sealed class RiftWorldFixture : IDisposable
     public ulong KeeperNetworkId =>
         Actors(this.Town).First(a => a.Value.Kind == EntityKind.Npc && a.Value.ArchetypeId == WorldActorCatalog.RiftKeeper).Key;
 
-    public async Task<RiftStatusSnapshot> SendAsync(Hero hero, RiftAction action, int tier = 0) =>
+    public async Task<RiftStatusSnapshot> SendAsync(Hero hero, WorldAsks.Rift action, int tier = 0) =>
         await this.Directory.SubmitRiftCommandAsync(hero.Connection, action, this.KeeperNetworkId, (byte)tier).ConfigureAwait(false);
 
     /// <summary>The leader opens, every other member agrees (one alone agrees too), and the run's first room stands.</summary>
     public async Task StartAsync(Hero[] heroes, int tier = 1)
     {
-        (await this.SendAsync(heroes[0], RiftAction.Open, tier).ConfigureAwait(false)).Error.Should().Be(RiftError.None);
+        (await this.SendAsync(heroes[0], WorldAsks.Rift.Open, tier).ConfigureAwait(false)).Error.Should().Be(RiftError.None);
         for (int i = heroes.Length == 1 ? 0 : 1; i < heroes.Length; i++)
         {
-            (await this.SendAsync(heroes[i], RiftAction.Agree).ConfigureAwait(false)).Error.Should().Be(RiftError.None);
+            (await this.SendAsync(heroes[i], WorldAsks.Rift.Agree).ConfigureAwait(false)).Error.Should().Be(RiftError.None);
         }
 
         this.Step(3);

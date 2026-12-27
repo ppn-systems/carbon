@@ -152,10 +152,11 @@ public sealed class BountyJourneyTests
     }
 
     [Theory]
-    [InlineData(BountyActionKind.Query)]
-    [InlineData(BountyActionKind.Accept)]
-    public async Task BoardRequest_WhileTheLoadFails_IsAnsweredAndWorksOnceItRecovers(BountyActionKind action)
+    [InlineData((int)WorldAsks.Bounty.Query)]
+    [InlineData((int)WorldAsks.Bounty.Accept)]
+    public async Task BoardRequest_WhileTheLoadFails_IsAnsweredAndWorksOnceItRecovers(int asked)
     {
+        WorldAsks.Bounty action = (WorldAsks.Bounty)asked;
         Journey j = await Journey.StartAsync().ConfigureAwait(true);
         CharacterRecord snapshot = j.Leave(j.Home);
         j.Store.LoadFailing = true;
@@ -167,7 +168,7 @@ public sealed class BountyJourneyTests
         refused.Status.Should().Be(OpStatus.NotFound);
         refused.Entries.Should().BeEmpty();
         j.Store.LoadFailing = false;
-        (await j.RequestAsync(j.Home, BountyActionKind.Query).ConfigureAwait(true)).Entries[0].State
+        (await j.RequestAsync(j.Home, WorldAsks.Bounty.Query).ConfigureAwait(true)).Entries[0].State
             .Should().Be(BountySlotState.Available, "nothing ran while the board could not be read");
         (await j.RequestAsync(j.Home, action).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
     }
@@ -211,7 +212,7 @@ public sealed class BountyJourneyTests
             BountyService rolls = new(TestGameplayEntropy.Create(1UL), TestGameplayEntropy.Create(1UL).BountyKey);
             for (byte slot = 0; ; slot++)
             {
-                WorldBountyOutcome outcome = await this.ActAsync(world, BountyActionKind.Accept, slot).ConfigureAwait(true);
+                WorldBountyOutcome outcome = await this.ActAsync(world, WorldAsks.Bounty.Accept, slot).ConfigureAwait(true);
                 BountyContractEntry entry = outcome.Entries[slot];
                 int gold = rolls.GetCharacterContracts(_heroId, 1, outcome.DailyTurnsUsed)[slot].RewardGold;
                 if (gold > 0 && entry.RequiredCount > 1)
@@ -221,18 +222,18 @@ public sealed class BountyJourneyTests
                     return entry;
                 }
 
-                _ = await this.ActAsync(world, BountyActionKind.Abandon, slot).ConfigureAwait(true);
+                _ = await this.ActAsync(world, WorldAsks.Bounty.Abandon, slot).ConfigureAwait(true);
             }
         }
 
         public async Task<BountyContractEntry> EntryAsync(AuthoritativeWorld world) =>
-            (await this.ActAsync(world, BountyActionKind.Query, _slot).ConfigureAwait(true)).Entries[_slot];
+            (await this.ActAsync(world, WorldAsks.Bounty.Query, _slot).ConfigureAwait(true)).Entries[_slot];
 
-        public Task<WorldBountyOutcome> RequestAsync(AuthoritativeWorld world, BountyActionKind action) => this.ActAsync(world, action, 0);
+        public Task<WorldBountyOutcome> RequestAsync(AuthoritativeWorld world, WorldAsks.Bounty action) => this.ActAsync(world, action, 0);
 
-        public Task<WorldBountyOutcome> QueryAsync(AuthoritativeWorld world) => this.ActAsync(world, BountyActionKind.Query, _slot);
+        public Task<WorldBountyOutcome> QueryAsync(AuthoritativeWorld world) => this.ActAsync(world, WorldAsks.Bounty.Query, _slot);
 
-        public Task<WorldBountyOutcome> ClaimAsync(AuthoritativeWorld world) => this.ActAsync(world, BountyActionKind.Claim, _slot);
+        public Task<WorldBountyOutcome> ClaimAsync(AuthoritativeWorld world) => this.ActAsync(world, WorldAsks.Bounty.Claim, _slot);
 
         public void Kill(AuthoritativeWorld world, ushort archetypeId) =>
             world.BountyKills.OnMonsterKilledLocked(Player(world), archetypeId);
@@ -270,13 +271,13 @@ public sealed class BountyJourneyTests
             return state!;
         }
 
-        private async Task<WorldBountyOutcome> ActAsync(AuthoritativeWorld world, BountyActionKind action, byte slot)
+        private async Task<WorldBountyOutcome> ActAsync(AuthoritativeWorld world, WorldAsks.Bounty action, byte slot)
         {
             Vector2 at = world.DefaultSpawnWorldPosition;
             int x = (int)MathF.Floor(at.X / world.TileSize) + 1;
             int y = (int)MathF.Floor(at.Y / world.TileSize);
             world.Chunks.Buildings.ForcePlaceStructure(x, y, StructureKind.BountyBoard);
-            return await BountyRequests.AnswerAsync(world, world.Bounties.SubmitBountyActionAsync(Connection, action, slot, x, y)).ConfigureAwait(false);
+            return await BountyRequests.AnswerAsync(world, world.Bounties.AskBountyAsync(Connection, action, slot, x, y)).ConfigureAwait(false);
         }
     }
 

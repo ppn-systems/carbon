@@ -18,9 +18,6 @@ Solo: Leave 0
 Binh: Open 1
   <- reply: Status=Forbidden, Error=NotLeader, IsReply=True
      at An=skyhaven Binh=skyhaven Solo=rift[Fortified+Bodyguards]
-An: 9 0
-  <- reply: Status=Invalid, Error=InvalidRequest, IsReply=True
-     at An=skyhaven Binh=skyhaven Solo=rift[Fortified+Bodyguards]
 An: Open 0
   <- reply: Status=Invalid, Error=InvalidRequest, IsReply=True
      at An=skyhaven Binh=skyhaven Solo=rift[Fortified+Bodyguards]

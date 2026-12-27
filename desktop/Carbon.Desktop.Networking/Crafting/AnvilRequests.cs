@@ -12,6 +12,7 @@ using Carbon.Contracts.Items.Forge.S2C;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Economy.Enchanting;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Codec.DataFrames;
 using Nalix.Codec.Pooling;
@@ -55,43 +56,92 @@ internal sealed class AnvilRequests(
             status => _results.ApplyForgeReply(status, ForgeSeriesView.None));
     }
 
-    /// <summary>Sends an enchant request; the reply is recorded when it arrives.</summary>
-    public void SendEnchant(ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex)
+    /// <summary>Sends an enchanting; the reply is recorded when it arrives.</summary>
+    public void SendEnchant(ushort slotIndex, ushort expectedItemId, ushort scrollItemId)
     {
-        ushort seq = _numbers.Next();
+        ushort seq = this.Start();
+        _ = this.EnchantAsync<EnchantItem>(EnchantAction.Enchant, slotIndex, 0, p =>
+            (p.SlotIndex, p.ExpectedItemId, p.ScrollItemId, p.SequenceId) = (slotIndex, expectedItemId, scrollItemId, seq));
+    }
+
+    /// <summary>Sends a cleanse; the reply is recorded when it arrives.</summary>
+    public void SendCleanse(ushort slotIndex, ushort expectedItemId, ushort scrollItemId, byte lineIndex)
+    {
+        ushort seq = this.Start();
+        _ = this.EnchantAsync<CleanseEnchant>(EnchantAction.Cleanse, slotIndex, lineIndex, p =>
+            (p.SlotIndex, p.ExpectedItemId, p.ScrollItemId, p.LineIndex, p.SequenceId) =
+            (slotIndex, expectedItemId, scrollItemId, lineIndex, seq));
+    }
+
+    /// <summary>Sends a reroll; the reply is recorded when it arrives.</summary>
+    public void SendReroll(ushort slotIndex, ushort expectedItemId, ushort scrollItemId, byte lineIndex)
+    {
+        ushort seq = this.Start();
+        _ = this.EnchantAsync<RerollEnchant>(EnchantAction.Reroll, slotIndex, lineIndex, p =>
+            (p.SlotIndex, p.ExpectedItemId, p.ScrollItemId, p.LineIndex, p.SequenceId) =
+            (slotIndex, expectedItemId, scrollItemId, lineIndex, seq));
+    }
+
+    /// <summary>Sends the setting of a gem.</summary>
+    public void SendSetGem(ushort slotIndex, byte socketIndex, ushort gemSlotIndex)
+    {
+        ushort seq = this.Start();
+        _ = this.SocketAsync<SetGem>(MutationReplies.SetGem, p => (p.SlotIndex, p.SocketIndex, p.GemSlotIndex, p.SequenceId) = (slotIndex, socketIndex, gemSlotIndex, seq));
+    }
+
+    /// <summary>Sends the removal of a gem.</summary>
+    public void SendRemoveGem(ushort slotIndex, byte socketIndex)
+    {
+        ushort seq = this.Start();
+        _ = this.SocketAsync<RemoveGem>(MutationReplies.RemoveGem, p => (p.SlotIndex, p.SocketIndex, p.SequenceId) = (slotIndex, socketIndex, seq));
+    }
+
+    /// <summary>Sends the cutting of a rough gem.</summary>
+    public void SendCutGem(ushort slotIndex)
+    {
+        ushort seq = this.Start();
+        _ = this.SocketAsync<CutGem>(MutationReplies.CutGem, p => (p.SlotIndex, p.SequenceId) = (slotIndex, seq));
+    }
+
+    /// <summary>Sends the combining of gems.</summary>
+    public void SendCombineGems(ushort slotIndex)
+    {
+        ushort seq = this.Start();
+        _ = this.SocketAsync<CombineGems>(MutationReplies.CombineGems, p => (p.SlotIndex, p.SequenceId) = (slotIndex, seq));
+    }
+
+    // The player reaches to the anvil, and the request gets its number.
+    private ushort Start()
+    {
         _began(PlayerAct.Reach);
-        _ = this.AskAsync<EnchantItemRequest>(
+        return _numbers.Next();
+    }
+
+    private Task EnchantAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TRequest>(
+        EnchantAction action, ushort slotIndex, byte lineIndex, Action<TRequest> fill)
+        where TRequest : PacketBase<TRequest>, IPacketStaticOpcode, new()
+    {
+        return this.AskAsync<TRequest>(
             async (tcp, request, options) =>
             {
-                request.SlotIndex = slotIndex;
-                request.ExpectedItemId = expectedItemId;
-                request.Action = action;
-                request.ScrollItemId = scrollItemId;
-                request.LineIndex = lineIndex;
-                request.SequenceId = seq;
+                fill(request);
                 using EnchantItemReply reply = await tcp.RequestAsync<EnchantItemReply>(
                     request, options, predicate: null, CancellationToken.None).ConfigureAwait(false);
-                _results.ApplyEnchantReply(Outcome(reply), reply.Status);
+                _results.ApplyEnchantReply(Outcome(reply, action), reply.Status);
             },
             status => _results.ApplyEnchantReply(
                 new EnchantOutcomeView(EnchantError.InvalidRequest, action, slotIndex, lineIndex, 0, 0), status));
     }
 
-    /// <summary>Sends one socket action; a refusal is told, the slots arrive on their own.</summary>
-    public void SendSocket(SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex)
+    private Task SocketAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TRequest>(
+        Func<MutationResult, bool> answers, Action<TRequest> fill)
+        where TRequest : PacketBase<TRequest>, IPacketStaticOpcode, new()
     {
-        ushort seq = _numbers.Next();
-        _began(PlayerAct.Reach);
-        _ = this.AskAsync<SocketItemRequest>(
+        return this.AskAsync<TRequest>(
             async (tcp, request, options) =>
             {
-                request.Action = action;
-                request.SlotIndex = slotIndex;
-                request.SocketIndex = socketIndex;
-                request.GemSlotIndex = gemSlotIndex;
-                request.SequenceId = seq;
-                using MutationResult reply = await tcp.RequestAsync<MutationResult>(
-                    request, options, MutationReplies.SocketItem, CancellationToken.None).ConfigureAwait(false);
+                fill(request);
+                using MutationResult reply = await tcp.RequestAsync<MutationResult>(request, options, answers, CancellationToken.None).ConfigureAwait(false);
                 if (reply.Status != OpStatus.Ok)
                 {
                     _notices.OnSocketRefused(reply.Status);
@@ -113,9 +163,9 @@ internal sealed class AnvilRequests(
         reply.ScrollsSpent,
         reply.Materials ?? []);
 
-    private static EnchantOutcomeView Outcome(EnchantItemReply reply) => new(
+    private static EnchantOutcomeView Outcome(EnchantItemReply reply, EnchantAction action) => new(
         reply.Status == OpStatus.Ok ? EnchantError.None : reply.Error == EnchantError.None ? EnchantError.InvalidRequest : reply.Error,
-        reply.Action,
+        action,
         reply.SlotIndex,
         reply.LineIndex,
         reply.EnchantId,

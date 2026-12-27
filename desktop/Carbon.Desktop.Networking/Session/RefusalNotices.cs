@@ -178,7 +178,7 @@ internal sealed class RefusalNotices(Action<HudNotice> notify, Func<long> millis
     private static string? ActionOf(ushort requestOpCode) => requestOpCode switch
     {
         ItemOpCode.CraftItem => "craft",
-        ItemOpCode.CreativeSpawnItem => "creative",
+        ItemOpCode.AddCreativeItem or ItemOpCode.SetCreativeSlot or ItemOpCode.ClearCreativeBackpack => "creative",
         ItemOpCode.MoveInventorySlot or ItemOpCode.SplitInventorySlot or ItemOpCode.SortInventory => "move",
         ItemOpCode.DropInventoryItem => "drop",
         ItemOpCode.DestroyInventoryItem => "destroy",
@@ -187,7 +187,8 @@ internal sealed class RefusalNotices(Action<HudNotice> notify, Func<long> millis
         ItemOpCode.TransferChestItem => "chest_transfer",
         ItemOpCode.QuickStackItems => "quick_stack",
         ItemOpCode.OpenTrader => "trader",
-        ItemOpCode.RequestPlayerTrade or ItemOpCode.AnswerPlayerTrade or ItemOpCode.SetPlayerTradeOffer or ItemOpCode.PlayerTradeCommand => "player_trade",
+        ItemOpCode.RequestPlayerTrade or ItemOpCode.AnswerPlayerTrade or ItemOpCode.SetPlayerTradeOffer or ItemOpCode.LockPlayerTrade or ItemOpCode.UnlockPlayerTrade or
+            ItemOpCode.ConfirmPlayerTrade or ItemOpCode.CancelPlayerTrade => "player_trade",
         ItemOpCode.OpenFurnace or ItemOpCode.TransferFurnaceItem => "furnace",
         MapOpCode.PlaceStructure or MapOpCode.PlaceStructureBatch => "place",
         MapOpCode.SetNoRoofZone => "roof",

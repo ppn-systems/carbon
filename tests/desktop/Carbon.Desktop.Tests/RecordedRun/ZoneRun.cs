@@ -9,8 +9,6 @@ using System.Numerics;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Adventures.Achievements.C2S;
@@ -20,11 +18,13 @@ using Carbon.Contracts.Identity.Characters.C2S;
 using Carbon.Contracts.Identity.Characters.S2C;
 using Carbon.Contracts.Items.Inventory.C2S;
 using Carbon.Contracts.Items.Inventory.S2C;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Building.S2C;
 using Carbon.Contracts.Maps.Chunks.C2S;
 using Carbon.Contracts.Maps.Chunks.S2C;
 using Carbon.Contracts.Maps.Harvesting.S2C;
 using Carbon.Contracts.Maps.Travel.S2C;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
@@ -311,13 +311,13 @@ internal sealed class ZoneRun : IAsyncDisposable
     // A last packet of our own, so that everything sent before it has arrived.
     private async Task SentinelAsync()
     {
-        using (PacketScope<AchievementCommand> lease = PacketFactory<AchievementCommand>.Acquire())
+        using (PacketScope<SelectTitle> lease = PacketFactory<SelectTitle>.Acquire())
         {
             lease.Value.TitleId = "sentinel";
             await _server.Client.SendAsync(lease.Value, false, CancellationToken.None).ConfigureAwait(false);
         }
 
-        while ((await _server.ExpectAsync<AchievementCommand>().ConfigureAwait(false)).TitleId != "sentinel")
+        while ((await _server.ExpectAsync<SelectTitle>().ConfigureAwait(false)).TitleId != "sentinel")
         {
         }
     }

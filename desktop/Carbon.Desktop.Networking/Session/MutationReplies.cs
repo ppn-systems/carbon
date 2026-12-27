@@ -31,17 +31,23 @@ internal static class MutationReplies
     /// <summary>Matches the reply to <c>ExchangeSeasonTokens</c>.</summary>
     public static readonly Func<MutationResult, bool> ExchangeSeasonTokens = static r => r.RequestOpCode == AdventureOpCode.ExchangeSeasonTokens;
 
-    /// <summary>Matches the reply to <c>TreasureDig</c>.</summary>
-    public static readonly Func<MutationResult, bool> TreasureDig = static r => r.RequestOpCode == AdventureOpCode.TreasureDig;
+    public static readonly Func<MutationResult, bool> DigTreasure = static r => r.RequestOpCode == AdventureOpCode.DigTreasure;
+    public static readonly Func<MutationResult, bool> AbandonTreasureHunt = static r => r.RequestOpCode == AdventureOpCode.AbandonTreasureHunt;
 
-    /// <summary>Matches the reply to <c>SocketItemRequest</c>.</summary>
-    public static readonly Func<MutationResult, bool> SocketItem = static r => r.RequestOpCode == ItemOpCode.SocketItemRequest;
+    public static readonly Func<MutationResult, bool> SetGem = static r => r.RequestOpCode == ItemOpCode.SetGem;
+    public static readonly Func<MutationResult, bool> RemoveGem = static r => r.RequestOpCode == ItemOpCode.RemoveGem;
+    public static readonly Func<MutationResult, bool> CutGem = static r => r.RequestOpCode == ItemOpCode.CutGem;
+    public static readonly Func<MutationResult, bool> CombineGems = static r => r.RequestOpCode == ItemOpCode.CombineGems;
 
-    /// <summary>Matches the reply to <c>FarmAction</c>.</summary>
-    public static readonly Func<MutationResult, bool> FarmAction = static r => r.RequestOpCode == Carbon.Contracts.Maps.MapOpCode.FarmAction;
+    public static readonly Func<MutationResult, bool> PlantCrop = static r => r.RequestOpCode == Carbon.Contracts.Maps.MapOpCode.PlantCrop;
+    public static readonly Func<MutationResult, bool> WaterPlot = static r => r.RequestOpCode == Carbon.Contracts.Maps.MapOpCode.WaterPlot;
+    public static readonly Func<MutationResult, bool> HarvestPlot = static r => r.RequestOpCode == Carbon.Contracts.Maps.MapOpCode.HarvestPlot;
+    public static readonly Func<MutationResult, bool> ClearPlot = static r => r.RequestOpCode == Carbon.Contracts.Maps.MapOpCode.ClearPlot;
 
-    /// <summary>Matches the reply to <c>QuestCommand</c>.</summary>
-    public static readonly Func<MutationResult, bool> QuestCommand = static r => r.RequestOpCode == AdventureOpCode.QuestCommand;
+    public static readonly Func<MutationResult, bool> AcceptQuest = static r => r.RequestOpCode == AdventureOpCode.AcceptQuest;
+    public static readonly Func<MutationResult, bool> TurnInQuest = static r => r.RequestOpCode == AdventureOpCode.TurnInQuest;
+    public static readonly Func<MutationResult, bool> TrackQuest = static r => r.RequestOpCode == AdventureOpCode.TrackQuest;
+    public static readonly Func<MutationResult, bool> SkipQuest = static r => r.RequestOpCode == AdventureOpCode.SkipQuest;
 
     /// <summary>Matches the reply to <c>ReelFishingLine</c>.</summary>
     public static readonly Func<MutationResult, bool> ReelFishingLine = static r => r.RequestOpCode == AdventureOpCode.ReelFishingLine;

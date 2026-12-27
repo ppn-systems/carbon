@@ -23,55 +23,87 @@ internal sealed class RiftOfferService(
     RiftOpening opening,
     RiftReplies replies)
 {
-    /// <summary>Answers one request of a player about rifts.</summary>
-    public async ValueTask<RiftStatusSnapshot> SubmitAsync(ulong connectionId, RiftAction action, ulong npcNetworkId, byte tier)
+    /// <summary>Answers with the player's record and offer, at the keeper.</summary>
+    public async ValueTask<RiftStatusSnapshot> ViewAsync(ulong connectionId, ulong npcNetworkId)
     {
         if (!opening.IsOffering)
         {
-            return RiftStatusSnapshot.Refused(OpStatus.NotFound, RiftError.Unavailable);
+            return NotOffering();
         }
 
-        if (action == RiftAction.Leave)
+        if (!attendance.TryReadRequester(connectionId, out Guid characterId, out _))
         {
-            return admission.TryLeaveRift(connectionId)
-                ? new RiftStatusSnapshot { Status = OpStatus.Ok, IsReply = true }
-                : RiftStatusSnapshot.Refused(OpStatus.Invalid, RiftError.InvalidRequest);
+            return Invalid();
+        }
+
+        return await this.AtKeeperAsync(connectionId, characterId, npcNetworkId).ConfigureAwait(false) ?? replies.Query(characterId);
+    }
+
+    /// <summary>Offers the party a rift of <paramref name="tier"/>.</summary>
+    public async ValueTask<RiftStatusSnapshot> OpenAsync(ulong connectionId, ulong npcNetworkId, byte tier)
+    {
+        if (!opening.IsOffering)
+        {
+            return NotOffering();
+        }
+
+        if (!attendance.TryReadRequester(connectionId, out Guid characterId, out _))
+        {
+            return Invalid();
+        }
+
+        // A stopping server takes no new offer.
+        if (doors.IsClosed)
+        {
+            return Stopping();
+        }
+
+        return await this.AtKeeperAsync(connectionId, characterId, npcNetworkId).ConfigureAwait(false)
+            ?? await opening.OpenAsync(connectionId, characterId, tier).ConfigureAwait(false);
+    }
+
+    /// <summary>Takes or refuses the offer the player's party holds.</summary>
+    public RiftStatusSnapshot Answer(ulong connectionId, bool accept)
+    {
+        if (!opening.IsOffering)
+        {
+            return NotOffering();
         }
 
         if (!attendance.TryReadRequester(connectionId, out Guid characterId, out bool ready))
         {
-            return RiftStatusSnapshot.Refused(OpStatus.Invalid, RiftError.InvalidRequest);
+            return Invalid();
         }
 
-        // A stopping server takes no new offer.
-        if (doors.IsClosed && action is RiftAction.Open or RiftAction.Agree)
+        return accept && doors.IsClosed ? Stopping() : replies.Answer(connectionId, characterId, ready, accept);
+    }
+
+    /// <summary>Takes the player out of its rift.</summary>
+    public RiftStatusSnapshot Leave(ulong connectionId)
+    {
+        if (!opening.IsOffering)
         {
-            return RiftStatusSnapshot.Refused(OpStatus.Forbidden, RiftError.InvalidRequest);
+            return NotOffering();
         }
 
-        if (action is RiftAction.Agree or RiftAction.Decline)
-        {
-            return replies.Answer(connectionId, characterId, ready, action == RiftAction.Agree);
-        }
+        return admission.TryLeaveRift(connectionId) ? new RiftStatusSnapshot { Status = OpStatus.Ok, IsReply = true } : Invalid();
+    }
 
-        if (action is not (RiftAction.Query or RiftAction.Open))
-        {
-            return RiftStatusSnapshot.Refused(OpStatus.Invalid, RiftError.InvalidRequest);
-        }
-
+    // The keeper is in reach and the player's record is loaded, or the refusal that says why not.
+    private async ValueTask<RiftStatusSnapshot?> AtKeeperAsync(ulong connectionId, Guid characterId, ulong npcNetworkId)
+    {
         RiftError keeper = hub.ValidateRiftKeeper(connectionId, npcNetworkId);
         if (keeper != RiftError.None)
         {
             return RiftStatusSnapshot.Refused(keeper == RiftError.OutOfRange ? OpStatus.OutOfRange : OpStatus.Invalid, keeper);
         }
 
-        if (!await loads.TryLoadAsync(characterId).ConfigureAwait(false))
-        {
-            return RiftStatusSnapshot.Refused(OpStatus.Conflict, RiftError.Unavailable);
-        }
-
-        return action == RiftAction.Query
-            ? replies.Query(characterId)
-            : await opening.OpenAsync(connectionId, characterId, tier).ConfigureAwait(false);
+        return await loads.TryLoadAsync(characterId).ConfigureAwait(false) ? null : RiftStatusSnapshot.Refused(OpStatus.Conflict, RiftError.Unavailable);
     }
+
+    private static RiftStatusSnapshot NotOffering() => RiftStatusSnapshot.Refused(OpStatus.NotFound, RiftError.Unavailable);
+
+    private static RiftStatusSnapshot Invalid() => RiftStatusSnapshot.Refused(OpStatus.Invalid, RiftError.InvalidRequest);
+
+    private static RiftStatusSnapshot Stopping() => RiftStatusSnapshot.Refused(OpStatus.Forbidden, RiftError.InvalidRequest);
 }

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
@@ -18,6 +19,8 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Progression.Characters;
+using Nalix.Abstractions.Networking.Packets;
+using Nalix.Codec.DataFrames;
 using Nalix.Codec.Pooling;
 
 namespace Carbon.Desktop.Networking.Player;
@@ -25,7 +28,9 @@ namespace Carbon.Desktop.Networking.Player;
 /// <summary>The character's growth and posture: attribute points, respec, skill training and slots, and resting.</summary>
 internal sealed class GrowthSession : IHeroGrowth
 {
-    private static readonly Func<MutationResult, bool> s_trainingReply = static r => r.RequestOpCode == EntityOpCode.SkillTrainingRequest;
+    private static readonly Func<MutationResult, bool> s_startReply = static r => r.RequestOpCode == EntityOpCode.StartSkillTraining;
+    private static readonly Func<MutationResult, bool> s_skipReply = static r => r.RequestOpCode == EntityOpCode.SkipSkillTraining;
+    private static readonly Func<MutationResult, bool> s_cancelReply = static r => r.RequestOpCode == EntityOpCode.CancelSkillTraining;
 
     private readonly ReplicatedWorld _world;
     private readonly LocalPlayerState _local;
@@ -199,25 +204,38 @@ internal sealed class GrowthSession : IHeroGrowth
     }
 
     /// <inheritdoc/>
-    public bool TrySkillTraining(ulong npcNetworkId, ushort skillId, SkillTrainingOp operation)
+    public bool TryStartSkillTraining(ulong npcNetworkId, ushort skillId) =>
+        this.Train<StartSkillTraining>(SkillTrainingOp.Start, p => (p.NpcNetworkId, p.SkillId) = (npcNetworkId, skillId), s_startReply);
+
+    /// <inheritdoc/>
+    public bool TrySkipSkillTraining(ulong npcNetworkId) =>
+        this.Train<SkipSkillTraining>(SkillTrainingOp.SkipWithDiamonds, p => p.NpcNetworkId = npcNetworkId, s_skipReply);
+
+    /// <inheritdoc/>
+    public bool TryCancelSkillTraining(ulong npcNetworkId) =>
+        this.Train<CancelSkillTraining>(SkillTrainingOp.Cancel, p => p.NpcNetworkId = npcNetworkId, s_cancelReply);
+
+    private bool Train<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(
+        SkillTrainingOp operation, Action<TPacket> fill, Func<MutationResult, bool> reply)
+        where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
     {
         if (!_outbox.CanSend)
         {
             return false;
         }
 
-        _ = this.SendTrainingAsync(npcNetworkId, skillId, operation);
+        _ = this.SendTrainingAsync<TPacket>(operation, fill, reply);
         return true;
     }
 
     // The server sends no stats push for a refused request, so the reply is what says it was refused.
-    private async Task SendTrainingAsync(ulong npcNetworkId, ushort skillId, SkillTrainingOp operation)
+    private async Task SendTrainingAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(
+        SkillTrainingOp operation, Action<TPacket> fill, Func<MutationResult, bool> reply)
+        where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
     {
-        using PacketScope<SkillTrainingRequest> lease = PacketFactory<SkillTrainingRequest>.Acquire();
-        lease.Value.NpcNetworkId = npcNetworkId;
-        lease.Value.SkillId = skillId;
-        lease.Value.Operation = operation;
-        OpStatus status = await MutationRequests.SendAsync(_outbox.Current, lease.Value, s_trainingReply).ConfigureAwait(false);
+        using PacketScope<TPacket> lease = PacketFactory<TPacket>.Acquire();
+        fill(lease.Value);
+        OpStatus status = await MutationRequests.SendAsync(_outbox.Current, lease.Value, reply).ConfigureAwait(false);
         if (status != OpStatus.Ok)
         {
             _feedback.Notify(HudNotice.Warning(GameText.Get(RefusalKey(operation, status))));

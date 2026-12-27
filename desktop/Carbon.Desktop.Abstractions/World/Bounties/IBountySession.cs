@@ -8,7 +8,7 @@ namespace Carbon.Desktop.Abstractions.World.Bounties;
 public interface IBountySession
 {
     /// <summary>Requests a fresh bounty board snapshot from the server.</summary>
-    bool TryQuery(int tileX = 0, int tileY = 0);
+    bool TryQuery();
 
     /// <summary>Accepts the contract in <paramref name="slotIndex"/>.</summary>
     bool TryAccept(byte slotIndex, int tileX = 0, int tileY = 0);

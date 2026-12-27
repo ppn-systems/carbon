@@ -60,7 +60,7 @@ public sealed class WaystoneWindow : HudWindow
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(worldId);
         this.Show(worldId, tileX, tileY);
-        _ = world.Travel.TrySendWaystoneCommand(WaystoneCommandKind.List, tileX, tileY, string.Empty);
+        _ = world.Travel.TryListWaystones(tileX, tileY);
     }
 
     /// <summary>Shows the window at a waystone without asking for its list.</summary>
@@ -130,7 +130,7 @@ public sealed class WaystoneWindow : HudWindow
         }
         else if (here >= 0 && WaystoneWindowLayout.Rename(in panel).Contains(p.Mouse))
         {
-            _ = session.Travel.TrySendWaystoneCommand(WaystoneCommandKind.Rename, tileX, tileY, this.Name.Text);
+            _ = session.Travel.TryRenameWaystone(tileX, tileY, this.Name.Text);
         }
         else
         {

@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
-using Carbon.Contracts.Adventures.Achievements;
 using Carbon.Progression.Achievements;
 using FluentAssertions;
 using Xunit;
@@ -150,7 +149,7 @@ public sealed class AchievementStorageTests
         probe.Ledger.OnPlayerEntered(Second, ann, "Ann", 101UL, power: 0UL);
         probe.Sent.Clear();
 
-        probe.Ledger.Handle(First, AchievementAction.SelectTitle, string.Empty);
+        probe.Ledger.SelectTitle(First, string.Empty);
         probe.Ledger.OnPlayerLeft(First);
         probe.Ledger.Add(ann, AchievementCounter.MonsterKills, 10U);
         await probe.Storage.WaitForLoadsAsync();
@@ -193,7 +192,7 @@ public sealed class AchievementStorageTests
         AchievementProbe probe = new(store);
         store.LoadGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         probe.Ledger.OnPlayerEntered(First, ann, "Ann", 101UL, power: 0UL);
-        probe.Ledger.Handle(First, AchievementAction.SelectTitle, string.Empty);
+        probe.Ledger.SelectTitle(First, string.Empty);
 
         store.LoadGate.SetResult();
         await probe.Storage.WaitForLoadsAsync();

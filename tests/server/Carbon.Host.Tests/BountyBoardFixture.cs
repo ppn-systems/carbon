@@ -12,7 +12,6 @@ using Carbon.Application.World.Players;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Items.Catalog;
 using Carbon.Primitives.Random;
-using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Economy;
@@ -84,11 +83,11 @@ internal sealed class BountyBoardFixture
     }
 
     /// <summary>Sends a request; a change waits for a tick.</summary>
-    public Task<WorldBountyOutcome> Send(BountyActionKind action, byte slot = 0) =>
-        _world.Bounties.SubmitBountyActionAsync(Connection, action, slot, _tileX, _tileY).AsTask();
+    public Task<WorldBountyOutcome> Send(WorldAsks.Bounty action, byte slot = 0) =>
+        _world.Bounties.AskBountyAsync(Connection, action, slot, _tileX, _tileY).AsTask();
 
     /// <summary>Sends a request and ticks the world until it is answered.</summary>
-    public Task<WorldBountyOutcome> ActAsync(BountyActionKind action, byte slot = 0) =>
+    public Task<WorldBountyOutcome> ActAsync(WorldAsks.Bounty action, byte slot = 0) =>
         BountyRequests.AnswerAsync(_world, new ValueTask<WorldBountyOutcome>(this.Send(action, slot)));
 
     public void Step() => _world.StepFixedTick();

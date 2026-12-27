@@ -9,7 +9,6 @@ using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Items.Forge.C2S;
 using Carbon.Contracts.Items.Forge.S2C;
-using Carbon.Handlers.Internal;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 using Nalix.Codec.Pooling;
@@ -18,7 +17,7 @@ using Carbon.Abstractions.World.Commerce;
 
 namespace Carbon.Handlers.Items;
 
-/// <summary>The work on one item: the forge, repair, enchanting and sockets.</summary>
+/// <summary>Enhancing one item at the forge, and repairing it.</summary>
 [PacketHandler("Carbon.Forge")]
 public sealed class ForgeHandlers
 {
@@ -84,64 +83,5 @@ public sealed class ForgeHandlers
         reply.SlotIndex = slotIndex;
         reply.Steps = receipt.Steps;
         await sender.ReplyAsync(reply, ct).ConfigureAwait(false);
-    }
-
-    /// <summary>Opcode <c>0x50A6</c>. Queues one Enchanting panel action and answers with <see cref="EnchantItemReply"/> (ADR-052).</summary>
-    [PacketOpcode(ItemOpCode.EnchantItemRequest)]
-    [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5)]
-    [PacketTimeout(5_000)]
-    public async ValueTask HandleEnchantItemRequestAsync(IPacketContext<EnchantItemRequest> context)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-
-        IPacketSender sender = context.Sender;
-        CancellationToken ct = context.CancellationToken;
-        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        EnchantItemRequest request = context.Packet;
-        ushort slotIndex = request.SlotIndex;
-        EnchantAction action = request.Action;
-        WorldMutationOutcome outcome = await _forge.Resolve(connectionId).SubmitEnchantItemAsync(connectionId,
-            slotIndex,
-            request.ExpectedItemId,
-            action,
-            request.ScrollItemId,
-            request.LineIndex).ConfigureAwait(false);
-
-        // The reply carries the server-rolled line (ADR-052); the request only names the item, the scroll and the line.
-        EnchantReceipt receipt = EnchantReceipt.Unpack(outcome.Revision);
-        bool ok = outcome.Status == OpStatus.Ok;
-        using PacketScope<EnchantItemReply> lease = PacketFactory<EnchantItemReply>.Acquire();
-        EnchantItemReply reply = lease.Value;
-        reply.Status = outcome.Status;
-        reply.Error = ok ? EnchantError.None : receipt.Error == EnchantError.None ? EnchantError.InvalidRequest : receipt.Error;
-        reply.SlotIndex = slotIndex;
-        reply.Action = action;
-        reply.LineIndex = ok ? receipt.LineIndex : (byte)0;
-        reply.EnchantId = ok ? receipt.EnchantId : (byte)0;
-        reply.Rank = ok ? receipt.Rank : (byte)0;
-        await sender.ReplyAsync(reply, ct).ConfigureAwait(false);
-    }
-
-    /// <summary>Opcode <c>0x50A4</c>. Queues one socket action and answers with a <c>MutationResult</c> (ADR-093, ADR-099).</summary>
-    [PacketOpcode(ItemOpCode.SocketItemRequest)]
-    [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5)]
-    [PacketTimeout(5_000)]
-    public async ValueTask HandleSocketItemRequestAsync(IPacketContext<SocketItemRequest> context)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-
-        IPacketSender sender = context.Sender;
-        CancellationToken ct = context.CancellationToken;
-        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        SocketItemRequest request = context.Packet;
-        WorldMutationOutcome outcome = await _forge.Resolve(connectionId).SubmitSocketItemAsync(connectionId,
-            request.Action,
-            request.SlotIndex,
-            request.SocketIndex,
-            request.GemSlotIndex).ConfigureAwait(false);
-
-        await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.SocketItemRequest, ct).ConfigureAwait(false);
     }
 }

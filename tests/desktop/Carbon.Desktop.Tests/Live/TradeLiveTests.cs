@@ -51,13 +51,13 @@ public sealed class TradeLiveTests
                 "each sees both offers").ConfigureAwait(true);
             bob.Client.PlayerTrade.Active!.TheirLines[0].Item.Quantity.Should().Be(6);
 
-            alice.Client.PlayerTrade.TrySend(alice.Client.PlayerTrade.Active!, PlayerTradeAction.Lock).Should().BeTrue();
-            bob.Client.PlayerTrade.TrySend(bob.Client.PlayerTrade.Active!, PlayerTradeAction.Lock).Should().BeTrue();
+            alice.Client.PlayerTrade.TryLock(alice.Client.PlayerTrade.Active!).Should().BeTrue();
+            bob.Client.PlayerTrade.TryLock(bob.Client.PlayerTrade.Active!).Should().BeTrue();
             await live.UntilAsync(
                 () => alice.Client.PlayerTrade.Active?.CanConfirm(DateTimeOffset.UtcNow) == true && bob.Client.PlayerTrade.Active?.CanConfirm(DateTimeOffset.UtcNow) == true,
                 "both may confirm").ConfigureAwait(true);
-            alice.Client.PlayerTrade.TrySend(alice.Client.PlayerTrade.Active!, PlayerTradeAction.Confirm).Should().BeTrue();
-            bob.Client.PlayerTrade.TrySend(bob.Client.PlayerTrade.Active!, PlayerTradeAction.Confirm).Should().BeTrue();
+            alice.Client.PlayerTrade.TryConfirm(alice.Client.PlayerTrade.Active!).Should().BeTrue();
+            bob.Client.PlayerTrade.TryConfirm(bob.Client.PlayerTrade.Active!).Should().BeTrue();
 
             await live.UntilAsync(
                 () => alice.Count(coal) == 4 && alice.Count(log) == 4 && bob.Count(log) == 6 && bob.Count(coal) == 0 &&
@@ -73,7 +73,7 @@ public sealed class TradeLiveTests
             GameText.Get(TradeRequests.ResultKey(alice.Client.PlayerTrade.LastEnd.Result))
                 .Should().Be(GameText.Get("player_trade.result.declined"));
 
-            live.ShouldHaveSent(typeof(RequestPlayerTrade), typeof(AnswerPlayerTrade), typeof(SetPlayerTradeOffer), typeof(PlayerTradeCommand));
+            live.ShouldHaveSent(typeof(RequestPlayerTrade), typeof(AnswerPlayerTrade), typeof(SetPlayerTradeOffer), typeof(LockPlayerTrade), typeof(ConfirmPlayerTrade));
             // What every hero sends on the way in.
             live.ShouldHaveSent(typeof(RegisterAccount), typeof(CreateCharacter), typeof(ListCharacters), typeof(SelectCharacter), typeof(SelectHotbarSlot), typeof(MoveCharacter));
         }

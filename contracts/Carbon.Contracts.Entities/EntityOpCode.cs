@@ -86,11 +86,19 @@ public static class EntityOpCode
     /// <summary>Client request to spend an unspent attribute or skill mastery point.</summary>
     public const ushort AllocatePoint = 0x40A0;
 
-    /// <summary>Client request to start, skip with diamonds, or cancel timed skill training at a Skill Master NPC (ADR-080).</summary>
-    public const ushort SkillTrainingRequest = 0x40A2;
+    // 0x40A2 was SkillTrainingRequest; retired (ADR-191 D8).
 
     /// <summary>Client request to consume one attribute-reset elixir from the backpack and refund 100% of spent Potential (ADR-081).</summary>
     public const ushort ResetAttributes = 0x40A4;
+
+    /// <summary>Client request to start timed skill training at a Skill Master NPC (ADR-080).</summary>
+    public const ushort StartSkillTraining = 0x40A6;
+
+    /// <summary>Client request to finish the running skill training by spending Diamonds (ADR-080).</summary>
+    public const ushort SkipSkillTraining = 0x40AA;
+
+    /// <summary>Client request to cancel the running skill training (ADR-080).</summary>
+    public const ushort CancelSkillTraining = 0x40AC;
 
     // ── Death ───────────────────────────────────────────────────────────────────
     // Dying and coming back.

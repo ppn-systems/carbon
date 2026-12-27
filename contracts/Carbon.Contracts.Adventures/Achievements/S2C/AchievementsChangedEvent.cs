@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Adventures.Achievements.C2S;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Serialization;
 using Nalix.Codec.DataFrames;
@@ -9,7 +8,7 @@ namespace Carbon.Contracts.Adventures.Achievements.S2C;
 
 /// <summary>
 /// The receiver's achievement progress (ADR-108 D6): sent once it is loaded, after each achievement earned and as the
-/// answer to an <see cref="AchievementCommand"/>.
+/// answer to <c>ListAchievements</c> or <c>SelectTitle</c>.
 /// </summary>
 [Packet]
 [GenerateFormatter]
