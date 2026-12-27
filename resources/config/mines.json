@@ -171,7 +171,7 @@
       ],
       "scatter": [
         { "prop": "BasaltShards", "chance": 0.022, "nearWall": true },
-        { "prop": "EmberCrack", "chance": 0.018 },
+        { "prop": "EmberCrack", "chance": 0.016 },
         { "prop": "BonePile", "chance": 0.008 },
         { "prop": "LooseStones", "chance": 0.012 }
       ],
