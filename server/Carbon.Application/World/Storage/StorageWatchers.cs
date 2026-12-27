@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
@@ -118,14 +118,14 @@ internal sealed class StorageWatchers
         watcher.Sent = true;
         watcher.Last.Clear();
         watcher.Last.AddRange(_sorted);
-        ushort[] itemIds = new ushort[_sorted.Count];
-        int[] totals = new int[_sorted.Count];
+        NearbyItemWire[] items = new NearbyItemWire[_sorted.Count];
         for (int i = 0; i < _sorted.Count; i++)
         {
-            (itemIds[i], totals[i]) = _sorted[i];
+            (ushort itemId, int total) = _sorted[i];
+            items[i] = new NearbyItemWire { ItemId = itemId, Total = total };
         }
 
-        _outbound.Pending.NearbyStorages.Add(new OutboundNearbyStorage(state.Session.ConnectionId, itemIds, totals));
+        _outbound.Pending.NearbyStorages.Add(new OutboundNearbyStorage(state.Session.ConnectionId, items));
     }
 
     private void CollectTotals(PlayerState state, StorageWatchPurpose purpose)

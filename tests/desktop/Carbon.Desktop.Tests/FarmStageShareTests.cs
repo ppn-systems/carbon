@@ -94,12 +94,7 @@ public sealed class FarmStageShareTests
     {
         using FarmPlotsChangedEvent packet = new()
         {
-            TileXs = [1],
-            TileYs = [2],
-            Crops = [(byte)CropKind.Wheat],
-            PlotFlags = [0],
-            GrownSeconds = [grown],
-            WateredSeconds = [water],
+            Plots = [new FarmPlotWire { TileX = 1, TileY = 2, Crop = CropKind.Wheat, GrownSeconds = grown, WateredSeconds = water }],
         };
         store.Apply(packet, now);
     }

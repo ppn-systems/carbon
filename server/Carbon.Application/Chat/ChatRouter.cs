@@ -26,7 +26,6 @@ public sealed class ChatRouter : IChatService
     private readonly ChatToll _toll;
     private readonly ChatAudience _audience;
     private readonly INearbyPlayerQuery _nearby;
-    private readonly Func<ulong> _currentTick;
     private readonly IGuildChannel? _guild;
     private readonly IPartyChannel? _party;
     private readonly ChatEvidenceLog? _evidence;
@@ -38,7 +37,6 @@ public sealed class ChatRouter : IChatService
         ChatToll toll,
         ChatAudience audience,
         INearbyPlayerQuery nearby,
-        Func<ulong> currentTick,
         ChatEvidenceLog? evidence,
         IGuildChannel? guild,
         IPartyChannel? party)
@@ -50,7 +48,6 @@ public sealed class ChatRouter : IChatService
         _toll = toll;
         _audience = audience;
         _nearby = nearby ?? throw new ArgumentNullException(nameof(nearby));
-        _currentTick = currentTick;
         _evidence = evidence;
         _guild = guild;
         _party = party;
@@ -78,7 +75,6 @@ public sealed class ChatRouter : IChatService
         }
 
         string line = _mask.Apply(clean);
-        ulong tick = _currentTick();
         if (channel == ChatChannel.World)
         {
             // ADR-058 D11: the fee is charged last, after every check that can refuse the line, and only then is it sent.
@@ -88,18 +84,18 @@ public sealed class ChatRouter : IChatService
             }
 
             _evidence?.LineSent(sender.ConnectionId, channel, clean, Guid.Empty);
-            _audience.SendToAll(sender, line, tick);
+            _audience.SendToAll(sender, line);
         }
         else if (channel == ChatChannel.Whisper)
         {
             bool delivered = !target!.IsBlocking(sender.Name);
             _evidence?.LineSent(sender.ConnectionId, channel, clean, delivered ? target.CharacterId : Guid.Empty);
-            _audience.SendWhisper(sender, target, delivered, line, tick);
+            _audience.SendWhisper(sender, target, delivered, line);
         }
         else if (channel is ChatChannel.Guild or ChatChannel.Party)
         {
             _evidence?.LineSent(sender.ConnectionId, channel, clean, Guid.Empty);
-            _audience.SendToListed(channel, sender, group!, line, tick);
+            _audience.SendToListed(channel, sender, group!, line);
         }
         else
         {
@@ -110,7 +106,7 @@ public sealed class ChatRouter : IChatService
             }
 
             _evidence?.LineSent(sender.ConnectionId, channel, clean, Guid.Empty);
-            _audience.SendToListed(channel, sender, nearby, line, tick);
+            _audience.SendToListed(channel, sender, nearby, line);
         }
     }
 

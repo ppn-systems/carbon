@@ -127,7 +127,7 @@ public sealed class CommandExecutionTests
         RoleCommandAuthorization auth = new(roles);
         ConnectionRoleTracker tracker = new(auth);
         CompiledRole gm = tracker.RegisterSession(77UL, hero.AccountId, "traveler", "gm");
-        ChatParts chat = new(new ChatRules(), sink, null, () => directory.CurrentTick);
+        ChatParts chat = new(new ChatRules(), sink, null);
         chat.Presence.OnPlayerEntered(77UL, hero.Id, hero.Name, 1001UL);
 
         CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
@@ -188,7 +188,7 @@ public sealed class CommandExecutionTests
         RoleCatalog roles = RoleCatalog.CreateDefault();
         RoleCommandAuthorization auth = new(roles);
         ConnectionRoleTracker tracker = new(auth);
-        chat = new ChatParts(new ChatRules(), world.Sinks.Chat, null, () => world.CurrentTick);
+        chat = new ChatParts(new ChatRules(), world.Sinks.Chat, null);
         Guid accountId = Guid.NewGuid();
         CompiledRole ownerRole = tracker.RegisterSession(connId, accountId, "owner", "owner");
         _ = world.Players.TryGetByConnection(connId, out PlayerState? playerState);

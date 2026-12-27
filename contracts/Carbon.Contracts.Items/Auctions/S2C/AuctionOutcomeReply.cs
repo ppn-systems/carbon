@@ -26,8 +26,4 @@ public sealed partial class AuctionOutcomeReply : PacketBase<AuctionOutcomeReply
     /// <summary>The outcome.</summary>
     [SerializeOrder(1)]
     public AuctionResultCode Result { get; set; }
-
-    /// <summary>The listing or claim.</summary>
-    [SerializeOrder(2)]
-    public ulong Id { get; set; }
 }

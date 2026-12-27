@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Social.GuildVault;
 using Carbon.Contracts.Social.GuildVault.S2C;
 using Carbon.Desktop.Abstractions.Social;
@@ -60,12 +61,9 @@ public sealed class GuildVaultClientTests
         GuildVaultSession vault = new(Outbox.Offline, static () => { });
         _ = vault.TryOpen();
         using GuildVaultChangedEvent status = Status(GuildVaultResult.Ok, slotCount: 27);
-        status.SlotIndices = [20];
-        status.ItemIds = [9];
-        status.Quantities = [4];
-        status.UpgradeLevels = [6];
+        status.Slots = [new ItemSlotWire { SlotIndex = 20, Stack = new ItemStackWire { ItemId = 9, Quantity = 4, UpgradeLevel = 6 } }];
         vault.OnStatus(status);
-        using GuildVaultLogChangedEvent log = new() { Names = ["Ann"], Kinds = [1], ItemIds = [9], Amounts = [4L], UnixSeconds = [5L] };
+        using GuildVaultLogChangedEvent log = new() { Lines = [new GuildVaultLogLineWire { Name = "Ann", Kind = (GuildVaultLogKind)1, ItemId = 9, Amount = 4L, AtUnixMs = 5000L }] };
         vault.OnLog(log);
         vault.OnStatus(status);
 

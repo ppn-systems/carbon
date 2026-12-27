@@ -196,7 +196,7 @@ public sealed class CommandDispatcherTests
             world.CurrentTick.Returns(100UL);
             world.FlushDirtyPersistenceAsync(default).ReturnsForAnyArgs(Task.CompletedTask);
 
-            ChatParts chat = new(new ChatRules(), sink, null, () => 100UL);
+            ChatParts chat = new(new ChatRules(), sink, null);
 
             Guid playerAcctId = Guid.NewGuid();
             Guid modAcctId = Guid.NewGuid();
@@ -254,14 +254,14 @@ public sealed class CommandDispatcherTests
         public void SendCommandTree(ulong connectionId, string[] entries) =>
             this.SentTrees.Add((connectionId, entries));
 
-        public void SendCommandFeedbackEvent(ulong connectionId, CommandFeedbackCode code, bool isError, string[] args, ulong serverTick) =>
+        public void SendCommandFeedbackEvent(ulong connectionId, CommandFeedbackCode code, bool isError, string[] args) =>
             this.SentFeedback.Add((connectionId, code, isError, args));
 
-        public void SendChatMessageEvent(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, ulong serverTick, bool isOutgoing)
+        public void SendChatMessageEvent(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, bool isOutgoing)
         {
         }
 
-        public void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick)
+        public void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId)
         {
         }
 

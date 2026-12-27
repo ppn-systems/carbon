@@ -1,10 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Tests.Fakes;
+using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Items.Mail;
 using Carbon.Contracts.Items.Mail.S2C;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Networking.Mail;
+using Carbon.Desktop.Tests.Fakes;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -75,19 +76,18 @@ public sealed class MailClientTests
     {
         Total = 2,
         Unread = 2,
-        Ids = [42, 43],
-        LetterFlags = [MailLimits.Returned, MailLimits.Read],
-        SenderNames = ["Ann", "Bob"],
-        Texts = ["hello", ""],
-        Gold = [500L, 0L],
-        SecondsLeft = [3600, 60],
-        ItemCounts = [1, 1],
-        ItemIds = [9, 5],
-        Quantities = [1, 7],
-        Durabilities = [7.5f, 0f],
-        UpgradeLevels = [3, 0],
-        EnchantLines = [0x0102UL, 0UL],
-        EnchantCounts = [2, 0],
-        Sockets = [0x0401, 0],
+        Letters =
+        [
+            new MailLetterWire
+            {
+                MailId = 42, IsReturned = true, SenderName = "Ann", Text = "hello", Gold = 500L, SecondsLeft = 3600,
+                Items = [new ItemStackWire { ItemId = 9, Quantity = 1, Durability = 7.5f, UpgradeLevel = 3, EnchantLines = 0x0102UL, EnchantCount = 2, Sockets = 0x0401 }],
+            },
+            new MailLetterWire
+            {
+                MailId = 43, IsRead = true, SenderName = "Bob", Text = "", SecondsLeft = 60,
+                Items = [new ItemStackWire { ItemId = 5, Quantity = 7 }],
+            },
+        ],
     };
 }

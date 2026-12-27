@@ -128,7 +128,7 @@ public sealed partial class WorldGameplaySceneInputTests
                 social.Vault.When(static v => v.Close()).Do(_ => closed = true);
                 return (() => hud.GuildVaultWindow.Show(vault), () => social.Vault.Received(1).Close());
             case ServerWindow.Trader:
-                TraderView trader = new(5UL, default, 0L, DateTimeOffset.UnixEpoch, [], [], [], [], [], [], false, false);
+                TraderView trader = TraderViews.Of(5UL, default, 0L, DateTimeOffset.UnixEpoch, [], [], [], [], [], false, false);
                 _session.Trading.ActiveTrader.Returns(_ => closed ? null : trader);
                 _session.Trading.When(static t => t.Close()).Do(_ => closed = true);
                 return (() => hud.TradeWindow.Show(trader), () => _session.Trading.Received(1).Close());

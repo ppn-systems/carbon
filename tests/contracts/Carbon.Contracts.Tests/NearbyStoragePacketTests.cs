@@ -26,17 +26,18 @@ public sealed class NearbyStoragePacketTests
     [Fact]
     public void Replies_RoundTrip_PopulatedAndEmpty()
     {
-        using NearbyStorageChangedEvent totals = new() { ItemIds = [21, 504], Totals = [40, 100_000] };
+        using NearbyStorageChangedEvent totals = new()
+        {
+            Items = [new() { ItemId = 21, Total = 40 }, new() { ItemId = 504, Total = 100_000 }],
+        };
         using NearbyStorageChangedEvent totalsCopy = NearbyStorageChangedEvent.Deserialize(totals.Serialize());
         using NearbyStorageChangedEvent none = new();
         using NearbyStorageChangedEvent noneCopy = NearbyStorageChangedEvent.Deserialize(none.Serialize());
         using QuickStackItemsReply moved = new() { Moved = 1234 };
         using QuickStackItemsReply movedCopy = QuickStackItemsReply.Deserialize(moved.Serialize());
 
-        totalsCopy.ItemIds.Should().Equal([21, 504]);
-        totalsCopy.Totals.Should().Equal([40, 100_000]);
-        noneCopy.ItemIds.Should().BeEmpty();
-        noneCopy.Totals.Should().BeEmpty();
+        totalsCopy.Items.Should().Equal(totals.Items);
+        noneCopy.Items.Should().BeEmpty();
         movedCopy.Moved.Should().Be(1234);
     }
 }

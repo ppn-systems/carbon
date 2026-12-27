@@ -428,7 +428,7 @@ public sealed class ArrivalPresentationTests
         Radius = 8f,
         CurrentHealth = 40f,
         MaxHealth = 40f,
-        MonsterRank = rank,
+        MonsterRank = (MonsterRank)rank,
         VisualEffects = (ushort)effects,
     };
 }

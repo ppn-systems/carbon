@@ -4,17 +4,17 @@ using System;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Entities.Growth;
-using Carbon.Contracts.Identity.Characters;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Progression.Characters;
 using Carbon.Items.Serialization;
+using Carbon.Progression.Characters;
+using Carbon.Progression.Serialization;
+using Carbon.Progression.Skills;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Progression.Skills;
-using Carbon.Progression.Serialization;
 
 namespace Carbon.Host.Tests;
 

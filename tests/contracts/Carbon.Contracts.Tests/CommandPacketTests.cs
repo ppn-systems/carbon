@@ -43,14 +43,12 @@ public sealed class CommandPacketTests
             Code = CommandFeedbackCode.Teleported,
             IsError = false,
             Args = ["Hero", "skyhaven", "0", "41"],
-            ServerTick = 42_000UL,
         };
         using CommandFeedbackEvent copy = CommandFeedbackEvent.Deserialize(feedback.Serialize());
 
         Assert.Equal(CommandFeedbackCode.Teleported, copy.Code);
         Assert.False(copy.IsError);
         Assert.Equal(["Hero", "skyhaven", "0", "41"], copy.Args);
-        Assert.Equal(42_000UL, copy.ServerTick);
     }
 
     [Fact]
@@ -66,7 +64,8 @@ public sealed class CommandPacketTests
             ServerTick = 123_456UL,
             ActiveNightEvent = NightEventKind.BloodMoon,
             NightEventPhase = NightEventPhase.Warning,
-            MoonPhaseOverride = WorldEnvironmentChangedEvent.EncodeMoonPhaseOverride(MoonPhase.NewMoon),
+            HasMoonPhaseOverride = true,
+            MoonPhaseOverride = MoonPhase.NewMoon,
             ScheduleRains = true,
         };
         using WorldEnvironmentChangedEvent copy = WorldEnvironmentChangedEvent.Deserialize(env.Serialize());
@@ -79,9 +78,11 @@ public sealed class CommandPacketTests
         Assert.Equal(123_456UL, copy.ServerTick);
         Assert.Equal(NightEventKind.BloodMoon, copy.ActiveNightEvent);
         Assert.Equal(NightEventPhase.Warning, copy.NightEventPhase);
-        Assert.Equal(WorldEnvironmentChangedEvent.EncodeMoonPhaseOverride(MoonPhase.NewMoon), copy.MoonPhaseOverride);
+        Assert.True(copy.HasMoonPhaseOverride);
+        Assert.Equal(MoonPhase.NewMoon, copy.MoonPhaseOverride);
         Assert.True(copy.ScheduleRains);
-        Assert.True(WorldEnvironmentChangedEvent.TryDecodeMoonPhaseOverride(copy.MoonPhaseOverride, out MoonPhase decoded));
+        Assert.True(WorldEnvironmentChangedEvent.TryDecodeMoonPhaseOverride(
+            WorldEnvironmentChangedEvent.EncodeMoonPhaseOverride(MoonPhase.NewMoon), out MoonPhase decoded));
         Assert.Equal(MoonPhase.NewMoon, decoded);
     }
 

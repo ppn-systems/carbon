@@ -27,14 +27,11 @@ public sealed class PetWindowTests
             HasHint = true,
             HintX = 10f,
             HintY = 20f,
-            Species = new ushort[] { 101, 103 },
-            Traits = "\u0001\u0004"u8.ToArray(),
-            Levels = "\u0002\u000b"u8.ToArray(),
-            Experience = new uint[] { 0, 5 },
-            ExperienceToNext = new uint[] { 80, 440 },
-            Fullness = "d("u8.ToArray(),
-            Health = "\0Z"u8.ToArray(),
-            KnockedOutMs = new uint[] { 60_000, 0 },
+            Pets = new PetWire[]
+            {
+                new() { Species = 101, Trait = (PetTrait)1, Level = 2, Experience = 0, ExperienceToNext = 80, Fullness = 100, Health = 0, KnockedOutMs = 60_000 },
+                new() { Species = 103, Trait = (PetTrait)4, Level = 11, Experience = 5, ExperienceToNext = 440, Fullness = 40, Health = 90 },
+            },
         };
 
         session.OnStatus(status);

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Contracts.Identity.Characters;
+namespace Carbon.Contracts.Common.Characters;
 
 /// <summary>
 /// Combat discipline of a hero. Characters created before ADR-030 picked one of the first three; characters created since

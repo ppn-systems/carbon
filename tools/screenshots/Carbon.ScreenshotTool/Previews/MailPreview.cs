@@ -1,7 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Linq;
 using System.Numerics;
+using Carbon.Contracts.Common.Items;
+using Carbon.Contracts.Items.Mail;
 using Carbon.Contracts.Items.Mail.S2C;
 using Carbon.Desktop.Hud.Mail;
 using Carbon.Desktop.Networking.Mail;
@@ -87,20 +90,28 @@ internal sealed class MailPreview(PreviewSeed seed) : UiPreview
             PostagePerItem = 30,
             GoldPercent = 2,
             MaxGold = 100_000,
-            Ids = ids[..count],
-            LetterFlags = flags[..count],
-            SenderNames = senders[..count],
-            Texts = texts[..count],
-            Gold = gold[..count],
-            SecondsLeft = seconds[..count],
-            ItemCounts = items[..count],
-            ItemIds = count == 0 ? [] : itemIds,
-            Quantities = count == 0 ? [] : quantities,
-            Durabilities = count == 0 ? [] : new float[itemIds.Length],
-            UpgradeLevels = count == 0 ? [] : levels,
-            EnchantLines = [],
-            EnchantCounts = count == 0 ? [] : new byte[itemIds.Length],
-            Sockets = [],
+            Letters =
+            [
+                .. Enumerable.Range(0, count).Select(i => new MailLetterWire
+                {
+                    MailId = ids[i],
+                    IsRead = (flags[i] & 1) != 0,
+                    IsReturned = (flags[i] & 2) != 0,
+                    SenderName = senders[i],
+                    Text = texts[i],
+                    Gold = gold[i],
+                    SecondsLeft = seconds[i],
+                    Items =
+                    [
+                        .. Enumerable.Range(items.Take(i).Sum(static n => n), items[i]).Select(k => new ItemStackWire
+                        {
+                            ItemId = itemIds[k],
+                            Quantity = quantities[k],
+                            UpgradeLevel = levels[k],
+                        }),
+                    ],
+                }),
+            ],
         };
         mail.OnPage(page);
     }

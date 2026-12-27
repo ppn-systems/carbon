@@ -21,23 +21,15 @@ public sealed partial class CodexChangedEvent : PacketBase<CodexChangedEvent>, I
     [SerializeOrder(0)]
     public uint DiscoveredBiomeMask { get; set; }
 
-    /// <summary>Monster archetype IDs with at least 1 recorded kill.</summary>
+    /// <summary>Monsters with at least 1 recorded kill.</summary>
     [SerializeOrder(1)]
-    public ushort[] MonsterArchetypeIds { get; set; } = [];
-
-    /// <summary>Kill counts parallel to <see cref="MonsterArchetypeIds"/>.</summary>
-    [SerializeOrder(2)]
-    public uint[] MonsterKillCounts { get; set; } = [];
+    public CodexKillWire[] Kills { get; set; } = [];
 
     /// <summary>Discovered item, food, consumable, weapon, and armor IDs.</summary>
-    [SerializeOrder(3)]
+    [SerializeOrder(2)]
     public ushort[] DiscoveredItemIds { get; set; } = [];
 
-    /// <summary>Monster archetype ID owning each Tier-3 unlocked drop entry in <see cref="DropItemIds"/>.</summary>
-    [SerializeOrder(4)]
-    public ushort[] DropOwnerArchetypeIds { get; set; } = [];
-
-    /// <summary>Distinct possible drop item IDs parallel to <see cref="DropOwnerArchetypeIds"/> (no drop weights exposed).</summary>
-    [SerializeOrder(5)]
-    public ushort[] DropItemIds { get; set; } = [];
+    /// <summary>Unlocked Tier-3 drops.</summary>
+    [SerializeOrder(3)]
+    public CodexDropWire[] Drops { get; set; } = [];
 }

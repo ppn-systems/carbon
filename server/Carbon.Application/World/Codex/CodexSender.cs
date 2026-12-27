@@ -71,10 +71,8 @@ internal sealed class CodexSender(Lock gate, ICodexOutboundSink sink, OutboundTi
             }
         }
 
-        ushort[] archetypeIds = killEntries == 0 ? [] : new ushort[killEntries];
-        uint[] killCounts = killEntries == 0 ? [] : new uint[killEntries];
-        ushort[] dropOwners = dropEntries == 0 ? [] : new ushort[dropEntries];
-        ushort[] dropItemIds = dropEntries == 0 ? [] : new ushort[dropEntries];
+        CodexKillWire[] killRows = killEntries == 0 ? [] : new CodexKillWire[killEntries];
+        CodexDropWire[] dropRows = dropEntries == 0 ? [] : new CodexDropWire[dropEntries];
 
         int kIdx = 0;
         int dIdx = 0;
@@ -83,29 +81,19 @@ internal sealed class CodexSender(Lock gate, ICodexOutboundSink sink, OutboundTi
             uint kills = killsSpan[i];
             if (kills > 0U)
             {
-                archetypeIds[kIdx] = (ushort)i;
-                killCounts[kIdx] = kills;
-                kIdx++;
+                killRows[kIdx++] = new CodexKillWire { ArchetypeId = (ushort)i, Kills = kills };
             }
 
             if (this.ShownDrops((ushort)i, kills, isCreative) is { } drops)
             {
                 for (int d = 0; d < drops.Length; d++)
                 {
-                    dropOwners[dIdx] = (ushort)i;
-                    dropItemIds[dIdx] = drops[d];
-                    dIdx++;
+                    dropRows[dIdx++] = new CodexDropWire { ArchetypeId = (ushort)i, ItemId = drops[d] };
                 }
             }
         }
 
-        return new WorldCodexOutcome(
-            codex.DiscoveredBiomeMask,
-            archetypeIds,
-            killCounts,
-            codex.CopyDiscoveredItems(),
-            dropOwners,
-            dropItemIds);
+        return new WorldCodexOutcome(codex.DiscoveredBiomeMask, killRows, codex.CopyDiscoveredItems(), dropRows);
     }
 
     private ushort[]? ShownDrops(ushort archetypeId, uint kills, bool isCreative) =>

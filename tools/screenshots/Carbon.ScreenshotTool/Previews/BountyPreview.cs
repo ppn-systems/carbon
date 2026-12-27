@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Contracts.Adventures.Bounties.S2C;
@@ -21,6 +22,8 @@ internal sealed class BountyPreview(PreviewSeed seed) : UiPreview
     private const ushort Target = 138;
 
     private int _frame;
+
+    private static readonly int[] s_golds = [40, 90, 180, 400, 900, 2000, 4000, 9000];
 
     public override Vector2? Apply(in PreviewFrame frame)
     {
@@ -76,13 +79,19 @@ internal sealed class BountyPreview(PreviewSeed seed) : UiPreview
         using BountyBoardReply status = new()
         {
             DayNumber = 12,
-            SlotIndices = [0, 1, 2, 3, 4, 5, 6, 7],
-            ObjectiveKinds = [1, 1, 1, 1, 1, 1, 1, 1],
-            SlotStates = states,
-            TargetIds = targets,
-            RequiredCounts = required,
-            CurrentCounts = current,
-            RewardGolds = [40, 90, 180, 400, 900, 2000, 4000, 9000],
+            Contracts =
+            [
+                .. s_golds.Select((gold, i) => new BountyContractWire
+                {
+                    SlotIndex = (byte)i,
+                    ObjectiveKind = (BountyObjectiveKind)1,
+                    State = (BountySlotState)states[i],
+                    TargetId = targets[i],
+                    RequiredCount = required[i],
+                    CurrentCount = current[i],
+                    RewardGold = gold,
+                }),
+            ],
             DailyTurnsUsed = 3,
             MaxDailyTurns = 10,
         };

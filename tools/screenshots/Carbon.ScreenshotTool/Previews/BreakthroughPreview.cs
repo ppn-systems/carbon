@@ -30,7 +30,6 @@ internal sealed class BreakthroughPreview(PreviewSeed seed) : MomentPreview(seed
             MaxMana = 80f,
             CurrentStamina = 100f,
             MaxStamina = 100f,
-            Defense = 2f,
         };
         client.Feature<LocalStatsSession>().OnPlayerStatsChangedEvent(stats);
         return true;

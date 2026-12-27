@@ -126,14 +126,14 @@ public sealed class PartyTests
         using PartyFixture game = await PartyFixture.CreateAsync();
         ulong[] party = await game.PartyAsync("An", "Binh", "Chi");
         CharacterRecord record = await game.DisconnectAsync(party[1]);
-        game.Sink.Statuses[party[0]].Online.Should().Equal(true, false, true);
+        game.Sink.Statuses[party[0]].Members.Select(static m => m.IsOnline).Should().Equal(true, false, true);
 
         game.Game.Time.Now += TimeSpan.FromSeconds(299);
         game.Game.Directory.StepFixedTick();
         game.Game.Directory.TryEnterWorld(7_000UL, record).Status.Should().Be(OpStatus.Ok);
 
         game.Members(7_000UL).Should().Equal("An", "Binh", "Chi");
-        game.Sink.Statuses[party[0]].Online.Should().Equal(true, true, true);
+        game.Sink.Statuses[party[0]].Members.Select(static m => m.IsOnline).Should().Equal(true, true, true);
         game.Parties.Roster.Count.Should().Be(1);
     }
 
@@ -146,7 +146,7 @@ public sealed class PartyTests
 
         game.Parties.Presence.OnPlayerLeft(party[1]);
 
-        game.Sink.Statuses[party[0]].Online.Should().Equal(true, true);
+        game.Sink.Statuses[party[0]].Members.Select(static m => m.IsOnline).Should().Equal(true, true);
     }
 
     [Fact]

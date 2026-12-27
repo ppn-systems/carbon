@@ -18,9 +18,9 @@ SendTreasureChangedEvent 71 Searching 0 0 0 0
 = gone
   row none; no hunt
   ground
-SendCodexStatus 71 WorldCodexOutcome{DiscoveredBiomeMask=8;MonsterArchetypeIds=[];MonsterKillCounts=[];DiscoveredItemIds=[371,385,];DropOwnerArchetypeIds=[];DropItemIds=[];}
+SendCodexStatus 71 WorldCodexOutcome{DiscoveredBiomeMask=8;Kills=[];DiscoveredItemIds=[371,385,];Drops=[];}
 SendQuestChangedEvent 71 CharacterQuest{Completed=0;Accepted=True;Progress=0;Hidden=False;QuestId="first_wood";}
-SendShrineChangedEvent 71 Snapshot 0 [] []
+SendShrineChangedEvent 71 Snapshot []
 SendWalletChangedEvent 71 0 0 0
 SendStatusEffects 71 [StatusEffectEntry{EffectId=8;Stacks=1;RemainingMs=0;DurationMs=0;Magnitude=1.5;SourceKind=3;SourceId=0;Level=1;},]
 = back
@@ -63,10 +63,10 @@ SendTreasureChangedEvent 71 Digging 1 -5 36 24
 = gone
   row none; no hunt
   ground
-SendCodexStatus 71 WorldCodexOutcome{DiscoveredBiomeMask=8;MonsterArchetypeIds=[];MonsterKillCounts=[];DiscoveredItemIds=[371,385,];DropOwnerArchetypeIds=[];DropItemIds=[];}
+SendCodexStatus 71 WorldCodexOutcome{DiscoveredBiomeMask=8;Kills=[];DiscoveredItemIds=[371,385,];Drops=[];}
 SendTreasureChangedEvent 71 Circle 1 -5 36 24
 SendQuestChangedEvent 71 CharacterQuest{Completed=0;Accepted=True;Progress=0;Hidden=False;QuestId="first_wood";}
-SendShrineChangedEvent 71 Snapshot 0 [] []
+SendShrineChangedEvent 71 Snapshot []
 SendWalletChangedEvent 71 0 0 0
 SendStatusEffects 71 [StatusEffectEntry{EffectId=8;Stacks=1;RemainingMs=0;DurationMs=0;Magnitude=1.5;SourceKind=3;SourceId=0;Level=1;},]
 = after

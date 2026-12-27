@@ -28,12 +28,19 @@ internal sealed class BountyDonePreview(PreviewSeed seed) : UiPreview
         using BountyBoardReply status = new()
         {
             Status = OpStatus.Ok,
-            SlotIndices = [0, 1],
-            ObjectiveKinds = [(byte)BountyObjectiveKind.KillBossOrElite, (byte)BountyObjectiveKind.KillBossOrElite],
-            SlotStates = [(byte)BountySlotState.Completed, (byte)BountySlotState.Accepted],
-            TargetIds = [LongestBountyTarget, LongestBountyTarget],
-            RequiredCounts = [1, 30],
-            CurrentCounts = [1, 12],
+            Contracts =
+            [
+                new BountyContractWire
+                {
+                    SlotIndex = 0, ObjectiveKind = BountyObjectiveKind.KillBossOrElite, State = BountySlotState.Completed,
+                    TargetId = LongestBountyTarget, RequiredCount = 1, CurrentCount = 1,
+                },
+                new BountyContractWire
+                {
+                    SlotIndex = 1, ObjectiveKind = BountyObjectiveKind.KillBossOrElite, State = BountySlotState.Accepted,
+                    TargetId = LongestBountyTarget, RequiredCount = 30, CurrentCount = 12,
+                },
+            ],
             MaxDailyTurns = 3,
         };
         bounties.OnStatus(status);

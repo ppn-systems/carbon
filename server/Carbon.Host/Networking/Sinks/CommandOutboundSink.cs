@@ -27,11 +27,11 @@ internal sealed class CommandOutboundSink : ICommandOutboundSink
     }
 
     /// <inheritdoc/>
-    public void SendCommandFeedbackEvent(ulong connectionId, CommandFeedbackCode code, bool isError, string[] args, ulong serverTick)
+    public void SendCommandFeedbackEvent(ulong connectionId, CommandFeedbackCode code, bool isError, string[] args)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            StreamSender.Forget(CommandFeedbackPackets.SendAsync(_sender, conn, code, isError, args ?? [], serverTick));
+            StreamSender.Forget(CommandFeedbackPackets.SendAsync(_sender, conn, code, isError, args ?? []));
         }
     }
 

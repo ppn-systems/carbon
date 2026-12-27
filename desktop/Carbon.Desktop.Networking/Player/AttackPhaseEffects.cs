@@ -19,7 +19,7 @@ internal static class AttackPhaseEffects
     public static void Emit(List<WorldVfxEvent> effects, EntityAttackPhaseEvent pkt, RemoteEntityState attacker, ushort tickRate)
     {
         BlowWay way = attacker.Attack.View().Way;
-        if (pkt.Phase == AttackPhase.Active && pkt.VisualVfxId != 0 && Enum.IsDefined((VfxClipId)pkt.VisualVfxId))
+        if (pkt.Phase == AttackPhase.Active && pkt.VisualVfxId != 0 && Enum.IsDefined(pkt.VisualVfxId))
         {
             // A slam falls where its maker stands; a blow or a shot shows a little ahead of it.
             Vector2 vfxPos = way switch
@@ -31,7 +31,7 @@ internal static class AttackPhaseEffects
             };
             float rotation = MathF.Atan2(attacker.Attack.Direction.Y, attacker.Attack.Direction.X);
             float vfxScale = pkt.AreaRadius > 1f ? Math.Clamp(pkt.AreaRadius / 46f, 0.85f, 2.5f) : 1.0f;
-            effects.Add(new WorldVfxEvent((VfxClipId)pkt.VisualVfxId, vfxPos, rotation, vfxScale));
+            effects.Add(new WorldVfxEvent(pkt.VisualVfxId, vfxPos, rotation, vfxScale));
         }
         else if (pkt.Phase == AttackPhase.Windup &&
                  attacker.Rank >= MonsterRank.Elite &&

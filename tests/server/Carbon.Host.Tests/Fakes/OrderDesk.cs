@@ -48,7 +48,7 @@ internal sealed class OrderDesk
         this.World.FlushDirtyPersistenceAsync(default).ReturnsForAnyArgs(Task.CompletedTask);
         this.AnswerAdminActions(static _ => new WorldAdminOutcome(OpStatus.Ok, "a0", "a1", "a2", "a3"));
 
-        _chat = new ChatParts(new ChatRules(), Substitute.For<IChatOutboundSink>(), null, () => 100UL);
+        _chat = new ChatParts(new ChatRules(), Substitute.For<IChatOutboundSink>(), null);
         this.Lifecycle = Substitute.For<IServerLifecyclePort>();
         this.Disconnect = Substitute.For<IConnectionDisconnectPort>();
 

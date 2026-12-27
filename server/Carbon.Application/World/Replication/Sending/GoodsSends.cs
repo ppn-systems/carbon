@@ -29,7 +29,7 @@ internal static class GoodsSends
         sinks.Chests.SendQuickStack(m.ConnectionId, m.Moved);
 
     public static void NearbyStorage(in OutboundNearbyStorage m, OutboundBatch _, WorldSinks sinks) =>
-        sinks.Chests.SendNearbyStorageChangedEvent(m.ConnectionId, m.ItemIds, m.Totals);
+        sinks.Chests.SendNearbyStorageChangedEvent(m.ConnectionId, m.Items);
 
     public static void TradeInvite(in OutboundPlayerTradeInvite m, OutboundBatch _, WorldSinks sinks)
     {
@@ -52,7 +52,6 @@ internal static class GoodsSends
             m.SecondsUntilRestock,
             batch.TraderItemIds.Slice(m.OfferOffset, m.OfferCount),
             batch.TraderUnitPrices.Slice(m.OfferOffset, m.OfferCount),
-            batch.TraderStocked.Slice(m.OfferOffset, m.OfferCount),
             batch.TraderRemaining.Slice(m.OfferOffset, m.OfferCount),
             batch.TraderSellItemIds.Slice(m.SellOffset, m.SellCount),
             batch.TraderSellPrices.Slice(m.SellOffset, m.SellCount),

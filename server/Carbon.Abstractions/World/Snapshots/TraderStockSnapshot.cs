@@ -12,7 +12,6 @@ namespace Carbon.Abstractions.World.Snapshots;
 /// <param name="SecondsUntilRestock">Seconds until the next restock.</param>
 /// <param name="ItemIds">Item per stock slot.</param>
 /// <param name="UnitPrices">Gold per unit per stock slot.</param>
-/// <param name="Stocked">Units stocked per slot.</param>
 /// <param name="Remaining">Units left per slot.</param>
 /// <param name="SellItemIds">Items the player carries that the trader buys.</param>
 /// <param name="SellPrices">Gold per unit the trader pays.</param>
@@ -25,7 +24,6 @@ public readonly record struct TraderStockSnapshot(
     int SecondsUntilRestock,
     ReadOnlyMemory<ushort> ItemIds,
     ReadOnlyMemory<int> UnitPrices,
-    ReadOnlyMemory<ushort> Stocked,
     ReadOnlyMemory<ushort> Remaining,
     ReadOnlyMemory<ushort> SellItemIds,
     ReadOnlyMemory<int> SellPrices,

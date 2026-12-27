@@ -2,7 +2,9 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.CompilerServices;
+using Carbon.Contracts.Adventures.Codex;
 using Carbon.Contracts.Adventures.Codex.S2C;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Traders;
@@ -102,11 +104,9 @@ internal static class CaptureCompletenessSamples
         using CodexChangedEvent status = new()
         {
             DiscoveredBiomeMask = ushort.MaxValue,
-            MonsterArchetypeIds = [CrimsonOverlord],
-            MonsterKillCounts = [200U],
+            Kills = [new CodexKillWire { ArchetypeId = CrimsonOverlord, Kills = 200U }],
             DiscoveredItemIds = [.. found],
-            DropOwnerArchetypeIds = [.. owners],
-            DropItemIds = [.. drops],
+            Drops = [.. owners.Zip(drops, static (owner, item) => new CodexDropWire { ArchetypeId = owner, ItemId = item })],
         };
         CaptureCodexSample.CodexOf(session).OnStatus(status);
     }
@@ -140,8 +140,11 @@ internal static class CaptureCompletenessSamples
         ushort[] items = Array.ConvertAll(s_scrolls, code => (ushort)catalog.ResolveId(code));
         int[] prices = [12, 25, 18, 20, 30, 15, 40, 22];
         ushort[] units = [5, 8, 3, 12, 6, 9, 4, 7];
-        ActiveTraderOf(trading) = new TraderView(
-            keeper, TraderKind.ScrollMerchant, 1L, DateTimeOffset.UtcNow.AddMinutes(25), items, prices, units, units, [], [], false, true);
+        TraderOfferWire[] offers =
+        [
+            .. items.Select((item, i) => new TraderOfferWire { ItemId = item, UnitPrice = prices[i], Remaining = units[i] }),
+        ];
+        ActiveTraderOf(trading) = new TraderView(keeper, TraderKind.ScrollMerchant, 1L, DateTimeOffset.UtcNow.AddMinutes(25), offers, [], false, true);
     }
 
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_activeTrader")]

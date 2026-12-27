@@ -1,9 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.Contracts.Adventures.Achievements;
 using Carbon.Contracts.Adventures.Achievements.S2C;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Entities.Presence.S2C;
+using Carbon.Contracts.Social.Guilds;
 using Carbon.Contracts.Social.Guilds.S2C;
 using Carbon.Desktop.Networking.Achievements;
 using Carbon.Desktop.Networking.Replication;
@@ -70,16 +72,16 @@ internal sealed class NameCrowdPreview(PreviewSeed seed, bool walk) : SamplePrev
                 Level = 12,
                 RaceId = who.Kind == EntityKind.Player ? (ushort)1 : (ushort)0,
                 BodyType = who.Name == Tagged ? (byte)1 : (byte)0,
-                MonsterRank = (byte)who.Rank,
+                MonsterRank = who.Rank,
             };
             entities.OnEntityEnteredViewEvent(spawn);
         }
 
         if (!_named)
         {
-            using GuildTagsChangedEvent tags = new() { Names = [Tagged], Tags = ["ASH"] };
+            using GuildTagsChangedEvent tags = new() { Tags = [new GuildTagWire { Name = Tagged, Tag = "ASH" }] };
             client.Feature<SocialSession>().OnGuildTagsChangedEvent(tags);
-            using PlayerTitlesChangedEvent titles = new() { Names = [Tagged], TitleIds = ["treasure_seeker"] };
+            using PlayerTitlesChangedEvent titles = new() { Titles = [new PlayerTitleWire { Name = Tagged, TitleId = "treasure_seeker" }] };
             client.Feature<AchievementSession>().OnTitles(titles);
             _named = true;
         }

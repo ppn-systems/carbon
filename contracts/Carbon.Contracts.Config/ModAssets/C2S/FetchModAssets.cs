@@ -34,7 +34,7 @@ public sealed partial class FetchModAssets : PacketBase<FetchModAssets>, IPacket
     [SerializeOrder(0)]
     public uint ManifestVersion { get; set; }
 
-    /// <summary>Canonical paths requested from <see cref="ModAssetManifestChangedEvent.Paths"/>.</summary>
+    /// <summary>Canonical paths requested from <see cref="ModAssetManifestChangedEvent.Files"/>.</summary>
     [SerializeOrder(1)]
     public string[] Paths { get; set; } = [];
 

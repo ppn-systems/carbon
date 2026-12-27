@@ -358,7 +358,7 @@ public sealed class RecordedRunTests
             NetworkId = id,
             Kind = kind,
             ArchetypeId = archetype,
-            MonsterRank = (byte)rank,
+            MonsterRank = rank,
             Name = name,
             PositionX = at.X,
             PositionY = at.Y,
@@ -433,7 +433,7 @@ public sealed class RecordedRunTests
             AreaRadius = 96f,
             HalfAngleRadians = 0.7f,
             Shape = AttackAreaShape.Cone,
-            VisualVfxId = (byte)VfxClipId.ChargeUpSmall,
+            VisualVfxId = VfxClipId.ChargeUpSmall,
         };
         _features.Take(packet);
         this.Seen($"phase {id} {phase} {kind}");

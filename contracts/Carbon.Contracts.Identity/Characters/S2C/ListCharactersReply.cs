@@ -54,7 +54,7 @@ public sealed partial class ListCharactersReply : PacketBase<ListCharactersReply
 
     /// <summary>Character starting archetype class (<see cref="HeroArchetypeClass"/>).</summary>
     [SerializeOrder(8)]
-    public byte ClassId { get; set; }
+    public HeroArchetypeClass ClassId { get; set; }
 
     /// <summary>Persistent character progression/unlock bitmask.</summary>
     [SerializeOrder(9)]

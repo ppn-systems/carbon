@@ -6,6 +6,7 @@ using Carbon.Abstractions.Auction;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Auctions.S2C;
 using Carbon.Host.Networking.Columns;
+using Carbon.Host.Networking.Rows;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
@@ -39,69 +40,56 @@ internal sealed class AuctionOutboundSink : IAuctionOutboundSink
     }
 
     /// <inheritdoc/>
-    public void SendAuctionOutcomeReply(ulong connectionId, AuctionRequestKind request, AuctionResultCode result, long id)
+    public void SendAuctionOutcomeReply(ulong connectionId, AuctionRequestKind request, AuctionResultCode result)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchAuctionOutcomeReplyAsync(conn, request, result, id, _sender);
+            _ = DispatchAuctionOutcomeReplyAsync(conn, request, result, _sender);
         }
     }
 
     internal static void PopulateListAuctionsReply(ListAuctionsReply pkt, int page, AuctionSearchResult result, Guid viewerAccount, long nowUnixMs)
     {
-        int count = result.Listings.Count;
-        ulong[] ids = new ulong[count];
-        long[] prices = new long[count];
-        int[] seconds = new int[count];
-        string[] sellers = new string[count];
-        byte[] own = new byte[count];
-        ItemColumns columns = ItemColumns.Create(count);
-        for (int i = 0; i < count; i++)
+        AuctionListingWire[] listings = new AuctionListingWire[result.Listings.Count];
+        for (int i = 0; i < listings.Length; i++)
         {
             AuctionListingRecord listing = result.Listings[i];
-            ids[i] = (ulong)listing.ListingId;
-            prices[i] = listing.Price;
-            seconds[i] = ExpiryColumn.SecondsLeft(listing.ExpiresAtUnixMs, nowUnixMs);
-            sellers[i] = listing.SellerName;
-            own[i] = listing.SellerAccount == viewerAccount ? (byte)1 : (byte)0;
-            columns.Set(i, listing.Item);
+            listings[i] = new AuctionListingWire
+            {
+                ListingId = (ulong)listing.ListingId,
+                Price = listing.Price,
+                SecondsLeft = ExpiryColumn.SecondsLeft(listing.ExpiresAtUnixMs, nowUnixMs),
+                SellerName = listing.SellerName,
+                IsOwn = listing.SellerAccount == viewerAccount,
+                Stack = listing.Item.ToStackWire(),
+            };
         }
 
         pkt.Page = (ushort)page;
         pkt.Total = result.Total;
-        pkt.ListingIds = ids;
-        pkt.Prices = prices;
-        pkt.SecondsLeft = seconds;
-        pkt.SellerNames = sellers;
-        pkt.Own = own;
-        (pkt.ItemIds, pkt.Quantities, pkt.Durabilities) = (columns.ItemIds, columns.Quantities, columns.Durabilities);
-        (pkt.UpgradeLevels, pkt.EnchantLines, pkt.EnchantCounts) = (columns.UpgradeLevels, columns.EnchantLines, columns.EnchantCounts);
-        pkt.Sockets = columns.Sockets;
+        pkt.Listings = listings;
     }
 
     internal static void PopulateOwnAuctionsReply(OwnAuctionsReply pkt, AuctionOwnView view)
     {
-        int listings = view.Listings.Count;
-        int count = listings + view.Claims.Count;
-        ulong[] ids = new ulong[count];
-        long[] gold = new long[count];
-        int[] seconds = new int[count];
-        ItemColumns columns = ItemColumns.Create(count);
-        for (int i = 0; i < count; i++)
+        OwnListingWire[] listings = new OwnListingWire[view.Listings.Count];
+        for (int i = 0; i < listings.Length; i++)
         {
-            if (i < listings)
+            AuctionListingRecord listing = view.Listings[i];
+            listings[i] = new OwnListingWire
             {
-                AuctionListingRecord listing = view.Listings[i];
-                (ids[i], gold[i]) = ((ulong)listing.ListingId, listing.Price);
-                columns.Set(i, listing.Item);
-                seconds[i] = ExpiryColumn.SecondsLeft(listing.ExpiresAtUnixMs, view.NowUnixMs);
-            }
-            else
-            {
-                AuctionClaimRecord claim = view.Claims[i - listings];
-                (ids[i], gold[i]) = ((ulong)claim.ListingId, claim.Gold);
-                columns.Set(i, claim.Item);
-            }
+                ListingId = (ulong)listing.ListingId,
+                Price = listing.Price,
+                SecondsLeft = ExpiryColumn.SecondsLeft(listing.ExpiresAtUnixMs, view.NowUnixMs),
+                Stack = listing.Item.ToStackWire(),
+            };
+        }
+
+        AuctionClaimWire[] claims = new AuctionClaimWire[view.Claims.Count];
+        for (int i = 0; i < claims.Length; i++)
+        {
+            AuctionClaimRecord claim = view.Claims[i];
+            claims[i] = new AuctionClaimWire { ListingId = (ulong)claim.ListingId, Gold = claim.Gold, Stack = claim.Item.ToStackWire() };
         }
 
         pkt.FeePercent = view.FeePercent;
@@ -110,13 +98,8 @@ internal sealed class AuctionOutboundSink : IAuctionOutboundSink
         pkt.MinPrice = view.MinPrice;
         pkt.MaxPrice = view.MaxPrice;
         pkt.MaxListings = view.MaxListings;
-        pkt.ListingCount = (byte)listings;
-        pkt.Ids = ids;
-        pkt.Gold = gold;
-        pkt.SecondsLeft = seconds;
-        (pkt.ItemIds, pkt.Quantities, pkt.Durabilities) = (columns.ItemIds, columns.Quantities, columns.Durabilities);
-        (pkt.UpgradeLevels, pkt.EnchantLines, pkt.EnchantCounts) = (columns.UpgradeLevels, columns.EnchantLines, columns.EnchantCounts);
-        pkt.Sockets = columns.Sockets;
+        pkt.Listings = listings;
+        pkt.Claims = claims;
     }
 
     private static async Task DispatchListAuctionsReplyAsync(
@@ -149,7 +132,7 @@ internal sealed class AuctionOutboundSink : IAuctionOutboundSink
     }
 
     private static async Task DispatchAuctionOutcomeReplyAsync(
-        IConnection connection, AuctionRequestKind request, AuctionResultCode result, long id, StreamSender sender)
+        IConnection connection, AuctionRequestKind request, AuctionResultCode result, StreamSender sender)
     {
         try
         {
@@ -157,7 +140,6 @@ internal sealed class AuctionOutboundSink : IAuctionOutboundSink
             AuctionOutcomeReply pkt = lease.Value;
             pkt.Request = request;
             pkt.Result = result;
-            pkt.Id = unchecked((ulong)id);
             await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)

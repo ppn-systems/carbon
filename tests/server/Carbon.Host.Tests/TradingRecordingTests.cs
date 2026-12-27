@@ -424,7 +424,6 @@ public sealed class TradingRecordingTests
                 $"## {profileId}: kind={s.Kind} epoch={s.Epoch} restock={s.SecondsUntilRestock} repair={s.CanRepair} currency={s.Currency}\n");
             _ = text.Append(CultureInfo.InvariantCulture, $"items {string.Join(',', s.ItemIds.ToArray())}\n");
             _ = text.Append(CultureInfo.InvariantCulture, $"prices {string.Join(',', s.UnitPrices.ToArray())}\n");
-            _ = text.Append(CultureInfo.InvariantCulture, $"stocked {string.Join(',', s.Stocked.ToArray())}\n");
             _ = text.Append(CultureInfo.InvariantCulture, $"remaining {string.Join(',', s.Remaining.ToArray())}\n");
             _ = text.Append(CultureInfo.InvariantCulture, $"sells {string.Join(',', s.SellItemIds.ToArray())}\n");
             _ = text.Append(CultureInfo.InvariantCulture, $"sellPrices {string.Join(',', s.SellPrices.ToArray())}\n");

@@ -66,34 +66,10 @@ internal sealed class GuildDirectoryQueries(GuildRegistry registry, GuildApplica
         int start = clampedPage * pageSize;
         int take = Math.Clamp(totalMatching - start, 0, pageSize);
 
-        ushort[] ranks = new ushort[take];
-        string[] names = new string[take];
-        string[] tags = new string[take];
-        string[] leaders = new string[take];
-        byte[] memberCounts = new byte[take];
-        byte[] onlineCounts = new byte[take];
-        byte[] maxMembers = new byte[take];
-        ulong[] totalPowers = new ulong[take];
-        ulong[] avgPowers = new ulong[take];
-        long[] createdUnix = new long[take];
-        string[] notices = new string[take];
-        uint[] renowns = new uint[take];
-
+        GuildListingWire[] guilds = new GuildListingWire[take];
         for (int i = 0; i < take; i++)
         {
-            GuildStanding e = filtered[start + i];
-            ranks[i] = e.Rank;
-            names[i] = e.Guild.Name;
-            tags[i] = e.Guild.Tag;
-            leaders[i] = e.LeaderName;
-            memberCounts[i] = e.MemberCount;
-            onlineCounts[i] = e.OnlineCount;
-            maxMembers[i] = SocialLimits.MaxGuildMembers;
-            totalPowers[i] = e.TotalPower;
-            avgPowers[i] = e.AveragePower;
-            createdUnix[i] = e.Guild.CreatedUtc.ToUnixTimeSeconds();
-            notices[i] = e.Guild.Notice;
-            renowns[i] = (uint)Math.Max(0, e.Guild.Renown);
+            guilds[i] = ToWire(filtered[start + i]);
         }
 
         string[] appliedTags = this.CollectAppliedTagsLocked(requester.CharacterId);
@@ -102,20 +78,25 @@ internal sealed class GuildDirectoryQueries(GuildRegistry registry, GuildApplica
             (ushort)Math.Min(totalMatching, ushort.MaxValue),
             totalAll,
             sort,
-            ranks,
-            names,
-            tags,
-            leaders,
-            memberCounts,
-            onlineCounts,
-            maxMembers,
-            totalPowers,
-            avgPowers,
-            createdUnix,
-            notices,
-            appliedTags,
-            renowns);
+            guilds,
+            appliedTags);
     }
+
+    private static GuildListingWire ToWire(GuildStanding standing) => new()
+    {
+        Rank = standing.Rank,
+        Name = standing.Guild.Name,
+        Tag = standing.Guild.Tag,
+        LeaderName = standing.LeaderName,
+        MemberCount = standing.MemberCount,
+        OnlineCount = standing.OnlineCount,
+        MaxMembers = SocialLimits.MaxGuildMembers,
+        TotalPower = standing.TotalPower,
+        AveragePower = standing.AveragePower,
+        CreatedAtUnixMs = standing.Guild.CreatedUtc.ToUnixTimeMilliseconds(),
+        Notice = standing.Guild.Notice,
+        Renown = (uint)Math.Max(0, standing.Guild.Renown),
+    };
 
     private string[] CollectAppliedTagsLocked(Guid characterId)
     {

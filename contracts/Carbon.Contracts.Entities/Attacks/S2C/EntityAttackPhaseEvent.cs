@@ -78,5 +78,5 @@ public sealed partial class EntityAttackPhaseEvent : PacketBase<EntityAttackPhas
 
     /// <summary>Client spritesheet VFX clip ID (<see cref="VfxClipId"/>, ADR-048), or <c>0</c> for generic attack VFX.</summary>
     [SerializeOrder(12)]
-    public byte VisualVfxId { get; set; }
+    public VfxClipId VisualVfxId { get; set; }
 }

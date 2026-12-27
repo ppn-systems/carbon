@@ -1,5 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using Carbon.Contracts.Items.Storage;
+using System.Collections;
+using System.Globalization;
+using System.Reflection;
+using System.Text;
+using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Commerce;
+using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Adventures.Treasure;
 using Carbon.Contracts.Common;
@@ -7,20 +16,13 @@ using Carbon.Contracts.Common.Seasons;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Items.Inventory;
+using Carbon.Contracts.Maps.Farming;
 using Carbon.Contracts.Maps.Shrines;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Commands;
 using Carbon.Contracts.Social.Notices;
-using System;
-using System.Collections;
-using System.Globalization;
-using System.Reflection;
-using System.Text;
-using Carbon.Abstractions.World;
-using Carbon.Abstractions.World.Snapshots;
-using Carbon.Testing;
-using Carbon.Abstractions.World.Commerce;
 using Carbon.Progression.Quests;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -99,11 +101,11 @@ internal sealed class TranscriptSink : TestSinks
     public override void SendDefenceChangedEvent(ulong connectionId, in DefenceSnapshot status) =>
         this.Record(nameof(SendDefenceChangedEvent), connectionId, status);
 
-    public override void SendFarmPlot(ReadOnlySpan<ulong> recipientConnectionIds, Carbon.Abstractions.World.Snapshots.FarmPlotSnapshot plot) =>
+    public override void SendFarmPlot(ReadOnlySpan<ulong> recipientConnectionIds, FarmPlotWire plot) =>
         this.Record(nameof(SendFarmPlot), recipientConnectionIds.ToArray(), plot);
 
-    public override void SendShrineChangedEvent(ulong connectionId, ShrinePhase phase, ushort blessingId, int[] tileXs, int[] tileYs) =>
-        this.Record(nameof(SendShrineChangedEvent), connectionId, phase, blessingId, tileXs, tileYs);
+    public override void SendShrineChangedEvent(ulong connectionId, ShrinePhase phase, ShrineTileWire[] used) =>
+        this.Record(nameof(SendShrineChangedEvent), connectionId, phase, used);
 
     public override void SendQuestChangedEvent(ulong connectionId, CharacterQuest quest) =>
         this.Record(nameof(SendQuestChangedEvent), connectionId, quest);
@@ -138,8 +140,8 @@ internal sealed class TranscriptSink : TestSinks
     public override void SendQuickStack(ulong connectionId, int moved) =>
         this.Record(nameof(SendQuickStack), connectionId, moved);
 
-    public override void SendNearbyStorageChangedEvent(ulong connectionId, ushort[] itemIds, int[] totals) =>
-        this.Record(nameof(SendNearbyStorageChangedEvent), connectionId, itemIds, totals);
+    public override void SendNearbyStorageChangedEvent(ulong connectionId, NearbyItemWire[] items) =>
+        this.Record(nameof(SendNearbyStorageChangedEvent), connectionId, items);
 
     public override void SendChestChangedEvent(ulong connectionId, in ChestStatusSnapshot status) =>
         this.Record(nameof(SendChestChangedEvent), connectionId, status);
@@ -164,11 +166,11 @@ internal sealed class TranscriptSink : TestSinks
     public override void SendPlayerTradeChangedEvent(ulong connectionId, in PlayerTradeStatusSnapshot status) =>
         this.Record(nameof(SendPlayerTradeChangedEvent), connectionId, status);
 
-    public override void SendChatMessageEvent(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, ulong serverTick, bool isOutgoing) =>
-        this.Record(nameof(SendChatMessageEvent), recipientConnectionIds.ToArray(), channel, senderId, senderName, text, serverTick, isOutgoing);
+    public override void SendChatMessageEvent(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, bool isOutgoing) =>
+        this.Record(nameof(SendChatMessageEvent), recipientConnectionIds.ToArray(), channel, senderId, senderName, text, isOutgoing);
 
-    public override void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick) =>
-        this.Record(nameof(SendSystemNoticeEvent), recipientConnectionIds.ToArray(), kind, args, noticeId, serverTick);
+    public override void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId) =>
+        this.Record(nameof(SendSystemNoticeEvent), recipientConnectionIds.ToArray(), kind, args, noticeId);
 
     public override void SendSeasonChangedEvent(ulong connectionId, SeasonKind season, long endsAtUnixSeconds) =>
         this.Record(nameof(SendSeasonChangedEvent), connectionId, season, endsAtUnixSeconds);
@@ -200,8 +202,8 @@ internal sealed class TranscriptSink : TestSinks
     public override void SendCommandTree(ulong connectionId, string[] entries) =>
         this.Record(nameof(SendCommandTree), connectionId, entries);
 
-    public override void SendCommandFeedbackEvent(ulong connectionId, CommandFeedbackCode code, bool isError, string[] args, ulong serverTick) =>
-        this.Record(nameof(SendCommandFeedbackEvent), connectionId, code, isError, args, serverTick);
+    public override void SendCommandFeedbackEvent(ulong connectionId, CommandFeedbackCode code, bool isError, string[] args) =>
+        this.Record(nameof(SendCommandFeedbackEvent), connectionId, code, isError, args);
 
     public override void SendWorldEnvironment(ulong connectionId, in WorldEnvironmentSnapshot environment) =>
         this.Record(nameof(SendWorldEnvironment), connectionId, environment);

@@ -20,14 +20,14 @@ public sealed class RememberTokenPacketTests
     public void IssueRememberTokenReply_RoundTrip_KeepsTheTokenAndExpiry()
     {
         Bytes32 token = RandomToken();
-        using IssueRememberTokenReply result = new() { Status = OpStatus.Ok, Token = token, ExpiresAtUnixSeconds = 1_798_000_000L };
+        using IssueRememberTokenReply result = new() { Status = OpStatus.Ok, Token = token, ExpiresAtUnixMs = 1_798_000_000_000L };
 
         using IssueRememberTokenReply copy = IssueRememberTokenReply.Deserialize(result.Serialize());
 
         Assert.Equal(OpStatus.Ok, copy.Status);
         Assert.True(copy.Token == token);
         Assert.True(BitwiseOperations.FixedTimeEquals(copy.Token.AsSpan(), token.AsSpan()));
-        Assert.Equal(1_798_000_000L, copy.ExpiresAtUnixSeconds);
+        Assert.Equal(1_798_000_000_000L, copy.ExpiresAtUnixMs);
     }
 
     [Fact]

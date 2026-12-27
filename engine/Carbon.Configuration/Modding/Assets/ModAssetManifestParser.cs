@@ -26,19 +26,11 @@ public static class ModAssetManifestParser
         mods = null;
         entries = null;
 
-        string[] modIds = manifest.ModIds ?? [];
-        string[] modNames = manifest.ModNames ?? [];
-        string[] modVersions = manifest.ModVersions ?? [];
-        int modCount = modIds.Length;
+        ModWire[] modRows = manifest.Mods ?? [];
+        int modCount = modRows.Length;
         if (modCount > ConfigProtocolLimits.MaxServerMods)
         {
             error = $"Asset manifest lists {modCount} server mods; limit is {ConfigProtocolLimits.MaxServerMods}.";
-            return false;
-        }
-
-        if (modNames.Length != modCount || modVersions.Length != modCount)
-        {
-            error = "Asset manifest mod arrays have mismatched lengths.";
             return false;
         }
 
@@ -46,29 +38,23 @@ public static class ModAssetManifestParser
         ServerModSummary[] parsedMods = new ServerModSummary[modCount];
         for (int i = 0; i < modCount; i++)
         {
-            string id = modIds[i];
+            string id = modRows[i].Id;
             if (!ModId.IsValid(id) || !knownMods.Add(id))
             {
                 error = $"Asset manifest mod entry {i} has invalid or duplicate id '{id}'.";
                 return false;
             }
 
-            string name = string.IsNullOrWhiteSpace(modNames[i]) ? id : modNames[i].Trim();
-            string version = string.IsNullOrWhiteSpace(modVersions[i]) ? "1.0.0" : modVersions[i].Trim();
+            string name = string.IsNullOrWhiteSpace(modRows[i].Name) ? id : modRows[i].Name.Trim();
+            string version = string.IsNullOrWhiteSpace(modRows[i].Version) ? "1.0.0" : modRows[i].Version.Trim();
             parsedMods[i] = new ServerModSummary(id, name, version);
         }
 
-        string[] paths = manifest.Paths ?? [];
-        int assetCount = paths.Length;
+        ModAssetFileWire[] files = manifest.Files ?? [];
+        int assetCount = files.Length;
         if (assetCount > ConfigProtocolLimits.MaxModAssets)
         {
             error = $"Asset manifest lists {assetCount} files; limit is {ConfigProtocolLimits.MaxModAssets}.";
-            return false;
-        }
-
-        if (manifest.ContentHashes?.Length != assetCount || manifest.ByteLengths?.Length != assetCount)
-        {
-            error = "Asset manifest file arrays have mismatched lengths.";
             return false;
         }
 
@@ -77,7 +63,7 @@ public static class ModAssetManifestParser
         long totalBytes = 0;
         for (int i = 0; i < assetCount; i++)
         {
-            string path = paths[i];
+            string path = files[i].Path;
             if (!ModAssetPath.TryParse(path, out string modId, out _, out _) || !seenPaths.Add(path))
             {
                 error = $"Asset manifest entry {i} has invalid or duplicate path '{path}'.";
@@ -90,7 +76,7 @@ public static class ModAssetManifestParser
                 return false;
             }
 
-            int byteLength = manifest.ByteLengths[i];
+            int byteLength = files[i].ByteLength;
             if (byteLength is < 0 or > ConfigProtocolLimits.MaxAssetFileBytes)
             {
                 error = $"Asset manifest path '{path}' has invalid byte length {byteLength}.";
@@ -104,7 +90,7 @@ public static class ModAssetManifestParser
                 return false;
             }
 
-            parsedEntries[i] = new ModAssetManifestEntry(path, manifest.ContentHashes[i], byteLength);
+            parsedEntries[i] = new ModAssetManifestEntry(path, files[i].ContentHash, byteLength);
         }
 
         mods = parsedMods;

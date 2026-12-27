@@ -3,12 +3,12 @@
 using System;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.Growth;
 using Carbon.Contracts.Entities.Growth.C2S;
 using Carbon.Contracts.Entities.Skills;
 using Carbon.Contracts.Entities.Vitals;
-using Carbon.Contracts.Identity.Characters;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;

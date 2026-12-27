@@ -107,7 +107,7 @@ public sealed class TraderRestockTests : IDisposable
     }
 
     private static TraderView Stock(TraderKind kind, long epoch, int secondsLeft, ushort itemId = 1) =>
-        new(Trader, kind, epoch, ManualClock.DefaultStart.AddSeconds(secondsLeft), [itemId], [5], [10], [10], [], [], CanRepair: false);
+        TraderViews.Of(Trader, kind, epoch, ManualClock.DefaultStart.AddSeconds(secondsLeft), [itemId], [5], [10], [], [], canRepair: false);
 
     private void Stand(float distance) => _session.Inner.LocalPlayerInterpolatedPosition.Returns(new Vector2(distance, 0f));
 

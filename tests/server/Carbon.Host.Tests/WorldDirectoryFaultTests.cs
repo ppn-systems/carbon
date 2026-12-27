@@ -26,6 +26,7 @@ using FluentAssertions;
 using NSubstitute;
 using Xunit;
 using Carbon.Testing;
+using Carbon.Contracts.Maps.Farming;
 
 namespace Carbon.Host.Tests;
 
@@ -181,15 +182,7 @@ public sealed class WorldDirectoryFaultTests
     {
         using FarmPlotsChangedEvent packet = new();
         world.TryPopulateFarmPlotSync(Watcher, Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), 0, packet).Should().BeTrue();
-        for (int i = 0; i < packet.TileXs.Length; i++)
-        {
-            if (packet.TileXs[i] == tileX && packet.TileYs[i] == tileY)
-            {
-                return (packet.PlotFlags[i] & FarmPlotsChangedEvent.FlagSprinkled) != 0;
-            }
-        }
-
-        throw new InvalidOperationException("no plot there");
+        return packet.Plots.Any(p => p.TileX == tileX && p.TileY == tileY && p.Marks.HasFlag(FarmPlotMarks.Sprinkled));
     }
 
     private static CharacterRecord Record(string name, string worldId) => new(

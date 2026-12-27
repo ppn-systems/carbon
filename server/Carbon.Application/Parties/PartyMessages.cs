@@ -4,6 +4,7 @@ using System;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Social;
 using Carbon.Contracts.Social.Notices;
+using Carbon.Contracts.Social.Parties;
 
 namespace Carbon.Application.Parties;
 
@@ -11,18 +12,16 @@ namespace Carbon.Application.Parties;
 internal sealed class PartyMessages(IPartyOutboundSink sink, ISystemNoticeService notices)
 {
     /// <summary>Tells a player they are in no party.</summary>
-    public void ClearStatus(ulong connectionId) => sink.SendPartyChangedEvent(connectionId, new PartyStatusView([], [], 0, 0));
+    public void ClearStatus(ulong connectionId) => sink.SendPartyChangedEvent(connectionId, new PartyStatusView([], 0, 0));
 
     /// <summary>Sends every online member the roster as they see it.</summary>
     public void Publish(Party party)
     {
         int count = party.Seats.Count;
-        string[] names = new string[count];
-        bool[] online = new bool[count];
+        PartyMemberWire[] members = new PartyMemberWire[count];
         for (int i = 0; i < count; i++)
         {
-            names[i] = party.Seats[i].Name;
-            online[i] = party.Seats[i].IsOnline;
+            members[i] = new PartyMemberWire { Name = party.Seats[i].Name, IsOnline = party.Seats[i].IsOnline };
             party.Seats[i].LastSent = default; // The client's slots moved: send every member's vitals again.
         }
 
@@ -31,7 +30,7 @@ internal sealed class PartyMessages(IPartyOutboundSink sink, ISystemNoticeServic
         {
             if (party.Seats[i].IsOnline)
             {
-                sink.SendPartyChangedEvent(party.Seats[i].ConnectionId, new PartyStatusView(names, online, leader, (byte)i));
+                sink.SendPartyChangedEvent(party.Seats[i].ConnectionId, new PartyStatusView(members, leader, (byte)i));
             }
         }
     }

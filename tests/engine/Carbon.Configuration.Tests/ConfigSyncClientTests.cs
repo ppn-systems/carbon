@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using Carbon.Configuration.Caching;
 using Carbon.Configuration.Catalog;
 using Carbon.Configuration.Sync;
+using Carbon.Contracts.Config.Documents;
 using Carbon.Contracts.Config.Documents.S2C;
 using Carbon.Testing;
 using FluentAssertions;
@@ -183,7 +184,7 @@ public sealed class ConfigSyncClientTests
     {
         ConfigSyncClient client = this.CreateClient();
         ConfigManifestChangedEvent manifest = Manifest(1, ("items", s_items, 1));
-        manifest.Versions = [];
+        manifest.Documents = [new ConfigDocumentWire { Name = "items", ByteLength = -1 }];
 
         client.HandleManifest(manifest).Should().BeEmpty();
         client.State.Should().Be(ConfigSyncState.Faulted);

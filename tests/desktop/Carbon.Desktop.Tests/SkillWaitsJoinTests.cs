@@ -1,11 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
+using System.Linq;
 using System.Threading;
 using Carbon.Contracts.Entities.Attacks;
+using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Entities.Vitals.S2C;
-using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Networking.Player;
 using FluentAssertions;
 using Xunit;
 
@@ -44,8 +45,7 @@ public sealed class SkillWaitsJoinTests
         int told = lockTold ? 3 : 2;
         using PlayerStatsChangedEvent stats = new()
         {
-            CooldownSkillIds = ids.AsMemory(0, told),
-            CooldownRemainingSeconds = seconds.AsMemory(0, told),
+            Cooldowns = ids.Zip(seconds, static (id, left) => new SkillCooldownWire { SkillId = id, RemainingSeconds = left }).Take(told).ToArray(),
         };
         _ = hero.ApplyStatsSync(stats);
 

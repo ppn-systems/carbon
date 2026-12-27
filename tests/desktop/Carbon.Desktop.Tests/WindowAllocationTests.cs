@@ -9,10 +9,14 @@ using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Desktop.VectorArt;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
+using Carbon.Contracts.Adventures.Codex;
 using Carbon.Contracts.Adventures.Codex.S2C;
 using Carbon.Contracts.Adventures.LuckyWheel;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Characters;
+using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Contracts.Entities.Growth;
 using Carbon.Contracts.Items.Exchange;
@@ -23,6 +27,7 @@ using Carbon.Contracts.Maps.Environment.S2C;
 using Carbon.Contracts.Maps.Travel.S2C;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Chat.S2C;
+using Carbon.Contracts.Social.Friends;
 using Carbon.Contracts.Social.Friends.S2C;
 using Carbon.Contracts.Social.GuildVault;
 using Carbon.Contracts.Social.Guilds;
@@ -76,6 +81,7 @@ using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Economy.Seasons;
+using Carbon.Economy.Trading;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -85,7 +91,6 @@ using Carbon.Graphics.Fonts.Model;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.OpenGL.Textures;
-using Carbon.Economy.Trading;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
@@ -288,12 +293,18 @@ public sealed class WindowAllocationTests : IDisposable
         none.TryAppend(new EnchantLine(_world.Items.Rules.Enchantments.All[0].Id, 1), out ItemEnchantments enchanted).Should().BeTrue();
         using InventorySlotChangedEvent sword = new()
         {
-            SlotIndex = 0,
-            ItemId = (ushort)StarterGameCatalog.IronSword,
-            Count = 1,
-            Durability = 100f,
-            EnchantLines = enchanted.PackedLines,
-            EnchantCount = enchanted.AppliedCount,
+            Slot = new ItemSlotWire
+            {
+                SlotIndex = 0,
+                Stack = new ItemStackWire
+                {
+                    ItemId = (ushort)StarterGameCatalog.IronSword,
+                    Quantity = 1,
+                    Durability = 100f,
+                    EnchantLines = enchanted.PackedLines,
+                    EnchantCount = enchanted.AppliedCount,
+                },
+            },
         };
         this._world.Parts.Carried.Inventory.OnSlotChanged(sword);
         _world.Items.Rules.ItemCatalog.TryGetByCode("enchant_scroll_minor", out ItemCatalogEntry? scroll).Should().BeTrue();
@@ -330,7 +341,7 @@ public sealed class WindowAllocationTests : IDisposable
     [Fact]
     public void Repair_WithAHoveredRow_AllocatesNothing()
     {
-        using InventorySlotChangedEvent change = new() { SlotIndex = 0, ItemId = (ushort)StarterGameCatalog.IronSword, Count = 1, Durability = 10f };
+        using InventorySlotChangedEvent change = new() { Slot = new ItemSlotWire { SlotIndex = 0, Stack = new ItemStackWire { ItemId = (ushort)StarterGameCatalog.IronSword, Quantity = 1, Durability = 10f } } };
         this._world.Parts.Carried.Inventory.OnSlotChanged(change);
         RepairModalWidget repair = new();
         RepairWindowState state = new();
@@ -404,7 +415,7 @@ public sealed class WindowAllocationTests : IDisposable
         ItemSlot[] bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
         _world.Items.Rules.Items.TryGet(worn, out ItemArchetype? piece).Should().BeTrue();
         int slot = PlayerInventoryLayout.GetQuickEquipSlotIndex(bag, piece!.EquipSlot);
-        using InventorySlotChangedEvent change = new() { SlotIndex = (ushort)slot, ItemId = worn, Count = 1, Durability = piece.MaxDurability };
+        using InventorySlotChangedEvent change = new() { Slot = new ItemSlotWire { SlotIndex = (ushort)slot, Stack = new ItemStackWire { ItemId = worn, Quantity = 1, Durability = piece.MaxDurability } } };
         this._world.Parts.Carried.Inventory.OnSlotChanged(change);
         this.DrawCodex(state);
 
@@ -432,10 +443,10 @@ public sealed class WindowAllocationTests : IDisposable
     {
         uint sword = StarterGameCatalog.IronSword;
         uint pickaxe = StarterGameCatalog.StonePickaxe;
-        TraderView trader = new(
+        TraderView trader = TraderViews.Of(
             1UL, TraderKind.Blacksmith, 0L, DateTimeOffset.MaxValue,
-            [(ushort)sword, (ushort)pickaxe], [1_500, 40], [3, 3], [3, 0],
-            [(ushort)sword], [700], CanRepair: true);
+            [(ushort)sword, (ushort)pickaxe], [1_500, 40], [3, 0],
+            [(ushort)sword], [700], canRepair: true);
         this.PutInBag(0, sword, upgradeLevel: 2);
         this.PutInBag(1, sword);
         TradeBasket basket = new();
@@ -470,9 +481,9 @@ public sealed class WindowAllocationTests : IDisposable
             (stock[i], prices[i], left[i]) = ((ushort)sword, 10, 3);
         }
 
-        TraderView trader = new(
+        TraderView trader = TraderViews.Of(
             1UL, TraderKind.Blacksmith, 0L, DateTimeOffset.MaxValue,
-            stock, prices, left, left, [(ushort)sword], [700], CanRepair: true);
+            stock, prices, left, [(ushort)sword], [700], canRepair: true);
         for (int i = 0; i < SaleBasket.MaxLines; i++)
         {
             this.PutInBag(i, sword, upgradeLevel: 2);
@@ -875,7 +886,7 @@ public sealed class WindowAllocationTests : IDisposable
 
     private void PutInBag(int slot, uint itemId, byte upgradeLevel = 0)
     {
-        using InventorySlotChangedEvent change = new() { SlotIndex = (ushort)slot, ItemId = (ushort)itemId, Count = 1, Durability = 10f, UpgradeLevel = upgradeLevel };
+        using InventorySlotChangedEvent change = new() { Slot = new ItemSlotWire { SlotIndex = (ushort)slot, Stack = new ItemStackWire { ItemId = (ushort)itemId, Quantity = 1, Durability = 10f, UpgradeLevel = upgradeLevel } } };
         this._world.Parts.Carried.Inventory.OnSlotChanged(change);
     }
 
@@ -884,7 +895,14 @@ public sealed class WindowAllocationTests : IDisposable
     {
         SocialSession social = this._world.Parts.Services.Social;
         long then = DateTimeOffset.UtcNow.AddDays(-3).ToUnixTimeSeconds();
-        using FriendListChangedEvent friends = new() { Names = ["Lan", "Minh"], Online = [1, 0], Powers = [14_000UL, 900UL], ClassIds = [1, 255], LastOnlineUnixSeconds = [0L, then] };
+        using FriendListChangedEvent friends = new()
+        {
+            Friends =
+            [
+                new FriendWire { Name = "Lan", IsOnline = true, Power = 14_000UL, ClassId = (HeroArchetypeClass)1 },
+                new FriendWire { Name = "Minh", Power = 900UL, ClassId = (HeroArchetypeClass)255, LastOnlineAtUnixMs = then * 1000L },
+            ],
+        };
         social.OnFriendListChangedEvent(friends);
         using BlockedListChangedEvent blocked = new() { Names = ["Zara", "Adam"] };
         social.OnBlockedListChangedEvent(blocked);
@@ -892,17 +910,19 @@ public sealed class WindowAllocationTests : IDisposable
         {
             TotalGuilds = 2,
             TotalAllGuilds = 2,
-            Ranks = [1, 2],
-            Names = ["Dragons", "Herons"],
-            Tags = ["DR", "HE"],
-            LeaderNames = ["Ann", "Bob"],
-            MemberCounts = [12, 50],
-            OnlineCounts = [5, 0],
-            MaxMembers = [50, 50],
-            TotalPowers = [420_000UL, 9_000UL],
-            AveragePowers = [35_000UL, 180UL],
-            CreatedUnixSeconds = [then, then],
-            Notices = ["Welcome", string.Empty],
+            Guilds =
+            [
+                new GuildListingWire
+                {
+                    Rank = 1, Name = "Dragons", Tag = "DR", LeaderName = "Ann", MemberCount = 12, OnlineCount = 5, MaxMembers = 50,
+                    TotalPower = 420_000UL, AveragePower = 35_000UL, CreatedAtUnixMs = then * 1000L, Notice = "Welcome",
+                },
+                new GuildListingWire
+                {
+                    Rank = 2, Name = "Herons", Tag = "HE", LeaderName = "Bob", MemberCount = 50, MaxMembers = 50,
+                    TotalPower = 9_000UL, AveragePower = 180UL, CreatedAtUnixMs = then * 1000L, Notice = string.Empty,
+                },
+            ],
             AppliedGuildTags = ["HE"],
         };
         social.OnListGuildsReply(directory);
@@ -916,13 +936,12 @@ public sealed class WindowAllocationTests : IDisposable
             Name = "Knights",
             Tag = "KN",
             MyRank = GuildRank.Leader,
-            MemberNames = ["Me", "Cid"],
-            MemberRanks = [(byte)GuildRank.Leader, (byte)GuildRank.Member],
-            MemberOnline = [1, 0],
-            MemberPowers = [20_000UL, 700UL],
-            MemberClassIds = [1, 2],
-            MemberLastOnlineUnixSeconds = [0L, then],
-            CreatedUnixSeconds = then,
+            Members =
+            [
+                new GuildMemberWire { Name = "Me", Rank = GuildRank.Leader, IsOnline = true, Power = 20_000UL, ClassId = (HeroArchetypeClass)1 },
+                new GuildMemberWire { Name = "Cid", Rank = GuildRank.Member, Power = 700UL, ClassId = (HeroArchetypeClass)2, LastOnlineAtUnixMs = then * 1000L },
+            ],
+            CreatedAtUnixMs = then * 1000L,
             Notice = "Meet at dusk",
             LeaderboardRank = 3,
             TotalPower = 20_700UL,
@@ -930,11 +949,7 @@ public sealed class WindowAllocationTests : IDisposable
         social.OnGuildChangedEvent(info);
         using GuildApplicationsChangedEvent applications = new()
         {
-            ApplicantNames = ["Dax"],
-            ApplicantPowers = [22_000UL],
-            ApplicantClassIds = [1],
-            ApplicantOnline = [1],
-            AppliedUnixSeconds = [then],
+            Applicants = [new GuildApplicantWire { Name = "Dax", Power = 22_000UL, ClassId = (HeroArchetypeClass)1, IsOnline = true, AppliedAtUnixMs = then * 1000L }],
         };
         social.OnGuildApplicationsChangedEvent(applications);
     }
@@ -968,7 +983,7 @@ public sealed class WindowAllocationTests : IDisposable
 
     private void Put(int slot, uint itemId, int count)
     {
-        using InventorySlotChangedEvent change = new() { SlotIndex = (ushort)slot, ItemId = (ushort)itemId, Count = count };
+        using InventorySlotChangedEvent change = new() { Slot = new ItemSlotWire { SlotIndex = (ushort)slot, Stack = new ItemStackWire { ItemId = (ushort)itemId, Quantity = count } } };
         this._world.Parts.Carried.Inventory.OnSlotChanged(change);
     }
 
@@ -1040,7 +1055,11 @@ public sealed class WindowAllocationTests : IDisposable
             items[i] = (ushort)catalog[i].Id;
         }
 
-        using CodexChangedEvent status = new() { MonsterArchetypeIds = species, MonsterKillCounts = kills, DiscoveredItemIds = items };
+        using CodexChangedEvent status = new()
+        {
+            Kills = [.. species.Zip(kills, static (id, count) => new CodexKillWire { ArchetypeId = id, Kills = count })],
+            DiscoveredItemIds = items,
+        };
         codex.OnStatus(status);
     }
 

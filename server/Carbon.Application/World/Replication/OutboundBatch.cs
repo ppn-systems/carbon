@@ -31,7 +31,6 @@ internal sealed class OutboundBatch
         this.StatusEntries = this.Carried<StatusEffectEntry>(64);
         this.TraderItemIds = this.Column<ushort>(32);
         this.TraderUnitPrices = this.Column<int>(32);
-        this.TraderStocked = this.Column<ushort>(32);
         this.TraderRemaining = this.Column<ushort>(32);
         this.TraderSellItemIds = this.Column<ushort>(32);
         this.TraderSellPrices = this.Column<int>(32);
@@ -99,7 +98,6 @@ internal sealed class OutboundBatch
     public List<StatusEffectEntry> StatusEntries { get; }
     public OutboundColumnBuffer<ushort> TraderItemIds { get; }
     public OutboundColumnBuffer<int> TraderUnitPrices { get; }
-    public OutboundColumnBuffer<ushort> TraderStocked { get; }
     public OutboundColumnBuffer<ushort> TraderRemaining { get; }
     public OutboundColumnBuffer<ushort> TraderSellItemIds { get; }
     public OutboundColumnBuffer<int> TraderSellPrices { get; }

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Entities.Pets;
 using Carbon.Contracts.Entities.Pets.S2C;
@@ -46,7 +47,7 @@ internal sealed class PetPreview(PreviewSeed seed) : UiPreview
     {
         int count = seed.Argument == "none" ? 0 : seed.Argument == "one" ? 1 : 3;
         ushort[] species = [131, 101, 123];
-        byte[] traits = [(byte)PetTrait.Prospect, (byte)PetTrait.Fetch, (byte)PetTrait.Warn];
+        PetTrait[] traits = [PetTrait.Prospect, PetTrait.Fetch, PetTrait.Warn];
         byte[] levels = [(byte)(grown ? 20 : 19), 3, 12];
         uint[] experience = [grown ? 0U : 700U, 40U, 210U];
         uint[] next = [(uint)(grown ? 800 : 760), 120U, 480U];
@@ -58,14 +59,20 @@ internal sealed class PetPreview(PreviewSeed seed) : UiPreview
             Result = result,
             Presence = count == 0 ? PetPresence.None : PetPresence.Following,
             ActiveSlot = (byte)(count == 0 ? 255 : seed.Argument == "knocked" ? 2 : 0),
-            Species = species.AsMemory(0, count),
-            Traits = traits.AsMemory(0, count),
-            Levels = levels.AsMemory(0, count),
-            Experience = experience.AsMemory(0, count),
-            ExperienceToNext = next.AsMemory(0, count),
-            Fullness = fullness.AsMemory(0, count),
-            Health = health.AsMemory(0, count),
-            KnockedOutMs = away.AsMemory(0, count),
+            Pets = new ReadOnlyMemory<PetWire>(
+            [
+                .. species.Select((id, i) => new PetWire
+                {
+                    Species = id,
+                    Trait = traits[i],
+                    Level = levels[i],
+                    Experience = experience[i],
+                    ExperienceToNext = next[i],
+                    Fullness = fullness[i],
+                    Health = health[i],
+                    KnockedOutMs = away[i],
+                }),
+            ], 0, count),
         };
         pets.OnStatus(status);
     }

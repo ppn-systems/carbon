@@ -4,8 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
-using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Players;
+using Carbon.Contracts.Maps.Farming;
 using Carbon.Contracts.Maps.Farming.S2C;
 using Carbon.Maps.Data;
 using Carbon.Maps.Farming;
@@ -56,23 +56,14 @@ internal sealed class PlotChunkState
             }
 
             int count = Math.Min(FarmPlotsChangedEvent.MaxPlots, plots.Count - start);
-            packet.TileXs = new int[count];
-            packet.TileYs = new int[count];
-            packet.Crops = new byte[count];
-            packet.PlotFlags = new byte[count];
-            packet.GrownSeconds = new int[count];
-            packet.WateredSeconds = new int[count];
+            FarmPlotWire[] rows = new FarmPlotWire[count];
             long now = _climate.UtcSeconds;
             for (int i = 0; i < count; i++)
             {
-                FarmPlotSnapshot plot = _news.SnapshotOf(plots[start + i], now);
-                packet.TileXs[i] = plot.TileX;
-                packet.TileYs[i] = plot.TileY;
-                packet.Crops[i] = plot.Crop;
-                packet.PlotFlags[i] = plot.Flags;
-                packet.GrownSeconds[i] = plot.GrownSeconds;
-                packet.WateredSeconds[i] = plot.WateredSeconds;
+                rows[i] = _news.SnapshotOf(plots[start + i], now);
             }
+
+            packet.Plots = rows;
 
             return true;
         }

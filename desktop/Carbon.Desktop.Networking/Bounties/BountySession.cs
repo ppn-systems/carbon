@@ -103,39 +103,28 @@ internal sealed class BountySession(PacketOutbox outbox, BountyClock clock) : Se
             OpStatus.Forbidden or OpStatus.NotFound or OpStatus.Invalid or OpStatus.Conflict or OpStatus.RateLimited or
             OpStatus.EnhancementFailed or OpStatus.InventoryFull or _ => BountyRefusal.NotPossible,
         };
-        if (pkt.Status != OpStatus.Ok && pkt.SlotIndices.Length == 0)
+        if (pkt.Status != OpStatus.Ok && pkt.Contracts.Length == 0)
         {
             Volatile.Write(ref _snapshot, new Snapshot(this.Board with { Refusal = refusal }));
             return;
         }
 
-        int count = pkt.SlotIndices.Length;
-        BountyContractView[] views = new BountyContractView[count];
-        for (int i = 0; i < count; i++)
+        BountyContractView[] views = new BountyContractView[pkt.Contracts.Length];
+        for (int i = 0; i < views.Length; i++)
         {
-            BountyObjectiveKind kind = i < pkt.ObjectiveKinds.Length ? (BountyObjectiveKind)pkt.ObjectiveKinds[i] : BountyObjectiveKind.None;
-            BountySlotState state = i < pkt.SlotStates.Length ? (BountySlotState)pkt.SlotStates[i] : BountySlotState.Available;
-            ushort targetId = i < pkt.TargetIds.Length ? pkt.TargetIds[i] : (ushort)0;
-            ushort required = i < pkt.RequiredCounts.Length ? pkt.RequiredCounts[i] : (ushort)0;
-            ushort current = i < pkt.CurrentCounts.Length ? pkt.CurrentCounts[i] : (ushort)0;
-            int gold = i < pkt.RewardGolds.Length ? pkt.RewardGolds[i] : 0;
-            ulong potential = i < pkt.RewardPotentials.Length ? pkt.RewardPotentials[i] : 0UL;
-            ushort itemId = i < pkt.RewardItemIds.Length ? pkt.RewardItemIds[i] : (ushort)0;
-            ushort itemCount = i < pkt.RewardItemCounts.Length ? pkt.RewardItemCounts[i] : (ushort)0;
-            int diamonds = i < pkt.RewardDiamonds.Length ? pkt.RewardDiamonds[i] : 0;
-
+            BountyContractWire row = pkt.Contracts[i];
             views[i] = new BountyContractView(
-                pkt.SlotIndices[i],
-                kind,
-                state,
-                targetId,
-                required,
-                current,
-                gold,
-                potential,
-                itemId,
-                itemCount,
-                diamonds);
+                row.SlotIndex,
+                row.ObjectiveKind,
+                row.State,
+                row.TargetId,
+                row.RequiredCount,
+                row.CurrentCount,
+                row.RewardGold,
+                row.RewardPotential,
+                row.RewardItemId,
+                row.RewardItemCount,
+                row.RewardDiamonds);
         }
 
         byte maxTurns = pkt.MaxDailyTurns > 0 ? pkt.MaxDailyTurns : BountyTierCatalog.MaxDailyTurns;

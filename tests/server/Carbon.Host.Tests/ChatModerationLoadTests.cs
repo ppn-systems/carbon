@@ -114,7 +114,7 @@ public sealed class ChatModerationLoadTests
     {
         public Harness()
         {
-            this.Chat = new ChatParts(new ChatRules(), this.Sink, this.Store, () => 1UL, this.Time);
+            this.Chat = new ChatParts(new ChatRules(), this.Sink, this.Store, this.Time);
             this.Router = this.Chat.Router(new NoNearby());
 
             // Ann alone is read through the gate; the others have nothing stored.
@@ -188,10 +188,10 @@ public sealed class ChatModerationLoadTests
     {
         public int Lines { get; private set; }
 
-        public void SendChatMessageEvent(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, ulong serverTick, bool isOutgoing) =>
+        public void SendChatMessageEvent(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, bool isOutgoing) =>
             this.Lines++;
 
-        public void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick)
+        public void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId)
         {
         }
 

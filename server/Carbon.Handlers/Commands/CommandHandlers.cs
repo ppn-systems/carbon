@@ -24,7 +24,6 @@ public sealed class CommandHandlers
     private readonly IConnectionRoleTracker _roles;
     private readonly IOnlinePlayerRoster _roster;
     private readonly ISessionTransportRegistry _transports;
-    private readonly Func<ulong> _currentTick;
 
     /// <summary>Initializes a new instance of the <see cref="CommandHandlers"/> class.</summary>
     public CommandHandlers(
@@ -32,15 +31,13 @@ public sealed class CommandHandlers
         ICommandAnswerPort answers,
         IConnectionRoleTracker roles,
         IOnlinePlayerRoster roster,
-        ISessionTransportRegistry transports,
-        Func<ulong> currentTick)
+        ISessionTransportRegistry transports)
     {
         _orders = orders ?? throw new ArgumentNullException(nameof(orders));
         _answers = answers ?? throw new ArgumentNullException(nameof(answers));
         _roles = roles ?? throw new ArgumentNullException(nameof(roles));
         _roster = roster ?? throw new ArgumentNullException(nameof(roster));
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
-        _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
     }
 
     /// <summary>
@@ -68,8 +65,7 @@ public sealed class CommandHandlers
                 sequenceId,
                 CommandFeedbackCode.TargetUnavailable,
                 isError: true,
-                [characterName.Length > 0 ? characterName : "player"],
-                _currentTick()).AsTask();
+                [characterName.Length > 0 ? characterName : "player"]).AsTask();
             return ValueTask.CompletedTask;
         }
 

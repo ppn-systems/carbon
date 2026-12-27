@@ -9,5 +9,4 @@ namespace Carbon.Application.World.Replication.Messages;
 /// <param name="RecipientsCount">Number of recipients.</param>
 /// <param name="Kind">What the line says.</param>
 /// <param name="Args">The arguments (shared, cached arrays: never mutated).</param>
-/// <param name="ServerTick">World tick.</param>
-internal readonly record struct OutboundSystemNotice(int RecipientsOffset, int RecipientsCount, SystemNoticeKind Kind, string[] Args, ulong ServerTick);
+internal readonly record struct OutboundSystemNotice(int RecipientsOffset, int RecipientsCount, SystemNoticeKind Kind, string[] Args);

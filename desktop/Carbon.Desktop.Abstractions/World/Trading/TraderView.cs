@@ -13,12 +13,8 @@ namespace Carbon.Desktop.Abstractions.World.Trading;
 /// <param name="Kind">Trader kind (<see cref="TraderKind"/>).</param>
 /// <param name="Epoch">Restock epoch the stock belongs to (echoed on purchases).</param>
 /// <param name="RestockAtUtc">Local wall-clock time of the next restock.</param>
-/// <param name="ItemIds">Item per stock slot.</param>
-/// <param name="UnitPrices">Gold per unit per stock slot.</param>
-/// <param name="Stocked">Units stocked per slot.</param>
-/// <param name="Remaining">Units left per slot.</param>
-/// <param name="SellItemIds">Items the player carries that the trader buys.</param>
-/// <param name="SellPrices">Gold per unit the trader pays.</param>
+/// <param name="Offers">The stock, one offer per slot: item, price, stocked and left.</param>
+/// <param name="SellPrices">Items the player carries that the trader buys, with what it pays per unit.</param>
 /// <param name="CanRepair">Whether the trader repairs gear (blacksmith); the repair window prices it (ADR-028).</param>
 /// <param name="UsesDiamonds">Whether the trader prices items in Diamonds instead of Gold (ADR-080).</param>
 public sealed record TraderView(
@@ -26,20 +22,23 @@ public sealed record TraderView(
     TraderKind Kind,
     long Epoch,
     DateTimeOffset RestockAtUtc,
-    ushort[] ItemIds,
-    int[] UnitPrices,
-    ushort[] Stocked,
-    ushort[] Remaining,
-    ushort[] SellItemIds,
-    int[] SellPrices,
+    TraderOfferWire[] Offers,
+    TraderPriceWire[] SellPrices,
     bool CanRepair,
     bool UsesDiamonds = false)
 {
     /// <summary>Gets what the trader pays per unit of <paramref name="itemId"/>, or 0 when it does not buy it.</summary>
     public int SellPriceOf(uint itemId)
     {
-        int index = Array.IndexOf(this.SellItemIds, (ushort)itemId);
-        return index >= 0 ? this.SellPrices[index] : 0;
+        foreach (TraderPriceWire price in this.SellPrices)
+        {
+            if (price.ItemId == itemId)
+            {
+                return price.UnitPrice;
+            }
+        }
+
+        return 0;
     }
 
     /// <summary>Gets the whole seconds until the restock, from <paramref name="now"/> (never negative).</summary>
