@@ -3,6 +3,7 @@
 using System;
 using System.Globalization;
 using System.Numerics;
+using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
@@ -14,7 +15,8 @@ namespace Carbon.Desktop.Rendering.World.Terrain;
 
 /// <summary>
 /// The shader of the baked chunk meshes, which reads <see cref="GroundVertex.Mark"/>: ground fragments are quantised to
-/// flat brightness steps with a 4x4 Bayer seam fixed to the world, and a bending vertex sways with the wind. The band of
+/// flat brightness steps with a 4x4 Bayer seam fixed to the world, and a bending vertex sways with the wind, further where
+/// the gust front of <see cref="WindField"/> passes it. The band of
 /// a mark (<see cref="SkyReach"/>) says what the sky does there: rain darkens it, or fresh snow gathers on it in clumps.
 /// </summary>
 internal static class TerrainShader
@@ -34,6 +36,14 @@ internal static class TerrainShader
     /// <summary>Uniform with how wet the ground is, how wet the sand is and how much fresh snow lies, 0..1 each.</summary>
     public const string WeatherUniform = "uWeather";
 
+    // How far the tip of a blade of mark one goes, in world units: in a lull a little with the wind, in a gust three times
+    // as far, with a flutter of its own; never more than two art pixels.
+    private const float BladeReach = 2.4f;
+    private const float BladeCalm = 0.2f;
+    private const float BladeGust = 1.5f;
+    private const float BladeFlutter = 0.3f;
+    private const int MostShift = 2;
+
     // Fresh snow is a sheet that pales the whole of the ground, more the darker it is, and drifts on it: where a noise of
     // cells is below a threshold that rises with the snow. Two octaves of blocks and a little grain, so that they grow
     // together. A step of half a tone leads from the sheet into a drift.
@@ -47,6 +57,14 @@ internal static class TerrainShader
     private const int BroadPeriod = 14;
     private const int FinePeriod = 5;
 
+    private static readonly string s_gustRate = Number(WindField.GustRate);
+    private static readonly string s_gustEast = Number(WindField.GustEast);
+    private static readonly string s_gustSouth = Number(WindField.GustSouth);
+    private static readonly string s_flutterRate = Number(WindField.FlutterRate);
+    private static readonly string s_bladeReach = Number(BladeReach);
+    private static readonly string s_bladeCalm = Number(BladeCalm);
+    private static readonly string s_bladeGust = Number(BladeGust);
+    private static readonly string s_bladeFlutter = Number(BladeFlutter);
     private static readonly string s_floor = SnowFloor.ToString("0.000", CultureInfo.InvariantCulture);
     private static readonly string s_ceiling = SnowCeiling.ToString("0.000", CultureInfo.InvariantCulture);
     private static readonly string s_step = SnowStep.ToString("0.000", CultureInfo.InvariantCulture);
@@ -83,9 +101,11 @@ internal static class TerrainShader
             vWorld = position;
             if (mark > 0.0 && uWind.y > 0.0)
             {
-                float flutter = 0.5 * sin((uWind.x * 2.3) + (position.x * 0.031) + (position.y * 0.017));
-                float sway = mark * 2.4 * ((0.7 * uWind.y) + flutter);
-                position.x += clamp(floor((sway / uWind.z) + 0.5), -2.0, 2.0) * uWind.z;
+                float wave = 0.5 + (0.5 * sin((uWind.x * {{s_gustRate}}) - (position.x * {{s_gustEast}}) - (position.y * {{s_gustSouth}})));
+                float gust = wave * wave;
+                float flutter = {{s_bladeFlutter}} * sin((uWind.x * {{s_flutterRate}}) + (position.x * 0.031) + (position.y * 0.017));
+                float sway = mark * {{s_bladeReach}} * ((uWind.y * ({{s_bladeCalm}} + ({{s_bladeGust}} * gust))) + flutter);
+                position.x += clamp(floor((sway / uWind.z) + 0.5), -{{MostShift}}.0, {{MostShift}}.0) * uWind.z;
             }
 
             gl_Position = uViewProjection * vec4(position, 0.0, 1.0);
@@ -184,6 +204,22 @@ internal static class TerrainShader
         """;
 
     /// <summary>
+    /// Gets how many art pixels east the vertex of a blade with <paramref name="mark"/> stands; the vertex shader computes
+    /// the same in 32-bit floats.
+    /// </summary>
+    public static int BladeShift(Vector2 world, in WindField wind, float mark, float artPixel)
+    {
+        if (mark <= 0f || wind.Strength <= 0f)
+        {
+            return 0;
+        }
+
+        float flutter = BladeFlutter * MathF.Sin((wind.Time * WindField.FlutterRate) + (world.X * 0.031f) + (world.Y * 0.017f));
+        float sway = mark * BladeReach * ((wind.Strength * (BladeCalm + (BladeGust * wind.Gust(world)))) + flutter);
+        return Math.Clamp((int)MathF.Floor((sway / artPixel) + 0.5f), -MostShift, MostShift);
+    }
+
+    /// <summary>
     /// Gets the place in the 4x4 Bayer matrix of the art pixel at a world position; the fragment shader computes the
     /// same in 32-bit floats.
     /// </summary>
@@ -224,6 +260,8 @@ internal static class TerrainShader
         float bottom = float.Lerp(WeatherHash.Share(bx, by + 1, salt), WeatherHash.Share(bx + 1, by + 1, salt), alongX);
         return float.Lerp(top, bottom, alongY);
     }
+
+    private static string Number(float value) => value.ToString("0.0#########", CultureInfo.InvariantCulture);
 
     private static string Rgb(ColorRgba color) =>
         string.Create(CultureInfo.InvariantCulture, $"(vec3({color.R}.0, {color.G}.0, {color.B}.0) / 255.0)");
