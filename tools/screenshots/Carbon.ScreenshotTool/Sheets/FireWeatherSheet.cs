@@ -102,7 +102,7 @@ internal sealed class FireWeatherSheet : IShowcaseSheet
             PixelFlame.Draw(geom, FlameShape.Campfire, at, ArtPixel, PixelFlame.PictureAt(i * 0.3f, 0f, still), lean: !still && i == 2, low: false);
             if (!still)
             {
-                PixelFlame.DrawPlume(geom, at, ArtPixel, i * 0.5f, 0f);
+                PixelFlame.DrawPlume(geom, at, ArtPixel, i * 0.5f, 0f, new WindField(i * 0.5f, 0f));
             }
         }
 

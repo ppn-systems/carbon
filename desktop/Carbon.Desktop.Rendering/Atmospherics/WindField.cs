@@ -43,6 +43,19 @@ internal readonly record struct WindField
         this.Strength = StrengthAt(time, rain);
     }
 
+    private WindField(float time, float rain, float strength)
+    {
+        this.Time = time;
+        this.Rain = rain;
+        this.Strength = strength;
+    }
+
+    /// <summary>
+    /// Gets the same moment with no wind in it: what a room, a still screen or the player's settings leave of it. The rain
+    /// stays; nothing leans, gusts or is carried.
+    /// </summary>
+    public WindField Sheltered => new(this.Time, this.Rain, 0f);
+
     /// <summary>Gets the wind's clock in seconds; the shader of the ground computes its gust from it.</summary>
     public float Time { get; }
 
@@ -55,6 +68,11 @@ internal readonly record struct WindField
     /// <summary>Gets the gust front at a place, 0 (lull) to 1 (gust), travelling east at about 200 units a second.</summary>
     public float Gust(Vector2 position)
     {
+        if (this.Strength <= 0f)
+        {
+            return 0f;
+        }
+
         float wave = 0.5f + (0.5f * MathF.Sin((this.Time * GustRate) - (position.X * GustEast) - (position.Y * GustSouth)));
         return wave * wave;
     }
@@ -77,7 +95,8 @@ internal readonly record struct WindField
     /// Gets how far east something light has been carried that left its place <paramref name="age"/> seconds ago and is
     /// taken along at <paramref name="speed"/> units a second in a wind of strength one.
     /// </summary>
-    public float Carried(float speed, float age) => speed * age * StrengthAt(this.Time - (age * 0.5f), this.Rain);
+    public float Carried(float speed, float age) =>
+        this.Strength <= 0f ? 0f : speed * age * StrengthAt(this.Time - (age * 0.5f), this.Rain);
 
     private static float StrengthAt(float time, float rain)
     {

@@ -286,7 +286,7 @@ public sealed class FireLightTests
         IReadOnlyList<VertexColor> world = capture.Draw(b =>
         {
             PixelFlame.Draw(b, FlameShape.Campfire, Vector2.Zero, cell, PixelFlame.PictureAt(Time, 0f, still: false), lean: false, low: false);
-            PixelFlame.DrawPlume(b, Vector2.Zero, cell, Time, 0.3f);
+            PixelFlame.DrawPlume(b, Vector2.Zero, cell, Time, 0.3f, default);
         });
 
         float shift = title.Max(v => v.Position.Y) - world.Max(v => v.Position.Y);

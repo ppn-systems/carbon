@@ -76,13 +76,17 @@ internal sealed class StationFires
         GeometryBatch batch, ChunkWorld2D chunkWorld, StructureKind kind, int tx, int ty, Vector2 corner, float scale, float seed,
         in FireScene scene)
     {
+        // A fire under a roof has no wind: neither its flame nor its smoke leans.
+        bool roofed = chunkWorld.Buildings.Roofs.IsRoofedAt(tx, ty);
+        WindField wind = roofed ? scene.Wind.Sheltered : scene.Wind;
+
         // Each foot is the lower edge of the flame painted in the station's art, so the pixel flame covers it.
         if (kind == StructureKind.Campfire)
         {
             DrawFlame(batch, chunkWorld, FlameShape.Campfire, corner + (new Vector2(16f, 22f) * scale), tx, ty, seed, in scene);
             if (scene.Rich)
             {
-                PixelFlame.DrawPlume(batch, corner + (new Vector2(16f, 22f) * scale), scene.Cell, scene.Time, seed);
+                PixelFlame.DrawPlume(batch, corner + (new Vector2(16f, 22f) * scale), scene.Cell, scene.Time, seed, in wind);
             }
         }
         else if (kind is StructureKind.StandingTorch or StructureKind.WallTorch)
@@ -94,7 +98,7 @@ internal sealed class StationFires
             DrawFlame(batch, chunkWorld, FlameShape.Hearth, corner + (new Vector2(16f, 28f) * scale), tx, ty, seed, in scene);
             if (scene.Rich && kind == StructureKind.CookingPot)
             {
-                PixelFlame.DrawSmoke(batch, corner + (new Vector2(16f, PotSmokeHeight) * scale), scene.Cell, scene.Time, seed);
+                PixelFlame.DrawSmoke(batch, corner + (new Vector2(16f, PotSmokeHeight) * scale), scene.Cell, scene.Time, seed, in wind);
             }
         }
         else if (kind == StructureKind.Waystone)

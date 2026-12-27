@@ -1,8 +1,16 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.World.Structures;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Graphics.Batching.Vertices;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Generators;
+using Carbon.Maps.Streaming;
 using FluentAssertions;
 using Xunit;
 
@@ -90,5 +98,58 @@ public sealed class WindTests
         clock.Advance(1f, null);
         clock.Advance(1f, null);
         clock.Time.Should().Be(2f);
+    }
+
+    [Fact]
+    public void Smoke_leans_with_the_wind_and_stands_straight_under_a_roof()
+    {
+        ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL), tileSize: 32f);
+        world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 2);
+        for (int i = 2; i <= 8; i++)
+        {
+            world.Buildings.ForcePlaceStructure(i, 2, StructureKind.WoodWall);
+            world.Buildings.ForcePlaceStructure(i, 8, StructureKind.WoodWall);
+            world.Buildings.ForcePlaceStructure(2, i, StructureKind.WoodWall);
+            world.Buildings.ForcePlaceStructure(8, i, StructureKind.WoodWall);
+        }
+
+        world.Buildings.ForcePlaceStructure(5, 5, StructureKind.Campfire);
+        world.Buildings.ForcePlaceStructure(20, 5, StructureKind.Campfire);
+        world.Buildings.Roofs.IsRoofedAt(5, 5).Should().BeTrue("the fire stands in a closed room");
+        world.Buildings.Roofs.IsRoofedAt(20, 5).Should().BeFalse();
+
+        WindField wind = new(12f, 1f);
+        float indoors = SmokeMiddle(world, wind, 5) - (5 * 32f) - 16f;
+        float outdoors = SmokeMiddle(world, wind, 20) - (20 * 32f) - 16f;
+
+        MathF.Abs(indoors).Should().BeLessThan(3f, "smoke in a room rises straight");
+        outdoors.Should().BeGreaterThan(indoors + 6f, "the wind carries the smoke of a fire in the open east");
+    }
+
+    // The mean x of the smoke of the fire on a tile of row 5, over the pictures of its cycle.
+    private static float SmokeMiddle(ChunkWorld2D world, in WindField wind, int tile)
+    {
+        StationFires fires = new();
+        using GeometryCapture capture = new();
+        List<PointLight> lights = [];
+        RectangleF view = new(tile * 32f, 5 * 32f, 32f, 32f);
+        uint smoke = GeometryCapture.Packed(new ColorRgba(0x94, 0xA3, 0xB8));
+        float sum = 0f;
+        int count = 0;
+        for (int i = 0; i < 64; i++)
+        {
+            FireScene scene = new(i * 0.1f, 1.5f, 0f, true, false, false, false, wind);
+            foreach (VertexColor vertex in capture.Draw(b => fires.Draw(b, world, lights, in view, in scene)))
+            {
+                if ((vertex.Color & 0x00FFFFFF) == (smoke & 0x00FFFFFF) && MathF.Abs(vertex.Position.X - ((tile + 0.5f) * 32f)) < 90f)
+                {
+                    sum += vertex.Position.X;
+                    count++;
+                }
+            }
+        }
+
+        count.Should().BeGreaterThan(0, "the fire smokes");
+        return sum / count;
     }
 }

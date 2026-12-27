@@ -97,10 +97,10 @@ public sealed class WeatherMarkTests
         }
 
         using HeadlessGeometry geometry = new();
-        BreathPainter.Draw(geometry.Batch, [Walking(Vector2.Zero)], time, still);
+        BreathPainter.Draw(geometry.Batch, [Walking(Vector2.Zero)], time, default, still);
         Vector2 first = geometry.Vertices[0].Position;
         geometry.Clear();
-        BreathPainter.Draw(geometry.Batch, [Walking(Vector2.Zero)], time + 0.6f, still);
+        BreathPainter.Draw(geometry.Batch, [Walking(Vector2.Zero)], time + 0.6f, default, still);
 
         (geometry.Vertices[0].Position == first).Should().Be(still);
     }
