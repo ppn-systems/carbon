@@ -320,6 +320,11 @@ internal sealed class WorldFeatures
     public required SaplingPlanting Saplings { get; init; }
     public required Persistence.WorldSaveService Saves { get; init; }
     public required Persistence.WorldFlush Flush { get; init; }
+    public required Persistence.WorldStoreHydration StoreHydration { get; init; }
+    public required Persistence.TransferredPlayerFlush TransferredPlayerFlush { get; init; }
+    public required Caverns.CavePortalLookup CavePortals { get; init; }
+    public required PendingCommandDrain PendingCommandDrain { get; init; }
+    public required WorldDebugStaging DebugStaging { get; init; }
     public required Hosting.SharedWorldState Shared { get; init; }
     public required ShutdownDoors ShutdownDoors { get; init; }
     public required StaminaService Stamina { get; init; }

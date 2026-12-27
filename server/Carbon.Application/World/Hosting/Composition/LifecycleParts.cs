@@ -33,7 +33,31 @@ internal sealed class LifecycleParts
             !built.Ground.Traits.IsArena && !built.Ground.Traits.IsWar, built.Dependencies.TickRate, built.Ground.Clock);
         this.TransferExit = new PlayerTransferExit(
             built.Ground.Players, built.Field.Travel, built.Defence.Duels, built.Ground.Simulation, this.Departure, this.Record, new ArenaAbandon(built.Arena.Arenas, built.Arena.Tower.Fates, built.Arena.Rift.Exits));
+        this.StoreHydration = new Persistence.WorldStoreHydration(
+            built.Dependencies.WorldId, built.Gate, built.Ground.ChunkDeltaStore, built.Station.TraderSales, built.Field.Fields,
+            built.Ground.Clock, built.Ground.ChunkWorld, built.Settlement.Population, built.Defence.RaidRecovery,
+            built.Station.FurnaceRebuild, built.Station.ChestContents, built.Building.Doorways, built.Ground.Logger,
+            AuthoritativeWorld.StreamChunkRadius);
+        this.TransferredPlayerFlush = new Persistence.TransferredPlayerFlush(
+            built.Gate, built.Character.Owed, built.Treasure.HuntFlush, built.Arena.Rift.Saves, this.Saves,
+            built.Ground.Shared.Bounties?.Progress, built.Character.CodexSaver);
+        this.CavePortals = new Caverns.CavePortalLookup(
+            built.Gate, built.Ground.Generator, built.Ground.Players, built.Ground.ChunkWorld, built.Ground.Simulation);
+        this.PendingCommandDrain = new PendingCommandDrain(
+            built.Gate, built.Ground.Commands, built.Station.Trade, built.Station.Furnaces, built.Station.Chests,
+            built.Field.Handovers.GuildVault, built.Field.Handovers.Auction, built.Field.Handovers.Mail,
+            built.Character.PlayerTrade, built.Defence.Duels, built.Arena.Warfield, built.Treasure.Prize,
+            this.Linger, built.Environment.LuckyWheel, built.Arena.Tower.Keeper, built.Character.Chat, built.Command.Admin);
+        this.DebugStaging = new WorldDebugStaging(
+            built.Gate, built.Dependencies.TileSize, built.Dependencies.TickRate, built.Ground.ChunkWorld,
+            built.Ground.Generator, built.Ground.DebugArrival, built.Ground.Clock, built.Hand.PropScenes,
+            built.Ground.Tables, built.Station.FurnaceRebuild, built.Field.Fields, built.Settlement.VillagerSpawner,
+            built.Ground.Shared);
     }
+
+    internal Caverns.CavePortalLookup CavePortals { get; }
+
+    internal WorldDebugStaging DebugStaging { get; }
 
     internal PlayerDepartureService Departure { get; }
 
@@ -45,13 +69,19 @@ internal sealed class LifecycleParts
 
     internal Weather.NightState Night { get; }
 
+    internal PendingCommandDrain PendingCommandDrain { get; }
+
     internal DepartureRecord Record { get; }
 
     internal WorldReload Reload { get; }
 
     internal Persistence.WorldSaveService Saves { get; }
 
+    internal Persistence.WorldStoreHydration StoreHydration { get; }
+
     internal PlayerTransferExit TransferExit { get; }
+
+    internal Persistence.TransferredPlayerFlush TransferredPlayerFlush { get; }
 
     // The order of a save and the two that run it in the world's save turn.
     private static Persistence.WorldSaveService SavesOf(WorldBlueprint built, out Persistence.SaveSoon soon)
