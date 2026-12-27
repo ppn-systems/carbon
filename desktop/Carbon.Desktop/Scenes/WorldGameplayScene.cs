@@ -25,6 +25,7 @@ using Carbon.Desktop.Rendering.Capture;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.Scenes.Base;
 using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Windowing.Input;
@@ -453,13 +454,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _worldToScreen,
             _session.Death.View is not null);
 
-#if DEBUG
-        GLEnum glError = context.Device.Gl.GetError();
-        if (glError != GLEnum.NoError)
-        {
-            Console.WriteLine($"[OpenGL Error] {glError}");
-        }
-#endif
+        GlFrameErrors.Report(context.Device.Gl);
     }
 
     // Over the HUD and its windows, at the left foot: above the chat, under the party's frames. A hidden HUD hides it too.
