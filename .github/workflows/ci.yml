@@ -531,6 +531,9 @@ jobs:
           sudo apt-get install -y -qq xvfb xauth libgl1-mesa-dri libglx-mesa0 python3-pil
       - name: Build the host in Debug
         run: dotnet build server/Carbon.Host/Carbon.Host.csproj -c Debug --artifacts-path "$DEBUG_ARTIFACTS"
+      # What an IDE builds: a block that only Debug compiles fails here, not on the next person who starts the client.
+      - name: Build the client in Debug
+        run: dotnet build desktop/Carbon.Desktop/Carbon.Desktop.csproj -c Debug --artifacts-path "$DEBUG_ARTIFACTS"
       - name: Test the Debug overrides
         run: |
           set -euo pipefail
