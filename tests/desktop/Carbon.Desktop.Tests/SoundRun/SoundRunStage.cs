@@ -68,6 +68,11 @@ internal sealed class SoundRunStage
     public uint Strikes;
     public Vector2 StrikeAt;
     public ActorVisualEffectMask Effects;
+    public bool Severed;
+    public ushort Mount;
+    public int CraftsDone;
+    public int FurnaceOutput;
+    public List<(Vector2 Position, byte Kind, float Age)> Fireworks { get; } = [];
     public List<RemoteEntityView> Remotes { get; } = [];
 
     public override string ToString() => _output.ToString();
@@ -81,6 +86,11 @@ internal sealed class SoundRunStage
         _output.Audio.Update(Frame);
         _output.Pass(Frame);
         this.Doors = [];
+        for (int i = 0; i < this.Fireworks.Count; i++)
+        {
+            this.Fireworks[i] = this.Fireworks[i] with { Age = this.Fireworks[i].Age + Frame };
+        }
+
         this.WriteBeds();
     }
 
@@ -155,7 +165,7 @@ internal sealed class SoundRunStage
             this.Doors,
             this.Strikes,
             this.StrikeAt,
-            Severed: false),
+            this.Severed),
         Line = new WaterLine(this.Fishing, this.Float, 0.3f, 0.2f),
     };
 }

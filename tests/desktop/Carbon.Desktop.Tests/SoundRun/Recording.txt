@@ -491,3 +491,76 @@
   music music_temperate_day
 ## another arrow
   play combat_projectile_launch 0.15 +0.15
+## a field, worked by the hero
+## own Till
+## own Sow
+## own Pour
+## own Pluck
+## something picked up off the ground
+## a meal and a drink
+  play eat 0.20 0.00
+  play drink 0.20 0.00
+## another's Till
+  play combat_projectile_impact 0.16 +0.15
+  play combat_projectile_impact 0.16 +0.15
+## another's Sow
+## another's Pour
+## another's Pluck
+## another sows walking
+## own dig
+## another digs
+## three fireworks
+## one found in the sky
+## a craft in its window
+  play ui_open 0.10 0.00
+## a furnace gives two pieces
+  play ui_close 0.09 0.00
+## five players pass, the link lost in the middle
+## five wolves pass, the link lost in the middle
+## five golems pass, the link lost in the middle
+## five harpies pass, the link lost in the middle
+## five slimes pass, the link lost in the middle
+## the hero rides 440
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+## on stone
+  play step_stone 0.10 0.00
+  play step_stone 0.10 0.00
+  play step_stone 0.10 0.00
+  play step_stone 0.10 0.00
+## the hero rides 441
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+## on stone
+  play step_stone 0.10 0.00
+  play step_stone 0.10 0.00
+  play step_stone 0.10 0.00
+  play step_stone 0.10 0.00
+## the hero rides 442
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+## on stone
+  play step_stone 0.10 0.00
+  play step_stone 0.10 0.00
+  play step_stone 0.10 0.00
+  play step_stone 0.10 0.00
+## another gets on a horse and rides
+## the hero rows
+  ambience amb_beach
+## and lies still
+## another rows past
