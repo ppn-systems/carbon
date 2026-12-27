@@ -31,7 +31,7 @@ reward     = rankedPool × stageDifference(monsterLevel − playerEquivalentStag
 
 ## 2. Dark Fantasy Power Realms (12 Tiers)
 
-Crossing a realm threshold (`PowerRealms.CrossedRealm`) triggers breakthrough banners, audio cues, overhead `[Realm Title] Name` nameplates (toggleable via `DisplaySettings.ShowRealmTitles`), and raises per-attribute step caps:
+Crossing a realm threshold (`PowerRealmConfig.CrossedRealm`) triggers breakthrough banners, audio cues, overhead `[Realm Title] Name` nameplates (toggleable via `DisplaySettings.ShowRealmTitles`), and raises per-attribute step caps:
 
 | Tier | Realm Code | Min Power (`SM`) | Equiv. Stage | Core Step Cap | Special Step Cap |
 | ---: | :--- | ---: | ---: | ---: | ---: |

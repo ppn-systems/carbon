@@ -14,7 +14,7 @@ away closes the window.
 - **Buy now only.** The seller names one price for the whole stack; there is no bidding.
 - **Listings.** At most `maxListings` (10) per character, for `listingHours` (48). Price `1..100,000,000` gold.
 - **Fee and tax.** Listing costs `feePercent` (2 %, at least `minFee`), never refunded. A sale takes `taxPercent` (5 %)
-  from the seller. All tunables are in `economy.json → auction`.
+  from the seller. All tunables are in `economy.json:auction`.
 - **What can be sold.** The listed stack leaves the bag and keeps its forge level, durability and enchantments. Food that
   can spoil is refused. Only bag items can be listed, so equipped items cannot.
 - **Claim box.** Sale money, expired items and cancelled items wait there for the character, with no time limit, until
