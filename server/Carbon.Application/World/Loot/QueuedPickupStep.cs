@@ -5,6 +5,7 @@ using Carbon.Application.World.Acts;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Maps.Building;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Loot;
@@ -13,7 +14,7 @@ namespace Carbon.Application.World.Loot;
 internal sealed class QueuedPickupStep(
     GroundLootPickupService lootPickup, PlayerActs acts, WorldSimulation simulation, Lock gate, PlayerRegistry players)
 {
-    private const float ReachSquared = 84f * 84f;
+    private const float ReachSquared = InteractionReach.PickupPx * InteractionReach.PickupPx;
 
     /// <summary>Keeps what a living player wants to pick up until the next tick.</summary>
     public OpStatus Wish(ulong connectionId, ulong lootNetworkId)

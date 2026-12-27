@@ -96,12 +96,12 @@ public sealed class AuctionWindow : HudServerWindow<AuctionContents>
     {
         Vector2 me = session.LocalPlayerInterpolatedPosition;
         IReadOnlyList<RemoteEntityView> remotes = session.RemoteEntities;
-        float reach = StationReach.NpcPx + CloseSlackPx;
+        float reach = InteractionReach.TalkPx + CloseSlackPx;
         for (int i = 0; i < remotes.Count; i++)
         {
             RemoteEntityView entity = remotes[i];
             if (entity.Kind == EntityKind.Npc && (session.GetNpcCapabilities(entity.ArchetypeId) & NpcCapabilities.Auction) != 0 &&
-                Vector2.DistanceSquared(me, entity.Position) <= reach * reach)
+                session.ChunkWorld.Hand.ReachesPoint(me, entity.Position, reach))
             {
                 return true;
             }

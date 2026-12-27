@@ -10,6 +10,7 @@ using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Farming;
 using Carbon.Maps.Hydrology;
@@ -40,6 +41,7 @@ internal static class FarmInteraction
         float tile = session.ChunkWorld.TileSize;
         double now = Stopwatch.GetElapsedTime(0).TotalSeconds;
         int reach = structures.Rules.BuilderReachTiles;
+        ThingReach work = new(reach, ReachMeasure.TileSquare);
         float radius = (reach + 0.5f) * tile;
         int px = (int)MathF.Floor(player.X / tile);
         int py = (int)MathF.Floor(player.Y / tile);
@@ -53,7 +55,8 @@ internal static class FarmInteraction
                 if (session.ChunkWorld.Buildings.TryGetStructure(x, y, out StructureTile structure) &&
                     !structure.IsDestroyed && structure.Type == StructureKind.FarmPlot)
                 {
-                    if (plots.TryGet(x, y, now, out FarmPlotView plot))
+                    // Work on a plot asks what stands between; filling a can asks distance alone (ADR-174).
+                    if (session.ChunkWorld.Hand.ReachesTile(player, x, y, work) && plots.TryGet(x, y, now, out FarmPlotView plot))
                     {
                         kind = Choose(rules, in plot, item, held, can);
                     }

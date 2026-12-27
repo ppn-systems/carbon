@@ -6,7 +6,7 @@ using Carbon.Contracts.Common;
 
 namespace Carbon.Application.World.Construction;
 
-/// <summary>A player's hand on a door: reach and sight, then the toggle.</summary>
+/// <summary>A player's hand on a door: what the hand reaches (ADR-174), then the toggle.</summary>
 internal sealed class DoorRequests(Lock gate, TileReach reach, Doorways doors)
 {
     /// <summary>Synchronous form used by the tick and tests; handlers submit a command (ADR-017).</summary>
@@ -14,7 +14,7 @@ internal sealed class DoorRequests(Lock gate, TileReach reach, Doorways doors)
     {
         lock (gate)
         {
-            if (!reach.TryResolveAlivePlayer(connectionId, tileX, tileY, out _, out WorldMutationOutcome failure))
+            if (!reach.TryResolveAliveHand(connectionId, tileX, tileY, reach.BuildReach, out _, out WorldMutationOutcome failure))
             {
                 return failure;
             }

@@ -21,7 +21,6 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Components;
 using Carbon.Items.Containers;
 using Carbon.Items.Systems;
-using Carbon.Maps.Building;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
@@ -261,13 +260,13 @@ public sealed class KillLootPickupTests
             this.Book = loot.Book;
             this.Identity = new LootSpawnIdentity(
                 loot.Book, tables, this.Clock, characterId => this.OnlineNetworkIds.GetValueOrDefault(characterId), TickRate);
-            this.Bag = new BagRig(new BuildingGrid(TestStructures.Shipped, PieceListeners.None), tables, this.Clock, this.GroundLoot);
+            this.Bag = new BagRig(OpenGround.World(), tables, this.Clock, this.GroundLoot);
             this.Pickup = new GroundLootPickupService(
                 this.Simulation,
                 loot.Book,
                 loot.Walkover,
                 this.Clock,
-                static (_, _) => true,
+                OpenGround.World().Hand,
                 new BagPickup(tables, loot.Book, new BagReplicator(this.Outbound), new RecordingCharacterChanges(state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1), static _ => false, static (_, _) => { }),
                 new WalletPickup(loot.Book, new BagReplicator(this.Outbound), this.Clock, new RecordingCharacterChanges(state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1), LonePartyGold.Create(this.Simulation, new RecordingCharacterChanges(), new BagReplicator(this.Outbound), this.Clock)));
             this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), TickRate, tables, this.Clock, this.GroundLoot, new BagReplicator(this.Outbound));

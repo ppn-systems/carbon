@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -12,6 +11,7 @@ using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World;
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
@@ -25,6 +25,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
 using Carbon.Testing;
 using FluentAssertions;
@@ -214,7 +215,7 @@ public sealed class RepairWorldTests
             WorldSimulation simulation = new();
             WorldTables tables = TestTables.Of(this.Rules);
             GroundLootService loot = new GroundLootRig(simulation, tables, new NetworkIds(8_999UL), TestClock.At(50UL)).Drops;
-            this.Bag = new BagRig(this.Grid, tables, TestClock.At(50UL), loot, (_, _, _) => this.BlacksmithNearby);
+            this.Bag = new BagRig(this.World, tables, TestClock.At(50UL), loot, (_, _, _) => this.BlacksmithNearby);
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Smith", 900UL, 0, 0);
             CharacterRecord character = new(session.CharacterId, session.AccountId, "Smith", 1, default, 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UnixEpoch);
             this.Player = new PlayerState(session, simulation.SpawnNetworkEntity(900UL, this.Position, 7f), character, new InventoryContainer(PlayerInventoryLayout.TotalCapacity));
@@ -224,7 +225,9 @@ public sealed class RepairWorldTests
 
         public Items.Repair.RepairTable Table => this.Rules.Repair;
 
-        public BuildingGrid Grid { get; } = new(TestStructures.Shipped, PieceListeners.None);
+        public ChunkWorld2D World { get; } = OpenGround.World();
+
+        public BuildingGrid Grid => this.World.Buildings;
 
         public BagRig Bag { get; }
 

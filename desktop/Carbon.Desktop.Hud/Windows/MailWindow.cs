@@ -82,9 +82,9 @@ public sealed class MailWindow : HudServerWindow<MailContents>
 
     internal override void Dismiss(IWorldSession session) => session.Mail.Close();
 
-    internal override bool IsInReach(IWorldSession session, MailContents view) => StationReach.IsNearStructure(
-        session.ChunkWorld.Buildings, session.LocalPlayerInterpolatedPosition, session.ChunkWorld.TileSize,
-        StructureKind.Mailbox, StructureKind.Mailbox, InteractionReach.Of(StructureKind.Mailbox).Widened(CloseSlackTiles).WholeTiles);
+    internal override bool IsInReach(IWorldSession session, MailContents view) => session.ChunkWorld.Hand.TryFindPiece(
+        session.LocalPlayerInterpolatedPosition, StructureKind.Mailbox, StructureKind.Mailbox,
+        new ThingReach(InteractionReach.Of(StructureKind.Mailbox).Widened(CloseSlackTiles).WholeTiles, ReachMeasure.TileSquare), out _, out _);
 
     internal override void Showing(MailContents? next, bool wasShown)
     {

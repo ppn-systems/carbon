@@ -193,9 +193,13 @@ public sealed class WorldChangesWhileAwayLiveTests
             await scene.StepAsync(5).ConfigureAwait(true);
             await scene.WalkAsync(0).ConfigureAwait(true);
 
-            foreach ((int tx, int ty) in farm ? [scene.Wall, scene.Door, scene.Jamb, scene.Plot, scene.Site] : Array.Empty<(int, int)>())
+            // Level ground under what is built and under the builders beside it: a step would keep their hands off (ADR-174).
+            for (int ty = scene.Wall.Y; farm && ty <= scene.Plot.Y; ty++)
             {
-                scene.World.Chunks.LayTile(tx, ty, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
+                for (int tx = scene.Wall.X; tx <= scene.Jamb.X; tx++)
+                {
+                    scene.World.Chunks.LayTile(tx, ty, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
+                }
             }
 
             await scene.PlaceAsync(scene.Wall, StructureKind.WoodWall).ConfigureAwait(true);

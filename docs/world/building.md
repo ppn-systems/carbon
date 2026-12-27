@@ -13,6 +13,7 @@ Complete ──ApplyDeconstructionWork──► Removed (75% refund)  |  0 HP �
 All mutations validate server-side (`engine/Carbon.Maps/Building/` → `OpStatus`). `ConstructionEngine` puts the parts of one world together: `PlacementRule` (whether a piece may be placed, and what the client previews with), `StructureRights` (what covers a tile and who may change it), `ConstructionSites`, `StructureMaintenance` (taking down, repair, packing up) and `RaidDamage`.
 - **Terrain & Overlap**: Rejects water (`BlockedByWater`), cliffs (`BlockedByCliff`), low affordance (`InsufficientAffordance`), natural props, other sites/structures (non-floors may sit on finished floors), live entities on solid footprints (`BlockedByEntity`), missing floor (`RequiresFloor`), or doors without opposite walls (`RequiresWallsOnSides`).
 - **Reach & Permissions**: `placementReachTiles` (4) for place/cancel, `builderReachTiles` (3) for deliver/work/deconstruct. Who may change what is below.
+- **What the hand reaches** ([ADR-174](../adr/ADR-174-what-the-hand-reaches.md)): using a thing, a door included, asks more than distance. Rock, a wall, a door or a step in height between keeps the hand off; furniture, stations, trunks, boulders and water do not. Orders to build and blows at pieces keep their own rule.
 - **Bridges**: a tile is bridged when its piece or its floor below is a bridge. Over water only a bridge replaces a bridge.
 
 ### Orders and frames

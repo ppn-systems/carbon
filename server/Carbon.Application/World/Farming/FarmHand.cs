@@ -58,7 +58,8 @@ internal sealed class FarmHand
                 return action == FarmActionKind.Water ? _can.Fill(state, held, tileX, tileY) : OpStatus.NotFound;
             }
 
-            return _work.Do(state, plot, action, held);
+            // Filling a can asks distance alone; work on a plot asks what stands between too.
+            return _reach.Touches(connectionId, tileX, tileY) ? _work.Do(state, plot, action, held) : OpStatus.OutOfRange;
         }
     }
 }

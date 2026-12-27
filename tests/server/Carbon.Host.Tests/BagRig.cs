@@ -10,7 +10,7 @@ using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Items.Containers;
-using Carbon.Maps.Building;
+using Carbon.Maps.Streaming;
 using Carbon.Progression.Actors;
 
 namespace Carbon.Host.Tests;
@@ -29,10 +29,10 @@ internal sealed class BagRig
     private readonly SlotArrangement _slots;
 
     public BagRig(
-        BuildingGrid buildings, WorldTables tables, IWorldClock clock, GroundLootService groundLoot,
+        ChunkWorld2D world, WorldTables tables, IWorldClock clock, GroundLootService groundLoot,
         Func<Vector2, float, NpcCapabilities, bool>? hasNearbyNpc = null)
     {
-        this.Venues = new CraftingVenueQuery(buildings, TileSize, hasNearbyNpc ?? ((_, _, _) => false));
+        this.Venues = new CraftingVenueQuery(world, TileSize, hasNearbyNpc ?? ((_, _, _) => false));
         this.Craft = new BagCraft(this.Venues, tables, clock);
         this.Drop = new ItemDrop(null!, tables, clock, groundLoot, tickRate: 30, isArena: false);
         this.Repair = new RepairWork(null!, this.Venues, tables, clock);
