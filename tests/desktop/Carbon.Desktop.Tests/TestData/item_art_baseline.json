@@ -2079,6 +2079,27 @@
     {"id": "leviathan_oarfish", "itemId": 506, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
     {"id": "seared_fillet", "itemId": 507, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
     {"id": "ember_bouillabaisse", "itemId": 508, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
-    {"id": "starfall_feast", "itemId": 509, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false}
+    {"id": "starfall_feast", "itemId": 509, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "citrine_1", "itemId": 510, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "citrine_2", "itemId": 511, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "citrine_3", "itemId": 512, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "aquamarine_1", "itemId": 513, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "aquamarine_2", "itemId": 514, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "aquamarine_3", "itemId": 515, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "pearl_1", "itemId": 516, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "pearl_2", "itemId": 517, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "pearl_3", "itemId": 518, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "garnet_1", "itemId": 519, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "garnet_2", "itemId": 520, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "garnet_3", "itemId": 521, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "turquoise_1", "itemId": 522, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "turquoise_2", "itemId": 523, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "turquoise_3", "itemId": 524, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "jade_1", "itemId": 525, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "jade_2", "itemId": 526, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "jade_3", "itemId": 527, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "onyx_1", "itemId": 528, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "onyx_2", "itemId": 529, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false},
+    {"id": "onyx_3", "itemId": 530, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false}
   ]
 }

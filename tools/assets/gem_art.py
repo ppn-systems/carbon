@@ -1,0 +1,309 @@
+#!/usr/bin/env python3
+"""Draws the gem icons from one source: `python3 -I tools/assets/gem_art.py` from anywhere.
+
+Each kind has its own cut (a silhouette), palette and mark; the grade is the number of stones, and
+grade III sits in a gold setting. The script writes resources/art/items/<kind>_<grade>.cvg.json.
+The item ids come from resources/config/items.json; catalog.cvg.json is edited by hand.
+"""
+
+import json
+import math
+import pathlib
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+ITEMS = ROOT / "resources" / "art" / "items"
+OUTLINE = "#0F172A"
+GOLD, GOLD_LIGHT = "#F59E0B", "#FDE68A"
+
+# The long side of every icon, inside the [-10..10] box.
+FILL = 18.6
+
+# The clear space between two stones: more than their outlines take, so the grade is counted in black.
+GAP = 2.5
+
+# (cut, base, light, shadow, mark). A cut is a convex outline at full size; None is the jade disc with a hole.
+KINDS = {
+    "ruby": ([(-8.8, -5.4), (-5.2, -8.8), (5.2, -8.8), (8.8, -5.4), (8.4, 1.0), (0.0, 9.2), (-8.4, 1.0)],
+             "#DC2626", "#F87171", "#7F1D1D", "#FEE2E2"),
+    "sapphire": ([(-3.0, -8.8), (3.0, -8.8), (7.0, -5.5), (8.0, 0.0), (7.0, 5.5), (3.0, 8.8), (-3.0, 8.8), (-7.0, 5.5),
+                  (-8.0, 0.0), (-7.0, -5.5)], "#2563EB", "#93C5FD", "#1E3A8A", "#DBEAFE"),
+    "emerald": ([(-5.0, -8.8), (5.0, -8.8), (7.6, -6.0), (7.6, 6.0), (5.0, 8.8), (-5.0, 8.8), (-7.6, 6.0), (-7.6, -6.0)],
+                "#16A34A", "#86EFAC", "#14532D", "#DCFCE7"),
+    "topaz": ([(0.0, -9.0), (8.8, 0.0), (0.0, 9.0), (-8.8, 0.0)], "#EAB308", "#FDE68A", "#854D0E", "#FEFCE8"),
+    "amethyst": ([(0.0, -9.2), (7.8, -4.6), (7.8, 4.6), (0.0, 9.2), (-7.8, 4.6), (-7.8, -4.6)],
+                 "#9333EA", "#D8B4FE", "#581C87", "#F3E8FF"),
+    "citrine": ([(-1.8, -8.8), (1.8, -8.8), (9.0, 5.0), (7.2, 8.2), (-7.2, 8.2), (-9.0, 5.0)],
+                "#F97316", "#FDBA74", "#9A3412", "#FFF7ED"),
+    "aquamarine": ([(-1.2, -9.0), (1.2, -9.0), (9.0, -2.8), (5.6, 8.6), (-5.6, 8.6), (-9.0, -2.8)],
+                   "#22D3EE", "#CFFAFE", "#0E7490", "#FFFFFF"),
+    "pearl": ([(-2.3, -8.6), (2.3, -8.6), (6.3, -6.3), (8.6, -2.3), (8.6, 2.3), (6.3, 6.3), (2.3, 8.6), (-2.3, 8.6),
+               (-6.3, 6.3), (-8.6, 2.3), (-8.6, -2.3), (-6.3, -6.3)], "#E2E8F0", "#FFFFFF", "#94A3B8", "#A5B4FC"),
+    "garnet": ([(-9.2, 0.0), (-6.2, -3.8), (-2.6, -5.8), (2.6, -5.8), (6.2, -3.8), (9.2, 0.0), (6.2, 3.8), (2.6, 5.8),
+                (-2.6, 5.8), (-6.2, 3.8)], "#9F1239", "#E11D48", "#4C0519", "#FECDD3"),
+    "turquoise": ([(-7.0, -6.2), (-1.0, -9.0), (6.4, -6.4), (9.0, 0.4), (6.0, 7.0), (-1.0, 9.0), (-7.6, 5.6), (-9.0, -0.8)],
+                  "#0D9488", "#5EEAD4", "#115E59", "#042F2E"),
+    "jade": (None, "#A7D9A0", "#E3F4DC", "#5E9461", "#4C7A52"),
+    "onyx": ([(-9.2, -3.6), (-7.6, -5.2), (7.6, -5.2), (9.2, -3.6), (9.2, 3.6), (7.6, 5.2), (-7.6, 5.2), (-9.2, 3.6)],
+             "#3F3F5E", "#9C9CC4", "#1C1C30", "#F8FAFC"),
+}
+
+# Marks on the face of the large stone, as strokes (x, y, x2, y2, thickness) or dots (x, y, radius), in full-size units.
+MARKS = {
+    "ruby": [(-2.6, -2.6, 0.0, 0.4, 1.3), (0.0, 0.4, 2.6, -2.6, 1.3)],
+    "sapphire": [(-2.4, 0.0, 2.4, 0.0, 1.4)],
+    "emerald": [(-1.6, -3.0, -1.6, 3.0, 1.2), (1.6, -3.0, 1.6, 3.0, 1.2)],
+    "topaz": [(-2.6, 0.0, 2.6, 0.0, 1.2), (0.0, -2.6, 0.0, 2.6, 1.2)],
+    "amethyst": [(0.0, -2.2, 1.0), (-2.1, 1.4, 1.0), (2.1, 1.4, 1.0)],
+    "citrine": [(-2.2, 3.4, 0.0, -0.4, 1.2), (0.0, -0.4, 2.2, 3.4, 1.2), (-2.2, 3.4, 2.2, 3.4, 1.2)],
+    "aquamarine": [(-3.0, 3.4, -1.0, 2.0, 1.2), (-1.0, 2.0, 1.0, 3.4, 1.2), (1.0, 3.4, 3.0, 2.0, 1.2)],
+    "pearl": [(2.4, 2.4, 1.5)],
+    "garnet": [(-2.4, 0.0, 1.1), (2.4, 0.0, 1.1)],
+    "turquoise": [(-5.0, -2.4, -1.2, 0.4, 0.9), (-1.2, 0.4, 4.8, -1.2, 0.9), (-1.2, 0.4, 0.8, 5.2, 0.9)],
+    "onyx": [(-7.6, 1.0, 7.6, -1.0, 1.2)],
+}
+
+ROMAN = {1: "I", 2: "II", 3: "III"}
+
+
+def number(value):
+    return round(value + 0.0, 2)
+
+
+def polygon(points, color, outline=False):
+    shape = {"kind": "polygon", "bone": "root", "facing": "any", "points": [[number(x), number(y)] for x, y in points], "color": color}
+    if outline:
+        shape.update(outlineColor=OUTLINE, outlineThickness=1.0)
+    return shape
+
+
+def dot(x, y, radius, color):
+    return {"kind": "ellipse", "bone": "root", "facing": "any", "x": number(x), "y": number(y), "rx": number(radius),
+            "ry": number(radius), "color": color}
+
+
+def stroke(x, y, x2, y2, thickness, color):
+    return {"kind": "capsule", "bone": "root", "facing": "any", "x": number(x), "y": number(y), "x2": number(x2), "y2": number(y2),
+            "thickness": number(thickness), "color": color}
+
+
+def ring(x, y, radius, thickness, color):
+    return {"kind": "ring", "bone": "root", "facing": "any", "x": number(x), "y": number(y), "rx": number(radius),
+            "ry": number(radius), "thickness": number(thickness), "color": color}
+
+
+def placed(points, cx, cy, scale, grow=1.0, dx=0.0, dy=0.0):
+    return [(cx + (x * grow + dx) * scale, cy + (y * grow + dy) * scale) for x, y in points]
+
+
+def disc(cx, cy, scale, base, light, shadow):
+    """The jade stone: a flat disc with a hole, so it is told from a pearl when filled black."""
+    return [
+        ring(cx, cy, 6.3 * scale, 5.4 * scale + 1.4, OUTLINE),
+        ring(cx, cy, 6.3 * scale, 5.4 * scale, base),
+        ring(cx, cy, 7.6 * scale, 1.7 * scale, light),
+        ring(cx, cy, 4.6 * scale, 1.3 * scale, shadow),
+        dot(cx - 4.4 * scale, cy - 4.4 * scale, 0.8 * max(scale, 0.6), "#FFFFFF"),
+    ]
+
+
+def large(kind, cx, cy, scale):
+    cut, base, light, shadow, mark = KINDS[kind]
+    if cut is None:
+        notches = [stroke(cx + dx * scale, cy, cx + (dx + 2.2) * scale, cy, 1.1 * scale, mark) for dx in (-7.4, 5.2)]
+        return disc(cx, cy, scale, base, light, shadow) + notches
+
+    shapes = [
+        polygon(placed(cut, cx, cy, scale), base, outline=True),
+        polygon(placed(cut, cx, cy, scale, grow=0.82, dx=1.1, dy=1.1), shadow),
+        polygon(placed(cut, cx, cy, scale, grow=0.82, dx=-0.8, dy=-0.8), light),
+        polygon(placed(cut, cx, cy, scale, grow=0.62), base, outline=True),
+    ]
+    for entry in MARKS[kind]:
+        if len(entry) == 3:
+            x, y, radius = entry
+            shapes.append(dot(cx + x * scale, cy + y * scale, radius * scale, mark))
+        else:
+            x, y, x2, y2, thickness = entry
+            shapes.append(stroke(cx + x * scale, cy + y * scale, cx + x2 * scale, cy + y2 * scale, thickness * scale, mark))
+
+    top = min(y for _, y in cut)
+    left = min(x for x, _ in cut)
+    shapes.append(dot(cx + left * 0.34 * scale, cy + top * 0.4 * scale, 0.9 * scale, "#FFFFFF"))
+    return shapes
+
+
+def small(kind, cx, cy, scale):
+    cut, base, light, shadow, _ = KINDS[kind]
+    if cut is None:
+        return [ring(cx, cy, 6.0 * scale, 6.2 * scale + 1.4, OUTLINE), ring(cx, cy, 6.0 * scale, 6.2 * scale, base),
+                ring(cx, cy, 7.4 * scale, 2.2 * scale, light)]
+
+    return [
+        polygon(placed(cut, cx, cy, scale), base, outline=True),
+        polygon(placed(cut, cx, cy, scale, grow=0.56, dx=-1.2, dy=-1.2), light),
+        dot(cx - 2.6 * scale, cy - 2.6 * scale, 0.55, "#FFFFFF"),
+    ]
+
+
+def cradled(kind, cx, cy, scale):
+    """A pearl lies in a half shell, so its outline is not that of a coin or a token."""
+    stone = large(kind, cx, cy, scale)
+    if kind != "pearl":
+        return stone
+
+    shell = [(-10.4, 3.4), (10.4, 3.4), (5.0, 11.4), (-5.0, 11.4)]
+    ribs = [stroke(cx + x * scale, cy + 6.0 * scale, cx + x * 0.45 * scale, cy + 10.4 * scale, 0.9 * scale, "#A78BFA")
+            for x in (-5.5, 0.0, 5.5)]
+    return [polygon(placed(shell, cx, cy, scale), "#C4B5FD", outline=True), *ribs, *stone]
+
+
+def corners(shape):
+    """The outline of a part of the silhouette, as points; a ring is its outer circle."""
+    if shape["kind"] == "polygon":
+        return shape["points"]
+
+    reach = shape["rx"] + shape.get("thickness", 0.0) / 2
+    return [(shape["x"] + reach * math.cos(i * math.pi / 12), shape["y"] + reach * math.sin(i * math.pi / 12)) for i in range(24)]
+
+
+def to_segment(p, a, b):
+    ax, ay, bx, by = a[0], a[1], b[0], b[1]
+    dx, dy = bx - ax, by - ay
+    length = dx * dx + dy * dy
+    t = 0.0 if length == 0 else max(0.0, min(1.0, ((p[0] - ax) * dx + (p[1] - ay) * dy) / length))
+    return math.hypot(p[0] - ax - t * dx, p[1] - ay - t * dy)
+
+
+def inside(p, outline):
+    signs = [(b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) for a, b in zip(outline, outline[1:] + outline[:1])]
+    return all(v >= 0 for v in signs) or all(v <= 0 for v in signs)
+
+
+def gap(first, second):
+    """The distance between two sets of convex parts, nought when they touch."""
+    best = math.inf
+    for one in first:
+        for other in second:
+            a, b = [tuple(p) for p in corners(one)], [tuple(p) for p in corners(other)]
+            if any(inside(p, b) for p in a) or any(inside(p, a) for p in b):
+                return 0.0
+
+            for points, outline in ((a, b), (b, a)):
+                best = min(best, *(to_segment(p, q, r) for p in points for q, r in zip(outline, outline[1:] + outline[:1])))
+
+    return best
+
+
+def silhouette(shapes):
+    return [shape for shape in shapes if shape["kind"] in ("polygon", "ring") or shape.get("outlineColor")]
+
+
+def beside(kind, around, ux, uy, scale):
+    """A small stone moved along a direction until it stands just clear of what is there."""
+    length = math.hypot(ux, uy)
+    distance = 2.0
+    while True:
+        stone = small(kind, ux / length * distance, uy / length * distance, scale)
+        if gap(silhouette(around), silhouette(stone)) >= GAP:
+            return stone
+
+        distance += 0.1
+
+
+def drawing(kind, grade):
+    cut = KINDS[kind][0]
+    bottom = 9.0 if cut is None else max(y for x, y in cut)
+    if grade == 1:
+        return cradled(kind, 0.0, 0.0, 1.0)
+
+    if grade == 2:
+        main = cradled(kind, 0.0, 0.0, 0.86)
+        return main + beside(kind, main, 1.0, 0.95, 0.42)
+
+    # Grade III: the large stone in a gold bezel over two small ones.
+    main = bezel(kind, 1.0) + large(kind, 0.0, 0.0, 1.0)
+    return main + beside(kind, main, -0.62, 1.0, 0.39) + beside(kind, main, 0.62, 1.0, 0.39)
+
+
+def bezel(kind, scale):
+    cut = KINDS[kind][0]
+    if cut is None:
+        return [ring(0.0, 0.0, 9.6 * scale, 2.4 * scale + 1.8, OUTLINE), ring(0.0, 0.0, 9.6 * scale, 2.4 * scale, GOLD)]
+
+    return [polygon(placed(cut, 0.0, 0.0, scale, grow=1.22), GOLD, outline=True),
+            polygon(placed(cut, 0.0, 0.0, scale, grow=1.12, dx=-0.5, dy=-0.5), GOLD_LIGHT)]
+
+
+def extent(shapes):
+    xs, ys = [], []
+    for shape in shapes:
+        if shape["kind"] == "polygon":
+            xs += [x for x, _ in shape["points"]]
+            ys += [y for _, y in shape["points"]]
+        elif shape["kind"] == "capsule":
+            half = shape["thickness"] / 2
+            xs += [shape["x"] - half, shape["x"] + half, shape["x2"] - half, shape["x2"] + half]
+            ys += [shape["y"] - half, shape["y"] + half, shape["y2"] - half, shape["y2"] + half]
+        else:
+            half = shape["thickness"] / 2 if shape["kind"] == "ring" else 0.0
+            xs += [shape["x"] - shape["rx"] - half, shape["x"] + shape["rx"] + half]
+            ys += [shape["y"] - shape["ry"] - half, shape["y"] + shape["ry"] + half]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def fitted(shapes):
+    """Centres the drawing and makes its long side the same for every icon."""
+    left, top, right, bottom = extent(shapes)
+    scale = FILL / max(right - left, bottom - top)
+    ox, oy = (left + right) / 2, (top + bottom) / 2
+    for shape in shapes:
+        if "points" in shape:
+            shape["points"] = [[number((x - ox) * scale), number((y - oy) * scale)] for x, y in shape["points"]]
+        for key, origin in (("x", ox), ("x2", ox), ("y", oy), ("y2", oy)):
+            if key in shape:
+                shape[key] = number((shape[key] - origin) * scale)
+        for key in ("rx", "ry", "thickness"):
+            if key in shape:
+                shape[key] = number(shape[key] * scale)
+    return shapes
+
+
+def main():
+    items = json.loads((ROOT / "resources" / "config" / "items.json").read_text(encoding="utf-8"))
+    ids = {item["code"]: item["id"] for item in find_items(items)}
+    for kind, (_, base, *_) in KINDS.items():
+        for grade in (1, 2, 3):
+            name = f"{kind}_{grade}"
+            document = {
+                "schemaVersion": 1,
+                "itemId": ids[name],
+                "id": name,
+                "displayName": f"{kind.capitalize()} {ROMAN[grade]}",
+                "tier": 2 + grade,
+                "categoryLabel": "Gem",
+                "accentColor": base,
+                "gripX": 0.0,
+                "gripY": 0.0,
+                "restAngleDeg": 0.0,
+                "worldScale": 0.72,
+                "palette": {},
+                "heldVisible": False,
+                "shapes": fitted(drawing(kind, grade)),
+            }
+            (ITEMS / f"{name}.cvg.json").write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
+
+
+def find_items(node):
+    """Yields every object of the item file that has both a code and a number, whatever the file groups them by."""
+    if isinstance(node, dict):
+        if "code" in node and "id" in node:
+            yield node
+        for value in node.values():
+            yield from find_items(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from find_items(value)
+
+
+if __name__ == "__main__":
+    main()
