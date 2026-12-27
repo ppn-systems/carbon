@@ -182,10 +182,19 @@
 ## act Reach
 ## act Fell
 ## act Till
+  play farm_till 0.18 0.00
 ## act Sow
+  play farm_sow 0.13 0.00
 ## act Pour
+  play farm_pour 0.16 0.00
 ## act Pluck
+  play harvest_pick 0.20 0.00
 ## act Dig
+  play dig_spade 0.18 0.00
+  play dig_spade 0.18 0.00
+  play dig_spade 0.18 0.00
+  stop dig_spade
+  play dig_spade 0.18 0.00
 ## act Kneel
 ## act Hammer off a tile
 ## consume Silent
@@ -494,20 +503,37 @@
   play combat_projectile_impact 0.16 +0.15
 ## a field, worked by the hero
 ## own Till
+  play farm_till 0.18 0.00
 ## own Sow
+  play farm_sow 0.13 0.00
 ## own Pour
+  play farm_pour 0.16 0.00
 ## own Pluck
+  play harvest_pick 0.20 0.00
 ## something picked up off the ground
 ## a meal and a drink
   play eat 0.20 0.00
   play drink 0.20 0.00
 ## another's Till
+  play farm_till_other 0.11 +0.29
 ## another's Sow
+  play farm_sow_other 0.08 +0.39
 ## another's Pour
+  play farm_pour_other 0.10 +0.39
 ## another's Pluck
+  play harvest_pick_other 0.11 +0.29
 ## another sows walking
+  play farm_sow_other 0.08 +0.39
 ## own dig
+  play dig_spade 0.18 0.00
+  play dig_spade 0.18 0.00
+  play dig_spade 0.18 0.00
+  play dig_spade 0.18 0.00
 ## another digs
+  play dig_spade_other 0.11 +0.29
+  play dig_spade_other 0.11 +0.29
+  play dig_spade_other 0.11 +0.29
+  play dig_spade_other 0.11 +0.29
 ## three fireworks
 ## one found in the sky
 ## a craft in its window

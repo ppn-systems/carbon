@@ -79,7 +79,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         _primed = true;
 
         _movement.Update(frame.Stance, _previous.Stance, frame.Around.TileSize, frame.Health.Dead, dt);
-        this.UpdateEdges(in frame);
+        this.UpdateEdges(in frame, dt);
         _cast.Update(_audio, frame.Line, _previous.Line.View.Phase, frame.Stance.Position, dt);
         _thunder.Follow(_audio, frame.Around, _previous.Around, frame.Stance.Position, dt);
         _heart.Update(frame.Health, frame.Results.Open, dt);
@@ -126,9 +126,9 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     /// <inheritdoc />
     public void OnWorldVfx(in WorldVfxEvent vfx) => _sheets.Appeared(in vfx);
 
-    private void UpdateEdges(in WorldSoundFrame frame)
+    private void UpdateEdges(in WorldSoundFrame frame, float dt)
     {
-        _act.Update(frame.Stance, _previous.Stance);
+        _act.Update(frame.Stance, _previous.Stance, frame.Around.TileSize, dt);
         _music.Mourn(frame.Health.Dead, _previous.Health.Dead);
         _spoils.Update(frame.Purse, _previous.Purse, frame.Results);
         _results.Update(frame.Results, _previous.Results);

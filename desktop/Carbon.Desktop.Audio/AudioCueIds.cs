@@ -57,6 +57,15 @@ internal static class AudioCueIds
     public const string HarvestChop = "harvest_chop";
     public const string HarvestMine = "harvest_mine";
     public const string HarvestPick = "harvest_pick";
+    public const string OtherHarvestPick = "harvest_pick_other";
+    public const string FarmTill = "farm_till";
+    public const string FarmSow = "farm_sow";
+    public const string FarmPour = "farm_pour";
+    public const string DigSpade = "dig_spade";
+    public const string OtherFarmTill = "farm_till_other";
+    public const string OtherFarmSow = "farm_sow_other";
+    public const string OtherFarmPour = "farm_pour_other";
+    public const string OtherDigSpade = "dig_spade_other";
     public const string HarvestBreak = "harvest_break";
     public const string LootItem = "loot_item";
     public const string LootGold = "loot_gold";

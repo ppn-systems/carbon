@@ -10,6 +10,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Boats;
 using Carbon.Desktop.Rendering.World.Fishing;
 using Carbon.Desktop.Rendering.World.Weathering;
@@ -68,7 +69,8 @@ internal sealed class WorldSoundProbe
                 session.Pose.Action,
                 SoundOf(session, session.Pose.Action.EquippedItemId),
                 EffectsOn(session),
-                BoatAboard.IsLocal(session)),
+                BoatAboard.IsLocal(session),
+                RiddenBy(session, player)),
             Health = new HeroHealth(session.LocalPlayerHealth, session.LocalPlayerMaxHealth, session.Death.View is not null),
             Purse = new HeroPurse(
                 session.LocalPlayerGold,
@@ -114,6 +116,24 @@ internal sealed class WorldSoundProbe
         buildings.TryGetStructure(tileX, tileY, out StructureTile under) && under.Category == StructureCategory.Floor && !under.IsDestroyed
             ? under.Type
             : StructureKind.None;
+
+    // The animal under the hero: one who flies or has fallen is on none.
+    private static ushort RiddenBy(IWorldSession session, Vector2 position)
+    {
+        if (session.IsLocalPlayerCreativeFlying || WorldActorRenderer.IsLocalFallen(session))
+        {
+            return 0;
+        }
+
+        uint held = session.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount ? session.GetInventorySlot(session.SelectedHotbarSlot).ItemId : 0U;
+        return (ushort)MountRiding.Resolve(
+            session.ChunkWorld,
+            session.WorldKind,
+            session.WorldId,
+            ActorMotion.HeldDefinition(session, held),
+            WorldActorRenderer.ResolveLocalStatusVisuals(session).VisualEffects,
+            position);
+    }
 
     private static ActorVisualEffectMask EffectsOn(IWorldSession session)
     {

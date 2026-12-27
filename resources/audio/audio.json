@@ -2850,6 +2850,152 @@
       "priority": 64,
       "spatial": true,
       "maxDistance": 720
+    },
+    {
+      "id": "farm_till",
+      "files": [
+        "sfx/world/farm_till_1.ogg",
+        "sfx/world/farm_till_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.55,
+      "pitchMin": 0.95,
+      "pitchMax": 1.05,
+      "volumeJitter": 0.1,
+      "maxInstances": 3,
+      "cooldownMs": 60,
+      "priority": 55
+    },
+    {
+      "id": "farm_till_other",
+      "files": [
+        "sfx/world/farm_till_1.ogg",
+        "sfx/world/farm_till_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.35,
+      "pitchMin": 0.95,
+      "pitchMax": 1.05,
+      "volumeJitter": 0.1,
+      "maxInstances": 4,
+      "cooldownMs": 60,
+      "priority": 55,
+      "spatial": true,
+      "maxDistance": 560
+    },
+    {
+      "id": "farm_sow",
+      "files": [
+        "sfx/world/farm_sow_1.ogg",
+        "sfx/world/farm_sow_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.4,
+      "pitchMin": 0.95,
+      "pitchMax": 1.05,
+      "volumeJitter": 0.1,
+      "maxInstances": 3,
+      "cooldownMs": 60,
+      "priority": 55
+    },
+    {
+      "id": "farm_sow_other",
+      "files": [
+        "sfx/world/farm_sow_1.ogg",
+        "sfx/world/farm_sow_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.25,
+      "pitchMin": 0.95,
+      "pitchMax": 1.05,
+      "volumeJitter": 0.1,
+      "maxInstances": 4,
+      "cooldownMs": 60,
+      "priority": 55,
+      "spatial": true,
+      "maxDistance": 420
+    },
+    {
+      "id": "farm_pour",
+      "files": [
+        "sfx/world/farm_pour_1.ogg",
+        "sfx/world/farm_pour_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.5,
+      "pitchMin": 0.95,
+      "pitchMax": 1.05,
+      "volumeJitter": 0.1,
+      "maxInstances": 3,
+      "cooldownMs": 60,
+      "priority": 55
+    },
+    {
+      "id": "farm_pour_other",
+      "files": [
+        "sfx/world/farm_pour_1.ogg",
+        "sfx/world/farm_pour_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.3,
+      "pitchMin": 0.95,
+      "pitchMax": 1.05,
+      "volumeJitter": 0.1,
+      "maxInstances": 4,
+      "cooldownMs": 60,
+      "priority": 55,
+      "spatial": true,
+      "maxDistance": 420
+    },
+    {
+      "id": "harvest_pick_other",
+      "files": [
+        "sfx/world/harvest_pick_1.ogg",
+        "sfx/world/harvest_pick_2.ogg",
+        "sfx/world/harvest_pick_3.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.35,
+      "pitchMin": 0.95,
+      "pitchMax": 1.05,
+      "volumeJitter": 0.1,
+      "maxInstances": 4,
+      "cooldownMs": 60,
+      "priority": 55,
+      "spatial": true,
+      "maxDistance": 560
+    },
+    {
+      "id": "dig_spade",
+      "files": [
+        "sfx/world/farm_till_1.ogg",
+        "sfx/world/farm_till_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.55,
+      "pitchMin": 0.75,
+      "pitchMax": 0.85,
+      "volumeJitter": 0.1,
+      "maxInstances": 3,
+      "cooldownMs": 60,
+      "priority": 55
+    },
+    {
+      "id": "dig_spade_other",
+      "files": [
+        "sfx/world/farm_till_1.ogg",
+        "sfx/world/farm_till_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.35,
+      "pitchMin": 0.75,
+      "pitchMax": 0.85,
+      "volumeJitter": 0.1,
+      "maxInstances": 4,
+      "cooldownMs": 60,
+      "priority": 55,
+      "spatial": true,
+      "maxDistance": 560
     }
   ]
 }
