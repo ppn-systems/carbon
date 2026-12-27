@@ -161,8 +161,8 @@ public sealed class DeadFieldRemovalContractTests
     {
         TraderOfferWire[] offers =
         [
-            new() { ItemId = 4, UnitPrice = 2, Stocked = 20, Remaining = 18 },
-            new() { ItemId = 9, UnitPrice = 15, Stocked = 5, Remaining = 5 },
+            new() { ItemId = 4, UnitPrice = 2, Remaining = 18 },
+            new() { ItemId = 9, UnitPrice = 15, Remaining = 5 },
         ];
         TraderPriceWire[] sellPrices = [new() { ItemId = 4, UnitPrice = 1 }];
 

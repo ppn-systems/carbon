@@ -36,21 +36,21 @@ public sealed class PurchaseCart
     public bool AddFromStock(int stockSlot, TraderView trader, int units)
     {
         ArgumentNullException.ThrowIfNull(trader);
-        if (this.IsPending || units <= 0 || (uint)stockSlot >= (uint)trader.ItemIds.Length)
+        if (this.IsPending || units <= 0 || (uint)stockSlot >= (uint)trader.Offers.Length)
         {
             return false;
         }
 
         int index = _staged.IndexOf(stockSlot);
         int staged = _staged.QuantityAt(stockSlot);
-        int free = trader.Remaining[stockSlot] - staged;
+        int free = trader.Offers[stockSlot].Remaining - staged;
         if (free <= 0 || (index < 0 && _staged.IsFull))
         {
             return false;
         }
 
         _priced.Remember(trader);
-        _staged.Put(index, new TradeBasketLine(stockSlot, trader.ItemIds[stockSlot], staged + Math.Min(units, free), trader.UnitPrices[stockSlot]));
+        _staged.Put(index, new TradeBasketLine(stockSlot, trader.Offers[stockSlot].ItemId, staged + Math.Min(units, free), trader.Offers[stockSlot].UnitPrice));
         return true;
     }
 
@@ -68,7 +68,7 @@ public sealed class PurchaseCart
         }
 
         TradeBasketLine line = _staged[lineIndex];
-        int left = (uint)line.Slot < (uint)trader.Remaining.Length ? trader.Remaining[line.Slot] : 0;
+        int left = (uint)line.Slot < (uint)trader.Offers.Length ? trader.Offers[line.Slot].Remaining : 0;
         int quantity = Math.Min(line.Quantity + delta, left);
         if (quantity <= 0)
         {
@@ -113,15 +113,15 @@ public sealed class PurchaseCart
         for (int i = _staged.Count - 1; i >= 0; i--)
         {
             TradeBasketLine line = _staged[i];
-            if ((uint)line.Slot >= (uint)trader.ItemIds.Length || trader.ItemIds[line.Slot] != line.ItemId)
+            if ((uint)line.Slot >= (uint)trader.Offers.Length || trader.Offers[line.Slot].ItemId != line.ItemId)
             {
                 _staged.MarkPricesChanged();
                 _staged.RemoveAt(i);
                 continue;
             }
 
-            int price = trader.UnitPrices[line.Slot];
-            int quantity = Math.Min(line.Quantity, trader.Remaining[line.Slot]);
+            int price = trader.Offers[line.Slot].UnitPrice;
+            int quantity = Math.Min(line.Quantity, trader.Offers[line.Slot].Remaining);
             if (restocked || price != line.UnitPrice || quantity != line.Quantity)
             {
                 _staged.MarkPricesChanged();

@@ -137,7 +137,7 @@ public sealed class WindowWheelTests : IDisposable
             case "trade":
                 _hud.TradeWindow.Show(new TraderView(
                     1UL, TraderKind.None, 0L, DateTimeOffset.UnixEpoch,
-                    [.. Enumerable.Repeat((ushort)1, 40)], [.. Enumerable.Repeat(1, 40)], [], [], [], [], CanRepair: false));
+                    [.. Enumerable.Repeat(new TraderOfferWire { ItemId = 1, UnitPrice = 1 }, 40)], [], CanRepair: false));
                 return (middle, () => _hud.TradeWindow.StockScrollOffset);
             case "social":
                 _social.Social = Substitute.For<ISocialSession>();

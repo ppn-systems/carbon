@@ -130,7 +130,7 @@ public sealed partial class TraderWorldTests
         (await Run(restarted, restarted.Trade.SubmitTraderOpenAsync(Conn, third))).Should().Be(OpStatus.Ok);
         TraderStockSnapshot fresh = sink2.TraderStocks.Last(t => t.ConnectionId == Conn).Stock;
         fresh.Epoch.Should().Be(next / Window);
-        fresh.Remaining.ToArray().Should().Equal(fresh.Stocked.ToArray());
+        fresh.Remaining.ToArray().Should().OnlyContain(left => left > 0);
     }
 
     [Fact]

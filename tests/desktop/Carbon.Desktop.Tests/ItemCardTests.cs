@@ -76,7 +76,7 @@ public sealed class ItemCardTests
         try
         {
             world[2] = new ItemSlot(Sword, 1, Durability: 40f);
-            TraderView trader = new(1UL, TraderKind.General, 1L, default, [3], [100], [1], [1], [], [], false);
+            TraderView trader = TraderViews.Of(1UL, TraderKind.General, 1L, default, [3], [100], [1], [], [], false);
             TradeModalLayout layout = TradeModalLayout.For(1280, 720, 1, 0);
 
             TradeModalWidget.TryGetHovered(Center(layout.StockRow(0)), trader, world, 1280, 720, 0, out ItemSlot stock, out _, out _).Should().BeTrue();
@@ -204,7 +204,7 @@ public sealed class ItemCardTests
         switch (window)
         {
             case Window.Trader:
-                TraderView trader = new(1UL, TraderKind.General, 1L, default, [], [], [], [], [], [], false);
+                TraderView trader = TraderViews.Of(1UL, TraderKind.General, 1L, default, [], [], [], [], [], false);
                 found = TradeModalWidget.TryGetHovered(
                     Center(TradeModalLayout.For(1280, 720, 0, 0).BagCell(0)), trader, world, 1280, 720, 0, out item, out _, out slot);
                 break;
@@ -246,7 +246,7 @@ public sealed class ItemCardTests
         switch (window)
         {
             case Window.Trader:
-                TraderView trader = new(1UL, TraderKind.General, 1L, default, [(ushort)hovered.ItemId], [100], [1], [1], [], [], false);
+                TraderView trader = TraderViews.Of(1UL, TraderKind.General, 1L, default, [(ushort)hovered.ItemId], [100], [1], [], [], false);
                 found = TradeModalWidget.TryGetHovered(
                     Center(TradeModalLayout.For(1280, 720, 1, 0).StockRow(0)), trader, world, 1280, 720, 0, out item, out _, out slot);
                 break;

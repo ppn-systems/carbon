@@ -36,7 +36,6 @@ public sealed class TraderStockRowPoolTests(ITestOutputHelper output)
         {
             ItemId = snapshot.ItemIds.Span[i],
             UnitPrice = snapshot.UnitPrices.Span[i],
-            Stocked = snapshot.Stocked.Span[i],
             Remaining = snapshot.Remaining.Span[i],
         }));
         _ = columns.SellPrices.ToArray().Should().Equal(Enumerable.Range(0, 2).Select(i => new TraderPriceWire
@@ -145,13 +144,11 @@ public sealed class TraderStockRowPoolTests(ITestOutputHelper output)
     {
         ushort[] itemIds = new ushort[offers];
         int[] unitPrices = new int[offers];
-        ushort[] stocked = new ushort[offers];
         ushort[] remaining = new ushort[offers];
         for (int i = 0; i < offers; i++)
         {
             itemIds[i] = (ushort)((seed * 100) + i + 1);
             unitPrices[i] = (i + 1) * 25;
-            stocked[i] = (ushort)(10 + i);
             remaining[i] = (ushort)(5 + i);
         }
 
@@ -170,7 +167,6 @@ public sealed class TraderStockRowPoolTests(ITestOutputHelper output)
             SecondsUntilRestock: 600,
             ItemIds: itemIds,
             UnitPrices: unitPrices,
-            Stocked: stocked,
             Remaining: remaining,
             SellItemIds: sellIds,
             SellPrices: sellPrices,

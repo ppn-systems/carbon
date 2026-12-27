@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Contracts.Items.Traders;
 using Carbon.Contracts.Items.Exchange;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
@@ -105,7 +106,14 @@ public sealed class HudFrameAllocationTests(ITestOutputHelper output) : IDisposa
                 break;
             case Window.Trader:
                 hud.TradeWindow.Show(new TraderView(
-                    2UL, default, 1L, DateTimeOffset.UtcNow.AddHours(1), [2, 3, 4], [10, 20, 30], [5, 5, 5], [5, 4, 3], [2, 3], [1, 2], CanRepair: true));
+                    2UL, default, 1L, DateTimeOffset.UtcNow.AddHours(1),
+                    [
+                        new TraderOfferWire { ItemId = 2, UnitPrice = 10, Remaining = 5 },
+                        new TraderOfferWire { ItemId = 3, UnitPrice = 20, Remaining = 4 },
+                        new TraderOfferWire { ItemId = 4, UnitPrice = 30, Remaining = 3 },
+                    ],
+                    [new TraderPriceWire { ItemId = 2, UnitPrice = 1 }, new TraderPriceWire { ItemId = 3, UnitPrice = 2 }],
+                    CanRepair: true));
                 break;
             case Window.PlayerTrade:
                 hud.PlayerTradeWindow.Show(new PlayerTradeView(

@@ -96,7 +96,7 @@ enum Carbon.Contracts.Items.Storage.StorageWatchPurpose : Byte None=0 Crafting=1
 enum Carbon.Contracts.Items.Traders.TradeBatchError : Byte None=0 InvalidRequest=1 DuplicateLine=2 BagChanged=3 NotSellable=4 PricesChanged=5 SoldOut=6 NotEnoughGold=7 BagFull=8 WalletFull=9
 enum Carbon.Contracts.Items.Traders.TradeBatchKind : Byte None=0 Sell=1 Buy=2
 enum Carbon.Contracts.Items.Traders.TraderKind : Byte None=0 Merchant=1 General=2 Blacksmith=3 OreBroker=4 Provisioner=5 ScrollMerchant=6
-row Carbon.Contracts.Items.Traders.TraderOfferWire 0:ItemId:UInt16 1:UnitPrice:Int32 2:Stocked:UInt16 3:Remaining:UInt16
+row Carbon.Contracts.Items.Traders.TraderOfferWire 0:ItemId:UInt16 1:UnitPrice:Int32 2:Remaining:UInt16
 row Carbon.Contracts.Items.Traders.TraderPriceWire 0:ItemId:UInt16 1:UnitPrice:Int32
 enum Carbon.Contracts.Maps.Environment.MoonPhase : Byte FullMoon=0 WaningGibbous=1 LastQuarter=2 WaningCrescent=3 NewMoon=4 WaxingCrescent=5 FirstQuarter=6 WaxingGibbous=7
 enum Carbon.Contracts.Maps.Environment.NightEventKind : Byte None=0 BloodMoon=1

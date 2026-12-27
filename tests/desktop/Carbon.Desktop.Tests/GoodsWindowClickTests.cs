@@ -77,7 +77,7 @@ public sealed class GoodsWindowClickTests : IDisposable
     [Fact]
     public void Merchant_AllMaterials()
     {
-        TraderView trader = new(1UL, TraderKind.Merchant, 1L, DateTimeOffset.MaxValue, [1], [5], [3], [3], [(ushort)Wood], [2], CanRepair: false);
+        TraderView trader = TraderViews.Of(1UL, TraderKind.Merchant, 1L, DateTimeOffset.MaxValue, [1], [5], [3], [(ushort)Wood], [2], canRepair: false);
         _hud.TradeWindow.Show(trader);
         _session.Inventory[PlayerInventoryLayout.HotbarCount] = new ItemSlot(Wood, 4);
         TradeModalLayout layout = TradeModalLayout.For(this.CanvasWidth, this.CanvasHeight, 1, 0);

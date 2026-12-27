@@ -139,36 +139,13 @@ internal sealed class TraderSession(PacketOutbox outbox, Action<string> notify) 
             return;
         }
 
-        ReadOnlySpan<TraderOfferWire> offers = pkt.Offers.Span;
-        ushort[] itemIds = new ushort[offers.Length];
-        int[] unitPrices = new int[offers.Length];
-        ushort[] stocked = new ushort[offers.Length];
-        ushort[] remaining = new ushort[offers.Length];
-        for (int i = 0; i < offers.Length; i++)
-        {
-            (itemIds[i], unitPrices[i], stocked[i], remaining[i]) =
-                (offers[i].ItemId, offers[i].UnitPrice, offers[i].Stocked, offers[i].Remaining);
-        }
-
-        ReadOnlySpan<TraderPriceWire> prices = pkt.SellPrices.Span;
-        ushort[] sellItemIds = new ushort[prices.Length];
-        int[] sellPrices = new int[prices.Length];
-        for (int i = 0; i < prices.Length; i++)
-        {
-            (sellItemIds[i], sellPrices[i]) = (prices[i].ItemId, prices[i].UnitPrice);
-        }
-
         TraderView view = new(
             pkt.TraderNetworkId,
             pkt.Kind,
             pkt.Epoch,
             DateTimeOffset.UtcNow.AddSeconds(pkt.SecondsUntilRestock),
-            itemIds,
-            unitPrices,
-            stocked,
-            remaining,
-            sellItemIds,
-            sellPrices,
+            pkt.Offers.ToArray(),
+            pkt.SellPrices.ToArray(),
             pkt.CanRepair,
             pkt.UsesDiamonds);
         Volatile.Write(ref _activeTrader, view);

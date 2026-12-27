@@ -31,6 +31,14 @@ public static class ContractUsage
         foreach (PacketInfo owner in declarations.Packets.Values)
         {
             HashSet<Side> readers = ReadersOf(owner, declarations);
+
+            // A type no packet carries has nobody to read it.
+            if (readers.Count == 0)
+            {
+                unread.Add($"{owner.Type.Name}: no packet carries it");
+                continue;
+            }
+
             foreach (FieldUse field in owner.Fields)
             {
                 if (!ReadByTheLibrary(field.Property) && !readers.All(field.Readers.Contains))
@@ -44,20 +52,27 @@ public static class ContractUsage
         return [.. unread];
     }
 
-    // Who must read the type: the far side of its packet, and for a row the far sides of the packets that carry it.
+    // Who must read the type: the far side of its packet, and for a row the far sides of the packets that carry it,
+    // whether the row lies in the packet itself or in other rows of it.
     private static HashSet<Side> ReadersOf(PacketInfo type, ContractDeclarations declarations)
     {
-        if (type.IsPacket)
-        {
-            return [type.Direction == "C2S" ? Side.Server : Side.Client];
-        }
-
         HashSet<Side> readers = [];
-        foreach (PacketInfo carrier in declarations.Packets.Values)
+        HashSet<PacketInfo> seen = [type];
+        Stack<PacketInfo> pending = new([type]);
+        while (pending.TryPop(out PacketInfo? next))
         {
-            if (carrier.IsPacket && carrier.Fields.Any(f => Carries(f.Property.Type, type.Type)))
+            if (next.IsPacket)
             {
-                readers.UnionWith(ReadersOf(carrier, declarations));
+                _ = readers.Add(next.Direction == "C2S" ? Side.Server : Side.Client);
+                continue;
+            }
+
+            foreach (PacketInfo carrier in declarations.Packets.Values)
+            {
+                if (carrier.Fields.Any(f => Carries(f.Property.Type, next.Type)) && seen.Add(carrier))
+                {
+                    pending.Push(carrier);
+                }
             }
         }
 

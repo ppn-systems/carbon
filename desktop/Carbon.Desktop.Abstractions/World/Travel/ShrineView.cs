@@ -1,23 +1,24 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Maps.Shrines;
+
 namespace Carbon.Desktop.Abstractions.World.Travel;
 
 /// <summary>The shrines the character used today, as the server last told it (ADR-126).</summary>
-/// <param name="TileXs">Tile X of each used shrine.</param>
-/// <param name="TileYs">Tile Y of each used shrine.</param>
-public readonly record struct ShrineView(int[]? TileXs, int[]? TileYs)
+/// <param name="Used">The tile of each used shrine.</param>
+public readonly record struct ShrineView(ShrineTileWire[]? Used)
 {
     /// <summary>Gets whether the shrine on the tile is spent.</summary>
     public bool IsSpent(int tileX, int tileY)
     {
-        if (this.TileXs is not { } xs || this.TileYs is not { } ys)
+        if (this.Used is not { } used)
         {
             return false;
         }
 
-        for (int i = 0; i < xs.Length && i < ys.Length; i++)
+        foreach (ShrineTileWire tile in used)
         {
-            if (xs[i] == tileX && ys[i] == tileY)
+            if (tile.TileX == tileX && tile.TileY == tileY)
             {
                 return true;
             }

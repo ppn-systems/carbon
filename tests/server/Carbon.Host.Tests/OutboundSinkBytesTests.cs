@@ -81,7 +81,6 @@ public sealed partial class OutboundSinkBytesTests
 
     private static readonly ushort[] s_offered = [1, 2];
     private static readonly int[] s_prices = [10, 20];
-    private static readonly ushort[] s_stocked = [3, 4];
     private static readonly ushort[] s_remaining = [5, 6];
     private static readonly ushort[] s_bought = [7];
     private static readonly int[] s_boughtPrices = [30];
@@ -251,7 +250,7 @@ public sealed partial class OutboundSinkBytesTests
     {
         pin("WalletChangedEvent", () => commerce.SendWalletChangedEvent(Connection, 1L, 2L, 3UL));
         pin("OpenTraderReply", () => commerce.SendOpenTraderReply(Connection, new TraderStockSnapshot(
-            5UL, (TraderKind)1, 2L, 60, s_offered, s_prices, s_stocked, s_remaining, s_bought, s_boughtPrices, true, 2)));
+            5UL, (TraderKind)1, 2L, 60, s_offered, s_prices, s_remaining, s_bought, s_boughtPrices, true, 2)));
         pin("EnhancementAnnouncedEvent", () => commerce.SendEnhancementAnnouncedEvent(to, "tester", 7, (EnhancementOutcome)1, 5));
         pin("FurnaceChangedEvent", () => furnaces.SendFurnaceChangedEvent(Connection, new FurnaceStatusSnapshot(
             (OpStatus)1, 3, 4,

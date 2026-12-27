@@ -79,9 +79,7 @@ internal sealed class TowerSession(Func<TcpSession?> tcp, Action<TowerEndReason>
                         HasProgress = true,
                         HighestFloor = packet.HighestFloor,
                         ClaimedMask = packet.ClaimedMask,
-                        RewardGolds = Golds(packet.Rewards),
-                        RewardItemIds = ItemIds(packet.Rewards),
-                        RewardItemCounts = ItemCounts(packet.Rewards),
+                        Rewards = (TowerRewardWire[])[.. packet.Rewards],
                     };
                 }
             }
@@ -106,41 +104,6 @@ internal sealed class TowerSession(Func<TcpSession?> tcp, Action<TowerEndReason>
         {
             _ended(reason);
         }
-    }
-
-    private static int[] Golds(TowerRewardWire[] rewards)
-    {
-        int[] golds = new int[rewards.Length];
-        for (int i = 0; i < golds.Length; i++)
-        {
-            golds[i] = rewards[i].Gold;
-        }
-
-        return golds;
-    }
-
-    private static ushort[] ItemIds(TowerRewardWire[] rewards)
-    {
-        ushort[] ids = new ushort[rewards.Length * 2];
-        for (int i = 0; i < rewards.Length; i++)
-        {
-            ids[i * 2] = rewards[i].FirstItemId;
-            ids[(i * 2) + 1] = rewards[i].SecondItemId;
-        }
-
-        return ids;
-    }
-
-    private static ushort[] ItemCounts(TowerRewardWire[] rewards)
-    {
-        ushort[] counts = new ushort[rewards.Length * 2];
-        for (int i = 0; i < rewards.Length; i++)
-        {
-            counts[i * 2] = rewards[i].FirstItemCount;
-            counts[(i * 2) + 1] = rewards[i].SecondItemCount;
-        }
-
-        return counts;
     }
 
     /// <summary>Forgets the run: the player is no longer in an arena. Progress stays.</summary>

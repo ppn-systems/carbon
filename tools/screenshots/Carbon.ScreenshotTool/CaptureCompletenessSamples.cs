@@ -140,8 +140,11 @@ internal static class CaptureCompletenessSamples
         ushort[] items = Array.ConvertAll(s_scrolls, code => (ushort)catalog.ResolveId(code));
         int[] prices = [12, 25, 18, 20, 30, 15, 40, 22];
         ushort[] units = [5, 8, 3, 12, 6, 9, 4, 7];
-        ActiveTraderOf(trading) = new TraderView(
-            keeper, TraderKind.ScrollMerchant, 1L, DateTimeOffset.UtcNow.AddMinutes(25), items, prices, units, units, [], [], false, true);
+        TraderOfferWire[] offers =
+        [
+            .. items.Select((item, i) => new TraderOfferWire { ItemId = item, UnitPrice = prices[i], Remaining = units[i] }),
+        ];
+        ActiveTraderOf(trading) = new TraderView(keeper, TraderKind.ScrollMerchant, 1L, DateTimeOffset.UtcNow.AddMinutes(25), offers, [], false, true);
     }
 
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_activeTrader")]

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.Contracts.Maps.Shrines;
 using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Desktop.Abstractions.World.Travel;
 using Carbon.Desktop.Gameplay.Interaction;
@@ -67,7 +68,7 @@ public sealed class ThingReachHintTests
         (RecordingWorldSession session, float tile) = NewWorld();
         session.ChunkWorld.Chunks.TryGet(0, 0, out Chunk2D? chunk).Should().BeTrue();
         chunk!.Props.Add(MapProp.Create(MapPropKind.AncientShrine, Tx, Ty, Centre(tile).X, Centre(tile).Y, 24f, isSolid: false, 0x818CF8FFu, 0x4338CAFFu, 1f));
-        session.Shrines = new ShrineView([Tx], [Ty]);
+        session.Shrines = new ShrineView([new ShrineTileWire { TileX = Tx, TileY = Ty }]);
 
         OfferedAt(session, Centre(tile) - new Vector2(2f * tile, 0f)).Should().Be(InteractionKind.None);
     }

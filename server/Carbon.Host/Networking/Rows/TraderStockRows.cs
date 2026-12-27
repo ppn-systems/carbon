@@ -60,11 +60,10 @@ internal sealed class TraderStockRows : IPoolable, IPoolStateTracked
 
         ReadOnlySpan<ushort> itemIds = stock.ItemIds.Span;
         ReadOnlySpan<int> unitPrices = stock.UnitPrices.Span;
-        ReadOnlySpan<ushort> stocked = stock.Stocked.Span;
         ReadOnlySpan<ushort> remaining = stock.Remaining.Span;
         for (int i = 0; i < _offerCount; i++)
         {
-            _offers[i] = new TraderOfferWire { ItemId = itemIds[i], UnitPrice = unitPrices[i], Stocked = stocked[i], Remaining = remaining[i] };
+            _offers[i] = new TraderOfferWire { ItemId = itemIds[i], UnitPrice = unitPrices[i], Remaining = remaining[i] };
         }
 
         _sellCount = stock.SellItemIds.Length;

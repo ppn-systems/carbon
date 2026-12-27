@@ -442,10 +442,10 @@ public sealed class WindowAllocationTests : IDisposable
     {
         uint sword = StarterGameCatalog.IronSword;
         uint pickaxe = StarterGameCatalog.StonePickaxe;
-        TraderView trader = new(
+        TraderView trader = TraderViews.Of(
             1UL, TraderKind.Blacksmith, 0L, DateTimeOffset.MaxValue,
-            [(ushort)sword, (ushort)pickaxe], [1_500, 40], [3, 3], [3, 0],
-            [(ushort)sword], [700], CanRepair: true);
+            [(ushort)sword, (ushort)pickaxe], [1_500, 40], [3, 0],
+            [(ushort)sword], [700], canRepair: true);
         this.PutInBag(0, sword, upgradeLevel: 2);
         this.PutInBag(1, sword);
         TradeBasket basket = new();
@@ -480,9 +480,9 @@ public sealed class WindowAllocationTests : IDisposable
             (stock[i], prices[i], left[i]) = ((ushort)sword, 10, 3);
         }
 
-        TraderView trader = new(
+        TraderView trader = TraderViews.Of(
             1UL, TraderKind.Blacksmith, 0L, DateTimeOffset.MaxValue,
-            stock, prices, left, left, [(ushort)sword], [700], CanRepair: true);
+            stock, prices, left, [(ushort)sword], [700], canRepair: true);
         for (int i = 0; i < SaleBasket.MaxLines; i++)
         {
             this.PutInBag(i, sword, upgradeLevel: 2);

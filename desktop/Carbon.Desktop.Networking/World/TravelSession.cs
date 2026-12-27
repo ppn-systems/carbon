@@ -131,7 +131,7 @@ internal sealed class TravelSession(Func<TcpSession?> tcp, Func<string> worldId,
         ArgumentNullException.ThrowIfNull(packet);
         lock (_gate)
         {
-            _shrines = View(packet.Used);
+            _shrines = new ShrineView(packet.Used);
         }
 
         // The blessing itself shows with the status effects; these lines say what became of the prayer.
@@ -150,19 +150,6 @@ internal sealed class TravelSession(Func<TcpSession?> tcp, Func<string> worldId,
             default:
                 break;
         }
-    }
-
-    private static ShrineView View(ShrineTileWire[] used)
-    {
-        int[] tileXs = new int[used.Length];
-        int[] tileYs = new int[used.Length];
-        for (int i = 0; i < used.Length; i++)
-        {
-            tileXs[i] = used[i].TileX;
-            tileYs[i] = used[i].TileY;
-        }
-
-        return new ShrineView(tileXs, tileYs);
     }
 
     /// <summary>Takes the news of the player's own journey; a refused or broken one says why.</summary>

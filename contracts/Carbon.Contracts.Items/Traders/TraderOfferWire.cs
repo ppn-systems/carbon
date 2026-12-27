@@ -20,11 +20,7 @@ public partial record struct TraderOfferWire
     [SerializeOrder(1)]
     public int UnitPrice { get; set; }
 
-    /// <summary>Units stocked this epoch.</summary>
-    [SerializeOrder(2)]
-    public ushort Stocked { get; set; }
-
     /// <summary>Units still for sale.</summary>
-    [SerializeOrder(3)]
+    [SerializeOrder(2)]
     public ushort Remaining { get; set; }
 }

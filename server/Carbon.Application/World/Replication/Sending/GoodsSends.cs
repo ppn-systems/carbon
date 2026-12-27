@@ -52,7 +52,6 @@ internal static class GoodsSends
             m.SecondsUntilRestock,
             batch.TraderItemIds.Slice(m.OfferOffset, m.OfferCount),
             batch.TraderUnitPrices.Slice(m.OfferOffset, m.OfferCount),
-            batch.TraderStocked.Slice(m.OfferOffset, m.OfferCount),
             batch.TraderRemaining.Slice(m.OfferOffset, m.OfferCount),
             batch.TraderSellItemIds.Slice(m.SellOffset, m.SellCount),
             batch.TraderSellPrices.Slice(m.SellOffset, m.SellCount),

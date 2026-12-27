@@ -116,7 +116,6 @@ internal sealed class RecordingOutboundSink : TestSinks
         {
             ItemIds = stock.ItemIds.ToArray(),
             UnitPrices = stock.UnitPrices.ToArray(),
-            Stocked = stock.Stocked.ToArray(),
             Remaining = stock.Remaining.ToArray(),
             SellItemIds = stock.SellItemIds.ToArray(),
             SellPrices = stock.SellPrices.ToArray(),
