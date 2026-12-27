@@ -63,6 +63,10 @@ internal static class AudioCueIds
     public const string HoofHard = "hoof_hard";
     public const string OtherHoofSoft = "hoof_soft_other";
     public const string OtherHoofHard = "hoof_hard_other";
+    public const string MountCall = "mount_call";
+    public const string OtherMountCall = "mount_call_other";
+    public const string BoatWash = "boat_wash";
+    public const string OtherBoatWash = "boat_wash_other";
     public const string FishingLand = "fishing_land";
     public const string FishingLift = "fishing_lift";
     public const string FishingSnap = "fishing_snap";

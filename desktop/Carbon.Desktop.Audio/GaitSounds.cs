@@ -7,7 +7,7 @@ using Carbon.Simulation.ECS.Systems;
 
 namespace Carbon.Desktop.Audio;
 
-/// <summary>How far apart the sounds of a gait fall and what each is, the hero's own and another's.</summary>
+/// <summary>How far apart the sounds of a gait, or of a boat under way, fall and what each is, the hero's own and another's.</summary>
 internal static class GaitSounds
 {
     /// <summary>World units between two steps at a walk.</summary>
@@ -22,6 +22,9 @@ internal static class GaitSounds
     /// <summary>World units between two wing beats.</summary>
     public const float WingStride = 90f;
 
+    /// <summary>World units between two washes of a boat under way.</summary>
+    public const float BoatStride = 138f;
+
     // Halfway between a walk and a sprint; above it the stride is a runner's.
     private const float RunPace = (MovementSystem.BaseWalkSpeed + MovementSystem.SprintSpeed) / 2f;
 
@@ -31,12 +34,18 @@ internal static class GaitSounds
         Gait.Hooves => RunStride,
         Gait.Heavy => HeavyStride,
         Gait.Wings => WingStride,
-        Gait.None or Gait.Feet or Gait.Boat or _ => moved > RunPace * dt ? RunStride : WalkStride,
+        Gait.Boat => BoatStride,
+        Gait.None or Gait.Feet or _ => moved > RunPace * dt ? RunStride : WalkStride,
     };
 
     /// <summary>Gets the cue of the hero's own gait on this ground.</summary>
     public static string OwnCue(Gait gait, BiomeKind biome, StructureKind floor, SwimState swim)
     {
+        if (gait == Gait.Boat)
+        {
+            return AudioCueIds.BoatWash;
+        }
+
         string step = WorldSoundCues.StepCue(biome, floor, swim);
         return gait == Gait.Hooves ? IsHard(step) ? AudioCueIds.HoofHard : AudioCueIds.HoofSoft : step;
     }
@@ -48,7 +57,8 @@ internal static class GaitSounds
         Gait.Hooves => IsHard(WorldSoundCues.StepCue(biome, floor, swim)) ? AudioCueIds.OtherHoofHard : AudioCueIds.OtherHoofSoft,
         Gait.Heavy => AudioCueIds.StepHeavy,
         Gait.Wings => AudioCueIds.WingBeat,
-        Gait.None or Gait.Boat or _ => null,
+        Gait.Boat => AudioCueIds.OtherBoatWash,
+        Gait.None or _ => null,
     };
 
     // Stone and wood ring under a hoof; everything else is earth to it.

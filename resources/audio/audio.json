@@ -3269,6 +3269,72 @@
       "priority": 10,
       "spatial": true,
       "maxDistance": 560
+    },
+    {
+      "id": "mount_call",
+      "files": [
+        "sfx/world/mount_call_1.ogg",
+        "sfx/world/mount_call_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.55,
+      "pitchMin": 0.95,
+      "pitchMax": 1.05,
+      "volumeJitter": 0.1,
+      "maxInstances": 2,
+      "cooldownMs": 0,
+      "priority": 55
+    },
+    {
+      "id": "mount_call_other",
+      "files": [
+        "sfx/world/mount_call_1.ogg",
+        "sfx/world/mount_call_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.35,
+      "pitchMin": 0.95,
+      "pitchMax": 1.05,
+      "volumeJitter": 0.1,
+      "maxInstances": 2,
+      "cooldownMs": 0,
+      "priority": 10,
+      "spatial": true,
+      "maxDistance": 560
+    },
+    {
+      "id": "boat_wash",
+      "files": [
+        "sfx/world/boat_wash_1.ogg",
+        "sfx/world/boat_wash_2.ogg",
+        "sfx/world/boat_wash_3.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.35,
+      "pitchMin": 0.95,
+      "pitchMax": 1.05,
+      "volumeJitter": 0.1,
+      "maxInstances": 2,
+      "cooldownMs": 0,
+      "priority": 20
+    },
+    {
+      "id": "boat_wash_other",
+      "files": [
+        "sfx/world/boat_wash_1.ogg",
+        "sfx/world/boat_wash_2.ogg",
+        "sfx/world/boat_wash_3.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.22,
+      "pitchMin": 0.95,
+      "pitchMax": 1.05,
+      "volumeJitter": 0.1,
+      "maxInstances": 3,
+      "cooldownMs": 0,
+      "priority": 10,
+      "spatial": true,
+      "maxDistance": 560
     }
   ]
 }

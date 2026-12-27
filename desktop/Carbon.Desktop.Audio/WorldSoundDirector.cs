@@ -152,8 +152,10 @@ public sealed class WorldSoundDirector : IWorldSoundSink
             _passers.Forget();
             _thunder.Clear();
             _music.Forget();
+            _movement.Arrive();
         }
 
+        _movement.Ride(frame.Stance.Mount, dt);
         _statuses.HearHero(frame.Stance.Effects, _previous.Stance.Effects);
     }
 }
