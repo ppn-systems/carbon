@@ -53,6 +53,18 @@ public sealed class TickQueuedWorldCommandTests
     }
 
     [Fact]
+    public async Task SubmitHarvestPropAsync_AfterTheWorldClosed_IsRefusedAtOnce()
+    {
+        using WorldFixture f = await WorldFixture.CreateAsync().ConfigureAwait(true);
+        f.World.FailPendingCommands();
+
+        Task<WorldMutationOutcome> late = f.World.SubmitHarvestPropAsync(ConnectionId, f.PropTileX, f.PropTileY).AsTask();
+
+        WorldMutationOutcome outcome = await Eventually.CompletesAsync(late, "a closed world answers what reaches it").ConfigureAwait(true);
+        outcome.Status.Should().Be(OpStatus.Conflict);
+    }
+
+    [Fact]
     public async Task SubmitToggleDoorAsync_MoreThanPerConnectionLimit_RejectsExtraWithRateLimited()
     {
         using WorldFixture f = await WorldFixture.CreateAsync().ConfigureAwait(true);
