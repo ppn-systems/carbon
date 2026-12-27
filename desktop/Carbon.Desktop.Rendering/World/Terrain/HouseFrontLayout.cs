@@ -141,15 +141,15 @@ internal sealed class HouseFrontLayout
 
         int thingStart = _things.Count;
         int count = _shelf.Pick(HouseThingPlace.Wall, room.Use, HouseShelf.WallsOf(room.Style), house, _picks);
-        WallThingLayout.Place(
-            grid,
-            CollectionsMarshal.AsSpan(_spans)[spanStart..],
-            CollectionsMarshal.AsSpan(_windows)[windowStart..],
-            (signColumn, signRow),
-            _tileSize,
-            _picks.AsSpan(0, count),
-            ref spare,
-            _things);
+        FrontWall wall = new()
+        {
+            Grid = grid,
+            Spans = CollectionsMarshal.AsSpan(_spans)[spanStart..],
+            Windows = CollectionsMarshal.AsSpan(_windows)[windowStart..],
+            Sign = (signColumn, signRow),
+            TileSize = _tileSize,
+        };
+        WallThingLayout.Place(in wall, _picks.AsSpan(0, count), ref spare, _things);
 
         _fronts.Add(new Front(
             spanStart,

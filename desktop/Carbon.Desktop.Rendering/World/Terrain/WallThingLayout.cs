@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Desktop.VectorArt;
-using Carbon.Maps.Building;
 
 namespace Carbon.Desktop.Rendering.World.Terrain;
 
@@ -35,11 +34,7 @@ internal static class WallThingLayout
     /// thing that fits nowhere, or that the house can no longer afford, is left out.
     /// </summary>
     public static void Place(
-        BuildingGrid grid,
-        ReadOnlySpan<HouseFrontLayout.Span> spans,
-        ReadOnlySpan<HouseFrontLayout.Window> windows,
-        (int Column, int Row) sign,
-        float tileSize,
+        in FrontWall wall,
         ReadOnlySpan<CompiledHouseArt> kinds,
         ref int spare,
         List<WallThing> into)
@@ -51,12 +46,12 @@ internal static class WallThingLayout
 
         float length = 0f;
         int free = 0;
-        foreach (HouseFrontLayout.Span span in spans)
+        foreach (HouseFrontLayout.Span span in wall.Spans)
         {
-            length += (span.X1 - span.X0) * tileSize;
+            length += (span.X1 - span.X0) * wall.TileSize;
             for (int column = span.X0; column < span.X1; column++)
             {
-                if (!HouseFrontLayout.TryGetDoor(grid, column, span.Row, out _) && (column, span.Row) != sign)
+                if (!HouseFrontLayout.TryGetDoor(wall.Grid, column, span.Row, out _) && (column, span.Row) != wall.Sign)
                 {
                     free++;
                 }
@@ -82,7 +77,7 @@ internal static class WallThingLayout
                 CompiledHouseArt art = kinds[kind];
                 if ((keeps < Kinds && turn < kinds.Length && kept[..keeps].Contains(kind))
                     || art.Shapes.Length > spare
-                    || !TryFind(grid, spans, windows, sign, tileSize, art.Width, along, into, first, out float x, out int row))
+                    || !TryFind(in wall, art.Width, along, into, first, out float x, out int row))
                 {
                     continue;
                 }
@@ -101,11 +96,7 @@ internal static class WallThingLayout
 
     // The free place of this width nearest to a distance along the front.
     private static bool TryFind(
-        BuildingGrid grid,
-        ReadOnlySpan<HouseFrontLayout.Span> spans,
-        ReadOnlySpan<HouseFrontLayout.Window> windows,
-        (int Column, int Row) sign,
-        float tileSize,
+        in FrontWall wall,
         float width,
         float along,
         List<WallThing> taken,
@@ -117,11 +108,12 @@ internal static class WallThingLayout
         (x, row) = (0f, 0);
         float before = 0f;
         Span<(float From, float To)> blocked = stackalloc (float, float)[MostBlocked];
-        foreach (HouseFrontLayout.Span span in spans)
+        float tileSize = wall.TileSize;
+        foreach (HouseFrontLayout.Span span in wall.Spans)
         {
             float from = (span.X0 * tileSize) + End;
             float to = (span.X1 * tileSize) - End;
-            int count = Blocked(grid, span, windows, sign, tileSize, taken, first, blocked);
+            int count = Blocked(in wall, span, taken, first, blocked);
             float wanted = (span.X0 * tileSize) + along - before - (width * 0.5f);
             before += (span.X1 - span.X0) * tileSize;
 
@@ -142,11 +134,8 @@ internal static class WallThingLayout
     }
 
     private static int Blocked(
-        BuildingGrid grid,
+        in FrontWall wall,
         HouseFrontLayout.Span span,
-        ReadOnlySpan<HouseFrontLayout.Window> windows,
-        (int Column, int Row) sign,
-        float tileSize,
         List<WallThing> taken,
         int first,
         Span<(float From, float To)> into)
@@ -154,20 +143,20 @@ internal static class WallThingLayout
         int count = 0;
         for (int column = span.X0; column < span.X1 && count < into.Length; column++)
         {
-            float middle = (column + 0.5f) * tileSize;
-            if (HouseFrontLayout.TryGetDoor(grid, column, span.Row, out _))
+            float middle = (column + 0.5f) * wall.TileSize;
+            if (HouseFrontLayout.TryGetDoor(wall.Grid, column, span.Row, out _))
             {
                 into[count++] = (middle - DoorHalf, middle + DoorHalf);
             }
-            else if ((column, span.Row) == sign)
+            else if ((column, span.Row) == wall.Sign)
             {
                 into[count++] = (middle - SignHalf, middle + SignHalf);
             }
         }
 
-        foreach (HouseFrontLayout.Window window in windows)
+        foreach (HouseFrontLayout.Window window in wall.Windows)
         {
-            if ((int)MathF.Floor(window.Y / tileSize) == span.Row && count < into.Length)
+            if ((int)MathF.Floor(window.Y / wall.TileSize) == span.Row && count < into.Length)
             {
                 into[count++] = (window.X - WindowHalf, window.X + WindowHalf);
             }
