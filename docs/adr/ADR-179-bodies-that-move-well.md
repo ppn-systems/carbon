@@ -56,7 +56,9 @@ their legs, walked at a chase, and stood like statues while they waited. The mot
   to a third of its height and the tipped standing picture. A collapse loses its legs first; a topple breaks at the
   knees and gathers speed. The body is seen from the side, keeps its size and lies with its limbs spread;
   `BodySettling` rests the trunk or head in the middle of the
-  contact shadow (a limb or a tail may lie a little lower; auras, capes and floating bits hold nothing up) and centres it, so one gesture serves every rig of a build. Splat
+  contact shadow (a limb or a tail may lie a little lower; auras, capes and floating bits hold nothing up) and centres it, so one gesture serves every rig of a build.
+  A person's weapon lies on the ground line past the head, and the headgear turns about the head's pivot so that a head
+  thrown back keeps its hat. Splat
   and dissolve are unchanged, and so is every moment of the death timeline.
 - **D10 — A pet is glad.** `glad` (0.9 s, two hops) when the player's own pet is fed or gains a level, and when a fight it
   took part in is over while it stands. At most once in 20 s; a step ends it. A level gives the pet a new body, so the
