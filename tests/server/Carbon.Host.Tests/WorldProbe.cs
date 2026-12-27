@@ -219,7 +219,7 @@ internal static class WorldProbe
     /// <summary>Whether a request waits for the next tick: a commit of the auction house, mail or guild vault, or a fee.</summary>
     public static bool HasWaitingWork(AuthoritativeWorld world) =>
         HasWaiting(Parts(world).Auction) || HasWaiting(Parts(world).Mail) || HasWaiting(Parts(world).GuildVault) ||
-        Field<ICollection>(Parts(world).Chat, "_feeCharges").Count > 0 || Parts(world).Commands.Count > 0;
+        Waiting(Parts(world).Chat, "_feeCharges") > 0 || Parts(world).Commands.Count > 0;
 
     /// <summary>How many of the three handovers have a step waiting for the tick.</summary>
     public static int HandoversWaiting(AuthoritativeWorld world) =>
@@ -242,6 +242,13 @@ internal static class WorldProbe
     {
         object queue = feature.GetType().GetProperty("Commits")!.GetValue(feature)!;
         return Field<WorldCommandQueue>(queue, "_commands").Count > 0 || Field<ICollection>(queue, "_completions").Count > 0;
+    }
+
+    // The queues of answers differ in their type arguments only.
+    private static int Waiting(object owner, string name)
+    {
+        object queue = Field<object>(owner, name);
+        return (int)queue.GetType().GetProperty("Count")!.GetValue(queue)!;
     }
 
     /// <summary>The composed parts of a world.</summary>

@@ -348,7 +348,7 @@ public sealed class HandReachTableTests
         }
 
         private OpStatus Craft(CraftingStation station) => _world.Features.CraftWork.Run(new WorldCommand(
-            WorldCommandKind.CraftRecipe, Conn, 0, 0, default, default, this.RecipeAt(station), 1, 0, 0, null!)).Status;
+            WorldCommandKind.CraftRecipe, Conn, 0, 0, default, default, this.RecipeAt(station), 1, 0, 0)).Status;
 
         private ushort RecipeAt(CraftingStation station)
         {
