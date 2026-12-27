@@ -61,7 +61,7 @@ public sealed class ChatSessionActionsTests : IDisposable
         _social.FriendRequests.Received(1).TryRequest("Bob");
         _social.GuildRequests.Received(1).TryFound("Wolves", "WLF");
         _social.GuildRequests.Received(1).TryInvite("Ann");
-        _social.GuildRequests.Received(1).TryLeave();
+        _social.MembershipRequests.Received(1).TryLeave();
         _trade.Received(1).TryRequest(7UL);
     }
 
@@ -78,6 +78,7 @@ public sealed class ChatSessionActionsTests : IDisposable
 
         _social.FriendRequests.ReceivedCalls().Should().BeEmpty();
         _social.GuildRequests.ReceivedCalls().Should().BeEmpty();
+        _social.MembershipRequests.ReceivedCalls().Should().BeEmpty();
         _trade.ReceivedCalls().Should().BeEmpty();
     }
 

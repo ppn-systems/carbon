@@ -203,7 +203,7 @@ internal sealed class GuildVaultFixture : IDisposable
     }
 
     public Task Start(ulong connection, GuildVaultAction action, int vaultSlot = byte.MaxValue, int bagSlot = ushort.MaxValue, int quantity = 0, long gold = 0L) =>
-        this.Social.Requests.GuildVaultAsync(connection, new GuildVaultRequest(action, (byte)vaultSlot, (ushort)bagSlot, (ushort)quantity, 0, gold)).AsTask();
+        this.Social.Requests.VaultAsync(connection, action, (byte)vaultSlot, (ushort)bagSlot, (ushort)quantity, gold: gold).AsTask();
 
     public async Task PumpAsync(Task task, WorldDirectory? other = null)
     {

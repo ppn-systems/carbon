@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
 using Carbon.Application.Social.Membership;
@@ -15,7 +14,7 @@ internal sealed class SocialRequests(
     IGuildMembershipService membership,
     IGuildApplicationService applications,
     GuildDirectoryRequesting directory,
-    Func<ulong, GuildVaultRequest, ValueTask> vault) : ISocialService
+    IGuildVaultService vault) : ISocialService
 {
     public IFriendService Friends => friends;
 
@@ -25,8 +24,8 @@ internal sealed class SocialRequests(
 
     public IGuildApplicationService Applications => applications;
 
+    public IGuildVaultService Vault => vault;
+
     public ValueTask RequestGuildDirectoryAsync(ulong connectionId, string? searchQuery, GuildDirectorySort sort, ushort page) =>
         directory.RequestAsync(connectionId, searchQuery, sort, page);
-
-    public ValueTask GuildVaultAsync(ulong connectionId, GuildVaultRequest request) => vault(connectionId, request);
 }

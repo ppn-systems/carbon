@@ -28,6 +28,12 @@ public interface ISocialSession
     /// <summary>Gets what is asked about a guild.</summary>
     IGuildRequests GuildRequests { get; }
 
+    /// <summary>Gets what asks about members and ranks.</summary>
+    IGuildMembershipRequests MembershipRequests { get; }
+
+    /// <summary>Gets what asks about applications to join.</summary>
+    IGuildApplicationRequests ApplicationRequests { get; }
+
     /// <summary>Requests one page of the ranked guild directory and leaderboard (ADR-066).</summary>
     /// <param name="searchQuery">Optional guild name or tag search query.</param>
     /// <param name="sort">Leaderboard/directory sort order.</param>

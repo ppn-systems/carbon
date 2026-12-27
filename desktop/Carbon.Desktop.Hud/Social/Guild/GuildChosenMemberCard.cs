@@ -43,8 +43,8 @@ internal sealed class GuildChosenMemberCard(GuildRoster roster)
         else if (actions.Rank.Contains(mouse))
         {
             _ = actions.Promotes
-                ? frame.Social.GuildRequests.TryPromote(chosen.Name)
-                : frame.Social.GuildRequests.TryDemote(chosen.Name);
+                ? frame.Social.MembershipRequests.TryPromote(chosen.Name)
+                : frame.Social.MembershipRequests.TryDemote(chosen.Name);
         }
         else if (actions.Transfer.Contains(mouse))
         {

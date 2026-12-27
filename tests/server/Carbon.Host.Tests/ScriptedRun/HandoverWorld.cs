@@ -225,8 +225,7 @@ internal sealed class HandoverWorld : IDisposable
         this.ServeAsync(this.VaultRequestAsync(connection, action, vaultSlot, bagSlot, quantity, gold, item));
 
     public Task VaultRequestAsync(ulong connection, GuildVaultAction action, int vaultSlot, int bagSlot, int quantity, long gold, uint item) =>
-        this.Social.Requests.GuildVaultAsync(
-            connection, new GuildVaultRequest(action, (byte)vaultSlot, (ushort)bagSlot, (ushort)quantity, (ushort)item, gold)).AsTask();
+        this.Social.Requests.VaultAsync(connection, action, (byte)vaultSlot, (ushort)bagSlot, (ushort)quantity, (ushort)item, gold).AsTask();
 
     /// <summary>Writes what changed in anybody's holdings and checks that the step left the sum as <paramref name="expected"/>.</summary>
     public async Task<SortedDictionary<uint, long>> CountAsync(string step, SortedDictionary<uint, long>? expected = null)

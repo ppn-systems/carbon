@@ -135,7 +135,7 @@ internal sealed class SocialInvitesTab : ISocialPage
             if ((accept.Contains(mouse) || decline.Contains(mouse)) &&
                 _applicationRows[(index - rows.Range.First) % CachedRows].Takes(applications[index].Name, frame.Seconds))
             {
-                IGuildRequests guild = frame.Social.GuildRequests;
+                IGuildApplicationRequests guild = frame.Social.ApplicationRequests;
                 string applicant = applications[index].Name;
                 _ = accept.Contains(mouse) ? guild.TryAcceptApplication(applicant) : guild.TryDeclineApplication(applicant);
             }

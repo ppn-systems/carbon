@@ -37,12 +37,12 @@ public sealed class SocialDisbandLeaveTests
         _state.ConfirmKind.Should().Be(kind);
 
         _widget.HandleEnterPressed(_social, 0L).Should().BeTrue();
-        _social.GuildRequests.ReceivedCalls().Should().BeEmpty();
+        _social.MembershipRequests.ReceivedCalls().Should().BeEmpty();
         _state.HasConfirmDialog.Should().BeTrue("Enter does not answer a question that destroys");
 
         this.Click(Middle(_widget.Dialog.Layout(Width, Height).Confirm));
-        _ = _social.GuildRequests.Received(disbands ? 1 : 0).TryDisband();
-        _ = _social.GuildRequests.Received(disbands ? 0 : 1).TryLeave();
+        _ = _social.MembershipRequests.Received(disbands ? 1 : 0).TryDisband();
+        _ = _social.MembershipRequests.Received(disbands ? 0 : 1).TryLeave();
         _state.HasConfirmDialog.Should().BeFalse();
     }
 
@@ -54,7 +54,7 @@ public sealed class SocialDisbandLeaveTests
         this.Click(Middle(_widget.Dialog.Layout(Width, Height).Cancel));
 
         _state.HasConfirmDialog.Should().BeFalse();
-        _social.GuildRequests.ReceivedCalls().Should().BeEmpty();
+        _social.MembershipRequests.ReceivedCalls().Should().BeEmpty();
     }
 
     private static Vector2 Middle(in RectangleF rect) => new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));

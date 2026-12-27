@@ -23,7 +23,10 @@ public sealed partial class DepositInGuildVault : PacketBase<DepositInGuildVault
     [SerializeOrder(0)]
     public ushort BagSlot { get; set; }
 
-    /// <summary>Vault slot to put it in; 255 is any.</summary>
+    /// <summary>The <see cref="VaultSlot"/> that names none.</summary>
+    public const byte AnyVaultSlot = byte.MaxValue;
+
+    /// <summary>Vault slot to put it in, or <see cref="AnyVaultSlot"/>.</summary>
     [SerializeOrder(1)]
     public byte VaultSlot { get; set; }
 

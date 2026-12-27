@@ -3,6 +3,9 @@
 using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
+using Carbon.Contracts.Social.GuildVault.C2S;
+using Carbon.Economy.Vault;
+using Carbon.Items.Containers;
 
 namespace Carbon.Host.Tests;
 
@@ -70,6 +73,23 @@ internal static class SocialVerbs
             GuildVerb.DeclineApplication => social.Applications.DeclineAsync(connectionId, target ?? string.Empty),
             _ => throw new ArgumentOutOfRangeException(nameof(verb)),
         };
+
+    /// <summary>A slot that names none is given as the wire gives it.</summary>
+    public static ValueTask VaultAsync(
+        this ISocialService social, ulong connectionId, GuildVaultAction action, byte vaultSlot = DepositInGuildVault.AnyVaultSlot,
+        ushort bagSlot = WithdrawFromGuildVault.AnyBagSlot, ushort quantity = 0, ushort item = 0, long gold = 0L)
+    {
+        int vault = vaultSlot == DepositInGuildVault.AnyVaultSlot ? StackTransfer.AnySlot : vaultSlot;
+        int bag = bagSlot == WithdrawFromGuildVault.AnyBagSlot ? StackTransfer.AnySlot : bagSlot;
+        return action switch
+        {
+            GuildVaultAction.Open => social.Vault.OpenAsync(connectionId),
+            GuildVaultAction.Deposit => social.Vault.DepositAsync(connectionId, bag, vault, quantity, item),
+            GuildVaultAction.Withdraw => social.Vault.WithdrawAsync(connectionId, vault, bag, quantity, item),
+            GuildVaultAction.Donate => social.Vault.DonateAsync(connectionId, gold),
+            _ => throw new ArgumentOutOfRangeException(nameof(action)),
+        };
+    }
 
     public static void Command(this IPartyService parties, ulong connectionId, PartyVerb verb, string? target = null)
     {

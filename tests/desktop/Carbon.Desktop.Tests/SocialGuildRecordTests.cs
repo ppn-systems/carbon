@@ -113,8 +113,8 @@ public sealed class SocialGuildRecordTests : IDisposable
         state.IsEditingNotice = field == "notice";
         input.SetText(field == "notice" ? "Meet at noon" : "Zed");
         state.FocusInput(input);
-        _social.GuildRequests.ClearReceivedCalls();
-        _social.GuildRequests.ReturnsForAll(true);
+        this.ForgetRequests();
+        this.TakeRequests();
 
         this.Window.HandleConfirm(_stage.World, new HudWindowInput(default, Width, Height, Confirm: true));
 
@@ -159,7 +159,7 @@ public sealed class SocialGuildRecordTests : IDisposable
         state.SelectedMemberName = keepScroll ? string.Empty : "Cid";
         state.PendingPartyInvite = string.Empty;
         _stage.State.Chat.InputLine.Cancel();
-        _social.GuildRequests.ClearReceivedCalls();
+        this.ForgetRequests();
         this.Draw();
     }
 
@@ -210,8 +210,8 @@ public sealed class SocialGuildRecordTests : IDisposable
     {
         this.Fresh(keepScroll);
         SocialModalState state = this.Window.State;
-        _social.GuildRequests.ReturnsForAll(true);
-        _social.GuildRequests.ClearReceivedCalls();
+        this.TakeRequests();
+        this.ForgetRequests();
 
         _ = this.Window.HandlePointer(_stage.World, new HudWindowInput(at, Width, Height, LeftPressed: true));
 
@@ -251,11 +251,25 @@ public sealed class SocialGuildRecordTests : IDisposable
         return rows.Count > 2 && Vector2.Distance(rows[2], at) < 1f;
     }
 
+    private void ForgetRequests()
+    {
+        _social.GuildRequests.ClearReceivedCalls();
+        _social.MembershipRequests.ClearReceivedCalls();
+        _social.ApplicationRequests.ClearReceivedCalls();
+    }
+
+    private void TakeRequests()
+    {
+        _social.GuildRequests.ReturnsForAll(true);
+        _social.MembershipRequests.ReturnsForAll(true);
+        _social.ApplicationRequests.ReturnsForAll(true);
+    }
+
     // The record was taken in these words.
     private static string Word(string method) => method switch
     {
         nameof(IGuildRequests.TryFound) => "Create",
-        nameof(IGuildRequests.TryHandOverLead) => "TransferLeader",
+        nameof(IGuildMembershipRequests.TryHandOverLead) => "TransferLeader",
         _ => method[3..],
     };
 
@@ -264,6 +278,8 @@ public sealed class SocialGuildRecordTests : IDisposable
         string[] sent =
         [
             .. _social.GuildRequests.ReceivedCalls()
+                .Concat(_social.MembershipRequests.ReceivedCalls())
+                .Concat(_social.ApplicationRequests.ReceivedCalls())
                 .Select(static c => "request:" + string.Join(':', c.GetArguments().Select(static a => a?.ToString()).Where(static a => !string.IsNullOrEmpty(a)).Prepend(Word(c.GetMethodInfo().Name)))),
         ];
         return sent.Length == 0 ? null : string.Join(' ', sent);

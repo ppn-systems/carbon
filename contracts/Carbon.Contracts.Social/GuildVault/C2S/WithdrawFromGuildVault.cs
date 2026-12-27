@@ -23,7 +23,10 @@ public sealed partial class WithdrawFromGuildVault : PacketBase<WithdrawFromGuil
     [SerializeOrder(0)]
     public byte VaultSlot { get; set; }
 
-    /// <summary>Bag slot to put it in; 65535 is any.</summary>
+    /// <summary>The <see cref="BagSlot"/> that names none.</summary>
+    public const ushort AnyBagSlot = ushort.MaxValue;
+
+    /// <summary>Bag slot to put it in, or <see cref="AnyBagSlot"/>.</summary>
     [SerializeOrder(1)]
     public ushort BagSlot { get; set; }
 

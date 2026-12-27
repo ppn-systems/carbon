@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Economy.Vault;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -178,7 +177,7 @@ public sealed class SocialAnswersTests
         }
 
         await recording.CaseAsync("vault of a server without one", w =>
-            w.Social.GuildVaultAsync(w.Connection("Lea"), new GuildVaultRequest(GuildVaultAction.Open, byte.MaxValue, ushort.MaxValue, 0, 0, 0L)).AsTask())
+            w.Social.Vault.OpenAsync(w.Connection("Lea")).AsTask())
             .ConfigureAwait(true);
     }
 

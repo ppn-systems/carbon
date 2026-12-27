@@ -1,12 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
 using Carbon.Combat.Duels;
-using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.Duels.C2S;
 using Carbon.Handlers.Internal;
@@ -44,7 +42,7 @@ public sealed class DuelHandlers
         ArgumentNullException.ThrowIfNull(context);
 
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        return this.AnswerAsync(
+        return PacketReplies.AnswerFailureAsync(
             context.Sender, _duels.Resolve(connectionId).SubmitDuelCommandAsync(connectionId, DuelAction.Invite, context.Packet.TargetNetworkId), EntityOpCode.InviteToDuel, context.CancellationToken);
     }
 
@@ -58,7 +56,7 @@ public sealed class DuelHandlers
         ArgumentNullException.ThrowIfNull(context);
 
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        return this.AnswerAsync(
+        return PacketReplies.AnswerFailureAsync(
             context.Sender, _duels.Resolve(connectionId).SubmitDuelCommandAsync(connectionId, DuelAction.Accept, context.Packet.TargetNetworkId), EntityOpCode.AcceptDuel, context.CancellationToken);
     }
 
@@ -72,7 +70,7 @@ public sealed class DuelHandlers
         ArgumentNullException.ThrowIfNull(context);
 
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        return this.AnswerAsync(
+        return PacketReplies.AnswerFailureAsync(
             context.Sender, _duels.Resolve(connectionId).SubmitDuelCommandAsync(connectionId, DuelAction.Decline, context.Packet.TargetNetworkId), EntityOpCode.DeclineDuel, context.CancellationToken);
     }
 
@@ -86,18 +84,7 @@ public sealed class DuelHandlers
         ArgumentNullException.ThrowIfNull(context);
 
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        return this.AnswerAsync(
+        return PacketReplies.AnswerFailureAsync(
             context.Sender, _duels.Resolve(connectionId).SubmitDuelCommandAsync(connectionId, DuelAction.Forfeit, 0UL), EntityOpCode.ForfeitDuel, context.CancellationToken);
-    }
-
-    // A refusal of the rules already went out as a DuelChangedEvent; only a queue failure would go unanswered.
-    private async ValueTask AnswerAsync(IPacketSender sender, ValueTask<WorldMutationOutcome> submitted, ushort opCode, CancellationToken ct)
-    {
-        // The pooled context may be recycled while suspended: everything read from it was passed in.
-        WorldMutationOutcome outcome = await submitted.ConfigureAwait(false);
-        if (outcome.Status != OpStatus.Ok)
-        {
-            await PacketReplies.SendMutationAsync(sender, outcome.Status, opCode, ct).ConfigureAwait(false);
-        }
     }
 }

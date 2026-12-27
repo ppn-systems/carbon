@@ -24,6 +24,9 @@ public interface ISocialService
     /// <summary>Gets the applications to join.</summary>
     IGuildApplicationService Applications { get; }
 
+    /// <summary>Gets what is asked of the vault.</summary>
+    IGuildVaultService Vault { get; }
+
     /// <summary>Queries one page of the ranked guild directory and leaderboard (ADR-066).</summary>
     /// <param name="connectionId">The requesting player's connection.</param>
     /// <param name="searchQuery">Optional substring matching guild name or tag.</param>
@@ -31,10 +34,4 @@ public interface ISocialService
     /// <param name="page">Zero-based page index.</param>
     /// <returns>A task that completes once the directory page is sent.</returns>
     ValueTask RequestGuildDirectoryAsync(ulong connectionId, string? searchQuery, GuildDirectorySort sort, ushort page);
-
-    /// <summary>Runs a guild vault operation (ADR-085) and sends the reply once its outcome is known.</summary>
-    /// <param name="connectionId">The sender's connection.</param>
-    /// <param name="request">The operation asked for.</param>
-    /// <returns>A task that completes when the reply is queued.</returns>
-    ValueTask GuildVaultAsync(ulong connectionId, GuildVaultRequest request);
 }

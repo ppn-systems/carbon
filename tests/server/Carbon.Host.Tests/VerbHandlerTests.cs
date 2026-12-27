@@ -16,7 +16,6 @@ using Carbon.Contracts.Social.GuildWars.C2S;
 using Carbon.Contracts.Social.Guilds.C2S;
 using Carbon.Contracts.Social.Parties.C2S;
 using Carbon.Creatures.Pets;
-using Carbon.Economy.Vault;
 using Carbon.Handlers.Duels;
 using Carbon.Handlers.Pets;
 using Carbon.Handlers.Social;
@@ -95,10 +94,10 @@ public sealed class VerbHandlerTests : IDisposable
         await handlers.HandleWithdrawFromGuildVaultAsync(this.Context<WithdrawFromGuildVault>(p => { p.VaultSlot = 8; p.BagSlot = 9; p.Quantity = 1; p.ExpectedItemId = 2; })).ConfigureAwait(true);
         await handlers.HandleDonateToGuildAsync(this.Context<DonateToGuild>(p => { p.Gold = 500L; })).ConfigureAwait(true);
 
-        await _social.Received(1).GuildVaultAsync(Sender, new GuildVaultRequest(GuildVaultAction.Open, byte.MaxValue, ushort.MaxValue, 0, 0, 0L)).ConfigureAwait(true);
-        await _social.Received(1).GuildVaultAsync(Sender, new GuildVaultRequest(GuildVaultAction.Deposit, 4, 3, 5, 6, 0L)).ConfigureAwait(true);
-        await _social.Received(1).GuildVaultAsync(Sender, new GuildVaultRequest(GuildVaultAction.Withdraw, 8, 9, 1, 2, 0L)).ConfigureAwait(true);
-        await _social.Received(1).GuildVaultAsync(Sender, new GuildVaultRequest(GuildVaultAction.Donate, byte.MaxValue, ushort.MaxValue, 0, 0, 500L)).ConfigureAwait(true);
+        await _social.Vault.Received(1).OpenAsync(Sender).ConfigureAwait(true);
+        await _social.Vault.Received(1).DepositAsync(Sender, 3, 4, 5, 6).ConfigureAwait(true);
+        await _social.Vault.Received(1).WithdrawAsync(Sender, 8, 9, 1, 2).ConfigureAwait(true);
+        await _social.Vault.Received(1).DonateAsync(Sender, 500L).ConfigureAwait(true);
     }
 
     [Fact]

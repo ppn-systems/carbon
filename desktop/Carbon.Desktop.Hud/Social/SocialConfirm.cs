@@ -25,16 +25,16 @@ internal sealed class SocialConfirm
                 _ = social.FriendRequests.TryRemove(target);
                 break;
             case SocialConfirmKind.KickMember:
-                _ = social.GuildRequests.TryKick(target);
+                _ = social.MembershipRequests.TryKick(target);
                 break;
             case SocialConfirmKind.TransferLeader:
-                _ = social.GuildRequests.TryHandOverLead(target);
+                _ = social.MembershipRequests.TryHandOverLead(target);
                 break;
             case SocialConfirmKind.LeaveGuild:
-                _ = social.GuildRequests.TryLeave();
+                _ = social.MembershipRequests.TryLeave();
                 break;
             case SocialConfirmKind.DisbandGuild:
-                _ = social.GuildRequests.TryDisband();
+                _ = social.MembershipRequests.TryDisband();
                 break;
             case SocialConfirmKind.None:
             default:

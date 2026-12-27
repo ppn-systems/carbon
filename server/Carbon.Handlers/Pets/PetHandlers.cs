@@ -1,11 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
-using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.Pets.C2S;
 using Carbon.Creatures.Pets;
@@ -44,7 +42,7 @@ public sealed class PetHandlers
         ArgumentNullException.ThrowIfNull(context);
 
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        return this.AnswerAsync(
+        return PacketReplies.AnswerFailureAsync(
             context.Sender, _pets.Resolve(connectionId).SubmitPetCommandAsync(connectionId, PetAction.Summon, context.Packet.Slot, 0), EntityOpCode.SummonPet, context.CancellationToken);
     }
 
@@ -58,7 +56,7 @@ public sealed class PetHandlers
         ArgumentNullException.ThrowIfNull(context);
 
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        return this.AnswerAsync(
+        return PacketReplies.AnswerFailureAsync(
             context.Sender, _pets.Resolve(connectionId).SubmitPetCommandAsync(connectionId, PetAction.Dismiss, 0, 0), EntityOpCode.DismissPet, context.CancellationToken);
     }
 
@@ -72,7 +70,7 @@ public sealed class PetHandlers
         ArgumentNullException.ThrowIfNull(context);
 
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        return this.AnswerAsync(
+        return PacketReplies.AnswerFailureAsync(
             context.Sender, _pets.Resolve(connectionId).SubmitPetCommandAsync(connectionId, PetAction.Feed, context.Packet.Slot, context.Packet.BagSlot), EntityOpCode.FeedPet, context.CancellationToken);
     }
 
@@ -86,18 +84,7 @@ public sealed class PetHandlers
         ArgumentNullException.ThrowIfNull(context);
 
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        return this.AnswerAsync(
+        return PacketReplies.AnswerFailureAsync(
             context.Sender, _pets.Resolve(connectionId).SubmitPetCommandAsync(connectionId, PetAction.Release, context.Packet.Slot, 0), EntityOpCode.ReleasePet, context.CancellationToken);
-    }
-
-    // A refusal of the rules already went out as a PetsChangedEvent; only a queue failure would go unanswered.
-    private async ValueTask AnswerAsync(IPacketSender sender, ValueTask<WorldMutationOutcome> submitted, ushort opCode, CancellationToken ct)
-    {
-        // The pooled context may be recycled while suspended: everything read from it was passed in.
-        WorldMutationOutcome outcome = await submitted.ConfigureAwait(false);
-        if (outcome.Status != OpStatus.Ok)
-        {
-            await PacketReplies.SendMutationAsync(sender, outcome.Status, opCode, ct).ConfigureAwait(false);
-        }
     }
 }

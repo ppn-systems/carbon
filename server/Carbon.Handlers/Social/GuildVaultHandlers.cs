@@ -6,7 +6,7 @@ using Carbon.Abstractions.Session;
 using Carbon.Abstractions.Social;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.GuildVault.C2S;
-using Carbon.Economy.Vault;
+using Carbon.Items.Containers;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 
@@ -40,7 +40,7 @@ public sealed class GuildVaultHandlers
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        return _social.GuildVaultAsync(_transports.ResolveLogicalConnectionId(context.Connection), new GuildVaultRequest(GuildVaultAction.Open, byte.MaxValue, ushort.MaxValue, 0, 0, 0L));
+        return _social.Vault.OpenAsync(_transports.ResolveLogicalConnectionId(context.Connection));
     }
 
     /// <summary>Opcode <c>0x70E4</c>. Puts a bag stack in.</summary>
@@ -52,7 +52,10 @@ public sealed class GuildVaultHandlers
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        return _social.GuildVaultAsync(_transports.ResolveLogicalConnectionId(context.Connection), new GuildVaultRequest(GuildVaultAction.Deposit, context.Packet.VaultSlot, context.Packet.BagSlot, context.Packet.Quantity, context.Packet.ExpectedItemId, 0L));
+        DepositInGuildVault p = context.Packet;
+        int vaultSlot = p.VaultSlot == DepositInGuildVault.AnyVaultSlot ? StackTransfer.AnySlot : p.VaultSlot;
+        return _social.Vault.DepositAsync(
+            _transports.ResolveLogicalConnectionId(context.Connection), p.BagSlot, vaultSlot, p.Quantity, p.ExpectedItemId);
     }
 
     /// <summary>Opcode <c>0x70E6</c>. Takes a vault stack out.</summary>
@@ -64,7 +67,10 @@ public sealed class GuildVaultHandlers
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        return _social.GuildVaultAsync(_transports.ResolveLogicalConnectionId(context.Connection), new GuildVaultRequest(GuildVaultAction.Withdraw, context.Packet.VaultSlot, context.Packet.BagSlot, context.Packet.Quantity, context.Packet.ExpectedItemId, 0L));
+        WithdrawFromGuildVault p = context.Packet;
+        int bagSlot = p.BagSlot == WithdrawFromGuildVault.AnyBagSlot ? StackTransfer.AnySlot : p.BagSlot;
+        return _social.Vault.WithdrawAsync(
+            _transports.ResolveLogicalConnectionId(context.Connection), p.VaultSlot, bagSlot, p.Quantity, p.ExpectedItemId);
     }
 
     /// <summary>Opcode <c>0x70E8</c>. Gives gold to the guild.</summary>
@@ -76,6 +82,6 @@ public sealed class GuildVaultHandlers
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        return _social.GuildVaultAsync(_transports.ResolveLogicalConnectionId(context.Connection), new GuildVaultRequest(GuildVaultAction.Donate, byte.MaxValue, ushort.MaxValue, 0, 0, context.Packet.Gold));
+        return _social.Vault.DonateAsync(_transports.ResolveLogicalConnectionId(context.Connection), context.Packet.Gold);
     }
 }

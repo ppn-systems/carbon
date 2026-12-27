@@ -58,7 +58,7 @@ internal sealed class ChatSessionActions(
     {
         if (!this.IsAlone)
         {
-            _ = session.Social.GuildRequests.TryLeave();
+            _ = session.Social.MembershipRequests.TryLeave();
         }
     }
 

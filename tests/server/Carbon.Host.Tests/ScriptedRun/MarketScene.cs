@@ -11,7 +11,6 @@ using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
-using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Application.Auction;
 using Carbon.Application.Chat;
@@ -284,7 +283,7 @@ internal sealed partial class MarketScene(TranscriptSink text, ManualClock clock
         _services.Flush();
 
         async Task VaultAsync(ulong connection, GuildVaultAction action, byte vaultSlot, ushort bagSlot, ushort quantity, long gold, ushort item) =>
-            await stage.ServeAsync(social.Requests.GuildVaultAsync(connection, new GuildVaultRequest(action, vaultSlot, bagSlot, quantity, item, gold)).AsTask())
+            await stage.ServeAsync(social.Requests.VaultAsync(connection, action, vaultSlot, bagSlot, quantity, item, gold).AsTask())
                 .ConfigureAwait(false);
 
         ushort log = (ushort)_cast.Id("wood_log");

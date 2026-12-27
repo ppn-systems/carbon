@@ -42,6 +42,12 @@ internal sealed class SocialSession(PacketOutbox outbox, Action vaultReached, Fu
     public IGuildRequests GuildRequests { get; } = new GuildRequests(outbox);
 
     /// <inheritdoc/>
+    public IGuildMembershipRequests MembershipRequests { get; } = new GuildMembershipRequests(outbox);
+
+    /// <inheritdoc/>
+    public IGuildApplicationRequests ApplicationRequests { get; } = new GuildApplicationRequests(outbox);
+
+    /// <inheritdoc/>
     public SocialSnapshot Snapshot => Volatile.Read(ref _snapshot);
 
     /// <inheritdoc/>

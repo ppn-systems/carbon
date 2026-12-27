@@ -104,7 +104,7 @@ public sealed class SocialParts : IDisposable
         Func<ulong, Guid, ValueTask<bool>> mayEmpty = vault is null
             ? static (_, _) => ValueTask.FromResult(true)
             : new VaultLeftBehind(_state, vault).AllowsEmptyingAsync;
-        Func<ulong, GuildVaultRequest, ValueTask> vaultRequests = static (_, _) => ValueTask.CompletedTask;
+        IGuildVaultService vaultRequests = new NoGuildVault();
         if (vault is not null && vaultWorld is not null)
         {
             VaultRecords records = new(vault, _state.Logger, time);
@@ -112,7 +112,7 @@ public sealed class SocialParts : IDisposable
             VaultViewers viewers = new(_state, seats, records, vaultMessages);
             VaultOperation operation = new(
                 vaultWorld, vaultConfig ?? (static () => new GuildConfig()), time, records, viewers, vaultMessages);
-            vaultRequests = new VaultRequests(_state, seats, _turns, operation, records, vaultMessages).HandleAsync;
+            vaultRequests = new VaultRequests(_state, seats, _turns, operation, records, vaultMessages);
         }
 
         GuildMembershipService membership = new(
