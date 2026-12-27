@@ -26,6 +26,12 @@ alpine_peaks       | CARBON_DEBUG_SPAWN_BIOME=AlpinePeaks CARBON_DEBUG_START_HOU
 volcanic_ashland   | CARBON_DEBUG_SPAWN_BIOME=VolcanicAshland CARBON_DEBUG_START_HOUR=11 | CARBON_FOCUS_BIOME=VolcanicAshland CARBON_WEATHER=clear
 shallow_water      | CARBON_DEBUG_SPAWN_BIOME=ShallowWater CARBON_DEBUG_START_HOUR=11    | CARBON_FOCUS_BIOME=ShallowWater CARBON_WEATHER=clear
 
+# prompt 347: old shrines in their grove (seed 1337) by day and night, three of them together, and the house of the mountain shrine
+grove_shrine       | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=-10,-16 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
+grove_shrine_night | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=-10,-16 CARBON_DEBUG_START_HOUR=23 | CARBON_WEATHER=clear
+grove_shrines      | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=-19,-40 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
+sanctuary          | CARBON_DEBUG_SPAWN_POI=MountainShrine CARBON_DEBUG_SPAWN_OFFSET=0,4 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
+
 # --- time of day and weather at spawn ---
 spawn_day          | CARBON_DEBUG_START_HOUR=11   | CARBON_WEATHER=clear
 spawn_dusk         | CARBON_DEBUG_START_HOUR=18.5 | CARBON_WEATHER=clear

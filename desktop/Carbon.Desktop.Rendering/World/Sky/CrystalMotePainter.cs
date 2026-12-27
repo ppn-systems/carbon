@@ -3,8 +3,10 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.World.Travel;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Cells;
+using Carbon.Desktop.Rendering.World.Props;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
@@ -21,7 +23,7 @@ internal static class CrystalMotePainter
     private static readonly ColorRgba s_shrineMote = new(0xC4, 0xB5, 0xFD, 0xD7);
     private static readonly ColorRgba s_crystalLight = new(0x6E, 0xD7, 0xFF);
 
-    public static void Paint(ICellCanvas canvas, ChunkWorld2D world, List<PointLight> lights, in SkyView view)
+    public static void Paint(ICellCanvas canvas, ChunkWorld2D world, List<PointLight> lights, in SkyView view, in ShrineView spentShrines)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(lights);
@@ -38,6 +40,7 @@ internal static class CrystalMotePainter
             {
                 MapProp prop = chunk.Props[i];
                 if (!prop.Destructibility.IsDestroyed &&
+                    !SpentShrines.Holds(in spentShrines, in prop, view.TileSize) &&
                     prop.Type is MapPropKind.CrystalCluster or MapPropKind.GlacialCrystal or MapPropKind.AncientShrine &&
                     prop.WorldPositionX + Margin >= bounds.X && prop.WorldPositionX - Margin <= bounds.X + bounds.Width &&
                     prop.WorldPositionY + Margin >= bounds.Y && prop.WorldPositionY - Margin <= bounds.Y + bounds.Height)

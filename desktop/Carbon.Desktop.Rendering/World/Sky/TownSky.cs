@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Desktop.Abstractions.World.Travel;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Cells;
 using Carbon.Graphics.Batching.Geometry;
@@ -74,7 +75,7 @@ internal sealed class TownSky
     }
 
     /// <summary>Draws the petals, motes, fireflies and sparks over canopies and roofs, with their lights.</summary>
-    public void DrawAbove(GeometryBatch batch, ChunkWorld2D world, List<PointLight> lights)
+    public void DrawAbove(GeometryBatch batch, ChunkWorld2D world, List<PointLight> lights, ShrineView spentShrines)
     {
         if (_view.Cell <= 0f)
         {
@@ -85,7 +86,7 @@ internal sealed class TownSky
         GeometryCellCanvas canvas = this.CanvasOn(batch, _view.Cell);
         _petals.Paint(canvas, world, in _view, _petalDrift);
         _motes.Paint(canvas, world, lights, in _view);
-        CrystalMotePainter.Paint(canvas, world, lights, in _view);
+        CrystalMotePainter.Paint(canvas, world, lights, in _view, in spentShrines);
     }
 
     private GeometryCellCanvas CanvasOn(GeometryBatch batch, float cell)
