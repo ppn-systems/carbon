@@ -39,6 +39,9 @@ internal sealed class EnvironmentSession(ServerClock clock, Lock worldGate, Farm
     }
 
     /// <inheritdoc/>
+    public double? ServerSeconds => _online() && _clock.TickRate > 0 ? _clock.Time : null;
+
+    /// <inheritdoc/>
     public float? TimeHour
     {
         get

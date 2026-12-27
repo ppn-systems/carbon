@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.VectorArt;
@@ -115,7 +116,8 @@ internal sealed class CampFigures
         Vector2 foot = new(FireTile * 0.5f, FootY);
         float cell = FlameLineThickness;
         PixelFlame.Draw(batch, FlameShape.Campfire, foot, cell, PixelFlame.PictureAt(time, 0f, still: false), lean: false, low: false);
-        PixelFlame.DrawPlume(batch, foot, cell, time, 0.3f);
+        // The menu's camp stands in still air.
+        PixelFlame.DrawPlume(batch, foot, cell, time, 0.3f, new WindField(time, 0f).Sheltered);
     }
 
     // A pose of the game's own bones, held still; the hero's art gets no clip for it.

@@ -56,7 +56,7 @@ internal sealed class LandPass(WorldSky sky, TownSky town, ImpactPresenter impac
         }
 
         impact.Stains.Draw(batch);
-        FarmPlotRenderer.Draw(batch, frame.World, frame.Chunks, frame.View, frame.Time);
+        FarmPlotRenderer.Draw(batch, frame.World, frame.Chunks, frame.View, frame.Time, frame.Wind);
         if (frame.ShowSolids)
         {
             DrawSolids(in frame, batch);

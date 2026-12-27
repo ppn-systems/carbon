@@ -280,7 +280,7 @@ public sealed class WeatherPictureTests
         RainField rain = new();
         RectangleF view = new(0f, 0f, 1200f, 700f);
 
-        IReadOnlyList<VertexColor> vertices = capture.Draw(b => rain.Draw(b, in view, 3f, 1f, bands: false, limit));
+        IReadOnlyList<VertexColor> vertices = capture.Draw(b => rain.Draw(b, in view, 3f, new WindField(1f, 0f), bands: false, limit));
         IReadOnlyList<VertexColor> snow = capture.Draw(b => new SnowField().Draw(b, in view, 3f, 1f, false, limit));
 
         vertices.Count.Should().Be(limit * 4);
@@ -318,7 +318,7 @@ public sealed class WeatherPictureTests
 
             batch.Begin();
             SkyShadows.Draw(batch, atmosphere.Overhead.Birds, atmosphere.Frame(rich: true), 32f, new ViewBounds(-100f, -100f, 540f, 260f));
-            FireScene scene = new(i / 60f, 1.5f, atmosphere.Scene.Light.Rain, true, false, false, true);
+            FireScene scene = new(i / 60f, 1.5f, atmosphere.Scene.Light.Rain, true, false, false, true, Wind: default);
             splashes.Draw(batch, world, in view, atmosphere.Scene.Light.Rain, i / 60f);
             fires.Draw(batch, world, lights, in view, in scene);
             lamps.Draw(batch, world, WorldKind.TownHub, lights, in view, in scene, atmosphere.Scene.Gloom, rich: true);

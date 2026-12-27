@@ -31,7 +31,7 @@ internal static class BreathPainter
     }
 
     /// <summary>Draws the puffs of the walkers that breathe, at most <see cref="Most"/> of them.</summary>
-    public static void Draw(GeometryBatch batch, ReadOnlySpan<Walker> walkers, float time, bool still)
+    public static void Draw(GeometryBatch batch, ReadOnlySpan<Walker> walkers, float time, in WindField wind, bool still)
     {
         ArgumentNullException.ThrowIfNull(batch);
         int shown = 0;
@@ -46,7 +46,7 @@ internal static class BreathPainter
             shown++;
             float spent = age / Lasts;
             float side = walker.Facing.X < -0.3f ? -1f : 1f;
-            Vector2 drift = still ? Vector2.Zero : new Vector2(side * 6f * spent, -5f * spent);
+            Vector2 drift = still ? Vector2.Zero : new Vector2((side * 6f * spent) + wind.Carried(7f, age), -5f * spent);
             Vector2 at = WildPixels.Snap(walker.Mouth + new Vector2(side * 5f, 0f) + drift, Cell);
             ColorRgba color = s_breath with { A = (byte)(MostAlpha * (1f - (spent * spent))) };
             WildPixels.Block(batch, at, 0, 0, 2, 1, color, Cell);

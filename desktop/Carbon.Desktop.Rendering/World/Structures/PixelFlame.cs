@@ -154,8 +154,11 @@ internal static class PixelFlame
         }
     }
 
-    /// <summary>Draws the smoke of a fire: three squares of 2 to 3 cells that rise 18 units in 1.6 s and fade.</summary>
-    public static void DrawSmoke(GeometryBatch batch, Vector2 from, float cell, float time, float seed)
+    /// <summary>
+    /// Draws the smoke of a fire: three squares of 2 to 3 cells that rise 18 units in 1.6 s, are carried east by the wind
+    /// and fade.
+    /// </summary>
+    public static void DrawSmoke(GeometryBatch batch, Vector2 from, float cell, float time, float seed, in WindField wind)
     {
         ArgumentNullException.ThrowIfNull(batch);
         for (int i = 0; i < 3; i++)
@@ -163,27 +166,28 @@ internal static class PixelFlame
             float age = AmbientAnimator.Frac((time / SmokeSeconds) + (i / 3f) + seed);
             float sway = MathF.Sin((age * 5f) + i + (seed * MathF.Tau)) * 2.5f;
             float side = cell * (age < 0.5f ? 2f : 3f);
-            Vector2 at = WildPixels.Snap(from + new Vector2(sway - (side * 0.5f), (-age * SmokeRise) - side), cell);
+            float drift = SmokeDrift.Of(in wind, from, age * SmokeSeconds);
+            Vector2 at = WildPixels.Snap(from + new Vector2(sway + drift - (side * 0.5f), (-age * SmokeRise) - side), cell);
             batch.FillRectangle(new RectangleF(at.X, at.Y, side, side), s_smoke.WithAlphaFactor(1f - age));
         }
     }
 
     /// <summary>Draws what rises from a camp fire whose foot is at <paramref name="foot"/>: smoke at its tip, embers below it.</summary>
-    public static void DrawPlume(GeometryBatch batch, Vector2 foot, float cell, float time, float seed)
+    public static void DrawPlume(GeometryBatch batch, Vector2 foot, float cell, float time, float seed, in WindField wind)
     {
-        DrawSmoke(batch, foot - new Vector2(0f, cell * SmokeFromCells), cell, time, seed);
-        DrawEmbers(batch, foot - new Vector2(0f, cell * EmbersFromCells), cell, time, seed + EmberShift);
+        DrawSmoke(batch, foot - new Vector2(0f, cell * SmokeFromCells), cell, time, seed, in wind);
+        DrawEmbers(batch, foot - new Vector2(0f, cell * EmbersFromCells), cell, time, seed + EmberShift, in wind);
     }
 
     // The two embers that fly up from a camp fire.
-    private static void DrawEmbers(GeometryBatch batch, Vector2 from, float cell, float time, float seed)
+    private static void DrawEmbers(GeometryBatch batch, Vector2 from, float cell, float time, float seed, in WindField wind)
     {
         ArgumentNullException.ThrowIfNull(batch);
         for (int i = 0; i < 2; i++)
         {
             float age = AmbientAnimator.Frac((time / EmberSeconds) + (i * 0.5f) + seed);
             float sway = MathF.Sin((age * 9f) + (i * 2f) + (seed * MathF.Tau)) * 5f;
-            Vector2 at = WildPixels.Snap(from + new Vector2(sway, -age * EmberRise), cell);
+            Vector2 at = WildPixels.Snap(from + new Vector2(sway + SmokeDrift.Of(in wind, from, age * EmberSeconds), -age * EmberRise), cell);
             batch.FillRectangle(new RectangleF(at.X, at.Y, cell, cell), s_ember.WithAlphaFactor(1f - (age * age)));
         }
     }

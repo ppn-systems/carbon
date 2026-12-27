@@ -24,6 +24,9 @@ internal sealed class BoatChoreography
     private readonly BoatLog _log = new();
     private readonly BonePose[] _bones = new BonePose[(int)VectorBoneId.Count];
 
+    /// <summary>Gets or sets the wind of the frame, which fills the sails.</summary>
+    public WindField Wind { get; set; }
+
     /// <summary>Gets the wakes on the water.</summary>
     public BoatWake Wake { get; } = new();
 
@@ -105,7 +108,7 @@ internal sealed class BoatChoreography
             return;
         }
 
-        float gust = detailed && !still ? WindField.Gust(time, position) : 0.5f;
+        float gust = detailed && !still ? this.Wind.Gust(position) : 0.5f;
         float fill = detailed ? SailFill.Of(underway, gust) : SailFill.Half;
         rig.EvaluatePose("fill", "fill", fill, isNormalized: true, _bones);
         if (detailed && !still)

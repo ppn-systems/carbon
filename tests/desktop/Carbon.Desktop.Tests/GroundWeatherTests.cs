@@ -83,7 +83,8 @@ public sealed class GroundWeatherTests
         clear.Advance(WorldKind.Overworld, 0f, 0f, Noon, false);
 
         raining.Now.Wet.Should().Be(1f);
-        raining.Now.Puddles.Should().BeApproximately(90f / 150f, 1e-5f);
+        raining.Now.Puddles.Should().Be(1f);
+        raining.Now.Snow.Should().Be(1f);
         clear.Now.Should().Be(GroundWeather.Dry);
     }
 
@@ -97,7 +98,23 @@ public sealed class GroundWeatherTests
 
         memory.Advance(WorldKind.Overworld, Rain, 0f, Noon, false);
 
-        memory.Now.Puddles.Should().BeApproximately(90f / 150f, 1e-5f, "the first word decides");
+        memory.Now.Puddles.Should().Be(1f, "the first word decides");
+    }
+
+    [Fact]
+    public void Who_returns_to_a_rainy_land_finds_it_wet()
+    {
+        WeatherMemory memory = new();
+        memory.Advance(WorldKind.Overworld, 0f, 0f, Noon, false);
+        memory.Advance(WorldKind.Dungeon, null, 600f, Noon, false);
+
+        memory.Advance(WorldKind.Overworld, Rain, 0f, Noon, false);
+        memory.Now.Should().Be(GroundWeather.Soaked, "it has been raining while the hero was away");
+
+        memory.Advance(WorldKind.Dungeon, null, 30f, Noon, false);
+        memory.Advance(WorldKind.Overworld, 0f, 0f, Noon, false);
+
+        memory.Now.Wet.Should().BeApproximately(1f - (30f / 120f), 1e-5f, "a clear sky leaves what the land had");
     }
 
     [Fact]
@@ -119,7 +136,10 @@ public sealed class GroundWeatherTests
     public void A_lost_connection_changes_nothing()
     {
         WeatherMemory memory = new();
-        memory.Advance(WorldKind.Overworld, Rain, 0f, Noon, false);
+
+        // A dry land that it starts to rain on: one already soaked could not show the puddles rising.
+        memory.Advance(WorldKind.Overworld, 0f, 0f, Noon, false);
+        memory.Advance(WorldKind.Overworld, Rain, 30f, Noon, false);
         float puddles = memory.Now.Puddles;
 
         memory.Advance(WorldKind.Overworld, null, 30f, Noon, false);

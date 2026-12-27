@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.Configuration.Launch;
+using Carbon.Contracts.Entities;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Social;
@@ -73,23 +74,27 @@ public sealed class WorldFrameAllocationTests(ITestOutputHelper output) : IDispo
         this.Measure(quality, arenas: false, ceiling, sky);
     }
 
-    // D15: at 1920 x 1080 the marks add at most 1,200 quads to the frame of the same ground gone dry.
+    private const int Walkers = 4;
+
+    // D15: at 1920 x 1080 the marks add at most 1,200 quads to the frame of the same ground gone dry; with four walkers
+    // whose prints lie in the snow, 1,800 (prompt 338 D10).
     [Theory]
-    [InlineData("after rain")]
-    [InlineData("snow")]
-    public void The_marks_of_the_weather_stay_in_their_budget_and_allocate_nothing(string sky)
+    [InlineData("after rain", false)]
+    [InlineData("snow", false)]
+    [InlineData("snow", true)]
+    public void The_marks_of_the_weather_stay_in_their_budget_and_allocate_nothing(string sky, bool walking)
     {
         bool snow = sky == "snow";
         (long dryVertices, long dryDraws) = this.Measure(
-            GraphicsQuality.High, arenas: false, long.MaxValue, "dry", 1920, 1080, snowLand: snow);
-        (long vertices, _) = this.Measure(GraphicsQuality.High, arenas: false, dryDraws + 1L, sky, 1920, 1080, snowLand: snow);
+            GraphicsQuality.High, arenas: false, long.MaxValue, "dry", 1920, 1080, snowLand: snow, walking);
+        (long vertices, _) = this.Measure(GraphicsQuality.High, arenas: false, dryDraws + 1L, sky, 1920, 1080, snowLand: snow, walking);
 
-        _ = (vertices - dryVertices).Should().BeInRange(1L, 7200L);
+        _ = (vertices - dryVertices).Should().BeInRange(1L, walking ? 10_800L : 7200L);
     }
 
     private (long Vertices, long Draws) Measure(
         GraphicsQuality quality, bool arenas, long drawCeiling, string sky = "rain", int width = Width, int height = Height,
-        bool? snowLand = null)
+        bool? snowLand = null, bool walking = false)
     {
         GameText.Current = EnglishText.Create();
         StillWorld world = snowLand ?? (sky == "snow") ? InTheSnow() : new StillWorld();
@@ -115,8 +120,22 @@ public sealed class WorldFrameAllocationTests(ITestOutputHelper output) : IDispo
         CameraRig2D camera = new(new Camera2D(width, height), macroView: false);
         camera.Camera.Position = world.LocalPlayerInterpolatedPosition;
 
+        int walkers = world.Entities.Count;
+        if (walking)
+        {
+            for (int i = 0; i < Walkers; i++)
+            {
+                world.Add((ulong)(100 + i), EntityKind.Player, "Walker", world.LocalPlayerInterpolatedPosition, 0);
+            }
+        }
+
         for (int frame = 0; frame < 240; frame++)
         {
+            if (walking)
+            {
+                Walk(world, walkers, frame);
+            }
+
             if (frame == 235)
             {
                 world.Strike();
@@ -144,6 +163,11 @@ public sealed class WorldFrameAllocationTests(ITestOutputHelper output) : IDispo
         AllocationWindow window = AllocationProbe.Start();
         for (int frame = 0; frame < Frames; frame++)
         {
+            if (walking)
+            {
+                Walk(world, walkers, 240 + frame);
+            }
+
             renderer.Render(
                 world, camera, new FrameStep(width, height, Step, 1f), sprites,
                 new AimInput(world.LocalPlayerInterpolatedPosition), new OverlayText(hud.Fonts, hud.NumberFonts));
@@ -154,6 +178,17 @@ public sealed class WorldFrameAllocationTests(ITestOutputHelper output) : IDispo
         _ = result.Bytes.Should().Be(0L, result.ToString());
         _ = ((device.DrawCallCount - draws) / Frames).Should().BeLessThanOrEqualTo(drawCeiling);
         return ((device.VertexCount - vertices) / Frames, (device.DrawCallCount - draws) / Frames);
+    }
+
+    // Four players who run east across the view, each on a row of their own, and start again at its west edge.
+    private static void Walk(StillWorld world, int first, int frame)
+    {
+        Vector2 hero = world.LocalPlayerInterpolatedPosition;
+        for (int i = 0; i < Walkers; i++)
+        {
+            Vector2 at = hero + new Vector2((frame * 4f % 900f) - 450f, (i * 60f) - 90f);
+            world.Entities[first + i] = world.Entities[first + i] with { Position = at };
+        }
     }
 
     // A still world whose hero and house stand in the tundra.

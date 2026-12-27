@@ -128,11 +128,11 @@ internal static class BiomeParticles
     /// <param name="squareY">The square of the grid, south.</param>
     /// <param name="slot">The slot in the square.</param>
     /// <param name="time">The animation clock in seconds.</param>
-    /// <param name="rain">Rain intensity, which the wind answers to.</param>
+    /// <param name="wind">The wind, which carries what is light.</param>
     /// <param name="reduceMotion">Half the speed.</param>
     /// <param name="reduceFlashes">Embers hold their light.</param>
     public static Particle Sample(
-        AmbientParticleKind kind, int squareX, int squareY, int slot, float time, float rain, bool reduceMotion, bool reduceFlashes)
+        AmbientParticleKind kind, int squareX, int squareY, int slot, float time, in WindField wind, bool reduceMotion, bool reduceFlashes)
     {
         uint seed = Seed(kind, squareX, squareY, slot);
         Motion motion = MotionOf(kind);
@@ -151,9 +151,8 @@ internal static class BiomeParticles
             (squareY + AmbientAnimator.Hash01(born, 5)) * GridSize);
 
         float phase = AmbientAnimator.Hash01(seed, 6) * MathF.Tau;
-        float wind = WindField.Strength(time - (age * 0.5f / pace), rain);
         float fall = motion.Fall * (0.8f + (0.4f * variety));
-        at.X += (motion.Carry * wind * age) + (MathF.Sin((time * pace * motion.SwayRate) + phase) * motion.Sway);
+        at.X += wind.Carried(motion.Carry * pace, age / pace) + (MathF.Sin((time * pace * motion.SwayRate) + phase) * motion.Sway);
         at.Y += (fall * age) + (MathF.Cos((time * pace * motion.SwayRate * 0.77f) + phase) * motion.Sway * motion.Bob);
 
         MoteShape shape = MoteShapes.Of(AmbientAnimator.Hash01(seed, 7));

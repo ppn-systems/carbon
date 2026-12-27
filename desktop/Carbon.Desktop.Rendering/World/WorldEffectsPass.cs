@@ -89,7 +89,7 @@ internal sealed class WorldEffectsPass(CombatFeedbackTracker feedback, TownSky t
             batch, lights, _structureEffects.GetSpan(StructureKind.CaveExit), tileSize, frame.View,
             frame.World.Sky.TimeHour ?? 12f, frame.Time, frame.Feel.ReduceMotion, collectLights);
         BalloonSky air = new(
-            frame.Time, frame.Sky.Night, frame.Sky.Rain, frame.Feel.ReduceMotion || frame.Plain, frame.Feel.ReduceFlashes);
+            frame.Time, frame.Sky.Night, frame.Feel.ReduceMotion || frame.Plain, frame.Feel.ReduceFlashes, frame.Wind);
         _balloons.Draw(batch, _structureEffects.GetSpan(StructureKind.AirshipBalloon), lights, tileSize, frame.View, in air, sight, art.Journeys.Flaring);
         foreach (PointLight glow in art.Journeys.Glows)
         {
@@ -110,7 +110,7 @@ internal sealed class WorldEffectsPass(CombatFeedbackTracker feedback, TownSky t
         Vector2 hero = frame.Hero / frame.TileSize;
         UndergroundSpot spot = UndergroundPlaces.At(frame.Chunks.Generator, (int)MathF.Floor(hero.X), (int)MathF.Floor(hero.Y));
         ParticleScene scene = new(
-            frame.Time, frame.View.Rect, frame.Quality, 0f, 0f, 1f, frame.Feel.ReduceMotion, frame.Sky.ReduceFlashes);
+            frame.Time, frame.View.Rect, frame.Quality, 0f, 0f, 1f, frame.Feel.ReduceMotion, frame.Sky.ReduceFlashes, frame.Wind, frame.LeafWind);
         _biomeParticles.DrawUnder(batch, in scene, spot.Place, lights);
     }
 
@@ -144,7 +144,7 @@ internal sealed class WorldEffectsPass(CombatFeedbackTracker feedback, TownSky t
 
         ParticleScene scene = new(
             frame.Time, frame.View.Rect, frame.Quality, frame.Sky.Night, frame.Sky.Rain, outdoorOpacity,
-            frame.Feel.ReduceMotion, frame.Sky.ReduceFlashes);
+            frame.Feel.ReduceMotion, frame.Sky.ReduceFlashes, frame.Wind, frame.LeafWind);
         _biomeParticles.Draw(batch, in scene, lights, frame.Chunks.Buildings, tileSize, houses);
     }
 }

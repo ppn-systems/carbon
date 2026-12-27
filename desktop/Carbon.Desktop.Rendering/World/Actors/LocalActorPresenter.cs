@@ -8,6 +8,7 @@ using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Water;
+using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
@@ -233,7 +234,9 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
         }
 
         RigPoseLayers secondary = hasRig && rig is not null
-            ? animStates.StepSecondary(LocalActorTrackKey, rig, ActorMotion.ForwardSpeed(velocity, facing), animTime)
+            ? animStates.StepSecondary(
+                LocalActorTrackKey, rig, ActorMotion.ForwardSpeed(velocity, facing), animTime,
+                CapeBlow.Radians(world.ChunkWorld, footPos, animStates.Wind, wade.IsWading), VectorRigRenderer.IsMirrored(dir8))
             : default;
 
         if (body.Pose.Clip is { } holding)

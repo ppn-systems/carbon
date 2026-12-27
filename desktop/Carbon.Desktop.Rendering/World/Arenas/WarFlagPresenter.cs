@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Social;
+using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Graphics.Batching.Common;
@@ -79,10 +80,10 @@ public sealed class WarFlagPresenter
     /// <param name="tileSize">World units of one tile.</param>
     /// <param name="time">Animation time in seconds.</param>
     /// <param name="dt">Frame seconds.</param>
-    /// <param name="wind">This frame's wind strength.</param>
+    /// <param name="wind">This frame's wind; each flag takes the gust of its own place.</param>
     /// <param name="feel">The player's motion choice.</param>
     /// <param name="plain">Low quality: the cloth hangs still.</param>
-    internal void Draw(GeometryBatch batch, float tileSize, float time, float dt, float wind, ImpactFeelOptions feel, bool plain)
+    internal void Draw(GeometryBatch batch, float tileSize, float time, float dt, in WindField wind, ImpactFeelOptions feel, bool plain)
     {
         if (this.Arena < 0)
         {
@@ -99,7 +100,8 @@ public sealed class WarFlagPresenter
             GroundRingPainter.Draw(batch, _rings[flag], _glow, ColourOf(_owners[flag]), 0f, 0.9f);
             (GuildWarFlagOwner owner, float hoisted) = this.ShownCloth(flag, feel, plain);
 
-            WarFlagPainter.Draw(batch, at, owner, hoisted, plain ? 0f : time, plain ? 0f : wind);
+            float blow = wind.Push(at, 0.6f, 1f);
+            WarFlagPainter.Draw(batch, at, owner, hoisted, plain ? 0f : time, plain ? 0f : blow);
         }
     }
 

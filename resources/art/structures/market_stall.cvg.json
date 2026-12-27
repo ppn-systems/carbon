@@ -801,7 +801,8 @@
       ],
       "color": "$stripeA",
       "outlineColor": "#0F172A",
-      "outlineThickness": 1.0
+      "outlineThickness": 1.0,
+      "hangs": true
     },
     {
       "kind": "polygon",
@@ -833,7 +834,8 @@
       ],
       "color": "$stripeB",
       "outlineColor": "#0F172A",
-      "outlineThickness": 1.0
+      "outlineThickness": 1.0,
+      "hangs": true
     },
     {
       "kind": "polygon",
@@ -865,7 +867,8 @@
       ],
       "color": "$stripeA",
       "outlineColor": "#0F172A",
-      "outlineThickness": 1.0
+      "outlineThickness": 1.0,
+      "hangs": true
     },
     {
       "kind": "polygon",
@@ -897,7 +900,8 @@
       ],
       "color": "$stripeB",
       "outlineColor": "#0F172A",
-      "outlineThickness": 1.0
+      "outlineThickness": 1.0,
+      "hangs": true
     },
     {
       "kind": "polygon",
@@ -929,7 +933,8 @@
       ],
       "color": "$stripeA",
       "outlineColor": "#0F172A",
-      "outlineThickness": 1.0
+      "outlineThickness": 1.0,
+      "hangs": true
     },
     {
       "kind": "polygon",
@@ -961,7 +966,8 @@
       ],
       "color": "$stripeB",
       "outlineColor": "#0F172A",
-      "outlineThickness": 1.0
+      "outlineThickness": 1.0,
+      "hangs": true
     },
     {
       "kind": "polygon",
@@ -993,7 +999,8 @@
       ],
       "color": "$stripeA",
       "outlineColor": "#0F172A",
-      "outlineThickness": 1.0
+      "outlineThickness": 1.0,
+      "hangs": true
     },
     {
       "kind": "polygon",
@@ -1025,7 +1032,8 @@
       ],
       "color": "$stripeB",
       "outlineColor": "#0F172A",
-      "outlineThickness": 1.0
+      "outlineThickness": 1.0,
+      "hangs": true
     }
   ],
   "northShapes": [

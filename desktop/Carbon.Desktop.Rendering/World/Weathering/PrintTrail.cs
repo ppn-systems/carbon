@@ -4,34 +4,32 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Batching.Geometry;
 
 namespace Carbon.Desktop.Rendering.World.Weathering;
 
 /// <summary>
-/// The prints players leave in the snow: one every 14 units, left and right in turn, on one ring for all of them. A print
-/// fills in 25 s, in 8 s while it snows, and a jump between two frames leaves no line. Allocation-free.
+/// The prints players, villagers and mounts leave in snow, sand and mud: a foot's every 14 units and a hoof's every 20,
+/// left and right in turn, on one ring for all of them. The ground closes each in its own time
+/// (<see cref="PrintClosing"/>), and a jump between two frames leaves no line. Allocation-free.
 /// </summary>
 internal sealed class PrintTrail
 {
-    public const int Most = 96;
+    public const int Most = 320;
 
     public const float Stride = 14f;
 
-    private const float FillSeconds = 25f;
-    private const float SnowingFillSeconds = 8f;
+    public const float HoofStride = 20f;
+
     private const float Teleport = 48f;
     private const float Aside = 3f;
+    private const float HoofAside = 5f;
     private const float Cell = PuddleSpot.Cell;
-
-    // The snow's own shade by hue: a hollow, its wall under the upper edge in deeper shade and its lower edge lit.
-    private static readonly ColorRgba s_wall = new(0x56, 0x66, 0x9E, 245);
-    private static readonly ColorRgba s_print = new(0x74, 0x84, 0xB6, 240);
-    private static readonly ColorRgba s_lip = FreshSnow.Light;
 
     private readonly Print[] _prints = new Print[Most];
     private readonly Track[] _tracks = new Track[Walkers.Most];
-    private int _next;
+
+    /// <summary>Gets the ring; a place with no life left holds nothing.</summary>
+    public ReadOnlySpan<Print> Prints => _prints;
 
     /// <summary>Gets how many prints still show.</summary>
     public int Count
@@ -54,13 +52,21 @@ internal sealed class PrintTrail
         Array.Clear(_tracks);
     }
 
-    /// <summary>Fills the old prints by <paramref name="seconds"/> and lays those the walkers have stepped since.</summary>
-    public void Step(ReadOnlySpan<Walker> walkers, float seconds, bool snowing)
+    /// <summary>Closes the old prints by <paramref name="seconds"/> and lays those the walkers have stepped since.</summary>
+    /// <param name="walkers">Who is in view.</param>
+    /// <param name="seconds">Seconds since the last frame.</param>
+    /// <param name="falling">Whether it rains, or snows where the snow lies.</param>
+    /// <param name="wetSand">Whether the sand is still wet, and holds a print longer.</param>
+    /// <param name="view">What is on screen: a full ring gives up a print outside it first.</param>
+    public void Step(ReadOnlySpan<Walker> walkers, float seconds, bool falling, bool wetSand = false, RectangleF view = default)
     {
-        float filled = seconds / (snowing ? SnowingFillSeconds : FillSeconds);
         for (int i = 0; i < Most; i++)
         {
-            _prints[i].Left = MathF.Max(0f, _prints[i].Left - filled);
+            ref Print print = ref _prints[i];
+            if (print.Left > 0f)
+            {
+                print = print with { Left = MathF.Max(0f, print.Left - (seconds / PrintClosing.Seconds(print.Soil, falling, wetSand))) };
+            }
         }
 
         for (int i = 0; i < _tracks.Length; i++)
@@ -72,38 +78,18 @@ internal sealed class PrintTrail
         {
             if (walkers[i].LeavesPrints)
             {
-                this.Follow(in walkers[i]);
+                this.Follow(in walkers[i], in view);
             }
         }
 
-        // A walker that left the snow or the view starts anew when it comes back.
+        // A walker that left the soft ground or the view starts anew when it comes back.
         for (int i = 0; i < _tracks.Length; i++)
         {
             _tracks[i].Used &= _tracks[i].Seen;
         }
     }
 
-    public void Draw(GeometryBatch batch, in RectangleF view)
-    {
-        ArgumentNullException.ThrowIfNull(batch);
-        for (int i = 0; i < Most; i++)
-        {
-            ref readonly Print print = ref _prints[i];
-            if (print.Left <= 0f || print.At.X < view.X - 4f || print.At.X > view.X + view.Width + 4f
-                || print.At.Y < view.Y - 4f || print.At.Y > view.Y + view.Height + 4f)
-            {
-                continue;
-            }
-
-            // Full for half its life, then the snow closes it.
-            float shows = MathF.Min(1f, print.Left * 2f);
-            batch.FillRectangle(new RectangleF(print.At.X, print.At.Y, 2f * Cell, Cell), s_wall.WithAlphaFactor(shows));
-            batch.FillRectangle(new RectangleF(print.At.X, print.At.Y + Cell, 2f * Cell, Cell), s_print.WithAlphaFactor(shows));
-            batch.FillRectangle(new RectangleF(print.At.X, print.At.Y + (2f * Cell), 2f * Cell, Cell), s_lip.WithAlphaFactor(shows));
-        }
-    }
-
-    private void Follow(in Walker walker)
+    private void Follow(in Walker walker, in RectangleF view)
     {
         int slot = this.SlotOf(walker.Id);
         if (slot < 0)
@@ -126,18 +112,45 @@ internal sealed class PrintTrail
             return;
         }
 
+        bool hoof = walker.Tread == Tread.Hoof;
+        float stride = hoof ? HoofStride : Stride;
+        float aside = hoof ? HoofAside : Aside;
+        float half = (hoof ? 1.5f : 1f) * Cell;
         Vector2 way = moved / length;
-        float along = Stride - track.Walked;
-        for (; along <= length; along += Stride)
+        float along = MathF.Max(0f, stride - track.Walked);
+        for (; along <= length; along += stride)
         {
             track.Right = !track.Right;
-            Vector2 at = track.Last + (way * along) + (new Vector2(-way.Y, way.X) * (track.Right ? Aside : -Aside));
-            _prints[_next] = new Print { At = WildPixels.Snap(at - new Vector2(Cell, 0f), Cell), Left = 1f };
-            _next = (_next + 1) % Most;
+            Vector2 at = track.Last + (way * along) + (new Vector2(-way.Y, way.X) * (track.Right ? aside : -aside));
+            _prints[this.Room(in view)] = new Print(WildPixels.Snap(at - new Vector2(half, 0f), Cell), 1f, walker.Soil, hoof);
         }
 
-        track.Walked = length - (along - Stride);
+        track.Walked = length - (along - stride);
         track.Last = walker.Foot;
+    }
+
+    // A free place on the ring; when it is full, that of the print nearest its end, one out of view before any in it.
+    private int Room(in RectangleF view)
+    {
+        int best = 0;
+        float least = float.MaxValue;
+        for (int i = 0; i < Most; i++)
+        {
+            ref readonly Print print = ref _prints[i];
+            if (print.Left <= 0f)
+            {
+                return i;
+            }
+
+            // What shows counts one whole life more than what does not: a life is at most one.
+            float worth = print.Left + (print.ShowsIn(in view) ? 1f : 0f);
+            if (worth < least)
+            {
+                (best, least) = (i, worth);
+            }
+        }
+
+        return best;
     }
 
     private int SlotOf(ulong id)
@@ -157,12 +170,6 @@ internal sealed class PrintTrail
         }
 
         return free;
-    }
-
-    private struct Print
-    {
-        public Vector2 At;
-        public float Left;
     }
 
     private struct Track

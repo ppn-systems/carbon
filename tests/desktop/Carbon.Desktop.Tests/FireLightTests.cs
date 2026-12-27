@@ -286,7 +286,7 @@ public sealed class FireLightTests
         IReadOnlyList<VertexColor> world = capture.Draw(b =>
         {
             PixelFlame.Draw(b, FlameShape.Campfire, Vector2.Zero, cell, PixelFlame.PictureAt(Time, 0f, still: false), lean: false, low: false);
-            PixelFlame.DrawPlume(b, Vector2.Zero, cell, Time, 0.3f);
+            PixelFlame.DrawPlume(b, Vector2.Zero, cell, Time, 0.3f, default);
         });
 
         float shift = title.Max(v => v.Position.Y) - world.Max(v => v.Position.Y);
@@ -399,7 +399,7 @@ public sealed class FireLightTests
         PillarLampRenderer lamps = new();
         using GeometryCapture capture = new();
         List<PointLight> lights = [];
-        FireScene scene = new(1.3f, 1.5f, 0f, true, false, false, true);
+        FireScene scene = new(1.3f, 1.5f, 0f, true, false, false, true, Wind: default);
         RectangleF view = new(-1000f, -1000f, 2000f, 2000f);
 
         _ = capture.Draw(b => lamps.Draw(b, world, WorldKind.TownHub, lights, in view, in scene, 1f, rich: true));
@@ -458,7 +458,7 @@ public sealed class FireLightTests
         List<PointLight> first = [];
         List<PointLight> later = [];
         RectangleF view = new(-1000f, -1000f, 2000f, 2000f);
-        FireScene now = new(1.3f, 1.5f, 0f, true, false, steady, true);
+        FireScene now = new(1.3f, 1.5f, 0f, true, false, steady, true, Wind: default);
         FireScene then = now with { Time = 2.1f };
 
         _ = capture.Draw(b => lamps.Draw(b, world, WorldKind.TownHub, first, in view, in now, 1f, rich: true));
@@ -479,7 +479,7 @@ public sealed class FireLightTests
         PillarLampRenderer lamps = new();
         using GeometryCapture capture = new();
         List<PointLight> lights = [];
-        FireScene scene = new(1.3f, 1.5f, 0f, true, false, false, true);
+        FireScene scene = new(1.3f, 1.5f, 0f, true, false, false, true, Wind: default);
         RectangleF view = new(-1000f, -1000f, 2000f, 2000f);
 
         _ = capture.Draw(b => lamps.Draw(b, world, WorldKind.TownHub, lights, in view, in scene, 1f, rich: true));

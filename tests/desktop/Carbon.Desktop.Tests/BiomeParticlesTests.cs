@@ -101,8 +101,8 @@ public sealed class BiomeParticlesTests
     [Fact]
     public void A_flake_falls_a_path_of_its_own_square()
     {
-        Particle now = BiomeParticles.Sample(AmbientParticleKind.Snow, 3, -2, 0, 10f, 0f, false, false);
-        Particle next = BiomeParticles.Sample(AmbientParticleKind.Snow, 3, -2, 0, 10.1f, 0f, false, false);
+        Particle now = BiomeParticles.Sample(AmbientParticleKind.Snow, 3, -2, 0, 10f, new WindField(10f, 0f), false, false);
+        Particle next = BiomeParticles.Sample(AmbientParticleKind.Snow, 3, -2, 0, 10.1f, new WindField(10.1f, 0f), false, false);
 
         next.Position.Y.Should().BeGreaterThan(now.Position.Y, "a flake falls");
         Vector2.Distance(now.Position, next.Position).Should().BeLessThan(5f);
@@ -115,8 +115,8 @@ public sealed class BiomeParticlesTests
         {
             for (int slot = 0; slot < 40; slot++)
             {
-                Particle before = BiomeParticles.Sample(kind, 4, 7, slot, 5000f, 0.5f, false, false);
-                Particle after = BiomeParticles.Sample(kind, 4, 7, slot, 5000f, 0.501f, false, false);
+                Particle before = BiomeParticles.Sample(kind, 4, 7, slot, 5000f, new WindField(5000f, 0.5f), false, false);
+                Particle after = BiomeParticles.Sample(kind, 4, 7, slot, 5000f, new WindField(5000f, 0.501f), false, false);
 
                 Vector2.Distance(before.Position, after.Position).Should().BeLessThan(0.5f, $"{kind} {slot}");
             }
@@ -130,7 +130,7 @@ public sealed class BiomeParticlesTests
         {
             for (float time = 0f; time < 2000f; time += 53.7f)
             {
-                Vector2 at = BiomeParticles.Sample(kind, 2, 3, 1, time, 1f, false, false).Position;
+                Vector2 at = BiomeParticles.Sample(kind, 2, 3, 1, time, new WindField(time, 1f), false, false).Position;
                 Vector2 square = new(2 * BiomeParticles.GridSize, 3 * BiomeParticles.GridSize);
                 Vector2 nearest = Vector2.Clamp(at, square, square + new Vector2(BiomeParticles.GridSize));
                 Vector2.Distance(at, nearest).Should().BeLessThan(BiomeParticles.Overhang, $"{kind} at {time}");
@@ -144,7 +144,7 @@ public sealed class BiomeParticlesTests
         HashSet<(byte, byte, byte)> colours = [];
         for (float time = 0f; time < 20f; time += 0.05f)
         {
-            ColorRgba c = BiomeParticles.Sample(AmbientParticleKind.Embers, 1, 1, 0, time, 0f, false, reduceFlashes: true).Color;
+            ColorRgba c = BiomeParticles.Sample(AmbientParticleKind.Embers, 1, 1, 0, time, new WindField(time, 0f), false, reduceFlashes: true).Color;
             _ = colours.Add((c.R, c.G, c.B));
         }
 
@@ -226,7 +226,7 @@ public sealed class BiomeParticlesTests
         BiomeParticleField field = new();
         field.Fade.Observe((BiomeKind)biome);
         List<PointLight> lights = [];
-        ParticleScene night = new(0f, s_view, GraphicsQuality.High, 1f, 0f, 1f, false, false);
+        ParticleScene night = new(0f, s_view, GraphicsQuality.High, 1f, 0f, 1f, false, false, Wind: default, LeafWind: default);
         float lowest = 0f;
         for (int second = 0; second < 20; second++)
         {
@@ -333,7 +333,7 @@ public sealed class BiomeParticlesTests
     }
 
     private static ParticleScene Scene(RectangleF view, float time) =>
-        new(time, view, GraphicsQuality.High, 0f, 0f, 1f, false, false);
+        new(time, view, GraphicsQuality.High, 0f, 0f, 1f, false, false, Wind: default, LeafWind: default);
 
     // The first corner of every quad of snow drawn for a view, kept where it lies in the part both views share.
     private static Vector2[] Snow(RectangleF view, float time, RectangleF shared)
