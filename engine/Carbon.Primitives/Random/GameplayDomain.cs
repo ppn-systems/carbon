@@ -62,6 +62,9 @@ public static class GameplayDomain
     /// <summary>Random loot rolled when a procedural village or shrine chest is materialized.</summary>
     public const ulong ChestLoot = 0x54534548435F4B47UL; // "GK_CHEST"
 
+    /// <summary>What a miner's cache fills with (ADR-194 D5).</summary>
+    public const ulong CacheLoot = 0x45484341435F4B47UL; // "GK_CACHE"
+
     /// <summary>Lucky Wheel prize wedge rolls when redeeming spin tickets (ADR-082).</summary>
     public const ulong LuckyWheel = 0x4C454548575F4B47UL; // "GK_WHEEL"
 

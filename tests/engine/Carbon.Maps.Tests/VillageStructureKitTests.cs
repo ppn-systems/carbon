@@ -10,6 +10,7 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Caverns;
 using Carbon.Maps.Settlements;
 using Carbon.Maps.Settlements.Buildings;
 using Carbon.Testing;
@@ -63,6 +64,25 @@ public sealed class VillageStructureKitTests
             InvalidDataException refused = Assert.Throws<InvalidDataException>(() => VillageMaterializer.RequireKinds(without, TestStructures.Villages));
             Assert.Contains(type.ToString(), refused.Message, StringComparison.Ordinal);
         }
+    }
+
+    [Theory]
+    [InlineData(StructureKind.CaveEntrance)]
+    [InlineData(StructureKind.CaveExit)]
+    [InlineData(StructureKind.CryptChest)]
+    [InlineData(StructureKind.MinerCache)]
+    public void EveryStructureACaveBuilds_IsOneTheCatalogIsRefusedWithout(StructureKind kind)
+    {
+        StructureCatalog shipped = StructureCatalog.LoadEmbedded();
+        Assert.True(shipped.TryGet(kind, out StructureDefinition definition));
+        JsonNode root = JsonNode.Parse(VillageStructureCatalogTests.ShippedJson())!;
+        JsonArray entries = root["structures"]!.AsArray();
+        entries.Remove(entries.Single(e => (string?)e!["id"] == definition.Id));
+        StructureCatalog without = StructureCatalog.Parse(root.ToJsonString());
+
+        InvalidDataException refused = Assert.Throws<InvalidDataException>(() => CavePortalMaterializer.RequireKinds(without));
+
+        Assert.Contains(kind.ToString(), refused.Message, StringComparison.Ordinal);
     }
 
     private static HashSet<StructureKind> EmittedKinds(StructureCatalog structures)

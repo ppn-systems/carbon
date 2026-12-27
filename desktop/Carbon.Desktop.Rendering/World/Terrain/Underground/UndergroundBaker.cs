@@ -66,13 +66,13 @@ internal sealed class UndergroundBaker(ChunkGroundSampler tiles)
         {
             bool masonry = spot.Place != UndergroundPlace.Cave ||
                 this.IsHallWall(tileX, tileY) || (around.Rock(0, 1) && this.IsHallWall(tileX, tileY + 1));
-            WallStyle wall = masonry ? WallStyle.Ashlar : WallStyle.Rough;
+            WallStyle wall = masonry ? WallStyle.Ashlar(spot.Mine) : WallStyle.Rough(spot.Mine);
             RockPainter.Paint(in canvas, in around, in wall);
             this.PaintInWall(in canvas, in around);
             return;
         }
 
-        FloorStyle floor = FloorStyle.Of(spot.Place);
+        FloorStyle floor = FloorStyle.Of(spot.Place, spot.Mine);
         if (spot.Place == UndergroundPlace.Cave)
         {
             CaveFloorPainter.Paint(in canvas, in around, in floor);

@@ -170,6 +170,7 @@ public sealed class PickRecordTests
             MinGuards = 1,
             MaxGuards = 2,
             CryptRefillHours = 1f,
+            MineBands = [new() { Crypt = [new() { Item = "coal", Weight = 1, Min = 1, Max = 1 }], Cache = [new() { Item = "coal", Weight = 1, Min = 1, Max = 1 }] }],
             Maps =
             [
                 new()

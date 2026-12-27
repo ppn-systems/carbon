@@ -46,6 +46,9 @@ internal static class PropYields
         [MapPropKind.StalagmiteSpire] = "stone_chunk",
         [MapPropKind.FloorSpikeTrap] = "iron_nails",
         [MapPropKind.ToxicSporeVent] = "wild_mushroom",
+        [MapPropKind.FrostRimeTrap] = "stone_chunk",
+        [MapPropKind.SandBladeTrap] = "iron_nails",
+        [MapPropKind.EmberVent] = "coal",
     }.ToFrozenDictionary();
 
     /// <summary>Gets the items by prop.</summary>

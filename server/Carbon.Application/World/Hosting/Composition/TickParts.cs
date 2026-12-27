@@ -34,7 +34,8 @@ internal sealed class TickParts
             new PlayerReport(built.Ground.Clock, built.Settlement.Replication, built.Character.Updates, built.Conflict.OwnerStatuses, built.Hand.Oxygen, built.Hand.Stamina));
         CavernHazardStep cavernHazards = new(
             built.Ground.Traits, built.Ground.Clock, built.Dependencies.TileSize, built.Ground.ChunkWorld, built.Ground.Simulation,
-            new CavernHazardStrike(built.Defence.Duels, built.Ground.Simulation, built.Environment.Interruption, built.Character.StatusEffects, built.Character.Combat, built.Conflict.Death, built.Ground.Clock));
+            new CavernHazardStrike(built.Defence.Duels, built.Ground.Simulation, built.Environment.Interruption, built.Character.StatusEffects, built.Character.Combat, built.Conflict.Death, built.Ground.Clock),
+            new MineStrength(built.Ground.ChunkWorld));
         this.Pickups = new(built.Arena.LootPickup, built.Hand.Acts, built.Ground.Simulation, built.Gate, built.Ground.Players);
         this.Preparation = new(
             built.Ground.Players, built.Hand.Protection, built.Hand.Gear,

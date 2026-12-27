@@ -19,7 +19,7 @@ internal sealed class CavePortalLookup(
     ChunkWorld2D chunkWorld,
     WorldSimulation simulation)
 {
-    private const int MaxNearestCellRadius = 8;
+    private const int MaxNearestCellRadius = 12;
 
     private readonly Lock _gate = gate;
     private readonly IWorldGenerator _generator = generator;
@@ -45,7 +45,7 @@ internal sealed class CavePortalLookup(
         return false;
     }
 
-    /// <summary>Finds the nearest cave entrance/exit site within 8 cells of <paramref name="fromTileX"/>, <paramref name="fromTileY"/>.</summary>
+    /// <summary>Finds the nearest cave entrance/exit site within 12 cells of <paramref name="fromTileX"/>, <paramref name="fromTileY"/>.</summary>
     public bool TryFindNearestSite(int fromTileX, int fromTileY, out CaveEntranceSite site)
     {
         if (_generator.Caves is { } caves)

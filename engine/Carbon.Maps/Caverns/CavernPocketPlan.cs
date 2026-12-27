@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Data;
 using Carbon.Maps.Noise;
 using Carbon.Maps.Props;
@@ -34,6 +35,7 @@ internal sealed class CavernPocketPlan
     private readonly int _chunkSpanY;
     private readonly int[] _chunkOffsets;
     private readonly MapProp[] _props;
+    private readonly (int TileX, int TileY)[] _caches;
 
     private CavernPocketPlan(
         CaveEntranceSite site,
@@ -46,7 +48,8 @@ internal sealed class CavernPocketPlan
         int chunkSpanY,
         int[] chunkOffsets,
         MapProp[] props,
-        GrandHallSites? hall)
+        GrandHallSites? hall,
+        (int TileX, int TileY)[] caches)
     {
         _site = site;
         _packedState = packedState;
@@ -61,6 +64,7 @@ internal sealed class CavernPocketPlan
         this.HasGrandHall = hall.HasValue;
         this.GrandHallBossTile = hall.GetValueOrDefault().BossTile;
         this.GrandHallChestTile = hall.GetValueOrDefault().ChestTile;
+        _caches = caches;
     }
 
     public bool HasGrandHall { get; }
@@ -68,6 +72,9 @@ internal sealed class CavernPocketPlan
     public (int TileX, int TileY) GrandHallBossTile { get; }
 
     public (int TileX, int TileY) GrandHallChestTile { get; }
+
+    /// <summary>Gets the world tiles of the miner's caches.</summary>
+    public ReadOnlySpan<(int TileX, int TileY)> MinerCaches => _caches;
 
     public bool OverlapsChunk(int baseTileX, int baseTileY) =>
         baseTileX + Chunk2D.Size > _site.TileX - HalfExtent &&
@@ -121,7 +128,7 @@ internal sealed class CavernPocketPlan
         }
     }
 
-    public static CavernPocketPlan Build(ulong seed, in CaveEntranceSite site, float tileSize)
+    public static CavernPocketPlan Build(ulong seed, in CaveEntranceSite site, float tileSize, MineCatalog mines)
     {
         ulong pocketSeed = SpatialHash.Hash(seed ^ 0xC47E9A1D5F0B3E21UL, site.CellX, site.CellY);
         FractalNoise2D floorNoise = new(pocketSeed ^ 0xBF58476D1CE4E5B9UL);
@@ -143,16 +150,9 @@ internal sealed class CavernPocketPlan
         GrandHallSites? hall = GrandHallSites.TrySelect(layout, floor, in site, out GrandHallSites found) ? found : null;
         BuildTiles(seed, in site, floor, floorNoise, packedState, variants, moistureStripes);
 
+        (int X, int Y)[] caches = MinerCacheSites.Select(pocketSeed, layout, floor, in site, hall);
         List<CavernPropEntry> rawProps = new(192);
-        CavernPropPopulator.Populate(
-            seed,
-            pocketSeed,
-            in site,
-            floor,
-            floorNoise,
-            tileSize,
-            rawProps,
-            hall);
+        CavernFurnishing.Furnish(seed, pocketSeed, in site, tileSize, floor, layout, hall, caches, mines, rawProps);
 
         int minChunkX = Chunk2D.ToChunkCoord(site.TileX - HalfExtent);
         int minChunkY = Chunk2D.ToChunkCoord(site.TileY - HalfExtent);
@@ -209,7 +209,19 @@ internal sealed class CavernPocketPlan
             chunkSpanY,
             chunkOffsets,
             bucketedProps,
-            hall);
+            hall,
+            ToWorld(in site, caches));
+    }
+
+    private static (int TileX, int TileY)[] ToWorld(in CaveEntranceSite site, (int X, int Y)[] caches)
+    {
+        (int TileX, int TileY)[] world = new (int TileX, int TileY)[caches.Length];
+        for (int i = 0; i < caches.Length; i++)
+        {
+            world[i] = (site.TileX + caches[i].X - HalfExtent, site.TileY + caches[i].Y - HalfExtent);
+        }
+
+        return world;
     }
 
     private static void BuildTiles(

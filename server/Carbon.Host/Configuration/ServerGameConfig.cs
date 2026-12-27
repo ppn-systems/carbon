@@ -93,7 +93,7 @@ internal sealed record ServerGameConfig(
     /// needs a new build. A reload that changes them is rejected.
     /// </summary>
     public static readonly FrozenSet<string> RebuildRequiredDocuments =
-        FrozenSet.ToFrozenSet(["village_buildings"], StringComparer.Ordinal);
+        FrozenSet.ToFrozenSet(["village_buildings", "mines"], StringComparer.Ordinal);
 
     /// <summary>Builds and validates every swappable server domain from <paramref name="catalog"/>.</summary>
     /// <param name="catalog">Config snapshot.</param>
