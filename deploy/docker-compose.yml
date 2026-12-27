@@ -17,9 +17,7 @@ services:
       retries: 10
 
   carbon-host:
-    build:
-      context: ..
-      dockerfile: deploy/Dockerfile.host
+    image: ghcr.io/ppn-systems/carbon-host:${CARBON_IMAGE_TAG:-latest}
     restart: unless-stopped
     # A stop may take up to 55 s (ADR-175 D3): the notice below (at most 15 s), 15 s for the last save, 10 s for friends
     # and guilds, 5 s for world generation builds and 10 s for a backup that still runs. A container killed earlier loses

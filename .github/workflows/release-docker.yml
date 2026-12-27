@@ -1,0 +1,265 @@
+name: "Release: Server Docker Image"
+
+# Manual dedicated server Docker image pipeline: enter a semantic version, choose which Linux
+# architectures to build natively, verify boot with --verify-boot, and publish a multi-arch
+# container image to GitHub Container Registry (ghcr.io/ppn-systems/carbon-host).
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version / tag (e.g. 0.2.0 or v0.2.0 or 0.2.0-rc.1)"
+        type: string
+        required: true
+      build_linux_amd64:
+        description: "Build Linux x64 (linux/amd64, NativeAOT)"
+        type: boolean
+        default: true
+      build_linux_arm64:
+        description: "Build Linux ARM64 (linux/arm64, NativeAOT)"
+        type: boolean
+        default: true
+      tag_latest:
+        description: "Also update 'latest' tag (auto-skipped if version contains '-')"
+        type: boolean
+        default: true
+
+concurrency:
+  group: release-docker-${{ inputs.version }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Validate version & select platforms
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      image: ${{ steps.resolve.outputs.image }}
+      tag: ${{ steps.resolve.outputs.tag }}
+      version: ${{ steps.resolve.outputs.version }}
+      assembly_version: ${{ steps.resolve.outputs.assembly_version }}
+      apply_latest: ${{ steps.resolve.outputs.apply_latest }}
+      platforms: ${{ steps.resolve.outputs.platforms }}
+    steps:
+      - name: Resolve version and platform matrix
+        id: resolve
+        env:
+          RAW_VERSION: ${{ inputs.version }}
+          LINUX_AMD64: ${{ inputs.build_linux_amd64 }}
+          LINUX_ARM64: ${{ inputs.build_linux_arm64 }}
+          TAG_LATEST: ${{ inputs.tag_latest }}
+          REPO_OWNER: ${{ github.repository_owner }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, re, sys
+
+          raw = os.environ["RAW_VERSION"].strip()
+          m = re.fullmatch(r"v?([0-9]+\.[0-9]+\.[0-9]+)(-[0-9A-Za-z.-]+)?", raw)
+          if not m:
+              sys.exit(f"::error::Invalid version '{raw}'. Expected format: 0.2.0, v0.2.0, or 0.2.0-rc.1")
+
+          core = m.group(1)
+          suffix = m.group(2) or ""
+          version = f"{core}{suffix}"
+          tag = f"v{version}"
+          apply_latest = os.environ["TAG_LATEST"] == "true" and not bool(suffix)
+          owner = os.environ["REPO_OWNER"].lower()
+          image = f"ghcr.io/{owner}/carbon-host"
+
+          platforms = []
+          if os.environ["LINUX_AMD64"] == "true":
+              platforms.append({"platform": "linux/amd64", "arch": "amd64", "os": "ubuntu-latest"})
+          if os.environ["LINUX_ARM64"] == "true":
+              platforms.append({"platform": "linux/arm64", "arch": "arm64", "os": "ubuntu-24.04-arm"})
+
+          if not platforms:
+              sys.exit("::error::No target platforms selected. Enable at least one build_linux_* checkbox.")
+
+          print(f"image={image}")
+          print(f"tag={tag}")
+          print(f"version={version}")
+          print(f"assembly_version={core}")
+          print(f"apply_latest={'true' if apply_latest else 'false'}")
+          print("platforms=" + json.dumps(platforms, separators=(",", ":")))
+          PY
+
+  build:
+    name: Build & verify (${{ matrix.target.platform }})
+    needs: [plan]
+    runs-on: ${{ matrix.target.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJson(needs.plan.outputs.platforms) }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build server image (${{ matrix.target.platform }})
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: deploy/Dockerfile.host
+          platforms: ${{ matrix.target.platform }}
+          load: true
+          tags: carbon-host:verify-${{ matrix.target.arch }}
+          build-args: |
+            VERSION=${{ needs.plan.outputs.version }}
+            ASSEMBLY_VERSION=${{ needs.plan.outputs.assembly_version }}.0
+          labels: |
+            org.opencontainers.image.title=Carbon Dedicated Server
+            org.opencontainers.image.description=Authoritative NativeAOT dedicated server for Carbon
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.version=${{ needs.plan.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.licenses=Apache-2.0
+          cache-from: type=gha,scope=docker-host-${{ matrix.target.arch }}
+          cache-to: type=gha,mode=min,scope=docker-host-${{ matrix.target.arch }}
+
+      - name: Verify server boot (--verify-boot)
+        run: docker run --rm carbon-host:verify-${{ matrix.target.arch }} --verify-boot
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push image by digest
+        id: push
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: deploy/Dockerfile.host
+          platforms: ${{ matrix.target.platform }}
+          build-args: |
+            VERSION=${{ needs.plan.outputs.version }}
+            ASSEMBLY_VERSION=${{ needs.plan.outputs.assembly_version }}.0
+          labels: |
+            org.opencontainers.image.title=Carbon Dedicated Server
+            org.opencontainers.image.description=Authoritative NativeAOT dedicated server for Carbon
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.version=${{ needs.plan.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.licenses=Apache-2.0
+          outputs: type=image,name=${{ needs.plan.outputs.image }},push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=docker-host-${{ matrix.target.arch }}
+
+      - name: Export digest
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+          ARCH: ${{ matrix.target.arch }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::Unexpected image digest '$DIGEST'"
+            exit 1
+          fi
+          mkdir -p digests
+          printf '%s\n' "$DIGEST" > "digests/${ARCH}.txt"
+
+      - name: Upload digest
+        uses: actions/upload-artifact@v7
+        with:
+          name: docker-digest-${{ matrix.target.arch }}
+          path: digests/${{ matrix.target.arch }}.txt
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: Publish GHCR manifest (${{ needs.plan.outputs.tag }})
+    needs: [plan, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Download platform digests
+        uses: actions/download-artifact@v8
+        with:
+          pattern: docker-digest-*
+          path: digests
+          merge-multiple: true
+          if-no-files-found: error
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create and push multi-arch manifest
+        env:
+          IMAGE: ${{ needs.plan.outputs.image }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          APPLY_LATEST: ${{ needs.plan.outputs.apply_latest }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+          REVISION: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          sources=()
+          for f in digests/*.txt; do
+            digest="$(tr -d '[:space:]' < "$f")"
+            sources+=("${IMAGE}@${digest}")
+          done
+          if [ "${#sources[@]}" -eq 0 ]; then
+            echo "::error::No platform digests found."
+            exit 1
+          fi
+
+          tags=(--tag "${IMAGE}:${TAG}" --tag "${IMAGE}:${VERSION}")
+          if [ "$APPLY_LATEST" = "true" ]; then
+            tags+=(--tag "${IMAGE}:latest")
+          fi
+
+          docker buildx imagetools create --prefer-index \
+            "${tags[@]}" \
+            --annotation "index:org.opencontainers.image.title=Carbon Dedicated Server" \
+            --annotation "index:org.opencontainers.image.description=Authoritative NativeAOT dedicated server for Carbon" \
+            --annotation "index:org.opencontainers.image.source=${REPO_URL}" \
+            --annotation "index:org.opencontainers.image.url=${REPO_URL}" \
+            --annotation "index:org.opencontainers.image.version=${VERSION}" \
+            --annotation "index:org.opencontainers.image.revision=${REVISION}" \
+            --annotation "index:org.opencontainers.image.licenses=Apache-2.0" \
+            "${sources[@]}"
+
+      - name: Inspect published manifest & write summary
+        env:
+          IMAGE: ${{ needs.plan.outputs.image }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          APPLY_LATEST: ${{ needs.plan.outputs.apply_latest }}
+        run: |
+          set -euo pipefail
+          {
+            echo "## Carbon Server Docker Image (${TAG})"
+            echo ""
+            echo "- **Package**: \`${IMAGE}\`"
+            echo "- **Tags**: \`${TAG}\`, \`${VERSION}\`$([ "$APPLY_LATEST" = "true" ] && echo ', `latest`')"
+            echo ""
+            echo '```bash'
+            echo "docker pull ${IMAGE}:${TAG}"
+            echo "docker run -d --name carbon-host -p 57206:57206 -p 57207:57207 -p 57208:57208/udp -v carbon_data:/data ${IMAGE}:${TAG}"
+            echo '```'
+            echo ""
+            echo '```text'
+            docker buildx imagetools inspect "${IMAGE}:${TAG}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
