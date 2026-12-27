@@ -135,19 +135,29 @@ internal sealed class ConstructionSession(
 
     /// <summary>
     /// Applies a pushed marker and keeps the client's construction ledger in step, so placement previews see fresh
-    /// sites before the next chunk refetch; the doors and walls beside a new or gone site are drawn again.
+    /// sites before the next chunk refetch; the doors and walls beside a new or gone site are drawn again, and so is the
+    /// tile a floor is being laid on under a piece.
     /// </summary>
-    public void ApplyConstructionMarker(in ConstructionMarker marker)
+    /// <returns>Whether a floor under a piece is done with, finished or given up: no push of the tile says which.</returns>
+    public bool ApplyConstructionMarker(in ConstructionMarker marker)
     {
         lock (_world.Gate)
         {
             ChunkWorld2D? world = _world.ChunkWorld;
             bool had = world is not null && WallLikeSites.IsAnchoredAt(world, marker.AnchorX, marker.AnchorY);
+            ConstructionStage under = world is null ? ConstructionStage.None : FloorSitesUnderPieces.StageAt(world, marker.AnchorX, marker.AnchorY);
             this.KeepLocked(in marker, world);
-            if (world is not null && had != WallLikeSites.IsAnchoredAt(world, marker.AnchorX, marker.AnchorY))
+            if (world is not null &&
+                (had != WallLikeSites.IsAnchoredAt(world, marker.AnchorX, marker.AnchorY) ||
+                 under != FloorSitesUnderPieces.StageAt(world, marker.AnchorX, marker.AnchorY)))
             {
                 _world.Changed.QueueMeshesAround(marker.AnchorX, marker.AnchorY, 1);
             }
+
+            // A piece placed at once in creative mode never had a site: its marker names the floor.
+            return !marker.IsDeconstruction && marker.Stage is ConstructionStage.Removed or ConstructionStage.Complete &&
+                (under != ConstructionStage.None ||
+                 (world is not null && FloorSitesUnderPieces.Covers(world, marker.AnchorX, marker.AnchorY, marker.Type)));
         }
     }
 

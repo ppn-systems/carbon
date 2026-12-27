@@ -48,6 +48,9 @@ internal sealed class RecipeBrowser
     /// <summary>Gets the open category.</summary>
     public CraftingCategory Category { get; private set; }
 
+    /// <summary>Gets the station whose recipes alone are listed, or <see langword="null"/> for every recipe.</summary>
+    public CraftingStation? Station { get; private set; }
+
     /// <summary>Gets whether only what can be made now is listed.</summary>
     public bool ReadyOnly { get; private set; }
 
@@ -60,6 +63,33 @@ internal sealed class RecipeBrowser
     public void Show(CraftingCategory category) => this.Category = category;
 
     public void ToggleReadyOnly() => this.ReadyOnly = !this.ReadyOnly;
+
+    /// <summary>
+    /// Lists only what <paramref name="station"/> makes, with the other filters cleared, or every recipe again for
+    /// <see langword="null"/>.
+    /// </summary>
+    public void ShowStation(CraftingStation? station)
+    {
+        this.Station = station;
+        if (station is null)
+        {
+            return;
+        }
+
+        this.Category = CraftingCategory.All;
+        this.ReadyOnly = false;
+        this.SearchInput.Clear();
+        _ = this.List.Range.MoveTo(0);
+    }
+
+    /// <summary>Lists every recipe again once the player has left the station listed; the window stays.</summary>
+    public void LeaveStationOutOfReach(IWorldReadModel world)
+    {
+        if (this.Station is { } station && !_planner.IsStationInReach(world, station))
+        {
+            this.Station = null;
+        }
+    }
 
     /// <summary>Shows <paramref name="recipeId"/> in the right pane and scrolls the list to it.</summary>
     public void Select(ushort recipeId)
@@ -90,6 +120,11 @@ internal sealed class RecipeBrowser
 
             this.Category = CraftingCategory.All;
             this.ReadyOnly = false;
+            if (this.Station != recipes[i].Station)
+            {
+                this.Station = null;
+            }
+
             this.SearchInput.Clear();
             this.Select((ushort)recipes[i].Id);
             this.Refresh(world);
@@ -98,14 +133,14 @@ internal sealed class RecipeBrowser
     }
 
     /// <summary>Gets how many recipes the window can list without any filter.</summary>
-    public static int Total(ItemRules rules)
+    public static int Total(ItemRules rules, CraftingStation? station = null)
     {
         ArgumentNullException.ThrowIfNull(rules);
         ReadOnlySpan<CraftingRecipe> recipes = rules.Recipes.All;
         int total = 0;
         for (int i = 0; i < recipes.Length; i++)
         {
-            total += IsMadeHere(recipes[i]) ? 1 : 0;
+            total += IsListed(recipes[i], station) ? 1 : 0;
         }
 
         return total;
@@ -119,7 +154,8 @@ internal sealed class RecipeBrowser
         world.CopyInventorySlots(_bag);
         _ = _search.SetQuery(this.SearchInput.Text);
         ItemRules rules = world.Items.Rules;
-        (object?, int, int, bool, string) key = (rules.Recipes, GameText.Current.Version, (int)this.Category, this.ReadyOnly, this.SearchInput.Text);
+        (object?, int, int, CraftingStation?, bool, string) key =
+            (rules.Recipes, GameText.Current.Version, (int)this.Category, this.Station, this.ReadyOnly, this.SearchInput.Text);
         if (this.List.Refresh(key, rules.Recipes.All.Length, _rank) && !_reveal)
         {
             this.KeepChoiceListed(rules);
@@ -145,6 +181,9 @@ internal sealed class RecipeBrowser
     // Furnace recipes are smelted over time in a placed furnace's own window, never crafted here (ADR-053).
     private static bool IsMadeHere(CraftingRecipe recipe) => recipe.Station != CraftingStation.Furnace;
 
+    private static bool IsListed(CraftingRecipe recipe, CraftingStation? station) =>
+        IsMadeHere(recipe) && (station is null || recipe.Station == station);
+
     // The row of the chosen recipe, or -1 when a filter hides it.
     private int ChosenRow(ItemRules rules) =>
         this.TryGetChosen(rules, out CraftingRecipe? chosen) ? this.List.RowOf(rules.Recipes.All.IndexOf(chosen)) : -1;
@@ -163,7 +202,7 @@ internal sealed class RecipeBrowser
     {
         ItemRules rules = _world!.Items.Rules;
         CraftingRecipe recipe = rules.Recipes.All[index];
-        if (!IsMadeHere(recipe) ||
+        if (!IsListed(recipe, this.Station) ||
             !this.InCategory(rules, recipe) ||
             !_search.Matches(_world.Items, index) ||
             (this.ReadyOnly && !CraftStock.CanCraft(_world, _bag, recipe)))

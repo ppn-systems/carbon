@@ -15,7 +15,6 @@ namespace Carbon.Maps.Building;
 public sealed class ConstructionSites
 {
     private readonly SiteBook _sites;
-    private readonly RecordBook _records;
     private readonly StructureCatalog _catalog;
     private readonly StructureRights _rights;
     private readonly PlacementRule _rule;
@@ -23,14 +22,12 @@ public sealed class ConstructionSites
 
     internal ConstructionSites(
         SiteBook sites,
-        RecordBook records,
         StructureCatalog catalog,
         StructureRights rights,
         PlacementRule rule,
         PlacedPieces pieces)
     {
         _sites = sites;
-        _records = records;
         _catalog = catalog;
         _rights = rights;
         _rule = rule;
@@ -63,10 +60,8 @@ public sealed class ConstructionSites
             return BuildMutationOutcome.Fail(BuildOutcomeCode.OutOfReach);
         }
 
-        // ADR-136 D5: a site that replaces a piece is that piece's owner's from the start; an upgrade changes no owner.
-        ulong owner = isReplacement && _records.TryGetRecord(worldTileX, worldTileY, out StructureRecord replaced) && replaced.OwnerId != 0UL
-            ? replaced.OwnerId
-            : actor.ActorId;
+        ulong held = _rule.SiteOwner(definition, worldTileX, worldTileY, isReplacement);
+        ulong owner = held != 0UL ? held : actor.ActorId;
         ConstructionSite site = new(type, rotation, owner, footprint)
         {
             IsReplacement = isReplacement,
@@ -234,6 +229,11 @@ public sealed class ConstructionSites
         if (actor.ToolTier < definition.ToolTier)
         {
             return new BuildMutationOutcome(BuildOutcomeCode.ToolTierTooLow, site.Stage, site.Footprint, Progress(site, definition));
+        }
+
+        if (_rule.JudgeLaying(actor, definition, ax, ay) is BuildOutcomeCode denied and not BuildOutcomeCode.Ok)
+        {
+            return new BuildMutationOutcome(denied, site.Stage, site.Footprint, Progress(site, definition));
         }
 
         site.WorkDone = MathF.Min(definition.WorkAmount, site.WorkDone + workPoints);

@@ -128,7 +128,8 @@ internal sealed class BuildSearch(BalanceContent content, BalanceProfile profile
         foreach (BossLairConfig lair in content.Creatures.Spawning.LandBossLairs)
         {
             MonsterDefinition def = catalog.GetDefinition(catalog.GetIndex(lair.Monster));
-            ScaledMonsterStats monster = combat.Monster(def, level, isNight: false, MonsterRank.Boss);
+            int bossLevel = Math.Max(level, BossBuildModel.MinimumLairStage(content, lair));
+            ScaledMonsterStats monster = combat.Monster(def, bossLevel, isNight: false, MonsterRank.Boss);
             double kill = combat.TimeToKill(hero, in stats, def, in monster);
             if (kill < bossTtk)
             {

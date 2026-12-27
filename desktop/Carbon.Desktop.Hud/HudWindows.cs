@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.Stations;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Menu.Widgets;
 
@@ -15,7 +16,8 @@ internal sealed class HudWindows : IDisposable
         // Every window is registered here, once, in the order they are drawn in.
         this.InventoryTab = new InventoryTab(surface, feed);
         this.CharacterTab = new CharacterTab(surface);
-        this.CraftingTab = new CraftingTab(surface);
+        StationSwitch stations = new();
+        this.CraftingTab = new CraftingTab(surface, stations);
         this.SkillsTab = new SkillsTab(surface);
         HudWindowRegistry windows = surface.State.Windows;
         this.SettingsWindow = windows.Register(new SettingsWindow(surface, this.Icons));
@@ -27,8 +29,8 @@ internal sealed class HudWindows : IDisposable
         this.QuestWindow = windows.Register(new QuestWindow(surface));
         this.RiftWindow = windows.Register(new RiftWindow(surface));
         this.WaystoneWindow = windows.Register(new WaystoneWindow(surface, map.Villages));
-        RepairWindow repair = new(surface);
-        ForgeWindow forge = new(surface, feed);
+        RepairWindow repair = new(surface, stations);
+        ForgeWindow forge = new(surface, feed, stations);
         this.TradeWindow = windows.Register(new TradeWindow(surface, feed, repair, this.SkillMasterWindow, forge, time));
         this.RepairWindow = windows.Register(repair);
         this.FurnaceWindow = windows.Register(new FurnaceWindow(surface, feed));
@@ -43,6 +45,7 @@ internal sealed class HudWindows : IDisposable
         this.CodexWindow = windows.Register(new CodexWindow(surface));
         this.PetsWindow = windows.Register(new PetsWindow(surface, time));
         this.WorldMapWindow = windows.Register(map.Window);
+        _ = new StationScreenSwitcher(stations, this.PlayerWindow, this.CraftingTab, forge, repair);
     }
 
     /// <summary>Gets the icons of the mod packs the settings window lists.</summary>

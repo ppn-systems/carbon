@@ -104,6 +104,10 @@ public sealed class BuildingGrid
         }
     }
 
+    /// <summary>Gets <see cref="FloorUnderneath.Covers"/> for a floor of this kind in the grid's catalog.</summary>
+    public bool GoesUnder(StructureKind floor, in StructureTile standing) =>
+        _catalog.TryGet(floor, out StructureDefinition definition) && FloorUnderneath.Covers(definition, standing);
+
     /// <summary>Places a given piece, unchecked, and joins the walls on and beside the tile; empty is ignored.</summary>
     public void PlaceStructure(int worldTileX, int worldTileY, in StructureTile structure)
     {

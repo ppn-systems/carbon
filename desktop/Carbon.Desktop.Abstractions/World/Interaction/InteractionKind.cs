@@ -91,4 +91,13 @@ public enum InteractionKind : byte
 
     /// <summary>Pray at an ancient shrine (ADR-126).</summary>
     Shrine = 29,
+
+    /// <summary>Craft at a workbench.</summary>
+    Craft = 30,
+
+    /// <summary>Cook at a stove, campfire or cooking pot.</summary>
+    Cook = 31,
+
+    /// <summary>Brew at an alchemy bench.</summary>
+    Brew = 32,
 }

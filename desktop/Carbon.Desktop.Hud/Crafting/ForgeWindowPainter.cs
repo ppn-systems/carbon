@@ -51,7 +51,7 @@ internal sealed class ForgeWindowPainter
             GameText.Get("forge.title"),
             forge.Ox + UiMetrics.WindowInset,
             forge.Oy,
-            GetCloseButtonRect(forge.Ox, forge.Oy).X - forge.Ox - (UiMetrics.WindowInset * 2f));
+            frame.HeaderRight - forge.Ox - (UiMetrics.WindowInset * 2f));
         for (int tab = 0; tab < TabCount; tab++)
         {
             UiTabStrip.DrawText(

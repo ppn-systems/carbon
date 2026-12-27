@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using Carbon.Economy;
 using Carbon.Economy.Loot;
 
@@ -14,6 +15,12 @@ namespace Carbon.BalanceSim;
 /// </summary>
 internal static class DefenceRewardModel
 {
+    /// <summary>Lowest acceptable ratio of reward value to 20 minutes of hunting (ADR-096 D6).</summary>
+    public const double MinRatio = 0.80d;
+
+    /// <summary>Highest acceptable ratio of reward value to 20 minutes of hunting (ADR-096 D6).</summary>
+    public const double MaxRatio = 1.25d;
+
     private const string TableId = "defence_reward";
     private const double HuntingHours = 20d / 60d;
 
@@ -60,6 +67,24 @@ internal static class DefenceRewardModel
         }
 
         return rows;
+    }
+
+    /// <summary>Flags stage bands whose reward-to-hunting ratio falls outside <c>[MinRatio, MaxRatio]</c>.</summary>
+    public static void Check(IReadOnlyList<DefenceRewardRow> rows, List<Violation> violations)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        ArgumentNullException.ThrowIfNull(violations);
+        foreach (DefenceRewardRow row in rows)
+        {
+            if (row.Ratio < MinRatio || row.Ratio > MaxRatio)
+            {
+                violations.Add(new Violation(
+                    Severity.Warning,
+                    "defence-reward",
+                    string.Create(CultureInfo.InvariantCulture, $"defence {row.MinLevel}-{row.MaxLevel}"),
+                    string.Create(CultureInfo.InvariantCulture, $"reward {row.RewardGold + row.RewardMaterials:N0} gold = {row.Ratio:0.00}× 20 min of hunting ({row.Hunting:N0} gold)")));
+            }
+        }
     }
 
     private static double Value(GameEconomy economy, in LootEntry entry) =>

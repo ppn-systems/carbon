@@ -6,6 +6,10 @@ using System.Numerics;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Repair;
+using Carbon.Desktop.Hud.Stations;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Economy.Vendor;
 
 namespace Carbon.Desktop.Hud.Windows;
 
@@ -18,7 +22,13 @@ public sealed class RepairWindow : HudWindow
     // What the window showed when it closed, drawn while it leaves.
     private readonly RepairWindowState _closing = new();
 
-    internal RepairWindow(HudSurface surface) => _surface = surface;
+    private readonly StationSwitch _switch;
+
+    internal RepairWindow(HudSurface surface, StationSwitch stations)
+    {
+        _surface = surface;
+        _switch = stations;
+    }
 
     /// <summary>Gets the window's state and rules (ADR-028).</summary>
     public RepairWindowState State { get; } = new();
@@ -31,8 +41,11 @@ public sealed class RepairWindow : HudWindow
         this.Registry.Open(this);
     }
 
-    /// <summary>Opens the window at a player station, or closes it when it is open (the <c>N</c> key).</summary>
-    public void Toggle()
+    /// <summary>Opens the window at the best place in reach (<see cref="RepairPlaces.Best"/>).</summary>
+    public void OpenBest(IWorldEconomyView world) => this.Open(RepairPlaces.Best(world));
+
+    /// <summary>Closes the window when it is open, or opens it at the best place in reach (the repair key).</summary>
+    public void Toggle(IWorldEconomyView world)
     {
         if (this.IsOpen)
         {
@@ -40,7 +53,7 @@ public sealed class RepairWindow : HudWindow
             return;
         }
 
-        this.Open(RepairVenue.Station);
+        this.OpenBest(world);
     }
 
     // Advances the animation and takes in what the server answered.
@@ -62,6 +75,18 @@ public sealed class RepairWindow : HudWindow
         if (!RepairModalWidget.ContainsPoint(input.Mouse, input.ViewportWidth, input.ViewportHeight))
         {
             this.Registry.Close(this);
+            return;
+        }
+
+        (float ox, float oy) = RepairLayout.Origin(input.ViewportWidth, input.ViewportHeight);
+        if (_switch.TryPress(input.Mouse, RepairLayout.Window(ox, oy), StationScreen.Repair, session))
+        {
+            return;
+        }
+
+        if (RepairVenueTabs.TryHit(input.Mouse, ox, oy, session, out RepairVenue venue))
+        {
+            this.State.ChangeVenue(venue);
             return;
         }
 
@@ -91,7 +116,11 @@ public sealed class RepairWindow : HudWindow
         RepairWindowState repair = this.IsOpen ? this.State : _closing;
         if (repair.Venue != RepairVenue.None)
         {
-            _widget.Render(in f, repair, f.World, state.PointerDown, _surface.Settings.Display.ReduceFlashes);
+            (float ox, float oy) = RepairLayout.Origin(f.ViewportWidth, f.ViewportHeight);
+            RectangleF window = RepairLayout.Window(ox, oy);
+            StationOffer offer = StationScreens.Read(f.World, StationScreen.Repair);
+            _widget.Render(in f, repair, f.World, state.PointerDown, offer, _surface.Settings.Display.ReduceFlashes);
+            _switch.DrawTip(in f, in window, in offer);
         }
     }
 
@@ -122,5 +151,8 @@ public sealed class RepairWindow : HudWindow
         targets.Add(RepairLayout.FullButtonRect(ox, oy));
         targets.Add(RepairLayout.PartialButtonRect(ox, oy));
         targets.Add(RepairLayout.CloseRect(ox, oy));
+        RectangleF window = RepairLayout.Window(ox, oy);
+        StationSwitch.CollectFocus(targets, in window, StationScreens.Read(world, StationScreen.Repair));
+        RepairVenueTabs.CollectFocus(targets, ox, oy, world);
     }
 }

@@ -480,8 +480,9 @@
     },
     {
       "id": "market_stall",
+      "cosiness": 2,
       "type": "MarketStall",
-      "category": "Station",
+      "category": "Furniture",
       "material": "Wood",
       "minifiable": true,
       "cost": [

@@ -42,6 +42,25 @@ public sealed class RepairWindowState
         _ = this.Range.MoveTo(0);
     }
 
+    /// <summary>Moves the open window to another venue in reach, keeping the chosen item.</summary>
+    internal void ChangeVenue(RepairVenue venue) => this.Venue = venue;
+
+    /// <summary>Chooses the first damaged item with <paramref name="itemId"/>, if any.</summary>
+    internal void Choose(IWorldInventoryView world, uint itemId)
+    {
+        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        world.CopyInventorySlots(slots);
+        this.Collect(world.Items.Rules.Repair, slots);
+        foreach (ushort slot in _damaged)
+        {
+            if (slots[slot].ItemId == itemId)
+            {
+                _selectedSlot = slot;
+                return;
+            }
+        }
+    }
+
     /// <summary>
     /// Copies the fields the widget draws from, so a closing window can keep drawing its last view. Copies only fixed-size
     /// fields and a fixed array, so it does not allocate.
