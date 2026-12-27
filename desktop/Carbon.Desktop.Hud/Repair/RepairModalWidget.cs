@@ -6,6 +6,7 @@ using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Hud.Stations;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Rendering.Effects.Forge;
 using Carbon.Desktop.Ui.Controls;
@@ -17,6 +18,7 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Repair;
+using Carbon.Economy.Vendor;
 
 namespace Carbon.Desktop.Hud.Repair;
 
@@ -53,7 +55,8 @@ internal sealed class RepairModalWidget
     }
 
     /// <summary>Draws the window in three passes (frames, art, text) and the card of the item under the pointer.</summary>
-    public void Render(in HudWindowFrame frame, RepairWindowState state, IWorldEconomyView economy, bool pointerDown, bool reduceFlashes = false)
+    public void Render(
+        in HudWindowFrame frame, RepairWindowState state, IWorldEconomyView economy, bool pointerDown, StationOffer offer = default, bool reduceFlashes = false)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(economy);
@@ -91,19 +94,37 @@ internal sealed class RepairModalWidget
             UiButton.Draw(sprites, skin, in partialButton, UiButtonKind.Secondary, partialState);
         }
 
+        RectangleF panel = RepairLayout.Window(ox, oy);
+        StationSwitch.DrawSkin(sprites, skin, in panel, in offer, StationScreen.Repair, frame.Mouse, pointerDown);
+        bool both = RepairPlaces.HasBoth(economy);
+        if (both)
+        {
+            RepairVenueTabs.DrawSkin(sprites, skin, ox, oy, state.Venue, frame.Mouse, pointerDown);
+        }
+
         sprites.End();
 
         frame.Geometry.Begin(frame.ScreenProj);
         this.DrawGeometry(in frame, state, in full, requirements, reduceFlashes);
+        StationSwitch.DrawGlyphs(frame.Geometry, in panel, in offer, StationScreen.Repair);
         frame.Geometry.End();
 
         sprites.Begin(DepthSortMode.Immediate, transformMatrix: frame.ScreenProj);
         BitmapFont font = frame.Font;
         RepairList.DrawCellText(sprites, skin, frame.Fonts, frame.World, state, _slots, ox, oy);
-        UiWindowFrame.DrawTitle(sprites, font, GameText.Get("repair.title"), ox + UiMetrics.WindowInset, oy, close.X - ox - (UiMetrics.WindowInset * 2f));
+        UiWindowFrame.DrawTitle(sprites, font, GameText.Get("repair.title"), ox + UiMetrics.WindowInset, oy, StationSwitchLayout.Left(in panel, in offer) - ox - (UiMetrics.WindowInset * 2f));
         _list.DrawText(sprites, skin, frame.Fonts, frame.World, state, _slots, ox, oy);
         _detail.DrawText(sprites, _signs, skin, frame.Fonts, frame.World, state, in full, requirements, ox, oy);
-        DrawVenue(sprites, font, frame.World.Items.Rules.Repair, state.Venue, economy.GetRepairStationTier(state.Venue), ox, oy);
+        if (both)
+        {
+            RepairVenueTabs.DrawText(sprites, font, frame.World.Items.Rules.Repair, economy.GetRepairStationTier(RepairVenue.Station), state.Venue, ox, oy);
+        }
+        else
+        {
+            DrawVenue(
+                sprites, font, frame.World.Items.Rules.Repair, state.Venue, economy.GetRepairStationTier(state.Venue),
+                economy.GetRepairStationTier(RepairVenue.Station) > 0, ox, oy);
+        }
         if (full.HasItem && !full.CanRepair && !state.Vfx.IsActive && RepairReason.KeyOf(requirements) is { } reason)
         {
             RectangleF line = RepairLayout.Reason(ox, oy);
@@ -128,12 +149,9 @@ internal sealed class RepairModalWidget
     }
 
     // Which station or smith the window works at.
-    private static void DrawVenue(SpriteBatch spriteBatch, BitmapFont font, RepairTable table, RepairVenue venue, int tier, float ox, float oy)
+    private static void DrawVenue(SpriteBatch spriteBatch, BitmapFont font, RepairTable table, RepairVenue venue, int tier, bool stationInReach, float ox, float oy)
     {
-        string key = venue == RepairVenue.Blacksmith ? (tier > 0 ? "repair.venue.blacksmith" : "repair.venue.no_blacksmith")
-            : tier <= 0 ? "repair.venue.none"
-            : tier >= table.Stations.ForgeAnvil ? "repair.venue.anvil"
-            : "repair.venue.workbench";
+        string key = RepairPlaces.VenueLineKey(table, venue, tier, stationInReach);
         _ = TwoLineText.Draw(
             spriteBatch, font, GameText.Get(key), RepairLayout.Venue(ox, oy), tier > 0 ? UiPalette.SuccessText : UiPalette.DangerText, centered: true);
     }

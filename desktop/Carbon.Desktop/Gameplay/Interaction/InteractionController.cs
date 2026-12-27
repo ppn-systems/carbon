@@ -38,9 +38,6 @@ internal sealed class InteractionController(IWorldSession session)
     /// <summary>UI: distance in world pixels within which a trader can be talked to (the server re-checks <see cref="InteractionReach.TalkPx"/>).</summary>
     private const float TalkRadius = InteractionReach.TalkPx;
 
-    /// <summary>UI: distance in world pixels within which a forge anvil can be used.</summary>
-    private const float ForgeRadius = InteractionReach.TalkPx;
-
     private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
     private FarmRepeat? _farmRepeat;
     private Vector2? _aim;
@@ -169,7 +166,8 @@ internal sealed class InteractionController(IWorldSession session)
             InteractionKind.OpenDoor or InteractionKind.CloseDoor => _session.Building.TryToggleDoor(target.TileX, target.TileY),
             InteractionKind.Forge or InteractionKind.SkillMaster or InteractionKind.LuckyWheel or InteractionKind.Tower
                 or InteractionKind.Quest or InteractionKind.Festival or InteractionKind.Rift or InteractionKind.Waystone
-                or InteractionKind.BountyBoard or InteractionKind.Auction => windows.TryOpen(in target),
+                or InteractionKind.BountyBoard or InteractionKind.Auction
+                or InteractionKind.Craft or InteractionKind.Cook or InteractionKind.Brew => windows.TryOpen(in target),
             InteractionKind.Portal => this.TriggerPortalInteract(target.TileX, target.TileY),
             InteractionKind.EnterCave => this.RequestPortalTransfer(WorldPortalTargets.Caverns, target.TileX, target.TileY),
             InteractionKind.ExitCave => this.RequestPortalTransfer(WorldPortalTargets.Overworld, target.TileX, target.TileY),
@@ -251,7 +249,8 @@ internal sealed class InteractionController(IWorldSession session)
 
         ThingReach doorReach = InteractionReach.Of(StructureKind.WoodDoor);
         float doorRadius = doorReach.FarthestPx(tile);
-        int span = (int)MathF.Ceiling((doorsOnly ? doorRadius : MathF.Max(doorRadius, ForgeRadius)) / tile);
+        float stationRadius = InteractionReach.Station.FarthestPx(tile);
+        int span = (int)MathF.Ceiling((doorsOnly ? doorRadius : MathF.Max(doorRadius, stationRadius)) / tile);
         int ptx = (int)MathF.Floor(player.X / tile);
         int pty = (int)MathF.Floor(player.Y / tile);
         for (int dy = -span; dy <= span; dy++)
@@ -289,9 +288,9 @@ internal sealed class InteractionController(IWorldSession session)
                         continue;
                     }
 
-                    if (st.Type == StructureKind.ForgeAnvil)
+                    if (StationAct.Of(st.Type) is InteractionKind act && act != InteractionKind.None)
                     {
-                        output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.Forge, centre, 0UL, x, y), ForgeRadius);
+                        output[count++] = new InteractionCandidate(new InteractionTarget(act, centre, 0UL, x, y), stationRadius);
                     }
                     else if (st.Type == StructureKind.Furnace)
                     {

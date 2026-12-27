@@ -230,7 +230,7 @@ internal sealed class RepairDetail
     private static string StationKey(RepairTable table, int tier) =>
         tier <= 0 ? "repair.station.none"
             : tier >= table.Stations.Blacksmith ? "repair.station.blacksmith"
-            : tier >= table.Stations.ForgeAnvil ? "repair.station.anvil"
+            : RepairPlaces.IsAnvil(table, tier) ? "repair.station.anvil"
             : "repair.station.workbench";
 
     private static void DrawAnvil(GeometryBatch batch, IVectorArtLibrary? art, Vector2 center, float sizePx)
