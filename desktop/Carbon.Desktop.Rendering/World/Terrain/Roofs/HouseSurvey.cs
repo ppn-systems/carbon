@@ -36,6 +36,7 @@ internal sealed class HouseSurvey(
         houses.Clear();
         finder.Find(grid, _scanned, houses);
         grouper.Group(houses);
+        HouseTrade.Read(grid, houses); // before the fronts, which hang the signs
 
         fronts.Clear();
         roofs.Clear();

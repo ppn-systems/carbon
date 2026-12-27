@@ -81,7 +81,7 @@ internal sealed class HouseLights(float tileSize, HousesInView houses, HouseFron
             {
                 Vector2 stove = new((room.StoveX + 0.5f) * tileSize, (room.StoveY + 0.5f) * tileSize);
                 float flicker = steady ? 0.82f : 0.82f + (0.12f * MathF.Sin((time * 9f) + stove.X)) + (0.06f * MathF.Sin((time * 23f) + stove.Y));
-                bool forge = room.Emblem == RoofEmblem.Anvil;
+                bool forge = houses.TradeOf(building) == RoofEmblem.Anvil;
                 lights.Add(new PointLight(stove, forge ? 130f : 84f, forge ? s_fire : s_warm, (forge ? 0.95f : 0.7f) * flicker * open));
             }
         }
