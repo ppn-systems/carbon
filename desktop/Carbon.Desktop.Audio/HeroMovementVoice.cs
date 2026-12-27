@@ -2,7 +2,6 @@
 
 using System.Numerics;
 using Carbon.Maps.Hydrology;
-using Carbon.Simulation.ECS.Systems;
 
 namespace Carbon.Desktop.Audio;
 
@@ -12,19 +11,10 @@ namespace Carbon.Desktop.Audio;
 /// </summary>
 internal sealed class HeroMovementVoice(GameAudio audio)
 {
-    /// <summary>World units between two steps at a walk.</summary>
-    public const float WalkStride = 68f;
-
-    /// <summary>World units between two steps at a run.</summary>
-    public const float RunStride = 81f;
-
-    // Halfway between a walk and a sprint; above it the stride is a runner's.
-    private const float RunPace = (MovementSystem.BaseWalkSpeed + MovementSystem.SprintSpeed) / 2f;
     private const float StrokeSeconds = 0.85f;
     private const float StillUnits = 0.01f;
 
-    private bool _walking;
-    private float _walked;
+    private Stride _stride;
     private float _strokeWait;
 
     /// <summary>Plays what this frame's stance brings.</summary>
@@ -65,14 +55,14 @@ internal sealed class HeroMovementVoice(GameAudio audio)
         }
         else if (grounded)
         {
-            this.Step(in now, moved, dt);
+            this.Step(in now, moved, tileSize, dt);
         }
     }
 
     /// <summary>Starts over.</summary>
     public void Forget()
     {
-        _walking = false;
+        _stride.Reset();
         _strokeWait = 0f;
     }
 
@@ -86,22 +76,13 @@ internal sealed class HeroMovementVoice(GameAudio audio)
         }
     }
 
-    private void Step(in HeroStance now, float moved, float dt)
+    // On an animal it is the animal that is heard.
+    private void Step(in HeroStance now, float moved, float tileSize, float dt)
     {
-        float stride = moved > RunPace * dt ? RunStride : WalkStride;
-
-        // The first step of a walk comes after half a stride.
-        if (!_walking)
+        Gait gait = now.Mount == 0 ? Gait.Feet : MountGaits.Of(now.Mount) ?? Gait.Feet;
+        if (_stride.Take(moved, GaitSounds.StrideOf(gait, moved, dt), tileSize))
         {
-            _walking = true;
-            _walked = stride / 2f;
-        }
-
-        _walked += moved;
-        if (_walked >= stride)
-        {
-            _walked %= stride;
-            audio.Play(WorldSoundCues.StepCue(now.Biome, now.Floor, now.Swim));
+            audio.Play(GaitSounds.OwnCue(gait, now.Biome, now.Floor, now.Swim));
         }
     }
 }

@@ -144,6 +144,39 @@ internal sealed class SoundRunStage
         return sky;
     }
 
+    private Passer[] Around()
+    {
+        NearestPassers nearest = new();
+        nearest.Clear(this.Position);
+        for (int i = 0; i < this.Remotes.Count; i++)
+        {
+            if (this.Remotes[i].Kind is EntityKind.Player or EntityKind.Monster)
+            {
+                nearest.Offer(i, this.Remotes[i].Position);
+            }
+        }
+
+        Passer[] around = new Passer[nearest.Count];
+        for (int rank = 0; rank < around.Length; rank++)
+        {
+            RemoteEntityView remote = this.Remotes[nearest[rank]];
+            bool player = remote.Kind == EntityKind.Player;
+            around[rank] = new Passer(
+                remote.NetworkId,
+                remote.Position,
+                player ? (ushort)0 : remote.ArchetypeId,
+                remote.Rank == MonsterRank.Boss,
+                player && remote.EquippedWeaponId is >= 440 and <= 442 ? remote.EquippedWeaponId : (ushort)0,
+                player && remote.EquippedWeaponId == 403,
+                Down: false,
+                SwimState.Walking,
+                this.Biome,
+                this.Floor);
+        }
+
+        return around;
+    }
+
     private WorldSoundFrame Compose() => new()
     {
         Listener = this.Position,
@@ -156,7 +189,8 @@ internal sealed class SoundRunStage
             this.Action,
             this.Consumed,
             this.Effects,
-            this.Aboard),
+            this.Aboard,
+            this.Mount),
         Health = new HeroHealth(this.Health, this.MaxHealth, this.Dead),
         Purse = new HeroPurse(this.Gold, this.Diamonds, this.Bag, this.Level),
         Results = new WindowResults(
@@ -181,6 +215,7 @@ internal sealed class SoundRunStage
             this.Severed),
         Line = new WaterLine(this.Fishing, this.Float, 0.3f, 0.2f),
         Fireworks = this.Sky(),
+        Passers = this.Around(),
         Made = new MadeGoods((uint)this.CraftsDone, this.WindowOpen && this.FurnaceOutput > 0 ? new FurnaceOutput(1, 1, this.FurnaceOutput) : null),
     };
 }

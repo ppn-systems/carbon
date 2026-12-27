@@ -3057,6 +3057,218 @@
       "maxInstances": 2,
       "cooldownMs": 60,
       "priority": 55
+    },
+    {
+      "id": "step_grass_other",
+      "files": [
+        "sfx/world/step_grass_1.ogg",
+        "sfx/world/step_grass_2.ogg",
+        "sfx/world/step_grass_3.ogg",
+        "sfx/world/step_grass_4.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.2,
+      "pitchMin": 0.9,
+      "pitchMax": 1.1,
+      "volumeJitter": 0.25,
+      "maxInstances": 4,
+      "cooldownMs": 0,
+      "priority": 10,
+      "spatial": true,
+      "maxDistance": 420
+    },
+    {
+      "id": "step_sand_other",
+      "files": [
+        "sfx/world/step_sand_1.ogg",
+        "sfx/world/step_sand_2.ogg",
+        "sfx/world/step_sand_3.ogg",
+        "sfx/world/step_sand_4.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.2,
+      "pitchMin": 0.9,
+      "pitchMax": 1.1,
+      "volumeJitter": 0.25,
+      "maxInstances": 4,
+      "cooldownMs": 0,
+      "priority": 10,
+      "spatial": true,
+      "maxDistance": 420
+    },
+    {
+      "id": "step_stone_other",
+      "files": [
+        "sfx/world/step_stone_1.ogg",
+        "sfx/world/step_stone_2.ogg",
+        "sfx/world/step_stone_3.ogg",
+        "sfx/world/step_stone_4.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.2,
+      "pitchMin": 0.9,
+      "pitchMax": 1.1,
+      "volumeJitter": 0.25,
+      "maxInstances": 4,
+      "cooldownMs": 0,
+      "priority": 10,
+      "spatial": true,
+      "maxDistance": 420
+    },
+    {
+      "id": "step_snow_other",
+      "files": [
+        "sfx/world/step_snow_1.ogg",
+        "sfx/world/step_snow_2.ogg",
+        "sfx/world/step_snow_3.ogg",
+        "sfx/world/step_snow_4.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.2,
+      "pitchMin": 0.9,
+      "pitchMax": 1.1,
+      "volumeJitter": 0.25,
+      "maxInstances": 4,
+      "cooldownMs": 0,
+      "priority": 10,
+      "spatial": true,
+      "maxDistance": 420
+    },
+    {
+      "id": "step_water_other",
+      "files": [
+        "sfx/world/step_water_1.ogg",
+        "sfx/world/step_water_2.ogg",
+        "sfx/world/step_water_3.ogg",
+        "sfx/world/step_water_4.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.2,
+      "pitchMin": 0.9,
+      "pitchMax": 1.1,
+      "volumeJitter": 0.25,
+      "maxInstances": 4,
+      "cooldownMs": 0,
+      "priority": 10,
+      "spatial": true,
+      "maxDistance": 420
+    },
+    {
+      "id": "step_wood_other",
+      "files": [
+        "sfx/world/step_wood_1.ogg",
+        "sfx/world/step_wood_2.ogg",
+        "sfx/world/step_wood_3.ogg",
+        "sfx/world/step_wood_4.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.2,
+      "pitchMin": 0.9,
+      "pitchMax": 1.1,
+      "volumeJitter": 0.25,
+      "maxInstances": 4,
+      "cooldownMs": 0,
+      "priority": 10,
+      "spatial": true,
+      "maxDistance": 420
+    },
+    {
+      "id": "step_heavy",
+      "files": [
+        "sfx/world/step_heavy_1.ogg",
+        "sfx/world/step_heavy_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.35,
+      "pitchMin": 0.9,
+      "pitchMax": 1.1,
+      "volumeJitter": 0.25,
+      "maxInstances": 4,
+      "cooldownMs": 0,
+      "priority": 20,
+      "spatial": true,
+      "maxDistance": 560
+    },
+    {
+      "id": "wing_beat",
+      "files": [
+        "sfx/world/wing_beat_1.ogg",
+        "sfx/world/wing_beat_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.2,
+      "pitchMin": 0.9,
+      "pitchMax": 1.1,
+      "volumeJitter": 0.2,
+      "maxInstances": 4,
+      "cooldownMs": 0,
+      "priority": 10,
+      "spatial": true,
+      "maxDistance": 420
+    },
+    {
+      "id": "hoof_soft",
+      "files": [
+        "sfx/world/hoof_soft_1.ogg",
+        "sfx/world/hoof_soft_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.35,
+      "pitchMin": 0.92,
+      "pitchMax": 1.08,
+      "volumeJitter": 0.2,
+      "maxInstances": 2,
+      "cooldownMs": 80,
+      "priority": 20
+    },
+    {
+      "id": "hoof_soft_other",
+      "files": [
+        "sfx/world/hoof_soft_1.ogg",
+        "sfx/world/hoof_soft_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.25,
+      "pitchMin": 0.92,
+      "pitchMax": 1.08,
+      "volumeJitter": 0.2,
+      "maxInstances": 4,
+      "cooldownMs": 0,
+      "priority": 10,
+      "spatial": true,
+      "maxDistance": 560
+    },
+    {
+      "id": "hoof_hard",
+      "files": [
+        "sfx/world/hoof_hard_1.ogg",
+        "sfx/world/hoof_hard_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.35,
+      "pitchMin": 0.92,
+      "pitchMax": 1.08,
+      "volumeJitter": 0.2,
+      "maxInstances": 2,
+      "cooldownMs": 80,
+      "priority": 20
+    },
+    {
+      "id": "hoof_hard_other",
+      "files": [
+        "sfx/world/hoof_hard_1.ogg",
+        "sfx/world/hoof_hard_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.25,
+      "pitchMin": 0.92,
+      "pitchMax": 1.08,
+      "volumeJitter": 0.2,
+      "maxInstances": 4,
+      "cooldownMs": 0,
+      "priority": 10,
+      "spatial": true,
+      "maxDistance": 560
     }
   ]
 }

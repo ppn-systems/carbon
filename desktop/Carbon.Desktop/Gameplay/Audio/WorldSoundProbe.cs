@@ -37,6 +37,7 @@ internal sealed class WorldSoundProbe
     private readonly FireworkView[] _sky = new FireworkView[FireworkLights.Shots];
     private readonly DoorSounds _doors = new();
     private readonly CraftWatch _crafts = new();
+    private readonly PasserLook _passers = new();
     private readonly WindowNumbering _windows = new();
 
     /// <summary>Takes note that the hero asked for this recipe, so that the arrival of its goods is heard.</summary>
@@ -123,6 +124,7 @@ internal sealed class WorldSoundProbe
                 CastStory.LandsAfter(still),
                 CastStory.BreaksAfter(still)),
             Fireworks = _sky.AsMemory(0, shots),
+            Passers = _passers.Look(session, listener),
             Made = new MadeGoods(
                 _crafts.Done,
                 session.Smelting.Active is { } furnace ? new FurnaceOutput(furnace.TileX, furnace.TileY, furnace.OutputCount) : null),
@@ -135,7 +137,7 @@ internal sealed class WorldSoundProbe
         : buildings.Roofs.IsRoofedAt(tileX, tileY) ? RainPlace.Roof
         : RainPlace.OpenSky;
 
-    private static StructureKind FloorAt(BuildingGrid buildings, int tileX, int tileY) =>
+    internal static StructureKind FloorAt(BuildingGrid buildings, int tileX, int tileY) =>
         buildings.TryGetStructure(tileX, tileY, out StructureTile under) && under.Category == StructureCategory.Floor && !under.IsDestroyed
             ? under.Type
             : StructureKind.None;

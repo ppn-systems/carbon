@@ -38,4 +38,7 @@ public record struct WorldSoundFrame
 
     /// <summary>Gets or sets what the hero has had made.</summary>
     public MadeGoods Made { get; set; }
+
+    /// <summary>Gets or sets the others near the camera, nearest first, valid until the probe reads again.</summary>
+    public ReadOnlyMemory<Passer> Passers { get; set; }
 }

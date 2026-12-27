@@ -550,23 +550,87 @@
   play smelt_done 0.10 0.00
   play ui_close 0.09 0.00
 ## five players pass, the link lost in the middle
+  play step_grass_other 0.04 -0.64
+  play step_grass_other 0.04 -0.72
+  play step_grass_other 0.04 -0.56
+  play step_grass_other 0.03 -0.80
+  play step_grass_other 0.06 -0.45
+  play step_grass_other 0.06 -0.37
+  play step_grass_other 0.05 -0.53
+  play step_grass_other 0.05 -0.29
+  play step_grass_other 0.07 -0.16
+  play step_grass_other 0.07 -0.24
+  play step_grass_other 0.07 -0.08
+  play step_grass_other 0.06 0.00
+  play step_grass_other 0.07 -0.07
+  play step_grass_other 0.07 +0.01
+  play step_grass_other 0.07 +0.09
+  play step_grass_other 0.05 +0.17
+  play step_grass_other 0.07 +0.19
+  play step_grass_other 0.07 +0.28
+  play step_grass_other 0.06 +0.36
+  play step_grass_other 0.04 +0.44
 ## five wolves pass, the link lost in the middle
+  play step_grass_other 0.04 -0.64
+  play step_grass_other 0.04 -0.72
+  play step_grass_other 0.04 -0.56
+  play step_grass_other 0.03 -0.80
+  play step_grass_other 0.06 -0.45
+  play step_grass_other 0.06 -0.37
+  play step_grass_other 0.05 -0.53
+  play step_grass_other 0.05 -0.29
+  play step_grass_other 0.07 -0.16
+  play step_grass_other 0.07 -0.24
+  play step_grass_other 0.07 -0.08
+  play step_grass_other 0.06 0.00
+  play step_grass_other 0.07 -0.07
+  play step_grass_other 0.07 +0.01
+  play step_grass_other 0.07 +0.09
+  play step_grass_other 0.05 +0.17
+  play step_grass_other 0.07 +0.19
+  play step_grass_other 0.07 +0.28
+  play step_grass_other 0.06 +0.36
+  play step_grass_other 0.04 +0.44
 ## five golems pass, the link lost in the middle
+  play step_heavy 0.09 -0.41
+  play step_heavy 0.09 -0.47
+  play step_heavy 0.08 -0.35
+  play step_heavy 0.08 -0.53
+  play step_heavy 0.11 -0.14
+  play step_heavy 0.11 -0.20
+  play step_heavy 0.11 -0.08
+  play step_heavy 0.10 -0.02
+  play step_heavy 0.11 +0.02
+  play step_heavy 0.11 +0.08
+  play step_heavy 0.11 +0.14
+  play step_heavy 0.10 +0.20
 ## five harpies pass, the link lost in the middle
+  play wing_beat 0.04 -0.59
+  play wing_beat 0.04 -0.67
+  play wing_beat 0.04 -0.51
+  play wing_beat 0.03 -0.75
+  play wing_beat 0.07 -0.31
+  play wing_beat 0.07 -0.39
+  play wing_beat 0.06 -0.23
+  play wing_beat 0.05 -0.15
+  play wing_beat 0.07 -0.02
+  play wing_beat 0.07 +0.06
+  play wing_beat 0.07 +0.14
+  play wing_beat 0.05 +0.22
 ## five slimes pass, the link lost in the middle
 ## the hero rides 440
-  play step_grass 0.10 0.00
-  play step_grass 0.10 0.00
-  play step_grass 0.10 0.00
-  play step_grass 0.10 0.00
-  play step_grass 0.10 0.00
-  play step_grass 0.10 0.00
-  play step_grass 0.10 0.00
+  play hoof_soft 0.11 0.00
+  play hoof_soft 0.11 0.00
+  play hoof_soft 0.11 0.00
+  play hoof_soft 0.11 0.00
+  play hoof_soft 0.11 0.00
+  play hoof_soft 0.11 0.00
+  play hoof_soft 0.11 0.00
 ## on stone
-  play step_stone 0.10 0.00
-  play step_stone 0.10 0.00
-  play step_stone 0.10 0.00
-  play step_stone 0.10 0.00
+  play hoof_hard 0.11 0.00
+  play hoof_hard 0.11 0.00
+  play hoof_hard 0.11 0.00
+  play hoof_hard 0.11 0.00
 ## the hero rides 441
   play step_grass 0.10 0.00
   play step_grass 0.10 0.00
@@ -581,19 +645,25 @@
   play step_stone 0.10 0.00
   play step_stone 0.10 0.00
 ## the hero rides 442
-  play step_grass 0.10 0.00
-  play step_grass 0.10 0.00
-  play step_grass 0.10 0.00
-  play step_grass 0.10 0.00
-  play step_grass 0.10 0.00
-  play step_grass 0.10 0.00
-  play step_grass 0.10 0.00
+  play hoof_soft 0.11 0.00
+  play hoof_soft 0.11 0.00
+  play hoof_soft 0.11 0.00
+  play hoof_soft 0.11 0.00
+  play hoof_soft 0.11 0.00
+  play hoof_soft 0.11 0.00
+  play hoof_soft 0.11 0.00
 ## on stone
-  play step_stone 0.10 0.00
-  play step_stone 0.10 0.00
-  play step_stone 0.10 0.00
-  play step_stone 0.10 0.00
+  play hoof_hard 0.11 0.00
+  play hoof_hard 0.11 0.00
+  play hoof_hard 0.11 0.00
+  play hoof_hard 0.11 0.00
 ## another gets on a horse and rides
+  play hoof_soft_other 0.05 -0.58
+  play hoof_soft_other 0.08 -0.33
+  play hoof_soft_other 0.08 -0.11
+  play hoof_soft_other 0.08 +0.15
+  play hoof_soft_other 0.07 +0.40
+  play hoof_soft_other 0.04 +0.66
 ## the hero rows
   ambience amb_beach
 ## and lies still

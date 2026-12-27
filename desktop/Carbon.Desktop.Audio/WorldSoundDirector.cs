@@ -38,6 +38,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     private readonly BlowVoice _blows;
     private readonly FireworkVoice _fireworks;
     private readonly CraftVoice _craft;
+    private readonly PasserVoice _passers;
 
     /// <summary>Initializes a new instance of the <see cref="WorldSoundDirector"/> class.</summary>
     public WorldSoundDirector(GameAudio audio)
@@ -59,6 +60,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         _blows = new BlowVoice(audio, _voices, _boss, _music);
         _fireworks = new FireworkVoice(audio);
         _craft = new CraftVoice(audio);
+        _passers = new PasserVoice(audio);
         _statuses = new StatusVoice(audio);
         _sighted = new SightedRound(_voices, new ArrowVoice(audio), _statuses, _boss);
     }
@@ -95,9 +97,12 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         if (frame.Around.Severed)
         {
             _sighted.Forget();
+            _passers.Forget();
         }
         else
         {
+            _voices.Carry(frame.Passers);
+            _passers.Update(frame.Passers, frame.Around.TileSize, dt);
             _sighted.Hear(remotes, frame.Stance.Position);
         }
 
@@ -144,6 +149,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         {
             _boss.Forget();
             _sighted.Forget();
+            _passers.Forget();
             _thunder.Clear();
             _music.Forget();
         }

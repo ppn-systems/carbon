@@ -42,6 +42,17 @@ internal static class WorldSoundCues
         };
     }
 
+    /// <summary>Cue of another's step on the surface under them: the hero's files, placed in the world.</summary>
+    public static string OtherStepCue(BiomeKind biome, StructureKind floor, SwimState swim) => StepCue(biome, floor, swim) switch
+    {
+        AudioCueIds.StepWater => AudioCueIds.OtherStepWater,
+        AudioCueIds.StepWood => AudioCueIds.OtherStepWood,
+        AudioCueIds.StepStone => AudioCueIds.OtherStepStone,
+        AudioCueIds.StepSand => AudioCueIds.OtherStepSand,
+        AudioCueIds.StepSnow => AudioCueIds.OtherStepSnow,
+        _ => AudioCueIds.OtherStepGrass,
+    };
+
     /// <summary>
     /// Cue of a local action: a swing per weapon or a skill cast per element as it starts, an act of the hands at its
     /// contact.

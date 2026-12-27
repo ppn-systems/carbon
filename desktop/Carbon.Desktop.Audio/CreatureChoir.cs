@@ -4,14 +4,17 @@ using System.Numerics;
 
 namespace Carbon.Desktop.Audio;
 
-/// <summary>Holds the creature voices to a few at once, so that the nearest keep theirs. Allocation-free.</summary>
-internal sealed class CreatureChoir(GameAudio audio)
+/// <summary>
+/// Holds a kind of voices in the world to a few at once, so that the nearest keep theirs: the creatures to
+/// <see cref="MaxVoices"/>, the passers to their own number. Allocation-free.
+/// </summary>
+internal sealed class CreatureChoir(GameAudio audio, int voices = CreatureChoir.MaxVoices)
 {
     /// <summary>Most creature voices at once.</summary>
     public const int MaxVoices = 6;
 
-    private readonly SoundHandle[] _handles = new SoundHandle[MaxVoices];
-    private readonly Vector2[] _positions = new Vector2[MaxVoices];
+    private readonly SoundHandle[] _handles = new SoundHandle[voices];
+    private readonly Vector2[] _positions = new Vector2[voices];
 
     /// <summary>
     /// Starts <paramref name="cue"/> when a voice is silent, or in place of the farthest one when the newcomer is nearer
@@ -37,7 +40,7 @@ internal sealed class CreatureChoir(GameAudio audio)
         Vector2 listener = audio.Engine.ListenerPosition;
         int farthest = -1;
         float distance = Vector2.DistanceSquared(position, listener);
-        for (int i = 0; i < MaxVoices; i++)
+        for (int i = 0; i < _handles.Length; i++)
         {
             if (!audio.IsPlaying(_handles[i]))
             {
