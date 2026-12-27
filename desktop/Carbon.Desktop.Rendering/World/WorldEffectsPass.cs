@@ -3,6 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Contracts.Common;
+using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.World.Passes;
@@ -82,7 +84,10 @@ internal sealed class WorldEffectsPass(CombatFeedbackTracker feedback, TownSky t
         feedback.DrawDebrisParticles(batch);
         feedback.DrawLeaves(batch, world);
         WorldActorRenderer.DrawActionTrails(batch, world, world, frame.Hero, frame.Feel.ReduceMotion, frame.Feel.ReduceFlashes);
-        CavePortalLights.Collect(lights, _structureEffects.GetSpan(StructureKind.CaveEntrance), _structureEffects.GetSpan(StructureKind.CaveExit), tileSize, frame.View, collectLights);
+        CavePortalLights.Collect(lights, _structureEffects.GetSpan(StructureKind.CaveEntrance), tileSize, frame.View, collectLights);
+        CaveExitDaylight.Draw(
+            batch, lights, _structureEffects.GetSpan(StructureKind.CaveExit), tileSize, frame.View,
+            frame.World.Sky.TimeHour ?? 12f, frame.Time, frame.Feel.ReduceMotion, collectLights);
         BalloonSky air = new(
             frame.Time, frame.Sky.Night, frame.Sky.Rain, frame.Feel.ReduceMotion || frame.Plain, frame.Feel.ReduceFlashes);
         _balloons.Draw(batch, _structureEffects.GetSpan(StructureKind.AirshipBalloon), lights, tileSize, frame.View, in air, sight, art.Journeys.Flaring);
@@ -99,6 +104,16 @@ internal sealed class WorldEffectsPass(CombatFeedbackTracker feedback, TownSky t
         _moments.ReduceFlashes = frame.Feel.ReduceFlashes;
     }
 
+    // Drips in a cave, dust and wisps in a crypt, dust in the torch light of a tower.
+    private void DrawAirUnder(in WorldFrame frame, GeometryBatch batch, List<PointLight> lights)
+    {
+        Vector2 hero = frame.Hero / frame.TileSize;
+        UndergroundSpot spot = UndergroundPlaces.At(frame.Chunks.Generator, (int)MathF.Floor(hero.X), (int)MathF.Floor(hero.Y));
+        ParticleScene scene = new(
+            frame.Time, frame.View.Rect, frame.Quality, 0f, 0f, 1f, frame.Feel.ReduceMotion, frame.Sky.ReduceFlashes);
+        _biomeParticles.DrawUnder(batch, in scene, spot.Place, lights);
+    }
+
     private void DrawBiomeParticles(in WorldFrame frame, GeometryBatch batch, List<PointLight> lights, HousesInView? houses)
     {
         WaterView water = frame.World.LocalWater;
@@ -107,6 +122,12 @@ internal sealed class WorldEffectsPass(CombatFeedbackTracker feedback, TownSky t
             water.SwimState == SwimState.Diving ||
             outdoorOpacity < 0.02f;
         bool sampleDue = _biomeParticles.Advance(frame.Dt);
+        if (frame.World.WorldKind == WorldKind.Dungeon)
+        {
+            this.DrawAirUnder(in frame, batch, lights);
+            return;
+        }
+
         if (suppressed)
         {
             return;

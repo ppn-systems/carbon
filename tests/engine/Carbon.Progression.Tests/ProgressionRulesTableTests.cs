@@ -63,7 +63,7 @@ public sealed class ProgressionRulesTableTests
         {
             int stage = 95;
             int level = stage + delta;
-            table.Append(CultureInfo.InvariantCulture, $"delta {delta} multiplier {s_config.KillReward.GetLevelDifferenceMultiplier(level, stage)} ")
+            table.Append(CultureInfo.InvariantCulture, $"delta {delta} multiplier {s_config.KillReward.GetStageMultiplier(level, stage)} ")
                 .Append(CultureInfo.InvariantCulture, $"of 0 {s_config.KillReward.ScaleKillReward(0UL, level, stage)} ")
                 .Append(CultureInfo.InvariantCulture, $"of 1 {s_config.KillReward.ScaleKillReward(1UL, level, stage)} ")
                 .Append(CultureInfo.InvariantCulture, $"of 997 {s_config.KillReward.ScaleKillReward(997UL, level, stage)}\n");

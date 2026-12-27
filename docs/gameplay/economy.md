@@ -46,7 +46,7 @@ Everything thrown to the ground (kills and their bonus rolls, defence rewards, t
    - **Soft pity (`LootPityState`)**: `+1 ppm` per eligible kill after `10,000` dry kills; guaranteed at `30,000`.
    - **Diamond sinks**: In-place revive ([ADR-031](../adr/ADR-031-player-death-state-respawn-and-gold-drop.md)), World chat fee (`1` Diamond per sent line, [ADR-058](../adr/ADR-058-chat.md)), Skill Tome Shop (`scroll_merchant`, including `marrow_cleansing_elixir` at `25` Diamonds via `diamondPrice`, [ADR-081](../adr/ADR-081-tier-weapon-wear-band-upgrade-income-and-potential-respec.md)), and instant timed skill training completion (`SkillTrainingOp.SkipWithDiamonds`, [ADR-080](../adr/ADR-080-power-potential-progression-and-timed-skill-mastery.md)).
 
-**Fishing** is a second source of food and a small one of gold: fish come out of the water, not from a loot table, and selling them stays under half of hunting gold ([fishing.md](../world/fishing.md), [ADR-083](../adr/ADR-083-fishing.md)).
+**Fishing** is a second source of food and a small one of gold: fish come out of the water, not from a loot table, and selling them stays under half of hunting gold from the stage where a hero can come by the rod ([fishing.md](../world/fishing.md), [ADR-083](../adr/ADR-083-fishing.md)).
 
 **Treasure maps** pay gold, materials and sometimes a scroll once per map, worth about 30 minutes of hunting of the same tier ([treasure.md](../world/treasure.md), [ADR-088](../adr/ADR-088-treasure-maps.md)).
 
@@ -132,12 +132,12 @@ Seasonal event tokens are a separate, non-gold currency: they drop from same-sta
 
 | Tier | Ref stages | Set (style) | Key materials | Kit | Model h | Target |
 | :---: | :---: | :--- | :--- | :--- | ---: | :---: |
-| 1 | 1–7 | Leather | leather, boar hide, bone shard, slime core | leather set + copper sword | 4.2 | 3–6 h |
+| 1 | 1–7 | Leather | leather, boar hide, bone shard, slime core | leather set + copper sword | 4.0 | 3–6 h |
 | 2 | 8–19 | Iron | iron ingot, wolf fang, slime core, copper ingot | iron set + iron sword | 4.4 | 3–6 h |
 | 3 | 20–34 | Crystal (arcane) | mana crystal, silk thread, moth dust, stone core, rough gem | crystal set + crystal staff | 16.3 | 15–30 h |
 | 4 | 35–54 | Wildhide (light) | lurker hide, shade pelt, panther claw, ash essence, silverthorn ingot | wildhide set + ember blade | 17.2 | 15–30 h |
 | 5 | 55–74 | Chitin Warplate | chitin plate, heartwood, stone core, emberite ingot, ash essence, `rootwarden_heart` | abyssal crown + chitin 3pc + emberite saber | 50.3 | 50–100 h |
-| 6 | 75+ | Stormscale (caster) | storm feather, salamander scale, harpy talon, cinder gland, demon horn, starfall ingot, `tempest_plume`, `matriarch_gland` | stormscale set + starfall greatsword | 72.9 | 50–100 h |
+| 6 | 75+ | Stormscale (caster) | storm feather, salamander scale, harpy talon, cinder gland, demon horn, starfall ingot, `tempest_plume`, `matriarch_gland` | stormscale set + starfall greatsword | 54.3 | 50–100 h |
 
 | Slot | Tier 1 | Tier 2 | Tier 3 | Tier 4 | Tier 5 | Tier 6 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |

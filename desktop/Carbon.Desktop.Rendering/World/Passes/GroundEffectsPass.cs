@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Desktop.Rendering.World.Arenas;
 using Carbon.Graphics.Batching.Geometry;
 
@@ -22,6 +23,6 @@ internal sealed class GroundEffectsPass(DuelRingPresenter duelRing, WarFlagPrese
         warFlags.Draw(batch, frame.TileSize, frame.Time, frame.Dt, frame.Wind, frame.Feel, frame.Plain);
         moments.DrawGround(in frame, batch, lights);
         RiftView rift = frame.World.Rift.View;
-        RiftPoolRenderer.Draw(batch, in rift, frame.Hero, frame.TileSize, frame.Time);
+        RiftPools.Draw(batch, in rift, frame.Hero, frame.TileSize, frame.Time, frame.Feel.ReduceMotion);
     }
 }

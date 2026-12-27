@@ -19,6 +19,9 @@ internal static class PlayerLightResolver
 {
     private const float DefaultLanternRadius = 110f;
     private const float DefaultLanternIntensity = 0.40f;
+    // Under the ground the same small lantern is trimmed up, still well short of any light one makes.
+    private const float UndergroundLanternRadius = 130f;
+    private const float UndergroundLanternIntensity = 0.60f;
     private const float NightVisionMinRadius = 310f;
     private const float NightVisionMinIntensity = 0.82f;
     private const string NightVisionEffectKey = "night_vision";
@@ -32,14 +35,14 @@ internal static class PlayerLightResolver
     /// accessory slots (<see cref="PlayerInventoryLayout.Accessory1Slot"/> and
     /// <see cref="PlayerInventoryLayout.Accessory2Slot"/>), and active <c>night_vision</c> status effect.
     /// </summary>
-    public static PlayerLightProfile Resolve(IWorldInventoryView inventory, IWorldCombatView combat)
+    public static PlayerLightProfile Resolve(IWorldInventoryView inventory, IWorldCombatView combat, bool underground = false)
     {
         ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(combat);
 
-        float radius = DefaultLanternRadius;
+        float radius = underground ? UndergroundLanternRadius : DefaultLanternRadius;
         ColorRgba color = s_defaultLanternColor;
-        float intensity = DefaultLanternIntensity;
+        float intensity = underground ? UndergroundLanternIntensity : DefaultLanternIntensity;
         bool flicker = false;
         bool hasEquippedLight = false;
 

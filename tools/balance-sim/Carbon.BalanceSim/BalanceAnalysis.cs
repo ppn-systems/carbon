@@ -2,7 +2,10 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Progression.Quests;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Carbon.Economy.Config.Modeling;
 
 namespace Carbon.BalanceSim;
 
@@ -20,8 +23,23 @@ internal static class BalanceAnalysis
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(profile);
+        WayUpTargets targets = content.Economy.Config.DesignTargets.WayUp
+            ?? throw new InvalidDataException("economy.json: designTargets.wayUp is missing.");
         ProgressionSimulator simulator = new(content, profile);
-        SimulationResult run = simulator.Run();
+        ProgressionSimulator[] others = [.. profile.OtherJudgedKeys.Select(k => new ProgressionSimulator(content, profile with { RunKey = k }))];
+        SimulationResult run = null!;
+        SimulationResult[] otherRuns = new SimulationResult[others.Length];
+        _ = Parallel.For(-1, others.Length, i =>
+        {
+            if (i < 0)
+            {
+                run = simulator.Run();
+            }
+            else
+            {
+                otherRuns[i] = others[i].Run();
+            }
+        });
         GearLadder ladder = simulator.Ladder;
         BuildSearch search = new(content, profile, simulator.Combat, ladder);
         KillPower killPower = new(content.Creatures.Spawning.Ranks, content.Progression);
@@ -34,7 +52,7 @@ internal static class BalanceAnalysis
         IReadOnlyList<OutlierRow> outliers = OutlierModel.Measure(content, simulator.Combat, run, ladder);
         IReadOnlyList<MaterialRow> materials = MaterialUseModel.Measure(content, run);
         List<Violation> violations = [];
-        IReadOnlyList<TowerRow> tower = TowerRewardModel.Measure(content, simulator.Combat, search, ladder, run);
+        IReadOnlyList<TowerRow> tower = TowerRewardModel.Measure(content, new TowerFloorClock(content, simulator.Combat), search, ladder, run);
         TowerRewardModel.Check(tower, violations);
         IReadOnlyList<WorldBossRow> worldBoss = WorldBossRewardModel.Measure(content.Economy);
         WorldBossRewardModel.Check(worldBoss, violations);
@@ -48,7 +66,12 @@ internal static class BalanceAnalysis
         BossBuildModel.Check(content, builds, violations);
         TierLadderModel.Check(ladderRows, violations);
         OutlierModel.Check(outliers, violations);
-        PacingModel.Check(run, violations);
+        IReadOnlyList<StageMedian> stages = WayUpModel.Stages([run, .. otherRuns]);
+        WayUpModel.CheckStages(targets, stages, violations);
+        WayUpModel.CheckRealms(targets, [realms, .. otherRuns.Select(r => PowerRealmModel.Measure(content, simulator.Combat, ladder, search, pace, r))], violations);
+        VeinField veins = new(content, profile);
+        KitOre kitOre = new(ladder, new OreDemand(content.Economy, veins), veins);
+        WayUpModel.CheckKits(targets, [.. Enumerable.Range(1, ladder.TierCount).Select(kitOre.Hours)], violations);
         MaterialUseModel.Check(materials, violations);
         UpgradeCostModel.Check(upgrades, violations);
         IReadOnlyList<SeasonShopRow> seasons = SeasonShopModel.Measure(content.Economy, run);
@@ -57,7 +80,7 @@ internal static class BalanceAnalysis
         LuckyWheelRewardModel.Check(wheel, violations);
         IReadOnlyList<IncomeSourceRow> income =
         [
-            .. QuestRewardModel.Measure(content.Economy, QuestCatalog.LoadFromJson(content.Text("quests")), run),
+            .. QuestRewardModel.Measure(content.Economy, content.Quests, run),
             .. TreasureRewardModel.Measure(content, profile, simulator.Combat, run),
             .. FishingRewardModel.Measure(content.Economy, run),
             .. BountyRewardModel.Measure(content, profile, simulator.Combat, run, wheel.Count > 0 ? wheel[0].ExpectedValue : 0d),
@@ -66,6 +89,8 @@ internal static class BalanceAnalysis
         violations.Sort(static (a, b) => a.Severity != b.Severity ? b.Severity.CompareTo(a.Severity) : string.CompareOrdinal(a.Kind, b.Kind));
         return new BalanceReportData(run, realms, upgrades, builds, ladderRows, combat, outliers, materials, violations, tower)
         {
+            Stages = stages,
+            BestFarStageGrowth = GrowthFit.Best(targets, content.Progression, pace, [run, .. otherRuns]).GrowthPerStage,
             Defence = DefenceRewardModel.Measure(content.Economy, run),
             WorldBoss = worldBoss,
             SeasonShops = seasons,

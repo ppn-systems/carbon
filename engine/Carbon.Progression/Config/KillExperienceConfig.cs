@@ -6,7 +6,7 @@ namespace Carbon.Progression.Config;
 
 /// <summary>
 /// Monster kill experience: <c>clamp(MaxHealthFactor * maxHp + LevelFactor * level, MinXp, MaxXp)</c>, times
-/// <see cref="NightMultiplier"/> for night spawns and the level-difference multiplier.
+/// <see cref="NightMultiplier"/> for night spawns, the level-difference multiplier and the growth of the far stages.
 /// </summary>
 public sealed class KillExperienceConfig
 {
@@ -32,4 +32,8 @@ public sealed class KillExperienceConfig
     /// <summary>Gets the level-difference scaling.</summary>
     [JsonRequired, JsonInclude]
     public LevelDifferenceConfig LevelDifference { get; internal set; } = new();
+
+    /// <summary>Gets what kills far up the way pay.</summary>
+    [JsonRequired, JsonInclude]
+    public FarStagesConfig FarStages { get; internal set; } = new();
 }

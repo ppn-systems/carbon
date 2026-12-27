@@ -20,7 +20,10 @@ internal sealed class RunRecord
     private readonly CharacterLoadout?[] _realmSnapshots;
     private readonly int[] _realmSkillRanks;
     private int _reachedRealmTier = 1;
+    private readonly double _gatherShare;
     private double _levelStartSeconds;
+    private double _levelStartMining;
+    private double _levelStartSource;
     private int _totalKills;
     private int _levelKills;
     private double _levelTtk;
@@ -30,6 +33,7 @@ internal sealed class RunRecord
     {
         _progression = progression;
         _state = state;
+        _gatherShare = profile.GatherShare;
         _snapshots = new CharacterLoadout?[profile.TargetLevel + 1];
         int realmSlots = progression.PowerRealms.Tiers.Count + 2;
         _realmReachHours = new double[realmSlots];
@@ -95,6 +99,8 @@ internal sealed class RunRecord
     public void BeginLevel()
     {
         _levelStartSeconds = _state.Seconds;
+        _levelStartMining = _state.MiningSeconds;
+        _levelStartSource = _state.SourceSeconds;
         _levelKills = 0;
         _levelTtk = 0d;
         _levelTtd = 0d;
@@ -108,12 +114,17 @@ internal sealed class RunRecord
         ItemSlot weapon = _state.Hero.Weapon;
         _snapshots[_state.Hero.Level] = _state.Hero.Clone();
         int realmTier = _progression.PowerRealms.ResolveTier(_state.Hero.Power);
+        // At veins: the minutes mined, and the gathering share of the time spent hunting.
+        double seconds = _state.Seconds - _levelStartSeconds;
+        double mined = _state.MiningSeconds - _levelStartMining;
+        double hunting = seconds - mined - (_state.SourceSeconds - _levelStartSource);
         _levels.Add(new LevelRow(
             _state.Hero.Level,
             _state.Hero.Power,
             realmTier,
             _levelStartSeconds / 3600d,
-            (_state.Seconds - _levelStartSeconds) / 3600d,
+            seconds / 3600d,
+            (mined + (_gatherShare * hunting)) / 3600d,
             _levelKills,
             _levelKills == 0 ? 0d : _levelTtk / _levelKills,
             _levelKills == 0 ? 0d : _levelTtd / _levelKills,

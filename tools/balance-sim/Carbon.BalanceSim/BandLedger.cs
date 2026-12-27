@@ -15,6 +15,7 @@ internal sealed class BandLedger(GearLadder ladder) : ICurrencyLedger
     private readonly List<GoldBandRow> _rows = [];
     private int _bandStart = 1;
     private double _bandStartHours;
+    private double _bandStartSourceHours;
     private long _faucetTotal;
     private long _faucetAtLastHour;
 
@@ -48,8 +49,9 @@ internal sealed class BandLedger(GearLadder ladder) : ICurrencyLedger
     /// <summary>Closes the band when <paramref name="finishedLevel"/> is its last level.</summary>
     /// <param name="finishedLevel">Level just finished.</param>
     /// <param name="hours">Play hours so far.</param>
+    /// <param name="sourceHours">Hours of them spent on sources beside hunting.</param>
     /// <param name="gold">Wallet gold.</param>
-    public void Close(int finishedLevel, double hours, long gold)
+    public void Close(int finishedLevel, double hours, double sourceHours, long gold)
     {
         if (finishedLevel < _bandStart || finishedLevel != ladder.BandEnd(ladder.TierAt(finishedLevel)))
         {
@@ -68,9 +70,12 @@ internal sealed class BandLedger(GearLadder ladder) : ICurrencyLedger
             -this.Take(CurrencyReason.Enhancement),
             -this.Take(CurrencyReason.Enchanting),
             -this.Take(CurrencyReason.DeathDrop),
-            gold));
+            gold,
+            this.Take(CurrencyReason.Quest) + this.Take(CurrencyReason.Tower) + this.Take(CurrencyReason.WorldBoss) + this.Take(CurrencyReason.Treasure),
+            sourceHours - _bandStartSourceHours));
         _bandStart = finishedLevel + 1;
         _bandStartHours = hours;
+        _bandStartSourceHours = sourceHours;
     }
 
     private long Take(CurrencyReason reason)

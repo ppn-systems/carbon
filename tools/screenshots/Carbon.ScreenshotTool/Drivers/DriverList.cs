@@ -24,6 +24,7 @@ internal static class DriverList
             equip,
             new NoticeCaptureDriver(setup),
             new TravelCaptureDriver(setup, equip),
+            new TowerCaptureDriver(setup),
             new JourneyCaptureDriver(setup.Session, setup.Words.Journey),
             preview,
             new SkillCastCaptureDriver(setup.Session, setup.Words.Cast),

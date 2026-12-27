@@ -22,6 +22,10 @@ public static class TimeOfDayGrading
     private static readonly ColorGrade s_golden = new(new Vector3(0.030f, 0.012f, 0.004f), new Vector3(1.04f, 0.94f, 0.82f), 1.10f, 0.96f, 0.36f);
     private static readonly ColorGrade s_dusk = new(new Vector3(0.030f, 0.014f, 0.055f), new Vector3(0.99f, 0.90f, 0.98f), 1.10f, 0.84f, 0.42f);
 
+    /// <summary>Gets the one grade under the ground whatever the hour: a cool shade, muted, closed in at the edges.</summary>
+    public static ColorGrade Underground { get; } =
+        new(new Vector3(0.010f, 0.012f, 0.038f), new Vector3(0.94f, 0.97f, 1.06f), 1.08f, 0.85f, 0.45f);
+
     // Wide twilight keyframes so dusk/dawn transitions evolve slowly without abrupt shifts (ADR-068).
     private static readonly (float Hour, ColorGrade Grade)[] s_keys =
     [
@@ -45,6 +49,10 @@ public static class TimeOfDayGrading
     /// <returns>The grade.</returns>
     internal static ColorGrade Sample(float hour, float rain) =>
         Sample(hour, rain, moonIllumination: 1f, bloodMoon: 0f, bloodWarning: 0f);
+
+    /// <summary>Gets the grade of a frame: the one grade under the ground, or that of the hour above it.</summary>
+    public static ColorGrade For(bool underground, float hour, float rain, float moonIllumination, float bloodMoon, float bloodWarning) =>
+        underground ? Underground : Sample(hour, rain, moonIllumination, bloodMoon, bloodWarning);
 
     /// <summary>Gets the grade for an hour of day, rain intensity, lunar illumination, and Blood Moon strength (ADR-068).</summary>
     public static ColorGrade Sample(float hour, float rain, float moonIllumination, float bloodMoon, float bloodWarning = 0f)

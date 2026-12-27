@@ -5,9 +5,9 @@ using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Camera;
-using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
+using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -21,10 +21,12 @@ namespace Carbon.Desktop.Rendering.Atmospherics;
 /// Nothing lives in caves, and no rain falls there.
 /// </summary>
 /// <param name="wilds">The wild things, which this finds the places of.</param>
-internal sealed class GroundSky(Wilds wilds)
+/// <param name="arrival">Where under the ground the hero stands and since when.</param>
+internal sealed class GroundSky(Wilds wilds, UndergroundArrival arrival)
 {
     private const float Cell = 1.5f;
 
+    private readonly CaveEffects _caves = new();
     private readonly StationFires _fires = new();
     private readonly PillarLampRenderer _lamps = new();
     private readonly RainSplashes _splashes = new();
@@ -45,13 +47,22 @@ internal sealed class GroundSky(Wilds wilds)
         FireScene scene = new(
             sky.Time, WildPixels.Length(Cell, WildPixels.Of(batch)), sky.Rain, sky.Rich && !sky.ReduceMotion, !sky.Rich || sky.ReduceMotion,
             sky.ReduceFlashes, sky.Gloom > 0.02f);
-        RiftView rift = world.Rift.View;
         if (world.WorldKind == WorldKind.Dungeon)
         {
             wilds.Clear();
             _lamps.Glass.Clear(); // the lanterns of the last world are not hung here
             _fires.Draw(batch, chunkWorld, lights, in seen, in scene);
-            RiftTorchRenderer.Draw(batch, in rift, world.LocalPlayerInterpolatedPosition, lights, tileSize, in seen, in scene);
+            UndergroundSpot spot = arrival.Spot;
+            if (spot.Place is UndergroundPlace.Cave or UndergroundPlace.Crypt)
+            {
+                _caves.Draw(
+                    batch, chunkWorld, lights, in seen, sky.Time, sky.ReduceMotion, sky.Rich, scene.CollectLights);
+            }
+
+            ArenaFloorEffects.Draw(
+                batch, in spot, world.Tower.View.Floor, world.LocalPlayerInterpolatedPosition, tileSize, lights, sky.Time,
+                sky.ReduceMotion, scene.CollectLights);
+            ArenaTorches.Draw(batch, arrival, world.LocalPlayerInterpolatedPosition, lights, tileSize, in seen, in scene, sky.ReduceMotion);
             return;
         }
 
@@ -69,6 +80,5 @@ internal sealed class GroundSky(Wilds wilds)
 
         _fires.Draw(batch, chunkWorld, lights, in seen, in scene, roofs);
         _lamps.Draw(batch, chunkWorld, world.WorldKind, lights, in seen, in scene, sky.Gloom, sky.Rich);
-        RiftTorchRenderer.Draw(batch, in rift, world.LocalPlayerInterpolatedPosition, lights, tileSize, in seen, in scene);
     }
 }

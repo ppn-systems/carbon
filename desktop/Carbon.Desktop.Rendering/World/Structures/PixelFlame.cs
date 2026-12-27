@@ -128,7 +128,13 @@ internal static class PixelFlame
     /// <param name="picture">Which of the pictures (<see cref="PictureAt"/>).</param>
     /// <param name="lean">The tip leans one cell downwind (east).</param>
     /// <param name="low">The flame burns 30 % lower, as in the rain.</param>
-    public static void Draw(GeometryBatch batch, FlameShape shape, Vector2 foot, float cell, int picture, bool lean, bool low)
+    public static void Draw(GeometryBatch batch, FlameShape shape, Vector2 foot, float cell, int picture, bool lean, bool low) =>
+        Draw(batch, shape, foot, cell, picture, lean, low, FlamePalette.Colors);
+
+    /// <summary>Draws one fire in colours of its own, from the outside in to the core.</summary>
+    public static void Draw(
+        GeometryBatch batch, FlameShape shape, Vector2 foot, float cell, int picture, bool lean, bool low,
+        ReadOnlySpan<ColorRgba> layers)
     {
         ArgumentNullException.ThrowIfNull(batch);
         (int columns, int rows) = SizeOf(shape);
@@ -143,7 +149,7 @@ internal static class PixelFlame
             int bottom = low ? Scaled(block.Row + block.Rows) : block.Row + block.Rows;
             if (bottom > top)
             {
-                WildPixels.Block(batch, origin, column, top, block.Columns, bottom - top, FlamePalette.Colors[block.Layer], cell);
+                WildPixels.Block(batch, origin, column, top, block.Columns, bottom - top, layers[block.Layer], cell);
             }
         }
     }

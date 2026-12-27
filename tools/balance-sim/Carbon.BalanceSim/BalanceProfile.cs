@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using Carbon.Maps.Props;
 
 namespace Carbon.BalanceSim;
 
@@ -11,7 +12,7 @@ namespace Carbon.BalanceSim;
 internal sealed record BalanceProfile
 {
     /// <summary>Gets the standard profile: an engaged solo melee/hybrid player.</summary>
-    public static BalanceProfile Standard { get; } = new();
+    public static BalanceProfile Standard { get; } = new() { OtherJudgedKeys = [1UL, 2UL, 3UL, 4UL] };
 
     /// <summary>Gets the CI profile: the standard player with fewer Monte Carlo trials.</summary>
     public static BalanceProfile Fast { get; } = new() { Name = "fast", UpgradeTrials = 24 };
@@ -28,8 +29,23 @@ internal sealed record BalanceProfile
     /// <summary>Gets the run key label: the same label always rolls the same game (the simulator's seed).</summary>
     public ulong RunKey { get; init; } = 22UL;
 
+    /// <summary>
+    /// Gets the keys that are run beside <see cref="RunKey"/> to judge the way up, which is judged on the median of all of
+    /// them. The report itself shows the run of <see cref="RunKey"/>.
+    /// </summary>
+    public IReadOnlyList<ulong> OtherJudgedKeys { get; init; } = [];
+
     /// <summary>Gets the equivalent monster stage the kill-by-kill run stops at (155 crosses Power Realm 8, 250M+ SM).</summary>
     public int TargetLevel { get; init; } = 155;
+
+    /// <summary>Gets the hours an active player plays in a week.</summary>
+    public double HoursPerWeek { get; init; } = 15d;
+
+    /// <summary>
+    /// Gets the seconds that pass in the world for each second played: what a skill in training advances by, as it goes on
+    /// while the player is away.
+    /// </summary>
+    public double CalendarSecondsPerPlaySecond => 7d * 24d / this.HoursPerWeek;
 
     /// <summary>Gets the seconds between fights: finding the next target, looting and resting.</summary>
     public double SecondsBetweenKills { get; init; } = 18d;
@@ -64,17 +80,20 @@ internal sealed record BalanceProfile
     /// </summary>
     public IReadOnlyList<double> AttributeSplit { get; init; } = [0.24d, 0.03d, 0.36d, 0.0d, 0.14d, 0.03d, 0.04d, 0.08d, 0.08d];
 
-    /// <summary>Gets the world harvestables &amp; vein ores gathered per gathering hour and the stage a player can reach them.</summary>
+    /// <summary>
+    /// Gets the veins, bushes and trees the player works, the stage it reaches each and how many it finishes per gathering
+    /// hour. What each gives is the yield of <c>props.json</c> (<see cref="VeinField"/>).
+    /// </summary>
     public IReadOnlyList<VeinRate> Veins { get; init; } =
     [
-        new("plant_fiber", 1, 90d),
-        new("wood_log", 1, 60d),
-        new("copper_ore", 1, 60d),
-        new("iron_ore", 8, 48d),
-        new("gold_ore", 20, 24d),
-        new("silverthorn_ore", 35, 32d),
-        new("emberite_ore", 55, 16d),
-        new("starfall_ore", 75, 4d),
+        new(MapPropKind.DryBush, 1, 45d),
+        new(MapPropKind.OakTree, 1, 20d),
+        new(MapPropKind.CopperVein, 1, 30d),
+        new(MapPropKind.IronVein, 8, 24d),
+        new(MapPropKind.GoldVein, 20, 12d),
+        new(MapPropKind.SilverVein, 35, 16d),
+        new(MapPropKind.EmberiteVein, 55, 8d),
+        new(MapPropKind.StarfallVein, 75, 2d),
     ];
 
     /// <summary>
