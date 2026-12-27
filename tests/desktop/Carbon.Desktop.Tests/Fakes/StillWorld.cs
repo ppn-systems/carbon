@@ -78,6 +78,12 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
 
     public bool IsConnected => true;
     public SessionLinkState LinkState => SessionLinkState.Online;
+
+    public PingReading Ping { get; set; }
+
+    public void MeasurePing()
+    {
+    }
     public string ActiveCharacterName => "Hero";
     public Guid ActiveCharacterId { get; } = new("11111111-2222-3333-4444-555555555555");
     // A look of a shipped race, as every character has one: resolving its rig is part of a frame.

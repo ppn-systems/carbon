@@ -116,6 +116,7 @@ internal static class DesktopApplication
             {
                 frameStats?.BeginFrame();
                 FullscreenShortcut.Apply(window, sceneDirector?.CurrentScene, GameText.Keys);
+                menuFlow?.Session.MeasurePing();
                 sceneDirector?.Update(dt);
                 audio?.Update((float)dt);
             };
