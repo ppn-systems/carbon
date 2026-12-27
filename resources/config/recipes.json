@@ -5,9 +5,6 @@
       "id": 1,
       "code": "wood_plank",
       "station": "none",
-      "unlockLevel": 1,
-      "skill": "carpentry",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "wood_log",
@@ -25,9 +22,6 @@
       "id": 2,
       "code": "rope",
       "station": "none",
-      "unlockLevel": 1,
-      "skill": "none",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "plant_fiber",
@@ -45,9 +39,6 @@
       "id": 3,
       "code": "wood_axe",
       "station": "none",
-      "unlockLevel": 1,
-      "skill": "none",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "wood_log",
@@ -69,9 +60,6 @@
       "id": 9,
       "code": "stone_brick",
       "station": "workbench",
-      "unlockLevel": 1,
-      "skill": "carpentry",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "stone_chunk",
@@ -89,9 +77,6 @@
       "id": 13,
       "code": "stone_pickaxe",
       "station": "workbench",
-      "unlockLevel": 1,
-      "skill": "carpentry",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "wood_plank",
@@ -117,9 +102,6 @@
       "id": 14,
       "code": "hunting_bow",
       "station": "workbench",
-      "unlockLevel": 3,
-      "skill": "carpentry",
-      "skillLevel": 3,
       "ingredients": [
         {
           "item": "wood_plank",
@@ -149,9 +131,6 @@
       "id": 15,
       "code": "bone_bow",
       "station": "workbench",
-      "unlockLevel": 10,
-      "skill": "carpentry",
-      "skillLevel": 8,
       "ingredients": [
         {
           "item": "bone",
@@ -181,9 +160,6 @@
       "id": 16,
       "code": "process_bones",
       "station": "workbench",
-      "unlockLevel": 5,
-      "skill": "none",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "bone",
@@ -205,9 +181,6 @@
       "id": 17,
       "code": "leather",
       "station": "workbench",
-      "unlockLevel": 2,
-      "skill": "tailoring",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "beast_pelt",
@@ -225,9 +198,6 @@
       "id": 18,
       "code": "cloth",
       "station": "workbench",
-      "unlockLevel": 1,
-      "skill": "tailoring",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "plant_fiber",
@@ -245,9 +215,6 @@
       "id": 19,
       "code": "leather_cap",
       "station": "workbench",
-      "unlockLevel": 2,
-      "skill": "tailoring",
-      "skillLevel": 1,
       "ingredients": [
         {
           "item": "leather",
@@ -281,9 +248,6 @@
       "id": 20,
       "code": "leather_tunic",
       "station": "workbench",
-      "unlockLevel": 4,
-      "skill": "tailoring",
-      "skillLevel": 3,
       "ingredients": [
         {
           "item": "leather",
@@ -317,9 +281,6 @@
       "id": 21,
       "code": "leather_greaves",
       "station": "workbench",
-      "unlockLevel": 3,
-      "skill": "tailoring",
-      "skillLevel": 2,
       "ingredients": [
         {
           "item": "leather",
@@ -353,9 +314,6 @@
       "id": 22,
       "code": "leather_boots",
       "station": "workbench",
-      "unlockLevel": 2,
-      "skill": "tailoring",
-      "skillLevel": 1,
       "ingredients": [
         {
           "item": "leather",
@@ -393,9 +351,6 @@
       "id": 26,
       "code": "crystal_bow",
       "station": "workbench",
-      "unlockLevel": 25,
-      "skill": "carpentry",
-      "skillLevel": 20,
       "ingredients": [
         {
           "item": "wood_plank",
@@ -425,9 +380,6 @@
       "id": 27,
       "code": "copper_ingot",
       "station": "furnace",
-      "unlockLevel": 3,
-      "skill": "smithing",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "copper_ore",
@@ -446,9 +398,6 @@
       "id": 28,
       "code": "iron_ingot",
       "station": "furnace",
-      "unlockLevel": 8,
-      "skill": "smithing",
-      "skillLevel": 5,
       "ingredients": [
         {
           "item": "iron_ore",
@@ -467,9 +416,6 @@
       "id": 29,
       "code": "smelt_crude_iron",
       "station": "furnace",
-      "unlockLevel": 12,
-      "skill": "smithing",
-      "skillLevel": 8,
       "ingredients": [
         {
           "item": "crude_iron",
@@ -488,9 +434,6 @@
       "id": 30,
       "code": "iron_nails",
       "station": "forge",
-      "unlockLevel": 8,
-      "skill": "smithing",
-      "skillLevel": 5,
       "ingredients": [
         {
           "item": "iron_ingot",
@@ -508,9 +451,6 @@
       "id": 31,
       "code": "copper_sword",
       "station": "forge",
-      "unlockLevel": 4,
-      "skill": "smithing",
-      "skillLevel": 2,
       "ingredients": [
         {
           "item": "copper_ingot",
@@ -532,9 +472,6 @@
       "id": 32,
       "code": "iron_sword",
       "station": "forge",
-      "unlockLevel": 12,
-      "skill": "smithing",
-      "skillLevel": 10,
       "ingredients": [
         {
           "item": "iron_ingot",
@@ -560,9 +497,6 @@
       "id": 33,
       "code": "iron_axe",
       "station": "forge",
-      "unlockLevel": 10,
-      "skill": "smithing",
-      "skillLevel": 8,
       "ingredients": [
         {
           "item": "iron_ingot",
@@ -584,9 +518,6 @@
       "id": 34,
       "code": "iron_helmet",
       "station": "forge",
-      "unlockLevel": 12,
-      "skill": "smithing",
-      "skillLevel": 10,
       "ingredients": [
         {
           "item": "iron_ingot",
@@ -620,9 +551,6 @@
       "id": 35,
       "code": "iron_chestplate",
       "station": "forge",
-      "unlockLevel": 15,
-      "skill": "smithing",
-      "skillLevel": 14,
       "ingredients": [
         {
           "item": "iron_ingot",
@@ -660,9 +588,6 @@
       "id": 36,
       "code": "iron_leggings",
       "station": "forge",
-      "unlockLevel": 14,
-      "skill": "smithing",
-      "skillLevel": 12,
       "ingredients": [
         {
           "item": "iron_ingot",
@@ -696,9 +621,6 @@
       "id": 37,
       "code": "iron_boots",
       "station": "forge",
-      "unlockLevel": 12,
-      "skill": "smithing",
-      "skillLevel": 10,
       "ingredients": [
         {
           "item": "iron_ingot",
@@ -728,9 +650,6 @@
       "id": 38,
       "code": "orc_war_helm",
       "station": "forge",
-      "unlockLevel": 20,
-      "skill": "smithing",
-      "skillLevel": 18,
       "ingredients": [
         {
           "item": "steel_ingot",
@@ -756,9 +675,6 @@
       "id": 39,
       "code": "crystal_pickaxe",
       "station": "forge",
-      "unlockLevel": 25,
-      "skill": "smithing",
-      "skillLevel": 20,
       "ingredients": [
         {
           "item": "steel_ingot",
@@ -784,9 +700,6 @@
       "id": 40,
       "code": "ember_blade",
       "station": "forge",
-      "unlockLevel": 40,
-      "skill": "smithing",
-      "skillLevel": 30,
       "ingredients": [
         {
           "item": "silverthorn_ingot",
@@ -816,9 +729,6 @@
       "id": 41,
       "code": "demon_cleaver",
       "station": "forge",
-      "unlockLevel": 50,
-      "skill": "smithing",
-      "skillLevel": 40,
       "ingredients": [
         {
           "item": "silverthorn_ingot",
@@ -844,9 +754,6 @@
       "id": 42,
       "code": "cooked_meat",
       "station": "stove",
-      "unlockLevel": 1,
-      "skill": "cooking",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "raw_meat",
@@ -864,9 +771,6 @@
       "id": 43,
       "code": "roast_meat",
       "station": "stove",
-      "unlockLevel": 5,
-      "skill": "cooking",
-      "skillLevel": 4,
       "ingredients": [
         {
           "item": "raw_meat",
@@ -888,9 +792,6 @@
       "id": 44,
       "code": "bread",
       "station": "stove",
-      "unlockLevel": 2,
-      "skill": "cooking",
-      "skillLevel": 1,
       "ingredients": [
         {
           "item": "wheat",
@@ -908,9 +809,6 @@
       "id": 45,
       "code": "stew",
       "station": "stove",
-      "unlockLevel": 8,
-      "skill": "cooking",
-      "skillLevel": 8,
       "ingredients": [
         {
           "item": "raw_meat",
@@ -936,9 +834,6 @@
       "id": 46,
       "code": "slime_jelly_preserve",
       "station": "stove",
-      "unlockLevel": 1,
-      "skill": "cooking",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "slime_gel",
@@ -960,9 +855,6 @@
       "id": 47,
       "code": "arcane_pie",
       "station": "stove",
-      "unlockLevel": 15,
-      "skill": "cooking",
-      "skillLevel": 12,
       "ingredients": [
         {
           "item": "wheat",
@@ -988,9 +880,6 @@
       "id": 48,
       "code": "small_health_potion",
       "station": "alchemy",
-      "unlockLevel": 3,
-      "skill": "alchemy",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "berry_herb",
@@ -1016,9 +905,6 @@
       "id": 49,
       "code": "mana_tonic",
       "station": "alchemy",
-      "unlockLevel": 5,
-      "skill": "alchemy",
-      "skillLevel": 2,
       "ingredients": [
         {
           "item": "berry_herb",
@@ -1044,9 +930,6 @@
       "id": 50,
       "code": "greater_health_potion",
       "station": "alchemy",
-      "unlockLevel": 25,
-      "skill": "alchemy",
-      "skillLevel": 15,
       "ingredients": [
         {
           "item": "blood_vial",
@@ -1072,9 +955,6 @@
       "id": 51,
       "code": "slime_ring",
       "station": "alchemy",
-      "unlockLevel": 12,
-      "skill": "alchemy",
-      "skillLevel": 10,
       "ingredients": [
         {
           "item": "slime_core",
@@ -1096,9 +976,6 @@
       "id": 52,
       "code": "blood_amulet",
       "station": "alchemy",
-      "unlockLevel": 35,
-      "skill": "alchemy",
-      "skillLevel": 30,
       "ingredients": [
         {
           "item": "blood_vial",
@@ -1124,9 +1001,6 @@
       "id": 53,
       "code": "abyssal_crown",
       "station": "alchemy",
-      "unlockLevel": 60,
-      "skill": "alchemy",
-      "skillLevel": 40,
       "ingredients": [
         {
           "item": "demon_horn",
@@ -1168,9 +1042,6 @@
       "id": 54,
       "code": "crystal_crown",
       "station": "alchemy",
-      "unlockLevel": 22,
-      "skill": "alchemy",
-      "skillLevel": 18,
       "ingredients": [
         {
           "item": "mana_crystal",
@@ -1204,9 +1075,6 @@
       "id": 55,
       "code": "crystal_robe",
       "station": "alchemy",
-      "unlockLevel": 22,
-      "skill": "alchemy",
-      "skillLevel": 18,
       "ingredients": [
         {
           "item": "mana_crystal",
@@ -1244,9 +1112,6 @@
       "id": 56,
       "code": "arcane_staff",
       "station": "alchemy",
-      "unlockLevel": 10,
-      "skill": "alchemy",
-      "skillLevel": 8,
       "ingredients": [
         {
           "item": "wood_plank",
@@ -1268,9 +1133,6 @@
       "id": 57,
       "code": "crystal_staff",
       "station": "alchemy",
-      "unlockLevel": 28,
-      "skill": "alchemy",
-      "skillLevel": 22,
       "ingredients": [
         {
           "item": "mana_crystal",
@@ -1308,9 +1170,6 @@
       "id": 58,
       "code": "shaman_staff",
       "station": "alchemy",
-      "unlockLevel": 20,
-      "skill": "alchemy",
-      "skillLevel": 15,
       "ingredients": [
         {
           "item": "bone",
@@ -1336,9 +1195,6 @@
       "id": 59,
       "code": "berry_stew",
       "station": "stove",
-      "unlockLevel": 4,
-      "skill": "cooking",
-      "skillLevel": 3,
       "ingredients": [
         {
           "item": "berries",
@@ -1360,9 +1216,6 @@
       "id": 60,
       "code": "blessed_forge_scroll",
       "station": "alchemy",
-      "unlockLevel": 8,
-      "skill": "alchemy",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "forge_ward_scroll",
@@ -1384,9 +1237,6 @@
       "id": 61,
       "code": "wood_pickaxe",
       "station": "none",
-      "unlockLevel": 1,
-      "skill": "none",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "wood_log",
@@ -1412,9 +1262,6 @@
       "id": 62,
       "code": "wood_sword",
       "station": "none",
-      "unlockLevel": 1,
-      "skill": "none",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "wood_plank",
@@ -1436,9 +1283,6 @@
       "id": 63,
       "code": "stone_axe",
       "station": "workbench",
-      "unlockLevel": 1,
-      "skill": "carpentry",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "wood_plank",
@@ -1464,9 +1308,6 @@
       "id": 71,
       "code": "wood_hammer",
       "station": "none",
-      "unlockLevel": 1,
-      "skill": "carpentry",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "wood_log",
@@ -1488,9 +1329,6 @@
       "id": 72,
       "code": "iron_hammer",
       "station": "workbench",
-      "unlockLevel": 3,
-      "skill": "carpentry",
-      "skillLevel": 2,
       "ingredients": [
         {
           "item": "iron_ingot",
@@ -1516,9 +1354,6 @@
       "id": 73,
       "code": "crystal_hammer",
       "station": "forge",
-      "unlockLevel": 6,
-      "skill": "carpentry",
-      "skillLevel": 4,
       "ingredients": [
         {
           "item": "mana_crystal",
@@ -1548,9 +1383,6 @@
       "id": 74,
       "code": "desert_rope",
       "station": "none",
-      "unlockLevel": 1,
-      "skill": "none",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "cactus_fiber",
@@ -1568,9 +1400,6 @@
       "id": 75,
       "code": "cactus_cloth",
       "station": "workbench",
-      "unlockLevel": 1,
-      "skill": "tailoring",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "cactus_fiber",
@@ -1588,9 +1417,6 @@
       "id": 76,
       "code": "wolf_leather",
       "station": "workbench",
-      "unlockLevel": 3,
-      "skill": "tailoring",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "wolf_pelt",
@@ -1608,9 +1434,6 @@
       "id": 77,
       "code": "steel_ingot",
       "station": "furnace",
-      "unlockLevel": 18,
-      "skill": "smithing",
-      "skillLevel": 12,
       "ingredients": [
         {
           "item": "iron_ingot",
@@ -1630,9 +1453,6 @@
       "id": 78,
       "code": "silverthorn_ingot",
       "station": "furnace",
-      "unlockLevel": 30,
-      "skill": "smithing",
-      "skillLevel": 20,
       "ingredients": [
         {
           "item": "silverthorn_ore",
@@ -1652,9 +1472,6 @@
       "id": 79,
       "code": "emberite_ingot",
       "station": "furnace",
-      "unlockLevel": 42,
-      "skill": "smithing",
-      "skillLevel": 30,
       "ingredients": [
         {
           "item": "emberite_ore",
@@ -1674,9 +1491,6 @@
       "id": 80,
       "code": "starfall_ingot",
       "station": "furnace",
-      "unlockLevel": 55,
-      "skill": "smithing",
-      "skillLevel": 40,
       "ingredients": [
         {
           "item": "starfall_ore",
@@ -1696,9 +1510,6 @@
       "id": 81,
       "code": "gold_ingot",
       "station": "furnace",
-      "unlockLevel": 20,
-      "skill": "smithing",
-      "skillLevel": 10,
       "ingredients": [
         {
           "item": "gold_ore",
@@ -1718,9 +1529,6 @@
       "id": 82,
       "code": "charcoal",
       "station": "furnace",
-      "unlockLevel": 2,
-      "skill": "none",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "wood_log",
@@ -1739,9 +1547,6 @@
       "id": 83,
       "code": "silverthorn_pickaxe",
       "station": "forge",
-      "unlockLevel": 35,
-      "skill": "smithing",
-      "skillLevel": 25,
       "ingredients": [
         {
           "item": "silverthorn_ingot",
@@ -1767,9 +1572,6 @@
       "id": 84,
       "code": "emberite_pickaxe",
       "station": "forge",
-      "unlockLevel": 55,
-      "skill": "smithing",
-      "skillLevel": 35,
       "ingredients": [
         {
           "item": "emberite_ingot",
@@ -1795,9 +1597,6 @@
       "id": 85,
       "code": "arcane_dust",
       "station": "alchemy",
-      "unlockLevel": 3,
-      "skill": "alchemy",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "mana_crystal",
@@ -1819,9 +1618,6 @@
       "id": 86,
       "code": "enchant_scroll_minor",
       "station": "alchemy",
-      "unlockLevel": 5,
-      "skill": "alchemy",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "arcane_dust",
@@ -1847,9 +1643,6 @@
       "id": 87,
       "code": "enchant_scroll_greater",
       "station": "alchemy",
-      "unlockLevel": 30,
-      "skill": "alchemy",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "arcane_dust",
@@ -1883,9 +1676,6 @@
       "id": 88,
       "code": "enchant_scroll_ancient",
       "station": "alchemy",
-      "unlockLevel": 50,
-      "skill": "alchemy",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "arcane_dust",
@@ -1927,9 +1717,6 @@
       "id": 89,
       "code": "cleansing_scroll",
       "station": "alchemy",
-      "unlockLevel": 8,
-      "skill": "alchemy",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "arcane_dust",
@@ -1951,9 +1738,6 @@
       "id": 90,
       "code": "reroll_scroll",
       "station": "alchemy",
-      "unlockLevel": 15,
-      "skill": "alchemy",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "arcane_dust",
@@ -1979,9 +1763,6 @@
       "id": 91,
       "code": "resin_salve",
       "station": "alchemy",
-      "unlockLevel": 20,
-      "skill": "alchemy",
-      "skillLevel": 14,
       "ingredients": [
         {
           "item": "amber_sap",
@@ -2007,9 +1788,6 @@
       "id": 92,
       "code": "venom_draught",
       "station": "alchemy",
-      "unlockLevel": 24,
-      "skill": "alchemy",
-      "skillLevel": 16,
       "ingredients": [
         {
           "item": "swamp_toxin",
@@ -2035,9 +1813,6 @@
       "id": 93,
       "code": "silk_bandage",
       "station": "alchemy",
-      "unlockLevel": 10,
-      "skill": "alchemy",
-      "skillLevel": 6,
       "ingredients": [
         {
           "item": "silk_thread",
@@ -2059,9 +1834,6 @@
       "id": 94,
       "code": "ember_tonic",
       "station": "alchemy",
-      "unlockLevel": 50,
-      "skill": "alchemy",
-      "skillLevel": 36,
       "ingredients": [
         {
           "item": "cinder_gland",
@@ -2087,9 +1859,6 @@
       "id": 95,
       "code": "tuskbone_ring",
       "station": "alchemy",
-      "unlockLevel": 10,
-      "skill": "alchemy",
-      "skillLevel": 8,
       "ingredients": [
         {
           "item": "boar_tusk",
@@ -2115,9 +1884,6 @@
       "id": 96,
       "code": "mothwing_pendant",
       "station": "alchemy",
-      "unlockLevel": 10,
-      "skill": "alchemy",
-      "skillLevel": 8,
       "ingredients": [
         {
           "item": "moth_dust",
@@ -2143,9 +1909,6 @@
       "id": 97,
       "code": "venomfang_ring",
       "station": "alchemy",
-      "unlockLevel": 22,
-      "skill": "alchemy",
-      "skillLevel": 18,
       "ingredients": [
         {
           "item": "scorpion_venom",
@@ -2171,9 +1934,6 @@
       "id": 98,
       "code": "heartwood_charm",
       "station": "alchemy",
-      "unlockLevel": 22,
-      "skill": "alchemy",
-      "skillLevel": 18,
       "ingredients": [
         {
           "item": "heartwood",
@@ -2199,9 +1959,6 @@
       "id": 99,
       "code": "shadeclaw_ring",
       "station": "alchemy",
-      "unlockLevel": 38,
-      "skill": "alchemy",
-      "skillLevel": 30,
       "ingredients": [
         {
           "item": "panther_claw",
@@ -2227,9 +1984,6 @@
       "id": 100,
       "code": "carapace_signet",
       "station": "alchemy",
-      "unlockLevel": 58,
-      "skill": "alchemy",
-      "skillLevel": 44,
       "ingredients": [
         {
           "item": "chitin_plate",
@@ -2259,9 +2013,6 @@
       "id": 101,
       "code": "cinderheart_amulet",
       "station": "alchemy",
-      "unlockLevel": 58,
-      "skill": "alchemy",
-      "skillLevel": 44,
       "ingredients": [
         {
           "item": "cinder_gland",
@@ -2291,9 +2042,6 @@
       "id": 102,
       "code": "stormeye_pendant",
       "station": "alchemy",
-      "unlockLevel": 78,
-      "skill": "alchemy",
-      "skillLevel": 58,
       "ingredients": [
         {
           "item": "harpy_talon",
@@ -2327,9 +2075,6 @@
       "id": 103,
       "code": "crystal_leggings",
       "station": "alchemy",
-      "unlockLevel": 24,
-      "skill": "alchemy",
-      "skillLevel": 20,
       "ingredients": [
         {
           "item": "mana_crystal",
@@ -2371,9 +2116,6 @@
       "id": 104,
       "code": "crystal_treads",
       "station": "alchemy",
-      "unlockLevel": 22,
-      "skill": "alchemy",
-      "skillLevel": 18,
       "ingredients": [
         {
           "item": "mana_crystal",
@@ -2415,9 +2157,6 @@
       "id": 105,
       "code": "wildhide_hood",
       "station": "workbench",
-      "unlockLevel": 36,
-      "skill": "tailoring",
-      "skillLevel": 26,
       "ingredients": [
         {
           "item": "lurker_hide",
@@ -2471,9 +2210,6 @@
       "id": 106,
       "code": "wildhide_jerkin",
       "station": "workbench",
-      "unlockLevel": 40,
-      "skill": "tailoring",
-      "skillLevel": 30,
       "ingredients": [
         {
           "item": "lurker_hide",
@@ -2527,9 +2263,6 @@
       "id": 107,
       "code": "wildhide_leggings",
       "station": "workbench",
-      "unlockLevel": 38,
-      "skill": "tailoring",
-      "skillLevel": 28,
       "ingredients": [
         {
           "item": "lurker_hide",
@@ -2583,9 +2316,6 @@
       "id": 108,
       "code": "wildhide_boots",
       "station": "workbench",
-      "unlockLevel": 36,
-      "skill": "tailoring",
-      "skillLevel": 26,
       "ingredients": [
         {
           "item": "lurker_hide",
@@ -2639,9 +2369,6 @@
       "id": 109,
       "code": "chitin_warhelm",
       "station": "forge",
-      "unlockLevel": 56,
-      "skill": "smithing",
-      "skillLevel": 42,
       "ingredients": [
         {
           "item": "chitin_plate",
@@ -2683,9 +2410,6 @@
       "id": 110,
       "code": "chitin_cuirass",
       "station": "forge",
-      "unlockLevel": 62,
-      "skill": "smithing",
-      "skillLevel": 48,
       "ingredients": [
         {
           "item": "chitin_plate",
@@ -2727,9 +2451,6 @@
       "id": 111,
       "code": "chitin_greaves",
       "station": "forge",
-      "unlockLevel": 58,
-      "skill": "smithing",
-      "skillLevel": 45,
       "ingredients": [
         {
           "item": "chitin_plate",
@@ -2771,9 +2492,6 @@
       "id": 112,
       "code": "chitin_sabatons",
       "station": "forge",
-      "unlockLevel": 56,
-      "skill": "smithing",
-      "skillLevel": 42,
       "ingredients": [
         {
           "item": "chitin_plate",
@@ -2815,9 +2533,6 @@
       "id": 113,
       "code": "stormscale_circlet",
       "station": "alchemy",
-      "unlockLevel": 76,
-      "skill": "alchemy",
-      "skillLevel": 55,
       "ingredients": [
         {
           "item": "storm_feather",
@@ -2863,9 +2578,6 @@
       "id": 114,
       "code": "stormscale_mantle",
       "station": "alchemy",
-      "unlockLevel": 82,
-      "skill": "alchemy",
-      "skillLevel": 62,
       "ingredients": [
         {
           "item": "storm_feather",
@@ -2911,9 +2623,6 @@
       "id": 115,
       "code": "stormscale_legguards",
       "station": "alchemy",
-      "unlockLevel": 79,
-      "skill": "alchemy",
-      "skillLevel": 58,
       "ingredients": [
         {
           "item": "storm_feather",
@@ -2955,9 +2664,6 @@
       "id": 116,
       "code": "stormscale_striders",
       "station": "alchemy",
-      "unlockLevel": 76,
-      "skill": "alchemy",
-      "skillLevel": 55,
       "ingredients": [
         {
           "item": "storm_feather",
@@ -2999,9 +2705,6 @@
       "id": 117,
       "code": "emberite_saber",
       "station": "forge",
-      "unlockLevel": 58,
-      "skill": "smithing",
-      "skillLevel": 45,
       "ingredients": [
         {
           "item": "emberite_ingot",
@@ -3035,9 +2738,6 @@
       "id": 118,
       "code": "chitin_war_axe",
       "station": "forge",
-      "unlockLevel": 56,
-      "skill": "smithing",
-      "skillLevel": 43,
       "ingredients": [
         {
           "item": "emberite_ingot",
@@ -3075,9 +2775,6 @@
       "id": 119,
       "code": "heartwood_longbow",
       "station": "workbench",
-      "unlockLevel": 56,
-      "skill": "carpentry",
-      "skillLevel": 42,
       "ingredients": [
         {
           "item": "heartwood",
@@ -3119,9 +2816,6 @@
       "id": 120,
       "code": "amberroot_staff",
       "station": "alchemy",
-      "unlockLevel": 57,
-      "skill": "alchemy",
-      "skillLevel": 44,
       "ingredients": [
         {
           "item": "heartwood",
@@ -3159,9 +2853,6 @@
       "id": 121,
       "code": "starfall_greatsword",
       "station": "forge",
-      "unlockLevel": 78,
-      "skill": "smithing",
-      "skillLevel": 58,
       "ingredients": [
         {
           "item": "starfall_ingot",
@@ -3195,9 +2886,6 @@
       "id": 122,
       "code": "tempest_cleaver",
       "station": "forge",
-      "unlockLevel": 77,
-      "skill": "smithing",
-      "skillLevel": 57,
       "ingredients": [
         {
           "item": "starfall_ingot",
@@ -3239,9 +2927,6 @@
       "id": 123,
       "code": "stormcaller_bow",
       "station": "workbench",
-      "unlockLevel": 77,
-      "skill": "carpentry",
-      "skillLevel": 56,
       "ingredients": [
         {
           "item": "storm_feather",
@@ -3283,9 +2968,6 @@
       "id": 124,
       "code": "stormscale_scepter",
       "station": "alchemy",
-      "unlockLevel": 78,
-      "skill": "alchemy",
-      "skillLevel": 58,
       "ingredients": [
         {
           "item": "salamander_scale",
@@ -3323,9 +3005,6 @@
       "id": 125,
       "code": "mushroom_stew",
       "station": "stove",
-      "unlockLevel": 4,
-      "skill": "cooking",
-      "skillLevel": 3,
       "ingredients": [
         {
           "item": "wild_mushroom",
@@ -3347,9 +3026,6 @@
       "id": 126,
       "code": "glowcap_tonic",
       "station": "alchemy",
-      "unlockLevel": 8,
-      "skill": "alchemy",
-      "skillLevel": 4,
       "ingredients": [
         {
           "item": "glowcap",
@@ -3375,9 +3051,6 @@
       "id": 127,
       "code": "eel_leather",
       "station": "workbench",
-      "unlockLevel": 3,
-      "skill": "tailoring",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "eel_skin",
@@ -3395,9 +3068,6 @@
       "id": 128,
       "code": "grind_shells",
       "station": "alchemy",
-      "unlockLevel": 5,
-      "skill": "alchemy",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "crab_shell",
@@ -3415,9 +3085,6 @@
       "id": 129,
       "code": "polish_pearls",
       "station": "alchemy",
-      "unlockLevel": 30,
-      "skill": "alchemy",
-      "skillLevel": 15,
       "ingredients": [
         {
           "item": "pearl",
@@ -3435,9 +3102,6 @@
       "id": 130,
       "code": "enchant_scroll_ancient_frost",
       "station": "alchemy",
-      "unlockLevel": 50,
-      "skill": "alchemy",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "arcane_dust",
@@ -3463,9 +3127,6 @@
       "id": 131,
       "code": "enchant_scroll_ancient_tide",
       "station": "alchemy",
-      "unlockLevel": 50,
-      "skill": "alchemy",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "arcane_dust",
@@ -3491,9 +3152,6 @@
       "id": 132,
       "code": "enchant_scroll_ancient_inferno",
       "station": "alchemy",
-      "unlockLevel": 50,
-      "skill": "alchemy",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "arcane_dust",
@@ -3519,9 +3177,6 @@
       "id": 133,
       "code": "pearl_blessing",
       "station": "alchemy",
-      "unlockLevel": 30,
-      "skill": "alchemy",
-      "skillLevel": 15,
       "ingredients": [
         {
           "item": "forge_ward_scroll",
@@ -3543,9 +3198,6 @@
       "id": 134,
       "code": "shell_broth_stew",
       "station": "stove",
-      "unlockLevel": 4,
-      "skill": "cooking",
-      "skillLevel": 3,
       "ingredients": [
         {
           "item": "raw_meat",
@@ -3567,9 +3219,6 @@
       "id": 135,
       "code": "eelskin_boots",
       "station": "workbench",
-      "unlockLevel": 2,
-      "skill": "tailoring",
-      "skillLevel": 1,
       "ingredients": [
         {
           "item": "leather",
@@ -3607,9 +3256,6 @@
       "id": 136,
       "code": "frost_heart_blessing",
       "station": "alchemy",
-      "unlockLevel": 40,
-      "skill": "alchemy",
-      "skillLevel": 20,
       "ingredients": [
         {
           "item": "frost_heart",
@@ -3631,9 +3277,6 @@
       "id": 137,
       "code": "leviathan_scale_blessing",
       "station": "alchemy",
-      "unlockLevel": 40,
-      "skill": "alchemy",
-      "skillLevel": 20,
       "ingredients": [
         {
           "item": "leviathan_scale",
@@ -3655,9 +3298,6 @@
       "id": 138,
       "code": "overlord_horn_blessing",
       "station": "alchemy",
-      "unlockLevel": 40,
-      "skill": "alchemy",
-      "skillLevel": 20,
       "ingredients": [
         {
           "item": "overlord_horn",
@@ -3679,9 +3319,6 @@
       "id": 139,
       "code": "chitin_plate_from_reaver_shell",
       "station": "workbench",
-      "unlockLevel": 6,
-      "skill": "tailoring",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "reaver_shell",
@@ -3699,9 +3336,6 @@
       "id": 140,
       "code": "arcane_dust_from_reaver_shell",
       "station": "workbench",
-      "unlockLevel": 6,
-      "skill": "alchemy",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "reaver_shell",
@@ -3719,9 +3353,6 @@
       "id": 141,
       "code": "wolf_fang_from_hound_fang",
       "station": "workbench",
-      "unlockLevel": 4,
-      "skill": "tailoring",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "hound_fang",
@@ -3739,9 +3370,6 @@
       "id": 142,
       "code": "arcane_dust_from_hound_fang",
       "station": "workbench",
-      "unlockLevel": 4,
-      "skill": "alchemy",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "hound_fang",
@@ -3759,9 +3387,6 @@
       "id": 143,
       "code": "leather_from_gnoll_hide",
       "station": "workbench",
-      "unlockLevel": 12,
-      "skill": "tailoring",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "gnoll_hide",
@@ -3779,9 +3404,6 @@
       "id": 144,
       "code": "arcane_dust_from_gnoll_hide",
       "station": "workbench",
-      "unlockLevel": 12,
-      "skill": "alchemy",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "gnoll_hide",
@@ -3799,9 +3421,6 @@
       "id": 145,
       "code": "ember_shard_from_djinn_ember",
       "station": "workbench",
-      "unlockLevel": 32,
-      "skill": "alchemy",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "djinn_ember",
@@ -3819,9 +3438,6 @@
       "id": 146,
       "code": "demon_ember_from_djinn_ember",
       "station": "workbench",
-      "unlockLevel": 32,
-      "skill": "alchemy",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "djinn_ember",
@@ -3839,9 +3455,6 @@
       "id": 147,
       "code": "salamander_scale_from_wyrm_scale",
       "station": "workbench",
-      "unlockLevel": 38,
-      "skill": "tailoring",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "wyrm_scale",
@@ -3859,9 +3472,6 @@
       "id": 148,
       "code": "arcane_dust_from_wyrm_scale",
       "station": "workbench",
-      "unlockLevel": 38,
-      "skill": "alchemy",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "wyrm_scale",
@@ -3879,9 +3489,6 @@
       "id": 149,
       "code": "wolf_pelt_from_yeti_fur",
       "station": "workbench",
-      "unlockLevel": 26,
-      "skill": "tailoring",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "yeti_fur",
@@ -3899,9 +3506,6 @@
       "id": 150,
       "code": "leather_from_yeti_fur",
       "station": "workbench",
-      "unlockLevel": 26,
-      "skill": "tailoring",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "yeti_fur",
@@ -3919,9 +3523,6 @@
       "id": 151,
       "code": "mana_crystal_from_siren_scale",
       "station": "workbench",
-      "unlockLevel": 16,
-      "skill": "alchemy",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "siren_scale",
@@ -3939,9 +3540,6 @@
       "id": 152,
       "code": "ectoplasm_from_siren_scale",
       "station": "workbench",
-      "unlockLevel": 16,
-      "skill": "alchemy",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "siren_scale",
@@ -3959,9 +3557,6 @@
       "id": 153,
       "code": "enchant_scroll_greater_from_pharaoh_ankh",
       "station": "workbench",
-      "unlockLevel": 30,
-      "skill": "alchemy",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "pharaoh_ankh",
@@ -3979,9 +3574,6 @@
       "id": 154,
       "code": "rough_gem_from_pharaoh_ankh",
       "station": "workbench",
-      "unlockLevel": 30,
-      "skill": "alchemy",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "pharaoh_ankh",
@@ -3999,9 +3591,6 @@
       "id": 155,
       "code": "enchant_scroll_greater_from_hydra_fang",
       "station": "workbench",
-      "unlockLevel": 30,
-      "skill": "alchemy",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "hydra_fang",
@@ -4019,9 +3608,6 @@
       "id": 156,
       "code": "rough_gem_from_hydra_fang",
       "station": "workbench",
-      "unlockLevel": 30,
-      "skill": "alchemy",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "hydra_fang",
@@ -4039,9 +3625,6 @@
       "id": 157,
       "code": "enchant_scroll_greater_from_warchief_banner",
       "station": "workbench",
-      "unlockLevel": 30,
-      "skill": "alchemy",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "warchief_banner",
@@ -4059,9 +3642,6 @@
       "id": 158,
       "code": "rough_gem_from_warchief_banner",
       "station": "workbench",
-      "unlockLevel": 30,
-      "skill": "alchemy",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "warchief_banner",
@@ -4079,9 +3659,6 @@
       "id": 159,
       "code": "craft_hand_torch",
       "station": "none",
-      "unlockLevel": 1,
-      "skill": "carpentry",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "wood_log",
@@ -4103,9 +3680,6 @@
       "id": 160,
       "code": "craft_iron_lantern",
       "station": "workbench",
-      "unlockLevel": 5,
-      "skill": "smithing",
-      "skillLevel": 2,
       "ingredients": [
         {
           "item": "iron_ingot",
@@ -4127,9 +3701,6 @@
       "id": 161,
       "code": "craft_soul_lantern",
       "station": "alchemy",
-      "unlockLevel": 15,
-      "skill": "alchemy",
-      "skillLevel": 4,
       "ingredients": [
         {
           "item": "iron_lantern",
@@ -4155,9 +3726,6 @@
       "id": 162,
       "code": "brew_night_vision_potion",
       "station": "alchemy",
-      "unlockLevel": 4,
-      "skill": "alchemy",
-      "skillLevel": 1,
       "ingredients": [
         {
           "item": "glowcap",
@@ -4179,9 +3747,6 @@
       "id": 163,
       "code": "brew_antidote_tonic",
       "station": "alchemy",
-      "unlockLevel": 2,
-      "skill": "alchemy",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "wild_mushroom",
@@ -4203,9 +3768,6 @@
       "id": 164,
       "code": "brew_hemostatic_salve",
       "station": "alchemy",
-      "unlockLevel": 2,
-      "skill": "alchemy",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "slime_gel",
@@ -4227,9 +3789,6 @@
       "id": 165,
       "code": "brew_dungeon_ward_elixir",
       "station": "alchemy",
-      "unlockLevel": 12,
-      "skill": "alchemy",
-      "skillLevel": 3,
       "ingredients": [
         {
           "item": "glowcap",
@@ -4255,9 +3814,6 @@
       "id": 166,
       "code": "cook_cavern_mushroom_stew",
       "station": "stove",
-      "unlockLevel": 4,
-      "skill": "cooking",
-      "skillLevel": 1,
       "ingredients": [
         {
           "item": "wild_mushroom",
@@ -4279,9 +3835,6 @@
       "id": 167,
       "code": "cook_spiced_hunter_roast",
       "station": "stove",
-      "unlockLevel": 8,
-      "skill": "cooking",
-      "skillLevel": 3,
       "ingredients": [
         {
           "item": "raw_meat",
@@ -4303,9 +3856,6 @@
       "id": 168,
       "code": "scribe_home_recall_scroll",
       "station": "alchemy",
-      "unlockLevel": 6,
-      "skill": "alchemy",
-      "skillLevel": 2,
       "ingredients": [
         {
           "item": "mana_crystal",
@@ -4327,9 +3877,6 @@
       "id": 169,
       "code": "distill_salamander_ember_tonic",
       "station": "alchemy",
-      "unlockLevel": 35,
-      "skill": "alchemy",
-      "skillLevel": 4,
       "ingredients": [
         {
           "item": "salamander_scale",
@@ -4363,9 +3910,6 @@
       "id": 170,
       "code": "brew_chitin_ward_elixir",
       "station": "alchemy",
-      "unlockLevel": 18,
-      "skill": "alchemy",
-      "skillLevel": 3,
       "ingredients": [
         {
           "item": "chitin_plate",
@@ -4387,9 +3931,6 @@
       "id": 171,
       "code": "scribe_storm_ancient_scroll",
       "station": "alchemy",
-      "unlockLevel": 45,
-      "skill": "alchemy",
-      "skillLevel": 6,
       "ingredients": [
         {
           "item": "storm_feather",
@@ -4419,9 +3960,6 @@
       "id": 172,
       "code": "condense_slime_core",
       "station": "alchemy",
-      "unlockLevel": 35,
-      "skill": "alchemy",
-      "skillLevel": 2,
       "ingredients": [
         {
           "item": "wyrm_scale",
@@ -4443,9 +3981,6 @@
       "id": 173,
       "code": "split_wyrm_scale_to_boar_hide",
       "station": "workbench",
-      "unlockLevel": 35,
-      "skill": "tailoring",
-      "skillLevel": 2,
       "ingredients": [
         {
           "item": "wyrm_scale",
@@ -4463,9 +3998,6 @@
       "id": 174,
       "code": "carve_wolf_fangs_from_wyrm_scale",
       "station": "workbench",
-      "unlockLevel": 35,
-      "skill": "smithing",
-      "skillLevel": 1,
       "ingredients": [
         {
           "item": "wyrm_scale",
@@ -4483,9 +4015,6 @@
       "id": 175,
       "code": "carve_boar_tusks_from_wyrm_scale",
       "station": "workbench",
-      "unlockLevel": 35,
-      "skill": "tailoring",
-      "skillLevel": 2,
       "ingredients": [
         {
           "item": "wyrm_scale",
@@ -4503,9 +4032,6 @@
       "id": 176,
       "code": "fuse_ember_stone_core",
       "station": "alchemy",
-      "unlockLevel": 45,
-      "skill": "alchemy",
-      "skillLevel": 4,
       "ingredients": [
         {
           "item": "storm_feather",
@@ -4539,9 +4065,6 @@
       "id": 177,
       "code": "distill_salamander_ash_essence",
       "station": "alchemy",
-      "unlockLevel": 45,
-      "skill": "alchemy",
-      "skillLevel": 4,
       "ingredients": [
         {
           "item": "salamander_scale",
@@ -4575,9 +4098,6 @@
       "id": 178,
       "code": "spin_storm_feather_silk",
       "station": "workbench",
-      "unlockLevel": 38,
-      "skill": "tailoring",
-      "skillLevel": 3,
       "ingredients": [
         {
           "item": "storm_feather",
@@ -4607,9 +4127,6 @@
       "id": 179,
       "code": "grind_storm_moth_dust",
       "station": "alchemy",
-      "unlockLevel": 38,
-      "skill": "alchemy",
-      "skillLevel": 3,
       "ingredients": [
         {
           "item": "storm_feather",
@@ -4639,9 +4156,6 @@
       "id": 180,
       "code": "cure_shade_lurker_hide",
       "station": "workbench",
-      "unlockLevel": 45,
-      "skill": "tailoring",
-      "skillLevel": 4,
       "ingredients": [
         {
           "item": "salamander_scale",
@@ -4679,9 +4193,6 @@
       "id": 181,
       "code": "trim_shade_beast_pelt",
       "station": "workbench",
-      "unlockLevel": 38,
-      "skill": "tailoring",
-      "skillLevel": 3,
       "ingredients": [
         {
           "item": "storm_feather",
@@ -4711,9 +4222,6 @@
       "id": 182,
       "code": "brew_crimson_swamp_toxin",
       "station": "alchemy",
-      "unlockLevel": 45,
-      "skill": "alchemy",
-      "skillLevel": 4,
       "ingredients": [
         {
           "item": "salamander_scale",
@@ -4751,9 +4259,6 @@
       "id": 183,
       "code": "extract_djinn_scorpion_venom",
       "station": "alchemy",
-      "unlockLevel": 48,
-      "skill": "alchemy",
-      "skillLevel": 4,
       "ingredients": [
         {
           "item": "salamander_scale",
@@ -4791,9 +4296,6 @@
       "id": 184,
       "code": "petrify_salamander_heartwood",
       "station": "alchemy",
-      "unlockLevel": 48,
-      "skill": "alchemy",
-      "skillLevel": 4,
       "ingredients": [
         {
           "item": "salamander_scale",
@@ -4827,9 +4329,6 @@
       "id": 185,
       "code": "condense_djinn_amber_sap",
       "station": "alchemy",
-      "unlockLevel": 48,
-      "skill": "alchemy",
-      "skillLevel": 4,
       "ingredients": [
         {
           "item": "salamander_scale",
@@ -4863,9 +4362,6 @@
       "id": 186,
       "code": "brew_vital_blood_draught",
       "station": "alchemy",
-      "unlockLevel": 30,
-      "skill": "alchemy",
-      "skillLevel": 3,
       "ingredients": [
         {
           "item": "blood_vial",
@@ -4891,9 +4387,6 @@
       "id": 187,
       "code": "bind_wraith_soul_lantern",
       "station": "alchemy",
-      "unlockLevel": 35,
-      "skill": "alchemy",
-      "skillLevel": 4,
       "ingredients": [
         {
           "item": "ectoplasm",
@@ -4919,9 +4412,6 @@
       "id": 188,
       "code": "brew_gale_ember_tonic",
       "station": "alchemy",
-      "unlockLevel": 38,
-      "skill": "alchemy",
-      "skillLevel": 4,
       "ingredients": [
         {
           "item": "storm_feather",
@@ -4951,9 +4441,6 @@
       "id": 189,
       "code": "inscribe_ectoplasm_greater_scroll",
       "station": "alchemy",
-      "unlockLevel": 35,
-      "skill": "alchemy",
-      "skillLevel": 5,
       "ingredients": [
         {
           "item": "ectoplasm",
@@ -4983,9 +4470,6 @@
       "id": 190,
       "code": "sanctify_djinn_forge_scroll",
       "station": "alchemy",
-      "unlockLevel": 35,
-      "skill": "alchemy",
-      "skillLevel": 4,
       "ingredients": [
         {
           "item": "forge_ward_scroll",
@@ -5011,9 +4495,6 @@
       "id": 191,
       "code": "brew_abyssal_ember_tonic",
       "station": "alchemy",
-      "unlockLevel": 48,
-      "skill": "alchemy",
-      "skillLevel": 5,
       "ingredients": [
         {
           "item": "demon_ember",
@@ -5035,9 +4516,6 @@
       "id": 192,
       "code": "refine_marrow_cleansing_elixir",
       "station": "alchemy",
-      "unlockLevel": 35,
-      "skill": "alchemy",
-      "skillLevel": 5,
       "ingredients": [
         {
           "item": "demon_ember",
@@ -5067,9 +4545,6 @@
       "id": 193,
       "code": "grilled_minnow_perch",
       "station": "stove",
-      "unlockLevel": 1,
-      "skill": "cooking",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "minnow",
@@ -5091,9 +4566,6 @@
       "id": 194,
       "code": "grilled_carp_herring",
       "station": "stove",
-      "unlockLevel": 1,
-      "skill": "cooking",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "mud_carp",
@@ -5115,9 +4587,6 @@
       "id": 195,
       "code": "minnow_carp_stew",
       "station": "stove",
-      "unlockLevel": 6,
-      "skill": "cooking",
-      "skillLevel": 6,
       "ingredients": [
         {
           "item": "minnow",
@@ -5143,9 +4612,6 @@
       "id": 196,
       "code": "perch_herring_stew",
       "station": "stove",
-      "unlockLevel": 8,
-      "skill": "cooking",
-      "skillLevel": 8,
       "ingredients": [
         {
           "item": "river_perch",
@@ -5171,9 +4637,6 @@
       "id": 197,
       "code": "grilled_eel_bass",
       "station": "stove",
-      "unlockLevel": 10,
-      "skill": "cooking",
-      "skillLevel": 8,
       "ingredients": [
         {
           "item": "moon_eel",
@@ -5195,9 +4658,6 @@
       "id": 198,
       "code": "eel_grouper_stew",
       "station": "stove",
-      "unlockLevel": 20,
-      "skill": "cooking",
-      "skillLevel": 10,
       "ingredients": [
         {
           "item": "moon_eel",
@@ -5223,9 +4683,6 @@
       "id": 199,
       "code": "grilled_bass_angler",
       "station": "stove",
-      "unlockLevel": 20,
-      "skill": "cooking",
-      "skillLevel": 10,
       "ingredients": [
         {
           "item": "sun_bass",
@@ -5247,9 +4704,6 @@
       "id": 200,
       "code": "grouper_angler_stew",
       "station": "stove",
-      "unlockLevel": 22,
-      "skill": "cooking",
-      "skillLevel": 12,
       "ingredients": [
         {
           "item": "deep_grouper",
@@ -5275,9 +4729,6 @@
       "id": 201,
       "code": "wood_rod",
       "station": "none",
-      "unlockLevel": 1,
-      "skill": "none",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "wood_log",
@@ -5299,9 +4750,6 @@
       "id": 202,
       "code": "iron_rod",
       "station": "forge",
-      "unlockLevel": 8,
-      "skill": "smithing",
-      "skillLevel": 8,
       "ingredients": [
         {
           "item": "iron_ingot",
@@ -5327,9 +4775,6 @@
       "id": 203,
       "code": "crystal_rod",
       "station": "forge",
-      "unlockLevel": 20,
-      "skill": "smithing",
-      "skillLevel": 16,
       "ingredients": [
         {
           "item": "mana_crystal",
@@ -5355,9 +4800,6 @@
       "id": 204,
       "code": "wood_boat",
       "station": "workbench",
-      "unlockLevel": 5,
-      "skill": "none",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "wood_log",
@@ -5379,9 +4821,6 @@
       "id": 205,
       "code": "sail_boat",
       "station": "workbench",
-      "unlockLevel": 20,
-      "skill": "none",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "wood_plank",
@@ -5411,9 +4850,6 @@
       "id": 206,
       "code": "war_horn",
       "station": "forge",
-      "unlockLevel": 10,
-      "skill": "smithing",
-      "skillLevel": 5,
       "ingredients": [
         {
           "item": "bone",
@@ -5439,9 +4875,6 @@
       "id": 207,
       "code": "baked_potato",
       "station": "stove",
-      "unlockLevel": 1,
-      "skill": "cooking",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "potato",
@@ -5459,9 +4892,6 @@
       "id": 208,
       "code": "vegetable_salad",
       "station": "stove",
-      "unlockLevel": 1,
-      "skill": "cooking",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "carrot",
@@ -5483,9 +4913,6 @@
       "id": 209,
       "code": "tomato_soup",
       "station": "stove",
-      "unlockLevel": 3,
-      "skill": "cooking",
-      "skillLevel": 1,
       "ingredients": [
         {
           "item": "tomato",
@@ -5507,9 +4934,6 @@
       "id": 210,
       "code": "pumpkin_soup",
       "station": "stove",
-      "unlockLevel": 4,
-      "skill": "cooking",
-      "skillLevel": 1,
       "ingredients": [
         {
           "item": "pumpkin",
@@ -5531,9 +4955,6 @@
       "id": 211,
       "code": "meat_pie",
       "station": "stove",
-      "unlockLevel": 4,
-      "skill": "cooking",
-      "skillLevel": 1,
       "ingredients": [
         {
           "item": "wheat",
@@ -5559,9 +4980,6 @@
       "id": 212,
       "code": "farmhouse_stew",
       "station": "stove",
-      "unlockLevel": 6,
-      "skill": "cooking",
-      "skillLevel": 2,
       "ingredients": [
         {
           "item": "pumpkin",
@@ -5591,9 +5009,6 @@
       "id": 213,
       "code": "moonflower_elixir",
       "station": "alchemy",
-      "unlockLevel": 6,
-      "skill": "alchemy",
-      "skillLevel": 1,
       "ingredients": [
         {
           "item": "moonflower",
@@ -5611,9 +5026,6 @@
       "id": 214,
       "code": "watering_can",
       "station": "workbench",
-      "unlockLevel": 1,
-      "skill": "carpentry",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "wood_log",
@@ -5635,9 +5047,6 @@
       "id": 215,
       "code": "grey_wolf",
       "station": "workbench",
-      "unlockLevel": 20,
-      "skill": "none",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "wolf_pelt",
@@ -5667,9 +5076,6 @@
       "id": 216,
       "code": "forest_stag",
       "station": "workbench",
-      "unlockLevel": 35,
-      "skill": "none",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "rootwarden_heart",
@@ -5699,9 +5105,6 @@
       "id": 217,
       "code": "taming_bait",
       "station": "none",
-      "unlockLevel": 1,
-      "skill": "none",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "raw_meat",
@@ -5723,9 +5126,6 @@
       "id": 218,
       "code": "taming_bait_fish",
       "station": "none",
-      "unlockLevel": 1,
-      "skill": "none",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "grilled_fish",
@@ -5747,9 +5147,6 @@
       "id": 219,
       "code": "taming_bait_grain",
       "station": "none",
-      "unlockLevel": 1,
-      "skill": "none",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "wheat",
@@ -5771,9 +5168,6 @@
       "id": 220,
       "code": "warchief_fang_talisman",
       "station": "alchemy",
-      "unlockLevel": 38,
-      "skill": "alchemy",
-      "skillLevel": 30,
       "ingredients": [
         {
           "item": "warchief_banner",
@@ -5803,9 +5197,6 @@
       "id": 221,
       "code": "hydra_scale_pendant",
       "station": "alchemy",
-      "unlockLevel": 38,
-      "skill": "alchemy",
-      "skillLevel": 30,
       "ingredients": [
         {
           "item": "hydra_fang",
@@ -5835,9 +5226,6 @@
       "id": 222,
       "code": "sun_scarab_brooch",
       "station": "alchemy",
-      "unlockLevel": 38,
-      "skill": "alchemy",
-      "skillLevel": 30,
       "ingredients": [
         {
           "item": "pharaoh_ankh",
@@ -5867,9 +5255,6 @@
       "id": 223,
       "code": "rootwarden_seed_charm",
       "station": "alchemy",
-      "unlockLevel": 58,
-      "skill": "alchemy",
-      "skillLevel": 44,
       "ingredients": [
         {
           "item": "rootwarden_heart",
@@ -5899,9 +5284,6 @@
       "id": 224,
       "code": "matriarch_venom_locket",
       "station": "alchemy",
-      "unlockLevel": 58,
-      "skill": "alchemy",
-      "skillLevel": 44,
       "ingredients": [
         {
           "item": "matriarch_gland",
@@ -5931,9 +5313,6 @@
       "id": 225,
       "code": "titan_frost_signet",
       "station": "alchemy",
-      "unlockLevel": 58,
-      "skill": "alchemy",
-      "skillLevel": 44,
       "ingredients": [
         {
           "item": "frost_heart",
@@ -5963,9 +5342,6 @@
       "id": 226,
       "code": "warden_grave_axe",
       "station": "forge",
-      "unlockLevel": 56,
-      "skill": "smithing",
-      "skillLevel": 43,
       "ingredients": [
         {
           "item": "warden_sigil",
@@ -5995,9 +5371,6 @@
       "id": 227,
       "code": "overlord_bloodblade",
       "station": "forge",
-      "unlockLevel": 78,
-      "skill": "smithing",
-      "skillLevel": 58,
       "ingredients": [
         {
           "item": "overlord_horn",
@@ -6027,9 +5400,6 @@
       "id": 228,
       "code": "roc_galeforce_bow",
       "station": "workbench",
-      "unlockLevel": 77,
-      "skill": "carpentry",
-      "skillLevel": 56,
       "ingredients": [
         {
           "item": "tempest_plume",
@@ -6059,9 +5429,6 @@
       "id": 229,
       "code": "leviathan_tide_staff",
       "station": "alchemy",
-      "unlockLevel": 78,
-      "skill": "alchemy",
-      "skillLevel": 58,
       "ingredients": [
         {
           "item": "leviathan_scale",
@@ -6091,9 +5458,6 @@
       "id": 230,
       "code": "enchant_scroll_greater_from_warden_sigil",
       "station": "workbench",
-      "unlockLevel": 30,
-      "skill": "alchemy",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "warden_sigil",
@@ -6111,9 +5475,6 @@
       "id": 231,
       "code": "rift_ancient_scroll",
       "station": "alchemy",
-      "unlockLevel": 1,
-      "skill": "none",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "rift_shard",
@@ -6131,9 +5492,6 @@
       "id": 232,
       "code": "rift_rough_gems",
       "station": "alchemy",
-      "unlockLevel": 1,
-      "skill": "none",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "rift_shard",
@@ -6151,9 +5509,6 @@
       "id": 233,
       "code": "rift_bronze_drum",
       "station": "alchemy",
-      "unlockLevel": 1,
-      "skill": "none",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "rift_shard",
@@ -6171,9 +5526,6 @@
       "id": 234,
       "code": "rift_ruby_3",
       "station": "alchemy",
-      "unlockLevel": 1,
-      "skill": "none",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "rift_shard",
@@ -6191,9 +5543,6 @@
       "id": 235,
       "code": "rift_sapphire_3",
       "station": "alchemy",
-      "unlockLevel": 1,
-      "skill": "none",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "rift_shard",
@@ -6211,9 +5560,6 @@
       "id": 236,
       "code": "rift_emerald_3",
       "station": "alchemy",
-      "unlockLevel": 1,
-      "skill": "none",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "rift_shard",
@@ -6231,9 +5577,6 @@
       "id": 237,
       "code": "rift_topaz_3",
       "station": "alchemy",
-      "unlockLevel": 1,
-      "skill": "none",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "rift_shard",
@@ -6251,9 +5594,6 @@
       "id": 238,
       "code": "rift_amethyst_3",
       "station": "alchemy",
-      "unlockLevel": 1,
-      "skill": "none",
-      "skillLevel": 0,
       "ingredients": [
         {
           "item": "rift_shard",
