@@ -160,9 +160,9 @@ internal sealed class WorldSky
             rich,
             feel.ReduceFlashes,
             feel.ReduceMotion,
+            this.Wind,
             this.Precipitation.FlockShare,
-            this.Memory.Now,
-            this.Wind);
+            this.Memory.Now);
     }
 
     // What moves on frame time.

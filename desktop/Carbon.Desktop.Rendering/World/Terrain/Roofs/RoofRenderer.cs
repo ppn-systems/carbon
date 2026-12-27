@@ -107,7 +107,7 @@ internal sealed class RoofRenderer(
     /// look of the Low preset.
     /// </summary>
     public void DrawLayer(
-        GeometryBatch batch, BuildingGrid grid, in HouseLayer layer, float time, float night, in SunShadow.State sun, WindField wind = default)
+        GeometryBatch batch, BuildingGrid grid, in HouseLayer layer, float time, float night, in SunShadow.State sun, in WindField wind)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(grid);
@@ -128,7 +128,7 @@ internal sealed class RoofRenderer(
         bool snowed = houses.IsSnowed(building);
         // With reduced motion the smoke of a chimney rises and is not carried.
         RoofSky sky = new(
-            snowed, snowed ? 0f : this.Weather.Wet, snowed ? this.Weather.Snow : 0f, this.ReduceMotion || !moving ? wind.Sheltered : wind);
+            snowed, this.ReduceMotion || !moving ? wind.Sheltered : wind, snowed ? 0f : this.Weather.Wet, snowed ? this.Weather.Snow : 0f);
         int share = QuadBudget.Share(houses.RoomsIn(building), room.TileCount, houses.FloorTilesIn(building));
         int budget = share - _frontQuads[layer.Room] - 2;
         float alpha = opacity.Of(building);

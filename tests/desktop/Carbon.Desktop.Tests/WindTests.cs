@@ -11,6 +11,8 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
+using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.World.Passes;
 using FluentAssertions;
 using Xunit;
 
@@ -20,6 +22,18 @@ namespace Carbon.Desktop.Tests;
 public sealed class WindTests
 {
     private const float Frame = 1f / 60f;
+
+    [Fact]
+    public void With_reduced_motion_no_leaf_is_carried_and_the_rest_of_the_wind_stays()
+    {
+        WindField wind = new(3f, 1f);
+        WorldFrame moving = new() { Wind = wind };
+        WorldFrame still = new() { Wind = wind, Feel = new ImpactFeelOptions(ReduceMotion: true) };
+
+        moving.LeafWind.Should().Be(wind);
+        still.LeafWind.Strength.Should().Be(0f);
+        still.Wind.Should().Be(wind);
+    }
 
     [Fact]
     public void Two_clients_that_started_apart_see_one_wind()

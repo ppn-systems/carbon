@@ -65,7 +65,7 @@ internal sealed class WeatherMarks
         this.Puddles.Draw(batch, in view, skyTint, sky.Night, sky.ReduceMotion || !sky.Rich ? 0f : sky.Time);
         if (sky.Rich)
         {
-            this.Prints.Draw(batch, in view);
+            PrintPainter.Draw(batch, this.Prints.Prints, in view);
         }
     }
 

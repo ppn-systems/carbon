@@ -115,7 +115,7 @@ public sealed class RoofCoverTests
             houses.Renderer.CollectLayers([], new ViewBounds(0f, 0f, 60f * Tile, 40f * Tile));
             foreach (HouseLayer layer in order)
             {
-                houses.Renderer.DrawLayer(batch, grid, in layer, 0f, 1f, SunShadow.At(10f, 0f));
+                houses.Renderer.DrawLayer(batch, grid, in layer, 0f, 1f, SunShadow.At(10f, 0f), wind: default);
             }
         }).Count;
 

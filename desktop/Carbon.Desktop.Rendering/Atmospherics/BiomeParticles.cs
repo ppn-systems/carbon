@@ -152,9 +152,7 @@ internal static class BiomeParticles
 
         float phase = AmbientAnimator.Hash01(seed, 6) * MathF.Tau;
         float fall = motion.Fall * (0.8f + (0.4f * variety));
-        // With reduced motion leaves and petals rise and fall without being carried.
-        bool held = reduceMotion && kind is AmbientParticleKind.Petals or AmbientParticleKind.Leaves;
-        at.X += (held ? 0f : wind.Carried(motion.Carry * pace, age / pace)) + (MathF.Sin((time * pace * motion.SwayRate) + phase) * motion.Sway);
+        at.X += wind.Carried(motion.Carry * pace, age / pace) + (MathF.Sin((time * pace * motion.SwayRate) + phase) * motion.Sway);
         at.Y += (fall * age) + (MathF.Cos((time * pace * motion.SwayRate * 0.77f) + phase) * motion.Sway * motion.Bob);
 
         MoteShape shape = MoteShapes.Of(AmbientAnimator.Hash01(seed, 7));

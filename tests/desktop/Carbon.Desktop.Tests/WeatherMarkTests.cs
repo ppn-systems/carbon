@@ -148,9 +148,9 @@ public sealed class WeatherMarkTests
             single.Step([Walking(new Vector2(100_000f + x, 0f))], 0f, falling: false, wetSand: false, view);
         }
 
-        single.Draw(one.Batch, in view);
+        PrintPainter.Draw(one.Batch, single.Prints, in view);
         using HeadlessGeometry geometry = new();
-        trail.Draw(geometry.Batch, in view);
+        PrintPainter.Draw(geometry.Batch, trail.Prints, in view);
         geometry.Vertices.Length.Should().Be(20 * one.Vertices.Length, "all twenty prints of the walker on screen are kept");
         trail.Count.Should().Be(PrintTrail.Most);
     }

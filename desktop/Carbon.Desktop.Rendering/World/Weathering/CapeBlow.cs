@@ -32,6 +32,6 @@ internal static class CapeBlow
             return 0f;
         }
 
-        return MostRadians * Math.Clamp(wind.Strength * (Calm + (Gusting * wind.Gust(feet))), 0f, 1f);
+        return MostRadians * wind.Push(feet, Calm, Gusting);
     }
 }

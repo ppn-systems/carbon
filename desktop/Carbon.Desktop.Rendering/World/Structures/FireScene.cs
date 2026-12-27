@@ -13,4 +13,4 @@ namespace Carbon.Desktop.Rendering.World.Structures;
 /// <param name="SteadyLight">The lights do not flicker (<c>reduce_flashes</c>).</param>
 /// <param name="CollectLights">It is dark enough for lights to show.</param>
 /// <param name="Wind">The wind of the frame.</param>
-internal readonly record struct FireScene(float Time, float Cell, float Rain, bool Rich, bool Still, bool SteadyLight, bool CollectLights, WindField Wind = default);
+internal readonly record struct FireScene(float Time, float Cell, float Rain, bool Rich, bool Still, bool SteadyLight, bool CollectLights, WindField Wind);

@@ -226,7 +226,7 @@ public sealed class BiomeParticlesTests
         BiomeParticleField field = new();
         field.Fade.Observe((BiomeKind)biome);
         List<PointLight> lights = [];
-        ParticleScene night = new(0f, s_view, GraphicsQuality.High, 1f, 0f, 1f, false, false);
+        ParticleScene night = new(0f, s_view, GraphicsQuality.High, 1f, 0f, 1f, false, false, Wind: default, LeafWind: default);
         float lowest = 0f;
         for (int second = 0; second < 20; second++)
         {
@@ -333,7 +333,7 @@ public sealed class BiomeParticlesTests
     }
 
     private static ParticleScene Scene(RectangleF view, float time) =>
-        new(time, view, GraphicsQuality.High, 0f, 0f, 1f, false, false);
+        new(time, view, GraphicsQuality.High, 0f, 0f, 1f, false, false, Wind: default, LeafWind: default);
 
     // The first corner of every quad of snow drawn for a view, kept where it lies in the part both views share.
     private static Vector2[] Snow(RectangleF view, float time, RectangleF shared)

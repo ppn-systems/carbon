@@ -92,6 +92,13 @@ internal readonly record struct WindField
     }
 
     /// <summary>
+    /// Gets how hard the wind pushes what hangs or stands at a place, 0 to 1: <paramref name="calm"/> of the strength in a
+    /// lull and <paramref name="share"/> more in a gust.
+    /// </summary>
+    public float Push(Vector2 position, float calm, float share) =>
+        Math.Clamp(this.Strength * (calm + (share * this.Gust(position))), 0f, 1f);
+
+    /// <summary>
     /// Gets how far east something light has been carried that left its place <paramref name="age"/> seconds ago and is
     /// taken along at <paramref name="speed"/> units a second in a wind of strength one.
     /// </summary>

@@ -439,7 +439,7 @@ public sealed class LivingWildsTests : IDisposable
 
     // What moves over the ground of a frame, under a dry sky of the given night.
     private static SkyFrame Above(in WildsFrame frame, float night) =>
-        new(frame.Time, night, night, 0f, 0f, 0f, MoonPhase.FullMoon, night, 0, frame.Rich, ReduceFlashes: false, ReduceMotion: false);
+        new(frame.Time, night, night, 0f, 0f, 0f, MoonPhase.FullMoon, night, 0, frame.Rich, ReduceFlashes: false, ReduceMotion: false, Wind: default);
 
     private static (ChunkWorld2D World, Vector2 Centre) Ground(int tileX, int tileY)
     {

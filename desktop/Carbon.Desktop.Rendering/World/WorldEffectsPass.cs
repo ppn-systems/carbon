@@ -110,7 +110,7 @@ internal sealed class WorldEffectsPass(CombatFeedbackTracker feedback, TownSky t
         Vector2 hero = frame.Hero / frame.TileSize;
         UndergroundSpot spot = UndergroundPlaces.At(frame.Chunks.Generator, (int)MathF.Floor(hero.X), (int)MathF.Floor(hero.Y));
         ParticleScene scene = new(
-            frame.Time, frame.View.Rect, frame.Quality, 0f, 0f, 1f, frame.Feel.ReduceMotion, frame.Sky.ReduceFlashes, frame.Wind);
+            frame.Time, frame.View.Rect, frame.Quality, 0f, 0f, 1f, frame.Feel.ReduceMotion, frame.Sky.ReduceFlashes, frame.Wind, frame.LeafWind);
         _biomeParticles.DrawUnder(batch, in scene, spot.Place, lights);
     }
 
@@ -144,7 +144,7 @@ internal sealed class WorldEffectsPass(CombatFeedbackTracker feedback, TownSky t
 
         ParticleScene scene = new(
             frame.Time, frame.View.Rect, frame.Quality, frame.Sky.Night, frame.Sky.Rain, outdoorOpacity,
-            frame.Feel.ReduceMotion, frame.Sky.ReduceFlashes, frame.Wind);
+            frame.Feel.ReduceMotion, frame.Sky.ReduceFlashes, frame.Wind, frame.LeafWind);
         _biomeParticles.Draw(batch, in scene, lights, frame.Chunks.Buildings, tileSize, houses);
     }
 }

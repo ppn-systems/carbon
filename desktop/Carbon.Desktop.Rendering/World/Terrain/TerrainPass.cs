@@ -44,8 +44,10 @@ internal sealed class TerrainPass : IDisposable
     public void SetWind(float time, float strength, float artPixel) =>
         _wind = new Vector3(time, strength, artPixel > 0f ? artPixel : DefaultArtPixel);
 
-    /// <summary>Sets what the weather has left on the baked ground from the next <see cref="Begin"/> on; nothing bakes.</summary>
-    /// <summary>Takes what lies on the ground and the light of the sky, whose hue wet paving gives back.</summary>
+    /// <summary>
+    /// Sets what the weather has left on the baked ground, and the light of the sky whose hue wet paving gives back, from
+    /// the next <see cref="Begin"/> on; nothing bakes.
+    /// </summary>
     public void SetWeather(in GroundWeather ground, Vector3 ambient, bool shines = true)
     {
         _weather = new Vector3(ground.Wet, ground.Sand, ground.Snow);

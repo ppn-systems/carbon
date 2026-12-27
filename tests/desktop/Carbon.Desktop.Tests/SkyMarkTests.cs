@@ -201,6 +201,37 @@ public sealed class SkyMarkTests
         SkyReachRule.Floor(SkyReach.Snows).Should().Be(SkyReach.Snows);
     }
 
+    [Fact]
+    public void No_shining_run_is_shorter_than_three_cells_however_wet_the_street_is()
+    {
+        int shortest = int.MaxValue;
+        for (int step = 0; step <= 100; step++)
+        {
+            for (int y = 0; y < 40; y += 2)
+            {
+                int run = 0;
+                for (int x = -300; x <= 300; x++)
+                {
+                    if (TerrainShader.Shines(x, y, step / 100f) && x < 300)
+                    {
+                        run++;
+                        continue;
+                    }
+
+                    // A run cut by the edge of the field is not a run of its own.
+                    if (run > 0 && x - run > -300 && x < 300)
+                    {
+                        shortest = Math.Min(shortest, run);
+                    }
+
+                    run = 0;
+                }
+            }
+        }
+
+        shortest.Should().Be(3);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(150_000)]

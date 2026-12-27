@@ -100,7 +100,7 @@ public sealed class WarFlagPresenter
             GroundRingPainter.Draw(batch, _rings[flag], _glow, ColourOf(_owners[flag]), 0f, 0.9f);
             (GuildWarFlagOwner owner, float hoisted) = this.ShownCloth(flag, feel, plain);
 
-            float blow = Math.Clamp(wind.Strength * (0.6f + wind.Gust(at)), 0f, 1f);
+            float blow = wind.Push(at, 0.6f, 1f);
             WarFlagPainter.Draw(batch, at, owner, hoisted, plain ? 0f : time, plain ? 0f : blow);
         }
     }

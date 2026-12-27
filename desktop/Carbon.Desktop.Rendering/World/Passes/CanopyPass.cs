@@ -32,7 +32,7 @@ internal sealed class CanopyPass(PropsInView props, LoadedArt art, HeroSight sig
                 // Leaves leave the canopy centre and land on the ground about 12 units below the prop origin.
                 Vector2 canopy = tree.WorldPosition + new Vector2(sway, tree.CanopyOffsetY);
                 uint seed = ((uint)(int)tree.WorldPositionX * 73856093u) ^ ((uint)(int)tree.WorldPositionY * 19349663u);
-                FallingLeaves.Draw(batch, in tree, seed, canopy, (12f * tree.Scale) - tree.CanopyOffsetY, frame.Time, frame.Feel.ReduceMotion ? frame.Wind.Sheltered : frame.Wind);
+                FallingLeaves.Draw(batch, in tree, seed, canopy, (12f * tree.Scale) - tree.CanopyOffsetY, frame.Time, frame.LeafWind);
             }
         }
     }

@@ -34,6 +34,6 @@ internal readonly record struct SkyFrame(
     bool Rich,
     bool ReduceFlashes,
     bool ReduceMotion,
+    WindField Wind,
     float FlockShare = 0f,
-    GroundWeather Ground = default,
-    WindField Wind = default);
+    GroundWeather Ground = default);

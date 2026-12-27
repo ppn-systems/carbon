@@ -80,7 +80,8 @@ internal static class TerrainShader
     private static readonly string s_flapAlong = Number(FlapAlong);
     private static readonly string s_hang = Number(GroundVertex.HangMark);
     // Wet paving shines in level runs, one cell high and three to eight long, on every other row: a run to a stretch of
-    // cells where the noise gathers them. Drying shortens them from both ends, and they are gone at a third wet.
+    // cells where the noise gathers them. Drying shortens them from both ends; a run that would be shorter than three cells
+    // is gone, so long runs last longest, nothing ends as a dot and all are gone above a third wet.
     private const int ShineStretch = 14;
     private const int ShineShortest = 3;
     private const int ShineLengths = 6;
@@ -143,9 +144,9 @@ internal static class TerrainShader
                 }
                 else
                 {
-                float flutter = {{s_bladeFlutter}} * sin((uWind.x * {{s_flutterRate}}) + (position.x * 0.031) + (position.y * 0.017));
-                float sway = mark * {{s_bladeLean}} * ((uWind.y * ({{s_bladeCalm}} + ({{s_bladeGust}} * gust))) + flutter);
-                position.x += clamp(floor((sway / uWind.z) + 0.5), -{{MostShift}}.0, {{MostShift}}.0) * uWind.z;
+                    float flutter = {{s_bladeFlutter}} * sin((uWind.x * {{s_flutterRate}}) + (position.x * 0.031) + (position.y * 0.017));
+                    float sway = mark * {{s_bladeLean}} * ((uWind.y * ({{s_bladeCalm}} + ({{s_bladeGust}} * gust))) + flutter);
+                    position.x += clamp(floor((sway / uWind.z) + 0.5), -{{MostShift}}.0, {{MostShift}}.0) * uWind.z;
                 }
             }
 
@@ -207,8 +208,9 @@ internal static class TerrainShader
 
             int length = {{ShineShortest}} + int(Grain(key, 6u) * {{ShineLengths}}.0);
             int start = int(Grain(key, 7u) * float({{s_shineStretch}} - length + 1));
-            float fromMiddle = abs(float(shifted - (stretch * {{s_shineStretch}}) - start) + 0.5 - (float(length) * 0.5));
-            return fromMiddle < clamp((wet - {{s_shineFrom}}) / (1.0 - {{s_shineFrom}}), 0.0, 1.0) * float(length) * 0.5;
+            int lit = int(floor((clamp((wet - {{s_shineFrom}}) / (1.0 - {{s_shineFrom}}), 0.0, 1.0) * float(length)) + 0.5));
+            int at = shifted - (stretch * {{s_shineStretch}}) - start - ((length - lit) / 2);
+            return lit >= {{ShineShortest}} && at >= 0 && at < lit;
         }
 
         void main()
@@ -349,8 +351,9 @@ internal static class TerrainShader
 
         int length = ShineShortest + (int)(WeatherHash.Share(stretch, cellY, 6u) * ShineLengths);
         int start = (int)(WeatherHash.Share(stretch, cellY, 7u) * (ShineStretch - length + 1));
-        float fromMiddle = MathF.Abs(shifted - (stretch * ShineStretch) - start + 0.5f - (length * 0.5f));
-        return fromMiddle < Math.Clamp((wet - ShineFrom) / (1f - ShineFrom), 0f, 1f) * length * 0.5f;
+        int lit = (int)MathF.Floor((Math.Clamp((wet - ShineFrom) / (1f - ShineFrom), 0f, 1f) * length) + 0.5f);
+        int at = shifted - (stretch * ShineStretch) - start - ((length - lit) / 2);
+        return lit >= ShineShortest && at >= 0 && at < lit;
     }
 
     private static float SnowNoise(int x, int y) =>
