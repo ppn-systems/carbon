@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Concurrent;
+using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Application.World.Commands;
 using Carbon.Abstractions.World;
@@ -11,7 +12,8 @@ namespace Carbon.Application.World.Persistence;
 
 /// <summary>
 /// The tick queue of the two world steps around a shared commit: a prepare command and a completion. Submits come from any
-/// thread; draining and closing run under the world lock.
+/// thread; draining and closing run under the world lock. Once closed, a step asked for is refused and a completion ends at
+/// once (ADR-182 D5).
 /// </summary>
 /// <typeparam name="TTicket">The operation passed between the two sides.</typeparam>
 internal sealed class HeldCommitQueue<TTicket>
@@ -21,7 +23,10 @@ internal sealed class HeldCommitQueue<TTicket>
     private readonly ConcurrentQueue<(TTicket Ticket, bool Committed, TaskCompletionSource Done)> _completions = new();
     private readonly Func<WorldCommand, WorldMutationOutcome> _execute;
     private readonly Action<TTicket, bool> _complete;
-    private volatile bool _closed;
+
+    // A submit and the closing cannot pass each other: whatever is queued is queued before the queue fails what waits.
+    private readonly Lock _door = new();
+    private bool _closed;
 
     public HeldCommitQueue(Action<TTicket> prepare, Action<TTicket, bool> complete)
     {
@@ -35,7 +40,18 @@ internal sealed class HeldCommitQueue<TTicket>
 
     public async ValueTask<bool> PrepareAsync(WorldCommandKind kind, ulong connectionId, TTicket ticket)
     {
-        WorldMutationOutcome outcome = await _commands.SubmitTargetedAsync(kind, connectionId, 0UL, ticket).ConfigureAwait(false);
+        ValueTask<WorldMutationOutcome> waiting;
+        lock (_door)
+        {
+            if (_closed)
+            {
+                return false;
+            }
+
+            waiting = _commands.SubmitTargetedAsync(kind, connectionId, 0UL, ticket);
+        }
+
+        WorldMutationOutcome outcome = await waiting.ConfigureAwait(false);
         return outcome.Status == OpStatus.Ok;
     }
 
@@ -43,14 +59,17 @@ internal sealed class HeldCommitQueue<TTicket>
     {
         ArgumentNullException.ThrowIfNull(ticket);
         TaskCompletionSource done = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        if (_closed)
+        lock (_door)
         {
-            // No more ticks: the database already holds the outcome and held records are never saved over it.
-            done.SetResult();
-        }
-        else
-        {
-            _completions.Enqueue((ticket, committed, done));
+            if (_closed)
+            {
+                // No more ticks: the database already holds the outcome and held records are never saved over it.
+                done.SetResult();
+            }
+            else
+            {
+                _completions.Enqueue((ticket, committed, done));
+            }
         }
 
         return new ValueTask(done.Task);
@@ -70,7 +89,11 @@ internal sealed class HeldCommitQueue<TTicket>
     /// <summary>Shutdown: refuses waiting requests and finishes waiting completions.</summary>
     public void CloseLocked()
     {
-        _closed = true;
+        lock (_door)
+        {
+            _closed = true;
+        }
+
         _commands.FailAll(OpStatus.Conflict);
         this.DrainLocked();
     }

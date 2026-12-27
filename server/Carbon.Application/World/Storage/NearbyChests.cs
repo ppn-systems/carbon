@@ -65,16 +65,17 @@ internal sealed class NearbyChests(
         (int px, int py) = this.TileOfLocked(state);
         (int X, int Y) best = (px, py);
         int bestDistance = int.MaxValue;
-        for (int dy = -StationReach.StructureTiles; dy <= StationReach.StructureTiles; dy++)
+        int reach = InteractionReach.Station.WholeTiles;
+        for (int dy = -reach; dy <= reach; dy++)
         {
-            for (int dx = -StationReach.StructureTiles; dx <= StationReach.StructureTiles; dx++)
+            for (int dx = -reach; dx <= reach; dx++)
             {
                 int distance = (dx * dx) + (dy * dy);
                 if (distance < bestDistance &&
                     _chunkWorld.Buildings.TryGetStructure(px + dx, py + dy, out StructureTile tile) &&
                     !tile.IsDestroyed &&
                     CraftingVenueRule.StationOf(tile.Type) != CraftingStation.None &&
-                    StationReach.CanReachTile(_chunkWorld.Buildings, position, tileSize, px + dx, py + dy, StationReach.StructureTiles))
+                    _chunkWorld.Hand.ReachesTile(position, px + dx, py + dy, InteractionReach.Station))
                 {
                     best = (px + dx, py + dy);
                     bestDistance = distance;

@@ -11,6 +11,8 @@ using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
 
+using Carbon.Economy.Vault;
+
 namespace Carbon.Application.World.Storage;
 
 /// <summary>
@@ -24,8 +26,7 @@ internal sealed class ChestAccess(
     IBuildPermissions permissions,
     ChestHalvesReader halves,
     CryptBossLock bossLock,
-    string worldId,
-    float tileSize)
+    string worldId)
 {
     private readonly LivingPlayers _living = living ?? throw new ArgumentNullException(nameof(living));
     private readonly ChunkWorld2D _chunkWorld = chunkWorld ?? throw new ArgumentNullException(nameof(chunkWorld));
@@ -54,7 +55,7 @@ internal sealed class ChestAccess(
             return OpStatus.NotFound;
         }
 
-        if (!StationReach.CanReachTile(_chunkWorld.Buildings, position, tileSize, tileX, tileY, StationReach.StructureTiles))
+        if (!_chunkWorld.Hand.ReachesTile(position, tileX, tileY, InteractionReach.Station))
         {
             return OpStatus.OutOfRange;
         }
@@ -96,7 +97,7 @@ internal sealed class ChestAccess(
     private bool IsSealed(int tileX, int tileY, StructureKind kind) => kind == StructureKind.CryptChest && _bossLock.IsLocked(tileX, tileY);
 
     private bool MayOpen(ulong actorId, int tileX, int tileY, StructureKind kind) =>
-        !GuildVaultWorldService.IsGuildChest(_worldId, tileX, tileY) &&
+        !GuildVaultSite.IsChest(_worldId, tileX, tileY) &&
         !this.IsSealed(tileX, tileY, kind) &&
         StructureAccess.MayUse(_chunkWorld.Records, _permissions, actorId, tileX, tileY);
 }

@@ -11,6 +11,8 @@ namespace Carbon.Maps.Streaming;
 /// </summary>
 internal readonly struct WayBarrier(RayTerrain terrain, uint terrainMask) : IRayBarrier
 {
+    public static bool PassesCorners => false;
+
     public bool Closes(int fromX, int fromY, int x, int y)
     {
         if (terrain.Pieces.IsSolidAt(x, y))

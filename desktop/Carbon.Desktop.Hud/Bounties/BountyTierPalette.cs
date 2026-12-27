@@ -9,44 +9,28 @@ using Carbon.Graphics.Batching.Geometry;
 namespace Carbon.Desktop.Hud.Bounties;
 
 /// <summary>
-/// Dark-fantasy metallic palettes and zero-allocation procedural vector emblems for 8 bounty tiers (ADR-077).
+/// The accent colour of each of the 8 bounty ranks (ADR-077), and the coin and diamond pips the lucky wheel also draws.
 /// </summary>
 internal static class BountyTierPalette
 {
     public static BountyTierStyle For(BountyTier tier) => tier switch
     {
         BountyTier.Wood => new(
-            Accent: new ColorRgba(176, 134, 92, 255),
-            Fill: new ColorRgba(34, 24, 16, 238),
-            Rim: new ColorRgba(126, 92, 60, 238)),
+            Accent: new ColorRgba(176, 134, 92, 255)),
         BountyTier.Bronze => new(
-            Accent: new ColorRgba(208, 136, 82, 255),
-            Fill: new ColorRgba(44, 26, 16, 238),
-            Rim: new ColorRgba(162, 98, 54, 238)),
+            Accent: new ColorRgba(208, 136, 82, 255)),
         BountyTier.Iron => new(
-            Accent: new ColorRgba(178, 196, 218, 255),
-            Fill: new ColorRgba(24, 31, 42, 238),
-            Rim: new ColorRgba(120, 138, 162, 238)),
+            Accent: new ColorRgba(178, 196, 218, 255)),
         BountyTier.Silver => new(
-            Accent: new ColorRgba(138, 214, 250, 255),
-            Fill: new ColorRgba(18, 34, 50, 240),
-            Rim: new ColorRgba(92, 168, 214, 242)),
+            Accent: new ColorRgba(138, 214, 250, 255)),
         BountyTier.Gold => new(
-            Accent: new ColorRgba(248, 198, 74, 255),
-            Fill: new ColorRgba(50, 36, 12, 242),
-            Rim: new ColorRgba(216, 158, 44, 248)),
+            Accent: new ColorRgba(248, 198, 74, 255)),
         BountyTier.Platinum => new(
-            Accent: new ColorRgba(116, 238, 214, 255),
-            Fill: new ColorRgba(16, 40, 42, 242),
-            Rim: new ColorRgba(72, 186, 168, 246)),
+            Accent: new ColorRgba(116, 238, 214, 255)),
         BountyTier.Mythril => new(
-            Accent: new ColorRgba(192, 140, 252, 255),
-            Fill: new ColorRgba(34, 20, 52, 244),
-            Rim: new ColorRgba(148, 92, 216, 248)),
+            Accent: new ColorRgba(192, 140, 252, 255)),
         BountyTier.Mythic or _ => new(
-            Accent: new ColorRgba(252, 114, 114, 255),
-            Fill: new ColorRgba(52, 16, 22, 246),
-            Rim: new ColorRgba(216, 68, 78, 250)),
+            Accent: new ColorRgba(252, 114, 114, 255)),
     };
 
     public static void DrawGoldCoin(GeometryBatch batch, Vector2 center, float radius, bool dimmed)
@@ -67,15 +51,5 @@ internal static class BountyTierPalette
             new Vector2(center.X - halfSize, center.Y),
         ];
         batch.FillConvexPolygon(poly, color);
-    }
-
-    public static void DrawTicketIcon(GeometryBatch batch, Vector2 center, bool dimmed)
-    {
-        ColorRgba outer = dimmed ? new ColorRgba(110, 90, 56, 180) : new ColorRgba(245, 158, 11, 255);
-        ColorRgba inner = dimmed ? new ColorRgba(68, 36, 36, 180) : new ColorRgba(153, 27, 27, 255);
-        ColorRgba star = dimmed ? new ColorRgba(130, 120, 80, 180) : new ColorRgba(253, 224, 71, 255);
-        batch.FillRectangle(new RectangleF(center.X - 6f, center.Y - 4f, 12f, 8f), outer);
-        batch.FillRectangle(new RectangleF(center.X - 4.5f, center.Y - 2.5f, 9f, 5f), inner);
-        DrawDiamondPip(batch, center, 2f, star);
     }
 }

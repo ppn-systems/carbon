@@ -13,37 +13,23 @@ internal static class StationWindowReach
     // Past the reach that opens the window, so a step at the edge does not shut it.
     private const float CloseSlackTiles = 0.5f;
 
-    /// <summary>Gets whether the player stands close enough to the tile, whatever lies between.</summary>
-    internal static bool IsWithin(IWorldSession session, int tileX, int tileY)
+    /// <summary>Gets whether the player stands close enough to the tile, by distance alone.</summary>
+    private static bool IsWithin(IWorldSession session, int tileX, int tileY)
     {
         float tile = session.ChunkWorld.TileSize;
         Vector2 me = session.LocalPlayerInterpolatedPosition;
-        float reach = StationReach.StructureTiles + CloseSlackTiles;
+        float reach = InteractionReach.Station.Tiles + CloseSlackTiles;
         return MathF.Abs((me.X / tile) - (tileX + 0.5f)) <= reach && MathF.Abs((me.Y / tile) - (tileY + 0.5f)) <= reach;
     }
 
-    /// <summary>Gets whether the player is close enough to the tile and no wall or closed door is in the way.</summary>
+    /// <summary>Gets whether the player is close enough to the tile and the hand still reaches it (ADR-174).</summary>
     internal static bool CanStillReach(IWorldSession session, int tileX, int tileY) =>
         IsWithin(session, tileX, tileY) &&
-        StationReach.CanReachTile(
-            session.ChunkWorld.Buildings,
-            session.LocalPlayerInterpolatedPosition,
-            session.ChunkWorld.TileSize,
-            tileX,
-            tileY,
-            (int)MathF.Ceiling(StationReach.StructureTiles + CloseSlackTiles));
+        session.ChunkWorld.Hand.ReachesTile(
+            session.LocalPlayerInterpolatedPosition, tileX, tileY,
+            new ThingReach(MathF.Ceiling(InteractionReach.Station.Tiles + CloseSlackTiles), ReachMeasure.TileSquare));
 
     /// <summary>Gets whether a window at a thing with a reach of its own stays open: close enough and nothing in the way.</summary>
-    internal static bool CanStillReach(IWorldSession session, int tileX, int tileY, ThingReach reach)
-    {
-        ThingReach open = reach.Widened(CloseSlackTiles);
-        return open.Covers(session.LocalPlayerInterpolatedPosition, session.ChunkWorld.TileSize, tileX, tileY) &&
-            StationReach.CanReachTile(
-                session.ChunkWorld.Buildings,
-                session.LocalPlayerInterpolatedPosition,
-                session.ChunkWorld.TileSize,
-                tileX,
-                tileY,
-                open.WholeTiles);
-    }
+    internal static bool CanStillReach(IWorldSession session, int tileX, int tileY, ThingReach reach) =>
+        session.ChunkWorld.Hand.ReachesTile(session.LocalPlayerInterpolatedPosition, tileX, tileY, reach.Widened(CloseSlackTiles));
 }

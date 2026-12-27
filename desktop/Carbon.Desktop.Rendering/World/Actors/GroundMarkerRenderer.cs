@@ -70,7 +70,7 @@ internal sealed class GroundMarkerRenderer
     /// </summary>
     public void DrawVillager(GeometryBatch batch, ulong networkId, in ActorFooting footing, Vector2 position, Vector2 playerPos, float dt)
     {
-        bool near = Vector2.DistanceSquared(position, playerPos) <= StationReach.NpcPx * StationReach.NpcPx;
+        bool near = Vector2.DistanceSquared(position, playerPos) <= InteractionReach.TalkPx * InteractionReach.TalkPx;
         int slot = Array.IndexOf(_villagers, networkId);
         if (slot < 0)
         {

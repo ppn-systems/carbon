@@ -405,7 +405,7 @@ public sealed partial class FarmingWorldTests
 
         await answered.ConfigureAwait(true);
         claim.Result.Should().Be(MailResultCode.Ok);
-        await claim.PriorWrites.ConfigureAwait(true);
+        await claim.Held!.PriorWrites.ConfigureAwait(true);
 
         f.Store.Rows[plots[1]].Crop.Should().Be((byte)CropKind.None, "the commit holds the crop, so the plot is stored first");
     }
@@ -423,7 +423,7 @@ public sealed partial class FarmingWorldTests
 
         // The commit is never settled, as when it is refused or the server stops first.
         MailTicket claim = await ClaimMailAsync(f, owner).ConfigureAwait(true);
-        await claim.PriorWrites.ConfigureAwait(true);
+        await claim.Held!.PriorWrites.ConfigureAwait(true);
 
         f.Store.Commits.Skip(before).First(c => c.Plots.Count > 0).Characters
             .Should().Contain(c => c.Id == owner, "a crop leaves its plot only together with the bag that took it");
@@ -442,10 +442,9 @@ public sealed partial class FarmingWorldTests
 
         // The second harvest is not saved yet, so the save the commit needs is the one that fails.
         MailTicket refused = await ClaimMailAsync(f, owner).ConfigureAwait(true);
-        await refused.PriorWrites.ConfigureAwait(true);
 
         refused.Result.Should().Be(MailResultCode.Unavailable, "the commit would write the crop while its plot still holds it");
-        refused.Held.Should().BeFalse();
+        refused.Held.Should().BeNull();
 
         f.Store.Fails = false;
         await f.Flush().ConfigureAwait(true);
@@ -475,7 +474,7 @@ public sealed partial class FarmingWorldTests
         lock (WorldProbe.Gate(f.World))
         {
             f.World.Exchanges.MarkTraded(owner);
-            commit = WorldProbe.Parts(f.World).Settlement.SaveExchangesFirstAsync(owner);
+            commit = WorldProbe.Parts(f.World).Handovers.Admission.SaveExchangesFirstAsync(owner);
         }
 
         commit.Should().BeSameAs(f.World.HarvestSave, "neither has collected yet");

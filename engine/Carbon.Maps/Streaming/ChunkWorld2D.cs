@@ -47,6 +47,9 @@ public sealed class ChunkWorld2D
     /// <summary>Gets the world as bodies and rays meet it: what the simulation and the fights are given.</summary>
     public WorldPhysics Physics { get; }
 
+    /// <summary>Gets what a hand reaches in this world (ADR-174).</summary>
+    public HandRule Hand { get; }
+
     /// <summary>Gets which chunks the authority has told of (a replica's world).</summary>
     public ToldChunks Told { get; } = new();
 
@@ -142,12 +145,15 @@ public sealed class ChunkWorld2D
         this.Surface = new CliffSurface(this.Ground);
         _navGrid = new TileWalkabilityGrid(this.Ground, _buildings.Pieces, _buildings.Bridges, this.Props, this.Surface);
         this.Water = new WorldWater(this.Ground, _buildings.Bridges);
+        RayTerrain rays = new(this.Ground, _buildings.Pieces, _buildings.Bridges, this.Props, this.Surface, _navGrid);
+        WorldRaycast walk = new(this.Chunks, _tileSize);
+        this.Hand = new HandRule(rays, walk);
         this.Physics = new WorldPhysics(
             new WorldCollision(this.Ground, _buildings.Pieces, _buildings.Bridges, _navGrid, this.Surface, this.Chunks),
-            new WorldRaycast(this.Chunks, _tileSize),
+            walk,
             new TerrainSpeed(this.Ground, _buildings.Pieces, this.Water),
             this.Water,
-            new RayTerrain(this.Ground, _buildings.Pieces, _buildings.Bridges, this.Props, this.Surface, _navGrid));
+            rays);
     }
 
     /// <summary>

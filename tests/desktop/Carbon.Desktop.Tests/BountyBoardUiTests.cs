@@ -72,27 +72,20 @@ public sealed class BountyBoardUiTests
     }
 
     [Fact]
-    public void BountyBoardLayout_HitTest_ResolvesCloseAndAllEightTierButtonsInTwoColumns()
+    public void BountyBoardLayout_HitTest_ResolvesCloseEveryPosterAndTheButtonThatIsDrawn()
     {
-        const int vw = 1280;
-        const int vh = 720;
-        (float ox, float oy) = BountyBoardLayout.Origin(vw, vh);
+        RectangleF panel = BountyBoardLayout.Panel(1280, 720);
 
-        RectangleF close = BountyBoardLayout.CloseRect(ox, oy);
-        BountyBoardLayout.HitTest(new Vector2(close.X + (close.Width * 0.5f), close.Y + (close.Height * 0.5f)), vw, vh, 8, out _)
-            .Should().Be(BountyBoardTarget.Close);
-
+        BountyBoardLayout.HitTest(BountyBoardLayout.Close(in panel).Center, in panel, 8, hasButton: true, out _).Should().Be(BountyBoardTarget.Close);
         for (byte i = 0; i < 8; i++)
         {
-            RectangleF action = BountyBoardLayout.ActionRect(BountyBoardLayout.CardRect(ox, oy, i));
-            BountyBoardTarget target = BountyBoardLayout.HitTest(
-                new Vector2(action.X + (action.Width * 0.5f), action.Y + (action.Height * 0.5f)),
-                vw,
-                vh,
-                8,
-                out byte slot);
-            target.Should().Be(BountyBoardTarget.Action);
+            BountyBoardLayout.HitTest(BountyBoardLayout.Poster(in panel, i).Center, in panel, 8, hasButton: true, out byte slot)
+                .Should().Be(BountyBoardTarget.Poster);
             slot.Should().Be(i);
         }
+
+        Vector2 button = BountyBoardLayout.Button(in panel).Center;
+        BountyBoardLayout.HitTest(button, in panel, 8, hasButton: true, out _).Should().Be(BountyBoardTarget.Button);
+        BountyBoardLayout.HitTest(button, in panel, 8, hasButton: false, out _).Should().Be(BountyBoardTarget.None, "nothing answers where nothing is drawn");
     }
 }

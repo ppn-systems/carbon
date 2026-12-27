@@ -140,10 +140,10 @@ public sealed class StationWindowTests : IDisposable
         BountyContractView offer = new(0, BountyObjectiveKind.KillOverworldMonster, BountySlotState.Available, Wood, 1, 0, 1, 0UL, 0, 0);
         _session.Inner.Bounties.Board.Returns(new BountyBoardView(1, [offer]));
         _hud.BountyBoardWindow.Open(_session, _tileX, _tileY);
-        (float ox, float oy) = BountyBoardLayout.Origin(this.CanvasWidth, this.CanvasHeight);
+        RectangleF panel = BountyBoardLayout.Panel(this.CanvasWidth, this.CanvasHeight);
 
-        this.Deliver(this.Press(BountyBoardLayout.ActionRect(BountyBoardLayout.CardRect(ox, oy, 0))), Width, Height);
-        this.Deliver(this.Press(BountyBoardLayout.CloseRect(ox, oy)), Width, Height);
+        this.Deliver(this.Press(BountyBoardLayout.Button(in panel)), Width, Height);
+        this.Deliver(this.Press(BountyBoardLayout.Close(in panel)), Width, Height);
 
         _ = _session.Inner.Bounties.Received(1).TryAccept(0, _tileX, _tileY);
         _hud.BountyBoardWindow.IsOpen.Should().BeFalse();

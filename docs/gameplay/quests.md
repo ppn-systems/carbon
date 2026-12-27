@@ -6,6 +6,7 @@ One chain of 55 quests in ten chapters that leads a new player from the first ni
 
 - The first quest is taken on entering the game. Every later one is taken and turned in from the quest book.
 - The book opens with `L` (rebindable), or by talking to the Elder in Skyhaven. It lists the finished quests and the current one by chapter; a finished quest can be read again.
+- A letter shows what its quest asks for. When a quest is handed in, its letter stays for a moment, stamped as completed, before the next one takes its place; a skipped quest has no such moment.
 - One line under the right-hand HUD column shows the goal and its count. The book turns it off and on.
 - A talk quest is turned in beside its NPC. In Skyhaven, the minimap and the world map mark an NPC that stands at a fixed place; the Tower Keeper is not marked.
 - Other goals that have a place are marked too; see [Where to go](#where-to-go).

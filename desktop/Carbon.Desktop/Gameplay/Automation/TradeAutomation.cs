@@ -33,7 +33,7 @@ internal sealed class TradeAutomation(IWorldSession session, TradeWindow window,
             this.StagePreview(active);
         }
         else if (options.OpenTrader && frame >= 6 && frame % 10 == 6 &&
-            traders.TryFindNearest(session.LocalPlayerInterpolatedPosition, StationReach.NpcPx + StationNpcReach.TraderSlackPx, out ulong nearest))
+            traders.TryFindNearest(session.LocalPlayerInterpolatedPosition, InteractionReach.TalkPx + StationNpcReach.TraderSlackPx, out ulong nearest))
         {
             _ = session.Trading.TryOpen(nearest);
         }

@@ -35,6 +35,7 @@ public sealed class TraderRestockTests : IDisposable
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
             Substitute.For<IVectorArtLibrary>(), _state, time: _time);
         _session.Inner.Trading.Returns(_trading);
+        _session.Inner.ChunkWorld.Returns(FlatGround.Plain(reach: 16));
         _session.Inner.RemoteEntities.Returns(new List<RemoteEntityView> { new(Trader, EntityKind.Npc, "trader", Vector2.Zero, Vector2.Zero, 20f, 100f, 100f) });
         _trading.TryOpen(Trader).Returns(true);
     }
@@ -85,13 +86,13 @@ public sealed class TraderRestockTests : IDisposable
     public void Sync_TraderIsBeyondTheServersReach_AsksOnlyOnceBackWithinIt()
     {
         // The window stays open a little farther than the server answers.
-        this.Stand(StationReach.NpcPx + 5f);
+        this.Stand(InteractionReach.TalkPx + 5f);
         this.Open(Stock(TraderKind.Merchant, epoch: 1, secondsLeft: -1));
 
         _hud.TradeWindow.Content.Should().NotBeNull();
         _trading.DidNotReceive().TryOpen(Trader);
 
-        this.Stand(StationReach.NpcPx - 5f);
+        this.Stand(InteractionReach.TalkPx - 5f);
         _hud.TradeWindow.Sync(_session, 0f);
 
         _trading.Received(1).TryOpen(Trader);

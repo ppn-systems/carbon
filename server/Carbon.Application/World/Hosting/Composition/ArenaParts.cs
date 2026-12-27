@@ -21,7 +21,7 @@ internal sealed class ArenaParts
             built.Gate,
             new War.WarGround(built.Ground.Players, built.Ground.Simulation, built.Character.StatusEffects, built.Hand.Protection, built.Ground.Outbound, new WorldTicks(built.Ground.Clock, built.Dependencies.TickRate), built.Dependencies.TileSize),
             built.Character.PlayerDeeds, built.Ground.Time, built.Ground.Logger, built.Ground.Notices, built.Ground.ShutdownDoors);
-        this.WarReadiness = new War.WarReadiness(built.Gate, built.Ground.Players, built.Character.TradeTable, built.Field.GuildVault, built.Character.SaveHolds, built.Defence.RaidDefenders);
+        this.WarReadiness = new War.WarReadiness(built.Gate, built.Ground.Players, built.Character.BagLocks, built.Defence.RaidDefenders);
         this.PartyNearby = new Parties.PartyNearby(built.Ground.Players, built.Ground.Simulation, built.Ground.PartyShare, built.Dependencies.TileSize);
         this.PartyVitals = new Parties.PartyVitals(built.Gate, built.Ground.Players, built.Ground.Simulation, built.Dependencies.WorldId);
 
@@ -30,7 +30,7 @@ internal sealed class ArenaParts
             built.Creature.LyingLoot,
             built.Creature.Walkover,
             built.Ground.Clock,
-            built.Hand.Reach.HasClearLine,
+            built.Ground.ChunkWorld.Hand,
             new BagPickup(
                 built.Ground.Tables, built.Creature.LyingLoot, built.Ground.BagReplicator, built.Character.Changes,
                 state => built.Character.BagLocks.IsBagLocked(state.Session.ConnectionId), built.Character.Codex.RecordItemDiscoveredLocked),
