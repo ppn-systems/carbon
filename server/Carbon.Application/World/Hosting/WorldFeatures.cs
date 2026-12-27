@@ -9,7 +9,10 @@ using Carbon.Application.World.Actions;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Admin;
 using Carbon.Application.World.Arenas;
-using Carbon.Application.World.Auction;
+using Carbon.Abstractions.Auction;
+using Carbon.Abstractions.Mail;
+using Carbon.Abstractions.Social;
+using Carbon.Application.World.Hosting.Composition;
 using Carbon.Application.World.Bounties;
 using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Caverns;
@@ -31,7 +34,6 @@ using Carbon.Application.World.Loot;
 using Carbon.Application.World.LuckyWheel;
 using Carbon.Application.World.Mounts;
 using Carbon.Creatures.Definitions;
-using Carbon.Application.World.Mail;
 using Carbon.Application.World.Monsters;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Pairs;
@@ -104,9 +106,9 @@ internal sealed class WorldFeatures
     public required ChestContents ChestContents { get; init; }
     public required ChestWindows ChestWindows { get; init; }
     public required ChestQuickStack ChestQuickStack { get; init; }
-    public required GuildVaultWorldService GuildVault { get; init; }
-    public required AuctionWorldService Auction { get; init; }
-    public required MailWorldService Mail { get; init; }
+    public required HandoverSteps<GuildVaultTicket> GuildVault { get; init; }
+    public required HandoverSteps<AuctionTicket> Auction { get; init; }
+    public required HandoverSteps<MailTicket> Mail { get; init; }
     public required PlayerTradeService PlayerTrade { get; init; }
     public required DuelService Duels { get; init; }
     public required WarfieldService Warfield { get; init; }
@@ -171,7 +173,9 @@ internal sealed class WorldFeatures
     public required RiftLedger RiftLedger { get; init; }
     public required RiftProgressSaves? RiftSaves { get; init; }
     public required RiftPayoutStep RiftPayouts { get; init; }
-    public required PropRegrowthService PropRegrowth { get; init; }
+    public required PropRegrowth PropRegrowth { get; init; }
+
+    public required PropDebugScenes PropScenes { get; init; }
     public required PlayerObservationStep Observation { get; init; }
     public required ShrineService Shrines { get; init; }
     public required LingerService Linger { get; init; }
@@ -209,7 +213,7 @@ internal sealed class WorldFeatures
 
     public required PlayerResumeService Resume { get; init; }
 
-    public required HeldCharacterSettlement Settlement { get; init; }
+    public required HandoverParts Handovers { get; init; }
     public required MonsterAggro Aggro { get; init; }
     public required BagLocks BagLocks { get; init; }
     public IBuildPermissionStore? BuildPermissionStore { get; init; }
@@ -259,7 +263,9 @@ internal sealed class WorldFeatures
     public required CreativeHand CreativeHand { get; init; }
     public required CreativeModes CreativeModes { get; init; }
     public required CreatureSystems Creatures { get; init; }
-    public required CavernCryptCoordinator Crypts { get; init; }
+    public required CryptChestFill CryptFill { get; init; }
+
+    public required CryptRefill CryptRefill { get; init; }
     public required Combat.PlayerDamageService Damage { get; init; }
     public required Combat.MonsterDeath Deaths { get; init; }
 
@@ -286,7 +292,7 @@ internal sealed class WorldFeatures
     public required GroundLootService GroundLoot { get; init; }
 
     public required GroundLootBook LyingLoot { get; init; }
-    public required Props.PropHarvestCommandService Harvest { get; init; }
+    public required Props.HarvestRequests Harvest { get; init; }
     public required HuntFlush HuntFlush { get; init; }
     public required ILogger Logger { get; init; }
     public required MapSources MapSources { get; init; }

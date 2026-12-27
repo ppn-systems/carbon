@@ -11,6 +11,8 @@ using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
 
+using Carbon.Economy.Vault;
+
 namespace Carbon.Application.World.Storage;
 
 /// <summary>
@@ -96,7 +98,7 @@ internal sealed class ChestAccess(
     private bool IsSealed(int tileX, int tileY, StructureKind kind) => kind == StructureKind.CryptChest && _bossLock.IsLocked(tileX, tileY);
 
     private bool MayOpen(ulong actorId, int tileX, int tileY, StructureKind kind) =>
-        !GuildVaultWorldService.IsGuildChest(_worldId, tileX, tileY) &&
+        !GuildVaultSite.IsChest(_worldId, tileX, tileY) &&
         !this.IsSealed(tileX, tileY, kind) &&
         StructureAccess.MayUse(_chunkWorld.Records, _permissions, actorId, tileX, tileY);
 }
