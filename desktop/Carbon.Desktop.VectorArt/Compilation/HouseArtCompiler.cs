@@ -17,7 +17,7 @@ internal static class HouseArtCompiler
         CvgHouseBlueprintDto dto = ArtDocument.Read(filePath, ArtKind.House, CvgJsonContext.Default.CvgHouseBlueprintDto);
         if (dto.Shapes.Count is 0 or > MostShapes)
         {
-            throw Refuse(dto, filePath, $"must have 1..{MostShapes} shapes");
+            throw new InvalidDataException($"House thing '{dto.Id}' must have 1..{MostShapes} shapes in {filePath}");
         }
 
         HouseThingPlace place = Word<HouseThingPlace>(dto.On, dto, filePath);
@@ -35,7 +35,7 @@ internal static class HouseArtCompiler
 
         if (homes == HouseUses.None || walls == HouseWalls.None)
         {
-            throw Refuse(dto, filePath, "must name its homes and its walls");
+            throw new InvalidDataException($"House thing '{dto.Id}' must name its homes and its walls in {filePath}");
         }
 
         CompiledVectorShape[] shapes = CvgGeometryParser.CompileShapes(dto.Shapes, dto.Palette, filePath);
@@ -51,12 +51,12 @@ internal static class HouseArtCompiler
         {
             if (shape.Kind != VectorShapeKind.Rect || shape.Shade != 0f || shape.HasOutline)
             {
-                throw Refuse(dto, filePath, "may only draw flat rectangles with shade 0 and no outline");
+                throw new InvalidDataException($"House thing '{dto.Id}' may only draw flat rectangles with shade 0 and no outline in {filePath}");
             }
 
             if (shape.P0.X < 0f || shape.P0.Y < 0f || shape.P0.X + shape.P1.X > widest || shape.P0.Y + shape.P1.Y > highest)
             {
-                throw Refuse(dto, filePath, $"must stay within {widest} by {highest}");
+                throw new InvalidDataException($"House thing '{dto.Id}' must stay within {widest} by {highest} in {filePath}");
             }
 
             width = MathF.Max(width, shape.P0.X + shape.P1.X);
@@ -66,11 +66,13 @@ internal static class HouseArtCompiler
     }
 
     private static T Word<T>(string word, CvgHouseBlueprintDto dto, string filePath)
-        where T : struct, Enum =>
-        Enum.TryParse(word, ignoreCase: true, out T value) && Enum.IsDefined(value) && !char.IsAsciiDigit(word[0])
-            ? value
-            : throw Refuse(dto, filePath, $"does not know the word '{word}'");
+        where T : struct, Enum
+    {
+        if (!Enum.TryParse(word, ignoreCase: true, out T value) || !Enum.IsDefined(value) || char.IsAsciiDigit(word[0]))
+        {
+            throw new InvalidDataException($"House thing '{dto.Id}' does not know the word '{word}' in {filePath}");
+        }
 
-    private static InvalidDataException Refuse(CvgHouseBlueprintDto dto, string filePath, string why) =>
-        new($"House thing '{dto.Id}' {why} in {filePath}");
+        return value;
+    }
 }

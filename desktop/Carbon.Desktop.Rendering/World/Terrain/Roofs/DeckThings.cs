@@ -6,9 +6,6 @@ using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.World.Terrain.Roofs;
 
-/// <summary>A place on a flat roof for one of the things a household keeps up there.</summary>
-internal readonly record struct DeckSpot(float X, float Y);
-
 /// <summary>
 /// Where the things of a flat roof lie: one cluster for every <see cref="TilesEach"/> tiles of the roof, at most
 /// <see cref="Most"/>, each in another quarter of the deck, with bare clay between.
@@ -127,10 +124,10 @@ internal static class DeckThings
             return true;
         }
 
-        const float Drop = RoofGeometry.Lift - 1f;
+        const float Raised = RoofGeometry.Lift - 1f;
         int x1 = (int)MathF.Floor((box.X + box.Width + rim) / tileSize);
-        int y1 = (int)MathF.Floor((box.Y + box.Height + rim + Drop) / tileSize);
-        for (int row = (int)MathF.Floor((box.Y - rim + Drop) / tileSize); row <= y1; row++)
+        int y1 = (int)MathF.Floor((box.Y + box.Height + rim + Raised) / tileSize);
+        for (int row = (int)MathF.Floor((box.Y - rim + Raised) / tileSize); row <= y1; row++)
         {
             for (int column = (int)MathF.Floor((box.X - rim) / tileSize); column <= x1; column++)
             {

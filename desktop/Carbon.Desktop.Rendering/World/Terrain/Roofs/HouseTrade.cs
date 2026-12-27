@@ -9,14 +9,14 @@ namespace Carbon.Desktop.Rendering.World.Terrain.Roofs;
 
 /// <summary>
 /// What a building is by, for its sign, its forge light and what it keeps on its walls: what stands in its rooms, and
-/// else the anvil or the stall on the open floor before one of its outer doors, at most <see cref="Reach"/> rows out on
+/// else the anvil or the stall on the open floor before one of its outer doors, at most <see cref="RowsBeforeDoor"/> rows out on
 /// whichever side the door is. Who lives there follows: a smith or a trader by the trade, and else a household where
 /// there is a bed or a stove, and nobody where there is neither.
 /// </summary>
 internal static class HouseTrade
 {
     /// <summary>The rows before a door that are looked over.</summary>
-    internal const int Reach = 3;
+    internal const int RowsBeforeDoor = 3;
 
     /// <summary>Gives every building in view its trade.</summary>
     public static void Read(BuildingGrid grid, HousesInView houses)
@@ -125,7 +125,7 @@ internal static class HouseTrade
         int last = dx == 0 ? building.MaxX : building.MaxY;
         for (int along = first; along <= last; along++)
         {
-            for (int row = 1; row <= Reach; row++)
+            for (int row = 1; row <= RowsBeforeDoor; row++)
             {
                 int tx = dx == 0 ? along : doorX + (dx * row);
                 int ty = dx == 0 ? doorY + (dy * row) : along;
