@@ -20,7 +20,7 @@ internal sealed class StartFailure(RunDiagnostics diagnostics, IFailureBox? box,
     public const int ExitCode = 1;
 
     // The game's name, the same in every language: the box needs no words from a file to have a title.
-    private const string Title = "Carbon";
+    private const string Title = nameof(Carbon);
 
     /// <summary>Records <paramref name="fault"/> and returns the exit code.</summary>
     public int Report(Exception fault)
