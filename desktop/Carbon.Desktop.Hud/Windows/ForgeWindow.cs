@@ -23,7 +23,7 @@ namespace Carbon.Desktop.Hud.Windows;
 public sealed class ForgeWindow : HudWindow
 {
     /// <summary>How far from the forge the open window still stands.</summary>
-    internal const float StayReach = InteractionReach.TalkPx + StationNpcReach.SlackPx;
+    internal static float StayReach => InteractionReach.TalkPx + StationNpcReach.SlackPx;
 
     private readonly HudSurface _surface;
     private readonly ForgeAnvilModalWidget _widget;

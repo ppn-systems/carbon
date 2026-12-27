@@ -207,8 +207,8 @@ public sealed class InteractionTargetingTests
     /// <summary>A structure that gains a crafting station without a line above fails here.</summary>
     [Fact]
     public void StationActs_NameEveryStructureThatServesAStation() =>
-        StationActs().Select(static row => (StructureKind)((object[])row)[0]).Should().BeEquivalentTo(
-            Enum.GetValues<StructureKind>().Where(static kind => CraftingVenueRule.StationOf(kind) != CraftingStation.None));
+        StationActs().Select(static row => (StructureKind)((object[])row)[0]).Order().Should().Equal(
+            Enum.GetValues<StructureKind>().Where(static kind => CraftingVenueRule.StationOf(kind) != CraftingStation.None).Order());
 
     [Fact]
     public void BuildPrompt_OverADrop_ClearsTheNameOverItAndTheHerosPlate()
