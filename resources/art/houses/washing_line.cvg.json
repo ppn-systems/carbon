@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 2,
+  "id": "washing_line",
+  "displayName": "Washing Line",
+  "on": "wall",
+  "homes": ["home"],
+  "walls": ["plaster", "stone", "clay"],
+  "palette": {
+    "cord": "#3A2A1C",
+    "red": "#B24638",
+    "redDark": "#8E352B",
+    "stripe": "#ECDCB4",
+    "blue": "#5E86A8",
+    "blueDark": "#46688A",
+    "peg": "#C89B63"
+  },
+  "shapes": [
+    { "kind": "rect", "x": 0, "y": 7, "w": 40, "h": 1, "color": "$cord", "shade": 0 },
+    { "kind": "rect", "x": 4, "y": 8, "w": 13, "h": 15, "color": "#0F172A", "shade": 0 },
+    { "kind": "rect", "x": 5, "y": 8, "w": 11, "h": 14, "color": "$red", "shade": 0 },
+    { "kind": "rect", "x": 5, "y": 18, "w": 11, "h": 2, "color": "$stripe", "shade": 0 },
+    { "kind": "rect", "x": 12, "y": 8, "w": 4, "h": 14, "color": "$redDark", "shade": 0 },
+    { "kind": "rect", "x": 22, "y": 8, "w": 14, "h": 12, "color": "#0F172A", "shade": 0 },
+    { "kind": "rect", "x": 23, "y": 8, "w": 12, "h": 11, "color": "$blue", "shade": 0 },
+    { "kind": "rect", "x": 31, "y": 8, "w": 4, "h": 11, "color": "$blueDark", "shade": 0 },
+    { "kind": "rect", "x": 6, "y": 6, "w": 2, "h": 4, "color": "$peg", "shade": 0 },
+    { "kind": "rect", "x": 13, "y": 6, "w": 2, "h": 4, "color": "$peg", "shade": 0 },
+    { "kind": "rect", "x": 24, "y": 6, "w": 2, "h": 4, "color": "$peg", "shade": 0 },
+    { "kind": "rect", "x": 32, "y": 6, "w": 2, "h": 4, "color": "$peg", "shade": 0 }
+  ]
+}

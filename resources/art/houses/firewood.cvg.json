@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 2,
+  "id": "firewood",
+  "displayName": "Split Wood",
+  "on": "wall",
+  "homes": ["home"],
+  "walls": ["plaster", "stone"],
+  "palette": {
+    "bark": "#5A3B24",
+    "end": "#D8A766",
+    "heart": "#8A5A2E"
+  },
+  "shapes": [
+    { "kind": "rect", "x": 0, "y": 21, "w": 20, "h": 7, "color": "#0F172A", "shade": 0 },
+    { "kind": "rect", "x": 3, "y": 16, "w": 14, "h": 6, "color": "#0F172A", "shade": 0 },
+    { "kind": "rect", "x": 6, "y": 12, "w": 8, "h": 5, "color": "#0F172A", "shade": 0 },
+    { "kind": "rect", "x": 2, "y": 22, "w": 4, "h": 4, "color": "$end", "shade": 0 },
+    { "kind": "rect", "x": 8, "y": 22, "w": 4, "h": 4, "color": "$end", "shade": 0 },
+    { "kind": "rect", "x": 14, "y": 22, "w": 4, "h": 4, "color": "$end", "shade": 0 },
+    { "kind": "rect", "x": 5, "y": 17, "w": 4, "h": 4, "color": "$end", "shade": 0 },
+    { "kind": "rect", "x": 11, "y": 17, "w": 4, "h": 4, "color": "$end", "shade": 0 },
+    { "kind": "rect", "x": 8, "y": 13, "w": 4, "h": 3, "color": "$end", "shade": 0 },
+    { "kind": "rect", "x": 3, "y": 23, "w": 2, "h": 2, "color": "$heart", "shade": 0 },
+    { "kind": "rect", "x": 9, "y": 23, "w": 2, "h": 2, "color": "$heart", "shade": 0 },
+    { "kind": "rect", "x": 15, "y": 23, "w": 2, "h": 2, "color": "$heart", "shade": 0 },
+    { "kind": "rect", "x": 12, "y": 18, "w": 2, "h": 2, "color": "$heart", "shade": 0 }
+  ]
+}

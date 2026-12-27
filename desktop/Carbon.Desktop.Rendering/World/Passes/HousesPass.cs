@@ -25,6 +25,7 @@ internal sealed class HousesPass(BoundWorld bound, LoadedArt art)
         // The survey's box ends at position plus size of the view's rectangle.
         ViewBounds view = ViewBounds.Of(frame.View.Rect);
         SunShadow.State sun = frame.Plain ? default : frame.Sun;
+        houses.Shelf.Use(art.Library?.HouseThings);
         houses.Survey.Refresh(frame.Chunks.Buildings, in view);
         houses.Renderer.Weather = frame.Sky.Ground;
         houses.Place.Follow(frame.Chunks.Buildings, frame.Hero, frame.Camera.InteriorBlend);

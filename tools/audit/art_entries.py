@@ -21,6 +21,7 @@ props       ``propType``             ``enum MapPropKind`` (``None`` excluded)
 biomes      ``biomeId``              ``enum BiomeKind``
 structures  ``structureType``        ``enum StructureKind`` (``None`` excluded)
 uiIcons     ``id`` (string)          ``TryGetUiIcon("x")`` literals + ``status_effects.json`` ``effects[].icon``
+houses      ``id`` (string)          no key in the game data: every listed thing is used
 mounts      ``itemId``               ``items.json`` ``items[]`` with a ``mountSpeed`` (second catalogue)
 boats       ``itemId``               ``items.json`` ``items[]`` with a ``boatSpeed`` (third catalogue)
 =========== ======================== ==========================================================

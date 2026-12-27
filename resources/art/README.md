@@ -1,13 +1,13 @@
 # Declarative vector art (`resources/art/`)
 
-The 2D art of characters, monsters, NPCs, items, props, biomes and structures is drawn as JSON (`.cvg.json`). The game
+The 2D art of characters, monsters, NPCs, items, props, biomes, structures and the things of houses is drawn as JSON (`.cvg.json`). The game
 uses no raster image (`.png`, `.jpg`). The art is compiled into lookup tables at start, then baked into the terrain or
 drawn through `GeometryBatch`.
 
 ## Layout
 
-- `catalog.cvg.json`: maps the ids of `characters`, `monsters`, `npcs`, `items`, `props`, `biomes` and `structures` to
-  their files. The list of ids lives only here.
+- `catalog.cvg.json`: maps the ids of `characters`, `monsters`, `npcs`, `items`, `props`, `biomes`, `structures` and
+  `houses` to their files. The list of ids lives only here.
 - `characters/base_hero.cvg.json`: the one base rig for players (`supportsModularHuman`, tag `role`).
   - The attack clips (`jab`, `hook`, `slash_fore`, `slash_back`, `thrust`, `overhead`, `bow_shot`, `staff_cast`) put
     their keyframes on the windup, active and recovery bounds of `HeroAttackTiming` (`phaseMarks`), see
@@ -80,6 +80,15 @@ drawn through `GeometryBatch`.
   placement ghost and building sites use the same drawing. A shape with `hangs: true` is hanging cloth and what lies on
   it: the line it hangs from (the highest point of the `hangs` shapes) stays still and the wind pushes the hem east. Under
   a roof and in a cave the cloth is still.
+  - A structure may set `traces`: marks it leaves on the ground around it (scale, shavings, an ash ring, straw, coal
+    dust). At most 12 `rect` shapes with `shade: 0` and no outline, at most 3 colours, no further than one tile from the
+    footprint. Each tile draws only the part that falls in it. There are none on water, from a wreck, or through a wall
+    from under a roof into the open. Low quality draws none.
+- `houses/*.cvg.json`: the things of a house, listed under `houses` in `catalog.cvg.json` (`id`, `file`); a mod pack
+  replaces one by giving the same `id`. `on` is `wall` (the front, a box at most 48 wide and 30 high, its foot at
+  `y = 30`) or `deck` (a flat clay roof, at most 21 × 15); `homes` holds `home`, `smithy` or `shop`; `walls` holds
+  `plaster`, `stone` or `clay`. Only `rect` shapes with `shade: 0` and no outline, at most 14 (one shape is one quad);
+  anything else refuses the pack with the name of the thing. A house takes two kinds of wall thing and repeats them.
 
 ## Rules and checks
 

@@ -28,6 +28,8 @@ public sealed class VectorArtLibrary : IVectorArtLibrary
     private readonly DenseArtTable<CompiledBiomeArt> _biomes = new(32);
     private readonly DenseArtTable<CompiledStructureArt> _structures = new(16);
 
+    private readonly List<CompiledHouseArt> _houseThings = new(16);
+
     private CompiledVectorRig? _defaultCharacterRig;
     private CompiledPropArt? _treeSapling;
 
@@ -97,6 +99,23 @@ public sealed class VectorArtLibrary : IVectorArtLibrary
     internal void SetPropArt(byte id, CompiledPropArt compiled) => _props.Set(id, compiled);
 
     internal void SetBiomeArt(byte id, CompiledBiomeArt compiled) => _biomes.Set(id, compiled);
+
+    // A pack's thing takes the place of the one with its id.
+    internal void SetHouseThing(CompiledHouseArt compiled)
+    {
+        int at = _houseThings.FindIndex(thing => string.Equals(thing.Id, compiled.Id, StringComparison.Ordinal));
+        if (at < 0)
+        {
+            _houseThings.Add(compiled);
+        }
+        else
+        {
+            _houseThings[at] = compiled;
+        }
+    }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<CompiledHouseArt> HouseThings => _houseThings;
 
     internal void SetStructureArt(byte id, CompiledStructureArt compiled) => _structures.Set(id, compiled);
 

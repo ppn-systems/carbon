@@ -3557,6 +3557,22 @@
       "file": "structures/village_sign.cvg.json"
     }
   ],
+  "houses": [
+    { "id": "flower_box", "file": "houses/flower_box.cvg.json" },
+    { "id": "drying_strings", "file": "houses/drying_strings.cvg.json" },
+    { "id": "washing_line", "file": "houses/washing_line.cvg.json" },
+    { "id": "firewood", "file": "houses/firewood.cvg.json" },
+    { "id": "broom_pail", "file": "houses/broom_pail.cvg.json" },
+    { "id": "tongs", "file": "houses/tongs.cvg.json" },
+    { "id": "horseshoes", "file": "houses/horseshoes.cvg.json" },
+    { "id": "bar_rack", "file": "houses/bar_rack.cvg.json" },
+    { "id": "rolled_awning", "file": "houses/rolled_awning.cvg.json" },
+    { "id": "sacks", "file": "houses/sacks.cvg.json" },
+    { "id": "awning_cloth", "file": "houses/awning_cloth.cvg.json" },
+    { "id": "drying_mat", "file": "houses/drying_mat.cvg.json" },
+    { "id": "water_jars", "file": "houses/water_jars.cvg.json" },
+    { "id": "stair_hatch", "file": "houses/stair_hatch.cvg.json" }
+  ],
   "uiIcons": [
     {
       "id": "act_axe",

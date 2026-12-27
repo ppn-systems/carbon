@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 2,
+  "id": "drying_mat",
+  "displayName": "Drying Mat",
+  "on": "deck",
+  "homes": ["home", "smithy", "shop"],
+  "walls": ["clay"],
+  "palette": {
+    "straw": "#D6B260",
+    "weave": "#9A743A",
+    "pepper": "#B2463A",
+    "line": "#3A281A"
+  },
+  "shapes": [
+    { "kind": "rect", "x": 0, "y": 0, "w": 21, "h": 13.5, "color": "$line", "shade": 0 },
+    { "kind": "rect", "x": 0.75, "y": 0.75, "w": 19.5, "h": 12, "color": "$straw", "shade": 0 },
+    { "kind": "rect", "x": 0.75, "y": 3, "w": 19.5, "h": 1.5, "color": "$weave", "shade": 0 },
+    { "kind": "rect", "x": 0.75, "y": 6, "w": 19.5, "h": 1.5, "color": "$weave", "shade": 0 },
+    { "kind": "rect", "x": 0.75, "y": 9, "w": 19.5, "h": 1.5, "color": "$weave", "shade": 0 },
+    { "kind": "rect", "x": 3, "y": 1.5, "w": 3, "h": 1.5, "color": "$pepper", "shade": 0 },
+    { "kind": "rect", "x": 10.5, "y": 1.5, "w": 3, "h": 1.5, "color": "$pepper", "shade": 0 },
+    { "kind": "rect", "x": 15, "y": 4.5, "w": 3, "h": 1.5, "color": "$pepper", "shade": 0 },
+    { "kind": "rect", "x": 6, "y": 4.5, "w": 3, "h": 1.5, "color": "$pepper", "shade": 0 },
+    { "kind": "rect", "x": 12, "y": 7.5, "w": 3, "h": 1.5, "color": "$pepper", "shade": 0 },
+    { "kind": "rect", "x": 4.5, "y": 10.5, "w": 3, "h": 1.5, "color": "$pepper", "shade": 0 }
+  ]
+}

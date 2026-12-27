@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -9,12 +10,12 @@ namespace Carbon.Desktop.Rendering.World.Terrain.Roofs;
 /// <summary>
 /// The roof of a rectangular room: a gable or a flat roof with its eave edge and outline, then what pokes through it.
 /// </summary>
-internal sealed class RectRoofPainter(float tileSize, RoofArea area, SideEntrancePainter entrance)
+internal sealed class RectRoofPainter(float tileSize, RoofArea area, SideEntrancePainter entrance, DeckLayout decks)
 {
     private const int EdgeQuads = 10; // edge, outline and ridge
 
-    /// <summary>Draws the roof, spending at most <paramref name="budget"/> quads.</summary>
-    public void Draw(GeometryBatch batch, in RoofRoom room, float time, float alpha, int budget, bool joints, in RoofSky sky)
+    /// <summary>Draws the roof of room <paramref name="index"/>, spending at most <paramref name="budget"/> quads.</summary>
+    public void Draw(GeometryBatch batch, int index, in RoofRoom room, float time, float alpha, int budget, bool joints, in RoofSky sky)
     {
         RoofPalette p = RoofPalette.For(room.Style).Under(sky.Wet).Faded(alpha);
         RectangleF roof = area.RectOf(in room);
@@ -30,7 +31,8 @@ internal sealed class RectRoofPainter(float tileSize, RoofArea area, SideEntranc
 
         if (room.Style == RoofStyle.FlatClay)
         {
-            FlatRoofPainter.Draw(batch, in p, roof, alpha, in sky);
+            ReadOnlySpan<DeckThing> things = decks.ThingsOf(index);
+            FlatRoofPainter.Draw(batch, in p, roof, joints ? things : things[..Math.Min(things.Length, 1)], alpha, in sky);
         }
         else
         {
