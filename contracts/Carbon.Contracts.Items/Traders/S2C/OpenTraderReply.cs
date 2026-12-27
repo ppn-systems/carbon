@@ -5,19 +5,26 @@ using Carbon.Contracts.Items.Traders.C2S;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Serialization;
 using Nalix.Codec.DataFrames;
+using Nalix.Codec.Serialization;
 
 namespace Carbon.Contracts.Items.Traders.S2C;
 
 /// <summary>
-/// A trader's stock for one player (ADR-025): parallel arrays of item, unit price (gold, for this player's level), units
-/// stocked this epoch and units left; the seconds until the server restocks; and the gold the trader pays for each item
-/// the player carries. Sent on <see cref="OpenTrader"/> and after every purchase or sale.
+/// A trader's stock for one player (ADR-025), the seconds until the server restocks, and what the trader pays for
+/// the items the player carries. Sent on <see cref="OpenTrader"/> and after every purchase or sale.
 /// </summary>
 [Packet]
 [GenerateFormatter]
 [SerializePackable(SerializeLayout.Explicit)]
 public sealed partial class OpenTraderReply : PacketBase<OpenTraderReply>, IPacketStaticOpcode
 {
+    // A row in pooled memory is written without a copy only once its formatters are known.
+    static OpenTraderReply()
+    {
+        FormatterProvider.RegisterAllFormatters<TraderOfferWire>();
+        FormatterProvider.RegisterAllFormatters<TraderPriceWire>();
+    }
+
     /// <inheritdoc/>
     public static ushort StaticOpCode => ItemOpCode.OpenTraderReply;
 
@@ -37,35 +44,19 @@ public sealed partial class OpenTraderReply : PacketBase<OpenTraderReply>, IPack
     [SerializeOrder(3)]
     public int SecondsUntilRestock { get; set; }
 
-    /// <summary>Item id per stock slot.</summary>
+    /// <summary>The stock slots.</summary>
     [SerializeOrder(4)]
-    public ReadOnlyMemory<ushort> ItemIds { get; set; }
+    public ReadOnlyMemory<TraderOfferWire> Offers { get; set; }
 
-    /// <summary>Gold per unit per stock slot.</summary>
+    /// <summary>What the trader pays for the items the player carries that it buys.</summary>
     [SerializeOrder(5)]
-    public ReadOnlyMemory<int> UnitPrices { get; set; }
-
-    /// <summary>Units stocked this epoch per stock slot.</summary>
-    [SerializeOrder(6)]
-    public ReadOnlyMemory<ushort> Stocked { get; set; }
-
-    /// <summary>Units still for sale per stock slot.</summary>
-    [SerializeOrder(7)]
-    public ReadOnlyMemory<ushort> Remaining { get; set; }
-
-    /// <summary>Items the player carries that the trader buys.</summary>
-    [SerializeOrder(8)]
-    public ReadOnlyMemory<ushort> SellItemIds { get; set; }
-
-    /// <summary>Gold the trader pays per unit of <see cref="SellItemIds"/>.</summary>
-    [SerializeOrder(9)]
-    public ReadOnlyMemory<int> SellPrices { get; set; }
+    public ReadOnlyMemory<TraderPriceWire> SellPrices { get; set; }
 
     /// <summary>Whether this trader also repairs gear at its forge (blacksmith).</summary>
-    [SerializeOrder(10)]
+    [SerializeOrder(6)]
     public bool CanRepair { get; set; }
 
-    /// <summary>Currency kind (<c>1</c>=Gold, <c>2</c>=Diamond) used for this trader's purchases (ADR-080).</summary>
-    [SerializeOrder(11)]
-    public byte Currency { get; set; }
+    /// <summary>Whether purchases here cost diamonds, not gold (ADR-080).</summary>
+    [SerializeOrder(7)]
+    public bool UsesDiamonds { get; set; }
 }

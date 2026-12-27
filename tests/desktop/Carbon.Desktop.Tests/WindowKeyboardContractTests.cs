@@ -514,7 +514,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
                 _hud.State.Windows.Open(_hud.PlayerWindow);
                 break;
             case nameof(TradeWindow):
-                _hud.TradeWindow.Show(new TraderView(1UL, TraderKind.None, 0L, DateTimeOffset.UnixEpoch, [], [], [], [], [], [], CanRepair: false));
+                _hud.TradeWindow.Show(new TraderView(1UL, TraderKind.None, 0L, DateTimeOffset.UnixEpoch, [], [], CanRepair: false));
                 break;
             case nameof(RepairWindow):
                 _hud.RepairWindow.Open(RepairVenue.Station);

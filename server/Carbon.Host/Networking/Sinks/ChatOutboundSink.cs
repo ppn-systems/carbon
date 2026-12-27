@@ -27,21 +27,20 @@ internal sealed class ChatOutboundSink : IChatOutboundSink
         ulong senderId,
         string senderName,
         string text,
-        ulong serverTick,
         bool isOutgoing)
     {
         if (_sender.TryCollectTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            _ = DispatchChatMessageEventAsync(targets!, channel, senderId, senderName, text, serverTick, isOutgoing, _sender);
+            _ = DispatchChatMessageEventAsync(targets!, channel, senderId, senderName, text, isOutgoing, _sender);
         }
     }
 
     /// <inheritdoc/>
-    public void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick)
+    public void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId)
     {
         if (_sender.TryCollectTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            _ = DispatchSystemNoticeEventAsync(targets!, kind, args, noticeId, serverTick, _sender);
+            _ = DispatchSystemNoticeEventAsync(targets!, kind, args, noticeId, _sender);
         }
     }
 
@@ -97,7 +96,6 @@ internal sealed class ChatOutboundSink : IChatOutboundSink
         ulong senderId,
         string senderName,
         string text,
-        ulong serverTick,
         bool isOutgoing,
         StreamSender sender)
     {
@@ -109,7 +107,6 @@ internal sealed class ChatOutboundSink : IChatOutboundSink
             pkt.SenderId = senderId;
             pkt.SenderName = senderName ?? string.Empty;
             pkt.Text = text ?? string.Empty;
-            pkt.ServerTick = serverTick;
             pkt.IsOutgoing = isOutgoing;
             await sender.BroadcastAsync(targets, pkt, nameof(ChatMessageEvent)).ConfigureAwait(false);
         }
@@ -128,7 +125,6 @@ internal sealed class ChatOutboundSink : IChatOutboundSink
         SystemNoticeKind kind,
         string[] args,
         uint noticeId,
-        ulong serverTick,
         StreamSender sender)
     {
         try
@@ -138,7 +134,6 @@ internal sealed class ChatOutboundSink : IChatOutboundSink
             pkt.Kind = kind;
             pkt.Args = args ?? [];
             pkt.NoticeId = noticeId;
-            pkt.ServerTick = serverTick;
             await sender.BroadcastAsync(targets, pkt, nameof(SystemNoticeEvent)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)

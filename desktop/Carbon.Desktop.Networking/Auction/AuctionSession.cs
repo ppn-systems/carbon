@@ -8,7 +8,6 @@ using Carbon.Contracts.Items.Auctions.C2S;
 using Carbon.Contracts.Items.Auctions.S2C;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Items.Containers;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 
@@ -121,16 +120,12 @@ internal sealed class AuctionSession(PacketOutbox outbox) : SessionFeature, IAuc
                 return;
             }
 
-            string[] sellers = pkt.SellerNames ?? [];
-            byte[] own = pkt.Own ?? [];
-            int count = Rows(pkt.ListingIds, pkt.Prices, pkt.SecondsLeft, pkt.ItemIds, pkt.Quantities);
-            count = Math.Min(count, Math.Min(sellers.Length, own.Length));
-            AuctionEntry[] found = new AuctionEntry[count];
-            ItemSlotColumns columns = new(pkt.Durabilities, pkt.UpgradeLevels, pkt.EnchantLines, pkt.EnchantCounts, pkt.Sockets);
-            for (int i = 0; i < count; i++)
+            AuctionListingWire[] rows = pkt.Listings ?? [];
+            AuctionEntry[] found = new AuctionEntry[rows.Length];
+            for (int i = 0; i < rows.Length; i++)
             {
-                ItemSlot item = columns.Read(i, pkt.ItemIds[i], pkt.Quantities[i]);
-                found[i] = new AuctionEntry(pkt.ListingIds[i], pkt.Prices[i], pkt.SecondsLeft[i], sellers[i] ?? string.Empty, own[i] != 0, item);
+                AuctionListingWire row = rows[i];
+                found[i] = new AuctionEntry(row.ListingId, row.Price, row.SecondsLeft, row.SellerName ?? string.Empty, row.IsOwn, row.Stack.ToItem());
             }
 
             _found = found;
@@ -155,15 +150,18 @@ internal sealed class AuctionSession(PacketOutbox outbox) : SessionFeature, IAuc
                 return;
             }
 
-            int count = Rows(pkt.Ids, pkt.Gold, pkt.SecondsLeft, pkt.ItemIds, pkt.Quantities);
-            int listings = Math.Min(pkt.ListingCount, count);
-            List<AuctionEntry> mine = new(listings);
-            List<AuctionEntry> claims = new(count - listings);
-            ItemSlotColumns columns = new(pkt.Durabilities, pkt.UpgradeLevels, pkt.EnchantLines, pkt.EnchantCounts, pkt.Sockets);
-            for (int i = 0; i < count; i++)
+            OwnListingWire[] listings = pkt.Listings ?? [];
+            AuctionClaimWire[] claimRows = pkt.Claims ?? [];
+            List<AuctionEntry> mine = new(listings.Length);
+            List<AuctionEntry> claims = new(claimRows.Length);
+            foreach (OwnListingWire row in listings)
             {
-                ItemSlot item = columns.Read(i, pkt.ItemIds[i], pkt.Quantities[i]);
-                (i < listings ? mine : claims).Add(new AuctionEntry(pkt.Ids[i], pkt.Gold[i], pkt.SecondsLeft[i], string.Empty, i < listings, item));
+                mine.Add(new AuctionEntry(row.ListingId, row.Price, row.SecondsLeft, string.Empty, Own: true, row.Stack.ToItem()));
+            }
+
+            foreach (AuctionClaimWire row in claimRows)
+            {
+                claims.Add(new AuctionEntry(row.ListingId, row.Gold, SecondsLeft: 0, string.Empty, Own: false, row.Stack.ToItem()));
             }
 
             AuctionTerms terms = new(pkt.FeePercent, pkt.TaxPercent, pkt.MinFee, pkt.MinPrice, pkt.MaxPrice, pkt.MaxListings);
@@ -203,11 +201,6 @@ internal sealed class AuctionSession(PacketOutbox outbox) : SessionFeature, IAuc
             _ = this.SendQuery(again);
         }
     }
-
-    private static int Rows(ulong[]? ids, long[]? gold, int[]? seconds, ushort[]? items, int[]? quantities) =>
-        ids is null || gold is null || seconds is null || items is null || quantities is null
-            ? 0
-            : Math.Min(ids.Length, Math.Min(gold.Length, Math.Min(seconds.Length, Math.Min(items.Length, quantities.Length))));
 
     private bool SendQuery(AuctionSearch search)
     {

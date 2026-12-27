@@ -22,23 +22,19 @@ public sealed class ModAssetPacketTests
         using ModAssetManifestChangedEvent manifest = new()
         {
             ManifestVersion = 4,
-            ModIds = ["crimson_relics"],
-            ModNames = ["Crimson Relics"],
-            ModVersions = ["1.2.0"],
-            Paths = ["crimson_relics/art/items/blade.cvg.json", "crimson_relics/localization/en.ini"],
-            ContentHashes = [0x1122334455667788UL, 0xAABBCCDDEEFF0011UL],
-            ByteLengths = [512, 128],
+            Mods = [new() { Id = "crimson_relics", Name = "Crimson Relics", Version = "1.2.0" }],
+            Files =
+            [
+                new() { Path = "crimson_relics/art/items/blade.cvg.json", ContentHash = 0x1122334455667788UL, ByteLength = 512 },
+                new() { Path = "crimson_relics/localization/en.ini", ContentHash = 0xAABBCCDDEEFF0011UL, ByteLength = 128 },
+            ],
         };
 
         using ModAssetManifestChangedEvent copy = ModAssetManifestChangedEvent.Deserialize(manifest.Serialize());
 
         Assert.Equal(4u, copy.ManifestVersion);
-        Assert.Equal(manifest.ModIds, copy.ModIds);
-        Assert.Equal(manifest.ModNames, copy.ModNames);
-        Assert.Equal(manifest.ModVersions, copy.ModVersions);
-        Assert.Equal(manifest.Paths, copy.Paths);
-        Assert.Equal(manifest.ContentHashes, copy.ContentHashes);
-        Assert.Equal(manifest.ByteLengths, copy.ByteLengths);
+        Assert.Equal(manifest.Mods, copy.Mods);
+        Assert.Equal(manifest.Files, copy.Files);
     }
 
     [Fact]

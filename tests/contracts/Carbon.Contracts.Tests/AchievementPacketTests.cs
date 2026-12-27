@@ -25,7 +25,6 @@ public sealed class AchievementPacketTests
     {
         using AchievementsChangedEvent sent = new()
         {
-            IsReply = true,
             Result = AchievementResult.NotEarned,
             TitleId = "slayer",
             Counters = [1U, 0U, 300U],
@@ -33,7 +32,6 @@ public sealed class AchievementPacketTests
         };
         using AchievementsChangedEvent copy = AchievementsChangedEvent.Deserialize(sent.Serialize());
 
-        Assert.True(copy.IsReply);
         Assert.Equal(AchievementResult.NotEarned, copy.Result);
         Assert.Equal("slayer", copy.TitleId);
         Assert.Equal([1U, 0U, 300U], copy.Counters);
@@ -43,11 +41,14 @@ public sealed class AchievementPacketTests
     [Fact]
     public void Titles_RoundTrip()
     {
-        using PlayerTitlesChangedEvent sent = new() { Replace = true, Names = ["Ann", "Bob"], TitleIds = ["slayer", string.Empty] };
+        using PlayerTitlesChangedEvent sent = new()
+        {
+            Replace = true,
+            Titles = [new() { Name = "Ann", TitleId = "slayer" }, new() { Name = "Bob", TitleId = string.Empty }],
+        };
         using PlayerTitlesChangedEvent copy = PlayerTitlesChangedEvent.Deserialize(sent.Serialize());
 
         Assert.True(copy.Replace);
-        Assert.Equal(["Ann", "Bob"], copy.Names);
-        Assert.Equal(["slayer", string.Empty], copy.TitleIds);
+        Assert.Equal(sent.Titles, copy.Titles);
     }
 }

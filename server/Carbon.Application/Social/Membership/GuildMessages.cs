@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Carbon.Abstractions.Social;
+using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Social.Guilds;
 using Carbon.Social.Guilds;
 
@@ -35,28 +36,26 @@ internal sealed class GuildMessages(
     public void CollectGuildInfosLocked(Guild guild, List<(ulong, GuildInfoView)> output)
     {
         int count = guild.Members.Count;
-        string[] names = new string[count];
-        byte[] ranks = new byte[count];
-        byte[] online = new byte[count];
-        ulong[] powers = new ulong[count];
-        byte[] classIds = new byte[count];
-        long[] lastOnline = new long[count];
+        GuildMemberWire[] members = new GuildMemberWire[count];
         ulong[] connections = new ulong[count];
         for (int i = 0; i < count; i++)
         {
             GuildMember member = guild.Members[i];
             ShownCharacter seen = shown.ShownLocked(member.CharacterId, member.Name, member.Power, member.ClassId, member.LastOnlineUnixSeconds);
-            names[i] = member.Name;
-            ranks[i] = (byte)member.Rank;
-            online[i] = seen.Online ? (byte)1 : (byte)0;
-            powers[i] = seen.Power;
-            classIds[i] = seen.ClassId;
-            lastOnline[i] = seen.LastOnlineUnixSeconds;
+            members[i] = new GuildMemberWire
+            {
+                Name = member.Name,
+                Rank = member.Rank,
+                IsOnline = seen.Online,
+                Power = seen.Power,
+                ClassId = (HeroArchetypeClass)seen.ClassId,
+                LastOnlineAtUnixMs = seen.LastOnlineUnixSeconds * 1000L,
+            };
             connections[i] = seen.ConnectionId;
         }
 
         (ushort leaderboardRank, ulong totalPower) = directory.ComputeRankAndPowerLocked(guild);
-        long createdUnix = guild.CreatedUtc.ToUnixTimeSeconds();
+        long createdAtUnixMs = guild.CreatedUtc.ToUnixTimeMilliseconds();
         uint cost = this.CreateCost();
         for (int i = 0; i < count; i++)
         {
@@ -66,14 +65,9 @@ internal sealed class GuildMessages(
                     guild.Name,
                     guild.Tag,
                     guild.Members[i].Rank,
-                    names,
-                    ranks,
-                    online,
+                    members,
                     cost,
-                    powers,
-                    classIds,
-                    lastOnline,
-                    createdUnix,
+                    createdAtUnixMs,
                     guild.Notice,
                     leaderboardRank,
                     totalPower)));
@@ -82,22 +76,20 @@ internal sealed class GuildMessages(
     }
 
     /// <summary>Gets what a player without a guild sees.</summary>
-    public GuildInfoView EmptyInfo() => new(string.Empty, string.Empty, GuildRank.None, [], [], [], this.CreateCost(), [], [], [], 0L, string.Empty, 0, 0U);
+    public GuildInfoView EmptyInfo() => new(string.Empty, string.Empty, GuildRank.None, [], this.CreateCost(), 0L, string.Empty, 0, 0U);
 
-    public (string[] Names, string[] Tags) BuildTagSnapshotLocked()
+    public GuildTagWire[] BuildTagSnapshotLocked()
     {
-        List<string> names = [];
-        List<string> tags = [];
+        List<GuildTagWire> tags = [];
         foreach (SocialMember member in state.ByConnection.Values)
         {
             if (registry.TryGetGuildOfLocked(member.CharacterId, out Guild guild))
             {
-                names.Add(member.Name);
-                tags.Add(guild.Tag);
+                tags.Add(new GuildTagWire { Name = member.Name, Tag = guild.Tag });
             }
         }
 
-        return ([.. names], [.. tags]);
+        return [.. tags];
     }
 
     /// <summary>Sends every online member the guild as it is now; a disbanded guild sends nothing.</summary>
@@ -126,18 +118,18 @@ internal sealed class GuildMessages(
     public void SendEmptyInfo(ulong connectionId) => sink.SendGuildChangedEvent(connectionId, this.EmptyInfo());
 
     /// <summary>Tells <paramref name="recipients"/> the tag of one character; empty clears it.</summary>
-    public void SendTag(List<ulong> recipients, string name, string tag) => this.SendTags(recipients, [name], [tag]);
+    public void SendTag(List<ulong> recipients, string name, string tag) => this.SendTags(recipients, [new GuildTagWire { Name = name, Tag = tag }]);
 
-    public void SendTags(List<ulong> recipients, string[] names, string[] tags)
+    public void SendTags(List<ulong> recipients, GuildTagWire[] tags)
     {
         if (recipients.Count > 0)
         {
-            sink.SendGuildTags(CollectionsMarshal.AsSpan(recipients), replace: false, names, tags);
+            sink.SendGuildTags(CollectionsMarshal.AsSpan(recipients), replace: false, tags);
         }
     }
 
     /// <summary>Replaces every tag a player who has just entered knows.</summary>
-    public void SendTagSnapshot(ulong connectionId, string[] names, string[] tags) => sink.SendGuildTags([connectionId], replace: true, names, tags);
+    public void SendTagSnapshot(ulong connectionId, GuildTagWire[] tags) => sink.SendGuildTags([connectionId], replace: true, tags);
 
     private uint CreateCost() => (uint)Math.Clamp(createCost(), 0L, uint.MaxValue);
 }

@@ -208,7 +208,7 @@ public sealed partial class WorldGameplaySceneInputTests
 
         this.Move(s_outside);
         _session.RemoteEntities.Returns([Npc(1UL, 0, _player)]);
-        _session.Trading.ActiveTrader.Returns(new TraderView(1UL, TraderKind.None, 0L, DateTimeOffset.UnixEpoch, [], [], [], [], [(ushort)StarterGameCatalog.IronSword], [5], CanRepair: false));
+        _session.Trading.ActiveTrader.Returns(new TraderView(1UL, TraderKind.None, 0L, DateTimeOffset.UnixEpoch, [], [new TraderPriceWire { ItemId = (ushort)StarterGameCatalog.IronSword, UnitPrice = 5 }], CanRepair: false));
         this.Frame();
         _scene.HudRenderer!.TradeWindow.Content.Should().NotBeNull();
     }

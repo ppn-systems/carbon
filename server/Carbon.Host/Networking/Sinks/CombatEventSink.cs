@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Contracts.Entities.Attacks;
 using Carbon.Contracts.Entities.Attacks.S2C;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Entities.Presence.S2C;
@@ -169,7 +170,7 @@ internal sealed class CombatEventSink : ICombatEventSink
             pkt.HalfAngleRadians = snapshot.HalfAngleRadians;
             pkt.PhaseDurationTicks = snapshot.PhaseDurationTicks;
             pkt.Progress = snapshot.Progress;
-            pkt.VisualVfxId = snapshot.VisualVfxId;
+            pkt.VisualVfxId = (VfxClipId)snapshot.VisualVfxId;
             await sender.BroadcastAsync(targets, pkt, nameof(EntityAttackPhaseEvent)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)

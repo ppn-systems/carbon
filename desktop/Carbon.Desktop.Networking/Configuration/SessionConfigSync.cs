@@ -89,10 +89,7 @@ internal sealed class SessionConfigSync
         ConfigManifestChangedEvent copy = new()
         {
             ManifestVersion = pkt.ManifestVersion,
-            Names = [.. pkt.Names ?? []],
-            ContentHashes = [.. pkt.ContentHashes ?? []],
-            ByteLengths = [.. pkt.ByteLengths ?? []],
-            Versions = [.. pkt.Versions ?? []],
+            Documents = [.. pkt.Documents ?? []],
         };
 
         lock (_configGate)

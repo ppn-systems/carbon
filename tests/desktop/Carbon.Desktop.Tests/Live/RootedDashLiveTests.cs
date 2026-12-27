@@ -3,6 +3,7 @@
 using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Combat.Statuses.Config;
+using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Entities.Vitals.S2C;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
@@ -31,14 +32,7 @@ public sealed class RootedDashLiveTests
             StatusEffectLoader.ShippedDefaults().TryGetByKey("slimed", out StatusEffectDefinition slimed).Should().BeTrue();
             using (StatusEffectsChangedEvent sync = new()
             {
-                EffectIds = new ushort[] { slimed.Id },
-                Stacks = new byte[] { 1 },
-                RemainingMs = new uint[] { 30_000U },
-                DurationMs = new uint[] { 30_000U },
-                Magnitudes = new float[] { 0f },
-                SourceKinds = new byte[] { 0 },
-                SourceIds = new ushort[] { 0 },
-                Levels = new byte[] { 1 },
+                Effects = new StatusEffectWire[] { new() { EffectId = slimed.Id, Stacks = 1, RemainingMs = 30_000U, DurationMs = 30_000U, Level = 1 } },
             })
             {
                 alice.Client.Feature<StatusEffectSession>().OnStatusEffectsChangedEvent(sync);

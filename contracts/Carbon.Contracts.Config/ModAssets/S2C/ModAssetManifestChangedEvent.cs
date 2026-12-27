@@ -23,27 +23,11 @@ public sealed partial class ModAssetManifestChangedEvent : PacketBase<ModAssetMa
     [SerializeOrder(0)]
     public uint ManifestVersion { get; set; }
 
-    /// <summary>Ordered IDs of active server mods (<see cref="ConfigProtocolLimits.MaxServerMods"/> cap).</summary>
+    /// <summary>Active server mods, in load order (<see cref="ConfigProtocolLimits.MaxServerMods"/> cap).</summary>
     [SerializeOrder(1)]
-    public string[] ModIds { get; set; } = [];
+    public ModWire[] Mods { get; set; } = [];
 
-    /// <summary>Display names parallel to <see cref="ModIds"/>.</summary>
+    /// <summary>Their client asset files.</summary>
     [SerializeOrder(2)]
-    public string[] ModNames { get; set; } = [];
-
-    /// <summary>Version strings parallel to <see cref="ModIds"/>.</summary>
-    [SerializeOrder(3)]
-    public string[] ModVersions { get; set; } = [];
-
-    /// <summary>Canonical mod asset wire paths (<c>&lt;modId&gt;/&lt;category&gt;/&lt;relPath&gt;</c>).</summary>
-    [SerializeOrder(4)]
-    public string[] Paths { get; set; } = [];
-
-    /// <summary>64-bit FNV-1a hashes parallel to <see cref="Paths"/>.</summary>
-    [SerializeOrder(5)]
-    public ulong[] ContentHashes { get; set; } = [];
-
-    /// <summary>Exact file byte lengths parallel to <see cref="Paths"/>.</summary>
-    [SerializeOrder(6)]
-    public int[] ByteLengths { get; set; } = [];
+    public ModAssetFileWire[] Files { get; set; } = [];
 }

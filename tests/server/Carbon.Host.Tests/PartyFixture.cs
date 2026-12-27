@@ -17,6 +17,7 @@ using Carbon.Contracts.Social.Notices;
 using Carbon.Contracts.Social.Parties;
 using Carbon.Economy.Currency;
 using Carbon.Progression.Actors;
+using System.Linq;
 
 namespace Carbon.Host.Tests;
 
@@ -72,12 +73,12 @@ internal sealed class PartyFixture : IDisposable
 
     public void Invite(ulong from, ulong to) => this.Parties.Service.Command(from, PartyAction.Invite, _names[to]);
 
-    public string[] Members(ulong connection) => this.Sink.Statuses.TryGetValue(connection, out PartyStatusView? view) ? view.Names : [];
+    public string[] Members(ulong connection) => this.Sink.Statuses.TryGetValue(connection, out PartyStatusView? view) ? [.. view.Members.Select(static m => m.Name)] : [];
 
     public string Leader(ulong connection)
     {
         PartyStatusView view = this.Sink.Statuses[connection];
-        return view.Names[view.LeaderIndex];
+        return view.Members[view.LeaderIndex].Name;
     }
 
     /// <summary>Kills a fresh monster by the attacker's hand through the same two steps a finishing hit runs.</summary>

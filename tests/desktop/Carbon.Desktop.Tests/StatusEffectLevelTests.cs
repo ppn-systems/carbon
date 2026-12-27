@@ -1,17 +1,19 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Tests.Fakes;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using Carbon.Combat.Statuses.Config;
+using Carbon.Contracts.Entities.Vitals;
+using Carbon.Contracts.Entities.Vitals.S2C;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.StatusEffects;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Desktop.Hud.StatusEffects;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Atlases;
 using Carbon.Graphics.Fonts.Model;
@@ -20,7 +22,6 @@ using Carbon.Graphics.OpenGL.Abstractions;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
-using Carbon.Contracts.Entities.Vitals.S2C;
 
 namespace Carbon.Desktop.Tests;
 
@@ -141,19 +142,17 @@ public sealed class StatusEffectLevelTests
     {
         using StatusEffectsChangedEvent sync = new()
         {
-            EffectIds = new ushort[] { 1, 2, 3 },
-            Stacks = new byte[] { 2, 1, 1 },
-            RemainingMs = new uint[] { 8000U, 2000U, 4000U },
-            DurationMs = new uint[] { 10_000U, 3000U, 6000U },
-            Magnitudes = new float[] { 4f, 0.5f, 1.25f },
-            SourceKinds = new byte[] { 1, 1, 1 },
-            SourceIds = new ushort[] { 106, 101, 103 },
-            Levels = new byte[] { 2, 0 },
+            Effects = new StatusEffectWire[]
+            {
+                new() { EffectId = 1, Stacks = 2, RemainingMs = 8000U, DurationMs = 10_000U, Magnitude = 4f, SourceKind = 1, SourceId = 106, Level = 2 },
+                new() { EffectId = 2, Stacks = 1, RemainingMs = 2000U, DurationMs = 3000U, Magnitude = 0.5f, SourceKind = 1, SourceId = 101, Level = 0 },
+                new() { EffectId = 3, Stacks = 1, RemainingMs = 4000U, DurationMs = 6000U, Magnitude = 1.25f, SourceKind = 1, SourceId = 103 },
+            },
         };
 
         LocalStatusEffect[] effects = CombatPacketViews.ToLocalStatusEffects(sync);
 
-        effects.Select(static e => e.Level).Should().Equal([2, 1, 1], "level 0 and a short array both mean I");
+        effects.Select(static e => e.Level).Should().Equal([2, 1, 1], "level 0, sent or left out, means I");
         (effects[0].EffectId, effects[0].Stacks, effects[0].RemainingSeconds).Should().Be((1, 2, 8f));
     }
 

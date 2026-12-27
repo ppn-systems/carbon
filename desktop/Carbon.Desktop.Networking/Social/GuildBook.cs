@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.Guilds;
 using Carbon.Contracts.Social.Guilds.S2C;
 using Carbon.Desktop.Abstractions.Social;
@@ -20,7 +19,7 @@ internal static class GuildBook
         MyRank = pkt.MyRank,
         Members = members,
         CreateCostGold = pkt.CreateCostGold,
-        GuildCreatedUnixSeconds = pkt.CreatedUnixSeconds,
+        GuildCreatedUnixSeconds = pkt.CreatedAtUnixMs / 1000L,
         GuildNotice = pkt.Notice ?? string.Empty,
         GuildLeaderboardRank = pkt.LeaderboardRank,
         GuildTotalPower = pkt.TotalPower,
@@ -29,23 +28,24 @@ internal static class GuildBook
     /// <summary>Gets one page of the ranked guild directory and leaderboard.</summary>
     public static GuildDirectorySnapshot Directory(ListGuildsReply pkt)
     {
-        string[] names = pkt.Names ?? [];
-        GuildDirectoryEntry[] entries = new GuildDirectoryEntry[names.Length];
-        for (int i = 0; i < names.Length; i++)
+        GuildListingWire[] rows = pkt.Guilds ?? [];
+        GuildDirectoryEntry[] entries = new GuildDirectoryEntry[rows.Length];
+        for (int i = 0; i < rows.Length; i++)
         {
+            GuildListingWire row = rows[i];
             entries[i] = new GuildDirectoryEntry(
-                Column.At(pkt.Ranks, i, (ushort)(i + 1)),
-                names[i] ?? string.Empty,
-                Column.At(pkt.Tags, i, string.Empty) ?? string.Empty,
-                Column.At(pkt.LeaderNames, i, string.Empty) ?? string.Empty,
-                Column.At(pkt.MemberCounts, i, (byte)0),
-                Column.At(pkt.OnlineCounts, i, (byte)0),
-                Column.At(pkt.MaxMembers, i, (byte)SocialLimits.MaxGuildMembers),
-                Column.At(pkt.TotalPowers, i, 0UL),
-                Column.At(pkt.AveragePowers, i, 0UL),
-                Column.At(pkt.CreatedUnixSeconds, i, 0L),
-                Column.At(pkt.Notices, i, string.Empty) ?? string.Empty,
-                Column.At(pkt.Renowns, i, 0U));
+                row.Rank,
+                row.Name ?? string.Empty,
+                row.Tag ?? string.Empty,
+                row.LeaderName ?? string.Empty,
+                row.MemberCount,
+                row.OnlineCount,
+                row.MaxMembers,
+                row.TotalPower,
+                row.AveragePower,
+                row.CreatedAtUnixMs / 1000L,
+                row.Notice ?? string.Empty,
+                row.Renown);
         }
 
         string[] appliedRaw = pkt.AppliedGuildTags ?? [];
@@ -61,16 +61,17 @@ internal static class GuildBook
     /// <summary>Gets the pending join applications pushed to guild officers and the leader.</summary>
     public static GuildApplicationEntry[] Applications(GuildApplicationsChangedEvent pkt)
     {
-        string[] names = pkt.ApplicantNames ?? [];
-        GuildApplicationEntry[] entries = new GuildApplicationEntry[names.Length];
-        for (int i = 0; i < names.Length; i++)
+        GuildApplicantWire[] rows = pkt.Applicants ?? [];
+        GuildApplicationEntry[] entries = new GuildApplicationEntry[rows.Length];
+        for (int i = 0; i < rows.Length; i++)
         {
+            GuildApplicantWire row = rows[i];
             entries[i] = new GuildApplicationEntry(
-                names[i] ?? string.Empty,
-                HeroVitals.AtLeast(Column.At(pkt.ApplicantPowers, i, 0UL)),
-                Column.At(pkt.ApplicantClassIds, i, (byte)255),
-                Column.At(pkt.ApplicantOnline, i, (byte)0) != 0,
-                Column.At(pkt.AppliedUnixSeconds, i, 0L));
+                row.Name ?? string.Empty,
+                HeroVitals.AtLeast(row.Power),
+                (byte)row.ClassId,
+                row.IsOnline,
+                row.AppliedAtUnixMs / 1000L);
         }
 
         return entries;
@@ -79,17 +80,18 @@ internal static class GuildBook
     /// <summary>Gets the members of a pushed guild, those online first and then by rank.</summary>
     public static GuildMemberEntry[] Members(GuildChangedEvent pkt)
     {
-        string[] names = pkt.MemberNames ?? [];
-        GuildMemberEntry[] members = new GuildMemberEntry[names.Length];
-        for (int i = 0; i < names.Length; i++)
+        GuildMemberWire[] rows = pkt.Members ?? [];
+        GuildMemberEntry[] members = new GuildMemberEntry[rows.Length];
+        for (int i = 0; i < rows.Length; i++)
         {
+            GuildMemberWire row = rows[i];
             members[i] = new GuildMemberEntry(
-                names[i] ?? string.Empty,
-                (GuildRank)Column.At(pkt.MemberRanks, i, (byte)GuildRank.Member),
-                Column.At(pkt.MemberOnline, i, (byte)0) != 0,
-                HeroVitals.AtLeast(Column.At(pkt.MemberPowers, i, 0UL)),
-                Column.At(pkt.MemberClassIds, i, (byte)255),
-                Column.At(pkt.MemberLastOnlineUnixSeconds, i, 0L));
+                row.Name ?? string.Empty,
+                row.Rank,
+                row.IsOnline,
+                HeroVitals.AtLeast(row.Power),
+                (byte)row.ClassId,
+                row.LastOnlineAtUnixMs / 1000L);
         }
 
         Array.Sort(members, static (a, b) =>

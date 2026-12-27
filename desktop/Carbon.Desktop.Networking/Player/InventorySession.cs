@@ -35,13 +35,12 @@ internal sealed class InventorySession(
 
     public void OnSlotChanged(InventorySlotChangedEvent pkt)
     {
-        ItemSlot next = new WireItem(
-            pkt.Durability, pkt.UpgradeLevel, pkt.EnchantLines, pkt.EnchantCount, pkt.Sockets, pkt.FreshnessSeconds)
-            .Read(pkt.ItemId, pkt.Count);
+        int slotIndex = pkt.Slot.SlotIndex;
+        ItemSlot next = pkt.Slot.ToItem();
         lock (_bag.Gate)
         {
-            _filling.PushLocked(pkt.SlotIndex, in next);
-            if (_bag.PutLocked(pkt.SlotIndex, in next) && _bag.HasArrived)
+            _filling.PushLocked(slotIndex, in next);
+            if (_bag.PutLocked(slotIndex, in next) && _bag.HasArrived)
             {
                 _news.TouchLocked();
             }

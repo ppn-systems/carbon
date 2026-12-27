@@ -11,6 +11,8 @@ using Carbon.Abstractions.Social;
 using Carbon.Contracts.Adventures.Achievements;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Mail;
+using Carbon.Contracts.Social.Friends;
+using Carbon.Contracts.Social.Guilds;
 using Carbon.Contracts.Social.Parties;
 
 namespace Carbon.Host.Tests.ScriptedRun;
@@ -57,8 +59,8 @@ internal sealed class ServiceTranscriptSink(TranscriptSink text)
             connectionId,
             view with { Listings = this.Listings(view.Listings), Claims = [.. view.Claims.Select(c => c with { ListingId = this.Ordinal(c.ListingId) })] });
 
-    public void SendAuctionOutcomeReply(ulong connectionId, AuctionRequestKind request, AuctionResultCode result, long id) =>
-        this.Hold(nameof(SendAuctionOutcomeReply), connectionId, request, result, this.Ordinal(id));
+    public void SendAuctionOutcomeReply(ulong connectionId, AuctionRequestKind request, AuctionResultCode result) =>
+        this.Hold(nameof(SendAuctionOutcomeReply), connectionId, request, result);
 
     public void SendListMailReply(ulong connectionId, int page, MailInbox inbox, MailPostageTerms terms, long nowUnixMs) =>
         this.Hold(
@@ -69,19 +71,18 @@ internal sealed class ServiceTranscriptSink(TranscriptSink text)
             terms,
             nowUnixMs);
 
-    public void SendMailNoticeEvent(ulong connectionId, MailRequestKind request, MailResultCode result, long mailId, int unread) =>
-        this.Hold(nameof(SendMailNoticeEvent), connectionId, request, result, this.Ordinal(mailId), unread);
+    public void SendMailNoticeEvent(ulong connectionId, MailRequestKind request, MailResultCode result, int unread) =>
+        this.Hold(nameof(SendMailNoticeEvent), connectionId, request, result, unread);
 
     public void SendFriendListChangedEvent(ulong connectionId, FriendListView view) => this.Hold(nameof(SendFriendListChangedEvent), connectionId, view);
 
-    public void SendFriendPresenceChangedEvent(
-        ReadOnlySpan<ulong> recipientConnectionIds, string name, bool online, ulong power, byte classId, long lastOnlineUnixSeconds) =>
-        this.Hold(nameof(SendFriendPresenceChangedEvent), recipientConnectionIds.ToArray(), name, online, power, classId, lastOnlineUnixSeconds);
+    public void SendFriendPresenceChangedEvent(ReadOnlySpan<ulong> recipientConnectionIds, FriendWire shown) =>
+        this.Hold(nameof(SendFriendPresenceChangedEvent), recipientConnectionIds.ToArray(), shown);
 
     public void SendGuildChangedEvent(ulong connectionId, GuildInfoView info) => this.Hold(nameof(SendGuildChangedEvent), connectionId, info);
 
-    public void SendGuildTags(ReadOnlySpan<ulong> recipientConnectionIds, bool replace, string[] names, string[] tags) =>
-        this.Hold(nameof(SendGuildTags), recipientConnectionIds.ToArray(), replace, names, tags);
+    public void SendGuildTags(ReadOnlySpan<ulong> recipientConnectionIds, bool replace, GuildTagWire[] tags) =>
+        this.Hold(nameof(SendGuildTags), recipientConnectionIds.ToArray(), replace, tags);
 
     public void SendGuildDirectory(ulong connectionId, GuildDirectoryView view) => this.Hold(nameof(SendGuildDirectory), connectionId, view);
 
@@ -102,11 +103,11 @@ internal sealed class ServiceTranscriptSink(TranscriptSink text)
         this.Hold(nameof(SendPartyVitalsChangedEvent), recipientConnectionIds.ToArray(), slot, vitals);
 
     public void SendAchievementsChangedEvent(
-        ulong connectionId, bool isReply, AchievementResult result, string titleId, uint[] counters, string[] earnedIds) =>
-        this.Hold(nameof(SendAchievementsChangedEvent), connectionId, isReply, result, titleId, counters, earnedIds);
+        ulong connectionId, AchievementResult result, string titleId, uint[] counters, string[] earnedIds) =>
+        this.Hold(nameof(SendAchievementsChangedEvent), connectionId, result, titleId, counters, earnedIds);
 
-    public void SendPlayerTitles(ReadOnlySpan<ulong> connectionIds, bool replace, string[] names, string[] titleIds) =>
-        this.Hold(nameof(SendPlayerTitles), connectionIds.ToArray(), replace, names, titleIds);
+    public void SendPlayerTitles(ReadOnlySpan<ulong> connectionIds, bool replace, PlayerTitleWire[] titles) =>
+        this.Hold(nameof(SendPlayerTitles), connectionIds.ToArray(), replace, titles);
 
     private AuctionListingRecord[] Listings(IReadOnlyList<AuctionListingRecord> listings) =>
         [.. listings.Select(l => l with { ListingId = this.Ordinal(l.ListingId) })];

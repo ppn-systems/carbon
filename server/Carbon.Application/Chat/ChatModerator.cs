@@ -17,15 +17,13 @@ public sealed class ChatModerator : IChatModerationService
     private readonly ChatRoster _roster;
     private readonly ChatModerationBook _moderation;
     private readonly IChatOutboundSink _sink;
-    private readonly Func<ulong> _currentTick;
     private readonly TimeProvider _time;
 
-    internal ChatModerator(ChatRoster roster, ChatModerationBook moderation, IChatOutboundSink sink, Func<ulong> currentTick, TimeProvider time)
+    internal ChatModerator(ChatRoster roster, ChatModerationBook moderation, IChatOutboundSink sink, TimeProvider time)
     {
         _roster = roster;
         _moderation = moderation;
         _sink = sink;
-        _currentTick = currentTick;
         _time = time;
     }
 
@@ -95,7 +93,7 @@ public sealed class ChatModerator : IChatModerationService
 
             if (count > 0)
             {
-                _sink.SendChatMessageEvent(recipients.AsSpan(0, count), ChatChannel.World, 0UL, $"[{cleanSender}]", cleanText, _currentTick(), isOutgoing: false);
+                _sink.SendChatMessageEvent(recipients.AsSpan(0, count), ChatChannel.World, 0UL, $"[{cleanSender}]", cleanText, isOutgoing: false);
             }
         }
         finally

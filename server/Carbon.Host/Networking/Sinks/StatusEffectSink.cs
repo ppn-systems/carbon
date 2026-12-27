@@ -4,8 +4,9 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Entities.Vitals.S2C;
-using Carbon.Host.Networking.Columns;
+using Carbon.Host.Networking.Rows;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 using Nalix.Framework.Memory.Objects;
@@ -17,12 +18,12 @@ namespace Carbon.Host.Networking.Sinks;
 internal sealed class StatusEffectSink : IStatusEffectSink
 {
     private readonly StreamSender _sender;
-    private readonly TypedObjectPool<StatusEffectColumns> _statusEffectColumns;
+    private readonly TypedObjectPool<StatusEffectRows> _statusEffectRows;
 
     public StatusEffectSink(StreamSender sender)
     {
         _sender = sender ?? throw new ArgumentNullException(nameof(sender));
-        _statusEffectColumns = ObjectPool.Default.CreateTypedPool<StatusEffectColumns>();
+        _statusEffectRows = ObjectPool.Default.CreateTypedPool<StatusEffectRows>();
     }
 
     /// <inheritdoc/>
@@ -33,76 +34,58 @@ internal sealed class StatusEffectSink : IStatusEffectSink
             return;
         }
 
-        StatusEffectColumns columns;
+        StatusEffectRows rows;
         if (entries.Length == 0)
         {
-            columns = StatusEffectColumns.Empty;
+            rows = StatusEffectRows.Empty;
         }
         else
         {
-            columns = _statusEffectColumns.Get();
-            columns.CopyFrom(entries);
+            rows = _statusEffectRows.Get();
+            rows.CopyFrom(entries);
         }
 
-        _ = DispatchStatusEffectsAsync(conn, columns, _statusEffectColumns, _sender);
+        _ = DispatchStatusEffectsAsync(conn, rows, _statusEffectRows, _sender);
     }
 
-    /// <summary>Copies the owner's effect list (ADR-029 D9, with levels per ADR-036 D4) into the packet's parallel columns.</summary>
+    /// <summary>Copies the owner's effect list (ADR-029 D9, with levels per ADR-036 D4) into the packet's rows.</summary>
     internal static void PopulateStatusEffectsChangedEvent(StatusEffectsChangedEvent pkt, ReadOnlySpan<StatusEffectEntry> entries)
     {
         if (entries.Length == 0)
         {
-            PopulateStatusEffectsChangedEvent(pkt, StatusEffectColumns.Empty);
+            PopulateStatusEffectsChangedEvent(pkt, StatusEffectRows.Empty);
             return;
         }
 
-        StatusEffectColumns columns = new();
-        columns.CopyFrom(entries);
-        PopulateStatusEffectsChangedEvent(pkt, columns);
+        StatusEffectRows rows = new();
+        rows.CopyFrom(entries);
+        PopulateStatusEffectsChangedEvent(pkt, rows);
     }
 
-    /// <summary>Assigns pre-populated <paramref name="columns"/> to the packet's parallel columns.</summary>
-    internal static void PopulateStatusEffectsChangedEvent(StatusEffectsChangedEvent pkt, StatusEffectColumns columns)
-    {
-        pkt.EffectIds = columns.EffectIds;
-        pkt.Stacks = columns.Stacks;
-        pkt.RemainingMs = columns.RemainingMs;
-        pkt.DurationMs = columns.DurationMs;
-        pkt.Magnitudes = columns.Magnitudes;
-        pkt.SourceKinds = columns.SourceKinds;
-        pkt.SourceIds = columns.SourceIds;
-        pkt.Levels = columns.Levels;
-    }
+    /// <summary>Assigns pre-populated <paramref name="rows"/> to the packet's rows.</summary>
+    internal static void PopulateStatusEffectsChangedEvent(StatusEffectsChangedEvent pkt, StatusEffectRows rows) =>
+        pkt.Effects = rows.Rows;
 
-    internal static void ClearStatusEffectColumns(StatusEffectsChangedEvent pkt)
-    {
-        pkt.EffectIds = ReadOnlyMemory<ushort>.Empty;
-        pkt.Stacks = ReadOnlyMemory<byte>.Empty;
-        pkt.RemainingMs = ReadOnlyMemory<uint>.Empty;
-        pkt.DurationMs = ReadOnlyMemory<uint>.Empty;
-        pkt.Magnitudes = ReadOnlyMemory<float>.Empty;
-        pkt.SourceKinds = ReadOnlyMemory<byte>.Empty;
-        pkt.SourceIds = ReadOnlyMemory<ushort>.Empty;
-        pkt.Levels = ReadOnlyMemory<byte>.Empty;
-    }
+    internal static void ClearStatusEffectRows(StatusEffectsChangedEvent pkt) =>
+        pkt.Effects = ReadOnlyMemory<StatusEffectWire>.Empty;
 
     private static async Task DispatchStatusEffectsAsync(
         IConnection connection,
-        StatusEffectColumns columns,
-        TypedObjectPool<StatusEffectColumns> pool,
+        StatusEffectRows rows,
+        TypedObjectPool<StatusEffectRows> pool,
         StreamSender sender)
     {
         try
         {
             using PacketScope<StatusEffectsChangedEvent> lease = PacketFactory<StatusEffectsChangedEvent>.Acquire();
-            PopulateStatusEffectsChangedEvent(lease.Value, columns);
+            PopulateStatusEffectsChangedEvent(lease.Value, rows);
             try
             {
                 await StreamSender.WriteAsync(connection, lease.Value).ConfigureAwait(false);
             }
             finally
             {
-                ClearStatusEffectColumns(lease.Value);
+                ClearStatusEffectRows(lease.Value);
             }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -111,9 +94,9 @@ internal sealed class StatusEffectSink : IStatusEffectSink
         }
         finally
         {
-            if (!ReferenceEquals(columns, StatusEffectColumns.Empty))
+            if (!ReferenceEquals(rows, StatusEffectRows.Empty))
             {
-                pool.Return(columns);
+                pool.Return(rows);
             }
         }
     }

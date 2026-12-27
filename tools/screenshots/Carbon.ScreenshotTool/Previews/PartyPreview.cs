@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Social.Parties;
 using Carbon.Contracts.Social.Parties.S2C;
 using Carbon.Desktop.Networking.Parties;
 
@@ -21,8 +22,12 @@ internal sealed class PartyPreview(PreviewSeed seed, bool away) : OncePreview
 
         using PartyChangedEvent status = new()
         {
-            Names = [seed.Session.ActiveCharacterName, "Bao", "Cid"],
-            Online = [true, !away, true],
+            Members =
+            [
+                new PartyMemberWire { Name = seed.Session.ActiveCharacterName, IsOnline = true },
+                new PartyMemberWire { Name = "Bao", IsOnline = !away },
+                new PartyMemberWire { Name = "Cid", IsOnline = true },
+            ],
             LeaderIndex = 0,
             SelfIndex = 0,
         };

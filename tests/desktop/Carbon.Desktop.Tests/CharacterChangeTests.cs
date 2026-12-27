@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -23,24 +22,31 @@ using Carbon.Contracts.Adventures.Treasure;
 using Carbon.Contracts.Adventures.Treasure.S2C;
 using Carbon.Contracts.Adventures.WorldBosses;
 using Carbon.Contracts.Adventures.WorldBosses.S2C;
+using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Death.S2C;
 using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Entities.Duels.S2C;
+using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Entities.Vitals.S2C;
 using Carbon.Contracts.Items.Exchange.S2C;
 using Carbon.Contracts.Items.Inventory.S2C;
 using Carbon.Contracts.Maps.Environment.S2C;
+using Carbon.Contracts.Maps.Farming;
 using Carbon.Contracts.Maps.Farming.S2C;
+using Carbon.Contracts.Maps.Shrines;
 using Carbon.Contracts.Maps.Shrines.S2C;
 using Carbon.Contracts.Maps.Travel.S2C;
+using Carbon.Contracts.Social.Friends;
 using Carbon.Contracts.Social.Friends.S2C;
 using Carbon.Contracts.Social.GuildWars;
 using Carbon.Contracts.Social.GuildWars.S2C;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Contracts.Social.Notices.S2C;
+using Carbon.Contracts.Social.Parties;
 using Carbon.Contracts.Social.Parties.S2C;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Networking.Configuration;
@@ -77,7 +83,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
             static c => c.Bounties.Board.DayNumber,
             static c =>
             {
-                using BountyBoardReply status = new() { DayNumber = 3, SlotIndices = [0] };
+                using BountyBoardReply status = new() { DayNumber = 3, Contracts = [default] };
                 Feed(c, "Parts.Services.Bounties", "OnStatus", status);
             }),
         ["ChatSession"] = new(static c => c.Chat.WorldFeeDiamonds, static c => Set(c, "Parts.Services.Chat._worldFee", 5)),
@@ -123,12 +129,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
             {
                 using FarmPlotsChangedEvent plots = new()
                 {
-                    TileXs = [1],
-                    TileYs = [2],
-                    Crops = [1],
-                    PlotFlags = [0],
-                    GrownSeconds = [0],
-                    WateredSeconds = [0],
+                    Plots = [new FarmPlotWire { TileX = 1, TileY = 2, Crop = CropKind.Wheat }],
                 };
                 Feed(c, "Parts.Services.Farming", "OnPlotSync", plots);
             }),
@@ -153,7 +154,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
             static c => c.GetInventorySlot(0),
             static c =>
             {
-                using InventorySlotChangedEvent slot = new() { SlotIndex = 0, ItemId = 1, Count = 1 };
+                using InventorySlotChangedEvent slot = new() { Slot = new ItemSlotWire { SlotIndex = 0, Stack = new ItemStackWire { ItemId = 1, Quantity = 1 } } };
                 Feed(c, "Parts.Carried.Inventory", "OnSlotChanged", slot);
             }),
         ["LightningSession"] = new(
@@ -177,7 +178,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
             static c => c.Parties.Current?.Members.Count,
             static c =>
             {
-                using PartyChangedEvent status = new() { Names = ["Lan"], Online = [true] };
+                using PartyChangedEvent status = new() { Members = [new PartyMemberWire { Name = "Lan", IsOnline = true }] };
                 Feed(c, "Parts.Services.Party", "OnStatus", status);
             }),
         ["PetSession"] = new(static c => Get(c, "Parts.Services.Pets._current"), static c => Fill(c, "Parts.Services.Pets._current")),
@@ -202,14 +203,14 @@ public sealed class CharacterChangeTests : IAsyncDisposable
             static c => c.Season.View,
             static c =>
             {
-                using SeasonChangedEvent status = new() { Season = SeasonKind.Tet, EndsAtUnixSeconds = 1L };
+                using SeasonChangedEvent status = new() { Season = SeasonKind.Tet, EndsAtUnixMs = 1000L };
                 Feed(c, "Parts.Services.Season", "OnStatus", status);
             }),
         ["SocialSession"] = new(
             static c => c.Social.Snapshot.Friends.Count,
             static c =>
             {
-                using FriendListChangedEvent friends = new() { Names = ["Lan"] };
+                using FriendListChangedEvent friends = new() { Friends = [new FriendWire { Name = "Lan" }] };
                 Feed(c, "Parts.Services.Social", "OnFriendListChangedEvent", friends);
             }),
         ["StatusEffectSession"] = new(
@@ -218,14 +219,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
             {
                 using StatusEffectsChangedEvent sync = new()
                 {
-                    EffectIds = new ushort[] { 1 },
-                    Stacks = new byte[] { 1 },
-                    RemainingMs = new uint[] { 30_000U },
-                    DurationMs = new uint[] { 30_000U },
-                    Magnitudes = new float[] { 1f },
-                    SourceKinds = new byte[] { 0 },
-                    SourceIds = new ushort[] { 0 },
-                    Levels = new byte[] { 1 },
+                    Effects = new StatusEffectWire[] { new() { EffectId = 1, Stacks = 1, RemainingMs = 30_000U, DurationMs = 30_000U, Magnitude = 1f, Level = 1 } },
                 };
                 c.Feature<StatusEffectSession>().OnStatusEffectsChangedEvent(sync);
             }),
@@ -241,7 +235,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
             static c => c.Travel.Shrines,
             static c =>
             {
-                using ShrineChangedEvent status = new() { TileXs = [1], TileYs = [1] };
+                using ShrineChangedEvent status = new() { Used = [new ShrineTileWire { TileX = 1, TileY = 1 }] };
                 Feed(c, "Parts.Services.Travel", "OnShrineChangedEvent", status);
             }),
         ["TreasureSession"] = new(

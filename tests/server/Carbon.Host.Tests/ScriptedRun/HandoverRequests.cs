@@ -387,7 +387,7 @@ internal sealed class HandoverRequests
         Action<PlayerState>? change = null) =>
         new(
             connection, who, start, _world.AuctionStore.HoldNextCommit, lose => _world.AuctionStore.LoseTheAnswer = lose,
-            table, operation, sunk, $"SendAuctionOutcomeReply {connection} {kind} ", " ", change);
+            table, operation, sunk, $"SendAuctionOutcomeReply {connection} {kind} ", "\n", change);
 
     private Task<(ulong Connection, CharacterRecord Record)> AtHouseAsync(long gold, params (int Slot, ItemSlot Item)[] bag) =>
         _world.JoinAsync(_world.NextName("Trader"), HandoverWorld.House, gold, bag);

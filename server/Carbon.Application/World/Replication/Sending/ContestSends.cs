@@ -37,7 +37,7 @@ internal static class ContestSends
         sinks.Seasons.SendSeasonChangedEvent(m.ConnectionId, m.Season, m.EndsAtUnixSeconds);
 
     public static void Shrine(in OutboundShrineStatus m, OutboundBatch _, WorldSinks sinks) =>
-        sinks.Shrines.SendShrineChangedEvent(m.ConnectionId, m.Phase, m.BlessingId, m.TileXs, m.TileYs);
+        sinks.Shrines.SendShrineChangedEvent(m.ConnectionId, m.Phase, m.Used);
 
     public static void Duel(in OutboundDuelStatus m, OutboundBatch _, WorldSinks sinks)
     {

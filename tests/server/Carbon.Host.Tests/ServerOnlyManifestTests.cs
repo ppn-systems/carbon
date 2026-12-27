@@ -6,6 +6,7 @@ using Carbon.Host.Composition;
 using Carbon.Infrastructure.Config;
 using FluentAssertions;
 using Xunit;
+using System.Linq;
 
 namespace Carbon.Host.Tests;
 
@@ -19,6 +20,6 @@ public sealed class ServerOnlyManifestTests
 
         using ConfigManifestChangedEvent manifest = config.CreateManifest();
 
-        manifest.Names.Should().NotContain("props");
+        manifest.Documents.Select(static d => d.Name).Should().NotContain("props");
     }
 }

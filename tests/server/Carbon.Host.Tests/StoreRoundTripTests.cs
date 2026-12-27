@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Contracts.Common.Characters;
-using Carbon.Contracts.Identity.Characters;
 using Carbon.Economy.Bounties;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Progression.Quests;

@@ -23,29 +23,18 @@ internal static class ConfigDocumentStreamer
 {
     public static ConfigManifestChangedEvent CreateManifest(ConfigDocumentSnapshot snapshot, FrozenSet<string> serverOnly)
     {
-        List<string> names = new(snapshot.Entries.Length);
-        List<ulong> hashes = new(snapshot.Entries.Length);
-        List<int> lengths = new(snapshot.Entries.Length);
-        List<uint> versions = new(snapshot.Entries.Length);
+        List<ConfigDocumentWire> documents = new(snapshot.Entries.Length);
         foreach (ConfigManifestEntry entry in snapshot.Entries)
         {
-            if (serverOnly.Contains(entry.Name))
+            if (!serverOnly.Contains(entry.Name))
             {
-                continue;
+                documents.Add(new ConfigDocumentWire { Name = entry.Name, ContentHash = entry.ContentHash, ByteLength = entry.ByteLength, Version = entry.Version });
             }
-
-            names.Add(entry.Name);
-            hashes.Add(entry.ContentHash);
-            lengths.Add(entry.ByteLength);
-            versions.Add(entry.Version);
         }
 
         ConfigManifestChangedEvent manifest = ConfigManifestChangedEvent.Create();
         manifest.ManifestVersion = snapshot.Catalog.ManifestVersion;
-        manifest.Names = [.. names];
-        manifest.ContentHashes = [.. hashes];
-        manifest.ByteLengths = [.. lengths];
-        manifest.Versions = [.. versions];
+        manifest.Documents = [.. documents];
         return manifest;
     }
 

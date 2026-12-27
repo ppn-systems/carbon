@@ -47,7 +47,7 @@ public sealed class ModRuleRightsTests
         using TickAllocationHarness harness = TickAllocationHarness.Create(players: 1, sink: new RecordingOutboundSink());
         AuthoritativeWorld world = harness.World;
         ulong connection = harness.Connections[0];
-        ChatParts chat = new(new ChatRules(), world.Sinks.Chat, null, () => world.CurrentTick);
+        ChatParts chat = new(new ChatRules(), world.Sinks.Chat, null);
         RecordingScriptContext context = new();
         RoleCatalog roles = RoleCatalog.CreateDefault();
         RoleCommandAuthorization authorization = new(roles);

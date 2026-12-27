@@ -22,11 +22,7 @@ public sealed partial class PlayerTitlesChangedEvent : PacketBase<PlayerTitlesCh
     [SerializeOrder(0)]
     public bool Replace { get; set; }
 
-    /// <summary>Character names.</summary>
+    /// <summary>The titles that changed, or every one with <see cref="Replace"/>.</summary>
     [SerializeOrder(1)]
-    public string[] Names { get; set; } = [];
-
-    /// <summary>The title id of the player at the same index; empty clears it.</summary>
-    [SerializeOrder(2)]
-    public string[] TitleIds { get; set; } = [];
+    public PlayerTitleWire[] Titles { get; set; } = [];
 }

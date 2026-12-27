@@ -43,7 +43,7 @@ public sealed class PartyPingClientTests : IDisposable
     public PartyPingClientTests()
     {
         _party = new PartySession(Outbox.Offline, _clock);
-        using PartyChangedEvent status = new() { Names = ["An", "Binh"], Online = [true, true] };
+        using PartyChangedEvent status = new() { Members = [new PartyMemberWire { Name = "An", IsOnline = true }, new PartyMemberWire { Name = "Binh", IsOnline = true }] };
         _party.OnStatus(status);
 
         ChunkWorld2D world = new(new ProceduralWorldGenerator(11UL), tileSize: 32f);
@@ -92,7 +92,7 @@ public sealed class PartyPingClientTests : IDisposable
         _party.Pings.Should().BeEmpty();
 
         this.Receive("An", 1, PartyPingKind.Go);
-        using PartyChangedEvent gone = new() { Names = [], Online = [] };
+        using PartyChangedEvent gone = new() { Members = [] };
         _party.OnStatus(gone);
 
         _party.Pings.Should().BeEmpty();

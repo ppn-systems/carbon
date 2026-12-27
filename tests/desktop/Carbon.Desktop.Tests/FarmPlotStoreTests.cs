@@ -47,12 +47,7 @@ public sealed class FarmPlotStoreTests
     {
         FarmPlotStore store = new() { Rules = s_rules };
         using FarmPlotsChangedEvent packet = new();
-        packet.TileXs = [1];
-        packet.TileYs = [2];
-        packet.Crops = [(byte)CropKind.Wheat];
-        packet.PlotFlags = [0];
-        packet.GrownSeconds = [0];
-        packet.WateredSeconds = [0];
+        packet.Plots = [new FarmPlotWire { TileX = 1, TileY = 2, Crop = CropKind.Wheat }];
         store.Apply(packet, 0);
         return store;
     }

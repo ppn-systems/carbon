@@ -1,9 +1,13 @@
 enum Carbon.Contracts.Adventures.Achievements.AchievementAction : Byte Refresh=0 SelectTitle=1
 enum Carbon.Contracts.Adventures.Achievements.AchievementResult : Byte Ok=0 NotEarned=1 NotReady=2
+row Carbon.Contracts.Adventures.Achievements.PlayerTitleWire 0:Name:String 1:TitleId:String
 enum Carbon.Contracts.Adventures.Bounties.BountyActionKind : Byte None=0 Query=1 Accept=2 Claim=3 Abandon=4
+row Carbon.Contracts.Adventures.Bounties.BountyContractWire 0:SlotIndex:Byte 1:ObjectiveKind:Carbon.Contracts.Adventures.Bounties.BountyObjectiveKind 2:State:Carbon.Contracts.Adventures.Bounties.BountySlotState 3:TargetId:UInt16 4:RequiredCount:UInt16 5:CurrentCount:UInt16 6:RewardGold:Int32 7:RewardPotential:UInt64 8:RewardItemId:UInt16 9:RewardItemCount:UInt16 10:RewardDiamonds:Int32
 enum Carbon.Contracts.Adventures.Bounties.BountyObjectiveKind : Byte None=0 KillOverworldMonster=1 KillCavernMonster=2 KillBossOrElite=4
 enum Carbon.Contracts.Adventures.Bounties.BountySlotState : Byte Available=0 Accepted=1 Completed=2
 enum Carbon.Contracts.Adventures.Bounties.BountyTier : Byte Wood=0 Bronze=1 Iron=2 Silver=3 Gold=4 Platinum=5 Mythril=6 Mythic=7
+row Carbon.Contracts.Adventures.Codex.CodexDropWire 0:ArchetypeId:UInt16 1:ItemId:UInt16
+row Carbon.Contracts.Adventures.Codex.CodexKillWire 0:ArchetypeId:UInt16 1:Kills:UInt32
 enum Carbon.Contracts.Adventures.Codex.CodexProgressKind : Byte None=0 MonsterKill=1 BiomeDiscovered=2 ItemDiscovered=3
 enum Carbon.Contracts.Adventures.Defence.DefencePhase : Byte None=0 Active=1 Won=2 PostFallen=3 Abandoned=4 Cancelled=5 NoRights=6 NoPost=7 Forbidden=8 Cooldown=9 Busy=10 WorldFull=11 HornOwed=12 BagLocked=13
 enum Carbon.Contracts.Adventures.Fishing.FishingPhase : Byte None=0 Waiting=1 Bite=2 Caught=3 Missed=4 Cancelled=5
@@ -19,14 +23,21 @@ enum Carbon.Contracts.Adventures.Towers.TowerAction : Byte Query=0 Enter=1 Leave
 enum Carbon.Contracts.Adventures.Towers.TowerEndReason : Byte None=0 Completed=1 Died=2 TimedOut=3 Left=4 Disconnected=5
 enum Carbon.Contracts.Adventures.Towers.TowerError : Byte None=0 InvalidRequest=1 OutOfRange=2 Full=3 FloorLocked=4 NotReached=5 AlreadyClaimed=6 InventoryFull=7 WalletCapReached=8 Unavailable=9 BagFrozen=10
 enum Carbon.Contracts.Adventures.Towers.TowerPhase : Byte None=0 Fighting=1 Break=2 Ended=3
+row Carbon.Contracts.Adventures.Towers.TowerRewardWire 0:Gold:Int32 1:FirstItemId:UInt16 2:FirstItemCount:UInt16 3:SecondItemId:UInt16 4:SecondItemCount:UInt16
 enum Carbon.Contracts.Adventures.Treasure.TreasureAction : Byte Dig=0 GiveUp=1
 enum Carbon.Contracts.Adventures.Treasure.TreasureEvent : Byte None=0 Searching=1 Circle=2 Digging=3 DigCancelled=4 Far=5 Near=6 VeryNear=7 Guarded=8 GuardsGone=9 Found=10 Abandoned=11 NoSite=12
 enum Carbon.Contracts.Adventures.WorldBosses.WorldBossPhase : Byte None=0 Announced=1 Active=2 Defeated=3 Escaped=4
 enum Carbon.Contracts.Common.Characters.CharacterTraits : UInt64 flags None=0 StarterLoadoutGranted=1 TutorialCompleted=2 PvpEnabled=4 ForgeUnlocked=8 CreativeMode=32 CreativeFlying=64
+enum Carbon.Contracts.Common.Characters.HeroArchetypeClass : Byte Vanguard=0 Ranger=1 Arcanist=2 None=255
+row Carbon.Contracts.Common.Items.ItemSlotWire 0:SlotIndex:UInt16 1:Stack:Carbon.Contracts.Common.Items.ItemStackWire 2:FreshnessSeconds:Single
+row Carbon.Contracts.Common.Items.ItemStackWire 0:ItemId:UInt16 1:Quantity:Int32 2:Durability:Single 3:UpgradeLevel:Byte 4:EnchantLines:UInt64 5:EnchantCount:Byte 6:Sockets:UInt16
 enum Carbon.Contracts.Common.OpStatus : Byte Ok=0 Forbidden=1 NotFound=2 Invalid=3 Conflict=4 OutOfRange=5 RateLimited=6 EnhancementFailed=8 InventoryFull=9
 enum Carbon.Contracts.Common.Seasons.SeasonKind : Byte None=0 Tet=1 HungKings=2 MidAutumn=3 Halloween=4 Christmas=5
 enum Carbon.Contracts.Common.Sidecar.GameMode : Byte Survival=0 Creative=1
 enum Carbon.Contracts.Common.Worlds.WorldKind : Byte TownHub=0 Overworld=1 Dungeon=2
+row Carbon.Contracts.Config.Documents.ConfigDocumentWire 0:Name:String 1:ContentHash:UInt64 2:ByteLength:Int32 3:Version:UInt32
+row Carbon.Contracts.Config.ModAssets.ModAssetFileWire 0:Path:String 1:ContentHash:UInt64 2:ByteLength:Int32
+row Carbon.Contracts.Config.ModAssets.ModWire 0:Id:String 1:Name:String 2:Version:String
 enum Carbon.Contracts.Entities.Attacks.AttackAreaShape : Byte Circle=0 Cone=1
 enum Carbon.Contracts.Entities.Attacks.AttackKind : Byte Melee=0 Projectile=1 Spell=2 Leap=3
 enum Carbon.Contracts.Entities.Attacks.AttackPhase : Byte None=0 Windup=1 Travel=2 Active=3 Recovery=4
@@ -43,6 +54,7 @@ enum Carbon.Contracts.Entities.Pets.PetAction : Byte Summon=1 Dismiss=2 Feed=3 R
 enum Carbon.Contracts.Entities.Pets.PetPresence : Byte None=0 Following=1 Hidden=2 KnockedOut=3
 enum Carbon.Contracts.Entities.Pets.PetResult : Byte None=0 Tamed=1 Missed=2 NoTarget=3 TooHealthy=4 StableFull=5 NotHere=6 Fed=7 NotFood=8 KnockedOut=9 Recovered=10 LevelUp=11 Released=12 Refused=13 NotYours=14
 enum Carbon.Contracts.Entities.Pets.PetTrait : Byte None=0 Fetch=1 Warn=2 Glow=3 Slow=4 Distract=5 Prospect=6
+row Carbon.Contracts.Entities.Pets.PetWire 0:Species:UInt16 1:Trait:Carbon.Contracts.Entities.Pets.PetTrait 2:Level:Byte 3:Experience:UInt32 4:ExperienceToNext:UInt32 5:Fullness:Byte 6:Health:Byte 7:KnockedOutMs:UInt32
 enum Carbon.Contracts.Entities.Presence.ActorVisualEffectMask : UInt16 flags None=0 Slimed=1 WarHaste=2 RareSlimedTrait=4 Burning=8 Poisoned=16 Bleeding=32 Frostbite=64 Stunned=128 Slowed=256 IronAegis=512 Unsaddled=1024 Arriving=2048 Weakened=4096 Blinded=8192 Preparing=16384
 enum Carbon.Contracts.Entities.Presence.EntityKind : Byte Player=0 Npc=1 Monster=2 Projectile=3 LootDrop=4 Pet=5
 enum Carbon.Contracts.Entities.Presence.LootCurrency : Byte None=0 Gold=1 Diamond=2
@@ -50,19 +62,25 @@ enum Carbon.Contracts.Entities.Presence.MonsterRank : Byte Normal=0 Veteran=1 El
 enum Carbon.Contracts.Entities.Presence.PlayerAct : Byte None=0 Swing=1 Eat=2 Drink=3 Reach=4 Hammer=5 Fell=6 Till=7 Sow=8 Pour=9 Pluck=10 Dig=11 Kneel=12
 enum Carbon.Contracts.Entities.Skills.CharacterSkillMask : UInt64 flags None=0 Whirlwind=1 ArcaneNova=2 VitalSurge=4 EarthshatterSlam=8 ShadowDash=16 VenomVolley=32 FlameBurst=64 Thunderstrike=128 IronAegis=256
 enum Carbon.Contracts.Entities.Vitals.RestMode : Byte None=0 Sitting=1 Sleeping=2 SleepingComfortable=3
+row Carbon.Contracts.Entities.Vitals.SkillCooldownWire 0:SkillId:UInt16 1:RemainingSeconds:Single
+row Carbon.Contracts.Entities.Vitals.StatusEffectWire 0:EffectId:UInt16 1:Stacks:Byte 2:RemainingMs:UInt32 3:DurationMs:UInt32 4:Magnitude:Single 5:SourceKind:Byte 6:SourceId:UInt16 7:Level:Byte
 enum Carbon.Contracts.Identity.Characters.CharacterNameValidationError : Byte None=0 Length=1 InvalidCharacters=2
-enum Carbon.Contracts.Identity.Characters.HeroArchetypeClass : Byte Vanguard=0 Ranger=1 Arcanist=2 None=255
 enum Carbon.Contracts.Identity.Passwords.PasswordChangeCode : Byte Ok=0 WrongPassword=1 InvalidNewPassword=2 SamePassword=3 TooManyTries=4 Unavailable=5
 enum Carbon.Contracts.Identity.Profiles.ProfileAvailability : Byte Available=0 Registered=1 Online=2 NameTaken=3 InvalidName=4 ProtocolMismatch=5 Locked=6
 enum Carbon.Contracts.Identity.SignIn.AuthStatus : Byte Ok=0 InvalidCredentials=1 AccountExists=2 InvalidInput=3 Locked=4 ProtocolMismatch=5 ServerClosing=6
+row Carbon.Contracts.Items.Auctions.AuctionClaimWire 0:ListingId:UInt64 1:Gold:Int64 2:Stack:Carbon.Contracts.Common.Items.ItemStackWire
+row Carbon.Contracts.Items.Auctions.AuctionListingWire 0:ListingId:UInt64 1:Price:Int64 2:SecondsLeft:Int32 3:SellerName:String 4:IsOwn:Boolean 5:Stack:Carbon.Contracts.Common.Items.ItemStackWire
 enum Carbon.Contracts.Items.Auctions.AuctionRequestKind : Byte Query=0 Create=1 Buy=2 Cancel=3 Claim=4
 enum Carbon.Contracts.Items.Auctions.AuctionResultCode : Byte Ok=0 Unavailable=1 OutOfReach=2 Invalid=3 SlotChanged=4 NotSellable=5 PriceOutOfRange=6 TooManyListings=7 NotEnoughGold=8 BagFull=9 WalletFull=10 OwnListing=11 ListingGone=12 PriceChanged=13 StorageFailed=14
 enum Carbon.Contracts.Items.Auctions.AuctionSort : Byte EndingSoon=0 PriceAscending=1 PriceDescending=2
+row Carbon.Contracts.Items.Auctions.OwnListingWire 0:ListingId:UInt64 1:Price:Int64 2:SecondsLeft:Int32 3:Stack:Carbon.Contracts.Common.Items.ItemStackWire
 row Carbon.Contracts.Items.BagItemWire 0:Slot:UInt16 1:ItemId:UInt16 2:Quantity:UInt16
 enum Carbon.Contracts.Items.Creative.CreativeInventoryOp : Byte AddToBag=0 SetSlot=1 ClearBackpack=2
 enum Carbon.Contracts.Items.Exchange.PlayerTradeAction : Byte Lock=1 Unlock=2 Confirm=3 Cancel=4
 enum Carbon.Contracts.Items.Exchange.PlayerTradePhase : Byte None=0 Requested=1 Open=2 Locked=3 Closed=4
 enum Carbon.Contracts.Items.Exchange.PlayerTradeResult : Byte None=0 Completed=1 Cancelled=2 Declined=3 TimedOut=4 TooFar=5 Busy=6 InCombat=7 RateLimited=8 Cooldown=9 NoSpace=10 OfferChanged=11 GoldLimit=12 Disconnected=13 NotFound=14 Invalid=15
+enum Carbon.Contracts.Items.Exchange.TradeConsent : Byte flags None=0 MyLocked=1 TheirLocked=2 MyConfirmed=4 TheirConfirmed=8
+row Carbon.Contracts.Items.Exchange.TradeLineWire 0:BagSlot:UInt16 1:Stack:Carbon.Contracts.Common.Items.ItemStackWire
 enum Carbon.Contracts.Items.Forge.EnchantAction : Byte Enchant=0 Cleanse=1 Reroll=2
 enum Carbon.Contracts.Items.Forge.EnchantError : Byte None=0 InvalidRequest=1 ItemMismatch=2 NotEnchantable=3 ScrollTooWeak=4 LineCapReached=5 PoolExhausted=6 MissingScroll=7 NotEnoughGold=8 OutOfRange=9 NoSuchLine=10
 enum Carbon.Contracts.Items.Forge.EnhancementOutcome : Byte None=0 Success=1 NoChange=2 Downgrade=3 Destroyed=4
@@ -71,14 +89,18 @@ enum Carbon.Contracts.Items.Forge.RepairVenue : Byte None=0 Station=1 Blacksmith
 enum Carbon.Contracts.Items.Forge.SocketAction : Byte Insert=0 Remove=1 Cut=2 Combine=3
 enum Carbon.Contracts.Items.Inventory.DurabilityAlertKind : Byte None=0 AboutToBreak=1 Broke=2
 enum Carbon.Contracts.Items.Inventory.ItemCategory : Byte None=0 Resource=1 Consumable=2 Tool=3 Weapon=4 Armor=5 Accessory=6 Placeable=7 Quest=8
+row Carbon.Contracts.Items.Mail.MailLetterWire 0:MailId:UInt64 1:IsRead:Boolean 2:IsReturned:Boolean 3:SenderName:String 4:Text:String 5:Gold:Int64 6:SecondsLeft:Int32 7:Items:Carbon.Contracts.Common.Items.ItemStackWire[]
 enum Carbon.Contracts.Items.Mail.MailRequestKind : Byte Query=0 Send=1 Claim=2 Delete=3 Read=4 Arrived=5
 enum Carbon.Contracts.Items.Mail.MailResultCode : Byte Ok=0 Unavailable=1 OutOfReach=2 Invalid=3 UnknownRecipient=4 OwnName=5 Blocked=6 Muted=7 DailyLimit=8 InboxFull=9 NotEnoughGold=10 SlotChanged=11 NotMailable=12 BagFull=13 WalletFull=14 MailGone=15 HasContents=16 StorageFailed=17
 enum Carbon.Contracts.Items.Smelting.FurnaceSlot : Byte Input=0 Fuel=1 Output=2
+row Carbon.Contracts.Items.Storage.NearbyItemWire 0:ItemId:UInt16 1:Total:Int32
 enum Carbon.Contracts.Items.Storage.StorageWatchPurpose : Byte None=0 Crafting=1 Building=2
 row Carbon.Contracts.Items.Traders.StockPurchaseWire 0:StockSlot:Byte 1:ItemId:UInt16 2:Quantity:UInt16
 enum Carbon.Contracts.Items.Traders.TradeBatchError : Byte None=0 InvalidRequest=1 DuplicateLine=2 BagChanged=3 NotSellable=4 PricesChanged=5 SoldOut=6 NotEnoughGold=7 BagFull=8 WalletFull=9
 enum Carbon.Contracts.Items.Traders.TradeBatchKind : Byte None=0 Sell=1 Buy=2
 enum Carbon.Contracts.Items.Traders.TraderKind : Byte None=0 Merchant=1 General=2 Blacksmith=3 OreBroker=4 Provisioner=5 ScrollMerchant=6
+row Carbon.Contracts.Items.Traders.TraderOfferWire 0:ItemId:UInt16 1:UnitPrice:Int32 2:Remaining:UInt16
+row Carbon.Contracts.Items.Traders.TraderPriceWire 0:ItemId:UInt16 1:UnitPrice:Int32
 enum Carbon.Contracts.Maps.Building.StructureKind : Byte None=0 WoodWall=1 StoneWall=2 WoodDoor=3 StoneDoor=4 WoodFloor=5 StoneFloor=6 RoofPillar=7 ForgeAnvil=8 MetalWall=9 MetalDoor=10 Workbench=11 Stove=12 Campfire=13 WoodChest=14 WoodBed=15 SandstoneWall=16 WoodTable=17 WoodShelf=18 MarketStall=19 PlankDeck=20 WoodBridge=21 WoodFence=22 Barricade=23 SpikeTrap=24 AirshipBalloon=25 Furnace=26 CaveEntrance=27 CaveExit=28 StandingTorch=29 WallTorch=30 Waystone=31 AlchemyBench=32 CookingPot=33 BountyBoard=34 CryptChest=35 RugSmall=36 RugLarge=37 Chair=38 Bench=39 Painting=40 Banner=41 PottedPlant=42 FlowerVase=43 Fireplace=44 Chandelier=45 WeaponRack=46 FishTank=47 GuardPost=48 FarmPlot=49 PeachBlossom=50 KumquatTree=51 BronzeDrum=52 StarLantern=53 LionHead=54 JackOLantern=55 ChristmasTree=56 Snowman=57 Mailbox=58 Sprinkler=59 SteelSprinkler=60 VillageSign=61
 enum Carbon.Contracts.Maps.Building.StructureRotation : Byte North=0 East=1 South=2 West=3
 row Carbon.Contracts.Maps.Building.StructureTileWire 0:TileX:Int32 1:TileY:Int32
@@ -88,27 +110,38 @@ enum Carbon.Contracts.Maps.Environment.NightEventPhase : Byte None=0 Warning=1 A
 enum Carbon.Contracts.Maps.Environment.WeatherKind : Byte Clear=0 Rain=1 Thunder=2
 enum Carbon.Contracts.Maps.Farming.CropKind : Byte None=0 Wheat=1 Carrot=2 Potato=3 Tomato=4 Pumpkin=5 Moonflower=6
 enum Carbon.Contracts.Maps.Farming.FarmActionKind : Byte None=0 Plant=1 Water=2 Harvest=3 Clear=4
+enum Carbon.Contracts.Maps.Farming.FarmPlotMarks : Byte flags None=0 Roofed=1 Removed=2 Sprinkled=4
+row Carbon.Contracts.Maps.Farming.FarmPlotWire 0:TileX:Int32 1:TileY:Int32 2:Crop:Carbon.Contracts.Maps.Farming.CropKind 3:Marks:Carbon.Contracts.Maps.Farming.FarmPlotMarks 4:GrownSeconds:Int32 5:WateredSeconds:Int32
 enum Carbon.Contracts.Maps.Shrines.ShrinePhase : Byte Snapshot=0 Praying=1 Blessed=2 Interrupted=3
+row Carbon.Contracts.Maps.Shrines.ShrineTileWire 0:TileX:Int32 1:TileY:Int32
 enum Carbon.Contracts.Maps.Travel.JourneyGoal : Byte Home=0 Waystone=1 HomeBed=2 Skyhaven=3 Overworld=4
 enum Carbon.Contracts.Maps.Travel.JourneyKind : Byte Waystone=0 Recall=1 Balloon=2
 enum Carbon.Contracts.Maps.Travel.JourneyPhase : Byte Begun=0 Broken=1 Refused=2 Departed=3
 enum Carbon.Contracts.Maps.Travel.JourneyStop : Byte None=0 InCombat=1 Weary=2 Moved=3 Struck=4 Acted=5 Mounted=6 Duel=7 Died=8 GoalGone=9 Busy=10 Unavailable=11
 enum Carbon.Contracts.Maps.Travel.WaystoneCommandKind : Byte List=1 Rename=2
 enum Carbon.Contracts.Maps.Travel.WaystoneDestinationKind : Byte HomeBed=0 Waystone=1 Skyhaven=2
+row Carbon.Contracts.Maps.Travel.WaystoneWire 0:Id:UInt64 1:Name:String 2:Kind:Carbon.Contracts.Maps.Travel.WaystoneDestinationKind 3:WorldId:String 4:TileX:Int32 5:TileY:Int32 6:Biome:Byte
 enum Carbon.Contracts.Social.Chat.ChatChannel : Byte None=0 World=1 Nearby=2 Whisper=3 Guild=4 System=5 Party=6
 enum Carbon.Contracts.Social.Commands.CommandArgumentKind : Byte None=0 Player=1 Players=2 Name=3 Account=4 Item=5 Monster=6 Effect=7 Enchantment=8 World=9 Destination=10 Targets=11 Place=12 Coordinate=13 Number=14 Text=15
 enum Carbon.Contracts.Social.Commands.CommandFeedbackCode : Byte None=0 UnknownCommand=1 PermissionDenied=2 InvalidSyntax=3 InvalidArgument=4 PlayerNotFound=5 WorldNotFound=6 ItemNotFound=7 MonsterNotFound=8 EffectNotFound=9 EnchantNotFound=10 RoleNotFound=11 TargetHigherPriority=12 TradeFrozen=13 NotAvailableInZone=14 LocateNotFound=15 RateLimited=16 TargetUnavailable=17 EmptyActiveSlot=18 ConsoleRequiresPlayer=19 Failed=20 BanStepFailed=21 AccountAmbiguous=22 JourneyRefused=23 HelpHeader=40 HelpEntry=41 Pos=42 Seed=43 List=44 TimeQuery=45 TimeSet=46 TimeFrozen=47 WeatherSet=48 Teleported=49 Spawned=50 ZoneTransferred=51 Located=52 ItemGiven=53 InventoryCleared=54 CurrencyUpdated=55 EquipmentRepaired=56 ItemEnchanted=57 MonsterSummoned=58 PlayerKilled=59 MonstersCleared=60 Healed=61 Fed=62 EffectApplied=63 EffectCleared=64 XpGranted=65 LevelSet=66 GodModeToggled=67 PlayerMuted=68 PlayerUnmuted=69 PlayerKicked=70 PlayerBanned=71 PlayerUnbanned=72 RoleUpdated=73 ConfigReloaded=74 WorldSaved=75 ServerStopping=76 MoonQuery=77 MoonSet=78 NightEventUpdated=79 ModList=80 ModScriptMessage=81 BountySummary=82 GameModeUpdated=83 CommandStarted=84 SeasonSet=96 ReportSent=97 ReportSelf=98 ReportLimit=99
 enum Carbon.Contracts.Social.Friends.FriendAction : Byte None=0 Request=1 Remove=2
+row Carbon.Contracts.Social.Friends.FriendWire 0:Name:String 1:IsOnline:Boolean 2:Power:UInt64 3:ClassId:Carbon.Contracts.Common.Characters.HeroArchetypeClass 4:LastOnlineAtUnixMs:Int64
 enum Carbon.Contracts.Social.GuildVault.GuildVaultAction : Byte Open=0 Deposit=1 Withdraw=2 Donate=3
 enum Carbon.Contracts.Social.GuildVault.GuildVaultLogKind : Byte Deposit=1 Withdraw=2 Donate=3
+row Carbon.Contracts.Social.GuildVault.GuildVaultLogLineWire 0:Name:String 1:Kind:Carbon.Contracts.Social.GuildVault.GuildVaultLogKind 2:ItemId:UInt16 3:Amount:Int64 4:AtUnixMs:Int64
 enum Carbon.Contracts.Social.GuildVault.GuildVaultResult : Byte Ok=0 NotInGuild=1 OutOfReach=2 Unavailable=3 SlotChanged=4 VaultFull=5 BagFull=6 JoinedTooRecently=7 DailyLimit=8 NotEnoughGold=9 MaxLevel=10 StorageFailed=11 Invalid=12
 enum Carbon.Contracts.Social.GuildWars.GuildWarAction : Byte None=0 Challenge=1 Accept=2 Decline=3 SignUp=4 Leave=5
 enum Carbon.Contracts.Social.GuildWars.GuildWarFlagOwner : Byte Neutral=0 Own=1 Enemy=2
 enum Carbon.Contracts.Social.GuildWars.GuildWarPhase : Byte None=0 Challenged=1 SignUp=2 Deploying=3 Fighting=4 Ended=5
 enum Carbon.Contracts.Social.GuildWars.GuildWarResult : Byte None=0 NoGuild=1 NotOfficer=2 NotFound=3 OpponentOffline=4 Busy=5 NoArena=6 TooNew=7 TeamFull=8 NotEnough=9 Declined=10 Expired=11 Cancelled=12 Victory=13 Defeat=14 Draw=15
 enum Carbon.Contracts.Social.Guilds.GuildAction : Byte None=0 Create=1 Invite=2 Leave=3 Kick=4 Promote=5 Demote=6 TransferLeader=7 Disband=8 SetNotice=9 Apply=10 CancelApplication=11 AcceptApplication=12 DeclineApplication=13
+row Carbon.Contracts.Social.Guilds.GuildApplicantWire 0:Name:String 1:Power:UInt64 2:ClassId:Carbon.Contracts.Common.Characters.HeroArchetypeClass 3:IsOnline:Boolean 4:AppliedAtUnixMs:Int64
 enum Carbon.Contracts.Social.Guilds.GuildDirectorySort : Byte Rank=0 Members=1 Online=2 Newest=3
+row Carbon.Contracts.Social.Guilds.GuildListingWire 0:Rank:UInt16 1:Name:String 2:Tag:String 3:LeaderName:String 4:MemberCount:Byte 5:OnlineCount:Byte 6:MaxMembers:Byte 7:TotalPower:UInt64 8:AveragePower:UInt64 9:CreatedAtUnixMs:Int64 10:Notice:String 11:Renown:UInt32
+row Carbon.Contracts.Social.Guilds.GuildMemberWire 0:Name:String 1:Rank:Carbon.Contracts.Social.Guilds.GuildRank 2:IsOnline:Boolean 3:Power:UInt64 4:ClassId:Carbon.Contracts.Common.Characters.HeroArchetypeClass 5:LastOnlineAtUnixMs:Int64
 enum Carbon.Contracts.Social.Guilds.GuildRank : Byte None=0 Member=1 Officer=2 Leader=3
+row Carbon.Contracts.Social.Guilds.GuildTagWire 0:Name:String 1:Tag:String
 enum Carbon.Contracts.Social.Notices.SystemNoticeKind : Byte None=0 LevelUp=1 BossSpawned=2 Announcement=3 PlayerNotFound=4 Muted=5 RateLimited=6 Blocked=7 Unblocked=8 GuildUnavailable=9 TradeInvite=10 FriendInvite=11 GuildInvite=12 MessageRejected=13 OfferExpired=14 InsufficientDiamonds=15 FriendRequestSent=16 FriendAdded=17 FriendRemoved=18 FriendListFull=19 AlreadyFriends=20 RequestDeclined=21 TooManyRequests=22 GuildCreated=23 GuildInviteSent=24 GuildJoined=25 GuildLeft=26 GuildKicked=27 GuildRankChanged=28 GuildLeaderChanged=29 GuildDisbanded=30 GuildNameInvalid=31 GuildNameTaken=32 GuildFull=33 GuildPermissionDenied=34 AlreadyInGuild=35 NotInGuild=36 InsufficientGold=37 GuildNoticeUpdated=38 GuildNoticeInvalid=39 GuildApplicationSent=40 GuildApplicationCancelled=41 GuildApplicationReceived=42 GuildApplicationAccepted=43 GuildApplicationDeclined=44 GuildApplicationExists=45 GuildApplicationLimitReached=46 GuildApplicationNotFound=47 BountyAccepted=48 BountyReadyToClaim=49 BountyClaimed=50 DuelInvite=51 GuildVaultNotEmpty=52 WanderingTraderArrived=53 WanderingTraderLeaving=54 GuildWarChallenge=71 GuildWarSignUp=72 GemCut=76 PartyInvite=77 PartyJoined=78 PartyLeft=79 PartyKicked=80 PartyDisbanded=81 PartyLeaderChanged=82 PartyDeclined=83 PartyRefused=84 WorldBossAnnounced=85 WorldBossDefeated=86 WorldBossEscaped=87 FarmPlotLimit=88 FarmGroundUnsuitable=89 Unsaddled=93 RiftOffered=94 RiftCancelled=95 RiftRewardSpent=96 RiftFull=97 QuestCompleted=98 QuestReady=99 AchievementEarned=100 GuildAchievement=101 SeasonRunning=102 SeasonEnded=103 SprinklerLimit=104 CryptChestRefilled=105 PlayerReported=106 WalletFull=107 EnteredElsewhere=108 GuildStoreFailed=109 HomeSet=110 FriendsUnavailable=111
 enum Carbon.Contracts.Social.Parties.PartyAction : Byte None=0 Invite=1 Leave=2 Kick=3 Promote=4 Disband=5
+row Carbon.Contracts.Social.Parties.PartyMemberWire 0:Name:String 1:IsOnline:Boolean
 enum Carbon.Contracts.Social.Parties.PartyPingKind : Byte None=0 Go=1 Danger=2 Loot=3

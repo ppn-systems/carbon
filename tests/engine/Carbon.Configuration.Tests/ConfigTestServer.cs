@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using Carbon.Contracts.Config.Documents;
 using Carbon.Contracts.Config.Documents.S2C;
 
 namespace Carbon.Configuration.Tests;
@@ -16,10 +17,16 @@ internal static class ConfigTestServer
     public static ConfigManifestChangedEvent Manifest(uint manifestVersion, params (string Name, byte[] Bytes, uint Version)[] documents) => new()
     {
         ManifestVersion = manifestVersion,
-        Names = [.. documents.Select(static d => d.Name)],
-        ContentHashes = [.. documents.Select(static d => ConfigContentHash.Compute(d.Bytes))],
-        ByteLengths = [.. documents.Select(static d => d.Bytes.Length)],
-        Versions = [.. documents.Select(static d => d.Version)],
+        Documents =
+        [
+            .. documents.Select(static d => new ConfigDocumentWire
+            {
+                Name = d.Name,
+                ContentHash = ConfigContentHash.Compute(d.Bytes),
+                ByteLength = d.Bytes.Length,
+                Version = d.Version,
+            }),
+        ],
     };
 
     /// <summary>Chunks <paramref name="bytes"/>; the advertised hash is always the hash of <paramref name="advertised"/>.</summary>

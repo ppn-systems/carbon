@@ -35,7 +35,7 @@ public sealed class CommandOrdersTests
             _given = call.Arg<CancellationToken>();
             return _running.Task.WaitAsync(_given);
         });
-        return new CommandOrders(_dispatcher, new CommandAnswerDelivery(_answers, () => 7UL, logger: null), logger: null, serverStopping);
+        return new CommandOrders(_dispatcher, new CommandAnswerDelivery(_answers, logger: null), logger: null, serverStopping);
     }
 
     private static CommandCaller Caller(ulong connection) =>
@@ -107,13 +107,13 @@ public sealed class CommandOrdersTests
 
         Task<CommandOutcome> order = desk.RunAsync(owner, line);
         clock.Advance(TimeSpan.FromSeconds(1.9));
-        sink.DidNotReceiveWithAnyArgs().SendCommandFeedbackEvent(default, default, default, default!, default);
+        sink.DidNotReceiveWithAnyArgs().SendCommandFeedbackEvent(default, default, default, default!);
         clock.Advance(TimeSpan.FromSeconds(0.2));
         // The notice follows the clock on another thread.
         await Eventually.UntilAsync(() => sink.ReceivedCalls().Any(), "the notice is sent", pauseMilliseconds: 5).ConfigureAwait(true);
 
         sink.Received(1).SendCommandFeedbackEvent(
-            1UL, CommandFeedbackCode.CommandStarted, false, Arg.Is<string[]>(a => a.Single() == name), 100UL);
+            1UL, CommandFeedbackCode.CommandStarted, false, Arg.Is<string[]>(a => a.Single() == name));
         order.IsCompleted.Should().BeFalse();
         written.SetResult();
         flushed.Set();
@@ -137,7 +137,7 @@ public sealed class CommandOrdersTests
             }
         }
 
-        public ValueTask AnswerAsync(ulong connectionId, ushort sequenceId, CommandFeedbackCode code, bool isError, string[] args, ulong serverTick)
+        public ValueTask AnswerAsync(ulong connectionId, ushort sequenceId, CommandFeedbackCode code, bool isError, string[] args)
         {
             lock (_lines)
             {

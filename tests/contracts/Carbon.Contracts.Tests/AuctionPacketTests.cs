@@ -42,34 +42,32 @@ public sealed class AuctionPacketTests
         {
             Page = 3,
             Total = 61,
-            ListingIds = [42],
-            Prices = [100_000_000L],
-            SecondsLeft = [3600],
-            SellerNames = ["Bình"],
-            Own = [1],
-            ItemIds = [9],
-            Quantities = [3],
-            Durabilities = [12.5f],
-            UpgradeLevels = [6],
-            EnchantLines = [0x8301_0204UL],
-            EnchantCounts = [2],
-            Sockets = [0x0401],
+            Listings =
+            [
+                new()
+                {
+                    ListingId = 42,
+                    Price = 100_000_000L,
+                    SecondsLeft = 3600,
+                    SellerName = "Bình",
+                    IsOwn = true,
+                    Stack = new()
+                    {
+                        ItemId = 9,
+                        Quantity = 3,
+                        Durability = 12.5f,
+                        UpgradeLevel = 6,
+                        EnchantLines = 0x8301_0204UL,
+                        EnchantCount = 2,
+                        Sockets = 0x0401,
+                    },
+                },
+            ],
         };
         using ListAuctionsReply copy = ListAuctionsReply.Deserialize(page.Serialize());
 
         Assert.Equal((page.Page, page.Total), (copy.Page, copy.Total));
-        Assert.Equal(page.ListingIds, copy.ListingIds);
-        Assert.Equal(page.Prices, copy.Prices);
-        Assert.Equal(page.SecondsLeft, copy.SecondsLeft);
-        Assert.Equal(page.SellerNames, copy.SellerNames);
-        Assert.Equal(page.Own, copy.Own);
-        Assert.Equal(page.ItemIds, copy.ItemIds);
-        Assert.Equal(page.Quantities, copy.Quantities);
-        Assert.Equal(page.Durabilities, copy.Durabilities);
-        Assert.Equal(page.UpgradeLevels, copy.UpgradeLevels);
-        Assert.Equal(page.EnchantLines, copy.EnchantLines);
-        Assert.Equal(page.EnchantCounts, copy.EnchantCounts);
-        Assert.Equal(page.Sockets, copy.Sockets);
+        Assert.Equal(page.Listings, copy.Listings);
     }
 
     [Fact]
@@ -83,35 +81,36 @@ public sealed class AuctionPacketTests
             MinPrice = 1L,
             MaxPrice = 100_000_000L,
             MaxListings = 10,
-            ListingCount = 1,
-            Ids = [4, 5],
-            Gold = [300L, 950L],
-            SecondsLeft = [120, 0],
-            ItemIds = [9, 0],
-            Quantities = [3, 0],
-            Durabilities = [12.5f, 0f],
-            UpgradeLevels = [6, 0],
-            EnchantLines = [7UL, 0UL],
-            EnchantCounts = [1, 0],
-            Sockets = [0x0401, 0],
+            Listings =
+            [
+                new()
+                {
+                    ListingId = 4,
+                    Price = 300L,
+                    SecondsLeft = 120,
+                    Stack = new()
+                    {
+                        ItemId = 9,
+                        Quantity = 3,
+                        Durability = 12.5f,
+                        UpgradeLevel = 6,
+                        EnchantLines = 7UL,
+                        EnchantCount = 1,
+                        Sockets = 0x0401,
+                    },
+                },
+            ],
+            Claims = [new() { ListingId = 5, Gold = 950L }],
         };
         using OwnAuctionsReply copy = OwnAuctionsReply.Deserialize(status.Serialize());
-        using AuctionOutcomeReply result = new() { Request = AuctionRequestKind.Buy, Result = AuctionResultCode.PriceChanged, Id = 42UL };
+        using AuctionOutcomeReply result = new() { Request = AuctionRequestKind.Buy, Result = AuctionResultCode.PriceChanged };
         using AuctionOutcomeReply answered = AuctionOutcomeReply.Deserialize(result.Serialize());
 
         Assert.Equal(
-            (status.FeePercent, status.TaxPercent, status.MinFee, status.MinPrice, status.MaxPrice, status.MaxListings, status.ListingCount),
-            (copy.FeePercent, copy.TaxPercent, copy.MinFee, copy.MinPrice, copy.MaxPrice, copy.MaxListings, copy.ListingCount));
-        Assert.Equal(status.Ids, copy.Ids);
-        Assert.Equal(status.Gold, copy.Gold);
-        Assert.Equal(status.SecondsLeft, copy.SecondsLeft);
-        Assert.Equal(status.ItemIds, copy.ItemIds);
-        Assert.Equal(status.Quantities, copy.Quantities);
-        Assert.Equal(status.Durabilities, copy.Durabilities);
-        Assert.Equal(status.UpgradeLevels, copy.UpgradeLevels);
-        Assert.Equal(status.EnchantLines, copy.EnchantLines);
-        Assert.Equal(status.EnchantCounts, copy.EnchantCounts);
-        Assert.Equal(status.Sockets, copy.Sockets);
-        Assert.Equal((result.Request, result.Result, result.Id), (answered.Request, answered.Result, answered.Id));
+            (status.FeePercent, status.TaxPercent, status.MinFee, status.MinPrice, status.MaxPrice, status.MaxListings),
+            (copy.FeePercent, copy.TaxPercent, copy.MinFee, copy.MinPrice, copy.MaxPrice, copy.MaxListings));
+        Assert.Equal(status.Listings, copy.Listings);
+        Assert.Equal(status.Claims, copy.Claims);
+        Assert.Equal((result.Request, result.Result), (answered.Request, answered.Result));
     }
 }

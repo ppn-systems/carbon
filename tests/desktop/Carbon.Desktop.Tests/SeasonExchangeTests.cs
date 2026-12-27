@@ -63,7 +63,7 @@ public sealed class SeasonExchangeTests
 
     private static void Status(SeasonSession season, SeasonKind kind, long endsAt)
     {
-        using SeasonChangedEvent push = new() { Season = kind, EndsAtUnixSeconds = endsAt };
+        using SeasonChangedEvent push = new() { Season = kind, EndsAtUnixMs = endsAt * 1000L };
         season.OnStatus(push);
     }
 }

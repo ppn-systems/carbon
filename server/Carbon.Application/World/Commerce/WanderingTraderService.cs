@@ -73,7 +73,7 @@ internal sealed class WanderingTraderService
     }
 
     /// <summary>Removes departed traders, then notifies and spawns around every player. Run about once a second.</summary>
-    public void UpdateLocked(ulong tick)
+    public void UpdateLocked()
     {
         if (_landmarks is null || _tables.Traders is not { } traders ||
             !traders.TryGet(TraderProfiles.Wanderer, out TraderProfile profile) ||
@@ -116,7 +116,7 @@ internal sealed class WanderingTraderService
                         continue;
                     }
 
-                    this.Notify(village, state, now, tick);
+                    this.Notify(village, state, now);
                     if (village.NetworkId == 0UL)
                     {
                         village.NetworkId = this.TryArrive(village);
@@ -177,7 +177,7 @@ internal sealed class WanderingTraderService
     }
 
     // One notice at a time (ADR-089 D3): whoever first comes in the last minutes hears only that the trader is leaving.
-    private void Notify(Village village, PlayerState state, long now, ulong tick)
+    private void Notify(Village village, PlayerState state, long now)
     {
         Guid character = state.SourceCharacter.Id;
         long left = village.DepartsAt - now;
@@ -185,22 +185,22 @@ internal sealed class WanderingTraderService
         {
             if (village.Told.Add(character))
             {
-                this.Queue(state.Session.ConnectionId, SystemNoticeKind.WanderingTraderArrived, village.Args, tick);
+                this.Queue(state.Session.ConnectionId, SystemNoticeKind.WanderingTraderArrived, village.Args);
             }
         }
         else if (village.Warned.Add(character))
         {
-            this.Queue(state.Session.ConnectionId, SystemNoticeKind.WanderingTraderLeaving, [.. village.Args, MinutesLeft(left)], tick);
+            this.Queue(state.Session.ConnectionId, SystemNoticeKind.WanderingTraderLeaving, [.. village.Args, MinutesLeft(left)]);
         }
     }
 
     // Whole minutes, rounded up as the world boss counts them; "0" stands for less than one.
     private static string MinutesLeft(long seconds) => (seconds < 60L ? 0L : (seconds + 59L) / 60L).ToString(CultureInfo.InvariantCulture);
 
-    private void Queue(ulong connectionId, SystemNoticeKind kind, string[] args, ulong tick)
+    private void Queue(ulong connectionId, SystemNoticeKind kind, string[] args)
     {
         (int offset, int count) = _outbound.Pending.AddRecipient(connectionId);
-        _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, count, kind, args, tick));
+        _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, count, kind, args));
     }
 
     private void RemoveDeparted(long now)

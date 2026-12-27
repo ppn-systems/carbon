@@ -6,6 +6,7 @@ using System.IO;
 using System.Text;
 using Carbon.Configuration;
 using Carbon.Configuration.Modding.Assets;
+using Carbon.Contracts.Config.ModAssets;
 using Carbon.Contracts.Config.ModAssets.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Audio;
@@ -36,12 +37,8 @@ public sealed class SessionModAssetSyncTests : IDisposable
         using ModAssetManifestChangedEvent manifest = new()
         {
             ManifestVersion = 1,
-            ModIds = ["server_pack"],
-            ModNames = ["Server Pack"],
-            ModVersions = ["1.0.0"],
-            Paths = ["server_pack/localization/en.ini"],
-            ContentHashes = [hash],
-            ByteLengths = [serverLocBytes.Length],
+            Mods = [new ModWire { Id = "server_pack", Name = "Server Pack", Version = "1.0.0" }],
+            Files = [new ModAssetFileWire { Path = "server_pack/localization/en.ini", ContentHash = hash, ByteLength = serverLocBytes.Length }],
         };
 
         sync.OnAssetManifest(manifest);

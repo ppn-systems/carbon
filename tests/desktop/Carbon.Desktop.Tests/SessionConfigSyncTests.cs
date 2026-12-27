@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using Carbon.Configuration;
 using Carbon.Configuration.Caching;
 using Carbon.Configuration.Catalog;
+using Carbon.Contracts.Config.Documents;
 using Carbon.Contracts.Config.Documents.S2C;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Testing;
@@ -332,10 +333,7 @@ public sealed class SessionConfigSyncTests : IDisposable
     private static ConfigManifestChangedEvent Manifest(uint manifestVersion, params (string Name, byte[] Bytes, uint Version)[] documents) => new()
     {
         ManifestVersion = manifestVersion,
-        Names = [.. documents.Select(static d => d.Name)],
-        ContentHashes = [.. documents.Select(static d => ConfigContentHash.Compute(d.Bytes))],
-        ByteLengths = [.. documents.Select(static d => d.Bytes.Length)],
-        Versions = [.. documents.Select(static d => d.Version)],
+        Documents = [.. documents.Select(static d => new ConfigDocumentWire { Name = d.Name, ContentHash = ConfigContentHash.Compute(d.Bytes), ByteLength = d.Bytes.Length, Version = d.Version })],
     };
 
     private SessionConfigSync Create(Action<ConfigCatalog>? apply = null) =>

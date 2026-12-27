@@ -194,7 +194,7 @@ public sealed class ConfirmationTests : IDisposable
     public void TradeBasketEnhancedSale_DoubleClick_DoesNotSell_AndAChangedBasketAsksAgain()
     {
         TradeBasketTests.RecordingTraderSession trader = new();
-        TraderView view = new(Trader, TraderKind.General, 1L, default, [], [], [], [], [4], [5], false);
+        TraderView view = TraderViews.Of(Trader, TraderKind.General, 1L, default, [], [], [], [4], [5], false);
         TradeBasket basket = new();
         ItemSlot[] bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
         bag[0] = new ItemSlot(4U, 3, UpgradeLevel: 2);

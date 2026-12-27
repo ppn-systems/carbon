@@ -196,26 +196,9 @@ internal sealed class PlayerTradeSession(PacketOutbox outbox, TimeProvider? cloc
     public static PlayerTradeView ToView(PlayerTradeChangedEvent pkt, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(pkt);
-        int count = Math.Min(pkt.ItemIds?.Length ?? 0, Math.Min(pkt.BagSlots?.Length ?? 0, pkt.Quantities?.Length ?? 0));
-        int mine = Math.Min(pkt.MyLineCount, count);
-        PlayerTradeLine[] myLines = new PlayerTradeLine[mine];
-        PlayerTradeLine[] theirLines = new PlayerTradeLine[count - mine];
-        ItemSlotColumns columns = new(pkt.Durabilities, pkt.UpgradeLevels, pkt.EnchantLines, pkt.EnchantCounts, pkt.Sockets);
-        for (int i = 0; i < count; i++)
-        {
-            ItemSlot item = columns.Read(i, pkt.ItemIds![i], pkt.Quantities![i]);
-            PlayerTradeLine line = new(pkt.BagSlots![i], item);
-            if (i < mine)
-            {
-                myLines[i] = line;
-            }
-            else
-            {
-                theirLines[i - mine] = line;
-            }
-        }
-
-        byte flags = pkt.TradeFlags;
+        PlayerTradeLine[] myLines = ToLines(pkt.MyLines);
+        PlayerTradeLine[] theirLines = ToLines(pkt.TheirLines);
+        TradeConsent consent = pkt.Consent;
         return new PlayerTradeView(
             pkt.SessionId,
             pkt.Phase,
@@ -223,15 +206,27 @@ internal sealed class PlayerTradeSession(PacketOutbox outbox, TimeProvider? cloc
             pkt.PartnerName ?? string.Empty,
             pkt.Revision,
             now.AddMilliseconds(pkt.ConfirmCountdownMs),
-            (flags & PlayerTradeChangedEvent.FlagMyLocked) != 0,
-            (flags & PlayerTradeChangedEvent.FlagTheirLocked) != 0,
-            (flags & PlayerTradeChangedEvent.FlagMyConfirmed) != 0,
-            (flags & PlayerTradeChangedEvent.FlagTheirConfirmed) != 0,
+            (consent & TradeConsent.MyLocked) != 0,
+            (consent & TradeConsent.TheirLocked) != 0,
+            (consent & TradeConsent.MyConfirmed) != 0,
+            (consent & TradeConsent.TheirConfirmed) != 0,
             pkt.MyGold,
             pkt.TheirGold,
             myLines,
             theirLines,
             pkt.Result);
+    }
+
+    private static PlayerTradeLine[] ToLines(TradeLineWire[]? rows)
+    {
+        rows ??= [];
+        PlayerTradeLine[] lines = new PlayerTradeLine[rows.Length];
+        for (int i = 0; i < rows.Length; i++)
+        {
+            lines[i] = new PlayerTradeLine(rows[i].BagSlot, rows[i].Stack.ToItem());
+        }
+
+        return lines;
     }
 
     private void DropInvite(ulong requesterNetworkId)

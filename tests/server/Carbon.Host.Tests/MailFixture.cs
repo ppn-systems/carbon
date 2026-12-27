@@ -101,7 +101,7 @@ internal sealed class MailFixture : IDisposable
         await f.World.InitializeAllFromStoreAsync().ConfigureAwait(true);
         f.Store = new GateMailStore(f.Stores.Mail, () => f.World.DefaultWorld.IsLockHeldByCurrentThread);
         f.Moderation = new HeldModerationStore(f.Stores.ChatModeration);
-        f.Chat = new ChatParts(new ChatRules(), new SocialDesk.Recorder(), f.Moderation, () => 1UL, f.Time);
+        f.Chat = new ChatParts(new ChatRules(), new SocialDesk.Recorder(), f.Moderation, f.Time);
         f.Mail = new MailService(
             f.Store, f.World.MailSteps, new MailPost(f.Sink, name => f._online.GetValueOrDefault(name)),
             new MailChatRules(f.Chat.Moderation, ["darn"]), () => f.Economy.Config.Mail, f.Log, f.Time);
@@ -249,19 +249,19 @@ internal sealed class MailFixture : IDisposable
     {
         void Page(ulong connectionId, int page, MailInbox inbox, MailPostageTerms terms, long nowUnixMs);
 
-        void Notice(ulong connectionId, MailRequestKind request, MailResultCode result, long mailId, int unread);
+        void Notice(ulong connectionId, MailRequestKind request, MailResultCode result, int unread);
     }
 
     internal sealed class MailSink : IMailOutboundSink
     {
         private readonly Lock _gate = new();
-        private readonly List<(ulong Connection, MailRequestKind Request, MailResultCode Result, long Id, int Unread)> _notices = [];
+        private readonly List<(ulong Connection, MailRequestKind Request, MailResultCode Result, int Unread)> _notices = [];
         private readonly List<(ulong Connection, MailInbox Inbox)> _pages = [];
 
         /// <summary>Gets or sets who hears every page and notice, in the order they go out.</summary>
         public ISent? Hears { get; set; }
 
-        public (ulong Connection, MailRequestKind Request, MailResultCode Result, long Id, int Unread) Last(ulong connectionId)
+        public (ulong Connection, MailRequestKind Request, MailResultCode Result, int Unread) Last(ulong connectionId)
         {
             lock (_gate)
             {
@@ -286,12 +286,12 @@ internal sealed class MailFixture : IDisposable
             }
         }
 
-        public void SendMailNoticeEvent(ulong connectionId, MailRequestKind request, MailResultCode result, long mailId, int unread)
+        public void SendMailNoticeEvent(ulong connectionId, MailRequestKind request, MailResultCode result, int unread)
         {
             lock (_gate)
             {
-                _notices.Add((connectionId, request, result, mailId, unread));
-                this.Hears?.Notice(connectionId, request, result, mailId, unread);
+                _notices.Add((connectionId, request, result, unread));
+                this.Hears?.Notice(connectionId, request, result, unread);
             }
         }
     }
@@ -367,10 +367,26 @@ internal sealed class MailFixture : IDisposable
 
         public Task<bool> IsCommittedAsync(Guid operationId, CancellationToken ct = default) => this.Seen().IsCommittedAsync(operationId, ct);
 
-        public Task DeliverAsync(MailRecord mail, long nowUnixMs, CancellationToken ct = default) => this.Seen().DeliverAsync(mail, nowUnixMs, ct);
+        /// <summary>Gets the id of every letter written, in the order it was written.</summary>
+        public List<long> Written { get; } = [];
+
+        public async Task DeliverAsync(MailRecord mail, long nowUnixMs, CancellationToken ct = default)
+        {
+            await this.Seen().DeliverAsync(mail, nowUnixMs, ct).ConfigureAwait(false);
+            this.Written.Add(mail.MailId);
+        }
 
         public Task<MailResultCode> SendAsync(MailSendCommit send, CancellationToken ct = default) =>
-            this.CommitAsync(store => store.SendAsync(send, ct));
+            this.CommitAsync(async store =>
+            {
+                MailResultCode result = await store.SendAsync(send, ct).ConfigureAwait(false);
+                if (result == MailResultCode.Ok)
+                {
+                    this.Written.Add(send.Mail.MailId);
+                }
+
+                return result;
+            });
 
         public Task<MailResultCode> ClaimAsync(MailClaimCommit claim, CancellationToken ct = default) =>
             this.CommitAsync(store => store.ClaimAsync(claim, ct));

@@ -6,6 +6,7 @@ using System.IO;
 using System.Text;
 using Carbon.Configuration.Modding.Assets;
 using Carbon.Configuration.Sync;
+using Carbon.Contracts.Config.ModAssets;
 using Carbon.Contracts.Config.ModAssets.S2C;
 using FluentAssertions;
 using Xunit;
@@ -31,12 +32,16 @@ public sealed class ModAssetSyncTests : IDisposable
         using ModAssetManifestChangedEvent manifest = new()
         {
             ManifestVersion = 2,
-            ModIds = ["base_pack", "top_pack"],
-            ModNames = ["Base Pack", "Top Pack"],
-            ModVersions = ["1.0.0", "2.0.0"],
-            Paths = ["top_pack/art/items/blade.cvg.json", "base_pack/localization/en.ini"],
-            ContentHashes = [ConfigContentHash.Compute(artBytes), ConfigContentHash.Compute(locBytes)],
-            ByteLengths = [artBytes.Length, locBytes.Length],
+            Mods =
+            [
+                new ModWire { Id = "base_pack", Name = "Base Pack", Version = "1.0.0" },
+                new ModWire { Id = "top_pack", Name = "Top Pack", Version = "2.0.0" },
+            ],
+            Files =
+            [
+                new ModAssetFileWire { Path = "top_pack/art/items/blade.cvg.json", ContentHash = ConfigContentHash.Compute(artBytes), ByteLength = artBytes.Length },
+                new ModAssetFileWire { Path = "base_pack/localization/en.ini", ContentHash = ConfigContentHash.Compute(locBytes), ByteLength = locBytes.Length },
+            ],
         };
 
         string[] toRequest = client.HandleManifest(manifest);
@@ -108,12 +113,14 @@ public sealed class ModAssetSyncTests : IDisposable
         using ModAssetManifestChangedEvent unsafeManifest = new()
         {
             ManifestVersion = 1,
-            ModIds = ["evil_mod"],
-            ModNames = ["Evil"],
-            ModVersions = ["1.0.0"],
-            Paths = ["evil_mod/art/../../evil.json"],
-            ContentHashes = [123UL],
-            ByteLengths = [4],
+            Mods =
+            [
+                new ModWire { Id = "evil_mod", Name = "Evil", Version = "1.0.0" },
+            ],
+            Files =
+            [
+                new ModAssetFileWire { Path = "evil_mod/art/../../evil.json", ContentHash = 123UL, ByteLength = 4 },
+            ],
         };
         badManifestClient.HandleManifest(unsafeManifest).Should().BeEmpty();
         badManifestClient.State.Should().Be(ConfigSyncState.Faulted);
@@ -126,12 +133,14 @@ public sealed class ModAssetSyncTests : IDisposable
         using ModAssetManifestChangedEvent validManifest = new()
         {
             ManifestVersion = 1,
-            ModIds = ["good_mod"],
-            ModNames = ["Good"],
-            ModVersions = ["1.0.0"],
-            Paths = ["good_mod/art/a.json"],
-            ContentHashes = [ConfigContentHash.Compute(expected)],
-            ByteLengths = [expected.Length],
+            Mods =
+            [
+                new ModWire { Id = "good_mod", Name = "Good", Version = "1.0.0" },
+            ],
+            Files =
+            [
+                new ModAssetFileWire { Path = "good_mod/art/a.json", ContentHash = ConfigContentHash.Compute(expected), ByteLength = expected.Length },
+            ],
         };
         retryClient.HandleManifest(validManifest).Should().Equal("good_mod/art/a.json");
 
@@ -164,12 +173,15 @@ public sealed class ModAssetSyncTests : IDisposable
         using ModAssetManifestChangedEvent manifest = new()
         {
             ManifestVersion = 2,
-            ModIds = ["sync_mod"],
-            ModNames = ["Sync Mod"],
-            ModVersions = ["1.0.0"],
-            Paths = ["sync_mod/art/a.json", "sync_mod/localization/en.ini"],
-            ContentHashes = [ConfigContentHash.Compute(payloadA), ConfigContentHash.Compute(payloadB)],
-            ByteLengths = [payloadA.Length, payloadB.Length],
+            Mods =
+            [
+                new ModWire { Id = "sync_mod", Name = "Sync Mod", Version = "1.0.0" },
+            ],
+            Files =
+            [
+                new ModAssetFileWire { Path = "sync_mod/art/a.json", ContentHash = ConfigContentHash.Compute(payloadA), ByteLength = payloadA.Length },
+                new ModAssetFileWire { Path = "sync_mod/localization/en.ini", ContentHash = ConfigContentHash.Compute(payloadB), ByteLength = payloadB.Length },
+            ],
         };
 
         client.HandleManifest(manifest).Should().Equal("sync_mod/art/a.json", "sync_mod/localization/en.ini");

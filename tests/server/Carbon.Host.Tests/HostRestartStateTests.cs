@@ -316,9 +316,9 @@ public sealed class HostRestartStateTests
         using ListInventory request = new();
         await foreach (ListInventoryReply item in tcp.StreamAsync<ListInventoryReply>(request, s_request).ConfigureAwait(true))
         {
-            if (!item.IsTerminator && item.ItemId != 0)
+            if (!item.IsTerminator && item.Slot.Stack.ItemId != 0)
             {
-                bag.Add((item.SlotIndex, item.ItemId, item.Count));
+                bag.Add((item.Slot.SlotIndex, item.Slot.Stack.ItemId, item.Slot.Stack.Quantity));
             }
         }
 
@@ -357,7 +357,7 @@ public sealed class HostRestartStateTests
                 tcp.On<GuildChangedEvent>(packet => Volatile.Write(ref _guild, Tuple.Create(packet.Name, packet.Tag))),
                 tcp.On<PetsChangedEvent>(packet =>
                 {
-                    Volatile.Write(ref _petCount, packet.Species.Length);
+                    Volatile.Write(ref _petCount, packet.Pets.Length);
                     Volatile.Write(ref _activeSlot, packet.ActiveSlot);
                 }),
             ];

@@ -13,7 +13,6 @@ public static class TowerStatusPackets
     public static void Populate(TowerChangedEvent packet, in TowerStatusSnapshot status)
     {
         ArgumentNullException.ThrowIfNull(packet);
-        packet.Status = status.Status;
         packet.Error = status.Error;
         packet.IsReply = status.IsReply;
         packet.Phase = status.Phase;
@@ -23,8 +22,6 @@ public static class TowerStatusPackets
         packet.SecondsLeft = status.SecondsLeft;
         packet.HighestFloor = status.HighestFloor;
         packet.ClaimedMask = status.ClaimedMask;
-        packet.RewardGolds = status.RewardGolds ?? [];
-        packet.RewardItemIds = status.RewardItemIds ?? [];
-        packet.RewardItemCounts = status.RewardItemCounts ?? [];
+        packet.Rewards = status.Rewards ?? [];
     }
 }

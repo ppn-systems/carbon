@@ -29,13 +29,12 @@ public sealed class MerchantWindowTests
 {
     private const uint Pelt = 102U;
 
-    private static TraderView Goods(int count, int left = 3, int price = 5) => new(
+    private static TraderView Goods(int count, int left = 3, int price = 5) => TraderViews.Of(
         1UL, TraderKind.Merchant, 1L, DateTimeOffset.MaxValue,
         [.. Enumerable.Range(1, count).Select(static id => (ushort)id)],
         [.. Enumerable.Repeat(price, count)],
         [.. Enumerable.Repeat((ushort)left, count)],
-        [.. Enumerable.Repeat((ushort)left, count)],
-        [(ushort)Pelt], [2], CanRepair: false);
+        [(ushort)Pelt], [2], canRepair: false);
 
     [Fact]
     public void SixteenGoodsAndThirtySixSaleLines_AreAllReached()

@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using Carbon.Contracts.Adventures.Achievements;
 using Carbon.Progression.Achievements;
 
 namespace Carbon.Application.Achievements;
@@ -64,21 +65,18 @@ internal sealed class AchievementRoster(AchievementCatalog catalog)
     }
 
     /// <summary>Gets the names and titles of everyone online who holds a title.</summary>
-    public void CopyTitles(out string[] names, out string[] titleIds)
+    public PlayerTitleWire[] CopyTitles()
     {
-        List<string> titled = [];
-        List<string> titles = [];
+        List<PlayerTitleWire> titled = [];
         foreach (AchievementEntry online in _online.Values)
         {
             if (online.Tally.Progress.TitleId.Length > 0)
             {
-                titled.Add(online.Name);
-                titles.Add(online.Tally.Progress.TitleId);
+                titled.Add(new PlayerTitleWire { Name = online.Name, TitleId = online.Tally.Progress.TitleId });
             }
         }
 
-        names = [.. titled];
-        titleIds = [.. titles];
+        return [.. titled];
     }
 
     /// <summary>Gets every other connection that plays a character.</summary>

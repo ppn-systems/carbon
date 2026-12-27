@@ -12,7 +12,7 @@ namespace Carbon.Application.Chat;
 /// <summary>Sends a line to those who may hear it: the block list of each listener is applied here.</summary>
 internal sealed class ChatAudience(ChatRoster roster, IChatOutboundSink sink)
 {
-    public void SendToAll(ChatMember sender, string line, ulong tick)
+    public void SendToAll(ChatMember sender, string line)
     {
         ulong[] recipients = ArrayPool<ulong>.Shared.Rent(Math.Max(1, roster.Count));
         try
@@ -31,7 +31,7 @@ internal sealed class ChatAudience(ChatRoster roster, IChatOutboundSink sink)
                 }
             }
 
-            sink.SendChatMessageEvent(recipients.AsSpan(0, count), ChatChannel.World, sender.NetworkId, sender.Name, line, tick, isOutgoing: false);
+            sink.SendChatMessageEvent(recipients.AsSpan(0, count), ChatChannel.World, sender.NetworkId, sender.Name, line, isOutgoing: false);
         }
         finally
         {
@@ -42,7 +42,7 @@ internal sealed class ChatAudience(ChatRoster roster, IChatOutboundSink sink)
     /// <summary>
     /// Sends to the listed players, the sender added, those who block the sender taken out. The list is changed.
     /// </summary>
-    public void SendToListed(ChatChannel channel, ChatMember sender, List<ulong> recipients, string line, ulong tick)
+    public void SendToListed(ChatChannel channel, ChatMember sender, List<ulong> recipients, string line)
     {
         if (!recipients.Contains(sender.ConnectionId))
         {
@@ -58,17 +58,17 @@ internal sealed class ChatAudience(ChatRoster roster, IChatOutboundSink sink)
             }
         }
 
-        sink.SendChatMessageEvent(CollectionsMarshal.AsSpan(recipients), channel, sender.NetworkId, sender.Name, line, tick, isOutgoing: false);
+        sink.SendChatMessageEvent(CollectionsMarshal.AsSpan(recipients), channel, sender.NetworkId, sender.Name, line, isOutgoing: false);
     }
 
     /// <summary>Sends a whisper to its target, when delivered, and its echo to the sender.</summary>
-    public void SendWhisper(ChatMember sender, ChatMember target, bool delivered, string line, ulong tick)
+    public void SendWhisper(ChatMember sender, ChatMember target, bool delivered, string line)
     {
         if (delivered)
         {
-            sink.SendChatMessageEvent([target.ConnectionId], ChatChannel.Whisper, sender.NetworkId, sender.Name, line, tick, isOutgoing: false);
+            sink.SendChatMessageEvent([target.ConnectionId], ChatChannel.Whisper, sender.NetworkId, sender.Name, line, isOutgoing: false);
         }
 
-        sink.SendChatMessageEvent([sender.ConnectionId], ChatChannel.Whisper, target.NetworkId, target.Name, line, tick, isOutgoing: true);
+        sink.SendChatMessageEvent([sender.ConnectionId], ChatChannel.Whisper, target.NetworkId, target.Name, line, isOutgoing: true);
     }
 }

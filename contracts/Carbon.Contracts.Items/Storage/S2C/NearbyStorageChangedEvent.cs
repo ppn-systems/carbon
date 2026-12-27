@@ -19,11 +19,7 @@ public sealed partial class NearbyStorageChangedEvent : PacketBase<NearbyStorage
     /// <inheritdoc/>
     public static ushort StaticOpCode => ItemOpCode.NearbyStorageChangedEvent;
 
-    /// <summary>Item id per entry.</summary>
+    /// <summary>One entry per item.</summary>
     [SerializeOrder(0)]
-    public ushort[] ItemIds { get; set; } = [];
-
-    /// <summary>Total quantity per entry.</summary>
-    [SerializeOrder(1)]
-    public int[] Totals { get; set; } = [];
+    public NearbyItemWire[] Items { get; set; } = [];
 }
