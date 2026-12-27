@@ -2,8 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Contracts.Social.Friends;
-using Carbon.Contracts.Social.Guilds;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Desktop.Abstractions.Identity;
@@ -54,16 +52,16 @@ public sealed class ChatSessionActionsTests : IDisposable
     {
         ChatSessionActions actions = this.Actions(singleplayer: false);
 
-        actions.Friend(FriendAction.Request, "Bob");
+        actions.RequestFriend("Bob");
         actions.FoundGuild("Wolves", "WLF");
         actions.InviteToGuild("Ann");
         actions.LeaveGuild();
         actions.Trade(7UL);
 
-        _social.Received(1).TryFriend(FriendAction.Request, "Bob");
-        _social.Received(1).TryGuild(GuildAction.Create, string.Empty, "Wolves", "WLF");
-        _social.Received(1).TryGuild(GuildAction.Invite, "Ann");
-        _social.Received(1).TryGuild(GuildAction.Leave, string.Empty);
+        _social.FriendRequests.Received(1).TryRequest("Bob");
+        _social.GuildRequests.Received(1).TryFound("Wolves", "WLF");
+        _social.GuildRequests.Received(1).TryInvite("Ann");
+        _social.GuildRequests.Received(1).TryLeave();
         _trade.Received(1).TryRequest(7UL);
     }
 
@@ -72,13 +70,14 @@ public sealed class ChatSessionActionsTests : IDisposable
     {
         ChatSessionActions actions = this.Actions(singleplayer: true);
 
-        actions.Friend(FriendAction.Request, "Bob");
+        actions.RequestFriend("Bob");
         actions.FoundGuild("Wolves", "WLF");
         actions.InviteToGuild("Ann");
         actions.LeaveGuild();
         actions.Trade(7UL);
 
-        _social.ReceivedCalls().Should().BeEmpty();
+        _social.FriendRequests.ReceivedCalls().Should().BeEmpty();
+        _social.GuildRequests.ReceivedCalls().Should().BeEmpty();
         _trade.ReceivedCalls().Should().BeEmpty();
     }
 
@@ -124,7 +123,7 @@ public sealed class ChatSessionActionsTests : IDisposable
         input.Update();
         scene.Update(context, 1.0 / 60.0);
 
-        _social.Received(1).TryFriend(FriendAction.Request, "Bob");
+        _social.FriendRequests.Received(1).TryRequest("Bob");
     }
 
     private ChatSessionActions Actions(bool singleplayer) =>

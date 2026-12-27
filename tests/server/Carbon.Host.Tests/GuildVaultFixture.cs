@@ -16,7 +16,6 @@ using Carbon.Application.Social;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social.Friends;
-using Carbon.Contracts.Social.GuildVault;
 using Carbon.Contracts.Social.Guilds;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Economy;
@@ -174,7 +173,7 @@ internal sealed class GuildVaultFixture : IDisposable
 
     public async Task FoundAsync(ulong leader, params (ulong Connection, string Name)[] members)
     {
-        await this.Social.Requests.GuildAsync(leader, GuildAction.Create, null, "Iron Oath", "IO").ConfigureAwait(true);
+        await this.Social.Requests.GuildAsync(leader, GuildVerb.Create, null, "Iron Oath", "IO").ConfigureAwait(true);
         foreach ((ulong connection, string name) in members)
         {
             await this.InviteAsync(leader, connection, name).ConfigureAwait(true);
@@ -183,7 +182,7 @@ internal sealed class GuildVaultFixture : IDisposable
 
     public async Task InviteAsync(ulong leader, ulong connection, string name)
     {
-        await this.Social.Requests.GuildAsync(leader, GuildAction.Invite, name).ConfigureAwait(true);
+        await this.Social.Requests.GuildAsync(leader, GuildVerb.Invite, name).ConfigureAwait(true);
         this.Lines.Accept(connection);
         await this.Social.Flushing.FlushAsync().ConfigureAwait(true);
     }

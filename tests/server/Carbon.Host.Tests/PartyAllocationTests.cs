@@ -31,7 +31,7 @@ public sealed class PartyAllocationTests
                 parties.Presence.OnPlayerEntered(connection, Guid.NewGuid(), name, connection);
                 if (i > 0)
                 {
-                    parties.Service.Command((ulong)((p * 5) + 1), Carbon.Contracts.Social.Parties.PartyAction.Invite, name);
+                    parties.Service.Command((ulong)((p * 5) + 1), PartyVerb.Invite, name);
                     notices.Answer(connection, accept: true);
                 }
             }
@@ -90,7 +90,7 @@ public sealed class PartyAllocationTests
             parties.Presence.OnPlayerEntered(connection, Guid.NewGuid(), name, connection);
             if (connection > 1UL)
             {
-                parties.Service.Command(1UL, Carbon.Contracts.Social.Parties.PartyAction.Invite, name);
+                parties.Service.Command(1UL, PartyVerb.Invite, name);
                 notices.Answer(connection, accept: true);
             }
         }

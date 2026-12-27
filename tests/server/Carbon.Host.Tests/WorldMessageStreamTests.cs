@@ -20,7 +20,6 @@ using Carbon.Contracts.Adventures.Treasure;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Contracts.Social.Parties;
 using Carbon.Creatures;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
@@ -663,7 +662,7 @@ public sealed partial class WorldMessageStreamTests
                 Step(1);
                 if (i > 0)
                 {
-                    parties.Service.Command(party[0], PartyAction.Invite, names[i]);
+                    parties.Service.Command(party[0], PartyVerb.Invite, names[i]);
                     notices.Answer(party[i], accept: true);
                 }
             }
@@ -739,13 +738,13 @@ public sealed partial class WorldMessageStreamTests
             Step(2 * TickRate);
             foreach (ulong member in party)
             {
-                parties.Service.Command(member, PartyAction.Leave, string.Empty);
+                parties.Service.Command(member, PartyVerb.Leave, string.Empty);
             }
 
             Step(2 * TickRate);
             for (int i = 1; i < party.Length; i++)
             {
-                parties.Service.Command(party[0], PartyAction.Invite, names[i]);
+                parties.Service.Command(party[0], PartyVerb.Invite, names[i]);
                 notices.Answer(party[i], accept: true);
             }
 

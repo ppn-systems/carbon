@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Economy.Vault;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -9,8 +10,6 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
 using Carbon.Application.Social;
 using Carbon.Contracts.Social;
-using Carbon.Contracts.Social.Friends;
-using Carbon.Contracts.Social.GuildVault;
 using Carbon.Contracts.Social.Guilds;
 using FluentAssertions;
 using Xunit;
@@ -26,7 +25,7 @@ public sealed class SocialAnswersTests
 {
     private static readonly string?[] s_targets =
     [
-        null, "  ", new string('x', 40), "Nobody", "self", "Str", "Blk", "Solo", "mem", "Mem", "Off", "Odo", "Lea", "Gone", "App", "Abs", "Pal",
+        "  ", new string('x', 40), "Nobody", "self", "Str", "Blk", "Solo", "mem", "Mem", "Off", "Odo", "Lea", "Gone", "App", "Abs", "Pal",
     ];
 
     [Fact]
@@ -60,7 +59,7 @@ public sealed class SocialAnswersTests
     {
         foreach (string sender in Senders)
         {
-            foreach (FriendAction action in new[] { FriendAction.None, FriendAction.Request, FriendAction.Remove, (FriendAction)200 })
+            foreach (FriendVerb action in new[] { FriendVerb.Request, FriendVerb.Remove })
             {
                 foreach (string? target in s_targets)
                 {
@@ -73,22 +72,22 @@ public sealed class SocialAnswersTests
 
     private static async Task GuildTableAsync(Recording recording)
     {
-        GuildAction[] onTarget =
+        GuildVerb[] onTarget =
         [
-            GuildAction.Invite, GuildAction.Kick, GuildAction.Promote, GuildAction.Demote, GuildAction.TransferLeader, GuildAction.AcceptApplication,
-            GuildAction.DeclineApplication,
+            GuildVerb.Invite, GuildVerb.Kick, GuildVerb.Promote, GuildVerb.Demote, GuildVerb.TransferLeader, GuildVerb.AcceptApplication,
+            GuildVerb.DeclineApplication,
         ];
         (string? Name, string? Tag)[] foundings =
         [
-            (null, null), ("ab", "AB"), ("Wolves", "A"), ("Wolves", "A-B"), ("123", "WW"), ("fuck", "WW"), ("Wolves", "fuck"),
+            ("ab", "AB"), ("Wolves", "A"), ("Wolves", "A-B"), ("123", "WW"), ("fuck", "WW"), ("Wolves", "fuck"),
             ("  Grey   Wolves ", " gw "), ("KNIGHTS", "XX"), ("Wolves", "kn"), ("This name is far too long", "WW"),
         ];
-        string?[] tags = [null, "  ", "KN", " kn ", "RG", "ZZ"];
-        string?[] notices = [null, "  ", "  Raid fuck at 20:00  ", new string('n', 200), "a\u0007b", "Old notice"];
+        string?[] tags = ["  ", "KN", " kn ", "RG", "ZZ"];
+        string?[] notices = ["  ", "  Raid fuck at 20:00  ", new string('n', 200), "a\u0007b", "Old notice"];
 
         foreach (string sender in Senders)
         {
-            foreach (GuildAction action in onTarget)
+            foreach (GuildVerb action in onTarget)
             {
                 foreach (string? target in s_targets)
                 {
@@ -97,18 +96,18 @@ public sealed class SocialAnswersTests
                 }
             }
 
-            foreach (GuildAction action in new[] { GuildAction.None, GuildAction.Leave, GuildAction.Disband, (GuildAction)200 })
+            foreach (GuildVerb action in new[] { GuildVerb.Leave, GuildVerb.Disband })
             {
                 await recording.CaseAsync($"{sender} guild {action}", w => w.GuildAsync(sender, action).AsTask()).ConfigureAwait(true);
             }
 
             foreach ((string? name, string? tag) in foundings)
             {
-                await recording.CaseAsync($"{sender} guild Create {Show(name)} {Show(tag)}", w => w.GuildAsync(sender, GuildAction.Create, name: name, tag: tag).AsTask())
+                await recording.CaseAsync($"{sender} guild Create {Show(name)} {Show(tag)}", w => w.GuildAsync(sender, GuildVerb.Create, name: name, tag: tag).AsTask())
                     .ConfigureAwait(true);
             }
 
-            foreach (GuildAction action in new[] { GuildAction.Apply, GuildAction.CancelApplication })
+            foreach (GuildVerb action in new[] { GuildVerb.Apply, GuildVerb.CancelApplication })
             {
                 foreach (string? tag in tags)
                 {
@@ -118,14 +117,14 @@ public sealed class SocialAnswersTests
 
             foreach (string? notice in notices)
             {
-                await recording.CaseAsync($"{sender} guild SetNotice {Show(notice)}", w => w.GuildAsync(sender, GuildAction.SetNotice, notice: notice).AsTask())
+                await recording.CaseAsync($"{sender} guild SetNotice {Show(notice)}", w => w.GuildAsync(sender, GuildVerb.SetNotice, notice: notice).AsTask())
                     .ConfigureAwait(true);
             }
         }
 
         foreach (string applicant in (string[])["App", "Str"])
         {
-            foreach (GuildAction action in new[] { GuildAction.Apply, GuildAction.CancelApplication })
+            foreach (GuildVerb action in new[] { GuildVerb.Apply, GuildVerb.CancelApplication })
             {
                 foreach (string tag in (string[])["KN", "RG"])
                 {
@@ -139,9 +138,9 @@ public sealed class SocialAnswersTests
             await recording.CaseAsync($"Str guild Create unpaid {cost}", w =>
             {
                 w.Cost = cost;
-                return w.GuildAsync("Str", GuildAction.Create, name: "Wolves", tag: "WW").AsTask();
+                return w.GuildAsync("Str", GuildVerb.Create, name: "Wolves", tag: "WW").AsTask();
             }).ConfigureAwait(true);
-            await recording.CaseAsync("App guild Create with applications", w => w.GuildAsync("App", GuildAction.Create, name: "Wolves", tag: "WW").AsTask())
+            await recording.CaseAsync("App guild Create with applications", w => w.GuildAsync("App", GuildVerb.Create, name: "Wolves", tag: "WW").AsTask())
                 .ConfigureAwait(true);
         }
     }
@@ -199,10 +198,10 @@ public sealed class SocialAnswersTests
 
         static string Short(string line) => line.Length > 300 ? line[..300] + "…" : line;
 
-        await recording.CaseAsync("full: Off invites Str", w => w.GuildAsync("Off", GuildAction.Invite, "Str").AsTask(), FullKnights, shorten: Short).ConfigureAwait(true);
-        await recording.CaseAsync("full: Off invites Mem", w => w.GuildAsync("Off", GuildAction.Invite, "Mem").AsTask(), FullKnights, shorten: Short).ConfigureAwait(true);
-        await recording.CaseAsync("full: Str applies", w => w.GuildAsync("Str", GuildAction.Apply, tag: "KN").AsTask(), FullKnights, shorten: Short).ConfigureAwait(true);
-        await recording.CaseAsync("full: Off accepts App", w => w.GuildAsync("Off", GuildAction.AcceptApplication, "App").AsTask(), FullKnights, shorten: Short)
+        await recording.CaseAsync("full: Off invites Str", w => w.GuildAsync("Off", GuildVerb.Invite, "Str").AsTask(), FullKnights, shorten: Short).ConfigureAwait(true);
+        await recording.CaseAsync("full: Off invites Mem", w => w.GuildAsync("Off", GuildVerb.Invite, "Mem").AsTask(), FullKnights, shorten: Short).ConfigureAwait(true);
+        await recording.CaseAsync("full: Str applies", w => w.GuildAsync("Str", GuildVerb.Apply, tag: "KN").AsTask(), FullKnights, shorten: Short).ConfigureAwait(true);
+        await recording.CaseAsync("full: Off accepts App", w => w.GuildAsync("Off", GuildVerb.AcceptApplication, "App").AsTask(), FullKnights, shorten: Short)
             .ConfigureAwait(true);
 
         static async Task FullFriends(SocialAnswersWorld w, string owner)
@@ -213,11 +212,11 @@ public sealed class SocialAnswersTests
             }
         }
 
-        await recording.CaseAsync("full list: Str asks Mem", w => w.FriendAsync("Str", FriendAction.Request, "Mem").AsTask(), w => FullFriends(w, "Str"), shorten: Short)
+        await recording.CaseAsync("full list: Str asks Mem", w => w.FriendAsync("Str", FriendVerb.Request, "Mem").AsTask(), w => FullFriends(w, "Str"), shorten: Short)
             .ConfigureAwait(true);
-        await recording.CaseAsync("full list: Mem asks Str", w => w.FriendAsync("Mem", FriendAction.Request, "Str").AsTask(), w => FullFriends(w, "Str"), shorten: Short)
+        await recording.CaseAsync("full list: Mem asks Str", w => w.FriendAsync("Mem", FriendVerb.Request, "Str").AsTask(), w => FullFriends(w, "Str"), shorten: Short)
             .ConfigureAwait(true);
-        await recording.CaseAsync("full list: Str asks Pal", w => w.FriendAsync("Str", FriendAction.Request, "Pal").AsTask(), w => FullFriends(w, "Str"), shorten: Short)
+        await recording.CaseAsync("full list: Str asks Pal", w => w.FriendAsync("Str", FriendVerb.Request, "Pal").AsTask(), w => FullFriends(w, "Str"), shorten: Short)
             .ConfigureAwait(true);
 
         static async Task Applications(SocialAnswersWorld w, int guilds, int applicants)
@@ -236,37 +235,37 @@ public sealed class SocialAnswersTests
             }
         }
 
-        await recording.CaseAsync("five applications: Str applies to KN", w => w.GuildAsync("Str", GuildAction.Apply, tag: "KN").AsTask(), w => Applications(w, 5, 0), shorten: Short)
+        await recording.CaseAsync("five applications: Str applies to KN", w => w.GuildAsync("Str", GuildVerb.Apply, tag: "KN").AsTask(), w => Applications(w, 5, 0), shorten: Short)
             .ConfigureAwait(true);
-        await recording.CaseAsync("five applications: Str applies to G0 again", w => w.GuildAsync("Str", GuildAction.Apply, tag: "G0").AsTask(), w => Applications(w, 5, 0), shorten: Short)
+        await recording.CaseAsync("five applications: Str applies to G0 again", w => w.GuildAsync("Str", GuildVerb.Apply, tag: "G0").AsTask(), w => Applications(w, 5, 0), shorten: Short)
             .ConfigureAwait(true);
-        await recording.CaseAsync("thirty applicants: Str applies", w => w.GuildAsync("Str", GuildAction.Apply, tag: "KN").AsTask(), w => Applications(w, 0, 28), shorten: Short)
+        await recording.CaseAsync("thirty applicants: Str applies", w => w.GuildAsync("Str", GuildVerb.Apply, tag: "KN").AsTask(), w => Applications(w, 0, 28), shorten: Short)
             .ConfigureAwait(true);
 
         SocialRules two = new() { MaxRequests = 2 };
         await recording.CaseAsync("budget of two: a blocked invite, a request, then more", async w =>
         {
-            await w.GuildAsync("Lea", GuildAction.Invite, "Blk").ConfigureAwait(false);
-            await w.FriendAsync("Lea", FriendAction.Request, "Blk").ConfigureAwait(false);
-            await w.GuildAsync("Lea", GuildAction.Invite, "Str").ConfigureAwait(false);
-            await w.FriendAsync("Lea", FriendAction.Request, "Str").ConfigureAwait(false);
-            await w.GuildAsync("Lea", GuildAction.Invite, "Nobody").ConfigureAwait(false);
-            await w.GuildAsync("Lea", GuildAction.Invite, "Mem").ConfigureAwait(false);
+            await w.GuildAsync("Lea", GuildVerb.Invite, "Blk").ConfigureAwait(false);
+            await w.FriendAsync("Lea", FriendVerb.Request, "Blk").ConfigureAwait(false);
+            await w.GuildAsync("Lea", GuildVerb.Invite, "Str").ConfigureAwait(false);
+            await w.FriendAsync("Lea", FriendVerb.Request, "Str").ConfigureAwait(false);
+            await w.GuildAsync("Lea", GuildVerb.Invite, "Nobody").ConfigureAwait(false);
+            await w.GuildAsync("Lea", GuildVerb.Invite, "Mem").ConfigureAwait(false);
             w.Time.Now = w.Time.Now.AddSeconds(59);
-            await w.FriendAsync("Lea", FriendAction.Request, "Str").ConfigureAwait(false);
+            await w.FriendAsync("Lea", FriendVerb.Request, "Str").ConfigureAwait(false);
             w.Time.Now = w.Time.Now.AddSeconds(1);
-            await w.FriendAsync("Lea", FriendAction.Request, "Str").ConfigureAwait(false);
+            await w.FriendAsync("Lea", FriendVerb.Request, "Str").ConfigureAwait(false);
         }, rules: two).ConfigureAwait(true);
         await recording.CaseAsync("budget of two: applications", async w =>
         {
-            await w.GuildAsync("Str", GuildAction.Apply, tag: "KN").ConfigureAwait(false);
-            await w.GuildAsync("Str", GuildAction.CancelApplication, tag: "KN").ConfigureAwait(false);
-            await w.GuildAsync("Str", GuildAction.Apply, tag: "KN").ConfigureAwait(false);
-            await w.GuildAsync("Str", GuildAction.CancelApplication, tag: "KN").ConfigureAwait(false);
-            await w.GuildAsync("Str", GuildAction.Apply, tag: "KN").ConfigureAwait(false);
+            await w.GuildAsync("Str", GuildVerb.Apply, tag: "KN").ConfigureAwait(false);
+            await w.GuildAsync("Str", GuildVerb.CancelApplication, tag: "KN").ConfigureAwait(false);
+            await w.GuildAsync("Str", GuildVerb.Apply, tag: "KN").ConfigureAwait(false);
+            await w.GuildAsync("Str", GuildVerb.CancelApplication, tag: "KN").ConfigureAwait(false);
+            await w.GuildAsync("Str", GuildVerb.Apply, tag: "KN").ConfigureAwait(false);
         }, rules: two).ConfigureAwait(true);
 
-        foreach (FriendAction action in new[] { FriendAction.Request, FriendAction.Remove })
+        foreach (FriendVerb action in new[] { FriendVerb.Request, FriendVerb.Remove })
         {
             await recording.CaseAsync($"unread list: Str friend {action} Mem", w => w.FriendAsync("Str", action, "Mem").AsTask(), failFriendReads: true)
                 .ConfigureAwait(true);
@@ -281,7 +280,7 @@ public sealed class SocialAnswersTests
             {
                 await recording.CaseAsync($"Off invites Str, {name}, {(accept ? "accept" : "decline")}", async w =>
                 {
-                    await w.GuildAsync("Off", GuildAction.Invite, "Str").ConfigureAwait(false);
+                    await w.GuildAsync("Off", GuildVerb.Invite, "Str").ConfigureAwait(false);
                     await change(w).ConfigureAwait(false);
                     w.Log.Add("> later");
                     w.Answer(accept);
@@ -289,10 +288,10 @@ public sealed class SocialAnswersTests
             }
         }
 
-        await InviteThen("Off is demoted", w => w.GuildAsync("Lea", GuildAction.Demote, "Off").AsTask()).ConfigureAwait(true);
-        await InviteThen("Off is kicked", w => w.GuildAsync("Lea", GuildAction.Kick, "Off").AsTask()).ConfigureAwait(true);
-        await InviteThen("the guild ends", w => w.GuildAsync("Lea", GuildAction.Disband).AsTask()).ConfigureAwait(true);
-        await InviteThen("Str founds", w => w.GuildAsync("Str", GuildAction.Create, name: "Wolves", tag: "WW").AsTask()).ConfigureAwait(true);
+        await InviteThen("Off is demoted", w => w.GuildAsync("Lea", GuildVerb.Demote, "Off").AsTask()).ConfigureAwait(true);
+        await InviteThen("Off is kicked", w => w.GuildAsync("Lea", GuildVerb.Kick, "Off").AsTask()).ConfigureAwait(true);
+        await InviteThen("the guild ends", w => w.GuildAsync("Lea", GuildVerb.Disband).AsTask()).ConfigureAwait(true);
+        await InviteThen("Str founds", w => w.GuildAsync("Str", GuildVerb.Create, name: "Wolves", tag: "WW").AsTask()).ConfigureAwait(true);
         await InviteThen("Off leaves the game", w =>
         {
             w.Leave("Off");
@@ -303,7 +302,7 @@ public sealed class SocialAnswersTests
             w.Leave("Str");
             return Task.CompletedTask;
         }).ConfigureAwait(true);
-        await InviteThen("Str applied elsewhere", w => w.GuildAsync("Str", GuildAction.Apply, tag: "RG").AsTask()).ConfigureAwait(true);
+        await InviteThen("Str applied elsewhere", w => w.GuildAsync("Str", GuildVerb.Apply, tag: "RG").AsTask()).ConfigureAwait(true);
         await InviteThen("a minute passes", w =>
         {
             w.Time.Now = w.Time.Now.AddSeconds(61);
@@ -316,7 +315,7 @@ public sealed class SocialAnswersTests
             {
                 await recording.CaseAsync($"Str asks Mem, {name}, {(accept ? "accept" : "decline")}", async w =>
                 {
-                    await w.FriendAsync("Str", FriendAction.Request, "Mem").ConfigureAwait(false);
+                    await w.FriendAsync("Str", FriendVerb.Request, "Mem").ConfigureAwait(false);
                     await change(w).ConfigureAwait(false);
                     w.Log.Add("> later");
                     w.Answer(accept);
@@ -337,7 +336,7 @@ public sealed class SocialAnswersTests
         await RequestThen("Mem asked back and was accepted", async w =>
         {
             (ulong Connection, uint Offer) first = w.Log.Offers[^1];
-            await w.FriendAsync("Mem", FriendAction.Request, "Str").ConfigureAwait(false);
+            await w.FriendAsync("Mem", FriendVerb.Request, "Str").ConfigureAwait(false);
             w.Answer(accept: true);
             w.Log.Offers.Add(first);
         }).ConfigureAwait(true);
@@ -367,8 +366,8 @@ public sealed class SocialAnswersTests
             string answer = accept ? "accept" : "decline";
             await recording.CaseAsync($"Off invites Str, the last seat is taken, {answer}", async w =>
             {
-                await w.GuildAsync("Off", GuildAction.Invite, "Str").ConfigureAwait(false);
-                await w.GuildAsync("Off", GuildAction.AcceptApplication, "App").ConfigureAwait(false);
+                await w.GuildAsync("Off", GuildVerb.Invite, "Str").ConfigureAwait(false);
+                await w.GuildAsync("Off", GuildVerb.AcceptApplication, "App").ConfigureAwait(false);
                 w.Log.Add("> later");
                 w.Answer(accept);
             }, w => OneSeatLeftAsync(w), answer: false, shorten: Short).ConfigureAwait(true);
@@ -377,9 +376,9 @@ public sealed class SocialAnswersTests
             {
                 await recording.CaseAsync($"Str asks Mem, the list of {full} fills, {answer}", async w =>
                 {
-                    await w.FriendAsync("Str", FriendAction.Request, "Mem").ConfigureAwait(false);
+                    await w.FriendAsync("Str", FriendVerb.Request, "Mem").ConfigureAwait(false);
                     (ulong Connection, uint Offer) first = w.Log.Offers[^1];
-                    await w.FriendAsync(full, FriendAction.Request, "Off").ConfigureAwait(false);
+                    await w.FriendAsync(full, FriendVerb.Request, "Off").ConfigureAwait(false);
                     w.Answer(accept: true);
                     w.Log.Offers.Add(first);
                     w.Log.Add("> later");

@@ -32,7 +32,7 @@ public sealed class PartyMessageOrderTests
         said.Log.Should().Equal("status 1 [] leader 0 you 0", "status 2 [] leader 0 you 0");
 
         said.Log.Clear();
-        parties.Service.Command(An, PartyAction.Invite, "binh");
+        parties.Service.Command(An, PartyVerb.Invite, "binh");
         said.Log.Should().Equal("offer 2 PartyInvite [An]");
 
         said.Log.Clear();
@@ -52,7 +52,7 @@ public sealed class PartyMessageOrderTests
             "status 3 [An+,Binh+] leader 0 you 1");
 
         said.Log.Clear();
-        parties.Service.Command(An, PartyAction.Leave, null);
+        parties.Service.Command(An, PartyVerb.Leave, null);
         said.Log.Should().Equal(
             "notice 1 PartyLeft [An]",
             "notice 3 PartyLeft [An]",

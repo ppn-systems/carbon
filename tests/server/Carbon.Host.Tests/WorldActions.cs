@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Combat.War;
+using Carbon.Creatures.Pets;
 using System.Threading.Tasks;
 using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Contracts.Adventures.Towers;
@@ -7,7 +9,6 @@ using Carbon.Contracts.Adventures.Treasure;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Death;
 using Carbon.Contracts.Entities.Growth;
-using Carbon.Contracts.Entities.Pets;
 using Carbon.Contracts.Items.Creative;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Maps.Building;
@@ -15,7 +16,6 @@ using Carbon.Contracts.Maps.Chunks.S2C;
 using Carbon.Contracts.Maps.Farming;
 using Carbon.Contracts.Maps.Farming.S2C;
 using Carbon.Contracts.Maps.Travel;
-using Carbon.Contracts.Social.GuildWars;
 using System;
 using Carbon.Maps.Networking;
 using System.Numerics;

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Combat.Duels;
 using Carbon.Economy.Vault;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.Social;

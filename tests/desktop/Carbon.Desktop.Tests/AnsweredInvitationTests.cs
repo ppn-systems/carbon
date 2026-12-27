@@ -75,10 +75,12 @@ public sealed class AnsweredInvitationTests : IDisposable
         ChatLine line = this.Offered(SystemNoticeKind.DuelInvite, "Ann");
         _duels.Sync(1);
         this.ArrangeCards();
-        _session.Duels.TrySend(Arg.Any<DuelAction>(), Arg.Any<ulong>()).Returns(true);
+        _session.Duels.TryAccept(Arg.Any<ulong>()).Returns(true);
+        _session.Duels.TryDecline(Arg.Any<ulong>()).Returns(true);
 
         _duels.HandleHudClick(this.Click(this.ButtonOfTheFirstCard(accept)), Width, Height).Should().BeTrue();
-        _session.Duels.Received(1).TrySend(accept ? DuelAction.Accept : DuelAction.Decline, 7UL);
+        _session.Duels.Received(accept ? 1 : 0).TryAccept(7UL);
+        _session.Duels.Received(accept ? 0 : 1).TryDecline(7UL);
         _duels.Sync(2);
 
         line.HasOpenOffer.Should().BeFalse();
@@ -171,7 +173,7 @@ public sealed class AnsweredInvitationTests : IDisposable
             _ = _duels.HandleHudClick(in click, Width, Height) || _trade.Requests.HandleCard(in click, Width, Height);
         }
 
-        _session.Duels.Received(1).TrySend(DuelAction.Forfeit, 7UL);
+        _session.Duels.Received(1).TryForfeit();
         _session.PlayerTrade.Received(1).TrySend(Arg.Is<PlayerTradeView>(v => v.SessionId == 3U), PlayerTradeAction.Cancel);
     }
 

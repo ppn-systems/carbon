@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Combat.Duels;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Maps.Biomes;
@@ -18,7 +19,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Items.Exchange;
 using Carbon.Contracts.Social.GuildVault;
-using Carbon.Contracts.Social.Guilds;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
@@ -107,7 +107,7 @@ public sealed class GuildVaultTests
             (await f.SendAsync(Bob, GuildVaultAction.Withdraw, vaultSlot: i).ConfigureAwait(true)).Result.Should().Be(GuildVaultResult.Ok);
         }
 
-        await f.Social.Requests.GuildAsync(Bob, GuildAction.Leave, null).ConfigureAwait(true);
+        await f.Social.Requests.GuildAsync(Bob, GuildVerb.Leave, null).ConfigureAwait(true);
         await f.InviteAsync(Ann, Bob, "Bob").ConfigureAwait(true);
         (await f.SendAsync(Bob, GuildVaultAction.Withdraw, vaultSlot: 5).ConfigureAwait(true)).Result.Should().Be(GuildVaultResult.JoinedTooRecently);
 
@@ -126,7 +126,7 @@ public sealed class GuildVaultTests
         await f.SendAsync(Ann, GuildVaultAction.Deposit, bagSlot: 0).ConfigureAwait(true);
         (await f.SendAsync(Bob, GuildVaultAction.Open).ConfigureAwait(true)).Slots.Should().ContainSingle();
 
-        await f.Social.Requests.GuildAsync(Ann, GuildAction.Kick, "Bob").ConfigureAwait(true);
+        await f.Social.Requests.GuildAsync(Ann, GuildVerb.Kick, "Bob").ConfigureAwait(true);
         int before = f.Sink.Statuses.Count(s => s.Connection == Bob);
 
         foreach (GuildVaultAction action in new[] { GuildVaultAction.Deposit, GuildVaultAction.Withdraw, GuildVaultAction.Donate, GuildVaultAction.Open })
@@ -187,7 +187,7 @@ public sealed class GuildVaultTests
         await f.FoundAsync(Ann).ConfigureAwait(true);
         await f.SendAsync(Ann, GuildVaultAction.Deposit, bagSlot: 0).ConfigureAwait(true);
 
-        foreach (GuildAction action in new[] { GuildAction.Disband, GuildAction.Leave })
+        foreach (GuildVerb action in new[] { GuildVerb.Disband, GuildVerb.Leave })
         {
             f.Lines.Sent.Clear();
             await f.Social.Requests.GuildAsync(Ann, action, null).ConfigureAwait(true);
@@ -196,7 +196,7 @@ public sealed class GuildVaultTests
         }
 
         await f.SendAsync(Ann, GuildVaultAction.Withdraw, vaultSlot: 0).ConfigureAwait(true);
-        await f.Social.Requests.GuildAsync(Ann, GuildAction.Leave, null).ConfigureAwait(true);
+        await f.Social.Requests.GuildAsync(Ann, GuildVerb.Leave, null).ConfigureAwait(true);
         f.Social.GuildCount.Should().Be(0);
     }
 
@@ -376,7 +376,7 @@ public sealed class GuildVaultTests
         f.Enter(Cid, await f.CreateCharacterAsync(Guid.NewGuid(), "Cid", 0L).ConfigureAwait(true), second);
         second.StepFixedTick();
         await f.FoundAsync(Ann, (Cid, "Cid")).ConfigureAwait(true);
-        await f.Social.Requests.GuildAsync(Ann, GuildAction.Promote, "Cid").ConfigureAwait(true);
+        await f.Social.Requests.GuildAsync(Ann, GuildVerb.Promote, "Cid").ConfigureAwait(true);
         await f.SendAsync(Ann, GuildVaultAction.Deposit, bagSlot: 0, other: second).ConfigureAwait(true);
 
         Task mine = f.Start(Ann, GuildVaultAction.Withdraw, vaultSlot: 0);

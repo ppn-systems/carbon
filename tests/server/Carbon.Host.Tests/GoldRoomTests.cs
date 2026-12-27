@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Economy.Vault;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -9,7 +10,6 @@ using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Mail;
-using Carbon.Contracts.Social.GuildVault;
 using Carbon.Economy.Currency;
 using Carbon.Items.Containers;
 using FluentAssertions;

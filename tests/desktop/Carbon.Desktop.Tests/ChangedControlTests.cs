@@ -93,12 +93,12 @@ public sealed class ChangedControlTests : IDisposable
         this.Arrives(before with { Directory = before.DirectoryOrEmpty with { AppliedGuildTags = ["KN"] } }, SoonSeconds);
         this.ClickSocial(apply);
 
-        _ = _social.Received(1).TryGuild(GuildAction.Apply, Arg.Any<string>(), guildTag: "KN");
-        _ = _social.DidNotReceive().TryGuild(GuildAction.CancelApplication, Arg.Any<string>(), guildTag: "KN");
+        _ = _social.GuildRequests.Received(1).TryApply("KN");
+        _ = _social.GuildRequests.DidNotReceive().TryCancelApplication("KN");
 
         _widget.Update(_social, _chat, "Me", LaterSeconds, _chatSession);
         this.ClickSocial(apply);
-        _ = _social.Received(1).TryGuild(GuildAction.CancelApplication, Arg.Any<string>(), guildTag: "KN");
+        _ = _social.GuildRequests.Received(1).TryCancelApplication("KN");
     }
 
     [Fact]
@@ -139,8 +139,8 @@ public sealed class ChangedControlTests : IDisposable
         this.Arrives(guild with { GuildApplications = [new GuildApplicationEntry("Minh", 1UL, 1, true, 0L)] }, SoonSeconds);
         this.ClickSocial(accept);
 
-        _ = _social.Received(1).TryGuild(GuildAction.AcceptApplication, "Lan");
-        _ = _social.DidNotReceive().TryGuild(GuildAction.AcceptApplication, "Minh");
+        _ = _social.GuildRequests.Received(1).TryAcceptApplication("Lan");
+        _ = _social.GuildRequests.DidNotReceive().TryAcceptApplication("Minh");
     }
 
     [Fact]

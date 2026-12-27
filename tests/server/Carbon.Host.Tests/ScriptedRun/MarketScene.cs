@@ -24,8 +24,6 @@ using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Exchange;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Contracts.Items.Mail;
-using Carbon.Contracts.Social.GuildVault;
-using Carbon.Contracts.Social.Guilds;
 using Carbon.Economy;
 using Carbon.Economy.Auction;
 using Carbon.Economy.Trading;
@@ -279,8 +277,8 @@ internal sealed partial class MarketScene(TranscriptSink text, ManualClock clock
             _services.Flush();
         }
 
-        await stage.ServeAsync(social.Requests.GuildAsync(Leader, GuildAction.Create, null, "Iron Oath", "IO").AsTask()).ConfigureAwait(false);
-        await stage.ServeAsync(social.Requests.GuildAsync(Leader, GuildAction.Invite, "Member").AsTask()).ConfigureAwait(false);
+        await stage.ServeAsync(social.Requests.GuildAsync(Leader, GuildVerb.Create, null, "Iron Oath", "IO").AsTask()).ConfigureAwait(false);
+        await stage.ServeAsync(social.Requests.GuildAsync(Leader, GuildVerb.Invite, "Member").AsTask()).ConfigureAwait(false);
         notices.Answer(Member, accept: true);
         await social.Flushing.FlushAsync().ConfigureAwait(false);
         _services.Flush();

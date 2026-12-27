@@ -204,7 +204,7 @@ public sealed class CoveredScreenTests : IDisposable
 
         _session.Bag.DidNotReceiveWithAnyArgs().SelectHotbarSlot(default);
         _session.DidNotReceiveWithAnyArgs().TryTriggerPrimaryAction(default);
-        _session.GuildWars.DidNotReceiveWithAnyArgs().TrySend(default, default!);
+        _session.GuildWars.ReceivedCalls().Should().NotContain(static c => c.GetMethodInfo().Name.StartsWith("Try", StringComparison.Ordinal));
         _session.Received(6).Update(Arg.Any<double>(), Vector2.Zero, false, false);
     }
 

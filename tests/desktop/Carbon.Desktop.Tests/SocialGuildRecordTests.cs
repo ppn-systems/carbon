@@ -13,6 +13,7 @@ using Carbon.Desktop.Ui.Controls;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using NSubstitute;
+using NSubstitute.Extensions;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -112,8 +113,8 @@ public sealed class SocialGuildRecordTests : IDisposable
         state.IsEditingNotice = field == "notice";
         input.SetText(field == "notice" ? "Meet at noon" : "Zed");
         state.FocusInput(input);
-        _social.ClearReceivedCalls();
-        _social.TryGuild(default, default!).ReturnsForAnyArgs(true);
+        _social.GuildRequests.ClearReceivedCalls();
+        _social.GuildRequests.ReturnsForAll(true);
 
         this.Window.HandleConfirm(_stage.World, new HudWindowInput(default, Width, Height, Confirm: true));
 
@@ -158,7 +159,7 @@ public sealed class SocialGuildRecordTests : IDisposable
         state.SelectedMemberName = keepScroll ? string.Empty : "Cid";
         state.PendingPartyInvite = string.Empty;
         _stage.State.Chat.InputLine.Cancel();
-        _social.ClearReceivedCalls();
+        _social.GuildRequests.ClearReceivedCalls();
         this.Draw();
     }
 
@@ -209,8 +210,8 @@ public sealed class SocialGuildRecordTests : IDisposable
     {
         this.Fresh(keepScroll);
         SocialModalState state = this.Window.State;
-        _social.TryGuild(default, default!).ReturnsForAnyArgs(true);
-        _social.ClearReceivedCalls();
+        _social.GuildRequests.ReturnsForAll(true);
+        _social.GuildRequests.ClearReceivedCalls();
 
         _ = this.Window.HandlePointer(_stage.World, new HudWindowInput(at, Width, Height, LeftPressed: true));
 
@@ -250,13 +251,20 @@ public sealed class SocialGuildRecordTests : IDisposable
         return rows.Count > 2 && Vector2.Distance(rows[2], at) < 1f;
     }
 
+    // The record was taken in these words.
+    private static string Word(string method) => method switch
+    {
+        nameof(IGuildRequests.TryFound) => "Create",
+        nameof(IGuildRequests.TryHandOverLead) => "TransferLeader",
+        _ => method[3..],
+    };
+
     private string? Requests()
     {
         string[] sent =
         [
-            .. _social.ReceivedCalls()
-                .Where(static c => c.GetMethodInfo().Name == nameof(ISocialSession.TryGuild))
-                .Select(static c => "request:" + string.Join(':', c.GetArguments().Select(static a => a?.ToString()).Where(static a => !string.IsNullOrEmpty(a)))),
+            .. _social.GuildRequests.ReceivedCalls()
+                .Select(static c => "request:" + string.Join(':', c.GetArguments().Select(static a => a?.ToString()).Where(static a => !string.IsNullOrEmpty(a)).Prepend(Word(c.GetMethodInfo().Name)))),
         ];
         return sent.Length == 0 ? null : string.Join(' ', sent);
     }
