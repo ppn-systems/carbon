@@ -8,9 +8,9 @@ using Carbon.Primitives.Time;
 namespace Carbon.Application.World.Rift;
 
 /// <summary>One run in one zone. Never stored: a restart ends it (ADR-106 D9). Touched only under the rift world's lock.</summary>
-internal sealed class RiftRun(long partyId, int zone, int tier, RiftModifier first, RiftModifier second, RiftMember[] members)
+internal sealed class RiftRun(RiftGroup group, int zone, int tier, RiftModifier first, RiftModifier second, RiftMember[] members)
 {
-    public long PartyId { get; } = partyId;
+    public RiftGroup Group { get; } = group;
 
     public int Zone { get; } = zone;
 

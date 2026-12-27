@@ -6,13 +6,13 @@ using Carbon.Maps.Tower;
 namespace Carbon.Maps.Rift;
 
 /// <summary>
-/// Tile layout of the rift world (ADR-106 D2): eight zones, one row each, of four rooms. Every room is a tower arena, far
+/// Tile layout of the rift world (ADR-106 D2, ADR-189 D8): 32 zones, one row each, of four rooms. Every room is a tower arena, far
 /// enough from the others that nothing in one is seen or hit from another. Server and client build the same terrain.
 /// </summary>
 public static class RiftArenaLayout
 {
     /// <summary>Number of zones, so at most this many runs at once.</summary>
-    public const int ZoneCount = 8;
+    public const int ZoneCount = 32;
 
     /// <summary>Rooms of one zone.</summary>
     public const int RoomsPerZone = 4;

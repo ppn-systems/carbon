@@ -79,7 +79,7 @@ internal sealed class RiftWaves(ArenaGrounds grounds, GameplayEntropy entropy, W
             y,
             ordinal,
             healthScale: bandHealth * RiftRules.HealthFor(members) * health,
-            damageScale: damage,
+            damageScale: damage * RiftRules.DamageFor(members),
             speedScale: speed);
     }
 }

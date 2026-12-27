@@ -137,11 +137,11 @@ internal sealed class RiftWorldFixture : IDisposable
     public async Task<RiftStatusSnapshot> SendAsync(Hero hero, RiftAction action, int tier = 0) =>
         await this.Directory.SubmitRiftCommandAsync(hero.Connection, action, this.KeeperNetworkId, (byte)tier).ConfigureAwait(false);
 
-    /// <summary>The leader opens, every other member agrees, and the run's first room stands.</summary>
+    /// <summary>The leader opens, every other member agrees (one alone agrees too), and the run's first room stands.</summary>
     public async Task StartAsync(Hero[] heroes, int tier = 1)
     {
         (await this.SendAsync(heroes[0], RiftAction.Open, tier).ConfigureAwait(false)).Error.Should().Be(RiftError.None);
-        for (int i = 1; i < heroes.Length; i++)
+        for (int i = heroes.Length == 1 ? 0 : 1; i < heroes.Length; i++)
         {
             (await this.SendAsync(heroes[i], RiftAction.Agree).ConfigureAwait(false)).Error.Should().Be(RiftError.None);
         }
@@ -159,7 +159,7 @@ internal sealed class RiftWorldFixture : IDisposable
         for (int zone = 0; zone < RiftArenaLayout.ZoneCount; zone++)
         {
             _ = this.Rift.Features.RiftAdmission!.TryReserveRift(
-                1000L + zone, 1, RiftModifier.None, RiftModifier.None, [(Guid.NewGuid(), "Held"), (Guid.NewGuid(), "Held")], out _);
+                RiftGroup.OfParty(1000L + zone), 1, RiftModifier.None, RiftModifier.None, [(Guid.NewGuid(), "Held"), (Guid.NewGuid(), "Held")], out _);
         }
     }
 

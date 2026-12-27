@@ -9,7 +9,7 @@ namespace Carbon.Application.World.Rift;
 
 /// <summary>
 /// Who drops out of a run on a tick, and whether the run goes on at all: leaving, a lost link, a disbanded party and the
-/// clock (ADR-106 D7). Call under the rift world's lock.
+/// clock (ADR-106 D7, ADR-189 D9). Call under the rift world's lock.
 /// </summary>
 internal sealed class RiftDepartures(RiftExits exits, PartyShare partyShare, WorldTicks ticks)
 {
@@ -46,9 +46,11 @@ internal sealed class RiftDepartures(RiftExits exits, PartyShare partyShare, Wor
             }
         }
 
-        if (!won && !run.OutlivedParty && partyShare.Roster is { } roster && !roster.Exists(run.PartyId))
+        // A rift for one has no party to lose (ADR-189 D4).
+        if (!won && !run.OutlivedParty && run.Group.TryGetParty(out long partyId) &&
+            partyShare.Roster is { } roster && !roster.Exists(partyId))
         {
-            if (!roster.TryGetLapse(run.PartyId, out System.Guid lapsed) || !WasDisconnectedOut(run, lapsed))
+            if (!roster.TryGetLapse(partyId, out System.Guid lapsed) || !WasDisconnectedOut(run, lapsed))
             {
                 exits.End(run, RiftEndReason.PartyDisbanded);
                 return false;

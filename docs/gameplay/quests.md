@@ -10,7 +10,7 @@ One chain of 55 quests in ten chapters that leads a new player from the first ni
 - One line under the right-hand HUD column shows the goal and its count. The book turns it off and on.
 - A talk quest is turned in beside its NPC. In Skyhaven, the minimap and the world map mark an NPC that stands at a fixed place; the Tower Keeper is not marked.
 - Other goals that have a place are marked too; see [Where to go](#where-to-go).
-- A quest that needs other players (a rift tier, a world boss) has a **Skip** button in the book. It pays nothing. The chain has a solo quest right before each of them.
+- A quest that asks for a rift tier or a world boss has a **Skip** button in the book. It pays nothing. The chain has a solo quest right before each of them. A rift can be run alone; a world boss needs other players.
 - Creative mode takes, counts and pays nothing.
 
 ## Words

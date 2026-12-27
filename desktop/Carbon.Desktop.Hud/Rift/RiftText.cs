@@ -53,7 +53,6 @@ internal static class RiftText
     {
         RiftError.OutOfRange => "rift.error.out_of_range",
         RiftError.NotLeader => "rift.error.not_leader",
-        RiftError.NotEnoughMembers => "rift.error.not_enough_members",
         RiftError.TierLocked => "rift.error.tier_locked",
         RiftError.Busy => "rift.error.busy",
         RiftError.Full => "rift.error.full",

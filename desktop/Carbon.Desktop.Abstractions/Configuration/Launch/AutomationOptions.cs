@@ -124,11 +124,11 @@ public sealed record AutomationOptions
     /// </summary>
     public string? PartyCapture { get; init; }
 
-    /// <summary>Gets the screenshot automation of rifts (<c>CARBON_RIFT=open|agree</c>).</summary>
+    /// <summary>Gets the screenshot automation of rifts (<c>CARBON_RIFT=open|agree|look</c>).</summary>
     public string? RiftAuto { get; init; }
 
     /// <summary>
-    /// Gets what a capture waits for (<c>CARBON_RIFT_SHOT=offer|room|boss|farewell|result</c>); <see langword="null"/> does not wait.
+    /// Gets what a capture waits for (<c>CARBON_RIFT_SHOT=keeper|offer|room|boss|farewell|result</c>); <see langword="null"/> does not wait.
     /// </summary>
     public string? RiftCapture { get; init; }
 

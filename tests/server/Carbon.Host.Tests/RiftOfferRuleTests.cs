@@ -4,6 +4,7 @@ using System;
 using System.Linq;
 using Carbon.Application.World.Rift;
 using Carbon.Contracts.Items;
+using Carbon.Items.Rift;
 using FluentAssertions;
 using Xunit;
 
@@ -129,8 +130,8 @@ public sealed class RiftOfferRuleTests
     private static ulong Connection(int index) => 700UL + (ulong)index;
 
     private static RiftOffer Offer() => new(
-        1L, s_ids[0], 1, RiftModifier.Swift, RiftModifier.Volatile, Deadline,
-        [.. s_ids.Select((id, i) => new RiftCandidate(id, $"m{i}", Connection(i)))]);
+        RiftGroup.OfParty(1L), s_ids[0], 1, (RiftModifier.Swift, RiftModifier.Volatile), Deadline,
+        [.. s_ids.Select((id, i) => new RiftCandidate(id, $"m{i}", Connection(i)))], 1L);
 
     private static void Apply(RiftOffer offer, string what, int index)
     {

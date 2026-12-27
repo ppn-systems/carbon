@@ -87,7 +87,9 @@ public sealed class RiftOfferRecordingTests
         s.Fixture.StandByKeeper(an);
         await s.TravelAsync(binh, "overworld").ConfigureAwait(true);
         await s.SendAsync(binh, RiftAction.Query).ConfigureAwait(true);
+        // Nobody else in Skyhaven: the leader is offered a rift for one, and puts it off (ADR-189).
         await s.SendAsync(an, RiftAction.Open, 1).ConfigureAwait(true);
+        await s.SendAsync(an, RiftAction.Decline).ConfigureAwait(true);
         await s.TravelAsync(binh, "skyhaven").ConfigureAwait(true);
         s.Fixture.StandByKeeper(binh);
         s.Fixture.Directory.Doors.IsClosed = true;

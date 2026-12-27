@@ -95,9 +95,9 @@ public sealed class RiftHudTests
         RectangleF panel = Panel;
 
         RiftModalWidget.ChosenTier(in view, 0).Should().Be(3, "the highest open tier is offered first");
-        RiftModalWidget.HitTest(in view, in panel, Centre(RiftWindowLayout.TierUp(in panel)), 0).Should().Be(RiftWindowAction.None);
-        RiftModalWidget.HitTest(in view, in panel, Centre(RiftWindowLayout.TierDown(in panel)), 0).Should().Be(RiftWindowAction.TierDown);
-        RiftModalWidget.HitTest(in view, in panel, Centre(RiftWindowLayout.Primary(in panel)), 2).Should().Be(RiftWindowAction.Open);
+        RiftModalWidget.HitTest(in view, in panel, Centre(RiftWindowLayout.TierUp(in panel)), 0, mayOpen: true).Should().Be(RiftWindowAction.None);
+        RiftModalWidget.HitTest(in view, in panel, Centre(RiftWindowLayout.TierDown(in panel)), 0, mayOpen: true).Should().Be(RiftWindowAction.TierDown);
+        RiftModalWidget.HitTest(in view, in panel, Centre(RiftWindowLayout.Primary(in panel)), 2, mayOpen: true).Should().Be(RiftWindowAction.Open);
     }
 
     [Fact]
@@ -109,10 +109,10 @@ public sealed class RiftHudTests
         RiftView agreed = asked with { AgreedMask = 0b11 };
         RiftView locked = asked with { Tier = 4 };
 
-        RiftModalWidget.HitTest(in asked, in panel, agree, 0).Should().Be(RiftWindowAction.Agree);
-        RiftModalWidget.HitTest(in agreed, in panel, agree, 0).Should().Be(RiftWindowAction.None);
-        RiftModalWidget.HitTest(in locked, in panel, agree, 0).Should().Be(RiftWindowAction.None);
-        RiftModalWidget.HitTest(in asked, in panel, Centre(RiftWindowLayout.Decline(in panel)), 0).Should().Be(RiftWindowAction.Decline);
+        RiftModalWidget.HitTest(in asked, in panel, agree, 0, mayOpen: true).Should().Be(RiftWindowAction.Agree);
+        RiftModalWidget.HitTest(in agreed, in panel, agree, 0, mayOpen: true).Should().Be(RiftWindowAction.None);
+        RiftModalWidget.HitTest(in locked, in panel, agree, 0, mayOpen: true).Should().Be(RiftWindowAction.None);
+        RiftModalWidget.HitTest(in asked, in panel, Centre(RiftWindowLayout.Decline(in panel)), 0, mayOpen: true).Should().Be(RiftWindowAction.Decline);
     }
 
     [Fact]
