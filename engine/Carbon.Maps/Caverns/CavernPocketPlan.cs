@@ -174,7 +174,7 @@ internal sealed class CavernPocketPlan
             int worldY = site.TileY + mass.Y - HalfExtent;
             rawProps.Add(MotherlodeMass.Make(worldX, worldY, ore, tileSize));
             motherlode = new MotherlodeSite(
-                worldX, worldY, ore,
+                worldX, worldY, ore, CavernPropLook.Of(ore).Secondary,
                 ToWorld(in site, MotherlodeSurroundings.Seam(floor, ways, mass)),
                 ToWorld(in site, MotherlodeSurroundings.MouthsOf(floor, mass)));
         }

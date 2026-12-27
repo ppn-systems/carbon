@@ -15,8 +15,9 @@ internal static class MotherlodeSurroundings
     public const int PackMinTiles = 12;
 
     private const int PackMaxSteps = 24;
-    private const int SeamSteps = 20;
-    private const int SeamTiles = 36;
+    private const int SeamSteps = 40;
+    private const int SeamTiles = 40;
+    private const int WallReach = 6;
     private const int Mouths = 6;
     private const int Octants = 8;
 
@@ -37,17 +38,10 @@ internal static class MotherlodeSurroundings
                 continue;
             }
 
-            foreach ((int dx, int dy) in (ReadOnlySpan<(int, int)>)[(0, -1), (-1, 0), (1, 0), (0, -2)])
+            // The wall met first on the north and on each side: the faces that look into the tunnel.
+            foreach ((int dx, int dy) in (ReadOnlySpan<(int, int)>)[(0, -1), (-1, 0), (1, 0)])
             {
-                AddRock(floor, x + dx, y + dy, seam, taken);
-            }
-
-            // Walk out to the rock beside a wide way, so that both walls of the tunnel show the seam.
-            for (int reach = 2; reach <= 4; reach++)
-            {
-                AddRock(floor, x, y - reach, seam, taken);
-                AddRock(floor, x - reach, y, seam, taken);
-                AddRock(floor, x + reach, y, seam, taken);
+                AddWall(floor, (x, y), (dx, dy), seam, taken);
             }
         }
 
@@ -95,13 +89,28 @@ internal static class MotherlodeSurroundings
         return [.. mouths];
     }
 
-    private static void AddRock(CavernFloor floor, int x, int y, List<(int X, int Y)> seam, HashSet<(int X, int Y)> taken)
+    private static void AddWall(
+        CavernFloor floor, (int X, int Y) from, (int X, int Y) towards, List<(int X, int Y)> seam, HashSet<(int X, int Y)> taken)
     {
         const int Grid = CavernPocketPlan.GridSize;
-        if ((uint)x < Grid - 1 && (uint)y < Grid - 1 && x > 0 && y > 0 &&
-            !floor.IsWalkable(x, y) && taken.Add((x, y)) && seam.Count < SeamTiles)
+        for (int reach = 1; reach <= WallReach; reach++)
         {
-            seam.Add((x, y));
+            int x = from.X + (towards.X * reach);
+            int y = from.Y + (towards.Y * reach);
+            if (x <= 0 || y <= 0 || x >= Grid - 1 || y >= Grid - 1)
+            {
+                return;
+            }
+
+            if (!floor.IsWalkable(x, y))
+            {
+                if (seam.Count < SeamTiles && taken.Add((x, y)))
+                {
+                    seam.Add((x, y));
+                }
+
+                return;
+            }
         }
     }
 }
