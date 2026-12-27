@@ -5,7 +5,7 @@ using Carbon.Application.World.Hosting;
 namespace Carbon.Application.World.Rift;
 
 /// <summary>
-/// Party rifts' tick (ADR-106): every started run takes its step. Only the rift world has one; offers are made and
+/// The rifts' tick (ADR-106): every started run takes its step. Only the rift world has one; offers are made and
 /// answered in the world directory, and a run's members are fixed when it starts.
 /// </summary>
 internal sealed class RiftService(RiftRuns runs, RiftCensus census, RiftRunStep step, WorldTables tables, WorldTicks ticks)
@@ -17,9 +17,10 @@ internal sealed class RiftService(RiftRuns runs, RiftCensus census, RiftRunStep 
             return;
         }
 
-        for (int zone = 0; zone < runs.Count; zone++)
+        // Backwards: a step can end its run.
+        for (int i = runs.Count - 1; i >= 0; i--)
         {
-            if (runs[zone] is { IsStarted: true } run)
+            if (runs.At(i) is { IsStarted: true } run)
             {
                 step.Step(run, table, ticks);
             }

@@ -15,7 +15,7 @@ public sealed class RiftShardBalanceTests
     [InlineData(601d, true)]
     public void Check_ShardsSellingForOverSixtyPercentOfTheGold_IsCritical(double shardValue, bool flagged)
     {
-        RiftRow row = new(1, 10, 1000L, 1000d, RiftModifier.Swift, RiftModifier.Swarming, 100d, 100d, 900) { ShardValue = shardValue };
+        RiftRow row = new(1, 1, 10, 1000L, 1000d, RiftModifier.Swift, RiftModifier.Swarming, 100d, 100d, 900) { ShardValue = shardValue };
         List<Violation> violations = [];
 
         RiftRewardModel.Check([row], violations);

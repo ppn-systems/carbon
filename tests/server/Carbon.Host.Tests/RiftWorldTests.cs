@@ -146,12 +146,9 @@ public sealed class RiftWorldTests
     }
 
     [Fact]
-    public async Task Offer_OnlyTheLeader_WithAPartyInSkyhaven_MayOpen()
+    public async Task Offer_AMemberWhoDoesNotLead_OpensNothing()
     {
         using RiftWorldFixture f = new();
-        Hero alone = f.Join("Solo");
-        (await f.SendAsync(alone, RiftAction.Open, 1)).Error.Should().Be(RiftError.NotLeader);
-
         Hero[] party = f.Party("An", "Binh");
         (await f.SendAsync(party[1], RiftAction.Open, 1)).Error.Should().Be(RiftError.NotLeader);
         f.Move(party[0], new Vector2(0f, 2000f));
@@ -388,7 +385,7 @@ public sealed class RiftWorldTests
     {
         using RiftWorldFixture f = new();
 
-        Action begin = () => f.Rift.BeginRift(3, 1L, []);
+        Action begin = () => f.Rift.BeginRift(3, RiftGroup.OfParty(1L), []);
 
         begin.Should().NotThrow();
     }
@@ -654,6 +651,26 @@ public sealed class RiftWorldTests
     }
 
     [Fact]
+    public async Task Monsters_HaveHalfTheHealthOfARunForTwo_ForOne()
+    {
+        float one = await HealthOfAsync(1);
+        float two = await HealthOfAsync(2);
+
+        (one / two).Should().BeApproximately(RiftRules.HealthFor(1) / RiftRules.HealthFor(2), 0.01f);
+        (one / two).Should().BeApproximately(0.5f, 0.01f);
+    }
+
+    [Fact]
+    public async Task Monsters_HitOneAlone_LessHardThanThoseOfARunForTwo()
+    {
+        float one = await DamageOfAsync(1);
+        float two = await DamageOfAsync(2);
+
+        // Whole numbers of damage, rounded on each monster.
+        (one / two).Should().BeApproximately(RiftRules.SoloDamage, 0.03f);
+    }
+
+    [Fact]
     public async Task Modifier_Volatile_HurtsThoseBesideADyingMonster()
     {
         (RiftWorldFixture f, Hero[] party) = await RunningAsync(RiftModifier.Volatile);
@@ -743,22 +760,23 @@ public sealed class RiftWorldTests
     }
 
     [Fact]
-    public async Task EightRiftsSideBySide_NeverTouch_AndTheNinthIsRefused()
+    public async Task ThirtyTwoRiftsSideBySide_NeverTouch_AndTheThirtyThirdIsRefused()
     {
         using RiftWorldFixture f = new();
+        const int Zones = RiftArenaLayout.ZoneCount;
         List<Hero[]> parties = [];
-        for (int p = 0; p < 9; p++)
+        for (int p = 0; p <= Zones; p++)
         {
-            string n = p.ToString(CultureInfo.InvariantCulture);
-            parties.Add(f.Party("A" + n, "B" + n));
+            parties.Add([f.Join("A" + p.ToString(CultureInfo.InvariantCulture))]);
             f.Force(parties[p], RiftModifier.Volatile, RiftModifier.Swarming);
             await f.StartAsync(parties[p]);
         }
 
-        parties.Take(8).SelectMany(p => p).Should().OnlyContain(h => f.WorldOf(h) == f.Rift);
-        parties.Take(8).Select(p => RoomOf(f, p[0]).Zone).Should().OnlyHaveUniqueItems();
-        parties[8].Should().OnlyContain(h => f.WorldOf(h) == f.Town);
-        f.LastStatus(parties[8][0]).EndReason.Should().Be(RiftEndReason.Full);
+        Zones.Should().Be(32);
+        parties.Take(Zones).SelectMany(p => p).Should().OnlyContain(h => f.WorldOf(h) == f.Rift);
+        parties.Take(Zones).Select(p => RoomOf(f, p[0]).Zone).Should().OnlyHaveUniqueItems();
+        parties[Zones].Should().OnlyContain(h => f.WorldOf(h) == f.Town);
+        f.LastStatus(parties[Zones][0]).EndReason.Should().Be(RiftEndReason.Full);
 
         // Clearing one zone advances that run alone.
         foreach ((Entity monster, _, _, Vector2 position) in f.Monsters())
@@ -770,7 +788,7 @@ public sealed class RiftWorldTests
         }
 
         f.StepSeconds(RiftRules.LastBlowSeconds + RiftRules.BreakSeconds + 1);
-        for (int p = 0; p < 8; p++)
+        for (int p = 0; p < Zones; p++)
         {
             f.LastStatus(parties[p][0]).Room.Should().Be((byte)(RoomOf(f, parties[p][0]).Zone == 3 ? 2 : 1));
         }
@@ -822,7 +840,12 @@ public sealed class RiftWorldTests
         return (f, party);
     }
 
-    private static async Task<float> HealthOfAsync(int members)
+    private static async Task<float> HealthOfAsync(int members) => (await RoomOfAsync(members).ConfigureAwait(false)).Health;
+
+    private static async Task<float> DamageOfAsync(int members) => (await RoomOfAsync(members).ConfigureAwait(false)).Damage;
+
+    // The mean health and damage of the first room's monsters for a party of that many.
+    private static async Task<(float Health, float Damage)> RoomOfAsync(int members)
     {
         using RiftWorldFixture f = new();
 
@@ -838,7 +861,9 @@ public sealed class RiftWorldTests
         f.Step(4 - members);
         f.Force(party, RiftModifier.Withering, RiftModifier.ToxicFloor);
         await f.StartAsync(party).ConfigureAwait(false);
-        return f.Monsters().Average(m => f.Rift.Simulation.Entities.GetHealth(m.Entity).Max);
+        return (
+            f.Monsters().Average(m => f.Rift.Simulation.Entities.GetHealth(m.Entity).Max),
+            f.Monsters().Average(m => (float)f.Rift.Simulation.Entities.GetComponent<MonsterComponent>(m.Entity).Damage));
     }
 
     // The first room's monsters, then the ranks standing in the boss room.

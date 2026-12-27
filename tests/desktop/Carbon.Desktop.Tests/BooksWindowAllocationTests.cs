@@ -188,6 +188,42 @@ public sealed class BooksWindowAllocationTests : IDisposable
     }
 
     [Fact]
+    public void Rift_AtTheKeeper_AllocatesNothing()
+    {
+        using RiftStatus limits = new() { MaxTier = 5, BestTier = 4, RewardsToday = 1, IsReply = true };
+        _world.Feature<RiftSession>().OnStatus(limits);
+        RiftModalWidget widget = new();
+        widget.ReadWhoGoes(null, "An", "skyhaven");
+        RectangleF panel = RiftWindowLayout.Panel(Width, Height);
+        HudWindowFrame frame = this.Frame(new Vector2(panel.X + 40f, panel.Y + 160f));
+
+        (_world.Rift.View.Phase, _world.Rift.View.HasProgress).Should().Be((RiftPhase.None, true));
+        this.Allocated(() => widget.Render(in frame, 5, pointerDown: false)).Should().Be(0L);
+    }
+
+    [Fact]
+    public void Rift_WithTheOfferForOne_AllocatesNothing()
+    {
+        using RiftStatus offer = new()
+        {
+            Phase = RiftPhase.Offer,
+            Tier = 1,
+            MaxTier = 1,
+            SecondsLeft = 30,
+            MemberCount = 1,
+            Member0 = "An",
+            FirstModifier = RiftModifier.Vampiric,
+            SecondModifier = RiftModifier.Swift,
+        };
+        _world.Feature<RiftSession>().OnStatus(offer);
+        RiftModalWidget widget = new();
+        RectangleF panel = RiftWindowLayout.Panel(Width, Height);
+        HudWindowFrame frame = this.Frame(new Vector2(panel.X + 40f, panel.Y + 130f));
+
+        this.Allocated(() => widget.Render(in frame, 1, pointerDown: false)).Should().Be(0L);
+    }
+
+    [Fact]
     public void Rift_WithTheRewardOfAClearedRun_AllocatesNothing()
     {
         using RiftStatus offer = Offer();

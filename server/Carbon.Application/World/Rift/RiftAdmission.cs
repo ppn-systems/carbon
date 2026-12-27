@@ -31,12 +31,12 @@ internal sealed class RiftAdmission(
 
     /// <inheritdoc/>
     public int TryReserveRift(
-        long partyId, int tier, RiftModifier first, RiftModifier second, IReadOnlyList<(Guid Id, string Name)> members,
+        RiftGroup group, int tier, RiftModifier first, RiftModifier second, IReadOnlyList<(Guid Id, string Name)> members,
         out Vector2[] entries)
     {
         lock (gate)
         {
-            int zone = runs.TryReserve(partyId, tier, first, second, members);
+            int zone = runs.TryReserve(group, tier, first, second, members);
             entries = zone < 0 ? [] : new Vector2[members.Count];
             for (int seat = 0; seat < entries.Length; seat++)
             {
@@ -48,12 +48,12 @@ internal sealed class RiftAdmission(
     }
 
     /// <inheritdoc/>
-    public void BeginRift(int zone, long partyId, IReadOnlyList<Guid> arrived)
+    public void BeginRift(int zone, RiftGroup group, IReadOnlyList<Guid> arrived)
     {
         lock (gate)
         {
             // Everyone may have come and gone while the last one was being brought in: the zone is then free, or taken again.
-            if (runs[zone] is not { IsStarted: false } run || run.PartyId != partyId)
+            if (runs[zone] is not { IsStarted: false } run || run.Group != group)
             {
                 return;
             }
@@ -69,7 +69,7 @@ internal sealed class RiftAdmission(
                 member.IsGone |= !here;
             }
 
-            if (run.ActiveCount < RiftRules.MinMembers || tables.Economy?.Rift is not { } table)
+            if (run.ActiveCount < RiftRules.AgreedNeeded(run.Members.Length) || tables.Economy?.Rift is not { } table)
             {
                 RiftRuns.ReadConnections(run, players);
                 exits.End(run, RiftEndReason.Cancelled);

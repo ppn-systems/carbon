@@ -36,19 +36,14 @@ internal sealed class RiftCensus(
             }
         }
 
-        bool anyRun = false;
-        for (int zone = 0; zone < runs.Count; zone++)
-        {
-            if (runs[zone] is { } run)
-            {
-                anyRun = true;
-                run.MonstersLeft = 0;
-            }
-        }
-
-        if (!anyRun)
+        if (runs.Count == 0)
         {
             return false;
+        }
+
+        for (int i = 0; i < runs.Count; i++)
+        {
+            runs.At(i).MonstersLeft = 0;
         }
 
         foreach (KeyValuePair<ulong, NpcActorProfile> kvp in actorsByNetworkId)

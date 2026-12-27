@@ -3,6 +3,7 @@
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Items;
 using Carbon.Application.World.Hosting;
+using Carbon.Items.Rift;
 
 namespace Carbon.Application.World.Rift;
 
@@ -17,7 +18,10 @@ internal sealed class RiftVerdicts(
     ShutdownDoors doors,
     WorldTicks ticks)
 {
-    /// <summary>Calls the offer off if its party is gone, its leader left it or the server is closing.</summary>
+    /// <summary>
+    /// Calls the offer off if the server is closing; a party's also if the party is gone or its leader left it, one's own
+    /// also if they joined a party (ADR-189 D4).
+    /// </summary>
     /// <returns>Whether it did apply.</returns>
     public bool CallOffLocked(RiftOffer offer)
     {
@@ -56,13 +60,19 @@ internal sealed class RiftVerdicts(
 
     private RiftEndReason? ReasonToCallOff(RiftOffer offer)
     {
-        if (!attendance.PartyExists(offer.PartyId))
+        // A closing server sends nobody in (one already setting out goes on).
+        if (!offer.Group.TryGetParty(out long partyId))
+        {
+            bool joined = RiftGroup.HasJoinedAParty(offer.PartyAtOpening, attendance.PartyOf(offer.LeaderId));
+            return doors.IsClosed || joined ? RiftEndReason.Cancelled : null;
+        }
+
+        if (!attendance.PartyExists(partyId))
         {
             return RiftEndReason.PartyDisbanded;
         }
 
-        // A closing server sends no party in (one already setting out goes on), and an offer ends with its leader's party.
-        bool leaderLeft = !attendance.TryGetParty(offer.LeaderId, out long partyId) || partyId != offer.PartyId;
-        return doors.IsClosed || leaderLeft ? RiftEndReason.Cancelled : null;
+        // A party's offer ends with its leader's party.
+        return doors.IsClosed || attendance.PartyOf(offer.LeaderId) != partyId ? RiftEndReason.Cancelled : null;
     }
 }

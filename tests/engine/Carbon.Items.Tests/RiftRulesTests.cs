@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Carbon.Items.Tests;
 
-/// <summary>The fixed rules of party rifts.</summary>
+/// <summary>The fixed rules of rifts.</summary>
 public sealed class RiftRulesTests
 {
     [Theory]
@@ -18,4 +18,23 @@ public sealed class RiftRulesTests
     [InlineData(RiftRules.MaxTier + 1, RiftRules.MaxTier, false)]
     public void ATier_IsOpenOneAboveTheBestCleared(int tier, int best, bool open) =>
         RiftRules.IsOpenTo(tier, best).Should().Be(open);
+
+    [Theory]
+    [InlineData(1, 0.8f, 0.55f)]
+    [InlineData(2, 1.6f, 1f)]
+    [InlineData(3, 2.2f, 1f)]
+    [InlineData(4, 2.8f, 1f)]
+    public void Monsters_AreScaledForOne_AndKeepTheirFiguresForTwoToFour(int members, float health, float damage)
+    {
+        RiftRules.HealthFor(members).Should().BeApproximately(health, 0.001f);
+        RiftRules.DamageFor(members).Should().Be(damage);
+    }
+
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(2, 2)]
+    [InlineData(3, 2)]
+    [InlineData(4, 2)]
+    public void WhoeverWasAskedAlone_GoesAlone_AndALeaderIsNeverSentInAlone(int asked, int needed) =>
+        RiftRules.AgreedNeeded(asked).Should().Be(needed);
 }

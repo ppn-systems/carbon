@@ -124,32 +124,52 @@ Rewards add up to the milestone, each paid once a week. Items count at vendor se
 | 25 | 84 | 4,400 | 1,375 | 5,775 | 5,718 | 101 % | 167 | 180 |
 | 30 | 100 | 4,700 | 2,060 | 6,760 | 6,375 | 106 % | 158 | 180 |
 
-## Party rifts: a reward vs 20 minutes of hunting (ADR-106)
+## Rifts: a reward vs 20 minutes of hunting (ADR-106, ADR-189)
 
-Gold per member without the clock bonus, at most five times a day. Fighting is two members of that stage under the pair of rules that fights longest. The clock column also charges the deaths they would take with no potion, food or dodging, under the worst pair: an upper bound, checked on tier 1 only. The fighting time of every tier must leave 5 % of the clock. Shard value is what a paid run's rift shards sell for through the recipe that pays most (ADR-120: at most 60% of the gold).
+Gold per member without the clock bonus, at most five times a day. Fighting is one or two members (the Members column) of that stage under the pair of rules that fights longest. The clock column also charges the deaths they would take with no potion, food or dodging, under the worst pair: an upper bound, checked on tier 1 only. The fighting time of every tier must leave 5 % of the clock. Shard value is what a paid run's rift shards sell for through the recipe that pays most (ADR-120: at most 60% of the gold).
 
-| Tier | Level | Gold | Hunting value | Share | Worst pair | Fighting (s) | Clock with deaths (s) | Limit (s) | Shard value |
-| ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: |
-| 1 | 10 | 195 | 193 | 101 % | Fortified + Swarming | 248 | 844 | 900 | 52 |
-| 2 | 15 | 240 | 239 | 100 % | Fortified + Swarming | 279 | 827 | 900 | 52 |
-| 3 | 19 | 300 | 301 | 100 % | Fortified + Swarming | 311 | 870 | 900 | 52 |
-| 4 | 24 | 335 | 336 | 100 % | Fortified + Swarming | 327 | 890 | 900 | 52 |
-| 5 | 29 | 375 | 376 | 100 % | Fortified + Swarming | 356 | 835 | 900 | 104 |
-| 6 | 34 | 430 | 430 | 100 % | Vampiric + Swarming | 465 | 1513 | 900 | 104 |
-| 7 | 38 | 475 | 475 | 100 % | Vampiric + Swarming | 519 | 1407 | 900 | 104 |
-| 8 | 43 | 525 | 527 | 100 % | Vampiric + Swarming | 595 | 1514 | 900 | 104 |
-| 9 | 48 | 600 | 599 | 100 % | Vampiric + Swarming | 532 | 1412 | 900 | 104 |
-| 10 | 53 | 625 | 627 | 100 % | Vampiric + Swarming | 610 | 1501 | 900 | 156 |
-| 11 | 57 | 665 | 664 | 100 % | Fortified + Swarming | 441 | 2285 | 900 | 156 |
-| 12 | 62 | 725 | 726 | 100 % | Fortified + Swarming | 410 | 2085 | 900 | 156 |
-| 13 | 67 | 750 | 748 | 100 % | Fortified + Swarming | 436 | 2147 | 900 | 156 |
-| 14 | 72 | 805 | 804 | 100 % | Fortified + Swarming | 406 | 1940 | 900 | 156 |
-| 15 | 76 | 885 | 887 | 100 % | Fortified + Swarming | 419 | 1954 | 900 | 208 |
-| 16 | 81 | 930 | 930 | 100 % | Fortified + Swarming | 762 | 2417 | 900 | 208 |
-| 17 | 86 | 955 | 953 | 100 % | Fortified + Swarming | 797 | 2422 | 900 | 208 |
-| 18 | 91 | 995 | 996 | 100 % | Fortified + Swarming | 654 | 2023 | 900 | 208 |
-| 19 | 95 | 1,020 | 1,019 | 100 % | Fortified + Swarming | 676 | 2023 | 900 | 208 |
-| 20 | 100 | 1,060 | 1,063 | 100 % | Fortified + Swarming | 704 | 2004 | 900 | 260 |
+| Tier | Members | Level | Gold | Hunting value | Share | Worst pair | Fighting (s) | Clock with deaths (s) | Limit (s) | Shard value |
+| ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| 1 | 1 | 10 | 195 | 193 | 101 % | Volatile + Swarming | 252 | 648 | 900 | 52 |
+| 1 | 2 | 10 | 195 | 193 | 101 % | Fortified + Swarming | 248 | 844 | 900 | 52 |
+| 2 | 1 | 15 | 240 | 239 | 100 % | Volatile + Swarming | 285 | 636 | 900 | 52 |
+| 2 | 2 | 15 | 240 | 239 | 100 % | Fortified + Swarming | 279 | 827 | 900 | 52 |
+| 3 | 1 | 19 | 300 | 301 | 100 % | Fortified + Swarming | 318 | 664 | 900 | 52 |
+| 3 | 2 | 19 | 300 | 301 | 100 % | Fortified + Swarming | 311 | 870 | 900 | 52 |
+| 4 | 1 | 24 | 335 | 336 | 100 % | Volatile + Swarming | 335 | 689 | 900 | 52 |
+| 4 | 2 | 24 | 335 | 336 | 100 % | Fortified + Swarming | 327 | 890 | 900 | 52 |
+| 5 | 1 | 29 | 375 | 376 | 100 % | Volatile + Swarming | 366 | 669 | 900 | 104 |
+| 5 | 2 | 29 | 375 | 376 | 100 % | Fortified + Swarming | 356 | 835 | 900 | 104 |
+| 6 | 1 | 34 | 430 | 430 | 100 % | Vampiric + Swarming | 487 | 1160 | 900 | 104 |
+| 6 | 2 | 34 | 430 | 430 | 100 % | Vampiric + Swarming | 465 | 1513 | 900 | 104 |
+| 7 | 1 | 38 | 475 | 475 | 100 % | Vampiric + Swarming | 545 | 1102 | 900 | 104 |
+| 7 | 2 | 38 | 475 | 475 | 100 % | Vampiric + Swarming | 519 | 1407 | 900 | 104 |
+| 8 | 1 | 43 | 525 | 527 | 100 % | Vampiric + Swarming | 631 | 1190 | 900 | 104 |
+| 8 | 2 | 43 | 525 | 527 | 100 % | Vampiric + Swarming | 595 | 1514 | 900 | 104 |
+| 9 | 1 | 48 | 600 | 599 | 100 % | Vampiric + Swarming | 559 | 1105 | 900 | 104 |
+| 9 | 2 | 48 | 600 | 599 | 100 % | Vampiric + Swarming | 532 | 1412 | 900 | 104 |
+| 10 | 1 | 53 | 625 | 627 | 100 % | Regenerating + Vampiric | 649 | 1183 | 900 | 156 |
+| 10 | 2 | 53 | 625 | 627 | 100 % | Vampiric + Swarming | 610 | 1501 | 900 | 156 |
+| 11 | 1 | 57 | 665 | 664 | 100 % | Fortified + Swarming | 449 | 1608 | 900 | 156 |
+| 11 | 2 | 57 | 665 | 664 | 100 % | Fortified + Swarming | 441 | 2285 | 900 | 156 |
+| 12 | 1 | 62 | 725 | 726 | 100 % | Fortified + Swarming | 410 | 1470 | 900 | 156 |
+| 12 | 2 | 62 | 725 | 726 | 100 % | Fortified + Swarming | 410 | 2085 | 900 | 156 |
+| 13 | 1 | 67 | 750 | 748 | 100 % | Fortified + Swarming | 440 | 1520 | 900 | 156 |
+| 13 | 2 | 67 | 750 | 748 | 100 % | Fortified + Swarming | 436 | 2147 | 900 | 156 |
+| 14 | 1 | 72 | 805 | 804 | 100 % | Fortified + Swarming | 406 | 1378 | 900 | 156 |
+| 14 | 2 | 72 | 805 | 804 | 100 % | Fortified + Swarming | 406 | 1940 | 900 | 156 |
+| 15 | 1 | 76 | 885 | 887 | 100 % | Fortified + Swarming | 419 | 1392 | 900 | 208 |
+| 15 | 2 | 76 | 885 | 887 | 100 % | Fortified + Swarming | 419 | 1954 | 900 | 208 |
+| 16 | 1 | 81 | 930 | 930 | 100 % | Fortified + Swarming | 789 | 1777 | 900 | 208 |
+| 16 | 2 | 81 | 930 | 930 | 100 % | Fortified + Swarming | 762 | 2417 | 900 | 208 |
+| 17 | 1 | 86 | 955 | 953 | 100 % | Fortified + Swarming | 833 | 1786 | 900 | 208 |
+| 17 | 2 | 86 | 955 | 953 | 100 % | Fortified + Swarming | 797 | 2422 | 900 | 208 |
+| 18 | 1 | 91 | 995 | 996 | 100 % | Fortified + Swarming | 654 | 1504 | 900 | 208 |
+| 18 | 2 | 91 | 995 | 996 | 100 % | Fortified + Swarming | 654 | 2023 | 900 | 208 |
+| 19 | 1 | 95 | 1,020 | 1,019 | 100 % | Fortified + Swarming | 676 | 1509 | 900 | 208 |
+| 19 | 2 | 95 | 1,020 | 1,019 | 100 % | Fortified + Swarming | 676 | 2023 | 900 | 208 |
+| 20 | 1 | 100 | 1,060 | 1,063 | 100 % | Fortified + Swarming | 704 | 1503 | 900 | 260 |
+| 20 | 2 | 100 | 1,060 | 1,063 | 100 % | Fortified + Swarming | 704 | 2004 | 900 | 260 |
 
 ## Base defence: a won battle vs 20 minutes of hunting (ADR-096 D6)
 
