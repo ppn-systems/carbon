@@ -88,12 +88,12 @@ internal static class PoseComposer
 
         if (layers.Fall.IsActive)
         {
-            Add(layers.Fall, bones, sideways);
+            Add(layers.Fall, bones, sideways, crowned: true);
             BodySettling.Settle(rig, moment.View, moment.Mirrored, bones, layers.Fall.Time);
         }
     }
 
-    private static void Add(in PoseGesture gesture, Span<BonePose> bones, CompiledVectorRig? sideways = null)
+    private static void Add(in PoseGesture gesture, Span<BonePose> bones, CompiledVectorRig? sideways = null, bool crowned = false)
     {
         if (gesture.IsActive)
         {
@@ -102,6 +102,10 @@ internal static class PoseComposer
             if (sideways is not null)
             {
                 SideJoints.Hold(sideways, added);
+                if (crowned)
+                {
+                    SideJoints.Crown(sideways, added);
+                }
             }
 
             BonePose.ApplyAdditive(bones, added, gesture.Weight);

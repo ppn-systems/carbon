@@ -37,6 +37,24 @@ internal static class SideJoints
         }
     }
 
+    /// <summary>
+    /// Makes the headgear's turn in <paramref name="added"/> turn with the head: it has a pivot of its own a few units above,
+    /// and a head thrown far back would leave its hat behind. Seen from any side.
+    /// </summary>
+    public static void Crown(CompiledVectorRig rig, Span<BonePose> added)
+    {
+        ref BonePose gear = ref added[(int)VectorBoneId.Headgear];
+        if (gear.RotRad == 0f)
+        {
+            return;
+        }
+
+        Vector2 between = rig.GetBonePivot(VectorBoneId.Head) - rig.GetBonePivot(VectorBoneId.Headgear);
+        (float sin, float cos) = MathF.SinCos(gear.RotRad);
+        gear.Dx += between.X - ((between.X * cos) - (between.Y * sin));
+        gear.Dy += between.Y - ((between.X * sin) + (between.Y * cos));
+    }
+
     private static bool TryFind(CompiledVectorRig rig, VectorBoneId bone, out float x)
     {
         Vector2 min = new(float.MaxValue);

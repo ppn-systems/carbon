@@ -58,7 +58,7 @@ public sealed class FallenBodyTests
     }
 
     // Every monster that goes down, and the hero's rig.
-    private static List<CompiledVectorRig> Falling()
+    internal static List<CompiledVectorRig> Falling()
     {
         List<CompiledVectorRig> rigs = [MoodStage.Art.DefaultCharacterRig!];
         for (ushort id = 101; id <= 145; id++)
