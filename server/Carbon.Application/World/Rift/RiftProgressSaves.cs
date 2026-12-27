@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Application.Persistence;
@@ -14,6 +15,9 @@ namespace Carbon.Application.World.Rift;
 /// </summary>
 internal sealed class RiftProgressSaves(RiftLedger ledger, RiftItemRewards items, ILogger logger)
 {
+    /// <summary>Gets whether the character's row is not stored yet.</summary>
+    public bool IsUnsaved(Guid characterId) => ledger.IsUnsaved(characterId);
+
     public void Start() => _ = this.SaveAsync(CancellationToken.None);
 
     public async Task SaveAsync(CancellationToken ct)

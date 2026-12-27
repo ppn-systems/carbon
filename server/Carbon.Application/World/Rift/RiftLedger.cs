@@ -72,6 +72,14 @@ internal sealed class RiftLedger
     /// <summary>Gets whether the character's row is not stored yet.</summary>
     public bool IsUnsaved(Guid characterId) => _unsaved.TryGet(characterId, out _);
 
+    /// <summary>Gets the characters whose row is not stored yet.</summary>
+    public HashSet<Guid> UnsavedIds()
+    {
+        HashSet<Guid> ids = [];
+        _unsaved.CopyIdsTo(ids);
+        return ids;
+    }
+
     /// <summary>Stores every changed row; a row that fails stays queued for the next call.</summary>
     public Task SaveAsync(Action<Exception> onFailure, CancellationToken ct = default) => _unsaved.SaveAsync(_store.SaveAsync, onFailure, ct);
 

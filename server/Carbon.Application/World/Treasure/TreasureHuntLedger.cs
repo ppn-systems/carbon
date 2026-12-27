@@ -28,6 +28,9 @@ internal sealed class TreasureHuntLedger(Lock gate, ITreasureHuntStore? store)
     /// <summary>Whether a won treasure of this character has not dropped yet.</summary>
     public bool HasPaymentLocked(Guid characterId) => _pending.TryGetValue(characterId, out Write? write) && write.Payment is not null;
 
+    /// <summary>Whether a running hunt of this character waits for the store, so its bag may lack the map.</summary>
+    public bool HasUnsavedHuntLocked(Guid characterId) => _pending.TryGetValue(characterId, out Write? write) && write.Record is not null;
+
     public bool TryDequeuePayableLocked(out TreasurePayment? payment) => _payable.TryDequeue(out payment);
 
     /// <summary>Gets the newest state of a character's hunt: the pending write, else the stored row.</summary>

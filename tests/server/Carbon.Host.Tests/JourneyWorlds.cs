@@ -31,12 +31,16 @@ internal sealed class JourneyWorlds
     public const uint RecallScroll = 362U;
     private readonly Guid _character = Guid.NewGuid();
 
-    private JourneyWorlds() =>
-        this.Directory = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => (TestWorld.Dependencies(template, this.Sink) with
+    private JourneyWorlds(Func<AuthoritativeWorldDependencies, AuthoritativeWorldDependencies>? configure) =>
+        this.Directory = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template =>
         {
-            NameMask = new ChatProfanityMask([]),
-            Creatures = TestCreatures.WithoutWanderers(),
-        }).WithBounties(new InMemoryBountyStore()));
+            AuthoritativeWorldDependencies dependencies = TestWorld.Dependencies(template, this.Sink) with
+            {
+                NameMask = new ChatProfanityMask([]),
+                Creatures = TestCreatures.WithoutWanderers(),
+            };
+            return (configure?.Invoke(dependencies) ?? dependencies).WithBounties(new InMemoryBountyStore());
+        });
 
     public RecordingOutboundSink Sink { get; } = new();
 
@@ -56,9 +60,11 @@ internal sealed class JourneyWorlds
     public Vector2 Position => this.World.Simulation.Entities.GetTransform(this.Hero.Entity).Position;
 
     /// <summary>Enters a new traveller, or the one <paramref name="enters"/> makes of them.</summary>
-    public static async Task<JourneyWorlds> StartAsync(Func<CharacterRecord, AuthoritativeWorld[], CharacterRecord>? enters = null)
+    public static async Task<JourneyWorlds> StartAsync(
+        Func<CharacterRecord, AuthoritativeWorld[], CharacterRecord>? enters = null,
+        Func<AuthoritativeWorldDependencies, AuthoritativeWorldDependencies>? configure = null)
     {
-        JourneyWorlds worlds = new();
+        JourneyWorlds worlds = new(configure);
         await worlds.Directory.InitializeAllFromStoreAsync().ConfigureAwait(true);
         AuthoritativeWorld overworld = worlds.Directory.Worlds.Single(w => w.WorldId == "overworld");
         Vector2 spawn = overworld.DefaultSpawnWorldPosition;

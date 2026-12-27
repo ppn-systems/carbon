@@ -59,9 +59,9 @@ internal sealed class LifecycleParts
         Persistence.BagsWithOwed bags = new(
             built.Ground.Players, built.Character.SaveQueue, built.Ground.Flusher, built.Character.Owed, built.Ground.Clock);
         Persistence.WorldSaveOrder order = new(
-            built.Gate, built.Station.TraderSales, built.Arena.Rift.Saves,
-            new(built.Station.TraderSales, built.Station.TreasureLedger, bags, built.Character.Exchanges, built.Character.Owed),
-            new(built.Gate, built.Station.TreasureLedger, built.Character.SaveQueue, built.Character.Exchanges, built.Ground.Flusher),
+            built.Gate, built.Station.TraderSales,
+            new(built.Station.TraderSales, built.Character.Earnings, bags, built.Character.Exchanges, built.Character.Owed),
+            new(built.Gate, built.Character.TreasureLedger, built.Arena.Rift.Saves, built.Character.SaveQueue, built.Character.Exchanges, built.Ground.Flusher),
             bags);
         soon = new(built.Gate, built.Station.SaveTurns, order, built.Ground.Logger);
         return new(built.Gate, built.Station.SaveTurns, order, built.Character.Owed, built.Ground.Flusher);

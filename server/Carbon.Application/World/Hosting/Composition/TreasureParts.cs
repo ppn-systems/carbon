@@ -14,9 +14,9 @@ internal sealed class TreasureParts
         Treasure.TreasureStatuses treasureStatuses = new(built.Ground.Outbound, built.Ground.Tables);
         Treasure.TreasureRolls treasureRolls = new(built.Ground.Entropy, built.Ground.Clock);
         this.TreasureGuards = new Treasure.TreasureGuards(built.Ground.Simulation, built.Ground.ActorsByNetworkId);
-        this.Hunts = new Treasure.RunningHunts(this.TreasureGuards, treasureStatuses, built.Station.TreasureLedger, huntingGround, treasureRolls);
-        this.HuntFlush = new Treasure.HuntFlush(built.Gate, built.Station.SaveTurns, built.Station.TreasureLedger, built.Ground.Logger);
-        this.HuntLoads = new Treasure.HuntLoads(built.Gate, built.Ground.Players, built.Station.TreasureLedger, this.Hunts, treasureStatuses, huntingGround, built.Ground.Logger);
+        this.Hunts = new Treasure.RunningHunts(this.TreasureGuards, treasureStatuses, built.Character.TreasureLedger, huntingGround, treasureRolls);
+        this.HuntFlush = new Treasure.HuntFlush(built.Gate, built.Station.SaveTurns, built.Character.TreasureLedger, built.Ground.Logger);
+        this.HuntLoads = new Treasure.HuntLoads(built.Gate, built.Ground.Players, built.Character.TreasureLedger, this.Hunts, treasureStatuses, huntingGround, built.Ground.Logger);
         this.MapStudy = new Treasure.MapStudy(
             built.Ground.Players, built.Character.BagLocks, built.Ground.Tables, new Treasure.SiteSearches(built.Ground.ChunkWorld, built.Creature.Creatures, treasureRolls, built.Ground.Clock, built.Dependencies.Frequency, built.Dependencies.TickRate),
             new Treasure.UsedMaps(built.Ground.BagReplicator, built.Character.Changes), this.Hunts, treasureStatuses);
@@ -26,12 +26,12 @@ internal sealed class TreasureParts
             new Treasure.GuardRaising(built.Ground.Simulation, built.Creature.Creatures, built.Creature.CreatureCatalog, treasureRolls, this.TreasureGuards, huntingGround),
             treasureStatuses, huntingGround, built.Dependencies.TickRate);
         this.TreasureRequests = new Treasure.TreasureRequests(built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.Tables, this.Hunts, dig, built.Ground.Commands);
-        this.Prize = new Treasure.TreasurePrize(built.Station.TreasureLedger, built.Character.BagLocks, built.Character.PlayerDeeds, this.HuntFlush);
+        this.Prize = new Treasure.TreasurePrize(built.Character.TreasureLedger, built.Character.BagLocks, built.Character.PlayerDeeds, this.HuntFlush);
         this.HuntStep = new Treasure.HuntStep(
             built.Ground.Players, built.Ground.Simulation, built.Ground.Tables, this.Hunts, dig,
             new Treasure.GuardWatch(built.Ground.Simulation, this.TreasureGuards, this.Prize, treasureStatuses, huntingGround, built.Ground.Clock, built.Dependencies.TickRate));
         Treasure.TreasureLoot treasureLoot = new(built.Creature.GroundLoot, built.Ground.Tables, built.Ground.Clock, built.Dependencies.TickRate);
-        this.PrizeDrop = new Treasure.PrizeDrop(built.Station.TreasureLedger, built.Ground.Tables, treasureRolls, built.Ground.Players, treasureLoot, huntingGround, treasureStatuses);
+        this.PrizeDrop = new Treasure.PrizeDrop(built.Character.TreasureLedger, built.Ground.Tables, treasureRolls, built.Ground.Players, treasureLoot, huntingGround, treasureStatuses);
         this.MapSources = new Treasure.MapSources(built.Ground.Tables, treasureRolls, built.Ground.PartyShare, built.Creature.Creatures, treasureLoot, huntingGround);
         this.CryptFill = new CryptChestFill(
             this.MapSources, built.Ground.Tables, built.Ground.Time, built.Station.ChestContents, built.Ground.Entropy, built.Ground.Clock);
