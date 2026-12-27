@@ -15,7 +15,7 @@ section     lookup key               source of live keys
 =========== ======================== ==========================================================
 characters  ``preset``               every preset in the catalog (no other source; listed only)
 monsters    ``archetypeId``          ``resources/config/monsters.json`` ``monsters[].archetypeId``
-npcs        ``archetypeId``          ``public const ushort X = 2nn`` in ``WorldActorCatalog.cs``
+npcs        ``archetypeId``          ``resources/config/npcs.json`` ``npcs[].archetypeId`` (and ``code``)
 items       ``itemId``               ``resources/config/items.json`` ``items[].id`` (and ``code``)
 props       ``propType``             ``enum MapPropKind`` (``None`` excluded)
 biomes      ``biomeId``              ``enum BiomeKind``
@@ -50,7 +50,7 @@ import sys
 
 
 def snake(name: str) -> str:
-    return re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", name).replace(" ", "_").lower()
+    return re.sub(r"(?<!^)(?<! )(?=[A-Z])", "_", name).replace(" ", "_").lower()
 
 
 def parse_enum(text: str, enum: str) -> dict[int, str]:
@@ -75,12 +75,17 @@ def parse_enum(text: str, enum: str) -> dict[int, str]:
 def read_cs(root: str, dirs=("engine", "desktop", "graphics", "server", "contracts", "wasm")) -> dict[str, str]:
     out: dict[str, str] = {}
     for d in dirs:
-        for p in glob.glob(os.path.join(root, d, "**", "*.cs"), recursive=True):
-            rel = os.path.relpath(p, root)
-            if "/obj/" in rel or "/bin/" in rel:
-                continue
-            with open(p, encoding="utf-8", errors="replace") as fh:
-                out[rel] = fh.read()
+        base = os.path.join(root, d)
+        if not os.path.isdir(base):
+            continue
+        for dirpath, dirnames, filenames in os.walk(base):
+            dirnames[:] = [x for x in dirnames if x not in ("obj", "bin")]
+            for f in filenames:
+                if f.endswith(".cs") and not f.endswith((".g.cs", ".Designer.cs")):
+                    p = os.path.join(dirpath, f)
+                    rel = os.path.relpath(p, root).replace(os.sep, "/")
+                    with open(p, encoding="utf-8", errors="replace") as fh:
+                        out[rel] = fh.read()
     return out
 
 
@@ -100,6 +105,133 @@ def enclosing_block_end(text: str, idx: int) -> int:
                 return i
             depth -= 1
     return len(text)
+
+
+def _split_args(arg_text: str) -> list[str]:
+    """Split a C# argument or parameter list at top-level commas."""
+    args: list[str] = []
+    depth = 0
+    in_str = False
+    escape = False
+    start = 0
+    for i, ch in enumerate(arg_text):
+        if in_str:
+            if escape:
+                escape = False
+            elif ch == "\\":
+                escape = True
+            elif ch == '"':
+                in_str = False
+            continue
+        if ch == '"':
+            in_str = True
+        elif ch in "([":
+            depth += 1
+        elif ch in ")]":
+            depth -= 1
+        elif ch == "," and depth == 0:
+            args.append(arg_text[start:i].strip())
+            start = i + 1
+    tail = arg_text[start:].strip()
+    if tail:
+        args.append(tail)
+    return args
+
+
+def _collect_ui_icons(sources: dict[str, str], cfg: str) -> dict[str, str]:
+    """Collect live uiIcons ids from TryGetUiIcon (direct, helper-forwarded, const/helper-returned) and status_effects.json."""
+    icons: dict[str, str] = {}
+    for rel, text in sources.items():
+        for name in re.findall(r'TryGetUiIcon\(\s*"(\w+)"', text):
+            icons[name] = rel
+
+    method_decl_re = re.compile(
+        r"(?:private|internal|public|protected)\s+(?:static\s+)?[\w<>\[\]?.,()\s]+\s+(\w+)\s*\(([^)]*)\)\s*\{"
+    )
+    for rel, text in sources.items():
+        if "TryGetUiIcon" not in text:
+            continue
+        consts = dict(re.findall(r'\bconst\s+string\s+(\w+)\s*=\s*"(\w+)"', text))
+        for m in method_decl_re.finditer(text):
+            mname = m.group(1)
+            params = _split_args(m.group(2))
+            str_params = []
+            for idx, p in enumerate(params):
+                pm = re.search(r"\bstring\??\s+(\w+)\b", p)
+                if pm:
+                    str_params.append((idx, pm.group(1)))
+            if not str_params:
+                continue
+            body_start = m.end() - 1
+            body_end = enclosing_block_end(text, body_start + 1)
+            body = text[body_start:body_end]
+            for idx, pname in str_params:
+                if not re.search(r"\bTryGetUiIcon\(\s*" + re.escape(pname) + r"\s*,", body):
+                    continue
+                for call in re.finditer(r"\b" + re.escape(mname) + r"\s*\(", text):
+                    if call.start() == m.start(1):
+                        continue
+                    depth = 1
+                    i = call.end()
+                    in_str = False
+                    esc = False
+                    while i < len(text) and depth > 0:
+                        c = text[i]
+                        if in_str:
+                            if esc:
+                                esc = False
+                            elif c == "\\":
+                                esc = True
+                            elif c == '"':
+                                in_str = False
+                        elif c == '"':
+                            in_str = True
+                        elif c == "(":
+                            depth += 1
+                        elif c == ")":
+                            depth -= 1
+                        i += 1
+                    call_args = _split_args(text[call.end():i - 1])
+                    if idx < len(call_args):
+                        arg = call_args[idx]
+                        lm = re.fullmatch(r'"(\w+)"', arg)
+                        if lm:
+                            icons[lm.group(1)] = rel
+                        elif arg in consts:
+                            icons[consts[arg]] = rel
+
+        for m in method_decl_re.finditer(text):
+            body_start = m.end() - 1
+            body_end = enclosing_block_end(text, body_start + 1)
+            body = text[body_start:body_end]
+            if not re.search(r"\bTryGetUiIcon\(\s*[A-Za-z_]\w*\s*,", body):
+                continue
+            for cname, cval in consts.items():
+                if re.search(r"\b" + re.escape(cname) + r"\b", body):
+                    icons[cval] = rel
+            for hm in re.finditer(
+                r"(?:private|internal|public|protected)\s+static\s+string\??\s+(\w+)\s*\([^)]*\)\s*(?:=>([^;]+);|\{)",
+                text,
+            ):
+                hname = hm.group(1)
+                if not re.search(r"\b" + re.escape(hname) + r"\s*\(", body):
+                    continue
+                if hm.group(2) is not None:
+                    hbody = hm.group(2)
+                else:
+                    hend = enclosing_block_end(text, hm.end())
+                    hbody = text[hm.end():hend]
+                for lit in re.findall(r'"(\w+)"', hbody):
+                    icons[lit] = rel
+                for cname, cval in consts.items():
+                    if re.search(r"\b" + re.escape(cname) + r"\b", hbody):
+                        icons[cval] = rel
+
+    with open(os.path.join(cfg, "status_effects.json"), encoding="utf-8") as fh:
+        for e in json.load(fh).get("effects", []):
+            if e.get("icon"):
+                icons[e["icon"]] = "resources/config/status_effects.json"
+    return icons
 
 
 def find_text(sources: dict[str, str], needle: str) -> str:
@@ -151,6 +283,8 @@ def build_findings(root: str) -> list[tuple[str, str, str, str, str]]:
 
 
 def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description="Vector art dead-data audit")
     ap.add_argument("--root", default=os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
     ap.add_argument("--tsv", action="store_true")
@@ -178,40 +312,36 @@ def main() -> int:
     with open(os.path.join(cfg, "items.json"), encoding="utf-8") as fh:
         live["items"] = {i["id"]: i["code"] for i in json.load(fh)["items"]}
     live_where["items"] = "resources/config/items.json"
-    actor = next((r for r in sources if r.endswith("WorldActorCatalog.cs")), "")
-    npcs: dict[object, str] = {}
-    if actor:
-        consts = dict(re.findall(r"public const ushort (\w+) = (2\d\d);", sources[actor]))
-        for name, value in consts.items():
-            spec = re.search(r"new\(" + name + r',\s*"([^"]+)"', sources[actor])
-            npcs[int(value)] = snake(spec.group(1)) if spec else snake(name)
-    live["npcs"], live_where["npcs"] = npcs, actor
+    with open(os.path.join(cfg, "npcs.json"), encoding="utf-8") as fh:
+        live["npcs"] = {n["archetypeId"]: n["code"] for n in json.load(fh)["npcs"]}
+    live_where["npcs"] = "resources/config/npcs.json"
     for section, enum in (("props", "MapPropKind"), ("biomes", "BiomeKind"), ("structures", "StructureKind")):
         values, rel = enum_from("", enum)
         live[section] = {k: snake(v) for k, v in values.items() if v != "None"}
         live_where[section] = rel
-    icons: dict[object, str] = {}
-    for rel, text in sources.items():
-        for name in re.findall(r'TryGetUiIcon\(\s*"(\w+)"', text):
-            icons[name] = rel
-    with open(os.path.join(cfg, "status_effects.json"), encoding="utf-8") as fh:
-        for e in json.load(fh).get("effects", []):
-            if e.get("icon"):
-                icons[e["icon"]] = "resources/config/status_effects.json"
+    icons = _collect_ui_icons(sources, cfg)
     live["uiIcons"] = {k: k for k in icons}
-    live_where["uiIcons"] = "TryGetUiIcon literals + status_effects.json"
+    live_where["uiIcons"] = "TryGetUiIcon + status_effects.json"
 
     key_field = {"characters": "file", "monsters": "archetypeId", "npcs": "archetypeId", "items": "itemId",
                  "props": "propType", "biomes": "biomeId", "structures": "structureType", "uiIcons": "id"}
     referenced_files: set[str] = set()
     for section, entries in catalog.items():
+        if isinstance(entries, dict) and "file" in entries:
+            f = entries.get("file", "")
+            if f:
+                referenced_files.add(f.replace("\\", "/"))
+                if not os.path.exists(os.path.join(art, f)):
+                    rows.append(("missing-file", section, str(entries.get("id", "?")),
+                                 f"catalog.cvg.json → {f}", "file not on disk"))
+            continue
         if not isinstance(entries, list):
             continue
         kf = key_field.get(section)
         seen_keys = set()
         for e in entries:
             f = e.get("file", "")
-            referenced_files.add(os.path.normpath(f))
+            referenced_files.add(f.replace("\\", "/"))
             label = f"{e.get('id', '?')} ({kf}={e.get(kf)})"
             if f and not os.path.exists(os.path.join(art, f)):
                 rows.append(("missing-file", section, label, f"catalog.cvg.json → {f}", "file not on disk"))
@@ -238,11 +368,11 @@ def main() -> int:
             entries_of = json.load(fh)[folder]
         with open(os.path.join(cfg, "items.json"), encoding="utf-8") as fh:
             ridden = {i["id"]: i["code"] for i in json.load(fh)["items"] if i.get(speed, 0) > 0}
-        referenced_files.add(os.path.normpath(f"{folder}/catalog.cvg.json"))
+        referenced_files.add(f"{folder}/catalog.cvg.json")
         for e in entries_of:
             label = f"{e.get('id', '?')} (itemId={e.get('itemId')})"
             for f in (e.get("file", ""), e.get("frontFile", "")):
-                referenced_files.add(os.path.normpath(f))
+                referenced_files.add(f.replace("\\", "/"))
                 if not f or not os.path.exists(os.path.join(art, f)):
                     rows.append(("missing-file", folder, label, f"{folder}/catalog.cvg.json → {f}", "file not on disk"))
             if e.get("itemId") not in ridden:
@@ -256,12 +386,12 @@ def main() -> int:
                              f"no {folder}/catalog.cvg.json entry; {doing}"))
 
     for p in sorted(glob.glob(os.path.join(art, "**", "*.cvg.json"), recursive=True)):
-        rel = os.path.normpath(os.path.relpath(p, art))
+        rel = os.path.relpath(p, art).replace(os.sep, "/")
         if rel == "catalog.cvg.json" or rel in referenced_files:
             continue
         stem = os.path.basename(rel)[: -len(".cvg.json")]
         hit = find_text(sources, os.path.basename(rel)) or find_text(sources, f'"{stem}"')
-        rows.append(("orphan-file", rel.split(os.sep)[0], stem, f"resources/art/{rel}",
+        rows.append(("orphan-file", rel.split("/")[0], stem, f"resources/art/{rel}",
                      f"not in catalog; C# mention: {hit or 'none'}"))
 
     # Catalog entry fields the loader never reads. Reads are scoped per section: the DTO type of each
