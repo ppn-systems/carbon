@@ -110,6 +110,8 @@ internal static class LaunchOptionsBuilder
             ForgePreview = words.Text("CARBON_FORGE_PREVIEW"),
             ForgeSeries = words.Number("CARBON_FORGE_SERIES") is float series ? (byte)Math.Clamp(series, 0f, 100f) : (byte)0,
             ForgeSeriesAsk = words.Switch("CARBON_FORGE_SERIES_ASK"),
+            ForgeDrill = words.Number("CARBON_FORGE_DRILL") is float drill ? (int)Math.Clamp(drill, 0f, 100f) : null,
+            ForgeDrillFrames = words.Number("CARBON_FORGE_DRILL_FRAMES") is float frames ? (int)Math.Clamp(frames, 0f, 600f) : 0,
             EnchantPreview = words.Text("CARBON_ENCHANT_PREVIEW"),
             UiPreview = words.Text("CARBON_UI_PREVIEW"),
             CaptureModal = words.Word("CARBON_CAPTURE_MODAL") ?? string.Empty,

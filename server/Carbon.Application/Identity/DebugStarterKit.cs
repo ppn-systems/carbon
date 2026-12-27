@@ -9,7 +9,6 @@ using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Enhancement;
-using Carbon.Items.Sockets;
 
 namespace Carbon.Application.Identity;
 
@@ -200,11 +199,25 @@ public sealed class DebugStarterKit
         ItemCatalog items = rules.ItemCatalog;
         uint sword = items.ResolveId("iron_sword");
         float durability = rules.Items.TryGet(sword, out ItemArchetype? def) ? ItemEnhancementPolicy.GetEffectiveMaxDurability(rules, def, 8) : 0f;
-        // The sword's first socket is drilled and its second is not, so both states of the gem tab can be reviewed (ADR-197).
-        inv.SetSlot(selectedSlot, new ItemSlot(sword, 1, Durability: durability, UpgradeLevel: 8) { Sockets = default(ItemSockets).DrillNext() });
+        inv.SetSlot(selectedSlot, new ItemSlot(sword, 1, Durability: durability, UpgradeLevel: 8));
         foreach ((string code, int quantity) in (ReadOnlySpan<(string, int)>)[("iron_ingot", 40), ("mana_crystal", 60), ("stone_core", 10), ("forge_ward_scroll", 5), ("blessed_forge_scroll", 3)])
         {
             _ = PlayerInventoryLayout.TryAddBagItem(inv, new ItemSlot(items.ResolveId(code), quantity), items.GetMaxStack(items.ResolveId(code)));
+        }
+
+        DrillFirstSockets(rules, inv);
+    }
+
+    // Each piece the kit holds has its first socket drilled, so both states of the gem tab can be reviewed (ADR-197).
+    private static void DrillFirstSockets(ItemRules rules, InventoryContainer inv)
+    {
+        for (int i = 0; i < inv.Capacity; i++)
+        {
+            ItemSlot slot = inv.GetSlot(i);
+            if (!slot.IsEmpty && slot.Sockets.IsEmpty && rules.Gems.GetSocketCount(slot.ItemId) > 0)
+            {
+                inv.SetSlot(i, slot with { Sockets = slot.Sockets.DrillNext() });
+            }
         }
     }
 }

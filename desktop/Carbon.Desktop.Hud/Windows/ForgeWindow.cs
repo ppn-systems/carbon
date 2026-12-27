@@ -85,6 +85,9 @@ public sealed class ForgeWindow : HudWindow
     /// <summary>Gets the forge hammer animation (outcome VFX and sound cues, ADR-020).</summary>
     public ForgeEnhancementVfx Vfx => _widget.Vfx;
 
+    /// <summary>Gets whether a press of the drill plays.</summary>
+    internal bool IsDrilling => _widget.Sockets.Drill.IsActive;
+
     /// <summary>Raised on each sound beat of the gem tab's drill (ADR-197).</summary>
     public event Action<ForgeSfxCue> DrillCue
     {

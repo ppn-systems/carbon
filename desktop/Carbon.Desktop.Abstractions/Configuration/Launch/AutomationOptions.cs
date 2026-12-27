@@ -71,6 +71,18 @@ public sealed record AutomationOptions
     public bool ForgeSeriesAsk { get; init; }
 
     /// <summary>
+    /// Gets the attempts at drilling the screenshot tool presses on the open gem tab (<c>CARBON_FORGE_DRILL</c>): 0 only
+    /// picks the next socket to drill, null does nothing.
+    /// </summary>
+    public int? ForgeDrill { get; init; }
+
+    /// <summary>
+    /// Gets how many frames after that press the capture is taken (<c>CARBON_FORGE_DRILL_FRAMES</c>), to catch the effect
+    /// midway; 0 waits for it to end.
+    /// </summary>
+    public int ForgeDrillFrames { get; init; }
+
+    /// <summary>
     /// Gets the Enchanting panel screenshot driver (<c>CARBON_ENCHANT_PREVIEW=&lt;count&gt;[:tooltip]</c>, ADR-052):
     /// opens the forge on its Enchant tab and sends <c>count</c> real Minor-scroll enchants for the selected item (the
     /// server validates and rolls each), then with <c>:tooltip</c> hovers the item in the inventory.

@@ -94,6 +94,13 @@ internal static class DrillPainter
         {
             float radius = 10f + (48f * UiMotion.EaseInCubic(1f - left));
             batch.DrawCircle(centre, radius, s_fire.WithAlpha((byte)(255f * left)), 32, 3f * left);
+            float ray = MathF.Max(0f, 1f - (share * 2f));
+            for (int i = 0; i < Shards / 2 && ray > 0f; i++)
+            {
+                Vector2 way = new(MathF.Cos(i * MathF.Tau / (Shards / 2)), MathF.Sin(i * MathF.Tau / (Shards / 2)));
+                batch.DrawLine(centre + (way * (14f + (40f * share))), centre + (way * (30f + (60f * share))), s_fireCore.WithAlpha((byte)(230f * ray)), 3f * ray);
+            }
+
             for (int i = 0; i < Shards; i++)
             {
                 float angle = (i * MathF.Tau / Shards) + 0.26f;
