@@ -3,12 +3,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
 
 namespace Carbon.Architecture.Tests.Documents;
 
 /// <summary>Builds the rules over one tree, and finds its living documents.</summary>
-internal sealed partial class DocumentRules
+internal sealed class DocumentRules
 {
     private static readonly string[] s_records = ["docs/execution/", "docs/archive/", "docs/adr/"];
 
@@ -38,7 +37,7 @@ internal sealed partial class DocumentRules
 
     public SymbolRule Symbol => new(_names.Value);
 
-    public EnvironmentNameRule EnvironmentName => new(EnvironmentNameRule.NamesIn(this.Tree));
+    public EnvironmentNameRule EnvironmentName => new(VariablesInUse.Read(this.Tree));
 
     public CommandRule Command => new(RegisteredCommands.Read(this.Tree));
 
@@ -52,18 +51,9 @@ internal sealed partial class DocumentRules
 
     private DeclaredNames Declared()
     {
-        // A package without managed code is named by its id alone.
-        HashSet<string> packages = new(StringComparer.Ordinal);
-        foreach (string props in this.Tree.Files.Where(static f => f.EndsWith("Directory.Packages.props", StringComparison.Ordinal)))
-        {
-            packages.UnionWith(Package().Matches(this.Tree.Text(props)).Select(static m => m.Groups[1].Value));
-        }
-
+        IReadOnlySet<string> packages = PackageIds.Read(this.Tree);
         Lazy<TypeCatalog> assemblies = new(AssemblyDeclarations.Read);
         Lazy<TypeCatalog> sources = new(() => new SourceSearch(this.Tree, new DeclaredNames(assemblies, new Lazy<TypeCatalog>(new TypeCatalog()), packages)).Read(this.Documents));
         return new DeclaredNames(assemblies, sources, packages);
     }
-
-    [GeneratedRegex("PackageVersion Include=\"([^\"]+)\"")]
-    private static partial Regex Package();
 }

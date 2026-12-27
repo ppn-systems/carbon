@@ -36,7 +36,7 @@ At shutdown the server tries to save up to four times within 15 seconds. A perio
 | 2 | A setting, an argument or a config file the server does not accept; the message names it |
 | 3 | The local world is open in another game |
 | 4 | The database has another schema version |
-| 5 | The database holds a world with another seed, frequency, tile size or generator |
+| 5 | The database holds a world with another seed, frequency, tile size, generator or generator version |
 | 6 | The final save failed |
 | 7 | A TCP, UDP or WebSocket port is taken; the log names it and its setting |
 

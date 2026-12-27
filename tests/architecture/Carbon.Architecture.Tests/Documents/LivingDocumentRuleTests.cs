@@ -16,7 +16,8 @@ public sealed class LivingDocumentRuleTests
         ($"{Docs}/screenshots/shown.png", string.Empty),
         ("engine/Carbon.Maps/MapProp.cs", "namespace Carbon.Maps; public class Base { public int Width; } public class MapProp : Base { public void Fell() {} }"),
         ("resources/config/economy.json", """{ "gold": { "chance": 10, "rows": [ { "tier": 1 } ] } }"""),
-        ("tools/run.sh", "echo $CARBON_SEED"));
+        ("tools/run.sh", "echo $CARBON_SEED"),
+        ("server/Words.cs", "// CARBON_SILENT is only told of.\n#if DEBUG\nclass Words { string _name = \"CARBON_PORT\"; }\n#endif\n"));
 
     private static readonly DeclaredNames s_names = new(
         new System.Lazy<TypeCatalog>(AssemblyDeclarations.Read),
@@ -59,10 +60,11 @@ public sealed class LivingDocumentRuleTests
         Faults(new ConfigKeyRule(new ConfigFiles(s_tree)), text).Should().HaveCount(faults);
 
     [Theory]
-    [InlineData("`CARBON_SEED=4` `CARBON_DEBUG_*`", 0)]
+    [InlineData("`CARBON_SEED=4` `CARBON_PORT` `CARBON_DEBUG_*`", 0)]
+    [InlineData("`CARBON_SILENT`", 1)]
     [InlineData("`CARBON_SPEED`", 1)]
     public void EnvironmentNames(string text, int faults) =>
-        Faults(new EnvironmentNameRule(EnvironmentNameRule.NamesIn(s_tree)), text).Should().HaveCount(faults);
+        Faults(new EnvironmentNameRule(VariablesInUse.Read(s_tree)), text).Should().HaveCount(faults);
 
     [Theory]
     [InlineData("`/stop cancel` `/data/` `/tmp/x`", 0)]
@@ -114,6 +116,11 @@ public sealed class LivingDocumentRuleTests
     public void DocumentPathsInSources(string name, int faults) =>
         new SourceDocumentPathRule(TrackedTree.Of(($"{Docs}/a.md", string.Empty), ("x.cs", $"// See {Docs}/{name}.")))
             .Faults().Should().HaveCount(faults);
+
+    [Fact]
+    public void DocumentPathsInSources_ReadTextFiles() =>
+        new SourceDocumentPathRule(TrackedTree.Of(("ATTRIBUTION.txt", $"See {Docs}/gone.md.")))
+            .Faults().Should().ContainSingle();
 
     [Fact]
     public void Documents_LeaveOutTheRecords()

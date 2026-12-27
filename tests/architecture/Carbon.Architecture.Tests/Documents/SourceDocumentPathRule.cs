@@ -33,7 +33,7 @@ internal sealed partial class SourceDocumentPathRule
         }
     }
 
-    [GeneratedRegex(@"\.(cs|py|sh|yml|ini)$")]
+    [GeneratedRegex(@"\.(cs|py|sh|yml|ini|txt)$")]
     private static partial Regex Source();
 
     // "<N>" is part of a path still to be filled in; the "</c>" that closes a code word in a comment is not.
