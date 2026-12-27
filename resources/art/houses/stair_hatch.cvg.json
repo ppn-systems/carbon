@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 2,
+  "id": "stair_hatch",
+  "displayName": "Stair Hatch",
+  "on": "deck",
+  "homes": ["home", "smithy", "shop"],
+  "walls": ["clay"],
+  "palette": {
+    "line": "#3A281A",
+    "lip": "#F0D09C",
+    "dark": "#845A3E",
+    "wood": "#D4A86E"
+  },
+  "shapes": [
+    { "kind": "rect", "x": 1.5, "y": 1.5, "w": 18, "h": 13.5, "color": "$line", "shade": 0 },
+    { "kind": "rect", "x": 3, "y": 3, "w": 15, "h": 3, "color": "$lip", "shade": 0 },
+    { "kind": "rect", "x": 3, "y": 6, "w": 15, "h": 7.5, "color": "$dark", "shade": 0 },
+    { "kind": "rect", "x": 6, "y": 0, "w": 1.5, "h": 12, "color": "$wood", "shade": 0 },
+    { "kind": "rect", "x": 13.5, "y": 0, "w": 1.5, "h": 12, "color": "$wood", "shade": 0 },
+    { "kind": "rect", "x": 6, "y": 3, "w": 9, "h": 1.5, "color": "$wood", "shade": 0 },
+    { "kind": "rect", "x": 6, "y": 7.5, "w": 9, "h": 1.5, "color": "$wood", "shade": 0 },
+    { "kind": "rect", "x": 6, "y": 11.25, "w": 9, "h": 0.75, "color": "$wood", "shade": 0 }
+  ]
+}

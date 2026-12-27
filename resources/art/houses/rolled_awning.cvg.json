@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 2,
+  "id": "rolled_awning",
+  "displayName": "Rolled Awning",
+  "on": "wall",
+  "homes": ["shop"],
+  "walls": ["plaster", "stone", "clay"],
+  "palette": {
+    "red": "#B24638",
+    "dark": "#7E2E26",
+    "cream": "#ECDCB4",
+    "iron": "#3E271A"
+  },
+  "shapes": [
+    { "kind": "rect", "x": 0, "y": 5, "w": 40, "h": 9, "color": "#0F172A", "shade": 0 },
+    { "kind": "rect", "x": 1, "y": 6, "w": 38, "h": 7, "color": "$red", "shade": 0 },
+    { "kind": "rect", "x": 7, "y": 6, "w": 6, "h": 7, "color": "$cream", "shade": 0 },
+    { "kind": "rect", "x": 19, "y": 6, "w": 6, "h": 7, "color": "$cream", "shade": 0 },
+    { "kind": "rect", "x": 31, "y": 6, "w": 6, "h": 7, "color": "$cream", "shade": 0 },
+    { "kind": "rect", "x": 1, "y": 11, "w": 38, "h": 2, "color": "$dark", "shade": 0 },
+    { "kind": "rect", "x": 4, "y": 14, "w": 2, "h": 4, "color": "$iron", "shade": 0 },
+    { "kind": "rect", "x": 34, "y": 14, "w": 2, "h": 4, "color": "$iron", "shade": 0 },
+    { "kind": "rect", "x": 37, "y": 14, "w": 1, "h": 10, "color": "$iron", "shade": 0 },
+    { "kind": "rect", "x": 36, "y": 23, "w": 3, "h": 2, "color": "$cream", "shade": 0 }
+  ]
+}

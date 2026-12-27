@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Carbon.Desktop.Rendering.World.Structures;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Desktop.VectorArt.Compilation;
@@ -51,6 +52,66 @@ public sealed class StructureFootTests
         StructureTileBaker.BakeFloors(gate, 14, 14, 14 * Tile, 14 * Tile, world, Tile);
 
         gate.VertexCount.Should().Be(0);
+    }
+
+    [Fact]
+    public void A_post_stands_on_the_floor_beside_it_on_two_sides()
+    {
+        ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL));
+        _ = world.Chunks.GetOrCreate(0, 0);
+        Place(world, StructureKind.RoofPillar, 6, 6);
+        Place(world, StructureKind.StoneFloor, 6, 5);
+
+        ChunkMeshBuilder oneSide = new();
+        StructureTileBaker.BakeFloors(oneSide, 6, 6, 6 * Tile, 6 * Tile, world, Tile);
+        oneSide.VertexCount.Should().Be(0, "a floor on one side only ends beside the post");
+
+        Place(world, StructureKind.StoneFloor, 5, 6);
+        ChunkMeshBuilder post = new();
+        StructureTileBaker.BakeFloors(post, 6, 6, 6 * Tile, 6 * Tile, world, Tile);
+        ChunkMeshBuilder paving = new();
+        FloorBaker.Bake(paving, 6, 6, 6 * Tile, 6 * Tile, StructureKind.StoneFloor, world, Tile);
+
+        post.VertexCount.Should().Be(paving.VertexCount).And.BeGreaterThan(0);
+    }
+
+    [Fact]
+    public void A_post_that_holds_no_roof_throws_no_square()
+    {
+        ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL));
+        _ = world.Chunks.GetOrCreate(0, 0);
+        Place(world, StructureKind.RoofPillar, 6, 6);
+        world.Buildings.Roofs.IsRoofedAt(6, 6).Should().BeTrue("who walks there counts as under it");
+
+        Shaded(world, 6, 6).Should().BeFalse();
+
+        for (int y = 4; y <= 8; y++)
+        {
+            for (int x = 7; x <= 11; x++)
+            {
+                bool rim = x is 7 or 11 || y is 4 or 8;
+                Place(world, rim ? StructureKind.StoneWall : StructureKind.StoneFloor, x, y);
+            }
+        }
+
+        Shaded(world, 6, 6).Should().BeTrue("a post with a roof beside it stands in its shade");
+    }
+
+    // Whether the square of shade of a roof is baked over the tile: the one quad as large as the tile in that colour.
+    private static bool Shaded(ChunkWorld2D world, int tx, int ty)
+    {
+        ChunkMeshBuilder builder = new();
+        StructureTileBaker.BakeStructures(builder, tx, ty, tx * Tile, ty * Tile, world, Tile, art: null);
+        uint shade = new ColorRgba(20, 30, 45, 35).PackedValue;
+        foreach (GroundVertex vertex in builder.Vertices)
+        {
+            if (vertex.Color == shade)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     [Fact]
