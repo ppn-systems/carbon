@@ -3,8 +3,9 @@
 namespace Carbon.Desktop.Rendering.World.Shots;
 
 /// <summary>
-/// Whose shot it is, read from its number: heroes have the numbers below <see cref="FirstMonsterNumber"/>, because the cast
-/// packet carries one digit, and monsters the others. The packet names no owner, so this is the one place that says it.
+/// The numbers of shots: heroes have those below <see cref="FirstMonsterNumber"/>, because the cast packet carries one
+/// digit, and monsters the others. It says which drawing stands in for a number without a row; whose side a shot is on
+/// comes from the server with the shot (ADR-169).
 /// </summary>
 internal static class ShotSide
 {

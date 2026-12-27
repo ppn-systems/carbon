@@ -63,16 +63,19 @@ public sealed class ShotTests
         ushort[] forms = [10, 11, 12, 14, 17, 19];
         forms.Select(static number => ShotTable.Of(number).Form).Distinct().Should().HaveCount(Enum.GetValues<ShotForm>().Length);
 
-        foreach (Vector2 aim in s_aims)
+        foreach (bool hostile in (bool[])[false, true])
         {
-            for (int i = 0; i < forms.Length; i++)
+            foreach (Vector2 aim in s_aims)
             {
-                for (int j = i + 1; j < forms.Length; j++)
+                for (int i = 0; i < forms.Length; i++)
                 {
-                    HashSet<(int X, int Y)> one = Silhouette(forms[i], aim);
-                    one.SymmetricExceptWith(Silhouette(forms[j], aim));
+                    for (int j = i + 1; j < forms.Length; j++)
+                    {
+                        HashSet<(int X, int Y)> one = Silhouette(forms[i], aim, hostile);
+                        one.SymmetricExceptWith(Silhouette(forms[j], aim, hostile));
 
-                    one.Count.Should().BeGreaterThan(12, $"{forms[i]} and {forms[j]} flying {aim} are two shapes");
+                        one.Count.Should().BeGreaterThan(12, $"{forms[i]} and {forms[j]} flying {aim}, hostile {hostile}, are two shapes");
+                    }
                 }
             }
         }
@@ -84,8 +87,8 @@ public sealed class ShotTests
         foreach (Vector2 aim in s_aims)
         {
             // The bone arrow of a skeleton against the wooden arrow of a hero.
-            HashSet<(int X, int Y)> hero = Silhouette(1, aim);
-            HashSet<(int X, int Y)> monster = Silhouette(10, aim);
+            HashSet<(int X, int Y)> hero = Silhouette(1, aim, hostile: false);
+            HashSet<(int X, int Y)> monster = Silhouette(10, aim, hostile: true);
 
             monster.Except(hero).Should().NotBeEmpty("the leading edge stands outside the outline, flying {0}", aim);
             hero.Except(monster).Should().NotBeEmpty("a monster's tail is broken, flying {0}", aim);
@@ -99,7 +102,7 @@ public sealed class ShotTests
     [InlineData(23, 17)]
     [InlineData(24, 12)]
     public void A_heavy_shot_is_larger_than_a_normal_one(int heavy, int normal) =>
-        Silhouette((ushort)heavy, Vector2.UnitX).Count.Should().BeGreaterThan(Silhouette((ushort)normal, Vector2.UnitX).Count * 5 / 4);
+        Silhouette((ushort)heavy, Vector2.UnitX, hostile: true).Count.Should().BeGreaterThan(Silhouette((ushort)normal, Vector2.UnitX, hostile: true).Count * 5 / 4);
 
     [Fact]
     public void A_shot_that_is_gone_bursts_where_it_was_last_seen()
@@ -161,9 +164,9 @@ public sealed class ShotTests
         ShotPose.Second(orb, second, in full).Should().BeTrue();
         ShotPose.Second(orb, second, in calm).Should().BeFalse();
         ShotPose.Second(orb, second, in still).Should().BeFalse();
-        ShotGlow.TryOf(orb, Vector2.Zero, in full, out _).Should().BeTrue();
-        ShotGlow.TryOf(orb, Vector2.Zero, in calm, out _).Should().BeFalse();
-        ShotGlow.TryOf(orb, Vector2.Zero, in low, out _).Should().BeFalse();
+        ShotGlow.TryOf(orb, hostile: false, Vector2.Zero, in full, out _).Should().BeTrue();
+        ShotGlow.TryOf(orb, hostile: false, Vector2.Zero, in calm, out _).Should().BeFalse();
+        ShotGlow.TryOf(orb, hostile: false, Vector2.Zero, in low, out _).Should().BeFalse();
         ShotBurstColours(orb, in full).Should().Contain(ElementInks.Of(Element.Dark).Core);
         ShotBurstColours(orb, in calm).Should().NotContain(ElementInks.Of(Element.Dark).Core, "no white peak under Reduce Flashes");
     }
@@ -185,13 +188,13 @@ public sealed class ShotTests
 
         foreach (ushort number in (ushort[])[10, 11, 13])
         {
-            ShotGlow.TryOf(ShotTable.Of(number), Vector2.Zero, default, out PointLight light).Should().BeTrue();
+            ShotGlow.TryOf(ShotTable.Of(number), hostile: true, Vector2.Zero, default, out PointLight light).Should().BeTrue();
             (light.Radius, light.Intensity).Should().Be((32f, 0.45f));
-            ShotGlow.TryOf(ShotTable.Of(number), Vector2.Zero, in calm, out _).Should().BeFalse();
-            ShotGlow.TryOf(ShotTable.Of(number), Vector2.Zero, in low, out _).Should().BeFalse();
+            ShotGlow.TryOf(ShotTable.Of(number), hostile: true, Vector2.Zero, in calm, out _).Should().BeFalse();
+            ShotGlow.TryOf(ShotTable.Of(number), hostile: true, Vector2.Zero, in low, out _).Should().BeFalse();
         }
 
-        ShotGlow.TryOf(ShotTable.Of(1), Vector2.Zero, default, out _).Should().BeFalse();
+        ShotGlow.TryOf(ShotTable.Of(1), hostile: false, Vector2.Zero, default, out _).Should().BeFalse();
     }
 
     [Fact]
@@ -205,7 +208,7 @@ public sealed class ShotTests
         {
             PixelQuad[] record = new PixelQuad[PixelSurface.MaxQuads];
             PixelSurface surface = new(record, ArtPixel);
-            ShotPainter.Paint(ref surface, new Vector2(300f, 300f), Vector2.UnitX, ShotTable.Of(1), second: false, in settings);
+            ShotPainter.Paint(ref surface, new Vector2(300f, 300f), Vector2.UnitX, ShotTable.Of(1), second: false, hostile: false, in settings);
             return record[..surface.Quads].Min(static quad => quad.X);
         }
     }
@@ -220,13 +223,13 @@ public sealed class ShotTests
             int allowed = kind.Size == ShotSize.Heavy ? 60 : 40;
             foreach (Vector2 aim in s_aims)
             {
-                foreach (bool second in (bool[])[false, true])
+                foreach ((bool second, bool hostile) in ((bool, bool)[])[(false, false), (true, false), (false, true), (true, true)])
                 {
                     PixelSurface surface = new(record, ArtPixel);
-                    ShotPainter.Paint(ref surface, new Vector2(300f, 300f), aim, kind, second, default);
+                    ShotPainter.Paint(ref surface, new Vector2(300f, 300f), aim, kind, second, hostile, default);
                     if (surface.Asked > allowed)
                     {
-                        over.Add($"{kind.Number} {aim} {surface.Asked}");
+                        over.Add($"{kind.Number} {aim} hostile {hostile} {surface.Asked}");
                     }
                 }
 
@@ -268,11 +271,11 @@ public sealed class ShotTests
         window.Bytes.Should().Be(0, $"shots are painted every frame ({window})");
     }
 
-    private static HashSet<(int X, int Y)> Silhouette(ushort number, Vector2 aim)
+    private static HashSet<(int X, int Y)> Silhouette(ushort number, Vector2 aim, bool hostile)
     {
         PixelQuad[] record = new PixelQuad[PixelSurface.MaxQuads];
         PixelSurface surface = new(record, ArtPixel);
-        ShotPainter.Paint(ref surface, new Vector2(300f, 300f), aim, ShotTable.Of(number), second: false, default);
+        ShotPainter.Paint(ref surface, new Vector2(300f, 300f), aim, ShotTable.Of(number), second: false, hostile, default);
         HashSet<(int X, int Y)> cells = [];
         foreach (PixelQuad quad in record[..surface.Quads])
         {

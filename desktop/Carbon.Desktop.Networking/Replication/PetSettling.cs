@@ -48,7 +48,7 @@ internal sealed class PetSettling
         {
             if (figure.Kind == EntityKind.Player)
             {
-                _players.Add((figure.Position, figure.FacingDir));
+                _players.Add((figure.Motion.Position, figure.Motion.FacingDir));
             }
         }
 
@@ -63,9 +63,9 @@ internal sealed class PetSettling
 
     private void Settle(float seconds, RemoteEntityState pet, PetRepose repose, ChunkWorld2D? chunks)
     {
-        bool wading = chunks is not null && chunks.Water.GetWaterTierAt(pet.Position) != Maps.Hydrology.WaterDepthTier.Dry;
+        bool wading = chunks is not null && chunks.Water.GetWaterTierAt(pet.Motion.Position) != Maps.Hydrology.WaterDepthTier.Dry;
         bool swings = pet.Action.IsRunning || pet.Attack.Phase != AttackPhase.None;
-        bool busy = swings || ActorGait.IsDrawnWalking(pet.Velocity);
+        bool busy = swings || ActorGait.IsDrawnWalking(pet.Motion.Velocity);
         repose.SinceSwing = swings ? 0f : repose.SinceSwing + seconds;
         repose.IsWet |= wading;
         repose.Look = null;
@@ -103,7 +103,7 @@ internal sealed class PetSettling
             repose.StillSeconds += seconds;
             if (repose.SitSeconds >= 0f)
             {
-                repose.Look = this.NearestPlayerFacing(pet.Position);
+                repose.Look = this.NearestPlayerFacing(pet.Motion.Position);
             }
         }
     }

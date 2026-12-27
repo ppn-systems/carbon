@@ -76,10 +76,11 @@ public sealed class WorldTickOrderTests
         "rift",
         "rift-payouts",
         "prop-regrowth",
-        "player-observation",
+        "player-upkeep",
         "shrines",
         "journeys",
         "linger",
+        "player-observation",
         "clear-dirty",
         "swap-outbound",
     ];

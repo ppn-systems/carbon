@@ -99,11 +99,13 @@ internal sealed class WorldTickOrder
             new("rift", () => world.Rift?.StepRiftLocked()),
             new("rift-payouts", world.RiftPayouts.StepLocked),
             new("prop-regrowth", world.PropRegrowth.StepLocked),
-            new("player-observation", world.Observation.StepLocked),
-            // After the observation, which regenerates health.
+            // Everything that changes a body runs before the round of telling, or whoever was served first never hears it.
+            new("player-upkeep", world.Upkeep.StepLocked),
+            // After the upkeep, which regenerates health.
             new("shrines", world.Shrines.StepLocked),
             new("journeys", world.JourneyWatch.StepLocked),
             new("linger", world.Linger.StepLocked),
+            new("player-observation", world.Observation.StepLocked),
             new("clear-dirty", world.TickChanges.ClearDirtyFlags),
             new("swap-outbound", () =>
             {

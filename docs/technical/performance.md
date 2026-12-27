@@ -101,6 +101,21 @@ ticks (1 player, 50 together, 50 spread, 8 walking):
   less often while nobody was within 1,024 units. A difference reaches a monster that was never that far when a
   neighbour stands somewhere else and no longer pushes it; this was traced for one pair, not for every monster.
 
+### A body's last word said again
+
+A body that changed and then stayed quiet is told again 3 and 15 ticks later
+([ADR-169](../adr/ADR-169-what-others-see-of-you.md) D6). Bytes sent per second and player by the real sinks, 50 players
+together on connections that only count, 3,600 ticks after 900 of warm-up, on a cloud container. The frames sent are the
+same with and without the repeats.
+
+| What the 50 players do | Without | With | Added |
+| :--- | ---: | ---: | ---: |
+| Walk all the time | 37,554 | 38,033 | 479 (1.3 %) |
+| Walk 6 s, stand 3 s | 32,979 | 33,631 | 652 (2.0 %) |
+| Walk 2 s, stand 2 s | 39,627 | 40,169 | 542 (1.4 %) |
+| Walk 1 s, stand 1 s | 44,664 | 45,084 | 420 (0.9 %) |
+| Stand all the time | 16,439 | 16,950 | 511 (3.1 %) |
+
 ### Monsters by a budget around each player
 
 What [ADR-118](../adr/ADR-118-monster-spawning-by-budget.md) changed, on a cloud container with 4 vCPU. "Before" is

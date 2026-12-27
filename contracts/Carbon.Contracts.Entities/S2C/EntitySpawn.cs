@@ -167,4 +167,11 @@ public sealed partial class EntitySpawn : PacketBase<EntitySpawn>, IPacketStatic
     /// <summary>Permanent combat Power (SM) for player entities (0 for non-players, ADR-080).</summary>
     [SerializeOrder(36)]
     public ulong Power { get; set; }
+
+    /// <summary>
+    /// For a <see cref="EntityKind.Projectile"/>: whether it is on the other side of the one told, a monster's shot or the
+    /// shot of an opponent in their own duel or guild war (ADR-169). <see langword="false"/> for everything else.
+    /// </summary>
+    [SerializeOrder(37)]
+    public bool IsHostile { get; set; }
 }
