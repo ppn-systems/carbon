@@ -51,7 +51,7 @@ public sealed class SkyFingerprintTests
             }
         }
 
-        print.Value.Should().Be(12228585718522894520UL);
+        print.Value.Should().Be(1596566908199521784UL);
     }
 
     [Fact]

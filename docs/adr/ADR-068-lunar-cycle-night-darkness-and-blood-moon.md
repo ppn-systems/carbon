@@ -37,4 +37,4 @@ Previously:
 
 ## Amendments
 
-- 2026-12-27: under the ground the dark is that of [ADR-076](ADR-076-procedural-cave-entrances-and-underground-caverns.md) as amended the same day (about twice as light in a cave as before, still the darkest place without night vision).
+- 2026-12-27: under the ground the dark is that of [ADR-076](ADR-076-procedural-cave-entrances-and-underground-caverns.md) as amended the same day (about two and a half times as light in a cave as before, still the darkest place without night vision).

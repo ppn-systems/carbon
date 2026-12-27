@@ -74,12 +74,9 @@ internal sealed class CaveEffects
                 if (collectLights && lit < MostLights && Reaches(in view, middle))
                 {
                     lit++;
-                    ColorRgba glow = landmark.Kind switch
-                    {
-                        CaveLandmarkKind.CrystalVein => s_crystal,
-                        CaveLandmarkKind.GlowRoots => s_caps,
-                        _ => s_fall,
-                    };
+                    ColorRgba glow = landmark.Kind == CaveLandmarkKind.CrystalVein ? s_crystal
+                        : landmark.Kind == CaveLandmarkKind.GlowRoots ? s_caps
+                        : s_fall;
                     lights.Add(new PointLight(middle + new Vector2(0f, 8f), LightSpan, glow, 0.55f, Coreless: true, Unnaming: true));
                 }
 
