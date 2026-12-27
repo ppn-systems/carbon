@@ -14,7 +14,22 @@ COPY resources/ui/app_icon.ico ./resources/ui/app_icon.ico
 # Built into the host: the lines the server writes itself (stop notice, command answers).
 COPY resources/localization ./resources/localization
 
-RUN dotnet publish server/Carbon.Host/Carbon.Host.csproj -c Release -r linux-x64 -o /app/publish && rm -f /app/publish/*.dbg
+ARG TARGETARCH=amd64
+ARG VERSION=""
+ARG ASSEMBLY_VERSION=""
+RUN set -eux; \
+    case "$TARGETARCH" in \
+        amd64) rid="linux-x64" ;; \
+        arm64) rid="linux-arm64" ;; \
+        *) echo "Unsupported TARGETARCH: $TARGETARCH" >&2; exit 1 ;; \
+    esac; \
+    set -- -c Release -r "$rid" -o /app/publish \
+        -p:CopyOutputSymbolsToPublishDirectory=false \
+        -p:PublishDocumentationFiles=false; \
+    if [ -n "$VERSION" ]; then set -- "$@" "-p:Version=$VERSION"; fi; \
+    if [ -n "$ASSEMBLY_VERSION" ]; then set -- "$@" "-p:AssemblyVersion=$ASSEMBLY_VERSION" "-p:FileVersion=$ASSEMBLY_VERSION"; fi; \
+    dotnet publish server/Carbon.Host/Carbon.Host.csproj "$@"; \
+    rm -f /app/publish/*.dbg /app/publish/*.pdb /app/publish/*.xml
 
 FROM mcr.microsoft.com/dotnet/runtime-deps:10.0-noble AS runtime
 # The whole publish folder: the binary, config/ and the native SQLite library.
