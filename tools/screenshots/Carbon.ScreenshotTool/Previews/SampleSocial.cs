@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Contracts.Social.Friends.S2C;
 using Carbon.Contracts.Social.Guilds;
