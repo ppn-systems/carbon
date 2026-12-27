@@ -31,7 +31,7 @@ internal sealed record IncomeSourceRow(string Source, int MinLevel, int MaxLevel
 
     /// <summary>The bands of the run that hold play time, with their hunting income per hour.</summary>
     public static IEnumerable<(int MinLevel, int MaxLevel, int Level, double Hunting)> Bands(SimulationResult run) =>
-        run.GoldBands.Where(b => b.Hours > 0d).Select(b => (b.MinLevel, b.MaxLevel, (b.MinLevel + b.MaxLevel) / 2, b.Faucets / b.Hours));
+        run.GoldBands.Where(b => b.HuntingPlayHours > 0d).Select(b => (b.MinLevel, b.MaxLevel, (b.MinLevel + b.MaxLevel) / 2, b.Faucets / b.HuntingPlayHours));
 
     /// <summary>Flags every repeatable source above <see cref="Limit"/> times hunting.</summary>
     public static void Check(IReadOnlyList<IncomeSourceRow> rows, List<Violation> violations)

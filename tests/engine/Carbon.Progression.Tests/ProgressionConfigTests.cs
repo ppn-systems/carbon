@@ -290,15 +290,15 @@ public sealed class ProgressionConfigTests
     }
 
     [Fact]
-    public void GetLevelDifferenceMultiplier_GreyAndRedMonsters_PenalisedAndRewardedWithinBounds()
+    public void GetStageMultiplier_GreyAndRedMonsters_PenalisedAndRewardedWithinBounds()
     {
         LevelDifferenceConfig diff = s_config.Experience.Kill.LevelDifference;
-        s_config.KillReward.GetLevelDifferenceMultiplier(30, 30).Should().Be(1f);
-        s_config.KillReward.GetLevelDifferenceMultiplier(30 - diff.GraceLevels, 30).Should().Be(1f, "inside the grace window");
-        s_config.KillReward.GetLevelDifferenceMultiplier(30 - diff.GraceLevels - 2, 30).Should().BeApproximately(1f - (2f * diff.PenaltyPerLevel), 1e-4f);
-        s_config.KillReward.GetLevelDifferenceMultiplier(1, 99).Should().Be(diff.MinMultiplier, "farming level-1 monsters at the cap pays the floor");
-        s_config.KillReward.GetLevelDifferenceMultiplier(32, 30).Should().BeApproximately(1f + (2f * diff.BonusPerLevel), 1e-4f);
-        s_config.KillReward.GetLevelDifferenceMultiplier(99, 1).Should().Be(diff.MaxMultiplier);
+        s_config.KillReward.GetStageMultiplier(30, 30).Should().Be(1f);
+        s_config.KillReward.GetStageMultiplier(30 - diff.GraceLevels, 30).Should().Be(1f, "inside the grace window");
+        s_config.KillReward.GetStageMultiplier(30 - diff.GraceLevels - 2, 30).Should().BeApproximately(1f - (2f * diff.PenaltyPerLevel), 1e-4f);
+        s_config.KillReward.GetStageMultiplier(1, 99).Should().Be(diff.MinMultiplier, "farming level-1 monsters at the cap pays the floor");
+        s_config.KillReward.GetStageMultiplier(32, 30).Should().BeApproximately(1f + (2f * diff.BonusPerLevel), 1e-4f);
+        s_config.KillReward.GetStageMultiplier(99, 1).Should().Be(diff.MaxMultiplier);
         s_config.KillReward.ScaleKillReward(10UL, 1, 99).Should().Be(1UL);
         s_config.KillReward.ScaleKillReward(400UL, 1, 99).Should().Be(1UL, "massively out-leveled kills grant +1 experience floor");
     }

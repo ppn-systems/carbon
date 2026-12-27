@@ -140,7 +140,7 @@
   ambience amb_sky
 ## biome Cavern
   play step_stone 0.10 0.00
-  ambience amb_volcanic
+  ambience amb_cave
   music music_temperate_day
   ambience amb_plains_day
 ## act None

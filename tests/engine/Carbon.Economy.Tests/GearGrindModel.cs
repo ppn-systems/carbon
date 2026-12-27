@@ -11,6 +11,8 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
 using Carbon.Items.Smelting;
+using Carbon.Maps.Props;
+using Xunit;
 
 namespace Carbon.Economy.Tests;
 
@@ -26,7 +28,7 @@ namespace Carbon.Economy.Tests;
 /// minimum level is at most 3 above that is reachable, and the player farms each one at the best level up to that middle
 /// level, so a stockpiled low-level material carries no gray-mob penalty.</item>
 /// <item>Normal monsters die at <c>designTargets.killsPerHour</c>, elites at that times <c>dayEliteChance</c>, bosses once
-/// per two lair respawns. Veins give 2 ore each (<c>PropHarvestDropResolver</c>) at the vein rates below.</item>
+/// per two lair respawns. Veins give the ore of their <c>props.json</c> harvest entry at the vein rates below.</item>
 /// <item>Each material comes from its fastest route: a drop, a recipe, or vendor gold. All materials from one source
 /// drop together, so a source costs the hours of its slowest material. Gold (fees, vendor buys, fuel) costs hours only
 /// beyond the net gold earned while farming. Furnace time counts in full.</item>
@@ -41,15 +43,15 @@ internal sealed class GearGrindModel
     public static readonly (double Min, double Max)[] GrindTargets = [(3, 6), (3, 6), (15, 30), (15, 30), (50, 100), (50, 100)];
 
     private const int ReachLevels = 3;
-    private const int OrePerVein = 2;
     private const double WorldTicksPerSecond = 30d;
     private const double BossKillsPerLairRespawn = 0.5;
     private const string RareVeinOre = "starfall_ore";
 
-    /// <summary>Veins a player mines per hour, by ore. Starfall veins only spawn 2500+ tiles out and rarely.</summary>
-    private static readonly (string Ore, double VeinsPerHour)[] s_veins =
+    /// <summary>Veins a player mines per hour. Starfall veins only spawn 2500+ tiles out and rarely.</summary>
+    private static readonly (MapPropKind Vein, double VeinsPerHour)[] s_veins =
     [
-        ("copper_ore", 30), ("iron_ore", 24), ("silverthorn_ore", 16), ("gold_ore", 12), ("emberite_ore", 8), (RareVeinOre, 2),
+        (MapPropKind.CopperVein, 30), (MapPropKind.IronVein, 24), (MapPropKind.SilverVein, 16), (MapPropKind.GoldVein, 12),
+        (MapPropKind.EmberiteVein, 8), (MapPropKind.StarfallVein, 2),
     ];
 
     private readonly ItemCatalog _items;
@@ -129,11 +131,13 @@ internal sealed class GearGrindModel
             _kinds[table.Id] = table.IsBoss ? SourceKind.Boss : table.IsElite ? SourceKind.Elite : SourceKind.Normal;
         }
 
-        foreach ((string ore, double veinsPerHour) in s_veins)
+        PropHarvestTable harvest = PropHarvestTable.LoadFromJson(ShippedConfig.Read("props.json"));
+        foreach ((MapPropKind vein, double veinsPerHour) in s_veins)
         {
-            string source = "vein:" + ore;
-            _rates[source] = new Dictionary<uint, double> { [_items.ResolveId(ore)] = veinsPerHour * OrePerVein };
-            _kinds[source] = ore == RareVeinOre ? SourceKind.RareVein : SourceKind.Vein;
+            Assert.True(harvest.TryGet(vein, out PropHarvestRule rule), $"props.json has no harvest entry for {vein}.");
+            string source = "vein:" + rule.ItemCode;
+            _rates[source] = new Dictionary<uint, double> { [_items.ResolveId(rule.ItemCode)] = veinsPerHour * rule.Quantity };
+            _kinds[source] = rule.ItemCode == RareVeinOre ? SourceKind.RareVein : SourceKind.Vein;
         }
 
         double sinkShare = economy.DesignTargets.SinkShare.FirstOrDefault(r => r.MinLevel <= this.FarmLevel && this.FarmLevel <= r.MaxLevel) is { } band

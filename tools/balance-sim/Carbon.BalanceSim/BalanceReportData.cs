@@ -28,6 +28,12 @@ internal sealed record BalanceReportData(
     IReadOnlyList<Violation> Violations,
     IReadOnlyList<TowerRow> Tower)
 {
+    /// <summary>Gets the stages over the runs of the judged keys.</summary>
+    public IReadOnlyList<StageMedian> Stages { get; init; } = [];
+
+    /// <summary>Gets the growth of the far stages that meets the realm hours of the way up best.</summary>
+    public double BestFarStageGrowth { get; init; }
+
     /// <summary>Gets the reward of a won base defence battle against 20 minutes of hunting (ADR-096 D6).</summary>
     public IReadOnlyList<DefenceRewardRow> Defence { get; init; } = [];
 

@@ -3,6 +3,7 @@
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Desktop.Rendering.World.Weathering;
 
 namespace Carbon.Desktop.Rendering.Atmospherics;
@@ -27,9 +28,12 @@ internal sealed class WorldSky
         this.Memory = new WeatherMemory(past);
         this.Clock = new DayClock(startHour, dayLengthSeconds);
         this.Report = new SkyReport(forcedRain);
-        this.Ground = new GroundSky(this.Wilds);
+        this.Ground = new GroundSky(this.Wilds, this.Arrival);
         this.Overhead = new OverheadSky(this.Wilds);
     }
+
+    /// <summary>Gets where under the ground the hero stands and since when.</summary>
+    public UndergroundArrival Arrival { get; } = new();
 
     /// <summary>Gets the clock of the day.</summary>
     public DayClock Clock { get; }
@@ -115,7 +119,10 @@ internal sealed class WorldSky
             this.Report.Rain,
             this.Report.Weather == Contracts.Maps.WeatherKind.Thunder,
             this.Storm.ShownFlash(in feel),
-            this.Scene.NightVisionActive)));
+            this.Scene.NightVisionActive,
+            this.Arrival.Spot.Place is UndergroundPlace.RiftRoom or UndergroundPlace.TowerArena)));
+        this.Scene.Underground = _kind == WorldKind.Dungeon;
+        this.Scene.Arrival = _kind == WorldKind.Dungeon ? ArrivalCurve.Brightness(this.Arrival.Age, feel.ReduceFlashes) : 1f;
         this.Scene.Ease(dt, this.Storm.Flash);
     }
 

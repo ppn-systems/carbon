@@ -29,4 +29,7 @@ public sealed record DesignTargets
     /// Gets the accepted inflation slope: the least-squares slope of net gold/hour against level (gold/hour per level).
     /// </summary>
     public ValueRange InflationSlope { get; set; } = new() { Min = 0d, Max = double.MaxValue };
+
+    /// <summary>Gets the targets of the way up, or <see langword="null"/> for a document that judges none.</summary>
+    public WayUpTargets? WayUp { get; set; }
 }

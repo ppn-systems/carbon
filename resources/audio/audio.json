@@ -2592,6 +2592,21 @@
       "stream": true
     },
     {
+      "id": "amb_cave",
+      "files": [
+        "ambience/cave.ogg"
+      ],
+      "bus": "ambience",
+      "volume": 0.7,
+      "pitchMin": 1,
+      "pitchMax": 1,
+      "volumeJitter": 0,
+      "maxInstances": 1,
+      "cooldownMs": 0,
+      "priority": 50,
+      "stream": true
+    },
+    {
       "id": "music_arid_day",
       "files": [
         "music/arid_day.ogg"

@@ -30,6 +30,10 @@
         "minMultiplier": 0,
         "bonusPerLevel": 0.05,
         "maxMultiplier": 1.25
+      },
+      "farStages": {
+        "fromStage": 155,
+        "growthPerStage": 0.030
       }
     }
   },

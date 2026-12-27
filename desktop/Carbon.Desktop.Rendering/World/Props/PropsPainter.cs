@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.World.Underground;
+using Carbon.Desktop.Rendering.Atmospherics;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Feedback;
@@ -28,6 +30,7 @@ internal sealed class PropsPainter(
             standing.ScaleY, standing.Shine, this.TrunkAlpha(in standing.Prop));
         marks.Caps.OnBody(batch, frame.Chunks, in standing.Prop, art.Library, standing.ShakeOffset);
         DimSpentShrine(in frame, batch, in standing.Prop);
+        this.BurnBrazier(in frame, batch, in standing.Prop);
     }
 
     public void DrawFalling(in WorldFrame frame, GeometryBatch batch, int index)
@@ -42,6 +45,21 @@ internal sealed class PropsPainter(
         float radians = PropStance.LeanOf(fallen.Prop) + (fallen.Side * pose.Radians);
         float flash = impacts.TryGetHit(fallen.TileX, fallen.TileY, out PropHitState hit) ? StruckPropLook.Flash(in hit, frame.Feel) : 0f;
         VectorPropRenderer.DrawFalling(batch, fallen.Prop, art.Library, radians, pose.ScaleY, (byte)(255f * pose.Opacity), flash);
+    }
+
+    // A soul brazier burns in the colour of its own light.
+    private void BurnBrazier(in WorldFrame frame, GeometryBatch batch, in MapProp prop)
+    {
+        if (prop.Type != MapPropKind.SoulBrazier ||
+            !PropLights.TryGet(in prop, art.Library, out _, out _, out ColorRgba colour, out _))
+        {
+            return;
+        }
+
+        float cell = WildPixels.Length(1.5f, WildPixels.Of(batch));
+        float seed = AmbientAnimator.Hash01(911u, (int)prop.WorldPosition.X ^ (int)prop.WorldPosition.Y);
+        Vector2 foot = WildPixels.Snap(prop.WorldPosition + new Vector2(0f, -8f), cell);
+        SoulFlame.Draw(batch, foot, cell, frame.Time, seed, frame.Feel.ReduceMotion, colour);
     }
 
     // ADR-126: a shrine the player prayed at today lies in shade until the next UTC day.

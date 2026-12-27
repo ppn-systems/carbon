@@ -11,4 +11,5 @@ namespace Carbon.Desktop.Rendering.Atmospherics;
 /// <param name="Color">Light colour.</param>
 /// <param name="Intensity">0..1 brightness.</param>
 /// <param name="Coreless">Without the bright middle, so a figure standing in it is not veiled (the light without a light map).</param>
-internal readonly record struct PointLight(Vector2 Position, float Radius, ColorRgba Color, float Intensity, bool Coreless = false);
+/// <param name="Unnaming">Shows a shape without naming it: a monster standing in it gets no name plate for that.</param>
+internal readonly record struct PointLight(Vector2 Position, float Radius, ColorRgba Color, float Intensity, bool Coreless = false, bool Unnaming = false);
