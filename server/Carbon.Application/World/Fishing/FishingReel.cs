@@ -39,7 +39,7 @@ internal sealed class FishingReel(
 
             // A cast that is not broken has a table.
             if (state.Fishing.Phase != FishingPhase.Bite ||
-                tables.Economy!.Fishing!.IsTooLateToReel(clock.CurrentTick - state.Fishing.BiteTick, tickRate))
+                tables.Fishing!.IsTooLateToReel(clock.CurrentTick - state.Fishing.BiteTick, tickRate))
             {
                 lines.EndLocked(state, FishingPhase.Missed);
                 return OpStatus.Ok;

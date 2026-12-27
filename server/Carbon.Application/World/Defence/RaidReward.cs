@@ -13,7 +13,7 @@ namespace Carbon.Application.World.Defence;
 /// world lock.
 /// </summary>
 internal sealed class RaidReward(
-    PlayerRegistry players, RaidDefenders defenders, PlayerDeeds deeds, EconomyService commerce, float tileSize)
+    PlayerRegistry players, RaidDefenders defenders, PlayerDeeds deeds, DefenceRewardDrop drop, float tileSize)
 {
     /// <summary>Drops the reward of the battle at its post, if anyone is there to claim it.</summary>
     public void Pay(DefenceBattle battle)
@@ -40,6 +40,6 @@ internal sealed class RaidReward(
 
         Vector2 post = new((battle.PostX + 0.5f) * tileSize, (battle.PostY + 0.5f) * tileSize);
         deeds.RecordDeed(claimant, AchievementDeed.DefenceWon);
-        commerce.DropDefenceReward(claimant, battle.Level, ((ulong)(uint)battle.PostX << 32) | (uint)battle.PostY, post);
+        drop.Drop(claimant, battle.Level, ((ulong)(uint)battle.PostX << 32) | (uint)battle.PostY, post);
     }
 }

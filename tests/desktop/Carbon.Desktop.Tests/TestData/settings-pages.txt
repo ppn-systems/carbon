@@ -179,136 +179,154 @@ text 268 948AFB69383C92A0
   995,240 BASE
   621,575 Done
 == menu Options
-stops [326,191,310,36] [644,191,310,36] [326,231,310,36] [644,231,310,36] [326,271,310,36] [644,271,310,36] [326,311,310,36] [644,311,310,36] [326,351,310,36] [644,351,310,36] [326,391,310,36] [644,391,310,36] [326,431,310,36] [644,431,310,36] [326,471,310,36] [510,519,260,40]
-skin 106 CEB4CA58FF044171
+stops [326,171,310,36] [644,171,310,36] [326,211,310,36] [644,211,310,36] [326,251,310,36] [644,251,310,36] [326,291,310,36] [644,291,310,36] [326,331,310,36] [644,331,310,36] [326,371,310,36] [644,371,310,36] [326,411,310,36] [644,411,310,36] [326,451,310,36] [644,451,310,36] [326,491,310,36] [644,491,310,36] [510,539,260,40]
+skin 127 5C2B8098B0C68883
 shapes 0 E3B0C44298FC1C14
-text 360 E807A068DE428DE1
-  339,204 Minimap
-  656,204 Combat Numbers
-  338,244 Screen Shake
-  657,244 Reduce Flashes
-  339,284 Reduce Motion
-  905,284 Close
-  656,284 Zoom
-  593,324 Auto
-  338,324 Graphics
-  911,324 Auto
-  657,324 UI Scale
-  577,364 English
-  339,364 Language
-  657,364 Pixel Art
-  593,404 Auto
-  339,404 Pixel Scale
-  657,404 Realm Titles
-  553,444 Windowed
-  338,444 Window Mode
-  656,444 VSync
-  563,484 Unlimited
-  339,484 Frame Cap
-  621,533 Done
-click [326,191,310,36] page=Options scenes=0 saved:minimap=False window:
-click [644,191,310,36] page=Options scenes=0 saved:combat_numbers=False window:
-click [326,231,310,36] page=Options scenes=0 saved:screen_shake=False window:
-click [644,231,310,36] page=Options scenes=0 saved:reduce_flashes=True window:
-click [326,271,310,36] page=Options scenes=0 saved:reduce_motion=True window:
-click [644,271,310,36] page=Options scenes=0 saved:zoom=0 window:
-click [326,311,310,36] page=Options scenes=0 saved:quality=Low window:
-click [644,311,310,36] page=Options scenes=0 saved:ui_scale=1 window:
-click [326,351,310,36] page=Options scenes=0 saved:language=vi language_shown=vi window:
-click [644,351,310,36] page=Options scenes=0 saved:pixel_art=False window:
-click [326,391,310,36] page=Options scenes=0 saved:pixel_scale=2 window:
-click [644,391,310,36] page=Options scenes=0 saved:realm_titles=False window:
-click [326,431,310,36] page=Options scenes=0 saved: window:
-click [644,431,310,36] page=Options scenes=0 saved: window:
-click [326,471,310,36] page=Options scenes=0 saved: window:
-click [510,519,260,40] page=Hub scenes=0 saved: window:
+text 436 01C419B6FF2F6A0B
+  339,184 Minimap
+  656,184 Combat Numbers
+  338,224 Screen Shake
+  657,224 Reduce Flashes
+  339,264 Reduce Motion
+  905,264 Close
+  656,264 Zoom
+  593,304 Auto
+  338,304 Graphics
+  911,304 Auto
+  657,304 UI Scale
+  577,344 English
+  339,344 Language
+  657,344 Pixel Art
+  593,384 Auto
+  339,384 Pixel Scale
+  657,384 Realm Titles
+  553,424 Windowed
+  338,424 Window Mode
+  656,424 VSync
+  563,464 Unlimited
+  339,464 Frame Cap
+  656,464 Show ping
+  339,504 Debug information
+  864,504 Open folder
+  657,504 Logs
+  621,553 Done
+click [326,171,310,36] page=Options scenes=0 saved:minimap=False window:
+click [644,171,310,36] page=Options scenes=0 saved:combat_numbers=False window:
+click [326,211,310,36] page=Options scenes=0 saved:screen_shake=False window:
+click [644,211,310,36] page=Options scenes=0 saved:reduce_flashes=True window:
+click [326,251,310,36] page=Options scenes=0 saved:reduce_motion=True window:
+click [644,251,310,36] page=Options scenes=0 saved:zoom=0 window:
+click [326,291,310,36] page=Options scenes=0 saved:quality=Low window:
+click [644,291,310,36] page=Options scenes=0 saved:ui_scale=1 window:
+click [326,331,310,36] page=Options scenes=0 saved:language=vi language_shown=vi window:
+click [644,331,310,36] page=Options scenes=0 saved:pixel_art=False window:
+click [326,371,310,36] page=Options scenes=0 saved:pixel_scale=2 window:
+click [644,371,310,36] page=Options scenes=0 saved:realm_titles=False window:
+click [326,411,310,36] page=Options scenes=0 saved: window:
+click [644,411,310,36] page=Options scenes=0 saved: window:
+click [326,451,310,36] page=Options scenes=0 saved: window:
+click [644,451,310,36] page=Options scenes=0 saved:ping=False window:
+click [326,491,310,36] page=Options scenes=0 saved:debug=True window:
+click [644,491,310,36] page=Options scenes=0 saved: window:
+click [510,539,260,40] page=Hub scenes=0 saved: window:
 == world Options solo=True run=False
-stops [326,171,310,36] [644,171,310,36] [326,211,310,36] [644,211,310,36] [326,251,310,36] [644,251,310,36] [326,291,310,36] [644,291,310,36] [326,331,310,36] [644,331,310,36] [326,371,310,36] [644,371,310,36] [326,411,310,36] [644,411,310,36] [326,451,310,36] [326,491,310,36] [644,491,310,36] [510,539,260,40] [932,131,30,30]
-skin 133 A520B2BE86CA3EA7
-shapes 8 D0C0371805099EA3
-text 428 600166EC91138222
-  326,140 Options
-  339,184 Minimap
-  656,184 Combat Numbers
-  338,224 Screen Shake
-  657,224 Reduce Flashes
-  339,264 Reduce Motion
-  905,264 Close
-  656,264 Zoom
-  593,304 Auto
-  338,304 Graphics
-  911,304 Auto
-  657,304 UI Scale
-  577,344 English
-  339,344 Language
-  657,344 Pixel Art
-  593,384 Auto
-  339,384 Pixel Scale
-  657,384 Realm Titles
-  553,424 Windowed
-  338,424 Window Mode
-  656,424 VSync
-  563,464 Unlimited
-  339,464 Frame Cap
-  338,504 Allow Cheats
-  889,504 Survival
-  656,504 Game Mode
-  621,553 Done
-click [326,171,310,36] SettingChanged page=Options  now:minimap=False saved:minimap=False window:
-click [644,171,310,36] SettingChanged page=Options  now:combat_numbers=False saved:combat_numbers=False window:
-click [326,211,310,36] SettingChanged page=Options  now:screen_shake=False saved:screen_shake=False window:
-click [644,211,310,36] SettingChanged page=Options  now:reduce_flashes=True saved:reduce_flashes=True window:
-click [326,251,310,36] SettingChanged page=Options  now:reduce_motion=True saved:reduce_motion=True window:
-click [644,251,310,36] ZoomChanged page=Options  now:zoom=0 saved:zoom=0 window:
-click [326,291,310,36] SettingChanged page=Options  now:quality=Low saved:quality=Low window:
-click [644,291,310,36] SettingChanged page=Options  now:ui_scale=1 saved:ui_scale=1 window:
-click [326,331,310,36] SettingChanged page=Options  now:language=vi language_shown=vi saved:language=vi language_shown=vi window:
-click [644,331,310,36] SettingChanged page=Options  now:pixel_art=False saved:pixel_art=False window:
-click [326,371,310,36] SettingChanged page=Options  now:pixel_scale=2 saved:pixel_scale=2 window:
-click [644,371,310,36] SettingChanged page=Options  now:realm_titles=False saved:realm_titles=False window:
-click [326,411,310,36] SettingChanged page=Options  now: saved: window:DisplayMode=Borderless
-click [644,411,310,36] SettingChanged page=Options  now: saved: window:IsVSyncEnabled=False
-click [326,451,310,36] SettingChanged page=Options  now: saved: window:FrameCap=60
-click [326,491,310,36] SettingChanged page=Options cheats now: saved: window:
-skin 133 A520B2BE86CA3EA7
-shapes 8 D0C0371805099EA3
-text 740 AD3B8D5619F7120B
-  326,140 Options
-  339,184 Minimap
-  656,184 Combat Numbers
-  338,224 Screen Shake
-  657,224 Reduce Flashes
-  339,264 Reduce Motion
-  905,264 Close
-  656,264 Zoom
-  593,304 Auto
-  338,304 Graphics
-  911,304 Auto
-  657,304 UI Scale
-  577,344 English
-  339,344 Language
-  657,344 Pixel Art
-  593,384 Auto
-  339,384 Pixel Scale
-  657,384 Realm Titles
-  553,424 Windowed
-  338,424 Window Mode
-  656,424 VSync
-  563,464 Unlimited
-  339,464 Frame Cap
-  338,504 Allow Cheats
-  889,504 Survival
-  656,504 Game Mode
-  621,553 Done
+stops [326,151,310,36] [644,151,310,36] [326,191,310,36] [644,191,310,36] [326,231,310,36] [644,231,310,36] [326,271,310,36] [644,271,310,36] [326,311,310,36] [644,311,310,36] [326,351,310,36] [644,351,310,36] [326,391,310,36] [644,391,310,36] [326,431,310,36] [644,431,310,36] [326,471,310,36] [644,471,310,36] [326,511,310,36] [644,511,310,36] [510,559,260,40] [932,111,30,30]
+skin 154 FB2902C5C7A9C02A
+shapes 8 6F7B15CE648B18E5
+text 504 B3EE36E6D4BFAEDC
+  326,120 Options
+  339,164 Minimap
+  656,164 Combat Numbers
+  338,204 Screen Shake
+  657,204 Reduce Flashes
+  339,244 Reduce Motion
+  905,244 Close
+  656,244 Zoom
+  593,284 Auto
+  338,284 Graphics
+  911,284 Auto
+  657,284 UI Scale
+  577,324 English
+  339,324 Language
+  657,324 Pixel Art
+  593,364 Auto
+  339,364 Pixel Scale
+  657,364 Realm Titles
+  553,404 Windowed
+  338,404 Window Mode
+  656,404 VSync
+  563,444 Unlimited
+  339,444 Frame Cap
+  656,444 Show ping
+  339,484 Debug information
+  864,484 Open folder
+  657,484 Logs
+  338,524 Allow Cheats
+  889,524 Survival
+  656,524 Game Mode
+  621,573 Done
+click [326,151,310,36] SettingChanged page=Options  now:minimap=False saved:minimap=False window:
+click [644,151,310,36] SettingChanged page=Options  now:combat_numbers=False saved:combat_numbers=False window:
+click [326,191,310,36] SettingChanged page=Options  now:screen_shake=False saved:screen_shake=False window:
+click [644,191,310,36] SettingChanged page=Options  now:reduce_flashes=True saved:reduce_flashes=True window:
+click [326,231,310,36] SettingChanged page=Options  now:reduce_motion=True saved:reduce_motion=True window:
+click [644,231,310,36] ZoomChanged page=Options  now:zoom=0 saved:zoom=0 window:
+click [326,271,310,36] SettingChanged page=Options  now:quality=Low saved:quality=Low window:
+click [644,271,310,36] SettingChanged page=Options  now:ui_scale=1 saved:ui_scale=1 window:
+click [326,311,310,36] SettingChanged page=Options  now:language=vi language_shown=vi saved:language=vi language_shown=vi window:
+click [644,311,310,36] SettingChanged page=Options  now:pixel_art=False saved:pixel_art=False window:
+click [326,351,310,36] SettingChanged page=Options  now:pixel_scale=2 saved:pixel_scale=2 window:
+click [644,351,310,36] SettingChanged page=Options  now:realm_titles=False saved:realm_titles=False window:
+click [326,391,310,36] SettingChanged page=Options  now: saved: window:DisplayMode=Borderless
+click [644,391,310,36] SettingChanged page=Options  now: saved: window:IsVSyncEnabled=False
+click [326,431,310,36] SettingChanged page=Options  now: saved: window:FrameCap=60
+click [644,431,310,36] SettingChanged page=Options  now:ping=False saved:ping=False window:
+click [326,471,310,36] SettingChanged page=Options  now:debug=True saved:debug=True window:
+click [644,471,310,36] SettingChanged page=Options  now: saved: window:
+click [326,511,310,36] SettingChanged page=Options cheats now: saved: window:
+skin 154 FB2902C5C7A9C02A
+shapes 8 6F7B15CE648B18E5
+text 816 C7F60D02745ED0C3
+  326,120 Options
+  339,164 Minimap
+  656,164 Combat Numbers
+  338,204 Screen Shake
+  657,204 Reduce Flashes
+  339,244 Reduce Motion
+  905,244 Close
+  656,244 Zoom
+  593,284 Auto
+  338,284 Graphics
+  911,284 Auto
+  657,284 UI Scale
+  577,324 English
+  339,324 Language
+  657,324 Pixel Art
+  593,364 Auto
+  339,364 Pixel Scale
+  657,364 Realm Titles
+  553,404 Windowed
+  338,404 Window Mode
+  656,404 VSync
+  563,444 Unlimited
+  339,444 Frame Cap
+  656,444 Show ping
+  339,484 Debug information
+  864,484 Open folder
+  657,484 Logs
+  338,524 Allow Cheats
+  889,524 Survival
+  656,524 Game Mode
+  621,573 Done
   456,302 Activate Cheats?
   457,336 Enabling cheats unlocks commands such as /tp, /give,
   456,353 /time, /weather, and /god. Once activated, this world
   456,374 will be marked as having used cheats.
   516,416 Continue
   711,416 Cancel
-click [644,491,310,36] LockedGameModeAttempt page=Options  now: saved: window:
-click [510,539,260,40] SettingChanged page=Menu  now: saved: window:
-click [932,131,30,30] SettingChanged page=Menu  now: saved: window:
+click [644,511,310,36] LockedGameModeAttempt page=Options  now: saved: window:
+click [510,559,260,40] SettingChanged page=Menu  now: saved: window:
+click [932,111,30,30] SettingChanged page=Menu  now: saved: window:
 == world Menu solo=False run=False
 stops [420,227,440,42] [420,281,214,40] [646,281,214,40] [420,333,214,40] [646,333,214,40] [420,385,440,40] [420,439,440,42] [420,491,214,42] [646,491,214,42] [832,177,30,30]
 skin 47 1FBA867020F75421
@@ -348,51 +366,58 @@ text 268 948AFB69383C92A0
   995,240 BASE
   621,575 Done
 == world Options solo=False run=False
-stops [326,191,310,36] [644,191,310,36] [326,231,310,36] [644,231,310,36] [326,271,310,36] [644,271,310,36] [326,311,310,36] [644,311,310,36] [326,351,310,36] [644,351,310,36] [326,391,310,36] [644,391,310,36] [326,431,310,36] [644,431,310,36] [326,471,310,36] [510,519,260,40] [932,151,30,30]
-skin 126 119E66EFB7E8F4DA
-shapes 8 280891B4DD24E7ED
-text 374 BAC2437F26E5E8ED
-  326,160 Options
-  339,204 Minimap
-  656,204 Combat Numbers
-  338,244 Screen Shake
-  657,244 Reduce Flashes
-  339,284 Reduce Motion
-  905,284 Close
-  656,284 Zoom
-  593,324 Auto
-  338,324 Graphics
-  911,324 Auto
-  657,324 UI Scale
-  577,364 English
-  339,364 Language
-  657,364 Pixel Art
-  593,404 Auto
-  339,404 Pixel Scale
-  657,404 Realm Titles
-  553,444 Windowed
-  338,444 Window Mode
-  656,444 VSync
-  563,484 Unlimited
-  339,484 Frame Cap
-  621,533 Done
-click [326,191,310,36] SettingChanged page=Options  now:minimap=False saved:minimap=False window:
-click [644,191,310,36] SettingChanged page=Options  now:combat_numbers=False saved:combat_numbers=False window:
-click [326,231,310,36] SettingChanged page=Options  now:screen_shake=False saved:screen_shake=False window:
-click [644,231,310,36] SettingChanged page=Options  now:reduce_flashes=True saved:reduce_flashes=True window:
-click [326,271,310,36] SettingChanged page=Options  now:reduce_motion=True saved:reduce_motion=True window:
-click [644,271,310,36] ZoomChanged page=Options  now:zoom=0 saved:zoom=0 window:
-click [326,311,310,36] SettingChanged page=Options  now:quality=Low saved:quality=Low window:
-click [644,311,310,36] SettingChanged page=Options  now:ui_scale=1 saved:ui_scale=1 window:
-click [326,351,310,36] SettingChanged page=Options  now:language=vi language_shown=vi saved:language=vi language_shown=vi window:
-click [644,351,310,36] SettingChanged page=Options  now:pixel_art=False saved:pixel_art=False window:
-click [326,391,310,36] SettingChanged page=Options  now:pixel_scale=2 saved:pixel_scale=2 window:
-click [644,391,310,36] SettingChanged page=Options  now:realm_titles=False saved:realm_titles=False window:
-click [326,431,310,36] SettingChanged page=Options  now: saved: window:DisplayMode=Borderless
-click [644,431,310,36] SettingChanged page=Options  now: saved: window:IsVSyncEnabled=False
-click [326,471,310,36] SettingChanged page=Options  now: saved: window:FrameCap=60
-click [510,519,260,40] SettingChanged page=Menu  now: saved: window:
-click [932,151,30,30] SettingChanged page=Menu  now: saved: window:
+stops [326,171,310,36] [644,171,310,36] [326,211,310,36] [644,211,310,36] [326,251,310,36] [644,251,310,36] [326,291,310,36] [644,291,310,36] [326,331,310,36] [644,331,310,36] [326,371,310,36] [644,371,310,36] [326,411,310,36] [644,411,310,36] [326,451,310,36] [644,451,310,36] [326,491,310,36] [644,491,310,36] [510,539,260,40] [932,131,30,30]
+skin 147 5EE059E3EB32D97B
+shapes 8 D0C0371805099EA3
+text 450 0C597D25A2806554
+  326,140 Options
+  339,184 Minimap
+  656,184 Combat Numbers
+  338,224 Screen Shake
+  657,224 Reduce Flashes
+  339,264 Reduce Motion
+  905,264 Close
+  656,264 Zoom
+  593,304 Auto
+  338,304 Graphics
+  911,304 Auto
+  657,304 UI Scale
+  577,344 English
+  339,344 Language
+  657,344 Pixel Art
+  593,384 Auto
+  339,384 Pixel Scale
+  657,384 Realm Titles
+  553,424 Windowed
+  338,424 Window Mode
+  656,424 VSync
+  563,464 Unlimited
+  339,464 Frame Cap
+  656,464 Show ping
+  339,504 Debug information
+  864,504 Open folder
+  657,504 Logs
+  621,553 Done
+click [326,171,310,36] SettingChanged page=Options  now:minimap=False saved:minimap=False window:
+click [644,171,310,36] SettingChanged page=Options  now:combat_numbers=False saved:combat_numbers=False window:
+click [326,211,310,36] SettingChanged page=Options  now:screen_shake=False saved:screen_shake=False window:
+click [644,211,310,36] SettingChanged page=Options  now:reduce_flashes=True saved:reduce_flashes=True window:
+click [326,251,310,36] SettingChanged page=Options  now:reduce_motion=True saved:reduce_motion=True window:
+click [644,251,310,36] ZoomChanged page=Options  now:zoom=0 saved:zoom=0 window:
+click [326,291,310,36] SettingChanged page=Options  now:quality=Low saved:quality=Low window:
+click [644,291,310,36] SettingChanged page=Options  now:ui_scale=1 saved:ui_scale=1 window:
+click [326,331,310,36] SettingChanged page=Options  now:language=vi language_shown=vi saved:language=vi language_shown=vi window:
+click [644,331,310,36] SettingChanged page=Options  now:pixel_art=False saved:pixel_art=False window:
+click [326,371,310,36] SettingChanged page=Options  now:pixel_scale=2 saved:pixel_scale=2 window:
+click [644,371,310,36] SettingChanged page=Options  now:realm_titles=False saved:realm_titles=False window:
+click [326,411,310,36] SettingChanged page=Options  now: saved: window:DisplayMode=Borderless
+click [644,411,310,36] SettingChanged page=Options  now: saved: window:IsVSyncEnabled=False
+click [326,451,310,36] SettingChanged page=Options  now: saved: window:FrameCap=60
+click [644,451,310,36] SettingChanged page=Options  now:ping=False saved:ping=False window:
+click [326,491,310,36] SettingChanged page=Options  now:debug=True saved:debug=True window:
+click [644,491,310,36] SettingChanged page=Options  now: saved: window:
+click [510,539,260,40] SettingChanged page=Menu  now: saved: window:
+click [932,131,30,30] SettingChanged page=Menu  now: saved: window:
 == world Controls solo=False run=False
 stops [228,178,236,22] [228,202,236,22] [228,226,236,22] [228,250,236,22] [228,274,236,22] [228,298,236,22] [228,322,236,22] [228,346,236,22] [228,370,236,22] [228,394,236,22] [228,418,236,22] [228,442,236,22] [228,466,236,22] [228,490,236,22] [228,514,236,22] [472,178,236,22] [472,202,236,22] [472,226,236,22] [472,250,236,22] [472,274,236,22] [472,298,236,22] [472,322,236,22] [472,346,236,22] [472,370,236,22] [472,394,236,22] [472,418,236,22] [472,442,236,22] [472,466,236,22] [472,490,236,22] [472,514,236,22] [716,178,164,22] [716,202,164,22] [716,226,164,22] [716,250,164,22] [716,274,164,22] [716,298,164,22] [716,322,164,22] [716,346,164,22] [716,370,164,22] [888,178,164,22] [888,202,164,22] [888,226,164,22] [888,250,164,22] [888,274,164,22] [888,298,164,22] [888,322,164,22] [888,346,164,22] [888,370,164,22] [216,578,250,40] [510,578,260,40] [1042,92,30,30]
 skin 124 FE28192C7B4EC4CE

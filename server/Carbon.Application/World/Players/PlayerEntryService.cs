@@ -9,7 +9,7 @@ using Carbon.Application.World.Needs;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Progression;
 using Carbon.Application.World.StatusEffects;
-using Carbon.Economy;
+using Carbon.Economy.Config;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Loot;
 using Carbon.Items.Catalog;
@@ -132,7 +132,7 @@ internal sealed class PlayerEntryService
         float startMana = diedBeforeLogout ? stats.MaxMana : Math.Clamp(character.CurrentMana, 0f, stats.MaxMana);
         float startStamina = diedBeforeLogout ? stats.MaxStamina : Math.Clamp(character.CurrentStamina, 0f, stats.MaxStamina);
 
-        GameEconomy? economy = _tables.Economy;
+        CurrencyConfig? caps = _tables.Currencies;
         PlayerState playerState = new(session, entity, character, inventory)
         {
             RaceModifiers = raceModifiers,
@@ -144,9 +144,9 @@ internal sealed class PlayerEntryService
             CurrentStamina = startStamina,
             IsStatsDirty = true,
             LastSavedPosition = spawnPos,
-            Wallet = economy is null
+            Wallet = caps is null
                 ? new Wallet(networkId)
-                : new Wallet(networkId, economy.Config.Currencies.GoldCap, economy.Config.Currencies.DiamondCap),
+                : new Wallet(networkId, caps.GoldCap, caps.DiamondCap),
             LootPity = new LootPityState(Math.Max(0, character.DiamondPity)),
         };
         playerState.Wallet.Restore(

@@ -59,7 +59,7 @@ internal sealed class CryptRefill
             return;
         }
 
-        float hours = _tables.Economy?.Treasure?.Settings.CryptRefillHours ?? 0f;
+        float hours = _tables.Treasure?.Settings.CryptRefillHours ?? 0f;
         if (hours <= 0f)
         {
             return;

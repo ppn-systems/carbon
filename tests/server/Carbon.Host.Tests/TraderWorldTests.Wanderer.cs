@@ -62,7 +62,7 @@ public sealed partial class TraderWorldTests
         Step(scout, SettleTicks);
         EntitySpawnSnapshot stands = scoutSink.Spawns.First(s => s.Snapshot.ArchetypeId == WanderingTraderNpc.ArchetypeId).Snapshot;
         (int bx, int by) = ((int)(stands.PositionX / 32f), (int)(stands.PositionY / 32f));
-        uint ore = scout.Economy!.Items.ResolveId("iron_ore");
+        uint ore = scout.Features.Tables.Items!.ResolveId("iron_ore");
 
         RecordingOutboundSink sink = new();
         AuthoritativeWorld world = await CreateWorldAsync(stores.GameplaySecrets, stores.ChunkDeltas, database.Characters, stores.TraderStocks, sink, time).ConfigureAwait(true);

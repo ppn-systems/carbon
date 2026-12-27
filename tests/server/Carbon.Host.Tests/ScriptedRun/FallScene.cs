@@ -194,7 +194,7 @@ internal sealed class FallScene(TranscriptSink text, ManualClock clock, GameEcon
             Entity monster = world.Simulation.SpawnNetworkEntity(id, at, 8f);
             world.Simulation.Entities.SetComponent(monster, new HealthComponent(health, health));
             WorldProbe.Actors(world)[id] = new NpcActorProfile(
-                EntityKind.Monster, WorldActorCatalog.WildSlime, "slime", 5, at, health, 1f, 8f, 1f, reward)
+                EntityKind.Monster, WorldActorCatalog.WildSlime, "slime", 5, at, health, 1f, 8f, 1f, reward, "slime")
             {
                 Rank = rank,
                 HeadId = head,

@@ -36,7 +36,7 @@ internal sealed class TreasureRequests(
                 return OpStatus.Invalid;
             }
 
-            if (tables.Economy?.Treasure is not { } table ||
+            if (tables.Treasure is not { } table ||
                 !players.TryGetByConnection(connectionId, out PlayerState? state) ||
                 !simulation.Entities.HasTransform(state.Entity) || !simulation.Entities.HasHealth(state.Entity))
             {

@@ -72,7 +72,7 @@ public sealed class KillLootWorldTests
                 world.TryEnterWorld(probeConn, template with { Id = Guid.NewGuid(), PositionX = ((probeX * 32) + 16) * 32f, PositionY = 16f * 32f }).Status.Should().Be(OpStatus.Ok);
                 world.StepFixedTick();
                 mob = sink.Spawns
-                    .Where(x => x.ConnectionId == probeConn && x.Snapshot.Kind == EntityKind.Monster && Carbon.Application.World.Commerce.EconomyService.ResolveLootTableId(x.Snapshot.ArchetypeId) is not null)
+                    .Where(x => x.ConnectionId == probeConn && x.Snapshot.Kind == EntityKind.Monster && WorldProbe.LootTableOf(world, x.Snapshot.NetworkId) is not null)
                     .Select(x => (EntitySpawnSnapshot?)x.Snapshot)
                     .FirstOrDefault();
             }

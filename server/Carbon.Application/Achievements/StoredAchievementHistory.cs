@@ -54,7 +54,7 @@ public sealed class StoredAchievementHistory(ICodexStore? codex, ITowerStore? to
     private static CodexCatalogMetadata Build(MonsterCatalog? monsters)
     {
         CodexCatalogMetadata metadata = new();
-        metadata.Rebuild(monsters, economy: null);
+        metadata.Rebuild(monsters, loot: null, items: null);
         return metadata;
     }
 }

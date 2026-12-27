@@ -70,7 +70,7 @@ internal sealed class FishingLines(
                 line.BiteTick = clock.CurrentTick;
                 news.BitLocked(state, in line);
             }
-            else if (line.Phase == FishingPhase.Bite && tables.Economy!.Fishing!.EndsBite(clock.CurrentTick - line.BiteTick, tickRate))
+            else if (line.Phase == FishingPhase.Bite && tables.Fishing!.EndsBite(clock.CurrentTick - line.BiteTick, tickRate))
             {
                 this.EndLocked(state, FishingPhase.Missed);
             }
@@ -84,7 +84,7 @@ internal sealed class FishingLines(
     public bool IsBrokenLocked(PlayerState state)
     {
         ref FishingLine line = ref state.Fishing;
-        if (tables.Economy?.Fishing is null || !this.CanHoldLineLocked(state) || state.Session.SelectedHotbarSlot != line.Slot)
+        if (tables.Fishing is null || !this.CanHoldLineLocked(state) || state.Session.SelectedHotbarSlot != line.Slot)
         {
             return true;
         }

@@ -23,7 +23,7 @@ internal sealed class FestivalKeeper(WorldTables tables, VillagerStaffing staffi
     {
         if (season != SeasonKind.None)
         {
-            if (this.NetworkId == 0UL && tables.Economy?.Festivals is { } festivals)
+            if (this.NetworkId == 0UL && tables.Festivals is { } festivals)
             {
                 SettlementOrigin square = new(festivals.KeeperTileX, festivals.KeeperTileY, (byte)VillageStyle.Temperate);
                 this.NetworkId = staffing.TryFill(SettlementCast.FestivalKeeper, in square);

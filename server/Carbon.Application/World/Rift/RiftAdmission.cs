@@ -69,7 +69,7 @@ internal sealed class RiftAdmission(
                 member.IsGone |= !here;
             }
 
-            if (run.ActiveCount < RiftRules.AgreedNeeded(run.Members.Length) || tables.Economy?.Rift is not { } table)
+            if (run.ActiveCount < RiftRules.AgreedNeeded(run.Members.Length) || tables.Rift is not { } table)
             {
                 RiftRuns.ReadConnections(run, players);
                 exits.End(run, RiftEndReason.Cancelled);

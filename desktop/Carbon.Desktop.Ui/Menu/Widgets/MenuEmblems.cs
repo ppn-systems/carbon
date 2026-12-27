@@ -202,14 +202,7 @@ internal static class MenuEmblems
     /// <summary>Draws 4-bar server latency/reachability signal bars on a multiplayer server card.</summary>
     internal static void DrawSignal(GeometryBatch geometry, in RectangleF card, ServerStatus status)
     {
-        ColorRgba lit = status.Quality switch
-        {
-            ConnectionQuality.Poor => MenuPalette.ErrorText,
-            ConnectionQuality.Fair => MenuPalette.WarningText,
-            ConnectionQuality.Unknown => MenuPalette.MeterTrack,
-            ConnectionQuality.Excellent or ConnectionQuality.Good => MenuPalette.SuccessText,
-            _ => MenuPalette.MeterTrack,
-        };
+        ColorRgba lit = ConnectionSteps.Color(status.Quality);
         float x = card.Right - 50f;
         float baseY = card.Y + (card.Height * 0.5f) + 10f;
         for (int bar = 0; bar < 4; bar++)

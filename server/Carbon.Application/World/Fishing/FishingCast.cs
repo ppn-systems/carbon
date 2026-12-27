@@ -21,7 +21,7 @@ internal sealed class FishingCast(Lock gate, PlayerRegistry players, WorldTables
     {
         lock (gate)
         {
-            FishingTable? table = tables.Economy?.Fishing;
+            FishingTable? table = tables.Fishing;
             if (table is null ||
                 !players.TryGetByConnection(connectionId, out PlayerState? state) ||
                 !lines.TryGetFisherLocked(state, out Vector2 position))

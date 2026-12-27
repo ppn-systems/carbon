@@ -11,6 +11,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.CaptureHooks;
+using Carbon.Desktop.Diagnostics;
 using Carbon.Desktop.Menu.Backdrop;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Camera;
@@ -137,6 +138,12 @@ internal sealed class MenuFlow : IDisposable
 
     /// <summary>Gets or sets the optional automated screenshot session hook; <see langword="null"/> in play.</summary>
     public ICaptureSession? Capture { get; set; }
+
+    /// <summary>Gets or sets the debug panel over every screen; <see langword="null"/> in tests.</summary>
+    public DebugOverlay? Overlay { get; set; }
+
+    /// <summary>Gets or sets what opens the folder of the log; <see langword="null"/> in tests and tools.</summary>
+    public Action? OpenLogFolder { get; set; }
 
     /// <summary>Starts the title music and fades out world ambience (every menu screen).</summary>
     public void PlayMenuMusic()

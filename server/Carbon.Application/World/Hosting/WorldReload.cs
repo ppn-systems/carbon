@@ -81,6 +81,6 @@ internal sealed class WorldReload(
             tables.SwapPropHarvest(snapshot.PropHarvest);
         }
 
-        codex.Rebuild(monsters, tables.Economy);
+        codex.Rebuild(monsters, tables.Loot, tables.Items);
     }
 }

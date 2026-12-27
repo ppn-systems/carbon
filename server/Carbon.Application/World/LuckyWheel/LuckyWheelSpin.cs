@@ -36,7 +36,7 @@ internal sealed class LuckyWheelSpin(
             return LuckyWheelSpinReceipt.Refused(OpStatus.Forbidden, LuckyWheelError.BagFrozen);
         }
 
-        LuckyWheelRefusal priced = LuckyWheelPayment.Quote(tables.ItemRules, tables.Economy?.LuckyWheelOdds, spinCount, out LuckyWheelQuote quote);
+        LuckyWheelRefusal priced = LuckyWheelPayment.Quote(tables.ItemRules, tables.LuckyWheelOdds, spinCount, out LuckyWheelQuote quote);
         if (priced != LuckyWheelRefusal.None)
         {
             return Refused(priced);

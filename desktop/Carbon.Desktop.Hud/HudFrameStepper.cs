@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Banners;
+using Carbon.Desktop.Hud.Diagnostics;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Hud.Clock;
 using Carbon.Desktop.Hud.Elements;
@@ -152,6 +153,7 @@ public sealed class HudFrameStepper
             Duel: _elements.DuelBanner.CardOf())
         { Village = _elements.Village.CardOf(font) };
         RectangleF banner = MinimapNavigationBanner.GetRect(viewportWidth, _surface.Settings.Display.ShowMinimap);
-        _surface.TopStack.Arrange(in cards, banner.X - (viewportWidth * 0.5f), _surface.Resources.UiScale.CanvasHeight, frameDt);
+        float taken = _elements.PingLine.ShowsNow ? PingLinePlace.Foot : 0f;
+        _surface.TopStack.Arrange(in cards, banner.X - (viewportWidth * 0.5f), _surface.Resources.UiScale.CanvasHeight, frameDt, taken);
     }
 }

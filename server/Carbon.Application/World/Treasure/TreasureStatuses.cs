@@ -17,5 +17,5 @@ internal sealed class TreasureStatuses(OutboundTickBuffer outbound, WorldTables 
             hunt?.Record.Tier ?? 0,
             hunt?.Record.CentreX ?? 0,
             hunt?.Record.CentreY ?? 0,
-            hunt is null ? (ushort)0 : (ushort)(tables.Economy?.Treasure?.Settings.CircleRadiusTiles ?? 0)));
+            hunt is null ? (ushort)0 : (ushort)(tables.Treasure?.Settings.CircleRadiusTiles ?? 0)));
 }

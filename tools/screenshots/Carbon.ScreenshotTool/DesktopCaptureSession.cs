@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Diagnostics;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Rendering.Feedback;
@@ -40,6 +41,8 @@ internal sealed class DesktopCaptureSession(PathOptions paths, AutomationOptions
         return MenuCaptureScenes.Knows(_words.CaptureScene);
     }
 
+    public DebugFacts? PinnedDebugFacts => _words.Debug ? CaptureDebugSample.Facts(_words.Ping) : null;
+
     public IMenuSceneCapture CreateMenuCapture(string sceneName) =>
         new MenuCaptureAdapter(new MenuSceneCapture(_words, _automation.AutoExit, sceneName), this);
 
@@ -63,8 +66,13 @@ internal sealed class DesktopCaptureSession(PathOptions paths, AutomationOptions
         context.Window.Close();
     }
 
-    public IWorldSceneCapture CreateWorldCapture(IWorldSession session, HudOverlayRenderer hud) =>
-        new WorldCaptureAdapter(new CaptureSetup(session, hud, _automation, _paths, _words));
+    public IWorldSceneCapture CreateWorldCapture(IWorldSession session, HudOverlayRenderer hud)
+    {
+        ArgumentNullException.ThrowIfNull(hud);
+        // The picture shows the scenario's ping, not the machine's.
+        hud.Surface.PinnedPing = _words.Ping;
+        return new WorldCaptureAdapter(new CaptureSetup(session, hud, _automation, _paths, _words));
+    }
 
     private sealed class MenuCaptureAdapter(MenuSceneCapture inner, DesktopCaptureSession owner) : IMenuSceneCapture
     {

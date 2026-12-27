@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Players;
-using Carbon.Economy;
 using Carbon.Economy.Trading;
+using Carbon.Economy.Vendor;
 
 namespace Carbon.Application.World.Commerce;
 
@@ -10,7 +10,9 @@ namespace Carbon.Application.World.Commerce;
 /// <remarks><c>PriceStage</c> is the stage the price bands read, the same for the quote and the purchase.</remarks>
 internal readonly record struct TraderAtCounter(
     PlayerState Player,
-    GameEconomy Economy,
+    TraderCatalog Traders,
+    PriceBook Prices,
+    VendorExchange Vendor,
     TraderIdentity Trader,
     ulong NetworkId,
     long DepartsAtUnixSeconds,

@@ -1,7 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <OutputType>Exe</OutputType>
+        <!-- A window program on Windows, so that no terminal opens beside the game; elsewhere it changes nothing. -->
+        <OutputType>WinExe</OutputType>
+        <!-- The message box and the parent console are called through LibraryImport. -->
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
         <RootNamespace>Carbon.Desktop</RootNamespace>
         <AssemblyName>Carbon.Desktop</AssemblyName>
         <ApplicationIcon>..\..\resources\ui\app_icon.ico</ApplicationIcon>
