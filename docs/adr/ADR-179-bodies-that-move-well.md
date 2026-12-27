@@ -88,6 +88,8 @@ told: a mood is what a watcher could tell, and a wrong guess costs a gesture and
 - No wire, server or save change.
 - Art that names no build is refused; a mod's monster rig must add `build`.
 - No new draw call and no vertex added by a pose: poses move shapes.
+  Measured with part 2: the draws and bytes a frame of the four smoke scenes are those of before it, and composing and
+  drawing 60 moving figures takes the same 0.3 to 0.4 ms (median, software renderer).
 - A mod's build needs the eight gestures `hurt_front`, `hurt_back`, `fallen_front`, `fallen_back`, `notice`, `give_up`,
   `weary` and `glad`, or the art is refused. A rig's own `hurt` clip is no longer read.
 - `RigDetailTests` keyframe baselines were re-captured for the retuned walks and the gallops.
