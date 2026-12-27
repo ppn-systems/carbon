@@ -92,14 +92,14 @@ internal sealed class BiomeParticleField
     /// Draws the air of a place under the ground, inside the same number of quads: none of it fades with a land, and none
     /// of it gives a light.
     /// </summary>
-    public void DrawUnder(GeometryBatch batch, in ParticleScene scene, UndergroundPlace place, List<PointLight> lights)
+    public void DrawUnder(GeometryBatch batch, in ParticleScene scene, UndergroundSpot spot, List<PointLight> lights)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(lights);
         _quads = 0;
         _lights = 0;
         Roofs roofs = new(null, 0f, null);
-        foreach (ParticleShed shed in BiomeParticles.ShedUnder(place))
+        foreach (ParticleShed shed in BiomeParticles.ShedUnder(spot.Place, spot.Mine))
         {
             // Low holds a third of the air and none of the wisps.
             if (shed.Kind == AmbientParticleKind.Wisp && scene.Quality == GraphicsQuality.Low)

@@ -31,6 +31,7 @@ Procedural subterranean caverns (ADR-076) introduced dark underground pockets, m
 - `CavernBossLairSource : ILairSource` spawns boss `crypt_warden` (`archetypeId = 145`, `isBoss: true`) at `GrandHallBossTile`.
 - `CavePortalMaterializer` places `StructureKind.CryptChest = 35` (`StructureOwners.World`, `"buildable": false`) at `GrandHallChestTile`; `CavernChestLootRoller` (keyed via `IGameplayEntropy`, zero `WorldSeed` leakage) seeds its loot once; `ChestService` returns `OpStatus.Forbidden` while any boss is alive within `22` tiles (`704f` px).
 - `CavernPropPopulator` scatters non-solid destructible `FloorSpikeTrap = 33` and `ToxicSporeVent = 34` away from exit pads; `CavernHazardService` evaluates player tile overlap zero-alloc on the world tick with a 30-tick cooldown.
+- Amended by [ADR-194](ADR-194-mines-worth-the-way-down.md): chest loot and trap strength by tier, a trap for each kind of mine, miner's caches.
 
 ### D3. Alchemy, Cooking & Status Effect Potions/Meals
 - Add `AlchemyBench = 32` (`CraftingStation.Alchemy`, `RoomRole.Workshop`) and `CookingPot = 33` (`CraftingStation.Stove`, `RoomRole.Kitchen`).

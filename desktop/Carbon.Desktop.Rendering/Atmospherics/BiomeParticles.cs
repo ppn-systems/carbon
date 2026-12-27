@@ -3,10 +3,11 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Graphics.Batching.Common;
 using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Desktop.Rendering.World.Weathering;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Caverns.Kinds;
 
 namespace Carbon.Desktop.Rendering.Atmospherics;
 
@@ -41,6 +42,10 @@ internal static class BiomeParticles
     private static readonly ParticleShed[] s_pollen = [new(AmbientParticleKind.Pollen, 16)];
     private static readonly ParticleShed[] s_none = [];
     private static readonly ParticleShed[] s_cave = [new(AmbientParticleKind.CaveDrip, 10)];
+    private static readonly ParticleShed[] s_frostMine = [new(AmbientParticleKind.Snow, 26)];
+    private static readonly ParticleShed[] s_sandMine = [new(AmbientParticleKind.TorchDust, 40)];
+    private static readonly ParticleShed[] s_bogMine = [new(AmbientParticleKind.Spores, 26), new(AmbientParticleKind.CaveDrip, 6)];
+    private static readonly ParticleShed[] s_emberMine = [new(AmbientParticleKind.Embers, 14), new(AmbientParticleKind.Ash, 12)];
     private static readonly ParticleShed[] s_crypt = [new(AmbientParticleKind.GraveDust, 26), new(AmbientParticleKind.Wisp, 3)];
     private static readonly ParticleShed[] s_tower = [new(AmbientParticleKind.TorchDust, 30)];
 
@@ -91,12 +96,21 @@ internal static class BiomeParticles
     }
 
     /// <summary>Gets what hangs and falls in a place under the ground; a rift room's sparks rise from its crack instead.</summary>
-    public static ReadOnlySpan<ParticleShed> ShedUnder(UndergroundPlace place) => place switch
+    public static ReadOnlySpan<ParticleShed> ShedUnder(UndergroundPlace place, MineKind mine) => place switch
     {
-        UndergroundPlace.Cave => s_cave,
+        UndergroundPlace.Cave => ShedInMine(mine),
         UndergroundPlace.Crypt => s_crypt,
         UndergroundPlace.TowerArena => s_tower,
         UndergroundPlace.None or UndergroundPlace.RiftRoom or _ => s_none,
+    };
+
+    private static ReadOnlySpan<ParticleShed> ShedInMine(MineKind mine) => mine switch
+    {
+        MineKind.Frost => s_frostMine,
+        MineKind.Sand => s_sandMine,
+        MineKind.Bog => s_bogMine,
+        MineKind.Ember => s_emberMine,
+        MineKind.Stone or _ => s_cave,
     };
 
     /// <summary>Gets how many of a shed a view holds: the Low preset a third, reduced motion half.</summary>

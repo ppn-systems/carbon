@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Rendering.World.Terrain.Underground;
 using Carbon.Desktop.Rendering.World.Weathering;
+using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 
@@ -50,7 +51,11 @@ internal static class CavePuddles
     private static bool IsBare(ChunkWorld2D world, int tileX, int tileY)
     {
         MapTile tile = world.Ground.PeekTile(tileX, tileY);
-        return !tile.IsSolid && tile.HeightLevel == 0 && UndergroundPlaces.At(world.Generator, tileX, tileY).Place == UndergroundPlace.Cave &&
+        return !tile.IsSolid && tile.HeightLevel == 0 && HoldsWater(UndergroundPlaces.At(world.Generator, tileX, tileY)) &&
             !world.Buildings.TryGetStructure(tileX, tileY, out _) && !world.Props.TryPeekPropAt(tileX, tileY, out _);
     }
+
+    // Water stands in a cave, but not in the dry sand nor over the embers.
+    private static bool HoldsWater(UndergroundSpot spot) =>
+        spot.Place == UndergroundPlace.Cave && spot.Mine is not (MineKind.Sand or MineKind.Ember);
 }

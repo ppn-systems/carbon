@@ -1,34 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Immutable;
-using Carbon.Items.Definitions;
 
 namespace Carbon.Economy.Treasure;
-
-/// <summary>One thing a mine chest may hold.</summary>
-public readonly record struct MineLootEntry(ItemCatalogEntry Item, int Weight, int Min, int Max);
-
-/// <summary>What one chest of the mines rolls from.</summary>
-public sealed class MineLootPool
-{
-    internal MineLootPool(ImmutableArray<MineLootEntry> entries)
-    {
-        this.Entries = entries;
-        foreach (MineLootEntry entry in entries)
-        {
-            this.TotalWeight += entry.Weight;
-        }
-    }
-
-    /// <summary>Gets the entries.</summary>
-    public ImmutableArray<MineLootEntry> Entries { get; }
-
-    /// <summary>Gets the sum of the weights.</summary>
-    public int TotalWeight { get; }
-}
-
-/// <summary>The pools of one band of strength.</summary>
-public sealed record MineLootBand(int MinTier, int MinTiles, MineLootPool Crypt, MineLootPool Cache);
 
 /// <summary>The chest loot of the mines, weakest band first (ADR-194 D5).</summary>
 public sealed class MineLootBands

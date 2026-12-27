@@ -9,6 +9,7 @@ using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
+using Carbon.Primitives.Math;
 
 namespace Carbon.Creatures.Spawning;
 
@@ -59,15 +60,14 @@ public sealed class ChunkWorldSpawnSurface : ISpawnSurface
     /// <inheritdoc/>
     public MineKind MineAt(Vector2 worldPosition)
     {
-        if (_world.Generator.Caves is not { } caves)
+        if (_world.Generator is not ICavernPocketSites mines)
         {
             return MineKind.Stone;
         }
 
-        (int cellX, int cellY) = CaveEntranceResolver.CellOfTile(
-            (int)MathF.Floor(worldPosition.X / _world.TileSize), (int)MathF.Floor(worldPosition.Y / _world.TileSize));
-        CaveEntranceSite site = caves.GetCell(cellX, cellY);
-        return site.Exists ? MineCatalog.Shipped.KindOf(site.SurfaceBiome) : MineKind.Stone;
+        return mines.MineOf(
+            DeterministicMath.FloorDiv((int)MathF.Floor(worldPosition.X / _world.TileSize), mines.PocketStride),
+            DeterministicMath.FloorDiv((int)MathF.Floor(worldPosition.Y / _world.TileSize), mines.PocketStride));
     }
 
     /// <inheritdoc/>

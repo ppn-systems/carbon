@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Maps.Caverns.Kinds;
+
 namespace Carbon.Maps.Caverns;
 
 /// <summary>
@@ -10,6 +12,9 @@ public interface ICavernPocketSites
 {
     /// <summary>Gets the width and height of one cavern pocket cell in world tiles.</summary>
     int PocketStride { get; }
+
+    /// <summary>Gets the kind of mine of the pocket in a cell; <see cref="MineKind.Stone"/> where the cell has none.</summary>
+    MineKind MineOf(int cellX, int cellY);
 
     /// <summary>
     /// Gets the guaranteed-walkable boss lair tile and guarded chest tile for the cavern pocket in

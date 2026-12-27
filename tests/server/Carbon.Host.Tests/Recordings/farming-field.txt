@@ -333,7 +333,7 @@ bag other 0:408x64:0 1:406x1:20 2:407x1:0 3:412x8:0 5:4x99:0
 == a transfer in the middle of a save
 Harvest -23,26 slot=4 by=81 -> Ok
 owed before=True after=False
-commit 0: plots=6 removed=0 characters=2 chunks=2
+commit 0: plots=6 removed=0 characters=2 chunks=4
 commit 1: plots=1 removed=0 characters=1 chunks=0
 commit 2: plots=1 removed=0 characters=1 chunks=0
 commit 3: plots=1 removed=0 characters=1 chunks=0

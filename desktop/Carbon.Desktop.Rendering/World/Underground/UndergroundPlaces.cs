@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Maps.Caverns;
+using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Rift;
 using Carbon.Primitives.Math;
@@ -33,7 +34,9 @@ internal static class UndergroundPlaces
 
         if (generator is ICavernPocketSites caves)
         {
-            return new UndergroundSpot(IsCrypt(caves, tileX, tileY) ? UndergroundPlace.Crypt : UndergroundPlace.Cave, 0);
+            MineKind mine = caves.MineOf(
+                DeterministicMath.FloorDiv(tileX, caves.PocketStride), DeterministicMath.FloorDiv(tileY, caves.PocketStride));
+            return new UndergroundSpot(IsCrypt(caves, tileX, tileY) ? UndergroundPlace.Crypt : UndergroundPlace.Cave, 0, mine);
         }
 
         return default;

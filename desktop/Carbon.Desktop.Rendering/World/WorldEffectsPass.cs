@@ -52,6 +52,7 @@ internal sealed class WorldEffectsPass(CombatFeedbackTracker feedback, TownSky t
         this.Feel(in frame);
         _moments.DrawGround(batch, frame.World, frame.Plain, lights, frame.Dt);
         _ = _structureEffects.Refresh(frame.Chunks);
+        MineMouths.Draw(batch, frame.Chunks, _structureEffects.GetSpan(StructureKind.CaveEntrance), art.Library, frame.View);
         _camps.Draw(
             batch, _structureEffects.GetSpan(StructureKind.AirshipBalloon), lights, frame.Chunks, frame.View, frame.Time, frame.Sky.Night,
             frame.Feel.ReduceMotion || frame.Plain);
@@ -84,7 +85,7 @@ internal sealed class WorldEffectsPass(CombatFeedbackTracker feedback, TownSky t
         feedback.DrawDebrisParticles(batch);
         feedback.DrawLeaves(batch, world);
         WorldActorRenderer.DrawActionTrails(batch, world, world, frame.Hero, frame.Feel.ReduceMotion, frame.Feel.ReduceFlashes);
-        CavePortalLights.Collect(lights, _structureEffects.GetSpan(StructureKind.CaveEntrance), tileSize, frame.View, collectLights);
+        MineMouths.Collect(lights, frame.Chunks, _structureEffects.GetSpan(StructureKind.CaveEntrance), frame.View, collectLights);
         CaveExitDaylight.Draw(
             batch, lights, _structureEffects.GetSpan(StructureKind.CaveExit), tileSize, frame.View,
             frame.World.Sky.TimeHour ?? 12f, frame.Time, frame.Feel.ReduceMotion, collectLights);
@@ -111,7 +112,7 @@ internal sealed class WorldEffectsPass(CombatFeedbackTracker feedback, TownSky t
         UndergroundSpot spot = UndergroundPlaces.At(frame.Chunks.Generator, (int)MathF.Floor(hero.X), (int)MathF.Floor(hero.Y));
         ParticleScene scene = new(
             frame.Time, frame.View.Rect, frame.Quality, 0f, 0f, 1f, frame.Feel.ReduceMotion, frame.Sky.ReduceFlashes, frame.Wind, frame.LeafWind);
-        _biomeParticles.DrawUnder(batch, in scene, spot.Place, lights);
+        _biomeParticles.DrawUnder(batch, in scene, spot, lights);
     }
 
     private void DrawBiomeParticles(in WorldFrame frame, GeometryBatch batch, List<PointLight> lights, HousesInView? houses)
