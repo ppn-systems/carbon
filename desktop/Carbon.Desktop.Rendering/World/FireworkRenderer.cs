@@ -32,7 +32,7 @@ internal static class FireworkRenderer
     {
         (ColorRgba outer, ColorRgba inner) = Colours(shot.Kind);
         PixelSurface surface = new(batch);
-        if (shot.AgeSeconds < FireworkShape.RiseSeconds)
+        if (shot.AgeSeconds < FireworkView.RiseSeconds)
         {
             for (int i = 0; i < FireworkShape.TrailCells; i++)
             {

@@ -19,6 +19,7 @@ namespace Carbon.Desktop.Audio;
 /// <param name="Consumed">What the consumable in use sounds like.</param>
 /// <param name="Effects">The replicated status visuals on the hero (ADR-067).</param>
 /// <param name="Aboard">Whether the hero stands on a boat.</param>
+/// <param name="Mount">The animal the hero rides, by its item; 0 on foot.</param>
 public readonly record struct HeroStance(
     Vector2 Position,
     float JumpHeight,
@@ -28,4 +29,5 @@ public readonly record struct HeroStance(
     ActionState Action,
     ConsumedSound Consumed,
     ActorVisualEffectMask Effects,
-    bool Aboard = false);
+    bool Aboard = false,
+    ushort Mount = 0);

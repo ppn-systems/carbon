@@ -66,7 +66,7 @@ public sealed partial class CueCatalogueTests
         Dictionary<string, AudioCue> shipped = Shipped().ToDictionary(cue => cue.Id, StringComparer.Ordinal);
         foreach (ActionAnimationKind kind in (ActionAnimationKind[])[ActionAnimationKind.SwordSlash, ActionAnimationKind.AxeChop, ActionAnimationKind.PickaxeMine, ActionAnimationKind.Punch, ActionAnimationKind.BowShot, ActionAnimationKind.StaffCast])
         {
-            string other = WorldSoundCues.OtherSwingCue(kind)!;
+            string other = WorldSoundCues.OtherHandCue(kind)!;
             other.Should().NotBe(WorldSoundCues.ActionCue(kind, ConsumedSound.Silent, onTile: false), "others must not use up the hero's cue");
             shipped[other].Spatial.Should().BeTrue($"'{other}' pans and fades for others");
         }
@@ -156,7 +156,7 @@ public sealed partial class CueCatalogueTests
                 }
             }
 
-            if (WorldSoundCues.OtherSwingCue(kind) is { } other)
+            if (WorldSoundCues.OtherHandCue(kind) is { } other)
             {
                 yield return other;
             }

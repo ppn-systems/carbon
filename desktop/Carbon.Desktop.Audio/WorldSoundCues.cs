@@ -42,7 +42,21 @@ internal static class WorldSoundCues
         };
     }
 
-    /// <summary>Cue for the start of a local action (swing per weapon, skill cast per element, meal or drink, build).</summary>
+    /// <summary>Cue of another's step on the surface under them: the hero's files, placed in the world.</summary>
+    public static string OtherStepCue(BiomeKind biome, StructureKind floor, SwimState swim) => StepCue(biome, floor, swim) switch
+    {
+        AudioCueIds.StepWater => AudioCueIds.OtherStepWater,
+        AudioCueIds.StepWood => AudioCueIds.OtherStepWood,
+        AudioCueIds.StepStone => AudioCueIds.OtherStepStone,
+        AudioCueIds.StepSand => AudioCueIds.OtherStepSand,
+        AudioCueIds.StepSnow => AudioCueIds.OtherStepSnow,
+        _ => AudioCueIds.OtherStepGrass,
+    };
+
+    /// <summary>
+    /// Cue of a local action: a swing per weapon or a skill cast per element as it starts, an act of the hands at its
+    /// contact.
+    /// </summary>
     public static string? ActionCue(ActionAnimationKind kind, ConsumedSound consumed, bool onTile) => kind switch
     {
         ActionAnimationKind.SwordSlash or ActionAnimationKind.SpinSlash => AudioCueIds.SwingSword,
@@ -61,8 +75,14 @@ internal static class WorldSoundCues
         ActionAnimationKind.ShadowDash => AudioCueIds.SkillShadow,
         ActionAnimationKind.GuardAegis => AudioCueIds.SkillGuard,
         ActionAnimationKind.SelfAura => AudioCueIds.SkillNature,
-        ActionAnimationKind.None or ActionAnimationKind.MonsterStrike or ActionAnimationKind.Reach or ActionAnimationKind.Fell or ActionAnimationKind.Till or
-        ActionAnimationKind.Sow or ActionAnimationKind.Pour or ActionAnimationKind.Pluck or ActionAnimationKind.Dig or ActionAnimationKind.Kneel or _ => null,
+        ActionAnimationKind.Till => AudioCueIds.FarmTill,
+        ActionAnimationKind.Sow => AudioCueIds.FarmSow,
+        ActionAnimationKind.Pour => AudioCueIds.FarmPour,
+        ActionAnimationKind.Dig => AudioCueIds.DigSpade,
+        // What is picked up off the ground is heard when it arrives in the bag.
+        ActionAnimationKind.Pluck => onTile ? AudioCueIds.HarvestPick : null,
+        ActionAnimationKind.None or ActionAnimationKind.MonsterStrike or ActionAnimationKind.Reach or ActionAnimationKind.Fell or
+        ActionAnimationKind.Kneel or _ => null,
     };
 
     private static string? ConsumeCue(ConsumedSound consumed)
@@ -76,10 +96,10 @@ internal static class WorldSoundCues
     }
 
     /// <summary>
-    /// Cue for another player's weapon swing, placed in the world. Its ids are not the hero's, so that others never use up
-    /// the hero's cooldown or instances.
+    /// Cue for another player's weapon swing or act, placed in the world. Its ids are not the hero's, so that others never
+    /// use up the hero's cooldown or instances. Another's meal is not heard.
     /// </summary>
-    public static string? OtherSwingCue(ActionAnimationKind kind) => kind switch
+    public static string? OtherHandCue(ActionAnimationKind kind) => kind switch
     {
         ActionAnimationKind.SwordSlash or ActionAnimationKind.SpinSlash => AudioCueIds.OtherSwingSword,
         ActionAnimationKind.AxeChop => AudioCueIds.OtherSwingAxe,
@@ -88,16 +108,20 @@ internal static class WorldSoundCues
         ActionAnimationKind.BowShot or ActionAnimationKind.VolleyShot => AudioCueIds.OtherBowShot,
         ActionAnimationKind.StaffCast => AudioCueIds.OtherStaffCast,
         ActionAnimationKind.Hammer => AudioCueIds.OtherBuildPlace,
+        ActionAnimationKind.Till => AudioCueIds.OtherFarmTill,
+        ActionAnimationKind.Sow => AudioCueIds.OtherFarmSow,
+        ActionAnimationKind.Pour => AudioCueIds.OtherFarmPour,
+        ActionAnimationKind.Dig => AudioCueIds.OtherDigSpade,
+        ActionAnimationKind.Pluck => AudioCueIds.OtherHarvestPick,
         ActionAnimationKind.None or ActionAnimationKind.MonsterStrike or ActionAnimationKind.ConsumeItem or ActionAnimationKind.Drink or ActionAnimationKind.Reach or ActionAnimationKind.Fell or
-        ActionAnimationKind.Till or ActionAnimationKind.Sow or ActionAnimationKind.Pour or ActionAnimationKind.Pluck or
-        ActionAnimationKind.Dig or ActionAnimationKind.Kneel or ActionAnimationKind.ArcaneWave or ActionAnimationKind.SelfAura or
+        ActionAnimationKind.Kneel or ActionAnimationKind.ArcaneWave or ActionAnimationKind.SelfAura or
         ActionAnimationKind.EarthSlam or ActionAnimationKind.ShadowDash or ActionAnimationKind.FlameBurst or
         ActionAnimationKind.LightningStrike or ActionAnimationKind.GuardAegis or _ => null,
     };
 
     /// <summary>
     /// Cue for another player's skill, placed in the world: the element the hero's own cast has. A skill done with a weapon
-    /// is heard as that weapon (<see cref="OtherSwingCue"/>).
+    /// is heard as that weapon (<see cref="OtherHandCue"/>).
     /// </summary>
     public static string? OtherCastCue(ActionAnimationKind kind) => kind is
         ActionAnimationKind.FlameBurst or ActionAnimationKind.LightningStrike or ActionAnimationKind.ArcaneWave or

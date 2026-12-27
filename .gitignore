@@ -72,3 +72,4 @@ deploy/.env
 
 # BenchmarkDotNet reports (tools/benchmarks)
 BenchmarkDotNet.Artifacts/
+__pycache__/
