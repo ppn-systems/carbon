@@ -17,6 +17,13 @@ internal static class HeroLantern
     private const float FadesInAt = 0.05f;
     private static readonly Vector2 s_offset = new(0f, -14f);
 
+    // Straight onto the scene, the lantern that is stronger under the ground would lie on its carrier like a veil.
+    private const float UnveiledShare = 0.6f;
+
+    /// <summary>Gets the light as it is drawn: weaker under the ground where there is no light map.</summary>
+    public static PlayerLightProfile Drawn(in PlayerLightProfile profile, bool lightMap, bool underground) =>
+        lightMap || !underground ? profile : profile with { Intensity = profile.Intensity * UnveiledShare };
+
     /// <summary>
     /// Adds the light of <paramref name="profile"/> at <paramref name="player"/>. The passive aura fades in with the night;
     /// a wider light shows at any hour.

@@ -150,6 +150,16 @@ public sealed class UndergroundLightTests
     }
 
     [Fact]
+    public void Without_a_light_map_the_lantern_is_drawn_weaker_under_the_ground_only()
+    {
+        PlayerLightProfile lantern = PlayerLightResolver.Resolve(new StillWorld(), new StillWorld(), underground: true);
+
+        HeroLantern.Drawn(in lantern, lightMap: true, underground: true).Should().Be(lantern);
+        HeroLantern.Drawn(in lantern, lightMap: false, underground: false).Should().Be(lantern);
+        HeroLantern.Drawn(in lantern, lightMap: false, underground: true).Intensity.Should().BeApproximately(0.36f, 0.001f);
+    }
+
+    [Fact]
     public void The_way_out_shows_the_daylight_of_the_hour_outside()
     {
         ColorRgba noon = OutsideDaylight.ColorAt(12f);
