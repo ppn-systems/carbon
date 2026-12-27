@@ -52,7 +52,7 @@ internal sealed class CraftingVenueQuery
         float reach = table.Stations.BlacksmithReach;
         return venue switch
         {
-            RepairVenue.Blacksmith => _hasNearbyNpc(worldPos, reach * reach, NpcCapabilities.ForgeArtisan) ? table.Stations.Blacksmith : 0,
+            RepairVenue.Blacksmith => _hasNearbyNpc(worldPos, reach, NpcCapabilities.ForgeArtisan) ? table.Stations.Blacksmith : 0,
             RepairVenue.Station when this.IsNearStructure(worldPos, StructureKind.ForgeAnvil, table.Stations.StationReachTiles) => table.Stations.ForgeAnvil,
             RepairVenue.Station when this.IsNearStructure(worldPos, StructureKind.Workbench, table.Stations.StationReachTiles) => table.Stations.Workbench,
             RepairVenue.None or RepairVenue.Station or RepairVenue.Blacksmith => 0,

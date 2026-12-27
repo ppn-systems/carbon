@@ -94,8 +94,8 @@ internal sealed class NameplateLayout(NameplatePlacement placement, NameplateMem
         this.ShowFace(in r, in frame);
         bool attacking = r.Kind == EntityKind.Monster && _memories.Attacking(r.NetworkId, r.AttackAnimRemaining > 0f, dt);
         bool goal = r.Kind == EntityKind.Npc && world.Quests.IsGoalNpc(r.ArchetypeId);
-        bool smith = r.Kind == EntityKind.Npc && distSq <= (InteractionReach.TalkPx * InteractionReach.TalkPx) &&
-            (world.GetNpcCapabilities(r.ArchetypeId) & NpcCapabilities.ForgeArtisan) != 0;
+        bool smith = r.Kind == EntityKind.Npc && (world.GetNpcCapabilities(r.ArchetypeId) & NpcCapabilities.ForgeArtisan) != 0 &&
+            world.ChunkWorld.Hand.ReachesPoint(world.LocalPlayerInterpolatedPosition, r.Position, InteractionReach.TalkPx);
         PlateSubject subject = new(r.Kind, r.Rank, distSq, isTarget, PlateRule.IsHurt(in r), attacking, goal, smith);
         PlateContent shows = PlateRule.For(in subject);
         // A newcomer gets its plate once it is there (ADR-134).

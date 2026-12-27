@@ -1,5 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Maps.Streaming;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Building;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -356,13 +359,29 @@ public sealed class ActorsAndLootTests
         using GeometryCapture capture = new();
         GroundMarkerRenderer markers = new();
         ActorFooting footing = new(new Vector2(100f, 100f), 7f, 7f, 35f, 0f, false, null, default, null, default);
+        HandRule hand = FlatGround.Plain(reach: 8).Hand;
 
-        _ = capture.Draw(batch => markers.DrawVillager(batch, 1, in footing, Vector2.Zero, new Vector2(1000f, 0f), 0.06f));
+        _ = capture.Draw(batch => markers.DrawVillager(batch, 1, in footing, Vector2.Zero, new Vector2(1000f, 0f), hand, 0.06f));
         markers.VillagerShown(1).Should().Be(0f);
-        _ = capture.Draw(batch => markers.DrawVillager(batch, 1, in footing, Vector2.Zero, new Vector2(100f, 0f), 0.06f));
+        _ = capture.Draw(batch => markers.DrawVillager(batch, 1, in footing, Vector2.Zero, new Vector2(100f, 0f), hand, 0.06f));
         markers.VillagerShown(1).Should().BeApproximately(0.5f, 0.01f);
-        _ = capture.Draw(batch => markers.DrawVillager(batch, 1, in footing, Vector2.Zero, new Vector2(100f, 0f), 0.06f));
+        _ = capture.Draw(batch => markers.DrawVillager(batch, 1, in footing, Vector2.Zero, new Vector2(100f, 0f), hand, 0.06f));
         markers.VillagerShown(1).Should().Be(1f);
+    }
+
+    [Fact]
+    public void VillagerMarker_BehindAWall_IsNotShown()
+    {
+        using GeometryCapture capture = new();
+        GroundMarkerRenderer markers = new();
+        ActorFooting footing = new(new Vector2(100f, 100f), 7f, 7f, 35f, 0f, false, null, default, null, default);
+        ChunkWorld2D world = FlatGround.Plain(reach: 8);
+        world.Buildings.ForcePlaceStructure(1, 0, StructureKind.StoneWall);
+
+        _ = capture.Draw(batch => markers.DrawVillager(
+            batch, 1, in footing, new Vector2(16f, 16f), new Vector2(80f, 16f), world.Hand, 0.06f));
+
+        markers.VillagerShown(1).Should().Be(0f);
     }
 
     [Theory]
