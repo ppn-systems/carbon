@@ -18,7 +18,21 @@ Every attack splits into **anticipation** (≤120 ms, shorter than monster teleg
 - **Pose-to-pose keyframes**: `Start` (`inOut`) → `Anticipation` (`out` snap into strike) → Contact (squash `scaleY≈0.94`, `scaleX≈1.05`, `out`) → `Follow-through` (head/cape lag 1 key, `inOut`) → `Recovery` (`inOut`).
 - **Combos**: Bare hands alternate jab/hook; 1H weapons cycle forehand/backhand/thrust within 0.9 s; axes/pickaxes use overhead; bows draw/hold/release; staves raise and push.
 - **Attachment & Commit**: Held item angle = arm angle + wrist curve; rig shifts up to 2.5 units toward aim during active window across all 8 facings. Without an attack the item takes the rest pose its art names (`heldRest`) ([character bodies](character-bodies.md) §3); an attack leaves it in 40 ms, contact frames and timing unchanged.
-- **Locomotion**: walk and run have 8 keys (contact, down, pass, up for each foot); feet lift 2.6 units walking and 4 running, a run leans 12° where the lean can be seen (profile).
+- **Locomotion**: the hero's walk and run have 8 keys (contact, down, pass, up for each foot); feet lift 2.6 units walking and 4 running, a run leans 12° where the lean can be seen (profile). How a body moves otherwise is in §2.1.
+
+### 2.1 How a body moves
+
+([ADR-179](../adr/ADR-179-bodies-that-move-well.md)) Every hero and monster rig names a **build** (`person`, `giant`, `beast`, `crawler`, `flyer`, `swimmer`, `ooze`) that says which bones are its legs, how it takes its weight and which two small acts it does (`resources/art/builds/`).
+
+| What | How |
+| :--- | :--- |
+| Setting off, pulling up | A dip of one art pixel and a lean of 5° into the way (0.12 s), 4° back on stopping (0.18 s); a giant takes 1.6 times as long, a flyer does not dip. |
+| Turning round | One 66 ms picture from the front between east and west; a heading keeps its view until 8° past the edge. A strike, work or hit faces at once. |
+| Feet | The stride is set for the patrol pace and scales with the drawn height. |
+| Chase | Above 1.3 times the patrol pace: a gallop where the rig has a `run` clip (frost wolf, thornback boar, shade panther), otherwise a walk 1.4 times wider with a lean. |
+| Waiting | Breathing varies up to 12 % by figure; after 4 s (hero 6 s) one of the build's two acts, then 5-11 s of rest. |
+
+**Reduce Motion:** no weight, turn picture or small acts. **Low:** no small acts.
 
 ## 3. Impact Feel, Trails & Performance
 
