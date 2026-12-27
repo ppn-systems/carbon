@@ -33,9 +33,31 @@ public sealed class TraceBakeTests
     {
         ChunkWorld2D world = World();
         world.Buildings.ForcePlaceStructure(8, 8, kind);
+        if (kind == StructureKind.MarketStall)
+        {
+            world.Buildings.ForcePlaceStructure(9, 8, kind);
+        }
 
-        VertexCountAt(world, 7, 9).Should().BeGreaterThan(0, "the ground south west of it is marked");
-        VertexCountAt(world, 8, 11).Should().Be(0, "nothing reaches two tiles off");
+        int beside = 0;
+        for (int dy = -3; dy <= 3; dy++)
+        {
+            for (int dx = -3; dx <= 3; dx++)
+            {
+                // A stall is two tiles wide, from column 8 to 9.
+                int off = System.Math.Max(System.Math.Abs(dy), dx < 0 ? -dx : dx - (kind == StructureKind.MarketStall ? 1 : 0));
+                int marks = VertexCountAt(world, 8 + dx, 8 + dy);
+                if (off > 1)
+                {
+                    marks.Should().Be(0, "nothing reaches two tiles off");
+                }
+                else if (off == 1)
+                {
+                    beside += marks;
+                }
+            }
+        }
+
+        beside.Should().BeGreaterThan(0, "the ground beside it is marked");
     }
 
     [Fact]
