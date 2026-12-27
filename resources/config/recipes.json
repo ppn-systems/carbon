@@ -5611,9 +5611,6 @@
       "id": 239,
       "code": "silverthorn_rod",
       "station": "forge",
-      "unlockLevel": 35,
-      "skill": "smithing",
-      "skillLevel": 25,
       "ingredients": [
         {
           "item": "silverthorn_ingot",
@@ -5639,9 +5636,6 @@
       "id": 240,
       "code": "emberite_rod",
       "station": "forge",
-      "unlockLevel": 55,
-      "skill": "smithing",
-      "skillLevel": 35,
       "ingredients": [
         {
           "item": "emberite_ingot",
@@ -5667,9 +5661,6 @@
       "id": 241,
       "code": "starfall_rod",
       "station": "forge",
-      "unlockLevel": 75,
-      "skill": "smithing",
-      "skillLevel": 45,
       "ingredients": [
         {
           "item": "starfall_ingot",
@@ -5695,9 +5686,6 @@
       "id": 242,
       "code": "seared_trout_koi",
       "station": "stove",
-      "unlockLevel": 35,
-      "skill": "cooking",
-      "skillLevel": 18,
       "ingredients": [
         {
           "item": "ironfin_trout",
@@ -5719,9 +5707,6 @@
       "id": 243,
       "code": "trout_pike_broth",
       "station": "stove",
-      "unlockLevel": 35,
-      "skill": "cooking",
-      "skillLevel": 18,
       "ingredients": [
         {
           "item": "ironfin_trout",
@@ -5747,9 +5732,6 @@
       "id": 244,
       "code": "herbed_koi_fillet",
       "station": "stove",
-      "unlockLevel": 38,
-      "skill": "cooking",
-      "skillLevel": 20,
       "ingredients": [
         {
           "item": "gilded_koi",
@@ -5771,9 +5753,6 @@
       "id": 245,
       "code": "spiced_pike_fillet",
       "station": "stove",
-      "unlockLevel": 38,
-      "skill": "cooking",
-      "skillLevel": 20,
       "ingredients": [
         {
           "item": "lantern_pike",
@@ -5795,9 +5774,6 @@
       "id": 246,
       "code": "frost_ember_bouillabaisse",
       "station": "stove",
-      "unlockLevel": 55,
-      "skill": "cooking",
-      "skillLevel": 28,
       "ingredients": [
         {
           "item": "frost_salmon",
@@ -5823,9 +5799,6 @@
       "id": 247,
       "code": "seared_salmon_snapper",
       "station": "stove",
-      "unlockLevel": 55,
-      "skill": "cooking",
-      "skillLevel": 28,
       "ingredients": [
         {
           "item": "frost_salmon",
@@ -5847,9 +5820,6 @@
       "id": 248,
       "code": "magma_snapper_pot",
       "station": "stove",
-      "unlockLevel": 58,
-      "skill": "cooking",
-      "skillLevel": 30,
       "ingredients": [
         {
           "item": "magma_bream",
@@ -5875,9 +5845,6 @@
       "id": 249,
       "code": "starlight_feast",
       "station": "stove",
-      "unlockLevel": 75,
-      "skill": "cooking",
-      "skillLevel": 36,
       "ingredients": [
         {
           "item": "starlight_marlin",
@@ -5903,9 +5870,6 @@
       "id": 250,
       "code": "marlin_oarfish_platter",
       "station": "stove",
-      "unlockLevel": 75,
-      "skill": "cooking",
-      "skillLevel": 36,
       "ingredients": [
         {
           "item": "starlight_marlin",
@@ -5931,9 +5895,6 @@
       "id": 251,
       "code": "abyssal_feast",
       "station": "stove",
-      "unlockLevel": 78,
-      "skill": "cooking",
-      "skillLevel": 38,
       "ingredients": [
         {
           "item": "abyssal_coelacanth",
