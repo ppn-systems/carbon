@@ -16,7 +16,8 @@ namespace Carbon.Desktop.Rendering.World.Terrain.Underground;
 internal sealed class UndergroundBaker(ChunkGroundSampler tiles)
 {
     private const int WardenSpan = 4;
-    private const int WardenDepth = UndergroundPlaces.CryptSpan;
+    // The hall's back wall is often farther from the chest than the crypt's floor reaches.
+    private const int WardenDepth = 16;
 
     // The landmarks of the squares the chunk being baked reaches into: at most three each way.
     private readonly CaveLandmark[] _landmarks = new CaveLandmark[9];
@@ -63,7 +64,9 @@ internal sealed class UndergroundBaker(ChunkGroundSampler tiles)
         RockNeighbourhood around = new(tiles, lx, ly);
         if (around.Rock(0, 0))
         {
-            WallStyle wall = spot.Place == UndergroundPlace.Cave ? WallStyle.Rough : WallStyle.Ashlar;
+            bool masonry = spot.Place != UndergroundPlace.Cave ||
+                this.IsHallWall(tileX, tileY) || (around.Rock(0, 1) && this.IsHallWall(tileX, tileY + 1));
+            WallStyle wall = masonry ? WallStyle.Ashlar : WallStyle.Rough;
             RockPainter.Paint(in canvas, in around, in wall);
             this.PaintInWall(in canvas, in around);
             return;
@@ -109,29 +112,28 @@ internal sealed class UndergroundBaker(ChunkGroundSampler tiles)
         }
     }
 
-    // A warden stands in every second column of the wall behind the chest.
-    private bool HoldsWarden(int tileX, int tileY)
+    // A warden stands in every second column of the crypt's wall behind the chest.
+    private bool HoldsWarden(int tileX, int tileY) =>
+        this.IsHallWall(tileX, tileY) && this.TryGetChestBelow(tileX, tileY, out int aside) && aside <= WardenSpan && (aside & 1) == 0;
+
+    // The first wall north of the chest is the crypt's own, cut stone like its floor: nothing but floor lies between.
+    private bool IsHallWall(int tileX, int tileY)
     {
+        if (!this.TryGetChestBelow(tileX, tileY, out int aside) || aside > WardenSpan + 1)
+        {
+            return false;
+        }
+
         ChunkWorld2D world = _world!;
-        if (world.Generator is not ICavernPocketSites caves ||
-            !caves.TryGetPocketGrandHall(
-                FloorDiv(tileX, caves.PocketStride), FloorDiv(tileY, caves.PocketStride), out _, out (int TileX, int TileY) chest))
+        MapTile here = world.Ground.PeekTile(tileX, tileY);
+        if (!RockNeighbourhood.IsRock(in here))
         {
             return false;
         }
 
-        if (UndergroundPlaces.At(world.Generator, tileX, tileY).Place != UndergroundPlace.Crypt)
-        {
-            return false;
-        }
-
-        int aside = Math.Abs(tileX - chest.TileX);
-        if (aside > WardenSpan || (aside & 1) != 0 || tileY >= chest.TileY || chest.TileY - tileY > WardenDepth)
-        {
-            return false;
-        }
-
-        // Only the first wall north of the chest: nothing but floor lies between.
+        ICavernPocketSites caves = (ICavernPocketSites)world.Generator;
+        _ = caves.TryGetPocketGrandHall(
+            FloorDiv(tileX, caves.PocketStride), FloorDiv(tileY, caves.PocketStride), out _, out (int TileX, int TileY) chest);
         for (int y = tileY + 1; y < chest.TileY; y++)
         {
             MapTile between = world.Ground.PeekTile(tileX, y);
@@ -142,6 +144,21 @@ internal sealed class UndergroundBaker(ChunkGroundSampler tiles)
         }
 
         return true;
+    }
+
+    // How far to the side of the chest a tile of the north of a hall lies; false where no chest is near below it.
+    private bool TryGetChestBelow(int tileX, int tileY, out int aside)
+    {
+        aside = 0;
+        if (_world!.Generator is not ICavernPocketSites caves ||
+            !caves.TryGetPocketGrandHall(
+                FloorDiv(tileX, caves.PocketStride), FloorDiv(tileY, caves.PocketStride), out _, out (int TileX, int TileY) chest))
+        {
+            return false;
+        }
+
+        aside = Math.Abs(tileX - chest.TileX);
+        return tileY < chest.TileY && chest.TileY - tileY <= WardenDepth;
     }
 
     private static int FloorDiv(int value, int divisor) => (int)Math.Floor(value / (double)divisor);

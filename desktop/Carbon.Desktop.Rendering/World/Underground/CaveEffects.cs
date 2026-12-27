@@ -77,7 +77,7 @@ internal sealed class CaveEffects
                     ColorRgba glow = landmark.Kind == CaveLandmarkKind.CrystalVein ? s_crystal
                         : landmark.Kind == CaveLandmarkKind.GlowRoots ? s_caps
                         : s_fall;
-                    lights.Add(new PointLight(middle + new Vector2(0f, 8f), LightSpan, glow, 0.55f, Coreless: true, Unnaming: true));
+                    lights.Add(new PointLight(middle + new Vector2(0f, 8f), LightSpan, glow, 0.8f, Coreless: true, Unnaming: true));
                 }
 
                 if (landmark.Kind == CaveLandmarkKind.ThinFall)
