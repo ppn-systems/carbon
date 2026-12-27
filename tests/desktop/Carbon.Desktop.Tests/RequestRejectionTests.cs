@@ -1,20 +1,16 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Abstractions.World.Sinks;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Networking.Player;
 using System.Collections.Generic;
-using Carbon.Simulation.Clock;
 using System;
 using System.Diagnostics;
-using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Identity.SignIn;
@@ -27,24 +23,14 @@ using Carbon.Desktop.Networking.Commerce;
 using Carbon.Desktop.Networking.Crafting;
 using Carbon.Desktop.Networking.Connection;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Host.Networking;
-using Carbon.Infrastructure.Configuration;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
-using Carbon.Infrastructure.Security;
 using Carbon.Testing;
 using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
-using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Codec.Pooling;
-using Nalix.Hosting;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 using Xunit;
-using Carbon.Host.Tests;
 
 namespace Carbon.Desktop.Tests;
 
@@ -64,7 +50,7 @@ public sealed class RequestRejectionTests
     [Fact]
     public async Task Login_RateLimited_SaysTooFastAtOnceInsteadOfUnreachable()
     {
-        LiveHost host = await LiveHost.StartAsync().ConfigureAwait(true);
+        RefusingHost host = await RefusingHost.StartAsync().ConfigureAwait(true);
         await using ConfiguredAsyncDisposable serving = host.ConfigureAwait(true);
         MultiplayerSession client = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = host.TcpPort }, new PathOptions());
         await using (client.ConfigureAwait(true))
@@ -92,7 +78,7 @@ public sealed class RequestRejectionTests
     [Fact]
     public async Task ProfileCheck_RateLimited_SaysTooFastAtOnce()
     {
-        LiveHost host = await LiveHost.StartAsync().ConfigureAwait(true);
+        RefusingHost host = await RefusingHost.StartAsync().ConfigureAwait(true);
         await using ConfiguredAsyncDisposable serving = host.ConfigureAwait(true);
         MultiplayerSession client = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = host.TcpPort }, new PathOptions());
         await using (client.ConfigureAwait(true))
@@ -118,7 +104,7 @@ public sealed class RequestRejectionTests
     [Fact]
     public async Task Repair_RateLimited_ReportsTooFastAtOnceAndFreesThePendingFlag()
     {
-        LiveHost host = await LiveHost.StartAsync().ConfigureAwait(true);
+        RefusingHost host = await RefusingHost.StartAsync().ConfigureAwait(true);
         await using ConfiguredAsyncDisposable serving = host.ConfigureAwait(true);
         ServerConnection connection = Transport();
         await using ConfiguredAsyncDisposable scope = connection.ConfigureAwait(true);
@@ -145,7 +131,7 @@ public sealed class RequestRejectionTests
     [Fact]
     public async Task ForgeUpgrade_RateLimited_ReportsRateLimitedAtOnce()
     {
-        LiveHost host = await LiveHost.StartAsync().ConfigureAwait(true);
+        RefusingHost host = await RefusingHost.StartAsync().ConfigureAwait(true);
         await using ConfiguredAsyncDisposable serving = host.ConfigureAwait(true);
         ServerConnection connection = Transport();
         await using ConfiguredAsyncDisposable scope = connection.ConfigureAwait(true);
@@ -249,98 +235,5 @@ public sealed class RequestRejectionTests
         TcpSession tcp = new(new TransportOptions { Address = "127.0.0.1", Port = port }, null);
         await tcp.ConnectAsync("127.0.0.1", port, CancellationToken.None).ConfigureAwait(false);
         return tcp;
-    }
-
-    private sealed class LiveHost : IAsyncDisposable
-    {
-        private readonly string _root;
-        private readonly SqliteConnectionFactory _database;
-        private readonly TestAccounts _auth;
-        private readonly NetworkApplication _app;
-        private readonly CancellationTokenSource _stop = new();
-        private readonly Task _ticking;
-
-        private LiveHost(string root, SqliteConnectionFactory database, TestAccounts auth, NetworkApplication app, AuthoritativeWorld world, ushort tcpPort)
-        {
-            _root = root;
-            _database = database;
-            _auth = auth;
-            _app = app;
-            this.TcpPort = tcpPort;
-            _ticking = TickAsync(world, _stop.Token);
-        }
-
-        public ushort TcpPort { get; }
-
-        public static async Task<LiveHost> StartAsync()
-        {
-            string root = Path.Combine(Path.GetTempPath(), $"carbon-rejection-{Guid.NewGuid():N}");
-            _ = Directory.CreateDirectory(root);
-            SqliteConnectionFactory database = new($"Data Source={Path.Combine(root, "world.db")}");
-            await new DatabaseSchema(database).EnsureAsync().ConfigureAwait(false);
-            SqlCharacterStore characters = new(new SqliteDatabase(database));
-            TestAccounts auth = new(new SqlAccountStore(new SqliteDatabase(database)), characters, new Pbkdf2PasswordHasher());
-            SessionTransportRegistry registry = new();
-            WorldSinks sink = global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(registry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
-            ushort tcpPort = FreeTcpPort();
-            HostRuntimeOptions file = new();
-            ListenerSettings listeners = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = FreeUdpPort() };
-            WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(sink, d => d with
-            {
-                WorldSeed = file.WorldSeed,
-                TickRate = FixedTickClock.WorldTickRate,
-                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(database)),
-                CharacterStore = characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(database))),
-            });
-            AuthoritativeWorld world = worlds.DefaultWorld;
-            await world.InitializeFromStoreAsync().ConfigureAwait(false);
-            NetworkApplication app = new TestHostNetwork(listeners, auth.Services, worlds, registry).Build();
-            await app.ActivateAsync(CancellationToken.None).ConfigureAwait(false);
-            return new LiveHost(root, database, auth, app, world, tcpPort);
-        }
-
-        public async ValueTask DisposeAsync()
-        {
-            await _stop.CancelAsync().ConfigureAwait(false);
-            await _ticking.ConfigureAwait(false);
-            _stop.Dispose();
-            await _app.DeactivateAsync(CancellationToken.None).ConfigureAwait(false);
-            await _app.DisposeAsync().ConfigureAwait(false);
-            _auth.Dispose();
-            _database.Dispose();
-            SqliteConnection.ClearAllPools();
-            Directory.Delete(_root, recursive: true);
-        }
-
-        // World commands are answered on the tick: without one the command queue fills and refuses by itself.
-        private static async Task TickAsync(AuthoritativeWorld world, CancellationToken stop)
-        {
-            using PeriodicTimer timer = new(TimeSpan.FromMilliseconds(20));
-            try
-            {
-                while (await timer.WaitForNextTickAsync(stop).ConfigureAwait(false))
-                {
-                    world.StepFixedTick();
-                }
-            }
-            catch (OperationCanceledException)
-            {
-                // The host is shutting down.
-            }
-        }
-
-        private static ushort FreeTcpPort()
-        {
-            using TcpListener listener = new(IPAddress.Loopback, 0);
-            listener.Start();
-            return (ushort)((IPEndPoint)listener.LocalEndpoint).Port;
-        }
-
-        private static ushort FreeUdpPort()
-        {
-            using UdpClient udp = new(new IPEndPoint(IPAddress.Loopback, 0));
-            return (ushort)((IPEndPoint)udp.Client.LocalEndPoint!).Port;
-        }
     }
 }

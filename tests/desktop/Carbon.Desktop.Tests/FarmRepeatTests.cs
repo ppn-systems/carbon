@@ -3,6 +3,7 @@
 using System;
 using System.IO;
 using System.Numerics;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Farming;
 using Carbon.Contracts.Maps.Farming.S2C;
 using Carbon.Desktop.Abstractions.World.Farming;

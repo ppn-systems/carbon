@@ -4,6 +4,7 @@ using System;
 using System.Diagnostics;
 using System.Threading.Tasks;
 using Carbon.Application.World;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using FluentAssertions;
 using Xunit;

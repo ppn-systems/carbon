@@ -2,12 +2,12 @@
 
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using FluentAssertions;

@@ -3,6 +3,7 @@
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Auctions.C2S;
 using Carbon.Contracts.Items.Auctions.S2C;
+using Carbon.Contracts.Items.Inventory;
 using Xunit;
 
 namespace Carbon.Contracts.Tests;
@@ -13,7 +14,7 @@ public sealed class AuctionPacketTests
     [Fact]
     public void Query_RoundTrip_KeepsEveryField()
     {
-        using ListAuctions query = new() { Page = 7, Category = 4, Tier = 2, Sort = AuctionSort.PriceDescending, ItemIds = [3, 9] };
+        using ListAuctions query = new() { Page = 7, Category = ItemCategory.Weapon, Tier = 2, Sort = AuctionSort.PriceDescending, ItemIds = [3, 9] };
         using ListAuctions copy = ListAuctions.Deserialize(query.Serialize());
 
         Assert.Equal((query.Page, query.Category, query.Tier, query.Sort), (copy.Page, copy.Category, copy.Tier, copy.Sort));

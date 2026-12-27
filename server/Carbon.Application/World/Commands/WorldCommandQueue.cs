@@ -6,7 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
-using Carbon.Maps.Building.Structures;
+using Carbon.Contracts.Maps.Building;
 
 namespace Carbon.Application.World.Commands;
 

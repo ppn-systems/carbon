@@ -3,11 +3,11 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
-using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.World.Structures;

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Streaming;
 using System;
 using System.Numerics;
@@ -14,7 +15,6 @@ using Carbon.Economy.Handover;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building;
-using Carbon.Maps.Building.Structures;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Mail;

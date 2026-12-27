@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Placement;

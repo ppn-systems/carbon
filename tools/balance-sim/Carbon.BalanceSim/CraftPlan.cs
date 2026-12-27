@@ -69,7 +69,7 @@ internal sealed class CraftPlan
     {
         foreach ((uint id, long taken) in _taken)
         {
-            if (taken <= 0 || !items.TryGet(id, out Carbon.Items.Definitions.ItemCatalogEntry? item) || item.Category != Carbon.Items.Definitions.ItemCategory.Resource)
+            if (taken <= 0 || !items.TryGet(id, out Carbon.Items.Definitions.ItemCatalogEntry? item) || item.Category != Carbon.Contracts.Items.Inventory.ItemCategory.Resource)
             {
                 continue;
             }

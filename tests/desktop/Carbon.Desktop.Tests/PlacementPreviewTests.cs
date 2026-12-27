@@ -2,6 +2,8 @@
 
 using System;
 using System.Numerics;
+using Carbon.Contracts.Items.Inventory;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Containers;

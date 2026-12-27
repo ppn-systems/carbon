@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Maps.Building;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Desktop.Rendering.World.Structures;
 

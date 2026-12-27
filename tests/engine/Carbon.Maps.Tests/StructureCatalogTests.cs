@@ -3,6 +3,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Items.Catalog;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;

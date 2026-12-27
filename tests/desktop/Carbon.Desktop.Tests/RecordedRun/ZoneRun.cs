@@ -9,6 +9,7 @@ using System.Numerics;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;

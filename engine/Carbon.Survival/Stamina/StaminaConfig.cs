@@ -5,6 +5,7 @@ using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json.Serialization;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Items.Definitions;
 using Carbon.Primitives.Validation;
 using Carbon.Survival.Serialization;

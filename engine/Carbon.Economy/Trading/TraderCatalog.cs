@@ -6,6 +6,8 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Text.Json;
+using Carbon.Contracts.Items.Inventory;
+using Carbon.Contracts.Items.Traders.C2S;
 using Carbon.Economy.Config;
 using Carbon.Economy.Currency;
 using Carbon.Items.Catalog;
@@ -24,7 +26,7 @@ public sealed class TraderCatalog
     public const string FileName = "traders.json";
 
     /// <summary>Most stock slots a profile may roll.</summary>
-    public const int MaxSlots = 16;
+    public const int MaxSlots = BuyItemsFromTrader.MaxPurchases;
 
     /// <summary>Village style names in <c>VillageStyle</c> order (bit index of <see cref="TraderStockEntry.StyleMask"/>).</summary>
     public static readonly ReadOnlyCollection<string> StyleNames = Array.AsReadOnly(["temperate", "desert", "snow", "swamp"]);

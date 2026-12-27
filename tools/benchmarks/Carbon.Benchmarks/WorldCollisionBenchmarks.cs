@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using BenchmarkDotNet.Attributes;
-using Carbon.Maps.Building.Structures;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Physics.Shapes;

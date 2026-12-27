@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Diagnostics.CodeAnalysis;
+using Carbon.Contracts.Common.Wire;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Serialization;
 using Nalix.Codec.DataFrames;
@@ -12,8 +14,11 @@ namespace Carbon.Contracts.Social.Guilds.C2S;
 [Packet]
 [GenerateFormatter]
 [SerializePackable(SerializeLayout.Explicit)]
-public sealed partial class ListGuilds : PacketBase<ListGuilds>, IPacketStaticOpcode
+public sealed partial class ListGuilds : PacketBase<ListGuilds>, IPacketStaticOpcode, IPacketValidatable
 {
+    /// <summary>Longest search.</summary>
+    public const int MaxSearchQuery = SocialLimits.MaxGuildSearchLength;
+
     /// <inheritdoc/>
     public static ushort StaticOpCode => SocialOpCode.ListGuilds;
 
@@ -28,4 +33,12 @@ public sealed partial class ListGuilds : PacketBase<ListGuilds>, IPacketStaticOp
     /// <summary>Zero-based page index.</summary>
     [SerializeOrder(2)]
     public ushort Page { get; set; }
+
+    /// <inheritdoc/>
+    public bool Validate([NotNullWhen(false)] out string? failureReason)
+    {
+        bool fits = WireBounds.Text(this.SearchQuery, MaxSearchQuery);
+        failureReason = fits ? null : "ListGuilds is out of its bounds.";
+        return fits;
+    }
 }

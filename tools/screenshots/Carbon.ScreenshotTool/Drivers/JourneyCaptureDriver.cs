@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Maps.Building.Structures;

@@ -3,11 +3,11 @@
 using System;
 using System.IO;
 using System.Numerics;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Economy.Config;
 using Carbon.Economy.Vendor;
 using Carbon.Items.Crafting;
 using Carbon.Maps.Building;
-using Carbon.Maps.Building.Structures;
 using Carbon.Progression.Actors;
 using Carbon.Testing;
 using Carbon.Maps.Biomes;

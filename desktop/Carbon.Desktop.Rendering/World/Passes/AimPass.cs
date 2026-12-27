@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Contracts.Items.Inventory;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Rendering.Overlays;
@@ -13,7 +15,6 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Props.Growth;
 using Carbon.Maps.Streaming;
 

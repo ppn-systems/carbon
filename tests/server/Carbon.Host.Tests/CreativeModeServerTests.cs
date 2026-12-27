@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Maps.Building;
 using Carbon.Testing;
 using System;
 using System.Threading.Tasks;
@@ -18,7 +19,6 @@ using Carbon.Contracts.Common.Sidecar;
 using Carbon.Contracts.Items.Creative;
 using Carbon.Contracts.Social.Commands;
 using Carbon.Items.Containers;
-using Carbon.Maps.Building.Structures;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;

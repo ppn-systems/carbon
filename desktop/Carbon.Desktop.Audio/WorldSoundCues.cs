@@ -2,6 +2,7 @@
 
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Attacks;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Maps.Biomes;

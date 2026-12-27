@@ -11,6 +11,7 @@ using Carbon.Contracts.Adventures.Defence;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Application.World.Defence;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Items.Containers;
 using Carbon.Items.Catalog;
 using Carbon.Maps.Building.Furnaces;

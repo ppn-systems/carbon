@@ -55,11 +55,6 @@ public sealed class PartyService : IPartyService
     public void Command(ulong connectionId, PartyAction action, string? targetName)
     {
         string target = (targetName ?? string.Empty).Trim();
-        if (target.Length > SocialLimits.MaxPartyTargetLength)
-        {
-            return;
-        }
-
         lock (_gate)
         {
             if (!_online.TryGet(connectionId, out (Guid Id, string Name) me))

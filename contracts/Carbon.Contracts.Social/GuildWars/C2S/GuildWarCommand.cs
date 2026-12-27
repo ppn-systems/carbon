@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Diagnostics.CodeAnalysis;
+using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Social.GuildWars.S2C;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Serialization;
@@ -14,8 +16,11 @@ namespace Carbon.Contracts.Social.GuildWars.C2S;
 [Packet]
 [GenerateFormatter]
 [SerializePackable(SerializeLayout.Explicit)]
-public sealed partial class GuildWarCommand : PacketBase<GuildWarCommand>, IPacketStaticOpcode
+public sealed partial class GuildWarCommand : PacketBase<GuildWarCommand>, IPacketStaticOpcode, IPacketValidatable
 {
+    /// <summary>Longest guild tag.</summary>
+    public const int MaxTargetTag = SocialLimits.MaxGuildTagLength;
+
     /// <inheritdoc/>
     public static ushort StaticOpCode => SocialOpCode.GuildWarCommand;
 
@@ -26,4 +31,12 @@ public sealed partial class GuildWarCommand : PacketBase<GuildWarCommand>, IPack
     /// <summary>The challenged guild's tag (challenge only).</summary>
     [SerializeOrder(1)]
     public string TargetTag { get; set; } = string.Empty;
+
+    /// <inheritdoc/>
+    public bool Validate([NotNullWhen(false)] out string? failureReason)
+    {
+        bool fits = WireBounds.Text(this.TargetTag, MaxTargetTag);
+        failureReason = fits ? null : "GuildWarCommand is out of its bounds.";
+        return fits;
+    }
 }

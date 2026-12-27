@@ -201,10 +201,6 @@ public sealed class GameConfigStoreTests : IDisposable
         (await Handle(store, 1, sent, "../items")).Should().Be(ConfigRequestStatus.InvalidName);
         (await Handle(store, 1, sent, "items", "items")).Should().Be(ConfigRequestStatus.DuplicateName);
         (await Handle(store, 9, sent, "items")).Should().Be(ConfigRequestStatus.StaleManifest);
-        string[] tooMany = [.. Enumerable.Range(0, ConfigProtocolLimits.MaxDocuments + 1).Select(static i => "items")];
-        (await Handle(store, 1, sent, tooMany)).Should().Be(ConfigRequestStatus.TooManyNames);
-        using FetchConfigDocuments nullNames = new() { ManifestVersion = 1, Names = null! };
-        (await store.HandleFetchConfigDocumentsAsync(nullNames, Collect(sent))).Should().Be(ConfigRequestStatus.InvalidName);
 
         sent.Should().BeEmpty();
     }

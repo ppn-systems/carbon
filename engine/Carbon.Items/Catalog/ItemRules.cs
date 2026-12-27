@@ -3,8 +3,9 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Carbon.Contracts.Items.Inventory;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Construction;
-using Carbon.Maps.Building.Structures;
 using Carbon.Data.Registry;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;

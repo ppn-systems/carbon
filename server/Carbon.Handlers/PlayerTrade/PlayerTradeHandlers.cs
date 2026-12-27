@@ -75,16 +75,14 @@ public sealed class PlayerTradeHandlers
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        // Copied before the first await: the pooled packet and its arrays may be recycled while suspended, so the three
-        // line arrays are copied below ([.. x]). Offers are rare player actions (normal path), so the copy is fine.
+        // Copied before the first await: the pooled packet and its rows may be recycled while suspended, so the lines are
+        // copied below. Offers are rare player actions (normal path), so the copy is fine.
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         SetPlayerTradeOffer p = context.Packet;
-        if (p.BagSlots is not { Length: <= SetPlayerTradeOffer.MaxLines } bagSlots ||
-            p.ItemIds is not { } itemIds || itemIds.Length != bagSlots.Length ||
-            p.Quantities is not { } quantities || quantities.Length != bagSlots.Length ||
-            p.Gold < 0)
+        BagItemWire[] items = p.Items;
+        if (p.Gold < 0)
         {
             await PacketReplies.SendMutationAsync(sender, OpStatus.Invalid, ItemOpCode.SetPlayerTradeOffer, ct).ConfigureAwait(false);
             return;
@@ -94,9 +92,9 @@ public sealed class PlayerTradeHandlers
             connectionId,
             p.SessionId,
             p.Gold,
-            [.. bagSlots],
-            [.. itemIds],
-            [.. quantities]).ConfigureAwait(false);
+            Array.ConvertAll(items, static i => i.Slot),
+            Array.ConvertAll(items, static i => i.ItemId),
+            Array.ConvertAll(items, static i => i.Quantity)).ConfigureAwait(false);
         await ReplyTradeFailureAsync(sender, outcome, ItemOpCode.SetPlayerTradeOffer, ct).ConfigureAwait(false);
     }
 

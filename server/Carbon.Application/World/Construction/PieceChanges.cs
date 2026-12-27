@@ -4,6 +4,7 @@ using Carbon.Application.World.Farming;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Smelting;
 using Carbon.Application.World.Storage;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;

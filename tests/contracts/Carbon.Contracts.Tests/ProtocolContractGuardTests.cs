@@ -419,9 +419,9 @@ public sealed class ProtocolContractGuardTests
         Assert.Equal((byte)1, (byte)DurabilityAlertKind.AboutToBreak);
         Assert.Equal((byte)2, (byte)DurabilityAlertKind.Broke);
 
-        using ResetAttributes respec = new() { Reserved = 0 };
+        using ResetAttributes respec = new();
         using ResetAttributes respecCopy = ResetAttributes.Deserialize(respec.Serialize());
-        Assert.Equal((byte)0, respecCopy.Reserved);
+        Assert.NotNull(respecCopy);
         Assert.Equal(EntityOpCode.ResetAttributes, ResetAttributes.StaticOpCode);
     }
 }

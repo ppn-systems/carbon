@@ -3,6 +3,7 @@
 using System;
 using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Adventures.WorldBosses;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Economy.WorldBoss;
 using Carbon.Maps.Building.Structures;
 

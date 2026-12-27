@@ -3,6 +3,7 @@
 using System;
 using System.Linq;
 using System.Numerics;
+using Carbon.Contracts.Maps.Building;
 using FluentAssertions;
 using Xunit;
 using Carbon.Graphics.Batching.Common;

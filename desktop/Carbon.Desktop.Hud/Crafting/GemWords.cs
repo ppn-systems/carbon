@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Contracts.Items.Forge;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Inventory;

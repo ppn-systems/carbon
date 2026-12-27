@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
 using Carbon.Items.Catalog;

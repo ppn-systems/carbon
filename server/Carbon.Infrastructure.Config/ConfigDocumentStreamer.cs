@@ -116,24 +116,13 @@ internal static class ConfigDocumentStreamer
 
     private static ConfigRequestStatus Validate(FetchConfigDocuments request, ConfigDocumentSnapshot snapshot, FrozenSet<string> serverOnly)
     {
-        string[]? names = request.Names;
-        if (names is null)
-        {
-            return ConfigRequestStatus.InvalidName;
-        }
-
-        if (names.Length > ConfigProtocolLimits.MaxDocuments)
-        {
-            return ConfigRequestStatus.TooManyNames;
-        }
-
         if (request.ManifestVersion != snapshot.Catalog.ManifestVersion)
         {
             return ConfigRequestStatus.StaleManifest;
         }
 
         HashSet<string> seen = new(StringComparer.Ordinal);
-        foreach (string name in names)
+        foreach (string name in request.Names)
         {
             if (!ConfigDocumentName.IsValid(name))
             {

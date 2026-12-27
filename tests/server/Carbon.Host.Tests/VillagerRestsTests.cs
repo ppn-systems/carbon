@@ -9,7 +9,7 @@ using Carbon.AI.Systems;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Actors;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Maps.Building.Structures;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Progression.Actors;

@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Maps.Building;

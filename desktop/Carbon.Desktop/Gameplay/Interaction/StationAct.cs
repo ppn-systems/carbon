@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Economy.Vendor;
 using Carbon.Items.Crafting;
-using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Desktop.Gameplay.Interaction;
 

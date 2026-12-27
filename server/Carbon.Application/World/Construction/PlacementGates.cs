@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Application.World.Defence;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Farming;

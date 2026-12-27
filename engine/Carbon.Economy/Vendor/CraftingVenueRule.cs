@@ -2,9 +2,9 @@
 
 using System;
 using System.Numerics;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Items.Crafting;
 using Carbon.Maps.Building;
-using Carbon.Maps.Building.Structures;
 using Carbon.Progression.Actors;
 
 namespace Carbon.Economy.Vendor;
