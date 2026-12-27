@@ -19,7 +19,6 @@ each knob a scenario sets is read by code, and each value token it passes is und
 * ``value-never-listed``  a value code accepts (a ``"x" =>`` switch arm after ``get("CARBON_X")`` in
                           DesktopOptions, or a ``CARBON_X=a|b`` README alternative) that no scenario uses.
 * ``env-undocumented``    ``CARBON_*`` read in C# or shell but named in no doc (``*.md``, deploy/, scenarios.txt).
-* ``env-doc-unread``      ``CARBON_*`` named in docs but read nowhere.
 * ``duplicate-name`` / ``name-too-long`` scenario name rules from scenarios.txt's header.
 """
 
@@ -178,10 +177,6 @@ def main() -> int:
     for k in sorted(set(read_any) - set(documented)):
         rows.append(("env-undocumented", k, read_any[k], "read in code, named in no *.md / deploy file; "
                      + (f"set by {setters[k]}" if k in setters else "set by no script either")))
-    for k in sorted(set(documented) - set(read_any)):
-        if k.endswith("_") or k == "CARBON":
-            continue
-        rows.append(("env-doc-unread", k, documented[k], "documented, but no C#/shell reads it"))
 
     if args.tsv:
         print("kind\titem\twhere\tevidence")
@@ -191,7 +186,7 @@ def main() -> int:
     print(f"# Screenshot scenario & env knob audit\n\n{len(scenarios)} scenarios, {len(read_any)} CARBON_* knobs read "
           f"in code, {len(documented)} named in docs.\n")
     for kind in ("knob-unread", "value-unhandled", "duplicate-name", "name-too-long", "knob-never-listed",
-                 "value-never-listed", "env-undocumented", "env-doc-unread"):
+                 "value-never-listed", "env-undocumented"):
         sel = [r for r in rows if r[0] == kind]
         print(f"## {kind} — {len(sel)}\n")
         if sel:

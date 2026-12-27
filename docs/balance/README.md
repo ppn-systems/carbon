@@ -16,7 +16,7 @@ Every rule comes from the engine. The tool loads the config through `ConfigCatal
 
 - Monsters: `MonsterScaling`, `MonsterRankPolicy` (rank roll, stats, `SM`/`TN` multiplier, bonus loot rolls) and the spawn tables with the spawner's elite-variant swap.
 - Character (`ADR-080`): kill `SM + TN` from `KillReward.ComputeRankedKillReward` and `ScaleKillReward` against `GetEquivalentStage(power)`, per-attribute escalating `TN` costs (`GetAttributeCost`) and Power Realm step caps (`GetRemainingSteps`), 7-rank timed skill training (`SkillTrainingConfig.TryGetScaled`), `LootRoller` with pity, `CharacterStatCalculator` (`effectiveLevel = ushort.MaxValue`, zero equip level lock), `MitigationConfig.Mitigate` and evasion.
-- Weapons and repairs (`ADR-081` `#281`): `ToolUsagePolicy` damage and tier-scaled per-strike combat wear (`repair.json -> weaponStrikeWearByTier`), `ArmorDamageMitigation` on a probe entity, `RepairTable` quotes and `DeathGoldPenalty`.
+- Weapons and repairs (`ADR-081` `#281`): `ToolUsagePolicy` damage and tier-scaled per-strike combat wear (`repair.json:weaponStrikeWearByTier`), `ArmorDamageMitigation` on a probe entity, `RepairTable` quotes and `DeathGoldPenalty`.
 - Gold and gear: `PriceBook` and `VendorExchange`, the recipe and smelting catalogs (no recipe `unlockLevel` gate per `ADR-080`), `ForgeEnhancer` and `Enchanter`.
 
 Every gold movement goes through a real `Wallet`. The gold table is its ledger, not a formula.
@@ -48,7 +48,7 @@ The run stops at its target stage. For each Power Realm above it, `EndgamePace` 
 
 ## The way up (ADR-186)
 
-`economy.json → designTargets.wayUp` holds the hours the last realms should take, how far a stage may stand above its neighbours, how much of it may go to veins and the hours of a kit's ore. The stage and realm rules read the median of the run keys `22, 1, 2, 3, 4` (`BalanceProfile`); the report shows key `22`. The report also prints the `farStages.growthPerStage` that meets the realm hours best.
+`economy.json:designTargets.wayUp` holds the hours the last realms should take, how far a stage may stand above its neighbours, how much of it may go to veins and the hours of a kit's ore. The stage and realm rules read the median of the run keys `22, 1, 2, 3, 4` (`BalanceProfile`); the report shows key `22`. The report also prints the `farStages.growthPerStage` that meets the realm hours best.
 
 ## Sources the run does not count
 

@@ -161,7 +161,7 @@ An item's art may add `iconShapes`, drawn only in its icon; `heldRest: "rod"` ca
 - **Events**: `on_world_start`, `on_player_join`, `on_command`, `on_monster_killed`, `on_night_start`, `on_blood_moon_start`.
 - **Conditions**: `minLevel`, `worldId`, `isNight`, `isBloodMoon`, `monsterId`, `chance`. `monsterId` is the `id` of the monster in `monsters.json` (`frost_wolf`), not its loot table.
 - **Actions**: `announce`, `reply`, `grant_item`, `grant_gold`, `grant_xp`, `apply_effect`, `summon_monster`, `set_weather`, `set_night_event`.
-- **Security**: Built-in server slash commands cannot be shadowed or overridden by mod scripts, and every event trigger is capped at `64` action steps.
+- **Security**: Built-in server slash commands, such as `/op`, `/ban` or `/stop`, cannot be shadowed or overridden by mod scripts, and every event trigger is capped at `64` action steps.
 - **A command belongs to one mod.** Two mods that declare the same command name are refused at load, with both names.
 - **One rule, one right.** `requiredPermission` is asked for each `on_command` rule when the command runs; a rule without one is for everyone who may run `/mods`. The rules the caller may not run are left out, and the command is refused only when none is left. It is listed for whoever may run at least one of its rules.
 - **`chance` cannot be foretold**: it is rolled from the server's secret, and two equal events roll apart.
@@ -169,8 +169,8 @@ An item's art may add `iconShapes`, drawn only in its icon; `heldRest: "rod"` ca
 
 ## 6. Server-to-Client Resource Pack Sync & In-Game Manager
 
-- On login or `/reload`, the server streams only missing `assets/{art,audio,vfx,localization}` blobs into `cache/server-packs/<hash>` with a live download progress banner and cleans session packs up automatically on disconnect (see [ADR-071](../adr/ADR-071-mod-asset-sync-hot-reload-and-client-settings.md)).
-- Manage local packs cleanly through the 2-column **Mods & Resource Packs** (`Available` ↔ `Selected`) screen from Options Hub or the in-game **`[ESC]`** pause menu.
+- On login or `/reload`, the server sends a `ModAssetManifest` and streams only missing `assets/{art,audio,vfx,localization}` blobs into `cache/server-packs/<hash>` with a live download progress banner and cleans session packs up automatically on disconnect (see [ADR-071](../adr/ADR-071-mod-asset-sync-hot-reload-and-client-settings.md)).
+- Manage local packs cleanly through the 2-column **Mods & Resource Packs** (available ↔ selected) screen from Options Hub or the in-game pause menu.
 
 ## 7. Validation & Packaging CLI (`Carbon.ModTool`)
 

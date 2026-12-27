@@ -3,7 +3,7 @@
 # flags; the long suites in several processes, tools/ci/shards.py), from a clean build output, and stops at the first
 # failure. Use it before every push so a PR is
 # never red for a reason a local run could have caught. Two CI jobs are not repeated here: "Test PostgreSQL stores"
-# (docs/persistence.md) and "Debug build and drawn frame" (tools/screenshots/README.md), of which only the self-test of
+# (docs/technical/persistence.md) and "Debug build and drawn frame" (tools/screenshots/README.md), of which only the self-test of
 # the capture script runs: it needs no build and no display.
 #
 #   tools/ci/verify.sh                 # verify the working tree as it is

@@ -11,7 +11,7 @@ namespace Carbon.Host;
 /// <summary>
 /// The network limits Carbon depends on, written into <c>server.ini</c> on the first run. Every player of one house,
 /// cafe or mobile operator has the same address, so what one player sends is limited per connection
-/// (<c>docs/server-settings.md</c>).
+/// (<c>docs/technical/server-settings.md</c>).
 /// </summary>
 internal static class NetworkLimitDefaults
 {

@@ -11,7 +11,7 @@ One text builds the whole schema on both databases, with one version number: `Sc
 - A change to the schema is a change to that text, the version number and the recorded schemas in `tests/server/Carbon.Host.Tests/Schema`.
 - A character's row holds, among the rest, the bed it calls home: world and tile ([ADR-139](../adr/ADR-139-home-is-where-you-slept.md)).
 
-A chunk delta also carries the generator version of its world. When that number rises, the server skips the stored chunks of the earlier generator and logs one warning, and those chunks grow from the seed again. What players built or stored in them, buildings and chests included, does not come back (ADR-119).
+When a build raises the version of the world generator, a server refuses the database that another version wrote (exit code 5, see [The terrain of a world](#the-terrain-of-a-world)): a new world is needed (ADR-175 D1).
 
 ## What is written together
 
@@ -40,9 +40,11 @@ At shutdown the server tries to save up to four times within 15 seconds. A perio
 | 6 | The final save failed |
 | 7 | A TCP, UDP or WebSocket port is taken; the log names it and its setting |
 
+Code 5 also answers a world that another version of the generator wrote.
+
 ## Docker
 
-The server image is published at `ghcr.io/ppn-systems/carbon-host` (`linux/amd64` and `linux/arm64`). `deploy/docker-compose.yml` pulls it (pinned with `CARBON_IMAGE_TAG` when set, otherwise `latest`) and runs the server with PostgreSQL. The image works in `/data`, a volume: `server.ini`, the server's handshake key and, without `CARBON_DB_PROVIDER`, the SQLite database are written there.
+The server image is published at `ghcr.io/ppn-systems/carbon-host` (`linux/amd64` and `linux/arm64`). `deploy/docker-compose.yml` pulls it (pinned with `CARBON_IMAGE_TAG` when set, otherwise `latest`) and runs the server with PostgreSQL. The image works in `/data/`, a volume: `server.ini`, the server's handshake key and, without `CARBON_DB_PROVIDER`, the SQLite database are written there.
 
 ```bash
 cp deploy/.env.example deploy/.env   # set POSTGRES_PASSWORD
@@ -53,7 +55,7 @@ To build the image from a local checkout instead of pulling it, use `deploy/Dock
 
 ## Backup
 
-A backup holds everything the server keeps, the gameplay secret included ([ADR-026](../adr/ADR-026-gameplay-entropy-and-server-only-data.md)): treat it like the database itself. It also holds the terrain it was built on, so restore it on a server with the same seed and `worlds.json` values (a local world keeps its seed in `world.ini` beside the database): others are refused, see [The terrain of a world](#the-terrain-of-a-world).
+A backup holds everything the server keeps, the gameplay secret included ([ADR-026](../adr/ADR-026-server-secret-gameplay-entropy.md)): treat it like the database itself. It also holds the terrain it was built on, so restore it on a server with the same seed and `worlds.json` values (a local world keeps its seed in `world.ini` beside the database): others are refused, see [The terrain of a world](#the-terrain-of-a-world).
 
 ### SQLite
 

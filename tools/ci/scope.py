@@ -168,7 +168,7 @@ def self_test():
         actual = scope_of_path(path)
         assert actual == set(expected), f"{path}: {sorted(actual)} != {sorted(expected)}"
 
-    check("docs/persistence.md", [])
+    check("docs/technical/persistence.md", [])
     check("README.md", [])
     check("engine/Carbon.Maps/README.md", [])
     check(".github/ISSUE_TEMPLATE/bug.yml", [])
@@ -216,7 +216,7 @@ def self_test():
     check("examples/new/thing.json", every_tier)
 
     assert scope_of_paths([]) == everything
-    assert scope_of_paths(["docs/a.md", "desktop/a.cs"]) == {"desktop", "architecture", "smoke"}
+    assert scope_of_paths(["docs/README.md", "desktop/a.cs"]) == {"desktop", "architecture", "smoke"}
     assert "any_code=false" in outputs(set()) and "any_code=false" in outputs({"lint_workflows", "image"})
     assert "any_code=true" in outputs({"architecture"})
 
@@ -250,7 +250,7 @@ def self_test():
 
     with tempfile.TemporaryDirectory() as repo:
         run("init", "-q")
-        first = commit("docs/a.md", "a")
+        first = commit("docs/README.md", "a")
         second = commit("desktop/a.cs", "a")
         desktop = {"desktop", "architecture", "smoke"}
         assert decide(repo, "push", first, False) == desktop
@@ -259,22 +259,22 @@ def self_test():
         for base in ("", "0" * 40, "1" * 40):
             assert decide(repo, "push", base, False) == everything, base
         run("checkout", "-q", "-b", "side", first)
-        side = commit("docs/b.md", "b")
+        side = commit("docs/technical/architecture.md", "b")
         run("checkout", "-q", second)
         assert decide(repo, "push", side, False) == everything, "not an ancestor"
         assert decide(repo, "schedule", first, False) == everything
         assert decide(repo, "workflow_dispatch", "", False) == everything
         assert decide(repo, "push", first, True) == set()
-        os.makedirs(os.path.join(repo, "docs"), exist_ok=True)
-        run("mv", "desktop/a.cs", "docs/a.cs")
+        os.makedirs(os.path.join(repo, "docs", "archive"), exist_ok=True)
+        run("mv", "desktop/a.cs", "docs/archive/README.md")
         run("commit", "-q", "-m", "move")
         assert decide(repo, "push", second, False) == desktop, "a moved file counts where it left"
 
     with tempfile.TemporaryDirectory() as repo, tempfile.TemporaryDirectory() as out:
         run("init", "-q")
-        green = commit("docs/a.md", "a")
+        green = commit("docs/README.md", "a")
         red = commit("server/a.cs", "a")
-        notes = commit("docs/b.md", "b")
+        notes = commit("docs/technical/architecture.md", "b")
         head = commit("desktop/a.cs", "a")
         answer = os.path.join(out, "runs.json")
         with open(answer, "w", encoding="utf-8") as file:

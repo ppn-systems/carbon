@@ -9,20 +9,18 @@
 ```mermaid
 flowchart LR
     nalix["Nalix.* (Transport, Crypto, Packet Pool)"]
-    contracts["contracts/ (7 projects)"]
-    engine["engine/ (15 projects)"]
-    graphics["graphics/ (9 projects)"]
-    server["server/ (6 projects)"]
-    desktop["desktop/ (8 projects)"]
+    contracts["contracts/"]
+    engine["engine/"]
+    graphics["graphics/"]
+    server["server/"]
+    desktop["desktop/"]
 
     nalix --> contracts
     nalix --> server
     nalix --> desktop
     contracts --> engine
-    contracts --> graphics
     contracts --> server
     contracts --> desktop
-    engine --> graphics
     engine --> server
     engine --> desktop
     graphics --> desktop
@@ -36,8 +34,9 @@ flowchart LR
 | `server/` | `server/Carbon.Host.slnx`, `server/Carbon.Server.slnx` | `Carbon.Abstractions`, `Carbon.Application`, `Carbon.Infrastructure`, `Carbon.Infrastructure.Config`, `Carbon.Handlers`, `Carbon.Host` |
 | `desktop/` | `desktop/Carbon.Desktop.slnx` | `Carbon.Desktop.Abstractions`, `Carbon.Desktop.Audio`, `Carbon.Desktop.Hud`, `Carbon.Desktop.Networking`, `Carbon.Desktop.Rendering`, `Carbon.Desktop.Ui`, `Carbon.Desktop.VectorArt`, `Carbon.Desktop` |
 
-- `contracts/` has zero internal project dependencies; `server/` never references `graphics/` or `desktop/`.
-- Roslyn rules in `tests/Carbon.Architecture.Tests.slnx` enforce every layer boundary at build time.
+- `contracts/` depends on no other layer; inside it, only `Carbon.Contracts.Common` is referenced by other contracts.
+- `graphics/` may reference `contracts/` and `engine/`, and no graphics project does. `server/` never references `graphics/` or `desktop/`.
+- `LayerDependencyTests` reads the project files and the built assemblies, and fails when a layer boundary is crossed.
 
 ---
 
@@ -102,7 +101,7 @@ flowchart TD
 
 - Pure deterministic logic shared by server and client with no OpenGL, Silk.NET, or network SDK dependency.
 - `ProceduralWorldGenerator` derives identical terrain, biomes, rivers, caves, and POIs on server and client from the world seed.
-- `Carbon.Prediction` reconciles local movement against server snapshots and interpolates remote entities with `Carbon.Physics`.
+- `Carbon.Prediction` reconciles local movement against server snapshots, colliding through `Carbon.Physics`, and interpolates remote entities.
 
 ---
 
@@ -139,16 +138,17 @@ flowchart TD
 ```mermaid
 flowchart LR
     subgraph Locked["Locked Phase (WorldTickOrder under world gate)"]
-        clock["Clock & Bounds"] --> queues["Move & Command Queues"] --> worldsys["World & Social Systems"] --> simai["Simulation, AI & Combat"] --> arenas["Arenas, Bosses & Regrowth"] --> swap["Swap Outbound Buffers"]
+        clock["Clock & Bounds"] --> queues["Move & Command Queues"] --> worldsys["World & Social Systems"] --> simai["Simulation, AI & Combat"] --> arenas["Arenas, Bosses & Regrowth"] --> aoi["Area of Interest (player-observation)"] --> swap["Swap Outbound Buffers"]
     end
 
     subgraph Unlocked["Unlocked Phase (Network Dispatch)"]
-        swap --> aoi["SpatialAoiTracker Filter"] --> pool["PacketFactory.Acquire()"] --> wire["TCP State & UDP Deltas"]
+        swap --> pool["PacketFactory.Acquire()"] --> wire["TCP State & UDP Deltas"]
     end
 ```
 
 - Zero steady-state allocations on tick and packet-dispatch hot paths; outbound packets are leased from `PacketFactory<T>` via `PacketScope<T>`.
-- Gameplay drops and combat rolls use server-secret entropy rather than the public world seed — see [`docs/technical/performance.md`](docs/technical/performance.md).
+- The order of the steps is one list, `WorldTickOrder`. What each observer is told of is staged under the lock; sending happens after it.
+- The server is authoritative: the client sends intent, and drops and combat rolls use a server secret, never the public world seed ([ADR-026](docs/adr/ADR-026-server-secret-gameplay-entropy.md)).
 
 ---
 
@@ -157,7 +157,7 @@ flowchart LR
 ```mermaid
 flowchart LR
     subgraph Multiplayer["Dedicated Multiplayer"]
-        dc1["Carbon.Desktop"] <-->|"TCP 57207 + UDP 57208 (or WS 57206)"| host1["Carbon.Host (SQLite / PostgreSQL)"]
+        dc1["Carbon.Desktop"] <-->|"TCP 57207 + UDP 57208"| host1["Carbon.Host (SQLite / PostgreSQL)"]
     end
 
     subgraph Singleplayer["Offline Singleplayer Sidecar"]
@@ -174,8 +174,9 @@ sequenceDiagram
     C->>T: X25519 ECDH handshake
     T-->>C: Session key (AEAD)
     C->>T: Config manifest & .cpack mod sync (0x0200-0x02FF)
-    C->>T: ProfileStatusRequest -> Login / Register / TokenSignInRequest
-    T-->>C: CharacterSelect -> CharacterEnterWorld
+    C->>T: ProfileStatusRequest, then AuthLogin, AuthRegister or TokenSignInRequest
+    C->>T: CharacterSelect
+    T-->>C: CharacterEnterWorld
     T-->>C: MapChunkDelta, EntitySpawn, Inventory & HUD sync
     C->>U: DatagramTicket + ChaCha20-Poly1305
     C->>U: EntityMoveInput (UnreliableSequenced)
@@ -183,9 +184,11 @@ sequenceDiagram
     U-->>C: EntityDeltaBatch & CombatHit (TCP fallback if UDP blocked)
 ```
 
+The host can also listen on WebSocket (port 57206); the desktop client does not use it.
+
 | Range | Contract | Scope |
 | :--- | :--- | :--- |
-| `0x00F0–0x00FF` | `Carbon.Contracts.Common` | Ping, shared errors |
+| `0x00F0–0x00FF` | `Carbon.Contracts.Common` | The result of a write (`MutationResult`) |
 | `0x0100–0x01FF` | `Carbon.Contracts.Identity` | Profile probe, auth, remember-me tokens, character entry |
 | `0x0200–0x02FF` | `Carbon.Contracts.Config` | Signed config manifests and `.cpack` mod asset sync |
 | `0x1100–0x11FF` | `Carbon.Contracts.Maps` | Chunk streaming, deltas, structures, portals |
@@ -261,10 +264,10 @@ flowchart LR
 flowchart LR
     scope["Scope & Tree-Dedup (tools/ci/scope.py)"] --> analyze["Analyze (TreatWarningsAsErrors + Roslyn Guards)"]
     scope --> docker["Docker Native AOT (--verify-boot)"]
-    scope --> build["Build Once (Carbon.slnx)"]
+    scope --> build["Build Once (layer and test solutions)"]
     build --> suites["Layer, Engine, Graphics & Architecture Suites"]
     build --> desktop["Sharded Desktop + Live Loopback"]
-    build --> host["Sharded Server (2x)"]
+    build --> host["Sharded Server"]
     build --> pg["PostgreSQL 17 Stores"]
     build --> smoke["Headless Xvfb GL Smoke (tools/screenshots/smoke.sh)"]
     analyze --> ok["CI OK"]

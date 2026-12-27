@@ -8,7 +8,7 @@ namespace Carbon.Contracts.Maps.C2S;
 
 /// <summary>
 /// Client places a structure blueprint anchored on a tile. Answered with <c>MutationResult</c>; the server then
-/// consumes materials and construction work as the player builds (see <c>docs/building.md</c>).
+/// consumes materials and construction work as the player builds (see <c>docs/world/building.md</c>).
 /// </summary>
 [Packet]
 [GenerateFormatter]

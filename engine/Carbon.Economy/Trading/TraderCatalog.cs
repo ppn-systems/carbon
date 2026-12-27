@@ -16,7 +16,7 @@ namespace Carbon.Economy.Trading;
 /// <summary>
 /// Trader profiles from <c>resources/config/traders.json</c> (server-only, ADR-025). Validation rejects unknown items,
 /// bad quantities, and any price variance that could sell an item at or below the vendor's buy-back price, so buying
-/// from a trader and selling back can never mint gold (<c>docs/economy.md</c> §1).
+/// from a trader and selling back can never mint gold (<c>docs/gameplay/economy.md</c> §1).
 /// </summary>
 public sealed class TraderCatalog
 {

@@ -33,7 +33,7 @@ table of companion kinds) and `evidence.sh` (what a failed scenario leaves). `to
 `tools/ci/verify.sh` run it.
 
 Requirements: the .NET SDK (`$HOME/.dotnet` is added to `PATH`), `xvfb-run`, Mesa (`libgl1-mesa-dri`), and
-`python3` with Pillow. Neither `capture.sh` nor `filmstrip.sh` needs a system GLFW: both take the one the `Ultz.Native.GLFW` NuGet
+`python3` with Pillow. Neither `capture.sh` nor `filmstrip.sh` needs a system GLFW: both take the one the Ultz.Native.GLFW NuGet
 package puts under the client's `runtimes/<rid>/native/` (`client_libs.sh`).
 
 ## A scenario that fails
@@ -61,9 +61,9 @@ menu scenario that entered the world instead. `filmstrip.sh` is not a scenario a
 
 | Server variable (Debug host only) | Meaning |
 | :--- | :--- |
-| `CARBON_DEBUG_SPAWN_BIOME=<BiomeType>` | Every character enters at the nearest representative tile of the biome (`BiomeLocator`: ±10-tile interior; `ShallowWater` is framed wading by a shore). |
+| `CARBON_DEBUG_SPAWN_BIOME=<BiomeKind>` | Every character enters at the nearest representative tile of the biome (`BiomeLocator`: ±10-tile interior; `ShallowWater` is framed wading by a shore). |
 | `CARBON_DEBUG_SPAWN_TILE=x,y` | Every character enters at this world tile (wins over the biome). Also works in the hand-crafted Skyhaven hub (ADR-050), where biome and POI searches do not apply. |
-| `CARBON_DEBUG_SPAWN_POI=<PointOfInterestType>` | Every character enters just south of the well of the nearest point of interest of that type (e.g. `DesertVillage`; searched 12 sites out). A village type may name a building after a colon (`RiverVillage:Smithy`, `:Store`, `:Stall`, `:House`) to stand in front of it, and add `:inside` to stand one step through its front door (`RiverVillage:House:inside`). Villages default to the market stall. Combine with `CARBON_WORLD_SEED` in the server env for a seed that has one. |
+| `CARBON_DEBUG_SPAWN_POI=<PointOfInterestKind>` | Every character enters just south of the well of the nearest point of interest of that type (e.g. `DesertVillage`; searched 12 sites out). A village type may name a building after a colon (`RiverVillage:Smithy`, `:Store`, `:Stall`, `:House`) to stand in front of it, and add `:inside` to stand one step through its front door (`RiverVillage:House:inside`). Villages default to the market stall. Combine with `CARBON_WORLD_SEED` in the server env for a seed that has one. |
 | `CARBON_DEBUG_STATUS_EFFECTS=key:ms:stacks;...` | Every character enters the world with these status effects (ADR-029), e.g. `poisoned:110000:2;slowed:90000:1`. Prefix `v1;` to give each entry a level (ADR-036): `v1;poisoned:110000:2:3`. Durations are not clamped, so short effects last long enough to capture. |
 | `CARBON_DEBUG_SPAWN_WORLD=<worldId>` | The world the spawn overrides apply to and every character enters (`skyhaven` or `overworld`). New characters start in the Skyhaven hub (ADR-050), so `SPAWN_BIOME`, `SPAWN_POI` and `SPAWN_OFFSET` imply `overworld`; give it with `SPAWN_TILE` for an overworld tile (a tile alone stays in the hub). |
 | `CARBON_DEBUG_SPAWN_OFFSET=dx,dy` | Offset in tiles added to the resolved spawn (e.g. far from the starter area). |
@@ -88,7 +88,7 @@ they are active.
 
 | Client variable | Meaning |
 | :--- | :--- |
-| `CARBON_FOCUS_BIOME=<BiomeType>` | Start the camera on the biome's representative tile (pair it with the server spawn override, since the camera follows the player). |
+| `CARBON_FOCUS_BIOME=<BiomeKind>` | Start the camera on the biome's representative tile (pair it with the server spawn override, since the camera follows the player). |
 | `CARBON_FOCUS_TILE=x,y` | Start the camera on a tile. |
 | `CARBON_WEATHER=rain\|clear` | Force the weather. |
 | `CARBON_WEATHER_PAST=<rain s>,<since s>` | Arrive on land that had this much ordinary rain and then this long without it: wet ground, puddles, fresh snow. Read at the first word about the weather (the `wet_*` and `snow_fresh*` scenarios). |
@@ -101,7 +101,6 @@ they are active.
 | `CARBON_CAPTURE_VOYAGE=<plan>` | The boats: `rest:x,y` sails that way and lies still, `turn` sails east and captures the turn north, `board` walks from the land into the water. The capture waits for the moment (the `boat_*` and `rod_rest_*` scenarios). |
 | `CARBON_CAPTURE_FISHING=<moment>,<place>` | `cast`, `wait`, `nibble`, `bite`, `lift`, `catch`, `empty` or `gotaway`, from the `shore` or `shallow` water: the client walks to a stand clear of monsters, casts with the first hotbar item and holds the capture until that moment of the cast's story (the `fish_*` scenarios). `see_wait`, `see_catch`, `see_gotaway` or `see_late` casts nothing: the client stands two tiles inland of the water and waits for another's cast to reach that moment (the `others_fish_*` scenarios). `,again` after the place fishes over and over, for the client that is watched. |
 | `CARBON_CAPTURE_SUBJECT=monster\|monster:<ids>\|boss\|windup\|petfight\|swim\|dive\|fallen\|companion\|arrival\|arrival_boss` | Hold the capture (up to 900 frames, 6000 for `fallen`) until a monster (`boss`: a boss) is in the middle of the screen, a pet fights one (`windup`: a monster far enough into its wind-up that its aim is locked, ADR-158), the player swims or dives, or has lain fallen in a rift for two seconds (`rift_fallen`), or another player is on screen (`companion`, with `CARBON_COMPANION=1`). `monster`, `windup` and `petfight` also walk the player toward the nearest monster, since monsters spawn at least 12 tiles away. `arrival` waits for a monster that is arriving, `arrival_boss` (up to 6000 frames) for a boss; each frame of the series moves its arrival by 1/15 s. `monster:<ids>` (archetype ids, comma separated) waits for one of those species, up to 3000 frames, and walks to the nearest of them; the spawner chooses by weight and by level, which grows with the distance from spawn, so a run can still miss a species. A subject that never comes fails the scenario. |
-| `CARBON_CAPTURE_MODAL=settings\|controls\|inventory\|character\|skills\|crafting\|map\|build\|quests\|elder\|map_legend` | Open the Settings window (Display or Controls tab), a player-window tab, the World Map (`map`, or `map_legend` with its legend open) or the build palette (`build`) before the capture, to review localized UI. |
 | `CARBON_CRAFTING_SEARCH=<text>` | With `CARBON_CAPTURE_MODAL=crafting`: fill the recipe search, so the first match is selected. |
 | `CARBON_CAPTURE_SCENE=start\|language\|options\|profile\|singleplayer\|server\|login\|register` | Capture a menu screen instead of the world (ADR-074, ADR-075). Every value needs `CARBON_AUTO_LOGIN=0` in the scenario. `start` is the first screen and `language`, `options`, `profile` (hero name and skin; `CARBON_CHARACTER_BODY` picks the body), `singleplayer` and `server` open from it. `login` and `register` are the join gate of the capture server: `login` first registers the profile name and signs out again. The script gives each scenario its own `CARBON_ACCOUNT_FILE`, so captures never read or write your remembered account. Run with `BASE_PORT=57207` to see the shipped server name instead of "Custom server". |
 | `CARBON_FORGE_PREVIEW=<kind>[:s]` | Open the forge window and play one enhancement effect (`charge`, `success`, `nochange`, `downgrade`, `destroyed`), frozen at `s` seconds when given. Visual only: nothing is sent, the server alone rolls outcomes. The `forge_*` scenarios use it. |
@@ -155,7 +154,7 @@ directories, then compare the contact sheets side by side:
 
 ```bash
 HUD='^(hud_day|hud_night|hud_village|trade_merchant|trade_blacksmith|inventory_open|inventory_tooltip|durability_bars|durability_tooltip|chat_active|chat_idle|stats_panel|stats_panel_hover|social_friends|social_guild|death_screen|status_strip|status_details|status_wrap|forge_success|p2p_req)$'
-git switch --detach <base>   # e.g. origin/feat/hud-overhaul
+git switch --detach <base>
 tools/screenshots/capture.sh            /tmp/hud/before/en "$HUD"
 SKIP_BUILD=1 tools/screenshots/capture.sh --lang vi /tmp/hud/before/vi "$HUD"
 git switch <your-branch>
@@ -232,7 +231,7 @@ kept, with the logs and the crash report of a failed scene, as the run's `smoke-
 `frame-budgets.json` holds for each smoke scene the draw calls, vertices and managed bytes of a frame. Bytes are those of
 the quietest of at least four full 120-frame `[FrameStats]` windows after the one that holds the loading, so an event that
 happens once does not count and an allocation of every frame does; draw calls and vertices are the last window's. A budget
-for draws or vertices is the highest of the measured runs plus a fifth, rounded up; the budget for bytes is 10 in every
+for draws or vertices is the highest of the measured runs plus a fifth, rounded up; the budget for bytes is the same small number in every
 scene, since a quiet frame allocates nothing.
 When the check fails, spend less,
 or raise the budget in the same pull request and say why. Milliseconds are printed and never judged. The scenes force the

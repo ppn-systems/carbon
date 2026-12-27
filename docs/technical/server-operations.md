@@ -11,13 +11,13 @@ What the person who runs a dedicated server has. Backups and restores are in [pe
 
 ## Health check
 
-The dedicated server writes the tick number into `carbon-heartbeat` in the temporary directory (`/tmp` in the image) at most every 5 s, and only while the tick counter moves. The compose file's health check fails when the file is older than 30 s. A local world writes none.
+The dedicated server writes the tick number into `carbon-heartbeat` in the temporary directory (`/tmp/` in the image) at most every 5 s, and only while the tick counter moves. The compose file's health check fails when the file is older than 30 s. A local world writes none.
 
 A failed health check restarts nothing by itself: a world that is stuck is shown as unhealthy and stays stuck until the operator restarts it.
 
 ## Observability
 
-A dedicated server enables `Nalix.Observability` ([ADR-190](../adr/ADR-190-dedicated-server-observability.md)) for live runtime snapshots and 7-day metric history (`yyyyMMdd.nxh` every 10 s under `observability-history` in Nalix's data directory). Access is gated by the 32-byte hex key in `observability.private` under Nalix's configuration directory (generated on first start when absent), which grants `OBSERVER` only and no game or `/command` privilege. A local world enables neither the handlers nor the history recorder.
+A dedicated server enables `Nalix.Observability` ([ADR-190](../adr/ADR-190-dedicated-server-observability.md)) for live runtime snapshots and 7-day metric history (`yyyyMMdd.nxh` every 10 s under `observability-history` in Nalix's data directory). Access is gated by the 32-byte hex key in `observability.private` under Nalix's configuration directory (generated on first start when absent), which grants `OBSERVER` only and no game or `/<command>` privilege. A local world enables neither the handlers nor the history recorder.
 
 ## Stopping
 
