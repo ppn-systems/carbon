@@ -66,8 +66,8 @@ public sealed class CraftingFeeDocumentTests
     {
         ChunkWorld2D world = Flat();
 
-        CraftingVenueRule.IsAvailable(station, world.Hand, Vector2.Zero, (_, radiusSquared, asked) =>
-            asked == serving && radiusSquared == InteractionReach.TalkPx * InteractionReach.TalkPx).Should().BeTrue();
+        CraftingVenueRule.IsAvailable(station, world.Hand, Vector2.Zero, (_, radius, asked) =>
+            asked == serving && radius == InteractionReach.TalkPx).Should().BeTrue();
         CraftingVenueRule.IsAvailable(station, world.Hand, Vector2.Zero, static (_, _, _) => false).Should().BeFalse();
     }
 
