@@ -2,12 +2,15 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Auctions.C2S;
 using Carbon.Contracts.Items.Auctions.S2C;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Networking.Session;
+using Nalix.Abstractions.Networking.Packets;
+using Nalix.Codec.DataFrames;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 
@@ -91,13 +94,13 @@ internal sealed class AuctionSession(PacketOutbox outbox) : SessionFeature, IAuc
     }
 
     /// <inheritdoc/>
-    public bool TryBuy(ulong listingId, long price) => this.SendCommand(AuctionRequestKind.Buy, listingId, price);
+    public bool TryBuy(ulong listingId, long price) => this.SendRequest<BuyAuction>(p => (p.ListingId, p.Price) = (listingId, price));
 
     /// <inheritdoc/>
-    public bool TryCancel(ulong listingId) => this.SendCommand(AuctionRequestKind.Cancel, listingId, 0L);
+    public bool TryCancel(ulong listingId) => this.SendRequest<CancelAuction>(p => p.ListingId = listingId);
 
     /// <inheritdoc/>
-    public bool TryClaim(ulong claimId) => this.SendCommand(AuctionRequestKind.Claim, claimId, 0L);
+    public bool TryClaim(ulong claimId) => this.SendRequest<ClaimAuction>(p => p.ClaimId = claimId);
 
     /// <inheritdoc/>
     public bool TryTakeReply(out AuctionReply reply)
@@ -220,23 +223,18 @@ internal sealed class AuctionSession(PacketOutbox outbox) : SessionFeature, IAuc
         return true;
     }
 
-    private bool SendCommand(AuctionRequestKind action, ulong id, long price)
+    private bool SendRequest<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(Action<TPacket> fill)
+        where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
     {
         if (this.Active is null || _outbox.Ready is not { IsConnected: true } session)
         {
             return false;
         }
 
-        _ = PacketOutbox.SendAsync<AuctionCommand>(session, p =>
-        {
-            p.Action = action;
-            p.Id = id;
-            p.Price = price;
-        });
+        _ = PacketOutbox.SendAsync(session, fill);
         return true;
     }
 
-    /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
     {
         subscriptions.Add(tcp.On<ListAuctionsReply>(this.OnPage));

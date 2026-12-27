@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Adventures.Bounties.C2S;
 using Carbon.Contracts.Common;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Serialization;
@@ -19,7 +18,7 @@ public sealed partial class BountyBoardReply : PacketBase<BountyBoardReply>, IPa
     /// <inheritdoc/>
     public static ushort StaticOpCode => AdventureOpCode.BountyBoardReply;
 
-    /// <summary><see cref="OpStatus.Ok"/>, or why the preceding <see cref="BountyBoardAction"/> was refused.</summary>
+    /// <summary><see cref="OpStatus.Ok"/>, or why the bounty request it answers was refused.</summary>
     [SerializeOrder(0)]
     public OpStatus Status { get; set; }
 

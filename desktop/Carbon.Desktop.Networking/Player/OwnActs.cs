@@ -4,13 +4,13 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Inventory;
-using Carbon.Contracts.Maps.Farming;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Maps.Farming;
 
 namespace Carbon.Desktop.Networking.Player;
 

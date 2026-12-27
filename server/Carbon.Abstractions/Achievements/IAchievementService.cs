@@ -1,12 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Adventures.Achievements;
-
 namespace Carbon.Abstractions.Achievements;
 
 /// <summary>Answers achievement requests (ADR-108 D6).</summary>
 public interface IAchievementService
 {
-    /// <summary>Runs one request and sends its single <c>AchievementsChangedEvent</c> reply.</summary>
-    void Handle(ulong connectionId, AchievementAction action, string titleId);
+    /// <summary>Sends the player its achievement progress.</summary>
+    void Refresh(ulong connectionId);
+
+    /// <summary>Chooses the title shown beside the player's name; empty shows the realm title.</summary>
+    void SelectTitle(ulong connectionId, string titleId);
 }

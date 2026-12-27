@@ -97,7 +97,7 @@ internal sealed class PlayerTradeCaptureAutomation(IWorldSession session, HudOve
         }
         else if (!open.MyLocked && (open.MyLines.Count > 0 || open.MyGold > 0))
         {
-            _ = session.PlayerTrade.TrySend(open, PlayerTradeAction.Lock);
+            _ = session.PlayerTrade.TryLock(open);
         }
     }
 

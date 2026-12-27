@@ -2,11 +2,11 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Economy.Gems;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;
 using Carbon.Items.Sockets;

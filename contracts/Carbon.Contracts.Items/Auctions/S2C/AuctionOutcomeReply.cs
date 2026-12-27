@@ -8,7 +8,7 @@ using Nalix.Codec.DataFrames;
 namespace Carbon.Contracts.Items.Auctions.S2C;
 
 /// <summary>
-/// The reply to <see cref="CreateAuction"/> and <see cref="AuctionCommand"/>, sent once the outcome is saved; also a
+/// The reply to <see cref="CreateAuction"/>, <see cref="BuyAuction"/>, <see cref="CancelAuction"/> and <see cref="ClaimAuction"/>, sent once the outcome is saved; also a
 /// refused query.
 /// </summary>
 [Packet]

@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Adventures.Treasure;
 using System.Threading.Tasks;
 
 namespace Carbon.Abstractions.World;
@@ -8,6 +7,9 @@ namespace Carbon.Abstractions.World;
 /// <summary>The treasure hunts of one world (ADR-088).</summary>
 public interface IWorldTreasureService
 {
-    /// <summary>Queues digging for the treasure, or giving the hunt up, for the next tick.</summary>
-    ValueTask<WorldMutationOutcome> SubmitTreasureActionAsync(ulong connectionId, TreasureAction action);
+    /// <summary>Digs for the treasure where the player stands (ADR-088).</summary>
+    ValueTask<WorldMutationOutcome> SubmitDigAsync(ulong connectionId);
+
+    /// <summary>Gives the player's hunt up.</summary>
+    ValueTask<WorldMutationOutcome> SubmitGiveUpAsync(ulong connectionId);
 }

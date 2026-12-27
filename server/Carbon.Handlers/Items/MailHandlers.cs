@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Session;
 using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.Mail;
 using Carbon.Contracts.Items.Mail.C2S;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
@@ -57,17 +56,39 @@ public sealed class MailHandlers
         await _mail.SendAsync(connectionId, recipient, text, gold, lines).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x5124</c>. Claims, deletes or marks a letter read; the reply follows once it is saved.</summary>
-    [PacketOpcode(ItemOpCode.MailCommand)]
+    /// <summary>Takes what a letter carries. The reply follows once it is saved.</summary>
+    [PacketOpcode(ItemOpCode.ClaimMail)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(20, 5)]
-    public async ValueTask HandleMailCommandAsync(IPacketContext<MailCommand> context)
+    [PacketRateLimit(20, 5, PolicyId = "mail")]
+    public ValueTask HandleClaimMailAsync(IPacketContext<ClaimMail> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        MailCommand p = context.Packet;
-        (MailRequestKind action, ulong id) = (p.Action, p.Id);
-        await _mail.CommandAsync(connectionId, action, unchecked((long)id)).ConfigureAwait(false);
+        return _mail.ClaimAsync(connectionId, unchecked((long)context.Packet.MailId));
+    }
+
+    /// <summary>Deletes a letter. The reply follows once it is saved.</summary>
+    [PacketOpcode(ItemOpCode.DeleteMail)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5, PolicyId = "mail")]
+    public ValueTask HandleDeleteMailAsync(IPacketContext<DeleteMail> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        return _mail.DeleteAsync(connectionId, unchecked((long)context.Packet.MailId));
+    }
+
+    /// <summary>Marks a letter read. The reply follows once it is saved.</summary>
+    [PacketOpcode(ItemOpCode.MarkMailRead)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5, PolicyId = "mail")]
+    public ValueTask HandleMarkMailReadAsync(IPacketContext<MarkMailRead> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        return _mail.MarkReadAsync(connectionId, unchecked((long)context.Packet.MailId));
     }
 }

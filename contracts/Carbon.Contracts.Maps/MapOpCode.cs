@@ -65,8 +65,19 @@ public static class MapOpCode
     // ── Farming ─────────────────────────────────────────────────────────────────
     // Plots, crops and what is done to them.
 
-    /// <summary>Plant, water, harvest or clear a farm plot (ADR-103).</summary>
-    public const ushort FarmAction = 0x3080;
+    // 0x3080 retired: it was FarmAction.
+
+    /// <summary>Sow the held seed (ADR-103).</summary>
+    public const ushort PlantCrop = 0x3082;
+
+    /// <summary>Water a plot or fill the can (ADR-103).</summary>
+    public const ushort WaterPlot = 0x3084;
+
+    /// <summary>Harvest a ripe crop (ADR-103).</summary>
+    public const ushort HarvestPlot = 0x3086;
+
+    /// <summary>Pull up what stands on a plot (ADR-103).</summary>
+    public const ushort ClearPlot = 0x3088;
 
     /// <summary>State of farm plots (ADR-103).</summary>
     public const ushort FarmPlotsChangedEvent = 0x3880;
@@ -77,11 +88,18 @@ public static class MapOpCode
     /// <summary>Client requests boarding a world portal or Skyhaven airship/balloon dock (ADR-050).</summary>
     public const ushort UsePortal = 0x30A0;
 
-    /// <summary>List the destinations of a waystone or rename it (ADR-126).</summary>
-    public const ushort WaystoneCommand = 0x30A2;
+    // 0x30A2 retired: it was WaystoneCommand.
 
-    /// <summary>Destinations of the waystone used, the answer to <see cref="WaystoneCommand"/> (ADR-126).</summary>
-    public const ushort ListWaystonesReply = 0x30A3;
+    /// <summary>List the destinations of the waystone used (ADR-126).</summary>
+    public const ushort ListWaystones = 0x30A4;
+
+    /// <summary>Rename the waystone used (ADR-126).</summary>
+    public const ushort RenameWaystone = 0x30A6;
+
+    // 0x30A3 retired: it was ListWaystonesReply.
+
+    /// <summary>Destinations of the waystone used, the answer to <see cref="ListWaystones"/> and <see cref="RenameWaystone"/> (ADR-126).</summary>
+    public const ushort ListWaystonesReply = 0x38A2;
 
     /// <summary>Server transfers the active player into a different world zone without disconnecting (ADR-050).</summary>
     public const ushort WorldZoneTransferredEvent = 0x38A0;

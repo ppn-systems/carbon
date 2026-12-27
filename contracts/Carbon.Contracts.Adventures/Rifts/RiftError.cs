@@ -1,10 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Adventures.Rifts.C2S;
 
 namespace Carbon.Contracts.Adventures.Rifts;
 
-/// <summary>Why a <see cref="RiftCommand"/> was refused.</summary>
+/// <summary>Why a rift request was refused.</summary>
 public enum RiftError : byte
 {
     /// <summary>Accepted.</summary>

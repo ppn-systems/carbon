@@ -1,15 +1,16 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.World.Rifts;
 using System;
 using System.Threading;
-using System.Threading.Tasks;
+using System.Diagnostics.CodeAnalysis;
 using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Contracts.Adventures.Rifts.C2S;
 using Carbon.Contracts.Adventures.Rifts.S2C;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Rifts;
 using Carbon.Desktop.Networking.Session;
-using Nalix.Codec.Pooling;
+using Nalix.Abstractions.Networking.Packets;
+using Nalix.Codec.DataFrames;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 
@@ -39,7 +40,19 @@ internal sealed class RiftSession(Func<TcpSession?> tcp) : SessionFeature, IRift
     }
 
     /// <inheritdoc/>
-    public bool TrySend(RiftAction action, ulong npcNetworkId, byte tier)
+    public bool TryView(ulong npcNetworkId) => this.Ask<ViewRift>(p => p.NpcNetworkId = npcNetworkId, putsResultAway: true);
+
+    /// <inheritdoc/>
+    public bool TryOpen(ulong npcNetworkId, byte tier) => this.Ask<OpenRift>(p => (p.NpcNetworkId, p.Tier) = (npcNetworkId, tier));
+
+    /// <inheritdoc/>
+    public bool TryAnswer(bool accept) => this.Ask<AnswerRift>(p => p.Accept = accept);
+
+    /// <inheritdoc/>
+    public bool TryLeave() => this.Ask<LeaveRift>(static _ => { });
+
+    private bool Ask<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(Action<TPacket> fill, bool putsResultAway = false)
+        where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
     {
         if (_tcp() is not { IsConnected: true } session)
         {
@@ -51,13 +64,13 @@ internal sealed class RiftSession(Func<TcpSession?> tcp) : SessionFeature, IRift
             _view = _view with { Error = RiftError.None };
 
             // Asking the keeper again puts an old result away.
-            if (action == RiftAction.Query && _view.Phase == RiftPhase.Ended)
+            if (putsResultAway && _view.Phase == RiftPhase.Ended)
             {
                 _view = _view with { Phase = RiftPhase.None, EndReason = RiftEndReason.None };
             }
         }
 
-        _ = SendAsync(session, action, npcNetworkId, tier);
+        _ = PacketOutbox.SendAsync(session, fill);
         return true;
     }
 
@@ -163,23 +176,5 @@ internal sealed class RiftSession(Func<TcpSession?> tcp) : SessionFeature, IRift
     // The same name keeps the same string, so labels built from it are not rebuilt every second.
     private static string Keep(string? old, string now) => string.Equals(old, now, StringComparison.Ordinal) ? old! : now;
 
-    private static async Task SendAsync(TcpSession session, RiftAction action, ulong npcNetworkId, byte tier)
-    {
-        try
-        {
-            using PacketScope<RiftCommand> lease = PacketFactory<RiftCommand>.Acquire();
-            RiftCommand command = lease.Value;
-            command.Action = action;
-            command.NpcNetworkId = npcNetworkId;
-            command.Tier = tier;
-            await session.SendAsync(command, session.State.EncryptionEnabled, CancellationToken.None).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            // A lost connection is reported by the session itself; the window can simply be asked again.
-        }
-    }
-
-    /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<RiftChangedEvent>(this.OnStatus));
 }

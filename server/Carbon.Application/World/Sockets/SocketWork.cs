@@ -11,7 +11,6 @@ using Carbon.Application.World.Inventory;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.WorldChat;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Economy.Gems;
 using Carbon.Primitives.Random;

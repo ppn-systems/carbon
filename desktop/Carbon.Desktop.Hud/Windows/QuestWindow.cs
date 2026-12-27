@@ -13,7 +13,6 @@ using Carbon.Desktop.Hud.Quests;
 using Carbon.Desktop.Hud.Rift;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Contracts.Adventures.Quests;
 using Carbon.Progression.Quests;
 
 namespace Carbon.Desktop.Hud.Windows;
@@ -158,13 +157,13 @@ public sealed class QuestWindow : HudWindow
         {
             if (QuestOffer.CanAccept(session))
             {
-                _ = session.Quests.TrySend(QuestAction.Accept, npc, tracked: false);
+                _ = session.Quests.TryAccept();
             }
             else if (QuestOffer.CanTurnIn(session, npc))
             {
                 // Read before the send: the answer moves the count past the quest that was asked about.
                 int completed = session.Quests.View.Completed;
-                if (session.Quests.TrySend(QuestAction.TurnIn, npc, tracked: false))
+                if (session.Quests.TryTurnIn(npc))
                 {
                     this.HandIn.Asked(completed);
                 }
@@ -172,14 +171,14 @@ public sealed class QuestWindow : HudWindow
         }
         else if (QuestWindowLayout.Track(in panel).Contains(p.Mouse))
         {
-            _ = session.Quests.TrySend(QuestAction.Track, npc, !session.Quests.View.Tracked);
+            _ = session.Quests.TryTrack(!session.Quests.View.Tracked);
         }
         else if (QuestOffer.CanSkip(session) && QuestWindowLayout.Skip(in panel).Contains(p.Mouse) &&
             _skip.Press(session.Quests.Catalog[session.Quests.View.Completed].Id, this.Now))
         {
             // The reward is gone for good, so the first press only asked.
             this.HandIn.Forget();
-            _ = session.Quests.TrySend(QuestAction.Skip, npc, tracked: false);
+            _ = session.Quests.TrySkip();
         }
 
         return true;

@@ -3,10 +3,10 @@
 using System;
 using System.Globalization;
 using System.Numerics;
-using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
+using Carbon.Economy.Enchanting;
 using Carbon.Items.Enchanting;
 
 namespace Carbon.ScreenshotTool.Drivers;

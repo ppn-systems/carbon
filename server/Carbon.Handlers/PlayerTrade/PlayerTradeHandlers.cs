@@ -98,20 +98,62 @@ public sealed class PlayerTradeHandlers
         await ReplyTradeFailureAsync(sender, outcome, ItemOpCode.SetPlayerTradeOffer, ct).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x50E6</c>. Lock, unlock, confirm or cancel.</summary>
-    [PacketOpcode(ItemOpCode.PlayerTradeCommand)]
+    /// <summary>Locks the own offer.</summary>
+    [PacketOpcode(ItemOpCode.LockPlayerTrade)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(20, 5)]
-    public async ValueTask HandlePlayerTradeCommandAsync(IPacketContext<PlayerTradeCommand> context)
+    [PacketRateLimit(20, 5, PolicyId = "player_trade")]
+    public ValueTask HandleLockPlayerTradeAsync(IPacketContext<LockPlayerTrade> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        IPacketSender sender = context.Sender;
-        CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        PlayerTradeCommand p = context.Packet;
-        WorldMutationOutcome outcome = await _trades.Resolve(connectionId).SubmitTradeCommandAsync(connectionId, p.SessionId, p.Action, p.Revision).ConfigureAwait(false);
-        await ReplyTradeFailureAsync(sender, outcome, ItemOpCode.PlayerTradeCommand, ct).ConfigureAwait(false);
+        LockPlayerTrade p = context.Packet;
+        return ReplyTradeAsync(context.Sender, _trades.Resolve(connectionId).SubmitTradeLockAsync(connectionId, p.SessionId, p.Revision), ItemOpCode.LockPlayerTrade, context.CancellationToken);
+    }
+
+    /// <summary>Takes the own lock back.</summary>
+    [PacketOpcode(ItemOpCode.UnlockPlayerTrade)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5, PolicyId = "player_trade")]
+    public ValueTask HandleUnlockPlayerTradeAsync(IPacketContext<UnlockPlayerTrade> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        UnlockPlayerTrade p = context.Packet;
+        return ReplyTradeAsync(context.Sender, _trades.Resolve(connectionId).SubmitTradeUnlockAsync(connectionId, p.SessionId), ItemOpCode.UnlockPlayerTrade, context.CancellationToken);
+    }
+
+    /// <summary>Confirms the locked trade.</summary>
+    [PacketOpcode(ItemOpCode.ConfirmPlayerTrade)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5, PolicyId = "player_trade")]
+    public ValueTask HandleConfirmPlayerTradeAsync(IPacketContext<ConfirmPlayerTrade> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        ConfirmPlayerTrade p = context.Packet;
+        return ReplyTradeAsync(context.Sender, _trades.Resolve(connectionId).SubmitTradeConfirmAsync(connectionId, p.SessionId, p.Revision), ItemOpCode.ConfirmPlayerTrade, context.CancellationToken);
+    }
+
+    /// <summary>Cancels the trade or the request.</summary>
+    [PacketOpcode(ItemOpCode.CancelPlayerTrade)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5, PolicyId = "player_trade")]
+    public ValueTask HandleCancelPlayerTradeAsync(IPacketContext<CancelPlayerTrade> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        CancelPlayerTrade p = context.Packet;
+        return ReplyTradeAsync(context.Sender, _trades.Resolve(connectionId).SubmitTradeCancelAsync(connectionId, p.SessionId), ItemOpCode.CancelPlayerTrade, context.CancellationToken);
+    }
+
+    private static async ValueTask ReplyTradeAsync(IPacketSender sender, ValueTask<WorldMutationOutcome> asked, ushort opCode, CancellationToken ct)
+    {
+        WorldMutationOutcome outcome = await asked.ConfigureAwait(false);
+        await ReplyTradeFailureAsync(sender, outcome, opCode, ct).ConfigureAwait(false);
     }
 
     // The trade state itself already went out as a PlayerTradeChangedEvent; only queue-level failures (rate limited,

@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Adventures.Rifts.C2S;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Serialization;
 using Nalix.Codec.DataFrames;
@@ -8,7 +7,7 @@ using Nalix.Codec.DataFrames;
 namespace Carbon.Contracts.Adventures.Rifts.S2C;
 
 /// <summary>
-/// A rift offer, run or result as one player sees it (ADR-106 D8). The reply to <see cref="RiftCommand"/>, and pushed
+/// A rift offer, run or result as one player sees it (ADR-106 D8). The reply to the rift requests, and pushed
 /// when it changes and once a second. Member names are fields, not an array, so a push allocates nothing.
 /// </summary>
 [Packet]

@@ -112,7 +112,7 @@ internal sealed class TradeRequests(IWorldSession session, HudOverlayRenderer hu
             // that ended since the card was drawn needs nothing.
             if (hit == InvitationHit.Dismiss && _ownRequest is { } asked)
             {
-                _ = trade.TrySend(asked, PlayerTradeAction.Cancel);
+                _ = trade.TryCancel(asked);
             }
         }
         else if (hit is InvitationHit.Accept or InvitationHit.Dismiss)

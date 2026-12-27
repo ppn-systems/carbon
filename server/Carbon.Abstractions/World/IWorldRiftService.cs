@@ -7,9 +7,15 @@ namespace Carbon.Abstractions.World;
 /// <summary>What a player asks of the rift.</summary>
 public interface IWorldRiftService
 {
-    /// <summary>
-    /// Queries, opens, answers or leaves a rift offer or run (ADR-106) next to the Rift Keeper
-    /// <paramref name="npcNetworkId"/>.
-    /// </summary>
-    ValueTask<Snapshots.RiftStatusSnapshot> SubmitRiftCommandAsync(ulong connectionId, Carbon.Contracts.Adventures.Rifts.RiftAction action, ulong npcNetworkId, byte tier);
+    /// <summary>Answers with the player's record and the offer it holds, at the Rift Keeper (ADR-106).</summary>
+    ValueTask<Snapshots.RiftStatusSnapshot> ViewRiftAsync(ulong connectionId, ulong npcNetworkId);
+
+    /// <summary>Offers the party a rift of one tier.</summary>
+    ValueTask<Snapshots.RiftStatusSnapshot> OpenRiftAsync(ulong connectionId, ulong npcNetworkId, byte tier);
+
+    /// <summary>Accepts or declines the offer the player's party holds.</summary>
+    ValueTask<Snapshots.RiftStatusSnapshot> AnswerRiftAsync(ulong connectionId, bool accept);
+
+    /// <summary>Takes the player out of its rift.</summary>
+    ValueTask<Snapshots.RiftStatusSnapshot> LeaveRiftAsync(ulong connectionId);
 }

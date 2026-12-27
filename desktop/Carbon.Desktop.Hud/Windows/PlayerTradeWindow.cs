@@ -1,14 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Items.Exchange;
-using Carbon.Desktop.Abstractions.Audio;
 using System;
-using Carbon.Items.Catalog;
-using Carbon.Desktop.Abstractions.Session;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Audio;
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.PlayerTrade;
+using Carbon.Items.Catalog;
 
 namespace Carbon.Desktop.Hud.Windows;
 
@@ -45,7 +44,7 @@ public sealed class PlayerTradeWindow : HudViewWindow<PlayerTradeView>
         PlayerTradeView? active = trade.Active;
         if (_shown && this.Content is null && active is { IsWindowOpen: true })
         {
-            _ = trade.TrySend(active, PlayerTradeAction.Cancel);
+            _ = trade.TryCancel(active);
             active = null;
         }
 
@@ -77,7 +76,7 @@ public sealed class PlayerTradeWindow : HudViewWindow<PlayerTradeView>
         {
             _cancelledAtDeath = null;
         }
-        else if (active.IsWindowOpen && active.SessionId != _cancelledAtDeath && trade.TrySend(active, PlayerTradeAction.Cancel))
+        else if (active.IsWindowOpen && active.SessionId != _cancelledAtDeath && trade.TryCancel(active))
         {
             _cancelledAtDeath = active.SessionId;
         }

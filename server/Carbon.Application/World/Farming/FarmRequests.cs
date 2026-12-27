@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Commands;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Maps.Farming;
+using Carbon.Maps.Farming;
 using Carbon.Contracts.Maps.Farming.S2C;
 
 namespace Carbon.Application.World.Farming;

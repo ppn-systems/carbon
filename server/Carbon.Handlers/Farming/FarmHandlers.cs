@@ -6,6 +6,7 @@ using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.Farming.C2S;
+using Carbon.Maps.Farming;
 using Carbon.Handlers.Internal;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
@@ -26,11 +27,35 @@ public sealed class FarmHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x3080</c>. Plants, waters, harvests or clears a farm plot (ADR-103).</summary>
-    [PacketOpcode(MapOpCode.FarmAction)]
+    /// <summary>Sows the held seed (ADR-103).</summary>
+    [PacketOpcode(MapOpCode.PlantCrop)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(20, 5)]
-    public ValueTask HandleFarmActionAsync(IPacketContext<FarmAction> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.FarmAction, (connId, req) =>
-            _farming.Resolve(connId).SubmitFarmActionAsync(connId, req.Action, req.TileX, req.TileY));
+    [PacketRateLimit(20, 5, PolicyId = "farm")]
+    public ValueTask HandlePlantCropAsync(IPacketContext<PlantCrop> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.PlantCrop, (connId, req) =>
+            _farming.Resolve(connId).SubmitFarmActionAsync(connId, FarmActionKind.Plant, req.TileX, req.TileY));
+
+    /// <summary>Waters a plot or fills the can.</summary>
+    [PacketOpcode(MapOpCode.WaterPlot)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5, PolicyId = "farm")]
+    public ValueTask HandleWaterPlotAsync(IPacketContext<WaterPlot> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.WaterPlot, (connId, req) =>
+            _farming.Resolve(connId).SubmitFarmActionAsync(connId, FarmActionKind.Water, req.TileX, req.TileY));
+
+    /// <summary>Harvests a ripe crop.</summary>
+    [PacketOpcode(MapOpCode.HarvestPlot)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5, PolicyId = "farm")]
+    public ValueTask HandleHarvestPlotAsync(IPacketContext<HarvestPlot> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.HarvestPlot, (connId, req) =>
+            _farming.Resolve(connId).SubmitFarmActionAsync(connId, FarmActionKind.Harvest, req.TileX, req.TileY));
+
+    /// <summary>Pulls up what stands on a plot.</summary>
+    [PacketOpcode(MapOpCode.ClearPlot)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5, PolicyId = "farm")]
+    public ValueTask HandleClearPlotAsync(IPacketContext<ClearPlot> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.ClearPlot, (connId, req) =>
+            _farming.Resolve(connId).SubmitFarmActionAsync(connId, FarmActionKind.Clear, req.TileX, req.TileY));
 }

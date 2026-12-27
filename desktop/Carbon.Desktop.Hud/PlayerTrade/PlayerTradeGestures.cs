@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Items.Exchange;
 using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
@@ -43,14 +42,16 @@ internal sealed class PlayerTradeGestures(PlayerTradeWindow window, HudUiState s
         switch (target)
         {
             case PlayerTradeTarget.Cancel when !right:
-                _ = session.PlayerTrade.TrySend(trade, PlayerTradeAction.Cancel);
+                _ = session.PlayerTrade.TryCancel(trade);
                 window.Show(null);
                 return true;
             case PlayerTradeTarget.Lock when !right && lockPause.TakesPress():
-                this.Press(session, trade, trade.MyLocked ? PlayerTradeAction.Unlock : PlayerTradeAction.Lock);
+                _ = trade.MyLocked ? session.PlayerTrade.TryUnlock(trade) : session.PlayerTrade.TryLock(trade);
+                voice(PlayerTradeSfxCue.Button);
                 break;
             case PlayerTradeTarget.Confirm when !right && trade.CanConfirm(state.FrameTime):
-                this.Press(session, trade, PlayerTradeAction.Confirm);
+                _ = session.PlayerTrade.TryConfirm(trade);
+                voice(PlayerTradeSfxCue.Button);
                 break;
             case PlayerTradeTarget.Bag when !trade.MyLocked:
                 // Not "||": the draft takes the click also when the start already changed the offer.
@@ -76,12 +77,6 @@ internal sealed class PlayerTradeGestures(PlayerTradeWindow window, HudUiState s
         }
 
         return false;
-    }
-
-    private void Press(IWorldSession session, PlayerTradeView trade, PlayerTradeAction action)
-    {
-        _ = session.PlayerTrade.TrySend(trade, action);
-        voice(PlayerTradeSfxCue.Button);
     }
 
     // Starts the draft from the offer as it will be; true when the bag or purse no longer covers all of it.

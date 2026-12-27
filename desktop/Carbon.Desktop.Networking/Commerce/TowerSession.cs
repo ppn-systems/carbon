@@ -2,7 +2,7 @@
 
 using System;
 using System.Threading;
-using System.Threading.Tasks;
+using System.Diagnostics.CodeAnalysis;
 using Carbon.Contracts.Adventures.Towers;
 using Carbon.Contracts.Adventures.Towers.C2S;
 using Carbon.Contracts.Adventures.Towers.S2C;
@@ -12,7 +12,8 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Towers;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Maps.Generators;
-using Nalix.Codec.Pooling;
+using Nalix.Abstractions.Networking.Packets;
+using Nalix.Codec.DataFrames;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 
@@ -44,7 +45,19 @@ internal sealed class TowerSession(Func<TcpSession?> tcp, Action<TowerEndReason>
     }
 
     /// <inheritdoc/>
-    public bool TrySend(TowerAction action, ulong npcNetworkId, byte floor)
+    public bool TryView(ulong npcNetworkId) => this.Ask<ViewTower>(p => p.NpcNetworkId = npcNetworkId);
+
+    /// <inheritdoc/>
+    public bool TryEnter(ulong npcNetworkId, byte floor) => this.Ask<EnterTower>(p => (p.NpcNetworkId, p.Floor) = (npcNetworkId, floor));
+
+    /// <inheritdoc/>
+    public bool TryLeave() => this.Ask<LeaveTower>(static _ => { });
+
+    /// <inheritdoc/>
+    public bool TryClaimReward(ulong npcNetworkId, byte floor) => this.Ask<ClaimTowerReward>(p => (p.NpcNetworkId, p.Floor) = (npcNetworkId, floor));
+
+    private bool Ask<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(Action<TPacket> fill)
+        where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
     {
         if (_tcp() is not { IsConnected: true } session)
         {
@@ -56,7 +69,7 @@ internal sealed class TowerSession(Func<TcpSession?> tcp, Action<TowerEndReason>
             _view = _view with { Error = TowerError.None };
         }
 
-        _ = SendAsync(session, action, npcNetworkId, floor);
+        _ = PacketOutbox.SendAsync(session, fill);
         return true;
     }
 
@@ -147,23 +160,5 @@ internal sealed class TowerSession(Func<TcpSession?> tcp, Action<TowerEndReason>
         return reason == TowerEndReason.Completed ? HudNotice.Success(GameText.Get(key)) : HudNotice.Info(GameText.Get(key));
     }
 
-    private static async Task SendAsync(TcpSession session, TowerAction action, ulong npcNetworkId, byte floor)
-    {
-        try
-        {
-            using PacketScope<TowerCommand> lease = PacketFactory<TowerCommand>.Acquire();
-            TowerCommand command = lease.Value;
-            command.Action = action;
-            command.NpcNetworkId = npcNetworkId;
-            command.Floor = floor;
-            await session.SendAsync(command, session.State.EncryptionEnabled, CancellationToken.None).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            // A lost connection is reported by the session itself; the window can simply be asked again.
-        }
-    }
-
-    /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<TowerChangedEvent>(this.OnStatus));
 }

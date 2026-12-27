@@ -5,9 +5,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Adventures;
-using Carbon.Contracts.Adventures.Quests;
 using Carbon.Contracts.Adventures.Quests.C2S;
-using Carbon.Contracts.Common;
 using Carbon.Handlers.Internal;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
@@ -28,18 +26,39 @@ public sealed class QuestHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x6020</c>. Accepts, turns in, tracks or skips the current quest (ADR-107, ADR-121).</summary>
-    [PacketOpcode(AdventureOpCode.QuestCommand)]
+    /// <summary>Accepts the current quest (ADR-107).</summary>
+    [PacketOpcode(AdventureOpCode.AcceptQuest)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5)]
+    [PacketRateLimit(10, 5, PolicyId = "quest")]
     [PacketTimeout(5_000)]
-    public ValueTask HandleQuestCommandAsync(IPacketContext<QuestCommand> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.QuestCommand, (connId, req) => req.Action switch
-        {
-            QuestAction.Accept => _quests.Resolve(connId).SubmitQuestAcceptAsync(connId),
-            QuestAction.TurnIn => _quests.Resolve(connId).SubmitQuestTurnInAsync(connId, req.NpcNetworkId),
-            QuestAction.Track => _quests.Resolve(connId).SubmitQuestTrackAsync(connId, req.Tracked),
-            QuestAction.Skip => _quests.Resolve(connId).SubmitQuestSkipAsync(connId),
-            _ => ValueTask.FromResult(new WorldMutationOutcome(OpStatus.Invalid, 0)),
-        });
+    public ValueTask HandleAcceptQuestAsync(IPacketContext<AcceptQuest> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.AcceptQuest, (connId, _) =>
+            _quests.Resolve(connId).SubmitQuestAcceptAsync(connId));
+
+    /// <summary>Turns the finished quest in.</summary>
+    [PacketOpcode(AdventureOpCode.TurnInQuest)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5, PolicyId = "quest")]
+    [PacketTimeout(5_000)]
+    public ValueTask HandleTurnInQuestAsync(IPacketContext<TurnInQuest> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.TurnInQuest, (connId, req) =>
+            _quests.Resolve(connId).SubmitQuestTurnInAsync(connId, req.NpcNetworkId));
+
+    /// <summary>Shows or hides the quest on the tracker.</summary>
+    [PacketOpcode(AdventureOpCode.TrackQuest)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5, PolicyId = "quest")]
+    [PacketTimeout(5_000)]
+    public ValueTask HandleTrackQuestAsync(IPacketContext<TrackQuest> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.TrackQuest, (connId, req) =>
+            _quests.Resolve(connId).SubmitQuestTrackAsync(connId, req.Tracked));
+
+    /// <summary>Skips the current quest (ADR-121).</summary>
+    [PacketOpcode(AdventureOpCode.SkipQuest)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5, PolicyId = "quest")]
+    [PacketTimeout(5_000)]
+    public ValueTask HandleSkipQuestAsync(IPacketContext<SkipQuest> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.SkipQuest, (connId, _) =>
+            _quests.Resolve(connId).SubmitQuestSkipAsync(connId));
 }

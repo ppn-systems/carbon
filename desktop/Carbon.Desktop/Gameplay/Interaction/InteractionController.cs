@@ -5,19 +5,19 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Contracts.Maps.Farming;
 using Carbon.Contracts.Maps.Travel;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Farming;
 using Carbon.Desktop.Abstractions.World.Interaction;
+using Carbon.Desktop.Hud.Storage;
+using Carbon.Desktop.Hud.Targeting;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
-using Carbon.Desktop.Hud.Storage;
-using Carbon.Desktop.Hud.Targeting;
-using Carbon.Graphics.Batching.Common;
+using Carbon.Maps.Farming;
 
 namespace Carbon.Desktop.Gameplay.Interaction;
 

@@ -104,8 +104,26 @@ public sealed class AchievementBook
         }
     }
 
-    /// <summary>Answers an online player, choosing its title when asked; <see langword="false"/> when it plays no one.</summary>
-    internal bool TryAnswer(ulong connectionId, AchievementAction action, string titleId, out AchievementResult result, out AchievementView view)
+    /// <summary>Reads an online player's progress; <see langword="false"/> when it plays no one.</summary>
+    internal bool TryRead(ulong connectionId, out AchievementResult result, out AchievementView view)
+    {
+        result = AchievementResult.Ok;
+        view = default;
+        lock (_gate)
+        {
+            if (!_roster.TryGetOnline(connectionId, out AchievementEntry? entry))
+            {
+                return false;
+            }
+
+            result = entry.Tally.IsLoaded ? AchievementResult.Ok : AchievementResult.NotReady;
+            view = ViewLocked(entry);
+            return true;
+        }
+    }
+
+    /// <summary>Chooses an online player's title; <see langword="false"/> when it plays no one.</summary>
+    internal bool TrySelectTitle(ulong connectionId, string titleId, out AchievementResult result, out AchievementView view)
     {
         result = AchievementResult.Ok;
         view = default;
@@ -121,17 +139,14 @@ public sealed class AchievementBook
             {
                 result = AchievementResult.NotReady;
             }
-            else if (action == AchievementAction.SelectTitle)
+            else if (!entry.Tally.TrySelectTitle(titleId, out bool changed))
             {
-                if (!entry.Tally.TrySelectTitle(titleId, out bool changed))
-                {
-                    result = AchievementResult.NotEarned;
-                }
-                else if (changed)
-                {
-                    entry.IsDirty = true;
-                    everyone = _roster.Connections;
-                }
+                result = AchievementResult.NotEarned;
+            }
+            else if (changed)
+            {
+                entry.IsDirty = true;
+                everyone = _roster.Connections;
             }
 
             view = ViewLocked(entry, everyone);

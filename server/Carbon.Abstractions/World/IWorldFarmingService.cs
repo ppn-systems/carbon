@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Maps.Farming;
+using Carbon.Maps.Farming;
 using Carbon.Contracts.Maps.Farming.S2C;
 using System.Threading.Tasks;
 

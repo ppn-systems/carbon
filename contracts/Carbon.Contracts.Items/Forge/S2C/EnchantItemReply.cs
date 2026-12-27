@@ -10,7 +10,7 @@ using Nalix.Codec.DataFrames;
 namespace Carbon.Contracts.Items.Forge.S2C;
 
 /// <summary>
-/// Server reply to <see cref="EnchantItemRequest"/> (ADR-052). The changed item, the spent scroll and the wallet
+/// Server reply to <see cref="EnchantItem"/>, <see cref="CleanseEnchant"/> or <see cref="RerollEnchant"/> (ADR-052). The changed item, the spent scroll and the wallet
 /// arrive first as <see cref="InventorySlotChangedEvent"/> and the wallet sync; this names the line that changed so the panel
 /// can play its result. On a refusal nothing was spent.
 /// </summary>
@@ -34,19 +34,15 @@ public sealed partial class EnchantItemReply : PacketBase<EnchantItemReply>, IPa
     [SerializeOrder(2)]
     public ushort SlotIndex { get; set; }
 
-    /// <summary>The action that ran.</summary>
-    [SerializeOrder(3)]
-    public EnchantAction Action { get; set; }
-
     /// <summary>The line added, removed or re-rolled.</summary>
-    [SerializeOrder(4)]
+    [SerializeOrder(3)]
     public byte LineIndex { get; set; }
 
     /// <summary>The line's enchant id (<c>enchantments.json</c> <c>numericId</c>).</summary>
-    [SerializeOrder(5)]
+    [SerializeOrder(4)]
     public byte EnchantId { get; set; }
 
     /// <summary>The line's rank afterwards (<c>1..5</c>; 0 after a cleanse or on failure).</summary>
-    [SerializeOrder(6)]
+    [SerializeOrder(5)]
     public byte Rank { get; set; }
 }

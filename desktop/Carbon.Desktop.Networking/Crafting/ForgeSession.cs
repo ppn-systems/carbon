@@ -2,10 +2,12 @@
 
 using System;
 using Carbon.Contracts.Items.Forge;
-using Carbon.Items.Catalog;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Crafting;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Economy.Enchanting;
+using Carbon.Economy.Gems;
+using Carbon.Items.Catalog;
 
 namespace Carbon.Desktop.Networking.Crafting;
 

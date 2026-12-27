@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Handlers.Items;
 using Carbon.Contracts.Adventures;
-using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Contracts.Adventures.Rifts.C2S;
 using Carbon.Contracts.Adventures.Rifts.S2C;
 using Nalix.Abstractions.Networking.Packets;
@@ -31,27 +30,63 @@ public sealed class RiftHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x6100</c>. Queries, opens, answers or leaves a rift (ADR-106).</summary>
-    [PacketOpcode(AdventureOpCode.RiftCommand)]
+    /// <summary>Answers with the record and offer (ADR-106).</summary>
+    [PacketOpcode(AdventureOpCode.ViewRift)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(5, 5)]
+    [PacketRateLimit(5, 5, PolicyId = "rift")]
     [PacketTimeout(5_000)]
-    public async ValueTask HandleRiftCommandAsync(IPacketContext<RiftCommand> context)
+    public ValueTask HandleViewRiftAsync(IPacketContext<ViewRift> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        IPacketSender sender = context.Sender;
-        CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        RiftCommand request = context.Packet;
-        RiftAction action = request.Action;
-        ulong npcNetworkId = request.NpcNetworkId;
-        byte tier = request.Tier;
-        RiftStatusSnapshot status = await _rift.SubmitRiftCommandAsync(connectionId, action, npcNetworkId, tier).ConfigureAwait(false);
+        return ReplyAsync(context.Sender, _rift.ViewRiftAsync(connectionId, context.Packet.NpcNetworkId), context.CancellationToken);
+    }
 
+    /// <summary>Offers the party a rift.</summary>
+    [PacketOpcode(AdventureOpCode.OpenRift)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(5, 5, PolicyId = "rift")]
+    [PacketTimeout(5_000)]
+    public ValueTask HandleOpenRiftAsync(IPacketContext<OpenRift> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        return ReplyAsync(context.Sender, _rift.OpenRiftAsync(connectionId, context.Packet.NpcNetworkId, context.Packet.Tier), context.CancellationToken);
+    }
+
+    /// <summary>Accepts or declines the offer.</summary>
+    [PacketOpcode(AdventureOpCode.AnswerRift)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(5, 5, PolicyId = "rift")]
+    [PacketTimeout(5_000)]
+    public ValueTask HandleAnswerRiftAsync(IPacketContext<AnswerRift> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        return ReplyAsync(context.Sender, _rift.AnswerRiftAsync(connectionId, context.Packet.Accept), context.CancellationToken);
+    }
+
+    /// <summary>Leaves the rift.</summary>
+    [PacketOpcode(AdventureOpCode.LeaveRift)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(5, 5, PolicyId = "rift")]
+    [PacketTimeout(5_000)]
+    public ValueTask HandleLeaveRiftAsync(IPacketContext<LeaveRift> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        return ReplyAsync(context.Sender, _rift.LeaveRiftAsync(connectionId), context.CancellationToken);
+    }
+
+    private static async ValueTask ReplyAsync(IPacketSender sender, ValueTask<RiftStatusSnapshot> asked, CancellationToken ct)
+    {
+        RiftStatusSnapshot status = await asked.ConfigureAwait(false);
         using PacketScope<RiftChangedEvent> lease = PacketFactory<RiftChangedEvent>.Acquire();
-        RiftChangedEvent reply = lease.Value;
-        RiftStatusPackets.Populate(reply, in status);
-        await sender.ReplyAsync(reply, ct).ConfigureAwait(false);
+        RiftStatusPackets.Populate(lease.Value, in status);
+        await sender.ReplyAsync(lease.Value, ct).ConfigureAwait(false);
     }
 }

@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Items.Forge;
+using Carbon.Economy.Enchanting;
+using Carbon.Economy.Gems;
 
 namespace Carbon.Desktop.Abstractions.World.Crafting;
 

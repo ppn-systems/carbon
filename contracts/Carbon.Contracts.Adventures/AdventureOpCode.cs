@@ -11,17 +11,41 @@ public static class AdventureOpCode
     // ── Bounties ────────────────────────────────────────────────────────────────
     // The daily bounty board.
 
-    /// <summary>C2S: query, accept, claim, or abandon a daily bounty contract; answered with <see cref="BountyBoardReply"/>.</summary>
-    public const ushort BountyBoardAction = 0x6000;
+    // 0x6000 retired: it was BountyBoardAction.
 
-    /// <summary>S2C: the player's daily bounty board contracts and progress.</summary>
-    public const ushort BountyBoardReply = 0x6001;
+    /// <summary>C2S: ask for the daily bounty board; answered with <see cref="BountyBoardReply"/>.</summary>
+    public const ushort ListBounties = 0x6002;
+
+    /// <summary>C2S: accept a bounty contract; answered with <see cref="BountyBoardReply"/>.</summary>
+    public const ushort AcceptBounty = 0x6004;
+
+    /// <summary>C2S: claim the pay of a bounty contract; answered with <see cref="BountyBoardReply"/>.</summary>
+    public const ushort ClaimBounty = 0x6006;
+
+    /// <summary>C2S: give a bounty contract up; answered with <see cref="BountyBoardReply"/>.</summary>
+    public const ushort AbandonBounty = 0x6008;
+
+    // 0x6001 retired: it was BountyBoardReply.
+
+    /// <summary>S2C: the player's daily bounty board contracts and progress, the answer to the four bounty requests.</summary>
+    public const ushort BountyBoardReply = 0x6800;
 
     // ── Quests ──────────────────────────────────────────────────────────────────
     // The quest chain.
 
-    /// <summary>C2S: accept, turn in or track the current quest; answered with <c>MutationResult</c>.</summary>
-    public const ushort QuestCommand = 0x6020;
+    // 0x6020 retired: it was QuestCommand.
+
+    /// <summary>C2S: accept the current quest; answered with <c>MutationResult</c>.</summary>
+    public const ushort AcceptQuest = 0x6022;
+
+    /// <summary>C2S: turn the finished quest in; answered with <c>MutationResult</c>.</summary>
+    public const ushort TurnInQuest = 0x6024;
+
+    /// <summary>C2S: show or hide the quest on the tracker; answered with <c>MutationResult</c>.</summary>
+    public const ushort TrackQuest = 0x6026;
+
+    /// <summary>C2S: skip the current quest; answered with <c>MutationResult</c>.</summary>
+    public const ushort SkipQuest = 0x6028;
 
     /// <summary>S2C: the state of the player's own quest chain.</summary>
     public const ushort QuestChangedEvent = 0x6820;
@@ -38,8 +62,13 @@ public static class AdventureOpCode
     // ── Achievements ────────────────────────────────────────────────────────────
     // Achievements and the titles they give.
 
-    /// <summary>Ask for achievement progress or choose the shown title (ADR-108).</summary>
-    public const ushort AchievementCommand = 0x6060;
+    // 0x6060 retired: it was AchievementCommand.
+
+    /// <summary>C2S: ask for achievement progress (ADR-108).</summary>
+    public const ushort ListAchievements = 0x6062;
+
+    /// <summary>C2S: choose the title shown (ADR-108).</summary>
+    public const ushort SelectTitle = 0x6064;
 
     /// <summary>The receiver's achievement progress (ADR-108).</summary>
     public const ushort AchievementsChangedEvent = 0x6860;
@@ -65,8 +94,13 @@ public static class AdventureOpCode
     // ── Treasure ────────────────────────────────────────────────────────────────
     // Treasure maps.
 
-    /// <summary>C2S: dig where the player stands, or give the hunt up; answered with <c>MutationResult</c>, then <see cref="TreasureChangedEvent"/> pushes.</summary>
-    public const ushort TreasureDig = 0x60A0;
+    // 0x60A0 retired: it was TreasureDig.
+
+    /// <summary>C2S: dig where the player stands; answered with <c>MutationResult</c>, then <see cref="TreasureChangedEvent"/> pushes.</summary>
+    public const ushort DigTreasure = 0x60A2;
+
+    /// <summary>C2S: give the treasure hunt up; answered with <c>MutationResult</c>, then a <see cref="TreasureChangedEvent"/> push.</summary>
+    public const ushort AbandonTreasureHunt = 0x60A4;
 
     /// <summary>S2C: the state of the player's own treasure hunt.</summary>
     public const ushort TreasureChangedEvent = 0x68A0;
@@ -89,8 +123,19 @@ public static class AdventureOpCode
     // ── Rifts ───────────────────────────────────────────────────────────────────
     // Rifts for a party or for one.
 
-    /// <summary>C2S: ask about, open, answer or leave a rift; answered with <see cref="RiftChangedEvent"/>.</summary>
-    public const ushort RiftCommand = 0x6100;
+    // 0x6100 retired: it was RiftCommand.
+
+    /// <summary>C2S: ask the Rift Keeper for the record and offer; answered with <see cref="RiftChangedEvent"/>.</summary>
+    public const ushort ViewRift = 0x6102;
+
+    /// <summary>C2S: offer the party a rift; answered with <see cref="RiftChangedEvent"/>.</summary>
+    public const ushort OpenRift = 0x6104;
+
+    /// <summary>C2S: accept or decline a rift offer; answered with <see cref="RiftChangedEvent"/>.</summary>
+    public const ushort AnswerRift = 0x6106;
+
+    /// <summary>C2S: leave the rift; answered with <see cref="RiftChangedEvent"/>.</summary>
+    public const ushort LeaveRift = 0x6108;
 
     /// <summary>S2C: the state of the player's rift offer or run.</summary>
     public const ushort RiftChangedEvent = 0x6900;
@@ -98,8 +143,19 @@ public static class AdventureOpCode
     // ── Towers ──────────────────────────────────────────────────────────────────
     // The challenge tower.
 
-    /// <summary>C2S: query, enter, leave or claim from the challenge tower; answered with <see cref="TowerChangedEvent"/>.</summary>
-    public const ushort TowerCommand = 0x6120;
+    // 0x6120 retired: it was TowerCommand.
+
+    /// <summary>C2S: ask for tower progress and rewards; answered with <see cref="TowerChangedEvent"/>.</summary>
+    public const ushort ViewTower = 0x6122;
+
+    /// <summary>C2S: start a tower run; answered with <see cref="TowerChangedEvent"/>.</summary>
+    public const ushort EnterTower = 0x6124;
+
+    /// <summary>C2S: leave the tower run; answered with <see cref="TowerChangedEvent"/>.</summary>
+    public const ushort LeaveTower = 0x6126;
+
+    /// <summary>C2S: claim a milestone reward; answered with <see cref="TowerChangedEvent"/>.</summary>
+    public const ushort ClaimTowerReward = 0x6128;
 
     /// <summary>S2C: tower progress and the state of the own run.</summary>
     public const ushort TowerChangedEvent = 0x6920;

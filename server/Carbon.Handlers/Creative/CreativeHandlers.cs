@@ -28,13 +28,29 @@ public sealed class CreativeHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x5020</c>. Spawns, sets, or clears items in Creative Mode (ADR-078).</summary>
-    [PacketOpcode(ItemOpCode.CreativeSpawnItem)]
+    /// <summary>Takes an item of the catalog into the bag (ADR-078).</summary>
+    [PacketOpcode(ItemOpCode.AddCreativeItem)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(60, 10)]
-    public ValueTask HandleCreativeSpawnItemAsync(IPacketContext<CreativeSpawnItem> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.CreativeSpawnItem, (connId, req) =>
-            _creative.Resolve(connId).SubmitCreativeSpawnItemAsync(connId, req.ItemId, req.Quantity, req.TargetSlot, req.Operation));
+    [PacketRateLimit(60, 10, PolicyId = "creative")]
+    public ValueTask HandleAddCreativeItemAsync(IPacketContext<AddCreativeItem> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.AddCreativeItem, (connId, req) =>
+            _creative.Resolve(connId).SubmitCreativeAddAsync(connId, req.ItemId, req.Quantity));
+
+    /// <summary>Sets one slot.</summary>
+    [PacketOpcode(ItemOpCode.SetCreativeSlot)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(60, 10, PolicyId = "creative")]
+    public ValueTask HandleSetCreativeSlotAsync(IPacketContext<SetCreativeSlot> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.SetCreativeSlot, (connId, req) =>
+            _creative.Resolve(connId).SubmitCreativeSetSlotAsync(connId, req.ItemId, req.Quantity, req.TargetSlot));
+
+    /// <summary>Empties the backpack.</summary>
+    [PacketOpcode(ItemOpCode.ClearCreativeBackpack)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(60, 10, PolicyId = "creative")]
+    public ValueTask HandleClearCreativeBackpackAsync(IPacketContext<ClearCreativeBackpack> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.ClearCreativeBackpack, (connId, _) =>
+            _creative.Resolve(connId).SubmitCreativeClearAsync(connId));
 
     /// <summary>Opcode <c>0x4002</c>. Toggles Creative Mode flight / no-clip locomotion (ADR-078).</summary>
     [PacketOpcode(EntityOpCode.SetCreativeFlight)]

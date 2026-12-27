@@ -3,8 +3,8 @@
 using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Threading;
-using System.Threading.Tasks;
 using Carbon.Contracts.Adventures.Achievements;
 using Carbon.Contracts.Adventures.Achievements.C2S;
 using Carbon.Contracts.Adventures.Achievements.S2C;
@@ -14,7 +14,8 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World.Achievements;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Progression.Achievements;
-using Nalix.Codec.Pooling;
+using Nalix.Abstractions.Networking.Packets;
+using Nalix.Codec.DataFrames;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 
@@ -58,10 +59,10 @@ internal sealed class AchievementSession(PacketOutbox outbox, SyncedAchievementC
     }
 
     /// <inheritdoc/>
-    public void RefreshAchievements() => this.Send(AchievementAction.Refresh, string.Empty);
+    public void RefreshAchievements() => this.Send<ListAchievements>(static _ => { });
 
     /// <inheritdoc/>
-    public void SelectTitle(string titleId) => this.Send(AchievementAction.SelectTitle, titleId ?? string.Empty);
+    public void SelectTitle(string titleId) => this.Send<SelectTitle>(p => p.TitleId = titleId ?? string.Empty);
 
     /// <inheritdoc/>
     public bool TryTakeEarnedAchievement(out string achievementId)
@@ -142,26 +143,12 @@ internal sealed class AchievementSession(PacketOutbox outbox, SyncedAchievementC
         }
     }
 
-    private void Send(AchievementAction action, string titleId)
+    private void Send<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(Action<TPacket> fill)
+        where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
     {
         if (_outbox.Ready is { IsConnected: true } session)
         {
-            _ = SendAsync(session, action, titleId);
-        }
-    }
-
-    private static async Task SendAsync(TcpSession session, AchievementAction action, string titleId)
-    {
-        try
-        {
-            using PacketScope<AchievementCommand> lease = PacketFactory<AchievementCommand>.Acquire();
-            lease.Value.Action = action;
-            lease.Value.TitleId = titleId;
-            await session.SendAsync(lease.Value, session.State.EncryptionEnabled, CancellationToken.None).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            // A dropped connection is reported by the session's own health check.
+            _ = PacketOutbox.SendAsync(session, fill);
         }
     }
 

@@ -4,10 +4,10 @@ using System;
 using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Diagnostics.CodeAnalysis;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Contracts.Maps.Farming;
 using Carbon.Contracts.Maps.Farming.C2S;
 using Carbon.Contracts.Maps.Farming.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
@@ -16,6 +16,9 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Farming;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Maps.Farming;
+using Nalix.Abstractions.Networking.Packets;
+using Nalix.Codec.DataFrames;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
@@ -64,21 +67,27 @@ internal sealed class FarmingSession(PacketOutbox outbox, SessionFeedback feedba
         }
 
         _began(OwnActs.OfFarm(action), tileX, tileY);
-        _ = this.SendAsync(tcp, action, tileX, tileY);
+        _ = action switch
+        {
+            FarmActionKind.Plant => this.SendAsync<PlantCrop>(tcp, p => (p.TileX, p.TileY) = (tileX, tileY), MutationReplies.PlantCrop),
+            FarmActionKind.Water => this.SendAsync<WaterPlot>(tcp, p => (p.TileX, p.TileY) = (tileX, tileY), MutationReplies.WaterPlot),
+            FarmActionKind.Harvest => this.SendAsync<HarvestPlot>(tcp, p => (p.TileX, p.TileY) = (tileX, tileY), MutationReplies.HarvestPlot),
+            FarmActionKind.Clear => this.SendAsync<ClearPlot>(tcp, p => (p.TileX, p.TileY) = (tileX, tileY), MutationReplies.ClearPlot),
+            FarmActionKind.None or _ => Task.CompletedTask,
+        };
         return true;
     }
 
-    private async Task SendAsync(TcpSession tcp, FarmActionKind action, int tileX, int tileY)
+    private async Task SendAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(TcpSession tcp, Action<TPacket> fill, Func<MutationResult, bool> reply)
+        where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
     {
-        using PacketScope<FarmAction> lease = PacketFactory<FarmAction>.Acquire();
-        lease.Value.Action = action;
-        lease.Value.TileX = tileX;
-        lease.Value.TileY = tileY;
+        using PacketScope<TPacket> lease = PacketFactory<TPacket>.Acquire();
+        fill(lease.Value);
         RequestOptions options = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
         OpStatus status;
         try
         {
-            using MutationResult answer = await tcp.RequestAsync<MutationResult>(lease.Value, options, MutationReplies.FarmAction, CancellationToken.None).ConfigureAwait(false);
+            using MutationResult answer = await tcp.RequestAsync<MutationResult>(lease.Value, options, reply, CancellationToken.None).ConfigureAwait(false);
             status = answer.Status;
         }
         catch (RequestRejectedException ex)

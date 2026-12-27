@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Items.Creative;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Windows;
 
@@ -21,11 +20,10 @@ internal sealed class CatalogGestures(InventoryTab tab, BagDrag bag, BagRequests
             return false;
         }
 
-        _ = session.Bag.TryCreativeSpawnItem(
+        _ = session.Bag.TryCreativeSetSlot(
             itemId,
             (ushort)Math.Clamp(shift ? maxStack : 1, 1, ushort.MaxValue),
-            hotbarIndex,
-            CreativeInventoryOp.SetSlot);
+            hotbarIndex);
         return true;
     }
 
@@ -144,7 +142,7 @@ internal sealed class CatalogGestures(InventoryTab tab, BagDrag bag, BagRequests
         }
         else
         {
-            _ = session.Bag.TryCreativeSpawnItem(itemId, 1, 0, CreativeInventoryOp.AddToBag);
+            _ = session.Bag.TryCreativeAdd(itemId, 1);
         }
 
         return true;
@@ -158,7 +156,7 @@ internal sealed class CatalogGestures(InventoryTab tab, BagDrag bag, BagRequests
         }
         else if (shift)
         {
-            _ = session.Bag.TryCreativeSpawnItem(itemId, (ushort)Math.Clamp(maxStack, 1, ushort.MaxValue), 0, CreativeInventoryOp.AddToBag);
+            _ = session.Bag.TryCreativeAdd(itemId, (ushort)Math.Clamp(maxStack, 1, ushort.MaxValue));
             this.Catalog.ClearCarried();
         }
         else if (this.Catalog.CarriedItemId == 0)
@@ -188,7 +186,7 @@ internal sealed class CatalogGestures(InventoryTab tab, BagDrag bag, BagRequests
         if (tab.TryHitSlot(input.Mouse, input.ViewportWidth, input.ViewportHeight, out ushort slot))
         {
             ushort quantity = input.LeftPressed ? this.Catalog.CarriedQuantity : (ushort)1;
-            _ = session.Bag.TryCreativeSpawnItem(this.Catalog.CarriedItemId, quantity, slot, CreativeInventoryOp.SetSlot);
+            _ = session.Bag.TryCreativeSetSlot(this.Catalog.CarriedItemId, quantity, slot);
             if (input.LeftPressed && !input.Shift)
             {
                 this.Catalog.ClearCarried();

@@ -2,6 +2,8 @@
 
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Contracts.Items.Forge;
+using Carbon.Economy.Enchanting;
+using Carbon.Economy.Gems;
 using System.Threading.Tasks;
 
 namespace Carbon.Abstractions.World;

@@ -26,12 +26,21 @@ public sealed class TreasureHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x60A0</c>. Digs for the treasure or gives the hunt up (ADR-088).</summary>
-    [PacketOpcode(AdventureOpCode.TreasureDig)]
+    /// <summary>Digs for the treasure (ADR-088).</summary>
+    [PacketOpcode(AdventureOpCode.DigTreasure)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5)]
+    [PacketRateLimit(10, 5, PolicyId = "treasure")]
     [PacketTimeout(5_000)]
-    public ValueTask HandleTreasureDigAsync(IPacketContext<TreasureDig> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.TreasureDig, (connId, req) =>
-            _treasure.Resolve(connId).SubmitTreasureActionAsync(connId, req.Action));
+    public ValueTask HandleDigTreasureAsync(IPacketContext<DigTreasure> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.DigTreasure, (connId, _) =>
+            _treasure.Resolve(connId).SubmitDigAsync(connId));
+
+    /// <summary>Gives the hunt up.</summary>
+    [PacketOpcode(AdventureOpCode.AbandonTreasureHunt)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5, PolicyId = "treasure")]
+    [PacketTimeout(5_000)]
+    public ValueTask HandleAbandonTreasureHuntAsync(IPacketContext<AbandonTreasureHunt> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.AbandonTreasureHunt, (connId, _) =>
+            _treasure.Resolve(connId).SubmitGiveUpAsync(connId));
 }

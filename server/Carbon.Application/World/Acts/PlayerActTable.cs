@@ -3,7 +3,6 @@
 using System.Collections.Frozen;
 using System.Collections.Generic;
 using Carbon.Application.World.Commands;
-using Carbon.Contracts.Adventures.Treasure;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Items.Catalog;
 
@@ -64,6 +63,7 @@ internal static class PlayerActTable
         [WorldCommandKind.GuildVaultWithdraw] = default,
         [WorldCommandKind.GuildVaultDonate] = default,
         [WorldCommandKind.TreasureDig] = new(PlayerAct.Dig, ActPlace.Self),
+        [WorldCommandKind.TreasureGiveUp] = default,
         [WorldCommandKind.AuctionOpen] = default,
         [WorldCommandKind.AuctionCreate] = default,
         [WorldCommandKind.AuctionBuy] = default,
@@ -101,7 +101,7 @@ internal static class PlayerActTable
 
     /// <summary>
     /// Gets what <paramref name="command"/> is seen as. What it carries can change that: a farm plot is tilled rather
-    /// than hammered, giving a hunt up digs nothing, and closing a window reaches for nothing.
+    /// than hammered, and closing a window reaches for nothing.
     /// </summary>
     public static CommandAct Of(in WorldCommand command)
     {
@@ -111,9 +111,7 @@ internal static class PlayerActTable
             return row with { Act = ItemActRules.OfStructure(command.StructureType) };
         }
 
-        bool showsNothing =
-            (command.Kind == WorldCommandKind.TreasureDig && command.Arg0 != (ushort)TreasureAction.Dig) ||
-            (command.Kind is WorldCommandKind.ChestOpen or WorldCommandKind.FurnaceOpen && command.Arg0 == 0);
+        bool showsNothing = command.Kind is WorldCommandKind.ChestOpen or WorldCommandKind.FurnaceOpen && command.Arg0 == 0;
         return showsNothing ? default : row;
     }
 }

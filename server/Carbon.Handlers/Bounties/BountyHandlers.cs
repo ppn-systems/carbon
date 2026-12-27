@@ -34,25 +34,64 @@ public sealed class BountyHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Opcode <c>0x6000</c>. Queries, accepts, claims, or abandons a daily bounty contract (ADR-077).</summary>
-    [PacketOpcode(AdventureOpCode.BountyBoardAction)]
+    /// <summary>Answers with the daily board (ADR-077).</summary>
+    [PacketOpcode(AdventureOpCode.ListBounties)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(20, 10)]
-    public async ValueTask HandleBountyBoardActionAsync(IPacketContext<BountyBoardAction> context)
+    [PacketRateLimit(20, 10, PolicyId = "bounty")]
+    public ValueTask HandleListBountiesAsync(IPacketContext<ListBounties> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        IPacketSender sender = context.Sender;
-        CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        BountyActionKind action = context.Packet.Action;
-        byte slotIndex = context.Packet.SlotIndex;
-        int tileX = context.Packet.TileX;
-        int tileY = context.Packet.TileY;
+        CancellationToken ct = context.CancellationToken;
+        return ReplyAsync(context.Sender, _bounties.Resolve(connectionId).ListBountiesAsync(connectionId, ct), ct);
+    }
 
-        WorldBountyOutcome outcome = await _bounties.Resolve(connectionId).SubmitBountyActionAsync(connectionId, action, slotIndex, tileX, tileY, ct)
-            .ConfigureAwait(false);
+    /// <summary>Accepts a contract.</summary>
+    [PacketOpcode(AdventureOpCode.AcceptBounty)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 10, PolicyId = "bounty")]
+    public ValueTask HandleAcceptBountyAsync(IPacketContext<AcceptBounty> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
 
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        CancellationToken ct = context.CancellationToken;
+        AcceptBounty packet = context.Packet;
+        return ReplyAsync(context.Sender, _bounties.Resolve(connectionId).AcceptBountyAsync(connectionId, packet.SlotIndex, packet.TileX, packet.TileY, ct), ct);
+    }
+
+    /// <summary>Claims the pay of a contract.</summary>
+    [PacketOpcode(AdventureOpCode.ClaimBounty)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 10, PolicyId = "bounty")]
+    public ValueTask HandleClaimBountyAsync(IPacketContext<ClaimBounty> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        CancellationToken ct = context.CancellationToken;
+        ClaimBounty packet = context.Packet;
+        return ReplyAsync(context.Sender, _bounties.Resolve(connectionId).ClaimBountyAsync(connectionId, packet.SlotIndex, packet.TileX, packet.TileY, ct), ct);
+    }
+
+    /// <summary>Gives a contract up.</summary>
+    [PacketOpcode(AdventureOpCode.AbandonBounty)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 10, PolicyId = "bounty")]
+    public ValueTask HandleAbandonBountyAsync(IPacketContext<AbandonBounty> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        CancellationToken ct = context.CancellationToken;
+        AbandonBounty packet = context.Packet;
+        return ReplyAsync(context.Sender, _bounties.Resolve(connectionId).AbandonBountyAsync(connectionId, packet.SlotIndex, packet.TileX, packet.TileY, ct), ct);
+    }
+
+    private static async ValueTask ReplyAsync(IPacketSender sender, ValueTask<WorldBountyOutcome> asked, CancellationToken ct)
+    {
+        WorldBountyOutcome outcome = await asked.ConfigureAwait(false);
         await SendBountyStatusAsync(sender, outcome.Status, outcome.DayNumber, outcome.Entries, outcome.DailyTurnsUsed, outcome.MaxDailyTurns, ct).ConfigureAwait(false);
     }
 

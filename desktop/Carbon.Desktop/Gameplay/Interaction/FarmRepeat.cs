@@ -2,9 +2,9 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Contracts.Maps.Farming;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Interaction;
+using Carbon.Maps.Farming;
 
 namespace Carbon.Desktop.Gameplay.Interaction;
 

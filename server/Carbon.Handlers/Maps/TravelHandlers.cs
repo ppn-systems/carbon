@@ -111,29 +111,37 @@ public sealed class TravelHandlers
         }
     }
 
-    /// <summary>Opcode <c>0x30A2</c>. Lists where the waystone used can take the player, or renames it (ADR-126).</summary>
-    [PacketOpcode(MapOpCode.WaystoneCommand)]
+    /// <summary>Lists where the waystone used can take the player (ADR-126).</summary>
+    [PacketOpcode(MapOpCode.ListWaystones)]
     [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5)]
+    [PacketRateLimit(10, 5, PolicyId = "waystone")]
     [PacketTimeout(5_000)]
-    public async ValueTask HandleWaystoneCommandAsync(IPacketContext<WaystoneCommand> context)
+    public ValueTask HandleListWaystonesAsync(IPacketContext<ListWaystones> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        WaystoneCommand req = context.Packet;
-        IPacketSender sender = context.Sender;
-        CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        WaystoneCommandKind kind = req.Kind;
-        int tileX = req.TileX;
-        int tileY = req.TileY;
-        string name = req.Name;
+        (int tileX, int tileY) = (context.Packet.TileX, context.Packet.TileY);
+        return ReplyWaystonesAsync(context.Sender, _travel.ListWaystonesAsync(connectionId, tileX, tileY), tileX, tileY, context.CancellationToken);
+    }
 
-        bool valid = kind is WaystoneCommandKind.List or WaystoneCommandKind.Rename;
-        WaystoneListOutcome outcome = valid
-            ? await _travel.SubmitWaystoneCommandAsync(connectionId, kind, tileX, tileY, name).ConfigureAwait(false)
-            : WaystoneListOutcome.Failed(OpStatus.Invalid);
+    /// <summary>Renames the waystone used and lists its destinations.</summary>
+    [PacketOpcode(MapOpCode.RenameWaystone)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5, PolicyId = "waystone")]
+    [PacketTimeout(5_000)]
+    public ValueTask HandleRenameWaystoneAsync(IPacketContext<RenameWaystone> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
 
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        (int tileX, int tileY, string name) = (context.Packet.TileX, context.Packet.TileY, context.Packet.Name);
+        return ReplyWaystonesAsync(context.Sender, _travel.RenameWaystoneAsync(connectionId, tileX, tileY, name), tileX, tileY, context.CancellationToken);
+    }
+
+    private static async ValueTask ReplyWaystonesAsync(IPacketSender sender, ValueTask<WaystoneListOutcome> asked, int tileX, int tileY, CancellationToken ct)
+    {
+        WaystoneListOutcome outcome = await asked.ConfigureAwait(false);
         using PacketScope<ListWaystonesReply> lease = PacketFactory<ListWaystonesReply>.Acquire();
         Fill(lease.Value, outcome, tileX, tileY);
         await sender.ReplyAsync(lease.Value, ct).ConfigureAwait(false);

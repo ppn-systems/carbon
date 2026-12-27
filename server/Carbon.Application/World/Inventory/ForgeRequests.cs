@@ -3,6 +3,8 @@
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Commands;
 using Carbon.Contracts.Items.Forge;
+using Carbon.Economy.Enchanting;
+using Carbon.Economy.Gems;
 using System.Threading.Tasks;
 
 namespace Carbon.Application.World.Inventory;
