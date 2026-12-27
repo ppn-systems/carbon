@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.VectorArt;
 using System;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Graphics.Batching.Common;
@@ -11,14 +10,12 @@ namespace Carbon.Desktop.Rendering.World.Terrain.Roofs;
 /// <summary>
 /// The roof of a rectangular room: a gable or a flat roof with its eave edge and outline, then what pokes through it.
 /// </summary>
-internal sealed class RectRoofPainter(float tileSize, RoofArea area, SideEntrancePainter entrance, HouseShelf shelf)
+internal sealed class RectRoofPainter(float tileSize, RoofArea area, SideEntrancePainter entrance, DeckLayout decks)
 {
     private const int EdgeQuads = 10; // edge, outline and ridge
 
-    private readonly CompiledHouseArt[] _things = new CompiledHouseArt[DeckThings.Most];
-
-    /// <summary>Draws the roof, spending at most <paramref name="budget"/> quads.</summary>
-    public void Draw(GeometryBatch batch, in RoofRoom room, float time, float alpha, int budget, bool joints, in RoofSky sky)
+    /// <summary>Draws the roof of room <paramref name="index"/>, spending at most <paramref name="budget"/> quads.</summary>
+    public void Draw(GeometryBatch batch, int index, in RoofRoom room, float time, float alpha, int budget, bool joints, in RoofSky sky)
     {
         RoofPalette p = RoofPalette.For(room.Style).Under(sky.Wet).Faded(alpha);
         RectangleF roof = area.RectOf(in room);
@@ -34,10 +31,8 @@ internal sealed class RectRoofPainter(float tileSize, RoofArea area, SideEntranc
 
         if (room.Style == RoofStyle.FlatClay)
         {
-            int tiles = (room.MaxX - room.MinX + 1) * (room.MaxY - room.MinY + 1);
-            int count = shelf.Pick(HouseThingPlace.Deck, room.Use, HouseWalls.Clay, RoofHash.Of(roof.X, roof.Y), _things);
-            ReadOnlySpan<CompiledHouseArt> things = _things.AsSpan(0, joints ? count : Math.Min(count, 1));
-            FlatRoofPainter.Draw(batch, in p, roof, tiles, hasEntrance ? entrance.AreaOf(in room) : default, things, alpha, in sky);
+            ReadOnlySpan<DeckThing> things = decks.ThingsOf(index);
+            FlatRoofPainter.Draw(batch, in p, roof, joints ? things : things[..Math.Min(things.Length, 1)], alpha, in sky);
         }
         else
         {

@@ -134,7 +134,7 @@ internal sealed class RoofRenderer(
         float alpha = opacity.Of(building);
         if (room.IsRectangular)
         {
-            rectRoofs.Draw(batch, in room, !moving ? 0f : time, alpha, budget, joints: moving, in sky);
+            rectRoofs.Draw(batch, layer.Room, in room, !moving ? 0f : time, alpha, budget, joints: moving, in sky);
         }
         else
         {

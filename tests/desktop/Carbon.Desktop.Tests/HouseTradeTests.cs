@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
+using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
@@ -50,6 +51,23 @@ public sealed class HouseTradeTests
         world.Buildings.ForcePlaceStructure(11, 17, StructureKind.MarketStall);
 
         Survey(world).InView.TradeOf(0).Should().Be(RoofEmblem.Goods);
+    }
+
+    [Fact]
+    public void Goods_in_the_rooms_beat_an_anvil_in_the_yard_for_sign_light_and_walls()
+    {
+        ChunkWorld2D world = Room(12, 14);
+        world.Buildings.ForcePlaceStructure(11, 11, StructureKind.Stove);
+        world.Buildings.ForcePlaceStructure(12, 11, StructureKind.WoodShelf);
+        world.Buildings.ForcePlaceStructure(13, 11, StructureKind.WoodShelf);
+        world.Buildings.ForcePlaceStructure(13, 12, StructureKind.WoodShelf);
+        world.Buildings.ForcePlaceStructure(12, 16, StructureKind.ForgeAnvil);
+
+        Houses houses = Survey(world);
+
+        houses.InView.TradeOf(0).Should().Be(RoofEmblem.Goods);
+        houses.InView.Room(0).Emblem.Should().Be(RoofEmblem.Goods);
+        houses.InView.Room(0).Use.Should().Be(HouseUses.Shop);
     }
 
     [Theory]

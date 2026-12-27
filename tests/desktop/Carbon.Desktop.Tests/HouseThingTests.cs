@@ -76,6 +76,50 @@ public sealed class HouseThingTests
         seen.Should().BeGreaterThan(150, "most houses have room for something");
     }
 
+    [Fact]
+    public void The_things_of_a_large_clay_house_stay_within_its_quads_walls_and_roof_together()
+    {
+        // Two rooms of 60 floor tiles side by side, each with a bed and a door in its south wall.
+        ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL));
+        _ = world.Chunks.GetOrCreate(0, 0);
+        for (int y = 10; y <= 16; y++)
+        {
+            for (int x = 4; x <= 30; x++)
+            {
+                bool rim = x is 4 or 17 or 30 || y is 10 or 16;
+                StructureKind kind = x is 10 or 23 && y == 16 ? StructureKind.WoodDoor : rim ? StructureKind.SandstoneWall : StructureKind.StoneFloor;
+                world.Buildings.ForcePlaceStructure(x, y, kind);
+            }
+        }
+
+        world.Buildings.ForcePlaceStructure(5, 11, StructureKind.WoodBed);
+        world.Buildings.ForcePlaceStructure(18, 11, StructureKind.WoodBed);
+        Houses houses = new(Tile, world.Generator);
+        houses.Shelf.Use(ShippedHouseThings.All);
+
+        houses.Survey.Refresh(world.Buildings, new ViewBounds(0f, 0f, 40f * Tile, 30f * Tile));
+
+        houses.InView.RoomCount.Should().Be(2);
+        houses.InView.BuildingCount.Should().Be(1);
+        int walls = 0;
+        int roofs = 0;
+        for (int room = 0; room < 2; room++)
+        {
+            foreach (WallThing thing in houses.Fronts.ThingsOf(room))
+            {
+                walls += thing.Art.Shapes.Length;
+            }
+
+            foreach (DeckThing thing in houses.Decks.ThingsOf(room))
+            {
+                roofs += thing.Art.Shapes.Length;
+            }
+        }
+
+        walls.Should().BeGreaterThan(0);
+        (walls + roofs).Should().BeLessThanOrEqualTo(60);
+    }
+
     [Theory]
     [InlineData("\"kind\": \"ellipse\", \"x\": 1, \"y\": 1, \"rx\": 2, \"ry\": 2", 0)]
     [InlineData("\"kind\": \"rect\", \"x\": 1, \"y\": 1, \"w\": 2, \"h\": 2", 1)]

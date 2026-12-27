@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
@@ -9,30 +8,25 @@ namespace Carbon.Desktop.Rendering.World.Terrain.Roofs;
 
 /// <summary>
 /// A flat clay roof over a room of any shape: one deck, row by row, with a parapet wherever no roof lies beyond, no
-/// ridge, and its <see cref="DeckThings"/> once its last rows are down.
+/// ridge, and the things <see cref="DeckLayout"/> laid on it once its last rows are down.
 /// </summary>
-internal sealed class RunsDeckPainter(float tileSize, RoofArea area, HouseShelf shelf)
+internal sealed class RunsDeckPainter(float tileSize, RoofArea area, DeckLayout decks)
 {
-    private readonly CompiledHouseArt[] _things = new CompiledHouseArt[DeckThings.Most];
-
-    /// <summary>Draws the rows of the deck that end on <paramref name="bottomRow"/>; <paramref name="one"/> leaves it one cluster.</summary>
+    /// <summary>Draws the rows of the deck of room <paramref name="index"/> that end on <paramref name="bottomRow"/>; <paramref name="one"/>
+    /// leaves it one cluster.</summary>
     public void Draw(
         GeometryBatch batch,
+        int index,
         ReadOnlySpan<RoofRun> runs,
         IrregularRoof roof,
         int bottomRow,
         in RoofPalette p,
         float alpha,
         bool one,
-        HouseUses use,
         in RoofSky sky)
     {
-        int tiles = 0;
-        RectangleF bounds = default;
         foreach (ref readonly RoofRun run in runs)
         {
-            tiles += (run.X1 - run.X0) * run.Rows;
-            bounds = bounds.Width > 0f ? Union(bounds, area.RectOf(in run)) : area.RectOf(in run);
             if (run.Row + run.Rows - 1 != bottomRow)
             {
                 continue;
@@ -49,14 +43,10 @@ internal sealed class RunsDeckPainter(float tileSize, RoofArea area, HouseShelf 
             return;
         }
 
-        float inner = FlatRoofPainter.Parapet + FlatRoofPainter.InnerShade;
-        RectangleF deck = new(bounds.X + inner, bounds.Y + inner, bounds.Width - (2f * inner), bounds.Height - (2f * inner));
-        Span<DeckSpot> spots = stackalloc DeckSpot[DeckThings.Most];
-        int picked = shelf.Pick(HouseThingPlace.Deck, use, HouseWalls.Clay, RoofHash.Of(bounds.X, bounds.Y), _things);
-        int count = DeckThings.Place(deck, tiles, default, runs, tileSize, inner, spots[..(one ? Math.Min(picked, 1) : picked)]);
-        for (int i = 0; i < count; i++)
+        ReadOnlySpan<DeckThing> things = decks.ThingsOf(index);
+        for (int i = 0; i < (one ? Math.Min(things.Length, 1) : things.Length); i++)
         {
-            _ = HouseThingPainter.Draw(batch, _things[i], spots[i].X, spots[i].Y, alpha);
+            _ = HouseThingPainter.Draw(batch, things[i].Art, things[i].X, things[i].Y, alpha);
         }
     }
 
@@ -108,12 +98,5 @@ internal sealed class RunsDeckPainter(float tileSize, RoofArea area, HouseShelf 
                 batch.Fill(x, y + tall - height, Rim, height, p.Crest);
             }
         }
-    }
-
-    private static RectangleF Union(RectangleF a, RectangleF b)
-    {
-        float x = MathF.Min(a.X, b.X);
-        float y = MathF.Min(a.Y, b.Y);
-        return new RectangleF(x, y, MathF.Max(a.X + a.Width, b.X + b.Width) - x, MathF.Max(a.Y + a.Height, b.Y + b.Height) - y);
     }
 }

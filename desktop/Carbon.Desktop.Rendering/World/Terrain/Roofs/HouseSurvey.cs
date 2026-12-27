@@ -18,7 +18,7 @@ internal sealed class HouseSurvey(
     BuildingGrouper grouper,
     HouseFrontLayout fronts,
     IrregularRoofLayout roofs,
-    HouseShelf shelf)
+    DeckLayout decks)
 {
     private const int ScanMargin = 12;
     private const int ThingQuads = 60; // what the things of one house may cost
@@ -37,13 +37,13 @@ internal sealed class HouseSurvey(
         int vMaxX = (int)MathF.Floor(view.MaxX / tileSize);
         int vMaxY = (int)MathF.Floor(view.MaxY / tileSize);
         bool inside = vMinX >= _scanned.MinX && vMinY >= _scanned.MinY && vMaxX <= _scanned.MaxX && vMaxY <= _scanned.MaxY;
-        if (grid.Revision == _revision && shelf.Revision == _shelved && inside)
+        if (grid.Revision == _revision && decks.ShelfRevision == _shelved && inside)
         {
             return;
         }
 
         _revision = grid.Revision;
-        _shelved = shelf.Revision;
+        _shelved = decks.ShelfRevision;
         _scanned = new TileBounds(vMinX - ScanMargin, vMinY - ScanMargin, vMaxX + ScanMargin, vMaxY + ScanMargin);
         houses.Clear();
         finder.Find(grid, _scanned, houses);
@@ -52,6 +52,7 @@ internal sealed class HouseSurvey(
 
         fronts.Clear();
         roofs.Clear();
+        decks.Clear();
         _spare.Clear();
         for (int i = 0; i < houses.BuildingCount; i++)
         {
@@ -73,6 +74,12 @@ internal sealed class HouseSurvey(
         {
             RoofRoom room = houses.Room(i);
             roofs.AddRoom(grid, in room, houses.FloorOf(i), fronts.AllSpans);
+
+            // What the walls left of the house's quads is for its roof.
+            int building = houses.BuildingOf(i);
+            int spare = _spare[building];
+            decks.AddRoom(in room, ref spare);
+            _spare[building] = spare;
         }
     }
 }

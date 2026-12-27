@@ -28,7 +28,7 @@ internal sealed class RunsRoofPainter(float tileSize, IrregularRoofLayout layout
 
         if (style == RoofStyle.FlatClay)
         {
-            deck.Draw(batch, runs, roof, bottomRow, in p, alpha, one: !joints, info.Use, in sky);
+            deck.Draw(batch, room, runs, roof, bottomRow, in p, alpha, one: !joints, in sky);
             return;
         }
 

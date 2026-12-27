@@ -83,9 +83,9 @@ internal static class TraceBaker
                 }
 
                 seen[count++] = anchor;
-                StructureDrawing drawing = StructureDrawing.Of(
-                    piece, hasRecord ? record.Rotation : StructureRotation.North, stands.Category, open: false);
-                Leave(builder, piece, drawing.Turns, anchor.X - wtx, anchor.Y - wty, new RectangleF(x, y, tileSize, tileSize));
+                // Marks lie flat, so they turn with the piece whether its drawing does or has one for each facing.
+                int turns = hasRecord ? (int)record.Rotation & 3 : 0;
+                Leave(builder, piece, turns, anchor.X - wtx, anchor.Y - wty, new RectangleF(x, y, tileSize, tileSize));
             }
         }
     }

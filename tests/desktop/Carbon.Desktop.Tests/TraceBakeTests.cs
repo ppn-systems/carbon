@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Linq;
+using System;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.VectorArt;
@@ -83,18 +85,87 @@ public sealed class TraceBakeTests
     }
 
     [Fact]
-    public void The_low_preset_and_a_wrecked_piece_leave_none()
+    public void The_low_preset_bakes_an_anvil_without_its_traces()
     {
         ChunkWorld2D world = World();
-        Chunk2D chunk = world.Chunks.GetOrCreate(0, 0);
-        int bare = Bake(new ChunkGeometryBaker { DrawsSeamDetail = false }, chunk, world).VertexCount;
         world.Buildings.ForcePlaceStructure(8, 8, StructureKind.ForgeAnvil);
-        int plain = Bake(new ChunkGeometryBaker { DrawsSeamDetail = false }, chunk, world).VertexCount;
-        ChunkGeometryBaker rich = new();
-        int traced = Bake(rich, chunk, world).VertexCount;
-        int anvil = plain - bare;
+        Chunk2D chunk = world.Chunks.GetOrCreate(0, 0);
+        s_art.TryGetStructure((byte)StructureKind.ForgeAnvil, out CompiledStructureArt? anvil).Should().BeTrue();
+        uint[] marks = [.. anvil!.Traces.Select(mark => mark.Color.PackedValue).Except(anvil.Shapes.Select(shape => shape.Color.PackedValue))];
 
-        traced.Should().BeGreaterThan(Bake(rich, chunk, World()).VertexCount + anvil);
+        ChunkMeshBuilder rich = Bake(new ChunkGeometryBaker(), chunk, world);
+        ChunkMeshBuilder low = Bake(new ChunkGeometryBaker { DrawsSeamDetail = false }, chunk, world);
+
+        rich.Vertices.ToArray().Should().Contain(vertex => marks.Contains(vertex.Color));
+        low.Vertices.ToArray().Should().NotContain(vertex => marks.Contains(vertex.Color));
+    }
+
+    [Fact]
+    public void A_wrecked_piece_leaves_none()
+    {
+        ChunkWorld2D world = World();
+        world.Buildings.ForcePlaceStructure(8, 8, StructureKind.ForgeAnvil);
+        VertexCountAt(world, 7, 8).Should().BeGreaterThan(0);
+        world.Buildings.TryGetStructure(8, 8, out StructureTile anvil).Should().BeTrue();
+
+        world.Buildings.PlaceStructure(8, 8, anvil.ApplyDamage(anvil.MaxDurability));
+
+        for (int y = 7; y <= 9; y++)
+        {
+            for (int x = 7; x <= 9; x++)
+            {
+                VertexCountAt(world, x, y).Should().Be(0, "what does not stand leaves nothing");
+            }
+        }
+    }
+
+    // North looks south, East west, South north, West east.
+    [Theory]
+    [InlineData(StructureRotation.North, 2, 1, 0, 1)]
+    [InlineData(StructureRotation.East, 1, 2, -1, 0)]
+    [InlineData(StructureRotation.South, 2, 1, 0, -1)]
+    [InlineData(StructureRotation.West, 1, 2, 1, 0)]
+    public void A_stall_leaves_its_marks_before_its_front_whichever_way_it_looks(
+        StructureRotation rotation, int wide, int high, int frontX, int frontY)
+    {
+        ChunkWorld2D world = World();
+        for (int y = 0; y < high; y++)
+        {
+            for (int x = 0; x < wide; x++)
+            {
+                world.Buildings.ForcePlaceStructure(8 + x, 8 + y, StructureKind.MarketStall);
+                world.Records.SetRecord(8 + x, 8 + y, new StructureRecord(1UL, (byte)x, (byte)y, rotation, StructureKind.None));
+            }
+        }
+
+        int before = 0;
+        int behind = 0;
+        for (int y = 5; y <= 12; y++)
+        {
+            for (int x = 5; x <= 12; x++)
+            {
+                int marks = VertexCountAt(world, x, y);
+                int outX = x < 8 ? x - 8 : Math.Max(0, x - (8 + wide - 1));
+                int outY = y < 8 ? y - 8 : Math.Max(0, y - (8 + high - 1));
+                if (Math.Abs(outX) > 1 || Math.Abs(outY) > 1)
+                {
+                    marks.Should().Be(0, "nothing reaches two tiles off");
+                }
+
+                if ((frontX != 0 && outX == frontX && outY == 0) || (frontY != 0 && outY == frontY && outX == 0))
+                {
+                    before += marks;
+                }
+
+                if ((frontX != 0 && outX == -frontX) || (frontY != 0 && outY == -frontY))
+                {
+                    behind += marks;
+                }
+            }
+        }
+
+        before.Should().BeGreaterThan(0, "the litter lies before the counter");
+        behind.Should().Be(0, "and none behind it");
     }
 
     [Fact]

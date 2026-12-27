@@ -38,18 +38,16 @@ internal static class HouseTrade
                 south = south < 0 || houses.Room(room).MaxY > houses.Room(south).MaxY ? room : south;
             }
 
-            if (inside != RoofEmblem.None)
-            {
-                houses.SetTrade(building, inside);
-            }
-            else if (before != RoofEmblem.None)
+            // One answer for the sign, the forge light and the walls: what stands in the rooms, and else in the yard.
+            RoofEmblem trade = inside != RoofEmblem.None ? inside : before;
+            houses.SetTrade(building, trade);
+            if (inside == RoofEmblem.None && trade != RoofEmblem.None)
             {
                 // No room shows it yet, so the southernmost one, whose wall faces the street, hangs the sign.
-                houses.SetTrade(building, before);
-                houses.HangSign(south, before);
+                houses.HangSign(south, trade);
             }
 
-            MoveIn(grid, houses, building, Stronger(inside, before));
+            MoveIn(grid, houses, building, trade);
         }
     }
 
