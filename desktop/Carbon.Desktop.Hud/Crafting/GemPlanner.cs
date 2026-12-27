@@ -41,6 +41,53 @@ internal static class GemPlanner
     public static int Carried(ReadOnlySpan<ItemSlot> slots, uint itemId) =>
         InventoryContainer.CountItem(slots[..PlayerInventoryLayout.BagLimit], itemId);
 
+    /// <summary>Gets how many gems of <paramref name="kind"/>, of every level, the bag holds.</summary>
+    public static int CarriedOfKind(ItemRules rules, ReadOnlySpan<ItemSlot> slots, GemKind kind)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+        int held = 0;
+        for (int level = 1; level <= Gem.Levels; level++)
+        {
+            held += Carried(slots, rules.Gems.ItemOf(Gem.Of(kind, level)));
+        }
+
+        return held;
+    }
+
+    /// <summary>Gets the highest level of <paramref name="kind"/> the bag holds, level I when it holds none.</summary>
+    public static Gem Best(ItemRules rules, ReadOnlySpan<ItemSlot> slots, GemKind kind)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+        for (int level = Gem.Levels; level > 1; level--)
+        {
+            if (Carried(slots, rules.Gems.ItemOf(Gem.Of(kind, level))) > 0)
+            {
+                return Gem.Of(kind, level);
+            }
+        }
+
+        return Gem.Of(kind, 1);
+    }
+
+    /// <summary>Gets the gem the shelf shows: the picked one, else the best of the first kind the bag holds.</summary>
+    public static Gem Shown(ItemRules rules, ReadOnlySpan<ItemSlot> slots, Gem picked)
+    {
+        if (picked.IsValid)
+        {
+            return picked;
+        }
+
+        for (int kind = 0; kind < Gem.Kinds; kind++)
+        {
+            if (CarriedOfKind(rules, slots, (GemKind)kind) > 0)
+            {
+                return Best(rules, slots, (GemKind)kind);
+            }
+        }
+
+        return Gem.Of(GemKind.Ruby, 1);
+    }
+
     private static GemPlan PlanSocket(ItemRules rules, ReadOnlySpan<ItemSlot> slots, in ItemSlot target, int socket, Gem gem, long gold)
     {
         int sockets = rules.Gems.GetSocketCount(target.ItemId);
@@ -53,14 +100,14 @@ internal static class GemPlanner
         }
 
         long insert = rules.Gems.GetInsertGold(tier);
-        int gemSlot = gem.IsValid ? FindInBag(slots, gem.ItemId) : -1;
+        int gemSlot = gem.IsValid ? FindInBag(slots, rules.Gems.ItemOf(gem)) : -1;
         string? reason = gold < insert ? "forge.not_enough_gold" : gemSlot < 0 ? "forge.socket.pick_gem" : null;
         return new GemPlan(target, sockets, picked, SocketAction.Insert, insert, reason, gemSlot, 0, 0, default);
     }
 
     private static GemPlan PlanLoose(ItemRules rules, ReadOnlySpan<ItemSlot> slots, in ItemSlot target)
     {
-        Gem loose = Gem.FromItem(target.ItemId);
+        Gem loose = rules.Gems.GemOf(target.ItemId);
         int held = Carried(slots, target.ItemId);
         if (!loose.IsValid)
         {

@@ -5749,6 +5749,342 @@
       "grantsStatusDurationSeconds": 900.0,
       "grantsStatusLevel": 3,
       "actionHint": "Lavish Food | Use: +100 HP & +100 Stamina"
+    },
+    {
+      "id": 510,
+      "code": "citrine_1",
+      "name": "Citrine I",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 3,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 511,
+      "code": "citrine_2",
+      "name": "Citrine II",
+      "category": "resource",
+      "rarity": "rare",
+      "tier": 4,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 512,
+      "code": "citrine_3",
+      "name": "Citrine III",
+      "category": "resource",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 513,
+      "code": "aquamarine_1",
+      "name": "Aquamarine I",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 3,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 514,
+      "code": "aquamarine_2",
+      "name": "Aquamarine II",
+      "category": "resource",
+      "rarity": "rare",
+      "tier": 4,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 515,
+      "code": "aquamarine_3",
+      "name": "Aquamarine III",
+      "category": "resource",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 516,
+      "code": "pearl_1",
+      "name": "Pearl I",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 3,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 517,
+      "code": "pearl_2",
+      "name": "Pearl II",
+      "category": "resource",
+      "rarity": "rare",
+      "tier": 4,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 518,
+      "code": "pearl_3",
+      "name": "Pearl III",
+      "category": "resource",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 519,
+      "code": "garnet_1",
+      "name": "Garnet I",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 3,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 520,
+      "code": "garnet_2",
+      "name": "Garnet II",
+      "category": "resource",
+      "rarity": "rare",
+      "tier": 4,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 521,
+      "code": "garnet_3",
+      "name": "Garnet III",
+      "category": "resource",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 522,
+      "code": "turquoise_1",
+      "name": "Turquoise I",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 3,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 523,
+      "code": "turquoise_2",
+      "name": "Turquoise II",
+      "category": "resource",
+      "rarity": "rare",
+      "tier": 4,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 524,
+      "code": "turquoise_3",
+      "name": "Turquoise III",
+      "category": "resource",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 525,
+      "code": "jade_1",
+      "name": "Jade I",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 3,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 526,
+      "code": "jade_2",
+      "name": "Jade II",
+      "category": "resource",
+      "rarity": "rare",
+      "tier": 4,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 527,
+      "code": "jade_3",
+      "name": "Jade III",
+      "category": "resource",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 528,
+      "code": "onyx_1",
+      "name": "Onyx I",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 3,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 529,
+      "code": "onyx_2",
+      "name": "Onyx II",
+      "category": "resource",
+      "rarity": "rare",
+      "tier": 4,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 530,
+      "code": "onyx_3",
+      "name": "Onyx III",
+      "category": "resource",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
     }
   ]
 }

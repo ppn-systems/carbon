@@ -16,8 +16,10 @@ using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
+using Carbon.Items.Sockets;
 using Carbon.Progression.Characters;
 using Carbon.Progression.Config;
+using Carbon.Progression.Rewards;
 using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
@@ -154,6 +156,28 @@ public sealed partial class CharacterSheetWordsTests : IDisposable
             string gain = StatText.Gain(config.Attributes.Get(attribute)!);
             font.MeasureString(gain, scale: UiMetrics.CaptionScale).Width.Should().BeLessThanOrEqualTo(AttributeList.LineWidth(in layout), gain);
         }
+    }
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("vi")]
+    public void TheGainsOfAFullKit_AreReadWhole(string code)
+    {
+        Speak(code);
+        using BitmapFont font = PriceLineFitTests.Bake(code);
+        CharacterSheetLayout layout = CharacterSheetLayout.For(1280, 720);
+        GemBonus worn = default;
+        worn.Add(GemStat.PowerGainPercent, 31.5f);
+        worn.Add(GemStat.PotentialGainPercent, 43.5f);
+        worn.Add(GemStat.GoldGainPercent, 31.5f);
+        KillGains gains = default;
+        gains.Follow(in worn);
+
+        string line = new KillGainsLine().Text(in gains);
+
+        float scale = KillGainsLine.ScaleFor(font, line, layout.Hint.Width);
+        font.MeasureString(line, scale: scale).Width.Should().BeLessThanOrEqualTo(layout.Hint.Width + 1f, line);
+        scale.Should().BeGreaterThanOrEqualTo(UiMetrics.CaptionScale * 0.8f, "smaller than that it is no longer read: {0}", line);
     }
 
     private static ProgressionConfig With(float cap)

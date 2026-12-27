@@ -9,51 +9,66 @@ using Carbon.Contracts.Items.Inventory;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Items.Serialization;
-using Carbon.Items.Sockets.Config;
-using Carbon.Primitives.Validation;
 
 namespace Carbon.Items.Sockets;
 
 /// <summary>
-/// The validated gem rules compiled from <c>gems.json</c> (ADR-093): which items have sockets, what each gem gives in a
-/// weapon or in armor, and what the forge charges. Compiled once per config load; reading it allocates nothing.
+/// The validated gem rules compiled from <c>gems.json</c> (ADR-093, ADR-198): which items have sockets, which item each
+/// gem is, what it gives in a weapon or in armor, and what the forge charges. Compiled once per config load; reading it
+/// allocates nothing.
 /// </summary>
 public sealed class GemCatalog
 {
-    private const int EffectCount = Gem.MaxCode * 2;
-
-    private readonly FrozenDictionary<uint, byte> _socketsByItem;
+    private readonly FrozenDictionary<uint, (byte Count, bool IsWeapon)> _socketsByItem;
     private readonly ImmutableArray<(GemStat Stat, float Value)> _effects;
+    private readonly ImmutableArray<uint> _itemByCode;
+    private readonly FrozenDictionary<uint, byte> _codeByItem;
     private readonly long _insertGoldPerTier;
     private readonly int _removeCostMultiplier;
 
-    private GemCatalog(
-        Dictionary<uint, byte> socketsByItem,
-        ImmutableArray<(GemStat Stat, float Value)> effects,
+    internal GemCatalog(
+        Dictionary<uint, (byte Count, bool IsWeapon)> socketsByItem,
+        GemTable gems,
         long insertGoldPerTier,
         int removeCostMultiplier,
         uint roughGemItemId,
+        int cutCount,
         int combineCount)
     {
         _socketsByItem = socketsByItem.ToFrozenDictionary();
-        _effects = effects;
+        _effects = gems.Effects;
+        _itemByCode = gems.ItemByCode;
+        _codeByItem = gems.CodeByItem.ToFrozenDictionary();
         _insertGoldPerTier = insertGoldPerTier;
         _removeCostMultiplier = removeCostMultiplier;
         this.RoughGemItemId = roughGemItemId;
+        this.CutCount = cutCount;
         this.CombineCount = combineCount;
     }
 
     /// <summary>Gets the item a gem is cut from (0 when there are no gems).</summary>
     public uint RoughGemItemId { get; }
 
+    /// <summary>Gets how many gems one cut gives, each rolled for itself.</summary>
+    public int CutCount { get; }
+
     /// <summary>Gets how many equal gems combine into one of the next level.</summary>
     public int CombineCount { get; }
+
+    /// <summary>Gets the item of a loose <paramref name="gem"/>; 0 for no gem.</summary>
+    /// <param name="gem">Gem.</param>
+    /// <returns>Item id.</returns>
+    public uint ItemOf(Gem gem) => gem.IsValid ? _itemByCode[gem.Code - 1] : 0U;
+
+    /// <summary>Gets the gem a loose item is, or <c>default</c> when <paramref name="itemId"/> is no gem.</summary>
+    /// <param name="itemId">Item id.</param>
+    /// <returns>The gem.</returns>
+    public Gem GemOf(uint itemId) => _codeByItem.TryGetValue(itemId, out byte code) ? new Gem(code) : default;
 
     /// <summary>Gets how many sockets <paramref name="itemId"/> has.</summary>
     /// <param name="itemId">Item id.</param>
     /// <returns><c>0</c> to <see cref="ItemSockets.Capacity"/>.</returns>
-    public int GetSocketCount(uint itemId) => _socketsByItem.TryGetValue(itemId, out byte count) ? count : 0;
+    public int GetSocketCount(uint itemId) => _socketsByItem.TryGetValue(itemId, out (byte Count, bool IsWeapon) sockets) ? sockets.Count : 0;
 
     /// <summary>Gets the gold to set a gem into an item of <paramref name="tier"/>.</summary>
     /// <param name="tier">Item tier.</param>
@@ -96,6 +111,26 @@ public sealed class GemCatalog
         return percent;
     }
 
+    /// <summary>Gets the share of wear the gems of a weapon take away, in percent; 0 for anything else.</summary>
+    /// <param name="slot">The wearing item.</param>
+    /// <returns>Percent.</returns>
+    public float GetWearPercent(in ItemSlot slot)
+    {
+        if (slot.Sockets.IsEmpty || !_socketsByItem.TryGetValue(slot.ItemId, out (byte Count, bool IsWeapon) sockets) || !sockets.IsWeapon)
+        {
+            return 0f;
+        }
+
+        float percent = 0f;
+        for (int i = 0; i < sockets.Count; i++)
+        {
+            (GemStat stat, float value) = this.GetEffect(slot.Sockets[i], inWeapon: true);
+            percent += stat == GemStat.DurabilityLossPercent ? value : 0f;
+        }
+
+        return percent;
+    }
+
     /// <summary>
     /// Sums the gems of the worn armor and of the held item when it is a weapon. <see cref="GemStat.ArmorPercent"/> is per
     /// piece and is read with <see cref="GetArmorPercent"/>.
@@ -128,117 +163,15 @@ public sealed class GemCatalog
 
     /// <summary>Parses, validates and compiles a <c>gems.json</c> document.</summary>
     /// <param name="json">Document text.</param>
-    /// <param name="items">Item catalog the sockets and the rough gem are resolved against.</param>
+    /// <param name="items">Item catalog the sockets and the gem items are resolved against.</param>
     /// <returns>The catalog.</returns>
     /// <exception cref="InvalidDataException">Thrown when the document is malformed or inconsistent.</exception>
     public static GemCatalog LoadFromJson(string json, ItemCatalog items)
     {
         ArgumentNullException.ThrowIfNull(json);
         ArgumentNullException.ThrowIfNull(items);
-        GemDocument document = RuleDocumentReader.Read(json, ItemsJsonContext.Default.GemDocument, "gems.json", "gems.json: is empty.");
-
-        if (document.InsertGoldPerTier < 0L || document.InsertGoldPerTier > 1_000_000L ||
-            document.RemoveCostMultiplier is < 1 or > 100 || document.CombineCount is < 2 or > 99)
-        {
-            throw Fail("needs insertGoldPerTier >= 0, removeCostMultiplier >= 1 and combineCount >= 2.");
-        }
-
-        if (!items.TryGetByCode(document.RoughGem, out ItemCatalogEntry? rough))
-        {
-            throw Fail($"names unknown rough gem '{document.RoughGem}'.");
-        }
-
-        for (uint id = Gem.FirstItemId; id < Gem.FirstItemId + Gem.MaxCode; id++)
-        {
-            if (!items.TryGet(id, out _))
-            {
-                throw Fail($"needs gem item {id} in items.json.");
-            }
-        }
-
-        return new GemCatalog(
-            CompileSockets(document.SocketsByTier, items),
-            CompileEffects(document.Gems),
-            document.InsertGoldPerTier,
-            document.RemoveCostMultiplier,
-            rough.Id,
-            document.CombineCount);
+        return GemCatalogCompiler.Compile(json, items);
     }
-
-    private static Dictionary<uint, byte> CompileSockets(IReadOnlyList<int> byTier, ItemCatalog items)
-    {
-        if (byTier is null || byTier.Count == 0)
-        {
-            throw Fail("has no socketsByTier.");
-        }
-
-        foreach (int count in byTier)
-        {
-            if (count is < 0 or > ItemSockets.Capacity)
-            {
-                throw Fail($"allows 0 to {ItemSockets.Capacity} sockets per tier.");
-            }
-        }
-
-        Dictionary<uint, byte> sockets = [];
-        foreach (ItemCatalogEntry item in items.All)
-        {
-            if (item.Category is not (ItemCategory.Weapon or ItemCategory.Armor))
-            {
-                continue;
-            }
-
-            int count = byTier[Math.Clamp(item.Tier, 1, byTier.Count) - 1];
-            if (count > 0)
-            {
-                sockets[item.Id] = (byte)count;
-            }
-        }
-
-        return sockets;
-    }
-
-    private static ImmutableArray<(GemStat Stat, float Value)> CompileEffects(IReadOnlyList<GemEntryDefinition> entries)
-    {
-        if (entries is null || entries.Count != Gem.Kinds)
-        {
-            throw Fail($"needs exactly {Gem.Kinds} gems.");
-        }
-
-        (GemStat Stat, float Value)[] effects = new (GemStat, float)[EffectCount];
-        HashSet<GemKind> seen = [];
-        foreach (GemEntryDefinition entry in entries)
-        {
-            if (entry is null || !Enum.IsDefined(entry.Kind) || !seen.Add(entry.Kind))
-            {
-                throw Fail("needs every gem kind once.");
-            }
-
-            for (int side = 0; side < 2; side++)
-            {
-                GemEffectDefinition? effect = side == 0 ? entry.Weapon : entry.Armor;
-                if (effect is null || effect.Stat == GemStat.None || !Enum.IsDefined(effect.Stat) || effect.Values?.Count != Gem.Levels)
-                {
-                    throw Fail($"gem '{entry.Kind}' needs a stat and {Gem.Levels} values for weapon and armor.");
-                }
-
-                for (int level = 1; level <= Gem.Levels; level++)
-                {
-                    float value = effect.Values[level - 1];
-                    if (!(value > 0f && value <= 100f))
-                    {
-                        throw Fail($"gem '{entry.Kind}' has a value outside (0, 100].");
-                    }
-
-                    effects[((Gem.Of(entry.Kind, level).Code - 1) * 2) + side] = (effect.Stat, value);
-                }
-            }
-        }
-
-        return [.. effects];
-    }
-
-    private static InvalidDataException Fail(string message) => new($"gems.json: {message}");
 
     private void AddItem(ref GemBonus bonus, in ItemSlot slot, bool inWeapon)
     {

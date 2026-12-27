@@ -8,6 +8,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Progression.Characters;
 using Carbon.Progression.Config;
+using Carbon.Progression.Rewards;
 
 namespace Carbon.Desktop.Hud.Character;
 
@@ -36,6 +37,7 @@ internal sealed class CharacterStatsPreview
     private readonly CharacterProgressionState _current = new();
     private readonly CharacterProgressionState _preview = new();
     private InventoryContainer? _inventory;
+    private KillGains _gains;
 
     /// <summary>Gets the config the last <c>Update</c> used (<see langword="null"/> before the first sync).</summary>
     public ProgressionConfig? Config { get; private set; }
@@ -48,6 +50,9 @@ internal sealed class CharacterStatsPreview
 
     /// <summary>Gets the attribute being previewed, if any.</summary>
     public PrimaryAttributeId? PreviewAttribute { get; private set; }
+
+    /// <summary>Gets what the worn gems add to a kill, from the same sums the server takes (ADR-198).</summary>
+    public KillGains Gains => _gains;
 
     /// <summary>Gets the character level used.</summary>
     public int Level { get; private set; } = 1;
@@ -103,6 +108,7 @@ internal sealed class CharacterStatsPreview
         }
 
         InventoryContainer inventory = this.FillInventory(slots);
+        _gains.Follow(rules.Gems.Sum(rules, inventory, selectedHotbarSlot));
         this.Current = CharacterStatCalculator.Compute(rules, config, inventory, selectedHotbarSlot, _current, raceModifiers);
 
         if (hovered is PrimaryAttributeId attr &&

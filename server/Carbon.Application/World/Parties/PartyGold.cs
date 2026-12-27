@@ -13,7 +13,8 @@ internal sealed class PartyGold(PartyNearby nearby, ICharacterChanges characters
 {
     /// <summary>
     /// Splits a picked-up pile with the members near it: equal parts, the remainder to the picker. Returns what the picker is
-    /// to be credited; a member whose wallet cannot take a part leaves it to the picker.
+    /// to be credited before their own gems; a member is credited their part with what their own pearls add (ADR-198), and
+    /// one whose wallet cannot take it leaves the part to the picker.
     /// </summary>
     public long ShareLocked(PlayerState picker, Vector2 position, long amount)
     {
@@ -33,7 +34,12 @@ internal sealed class PartyGold(PartyNearby nearby, ICharacterChanges characters
         for (int i = 0; i < share.Count; i++)
         {
             PlayerState member = share[i];
-            if (member == picker || !member.Wallet.TryCredit(CurrencyKind.Gold, part, CurrencyReason.PartyShare, clock.CurrentTick).IsOk)
+            if (member == picker)
+            {
+                continue;
+            }
+
+            if (!member.Gains.TryCreditGold(member.Wallet, part, CurrencyReason.PartyShare, clock.CurrentTick))
             {
                 continue;
             }

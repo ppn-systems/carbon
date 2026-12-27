@@ -52,14 +52,11 @@ internal sealed class GemTab : IForgeTab
             }
         }
 
-        for (byte code = 1; plan.Sockets > 0 && code <= Gem.MaxCode; code++)
+        if (plan.Sockets > 0 && GemShelf.TryPick(mouse, in context, this.Shown(in context), out Gem picked))
         {
-            if (GemRect(context.Ox, context.Oy, new Gem(code)).Contains(mouse))
-            {
-                _gem = new Gem(code);
-                _guard.Forget();
-                return null;
-            }
+            _gem = picked;
+            _guard.Forget();
+            return null;
         }
 
         // Set and remove are one button: a double click must not undo, and pay for, what its first half did.
@@ -85,9 +82,9 @@ internal sealed class GemTab : IForgeTab
             targets.Add(SocketRect(context.Ox, context.Oy, i, plan.Sockets));
         }
 
-        for (byte code = 1; plan.Sockets > 0 && code <= Gem.MaxCode; code++)
+        if (plan.Sockets > 0)
         {
-            targets.Add(GemRect(context.Ox, context.Oy, new Gem(code)));
+            GemShelf.CollectFocus(targets, in context);
         }
 
         if (plan.Enabled)
@@ -96,14 +93,16 @@ internal sealed class GemTab : IForgeTab
         }
     }
 
-    public void DrawSkin(in ForgeFrame frame) => _view.DrawSkin(in frame, this.Plan(frame.Forge), _gem);
+    public void DrawSkin(in ForgeFrame frame) => _view.DrawSkin(in frame, this.Plan(frame.Forge), this.Shown(frame.Forge), _gem);
 
-    public void DrawGeometry(in ForgeFrame frame) => _view.DrawGeometry(in frame, this.Plan(frame.Forge));
+    public void DrawGeometry(in ForgeFrame frame) => _view.DrawGeometry(in frame, this.Plan(frame.Forge), this.Shown(frame.Forge));
 
-    public void DrawCellText(in ForgeFrame frame) => GemView.DrawCellText(in frame, this.Plan(frame.Forge));
+    public void DrawCellText(in ForgeFrame frame) => GemView.DrawCellText(in frame, this.Plan(frame.Forge), this.Shown(frame.Forge));
 
-    public void DrawText(in ForgeFrame frame, UiGlyphQueue signs) => _view.DrawText(in frame, signs, this.Plan(frame.Forge), _gem);
+    public void DrawText(in ForgeFrame frame, UiGlyphQueue signs) => _view.DrawText(in frame, signs, this.Plan(frame.Forge), this.Shown(frame.Forge));
 
     public bool TryHover(Vector2 mouse, in ForgeContext context, out ItemSlot item, out RectangleF anchor) =>
-        GemView.TryHover(mouse, in context, this.Plan(in context), out item, out anchor);
+        GemView.TryHover(mouse, in context, this.Plan(in context), this.Shown(in context), out item, out anchor);
+
+    private Gem Shown(in ForgeContext context) => GemPlanner.Shown(context.Rules, context.Slots, _gem);
 }

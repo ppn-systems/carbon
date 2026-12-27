@@ -61,6 +61,7 @@ internal static class SheetList
         new ItemDropSheet(),
         new GearIconSheet(),
         new ItemCellSheet(),
+        new GemSheet(),
         new HeldGearSheet(),
         new ShotSheet(),
         new SignSheet(),

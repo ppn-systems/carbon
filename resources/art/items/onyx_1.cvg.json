@@ -1,0 +1,202 @@
+{
+  "schemaVersion": 1,
+  "itemId": 528,
+  "id": "onyx_1",
+  "displayName": "Onyx I",
+  "tier": 3,
+  "categoryLabel": "Gem",
+  "accentColor": "#3F3F5E",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -9.3,
+          -3.72
+        ],
+        [
+          -7.68,
+          -5.34
+        ],
+        [
+          7.68,
+          -5.34
+        ],
+        [
+          9.3,
+          -3.72
+        ],
+        [
+          9.3,
+          3.56
+        ],
+        [
+          7.68,
+          5.18
+        ],
+        [
+          -7.68,
+          5.18
+        ],
+        [
+          -9.3,
+          3.56
+        ]
+      ],
+      "color": "#3F3F5E",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -6.51,
+          -1.95
+        ],
+        [
+          -5.19,
+          -3.28
+        ],
+        [
+          7.41,
+          -3.28
+        ],
+        [
+          8.73,
+          -1.95
+        ],
+        [
+          8.73,
+          4.01
+        ],
+        [
+          7.41,
+          5.34
+        ],
+        [
+          -5.19,
+          5.34
+        ],
+        [
+          -6.51,
+          4.01
+        ]
+      ],
+      "color": "#1C1C30"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -8.43,
+          -3.87
+        ],
+        [
+          -7.11,
+          -5.2
+        ],
+        [
+          5.49,
+          -5.2
+        ],
+        [
+          6.81,
+          -3.87
+        ],
+        [
+          6.81,
+          2.09
+        ],
+        [
+          5.49,
+          3.42
+        ],
+        [
+          -7.11,
+          3.42
+        ],
+        [
+          -8.43,
+          2.09
+        ]
+      ],
+      "color": "#9C9CC4"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -5.76,
+          -2.34
+        ],
+        [
+          -4.76,
+          -3.34
+        ],
+        [
+          4.76,
+          -3.34
+        ],
+        [
+          5.76,
+          -2.34
+        ],
+        [
+          5.76,
+          2.17
+        ],
+        [
+          4.76,
+          3.17
+        ],
+        [
+          -4.76,
+          3.17
+        ],
+        [
+          -5.76,
+          2.17
+        ]
+      ],
+      "color": "#3F3F5E",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": -7.68,
+      "y": 0.93,
+      "x2": 7.68,
+      "y2": -1.09,
+      "thickness": 1.21,
+      "color": "#F8FAFC"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -3.16,
+      "y": -2.18,
+      "rx": 0.91,
+      "ry": 0.91,
+      "color": "#FFFFFF"
+    }
+  ]
+}

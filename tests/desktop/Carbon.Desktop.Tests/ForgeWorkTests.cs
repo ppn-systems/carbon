@@ -200,7 +200,7 @@ public sealed class ForgeWorkTests : IDisposable
         Gem gem = new(1);
         ItemSlot target = new(piece, 1);
         Gem picked = situation is "empty socket, no gem" ? default : gem;
-        _world.Inventory[1] = new ItemSlot(gem.ItemId, 1);
+        _world.Inventory[1] = new ItemSlot(_items.Rules.Gems.ItemOf(gem), 1);
         switch (situation)
         {
             case "set socket":
@@ -210,13 +210,13 @@ public sealed class ForgeWorkTests : IDisposable
                 target = new ItemSlot(_items.Rules.Gems.RoughGemItemId, 1);
                 break;
             case "enough gems":
-                target = new ItemSlot(gem.ItemId, (ushort)_items.Rules.Gems.CombineCount);
+                target = new ItemSlot(_items.Rules.Gems.ItemOf(gem), (ushort)_items.Rules.Gems.CombineCount);
                 break;
             case "too few gems":
-                target = new ItemSlot(gem.ItemId, 1);
+                target = new ItemSlot(_items.Rules.Gems.ItemOf(gem), 1);
                 break;
             case "highest gem":
-                target = new ItemSlot(Gem.Of(GemKind.Ruby, Gem.Levels).ItemId, 50);
+                target = new ItemSlot(_items.Rules.Gems.ItemOf(Gem.Of(GemKind.Ruby, Gem.Levels)), 50);
                 break;
             case "no gold":
                 _world.Inner.LocalPlayerGold.Returns(0L);

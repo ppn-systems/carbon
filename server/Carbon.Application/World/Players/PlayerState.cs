@@ -164,6 +164,9 @@ internal sealed class PlayerState
     /// <param name="profile">New profile.</param>
     public void SetEnchants(in EnchantProfile profile) => _enchants = profile;
 
+    /// <summary>Gets what the worn gems add to what this player's own kills pay (ADR-198), recomputed with <see cref="Stats"/>.</summary>
+    public GearGains Gains { get; } = new();
+
     /// <summary>Gets or sets the gear <see cref="Stats"/> were last computed from.</summary>
     public GearSignature StatsGear { get; set; }
 

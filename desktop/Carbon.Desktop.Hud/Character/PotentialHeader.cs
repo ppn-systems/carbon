@@ -65,12 +65,12 @@ internal sealed class PotentialHeader
         UiPixelGlyphs.Draw(spriteBatch, skin, UiPixelGlyph.Potential, new Vector2(number.X + 5f, number.Y + (number.Height * 0.5f)), UiPalette.SuccessText);
     }
 
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldReadModel world, in CharacterSheetLayout layout)
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldReadModel world, in CharacterSheetLayout layout, bool showHint = true)
     {
         RectangleF header = layout.AttributesHeader;
         float start = SheetText.DrawRight(spriteBatch, font, this.Text(world), header.Right, header.Y, UiPalette.SuccessText, UiMetrics.TitleScale);
         SheetText.Draw(spriteBatch, font, GameText.Get("character.attributes"), header.X, header.Y, start - header.X - 24f, UiPalette.TextWarm, UiMetrics.TitleScale);
-        if (PaysForNothing(world))
+        if (showHint && PaysForNothing(world))
         {
             RectangleF hint = layout.Hint;
             SheetText.Draw(spriteBatch, font, GameText.Get("character.potential_hint"), hint.X, hint.Y, hint.Width, UiPalette.TextMuted, UiMetrics.CaptionScale);

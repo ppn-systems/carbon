@@ -91,7 +91,7 @@ public static class GemWorkshop
         }
 
         ItemSlot loose = inventory.GetSlot(gemSlotIndex);
-        Gem gem = Gem.FromItem(loose.ItemId);
+        Gem gem = rules.Gems.GemOf(loose.ItemId);
         if (loose.IsEmpty || !gem.IsValid)
         {
             return new SocketAttempt(SocketError.NotAGem);
@@ -122,7 +122,8 @@ public static class GemWorkshop
             return new SocketAttempt(SocketError.SocketEmpty);
         }
 
-        int target = FindRoom(rules, inventory, gem.ItemId);
+        uint gemItem = rules.Gems.ItemOf(gem);
+        int target = FindRoom(rules, inventory, gemItem);
         if (target < 0)
         {
             return new SocketAttempt(SocketError.BagFull);
@@ -135,8 +136,8 @@ public static class GemWorkshop
         }
 
         inventory.SetSlot(slotIndex, item with { Sockets = item.Sockets.With(socketIndex, default) });
-        AddOne(inventory, target, gem.ItemId);
-        return new SocketAttempt(SocketError.None, gem.ItemId, gold);
+        AddOne(inventory, target, gemItem);
+        return new SocketAttempt(SocketError.None, gemItem, gold);
     }
 
     private static SocketAttempt Cut(ItemRules rules, InventoryContainer inventory, int slotIndex, ref DeterministicRandom random)
@@ -147,23 +148,32 @@ public static class GemWorkshop
             return new SocketAttempt(SocketError.NotAGem);
         }
 
-        // The room must not depend on the roll: otherwise a full bag with one half stack of rubies would reroll for free
-        // until a ruby came up.
-        if (rough.Quantity > 1 && !HasRoomForAnyCut(rules, inventory))
+        // The room must not depend on the roll: otherwise a full bag with a half stack or two would reroll for free until the
+        // wanted gems came up.
+        if (!HasRoomForAnyCut(rules, inventory, rough.Quantity == 1))
         {
             return new SocketAttempt(SocketError.BagFull);
         }
 
-        Gem gem = Gem.Of((GemKind)random.NextInt(0, Gem.Kinds), 1);
+        Span<uint> cut = stackalloc uint[rules.Gems.CutCount];
+        for (int i = 0; i < cut.Length; i++)
+        {
+            cut[i] = rules.Gems.ItemOf(Gem.Of((GemKind)random.NextInt(0, Gem.Kinds), 1));
+        }
+
         inventory.SetSlot(slotIndex, rough.Quantity > 1 ? rough with { Quantity = rough.Quantity - 1 } : ItemSlot.Empty);
-        AddOne(inventory, FindRoom(rules, inventory, gem.ItemId), gem.ItemId);
-        return new SocketAttempt(SocketError.None, gem.ItemId);
+        foreach (uint item in cut)
+        {
+            AddOne(inventory, FindRoom(rules, inventory, item), item);
+        }
+
+        return new SocketAttempt(SocketError.None, cut[0], CutItems: [.. cut]);
     }
 
     private static SocketAttempt Combine(ItemRules rules, InventoryContainer inventory, int slotIndex)
     {
         ItemSlot first = inventory.GetSlot(slotIndex);
-        Gem gem = Gem.FromItem(first.ItemId);
+        Gem gem = rules.Gems.GemOf(first.ItemId);
         if (!IsBagSlot(inventory, slotIndex) || !gem.IsValid || gem.Level >= Gem.Levels)
         {
             return new SocketAttempt(SocketError.NotAGem);
@@ -199,7 +209,8 @@ public static class GemWorkshop
         }
 
         Gem result = Gem.Of(gem.Kind, gem.Level + 1);
-        int target = FindRoom(rules, inventory, result.ItemId);
+        uint resultItem = rules.Gems.ItemOf(result);
+        int target = FindRoom(rules, inventory, resultItem);
         if (target < 0)
         {
             for (int i = 0; i < bag; i++)
@@ -210,24 +221,48 @@ public static class GemWorkshop
             return new SocketAttempt(SocketError.BagFull);
         }
 
-        AddOne(inventory, target, result.ItemId);
-        return new SocketAttempt(SocketError.None, result.ItemId);
+        AddOne(inventory, target, resultItem);
+        return new SocketAttempt(SocketError.None, resultItem);
     }
 
     private static bool IsBagSlot(InventoryContainer inventory, int slot) =>
         (uint)slot < (uint)Math.Min(PlayerInventoryLayout.BagLimit, inventory.Capacity);
 
-    private static bool HasRoomForAnyCut(ItemRules rules, InventoryContainer inventory)
+    // Whether whatever the cut rolls fits. A kind whose stacks take fewer than the whole cut can need one empty slot more,
+    // so the worst roll spreads the gems over as many such kinds as the cut can fill.
+    private static bool HasRoomForAnyCut(ItemRules rules, InventoryContainer inventory, bool freesASlot)
     {
+        int bag = Math.Min(PlayerInventoryLayout.BagLimit, inventory.Capacity);
+        int empty = freesASlot ? 1 : 0;
+        for (int i = 0; i < bag; i++)
+        {
+            empty += inventory.GetSlot(i).IsEmpty ? 1 : 0;
+        }
+
+        Span<int> room = stackalloc int[Gem.Kinds];
         for (int kind = 0; kind < Gem.Kinds; kind++)
         {
-            if (FindRoom(rules, inventory, Gem.Of((GemKind)kind, 1).ItemId) < 0)
+            uint item = rules.Gems.ItemOf(Gem.Of((GemKind)kind, 1));
+            for (int i = 0; i < bag; i++)
             {
-                return false;
+                ItemSlot slot = inventory.GetSlot(i);
+                if (!slot.IsEmpty && slot.ItemId == item && slot.IsStackable)
+                {
+                    room[kind] += Math.Max(0, rules.GetMaxStackSize(item) - slot.Quantity);
+                }
             }
         }
 
-        return true;
+        room.Sort();
+        int gems = rules.Gems.CutCount;
+        int needed = 0;
+        for (int kind = 0; kind < Gem.Kinds && gems > room[kind]; kind++)
+        {
+            gems -= room[kind] + 1;
+            needed++;
+        }
+
+        return needed <= empty;
     }
 
     private static int Take(InventoryContainer inventory, int slotIndex, int count)

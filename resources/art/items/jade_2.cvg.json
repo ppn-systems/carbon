@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "itemId": 526,
+  "id": "jade_2",
+  "displayName": "Jade II",
+  "tier": 4,
+  "categoryLabel": "Gem",
+  "accentColor": "#A7D9A0",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "ring",
+      "bone": "root",
+      "facing": "any",
+      "x": -2.81,
+      "y": -2.6,
+      "rx": 4.17,
+      "ry": 4.17,
+      "thickness": 4.64,
+      "color": "#0F172A"
+    },
+    {
+      "kind": "ring",
+      "bone": "root",
+      "facing": "any",
+      "x": -2.81,
+      "y": -2.6,
+      "rx": 4.17,
+      "ry": 4.17,
+      "thickness": 3.57,
+      "color": "#A7D9A0"
+    },
+    {
+      "kind": "ring",
+      "bone": "root",
+      "facing": "any",
+      "x": -2.81,
+      "y": -2.6,
+      "rx": 5.03,
+      "ry": 5.03,
+      "thickness": 1.12,
+      "color": "#E3F4DC"
+    },
+    {
+      "kind": "ring",
+      "bone": "root",
+      "facing": "any",
+      "x": -2.81,
+      "y": -2.6,
+      "rx": 3.04,
+      "ry": 3.04,
+      "thickness": 0.86,
+      "color": "#5E9461"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -5.72,
+      "y": -5.5,
+      "rx": 0.53,
+      "ry": 0.53,
+      "color": "#FFFFFF"
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": -7.7,
+      "y": -2.6,
+      "x2": -6.25,
+      "y2": -2.6,
+      "thickness": 0.73,
+      "color": "#4C7A52"
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.62,
+      "y": -2.6,
+      "x2": 2.08,
+      "y2": -2.6,
+      "thickness": 0.73,
+      "color": "#4C7A52"
+    },
+    {
+      "kind": "ring",
+      "bone": "root",
+      "facing": "any",
+      "x": 5.83,
+      "y": 5.61,
+      "rx": 1.94,
+      "ry": 1.94,
+      "thickness": 3.07,
+      "color": "#0F172A"
+    },
+    {
+      "kind": "ring",
+      "bone": "root",
+      "facing": "any",
+      "x": 5.83,
+      "y": 5.61,
+      "rx": 1.94,
+      "ry": 1.94,
+      "thickness": 2.0,
+      "color": "#A7D9A0"
+    },
+    {
+      "kind": "ring",
+      "bone": "root",
+      "facing": "any",
+      "x": 5.83,
+      "y": 5.61,
+      "rx": 2.39,
+      "ry": 2.39,
+      "thickness": 0.71,
+      "color": "#E3F4DC"
+    }
+  ]
+}
