@@ -38,7 +38,7 @@ internal static class TerrainShader
 
     // How far the tip of a blade of mark one goes, in world units: in a lull a little with the wind, in a gust three times
     // as far, with a flutter of its own; never more than two art pixels.
-    private const float BladeReach = 2.4f;
+    private const float BladeLean = 2.4f;
     private const float BladeCalm = 0.2f;
     private const float BladeGust = 1.5f;
     private const float BladeFlutter = 0.3f;
@@ -46,7 +46,7 @@ internal static class TerrainShader
 
     // How far the hem of a cloth is pushed east, in world units: a little with the wind, further in a gust, with a flap
     // that runs along the cloth; never west, never more than two art pixels.
-    private const float ClothReach = 3f;
+    private const float ClothPush = 3f;
     private const float ClothCalm = 0.35f;
     private const float ClothGust = 1.25f;
     private const float ClothFlap = 0.2f;
@@ -69,11 +69,11 @@ internal static class TerrainShader
     private static readonly string s_gustEast = Number(WindField.GustEast);
     private static readonly string s_gustSouth = Number(WindField.GustSouth);
     private static readonly string s_flutterRate = Number(WindField.FlutterRate);
-    private static readonly string s_bladeReach = Number(BladeReach);
+    private static readonly string s_bladeLean = Number(BladeLean);
     private static readonly string s_bladeCalm = Number(BladeCalm);
     private static readonly string s_bladeGust = Number(BladeGust);
     private static readonly string s_bladeFlutter = Number(BladeFlutter);
-    private static readonly string s_clothReach = Number(ClothReach);
+    private static readonly string s_clothPush = Number(ClothPush);
     private static readonly string s_clothCalm = Number(ClothCalm);
     private static readonly string s_clothGust = Number(ClothGust);
     private static readonly string s_clothFlap = Number(ClothFlap);
@@ -120,13 +120,13 @@ internal static class TerrainShader
                 if (mark >= {{s_hang}})
                 {
                     float flap = {{s_clothFlap}} * sin((uWind.x * {{s_flutterRate}}) - (position.x * {{s_flapAlong}}));
-                    float push = (mark - {{s_hang}}) * {{s_clothReach}} * ((uWind.y * ({{s_clothCalm}} + ({{s_clothGust}} * gust))) + flap);
+                    float push = (mark - {{s_hang}}) * {{s_clothPush}} * ((uWind.y * ({{s_clothCalm}} + ({{s_clothGust}} * gust))) + flap);
                     position.x += clamp(floor((push / uWind.z) + 0.5), 0.0, {{MostShift}}.0) * uWind.z;
                 }
                 else
                 {
                 float flutter = {{s_bladeFlutter}} * sin((uWind.x * {{s_flutterRate}}) + (position.x * 0.031) + (position.y * 0.017));
-                float sway = mark * {{s_bladeReach}} * ((uWind.y * ({{s_bladeCalm}} + ({{s_bladeGust}} * gust))) + flutter);
+                float sway = mark * {{s_bladeLean}} * ((uWind.y * ({{s_bladeCalm}} + ({{s_bladeGust}} * gust))) + flutter);
                 position.x += clamp(floor((sway / uWind.z) + 0.5), -{{MostShift}}.0, {{MostShift}}.0) * uWind.z;
                 }
             }
@@ -238,7 +238,7 @@ internal static class TerrainShader
         }
 
         float flutter = BladeFlutter * MathF.Sin((wind.Time * WindField.FlutterRate) + (world.X * 0.031f) + (world.Y * 0.017f));
-        float sway = mark * BladeReach * ((wind.Strength * (BladeCalm + (BladeGust * wind.Gust(world)))) + flutter);
+        float sway = mark * BladeLean * ((wind.Strength * (BladeCalm + (BladeGust * wind.Gust(world)))) + flutter);
         return Math.Clamp((int)MathF.Floor((sway / artPixel) + 0.5f), -MostShift, MostShift);
     }
 
@@ -254,7 +254,7 @@ internal static class TerrainShader
         }
 
         float flap = ClothFlap * MathF.Sin((wind.Time * WindField.FlutterRate) - (world.X * FlapAlong));
-        float push = (mark - GroundVertex.HangMark) * ClothReach * ((wind.Strength * (ClothCalm + (ClothGust * wind.Gust(world)))) + flap);
+        float push = (mark - GroundVertex.HangMark) * ClothPush * ((wind.Strength * (ClothCalm + (ClothGust * wind.Gust(world)))) + flap);
         return Math.Clamp((int)MathF.Floor((push / artPixel) + 0.5f), 0, MostShift);
     }
 
