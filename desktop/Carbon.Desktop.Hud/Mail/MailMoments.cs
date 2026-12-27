@@ -86,13 +86,13 @@ internal sealed class MailMoments
         }
     }
 
-    /// <summary>Gets whether the seal of <paramref name="letter"/> is breaking on screen.</summary>
     /// <summary>
     /// Gets whether the parcel of <paramref name="letter"/> was asked for and has not yet left the page: what takes its place
     /// is not there to be pressed.
     /// </summary>
     public bool IsTaking(ulong letter) => letter != 0UL && (letter == _asked || letter == _leaving);
 
+    /// <summary>Gets whether the seal of <paramref name="letter"/> is breaking on screen.</summary>
     public bool IsOpening(ulong letter) => _opening == letter && letter != 0UL && !float.IsNaN(_openedAt);
 
     /// <summary>Gets how far the seal of the opening letter has broken, 0 to 1.</summary>
