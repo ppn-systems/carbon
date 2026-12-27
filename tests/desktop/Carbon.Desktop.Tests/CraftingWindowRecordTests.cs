@@ -20,7 +20,7 @@ namespace Carbon.Desktop.Tests;
 /// <summary>
 /// The frames of the crafting window as they were as recorded when its head became a stage (prompt 324, D6): over each tab, the ready
 /// filter, a search, each reason a craft is blocked, a pinned recipe and the cards. Recorded again when the foot of
-/// the stage came to lie over its shadow (part 3).
+/// the stage came to lie over its shadow (part 3), and the second tab when the leather kit asked less (ADR-186).
 /// </summary>
 [Collection("GameText")]
 public sealed class CraftingWindowRecordTests : CraftingRecordTestBase
@@ -125,7 +125,7 @@ public sealed class CraftingWindowRecordTests : CraftingRecordTestBase
     {
         ["tab 0 1280"] = "3 001F53C921C0DBCC",
         ["tab 1 1280"] = "4 7166486289A25ED9",
-        ["tab 2 1280"] = "4 714E433736162C6A",
+        ["tab 2 1280"] = "4 9E51A0205BBA4C40",
         ["tab 3 1280"] = "3 9AA8D60FD85D8A53",
         ["tab 4 1280"] = "3 10B677490942DC2A",
         ["tab 5 1280"] = "4 00FB2B65C2A30918",
@@ -141,7 +141,7 @@ public sealed class CraftingWindowRecordTests : CraftingRecordTestBase
         ["no result 1280"] = "4 BE6879DE2CF83204",
         ["tab 0 800"] = "4 61261CA2FABFA2D5",
         ["tab 1 800"] = "4 D7D3F1B0CEFB71E1",
-        ["tab 2 800"] = "4 8393A1A45295B95C",
+        ["tab 2 800"] = "4 08482559A495E993",
         ["tab 3 800"] = "3 0BAC2A5CCBCB01D4",
         ["tab 4 800"] = "3 656649A818628075",
         ["tab 5 800"] = "4 6C335CCAD72080F5",

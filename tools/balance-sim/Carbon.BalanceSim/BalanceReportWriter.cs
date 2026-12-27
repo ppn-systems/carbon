@@ -75,8 +75,10 @@ internal static class BalanceReportWriter
         Line(md, $"");
         Line(md, $"## Dark Fantasy Power Realms (12 Tiers, ADR-080)");
         Line(md, $"");
-        Line(md, $"Tiers 1–{run.FinalRealmTier} are measured directly from the kill-by-kill run; higher tiers integrate endgame stage combat and SM/h with a maxed Tier {run.GearTiers.Count} kit.");
+        Line(md, $"Tiers 1–{run.FinalRealmTier} are measured directly from the kill-by-kill run; the hours of the higher tiers are counted stage by stage: a hero with a maxed Tier {run.GearTiers.Count} kit and that stage's Power hunts the monsters of the stage, with the ranks the run rolls.");
         Line(md, $"");
+        Line(md, $"");
+        Line(md, $"Far stages (ADR-186): the growth per stage that meets the realm hours of `designTargets.wayUp` best, over the judged keys, is **{data.BestFarStageGrowth:0.000}**.");
         Line(md, $"| Tier | Realm | Min SM | Stage | Caps (Core / Spec) | Hours | Source | Steps (Core / Spec) | Max Skill | Max HP | DPS vs 0 armor | Normal TTK (s) | Normal TTD (s) |");
         Line(md, $"| ---: | --- | ---: | ---: | --- | ---: | --- | --- | ---: | ---: | ---: | ---: | ---: |");
         foreach (PowerRealmRow r in data.Realms)
@@ -99,11 +101,11 @@ internal static class BalanceReportWriter
         Line(md, $"");
         Line(md, $"## Gold: income vs sinks per stage band");
         Line(md, $"");
-        Line(md, $"| Stages | Hours | Monster gold | Sales | Station fees | Vendor buys | Repairs | Forge | Enchant | Death | Net/h | Sink share | Wallet at end |");
-        Line(md, $"| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |");
+        Line(md, $"| Stages | Hours | Monster gold | Sales | Station fees | Vendor buys | Repairs | Forge | Enchant | Death | Net/h | Sink share | Wallet at end | Other sources |");
+        Line(md, $"| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |");
         foreach (GoldBandRow b in run.GoldBands)
         {
-            Line(md, $"| {b.MinLevel}–{b.MaxLevel} | {b.Hours:N1} | {b.MonsterGold:N0} | {b.VendorSales:N0} | {b.CraftingFees:N0} | {b.VendorBuys:N0} | {b.Repairs:N0} | {b.Forge:N0} | {b.Enchanting:N0} | {b.DeathLoss:N0} | {b.NetPerHour:N0} | {b.SinkShare:P0} | {b.GoldAtEnd:N0} |");
+            Line(md, $"| {b.MinLevel}–{b.MaxLevel} | {b.Hours:N1} | {b.MonsterGold:N0} | {b.VendorSales:N0} | {b.CraftingFees:N0} | {b.VendorBuys:N0} | {b.Repairs:N0} | {b.Forge:N0} | {b.Enchanting:N0} | {b.DeathLoss:N0} | {b.NetPerHour:N0} | {b.SinkShare:P0} | {b.GoldAtEnd:N0} | {b.SourceGold:N0} |");
         }
 
         Line(md, $"");
@@ -273,12 +275,12 @@ internal static class BalanceReportWriter
         data.Realms.Select(r => F($"{r.Tier},{r.Code},{r.MinPower},{r.EquivalentStage},{r.MaxCoreSteps},{r.MaxSpecialSteps},{r.HoursAtReach:0.###},{(r.IsSimulated ? "sim" : "endgame")},{r.CoreSteps},{r.SpecialSteps},{r.SkillRank},{r.MaxHealth:0},{r.RawDps:0.#},{r.NormalTimeToKill:0.##},{Secs(r.NormalTimeToDie)}")));
 
     private static string LevelsCsv(BalanceReportData data) => Csv(
-        "stage,power,realm_tier,hours_at_reach,hours_in_stage,kills,mean_ttk_s,mean_ttd_s,gold_at_reach,gear,weapon_forge,weapon_enchant_lines",
-        data.Run.Levels.Select(r => F($"{r.Level},{r.Power},{r.RealmTier},{r.HoursAtReach:0.###},{r.HoursInLevel:0.###},{r.Kills},{r.MeanTimeToKill:0.##},{r.MeanTimeToDie:0.##},{r.GoldAtReach},{r.Gear},{r.WeaponForge},{r.WeaponEnchantLines}")));
+        "stage,power,realm_tier,hours_at_reach,hours_in_stage,kills,mean_ttk_s,mean_ttd_s,gold_at_reach,gear,weapon_forge,weapon_enchant_lines,hours_at_veins,median_hours_in_stage,median_vein_share",
+        data.Run.Levels.Select((r, i) => F($"{r.Level},{r.Power},{r.RealmTier},{r.HoursAtReach:0.###},{r.HoursInLevel:0.###},{r.Kills},{r.MeanTimeToKill:0.##},{r.MeanTimeToDie:0.##},{r.GoldAtReach},{r.Gear},{r.WeaponForge},{r.WeaponEnchantLines},{r.HoursAtVeins:0.###},{(i < data.Stages.Count ? data.Stages[i].Hours : 0d):0.###},{(i < data.Stages.Count ? data.Stages[i].VeinShare : 0d):0.###}")));
 
     private static string GoldCsv(BalanceReportData data) => Csv(
-        "min_stage,max_stage,hours,monster_gold,vendor_sales,crafting_fees,vendor_buys,repairs,forge,enchanting,death_loss,net_per_hour,sink_share,gold_at_end",
-        data.Run.GoldBands.Select(b => F($"{b.MinLevel},{b.MaxLevel},{b.Hours:0.##},{b.MonsterGold},{b.VendorSales},{b.CraftingFees},{b.VendorBuys},{b.Repairs},{b.Forge},{b.Enchanting},{b.DeathLoss},{b.NetPerHour:0},{b.SinkShare:0.###},{b.GoldAtEnd}")));
+        "min_stage,max_stage,hours,monster_gold,vendor_sales,crafting_fees,vendor_buys,repairs,forge,enchanting,death_loss,net_per_hour,sink_share,gold_at_end,other_source_gold,hunting_hours",
+        data.Run.GoldBands.Select(b => F($"{b.MinLevel},{b.MaxLevel},{b.Hours:0.##},{b.MonsterGold},{b.VendorSales},{b.CraftingFees},{b.VendorBuys},{b.Repairs},{b.Forge},{b.Enchanting},{b.DeathLoss},{b.NetPerHour:0},{b.SinkShare:0.###},{b.GoldAtEnd},{b.SourceGold},{b.HuntingPlayHours:0.##}")));
 
     private static string GearCsv(BalanceReportData data) => Csv(
         "tier,ref_stage_start,ref_stage_end,affordable_stage,first_piece_stage,complete_stage,complete_hours,skipped_slots,forge_target_stage,full_enchant_stage",

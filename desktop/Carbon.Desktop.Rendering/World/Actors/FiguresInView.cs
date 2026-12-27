@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Atmospherics;
@@ -28,6 +29,8 @@ internal sealed class FiguresInView(LoadedArt art, LootDropTracker loot, ImpactP
     private readonly List<float> _depths = new(128);
     private readonly List<RemoteEntityView> _remotes = new(128);
     private readonly List<PointLight> _lights = new(32);
+    private readonly FootLights _feet = new();
+    private bool _underground;
 
     /// <summary>Gets the entities of the hero's own simulation.</summary>
     public List<Entity> Entities => _entities;
@@ -46,6 +49,8 @@ internal sealed class FiguresInView(LoadedArt art, LootDropTracker loot, ImpactP
         _depths.Clear();
         _remotes.Clear();
         _lights.Clear();
+        _feet.Clear();
+        _underground = world.WorldKind == WorldKind.Dungeon;
         grass.Clear(frame.Hero);
 
         this.CollectOwn(world.Simulation);
@@ -77,6 +82,8 @@ internal sealed class FiguresInView(LoadedArt art, LootDropTracker loot, ImpactP
                 this.Glow(in remote, 1f, frame.Time);
             }
         }
+
+        _feet.HandNearestTo(_lights, frame.Hero);
 
         // The arrivals and phases of the monsters in view move on here; the passes only draw them.
         art.Actors.Spectacle.Collect(world, _remotes, impact, frame.Feel, frame.Plain, frame.Dt);
@@ -136,6 +143,10 @@ internal sealed class FiguresInView(LoadedArt art, LootDropTracker loot, ImpactP
         if (MonsterRankLight.TryGet(in figure, share, time, out PointLight light))
         {
             _lights.Add(light);
+        }
+        else if (_underground && MonsterRankLight.TryGetFootLight(in figure, share, out PointLight foot))
+        {
+            _feet.Add(foot);
         }
     }
 }

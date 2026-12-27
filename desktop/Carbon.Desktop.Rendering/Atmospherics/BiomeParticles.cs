@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Maps.Biomes;
 
@@ -39,6 +40,9 @@ internal static class BiomeParticles
     private static readonly ParticleShed[] s_leaves = [new(AmbientParticleKind.Leaves, 14)];
     private static readonly ParticleShed[] s_pollen = [new(AmbientParticleKind.Pollen, 16)];
     private static readonly ParticleShed[] s_none = [];
+    private static readonly ParticleShed[] s_cave = [new(AmbientParticleKind.CaveDrip, 10)];
+    private static readonly ParticleShed[] s_crypt = [new(AmbientParticleKind.GraveDust, 26), new(AmbientParticleKind.Wisp, 3)];
+    private static readonly ParticleShed[] s_tower = [new(AmbientParticleKind.TorchDust, 30)];
 
     private static readonly ColorRgba s_snowColor = new(0xFF, 0xFF, 0xFF, 255);
     private static readonly ColorRgba s_snowFar = new(0xF0, 0xF5, 0xFF, 235);
@@ -53,6 +57,10 @@ internal static class BiomeParticles
     private static readonly ColorRgba s_leaf = new(0x86, 0xA8, 0x4A, 225);
     private static readonly ColorRgba s_leafDry = new(0xC9, 0xA2, 0x4A, 225);
     private static readonly ColorRgba s_pollenColor = new(0xF0, 0xE4, 0x96, 175);
+    private static readonly ColorRgba s_drip = new(0xB4, 0xD8, 0xF0, 235);
+    private static readonly ColorRgba s_graveDust = new(0xB8, 0xB2, 0xC8, 140);
+    private static readonly ColorRgba s_wisp = new(0xA8, 0xF0, 0xE0, 190);
+    private static readonly ColorRgba s_torchDust = new(0xFF, 0xD8, 0x9A, 170);
 
     /// <summary>
     /// Gets the side of a mote's cell: whole art pixels of the view's grid, never less than the look's art pixel of 1.5
@@ -81,6 +89,15 @@ internal static class BiomeParticles
                 or BiomeKind.FrozenTundra or BiomeKind.AlpinePeaks or BiomeKind.SkyAbyss or BiomeKind.Cavern or _ => s_none,
         };
     }
+
+    /// <summary>Gets what hangs and falls in a place under the ground; a rift room's sparks rise from its crack instead.</summary>
+    public static ReadOnlySpan<ParticleShed> ShedUnder(UndergroundPlace place) => place switch
+    {
+        UndergroundPlace.Cave => s_cave,
+        UndergroundPlace.Crypt => s_crypt,
+        UndergroundPlace.TowerArena => s_tower,
+        UndergroundPlace.None or UndergroundPlace.RiftRoom or _ => s_none,
+    };
 
     /// <summary>Gets how many of a shed a view holds: the Low preset a third, reduced motion half.</summary>
     public static float CountFor(int perScreen, GraphicsQuality quality, bool reduceMotion)
@@ -158,6 +175,25 @@ internal static class BiomeParticles
         return new Particle(at, shape, color with { A = (byte)(color.A * fade) }, AmbientAnimator.Hash01(seed, 9));
     }
 
+    /// <summary>Gets the colour of a drop from a cave roof.</summary>
+    public static ColorRgba DripColor => s_drip;
+
+    /// <summary>
+    /// Gets where the drop of a slot lands this time and how far through its wait it is, 0..1: each falls in its own place
+    /// and at its own time.
+    /// </summary>
+    public static (Vector2 Landing, float Part) Drip(int squareX, int squareY, int slot, float time)
+    {
+        uint seed = Seed(AmbientParticleKind.CaveDrip, squareX, squareY, slot);
+        float wait = 2.2f + (2.4f * AmbientAnimator.Hash01(seed, 2));
+        float turns = (time / wait) + AmbientAnimator.Hash01(seed, 3);
+        float epoch = MathF.Floor(turns);
+        uint born = seed ^ ((uint)(int)epoch * 2654435761u);
+        Vector2 landing = new(
+            (squareX + AmbientAnimator.Hash01(born, 4)) * GridSize, (squareY + AmbientAnimator.Hash01(born, 5)) * GridSize);
+        return (landing, turns - epoch);
+    }
+
     private static uint Seed(AmbientParticleKind kind, int squareX, int squareY, int slot) =>
         WildGrid.Seed(squareX, squareY, unchecked(((uint)kind * 7919u) ^ ((uint)slot * 104729u)));
 
@@ -170,6 +206,10 @@ internal static class BiomeParticles
         AmbientParticleKind.Petals => pick < 0.35f ? s_petalLit : s_petal,
         AmbientParticleKind.Leaves => pick < 0.3f ? s_leafDry : s_leaf,
         AmbientParticleKind.Pollen => s_pollenColor,
+        AmbientParticleKind.CaveDrip => s_drip,
+        AmbientParticleKind.GraveDust => s_graveDust,
+        AmbientParticleKind.Wisp => s_wisp,
+        AmbientParticleKind.TorchDust => s_torchDust,
         AmbientParticleKind.None or AmbientParticleKind.Sand or _ => default,
     };
 
@@ -194,7 +234,10 @@ internal static class BiomeParticles
         AmbientParticleKind.Petals => new(15f, 14f, 9f, 1.1f, 0.5f, 8f),
         AmbientParticleKind.Leaves => new(13f, 14f, 10f, 0.8f, 0.4f, 8f),
         AmbientParticleKind.Pollen => new(-2f, 4f, 8f, 0.4f, 0.8f, 10f),
-        AmbientParticleKind.None or AmbientParticleKind.Sand or _ => new(0f, 0f, 0f, 0f, 0f, 1f),
+        AmbientParticleKind.GraveDust => new(2f, 0f, 9f, 0.35f, 0.8f, 9f),
+        AmbientParticleKind.Wisp => new(-6f, 0f, 26f, 0.5f, 0.7f, 9f),
+        AmbientParticleKind.TorchDust => new(-4f, 0f, 10f, 0.6f, 0.9f, 6f),
+        AmbientParticleKind.None or AmbientParticleKind.Sand or AmbientParticleKind.CaveDrip or _ => new(0f, 0f, 0f, 0f, 0f, 1f),
     };
 
     private readonly record struct Motion(float Fall, float Carry, float Sway, float SwayRate, float Bob, float Life);

@@ -1,7 +1,7 @@
 # Gameplay configuration
 
 Every gameplay config document lives here as `<name>.json`, one document per domain
-(`items.json`, `monsters.json`, `loot.json`, `recipes.json`, `needs.json`, `structures.json`, `crafting_fees.json` (station fees, synced to clients so they can show them, [ADR-115](../../docs/adr/ADR-115-synced-crafting-fees.md)), `economy.json` (server-only; its `auction` block: fee, tax and limits, [docs/auction-house.md](../../docs/social/auction-house.md)),
+(`items.json`, `monsters.json`, `loot.json`, `recipes.json`, `needs.json`, `structures.json`, `crafting_fees.json` (station fees, synced to clients so they can show them, [ADR-115](../../docs/adr/ADR-115-synced-crafting-fees.md)), `economy.json` (server-only; its `auction` block: fee, tax and limits, [docs/auction-house.md](../../docs/social/auction-house.md); `designTargets.wayUp`: the hours of the last Power Realms and the limits of a stage, read by the balance simulation only, [ADR-186](../../docs/adr/ADR-186-the-long-way-up.md)),
 `enhancement.json` (forge outcomes, [docs/enhancement.md](../../docs/gameplay/enhancement.md)), `repair.json` (repair
 materials, fees and durability warning shares, [ADR-028](../../docs/adr/ADR-028-material-repair-per-item.md), [ADR-035](../../docs/adr/ADR-035-items-break-at-zero-durability.md)), `stamina.json` (action costs,
 sprint and regen, [ADR-033](../../docs/adr/ADR-033-hardcore-stamina.md)), `props.json` (what each breakable prop drops (`harvest`), and how long harvested flora and

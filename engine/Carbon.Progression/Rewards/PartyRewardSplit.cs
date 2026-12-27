@@ -40,7 +40,7 @@ public static class PartyRewardSplit
     {
         ArgumentNullException.ThrowIfNull(reward);
         int level = Math.Min(monsterLevel, memberStage + MaxLevelsAbove);
-        double points = (units * (double)reward.GetLevelDifferenceMultiplier(level, memberStage) / UnitsPerPoint) + carry;
+        double points = (units * (double)reward.GetStageMultiplier(level, memberStage) / UnitsPerPoint) + carry;
         ulong paid = (ulong)Math.Floor(points + 1e-6);
         carry = Math.Max(0d, points - paid);
         return paid;

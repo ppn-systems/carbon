@@ -144,7 +144,8 @@ internal static class WorldSoundCues
         BiomeKind.DuneDesert or BiomeKind.RedMesa => AudioCueIds.AmbienceDesert,
         BiomeKind.BeachSand or BiomeKind.ShallowWater or BiomeKind.DeepOcean => AudioCueIds.AmbienceBeach,
         BiomeKind.FrozenTundra or BiomeKind.AlpinePeaks => AudioCueIds.AmbienceSnow,
-        BiomeKind.VolcanicAshland or BiomeKind.Cavern => AudioCueIds.AmbienceVolcanic,
+        BiomeKind.VolcanicAshland => AudioCueIds.AmbienceVolcanic,
+        BiomeKind.Cavern => AudioCueIds.AmbienceCave,
         BiomeKind.SkyAbyss => AudioCueIds.AmbienceSky,
         _ => night ? AudioCueIds.AmbiencePlainsNight : AudioCueIds.AmbiencePlainsDay,
     };

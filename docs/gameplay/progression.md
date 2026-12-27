@@ -19,12 +19,13 @@ Each spawned monster holds a finite `KillRewardPool` sized from its scaled max h
 ```
 basePool   = max(25, 0.45 × monsterMaxHp + 4 × monsterLevel) × 1.35 (night)
 rankedPool = basePool × rankExperienceMultiplier
-reward     = rankedPool × stageDifference(monsterLevel − playerEquivalentStage)
+reward     = rankedPool × stageDifference(monsterLevel − playerEquivalentStage) × farStages(min(monsterLevel, playerEquivalentStage))
 ```
 
 - Damaging hits drain a proportional slice of `rankedPool` (`ComputeHitReward`), and the killing blow drains the remaining pool, granting identical `SM` and `TN` without over-farming regenerating targets.
 - `rankExperienceMultiplier`: Normal `1.0`, Veteran `1.45`, Elite `2.2`, Champion `3.4`, Mythic `5.0`, Boss `2.0`.
 - `stageDifference`: `1.0` within `5` stages below the player, `−12%` per stage beyond (floor `0%` on non-lethal pokes, `+1` minimum on kill), `+5%` per stage above (cap `+25%`).
+- `farStages`: `1.0` up to stage `155`, then `+3%` compounded for each stage (`experience.kill.farStages`, [ADR-186](../adr/ADR-186-the-long-way-up.md)). How many hours the Power Realms take is in the [balance report](../balance/balance-report.md).
 
 ---
 

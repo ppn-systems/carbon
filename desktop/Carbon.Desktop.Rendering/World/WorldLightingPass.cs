@@ -24,8 +24,7 @@ internal sealed class WorldLightingPass(IGraphicsDevice device, SceneSky scene, 
 {
     private const float CoreShare = 0.45f;
 
-    private Texture2D? _lampTexture;
-    private Texture2D? _ringTexture;
+    private Texture2D? _glowTexture;
     private WorldPostPipeline? _post;
 
     /// <summary>Creates the glow sprites; does nothing on a device without a GL context.</summary>
@@ -33,8 +32,7 @@ internal sealed class WorldLightingPass(IGraphicsDevice device, SceneSky scene, 
     {
         if (device.Gl is not null)
         {
-            _lampTexture = CreateGlowTexture(device, LampFalloff);
-            _ringTexture = CreateGlowTexture(device, RingFalloff);
+            _glowTexture = CreateGlowTexture(device);
         }
     }
 
@@ -54,7 +52,7 @@ internal sealed class WorldLightingPass(IGraphicsDevice device, SceneSky scene, 
         WorldPostPipeline? post = plan.UsesOffscreenScene ? this.EnsurePostPipeline() : null;
         SkyFrame sky = frame.Sky;
         BiomeMood mood = frame.Mood;
-        PlayerLightProfile heroLight = frame.HeroLight;
+        PlayerLightProfile heroLight = HeroLantern.Drawn(frame.HeroLight, post is not null, scene.Underground);
         Matrix4x4 viewProj = frame.ViewProj;
         // Pass 5: Day/night lighting, weather overlay & interior dimming.
         // Under water without a light map the lamp's bright middle would veil its own carrier.
@@ -67,22 +65,18 @@ internal sealed class WorldLightingPass(IGraphicsDevice device, SceneSky scene, 
             if (hasLights)
             {
                 post.BeginLightMap(scene.SceneAmbient);
-                if (spriteBatch is not null && _lampTexture is not null && _ringTexture is not null)
+                if (spriteBatch is not null && _glowTexture is not null)
                 {
                     spriteBatch.Begin(DepthSortMode.Immediate, BlendState.Additive, transformMatrix: viewProj);
-                    LampQuads.DrawLightMap(spriteBatch, _lampTexture, _ringTexture, lights, sky.Gloom);
+                    LampQuads.DrawLightMap(spriteBatch, _glowTexture, lights, sky.Gloom);
                     spriteBatch.End();
                 }
             }
 
             post.Composite(
                 in plan,
-                mood.Apply(TimeOfDayGrading.Sample(
-                    clock.Hour,
-                    scene.Light.Rain,
-                    scene.Light.Moon,
-                    scene.Light.BloodMoon,
-                    scene.Light.BloodWarning)),
+                mood.Apply(TimeOfDayGrading.For(
+                    scene.Underground, clock.Hour, scene.Light.Rain, scene.Light.Moon, scene.Light.BloodMoon, scene.Light.BloodWarning)),
                 scene.SceneAmbient,
                 frame.Width,
                 frame.Height,
@@ -92,17 +86,20 @@ internal sealed class WorldLightingPass(IGraphicsDevice device, SceneSky scene, 
         else
         {
             geometry.Begin(viewProj, AmbientWash.Multiply);
-            AmbientWash.Draw(geometry, scene.SceneAmbient, frame.View);
+            // Under the ground the lamp is weaker here, so the dark itself is lifted to keep the hero legible.
+            AmbientWash.Draw(geometry, scene.Underground ? scene.SceneAmbient * UnmappedUndergroundLift : scene.SceneAmbient, frame.View);
             geometry.End();
 
-            if (spriteBatch is not null && _lampTexture is not null && _ringTexture is not null)
+            if (spriteBatch is not null && _glowTexture is not null)
             {
                 spriteBatch.Begin(DepthSortMode.Immediate, BlendState.Additive, transformMatrix: viewProj);
-                LampQuads.Draw(spriteBatch, _lampTexture, _ringTexture, lights, sky.Gloom);
+                LampQuads.Draw(spriteBatch, _glowTexture, lights, sky.Gloom);
                 spriteBatch.End();
             }
         }
     }
+
+    private const float UnmappedUndergroundLift = 1.6f;
 
     /// <summary>
     /// The share of a light's brightness its one quad is drawn with in the light map; <see cref="LampFalloff"/> is
@@ -124,24 +121,26 @@ internal sealed class WorldLightingPass(IGraphicsDevice device, SceneSky scene, 
     public void Dispose()
     {
         _post?.Dispose();
-        _lampTexture?.Dispose();
-        _ringTexture?.Dispose();
+        _glowTexture?.Dispose();
     }
 
-    private static Texture2D CreateGlowTexture(IGraphicsDevice device, Func<float, float> falloff)
+    // The lamp's falloff on the left, the plain ring's on the right; the sheets light their rooms with the same one.
+    internal static Texture2D CreateGlowTexture(IGraphicsDevice device)
     {
-        const int size = 64;
+        const int size = LampQuads.GlowSize;
+        const int width = size * 2;
         const float half = size * 0.5f;
-        byte[] rgba = new byte[size * size * 4];
+        byte[] rgba = new byte[width * size * 4];
         for (int y = 0; y < size; y++)
         {
             float v = ((y + 0.5f) / half) - 1f;
-            for (int x = 0; x < size; x++)
+            for (int x = 0; x < width; x++)
             {
-                float u = ((x + 0.5f) / half) - 1f;
+                float u = (((x % size) + 0.5f) / half) - 1f;
                 float dist = MathF.Sqrt((u * u) + (v * v));
-                byte alpha = (byte)MathF.Round(Math.Clamp(falloff(dist), 0f, 1f) * 255f);
-                int idx = ((y * size) + x) * 4;
+                float falloff = x < size ? LampFalloff(dist) : RingFalloff(dist);
+                byte alpha = (byte)MathF.Round(Math.Clamp(falloff, 0f, 1f) * 255f);
+                int idx = ((y * width) + x) * 4;
                 rgba[idx] = 255;
                 rgba[idx + 1] = 255;
                 rgba[idx + 2] = 255;
@@ -155,7 +154,7 @@ internal sealed class WorldLightingPass(IGraphicsDevice device, SceneSky scene, 
             tex = new Texture2D(
                 device.Gl,
                 device.StateCache,
-                size,
+                width,
                 size,
                 TextureFormat.Rgba8,
                 TextureFilter.Linear,

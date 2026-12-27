@@ -31,8 +31,27 @@ public sealed class SimulatedPlayerTests
     }
 
     [Fact]
-    public void Run_WalletAndStockCoveringAWholeKit_RecordsTheStage() =>
-        s_run.Value.GearTiers[0].AffordableLevel.Should().BeGreaterThan(0);
+    public void RecordAffordableKits_WalletAndStockCoveringAWholeKit_RecordsTheStage()
+    {
+        ProgressionSimulator player = new(s_content.Value, BalanceProfile.Fast);
+        GearMilestones milestones = new(player.Ladder, new CraftPlanner(s_content.Value.Economy), player.State);
+        player.State.Hero.Level = 7;
+        milestones.RecordAffordableKits();
+        milestones.Row(1, 0, 0).AffordableLevel.Should().Be(0, "nothing is held yet");
+
+        foreach (ItemCatalogEntry item in s_content.Value.Economy.Items.All.ToArray())
+        {
+            if (item.Category == ItemCategory.Resource)
+            {
+                player.State.Stock.Obtain(item.Id, 10_000L);
+            }
+        }
+
+        player.State.Wallet.Restore(10_000_000L, 0, 0);
+        milestones.RecordAffordableKits();
+
+        milestones.Row(1, 0, 0).AffordableLevel.Should().Be(7);
+    }
 
     [Theory]
     [InlineData(1_000L, false)]

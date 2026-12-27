@@ -16,6 +16,8 @@ namespace Carbon.BalanceSim;
 /// <param name="Enchanting">Enchant fees.</param>
 /// <param name="DeathLoss">Gold dropped on death.</param>
 /// <param name="GoldAtEnd">Wallet at the band's end.</param>
+/// <param name="SourceGold">Gold from quests, tower, world boss and treasure: beside the hunting the sinks are judged by.</param>
+/// <param name="SourceHours">Play hours of the band spent on those sources.</param>
 internal sealed record GoldBandRow(
     int MinLevel,
     int MaxLevel,
@@ -28,8 +30,13 @@ internal sealed record GoldBandRow(
     long Forge,
     long Enchanting,
     long DeathLoss,
-    long GoldAtEnd)
+    long GoldAtEnd,
+    long SourceGold,
+    double SourceHours)
 {
+    /// <summary>Gets the hours of the band spent hunting and beside it, the sources left out.</summary>
+    public double HuntingPlayHours => this.Hours - this.SourceHours;
+
     /// <summary>Gets the gold in.</summary>
     public long Faucets => this.MonsterGold + this.VendorSales;
 

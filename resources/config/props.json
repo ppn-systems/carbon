@@ -32,7 +32,7 @@
     "silverVein": { "item": "silverthorn_ore", "quantity": 2, "xp": 34 },
     "goldVein": { "item": "gold_ore", "quantity": 2, "xp": 30, "bonus": { "item": "rough_gem", "chance": 0.15, "quantity": 1 } },
     "emberiteVein": { "item": "emberite_ore", "quantity": 2, "xp": 48 },
-    "starfallVein": { "item": "starfall_ore", "quantity": 2, "xp": 70 },
+    "starfallVein": { "item": "starfall_ore", "quantity": 6, "xp": 70 },
     "crystalCluster": { "item": "mana_crystal", "quantity": 2, "xp": 28 },
     "glacialCrystal": { "item": "mana_crystal", "quantity": 2, "xp": 28 },
     "cactus": { "item": "cactus_fiber", "quantity": 2, "xp": 10 },

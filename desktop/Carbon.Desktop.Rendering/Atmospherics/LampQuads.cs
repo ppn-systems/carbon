@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using System.Runtime.InteropServices;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Graphics.Batching.Common;
@@ -22,13 +23,19 @@ internal static class LampQuads
 
     private const float Faintest = 0.02f;
 
+    /// <summary>
+    /// The side of one falloff in the glow texture, which holds the lamp's on the left and the plain ring's on the right:
+    /// one texture, so that the whole pass is one draw however the two kinds of light follow each other.
+    /// </summary>
+    public const int GlowSize = 64;
+
     /// <summary>The Low-preset light pass: additive over the darkened scene.</summary>
-    public static void Draw(SpriteBatch batch, ITexture lamp, ITexture ring, List<PointLight> lights, float gloom)
+    public static void Draw(SpriteBatch batch, ITexture glows, List<PointLight> lights, float gloom)
     {
         float strength = MathF.Pow(gloom, 1.3f);
         if (strength >= Faintest)
         {
-            DrawGlows(batch, lamp, ring, lights, strength, DirectShare);
+            DrawGlows(batch, glows, lights, strength, DirectShare);
         }
     }
 
@@ -57,12 +64,12 @@ internal static class LampQuads
     /// The light-map pass (ADR-041): lights added into a map cleared to the ambient, which the composite multiplies over
     /// the scene. The map stores half the light, so these peaks (0.7 × intensity) light the scene up to about 1.4×.
     /// </summary>
-    public static void DrawLightMap(SpriteBatch batch, ITexture lamp, ITexture ring, List<PointLight> lights, float gloom)
+    public static void DrawLightMap(SpriteBatch batch, ITexture glows, List<PointLight> lights, float gloom)
     {
         float strength = MathF.Pow(gloom, 1.1f);
         if (strength >= Faintest)
         {
-            DrawGlows(batch, lamp, ring, lights, strength, WorldLightingPass.LampShare);
+            DrawGlows(batch, glows, lights, strength, WorldLightingPass.LampShare);
         }
     }
 
@@ -74,7 +81,7 @@ internal static class LampQuads
         return k < Faintest ? ((byte)0, light.Coreless) : ((byte)Math.Clamp(255f * of * k, 0f, 255f), light.Coreless);
     }
 
-    private static void DrawGlows(SpriteBatch batch, ITexture lamp, ITexture ring, List<PointLight> lights, float strength, float share)
+    private static void DrawGlows(SpriteBatch batch, ITexture glows, List<PointLight> lights, float strength, float share)
     {
         Span<PointLight> span = CollectionsMarshal.AsSpan(lights);
         for (int i = 0; i < span.Length; i++)
@@ -86,8 +93,14 @@ internal static class LampQuads
                 continue;
             }
 
-            RectangleF rect = new(light.Position.X - light.Radius, light.Position.Y - light.Radius, light.Radius * 2f, light.Radius * 2f);
-            batch.Draw(coreless ? ring : lamp, in rect, new ColorRgba(light.Color.R, light.Color.G, light.Color.B, alpha));
+            batch.Draw(
+                glows,
+                light.Position - new Vector2(light.Radius),
+                new RectangleF(coreless ? GlowSize : 0f, 0f, GlowSize, GlowSize),
+                new ColorRgba(light.Color.R, light.Color.G, light.Color.B, alpha),
+                0f,
+                Vector2.Zero,
+                new Vector2(light.Radius * 2f / GlowSize));
         }
     }
 }

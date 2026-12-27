@@ -31,7 +31,9 @@ internal sealed class ArrivalCaptureDriver(CaptureSetup setup) : CaptureDriver
         // picture's clock is held to the frames: each arrival moves by one of them a frame.
         (_session as MultiplayerSession)?.Feature<Carbon.Desktop.Networking.Replication.RemoteFrameSession>().HoldArrivals(1f / 15f);
 
-        if (_summons.Length == 0 || _sent || frame < SummonFrame)
+        // A climber is beside nothing until the floor is open.
+        if (_summons.Length == 0 || _sent || frame < SummonFrame ||
+            (setup.Words.Tower is not null && _session.Tower.View.MonstersLeft == 0))
         {
             return;
         }

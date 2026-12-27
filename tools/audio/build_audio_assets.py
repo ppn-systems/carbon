@@ -288,6 +288,29 @@ def furnace(n, sr):
     return roar + crackle(n, sr) * 0.3
 
 
+def cave(n, sr):
+    """A low wide breath, and drops with a long echo at uneven times. Its own generator, so the sounds built after it do
+    not change when it does."""
+    own = np.random.default_rng(333)
+    t = np.arange(n) / sr
+    swell = 0.6 + 0.4 * np.sin(2 * np.pi * (1.0 / 12.0) * t)
+    x = onepole_lowpass(onepole_lowpass(own.uniform(-1.0, 1.0, n), 220, sr), 220, sr) * swell * 2.6
+    x += (np.sin(2 * np.pi * 55 * t) + np.sin(2 * np.pi * 82.5 * t) * 0.6) * swell * 0.05
+    at = 0.9
+    while at < n / sr - 2.4:
+        m = seconds(0.09, sr)
+        u = np.arange(m) / sr
+        pitch = own.uniform(900, 1700)
+        drop = np.sin(2 * np.pi * np.cumsum(pitch * (1 + u * 6.0)) / sr) * np.exp(-u / 0.016)
+        drop *= own.uniform(0.18, 0.4)
+        for echo in range(6):
+            p = seconds(at + echo * 0.31, sr)
+            if p + m < n:
+                x[p:p + m] += onepole_lowpass(drop, 4000 / (1 + echo), sr) * (0.55 ** echo)
+        at += own.uniform(1.3, 3.4)
+    return x
+
+
 def ambience(builder, secs=12.0, sr=AMB_SR):
     n = seconds(secs + 1.0, sr)
     return norm(seamless(builder(n, sr), sr), 0.55)
@@ -305,6 +328,7 @@ AMBIENCE = {
     "amb_beach": lambda n, sr: waves(n, sr) + chirps(n, sr, 0.6, 1800, 2600) * 0.5,
     "amb_volcanic": lava,
     "amb_sky": lambda n, sr: wind(n, sr, 0.9, howl=True),
+    "amb_cave": cave,
 }
 
 LOOPS = {

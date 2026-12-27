@@ -48,7 +48,7 @@ public sealed class TreasureTableTests(ITestOutputHelper output)
             .Skip(1)
             .Where(line => line.Length > 0)
             .Select(line => line.Split(','))
-            .Select(c => (Number(c[3]) + Number(c[4])) / Number(c[2]))];
+            .Select(c => (Number(c[3]) + Number(c[4])) / Number(c[15]))];
         TreasureTable table = TreasureTable.LoadFromJson(s_json, ShippedConfig.Items);
         table.Maps.Length.Should().Be(3);
         perHour.Should().HaveCount(table.Maps.Length * 2);

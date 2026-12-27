@@ -252,13 +252,15 @@ public sealed class CliffCollisionAlignmentTests
         Assert.Equal(5, resolvedTileY);
     }
 
-    internal static ChunkWorld2D CreateWorld(Func<int, int, byte> heightAt, Func<int, int, BiomeKind>? biomeAt = null)
+    internal static ChunkWorld2D CreateWorld(
+        Func<int, int, byte> heightAt, Func<int, int, BiomeKind>? biomeAt = null, Func<int, int, bool>? solidAt = null)
     {
-        HeightGridWorldGenerator generator = new(heightAt, TileSize, biomeAt);
+        HeightGridWorldGenerator generator = new(heightAt, TileSize, biomeAt, solidAt);
         return new ChunkWorld2D(generator, tileSize: TileSize);
     }
 
-    private sealed class HeightGridWorldGenerator(Func<int, int, byte> heightAt, float tileSize, Func<int, int, BiomeKind>? biomeAt) : IWorldGenerator
+    private sealed class HeightGridWorldGenerator(
+        Func<int, int, byte> heightAt, float tileSize, Func<int, int, BiomeKind>? biomeAt, Func<int, int, bool>? solidAt) : IWorldGenerator
     {
         private static readonly Lazy<StructureCatalog> s_structures = new(StructureCatalog.LoadEmbedded);
 
@@ -301,7 +303,7 @@ public sealed class CliffCollisionAlignmentTests
         }
 
         public MapTile SampleTile(int worldX, int worldY) =>
-            new(biomeAt?.Invoke(worldX, worldY) ?? BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, IsSolid: false, Variant: 0, HeightLevel: heightAt(worldX, worldY));
+            new(biomeAt?.Invoke(worldX, worldY) ?? BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, IsSolid: solidAt?.Invoke(worldX, worldY) ?? false, Variant: 0, HeightLevel: heightAt(worldX, worldY));
 
         public MapTile SampleTile(int worldX, int worldY, float? frequency = null) => this.SampleTile(worldX, worldY);
     }

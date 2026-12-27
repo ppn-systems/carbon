@@ -11,7 +11,7 @@ namespace Carbon.Desktop.Rendering.World.Structures;
 
 /// <summary>
 /// The one table of which structure gives which light, and how a light flickers and enters the frame's list. Every kind
-/// that has a <c>lightRadius</c> in structures.json has a row here.
+/// that has a <c>lightRadius</c> in structures.json has a row here, and so has the chest of a crypt, which glows by itself.
 /// </summary>
 internal static class StationLights
 {
@@ -23,6 +23,7 @@ internal static class StationLights
     private static readonly ColorRgba s_waystone = new(0x6F, 0xC8, 0xFF);
     private static readonly ColorRgba s_star = new(0xFF, 0x6A, 0x5A);
     private static readonly ColorRgba s_pumpkin = new(0xFF, 0x9A, 0x3C);
+    private static readonly ColorRgba s_hoard = new(0x2D, 0xD4, 0xBF);
 
     // Where each light sits on its tile, its radius and brightness, its colour and how far it flickers.
     private static readonly (StructureKind Kind, StationLight Light)[] s_table =
@@ -37,6 +38,7 @@ internal static class StationLights
         (StructureKind.Chandelier, new(new Vector2(16f, 14f), 130f, 0.60f, s_fire, LampFlicker)),
         (StructureKind.StarLantern, new(new Vector2(16f, 13f), 80f, 0.60f, s_star, LampFlicker)),
         (StructureKind.JackOLantern, new(new Vector2(16f, 19f), 70f, 0.60f, s_pumpkin, LampFlicker)),
+        (StructureKind.CryptChest, new(new Vector2(16f, 14f), 90f, 0.60f, s_hoard, LampFlicker)),
     ];
 
     private static readonly StructureKind[] s_kinds = Array.ConvertAll(s_table, static row => row.Kind);

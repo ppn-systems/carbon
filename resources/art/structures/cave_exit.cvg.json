@@ -4,8 +4,6 @@
   "id": "cave_exit",
   "displayName": "Cave Exit",
   "palette": {
-    "skylight": "#93C5FD26",
-    "skylightCore": "#DBEAFE42",
     "rockBase": "#4B5263",
     "rockDark": "#292D38",
     "rockHi": "#6B748A",
@@ -15,24 +13,6 @@
     "rung": "#B88456"
   },
   "shapes": [
-    {
-      "kind": "polygon",
-      "points": [
-        [5, -16],
-        [27, -16],
-        [33, 27],
-        [-1, 27]
-      ],
-      "color": "$skylight"
-    },
-    {
-      "kind": "ellipse",
-      "x": 16,
-      "y": 25.5,
-      "rx": 16.5,
-      "ry": 5.8,
-      "color": "$skylightCore"
-    },
     {
       "kind": "polygon",
       "points": [

@@ -2469,17 +2469,17 @@ SendPropChanged [41,] 19 45 100 False 0
 hero power=1936 potential=936 gold=0 harvested=68 bag=0:258x1:382
 swing Ok
 == swung 18 (tick 20607)
-SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1080;Kind=LootDrop;ArchetypeId=252;Name="Starfall Ore";PositionX=624;PositionY=1456;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=2;}
+SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1080;Kind=LootDrop;ArchetypeId=252;Name="Starfall Ore";PositionX=624;PositionY=1456;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=6;}
 SendInventorySlotChanged 41 0 258 1 381 0 0 0 0 0
 SendPropChanged [41,] 19 45 0 True 0
-ground 1080 252x2 at 624,1456 spawn=20607 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=26007
+ground 1080 252x6 at 624,1456 spawn=20607 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=26007
 hero power=2006 potential=1006 gold=0 harvested=69 bag=0:258x1:381
 == after the swings (tick 20682)
 SendEntityDespawn 41 1080
-SendInventorySlotChanged 41 1 252 2 0 0 0 0 0 0
+SendInventorySlotChanged 41 1 252 6 0 0 0 0 0 0
 SendCodexProgress 41 ItemDiscovered 252 1 []
 gone 1080
-hero power=2006 potential=1006 gold=0 harvested=69 bag=0:258x1:381 1:252x2:0
+hero power=2006 potential=1006 gold=0 harvested=69 bag=0:258x1:381 1:252x6:0
 -- StarfallVein Mature with emberite_pickaxe by the key
 == harvest 0 Ok (tick 20683)
 SendInventorySlotChanged 41 0 258 1 399 0 0 0 0 0
@@ -2555,16 +2555,16 @@ SendInventorySlotChanged 41 0 258 1 382 0 0 0 0 0
 SendPropChanged [41,] 25 45 100 False 0
 hero power=2006 potential=1006 gold=0 harvested=69 bag=0:258x1:382
 == harvest 18 Ok (tick 21511)
-SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1081;Kind=LootDrop;ArchetypeId=252;Name="Starfall Ore";PositionX=816;PositionY=1456;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=2;}
+SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1081;Kind=LootDrop;ArchetypeId=252;Name="Starfall Ore";PositionX=816;PositionY=1456;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=6;}
 SendInventorySlotChanged 41 0 258 1 381 0 0 0 0 0
 SendPropChanged [41,] 25 45 0 True 0
-ground 1081 252x2 at 816,1456 spawn=21510 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=26910
+ground 1081 252x6 at 816,1456 spawn=21510 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=26910
 hero power=2076 potential=1076 gold=0 harvested=70 bag=0:258x1:381
 == after the harvest (tick 21586)
 SendEntityDespawn 41 1081
-SendInventorySlotChanged 41 1 252 2 0 0 0 0 0 0
+SendInventorySlotChanged 41 1 252 6 0 0 0 0 0 0
 gone 1081
-hero power=2076 potential=1076 gold=0 harvested=70 bag=0:258x1:381 1:252x2:0
+hero power=2076 potential=1076 gold=0 harvested=70 bag=0:258x1:381 1:252x6:0
 -- BonePile Mature with emberite_pickaxe by the swing
 swing Ok
 == swung 0 (tick 21587)

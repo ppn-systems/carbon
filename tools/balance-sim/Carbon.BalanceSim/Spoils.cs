@@ -13,7 +13,7 @@ using Carbon.Progression.Config;
 namespace Carbon.BalanceSim;
 
 /// <summary>What a kill gives: combat Power, Potential and the loot of the monster's table.</summary>
-internal sealed class Spoils(BalanceContent content, CharacterState state, Training training, KillPower killPower, GameplayKey key)
+internal sealed class Spoils(BalanceContent content, CharacterState state, PowerIncome power, KillPower killPower, MapDigs maps, GameplayKey key)
 {
     private readonly GameEconomy _economy = content.Economy;
     private readonly ProgressionConfig _progression = content.Progression;
@@ -31,9 +31,8 @@ internal sealed class Spoils(BalanceContent content, CharacterState state, Train
         int attackerStage = _progression.StagePower.GetEquivalentStage(state.Hero.Power);
         ulong share = killPower.Of(in monster, rank, isNight, attackerStage) / (ulong)Math.Max(1, partyDivisor);
         ulong reward = Math.Max(1UL, share);
-        state.Hero.Power = state.Hero.Power <= ulong.MaxValue - reward ? state.Hero.Power + reward : ulong.MaxValue;
-
-        training.Receive(reward);
+        power.Grant(reward);
+        maps.Note(rank, monster.Level, attackerStage);
 
         if (_economy.Loot.TryGet(def.LootTableId, out LootTable? table))
         {
