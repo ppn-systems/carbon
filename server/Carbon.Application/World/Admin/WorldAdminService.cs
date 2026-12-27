@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Concurrent;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Admin;
+using Carbon.Application.World.Commands;
 using Carbon.Contracts.Common;
 
 namespace Carbon.Application.World.Admin;
@@ -12,7 +12,8 @@ namespace Carbon.Application.World.Admin;
 /// <summary>Admin commands (ADR-065): they queue off the lock and run on the tick.</summary>
 internal sealed class WorldAdminService(string hostedWorldId, AdminActionTable acts, AdminLandmarkSearch landmarks)
 {
-    private readonly ConcurrentQueue<PendingAdminAction> _pendingAdminActions = new();
+    private readonly AnsweredQueue<WorldAdminRequest, WorldAdminOutcome> _actions = new();
+    private readonly Func<WorldAdminRequest, WorldAdminOutcome> _run = acts.RunLocked;
 
     /// <summary>Queues an admin command for the next tick; locating a point of interest runs off the lock.</summary>
     public ValueTask<WorldAdminOutcome> SubmitAdminActionAsync(
@@ -36,40 +37,13 @@ internal sealed class WorldAdminService(string hostedWorldId, AdminActionTable a
             return ValueTask.FromResult(landmarks.Search(request));
         }
 
-        PendingAdminAction pending = new(request);
-        _pendingAdminActions.Enqueue(pending);
-        return ct.CanBeCanceled
-            ? new ValueTask<WorldAdminOutcome>(pending.Completion.Task.WaitAsync(ct))
-            : new ValueTask<WorldAdminOutcome>(pending.Completion.Task);
+        ValueTask<WorldAdminOutcome> answer = _actions.SubmitAsync(request);
+        return ct.CanBeCanceled ? new ValueTask<WorldAdminOutcome>(answer.AsTask().WaitAsync(ct)) : answer;
     }
 
-    /// <summary>Answers everything still queued when the world stops.</summary>
-    public void FailPending()
-    {
-        while (_pendingAdminActions.TryDequeue(out PendingAdminAction? pending))
-        {
-            _ = pending.Completion.TrySetResult(WorldAdminOutcome.Failed(OpStatus.Conflict));
-        }
-    }
+    /// <summary>Answers every command, waiting or later, when the world stops.</summary>
+    public void FailPending() => _actions.Close(WorldAdminOutcome.Failed(OpStatus.Conflict));
 
-    /// <summary>Runs what was queued. Call under the world lock.</summary>
-    public void DrainLocked()
-    {
-        if (_pendingAdminActions.IsEmpty)
-        {
-            return;
-        }
-
-        while (_pendingAdminActions.TryDequeue(out PendingAdminAction? pending))
-        {
-            WorldAdminOutcome outcome = acts.RunLocked(pending.Request);
-            _ = pending.Completion.TrySetResult(outcome);
-        }
-    }
-
-    private sealed class PendingAdminAction(WorldAdminRequest request)
-    {
-        public WorldAdminRequest Request { get; } = request;
-        public TaskCompletionSource<WorldAdminOutcome> Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    }
+    /// <summary>Runs what was queued when it was called. Call under the world lock.</summary>
+    public void DrainLocked() => _actions.Drain(_run);
 }

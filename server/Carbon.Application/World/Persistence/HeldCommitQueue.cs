@@ -13,7 +13,8 @@ namespace Carbon.Application.World.Persistence;
 /// <summary>
 /// The tick queue of the two world steps around a shared commit: a prepare command and a completion. Submits come from any
 /// thread; draining and closing run under the world lock. Once closed, a step asked for is refused and a completion ends at
-/// once (ADR-182 D5).
+/// once (ADR-182 D5). Its completions stay apart from <see cref="AnsweredQueue{TRequest, TAnswer}"/>: at close they are run,
+/// not refused, and the door lock keeps a late one out.
 /// </summary>
 /// <typeparam name="TTicket">The operation passed between the two sides.</typeparam>
 internal sealed class HeldCommitQueue<TTicket>

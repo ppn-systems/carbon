@@ -49,7 +49,7 @@ internal static class WorldActions
         RunFishing(world, WorldCommandKind.FishingReel, connectionId, 0, 0);
 
     private static OpStatus RunFishing(AuthoritativeWorld world, WorldCommandKind kind, ulong connectionId, int tileX, int tileY) =>
-        world.Features.FishingRequests.Run(new WorldCommand(kind, connectionId, tileX, tileY, default, default, 0, 0, 0, 0, null!)).Status;
+        world.Features.FishingRequests.Run(new WorldCommand(kind, connectionId, tileX, tileY, default, default, 0, 0, 0, 0)).Status;
 
 
     public static OpStatus TryTreasureAction(this AuthoritativeWorld world, ulong connectionId, TreasureAction action) =>
@@ -119,7 +119,7 @@ internal static class WorldActions
 
     public static WorldMutationOutcome TryHarvestProp(this AuthoritativeWorld world, ulong connectionId, int tileX, int tileY) =>
         world.Features.Harvest.Run(new WorldCommand(
-            WorldCommandKind.HarvestProp, connectionId, tileX, tileY, default, default, 0, 0, 0, 0, new TaskCompletionSource<WorldMutationOutcome>()));
+            WorldCommandKind.HarvestProp, connectionId, tileX, tileY, default, default, 0, 0, 0, 0));
 
 
     public static ValueTask<LuckyWheelSpinReceipt> SubmitLuckyWheelSpinAsync(this AuthoritativeWorld world, ulong connectionId, ulong npcNetworkId, byte spinCount) =>
@@ -202,7 +202,7 @@ internal static class WorldActions
     // One command as the queue builds it, run at once by its handler: no gate of the queue stands before it.
     private static WorldCommand Command(
         WorldCommandKind kind, ulong connectionId, ushort arg0 = 0, ushort arg1 = 0, int arg2 = 0, ushort arg3 = 0) =>
-        new(kind, connectionId, 0, 0, default, default, arg0, arg1, arg2, arg3, null!);
+        new(kind, connectionId, 0, 0, default, default, arg0, arg1, arg2, arg3);
 
     public static ValueTask<WorldMutationOutcome> SubmitCreativeSpawnItemAsync(this AuthoritativeWorld world, ulong connectionId, ushort itemId, ushort quantity, ushort targetSlot, CreativeInventoryOp operation) =>
         world.Features.CreativeRequests.SubmitCreativeSpawnItemAsync(connectionId, itemId, quantity, targetSlot, operation);
@@ -247,18 +247,18 @@ internal static class WorldActions
         world.Features.SurvivalRequests.SubmitRespawnAsync(connectionId, mode);
 
     public static OpStatus TryAllocateCharacterPoint(this AuthoritativeWorld world, ulong connectionId, PointAllocationKind kind, ushort targetId, ushort amount = 1) =>
-        RunProgression(world, new WorldCommand(WorldCommandKind.AllocateCharacterPoint, connectionId, 0, 0, default, default, (ushort)kind, targetId, amount, 0, null!));
+        RunProgression(world, new WorldCommand(WorldCommandKind.AllocateCharacterPoint, connectionId, 0, 0, default, default, (ushort)kind, targetId, amount, 0));
 
     public static OpStatus TrySkillTraining(this AuthoritativeWorld world, ulong connectionId, ulong npcNetworkId, ushort skillId, SkillTrainingOp operation) =>
         RunProgression(world, new WorldCommand(
             WorldCommandKind.SkillTraining, connectionId, unchecked((int)(uint)npcNetworkId), unchecked((int)(uint)(npcNetworkId >> 32)),
-            default, default, skillId, (ushort)operation, 0, 0, null!));
+            default, default, skillId, (ushort)operation, 0, 0));
 
     public static OpStatus TryEquipSkillSlot(this AuthoritativeWorld world, ulong connectionId, byte slotIndex, ushort skillId) =>
-        RunProgression(world, new WorldCommand(WorldCommandKind.EquipSkillSlot, connectionId, 0, 0, default, default, slotIndex, skillId, 0, 0, null!));
+        RunProgression(world, new WorldCommand(WorldCommandKind.EquipSkillSlot, connectionId, 0, 0, default, default, slotIndex, skillId, 0, 0));
 
     public static OpStatus TryCharacterRespec(this AuthoritativeWorld world, ulong connectionId) =>
-        RunProgression(world, new WorldCommand(WorldCommandKind.CharacterRespec, connectionId, 0, 0, default, default, 0, 0, 0, 0, null!));
+        RunProgression(world, new WorldCommand(WorldCommandKind.CharacterRespec, connectionId, 0, 0, default, default, 0, 0, 0, 0));
 
     private static OpStatus RunProgression(AuthoritativeWorld world, in WorldCommand command) =>
         world.Features.ProgressionRequests.Run(in command).Status;
