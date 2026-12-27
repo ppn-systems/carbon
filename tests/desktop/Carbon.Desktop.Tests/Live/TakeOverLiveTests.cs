@@ -74,7 +74,6 @@ public sealed class TakeOverLiveTests
                     notice.Kind = SystemNoticeKind.EnteredElsewhere;
                     notice.Args = [];
                     notice.NoticeId = 0U;
-                    notice.ServerTick = 0UL;
                     await context.Connection.SendAsync(
                         notice, enableEncrypt: context.Connection.Algorithm != CipherSuiteType.None).ConfigureAwait(false);
                 }

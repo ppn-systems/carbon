@@ -122,7 +122,7 @@ public sealed partial class EntityEnteredViewEvent : PacketBase<EntityEnteredVie
 
     /// <summary>Monster elite/boss threat rank (<see cref="MonsterRank"/>, ADR-048); <c>0</c> for normal or non-monsters.</summary>
     [SerializeOrder(25)]
-    public byte MonsterRank { get; set; }
+    public MonsterRank MonsterRank { get; set; }
 
     /// <summary>Packed <c>EnchantGlow</c> of the equipped weapon or dropped item (lines <c>0..4</c> in bits 0-2, dominant category in bits 4-6) for its enchant aura (ADR-052, ADR-054).</summary>
     [SerializeOrder(26)]

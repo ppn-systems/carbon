@@ -62,7 +62,7 @@ internal sealed class CharacterRoster(ServerConnection connection, Action<Charac
                 item.PositionX,
                 item.PositionY,
                 look,
-                (HeroArchetypeClass)item.ClassId,
+                item.ClassId,
                 item.Traits));
         }
 

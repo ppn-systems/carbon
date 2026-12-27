@@ -21,7 +21,7 @@ internal sealed class SeasonNews(SeasonNow now, PlayerRegistry players, SeasonSw
         Enum.GetValues<SeasonKind>(), static season => new[] { SeasonCodes.Of(season) });
 
     /// <summary>Brings every player who knows their world up to date.</summary>
-    public void UpdateLocked(SeasonKind season, long endsAt, ulong tick)
+    public void UpdateLocked(SeasonKind season, long endsAt)
     {
         foreach (KeyValuePair<ulong, PlayerState> pair in players)
         {
@@ -29,19 +29,19 @@ internal sealed class SeasonNews(SeasonNow now, PlayerRegistry players, SeasonSw
             PlayerState state = pair.Value;
             if (state.KnowsWorld && state.ToldSeason != (int)season)
             {
-                this.TellLocked(state, season, endsAt, tick);
+                this.TellLocked(state, season, endsAt);
             }
         }
     }
 
     /// <summary>The player's client knows the world from now on: tells it what runs.</summary>
-    public void ShowLocked(PlayerState state, ulong tick)
+    public void ShowLocked(PlayerState state)
     {
         SeasonKind season = now.Current(out long endsAt);
-        this.TellLocked(state, season, endsAt, tick);
+        this.TellLocked(state, season, endsAt);
     }
 
-    private void TellLocked(PlayerState state, SeasonKind season, long endsAt, ulong tick)
+    private void TellLocked(PlayerState state, SeasonKind season, long endsAt)
     {
         // A player who has just entered a world where nothing runs still needs no packet.
         bool fresh = state.ToldSeason < 0;
@@ -63,17 +63,17 @@ internal sealed class SeasonNews(SeasonNow now, PlayerRegistry players, SeasonSw
         seasonSwitch.Told[character] = (connectionId, season);
         if (season != SeasonKind.None)
         {
-            this.Notice(connectionId, SystemNoticeKind.SeasonRunning, season, tick);
+            this.Notice(connectionId, SystemNoticeKind.SeasonRunning, season);
         }
         else if (known)
         {
-            this.Notice(connectionId, SystemNoticeKind.SeasonEnded, told.Season, tick);
+            this.Notice(connectionId, SystemNoticeKind.SeasonEnded, told.Season);
         }
     }
 
-    private void Notice(ulong connectionId, SystemNoticeKind kind, SeasonKind season, ulong tick)
+    private void Notice(ulong connectionId, SystemNoticeKind kind, SeasonKind season)
     {
         (int offset, int count) = outbound.Pending.AddRecipient(connectionId);
-        outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, count, kind, s_args[(int)season], tick));
+        outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, count, kind, s_args[(int)season]));
     }
 }

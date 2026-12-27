@@ -4,8 +4,9 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Abstractions.World.Sinks;
+using Carbon.Contracts.Items.Exchange;
 using Carbon.Contracts.Items.Exchange.S2C;
-using Carbon.Host.Networking.Columns;
+using Carbon.Host.Networking.Rows;
 using Carbon.Items.Containers;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
@@ -54,6 +55,18 @@ internal sealed class PlayerTradeOutboundSink : IPlayerTradeOutboundSink
         }
     }
 
+    private static TradeLineWire[] ToLineWires(ReadOnlySpan<PlayerTradeLine> lines)
+    {
+        TradeLineWire[] rows = lines.IsEmpty ? [] : new TradeLineWire[lines.Length];
+        for (int i = 0; i < rows.Length; i++)
+        {
+            ItemSlot item = lines[i].Item;
+            rows[i] = new TradeLineWire { BagSlot = lines[i].BagSlot, Stack = item.ToStackWire() };
+        }
+
+        return rows;
+    }
+
     private static async Task DispatchPlayerTradeChangedEventAsync(IConnection connection, PlayerTradeStatusSnapshot status, StreamSender sender)
     {
         try
@@ -67,31 +80,14 @@ internal sealed class PlayerTradeOutboundSink : IPlayerTradeOutboundSink
             pkt.PartnerName = status.PartnerName;
             pkt.Revision = status.Revision;
             pkt.ConfirmCountdownMs = status.ConfirmCountdownMs;
-            pkt.TradeFlags = status.Flags;
+            pkt.Consent = status.Consent;
             pkt.MyGold = status.MyGold;
             pkt.TheirGold = status.TheirGold;
-            pkt.MyLineCount = (byte)status.MyLineCount;
 
-            PlayerTradeLine[] lines = status.Lines ?? [];
-            int n = lines.Length;
-            ushort[] bagSlots = new ushort[n];
-            ushort[] quantities = new ushort[n];
-            // The offer counts in ushort, so it writes its own quantities.
-            ItemColumns columns = ItemColumns.Create(n, quantities: false);
-            for (int i = 0; i < n; i++)
-            {
-                ItemSlot item = lines[i].Item;
-                bagSlots[i] = lines[i].BagSlot;
-                quantities[i] = (ushort)Math.Clamp(item.Quantity, 0, ushort.MaxValue);
-                columns.Set(i, in item);
-            }
-
-            pkt.BagSlots = bagSlots;
-            pkt.ItemIds = columns.ItemIds;
-            pkt.Quantities = quantities;
-            pkt.Durabilities = columns.Durabilities;
-            pkt.UpgradeLevels = columns.UpgradeLevels;
-            (pkt.EnchantLines, pkt.EnchantCounts, pkt.Sockets) = (columns.EnchantLines, columns.EnchantCounts, columns.Sockets);
+            ReadOnlySpan<PlayerTradeLine> lines = status.Lines;
+            int mine = Math.Min(status.MyLineCount, lines.Length);
+            pkt.MyLines = ToLineWires(lines[..mine]);
+            pkt.TheirLines = ToLineWires(lines[mine..]);
             await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)

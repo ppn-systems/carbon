@@ -35,14 +35,8 @@ public readonly record struct TowerView
     /// <summary>Gets why the latest command was refused.</summary>
     public TowerError Error { get; init; }
 
-    /// <summary>Gets the gold of each milestone.</summary>
-    public ReadOnlyMemory<int> RewardGolds { get; init; }
-
-    /// <summary>Gets the reward item ids, two per milestone; 0 for none.</summary>
-    public ReadOnlyMemory<ushort> RewardItemIds { get; init; }
-
-    /// <summary>Gets the stack sizes matching <see cref="RewardItemIds"/>.</summary>
-    public ReadOnlyMemory<ushort> RewardItemCounts { get; init; }
+    /// <summary>Gets the reward of each milestone.</summary>
+    public ReadOnlyMemory<TowerRewardWire> Rewards { get; init; }
 
     /// <summary>Gets whether a run is going on.</summary>
     public bool IsRunning => this.Phase is TowerPhase.Fighting or TowerPhase.Break;

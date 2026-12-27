@@ -27,17 +27,11 @@ public static class ConfigManifestParser
         ArgumentNullException.ThrowIfNull(manifest);
         entries = null;
 
-        string[] names = manifest.Names ?? [];
-        int count = names.Length;
+        ConfigDocumentWire[] documents = manifest.Documents ?? [];
+        int count = documents.Length;
         if (count > ConfigProtocolLimits.MaxDocuments)
         {
             error = $"Manifest lists {count} documents; the limit is {ConfigProtocolLimits.MaxDocuments}.";
-            return false;
-        }
-
-        if (manifest.ContentHashes?.Length != count || manifest.ByteLengths?.Length != count || manifest.Versions?.Length != count)
-        {
-            error = "Manifest arrays have different lengths.";
             return false;
         }
 
@@ -45,21 +39,22 @@ public static class ConfigManifestParser
         HashSet<string> seen = new(StringComparer.Ordinal);
         for (int i = 0; i < count; i++)
         {
-            string name = names[i];
+            ConfigDocumentWire document = documents[i];
+            string name = document.Name;
             if (!ConfigDocumentName.IsValid(name) || !seen.Add(name))
             {
                 error = $"Manifest entry {i} has an invalid or duplicate name.";
                 return false;
             }
 
-            int length = manifest.ByteLengths[i];
+            int length = document.ByteLength;
             if (length is < 0 or > ConfigProtocolLimits.MaxDocumentBytes)
             {
                 error = $"Manifest entry '{name}' has an invalid byte length {length}.";
                 return false;
             }
 
-            result[i] = new ConfigManifestEntry(name, manifest.ContentHashes[i], length, manifest.Versions[i]);
+            result[i] = new ConfigManifestEntry(name, document.ContentHash, length, document.Version);
         }
 
         entries = result;

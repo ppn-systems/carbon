@@ -112,17 +112,15 @@ internal sealed class TowerModalWidget
             return 0;
         }
 
-        ReadOnlySpan<int> golds = view.RewardGolds.Span;
-        ReadOnlySpan<ushort> ids = view.RewardItemIds.Span;
-        ReadOnlySpan<ushort> counts = view.RewardItemCounts.Span;
-        int rows = Math.Min(TowerRules.MilestoneCount, Math.Min(golds.Length, Math.Min(ids.Length, counts.Length) / 2));
+        ReadOnlySpan<TowerRewardWire> rewards = view.Rewards.Span;
+        int rows = Math.Min(TowerRules.MilestoneCount, rewards.Length);
         for (int i = 0; i < rows; i++)
         {
             RectangleF row = TowerWindowLayout.Row(in panel, i);
             RectangleF line = TowerWindowLayout.Reward(in row);
             _rewards[i].Begin(in line, ItemCellSize.Small);
-            _rewards[i].Add(ids[i * 2], counts[i * 2]);
-            _rewards[i].Add(ids[(i * 2) + 1], counts[(i * 2) + 1]);
+            _rewards[i].Add(rewards[i].FirstItemId, rewards[i].FirstItemCount);
+            _rewards[i].Add(rewards[i].SecondItemId, rewards[i].SecondItemCount);
         }
 
         return rows;
@@ -187,7 +185,7 @@ internal sealed class TowerModalWidget
             UiButton.DrawLabel(spriteBatch, font, number, in start, UiButton.Resolve(in start, f.Mouse, pointerDown, open));
         }
 
-        ReadOnlySpan<int> golds = view.RewardGolds.Span;
+        ReadOnlySpan<TowerRewardWire> rewards = view.Rewards.Span;
         for (int i = 0; i < rows; i++)
         {
             RectangleF row = TowerWindowLayout.Row(in panel, i);
@@ -200,7 +198,7 @@ internal sealed class TowerModalWidget
             _rewards[i].DrawText(in f);
             Vector2 money = new(_rewards[i].End + UiMetrics.Space3, row.Center.Y);
             MoneyText.DrawSign(spriteBatch, f.Skin, money, diamond: false);
-            MoneyText.DrawText(spriteBatch, f.Skin, font, golds[i], money, diamond: false);
+            MoneyText.DrawText(spriteBatch, f.Skin, font, rewards[i].Gold, money, diamond: false);
 
             RectangleF claim = TowerWindowLayout.Claim(in row);
             if ((view.ClaimedMask & (1 << i)) != 0)

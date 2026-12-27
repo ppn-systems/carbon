@@ -116,7 +116,7 @@ public sealed class KickedReconnectTests
 
         RoleCommandAuthorization authorization = new(RoleCatalog.CreateDefault());
         ConnectionRoleTracker roles = new(authorization);
-        ChatParts chat = new(new ChatRules(), Substitute.For<IChatOutboundSink>(), null, () => world.CurrentTick);
+        ChatParts chat = new(new ChatRules(), Substitute.For<IChatOutboundSink>(), null);
         CommandDispatcher commands = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
             World = worlds.Operator,

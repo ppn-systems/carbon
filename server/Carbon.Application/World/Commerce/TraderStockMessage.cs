@@ -75,7 +75,6 @@ internal sealed class TraderStockMessage
         {
             pending.TraderItemIds.Add((ushort)offers[i].ItemId);
             pending.TraderUnitPrices.Add((int)Math.Min(int.MaxValue, offers[i].UnitPrice));
-            pending.TraderStocked.Add((ushort)Math.Min(ushort.MaxValue, offers[i].Stocked));
             pending.TraderRemaining.Add((ushort)Math.Min(ushort.MaxValue, offers[i].Remaining));
         }
 

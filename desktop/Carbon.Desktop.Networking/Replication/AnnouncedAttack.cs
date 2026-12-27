@@ -71,7 +71,7 @@ internal sealed class AnnouncedAttack
         _areaRadius = float.IsFinite(pkt.AreaRadius) ? Math.Clamp(pkt.AreaRadius, 0f, 512f) : 0f;
         _halfAngle = float.IsFinite(pkt.HalfAngleRadians) ? Math.Clamp(pkt.HalfAngleRadians, 0f, MathF.PI) : 0f;
         _shape = pkt.Shape;
-        _visualVfxId = pkt.VisualVfxId;
+        _visualVfxId = (byte)pkt.VisualVfxId;
         return true;
     }
 

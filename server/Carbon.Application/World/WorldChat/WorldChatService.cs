@@ -152,7 +152,7 @@ internal sealed class WorldChatService
     {
         (int offset, int count) = _outbound.Pending.AddRecipient(state.Session.ConnectionId);
         string[] args = _progression.Config.PowerRealms.Resolve(state.Power).NoticeArgs;
-        _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, count, SystemNoticeKind.LevelUp, args, _clock.CurrentTick));
+        _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, count, SystemNoticeKind.LevelUp, args));
     }
 
     /// <summary>Stages a <see cref="SystemNoticeKind.BossSpawned"/> line for the players near a boss. Under the world lock.</summary>
@@ -169,7 +169,7 @@ internal sealed class WorldChatService
                 _bossNoticeArgs[monsterId] = args;
             }
 
-            _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, count, SystemNoticeKind.BossSpawned, args, _clock.CurrentTick));
+            _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, count, SystemNoticeKind.BossSpawned, args));
         }
     }
 
@@ -200,6 +200,6 @@ internal sealed class WorldChatService
     public void QueueSystemNoticeLocked(ulong connectionId, SystemNoticeKind kind, string[] args)
     {
         (int offset, int count) = _outbound.Pending.AddRecipient(connectionId);
-        _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, count, kind, args, _clock.CurrentTick));
+        _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, count, kind, args));
     }
 }

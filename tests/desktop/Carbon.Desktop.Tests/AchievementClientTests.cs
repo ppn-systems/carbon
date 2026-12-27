@@ -1,24 +1,25 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Hud.Elements;
 using System;
 using System.Collections.Frozen;
 using System.Linq;
 using System.Numerics;
+using Carbon.Contracts.Adventures.Achievements;
 using Carbon.Contracts.Adventures.Achievements.S2C;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Contracts.Social.Notices.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Achievements;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Codex;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Networking.Achievements;
-using Carbon.Progression.Achievements;
 using Carbon.Desktop.Tests.Fakes;
+using Carbon.Progression.Achievements;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -34,12 +35,12 @@ public sealed class AchievementClientTests
     {
         AchievementSession session = new(Outbox.Offline, new SyncedAchievementCatalog());
 
-        using (PlayerTitlesChangedEvent all = new() { Replace = true, Names = ["Ann", "Bob"], TitleIds = ["slayer", "angler"] })
+        using (PlayerTitlesChangedEvent all = new() { Replace = true, Titles = [new PlayerTitleWire { Name = "Ann", TitleId = "slayer" }, new PlayerTitleWire { Name = "Bob", TitleId = "angler" }] })
         {
             session.OnTitles(all);
         }
 
-        using (PlayerTitlesChangedEvent change = new() { Names = ["Ann", "Bob"], TitleIds = [string.Empty, "smith"] })
+        using (PlayerTitlesChangedEvent change = new() { Titles = [new PlayerTitleWire { Name = "Ann", TitleId = string.Empty }, new PlayerTitleWire { Name = "Bob", TitleId = "smith" }] })
         {
             session.OnTitles(change);
         }

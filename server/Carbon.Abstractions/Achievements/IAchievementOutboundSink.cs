@@ -9,8 +9,8 @@ namespace Carbon.Abstractions.Achievements;
 public interface IAchievementOutboundSink
 {
     /// <summary>Sends an <c>AchievementsChangedEvent</c>. The arrays are not changed after the call.</summary>
-    void SendAchievementsChangedEvent(ulong connectionId, bool isReply, AchievementResult result, string titleId, uint[] counters, string[] earnedIds);
+    void SendAchievementsChangedEvent(ulong connectionId, AchievementResult result, string titleId, uint[] counters, string[] earnedIds);
 
     /// <summary>Sends a <c>PlayerTitlesChangedEvent</c>.</summary>
-    void SendPlayerTitles(ReadOnlySpan<ulong> connectionIds, bool replace, string[] names, string[] titleIds);
+    void SendPlayerTitles(ReadOnlySpan<ulong> connectionIds, bool replace, PlayerTitleWire[] titles);
 }

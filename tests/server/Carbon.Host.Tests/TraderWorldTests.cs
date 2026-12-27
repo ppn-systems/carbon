@@ -126,7 +126,7 @@ public sealed partial class TraderWorldTests
         (await Run(restarted, restarted.Trade.SubmitTraderOpenAsync(Conn, merchant2))).Should().Be(OpStatus.Ok);
         TraderStockSnapshot restocked = sink2.TraderStocks.Last().Stock;
         restocked.Epoch.Should().Be(stock.Epoch + 1);
-        restocked.Remaining.ToArray().Should().Equal(restocked.Stocked.ToArray());
+        restocked.Remaining.ToArray().Should().OnlyContain(left => left > 0);
         (await Run(restarted, BuyLine(restarted, merchant2, restocked, 0, 1, restocked.Epoch)))
             .Should().Be(restocked.UnitPrices.Span[0] > 10 ? OpStatus.Conflict : OpStatus.Ok, "a buyer who cannot afford it is refused");
     }

@@ -33,7 +33,7 @@ internal sealed class SeasonOutboundSink : ISeasonOutboundSink
             using PacketScope<SeasonChangedEvent> lease = PacketFactory<SeasonChangedEvent>.Acquire();
             SeasonChangedEvent pkt = lease.Value;
             pkt.Season = season;
-            pkt.EndsAtUnixSeconds = endsAtUnixSeconds;
+            pkt.EndsAtUnixMs = endsAtUnixSeconds * 1000L;
 
             await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }

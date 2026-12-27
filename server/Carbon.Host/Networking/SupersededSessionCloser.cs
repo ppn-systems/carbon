@@ -35,7 +35,6 @@ internal sealed class SupersededSessionCloser(SessionTransportRegistry transport
                 notice.Kind = SystemNoticeKind.EnteredElsewhere;
                 notice.Args = [];
                 notice.NoticeId = 0U;
-                notice.ServerTick = 0UL;
                 await connection.SendAsync(notice, enableEncrypt: connection.Algorithm != CipherSuiteType.None, limit.Token)
                     .ConfigureAwait(false);
             }

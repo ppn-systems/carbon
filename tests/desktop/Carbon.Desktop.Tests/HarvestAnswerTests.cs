@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -9,9 +8,11 @@ using System.Reflection;
 using System.Threading.Tasks;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
+using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Items.Inventory.S2C;
 using Carbon.Contracts.Maps.Travel.S2C;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.RecordedRun;
@@ -131,10 +132,11 @@ public sealed class HarvestAnswerTests : IAsyncDisposable
         _full = prop.Destructibility.CurrentDurability;
         using (InventorySlotChangedEvent held = new()
         {
-            SlotIndex = 0,
-            ItemId = (ushort)_session.Items.Rules.ItemCatalog.ResolveId("wood_pickaxe"),
-            Count = 1,
-            Durability = 100f,
+            Slot = new ItemSlotWire
+            {
+                SlotIndex = 0,
+                Stack = new ItemStackWire { ItemId = (ushort)_session.Items.Rules.ItemCatalog.ResolveId("wood_pickaxe"), Quantity = 1, Durability = 100f },
+            },
         })
         {
             _session.Feature<InventorySession>().OnSlotChanged(held);

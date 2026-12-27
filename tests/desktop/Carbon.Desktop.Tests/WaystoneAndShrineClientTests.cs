@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Linq;
+using Carbon.Contracts.Maps.Shrines;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.Travel;
@@ -66,7 +67,7 @@ public sealed class WaystoneAndShrineClientTests
     [Fact]
     public void ShrineView_IsSpentOnlyOnItsTile()
     {
-        ShrineView view = new([4], [9]);
+        ShrineView view = new([new ShrineTileWire { TileX = 4, TileY = 9 }]);
 
         view.IsSpent(4, 9).Should().BeTrue();
         view.IsSpent(9, 4).Should().BeFalse();

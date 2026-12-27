@@ -12,8 +12,7 @@ namespace Carbon.Application.Commands.Orders;
 internal sealed class AnnouncedCommand(
     ISlashCommand command,
     ICommandOutboundSink sink,
-    TimeProvider time,
-    Func<ulong> currentTick) : ISlashCommand
+    TimeProvider time) : ISlashCommand
 {
     /// <summary>How long the answer is waited for before the command says it has begun.</summary>
     internal static readonly TimeSpan Patience = TimeSpan.FromSeconds(2);
@@ -31,7 +30,7 @@ internal sealed class AnnouncedCommand(
             if (await Task.WhenAny(running, patience).ConfigureAwait(false) == patience && !ct.IsCancellationRequested)
             {
                 sink.SendCommandFeedbackEvent(
-                    invocation.Caller.ConnectionId, CommandFeedbackCode.CommandStarted, isError: false, [this.Descriptor.Name], currentTick());
+                    invocation.Caller.ConnectionId, CommandFeedbackCode.CommandStarted, isError: false, [this.Descriptor.Name]);
             }
 
             await answered.CancelAsync().ConfigureAwait(false);

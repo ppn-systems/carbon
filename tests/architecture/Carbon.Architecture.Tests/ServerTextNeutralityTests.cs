@@ -19,14 +19,14 @@ public sealed class ServerTextNeutralityTests
     {
         // Config document names (identifiers such as "items").
         "FetchConfigDocumentsReply.Name",
-        "ConfigManifestChangedEvent.Names",
+        "ConfigDocumentWire.Name",
 
         // Server-synced community mod identifiers, manifest names/versions, and canonical asset paths (ADR-071).
         "FetchModAssetsReply.Path",
-        "ModAssetManifestChangedEvent.ModIds",
-        "ModAssetManifestChangedEvent.ModNames",
-        "ModAssetManifestChangedEvent.ModVersions",
-        "ModAssetManifestChangedEvent.Paths",
+        "ModWire.Id",
+        "ModWire.Name",
+        "ModWire.Version",
+        "ModAssetFileWire.Path",
 
         // World zone and generator identifiers (ADR-050; localized on client via worlds/biomes).
         "SelectCharacterReply.WorldId",
@@ -36,8 +36,8 @@ public sealed class ServerTextNeutralityTests
         "WorldZoneTransferredEvent.GeneratorKind",
 
         // Waystones (ADR-126): names their owners chose, and world ids the client localizes.
-        "ListWaystonesReply.Names",
-        "ListWaystonesReply.WorldIds",
+        "WaystoneWire.Name",
+        "WaystoneWire.WorldId",
 
         // Names players chose.
         "ListCharactersReply.Name",
@@ -57,12 +57,11 @@ public sealed class ServerTextNeutralityTests
         "SystemNoticeEvent.Args",
 
         // Friends and guilds (ADR-060, ADR-066): character names, guild names/tags/notices chosen by players.
-        "FriendListChangedEvent.Names",
-        "FriendPresenceChangedEvent.Name",
+        "FriendWire.Name",
         "GuildChangedEvent.Name",
         "GuildChangedEvent.Tag",
-        "GuildChangedEvent.MemberNames",
-        "PartyChangedEvent.Names",
+        "GuildMemberWire.Name",
+        "PartyMemberWire.Name",
 
         // A party ping (ADR-122 D4): the character name of the member who pinged.
         "PartyPingedEvent.SenderName",
@@ -72,31 +71,31 @@ public sealed class ServerTextNeutralityTests
         "RiftChangedEvent.Member3",
         "RiftChangedEvent.Member4",
         "GuildChangedEvent.Notice",
-        "GuildTagsChangedEvent.Names",
-        "GuildTagsChangedEvent.Tags",
+        "GuildTagWire.Name",
+        "GuildTagWire.Tag",
         "BlockedListChangedEvent.Names",
-        "ListGuildsReply.Names",
-        "ListGuildsReply.Tags",
-        "ListGuildsReply.LeaderNames",
-        "ListGuildsReply.Notices",
+        "GuildListingWire.Name",
+        "GuildListingWire.Tag",
+        "GuildListingWire.LeaderName",
+        "GuildListingWire.Notice",
         "ListGuildsReply.AppliedGuildTags",
-        "GuildApplicationsChangedEvent.ApplicantNames",
-        "GuildVaultLogChangedEvent.Names",
+        "GuildApplicantWire.Name",
+        "GuildVaultLogLineWire.Name",
         "GuildWarChangedEvent.OpponentName",
         "GuildWarChangedEvent.OpponentTag",
 
         // Achievements and titles (ADR-108 D6): achievement and title ids, and character names players chose.
         "AchievementsChangedEvent.EarnedIds",
         "AchievementsChangedEvent.TitleId",
-        "PlayerTitlesChangedEvent.Names",
-        "PlayerTitlesChangedEvent.TitleIds",
+        "PlayerTitleWire.Name",
+        "PlayerTitleWire.TitleId",
 
         // Auction sellers (ADR-086 D8): character names players chose.
-        "ListAuctionsReply.SellerNames",
+        "AuctionListingWire.SellerName",
 
         // Mail (ADR-110 D2): the sender's chosen name and the message they typed, cleaned and masked.
-        "ListMailReply.SenderNames",
-        "ListMailReply.Texts",
+        "MailLetterWire.SenderName",
+        "MailLetterWire.Text",
 
         // Slash commands (ADR-065): non-prose command tree syntax descriptors and numeric/identifier arguments
         // formatted from CommandFeedbackCode on the client.
@@ -123,7 +122,8 @@ public sealed class ServerTextNeutralityTests
     {
         foreach ((string path, Microsoft.CodeAnalysis.SyntaxTree tree) in LocalizationStore.ParseSources("contracts"))
         {
-            if (!path.Contains("/S2C/", StringComparison.Ordinal))
+            // A list of an S2C packet travels as rows, declared beside their feature (ADR-191 D7).
+            if (!path.Contains("/S2C/", StringComparison.Ordinal) && !path.EndsWith("Wire.cs", StringComparison.Ordinal))
             {
                 continue;
             }

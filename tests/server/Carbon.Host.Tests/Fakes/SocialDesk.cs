@@ -10,6 +10,7 @@ using Carbon.Application.Chat;
 using Carbon.Application.Social;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Friends;
+using Carbon.Contracts.Social.Guilds;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Testing;
 
@@ -31,7 +32,7 @@ internal sealed class SocialDesk
 
     public SocialDesk(ISocialStoreDouble? store = null, IChatModerationStore? moderation = null, IGuildVaultStore? vault = null)
     {
-        this.Chat = new ChatParts(new ChatRules(), this.Sink, moderation, () => 1UL, this.Time);
+        this.Chat = new ChatParts(new ChatRules(), this.Sink, moderation, this.Time);
         this.Social = new SocialParts(
             new SocialRules(),
             this.Sink,
@@ -128,11 +129,11 @@ internal sealed class SocialDesk
         {
             lock (_gate)
             {
-                this.FriendLists.Add((connectionId, view.Names));
+                this.FriendLists.Add((connectionId, [.. view.Friends.Select(static f => f.Name)]));
             }
         }
 
-        public void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick)
+        public void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId)
         {
             lock (_gate)
             {
@@ -143,7 +144,7 @@ internal sealed class SocialDesk
             }
         }
 
-        public void SendFriendPresenceChangedEvent(ReadOnlySpan<ulong> recipientConnectionIds, string name, bool online, ulong power, byte classId, long lastOnlineUnixSeconds)
+        public void SendFriendPresenceChangedEvent(ReadOnlySpan<ulong> recipientConnectionIds, FriendWire shown)
         {
         }
 
@@ -151,7 +152,7 @@ internal sealed class SocialDesk
         {
         }
 
-        public void SendGuildTags(ReadOnlySpan<ulong> recipientConnectionIds, bool replace, string[] names, string[] tags)
+        public void SendGuildTags(ReadOnlySpan<ulong> recipientConnectionIds, bool replace, GuildTagWire[] tags)
         {
         }
 
@@ -171,7 +172,7 @@ internal sealed class SocialDesk
         {
         }
 
-        public void SendChatMessageEvent(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, ulong serverTick, bool isOutgoing)
+        public void SendChatMessageEvent(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, bool isOutgoing)
         {
             lock (_gate)
             {

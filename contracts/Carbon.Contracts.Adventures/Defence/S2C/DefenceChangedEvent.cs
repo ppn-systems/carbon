@@ -22,31 +22,23 @@ public sealed partial class DefenceChangedEvent : PacketBase<DefenceChangedEvent
     [SerializeOrder(0)]
     public DefencePhase Phase { get; set; }
 
-    /// <summary>Guard post tile X.</summary>
-    [SerializeOrder(1)]
-    public int PostTileX { get; set; }
-
-    /// <summary>Guard post tile Y.</summary>
-    [SerializeOrder(2)]
-    public int PostTileY { get; set; }
-
     /// <summary>Running wave, from 1.</summary>
-    [SerializeOrder(3)]
+    [SerializeOrder(1)]
     public byte Wave { get; set; }
 
     /// <summary>Waves of a battle.</summary>
-    [SerializeOrder(4)]
+    [SerializeOrder(2)]
     public byte WaveCount { get; set; }
 
     /// <summary>Battle monsters alive.</summary>
-    [SerializeOrder(5)]
+    [SerializeOrder(3)]
     public ushort MonstersLeft { get; set; }
 
     /// <summary>Durability of the guard post as a share of its maximum.</summary>
-    [SerializeOrder(6)]
+    [SerializeOrder(4)]
     public float PostDurability { get; set; }
 
     /// <summary>Seconds until the next wave; for <see cref="DefencePhase.Cooldown"/>, until the plot may fight again.</summary>
-    [SerializeOrder(7)]
+    [SerializeOrder(5)]
     public ushort Seconds { get; set; }
 }

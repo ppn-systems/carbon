@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Identity.Characters;
+using Carbon.Contracts.Common.Characters;
+using Carbon.Contracts.Social.Friends;
 using Carbon.Contracts.Social.Friends.S2C;
 using Carbon.Contracts.Social.Guilds;
 using Carbon.Contracts.Social.Guilds.S2C;
@@ -16,20 +17,16 @@ internal static class SampleSocial
     {
         using FriendListChangedEvent friends = new()
         {
-            Names = ["Bao", "Cid", "Linh", "Dax", "Mai", "Long", "Eve"],
-            Online = [1, 1, 0, 1, 0, 0, 1],
-            Powers = [42_000UL, 38_000UL, 29_000UL, 45_000UL, 31_000UL, 18_000UL, 52_000UL],
-            ClassIds =
+            Friends =
             [
-                (byte)HeroArchetypeClass.Vanguard,
-                (byte)HeroArchetypeClass.Ranger,
-                (byte)HeroArchetypeClass.Arcanist,
-                (byte)HeroArchetypeClass.Vanguard,
-                (byte)HeroArchetypeClass.Arcanist,
-                (byte)HeroArchetypeClass.Ranger,
-                (byte)HeroArchetypeClass.Arcanist,
+                Friend("Bao", true, 42_000UL, HeroArchetypeClass.Vanguard, 0L),
+                Friend("Cid", true, 38_000UL, HeroArchetypeClass.Ranger, 0L),
+                Friend("Linh", false, 29_000UL, HeroArchetypeClass.Arcanist, nowUnix - 1800L),
+                Friend("Dax", true, 45_000UL, HeroArchetypeClass.Vanguard, 0L),
+                Friend("Mai", false, 31_000UL, HeroArchetypeClass.Arcanist, nowUnix - (5L * 3600L)),
+                Friend("Long", false, 18_000UL, HeroArchetypeClass.Ranger, nowUnix - (2L * 86400L)),
+                Friend("Eve", true, 52_000UL, HeroArchetypeClass.Arcanist, 0L),
             ],
-            LastOnlineUnixSeconds = [0L, 0L, nowUnix - 1800L, 0L, nowUnix - (5L * 3600L), nowUnix - (2L * 86400L), 0L],
         };
         social.OnFriendListChangedEvent(friends);
     }
@@ -47,14 +44,9 @@ internal static class SampleSocial
             Name = "Rồng Lửa",
             Tag = "RL",
             MyRank = GuildRank.Leader,
-            MemberNames = [self],
-            MemberRanks = [(byte)GuildRank.Leader],
-            MemberOnline = [1],
-            MemberPowers = [48_000UL],
-            MemberClassIds = [(byte)HeroArchetypeClass.Vanguard],
-            MemberLastOnlineUnixSeconds = [0L],
-            CreatedUnixSeconds = nowUnix - 86400L,
-            TotalPower = 48_000U,
+            Members = [Member(self, GuildRank.Leader, true, 48_000UL, HeroArchetypeClass.Vanguard, 0L)],
+            CreatedAtUnixMs = (nowUnix - 86400L) * 1000L,
+            TotalPower = 48_000UL,
             CreateCostGold = 10_000U,
         };
         social.OnGuildChangedEvent(guild);
@@ -68,22 +60,17 @@ internal static class SampleSocial
             Name = "Rồng Lửa",
             Tag = "RL",
             MyRank = GuildRank.Member,
-            MemberNames = ["Bao", "Cid", self, "Linh"],
-            MemberRanks = [(byte)GuildRank.Leader, (byte)GuildRank.Officer, (byte)GuildRank.Member, (byte)GuildRank.Member],
-            MemberOnline = [1, 0, 1, 0],
-            MemberPowers = [52_000UL, 42_000UL, 36_000UL, 29_000UL],
-            MemberClassIds =
+            Members =
             [
-                (byte)HeroArchetypeClass.Vanguard,
-                (byte)HeroArchetypeClass.Ranger,
-                (byte)HeroArchetypeClass.Arcanist,
-                (byte)HeroArchetypeClass.Arcanist,
+                Member("Bao", GuildRank.Leader, true, 52_000UL, HeroArchetypeClass.Vanguard, 0L),
+                Member("Cid", GuildRank.Officer, false, 42_000UL, HeroArchetypeClass.Ranger, nowUnix - (5L * 3600L)),
+                Member(self, GuildRank.Member, true, 36_000UL, HeroArchetypeClass.Arcanist, 0L),
+                Member("Linh", GuildRank.Member, false, 29_000UL, HeroArchetypeClass.Arcanist, nowUnix - 1800L),
             ],
-            MemberLastOnlineUnixSeconds = [0L, nowUnix - (5L * 3600L), 0L, nowUnix - 1800L],
-            CreatedUnixSeconds = nowUnix - (45L * 86400L),
+            CreatedAtUnixMs = (nowUnix - (45L * 86400L)) * 1000L,
             Notice = LongestNotice,
             LeaderboardRank = 3,
-            TotalPower = 159_000U,
+            TotalPower = 159_000UL,
             CreateCostGold = 10_000U,
         };
         social.OnGuildChangedEvent(guild);
@@ -97,26 +84,21 @@ internal static class SampleSocial
             Name = inGuild ? "Rồng Lửa" : string.Empty,
             Tag = inGuild ? "RL" : string.Empty,
             MyRank = inGuild ? GuildRank.Leader : GuildRank.None,
-            MemberNames = inGuild ? [self, "Bao", "Cid", "Linh", "Mai", "Tuan"] : [],
-            MemberRanks = inGuild ? [(byte)GuildRank.Leader, (byte)GuildRank.Officer, (byte)GuildRank.Member, (byte)GuildRank.Member, (byte)GuildRank.Officer, (byte)GuildRank.Member] : [],
-            MemberOnline = inGuild ? [1, 1, 1, 0, 0, 1] : [],
-            MemberPowers = inGuild ? [48_000UL, 42_000UL, 38_000UL, 29_000UL, 31_000UL, 36_000UL] : [],
-            MemberClassIds = inGuild
+            Members = inGuild
                 ?
                 [
-                    (byte)HeroArchetypeClass.Vanguard,
-                    (byte)HeroArchetypeClass.Vanguard,
-                    (byte)HeroArchetypeClass.Ranger,
-                    (byte)HeroArchetypeClass.Arcanist,
-                    (byte)HeroArchetypeClass.Arcanist,
-                    (byte)HeroArchetypeClass.Ranger,
+                    Member(self, GuildRank.Leader, true, 48_000UL, HeroArchetypeClass.Vanguard, 0L),
+                    Member("Bao", GuildRank.Officer, true, 42_000UL, HeroArchetypeClass.Vanguard, 0L),
+                    Member("Cid", GuildRank.Member, true, 38_000UL, HeroArchetypeClass.Ranger, 0L),
+                    Member("Linh", GuildRank.Member, false, 29_000UL, HeroArchetypeClass.Arcanist, nowUnix - 1800L),
+                    Member("Mai", GuildRank.Officer, false, 31_000UL, HeroArchetypeClass.Arcanist, nowUnix - (5L * 3600L)),
+                    Member("Tuan", GuildRank.Member, true, 36_000UL, HeroArchetypeClass.Ranger, 0L),
                 ]
                 : [],
-            MemberLastOnlineUnixSeconds = inGuild ? [0L, 0L, 0L, nowUnix - 1800L, nowUnix - (5L * 3600L), 0L] : [],
-            CreatedUnixSeconds = inGuild ? nowUnix - (45L * 86400L) : 0L,
+            CreatedAtUnixMs = inGuild ? (nowUnix - (45L * 86400L)) * 1000L : 0L,
             Notice = inGuild ? "World boss raid tonight at 20:00 — meet at Skyhaven North Gate!" : string.Empty,
             LeaderboardRank = inGuild ? (ushort)3 : (ushort)0,
-            TotalPower = inGuild ? 224_000U : 0U,
+            TotalPower = inGuild ? 224_000UL : 0UL,
             CreateCostGold = 10_000U,
         })
         {
@@ -125,8 +107,15 @@ internal static class SampleSocial
 
         if (inGuild)
         {
-            using GuildTagsChangedEvent tags = new() { Replace = true, Names = [self], Tags = ["RL"] };
+            using GuildTagsChangedEvent tags = new() { Replace = true, Tags = [new GuildTagWire { Name = self, Tag = "RL" }] };
             social.OnGuildTagsChangedEvent(tags);
         }
     }
+
+    // The seconds are those of the sample; the wire carries milliseconds.
+    private static FriendWire Friend(string name, bool online, ulong power, HeroArchetypeClass classId, long lastOnlineUnix) =>
+        new() { Name = name, IsOnline = online, Power = power, ClassId = classId, LastOnlineAtUnixMs = lastOnlineUnix * 1000L };
+
+    private static GuildMemberWire Member(string name, GuildRank rank, bool online, ulong power, HeroArchetypeClass classId, long lastOnlineUnix) =>
+        new() { Name = name, Rank = rank, IsOnline = online, Power = power, ClassId = classId, LastOnlineAtUnixMs = lastOnlineUnix * 1000L };
 }

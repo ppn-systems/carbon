@@ -517,9 +517,9 @@ public sealed class MailTests
         return entries;
     }
 
-    private static byte[] Packet((ulong Connection, MailRequestKind Request, MailResultCode Result, long Id, int Unread) answer)
+    private static byte[] Packet((ulong Connection, MailRequestKind Request, MailResultCode Result, int Unread) answer)
     {
-        using MailNoticeEvent notice = new() { Request = answer.Request, Result = answer.Result, Id = (ulong)answer.Id, Unread = (ushort)answer.Unread };
+        using MailNoticeEvent notice = new() { Request = answer.Request, Result = answer.Result, Unread = (ushort)answer.Unread };
         return notice.Serialize();
     }
 

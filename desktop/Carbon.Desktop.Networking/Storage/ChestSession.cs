@@ -3,6 +3,7 @@
 using System;
 using System.Threading;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Storage;
 using Carbon.Contracts.Items.Storage.C2S;
@@ -33,7 +34,7 @@ internal sealed class ChestSession(PacketOutbox outbox, Action<PlayerAct, int, i
     private long _requested = long.MinValue;
     private int _accessLost;
 
-    private StorageTotals _totals = new([], [], 0);
+    private StorageTotals _totals = new([], 0);
     private StorageWatchPurpose _watching;
     private int _quickStackMoved = -1;
 
@@ -44,11 +45,11 @@ internal sealed class ChestSession(PacketOutbox outbox, Action<PlayerAct, int, i
     public int CountInStorage(uint itemId)
     {
         StorageTotals totals = Volatile.Read(ref _totals);
-        for (int i = 0; i < totals.ItemIds.Length && i < totals.Totals.Length; i++)
+        foreach (NearbyItemWire item in totals.Items)
         {
-            if (totals.ItemIds[i] == itemId)
+            if (item.ItemId == itemId)
             {
-                return totals.Totals[i];
+                return item.Total;
             }
         }
 
@@ -106,8 +107,9 @@ internal sealed class ChestSession(PacketOutbox outbox, Action<PlayerAct, int, i
         ArgumentNullException.ThrowIfNull(pkt);
         if (_watching != StorageWatchPurpose.None)
         {
-            // The pooled packet's arrays are fresh per receive; the copies keep them ours.
-            Volatile.Write(ref _totals, new StorageTotals([.. pkt.ItemIds], [.. pkt.Totals], this.StorageRevision + 1));
+            // The pooled packet's arrays are fresh per receive; the copy keeps them ours.
+            NearbyItemWire[] items = [.. pkt.Items];
+            Volatile.Write(ref _totals, new StorageTotals(items, this.StorageRevision + 1));
         }
     }
 
@@ -218,23 +220,12 @@ internal sealed class ChestSession(PacketOutbox outbox, Action<PlayerAct, int, i
 
         int capacity = Math.Max((int)pkt.Capacity, DefaultCapacity);
         ItemSlot[] slots = new ItemSlot[capacity];
-        byte[] indices = pkt.SlotIndices;
-        ushort[] itemIds = pkt.ItemIds;
-        int[] quantities = pkt.Quantities;
-        ItemSlotColumns columns = new(pkt.Durabilities, pkt.UpgradeLevels, pkt.EnchantLines, pkt.EnchantCounts, pkt.Sockets, pkt.FreshnessSeconds);
-
-        int count = indices.Length;
-        for (int i = 0; i < count; i++)
+        foreach (ItemSlotWire row in pkt.Slots ?? [])
         {
-            int slotIndex = indices[i];
-            if ((uint)slotIndex >= (uint)capacity ||
-                i >= itemIds.Length ||
-                i >= quantities.Length)
+            if (row.SlotIndex < capacity)
             {
-                continue;
+                slots[row.SlotIndex] = row.ToItem();
             }
-
-            slots[slotIndex] = columns.Read(i, itemIds[i], quantities[i]);
         }
 
         Volatile.Write(ref _active, new ChestView(pkt.TileX, pkt.TileY, capacity, slots));
@@ -260,11 +251,11 @@ internal sealed class ChestSession(PacketOutbox outbox, Action<PlayerAct, int, i
         return true;
     }
 
-    private void ForgetTotals() => Volatile.Write(ref _totals, new StorageTotals([], [], this.StorageRevision + 1));
+    private void ForgetTotals() => Volatile.Write(ref _totals, new StorageTotals([], this.StorageRevision + 1));
 
     private TcpSession? Connected() => _outbox.Ready is { IsConnected: true } session ? session : null;
 
-    private sealed record StorageTotals(ushort[] ItemIds, int[] Totals, int Revision);
+    private sealed record StorageTotals(NearbyItemWire[] Items, int Revision);
 
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)

@@ -49,7 +49,7 @@ public sealed class FavoriteWiringTests : IAsyncDisposable
     {
         ItemSlot[] bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
         _world.CopyInventorySlots(bag);
-        TraderView trader = new(1UL, TraderKind.Merchant, 1, DateTimeOffset.UnixEpoch, [], [], [], [], [(ushort)Wood], [2], CanRepair: false);
+        TraderView trader = TraderViews.Of(1UL, TraderKind.Merchant, 1, DateTimeOffset.UnixEpoch, [], [], [], [(ushort)Wood], [2], canRepair: false);
 
         new TradeBasket().Sale.AddRawMaterials(bag, trader, _world.Items.Rules).Should().Be(1, "wood is a raw material");
 

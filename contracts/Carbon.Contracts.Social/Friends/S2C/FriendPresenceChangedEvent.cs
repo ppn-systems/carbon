@@ -18,23 +18,7 @@ public sealed partial class FriendPresenceChangedEvent : PacketBase<FriendPresen
     /// <inheritdoc/>
     public static ushort StaticOpCode => SocialOpCode.FriendPresenceChangedEvent;
 
-    /// <summary>The friend's character name.</summary>
+    /// <summary>The friend as they are now.</summary>
     [SerializeOrder(0)]
-    public string Name { get; set; } = string.Empty;
-
-    /// <summary>Whether the friend is online now.</summary>
-    [SerializeOrder(1)]
-    public bool Online { get; set; }
-
-    /// <summary>The friend's current combat Power (SM, ADR-080).</summary>
-    [SerializeOrder(2)]
-    public ulong Power { get; set; }
-
-    /// <summary>The friend's class identifier byte (ADR-066).</summary>
-    [SerializeOrder(3)]
-    public byte ClassId { get; set; }
-
-    /// <summary>Unix timestamp in seconds when the friend went offline, or 0 when online/unknown (ADR-066).</summary>
-    [SerializeOrder(4)]
-    public long LastOnlineUnixSeconds { get; set; }
+    public FriendWire Friend { get; set; }
 }

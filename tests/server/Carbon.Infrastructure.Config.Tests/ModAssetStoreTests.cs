@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Configuration;
@@ -42,11 +43,11 @@ public sealed class ModAssetStoreTests : IDisposable
         using ModAssetManifestChangedEvent manifest = store.CreateAssetManifest();
 
         manifest.ManifestVersion.Should().Be(1u);
-        manifest.ModIds.Should().Equal("amber_pack");
-        manifest.ModNames.Should().Equal("Amber Pack");
-        manifest.ModVersions.Should().Equal("1.2.0");
-        manifest.Paths.Should().Contain("amber_pack/art/items/amber_blade.cvg.json");
-        manifest.Paths.Should().Contain("amber_pack/localization/en.ini");
+        manifest.Mods.Select(static m => m.Id).Should().Equal("amber_pack");
+        manifest.Mods.Select(static m => m.Name).Should().Equal("Amber Pack");
+        manifest.Mods.Select(static m => m.Version).Should().Equal("1.2.0");
+        manifest.Files.Select(static f => f.Path).Should().Contain("amber_pack/art/items/amber_blade.cvg.json");
+        manifest.Files.Select(static f => f.Path).Should().Contain("amber_pack/localization/en.ini");
 
         string clientCacheRoot = Path.Combine(_modsRoot, "client-cache");
         ModAssetBlobCache blobCache = new(clientCacheRoot);

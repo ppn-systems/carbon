@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Application.Social.Applications;
+using Carbon.Contracts.Social.Guilds;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Social.Guilds;
 
@@ -41,15 +42,13 @@ internal sealed class GuildDisbanding(
             applications.SendNone(members[i]);
         }
 
-        string[] names = new string[guild.Members.Count];
-        string[] tags = new string[guild.Members.Count];
-        for (int i = 0; i < names.Length; i++)
+        GuildTagWire[] tags = new GuildTagWire[guild.Members.Count];
+        for (int i = 0; i < tags.Length; i++)
         {
-            names[i] = guild.Members[i].Name;
-            tags[i] = string.Empty;
+            tags[i] = new GuildTagWire { Name = guild.Members[i].Name, Tag = string.Empty };
         }
 
-        messages.SendTags(everyone, names, tags);
+        messages.SendTags(everyone, tags);
         await state.DrainSavesAsync().ConfigureAwait(false);
     }
 }

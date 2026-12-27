@@ -1,7 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Linq;
 using Carbon.Contracts.Entities.Growth;
+using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Entities.Vitals.S2C;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
@@ -37,16 +39,16 @@ internal static class SampleStats
             MaxMana = 80f,
             CurrentStamina = sample.Stamina,
             MaxStamina = 100f,
-            Defense = 2f,
             Potential = 1_250UL,
             UnlockedSkillMask = progression.UnlockedSkillMask,
             ProgressionBlob = CharacterProgressionBinaryCodec.Serialize(progression),
             EquippedSkillIds = slots,
-            CooldownSkillIds = sample.Cooldown > 0f ? slots.AsMemory(1, 1) : ReadOnlyMemory<ushort>.Empty,
-            CooldownRemainingSeconds = sample.Cooldown > 0f ? new[] { sample.Cooldown } : ReadOnlyMemory<float>.Empty,
+            Cooldowns = sample.Cooldown > 0f
+                ? new[] { new SkillCooldownWire { SkillId = slots[1], RemainingSeconds = sample.Cooldown } }
+                : ReadOnlyMemory<SkillCooldownWire>.Empty,
             TrainingSkillId = sample.TrainingSkillId,
             TrainingTargetRank = sample.TrainingRank,
-            TrainingFinishUtcMs = sample.TrainingFinishUtcMs,
+            TrainingFinishAtUnixMs = sample.TrainingFinishUtcMs,
         };
         client.Feature<LocalStatsSession>().OnPlayerStatsChangedEvent(stats);
     }
@@ -81,13 +83,13 @@ internal static class SampleStats
             MaxMana = 80f,
             CurrentStamina = 100f,
             MaxStamina = 100f,
-            Defense = 2f,
             Potential = potential,
             UnlockedSkillMask = progression.UnlockedSkillMask,
             ProgressionBlob = withSkills || potential > 0UL ? CharacterProgressionBinaryCodec.Serialize(progression) : ReadOnlyMemory<byte>.Empty,
             EquippedSkillIds = slots,
-            CooldownSkillIds = cooling ? slots : ReadOnlyMemory<ushort>.Empty,
-            CooldownRemainingSeconds = cooling ? s_cooldownSeconds : ReadOnlyMemory<float>.Empty,
+            Cooldowns = cooling
+                ? s_cooldownSeconds.Select((seconds, i) => new SkillCooldownWire { SkillId = slots[i], RemainingSeconds = seconds }).ToArray()
+                : ReadOnlyMemory<SkillCooldownWire>.Empty,
         };
         client.Feature<LocalStatsSession>().OnPlayerStatsChangedEvent(stats);
     }

@@ -52,12 +52,11 @@ internal sealed class CodexSession : SessionFeature, ICodexSession
             _biomeMask = pkt.DiscoveredBiomeMask;
 
             _killsByArchetype.Clear();
-            int killLen = Math.Min(pkt.MonsterArchetypeIds.Length, pkt.MonsterKillCounts.Length);
-            for (int i = 0; i < killLen; i++)
+            foreach (CodexKillWire kill in pkt.Kills)
             {
-                if (pkt.MonsterArchetypeIds[i] != 0 && pkt.MonsterKillCounts[i] > 0U)
+                if (kill.ArchetypeId != 0 && kill.Kills > 0U)
                 {
-                    _killsByArchetype[pkt.MonsterArchetypeIds[i]] = pkt.MonsterKillCounts[i];
+                    _killsByArchetype[kill.ArchetypeId] = kill.Kills;
                 }
             }
 
@@ -71,26 +70,23 @@ internal sealed class CodexSession : SessionFeature, ICodexSession
             }
 
             _dropsByArchetype.Clear();
-            int dropLen = Math.Min(pkt.DropOwnerArchetypeIds.Length, pkt.DropItemIds.Length);
-            if (dropLen > 0)
+            if (pkt.Drops.Length > 0)
             {
                 Dictionary<ushort, List<ushort>> grouped = new();
-                for (int i = 0; i < dropLen; i++)
+                foreach (CodexDropWire drop in pkt.Drops)
                 {
-                    ushort owner = pkt.DropOwnerArchetypeIds[i];
-                    ushort item = pkt.DropItemIds[i];
-                    if (owner == 0 || item == 0)
+                    if (drop.ArchetypeId == 0 || drop.ItemId == 0)
                     {
                         continue;
                     }
 
-                    if (!grouped.TryGetValue(owner, out List<ushort>? list))
+                    if (!grouped.TryGetValue(drop.ArchetypeId, out List<ushort>? list))
                     {
                         list = [];
-                        grouped[owner] = list;
+                        grouped[drop.ArchetypeId] = list;
                     }
 
-                    list.Add(item);
+                    list.Add(drop.ItemId);
                 }
 
                 foreach (KeyValuePair<ushort, List<ushort>> kvp in grouped)

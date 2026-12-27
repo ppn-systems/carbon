@@ -78,7 +78,7 @@ internal sealed class EntityPicture
             id.LootOwnerNetworkId,
             id.LootProtectionMs,
             id.Look,
-            (byte)id.MonsterRank,
+            id.MonsterRank,
             id.WeaponEnchantLines,
             id.ArmorFx,
             this.VisualEffectsOf(entity),

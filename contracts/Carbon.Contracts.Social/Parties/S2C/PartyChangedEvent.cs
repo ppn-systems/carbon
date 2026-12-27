@@ -18,19 +18,15 @@ public sealed partial class PartyChangedEvent : PacketBase<PartyChangedEvent>, I
     /// <inheritdoc/>
     public static ushort StaticOpCode => SocialOpCode.PartyChangedEvent;
 
-    /// <summary>Member names, at most <see cref="SocialLimits.MaxPartyMembers"/>.</summary>
+    /// <summary>The roster; empty means no party.</summary>
     [SerializeOrder(0)]
-    public string[] Names { get; set; } = [];
-
-    /// <summary>Whether the member at the same index is connected.</summary>
-    [SerializeOrder(1)]
-    public bool[] Online { get; set; } = [];
+    public PartyMemberWire[] Members { get; set; } = [];
 
     /// <summary>Index of the leader.</summary>
-    [SerializeOrder(2)]
+    [SerializeOrder(1)]
     public byte LeaderIndex { get; set; }
 
     /// <summary>Index of the receiver.</summary>
-    [SerializeOrder(3)]
+    [SerializeOrder(2)]
     public byte SelfIndex { get; set; }
 }

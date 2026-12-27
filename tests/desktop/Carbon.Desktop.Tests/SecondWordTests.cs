@@ -51,7 +51,7 @@ public sealed class SecondWordTests : IAsyncDisposable
             Radius = 8f,
             CurrentHealth = 50f,
             MaxHealth = 50f,
-            MonsterRank = (byte)MonsterRank.Elite,
+            MonsterRank = MonsterRank.Elite,
         };
         _session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(spawn);
         this.Frame(0.016f);

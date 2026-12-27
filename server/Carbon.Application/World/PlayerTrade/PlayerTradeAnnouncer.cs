@@ -7,7 +7,6 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Items.Exchange;
-using Carbon.Contracts.Items.Exchange.S2C;
 using Carbon.Economy.Trading;
 using Carbon.Items.Containers;
 
@@ -93,18 +92,18 @@ internal sealed class PlayerTradeAnnouncer(PlayerRegistry players, OutboundTickB
                 partner?.Session.CharacterName ?? string.Empty,
                 agreement.Revision,
                 this.CountdownMs(agreement),
-                Flags(agreement, side),
+                Consent(agreement, side),
                 mine.Gold,
                 theirs.Gold,
                 mine.Lines.Count,
                 lines)));
     }
 
-    private static byte Flags(TradeAgreement agreement, int side) => (byte)(
-        (agreement.IsLocked(side) ? PlayerTradeChangedEvent.FlagMyLocked : 0) |
-        (agreement.IsLocked(1 - side) ? PlayerTradeChangedEvent.FlagTheirLocked : 0) |
-        (agreement.IsConfirmed(side) ? PlayerTradeChangedEvent.FlagMyConfirmed : 0) |
-        (agreement.IsConfirmed(1 - side) ? PlayerTradeChangedEvent.FlagTheirConfirmed : 0));
+    private static TradeConsent Consent(TradeAgreement agreement, int side) =>
+        (agreement.IsLocked(side) ? TradeConsent.MyLocked : TradeConsent.None) |
+        (agreement.IsLocked(1 - side) ? TradeConsent.TheirLocked : TradeConsent.None) |
+        (agreement.IsConfirmed(side) ? TradeConsent.MyConfirmed : TradeConsent.None) |
+        (agreement.IsConfirmed(1 - side) ? TradeConsent.TheirConfirmed : TradeConsent.None);
 
     private ushort CountdownMs(TradeAgreement agreement)
     {

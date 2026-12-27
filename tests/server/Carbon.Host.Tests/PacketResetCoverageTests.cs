@@ -199,6 +199,18 @@ public sealed partial class PacketResetCoverageTests
             return Activator.CreateInstance(type, array)!;
         }
 
+        // A row (ADR-191 D7): every field of it holds a sample.
+        if (type.IsValueType)
+        {
+            object row = Activator.CreateInstance(type)!;
+            foreach (PropertyInfo property in type.GetProperties().Where(static p => p.CanWrite))
+            {
+                property.SetValue(row, Sample(property.PropertyType, null));
+            }
+
+            return row;
+        }
+
         throw new NotSupportedException($"Add a sample for {type} so its reset is covered.");
     }
 

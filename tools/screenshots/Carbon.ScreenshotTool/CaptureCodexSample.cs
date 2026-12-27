@@ -2,7 +2,9 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.CompilerServices;
+using Carbon.Contracts.Adventures.Codex;
 using Carbon.Contracts.Adventures.Codex.S2C;
 using Carbon.Creatures.Definitions;
 using Carbon.Desktop.Abstractions.World;
@@ -65,11 +67,9 @@ internal static class CaptureCodexSample
         using CodexChangedEvent status = new()
         {
             DiscoveredBiomeMask = 0b0000_0000_0110_1111U,
-            MonsterArchetypeIds = [.. species],
-            MonsterKillCounts = [.. counted],
+            Kills = [.. species.Zip(counted, static (id, kills) => new CodexKillWire { ArchetypeId = id, Kills = kills })],
             DiscoveredItemIds = [.. found],
-            DropOwnerArchetypeIds = [.. owners],
-            DropItemIds = [.. drops],
+            Drops = [.. owners.Zip(drops, static (owner, item) => new CodexDropWire { ArchetypeId = owner, ItemId = item })],
         };
         CodexOf(session).OnStatus(status);
         state.SelectedCompendiumItemId = sword;

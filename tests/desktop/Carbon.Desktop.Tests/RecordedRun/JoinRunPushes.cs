@@ -3,6 +3,7 @@
 using Carbon.Contracts.Entities.Attacks.S2C;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Entities.Presence.S2C;
+using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Entities.Vitals.S2C;
 
 namespace Carbon.Desktop.Tests.RecordedRun;
@@ -38,8 +39,7 @@ internal static class JoinRunPushes
             MaxFood = 100f,
             Rest = food,
             MaxRest = 100f,
-            CooldownSkillIds = new ushort[] { 7 },
-            CooldownRemainingSeconds = new[] { wait },
+            Cooldowns = new SkillCooldownWire[] { new() { SkillId = 7, RemainingSeconds = wait } },
         };
         features.Take(stats);
         using EntityEnteredViewEvent spawn = new()

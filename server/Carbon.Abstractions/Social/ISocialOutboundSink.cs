@@ -2,6 +2,8 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Contracts.Social.Friends;
+using Carbon.Contracts.Social.Guilds;
 
 namespace Carbon.Abstractions.Social;
 
@@ -15,18 +17,8 @@ public interface ISocialOutboundSink
 
     /// <summary>Sends a <c>FriendPresenceChangedEvent</c>.</summary>
     /// <param name="recipientConnectionIds">Recipients (the friend's online friends).</param>
-    /// <param name="name">The friend whose presence changed.</param>
-    /// <param name="online">Whether they are online now.</param>
-    /// <param name="power">Current character power.</param>
-    /// <param name="classId">Character class id byte.</param>
-    /// <param name="lastOnlineUnixSeconds">Last online timestamp in Unix seconds when going offline, else <c>0</c>.</param>
-    void SendFriendPresenceChangedEvent(
-        ReadOnlySpan<ulong> recipientConnectionIds,
-        string name,
-        bool online,
-        ulong power,
-        byte classId,
-        long lastOnlineUnixSeconds);
+    /// <param name="shown">The friend as they are now.</param>
+    void SendFriendPresenceChangedEvent(ReadOnlySpan<ulong> recipientConnectionIds, FriendWire shown);
 
     /// <summary>Sends a <c>GuildChangedEvent</c>.</summary>
     /// <param name="connectionId">Recipient.</param>
@@ -36,9 +28,8 @@ public interface ISocialOutboundSink
     /// <summary>Sends a <c>GuildTagsChangedEvent</c>.</summary>
     /// <param name="recipientConnectionIds">Recipients.</param>
     /// <param name="replace">Whether the recipients drop every tag they knew first.</param>
-    /// <param name="names">Character names.</param>
-    /// <param name="tags">Tags at the same index; empty clears one.</param>
-    void SendGuildTags(ReadOnlySpan<ulong> recipientConnectionIds, bool replace, string[] names, string[] tags);
+    /// <param name="tags">The tags; an empty one clears it.</param>
+    void SendGuildTags(ReadOnlySpan<ulong> recipientConnectionIds, bool replace, GuildTagWire[] tags);
 
     /// <summary>Sends one page of the ranked guild directory (<c>ListGuildsReply</c>, ADR-066).</summary>
     /// <param name="connectionId">Recipient.</param>

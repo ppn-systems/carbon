@@ -75,10 +75,9 @@ public sealed class AchievementBook
 
     /// <summary>Puts a character online; <see langword="false"/> when the connection already plays it (a zone change).</summary>
     internal bool TryEnter(
-        ulong connectionId, Guid characterId, string characterName, out string[] names, out string[] titleIds, out AchievementView? own)
+        ulong connectionId, Guid characterId, string characterName, out PlayerTitleWire[] titles, out AchievementView? own)
     {
-        names = [];
-        titleIds = [];
+        titles = [];
         own = null;
         lock (_gate)
         {
@@ -87,7 +86,7 @@ public sealed class AchievementBook
                 return false;
             }
 
-            _roster.CopyTitles(out names, out titleIds);
+            titles = _roster.CopyTitles();
             if (entry.Tally.IsLoaded)
             {
                 own = ViewLocked(entry, entry.Tally.Progress.TitleId.Length > 0 ? _roster.Others(connectionId) : null);

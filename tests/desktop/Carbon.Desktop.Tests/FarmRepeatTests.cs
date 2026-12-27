@@ -103,19 +103,12 @@ public sealed class FarmRepeatTests
 
         s_structures.TryGet(StructureKind.FarmPlot, out StructureDefinition definition).Should().BeTrue();
         using FarmPlotsChangedEvent packet = new();
-        packet.TileXs = new int[crops.Length];
-        packet.TileYs = new int[crops.Length];
-        packet.Crops = new byte[crops.Length];
-        packet.PlotFlags = new byte[crops.Length];
-        packet.GrownSeconds = new int[crops.Length];
-        packet.WateredSeconds = new int[crops.Length];
+        packet.Plots = new FarmPlotWire[crops.Length];
         for (int i = 0; i < crops.Length; i++)
         {
             StructureTile structure = definition.CreateTile();
             session.ChunkWorld.Buildings.PlaceStructure(10 + i, 5, in structure);
-            packet.TileXs[i] = 10 + i;
-            packet.TileYs[i] = 5;
-            packet.Crops[i] = (byte)crops[i];
+            packet.Plots[i] = new FarmPlotWire { TileX = 10 + i, TileY = 5, Crop = crops[i] };
         }
 
         store.Apply(packet, 0);

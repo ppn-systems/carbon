@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.IO;
 using System.Numerics;
@@ -9,12 +8,14 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Adventures.Achievements.C2S;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Identity.Characters.C2S;
 using Carbon.Contracts.Identity.Characters.S2C;
 using Carbon.Contracts.Items.Inventory.C2S;
 using Carbon.Contracts.Items.Inventory.S2C;
 using Carbon.Contracts.Maps.Travel.S2C;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Testing;
 using FluentAssertions;
@@ -225,9 +226,7 @@ public sealed class JoinRecordedRunTests : IAsyncDisposable
     {
         await _server.AnswerAsync<ListInventoryReply>(request, line =>
         {
-            line.SlotIndex = 0;
-            line.ItemId = 1;
-            line.Count = count;
+            line.Slot = new ItemSlotWire { SlotIndex = 0, Stack = new ItemStackWire { ItemId = 1, Quantity = count } };
         }).ConfigureAwait(true);
         await _server.AnswerAsync<ListInventoryReply>(request, static line =>
         {

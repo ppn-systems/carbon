@@ -2,7 +2,6 @@
 
 using System.Threading;
 using Carbon.Application.Commands.Orders;
-using Carbon.Application.World;
 using Carbon.Handlers.Commands;
 using Microsoft.Extensions.Logging;
 using Nalix.Hosting;
@@ -16,13 +15,12 @@ internal static class CommandHandlerBindings
         INetworkApplicationBuilder builder,
         CommandPorts commands,
         SignInParts signIn,
-        WorldDirectory world,
         CancellationToken stop,
         ILogger logger)
     {
-        CommandAnswerDelivery delivery = new(commands.Answers, () => world.CurrentTick, logger);
+        CommandAnswerDelivery delivery = new(commands.Answers, logger);
         CommandOrders orders = new(commands.Dispatcher, delivery, logger, stop);
         return builder.MapHandlers(() => new CommandHandlers(
-            orders, commands.Answers, signIn.Roles, commands.Roster, signIn.Transports, () => world.CurrentTick));
+            orders, commands.Answers, signIn.Roles, commands.Roster, signIn.Transports));
     }
 }

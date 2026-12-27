@@ -59,14 +59,23 @@ public sealed class ChestPacketTests
             TileX = 8,
             TileY = -3,
             Capacity = 18,
-            SlotIndices = [0, 17],
-            ItemIds = [21, 504],
-            Quantities = [40, 1],
-            Durabilities = [0f, 87.5f],
-            UpgradeLevels = [0, 9],
-            FreshnessSeconds = [120.25f, 0f],
-            EnchantLines = [0UL, 0x0403_0201UL],
-            EnchantCounts = [0, 3],
+            Slots =
+            [
+                new() { SlotIndex = 0, Stack = new() { ItemId = 21, Quantity = 40 }, FreshnessSeconds = 120.25f },
+                new()
+                {
+                    SlotIndex = 17,
+                    Stack = new()
+                    {
+                        ItemId = 504,
+                        Quantity = 1,
+                        Durability = 87.5f,
+                        UpgradeLevel = 9,
+                        EnchantLines = 0x0403_0201UL,
+                        EnchantCount = 3,
+                    },
+                },
+            ],
         };
         using ChestChangedEvent populatedCopy = ChestChangedEvent.Deserialize(populated.Serialize());
 
@@ -74,14 +83,7 @@ public sealed class ChestPacketTests
         populatedCopy.TileX.Should().Be(8);
         populatedCopy.TileY.Should().Be(-3);
         populatedCopy.Capacity.Should().Be(18);
-        populatedCopy.SlotIndices.Should().Equal([0, 17]);
-        populatedCopy.ItemIds.Should().Equal([21, 504]);
-        populatedCopy.Quantities.Should().Equal([40, 1]);
-        populatedCopy.Durabilities.Should().Equal([0f, 87.5f]);
-        populatedCopy.UpgradeLevels.Should().Equal([0, 9]);
-        populatedCopy.FreshnessSeconds.Should().Equal([120.25f, 0f]);
-        populatedCopy.EnchantLines.Should().Equal([0UL, 0x0403_0201UL]);
-        populatedCopy.EnchantCounts.Should().Equal([0, 3]);
+        populatedCopy.Slots.Should().Equal(populated.Slots);
 
         using ChestChangedEvent empty = new()
         {
@@ -94,8 +96,6 @@ public sealed class ChestPacketTests
 
         emptyCopy.Status.Should().Be(OpStatus.NotFound);
         emptyCopy.Capacity.Should().Be(18);
-        emptyCopy.SlotIndices.Should().BeEmpty();
-        emptyCopy.ItemIds.Should().BeEmpty();
-        emptyCopy.Quantities.Should().BeEmpty();
+        emptyCopy.Slots.Should().BeEmpty();
     }
 }

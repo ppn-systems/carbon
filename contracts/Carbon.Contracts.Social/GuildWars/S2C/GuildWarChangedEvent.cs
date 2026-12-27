@@ -47,47 +47,43 @@ public sealed partial class GuildWarChangedEvent : PacketBase<GuildWarChangedEve
     [SerializeOrder(6)]
     public byte Arena { get; set; }
 
-    /// <summary>The receiver's side: 0 starts west, 1 starts east.</summary>
-    [SerializeOrder(7)]
-    public byte Side { get; set; }
-
     /// <summary>Fighters of the receiver's guild signed up or on the field.</summary>
-    [SerializeOrder(8)]
+    [SerializeOrder(7)]
     public byte OwnCount { get; set; }
 
     /// <summary>Fighters of the other guild signed up or on the field.</summary>
-    [SerializeOrder(9)]
+    [SerializeOrder(8)]
     public byte EnemyCount { get; set; }
 
     /// <summary>The receiver's guild's score.</summary>
-    [SerializeOrder(10)]
+    [SerializeOrder(9)]
     public ushort OwnScore { get; set; }
 
     /// <summary>The other guild's score.</summary>
-    [SerializeOrder(11)]
+    [SerializeOrder(10)]
     public ushort EnemyScore { get; set; }
 
     /// <summary>Who holds the middle flag.</summary>
-    [SerializeOrder(12)]
+    [SerializeOrder(11)]
     public GuildWarFlagOwner CentreFlag { get; set; }
 
     /// <summary>Who holds the north flag.</summary>
-    [SerializeOrder(13)]
+    [SerializeOrder(12)]
     public GuildWarFlagOwner NorthFlag { get; set; }
 
     /// <summary>Who holds the south flag.</summary>
-    [SerializeOrder(14)]
+    [SerializeOrder(13)]
     public GuildWarFlagOwner SouthFlag { get; set; }
 
     /// <summary>Time left in the current phase.</summary>
-    [SerializeOrder(15)]
+    [SerializeOrder(14)]
     public uint TimeLeftMs { get; set; }
 
     /// <summary>Time until the receiver stands up again; 0 while standing.</summary>
-    [SerializeOrder(16)]
+    [SerializeOrder(15)]
     public uint RespawnMs { get; set; }
 
     /// <summary>Renown the war gave the receiver's guild (ended only).</summary>
-    [SerializeOrder(17)]
+    [SerializeOrder(16)]
     public ushort Renown { get; set; }
 }

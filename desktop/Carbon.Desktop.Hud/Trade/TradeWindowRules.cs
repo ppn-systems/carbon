@@ -14,7 +14,7 @@ internal static class TradeWindowRules
 
     public static bool ShowsRepair(TraderView trader) => trader.CanRepair || trader.Kind == TraderKind.ScrollMerchant;
 
-    public static bool IsSoldOut(TraderView trader, TradeBasket basket, int stockIndex) => trader.Remaining[stockIndex] - basket.Cart.InCartAt(stockIndex) <= 0;
+    public static bool IsSoldOut(TraderView trader, TradeBasket basket, int stockIndex) => trader.Offers[stockIndex].Remaining - basket.Cart.InCartAt(stockIndex) <= 0;
 
     public static bool IsBagSlotActive(TraderView trader, TradeBasket basket, in ItemSlot slot, int bagSlot) =>
         !slot.IsEmpty && trader.SellPriceOf(slot.ItemId) > 0 && slot.Quantity > basket.Sale.ReservedAt(bagSlot);

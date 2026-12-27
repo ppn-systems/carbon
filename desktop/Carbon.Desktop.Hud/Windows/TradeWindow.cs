@@ -73,7 +73,7 @@ public sealed class TradeWindow : HudServerWindow<TraderView>
         }
         else
         {
-            this.StockScrollOffset = Math.Clamp(this.StockScrollOffset, 0, Math.Max(0, active.ItemIds.Length - TradeModalLayout.MaxStockRows));
+            this.StockScrollOffset = Math.Clamp(this.StockScrollOffset, 0, Math.Max(0, active.Offers.Length - TradeModalLayout.MaxStockRows));
             _restock.Ask(session, active);
         }
 
@@ -209,7 +209,7 @@ public sealed class TradeWindow : HudServerWindow<TraderView>
             }
             else
             {
-                this.ScrollTradeStock(notches, trader.ItemIds.Length);
+                this.ScrollTradeStock(notches, trader.Offers.Length);
             }
         }
 

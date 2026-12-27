@@ -3,6 +3,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Items.Inventory.C2S;
 using Carbon.Contracts.Items.Inventory.S2C;
 using Carbon.Desktop.Networking.Session;
@@ -63,17 +64,16 @@ internal sealed class InventoryFilling(InventoryBag bag, InventoryGainTracker ne
             reqOpts,
             ct).ConfigureAwait(false))
         {
-            if (item.IsTerminator || item.SlotIndex >= _bag.Container.Capacity)
+            ItemSlotWire line = item.Slot;
+            if (item.IsTerminator || line.SlotIndex >= _bag.Container.Capacity)
             {
                 continue;
             }
 
-            ItemSlot slot = new WireItem(
-                item.Durability, item.UpgradeLevel, item.EnchantLines, item.EnchantCount, item.Sockets, item.FreshnessSeconds)
-                .Read(item.ItemId, item.Count);
+            ItemSlot slot = line.ToItem();
             lock (_bag.Gate)
             {
-                incoming.Take(item.SlotIndex, in slot);
+                incoming.Take(line.SlotIndex, in slot);
             }
         }
 

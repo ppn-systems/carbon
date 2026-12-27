@@ -1,13 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Text;
+using Carbon.Contracts.Adventures.Codex;
 using Carbon.Contracts.Adventures.Codex.S2C;
 using Carbon.Creatures.Definitions;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Networking.Codex;
@@ -219,11 +220,9 @@ public sealed class CodexBestiaryRecordTests : IDisposable
         using CodexChangedEvent status = new()
         {
             DiscoveredBiomeMask = ushort.MaxValue,
-            MonsterArchetypeIds = species,
-            MonsterKillCounts = [.. species.Select(static _ => 100U)],
+            Kills = [.. species.Select(static id => new CodexKillWire { ArchetypeId = id, Kills = 100U })],
             DiscoveredItemIds = [.. _world.Items.Rules.ItemCatalog.All.ToArray().Select(i => (ushort)i.Id)],
-            DropOwnerArchetypeIds = species,
-            DropItemIds = [.. species.Select(_ => drop)],
+            Drops = [.. species.Select(id => new CodexDropWire { ArchetypeId = id, ItemId = drop })],
         };
         codex.OnStatus(status);
     }

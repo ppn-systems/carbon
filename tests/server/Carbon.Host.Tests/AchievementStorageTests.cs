@@ -137,7 +137,7 @@ public sealed class AchievementStorageTests
 
         probe.Sent.Should().Equal(
             "notice 2 AchievementEarned kill_10",
-            "status 2 reply=False Ok title=");
+            "status 2 Ok title=");
         store.Loads.Should().Be(1);
     }
 
@@ -157,7 +157,7 @@ public sealed class AchievementStorageTests
 
         probe.Sent.Should().Equal(
             "notice 2 AchievementEarned kill_10",
-            "status 2 reply=False Ok title=");
+            "status 2 Ok title=");
     }
 
     [Fact]
@@ -180,7 +180,7 @@ public sealed class AchievementStorageTests
         probe.Sent.Should().Equal(
             "notice 1 AchievementEarned kill_1000",
             "notice 2 GuildAchievement Ann,kill_1000",
-            "status 1 reply=False Ok title=");
+            "status 1 Ok title=");
         restarted.Notices.Should().BeEmpty();
     }
 
@@ -202,8 +202,8 @@ public sealed class AchievementStorageTests
         probe.Sent.Should().StartWith(
             [
                 "titles 1 replace=True =",
-                "status 1 reply=True NotReady title=",
-                "status 1 reply=False Ok title=slayer",
+                "status 1 NotReady title=",
+                "status 1 Ok title=slayer",
                 "titles 1 replace=False Ann=slayer",
             ]);
     }

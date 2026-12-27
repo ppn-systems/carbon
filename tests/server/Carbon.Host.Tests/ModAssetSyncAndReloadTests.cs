@@ -64,7 +64,7 @@ public sealed class ModAssetSyncAndReloadTests : IDisposable
             sink: new RecordingOutboundSink());
         AuthoritativeWorld world = harness.World;
         ulong connId = harness.Connections[0];
-        ChatParts chat = new(new ChatRules(), world.Sinks.Chat, null, () => world.CurrentTick);
+        ChatParts chat = new(new ChatRules(), world.Sinks.Chat, null);
         world.Shared.Notices.Set(chat.Notices);
         world.Shared.BlockList.Set(chat.BlockLists);
 
@@ -75,7 +75,7 @@ public sealed class ModAssetSyncAndReloadTests : IDisposable
         CompiledRole playerRole = tracker.RegisterSession(connId, accId, "alice", roles.DefaultRoleId);
 
         ReloadableScriptRuntime reloadableScripts = new(ScriptRuntime.LoadFromMods(store.LoadedMods));
-        WorldScriptContext context = new(harness.Directory.Operator, chat.Notices, null, () => world.CurrentTick, NullLogger.Instance);
+        WorldScriptContext context = new(harness.Directory.Operator, chat.Notices, null, NullLogger.Instance);
         ModScriptRolls rolls = new(TestGameplayEntropy.Create(77UL));
         CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
