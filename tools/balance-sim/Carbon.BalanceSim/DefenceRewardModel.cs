@@ -30,7 +30,7 @@ internal static class DefenceRewardModel
 
         foreach (GoldBandRow band in run.GoldBands)
         {
-            if (band.Hours <= 0d)
+            if (band.HuntingPlayHours <= 0d)
             {
                 continue;
             }
@@ -56,7 +56,7 @@ internal static class DefenceRewardModel
             }
 
             materials += total <= 0d ? 0d : table.Rolls * weighted / total;
-            rows.Add(new DefenceRewardRow(band.MinLevel, band.MaxLevel, gold, materials, band.Faucets / band.Hours * HuntingHours));
+            rows.Add(new DefenceRewardRow(band.MinLevel, band.MaxLevel, gold, materials, band.Faucets / band.HuntingPlayHours * HuntingHours));
         }
 
         return rows;

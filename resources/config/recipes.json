@@ -251,11 +251,11 @@
       "ingredients": [
         {
           "item": "leather",
-          "qty": 6
+          "qty": 3
         },
         {
           "item": "cloth",
-          "qty": 4
+          "qty": 3
         },
         {
           "item": "boar_hide",
@@ -287,11 +287,11 @@
       "ingredients": [
         {
           "item": "leather",
-          "qty": 10
+          "qty": 6
         },
         {
           "item": "cloth",
-          "qty": 6
+          "qty": 4
         },
         {
           "item": "boar_hide",
@@ -323,11 +323,11 @@
       "ingredients": [
         {
           "item": "leather",
-          "qty": 8
+          "qty": 5
         },
         {
           "item": "cloth",
-          "qty": 5
+          "qty": 3
         },
         {
           "item": "boar_hide",
@@ -359,7 +359,7 @@
       "ingredients": [
         {
           "item": "leather",
-          "qty": 6
+          "qty": 3
         },
         {
           "item": "wolf_pelt",
@@ -3573,7 +3573,7 @@
       "ingredients": [
         {
           "item": "leather",
-          "qty": 6
+          "qty": 3
         },
         {
           "item": "eel_skin",

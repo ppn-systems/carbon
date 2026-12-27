@@ -1,10 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Maps.Props;
 
 namespace Carbon.BalanceSim;
 
-/// <summary>Ore mined from veins.</summary>
-/// <param name="Ore">Ore item code.</param>
-/// <param name="MinLevel">Level from which the player mines it.</param>
-/// <param name="PerGatherHour">Ore units per hour of mining.</param>
-internal sealed record VeinRate(string Ore, int MinLevel, double PerGatherHour);
+/// <summary>A kind of vein, bush or tree the player works, and how many of them it finishes an hour.</summary>
+/// <param name="Prop">The prop worked.</param>
+/// <param name="MinLevel">Level from which the player works it.</param>
+/// <param name="VeinsPerHour">Props finished per hour of gathering.</param>
+internal sealed record VeinRate(MapPropKind Prop, int MinLevel, double VeinsPerHour);

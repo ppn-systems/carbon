@@ -50,7 +50,7 @@ internal static class PowerRealmModel
             {
                 if (targetPower > projectedPower)
                 {
-                    projectedHours += pace.Hours(projectedPower, targetPower);
+                    projectedHours += pace.Hours(projectedPower, targetPower) * run.HoursPerHuntingHour;
                     projectedPower = targetPower;
                 }
 

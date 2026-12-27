@@ -2,12 +2,8 @@
 
 using System.Collections.Generic;
 using System.Globalization;
-using Carbon.Contracts.Entities;
-using Carbon.Creatures.Definitions;
-using Carbon.Creatures.Scaling;
 using Carbon.Economy.Tower;
 using Carbon.Items.Tower;
-using Carbon.Progression.Characters;
 
 namespace Carbon.BalanceSim;
 
@@ -23,18 +19,14 @@ internal static class TowerRewardModel
     /// <summary>A week of rewards may differ from the hunting value by this share either way.</summary>
     public const double Tolerance = 0.25d;
 
-    /// <summary>Seconds lost between two monsters of a wave.</summary>
-    private const double SecondsBetweenTargets = 3d;
-
     /// <summary>One row per milestone; rewards add up, as a climber who reaches a milestone claims all below it.</summary>
-    public static IReadOnlyList<TowerRow> Measure(BalanceContent content, CombatModel combat, BuildSearch search, GearLadder ladder, SimulationResult run)
+    public static IReadOnlyList<TowerRow> Measure(BalanceContent content, TowerFloorClock clock, BuildSearch search, GearLadder ladder, SimulationResult run)
     {
         if (content.Economy.Tower is not { } table)
         {
             return [];
         }
 
-        MonsterCatalog catalog = content.Creatures.Catalog;
         List<TowerRow> rows = new(TowerRules.MilestoneCount);
         long gold = 0L;
         long itemValue = 0L;
@@ -52,29 +44,7 @@ internal static class TowerRewardModel
             CharacterLoadout hero = level < run.Snapshots.Count && run.Snapshots[level] is { } snapshot
                 ? snapshot
                 : search.Dress(ladder.TierAt(level), level, forge: 0, enchant: false);
-            DerivedCharacterStats stats = combat.Stats(hero);
-
-            MonsterDefinition boss = catalog.GetDefinition(catalog.GetIndex(band.Boss));
-            ScaledMonsterStats bossStats = combat.Monster(boss, level, isNight: false, MonsterRank.Boss);
-            double seconds = combat.TimeToKill(hero, in stats, boss, in bossStats) * band.HealthScale;
-
-            // The escort is drawn from the band's monsters, so the mean of them stands for each.
-            double escort = 0d;
-            foreach (string id in band.Monsters)
-            {
-                MonsterDefinition def = catalog.GetDefinition(catalog.GetIndex(id));
-                ScaledMonsterStats monster = combat.Monster(def, level, isNight: false, MonsterRank.Normal);
-                escort += combat.TimeToKill(hero, in stats, def, in monster);
-            }
-
-            seconds += band.BossEscort * ((escort / band.Monsters.Count) + SecondsBetweenTargets);
-
-            foreach ((string id, int count) in BossSummons.Called(boss, seconds))
-            {
-                MonsterDefinition def = catalog.GetDefinition(catalog.GetIndex(id));
-                ScaledMonsterStats monster = combat.Monster(def, level, isNight: false, MonsterRank.Normal);
-                seconds += count * (combat.TimeToKill(hero, in stats, def, in monster) + SecondsBetweenTargets);
-            }
+            double seconds = clock.BossFloor(hero, band, level);
 
             double hunting = HuntingHours * content.Economy.HunterIncome.GoldPerHour(level, level);
             rows.Add(new TowerRow(floor, level, gold, itemValue, hunting, seconds, table.FloorSeconds));
@@ -94,7 +64,7 @@ internal static class TowerRewardModel
                 violations.Add(new Violation(Severity.Critical, "tower-reward", subject, string.Create(CultureInfo.InvariantCulture, $"a week up to this milestone is worth {row.Total:N0} gold, {row.Share:P0} of {HuntingHours:0} h of hunting at level {row.Level} ({row.HuntingValue:N0})")));
             }
 
-            if (row.BossFloorSeconds > row.LimitSeconds)
+            if (!TowerFloorClock.IsInTime(row.BossFloorSeconds, row.LimitSeconds))
             {
                 violations.Add(new Violation(Severity.Critical, "tower-floor-time", subject, string.Create(CultureInfo.InvariantCulture, $"the boss floor takes {row.BossFloorSeconds:0} s, limit {row.LimitSeconds} s")));
             }

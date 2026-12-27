@@ -42,7 +42,12 @@ internal sealed class ProgressionSimulator
     private readonly ReagentBench _reagents;
     private readonly Supplies _supplies;
     private readonly Gathering _gathering;
+    private readonly OreShortage _shortage;
     private readonly Hunting _hunting;
+    private readonly QuestLine _quests;
+    private readonly TowerWeek _tower;
+    private readonly WorldBossTurns _worldBoss;
+    private readonly MapDigs _maps;
 
     public ProgressionSimulator(BalanceContent content, BalanceProfile profile)
     {
@@ -60,7 +65,8 @@ internal sealed class ProgressionSimulator
         _purse = new Purse(profile, economy, _state, _ledger);
         _training = new Training(profile, _progression, _state);
         _record = new RunRecord(profile, _progression, _state);
-        _farmPlan = new FarmPlan(content, profile, _ladder, planner, _state);
+        VeinField veins = new(content, profile);
+        _farmPlan = new FarmPlan(content, _ladder, planner, _state, veins);
         Workshop workshop = new(economy, planner, _state, _purse, _farmPlan);
         _bench = new RepairBench(economy, _state, workshop);
         _milestones = new GearMilestones(_ladder, planner, _state);
@@ -68,8 +74,14 @@ internal sealed class ProgressionSimulator
         _forging = new Forging(profile, economy, _ladder, planner, _state, _purse, workshop, _wardrobe, key);
         _reagents = new ReagentBench(economy, _ladder, planner, _state, _purse, workshop, _farmPlan, _wardrobe);
         _supplies = new Supplies(economy, _ladder, _state, _purse, workshop, _wardrobe);
-        _gathering = new Gathering(profile, economy, _ladder, _state);
-        Spoils spoils = new(content, _state, _training, new KillPower(content.Creatures.Spawning.Ranks, content.Progression), key);
+        _gathering = new Gathering(profile, economy, _ladder, _state, veins);
+        _shortage = new OreShortage(_ladder, _state, _wardrobe, _forging, new OreDemand(economy, veins));
+        PowerIncome power = new(_state, _training);
+        _maps = new MapDigs(content, profile, _state, key);
+        _tower = new TowerWeek(content, profile, _state, new TowerFloorClock(content, _combat));
+        _worldBoss = new WorldBossTurns(content, profile, _state, _combat, power, key);
+        _quests = new QuestLine(content, profile, _state, power, () => _tower.HighestCleared, () => _worldBoss.Kills);
+        Spoils spoils = new(content, _state, power, new KillPower(content.Creatures.Spawning.Ranks, content.Progression), _maps, key);
         _hunting = new Hunting(content, profile, _combat, _ladder, _state, _record, _farmPlan, _gathering, spoils);
     }
 
@@ -122,7 +134,7 @@ internal sealed class ProgressionSimulator
         _training.Advance();
         _training.SpendPotential();
         _record.CloseLevel(_wardrobe.GearText());
-        _ledger.Close(_state.Hero.Level, _state.Seconds / 3600d, _state.Wallet.Gold);
+        _ledger.Close(_state.Hero.Level, _state.Seconds / 3600d, _state.SourceSeconds / 3600d, _state.Wallet.Gold);
         return this.Result();
     }
 
@@ -135,9 +147,14 @@ internal sealed class ProgressionSimulator
         _training.Advance();
         _training.SpendPotential();
 
-        _gathering.Gather(level, _wardrobe.LowestWorn, hours);
+        _gathering.Gather(level, _wardrobe.LowestWorn, hours, _shortage.ByVein());
         _hunting.Die(level, hours);
         _hunting.FightBosses(level, hours, afterFight);
+        _tower.Collect();
+        _worldBoss.Collect();
+        _maps.Dig();
+        _quests.Collect(_state.Hero.Level);
+        this.Breakthroughs();
         _purse.SellSurplus();
         _farmPlan.Clear();
         _farmPlan.BankExpiringKitMaterials(_wardrobe.LowestBest);
@@ -154,6 +171,19 @@ internal sealed class ProgressionSimulator
     // The realm and stages a kill reached, then the wear of the fight on the weapon.
     private void AfterFight(double fightSeconds)
     {
+        this.Breakthroughs();
+
+        // A weapon that breaks for want of repairs is gone: the best one the character can still make takes its place.
+        if (_bench.WearWeapon(fightSeconds))
+        {
+            _wardrobe.LoseWeapon();
+            _wardrobe.RecoverBrokenWeapon();
+        }
+    }
+
+    // The realm and stages the Power has reached.
+    private void Breakthroughs()
+    {
         PowerRealmTierConfig realm = _progression.PowerRealms.Resolve(_state.Hero.Power);
         if (_record.IsNewRealm(realm.Tier))
         {
@@ -169,19 +199,12 @@ internal sealed class ProgressionSimulator
             _state.Hero.Level++;
             this.OnLevelReached();
         }
-
-        // A weapon that breaks for want of repairs is gone: the best one the character can still make takes its place.
-        if (_bench.WearWeapon(fightSeconds))
-        {
-            _wardrobe.LoseWeapon();
-            _wardrobe.RecoverBrokenWeapon();
-        }
     }
 
     private void OnLevelReached()
     {
         _training.SpendPotential();
-        _ledger.Close(_state.Hero.Level - 1, _state.Seconds / 3600d, _state.Wallet.Gold);
+        _ledger.Close(_state.Hero.Level - 1, _state.Seconds / 3600d, _state.SourceSeconds / 3600d, _state.Wallet.Gold);
         if (_state.Hero.Level == 1 || _ladder.RequiredLevel.Contains(_state.Hero.Level))
         {
             _wardrobe.UpgradeGear();

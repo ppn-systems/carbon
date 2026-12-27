@@ -9,6 +9,7 @@ namespace Carbon.BalanceSim;
 /// <param name="RealmTier">Active Dark Fantasy Power Realm tier (1..12).</param>
 /// <param name="HoursAtReach">Cumulative play hours when the stage was reached.</param>
 /// <param name="HoursInLevel">Hours spent at the stage.</param>
+/// <param name="HoursAtVeins">Hours of them at veins: minutes mined and the gathering share of hunting.</param>
 /// <param name="Kills">Kills at the stage.</param>
 /// <param name="MeanTimeToKill">Mean seconds per kill.</param>
 /// <param name="MeanTimeToDie">Mean seconds the character would survive the monsters it fought.</param>
@@ -22,6 +23,7 @@ internal sealed record LevelRow(
     int RealmTier,
     double HoursAtReach,
     double HoursInLevel,
+    double HoursAtVeins,
     int Kills,
     double MeanTimeToKill,
     double MeanTimeToDie,

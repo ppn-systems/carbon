@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Collections.Generic;
 using Carbon.Contracts.Common;
 using Carbon.Economy;
@@ -47,27 +48,45 @@ internal sealed class Forging(
     /// <returns>Level.</returns>
     public int FullEnchantLevel(int tier) => _fullEnchant[tier];
 
+    /// <summary>Gets the materials of the forge step the weapon waits for: none without a weapon or at the target.</summary>
+    /// <returns>Item and units.</returns>
+    public IReadOnlyList<(uint ItemId, long Quantity)> NextStepMaterials() => this.TryNextStep(out EnhancementStep? step) ? MaterialsOf(step) : [];
+
+    private int TargetUpgrade => wardrobe.KitDone ? profile.ForgeTarget : Math.Min(5, profile.ForgeTarget);
+
+    private bool TryNextStep([NotNullWhen(true)] out EnhancementStep? step)
+    {
+        ItemSlot weapon = state.Hero.Weapon;
+        step = null;
+        return wardrobe.WeaponTier > 0 && !weapon.IsEmpty && ItemEnhancementPolicy.GetUpgradeLevel(in weapon) < this.TargetUpgrade &&
+            ItemEnhancementPolicy.TryGetStep(economy.ItemRules, in weapon, out step);
+    }
+
+    private static List<(uint ItemId, long Quantity)> MaterialsOf(EnhancementStep step)
+    {
+        List<(uint, long)> materials = [];
+        foreach (Items.Crafting.RecipeIngredient material in step.MaterialSpan)
+        {
+            materials.Add((material.ItemId, material.Quantity));
+        }
+
+        return materials;
+    }
+
     /// <summary>Forges the weapon towards the target, protected where a scroll can be had.</summary>
     public void Forge()
     {
         int tier = wardrobe.WeaponTier;
-        int targetUpgrade = wardrobe.KitDone ? profile.ForgeTarget : Math.Min(5, profile.ForgeTarget);
         for (int attempt = 0; attempt < MaxForgeAttemptsPerHour && tier > 0; attempt++)
         {
-            ItemSlot weapon = state.Hero.Weapon;
-            byte upgrade = ItemEnhancementPolicy.GetUpgradeLevel(in weapon);
-            if (weapon.IsEmpty || upgrade >= targetUpgrade || !ItemEnhancementPolicy.TryGetStep(economy.ItemRules, in weapon, out EnhancementStep? step))
+            if (!this.TryNextStep(out EnhancementStep? step))
             {
                 return;
             }
 
+            ItemSlot weapon = state.Hero.Weapon;
             uint protection = this.PickProtection(step);
-            List<(uint, long)> wants = [];
-            foreach (Items.Crafting.RecipeIngredient material in step.MaterialSpan)
-            {
-                wants.Add((material.ItemId, material.Quantity));
-            }
-
+            List<(uint, long)> wants = MaterialsOf(step);
             if (protection != 0U)
             {
                 wants.Add((protection, 1L));

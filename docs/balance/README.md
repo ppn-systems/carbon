@@ -30,32 +30,29 @@ How close to the spawn a land boss lair can be is asked of the engine (`LandBoss
 
 The player's behaviour is set in `BalanceProfile` and printed at the top of the report:
 
+- `15` hours of play a week: a skill goes on training while the player is away.
 - `18 s` between fights; time split `75 %` fighting, `15 %` gathering foliage & veins, `10 %` in town.
+- Gathering goes to the ore the next kit and the forge still lack, scarcest first, and is spread over the veins worth working when nothing is missing. An hour at a vein gives the veins an hour times the yield in `props.json`.
+- Quests pay once each, in order; a week of the tower pays the milestones whose boss floor the hero clears in time; the world boss gives one turn every `2` hours played; treasure maps drop from kills. Each costs its time.
 - Gear: it wears the highest tier it can pay for now, in any slot. It farms only for the next piece of its lowest kit (`1 → 2 → … → 6`): `85 %` of fights target the monster (or vein) that drops a missing material, and low-cap biome drops are banked on the way up. A melee or bow build never upgrades to a magic focus.
 - Surplus materials above the gear reserve floor become accessories, potions, wards, station masonry, and a stock of scrolls: up to `16` minor, `40` greater and `24` ancient enchanting scrolls and `32` blessed forge scrolls.
 - An enchantment takes the scroll only when the wallet can also pay the gold.
 - Repairs at the blacksmith when spare gold covers the fee (keeping a 2-repair weapon reserve), otherwise station repairs with materials.
 - Bosses: a party of four (`1/4` damage and `SM`/`TN` pool share per member), a quarter of a lair attempt per hour, prioritizing lairs that drop a needed kit catalyst.
+- Quests are paid when their level is due, with one trip each; they never hold the run up, only the tower and the world boss do (ADR-186).
 - All **12 Dark Fantasy Power Realms** (`forsaken_stray` `0 SM` → `abyssal_elder_god` `200B SM`) are reported in `realms.csv`: realms reached during the kill-by-kill run use direct run snapshots; the hours of the others are estimated (below).
 
 ## Hours above the kill-by-kill run
 
-The run stops at its target stage. For each Power Realm above it, `EndgamePace` estimates the hours from the threshold below:
+The run stops at its target stage. For each Power Realm above it, `EndgamePace` counts the hours stage by stage: at each stage a hero in a maxed top kit with that stage's Power hunts the monsters of the stage, with the ranks the run rolls, paid as every kill is (`KillPower`). The time the run spent on trips (quests, the tower, the world boss and treasures) is added in the same share. The hours are in `balance-report.md` and `realms.csv`.
 
-- One sample stands for the whole climb: the stage half way between the two thresholds' stages, and a hero in the maxed top kit with the Power half way between them.
-- Every spawn table monster that lives at that stage is fought as a normal one by day and an elite one by night, weighted by the profile's share of kills at night.
-- A kill pays what it pays in the run and on the server (`KillPower`): the rank's experience multiplier from `spawning.json`, the night bonus, and `levelDifference` from `progression.json` for the stage of the hero's Power against the monster's.
+## The way up (ADR-186)
 
-The half-way Power lies above the half-way stage, because Power per stage grows. So the sampled hero often outlevels the sampled monsters by more than the grace stages and earns less per kill. The estimate is coarser than the run: it has no travel to bosses, no deaths and no rank mix.
+`economy.json → designTargets.wayUp` holds the hours the last realms should take, how far a stage may stand above its neighbours, how much of it may go to veins and the hours of a kit's ore. The stage and realm rules read the median of the run keys `22, 1, 2, 3, 4` (`BalanceProfile`); the report shows key `22`. The report also prints the `farStages.growthPerStage` that meets the realm hours best.
 
-| Tier | Realm | Hours |
-| ---: | --- | ---: |
-| 9 | `voidcrown_sovereign` | 1,789 |
-| 10 | `eclipsed_demigod` | 11,467 |
-| 11 | `harbinger_of_ruin` | 36,907 |
-| 12 | `abyssal_elder_god` | 97,073 |
+## Sources the run does not count
 
-The values are those of `balance-report.md`; regenerate both together.
+Quests, the tower, the world boss and treasure maps give the character gold, items and Power. Bounties, rifts, the party bonus, guilds, the lucky wheel, the wandering trader, boss crypt chests, the auction house and mail are not in the run. The gold of the four counted sources is kept apart from the hunting income, which `income-source` compares against.
 
 ## Rules
 
@@ -63,6 +60,9 @@ The values are those of `balance-report.md`; regenerate both together.
 | --- | --- | --- |
 | `income-source` | Critical | A repeatable source (treasure maps, fishing, bounties) brings more than `1.5×` the hunting income (looted gold and sales) of the same gold band. The quest chain is reported and, paying once, not limited. |
 | `wheel-stake` | Critical from stage 35, Warning below | A lucky wheel spin is worth more gold and sale value than the capped bounty gold, at the gold band's stage, that its ticket is rolled in place of. The prizes do not scale with the stage, so below stage 35 a rare spin is luck, not an income. |
+| `pacing` | Critical | A stage of an hour or more takes over `stageOverNeighbours` times the mean of its neighbours, or spends over `veinShare` of its time at veins (medians of the judged keys). |
+| `realm-hours` | Critical | A realm of `realmHours` is reached outside its hours by more than `realmHoursTolerance`. |
+| `kit-ore` | Critical | The ore of a tier's kit takes over `kitOreHours` at its ore veins. |
 | `gear-missed` | Critical | A gear tier `1..6` kit is not completed during the progression run. |
 | `tier-skip` | Critical | A slot wears a tier while a lower tier it never wore lies below it. |
 | `gear-order` | Critical | Higher gear tiers complete out of chronological order. |
@@ -73,7 +73,7 @@ The values are those of `balance-report.md`; regenerate both together.
 | `gold-inflation` | Critical | The wallet grows over the last three bands while endgame sinks fall below `designTargets.sinkShare`. |
 | `forge-grind`, `enchant-grind` | Critical | `+10` or a full enchant falls outside the owner's hour targets (prompts `#19` and `#16`), priced in the kill gold earned in the band. |
 | `ttk-outlier` | Warning | A biome monster takes more than `2.5×` the stage's median time-to-kill, or less than `0.4×`. |
-| `gold-sinks`, `pacing`, `dead-material`, `realm-survival` | Warning | Sinks are under the design share; a stage takes over `3×` or under `⅓` of the previous one; an obtained material (`≥ 100` units) is under `5 %` used by crafts, upgrades, repairs and consumables; or normal TTK exceeds normal TTD at a realm threshold. |
+| `gold-sinks`, `dead-material`, `realm-survival` | Warning | Sinks are under the design share; an obtained material (`≥ 100` units) is under `5 %` used by crafts, upgrades, repairs and consumables; or normal TTK exceeds normal TTD at a realm threshold. |
 
 ### Gear columns
 
@@ -88,9 +88,9 @@ The values are those of `balance-report.md`; regenerate both together.
 
 ### Code
 
-`ProgressionSimulator` runs the loop of hours and stages. The character is one `CharacterState`, and each part has one job: `Hunting`, `Spoils` (what a kill gives), `Gathering`, `FarmPlan` (where missing materials come from), `Workshop`, `ReagentBench`, `Supplies`, `RepairBench`, `Wardrobe`, `GearMilestones`, `Forging`, `Training`, `Purse` and `RunRecord`.
+`ProgressionSimulator` runs the loop of hours and stages. The character is one `CharacterState`, and each part has one job: `Hunting`, `Spoils` (what a kill gives), `Gathering`, `OreShortage`, `QuestLine`, `TowerWeek`, `WorldBossTurns`, `MapDigs`, `FarmPlan` (where missing materials come from), `Workshop`, `ReagentBench`, `Supplies`, `RepairBench`, `Wardrobe`, `GearMilestones`, `Forging`, `Training`, `Purse` and `RunRecord`.
 
-`BalanceAnalysis` composes the report and sorts the violations. Each question has one class, whose `Measure` gives the rows and whose `Check` adds the violations: `PowerRealmModel` (with `EndgamePace`), `TierLadderModel`, `CombatBandModel`, `OutlierModel`, `MaterialUseModel`, `GearTimingModel`, `GoldInflationModel`, `PacingModel`, `BossBuildModel`, `UpgradeCostModel` and the reward models.
+`BalanceAnalysis` composes the report and sorts the violations. Each question has one class, whose `Measure` gives the rows and whose `Check` adds the violations: `PowerRealmModel` (with `EndgamePace`), `TierLadderModel`, `CombatBandModel`, `OutlierModel`, `MaterialUseModel`, `GearTimingModel`, `GoldInflationModel`, `WayUpModel`, `KitOre`, `GrowthFit`, `BossBuildModel`, `UpgradeCostModel` and the reward models.
 
 ### Income sources
 

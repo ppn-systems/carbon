@@ -75,7 +75,7 @@ Raw fish are food that can poison and spoils into rotten food. Grilled fish and 
 
 ## Gold
 
-Fishing must stay at or below half of monster hunting gold (ADR-083 D6), whether the fish are sold raw or cooked into dishes and sold. Items have no level lock ([ADR-080](../adr/ADR-080-power-potential-progression-and-timed-skill-mastery.md)), so every rod is checked against every band of [`balance/gold-bands.csv`](../balance/gold-bands.csv). The strictest limit is half of the first band, about 142 gold per hour.
+Fishing must stay at or below half of monster hunting gold (ADR-083 D6, amended by [ADR-186](../adr/ADR-186-the-long-way-up.md)), whether the fish are sold raw or cooked into dishes and sold. A rod is checked from the bands of [`balance/gold-bands.csv`](../balance/gold-bands.csv) where a hero can come by it: the wood rod in every band, the iron rod from 8–19 on, the crystal rod from 20–34 on. A better rod given to a new character may earn more than that until stage 8.
 
 The check takes the best mix of raw sales and recipes over any water, hour and biome, reeling the moment a fish bites, paying the station fee, with cooking and growing taking no time. Wheat, berries and mushrooms count as free, because a player can grow or pick them.
 

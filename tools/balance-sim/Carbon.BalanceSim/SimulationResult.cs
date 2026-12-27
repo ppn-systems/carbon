@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Carbon.BalanceSim;
 
@@ -36,6 +37,14 @@ internal sealed record SimulationResult
 
     /// <summary>Gets the lifetime material counters.</summary>
     public required Stockpile Stock { get; init; }
+
+    /// <summary>
+    /// Gets the play hours each hour of hunting came with in the last band: the trips to the tower, the world boss and the
+    /// maps, which a player above the run goes on making.
+    /// </summary>
+    public double HoursPerHuntingHour => this.GoldBands.LastOrDefault(b => b.HuntingPlayHours > 0d) is { } band
+        ? band.Hours / band.HuntingPlayHours
+        : 1d;
 
     /// <summary>Gets the total play hours.</summary>
     public required double TotalHours { get; init; }

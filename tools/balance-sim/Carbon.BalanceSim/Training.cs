@@ -21,7 +21,7 @@ internal sealed class Training(BalanceProfile profile, ProgressionConfig progres
     private readonly byte[] _skillRanks = new byte[s_trackedMasterySkills.Length];
     private int _trainingSlot = -1;
     private byte _trainingTargetRank;
-    private double _trainingFinishSeconds;
+    private double _trainingFinishCalendarSeconds;
 
     /// <summary>Gets the Potential set aside for the next skill rank.</summary>
     public ulong ReservedPotential { get; private set; }
@@ -47,7 +47,7 @@ internal sealed class Training(BalanceProfile profile, ProgressionConfig progres
     /// <summary>Finishes the rank in training when its time is up and starts the next one the character can pay.</summary>
     public void Advance()
     {
-        if (_trainingTargetRank > 0 && state.Seconds >= _trainingFinishSeconds)
+        if (_trainingTargetRank > 0 && this.CalendarSeconds >= _trainingFinishCalendarSeconds)
         {
             _skillRanks[_trainingSlot] = _trainingTargetRank;
             state.Hero.Progression.SetSkillRank(s_trackedMasterySkills[_trainingSlot], _trainingTargetRank);
@@ -89,7 +89,7 @@ internal sealed class Training(BalanceProfile profile, ProgressionConfig progres
             this.SpentOnSkills += tnCost;
             _trainingSlot = s;
             _trainingTargetRank = nextRank;
-            _trainingFinishSeconds = state.Seconds + durationSec;
+            _trainingFinishCalendarSeconds = this.CalendarSeconds + durationSec;
             break;
         }
     }
@@ -106,6 +106,8 @@ internal sealed class Training(BalanceProfile profile, ProgressionConfig progres
         state.Hero.SpendPotential(progression, profile.AttributeSplit);
         state.RefreshStats();
     }
+
+    private double CalendarSeconds => state.Seconds * profile.CalendarSecondsPerPlaySecond;
 
     private static byte TrainingTier(int skill) => (byte)(skill == 0 ? 1 : 2);
 
