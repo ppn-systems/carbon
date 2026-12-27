@@ -5704,7 +5704,7 @@
       "healHealth": 55.0,
       "restoreStamina": 55.0,
       "grantsStatusEffect": "second_wind",
-      "grantsStatusDurationSeconds": 450.0,
+      "grantsStatusDurationSeconds": 600.0,
       "grantsStatusLevel": 2,
       "actionHint": "Hearty Food | Use: +55 HP & +55 Stamina"
     },
@@ -5725,7 +5725,7 @@
       "healHealth": 75.0,
       "restoreStamina": 75.0,
       "grantsStatusEffect": "light_step",
-      "grantsStatusDurationSeconds": 600.0,
+      "grantsStatusDurationSeconds": 900.0,
       "grantsStatusLevel": 2,
       "actionHint": "Fine Food | Use: +75 HP & +75 Stamina"
     },

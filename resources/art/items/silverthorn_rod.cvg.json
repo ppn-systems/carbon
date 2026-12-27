@@ -235,6 +235,24 @@
           -9.4
         ],
         [
+          8.2,
+          -7.6
+        ]
+      ],
+      "color": "#38BDF8",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          9.6,
+          -9.4
+        ],
+        [
           9.2,
           -6.8
         ],
