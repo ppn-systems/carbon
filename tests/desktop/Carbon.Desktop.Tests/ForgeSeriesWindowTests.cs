@@ -118,6 +118,7 @@ public sealed class ForgeSeriesWindowTests : IDisposable
 
     [Theory]
     [InlineData(SeriesStop.Reached, 4, 6, 7)]
+    [InlineData(SeriesStop.Reached, 5, 8, 8)]
     [InlineData(SeriesStop.Broken, 3, 9, 0)]
     [InlineData(SeriesStop.ShortOfGold, 23, 6, 6)]
     [InlineData(SeriesStop.ShortOfMaterial, 1, 6, 6)]

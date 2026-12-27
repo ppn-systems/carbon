@@ -43,7 +43,7 @@ internal sealed class WorldCommandQueue
     /// </summary>
     public ValueTask<WorldMutationOutcome> SubmitReportedAsync(
         WorldCommandKind kind, ulong connectionId, ushort arg0, ushort arg1, int arg2, object report) =>
-        this.EnqueueAsync(new WorldCommand(kind, connectionId, 0, 0, StructureKind.None, StructureRotation.North, arg0, arg1, arg2, 0, null!, report));
+        this.EnqueueAsync(new WorldCommand(kind, connectionId, 0, 0, StructureKind.None, StructureRotation.North, arg0, arg1, arg2, 0, report));
 
     /// <summary>Queues a command targeting a 64-bit entity network ID with two 16-bit arguments.</summary>
     public ValueTask<WorldMutationOutcome> SubmitEntityCommandAsync(WorldCommandKind kind, ulong connectionId, ulong targetNetworkId, ushort arg0, ushort arg1 = 0) =>

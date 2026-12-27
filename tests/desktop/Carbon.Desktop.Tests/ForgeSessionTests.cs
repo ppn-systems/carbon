@@ -134,5 +134,5 @@ public sealed class ForgeSessionTests : IAsyncDisposable
 
     // One attempt as a reply tells it (ADR-197).
     internal static ForgeSeriesView Series(EnhancementOutcome outcome, byte item, int level, bool scroll) =>
-        new(item, 1, (byte)Before(outcome, level), (byte)level, SeriesStop.CountUsed, outcome, scroll, 0, 0L, scroll ? 1 : 0, []);
+        new(item, 1, (byte)Before(outcome, level), (byte)level, outcome is EnhancementOutcome.Success ? SeriesStop.Reached : SeriesStop.CountUsed, outcome, scroll, 0, 0L, scroll ? 1 : 0, []);
 }

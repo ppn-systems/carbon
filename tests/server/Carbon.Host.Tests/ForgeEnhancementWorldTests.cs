@@ -224,7 +224,7 @@ public sealed class ForgeEnhancementWorldTests
 
         ForgeSeriesReport report = new();
         uint won = 0U;
-        for (ushort s = 0; s < swords && !(report.Stop == SeriesStop.Reached && report.Attempts > 1); s++)
+        for (ushort s = 0; s < swords && !(report.Stop == SeriesStop.Reached && report.LevelAfter == report.LevelBefore); s++)
         {
             f.Sink.Announcements.Clear();
             f.World.TryEnhanceSeries(Smith, s, 0, 100, report).Status.Should().Be(OpStatus.Ok);
