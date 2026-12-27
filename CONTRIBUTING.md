@@ -128,7 +128,7 @@ We follow the [Conventional Commits](https://www.conventionalcommits.org/) speci
 feat(combat): add frostbite slow decay on warm campfires
 fix(world): prevent ore veins from spawning inside village doors
 docs(readme): add Vietnamese translation and item catalog page 4
-test(engine): add deterministic tick coverage for stamina stagger
+test(engine): add deterministic tick coverage for stamina regeneration
 ```
 
 ---
