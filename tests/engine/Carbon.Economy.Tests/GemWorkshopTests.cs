@@ -147,6 +147,7 @@ public sealed class GemWorkshopTests
     [InlineData("insert into an item without sockets", SocketError.NotSocketable)]
     [InlineData("insert into a socket the item does not have", SocketError.NotSocketable)]
     [InlineData("insert into a full socket", SocketError.SocketFull)]
+    [InlineData("insert into a socket not drilled", SocketError.NotDrilled)]
     [InlineData("insert a non-gem", SocketError.NotAGem)]
     [InlineData("insert with no gold", SocketError.NotEnoughGold)]
     [InlineData("remove from an empty socket", SocketError.SocketEmpty)]
@@ -181,6 +182,7 @@ public sealed class GemWorkshopTests
             "insert into an item without sockets" => (GemKit.Bag((0, GemKit.Gear("wood_sword")), (1, ruby)), Purse, SocketAction.Insert, 0, 0, 1),
             "insert into a socket the item does not have" => (GemKit.Bag((0, GemKit.Gear("crystal_staff")), (1, ruby)), Purse, SocketAction.Insert, 0, 1, 1),
             "insert into a full socket" => (GemKit.Bag((0, full), (1, ruby)), Purse, SocketAction.Insert, 0, 0, 1),
+            "insert into a socket not drilled" => (GemKit.Bag((0, GemKit.Fresh("emberite_saber")), (1, ruby)), Purse, SocketAction.Insert, 0, 0, 1),
             "insert a non-gem" => (GemKit.Bag((0, saber), (1, new ItemSlot(Rough, 1))), Purse, SocketAction.Insert, 0, 0, 1),
             "insert with no gold" => (GemKit.Bag((0, saber), (1, ruby)), 249L, SocketAction.Insert, 0, 0, 1),
             "remove from an empty socket" => (GemKit.Bag((0, saber)), Purse, SocketAction.Remove, 0, 0, 0),

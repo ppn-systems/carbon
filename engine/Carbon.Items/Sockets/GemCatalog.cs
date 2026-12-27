@@ -31,9 +31,8 @@ public sealed class GemCatalog
         GemTable gems,
         long insertGoldPerTier,
         int removeCostMultiplier,
-        uint roughGemItemId,
-        int cutCount,
-        int combineCount)
+        GemCraft craft,
+        DrillRules drill)
     {
         _socketsByItem = socketsByItem.ToFrozenDictionary();
         _effects = gems.Effects;
@@ -41,9 +40,10 @@ public sealed class GemCatalog
         _codeByItem = gems.CodeByItem.ToFrozenDictionary();
         _insertGoldPerTier = insertGoldPerTier;
         _removeCostMultiplier = removeCostMultiplier;
-        this.RoughGemItemId = roughGemItemId;
-        this.CutCount = cutCount;
-        this.CombineCount = combineCount;
+        this.RoughGemItemId = craft.RoughGemItemId;
+        this.CutCount = craft.CutCount;
+        this.CombineCount = craft.CombineCount;
+        this.Drill = drill;
     }
 
     /// <summary>Gets the item a gem is cut from (0 when there are no gems).</summary>
@@ -55,6 +55,9 @@ public sealed class GemCatalog
     /// <summary>Gets how many equal gems combine into one of the next level.</summary>
     public int CombineCount { get; }
 
+    /// <summary>Gets what drilling a socket costs and how likely it is (ADR-197).</summary>
+    public DrillRules Drill { get; }
+
     /// <summary>Gets the item of a loose <paramref name="gem"/>; 0 for no gem.</summary>
     /// <param name="gem">Gem.</param>
     /// <returns>Item id.</returns>
@@ -65,7 +68,7 @@ public sealed class GemCatalog
     /// <returns>The gem.</returns>
     public Gem GemOf(uint itemId) => _codeByItem.TryGetValue(itemId, out byte code) ? new Gem(code) : default;
 
-    /// <summary>Gets how many sockets <paramref name="itemId"/> has.</summary>
+    /// <summary>Gets how many sockets <paramref name="itemId"/> can have; they are there once drilled (ADR-197 D5).</summary>
     /// <param name="itemId">Item id.</param>
     /// <returns><c>0</c> to <see cref="ItemSockets.Capacity"/>.</returns>
     public int GetSocketCount(uint itemId) => _socketsByItem.TryGetValue(itemId, out (byte Count, bool IsWeapon) sockets) ? sockets.Count : 0;

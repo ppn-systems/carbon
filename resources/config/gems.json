@@ -6,6 +6,7 @@
   "roughGem": "rough_gem",
   "cutCount": 2,
   "combineCount": 3,
+  "drill": { "bit": "socket_drill", "chances": [0.5, 0.2], "goldByTier": [0, 0, 250, 1100, 3700, 7500] },
   "gems": [
     { "kind": "ruby", "items": ["ruby_1", "ruby_2", "ruby_3"], "weapon": { "stat": "damagePercent", "values": [1, 1.75, 2.5] }, "armor": { "stat": "maxHealthPercent", "values": [0.3, 0.6, 0.9] } },
     { "kind": "sapphire", "items": ["sapphire_1", "sapphire_2", "sapphire_3"], "weapon": { "stat": "maxManaPercent", "values": [2, 3, 4] }, "armor": { "stat": "maxManaPercent", "values": [1, 2, 3] } },

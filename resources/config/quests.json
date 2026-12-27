@@ -25,7 +25,7 @@
     {"id": "forged_blade", "chapter": 5, "kind": "Craft", "target": "copper_sword", "count": 1, "gold": 75, "xp": 2200, "items": [{"item": "forge_ward_scroll", "count": 1}]},
     {"id": "supplies", "chapter": 5, "kind": "Craft", "target": "mana_tonic", "count": 2, "gold": 75, "xp": 2300, "items": [{"item": "stew", "count": 5}]},
     {"id": "report_elder", "chapter": 5, "kind": "Talk", "target": "elder", "count": 1, "gold": 80, "xp": 2300, "items": [{"item": "small_health_potion", "count": 5}]},
-    {"id": "first_boss", "chapter": 5, "kind": "Boss", "count": 1, "guide": ["Savanna", "DuneDesert", "AncientForest"], "gold": 100, "xp": 3000, "items": [{"item": "forge_ward_scroll", "count": 2}, {"item": "small_health_potion", "count": 5}]},
+    {"id": "first_boss", "chapter": 5, "kind": "Boss", "count": 1, "guide": ["Savanna", "DuneDesert", "AncientForest"], "gold": 100, "xp": 3000, "items": [{"item": "forge_ward_scroll", "count": 2}, {"item": "small_health_potion", "count": 5}, {"item": "socket_drill", "count": 6}]},
     {"id": "mastery_gem", "chapter": 6, "kind": "Socket", "count": 1, "gold": 140, "xp": 35000, "items": [{"item": "arcane_dust", "count": 4}, {"item": "moth_dust", "count": 2}]},
     {"id": "mastery_scroll", "chapter": 6, "kind": "Craft", "target": "enchant_scroll_minor", "count": 1, "gold": 150, "xp": 41000, "items": [{"item": "wheat_seed", "count": 5}]},
     {"id": "mastery_plot", "chapter": 6, "kind": "Build", "target": "FarmPlot", "count": 1, "gold": 165, "xp": 40000, "items": [{"item": "carrot_seed", "count": 5}]},
