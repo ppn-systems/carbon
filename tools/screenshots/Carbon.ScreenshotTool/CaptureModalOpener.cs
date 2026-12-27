@@ -8,6 +8,8 @@ using Carbon.Desktop.Menu.ModPacks;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Items.Definitions;
+using Carbon.Items.Crafting;
+using Carbon.Maps.Building.Structures;
 
 namespace Carbon.ScreenshotTool;
 
@@ -61,6 +63,19 @@ internal static class CaptureModalOpener
             return;
         }
 
+        if (modal == "repair")
+        {
+            hud.RepairWindow.OpenBest(world);
+            return;
+        }
+
+        if (modal is "craft_bench" or "craft_cook" or "craft_brew")
+        {
+            hud.PlayerWindow.OpenCraftingAt(
+                world, modal == "craft_bench" ? CraftingStation.Workbench : modal == "craft_cook" ? CraftingStation.Stove : CraftingStation.Alchemy);
+            return;
+        }
+
         if (CaptureWindowSamples.TryOpen(hud, world, modal))
         {
             return;
@@ -82,10 +97,15 @@ internal static class CaptureModalOpener
             _ => null,
         };
 
-        if (string.Equals(modal, "build", StringComparison.Ordinal))
+        if (modal is "build" or "build_station" or "build_furniture")
         {
             // The Architect build palette docked over the hotbar (ADR-046).
             hud.State.BuildPalette.IsOpen = true;
+            if (modal != "build")
+            {
+                hud.State.BuildPalette.SelectCategory(modal == "build_station" ? StructureCategory.Station : StructureCategory.Furniture);
+            }
+
             return;
         }
 
