@@ -3871,7 +3871,7 @@
       "rarity": "common",
       "tier": 0,
       "maxStack": 99,
-      "basePrice": 3,
+      "basePrice": 2,
       "maxDurability": 0,
       "vendorBuyable": false,
       "tags": [
@@ -3943,7 +3943,7 @@
       "rarity": "rare",
       "tier": 3,
       "maxStack": 99,
-      "basePrice": 15,
+      "basePrice": 6,
       "maxDurability": 0,
       "vendorBuyable": false,
       "tags": [
@@ -5458,6 +5458,297 @@
         "rift"
       ],
       "actionHint": "Rift Material | Exchange at an alchemy table"
+    },
+    {
+      "id": 495,
+      "code": "silverthorn_rod",
+      "name": "Silverthorn Fishing Rod",
+      "category": "tool",
+      "rarity": "rare",
+      "tier": 4,
+      "requiredLevel": 35,
+      "maxStack": 1,
+      "basePrice": 320,
+      "maxDurability": 300,
+      "vendorBuyable": false,
+      "tags": [
+        "tool"
+      ],
+      "equipSlot": "Tool",
+      "baseDamage": 6.0,
+      "floraHarvestDamage": 0.0,
+      "mineralHarvestDamage": 0.0,
+      "actionHint": "Fishing Rod | Fast waits, deep-water fish",
+      "capabilities": "Fishing"
+    },
+    {
+      "id": 496,
+      "code": "emberite_rod",
+      "name": "Emberite Fishing Rod",
+      "category": "tool",
+      "rarity": "epic",
+      "tier": 5,
+      "requiredLevel": 55,
+      "maxStack": 1,
+      "basePrice": 540,
+      "maxDurability": 400,
+      "vendorBuyable": false,
+      "tags": [
+        "tool"
+      ],
+      "equipSlot": "Tool",
+      "baseDamage": 6.0,
+      "floraHarvestDamage": 0.0,
+      "mineralHarvestDamage": 0.0,
+      "actionHint": "Fishing Rod | Very fast waits, rare deep fish",
+      "capabilities": "Fishing"
+    },
+    {
+      "id": 497,
+      "code": "starfall_rod",
+      "name": "Starfall Fishing Rod",
+      "category": "tool",
+      "rarity": "legendary",
+      "tier": 6,
+      "requiredLevel": 75,
+      "maxStack": 1,
+      "basePrice": 900,
+      "maxDurability": 520,
+      "vendorBuyable": false,
+      "tags": [
+        "tool"
+      ],
+      "equipSlot": "Tool",
+      "baseDamage": 6.0,
+      "floraHarvestDamage": 0.0,
+      "mineralHarvestDamage": 0.0,
+      "actionHint": "Fishing Rod | Fastest waits, abyssal fish",
+      "capabilities": "Fishing"
+    },
+    {
+      "id": 498,
+      "code": "ironfin_trout",
+      "name": "Ironfin Trout",
+      "category": "consumable",
+      "rarity": "rare",
+      "tier": 4,
+      "maxStack": 99,
+      "basePrice": 5,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "water"
+      ],
+      "healHealth": 5.0,
+      "actionHint": "Raw Fish | Cook it first"
+    },
+    {
+      "id": 499,
+      "code": "gilded_koi",
+      "name": "Gilded Koi",
+      "category": "consumable",
+      "rarity": "rare",
+      "tier": 4,
+      "maxStack": 99,
+      "basePrice": 6,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "water"
+      ],
+      "healHealth": 5.0,
+      "actionHint": "Raw Fish | Cook it first"
+    },
+    {
+      "id": 500,
+      "code": "lantern_pike",
+      "name": "Lantern Pike",
+      "category": "consumable",
+      "rarity": "rare",
+      "tier": 4,
+      "maxStack": 99,
+      "basePrice": 5,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "water"
+      ],
+      "healHealth": 5.0,
+      "actionHint": "Raw Fish | Cook it first"
+    },
+    {
+      "id": 501,
+      "code": "frost_salmon",
+      "name": "Frost Salmon",
+      "category": "consumable",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 99,
+      "basePrice": 7,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "water"
+      ],
+      "healHealth": 5.0,
+      "actionHint": "Raw Fish | Cook it first"
+    },
+    {
+      "id": 502,
+      "code": "magma_bream",
+      "name": "Magma Bream",
+      "category": "consumable",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 99,
+      "basePrice": 6,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "water"
+      ],
+      "healHealth": 5.0,
+      "actionHint": "Raw Fish | Cook it first"
+    },
+    {
+      "id": 503,
+      "code": "ember_snapper",
+      "name": "Ember Snapper",
+      "category": "consumable",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 99,
+      "basePrice": 6,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "water"
+      ],
+      "healHealth": 5.0,
+      "actionHint": "Raw Fish | Cook it first"
+    },
+    {
+      "id": 504,
+      "code": "starlight_marlin",
+      "name": "Starlight Marlin",
+      "category": "consumable",
+      "rarity": "legendary",
+      "tier": 6,
+      "maxStack": 99,
+      "basePrice": 5,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "water"
+      ],
+      "healHealth": 5.0,
+      "actionHint": "Raw Fish | Cook it first"
+    },
+    {
+      "id": 505,
+      "code": "abyssal_coelacanth",
+      "name": "Abyssal Coelacanth",
+      "category": "consumable",
+      "rarity": "legendary",
+      "tier": 6,
+      "maxStack": 99,
+      "basePrice": 7,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "water"
+      ],
+      "healHealth": 5.0,
+      "actionHint": "Raw Fish | Cook it first"
+    },
+    {
+      "id": 506,
+      "code": "leviathan_oarfish",
+      "name": "Leviathan Oarfish",
+      "category": "consumable",
+      "rarity": "legendary",
+      "tier": 6,
+      "maxStack": 99,
+      "basePrice": 9,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "water"
+      ],
+      "healHealth": 5.0,
+      "actionHint": "Raw Fish | Cook it first"
+    },
+    {
+      "id": 507,
+      "code": "seared_fillet",
+      "name": "Seared Fillet",
+      "category": "consumable",
+      "rarity": "rare",
+      "tier": 4,
+      "maxStack": 30,
+      "basePrice": 12,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food"
+      ],
+      "healHealth": 55.0,
+      "restoreStamina": 55.0,
+      "grantsStatusEffect": "second_wind",
+      "grantsStatusDurationSeconds": 600.0,
+      "grantsStatusLevel": 2,
+      "actionHint": "Hearty Food | Use: +55 HP & +55 Stamina"
+    },
+    {
+      "id": 508,
+      "code": "ember_bouillabaisse",
+      "name": "Ember Bouillabaisse",
+      "category": "consumable",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 20,
+      "basePrice": 15,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food"
+      ],
+      "healHealth": 75.0,
+      "restoreStamina": 75.0,
+      "grantsStatusEffect": "light_step",
+      "grantsStatusDurationSeconds": 900.0,
+      "grantsStatusLevel": 2,
+      "actionHint": "Fine Food | Use: +75 HP & +75 Stamina"
+    },
+    {
+      "id": 509,
+      "code": "starfall_feast",
+      "name": "Starfall Feast",
+      "category": "consumable",
+      "rarity": "legendary",
+      "tier": 6,
+      "maxStack": 20,
+      "basePrice": 16,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food"
+      ],
+      "healHealth": 100.0,
+      "restoreStamina": 100.0,
+      "grantsStatusEffect": "second_wind",
+      "grantsStatusDurationSeconds": 900.0,
+      "grantsStatusLevel": 3,
+      "actionHint": "Lavish Food | Use: +100 HP & +100 Stamina"
     }
   ]
 }

@@ -5606,6 +5606,350 @@
           "qty": 1
         }
       ]
+    },
+    {
+      "id": 239,
+      "code": "silverthorn_rod",
+      "station": "forge",
+      "unlockLevel": 35,
+      "skill": "smithing",
+      "skillLevel": 25,
+      "ingredients": [
+        {
+          "item": "silverthorn_ingot",
+          "qty": 2
+        },
+        {
+          "item": "heartwood",
+          "qty": 2
+        },
+        {
+          "item": "silk_thread",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "silverthorn_rod",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 240,
+      "code": "emberite_rod",
+      "station": "forge",
+      "unlockLevel": 55,
+      "skill": "smithing",
+      "skillLevel": 35,
+      "ingredients": [
+        {
+          "item": "emberite_ingot",
+          "qty": 2
+        },
+        {
+          "item": "amber_sap",
+          "qty": 2
+        },
+        {
+          "item": "silk_thread",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "emberite_rod",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 241,
+      "code": "starfall_rod",
+      "station": "forge",
+      "unlockLevel": 75,
+      "skill": "smithing",
+      "skillLevel": 45,
+      "ingredients": [
+        {
+          "item": "starfall_ingot",
+          "qty": 2
+        },
+        {
+          "item": "gold_ingot",
+          "qty": 2
+        },
+        {
+          "item": "amber_sap",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "starfall_rod",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 242,
+      "code": "seared_trout_koi",
+      "station": "stove",
+      "unlockLevel": 35,
+      "skill": "cooking",
+      "skillLevel": 18,
+      "ingredients": [
+        {
+          "item": "ironfin_trout",
+          "qty": 1
+        },
+        {
+          "item": "gilded_koi",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "seared_fillet",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 243,
+      "code": "trout_pike_broth",
+      "station": "stove",
+      "unlockLevel": 35,
+      "skill": "cooking",
+      "skillLevel": 18,
+      "ingredients": [
+        {
+          "item": "ironfin_trout",
+          "qty": 1
+        },
+        {
+          "item": "lantern_pike",
+          "qty": 1
+        },
+        {
+          "item": "wild_mushroom",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "seared_fillet",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 244,
+      "code": "herbed_koi_fillet",
+      "station": "stove",
+      "unlockLevel": 38,
+      "skill": "cooking",
+      "skillLevel": 20,
+      "ingredients": [
+        {
+          "item": "gilded_koi",
+          "qty": 1
+        },
+        {
+          "item": "berries",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "seared_fillet",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 245,
+      "code": "spiced_pike_fillet",
+      "station": "stove",
+      "unlockLevel": 38,
+      "skill": "cooking",
+      "skillLevel": 20,
+      "ingredients": [
+        {
+          "item": "lantern_pike",
+          "qty": 2
+        },
+        {
+          "item": "wheat",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "seared_fillet",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 246,
+      "code": "frost_ember_bouillabaisse",
+      "station": "stove",
+      "unlockLevel": 55,
+      "skill": "cooking",
+      "skillLevel": 28,
+      "ingredients": [
+        {
+          "item": "frost_salmon",
+          "qty": 1
+        },
+        {
+          "item": "magma_bream",
+          "qty": 1
+        },
+        {
+          "item": "wild_mushroom",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "ember_bouillabaisse",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 247,
+      "code": "seared_salmon_snapper",
+      "station": "stove",
+      "unlockLevel": 55,
+      "skill": "cooking",
+      "skillLevel": 28,
+      "ingredients": [
+        {
+          "item": "frost_salmon",
+          "qty": 1
+        },
+        {
+          "item": "ember_snapper",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "seared_fillet",
+          "qty": 2
+        }
+      ]
+    },
+    {
+      "id": 248,
+      "code": "magma_snapper_pot",
+      "station": "stove",
+      "unlockLevel": 58,
+      "skill": "cooking",
+      "skillLevel": 30,
+      "ingredients": [
+        {
+          "item": "magma_bream",
+          "qty": 1
+        },
+        {
+          "item": "ember_snapper",
+          "qty": 1
+        },
+        {
+          "item": "wheat",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "ember_bouillabaisse",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 249,
+      "code": "starlight_feast",
+      "station": "stove",
+      "unlockLevel": 75,
+      "skill": "cooking",
+      "skillLevel": 36,
+      "ingredients": [
+        {
+          "item": "starlight_marlin",
+          "qty": 1
+        },
+        {
+          "item": "abyssal_coelacanth",
+          "qty": 1
+        },
+        {
+          "item": "wheat",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "starfall_feast",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 250,
+      "code": "marlin_oarfish_platter",
+      "station": "stove",
+      "unlockLevel": 75,
+      "skill": "cooking",
+      "skillLevel": 36,
+      "ingredients": [
+        {
+          "item": "starlight_marlin",
+          "qty": 1
+        },
+        {
+          "item": "leviathan_oarfish",
+          "qty": 1
+        },
+        {
+          "item": "berries",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "starfall_feast",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 251,
+      "code": "abyssal_feast",
+      "station": "stove",
+      "unlockLevel": 78,
+      "skill": "cooking",
+      "skillLevel": 38,
+      "ingredients": [
+        {
+          "item": "abyssal_coelacanth",
+          "qty": 1
+        },
+        {
+          "item": "leviathan_oarfish",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "starfall_feast",
+          "qty": 1
+        }
+      ]
     }
   ],
   "fuels": [

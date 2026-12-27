@@ -95,7 +95,7 @@
       "id": "starfall",
       "stationTier": 3,
       "materials": [ { "item": "starfall_ingot", "qty": 1 } ],
-      "items": [ "starfall_greatsword", "tempest_cleaver", "overlord_bloodblade" ]
+      "items": [ "starfall_greatsword", "tempest_cleaver", "overlord_bloodblade", "starfall_rod" ]
     },
     {
       "id": "demon",
@@ -107,13 +107,13 @@
       "id": "silverthorn",
       "stationTier": 3,
       "materials": [ { "item": "silverthorn_ingot", "qty": 2 } ],
-      "items": [ "silverthorn_pickaxe" ]
+      "items": [ "silverthorn_pickaxe", "silverthorn_rod" ]
     },
     {
       "id": "emberite",
       "stationTier": 3,
       "materials": [ { "item": "emberite_ingot", "qty": 2 } ],
-      "items": [ "emberite_pickaxe", "emberite_saber" ]
+      "items": [ "emberite_pickaxe", "emberite_saber", "emberite_rod" ]
     }
   ]
 }
