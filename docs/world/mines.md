@@ -29,6 +29,14 @@ A trap takes a share of the victim's full health that grows with the zone tier, 
 - **Crypt chest.** Guarded by the warden; its loot comes from the pool of the mine's strength. It fills again as [ADR-126](../adr/ADR-126-waystone-choice-crypt-refill-and-shrines.md) says.
 - **Miner's cache.** One or two in ore alcoves away from the crypt, unguarded. A cache holds a few stacks and fills again once it has stood empty for the crypt's refill time and nobody is near.
 
+## The motherlode
+
+From the second band of ore on, about one mine in three holds a motherlode (`mines.json:motherlodeChancePercent`): a mass three tiles wide in the farthest ore alcove, of the ore its band names. Veins of that ore glow in the walls of the way there.
+
+It breaks in four stages. Everyone whose blows did damage gets a share of their own at each stage (`treasure.json:motherlode:shareVeins` veins' worth), so helping costs nobody anything. When the second and third stage break, a rumble and falling dust tell of a pack that comes out of the dark half a second later (`spawning.json:motherlodePack`).
+
+A spent mass grows back `treasure.json:motherlode:regrowHours` after its last stage, unseen, also over a restart. The map marks it once the hero has seen it and drops the mark when it is found spent.
+
 ## For operators
 
 `mines.json` is built into the server and the client, so an edit needs a new build. A world stored by an older generator version is refused at start: **a new world is needed** for this change.

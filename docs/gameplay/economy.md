@@ -68,7 +68,7 @@ A piece comes three ways. Its chances are server-only:
 
 A piece is only a little stronger than the best crafted one of its tier and kind, and leans on a stat that one lacks. [`balance-report.md`](../balance/balance-report.md) lists the expected kills for each piece and its strength.
 
-**Mines** ([mines.md](../world/mines.md)): the crypt chest and the miner's caches roll from the band of the mine's tier and distance (`treasure.json:mineBands`), so that the first lands give early materials and the last give the late ones.
+**Mines** ([mines.md](../world/mines.md)): the crypt chest and the miner's caches roll from the band of the mine's tier and distance (`treasure.json:mineBands`), so that the first lands give early materials and the last give the late ones. A motherlode (`treasure.json:motherlode`) pays each player of its crew three veins' worth of its ore at each of its four stages; with a mine in three holding one, that is about 165 gold more a visit on average at the best sale price, 5 to 15 percent over the visit without it.
 
 ## 4. Crafting & Smelting (`Carbon.Items.Crafting`)
 
