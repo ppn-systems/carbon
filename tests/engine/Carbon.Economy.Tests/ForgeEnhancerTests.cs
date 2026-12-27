@@ -18,7 +18,7 @@ namespace Carbon.Economy.Tests;
 
 /// <summary>
 /// One forge attempt (ADR-024): costs are spent exactly once, rejections spend nothing, outcomes are applied to the slot,
-/// and the documented expected cost per level (docs/enhancement.md) matches a Monte Carlo run of the shipped table.
+/// and the documented expected cost per level (docs/gameplay/enhancement.md) matches a Monte Carlo run of the shipped table.
 /// </summary>
 public sealed class ForgeEnhancerTests
 {
@@ -193,7 +193,7 @@ public sealed class ForgeEnhancerTests
     }
 
     /// <summary>
-    /// Expected gold fees to take a tier-3 item from +0 to each level with the shipped table (docs/enhancement.md):
+    /// Expected gold fees to take a tier-3 item from +0 to each level with the shipped table (docs/gameplay/enhancement.md):
     /// without protection a destroyed item restarts at +0; with a blessed scroll on every risky attempt (+5 and up).
     /// </summary>
     [Theory]

@@ -23,7 +23,7 @@ Thank you for considering contributing to **Carbon**! Whether you are fixing a b
 
 | Tool | Version |
 | :--- | :--- |
-| [.NET SDK](https://dotnet.microsoft.com/download/dotnet/10.0) | `10.0.402` or later (see [`global.json`](global.json)) |
+| [.NET SDK](https://dotnet.microsoft.com/download/dotnet/10.0) | The version in [`global.json`](global.json), or a later feature band |
 | IDE | [Visual Studio](https://visualstudio.microsoft.com/) / [VS Code](https://code.visualstudio.com/) / [Rider](https://www.jetbrains.com/rider/) |
 | [Git](https://git-scm.com/) | Latest |
 
@@ -85,7 +85,7 @@ Thank you for considering contributing to **Carbon**! Whether you are fixing a b
 | :--- | :--- |
 | **Gameplay & Engine** | New monsters, combat mechanics, crafting recipes, survival systems, WASM client |
 | **Bug Fixes** | Simulation fixes, desyncs, rendering glitches, UI bugs |
-| **Art & Audio** | Sprites, animations, tilesets, VFX, sound effects (`resources/`) |
+| **Art & Audio** | Vector art, animations, VFX, sound effects (`resources/`) |
 | **Localization** | English / Vietnamese translations and text polish (`resources/`) |
 | **Tests** | Unit tests, deterministic simulation tick tests, architecture guards (`tests/`) |
 | **Documentation** | Guides, protocol docs, ADRs (`docs/`) |
@@ -128,7 +128,7 @@ We follow the [Conventional Commits](https://www.conventionalcommits.org/) speci
 feat(combat): add frostbite slow decay on warm campfires
 fix(world): prevent ore veins from spawning inside village doors
 docs(readme): add Vietnamese translation and item catalog page 4
-test(engine): add deterministic tick coverage for stamina stagger
+test(engine): add deterministic tick coverage for stamina regeneration
 ```
 
 ---
@@ -174,8 +174,9 @@ Pull requests to `master` are validated by the CI workflow (`.github/workflows/c
 | Job | Description |
 | :--- | :--- |
 | **Build once** | The layer and test solutions in `Release` with `TreatWarningsAsErrors`, without analyzers, for the test jobs |
+| **Lint workflow YAML** | The workflow files under `.github/` |
 | **Analyze** | `Carbon.slnx` and the architecture tests in `Release` with the analyzers |
-| **Test suites** | Contracts, engine, graphics, server configuration and architecture, one after another; the job names each suite that failed |
+| **Test suites** | Contracts, engine, graphics, server configuration, architecture and load bots, one after another; the job names each suite that failed |
 | **Test desktop** | The desktop suite in several processes, then two live clients |
 | **Test server** | The server suite in two jobs of several processes |
 | **Test PostgreSQL stores** | The PostgreSQL cases of the store tests |

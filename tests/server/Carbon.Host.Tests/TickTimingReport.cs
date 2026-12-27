@@ -16,7 +16,7 @@ namespace Carbon.Host.Tests;
 /// <summary>
 /// Reports what a populated world tick costs (p50, p99, bytes) for 1, 50 and 200 players, gathered in one place or
 /// spread out, and for 200 spread players who each have a pet out. It measures and asserts nothing, so it does nothing
-/// unless <c>CARBON_TICK_TIMING=1</c> is set; see <c>docs/performance.md</c>.
+/// unless <c>CARBON_TICK_TIMING=1</c> is set; see <c>docs/technical/performance.md</c>.
 /// </summary>
 public sealed class TickTimingReport(ITestOutputHelper output)
 {

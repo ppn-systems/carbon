@@ -17,7 +17,7 @@ Data-driven tactical AI (`engine/Carbon.AI`, `engine/Carbon.Creatures`). Attack 
 - **Call for help** (`HelpCall`): a pack calls its own within `assistRadius`; a monster without one is heard by every monster within 160 units when struck. Whoever hears answers alike: the dead, the fleeing and those walking home are left alone.
 - **Losing an enemy** (`EnemyLoss`): who goes down is forgotten; the monster turns to the next in its threat table and gives up when none is left. A marcher then marches on.
 
-## 2. Tactical Keys (`monsters.json → behavior`)
+## 2. Tactical Keys (`monsters.json:monsters.behavior`)
 
 | Key | Default | Purpose |
 | :--- | :--- | :--- |

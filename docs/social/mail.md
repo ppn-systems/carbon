@@ -15,7 +15,7 @@ a recipient who is online.
 - **A letter** carries a recipient's character name, up to 200 characters of text, up to 4 bag stacks and gold. It
   arrives at once. Text goes through the chat filter.
 - **Postage.** `20 + 30 × stacks + 2% of the attached gold`, destroyed and never refunded. Tunables are in
-  `economy.json → mail`.
+  `economy.json:mail`.
 - **Limits.** 20 letters sent per UTC day; 50 letters in the recipient's mailbox.
 - **Refused:** your own name, an unknown name, and a muted sender's letter *with text* (a mute stops words, not parcels).
   A recipient who blocked you answers exactly as one whose mailbox is full, so a block is never revealed; `Blocked` is

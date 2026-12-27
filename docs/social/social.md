@@ -29,7 +29,7 @@ Add friend, Invite to guild).
 | Command | Does |
 | :--- | :--- |
 | `/friend name`, `/unfriend name` | Send a friend request (they Accept or Decline in chat), or remove a friend. |
-| `/gcreate guild name TAG` | Found a guild; the last word is the tag. Costs gold (`economy.json → guild.createGold`, 10,000). |
+| `/gcreate guild name TAG` | Found a guild; the last word is the tag. Costs gold (`economy.json:guild.createGold`, 10,000). |
 | `/ginvite name` | Invite an online player (officers and the leader). They Accept or Decline in chat within 60 s. |
 | `/gleave` | Leave your guild. The leader hands over the lead first, or disbands. |
 | `/war TAG` | Leader or officer: challenge that guild to a [guild war](guild-war.md). |
@@ -72,7 +72,7 @@ the slots, your bag and the log. Every member of a guild can open it.
 | 4 | 95,000 | 45 |
 | 5 | 245,000 | 54 |
 
-The table lives in the server-only `economy.json → guild`; the client learns the numbers from the vault packets.
+The table lives in the server-only `economy.json:guild`; the client learns the numbers from the vault packets.
 
 | Action | Who | Limit |
 | :--- | :--- | :--- |

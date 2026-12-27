@@ -42,7 +42,7 @@ public sealed class MonsterTacticsTimingGroup
 }
 
 /// <summary>
-/// Deterministic tick-stepping scenarios for the data-driven monster tactics (docs/monster-ai.md): kiting, surround,
+/// Deterministic tick-stepping scenarios for the data-driven monster tactics (docs/gameplay/monster-ai.md): kiting, surround,
 /// pathing, leash / give-up, flee, pack assist, threat switching, night aggression, telegraphs, allocations and CPU.
 /// </summary>
 [Collection(MonsterTacticsTimingGroup.Name)]
