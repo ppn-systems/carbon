@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.World.Actors.Motion;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Entities;
@@ -17,7 +18,7 @@ namespace Carbon.Desktop.Rendering.World.Actors;
 /// Decides how an animal stands under its rider this frame: the change under way, the clip, the idle life and the pose.
 /// One skeleton serves both rigs, so nothing is stored per rider. <see cref="MountPresenter"/> paints the result.
 /// </summary>
-internal sealed class MountChoreography(IVectorArtLibrary? art, ActorAnimationTracker animStates)
+internal sealed class MountChoreography(IVectorArtLibrary? art, FigureAnimator motion)
 {
     private const string IdleClip = "idle";
     private const string WalkClip = "walk";
@@ -32,6 +33,7 @@ internal sealed class MountChoreography(IVectorArtLibrary? art, ActorAnimationTr
     private const float ShadowShrink = 0.15f;
 
     private readonly MountChange _changes = new();
+    private readonly MountMemory _memory = new();
     private readonly BonePose[] _bones = new BonePose[(int)VectorBoneId.Count];
 
     /// <summary>Gets the changes under way.</summary>
@@ -44,7 +46,10 @@ internal sealed class MountChoreography(IVectorArtLibrary? art, ActorAnimationTr
     /// Gets the size of the shadow under a rider's animal, 1 while a hoof is down. The ground is painted before the riders
     /// are prepared, so it answers for the frame before.
     /// </summary>
-    public float ShadowScale(ulong rider) => 1f - (ShadowShrink * animStates.Flight(MountKey(rider)));
+    public float ShadowScale(ulong rider) => 1f - (ShadowShrink * _memory.Flight(MountKey(rider)));
+
+    /// <summary>Forgets the riders that left view.</summary>
+    public void Prune(float animTime) => _memory.Prune(animTime);
 
     /// <summary>Resolves the animal and the rider's place for this frame.</summary>
     /// <param name="rider">The rider.</param>
@@ -77,8 +82,8 @@ internal sealed class MountChoreography(IVectorArtLibrary? art, ActorAnimationTr
         bool still = standing && feel.ReduceMotion;
         time = still ? 0f : time;
         _ = rig.TryResolveClip(clipName, IdleClip, out CompiledVectorAnimation? clip);
-        RigPoseLayers layers = animStates.Update(key, rig, clipName, time, false, animTime);
-        (CompiledVectorAnimation? before, float since) = animStates.Switched(key, animTime);
+        RigPoseLayers layers = motion.Show(key, rig, clipName, time, false, animTime);
+        (CompiledVectorAnimation? before, float since) = motion.Switched(key, animTime);
         bool wasStanding = before is not null && rig.TryGetAnimation(IdleClip, out CompiledVectorAnimation? idle) && ReferenceEquals(before, idle);
 
         MountIdleLife life = default;
@@ -96,7 +101,7 @@ internal sealed class MountChoreography(IVectorArtLibrary? art, ActorAnimationTr
         MountPose.Write(_bones, rig, view, new MountPoseInput(clip!, time, layers, life, sink, brace));
 
         float scale = rig.WorldHeight / rig.DesignHeight;
-        animStates.NoteFlight(key, Math.Clamp(MountPose.HoofRise(_bones, rig) * scale / MountPose.FrontHoofRoom, 0f, 1f));
+        _memory.NoteFlight(key, Math.Clamp(MountPose.HoofRise(_bones, rig) * scale / MountPose.FrontHoofRoom, 0f, 1f), animTime);
         Vector2 origin = thrown ? change.Foot + Ahead(view, sign, change.Run) : rider.Foot;
         float rear = thrown ? change.Rear : 0f;
         float tilt = view == RigView.Side ? -sign * rear * RearRadians : 0f;
@@ -148,7 +153,7 @@ internal sealed class MountChoreography(IVectorArtLibrary? art, ActorAnimationTr
 
         if (moving && !thrown)
         {
-            LocomotionSample stride = animStates.Locomote(key, rig, rider.Velocity, animTime);
+            LocomotionSample stride = motion.Walk(key, rig, rider.Velocity, animTime);
             return (stride.Clip, stride.Time);
         }
 
@@ -159,7 +164,7 @@ internal sealed class MountChoreography(IVectorArtLibrary? art, ActorAnimationTr
     private void NoteChange(in RiderMoment rider, float animTime)
     {
         uint ridden = rider.Ridden?.ItemId ?? 0U;
-        uint before = animStates.ObserveMount(rider.Key, ridden, animTime, out bool seen);
+        uint before = _memory.Observe(rider.Key, ridden, animTime, out bool seen);
         if (!seen || before == ridden || !rider.CanChange)
         {
             return;

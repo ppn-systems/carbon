@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.World.Actors.Motion;
 using System;
 using System.IO;
 using System.Numerics;
@@ -177,7 +178,7 @@ public sealed class ActPictureTests
         string? seat = ActLegs.Seat("ride_side", aboard: false, sailorClip: null);
 
         (CompiledVectorAnimation? legs, float _) = ActLegs.Of(
-            rig, new ActorAnimationTracker(), 1UL, ActionAnimationKind.Reach, seat, walks: true, new Vector2(120f, 0f), 1f);
+            rig, new FigureAnimator(), 1UL, ActionAnimationKind.Reach, seat, walks: true, new Vector2(120f, 0f), 1f);
 
         legs.Should().BeSameAs(saddle);
         ActLegs.Seat(null, aboard: true, sailorClip: null).Should().Be("idle", "a sailor stands");

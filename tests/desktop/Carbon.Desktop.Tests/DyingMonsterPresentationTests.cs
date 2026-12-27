@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.World.Actors.Motion;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
@@ -74,7 +75,7 @@ public sealed class DyingMonsterPresentationTests
         _ = s_art.TryGetMonster(WolfRig, out CompiledVectorRig? rig);
 
         MonsterClip.Of(in running, rig!, 1f, height: 0f).Clip.Should().Be(MonsterClip.Walk);
-        FallenPose.Caught(in running, rig!, new ActorAnimationTracker(), 1f, reduceMotion: false, height: 14f)
+        FallenPose.Caught(in running, rig!, new FigureAnimator(), 1f, reduceMotion: false, height: 14f)
             .Clip.Should().Be("idle");
     }
 
@@ -173,7 +174,7 @@ public sealed class DyingMonsterPresentationTests
             _model = session;
             _inner = session.Inner;
             _dying = session.Dying;
-            this.Presenter = new DyingMonsterPresenter(s_art, new ActorAnimationTracker(), _dust);
+            this.Presenter = new DyingMonsterPresenter(s_art, new FigureAnimator(), _dust);
         }
 
         public DyingMonsterPresenter Presenter { get; }

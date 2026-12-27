@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.World.Actors.Motion;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -30,7 +31,7 @@ using Carbon.Maps.Hydrology;
 namespace Carbon.Desktop.Rendering.World.Actors;
 
 /// <summary>Draws one replicated entity: another player, a villager, a monster, a pet, a shot or ground loot (SRP).</summary>
-internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimationTracker animStates, JumpMotionTracker jumpMotion, JumpDustVfx jumpDust, LootDropTracker loot, MountChoreography mounts, BoatChoreography boats, ActContactEffects acts, MonsterSpectacle spectacle)
+internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, FigureAnimator motion, JumpMotionTracker jumpMotion, JumpDustVfx jumpDust, LootDropTracker loot, MountChoreography mounts, BoatChoreography boats, ActContactEffects acts, MonsterSpectacle spectacle)
 {
     private const string DownedClip = "downed";
     private const string WalkClip = "walk";
@@ -271,7 +272,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                 (remoteWeapon, uint toolId) = ActTool.Of(art, world.Items.Rules, remoteAction.Kind, remoteAction.EquippedItemId, 0U, VectorRigRenderer.IsMirrored(toward));
                 remoteLoadout = ActTool.Holding(remoteLoadout, toolId);
                 (legs, legsTime) = ActLegs.Of(
-                    rig, animStates, remote.NetworkId, remoteAction.Kind, ActLegs.Seat(mounted.RiderClip, footing.Aboard, boat.SailorClip),
+                    rig, motion, remote.NetworkId, remoteAction.Kind, ActLegs.Seat(mounted.RiderClip, footing.Aboard, boat.SailorClip),
                     moving && wade.State == SwimState.Walking, remote.Velocity, animTime);
             }
 
@@ -284,7 +285,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
             float remoteRunLean = 0f;
             if (rig is not null && !norm && clip == WalkClip)
             {
-                LocomotionSample stride = animStates.Locomote(remote.NetworkId, rig, remote.Velocity, animTime);
+                LocomotionSample stride = motion.Walk(remote.NetworkId, rig, remote.Velocity, animTime);
                 (clip, eval, remoteRunLean) = (stride.Clip, stride.Time, stride.RunLean);
             }
 
@@ -332,9 +333,9 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                     : (Vector2.Zero, null);
 
                 float drawnHeight = ActorClipResolver.DrawnHeight(rig, in remote);
-                RigPoseLayers remoteSecondary = animStates.StepSecondary(
+                RigPoseLayers remoteSecondary = motion.Swing(
                     remote.NetworkId, rig, remoteDead ? 0f : ActorMotion.ForwardSpeed(remote.Velocity, facing), animTime,
-                    CapeBlow.Radians(world.ChunkWorld, footPos, animStates.Wind, wade.IsWading), VectorRigRenderer.IsMirrored(dir8));
+                    CapeBlow.Radians(world.ChunkWorld, footPos, motion.Wind, wade.IsWading), VectorRigRenderer.IsMirrored(dir8));
                 ActorMotion.DrawBehindFigure(batch, remote.Position, in remoteAction);
                 float glyphTime = feel.ReduceMotion || plain ? 0f : animTime;
                 float figureHeight = drawnHeight * spawnScale;
@@ -376,7 +377,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                     tilt: mounted.RiderTilt,
                     opacity: spawnOpacity,
                     extraStretch: staged ? posed.Scale * (hurtSquash ?? Vector2.One) : hurtSquash,
-                    layers: ActorMotion.WithHit(animStates.Update(remote.NetworkId, rig, clip, eval, norm, animTime) with
+                    layers: ActorMotion.WithHit(motion.Show(remote.NetworkId, rig, clip, eval, norm, animTime) with
                     {
                         RunLean = remoteRunLean,
                         HurtWeight = hurtWeight,

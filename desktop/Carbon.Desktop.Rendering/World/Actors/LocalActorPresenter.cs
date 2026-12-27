@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.World.Actors.Motion;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Entities;
@@ -30,7 +31,7 @@ using Carbon.Maps.Hydrology;
 namespace Carbon.Desktop.Rendering.World.Actors;
 
 /// <summary>Draws the local player: the figure, what it rides or wades in, and what surrounds it (SRP).</summary>
-internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimationTracker animStates, JumpMotionTracker jumpMotion, JumpDustVfx jumpDust, MountChoreography mounts, BoatChoreography boats, ActContactEffects acts)
+internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator motion, JumpMotionTracker jumpMotion, JumpDustVfx jumpDust, MountChoreography mounts, BoatChoreography boats, ActContactEffects acts)
 {
     private const string DownedClip = "downed";
     private const string WalkClip = "walk";
@@ -218,7 +219,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
         if (hasRig && rig is not null && !isNorm && clip == WalkClip)
         {
             // Stride-synced: the walk advances with distance moved, so slows, wading and sprint change the cadence.
-            LocomotionSample stride = animStates.Locomote(LocalActorTrackKey, rig, velocity, animTime);
+            LocomotionSample stride = motion.Walk(LocalActorTrackKey, rig, velocity, animTime);
             (clip, eval, runLean) = (stride.Clip, stride.Time, stride.RunLean);
             if (isFlying && moving)
             {
@@ -234,9 +235,9 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
         }
 
         RigPoseLayers secondary = hasRig && rig is not null
-            ? animStates.StepSecondary(
+            ? motion.Swing(
                 LocalActorTrackKey, rig, ActorMotion.ForwardSpeed(velocity, facing), animTime,
-                CapeBlow.Radians(world.ChunkWorld, footPos, animStates.Wind, wade.IsWading), VectorRigRenderer.IsMirrored(dir8))
+                CapeBlow.Radians(world.ChunkWorld, footPos, motion.Wind, wade.IsWading), VectorRigRenderer.IsMirrored(dir8))
             : default;
 
         if (body.Pose.Clip is { } holding)
@@ -249,7 +250,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
         if (acting && hasRig && rig is not null)
         {
             (legs, legsTime) = ActLegs.Of(
-                rig, animStates, LocalActorTrackKey, action.Kind, ActLegs.Seat(mounted.RiderClip, footing.Aboard, boat.SailorClip),
+                rig, motion, LocalActorTrackKey, action.Kind, ActLegs.Seat(mounted.RiderClip, footing.Aboard, boat.SailorClip),
                 moving && !carried, velocity, animTime);
         }
 
@@ -308,7 +309,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
                 overlayTime: animTime,
                 jumpPose: jumpPose,
                 tilt: mounted.RiderTilt,
-                layers: ActorMotion.WithHit(animStates.Update(LocalActorTrackKey, rig, clip, rowing ? boat.Stroke : eval, isNorm || rowing, animTime) with
+                layers: ActorMotion.WithHit(motion.Show(LocalActorTrackKey, rig, clip, rowing ? boat.Stroke : eval, isNorm || rowing, animTime) with
                 {
                     RunLean = runLean,
                     HurtWeight = downed ? 0f : ActorMotion.HurtLayerWeight(world.Pose.HitFlashTimer, 1f),

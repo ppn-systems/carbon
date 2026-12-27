@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.World.Actors.Motion;
 using System;
 using System.Globalization;
 using System.Numerics;
-using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Animation.Directions;
@@ -14,7 +14,7 @@ namespace Carbon.ScreenshotTool.Sheets.Animation;
 /// <summary><c>anim_transitions.bmp</c>: each clip change as a hard cut and as a cross-fade.</summary>
 internal sealed class TransitionSheet : IShowcaseSheet
 {
-    // (from clip, to clip, label): each transition is drawn twice, as a hard cut and through ActorAnimationTracker.
+    // (from clip, to clip, label): each transition is drawn twice, as a hard cut and through FigureAnimator.
     private static readonly (string From, string To, string Label)[] s_transitions =
     [
         ("idle", "walk", "idle > walk"),
@@ -36,7 +36,7 @@ internal sealed class TransitionSheet : IShowcaseSheet
         {
             (string from, string to, _) = s_transitions[row / 2];
             bool blended = row % 2 == 1;
-            ActorAnimationTracker tracker = new();
+            FigureAnimator tracker = new();
             for (int col = 0; col < AnimationGrid.Columns; col++)
             {
                 float t = col * AnimationGrid.TransitionDt;
@@ -44,7 +44,7 @@ internal sealed class TransitionSheet : IShowcaseSheet
                 string clip = switched ? to : from;
                 (float time, bool norm) = TransitionClipTime(hero, clip, switched ? t - (SwitchColumn * AnimationGrid.TransitionDt) : t,
                     ending: !switched);
-                RigPoseLayers layers = tracker.Update(1UL, hero, clip, time, norm, t);
+                RigPoseLayers layers = tracker.Show(1UL, hero, clip, time, norm, t);
                 Vector2 foot = AnimationGrid.CellFoot(row, col);
                 surface.Geometry.FillCircle(foot + new Vector2(1f, 1f), 9f, new ColorRgba(0, 0, 0, 80), 12);
                 VectorRigRenderer.DrawEntityRig(surface.Geometry, hero, foot, Direction8.East, clip, time, norm,

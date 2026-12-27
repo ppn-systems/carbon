@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.World.Actors.Motion;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.VectorArt.Animation;
 
@@ -15,12 +16,12 @@ internal readonly record struct FallenPose(string Clip, float Time, bool IsNorma
     /// Reads the pose off the last snapshot, <paramref name="height"/> off the ground: the clip the live figure is drawn
     /// with (<see cref="MonsterClip"/>), its walk turned into the stride.
     /// </summary>
-    public static FallenPose Caught(in RemoteEntityView monster, CompiledVectorRig rig, ActorAnimationTracker animStates, float animTime, bool reduceMotion, float height)
+    public static FallenPose Caught(in RemoteEntityView monster, CompiledVectorRig rig, FigureAnimator motion, float animTime, bool reduceMotion, float height)
     {
         MonsterClip live = MonsterClip.Of(in monster, rig, animTime, height);
         if (live.Clip == MonsterClip.Walk && !live.IsNormalized)
         {
-            LocomotionSample stride = animStates.Locomote(monster.NetworkId, rig, monster.Velocity, animTime);
+            LocomotionSample stride = motion.Walk(monster.NetworkId, rig, monster.Velocity, animTime);
             return new FallenPose(stride.Clip, stride.Time, false);
         }
 

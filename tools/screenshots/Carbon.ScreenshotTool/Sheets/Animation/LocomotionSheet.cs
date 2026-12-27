@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.World.Actors.Motion;
 using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Rendering.World.Actors;
@@ -14,14 +15,15 @@ namespace Carbon.ScreenshotTool.Sheets.Animation;
 /// <summary><c>anim_locomotion.bmp</c>: the clock-driven walk against the walk and run that follow the stride.</summary>
 internal sealed class LocomotionSheet : IShowcaseSheet
 {
-    // (rig id or 0 for the hero, speed in world units per second, label): MovementSystem walks at 250 and sprints at 450.
+    // (rig id or 0 for the hero, speed in world units per second, label): MovementSystem walks at 180 and sprints at 300;
+    // a monster patrols at 0.6 of its speed in monsters.json and chases at all of it.
     private static readonly (ushort RigId, float Speed, bool StrideSynced, string Label)[] s_locomotionRows =
     [
-        (0, 250f, false, "Hero 250, clock"),
-        (0, 125f, true, "Hero 125 (slowed)"),
-        (0, 250f, true, "Hero 250 (walk)"),
-        (0, 450f, true, "Hero 450 (sprint)"),
-        (WorldActorCatalog.FrostWolf, 168f, true, "Wolf 168"),
+        (0, 180f, false, "Hero 180, clock"),
+        (0, 180f, true, "Hero 180 (walk)"),
+        (0, 300f, true, "Hero 300 (sprint)"),
+        (WorldActorCatalog.FrostWolf, 101f, true, "Wolf 101 (patrol)"),
+        (WorldActorCatalog.FrostWolf, 168f, true, "Wolf 168 (chase)"),
         (WorldActorCatalog.FrostWolf, 260f, true, "Wolf 260 (haste)"),
     ];
 
@@ -36,12 +38,12 @@ internal sealed class LocomotionSheet : IShowcaseSheet
                 continue;
             }
 
-            ActorAnimationTracker tracker = new();
+            FigureAnimator tracker = new();
             for (int col = 0; col < AnimationGrid.Columns; col++)
             {
                 float t = col * AnimationGrid.TransitionDt;
                 LocomotionSample stride = synced
-                    ? tracker.Locomote(0UL, rig, new Vector2(speed, 0f), t)
+                    ? tracker.Walk(0UL, rig, new Vector2(speed, 0f), t)
                     : new LocomotionSample("walk", t, 0f);
                 Vector2 foot = AnimationGrid.CellFoot(row, col);
                 surface.Geometry.FillCircle(foot + new Vector2(1f, 1f), 9f, new ColorRgba(0, 0, 0, 80), 12);

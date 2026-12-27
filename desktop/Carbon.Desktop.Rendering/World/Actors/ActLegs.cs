@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.World.Actors.Motion;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.VectorArt.Animation;
@@ -21,7 +22,7 @@ internal static class ActLegs
 
     /// <summary>Gets the clip and its time the legs play over the act's clip; no clip to leave them to the act.</summary>
     /// <param name="rig">The figure's rig.</param>
-    /// <param name="animStates">The stride of each actor.</param>
+    /// <param name="motion">The stride of each actor.</param>
     /// <param name="actor">The actor's key.</param>
     /// <param name="kind">The act.</param>
     /// <param name="seat">The seat's clip (<see cref="Seat"/>).</param>
@@ -30,7 +31,7 @@ internal static class ActLegs
     /// <param name="animTime">The animation clock.</param>
     public static (CompiledVectorAnimation? Clip, float Time) Of(
         CompiledVectorRig rig,
-        ActorAnimationTracker animStates,
+        FigureAnimator motion,
         ulong actor,
         ActionAnimationKind kind,
         string? seat,
@@ -49,7 +50,7 @@ internal static class ActLegs
             return (null, 0f);
         }
 
-        LocomotionSample stride = animStates.Locomote(actor, rig, velocity, animTime);
+        LocomotionSample stride = motion.Walk(actor, rig, velocity, animTime);
         _ = rig.TryGetAnimation(stride.Clip, out CompiledVectorAnimation? clip);
         return (clip, stride.Time);
     }

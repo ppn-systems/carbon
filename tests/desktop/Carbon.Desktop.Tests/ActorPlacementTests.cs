@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.World.Actors.Motion;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
@@ -176,7 +177,7 @@ public sealed class ActorPlacementTests : IAsyncDisposable
         ReplicatedWorld world = this._session.ReplicatedWorld;
         world.ChunkWorld = map;
         world.Kind = WorldKind.Overworld;
-        MountChoreography mounts = new(s_art, new ActorAnimationTracker());
+        MountChoreography mounts = new(s_art, new FigureAnimator());
         float time = 10f;
         bool waded = false;
         for (float x = 9.5f * Tile; x < 13f * Tile; x += 4f)

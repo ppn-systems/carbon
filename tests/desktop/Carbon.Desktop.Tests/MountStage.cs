@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.World.Actors.Motion;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -28,7 +29,7 @@ internal sealed class MountStage
     public static readonly ImpactFeelOptions Full = ImpactFeelOptions.Default;
     public static readonly ImpactFeelOptions Reduced = new(ReduceMotion: true);
 
-    public MountStage() => this.Presenter = new MountChoreography(Art, new ActorAnimationTracker());
+    public MountStage() => this.Presenter = new MountChoreography(Art, new FigureAnimator());
 
     public MountChoreography Presenter { get; }
 
