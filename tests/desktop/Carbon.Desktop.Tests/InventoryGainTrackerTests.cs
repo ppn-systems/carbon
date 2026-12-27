@@ -213,7 +213,7 @@ public sealed class InventoryGainTrackerTests
 
     private bool Push(ushort slot, string? code, int count, byte level = 0, float durability = 1f)
     {
-        using InventorySlotChanged pkt = new()
+        using InventorySlotChangedEvent pkt = new()
         {
             SlotIndex = slot,
             ItemId = code is null ? (ushort)0 : Id(code),

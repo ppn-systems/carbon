@@ -10,7 +10,7 @@ namespace Carbon.Handlers.Items;
 public static class TowerStatusPackets
 {
     /// <summary>Sets every field of <paramref name="packet"/> (a pooled packet keeps nothing).</summary>
-    public static void Populate(TowerStatus packet, in TowerStatusSnapshot status)
+    public static void Populate(TowerChangedEvent packet, in TowerStatusSnapshot status)
     {
         ArgumentNullException.ThrowIfNull(packet);
         packet.Status = status.Status;

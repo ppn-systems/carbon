@@ -35,17 +35,17 @@ public sealed class PasswordHandlers
     }
 
     /// <summary>Opcode <c>0x2040</c>. Changes the password, or only signs every other device out.</summary>
-    [PacketOpcode(IdentityOpCode.PasswordChange)]
+    [PacketOpcode(IdentityOpCode.ChangePassword)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketEncryption(true)]
     [PacketRateLimit(5, 5)]
     [PacketTimeout(10_000)]
-    public async ValueTask HandlePasswordChangeAsync(IPacketContext<PasswordChangeRequest> context)
+    public async ValueTask HandleChangePasswordAsync(IPacketContext<ChangePassword> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         // Captured before the first await: the pooled context may be recycled while the hash runs (audit TS-4).
-        PasswordChangeRequest request = context.Packet;
+        ChangePassword request = context.Packet;
         string currentPassword = request.CurrentPassword;
         string newPassword = request.NewPassword;
         IConnection connection = context.Connection;
@@ -54,7 +54,7 @@ public sealed class PasswordHandlers
         ulong connectionId = _transports.ResolveLogicalConnectionId(connection);
         if (!connection.TryGetAccountId(out Guid accountId))
         {
-            await SendPasswordChangeResultAsync(sender, PasswordChangeCode.WrongPassword, ct).ConfigureAwait(false);
+            await SendChangePasswordReplyAsync(sender, PasswordChangeCode.WrongPassword, ct).ConfigureAwait(false);
             return;
         }
 
@@ -63,15 +63,15 @@ public sealed class PasswordHandlers
             : await _passwords
                 .ChangeAsync(accountId, connectionId, currentPassword, newPassword, connection.NetworkEndpoint?.Address, ct)
                 .ConfigureAwait(false);
-        await SendPasswordChangeResultAsync(sender, code, ct).ConfigureAwait(false);
+        await SendChangePasswordReplyAsync(sender, code, ct).ConfigureAwait(false);
     }
 
-    private static ValueTask SendPasswordChangeResultAsync(IPacketSender sender, PasswordChangeCode code, CancellationToken ct)
+    private static ValueTask SendChangePasswordReplyAsync(IPacketSender sender, PasswordChangeCode code, CancellationToken ct)
     {
-        PacketScope<PasswordChangeResult> lease = PacketFactory<PasswordChangeResult>.Acquire();
+        PacketScope<ChangePasswordReply> lease = PacketFactory<ChangePasswordReply>.Acquire();
         try
         {
-            PasswordChangeResult reply = lease.Value;
+            ChangePasswordReply reply = lease.Value;
             reply.Code = code;
             return sender.ReplyAsync(reply, ct).DisposeOnCompletionAsync(lease);
         }

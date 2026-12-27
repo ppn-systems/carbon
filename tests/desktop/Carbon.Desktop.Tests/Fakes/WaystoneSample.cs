@@ -11,7 +11,7 @@ namespace Carbon.Desktop.Tests.Fakes;
 /// <summary>A waystone list of any length, for the stone at tile 12, 12.</summary>
 internal static class WaystoneSample
 {
-    public static WaystoneList List(int count) => new()
+    public static ListWaystonesReply List(int count) => new()
     {
         Status = OpStatus.Ok,
         TileX = 12,

@@ -24,7 +24,7 @@ public sealed class ArmorFxPacketFillTests
     [Fact]
     public void FillArmorFx_EquipmentChanged_MapsEveryFieldToItsOwnPiece()
     {
-        using EntityEquipmentChanged pkt = new();
+        using EntityEquipmentChangedEvent pkt = new();
 
         EntityPackets.FillArmorFx(pkt, in s_distinct);
 
@@ -35,7 +35,7 @@ public sealed class ArmorFxPacketFillTests
     [Fact]
     public void FillArmorFx_Spawn_MapsEveryFieldToItsOwnPiece()
     {
-        using EntitySpawn pkt = new();
+        using EntityEnteredViewEvent pkt = new();
 
         EntityPackets.FillArmorFx(pkt, in s_distinct);
 

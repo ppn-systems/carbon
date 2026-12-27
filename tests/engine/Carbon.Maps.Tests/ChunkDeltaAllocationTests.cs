@@ -22,7 +22,7 @@ public sealed class ChunkDeltaAllocationTests
     {
         ChunkDelta delta = EverySection();
         ChunkDeltaColumns columns = new();
-        using MapChunkDelta target = new();
+        using FetchMapChunkReply target = new();
 
         long allocated = Allocated(() => ChunkDeltaPacketMapper.PopulatePacket(delta, target, columns));
 

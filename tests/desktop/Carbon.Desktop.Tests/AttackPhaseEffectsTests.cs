@@ -28,7 +28,7 @@ public sealed class AttackPhaseEffectsTests
     [InlineData(MonsterRank.Boss, AttackKind.Melee, 0)]
     public void Windup_OnlyAStrongCasterWarns(MonsterRank rank, AttackKind kind, int sheets)
     {
-        using EntityAttackPhase phase = new()
+        using EntityAttackPhaseEvent phase = new()
         {
             NetworkId = 5UL,
             Phase = AttackPhase.Windup,
@@ -49,7 +49,7 @@ public sealed class AttackPhaseEffectsTests
     [InlineData(VfxClipId.None, 0)]
     public void Windup_OfASlam_IsWarnedOfWhenItHasAStrikeSheet(VfxClipId sheet, int sheets)
     {
-        using EntityAttackPhase phase = Slam(AttackPhase.Windup, sheet);
+        using EntityAttackPhaseEvent phase = Slam(AttackPhase.Windup, sheet);
 
         List<WorldVfxEvent> effects = Effects(MonsterRank.Elite, phase);
 
@@ -59,7 +59,7 @@ public sealed class AttackPhaseEffectsTests
     [Fact]
     public void Active_OfASlam_ShowsItsSheetAtTheFeet()
     {
-        using EntityAttackPhase phase = Slam(AttackPhase.Active, VfxClipId.StunnedStars);
+        using EntityAttackPhaseEvent phase = Slam(AttackPhase.Active, VfxClipId.StunnedStars);
 
         Effects(MonsterRank.Normal, phase).Should().ContainSingle().Which.Position.Should().Be(Vector2.Zero);
     }
@@ -93,7 +93,7 @@ public sealed class AttackPhaseEffectsTests
     [InlineData(AttackKind.Melee, 22f)]
     public void Active_ShowsItsEffectWhereTheAttackLands(AttackKind kind, float x)
     {
-        using EntityAttackPhase phase = new()
+        using EntityAttackPhaseEvent phase = new()
         {
             NetworkId = 5UL,
             Phase = AttackPhase.Active,
@@ -106,9 +106,9 @@ public sealed class AttackPhaseEffectsTests
         Effects(MonsterRank.Normal, phase).Should().ContainSingle().Which.Position.Should().Be(new Vector2(x, 0f));
     }
 
-    private static EntityAttackPhase Slam(AttackPhase phase, VfxClipId sheet)
+    private static EntityAttackPhaseEvent Slam(AttackPhase phase, VfxClipId sheet)
     {
-        EntityAttackPhase packet = new()
+        EntityAttackPhaseEvent packet = new()
         {
             NetworkId = 5UL,
             Phase = phase,
@@ -123,9 +123,9 @@ public sealed class AttackPhaseEffectsTests
         return packet;
     }
 
-    private static List<WorldVfxEvent> Effects(MonsterRank rank, EntityAttackPhase phase)
+    private static List<WorldVfxEvent> Effects(MonsterRank rank, EntityAttackPhaseEvent phase)
     {
-        using EntitySpawn spawn = new() { NetworkId = 5UL, Kind = EntityKind.Monster, MonsterRank = (byte)rank };
+        using EntityEnteredViewEvent spawn = new() { NetworkId = 5UL, Kind = EntityKind.Monster, MonsterRank = (byte)rank };
         RemoteEntityState caster = RemoteEntityState.FromSpawn(spawn, nameKey: null);
         caster.ApplyAttackPhase(phase, tickRate: 30);
         List<WorldVfxEvent> effects = [];

@@ -28,7 +28,7 @@ With no room in the wallet for the most the share can pay, the whole share waits
 
 ## On the client
 
-The server pushes `WorldBossStatus` (`0x6960`) once a second: phase, species, position, time left, the player's own contribution and the result. The client shows a card in the right-hand column, a marker on the minimap and on the world map, and chat lines for the announcement and the end.
+The server pushes `WorldBossChangedEvent` (`0x6960`) once a second: phase, species, position, time left, the player's own contribution and the result. The client shows a card in the right-hand column, a marker on the minimap and on the world map, and chat lines for the announcement and the end.
 
 | Announcement on the map | Fight | Result |
 | :---: | :---: | :---: |

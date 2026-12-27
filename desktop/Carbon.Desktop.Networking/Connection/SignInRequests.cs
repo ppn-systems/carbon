@@ -21,15 +21,15 @@ namespace Carbon.Desktop.Networking.Connection;
 internal static class SignInRequests
 {
     /// <summary>Signs in with a user name and a password.</summary>
-    public static async Task<AuthResult> WithPasswordAsync(TcpSession tcp, RequestOptions reqOpts, string username, string password, CancellationToken ct)
+    public static async Task<SignInReply> WithPasswordAsync(TcpSession tcp, RequestOptions reqOpts, string username, string password, CancellationToken ct)
     {
-        using PacketScope<AuthLogin> lease = PacketFactory<AuthLogin>.Acquire();
+        using PacketScope<SignIn> lease = PacketFactory<SignIn>.Acquire();
         lease.Value.Username = username;
         lease.Value.Password = password;
         lease.Value.ClientProtocolVersion = WireProtocol.Version;
         try
         {
-            return await tcp.RequestAsync<AuthResult>(lease.Value, reqOpts, predicate: null, ct).ConfigureAwait(false);
+            return await tcp.RequestAsync<SignInReply>(lease.Value, reqOpts, predicate: null, ct).ConfigureAwait(false);
         }
         finally
         {
@@ -38,14 +38,14 @@ internal static class SignInRequests
     }
 
     /// <summary>Signs in with a remember-me token.</summary>
-    public static async Task<AuthResult> WithTokenAsync(TcpSession tcp, RequestOptions reqOpts, Bytes32 token, CancellationToken ct)
+    public static async Task<SignInReply> WithTokenAsync(TcpSession tcp, RequestOptions reqOpts, Bytes32 token, CancellationToken ct)
     {
-        using PacketScope<TokenSignInRequest> lease = PacketFactory<TokenSignInRequest>.Acquire();
+        using PacketScope<SignInWithToken> lease = PacketFactory<SignInWithToken>.Acquire();
         lease.Value.Token = token;
         lease.Value.ClientProtocolVersion = WireProtocol.Version;
         try
         {
-            return await tcp.RequestAsync<AuthResult>(lease.Value, reqOpts, predicate: null, ct).ConfigureAwait(false);
+            return await tcp.RequestAsync<SignInReply>(lease.Value, reqOpts, predicate: null, ct).ConfigureAwait(false);
         }
         finally
         {

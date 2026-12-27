@@ -4,7 +4,7 @@ using Carbon.Contracts.Items.Mail.S2C;
 
 namespace Carbon.Contracts.Items.Mail;
 
-/// <summary>What a mail request asks for, and what a <see cref="MailNotice"/> answers (ADR-110). Values are stable on the wire.</summary>
+/// <summary>What a mail request asks for, and what a <see cref="MailNoticeEvent"/> answers (ADR-110). Values are stable on the wire.</summary>
 public enum MailRequestKind : byte
 {
     /// <summary>The inbox, or only the unread count.</summary>

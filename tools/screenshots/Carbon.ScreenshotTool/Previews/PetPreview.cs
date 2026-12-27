@@ -53,7 +53,7 @@ internal sealed class PetPreview(PreviewSeed seed) : UiPreview
         byte[] fullness = [(byte)(fed ? 90 : 45), 0, 72];
         byte[] health = [100, 80, (byte)(seed.Argument == "knocked" ? 0 : 100)];
         uint[] away = [0U, 0U, seed.Argument == "knocked" ? 161_000U : 0U];
-        using PetStatus status = new()
+        using PetsChangedEvent status = new()
         {
             Result = result,
             Presence = count == 0 ? PetPresence.None : PetPresence.Following,

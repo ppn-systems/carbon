@@ -37,11 +37,11 @@ public sealed class InventoryHandlers
     }
 
     /// <summary>Opcode <c>0x5000</c>. Streams active inventory slots ending in a terminator.</summary>
-    [PacketOpcode(ItemOpCode.InventoryRequest)]
+    [PacketOpcode(ItemOpCode.ListInventory)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(5, 5)]
     [PacketTimeout(5_000)]
-    public async ValueTask HandleInventoryRequestAsync(IPacketContext<InventoryRequest> context)
+    public async ValueTask HandleListInventoryAsync(IPacketContext<ListInventory> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -57,8 +57,8 @@ public sealed class InventoryHandlers
                 for (int i = 0; i < snapshot.Count; i++)
                 {
                     (ushort slotIndex, ItemSlot slot) = snapshot[i];
-                    using PacketScope<InventorySlotItem> lease = PacketFactory<InventorySlotItem>.Acquire();
-                    InventorySlotItem pkt = lease.Value;
+                    using PacketScope<ListInventoryReply> lease = PacketFactory<ListInventoryReply>.Acquire();
+                    ListInventoryReply pkt = lease.Value;
                     pkt.IsEndOfStream = false;
                     pkt.IsTerminator = false;
                     pkt.SlotIndex = slotIndex;
@@ -79,8 +79,8 @@ public sealed class InventoryHandlers
             ListPool<(ushort SlotIndex, ItemSlot Slot)>.Instance.Return(snapshot, true);
         }
 
-        using PacketScope<InventorySlotItem> termLease = PacketFactory<InventorySlotItem>.Acquire();
-        InventorySlotItem terminator = termLease.Value;
+        using PacketScope<ListInventoryReply> termLease = PacketFactory<ListInventoryReply>.Acquire();
+        ListInventoryReply terminator = termLease.Value;
         terminator.IsEndOfStream = true;
         terminator.IsTerminator = true;
         await sender.ReplyAsync(terminator, ct).ConfigureAwait(false);
@@ -141,15 +141,15 @@ public sealed class InventoryHandlers
             _inventory.Resolve(connId).SubmitDestroyInventoryItemAsync(connId, req.SlotIndex, req.Quantity, req.ExpectedItemId));
 
     /// <summary>Opcode <c>0x4020</c>. Queues a ground loot pickup attempt.</summary>
-    [PacketOpcode(EntityOpCode.PickupLoot)]
+    [PacketOpcode(EntityOpCode.PickUpLoot)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
-    public ValueTask HandlePickupLootAsync(IPacketContext<EntityPickupLoot> context)
+    public ValueTask HandlePickUpLootAsync(IPacketContext<PickUpLoot> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         OpStatus status = _inventory.Resolve(connectionId).EnqueuePickupLoot(connectionId, context.Packet.LootNetworkId);
-        return PacketReplies.SendMutationAsync(context, status, EntityOpCode.PickupLoot);
+        return PacketReplies.SendMutationAsync(context, status, EntityOpCode.PickUpLoot);
     }
 }

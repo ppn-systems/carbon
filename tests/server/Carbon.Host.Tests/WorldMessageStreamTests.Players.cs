@@ -44,7 +44,7 @@ public sealed partial class WorldMessageStreamTests
 {
     private static readonly string[] s_playerFeatureMarks =
     [
-        "quest accept", "turn in Ok", "SendQuestStatus", "achievement counters", "vitals True", "duel Invite", "DuelInvite",
+        "quest accept", "turn in Ok", "SendQuestChangedEvent", "achievement counters", "vitals True", "duel Invite", "DuelInvite",
         "SendStatusEffects", "fee True", "fee False", "nearby True", "creative Ok", "flight Ok", "policy", "admin SetNightEvent",
         "admin LocatePoi", "rest Ok", "respawn Ok", "Unsaddled", "BossSpawned", "LevelUp", "QuestReady", "dueling True",
         "Phase=Ended;Result=Victory", "starved True", "drowned True", "PlayerDeathSnapshot{Cause=Drowning",

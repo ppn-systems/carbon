@@ -86,7 +86,7 @@ public sealed class ConfigSyncClientTests
         byte[] tampered = (byte[])s_items.Clone();
         tampered[5] = (byte)'9';
 
-        List<ConfigDocument> stream = Chunks("items", tampered, 1, 8, advertised: s_items);
+        List<FetchConfigDocumentsReply> stream = Chunks("items", tampered, 1, 8, advertised: s_items);
         stream.Add(Terminator());
         string[] retry = Feed(client, stream);
 
@@ -95,7 +95,7 @@ public sealed class ConfigSyncClientTests
         client.Catalog.Should().BeNull();
         _storage.Count.Should().Be(0);
 
-        List<ConfigDocument> good = Chunks("items", s_items, 1, 8);
+        List<FetchConfigDocumentsReply> good = Chunks("items", s_items, 1, 8);
         good.Add(Terminator());
         Feed(client, good).Should().BeEmpty();
         client.State.Should().Be(ConfigSyncState.Ready);
@@ -109,7 +109,7 @@ public sealed class ConfigSyncClientTests
         byte[] other = Utf8("[{\"id\":2,\"name\":\"rock\"}]");
 
         // Self-consistent bytes and hash, but not the hash the manifest announced.
-        List<ConfigDocument> stream = Chunks("items", other, 1, 1024);
+        List<FetchConfigDocumentsReply> stream = Chunks("items", other, 1, 1024);
         stream.Add(Terminator());
 
         Feed(client, stream).Should().Equal("items");
@@ -122,7 +122,7 @@ public sealed class ConfigSyncClientTests
     {
         ConfigSyncClient client = this.CreateClient();
         client.HandleManifest(Manifest(1, ("items", s_items, 1)));
-        List<ConfigDocument> stream = Chunks("items", s_items, 1, 4);
+        List<FetchConfigDocumentsReply> stream = Chunks("items", s_items, 1, 4);
         stream.Reverse();
         stream.Add(Terminator());
 
@@ -135,7 +135,7 @@ public sealed class ConfigSyncClientTests
         ConfigSyncClient client = this.CreateClient();
         client.HandleManifest(Manifest(1, ("items", s_items, 1), ("monsters", s_monsters, 1))).Should().HaveCount(2);
 
-        List<ConfigDocument> stream = Chunks("items", s_items, 1, 5);
+        List<FetchConfigDocumentsReply> stream = Chunks("items", s_items, 1, 5);
         stream.AddRange(Chunks("monsters", s_monsters, 1, 3));
         stream.Add(Terminator());
 
@@ -169,7 +169,7 @@ public sealed class ConfigSyncClientTests
 
         for (int attempt = 0; attempt < 2; attempt++)
         {
-            List<ConfigDocument> stream = Chunks("items", tampered, 1, 1024, advertised: s_items);
+            List<FetchConfigDocumentsReply> stream = Chunks("items", tampered, 1, 1024, advertised: s_items);
             stream.Add(Terminator());
             _ = Feed(client, stream);
         }
@@ -182,13 +182,13 @@ public sealed class ConfigSyncClientTests
     public void HandleManifest_MalformedManifest_Faults()
     {
         ConfigSyncClient client = this.CreateClient();
-        ConfigManifest manifest = Manifest(1, ("items", s_items, 1));
+        ConfigManifestChangedEvent manifest = Manifest(1, ("items", s_items, 1));
         manifest.Versions = [];
 
         client.HandleManifest(manifest).Should().BeEmpty();
         client.State.Should().Be(ConfigSyncState.Faulted);
 
-        ConfigManifest badName = Manifest(1, ("../items", s_items, 1));
+        ConfigManifestChangedEvent badName = Manifest(1, ("../items", s_items, 1));
         client.HandleManifest(badName).Should().BeEmpty();
         client.State.Should().Be(ConfigSyncState.Faulted);
     }
@@ -198,7 +198,7 @@ public sealed class ConfigSyncClientTests
     {
         ConfigSyncClient client = this.CreateClient();
         client.HandleManifest(Manifest(1, ("items", s_items, 1), ("monsters", s_monsters, 1)));
-        List<ConfigDocument> stream = Chunks("items", s_items, 1, 1024);
+        List<FetchConfigDocumentsReply> stream = Chunks("items", s_items, 1, 1024);
         stream.AddRange(Chunks("monsters", s_monsters, 1, 1024));
         Feed(client, stream);
         client.State.Should().Be(ConfigSyncState.Ready);
@@ -211,10 +211,10 @@ public sealed class ConfigSyncClientTests
         client.Catalog.GetUtf8("monsters").ToArray().Should().Equal(newMonsters);
     }
 
-    private static string[] Feed(ConfigSyncClient client, IEnumerable<ConfigDocument> packets)
+    private static string[] Feed(ConfigSyncClient client, IEnumerable<FetchConfigDocumentsReply> packets)
     {
         string[] last = [];
-        foreach (ConfigDocument packet in packets)
+        foreach (FetchConfigDocumentsReply packet in packets)
         {
             string[] retry = client.HandleDocument(packet);
             if (retry.Length > 0)

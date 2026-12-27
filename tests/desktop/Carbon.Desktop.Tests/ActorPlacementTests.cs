@@ -68,7 +68,7 @@ public sealed class ActorPlacementTests : IAsyncDisposable
     [InlineData(MonsterRank.Elite)]
     public void FestivalHat_SitsOnTheHead(MonsterRank rank)
     {
-        using SeasonStatus christmas = new() { Season = SeasonKind.Christmas };
+        using SeasonChangedEvent christmas = new() { Season = SeasonKind.Christmas };
         this._session.Parts.Services.Season.OnStatus(christmas);
         ushort costume = this._session.Season.Festivals.Get(SeasonKind.Christmas)!.CostumeMonster;
         s_art.TryGetMonster(costume, out CompiledVectorRig? rig).Should().BeTrue();
@@ -89,7 +89,7 @@ public sealed class ActorPlacementTests : IAsyncDisposable
     [InlineData(SeasonKind.MidAutumn)]
     public void FestivalHat_IsCountedInTheHeightOfWhoWearsIt(SeasonKind season)
     {
-        using SeasonStatus status = new() { Season = season };
+        using SeasonChangedEvent status = new() { Season = season };
         this._session.Parts.Services.Season.OnStatus(status);
         ushort costume = this._session.Season.Festivals.Get(season)!.CostumeMonster;
         RemoteEntityView monster = new(
@@ -222,8 +222,8 @@ public sealed class ActorPlacementTests : IAsyncDisposable
         this.Spawn(1UL, y: 160f, health: 10f);
         this.Spawn(2UL, y: 100f, health: 0f);
         this.Spawn(3UL, y: 40f, health: 10f);
-        using EntityDespawn killed = new() { NetworkId = 2UL };
-        this._session.Feature<RemoteEntitySession>().OnEntityDespawn(killed);
+        using EntityLeftViewEvent killed = new() { NetworkId = 2UL };
+        this._session.Feature<RemoteEntitySession>().OnEntityLeftViewEvent(killed);
         Stage stage = this.Collected();
 
         stage.Depths().Should().Equal(("RemoteEntity", 48f), ("DyingMonster", 108f), ("RemoteEntity", 168f));
@@ -233,8 +233,8 @@ public sealed class ActorPlacementTests : IAsyncDisposable
     public void DyingMonster_IsDrawnByTheSortedPass()
     {
         this.Spawn(2UL, y: 100f, health: 0f);
-        using EntityDespawn killed = new() { NetworkId = 2UL };
-        this._session.Feature<RemoteEntitySession>().OnEntityDespawn(killed);
+        using EntityLeftViewEvent killed = new() { NetworkId = 2UL };
+        this._session.Feature<RemoteEntitySession>().OnEntityLeftViewEvent(killed);
         using GeometryBatch batch = this.Begun();
         Stage stage = this.Collected();
 
@@ -274,7 +274,7 @@ public sealed class ActorPlacementTests : IAsyncDisposable
     {
         this._session.ReplicatedWorld.Simulation ??= new WorldSimulation(tickRate: 30);
         this._session.ReplicatedWorld.ChunkWorld ??= new ChunkWorld2D(new ProceduralWorldGenerator(1337UL));
-        using EntitySpawn spawn = new()
+        using EntityEnteredViewEvent spawn = new()
         {
             NetworkId = id,
             Kind = EntityKind.Monster,
@@ -286,7 +286,7 @@ public sealed class ActorPlacementTests : IAsyncDisposable
             CurrentHealth = health,
             MaxHealth = 10f,
         };
-        this._session.Feature<RemoteEntitySession>().OnEntitySpawn(spawn);
+        this._session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(spawn);
     }
 
     private sealed class Stage

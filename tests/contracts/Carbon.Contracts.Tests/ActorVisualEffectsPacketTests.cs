@@ -9,8 +9,8 @@ using Xunit;
 namespace Carbon.Contracts.Tests;
 
 /// <summary>
-/// ADR-067: <see cref="EntitySpawn.VisualEffects"/>, <see cref="EntityDeltaBatch.VisualEffects"/>, and
-/// <see cref="MapStructureChanged.IsDamaged"/> survive wire round-trips cleanly.
+/// ADR-067: <see cref="EntityEnteredViewEvent.VisualEffects"/>, <see cref="EntityDeltaBatchEvent.VisualEffects"/>, and
+/// <see cref="MapStructureChangedEvent.IsDamaged"/> survive wire round-trips cleanly.
 /// </summary>
 public sealed class ActorVisualEffectsPacketTests
 {
@@ -19,14 +19,14 @@ public sealed class ActorVisualEffectsPacketTests
         Assert.True(WireProtocol.Version >= 1);
 
     [Fact]
-    public void EntitySpawn_AndDeltaBatch_RoundTrip_PreservesVisualEffectMasks()
+    public void EntityEnteredViewEvent_AndDeltaBatch_RoundTrip_PreservesVisualEffectMasks()
     {
         ushort expectedMask = (ushort)(ActorVisualEffectMask.Slimed | ActorVisualEffectMask.WarHaste | ActorVisualEffectMask.RareSlimedTrait);
-        using EntitySpawn spawn = new() { NetworkId = 42UL, VisualEffects = expectedMask };
-        using EntitySpawn spawnCopy = EntitySpawn.Deserialize(spawn.Serialize());
+        using EntityEnteredViewEvent spawn = new() { NetworkId = 42UL, VisualEffects = expectedMask };
+        using EntityEnteredViewEvent spawnCopy = EntityEnteredViewEvent.Deserialize(spawn.Serialize());
         Assert.Equal(expectedMask, spawnCopy.VisualEffects);
 
-        using EntityDeltaBatch batch = new()
+        using EntityDeltaBatchEvent batch = new()
         {
             ServerTick = 10UL,
             NetworkIds = new[] { 42UL, 43UL },
@@ -37,7 +37,7 @@ public sealed class ActorVisualEffectsPacketTests
             CurrentHealths = new[] { 50f, 100f },
             VisualEffects = new[] { expectedMask, (ushort)ActorVisualEffectMask.Burning },
         };
-        using EntityDeltaBatch batchCopy = EntityDeltaBatch.Deserialize(batch.Serialize());
+        using EntityDeltaBatchEvent batchCopy = EntityDeltaBatchEvent.Deserialize(batch.Serialize());
         ushort[] expectedEffects = [expectedMask, (ushort)ActorVisualEffectMask.Burning];
         Assert.Equal(expectedEffects, batchCopy.VisualEffects.ToArray());
     }
@@ -45,9 +45,9 @@ public sealed class ActorVisualEffectsPacketTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void MapStructureChanged_RoundTrip_PreservesIsDamaged(bool damaged)
+    public void MapStructureChangedEvent_RoundTrip_PreservesIsDamaged(bool damaged)
     {
-        using MapStructureChanged pkt = new()
+        using MapStructureChangedEvent pkt = new()
         {
             TileX = 12,
             TileY = -5,
@@ -55,7 +55,7 @@ public sealed class ActorVisualEffectsPacketTests
             DoorState = 0,
             IsDamaged = damaged,
         };
-        using MapStructureChanged copy = MapStructureChanged.Deserialize(pkt.Serialize());
+        using MapStructureChangedEvent copy = MapStructureChangedEvent.Deserialize(pkt.Serialize());
         Assert.Equal(12, copy.TileX);
         Assert.Equal(-5, copy.TileY);
         Assert.Equal(damaged, copy.IsDamaged);
@@ -64,10 +64,10 @@ public sealed class ActorVisualEffectsPacketTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void MapStructureChanged_RoundTrip_PreservesNoRoof(bool marked)
+    public void MapStructureChangedEvent_RoundTrip_PreservesNoRoof(bool marked)
     {
-        using MapStructureChanged pkt = new() { TileX = 3, TileY = 7, NoRoof = marked };
-        using MapStructureChanged copy = MapStructureChanged.Deserialize(pkt.Serialize());
+        using MapStructureChangedEvent pkt = new() { TileX = 3, TileY = 7, NoRoof = marked };
+        using MapStructureChangedEvent copy = MapStructureChangedEvent.Deserialize(pkt.Serialize());
         Assert.Equal(marked, copy.NoRoof);
     }
 }

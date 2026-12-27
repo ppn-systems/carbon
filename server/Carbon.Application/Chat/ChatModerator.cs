@@ -95,7 +95,7 @@ public sealed class ChatModerator : IChatModerationService
 
             if (count > 0)
             {
-                _sink.SendChatMessage(recipients.AsSpan(0, count), ChatChannel.World, 0UL, $"[{cleanSender}]", cleanText, _currentTick(), isOutgoing: false);
+                _sink.SendChatMessageEvent(recipients.AsSpan(0, count), ChatChannel.World, 0UL, $"[{cleanSender}]", cleanText, _currentTick(), isOutgoing: false);
             }
         }
         finally

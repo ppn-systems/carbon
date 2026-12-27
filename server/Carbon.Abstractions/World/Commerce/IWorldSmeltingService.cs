@@ -8,7 +8,7 @@ namespace Carbon.Abstractions.World.Commerce;
 /// <summary>
 /// Furnace smelting (ADR-053): opening a furnace window and moving items between the bag and the furnace slots. Each
 /// request is queued and runs on the next world tick (ADR-017); the furnace state the request leaves goes to the
-/// requester (and every other player watching that furnace) as a <c>FurnaceStatus</c>.
+/// requester (and every other player watching that furnace) as a <c>FurnaceChangedEvent</c>.
 /// </summary>
 public interface IWorldSmeltingService
 {

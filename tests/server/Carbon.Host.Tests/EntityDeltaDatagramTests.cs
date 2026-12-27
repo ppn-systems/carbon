@@ -103,7 +103,7 @@ public sealed class EntityDeltaDatagramTests
         List<ulong> received = [];
         List<(ulong Tick, uint Ack, float X, float Y)> heads = [];
         TaskCompletionSource complete = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        using IDisposable subscription = udp.On<EntityDeltaBatch>(batch =>
+        using IDisposable subscription = udp.On<EntityDeltaBatchEvent>(batch =>
         {
             lock (gate)
             {
@@ -136,7 +136,7 @@ public sealed class EntityDeltaDatagramTests
         }
 
         WorldSinks sink = global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(registry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
-        sink.Entities.SendEntityDeltaBatch(sessionId, Tick, Ack, SelfX, SelfY, entries);
+        sink.Entities.SendEntityDeltaBatchEvent(sessionId, Tick, Ack, SelfX, SelfY, entries);
 
         _ = await Task.WhenAny(complete.Task, Task.Delay(Eventually.Limit)).ConfigureAwait(true);
         lock (gate)
@@ -153,7 +153,7 @@ public sealed class EntityDeltaDatagramTests
         IConnectionHub hub = InstanceManager.Instance.GetExistingInstance<IConnectionHub>()!;
         for (uint clientTick = 1; ; clientTick++)
         {
-            using EntityMoveInput input = new() { ClientTick = clientTick };
+            using MoveCharacter input = new() { ClientTick = clientTick };
             await udp.SendAsync(input, DeliveryMethod.UnreliableSequenced, 1, deadline.Token).ConfigureAwait(true);
             foreach (IConnection connection in hub.ListConnections())
             {
@@ -172,8 +172,8 @@ public sealed class EntityDeltaDatagramTests
         using CancellationTokenSource deadline = new(Eventually.Limit);
         _ = await tcp.ConnectWithResumeAsync("127.0.0.1", port, deadline.Token).ConfigureAwait(true);
         RequestOptions request = RequestOptions.Default.WithTimeout(15_000).WithEncrypt(true).WithFailOnDirective(true);
-        using AuthRegister register = new() { Username = "crowdwatcher", Password = "crowd-test-password", ClientProtocolVersion = WireProtocol.Version };
-        using AuthResult account = await tcp.RequestAsync<AuthResult>(register, request).ConfigureAwait(true);
+        using RegisterAccount register = new() { Username = "crowdwatcher", Password = "crowd-test-password", ClientProtocolVersion = WireProtocol.Version };
+        using SignInReply account = await tcp.RequestAsync<SignInReply>(register, request).ConfigureAwait(true);
         account.Status.Should().Be(AuthStatus.Ok);
     }
 

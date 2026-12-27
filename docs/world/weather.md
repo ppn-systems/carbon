@@ -30,11 +30,11 @@ A strike that lands lights the view for a moment and shakes the camera when it i
 
 In a thunderstorm each player outdoors has on average one strike near them every `weather.json:lightningMeanSeconds`.
 
-1. A ring shows on the ground for `LightningWarning.WarningSeconds`. Only players who can see the spot are told.
-2. The strike takes `weather.json:lightningDamageFraction` of maximum health from every player and monster that is outdoors and in the ring (`LightningWarning.RadiusTiles`).
+1. A ring shows on the ground for `LightningWarningEvent.WarningSeconds`. Only players who can see the spot are told.
+2. The strike takes `weather.json:lightningDamageFraction` of maximum health from every player and monster that is outdoors and in the ring (`LightningWarningEvent.RadiusTiles`).
 
 Lightning leaves a player at 1 HP at least, never damages a structure, never aims at or hurts a player in a [duel](../social/duels.md) or a [guild war](../social/guild-war.md), does not hurt a protected player or the [scheduled world boss](../gameplay/world-boss.md), never strikes a village, and a monster it kills gives no reward. A strike that hurts a player counts as a hit: it wears a [boat](boats.md) and throws a rider off a [mount](mounts.md).
 
 ## Network
 
-The weather travels in `WorldEnvironmentSync`. A strike is one `LightningWarning` push (spot and strike tick); its damage arrives as ordinary combat hits.
+The weather travels in `WorldEnvironmentChangedEvent`. A strike is one `LightningWarningEvent` push (spot and strike tick); its damage arrives as ordinary combat hits.

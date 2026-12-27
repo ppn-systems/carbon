@@ -30,8 +30,8 @@ internal sealed class SupersededSessionCloser(SessionTransportRegistry transport
             if (transports.ResolveHub()?.GetConnection(connectionId) is { IsDisposed: false } connection)
             {
                 using CancellationTokenSource limit = new(s_sendLimit);
-                using PacketScope<SystemNotice> lease = PacketFactory<SystemNotice>.Acquire();
-                SystemNotice notice = lease.Value;
+                using PacketScope<SystemNoticeEvent> lease = PacketFactory<SystemNoticeEvent>.Acquire();
+                SystemNoticeEvent notice = lease.Value;
                 notice.Kind = SystemNoticeKind.EnteredElsewhere;
                 notice.Args = [];
                 notice.NoticeId = 0U;

@@ -19,7 +19,7 @@ namespace Carbon.Desktop.Networking.Social;
 
 /// <summary>
 /// Friends and guilds (ADR-060): sends <see cref="FriendCommand"/> and <see cref="GuildCommand"/>, and turns the
-/// <see cref="FriendList"/>, <see cref="FriendPresence"/>, <see cref="GuildInfo"/> and <see cref="GuildTagSync"/> pushes
+/// <see cref="FriendListChangedEvent"/>, <see cref="FriendPresenceChangedEvent"/>, <see cref="GuildChangedEvent"/> and <see cref="GuildTagsChangedEvent"/> pushes
 /// (network thread) into an immutable <see cref="SocialSnapshot"/> and a name-to-tag map the UI reads.
 /// </summary>
 /// <param name="outbox">Where it sends from.</param>
@@ -95,7 +95,7 @@ internal sealed class SocialSession(PacketOutbox outbox, Action vaultReached, Fu
             return false;
         }
 
-        _ = PacketOutbox.SendAsync<GuildDirectoryRequest>(session, p =>
+        _ = PacketOutbox.SendAsync<ListGuilds>(session, p =>
         {
             p.SearchQuery = searchQuery?.Trim() ?? string.Empty;
             p.Sort = sort;
@@ -106,7 +106,7 @@ internal sealed class SocialSession(PacketOutbox outbox, Action vaultReached, Fu
 
     /// <summary>Takes a pushed friend list (network thread).</summary>
     /// <param name="pkt">The packet.</param>
-    public void OnFriendList(FriendList pkt)
+    public void OnFriendListChangedEvent(FriendListChangedEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         FriendEntry[] friends = FriendBook.From(pkt);
@@ -118,7 +118,7 @@ internal sealed class SocialSession(PacketOutbox outbox, Action vaultReached, Fu
 
     /// <summary>Takes a friend's presence change (network thread).</summary>
     /// <param name="pkt">The packet.</param>
-    public void OnFriendPresence(FriendPresence pkt)
+    public void OnFriendPresenceChangedEvent(FriendPresenceChangedEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         lock (_gate)
@@ -132,7 +132,7 @@ internal sealed class SocialSession(PacketOutbox outbox, Action vaultReached, Fu
 
     /// <summary>Takes the pushed guild state (network thread).</summary>
     /// <param name="pkt">The packet.</param>
-    public void OnGuildInfo(GuildInfo pkt)
+    public void OnGuildChangedEvent(GuildChangedEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         GuildMemberEntry[] members = GuildBook.Members(pkt);
@@ -144,7 +144,7 @@ internal sealed class SocialSession(PacketOutbox outbox, Action vaultReached, Fu
 
     /// <summary>Takes the server-synced chat block list (network thread).</summary>
     /// <param name="pkt">The packet.</param>
-    public void OnBlockedList(BlockedList pkt)
+    public void OnBlockedListChangedEvent(BlockedListChangedEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         string[] blocked = FriendBook.Blocked(pkt);
@@ -156,7 +156,7 @@ internal sealed class SocialSession(PacketOutbox outbox, Action vaultReached, Fu
 
     /// <summary>Takes one page of the ranked guild directory and leaderboard (network thread).</summary>
     /// <param name="pkt">The packet.</param>
-    public void OnGuildDirectorySync(GuildDirectorySync pkt)
+    public void OnListGuildsReply(ListGuildsReply pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         GuildDirectorySnapshot directory = GuildBook.Directory(pkt);
@@ -168,7 +168,7 @@ internal sealed class SocialSession(PacketOutbox outbox, Action vaultReached, Fu
 
     /// <summary>Takes pending join applications pushed to guild officers and the leader (network thread).</summary>
     /// <param name="pkt">The packet.</param>
-    public void OnGuildApplicationsSync(GuildApplicationsSync pkt)
+    public void OnGuildApplicationsChangedEvent(GuildApplicationsChangedEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         GuildApplicationEntry[] entries = GuildBook.Applications(pkt);
@@ -180,7 +180,7 @@ internal sealed class SocialSession(PacketOutbox outbox, Action vaultReached, Fu
 
     /// <summary>Takes pushed guild tags (network thread).</summary>
     /// <param name="pkt">The packet.</param>
-    public void OnGuildTagSync(GuildTagSync pkt)
+    public void OnGuildTagsChangedEvent(GuildTagsChangedEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         lock (_gate)
@@ -208,14 +208,14 @@ internal sealed class SocialSession(PacketOutbox outbox, Action vaultReached, Fu
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
     {
-        subscriptions.Add(tcp.On<FriendList>(this.OnFriendList));
-        subscriptions.Add(tcp.On<FriendPresence>(this.OnFriendPresence));
-        subscriptions.Add(tcp.On<GuildInfo>(this.OnGuildInfo));
-        subscriptions.Add(tcp.On<GuildVaultStatus>(_vault.OnStatus));
-        subscriptions.Add(tcp.On<GuildVaultLog>(_vault.OnLog));
-        subscriptions.Add(tcp.On<GuildTagSync>(this.OnGuildTagSync));
-        subscriptions.Add(tcp.On<BlockedList>(this.OnBlockedList));
-        subscriptions.Add(tcp.On<GuildDirectorySync>(this.OnGuildDirectorySync));
-        subscriptions.Add(tcp.On<GuildApplicationsSync>(this.OnGuildApplicationsSync));
+        subscriptions.Add(tcp.On<FriendListChangedEvent>(this.OnFriendListChangedEvent));
+        subscriptions.Add(tcp.On<FriendPresenceChangedEvent>(this.OnFriendPresenceChangedEvent));
+        subscriptions.Add(tcp.On<GuildChangedEvent>(this.OnGuildChangedEvent));
+        subscriptions.Add(tcp.On<GuildVaultChangedEvent>(_vault.OnStatus));
+        subscriptions.Add(tcp.On<GuildVaultLogChangedEvent>(_vault.OnLog));
+        subscriptions.Add(tcp.On<GuildTagsChangedEvent>(this.OnGuildTagsChangedEvent));
+        subscriptions.Add(tcp.On<BlockedListChangedEvent>(this.OnBlockedListChangedEvent));
+        subscriptions.Add(tcp.On<ListGuildsReply>(this.OnListGuildsReply));
+        subscriptions.Add(tcp.On<GuildApplicationsChangedEvent>(this.OnGuildApplicationsChangedEvent));
     }
 }

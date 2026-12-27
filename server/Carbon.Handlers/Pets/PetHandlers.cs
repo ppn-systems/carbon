@@ -52,7 +52,7 @@ public sealed class PetHandlers
 
         WorldMutationOutcome outcome = await _pets.Resolve(connectionId).SubmitPetCommandAsync(connectionId, action, slot, bagSlot).ConfigureAwait(false);
 
-        // A refusal of the pet rules already went out as a PetStatus; only a queue failure would go unanswered.
+        // A refusal of the pet rules already went out as a PetsChangedEvent; only a queue failure would go unanswered.
         if (outcome.Status != OpStatus.Ok)
         {
             await PacketReplies.SendMutationAsync(sender, outcome.Status, EntityOpCode.PetCommand, ct).ConfigureAwait(false);

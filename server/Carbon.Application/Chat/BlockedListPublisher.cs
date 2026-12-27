@@ -25,6 +25,6 @@ internal sealed class BlockedListPublisher(ChatRoster roster, IChatOutboundSink 
     {
         string[] names = member.Moderation.BlockedNames();
         Array.Sort(names, StringComparer.OrdinalIgnoreCase);
-        sink.SendBlockedList(member.ConnectionId, names);
+        sink.SendBlockedListChangedEvent(member.ConnectionId, names);
     }
 }

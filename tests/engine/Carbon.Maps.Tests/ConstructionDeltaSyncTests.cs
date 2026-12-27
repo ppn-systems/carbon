@@ -69,8 +69,8 @@ public sealed class ConstructionDeltaSyncTests
         delta.Buildings.SetStructureRecord(10, 10, new StructureRecord(OwnerId, 0, 0, StructureRotation.North, StructureKind.StoneFloor));
         delta.Buildings.SetStructureRecord(11, 10, new StructureRecord(OwnerId, 1, 0, StructureRotation.West, StructureKind.None));
 
-        using MapChunkDelta packet = SentChunk.Of(delta);
-        using MapChunkDelta received = MapChunkDelta.Deserialize(packet.Serialize());
+        using FetchMapChunkReply packet = SentChunk.Of(delta);
+        using FetchMapChunkReply received = FetchMapChunkReply.Deserialize(packet.Serialize());
         ChunkDelta decoded = ChunkDeltaPacketMapper.FromPacket(received, TestStructures.Shipped);
 
         decoded.Revision.Should().Be(delta.Revision);

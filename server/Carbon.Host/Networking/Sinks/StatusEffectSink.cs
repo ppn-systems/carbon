@@ -48,21 +48,21 @@ internal sealed class StatusEffectSink : IStatusEffectSink
     }
 
     /// <summary>Copies the owner's effect list (ADR-029 D9, with levels per ADR-036 D4) into the packet's parallel columns.</summary>
-    internal static void PopulateStatusEffectSync(StatusEffectSync pkt, ReadOnlySpan<StatusEffectEntry> entries)
+    internal static void PopulateStatusEffectsChangedEvent(StatusEffectsChangedEvent pkt, ReadOnlySpan<StatusEffectEntry> entries)
     {
         if (entries.Length == 0)
         {
-            PopulateStatusEffectSync(pkt, StatusEffectColumns.Empty);
+            PopulateStatusEffectsChangedEvent(pkt, StatusEffectColumns.Empty);
             return;
         }
 
         StatusEffectColumns columns = new();
         columns.CopyFrom(entries);
-        PopulateStatusEffectSync(pkt, columns);
+        PopulateStatusEffectsChangedEvent(pkt, columns);
     }
 
     /// <summary>Assigns pre-populated <paramref name="columns"/> to the packet's parallel columns.</summary>
-    internal static void PopulateStatusEffectSync(StatusEffectSync pkt, StatusEffectColumns columns)
+    internal static void PopulateStatusEffectsChangedEvent(StatusEffectsChangedEvent pkt, StatusEffectColumns columns)
     {
         pkt.EffectIds = columns.EffectIds;
         pkt.Stacks = columns.Stacks;
@@ -74,7 +74,7 @@ internal sealed class StatusEffectSink : IStatusEffectSink
         pkt.Levels = columns.Levels;
     }
 
-    internal static void ClearStatusEffectColumns(StatusEffectSync pkt)
+    internal static void ClearStatusEffectColumns(StatusEffectsChangedEvent pkt)
     {
         pkt.EffectIds = ReadOnlyMemory<ushort>.Empty;
         pkt.Stacks = ReadOnlyMemory<byte>.Empty;
@@ -94,8 +94,8 @@ internal sealed class StatusEffectSink : IStatusEffectSink
     {
         try
         {
-            using PacketScope<StatusEffectSync> lease = PacketFactory<StatusEffectSync>.Acquire();
-            PopulateStatusEffectSync(lease.Value, columns);
+            using PacketScope<StatusEffectsChangedEvent> lease = PacketFactory<StatusEffectsChangedEvent>.Acquire();
+            PopulateStatusEffectsChangedEvent(lease.Value, columns);
             try
             {
                 await StreamSender.WriteAsync(connection, lease.Value).ConfigureAwait(false);
@@ -107,7 +107,7 @@ internal sealed class StatusEffectSink : IStatusEffectSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(StatusEffectSync), ex);
+            sender.Report(nameof(StatusEffectsChangedEvent), ex);
         }
         finally
         {

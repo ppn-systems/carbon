@@ -29,7 +29,7 @@ internal sealed class PlotNews
             plot.TileX,
             plot.TileY,
             (byte)plot.Crop,
-            (byte)((plot.Roofed ? FarmPlotSync.FlagRoofed : 0) | (plot.Sprinkled ? FarmPlotSync.FlagSprinkled : 0) | (removed || plot.IsBroken ? FarmPlotSync.FlagRemoved : 0)),
+            (byte)((plot.Roofed ? FarmPlotsChangedEvent.FlagRoofed : 0) | (plot.Sprinkled ? FarmPlotsChangedEvent.FlagSprinkled : 0) | (removed || plot.IsBroken ? FarmPlotsChangedEvent.FlagRemoved : 0)),
             (int)plot.GrownAt(_climate.At(now)),
             (int)Math.Max(0, plot.WateredUntil - now));
 

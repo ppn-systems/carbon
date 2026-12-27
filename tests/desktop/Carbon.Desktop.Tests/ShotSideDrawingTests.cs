@@ -44,7 +44,7 @@ public sealed class ShotSideDrawingTests
     {
         MultiplayerSession session = new(new ServerOptions(), new PathOptions());
         session.ReplicatedWorld.Simulation = new WorldSimulation(tickRate: 30);
-        using EntitySpawn spawn = new()
+        using EntityEnteredViewEvent spawn = new()
         {
             NetworkId = 900UL,
             Kind = EntityKind.Projectile,
@@ -55,7 +55,7 @@ public sealed class ShotSideDrawingTests
             Radius = 4f,
             IsHostile = hostile,
         };
-        session.Feature<RemoteEntitySession>().OnEntitySpawn(spawn);
+        session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(spawn);
         RemoteEntityView view = session.RemoteEntities.Single();
         await session.DisposeAsync().ConfigureAwait(true);
         return view with { Position = Vector2.Zero };

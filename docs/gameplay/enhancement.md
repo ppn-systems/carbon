@@ -50,7 +50,7 @@ Review with `Carbon.ScreenshotTool --showcase <dir>` (`gear_effects_icons.bmp`, 
 
 1. Client sends `0x50A0` (`SlotIndex`, `ProtectionItemId`), queued via ADR-017.
 2. The server checks forge reach; `ForgeEnhancer.TryEnhance` validates materials, scroll, and gold atomically, then rolls via `ForgeEnhancer.CreateRandom` using the ADR-026 secret key.
-3. Writes slot + wallet (`CurrencyReason.Enhancement`), sends `EnhancementResult` (`0x50A1`), and broadcasts `EnhancementAnnouncement` (`0x58A0`) on the outcomes that `enhancement.json:announce` names.
+3. Writes slot + wallet (`CurrencyReason.Enhancement`), sends `UpgradeInventoryItemReply` (`0x50A1`), and broadcasts `EnhancementAnnouncedEvent` (`0x58A0`) on the outcomes that `enhancement.json:announce` names.
 4. Client (`ForgeAnvilModalWidget`, `GameAction.Forge`, + `ForgeEnhancementVfx`) plays charge-up and outcome VFX from `LastOutcome` only.
 
 ## 6. Enchanting

@@ -46,7 +46,7 @@ public sealed class FarmPlotStore
     }
 
     /// <summary>Takes a push; <paramref name="now"/> is the client clock in seconds.</summary>
-    public void Apply(FarmPlotSync packet, double now)
+    public void Apply(FarmPlotsChangedEvent packet, double now)
     {
         ArgumentNullException.ThrowIfNull(packet);
         int count = Math.Min(packet.TileXs.Length, Math.Min(packet.TileYs.Length, packet.Crops.Length));
@@ -56,7 +56,7 @@ public sealed class FarmPlotStore
             for (int i = 0; i < count; i++)
             {
                 long key = TileKey.Pack(packet.TileXs[i], packet.TileYs[i]);
-                if ((packet.PlotFlags[i] & FarmPlotSync.FlagRemoved) != 0)
+                if ((packet.PlotFlags[i] & FarmPlotsChangedEvent.FlagRemoved) != 0)
                 {
                     _ = _plots.Remove(key);
                     continue;
@@ -65,8 +65,8 @@ public sealed class FarmPlotStore
                 _plots[key] = new Entry
                 {
                     Crop = (CropKind)packet.Crops[i],
-                    Roofed = (packet.PlotFlags[i] & FarmPlotSync.FlagRoofed) != 0,
-                    Sprinkled = (packet.PlotFlags[i] & FarmPlotSync.FlagSprinkled) != 0,
+                    Roofed = (packet.PlotFlags[i] & FarmPlotsChangedEvent.FlagRoofed) != 0,
+                    Sprinkled = (packet.PlotFlags[i] & FarmPlotsChangedEvent.FlagSprinkled) != 0,
                     Grown = packet.GrownSeconds[i],
                     WaterLeft = packet.WateredSeconds[i],
                     At = now,

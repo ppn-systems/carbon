@@ -65,7 +65,7 @@ public sealed partial class FarmingWorldTests
 
         void Note(string step, params string[] results)
         {
-            using FarmPlotSync packet = new();
+            using FarmPlotsChangedEvent packet = new();
             List<string> sync = [];
             for (int cy = Chunk2D.ToChunkCoord(sy - 4); cy <= Chunk2D.ToChunkCoord(sy + 8); cy++)
             {
@@ -254,7 +254,7 @@ public sealed partial class FarmingWorldTests
 
         string Sync()
         {
-            using FarmPlotSync packet = new();
+            using FarmPlotsChangedEvent packet = new();
             return f.World.TryPopulateFarmPlotSync(Conn, Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), 0, packet)
                 ? $"sync crop={packet.Crops[0]} flags={packet.PlotFlags[0]} grown={packet.GrownSeconds[0]}"
                 : "sync none";

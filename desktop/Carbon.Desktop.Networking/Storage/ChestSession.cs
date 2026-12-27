@@ -17,8 +17,8 @@ using Nalix.SDK.Transport.Extensions;
 namespace Carbon.Desktop.Networking.Storage;
 
 /// <summary>
-/// Storage chests (ADR-072): sends <see cref="ChestOpenRequest"/> and <see cref="ChestTransferRequest"/>, and keeps
-/// the latest <see cref="ChestStatus"/> of the chest the player opened. Also the chests in reach (ADR-123): their
+/// Storage chests (ADR-072): sends <see cref="OpenChest"/> and <see cref="TransferChestItem"/>, and keeps
+/// the latest <see cref="ChestChangedEvent"/> of the chest the player opened. Also the chests in reach (ADR-123): their
 /// totals while a window watches them, and quick stack.
 /// </summary>
 /// <param name="reached">Starts the player's own reach for a tile.</param>
@@ -69,7 +69,7 @@ internal sealed class ChestSession(PacketOutbox outbox, Action<PlayerAct, int, i
 
     // Apart from WatchStorage, which runs every frame: a lambda that captures its parameter would allocate on entry.
     private static void SendWatch(TcpSession session, StorageWatchPurpose purpose) =>
-        _ = PacketOutbox.SendAsync<StorageWatchRequest>(session, p => p.Purpose = purpose);
+        _ = PacketOutbox.SendAsync<WatchStorage>(session, p => p.Purpose = purpose);
 
     // What the server was last asked for.
     internal void Remember(StorageWatchPurpose purpose)
@@ -89,7 +89,7 @@ internal sealed class ChestSession(PacketOutbox outbox, Action<PlayerAct, int, i
             return false;
         }
 
-        _ = PacketOutbox.SendAsync<QuickStackRequest>(session, p => p.ExcludedSlots = excludedSlots);
+        _ = PacketOutbox.SendAsync<QuickStackItems>(session, p => p.ExcludedSlots = excludedSlots);
         return true;
     }
 
@@ -101,7 +101,7 @@ internal sealed class ChestSession(PacketOutbox outbox, Action<PlayerAct, int, i
     }
 
     /// <summary>Takes pushed storage totals (network thread). A push that arrives after the window closed is dropped.</summary>
-    public void OnNearbyStorage(NearbyStorage pkt)
+    public void OnNearbyStorageChangedEvent(NearbyStorageChangedEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         if (_watching != StorageWatchPurpose.None)
@@ -112,7 +112,7 @@ internal sealed class ChestSession(PacketOutbox outbox, Action<PlayerAct, int, i
     }
 
     /// <summary>Takes the outcome of a quick stack (network thread).</summary>
-    public void OnQuickStack(QuickStackResult pkt)
+    public void OnQuickStack(QuickStackItemsReply pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
         Volatile.Write(ref _quickStackMoved, Math.Max(0, pkt.Moved));
@@ -132,7 +132,7 @@ internal sealed class ChestSession(PacketOutbox outbox, Action<PlayerAct, int, i
         Volatile.Write(ref _requested, TileKey.Pack(tileX, tileY));
         Volatile.Write(ref _accessLost, 0);
         _reached(PlayerAct.Reach, tileX, tileY);
-        _ = PacketOutbox.SendAsync<ChestOpenRequest>(session, p =>
+        _ = PacketOutbox.SendAsync<OpenChest>(session, p =>
         {
             p.TileX = tileX;
             p.TileY = tileY;
@@ -175,7 +175,7 @@ internal sealed class ChestSession(PacketOutbox outbox, Action<PlayerAct, int, i
         Volatile.Write(ref _requested, long.MinValue);
         if (open is not null && this.Connected() is TcpSession session)
         {
-            _ = PacketOutbox.SendAsync<ChestOpenRequest>(session, p =>
+            _ = PacketOutbox.SendAsync<OpenChest>(session, p =>
             {
                 p.TileX = open.TileX;
                 p.TileY = open.TileY;
@@ -190,7 +190,7 @@ internal sealed class ChestSession(PacketOutbox outbox, Action<PlayerAct, int, i
     internal void ExpectTileResponse(int tileX, int tileY) => Volatile.Write(ref _requested, TileKey.Pack(tileX, tileY));
 
     /// <summary>Takes a pushed chest state (network thread).</summary>
-    public void OnStatus(ChestStatus pkt)
+    public void OnStatus(ChestChangedEvent pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
 
@@ -247,7 +247,7 @@ internal sealed class ChestSession(PacketOutbox outbox, Action<PlayerAct, int, i
             return false;
         }
 
-        _ = PacketOutbox.SendAsync<ChestTransferRequest>(session, p =>
+        _ = PacketOutbox.SendAsync<TransferChestItem>(session, p =>
         {
             p.TileX = open.TileX;
             p.TileY = open.TileY;
@@ -269,8 +269,8 @@ internal sealed class ChestSession(PacketOutbox outbox, Action<PlayerAct, int, i
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
     {
-        subscriptions.Add(tcp.On<ChestStatus>(this.OnStatus));
-        subscriptions.Add(tcp.On<NearbyStorage>(this.OnNearbyStorage));
-        subscriptions.Add(tcp.On<QuickStackResult>(this.OnQuickStack));
+        subscriptions.Add(tcp.On<ChestChangedEvent>(this.OnStatus));
+        subscriptions.Add(tcp.On<NearbyStorageChangedEvent>(this.OnNearbyStorageChangedEvent));
+        subscriptions.Add(tcp.On<QuickStackItemsReply>(this.OnQuickStack));
     }
 }

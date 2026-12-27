@@ -27,6 +27,6 @@ Tower monsters give no gold, items, Power or bounty and codex progress. The bala
 ## Server authority and storage
 
 - Waves are rolled on the tick with the secret gameplay key (domain `Tower`, [ADR-026](../adr/ADR-026-server-secret-gameplay-entropy.md)). No packet names a wave before it spawns.
-- The client sends `TowerCommand` and shows `TowerStatus`.
+- The client sends `TowerCommand` and shows `TowerChangedEvent`.
 - Stored per character (`tower_progress`): highest floor, week and claimed milestones. A run in progress is not stored, so a restart returns the player to Skyhaven.
 - The Tower Keeper is placed by `SkyhavenPopulation` beside the Skyhaven plaza.

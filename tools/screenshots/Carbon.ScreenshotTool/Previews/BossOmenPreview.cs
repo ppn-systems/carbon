@@ -30,7 +30,7 @@ internal sealed class BossOmenPreview(PreviewSeed seed) : SamplePreview(seed, Sh
 
         _place ??= client.LocalPlayerInterpolatedPosition + new Vector2(OmenEast, -OmenNorth);
         float left = _seconds - (MathF.Max(0f, frame - ShotFrame) / 15f);
-        using WorldBossStatus status = new()
+        using WorldBossChangedEvent status = new()
         {
             Phase = left > 0f ? WorldBossPhase.Announced : WorldBossPhase.Active,
             Species = OmenSpecies,

@@ -27,20 +27,20 @@ public sealed class FishingHandlers
     }
 
     /// <summary>Opcode <c>0x6080</c>. Casts the held rod at a water tile (ADR-083).</summary>
-    [PacketOpcode(AdventureOpCode.FishingCast)]
+    [PacketOpcode(AdventureOpCode.CastFishingRod)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
     [PacketTimeout(5_000)]
-    public ValueTask HandleFishingCastAsync(IPacketContext<FishingCast> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.FishingCast, (connId, req) =>
+    public ValueTask HandleCastFishingRodAsync(IPacketContext<CastFishingRod> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.CastFishingRod, (connId, req) =>
             _fishing.Resolve(connId).SubmitFishingCastAsync(connId, req.TileX, req.TileY));
 
     /// <summary>Opcode <c>0x6082</c>. Reels in the running cast (ADR-083).</summary>
-    [PacketOpcode(AdventureOpCode.FishingReel)]
+    [PacketOpcode(AdventureOpCode.ReelFishingLine)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
     [PacketTimeout(5_000)]
-    public ValueTask HandleFishingReelAsync(IPacketContext<FishingReel> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.FishingReel, (connId, _) =>
+    public ValueTask HandleReelFishingLineAsync(IPacketContext<ReelFishingLine> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.ReelFishingLine, (connId, _) =>
             _fishing.Resolve(connId).SubmitFishingReelAsync(connId));
 }

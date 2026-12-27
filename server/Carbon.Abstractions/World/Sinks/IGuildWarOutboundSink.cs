@@ -8,5 +8,5 @@ namespace Carbon.Abstractions.World.Sinks;
 public interface IGuildWarOutboundSink
 {
     /// <summary>Sends a player its view of the war.</summary>
-    void SendGuildWarStatus(ulong connectionId, in GuildWarStatusSnapshot status);
+    void SendGuildWarChangedEvent(ulong connectionId, in GuildWarStatusSnapshot status);
 }

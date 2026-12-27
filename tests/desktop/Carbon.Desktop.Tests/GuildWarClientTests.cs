@@ -35,7 +35,7 @@ public sealed class GuildWarClientTests
     {
         ManualClock clock = new();
         GuildWarSession session = new(Outbox.Offline, clock);
-        using GuildWarStatus fighting = new()
+        using GuildWarChangedEvent fighting = new()
         {
             Phase = GuildWarPhase.Fighting,
             OpponentName = "Wolves",
@@ -46,8 +46,8 @@ public sealed class GuildWarClientTests
             TimeLeftMs = 60_000U,
             RespawnMs = 4_000U,
         };
-        using GuildWarStatus refused = new() { Phase = GuildWarPhase.None, Result = GuildWarResult.Busy };
-        using GuildWarStatus won = new() { Phase = GuildWarPhase.Ended, Result = GuildWarResult.Victory, OpponentName = "Wolves", Renown = 20, SignedUp = true };
+        using GuildWarChangedEvent refused = new() { Phase = GuildWarPhase.None, Result = GuildWarResult.Busy };
+        using GuildWarChangedEvent won = new() { Phase = GuildWarPhase.Ended, Result = GuildWarResult.Victory, OpponentName = "Wolves", Renown = 20, SignedUp = true };
 
         session.OnStatus(fighting);
         session.OnStatus(refused);
@@ -72,7 +72,7 @@ public sealed class GuildWarClientTests
     public void Button_FitsThePhase(GuildWarPhase phase, bool signedUp, GuildWarAction expected)
     {
         GuildWarSession session = new(Outbox.Offline);
-        using GuildWarStatus status = new() { Phase = phase, SignedUp = signedUp };
+        using GuildWarChangedEvent status = new() { Phase = phase, SignedUp = signedUp };
         session.OnStatus(status);
 
         GuildWarWidget.ButtonAction(session.Current!).Should().Be(expected);
@@ -84,7 +84,7 @@ public sealed class GuildWarClientTests
     public void Decline_ReadsAsWithdraw_ToTheChallengers(bool incoming, string expected)
     {
         GuildWarSession session = new(Outbox.Offline);
-        using GuildWarStatus status = new() { Phase = GuildWarPhase.Challenged, Incoming = incoming };
+        using GuildWarChangedEvent status = new() { Phase = GuildWarPhase.Challenged, Incoming = incoming };
         session.OnStatus(status);
 
         GuildWarWidget.ButtonKey(GuildWarAction.Decline, session.Current!).Should().Be(expected);
@@ -94,7 +94,7 @@ public sealed class GuildWarClientTests
     public void Button_OnAChallengeAgainstTheGuild_OffersAcceptAndDecline()
     {
         GuildWarSession session = new(Outbox.Offline);
-        using GuildWarStatus status = new() { Phase = GuildWarPhase.Challenged, Incoming = true };
+        using GuildWarChangedEvent status = new() { Phase = GuildWarPhase.Challenged, Incoming = true };
         session.OnStatus(status);
         GuildWarView war = session.Current!;
 

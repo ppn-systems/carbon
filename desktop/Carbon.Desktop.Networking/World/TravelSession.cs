@@ -98,7 +98,7 @@ internal sealed class TravelSession(Func<TcpSession?> tcp, Func<string> worldId,
     }
 
     /// <summary>Takes a list. A refused command keeps the entries already shown.</summary>
-    public void OnWaystoneList(WaystoneList packet)
+    public void OnListWaystonesReply(ListWaystonesReply packet)
     {
         ArgumentNullException.ThrowIfNull(packet);
         WaystoneDestinationView[]? entries = null;
@@ -132,7 +132,7 @@ internal sealed class TravelSession(Func<TcpSession?> tcp, Func<string> worldId,
         }
     }
 
-    public void OnShrineStatus(ShrineStatus packet)
+    public void OnShrineChangedEvent(ShrineChangedEvent packet)
     {
         ArgumentNullException.ThrowIfNull(packet);
         lock (_gate)
@@ -159,7 +159,7 @@ internal sealed class TravelSession(Func<TcpSession?> tcp, Func<string> worldId,
     }
 
     /// <summary>Takes the news of the player's own journey; a refused or broken one says why.</summary>
-    public void OnJourneyStatus(JourneyStatus packet)
+    public void OnJourneyChangedEvent(JourneyChangedEvent packet)
     {
         ArgumentNullException.ThrowIfNull(packet);
         lock (_gate)
@@ -210,8 +210,8 @@ internal sealed class TravelSession(Func<TcpSession?> tcp, Func<string> worldId,
     {
         try
         {
-            using PacketScope<ShrinePray> lease = PacketFactory<ShrinePray>.Acquire();
-            ShrinePray command = lease.Value;
+            using PacketScope<PrayAtShrine> lease = PacketFactory<PrayAtShrine>.Acquire();
+            PrayAtShrine command = lease.Value;
             command.TileX = tileX;
             command.TileY = tileY;
             await session.SendAsync(command, session.State.EncryptionEnabled, CancellationToken.None).ConfigureAwait(false);
@@ -225,8 +225,8 @@ internal sealed class TravelSession(Func<TcpSession?> tcp, Func<string> worldId,
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
     {
-        subscriptions.Add(tcp.On<WaystoneList>(this.OnWaystoneList));
-        subscriptions.Add(tcp.On<ShrineStatus>(this.OnShrineStatus));
-        subscriptions.Add(tcp.On<JourneyStatus>(this.OnJourneyStatus));
+        subscriptions.Add(tcp.On<ListWaystonesReply>(this.OnListWaystonesReply));
+        subscriptions.Add(tcp.On<ShrineChangedEvent>(this.OnShrineChangedEvent));
+        subscriptions.Add(tcp.On<JourneyChangedEvent>(this.OnJourneyChangedEvent));
     }
 }

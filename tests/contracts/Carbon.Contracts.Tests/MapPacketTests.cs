@@ -13,9 +13,9 @@ namespace Carbon.Contracts.Tests;
 public sealed class MapPacketTests
 {
     [Fact]
-    public void MapChunkDelta_RoundTrip_PreservesArrays()
+    public void FetchMapChunkReply_RoundTrip_PreservesArrays()
     {
-        using MapChunkDelta original = new()
+        using FetchMapChunkReply original = new()
         {
             ChunkX = -3,
             ChunkY = 7,
@@ -46,7 +46,7 @@ public sealed class MapPacketTests
         };
 
         byte[] bytes = original.Serialize();
-        using MapChunkDelta copy = MapChunkDelta.Deserialize(bytes);
+        using FetchMapChunkReply copy = FetchMapChunkReply.Deserialize(bytes);
 
         Assert.Equal(original.ChunkX, copy.ChunkX);
         Assert.Equal(original.ChunkY, copy.ChunkY);
@@ -76,11 +76,11 @@ public sealed class MapPacketTests
     }
 
     [Fact]
-    public void LightningWarning_RoundTrip_PreservesFields()
+    public void LightningWarningEvent_RoundTrip_PreservesFields()
     {
-        using LightningWarning original = new() { X = -96.5f, Y = 4096.25f, StrikeTick = ulong.MaxValue - 1 };
+        using LightningWarningEvent original = new() { X = -96.5f, Y = 4096.25f, StrikeTick = ulong.MaxValue - 1 };
 
-        using LightningWarning copy = LightningWarning.Deserialize(original.Serialize());
+        using LightningWarningEvent copy = LightningWarningEvent.Deserialize(original.Serialize());
 
         Assert.Equal(original.X, copy.X);
         Assert.Equal(original.Y, copy.Y);
@@ -88,9 +88,9 @@ public sealed class MapPacketTests
     }
 
     [Fact]
-    public void WorldBossStatus_RoundTrip_PreservesFields()
+    public void WorldBossChangedEvent_RoundTrip_PreservesFields()
     {
-        using WorldBossStatus original = new()
+        using WorldBossChangedEvent original = new()
         {
             Phase = WorldBossPhase.Active,
             Species = 140,
@@ -106,7 +106,7 @@ public sealed class MapPacketTests
             Items = 7,
         };
 
-        using WorldBossStatus copy = WorldBossStatus.Deserialize(original.Serialize());
+        using WorldBossChangedEvent copy = WorldBossChangedEvent.Deserialize(original.Serialize());
 
         Assert.Equal(
             (original.Phase, original.Species, original.X, original.Y, original.TimeLeftMs, original.HealthPermille),
@@ -117,11 +117,11 @@ public sealed class MapPacketTests
     }
 
     [Fact]
-    public void MapStructurePlace_RoundTrip_PreservesFields()
+    public void PlaceStructure_RoundTrip_PreservesFields()
     {
-        using MapStructurePlace original = new() { TileX = -100, TileY = 250, StructureType = 3 };
+        using PlaceStructure original = new() { TileX = -100, TileY = 250, StructureType = 3 };
 
-        using MapStructurePlace copy = MapStructurePlace.Deserialize(original.Serialize());
+        using PlaceStructure copy = PlaceStructure.Deserialize(original.Serialize());
 
         Assert.Equal(original.TileX, copy.TileX);
         Assert.Equal(original.TileY, copy.TileY);
@@ -129,9 +129,9 @@ public sealed class MapPacketTests
     }
 
     [Fact]
-    public void MapConstructionChanged_RoundTrip_PreservesFields()
+    public void MapConstructionChangedEvent_RoundTrip_PreservesFields()
     {
-        using MapConstructionChanged original = new()
+        using MapConstructionChangedEvent original = new()
         {
             TileX = -40,
             TileY = 77,
@@ -143,7 +143,7 @@ public sealed class MapPacketTests
             IsDeconstruction = true,
         };
 
-        using MapConstructionChanged copy = MapConstructionChanged.Deserialize(original.Serialize());
+        using MapConstructionChangedEvent copy = MapConstructionChangedEvent.Deserialize(original.Serialize());
 
         Assert.Equal(original.TileX, copy.TileX);
         Assert.Equal(original.TileY, copy.TileY);

@@ -4,5 +4,5 @@ using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Application.World.Replication.Messages;
 
-/// <summary>A queued <c>PetStatus</c> for one player (ADR-104).</summary>
+/// <summary>A queued <c>PetsChangedEvent</c> for one player (ADR-104).</summary>
 internal readonly record struct OutboundPetStatus(ulong ConnectionId, PetStatusSnapshot Status);

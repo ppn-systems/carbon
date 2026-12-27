@@ -19,11 +19,11 @@ public sealed class FurnaceSessionTests
     {
         FurnaceSession session = new(Outbox.Offline, static (_, _, _) => { });
         session.ExpectTileResponse(10, 20);
-        using FurnaceStatus open = new() { Status = OpStatus.Ok, TileX = 10, TileY = 20 };
+        using FurnaceChangedEvent open = new() { Status = OpStatus.Ok, TileX = 10, TileY = 20 };
         session.OnStatus(open);
         session.Active.Should().NotBeNull();
 
-        using FurnaceStatus gone = new() { Status = status, TileX = 10, TileY = 20 };
+        using FurnaceChangedEvent gone = new() { Status = status, TileX = 10, TileY = 20 };
         session.OnStatus(gone);
 
         session.Active.Should().BeNull();

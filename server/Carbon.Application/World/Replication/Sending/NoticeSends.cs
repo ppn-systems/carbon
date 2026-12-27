@@ -9,10 +9,10 @@ namespace Carbon.Application.World.Replication.Sending;
 internal static class NoticeSends
 {
     public static void Enhancement(in OutboundEnhancementAnnouncement m, OutboundBatch batch, WorldSinks sinks) =>
-        sinks.Commerce.SendEnhancementAnnouncement(
+        sinks.Commerce.SendEnhancementAnnouncedEvent(
             batch.RecipientsOf(m.RecipientsOffset, m.RecipientsCount), m.PlayerName, m.ItemId, m.Outcome, m.Level);
 
     public static void SystemNotice(in OutboundSystemNotice m, OutboundBatch batch, WorldSinks sinks) =>
-        sinks.Chat.SendSystemNotice(
+        sinks.Chat.SendSystemNoticeEvent(
             batch.RecipientsOf(m.RecipientsOffset, m.RecipientsCount), m.Kind, m.Args, 0U, m.ServerTick);
 }

@@ -9,7 +9,7 @@ Data-driven, uncapped character growth, direct attribute allocation, Dark Fantas
 Players do not have a fixed `1..99` character level or equip/craft `requiredLevel` locks:
 
 - **Power (`SM`)**: Cumulative 64-bit (`ulong`, starting at `100`) combat mastery score. Determines the character's **Dark Fantasy Power Realm**, unlocks higher attribute step caps and skill ranks, and maps to an equivalent monster stage (`PowerStageCurve.GetEquivalentStage`) for anti-farm gray-mob checks, loot keep penalties, and death gold floors.
-- **Potential (`TN`)**: Spendable 64-bit (`ulong`, starting at `0`) growth currency. Every grant of `SM` grants the same `TN` (`PowerAwardService.Grant`): damaging hits and killing blows, gathering, crafting, quests and world boss shares. Spent on the **direct attributes** (`EntityAllocatePoint`) and **timed skill training** (`SkillTrainingRequest`).
+- **Potential (`TN`)**: Spendable 64-bit (`ulong`, starting at `0`) growth currency. Every grant of `SM` grants the same `TN` (`PowerAwardService.Grant`): damaging hits and killing blows, gathering, crafting, quests and world boss shares. Spent on the **direct attributes** (`AllocatePoint`) and **timed skill training** (`SkillTrainingRequest`).
 - **Open-Ended Equipment & Crafting**: Equippable gear and crafting stations impose **no player level gate**; progression is driven by biome exploration, material gathering, forging (up to `ItemEnhancementPolicy.MaxUpgradeLevel`), and enchanting.
 
 ### Per-Hit & Kill Reward Formula
@@ -45,7 +45,7 @@ Every attribute maps to combat or mobility stats (`PrimaryAttributeId`). Step `n
 
 ### Attribute Respec (`marrow_cleansing_elixir`, [ADR-081](../adr/ADR-081-tier-weapon-wear-band-upgrade-income-and-potential-respec.md))
 
-Consuming **Marrow-Cleansing Elixir** (*Tẩy Tủy Đan*, `marrow_cleansing_elixir`; crafted at an Alchemy Bench via `refine_marrow_cleansing_elixir`, looted from Boss Crypt wardens and some lair bosses (`loot.json:tables`), won on the lucky wheel (`lucky_wheel.json`), or bought at `scroll_merchant` for Diamonds (`traders.json:profiles.entries.diamondPrice`)) — either from the hotbar or via the **Respec** confirmation dialog on the character sheet (`CharacterRespecRequest` `0x40A4`) — resets all direct attributes to `0` and refunds **100% of spent `Potential (TN)`** (`AttributeSteps.ComputeTotalSpentPotential`). `Power (SM)`, the Power Realm, learned `SkillRanks`, the equipped skill slots, and active `TrainingSkillId` are preserved; `Health`, `Mana`, and `Stamina` clamp cleanly to the updated maxima, and attempts with no allocated steps are refused without consuming an item.
+Consuming **Marrow-Cleansing Elixir** (*Tẩy Tủy Đan*, `marrow_cleansing_elixir`; crafted at an Alchemy Bench via `refine_marrow_cleansing_elixir`, looted from Boss Crypt wardens and some lair bosses (`loot.json:tables`), won on the lucky wheel (`lucky_wheel.json`), or bought at `scroll_merchant` for Diamonds (`traders.json:profiles.entries.diamondPrice`)) — either from the hotbar or via the **Respec** confirmation dialog on the character sheet (`ResetAttributes` `0x40A4`) — resets all direct attributes to `0` and refunds **100% of spent `Potential (TN)`** (`AttributeSteps.ComputeTotalSpentPotential`). `Power (SM)`, the Power Realm, learned `SkillRanks`, the equipped skill slots, and active `TrainingSkillId` are preserved; `Health`, `Mana`, and `Stamina` clamp cleanly to the updated maxima, and attempts with no allocated steps are refused without consuming an item.
 
 ---
 

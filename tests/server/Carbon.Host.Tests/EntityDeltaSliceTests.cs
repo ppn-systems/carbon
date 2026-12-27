@@ -41,7 +41,7 @@ public sealed class EntityDeltaSliceTests(ITestOutputHelper output) : IDisposabl
     public void SendEntityDeltaSlices_BatchThatFits_IsOneDatagramWithUnchangedBytes(int rows)
     {
         DeltaColumns columns = Columns(rows);
-        using EntityDeltaBatch whole = new();
+        using EntityDeltaBatchEvent whole = new();
         EntityDeltaPacket.Populate(whole, new DeltaHead(9UL, 4U, 1f, 2f), columns);
         byte[] expected = new byte[whole.Length];
         _ = whole.Serialize(expected);

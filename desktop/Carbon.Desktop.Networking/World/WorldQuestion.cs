@@ -23,17 +23,17 @@ internal static class WorldQuestion
     /// <param name="options">The wait and the protection of the question.</param>
     /// <param name="ct">Ends the wait.</param>
     /// <returns>The answer, a pooled packet the caller disposes.</returns>
-    public static async Task<CharacterEnterWorld> AskAsync(
+    public static async Task<SelectCharacterReply> AskAsync(
         TcpSession tcp, Guid characterId, CharacterLook? look, RequestOptions options, CancellationToken ct)
     {
-        using PacketScope<CharacterSelect> lease = PacketFactory<CharacterSelect>.Acquire();
-        CharacterSelect select = lease.Value;
+        using PacketScope<SelectCharacter> lease = PacketFactory<SelectCharacter>.Acquire();
+        SelectCharacter select = lease.Value;
         select.CharacterId = characterId;
         select.HasLook = look is not null;
         select.RaceId = look?.RaceId ?? 0;
         select.BodyType = look?.BodyType ?? 0;
         select.AppearanceOptions = look?.ToOptionArray() ?? [];
 
-        return await tcp.RequestAsync<CharacterEnterWorld>(select, options, predicate: null, ct).ConfigureAwait(false);
+        return await tcp.RequestAsync<SelectCharacterReply>(select, options, predicate: null, ct).ConfigureAwait(false);
     }
 }

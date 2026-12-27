@@ -43,7 +43,7 @@ public sealed class CharacterHandlers
     /// <param name="world">World session gateway.</param>
     /// <param name="transports">Session transport registry.</param>
     /// <param name="roleTracker">Who the session's commands are for (ADR-065); <see langword="null"/> where the host has none.</param>
-    /// <param name="commandDispatcher">Builds the <see cref="CommandTreeSync"/> sent upon world entry; <see langword="null"/> where the host has none.</param>
+    /// <param name="commandDispatcher">Builds the <see cref="CommandTreeChangedEvent"/> sent upon world entry; <see langword="null"/> where the host has none.</param>
     /// <param name="visibility">Sends the nearby entity spawns again after world entry.</param>
     /// <param name="sessionSuperseded">Tells and closes a connection whose hero a newer one plays (ADR-138).</param>
     public CharacterHandlers(
@@ -65,11 +65,11 @@ public sealed class CharacterHandlers
     }
 
     /// <summary>Opcode <c>0x2080</c>. Streams all characters belonging to the signed-in account.</summary>
-    [PacketOpcode(IdentityOpCode.CharacterListRequest)]
+    [PacketOpcode(IdentityOpCode.ListCharacters)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
     [PacketTimeout(10_000)]
-    public async ValueTask HandleCharacterListAsync(IPacketContext<CharacterListRequest> context)
+    public async ValueTask HandleListCharactersAsync(IPacketContext<ListCharacters> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -87,8 +87,8 @@ public sealed class CharacterHandlers
                 CharacterRecord c = _world.TryGetPendingCharacterSnapshot(characters[i].Id, out CharacterRecord? latest) && latest is not null
                     ? latest
                     : characters[i];
-                using PacketScope<CharacterSummary> lease = PacketFactory<CharacterSummary>.Acquire();
-                CharacterSummary item = lease.Value;
+                using PacketScope<ListCharactersReply> lease = PacketFactory<ListCharactersReply>.Acquire();
+                ListCharactersReply item = lease.Value;
                 item.IsEndOfStream = false;
                 item.IsTerminator = false;
                 item.CharacterId = c.Id;
@@ -106,8 +106,8 @@ public sealed class CharacterHandlers
             }
         }
 
-        using PacketScope<CharacterSummary> termLease = PacketFactory<CharacterSummary>.Acquire();
-        CharacterSummary terminator = termLease.Value;
+        using PacketScope<ListCharactersReply> termLease = PacketFactory<ListCharactersReply>.Acquire();
+        ListCharactersReply terminator = termLease.Value;
         terminator.IsEndOfStream = true;
         terminator.IsTerminator = true;
         terminator.CharacterId = Guid.Empty;
@@ -116,11 +116,11 @@ public sealed class CharacterHandlers
     }
 
     /// <summary>Opcode <c>0x2082</c>. Creates a new character starting near the world origin spawn.</summary>
-    [PacketOpcode(IdentityOpCode.CharacterCreate)]
+    [PacketOpcode(IdentityOpCode.CreateCharacter)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
     [PacketTimeout(10_000)]
-    public async ValueTask HandleCharacterCreateAsync(IPacketContext<CharacterCreate> context)
+    public async ValueTask HandleCreateCharacterAsync(IPacketContext<CreateCharacter> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -128,17 +128,17 @@ public sealed class CharacterHandlers
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
         string characterName = context.Packet.CharacterName;
-        CharacterCreate request = context.Packet;
+        CreateCharacter request = context.Packet;
         bool lookFits = CharacterLook.TryCreate(request.RaceId, request.BodyType, request.AppearanceOptions, out CharacterLook look);
         if (!context.Connection.TryGetAccountId(out Guid accountId))
         {
-            await PacketReplies.SendMutationAsync(sender, OpStatus.Forbidden, IdentityOpCode.CharacterCreate, ct).ConfigureAwait(false);
+            await PacketReplies.SendMutationAsync(sender, OpStatus.Forbidden, IdentityOpCode.CreateCharacter, ct).ConfigureAwait(false);
             return;
         }
 
         if (!lookFits)
         {
-            await PacketReplies.SendMutationAsync(sender, OpStatus.Invalid, IdentityOpCode.CharacterCreate, ct).ConfigureAwait(false);
+            await PacketReplies.SendMutationAsync(sender, OpStatus.Invalid, IdentityOpCode.CreateCharacter, ct).ConfigureAwait(false);
             return;
         }
 
@@ -162,15 +162,15 @@ public sealed class CharacterHandlers
                 _ => OpStatus.Conflict,
             };
 
-        await PacketReplies.SendMutationAsync(sender, status, IdentityOpCode.CharacterCreate, ct).ConfigureAwait(false);
+        await PacketReplies.SendMutationAsync(sender, status, IdentityOpCode.CreateCharacter, ct).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x2084</c>. Spawns an owned character into the authoritative world simulation.</summary>
-    [PacketOpcode(IdentityOpCode.CharacterSelect)]
+    [PacketOpcode(IdentityOpCode.SelectCharacter)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
     [PacketTimeout(10_000)]
-    public async ValueTask HandleCharacterSelectAsync(IPacketContext<CharacterSelect> context)
+    public async ValueTask HandleSelectCharacterAsync(IPacketContext<SelectCharacter> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -245,10 +245,10 @@ public sealed class CharacterHandlers
 
     private static ValueTask SendEnterWorldAsync(IPacketSender sender, EnterWorldOutcome result, CancellationToken ct)
     {
-        PacketScope<CharacterEnterWorld> lease = PacketFactory<CharacterEnterWorld>.Acquire();
+        PacketScope<SelectCharacterReply> lease = PacketFactory<SelectCharacterReply>.Acquire();
         try
         {
-            CharacterEnterWorld reply = lease.Value;
+            SelectCharacterReply reply = lease.Value;
             reply.Status = result.Status;
             reply.PlayerNetworkId = result.PlayerNetworkId;
             reply.WorldSeed = result.WorldSeed;
@@ -289,10 +289,10 @@ public sealed class CharacterHandlers
 
     private static ValueTask SendCommandTreeAsync(IPacketSender sender, string[] entries, CancellationToken ct)
     {
-        PacketScope<CommandTreeSync> lease = PacketFactory<CommandTreeSync>.Acquire();
+        PacketScope<CommandTreeChangedEvent> lease = PacketFactory<CommandTreeChangedEvent>.Acquire();
         try
         {
-            CommandTreeSync pkt = lease.Value;
+            CommandTreeChangedEvent pkt = lease.Value;
             pkt.Entries = entries;
             return sender.ReplyAsync(pkt, ct).DisposeOnCompletionAsync(lease);
         }

@@ -1997,7 +1997,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 "observers receive the wind-up telegraph");
             firstHitTick.Should().BeGreaterThanOrEqualTo(0, "the monster eventually lands a hit");
             firstActiveTick.Should().BeInRange(0, firstHitTick, "damage is only resolved once an attack reaches its active phase");
-            sink.SkillCasts.Should().NotContain(c => c.CasterNetworkId == mob.Value.NetworkId, "monster attacks no longer overload SkillCastBroadcast");
+            sink.SkillCasts.Should().NotContain(c => c.CasterNetworkId == mob.Value.NetworkId, "monster attacks no longer overload SkillCastEvent");
         }
         finally
         {

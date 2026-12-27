@@ -46,7 +46,7 @@ public sealed class FarmPlotStoreTests
     private static FarmPlotStore DryPlot()
     {
         FarmPlotStore store = new() { Rules = s_rules };
-        using FarmPlotSync packet = new();
+        using FarmPlotsChangedEvent packet = new();
         packet.TileXs = [1];
         packet.TileYs = [2];
         packet.Crops = [(byte)CropKind.Wheat];

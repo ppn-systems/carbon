@@ -6,7 +6,7 @@ Seasonal events follow the Vietnamese calendar ([ADR-109](../adr/ADR-109-seasona
 
 [`seasons.json`](../../resources/config/seasons.json) is server-only. It writes out each event's first and last day, year by year, as Vietnam days (`SeasonCalendar.VietnamOffset`); an event starts at 00:00 on its first day and ends at 24:00 on its last. The server refuses to start when two events overlap, and a test fails when less than a year of dates remains: add the next years then.
 
-The server's clock decides what runs. The client is told with `SeasonStatus` and never works it out.
+The server's clock decides what runs. The client is told with `SeasonChangedEvent` and never works it out.
 
 ## While an event runs
 
@@ -34,5 +34,5 @@ A firework is used up when lit, is only for the eyes and is seen by nearby playe
 
 | Packet | Direction | Opcode |
 | :--- | :--- | :--- |
-| `SeasonStatus` (event, end time) | server to client | `0x38E2` |
-| `SeasonExchange` (keeper, item, quantity) | client to server | `0x60C0` |
+| `SeasonChangedEvent` (event, end time) | server to client | `0x38E2` |
+| `ExchangeSeasonTokens` (keeper, item, quantity) | client to server | `0x60C0` |

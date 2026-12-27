@@ -9,7 +9,7 @@ namespace Carbon.Contracts.Social.Parties.C2S;
 
 /// <summary>
 /// One party request (ADR-101 D8). The server answers with system notices and, when the roster changes, a
-/// <see cref="PartyStatus"/>.
+/// <see cref="PartyChangedEvent"/>.
 /// </summary>
 [Packet]
 [GenerateFormatter]

@@ -5,7 +5,7 @@ Cast a rod at water, wait for the bite, reel in. Decided by [ADR-083](../adr/ADR
 ## Flow
 
 1. Hold a rod and use the primary action on a water tile. The tile must be within `fishing.json:castRangeTiles` and in line of sight.
-2. The server rolls the wait for the rod and pushes `FishingStatus` (`Waiting`). The client shows the line and the float.
+2. The server rolls the wait for the rod and pushes `FishingChangedEvent` (`Waiting`). The client shows the line and the float.
 3. When a fish bites, the server pushes `Bite`: the float goes under, a mark appears and a splash plays.
 4. The same action reels in. Within `fishing.json:reelWindowSeconds` of the bite, counted in server ticks, the fish is caught. Earlier or later loses the turn.
 
@@ -32,7 +32,7 @@ A catch goes to the bag. With a full bag it drops at the fisher's feet, claimed 
 
 Decided by [ADR-153](../adr/ADR-153-others-see-a-cast.md). Whoever has an angler in view sees their cast drawn like their own: the throw, the float and line, the nibbles, the catch leaping and held up, the hook coming back bare, the line snapping or being wound in.
 
-- The server sends them `AnglerSeen` when the line is thrown and when it ends: two messages for a cast. One who arrives while a line is out is told that it lies there.
+- The server sends them `AnglerSeenEvent` when the line is thrown and when it ends: two messages for a cast. One who arrives while a line is out is told that it lies there.
 - **They are not told of the bite.** A bite is the angler's to answer within `fishing.json:reelWindowSeconds`; told to others, a second client beside them could answer it, or call it out. So a catch and a fish that got away begin, for them, with a moment of the bite as it ends (`SeenCastStory.BiteSeconds`).
 - The fish is named only once it is landed.
 - The mark over the float, the catch's name plate, every sound and every notice are the angler's alone.

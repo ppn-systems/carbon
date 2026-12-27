@@ -5,7 +5,7 @@ using Carbon.Contracts.Social.Commands.S2C;
 namespace Carbon.Contracts.Social.Commands;
 
 /// <summary>
-/// Language-neutral result codes returned in <see cref="CommandFeedback"/> (ADR-065).
+/// Language-neutral result codes returned in <see cref="CommandFeedbackEvent"/> (ADR-065).
 /// The client formats each code and its arguments into localized text.
 /// </summary>
 public enum CommandFeedbackCode : byte

@@ -17,7 +17,7 @@ internal static class CombatPacketViews
     /// </summary>
     internal static bool FlashesDefenderOnArrival(ulong attackerNetworkId, ulong localNetworkId) => attackerNetworkId != localNetworkId;
 
-    /// <summary>Gets the impact-presentation event for a <c>CombatHit</c>, or <see langword="null"/> when it dealt no damage (a dodge or a heal).</summary>
+    /// <summary>Gets the impact-presentation event for a <c>CombatHitEvent</c>, or <see langword="null"/> when it dealt no damage (a dodge or a heal).</summary>
     internal static StrikeImpactEvent? ToStrikeImpact(
         ulong attackerNetworkId,
         ulong defenderNetworkId,
@@ -41,9 +41,9 @@ internal static class CombatPacketViews
             : null;
 
     /// <summary>
-    /// Converts a <c>StatusEffectSync</c> into local entries (ADR-029 D9). A missing or zero level reads as I (ADR-036 D4).
+    /// Converts a <c>StatusEffectsChangedEvent</c> into local entries (ADR-029 D9). A missing or zero level reads as I (ADR-036 D4).
     /// </summary>
-    internal static LocalStatusEffect[] ToLocalStatusEffects(StatusEffectSync pkt)
+    internal static LocalStatusEffect[] ToLocalStatusEffects(StatusEffectsChangedEvent pkt)
     {
         ReadOnlySpan<ushort> effectIds = pkt.EffectIds.Span;
         ReadOnlySpan<byte> stacks = pkt.Stacks.Span;

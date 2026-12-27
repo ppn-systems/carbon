@@ -32,7 +32,7 @@ using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
-using GuildWarStatus = Carbon.Contracts.Social.GuildWars.S2C.GuildWarStatus;
+using GuildWarChangedEvent = Carbon.Contracts.Social.GuildWars.S2C.GuildWarChangedEvent;
 
 namespace Carbon.Desktop.Tests;
 
@@ -102,10 +102,10 @@ public sealed class OfferClosingTests
     public void Notice_IsStampedWhenItArrives()
     {
         ChatSession session = new(Outbox.Offline);
-        using SystemNotice notice = new() { Kind = SystemNoticeKind.PartyInvite, NoticeId = 4U, Args = ["Bo"] };
+        using SystemNoticeEvent notice = new() { Kind = SystemNoticeKind.PartyInvite, NoticeId = 4U, Args = ["Bo"] };
         DateTimeOffset before = DateTimeOffset.UtcNow;
 
-        session.OnSystemNotice(notice);
+        session.OnSystemNoticeEvent(notice);
         List<ChatLine> lines = [];
         session.DrainIncoming(lines);
 
@@ -285,7 +285,7 @@ public sealed class OfferClosingTests
         public void War(GuildWarPhase phase, bool incoming)
         {
             GuildWarSession wars = new(Outbox.Offline);
-            using GuildWarStatus status = new() { Phase = phase, Incoming = incoming };
+            using GuildWarChangedEvent status = new() { Phase = phase, Incoming = incoming };
             wars.OnStatus(status);
             this.Session.GuildWars.Current.Returns(wars.Current);
         }

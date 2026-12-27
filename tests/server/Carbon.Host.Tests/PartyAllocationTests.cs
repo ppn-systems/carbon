@@ -114,12 +114,12 @@ public sealed class PartyAllocationTests
 
         public int Pings { get; private set; }
 
-        public void SendPartyPing(ReadOnlySpan<ulong> recipientConnectionIds, string senderName, int tileX, int tileY, PartyPingKind kind) => this.Pings++;
+        public void SendPartyPingedEvent(ReadOnlySpan<ulong> recipientConnectionIds, string senderName, int tileX, int tileY, PartyPingKind kind) => this.Pings++;
 
-        public void SendPartyStatus(ulong connectionId, PartyStatusView view)
+        public void SendPartyChangedEvent(ulong connectionId, PartyStatusView view)
         {
         }
 
-        public void SendPartyVitals(ReadOnlySpan<ulong> recipientConnectionIds, byte slot, in PartyVitalsSnapshot vitals) => this.Vitals++;
+        public void SendPartyVitalsChangedEvent(ReadOnlySpan<ulong> recipientConnectionIds, byte slot, in PartyVitalsSnapshot vitals) => this.Vitals++;
     }
 }

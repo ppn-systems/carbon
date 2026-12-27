@@ -17,7 +17,7 @@ using Nalix.SDK.Transport;
 namespace Carbon.Desktop.Networking.Configuration;
 
 /// <summary>
-/// Server-authoritative gameplay config sync (ADR-014). The server pushes a <see cref="ConfigManifest"/> after sign-in and
+/// Server-authoritative gameplay config sync (ADR-014). The server pushes a <see cref="ConfigManifestChangedEvent"/> after sign-in and
 /// after every hot reload; this client downloads only documents whose hash differs from the on-disk cache, verifies them,
 /// and exposes them through <see cref="GameConfig"/>. One pump runs at a time; a manifest that arrives mid-download
 /// supersedes the one being processed.
@@ -31,7 +31,7 @@ internal sealed class SessionConfigSync
     private readonly ConfigDocumentStreamFactory _openDocumentStream;
     private readonly Action<ConfigCatalog> _applyCatalog;
     private readonly Lock _configGate = new();
-    private ConfigManifest? _pendingManifest;
+    private ConfigManifestChangedEvent? _pendingManifest;
     private TaskCompletionSource<ConfigCatalog> _configReady = NewConfigReadySource();
     private volatile ConfigCatalog? _gameConfig;
     private int _configPumpRunning;
@@ -83,10 +83,10 @@ internal sealed class SessionConfigSync
     }
 
     /// <summary>Handles a server manifest push: copies it and starts (or supersedes) the download pump.</summary>
-    public void OnConfigManifest(ConfigManifest pkt)
+    public void OnConfigManifestChangedEvent(ConfigManifestChangedEvent pkt)
     {
         // Copy: the transport may recycle the packet after this callback returns.
-        ConfigManifest copy = new()
+        ConfigManifestChangedEvent copy = new()
         {
             ManifestVersion = pkt.ManifestVersion,
             Names = [.. pkt.Names ?? []],
@@ -126,7 +126,7 @@ internal sealed class SessionConfigSync
 
         try
         {
-            while (this.TakePendingManifest() is ConfigManifest manifest)
+            while (this.TakePendingManifest() is ConfigManifestChangedEvent manifest)
             {
                 string[] names;
                 using (manifest)
@@ -160,26 +160,26 @@ internal sealed class SessionConfigSync
     }
 
     /// <summary>The production <see cref="ConfigDocumentStreamFactory"/>: streams the documents over a connected TCP session.</summary>
-    public static IAsyncEnumerable<ConfigDocument>? OpenTcpStream(TcpSession? tcp, uint manifestVersion, string[] names) =>
+    public static IAsyncEnumerable<FetchConfigDocumentsReply>? OpenTcpStream(TcpSession? tcp, uint manifestVersion, string[] names) =>
         tcp is { IsConnected: true } connected ? StreamOverTcpAsync(connected, manifestVersion, names) : null;
 
-    private static async IAsyncEnumerable<ConfigDocument> StreamOverTcpAsync(TcpSession tcp, uint manifestVersion, string[] names)
+    private static async IAsyncEnumerable<FetchConfigDocumentsReply> StreamOverTcpAsync(TcpSession tcp, uint manifestVersion, string[] names)
     {
         RequestOptions reqOpts = RequestOptions.Default.WithTimeout(ConfigSyncTimeoutMs).WithEncrypt(tcp.State.EncryptionEnabled);
-        using PacketScope<ConfigRequest> lease = PacketFactory<ConfigRequest>.Acquire();
+        using PacketScope<FetchConfigDocuments> lease = PacketFactory<FetchConfigDocuments>.Acquire();
         lease.Value.ManifestVersion = manifestVersion;
         lease.Value.Names = names;
-        await foreach (ConfigDocument chunk in tcp.StreamAnsweredAsync<ConfigDocument>(lease.Value, reqOpts, CancellationToken.None).ConfigureAwait(false))
+        await foreach (FetchConfigDocumentsReply chunk in tcp.StreamAnsweredAsync<FetchConfigDocumentsReply>(lease.Value, reqOpts, CancellationToken.None).ConfigureAwait(false))
         {
             yield return chunk;
         }
     }
 
-    private async Task<string[]> DownloadConfigDocumentsAsync(IAsyncEnumerable<ConfigDocument> stream)
+    private async Task<string[]> DownloadConfigDocumentsAsync(IAsyncEnumerable<FetchConfigDocumentsReply> stream)
     {
         string[] retry = [];
         bool sawEndOfStream = false;
-        await foreach (ConfigDocument chunk in stream.ConfigureAwait(false))
+        await foreach (FetchConfigDocumentsReply chunk in stream.ConfigureAwait(false))
         {
             sawEndOfStream |= chunk.IsEndOfStream;
             string[] again = _configSync.HandleDocument(chunk);
@@ -192,18 +192,18 @@ internal sealed class SessionConfigSync
         if (!sawEndOfStream && _configSync.State == ConfigSyncState.Downloading)
         {
             // The transport completed the stream without surfacing the terminator; close it ourselves.
-            using ConfigDocument end = new() { IsEndOfStream = true, IsTerminator = true };
+            using FetchConfigDocumentsReply end = new() { IsEndOfStream = true, IsTerminator = true };
             retry = _configSync.HandleDocument(end);
         }
 
         return retry;
     }
 
-    private ConfigManifest? TakePendingManifest()
+    private ConfigManifestChangedEvent? TakePendingManifest()
     {
         lock (_configGate)
         {
-            ConfigManifest? manifest = _pendingManifest;
+            ConfigManifestChangedEvent? manifest = _pendingManifest;
             _pendingManifest = null;
             return manifest;
         }

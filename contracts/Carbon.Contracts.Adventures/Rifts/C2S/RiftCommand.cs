@@ -7,7 +7,7 @@ using Nalix.Codec.DataFrames;
 
 namespace Carbon.Contracts.Adventures.Rifts.C2S;
 
-/// <summary>Client asks about, opens, answers or leaves a rift (ADR-106 D8). Answered with <see cref="RiftStatus"/>.</summary>
+/// <summary>Client asks about, opens, answers or leaves a rift (ADR-106 D8). Answered with <see cref="RiftChangedEvent"/>.</summary>
 [Packet]
 [GenerateFormatter]
 [SerializePackable(SerializeLayout.Explicit)]

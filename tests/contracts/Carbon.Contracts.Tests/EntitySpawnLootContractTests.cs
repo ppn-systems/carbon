@@ -6,13 +6,13 @@ using Xunit;
 
 namespace Carbon.Contracts.Tests;
 
-/// <summary>ADR-019: the loot members appended to <see cref="EntitySpawn"/> survive the wire.</summary>
+/// <summary>ADR-019: the loot members appended to <see cref="EntityEnteredViewEvent"/> survive the wire.</summary>
 public sealed class EntitySpawnLootContractTests
 {
     [Fact]
-    public void EntitySpawn_RoundTrip_PreservesCurrencyOwnerAndProtection()
+    public void EntityEnteredViewEvent_RoundTrip_PreservesCurrencyOwnerAndProtection()
     {
-        using EntitySpawn spawn = new()
+        using EntityEnteredViewEvent spawn = new()
         {
             NetworkId = 5_001UL,
             Kind = EntityKind.LootDrop,
@@ -24,7 +24,7 @@ public sealed class EntitySpawnLootContractTests
             LootProtectionMs = 59_967U,
         };
 
-        using EntitySpawn copy = EntitySpawn.Deserialize(spawn.Serialize());
+        using EntityEnteredViewEvent copy = EntityEnteredViewEvent.Deserialize(spawn.Serialize());
 
         Assert.Equal(EntityKind.LootDrop, copy.Kind);
         Assert.Equal(37, copy.LootCount);

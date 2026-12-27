@@ -16,8 +16,8 @@ internal sealed class FarmingRecordedRun(TranscriptSink sink)
 {
     private static readonly string[] s_kept =
     [
-        "SendFarmPlot", "SendInventorySlotChanged", "SendSystemNotice", "SendStructureChanged", "SendConstructionChanged",
-        "SendCodexProgress", "SendQuestStatus",
+        "SendFarmPlot", "SendInventorySlotChangedEvent", "SendSystemNoticeEvent", "SendStructureChanged", "SendConstructionChanged",
+        "SendCodexProgress", "SendQuestChangedEvent",
     ];
 
     private readonly List<string> _lines = [];

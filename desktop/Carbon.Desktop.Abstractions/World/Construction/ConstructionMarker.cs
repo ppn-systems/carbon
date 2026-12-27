@@ -7,7 +7,7 @@ namespace Carbon.Desktop.Abstractions.World.Construction;
 
 /// <summary>
 /// Client-side view of a construction site (blueprint / frame) or a structure being deconstructed, as pushed by the
-/// server (<c>MapConstructionChanged</c>) or imported from a chunk delta. Render-only; the server stays authoritative.
+/// server (<c>MapConstructionChangedEvent</c>) or imported from a chunk delta. Render-only; the server stays authoritative.
 /// </summary>
 /// <param name="AnchorX">Anchor (top-left) world tile X.</param>
 /// <param name="AnchorY">Anchor (top-left) world tile Y.</param>

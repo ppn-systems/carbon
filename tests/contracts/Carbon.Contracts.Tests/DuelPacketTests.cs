@@ -27,7 +27,7 @@ public sealed class DuelPacketTests
     [Fact]
     public void Status_RoundTrips()
     {
-        using DuelStatus status = new()
+        using DuelChangedEvent status = new()
         {
             Phase = DuelPhase.Ended,
             Result = DuelResult.Victory,
@@ -39,7 +39,7 @@ public sealed class DuelPacketTests
             TimeLeftMs = 179_000U,
             ReturnMs = 4_200U,
         };
-        using DuelStatus copy = DuelStatus.Deserialize(status.Serialize());
+        using DuelChangedEvent copy = DuelChangedEvent.Deserialize(status.Serialize());
 
         Assert.Equal(DuelPhase.Ended, copy.Phase);
         Assert.Equal(DuelResult.Victory, copy.Result);

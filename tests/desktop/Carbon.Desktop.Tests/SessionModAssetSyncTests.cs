@@ -33,7 +33,7 @@ public sealed class SessionModAssetSyncTests : IDisposable
         ulong hash = ConfigContentHash.Compute(serverLocBytes);
 
         SessionModAssetSync sync = new(serverCache, (version, paths) => StreamSingleAsync(paths, serverLocBytes, hash));
-        using ModAssetManifest manifest = new()
+        using ModAssetManifestChangedEvent manifest = new()
         {
             ManifestVersion = 1,
             ModIds = ["server_pack"],
@@ -88,10 +88,10 @@ public sealed class SessionModAssetSyncTests : IDisposable
         audio.Engine.Catalog.Count.Should().Be(0);
     }
 
-    private static async IAsyncEnumerable<ModAssetChunk> StreamSingleAsync(string[] paths, byte[] payload, ulong hash)
+    private static async IAsyncEnumerable<FetchModAssetsReply> StreamSingleAsync(string[] paths, byte[] payload, ulong hash)
     {
         await System.Threading.Tasks.Task.Yield();
-        yield return new ModAssetChunk
+        yield return new FetchModAssetsReply
         {
             IsEndOfStream = true,
             Path = paths[0],

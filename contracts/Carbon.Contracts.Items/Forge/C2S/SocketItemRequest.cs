@@ -10,7 +10,7 @@ namespace Carbon.Contracts.Items.Forge.C2S;
 /// <summary>
 /// Client asks for one socket action at a forge (ADR-093, ADR-099 D1): insert or remove a gem, cut a rough gem or
 /// combine gems. The server checks the forge, the slots, the room and the gold, and answers with a
-/// <c>MutationResult</c>; the changed slots follow as <see cref="InventorySlotChanged"/>. The request carries no
+/// <c>MutationResult</c>; the changed slots follow as <see cref="InventorySlotChangedEvent"/>. The request carries no
 /// price and never chooses the cut gem.
 /// </summary>
 [Packet]

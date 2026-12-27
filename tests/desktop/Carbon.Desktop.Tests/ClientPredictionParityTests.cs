@@ -67,7 +67,7 @@ public sealed class ClientPredictionParityTests
         catalog.TryGetByKey("slowed", out StatusEffectDefinition slow).Should().BeTrue();
         catalog.TryGetByKey("stunned", out StatusEffectDefinition stun).Should().BeTrue();
 
-        using (StatusEffectSync slowedPkt = new()
+        using (StatusEffectsChangedEvent slowedPkt = new()
         {
             EffectIds = new ushort[] { slow.Id },
             Stacks = new byte[] { 1 },
@@ -79,12 +79,12 @@ public sealed class ClientPredictionParityTests
             Levels = new byte[] { 2 },
         })
         {
-            session.Feature<StatusEffectSession>().OnStatusEffectSync(slowedPkt);
+            session.Feature<StatusEffectSession>().OnStatusEffectsChangedEvent(slowedPkt);
         }
 
         MoveScale(session).Should().BeApproximately(slow.MoveSpeedMultiplierAt(2), 1e-4f);
 
-        using (StatusEffectSync stunnedPkt = new()
+        using (StatusEffectsChangedEvent stunnedPkt = new()
         {
             EffectIds = new ushort[] { stun.Id },
             Stacks = new byte[] { 1 },
@@ -96,7 +96,7 @@ public sealed class ClientPredictionParityTests
             Levels = new byte[] { 1 },
         })
         {
-            session.Feature<StatusEffectSession>().OnStatusEffectSync(stunnedPkt);
+            session.Feature<StatusEffectSession>().OnStatusEffectsChangedEvent(stunnedPkt);
         }
 
         MoveScale(session).Should().Be(0f, "stun stops client predicted movement just like the server");

@@ -34,8 +34,8 @@ internal sealed class GameplayCommandSender(IGameplayPacketTransport transport)
 
     public async Task SendMoveInputAsync(uint tick, Vector2 moveDir, bool sprint, bool jump)
     {
-        using PacketScope<EntityMoveInput> lease = PacketFactory<EntityMoveInput>.Acquire();
-        EntityMoveInput p = lease.Value;
+        using PacketScope<MoveCharacter> lease = PacketFactory<MoveCharacter>.Acquire();
+        MoveCharacter p = lease.Value;
         p.ClientTick = tick;
         p.DirectionX = moveDir.X;
         p.DirectionY = moveDir.Y;
@@ -46,8 +46,8 @@ internal sealed class GameplayCommandSender(IGameplayPacketTransport transport)
 
     public async Task SendAttackInputAsync(ulong targetNetId, Vector2 aimWorldPosition, byte abilitySlot)
     {
-        using PacketScope<EntityAttackInput> lease = PacketFactory<EntityAttackInput>.Acquire();
-        EntityAttackInput p = lease.Value;
+        using PacketScope<PerformAttack> lease = PacketFactory<PerformAttack>.Acquire();
+        PerformAttack p = lease.Value;
         p.TargetNetworkId = targetNetId;
         p.AimX = aimWorldPosition.X;
         p.AimY = aimWorldPosition.Y;
@@ -125,17 +125,17 @@ internal sealed class GameplayCommandSender(IGameplayPacketTransport transport)
         await _transport.SendTcpAsync(p).ConfigureAwait(false);
     }
 
-    public async Task SendCreativeFlightRequestAsync(bool isFlying)
+    public async Task SendSetCreativeFlightAsync(bool isFlying)
     {
-        using PacketScope<CreativeFlightRequest> lease = PacketFactory<CreativeFlightRequest>.Acquire();
+        using PacketScope<SetCreativeFlight> lease = PacketFactory<SetCreativeFlight>.Acquire();
         lease.Value.IsFlying = isFlying;
         await _transport.SendTcpAsync(lease.Value).ConfigureAwait(false);
     }
 
     public async Task SendStructureDemolishAsync(int tileX, int tileY)
     {
-        using PacketScope<MapStructureDemolish> lease = PacketFactory<MapStructureDemolish>.Acquire();
-        MapStructureDemolish p = lease.Value;
+        using PacketScope<DemolishStructure> lease = PacketFactory<DemolishStructure>.Acquire();
+        DemolishStructure p = lease.Value;
         p.TileX = tileX;
         p.TileY = tileY;
         await _transport.SendTcpAsync(p).ConfigureAwait(false);
@@ -143,8 +143,8 @@ internal sealed class GameplayCommandSender(IGameplayPacketTransport transport)
 
     public async Task SendAllocatePointAsync(PointAllocationKind kind, ushort targetId, ushort amount)
     {
-        using PacketScope<EntityAllocatePoint> lease = PacketFactory<EntityAllocatePoint>.Acquire();
-        EntityAllocatePoint p = lease.Value;
+        using PacketScope<AllocatePoint> lease = PacketFactory<AllocatePoint>.Acquire();
+        AllocatePoint p = lease.Value;
         p.Kind = kind;
         p.TargetId = targetId;
         p.Amount = amount;
@@ -153,16 +153,16 @@ internal sealed class GameplayCommandSender(IGameplayPacketTransport transport)
 
     public async Task SendCharacterRespecAsync()
     {
-        using PacketScope<CharacterRespecRequest> lease = PacketFactory<CharacterRespecRequest>.Acquire();
-        CharacterRespecRequest p = lease.Value;
+        using PacketScope<ResetAttributes> lease = PacketFactory<ResetAttributes>.Acquire();
+        ResetAttributes p = lease.Value;
         p.Reserved = 0;
         await _transport.SendTcpAsync(p).ConfigureAwait(false);
     }
 
     public async Task SendEquipSkillAsync(byte slotIndex, ushort skillId)
     {
-        using PacketScope<EntityEquipSkill> lease = PacketFactory<EntityEquipSkill>.Acquire();
-        EntityEquipSkill p = lease.Value;
+        using PacketScope<EquipSkill> lease = PacketFactory<EquipSkill>.Acquire();
+        EquipSkill p = lease.Value;
         p.SlotIndex = slotIndex;
         p.SkillId = skillId;
         await _transport.SendTcpAsync(p).ConfigureAwait(false);
@@ -170,14 +170,14 @@ internal sealed class GameplayCommandSender(IGameplayPacketTransport transport)
 
     public async Task SendRestRequestAsync(bool rest)
     {
-        using PacketScope<EntityRestRequest> lease = PacketFactory<EntityRestRequest>.Acquire();
+        using PacketScope<SetResting> lease = PacketFactory<SetResting>.Acquire();
         lease.Value.Rest = rest;
         await _transport.SendTcpAsync(lease.Value).ConfigureAwait(false);
     }
 
     public async Task SendPickupLootAsync(ulong lootNetworkId)
     {
-        using PacketScope<EntityPickupLoot> lease = PacketFactory<EntityPickupLoot>.Acquire();
+        using PacketScope<PickUpLoot> lease = PacketFactory<PickUpLoot>.Acquire();
         lease.Value.LootNetworkId = lootNetworkId;
         await _transport.SendTcpAsync(lease.Value).ConfigureAwait(false);
     }
@@ -193,8 +193,8 @@ internal sealed class GameplayCommandSender(IGameplayPacketTransport transport)
 
     public async Task SendPropHarvestAsync(int tileX, int tileY)
     {
-        using PacketScope<MapPropHarvest> lease = PacketFactory<MapPropHarvest>.Acquire();
-        MapPropHarvest p = lease.Value;
+        using PacketScope<HarvestProp> lease = PacketFactory<HarvestProp>.Acquire();
+        HarvestProp p = lease.Value;
         p.TileX = tileX;
         p.TileY = tileY;
         await _transport.SendTcpAsync(p).ConfigureAwait(false);
@@ -202,8 +202,8 @@ internal sealed class GameplayCommandSender(IGameplayPacketTransport transport)
 
     public async Task SendStructurePlaceAsync(int tileX, int tileY, StructureKind structureType, StructureRotation rotation)
     {
-        using PacketScope<MapStructurePlace> lease = PacketFactory<MapStructurePlace>.Acquire();
-        MapStructurePlace p = lease.Value;
+        using PacketScope<PlaceStructure> lease = PacketFactory<PlaceStructure>.Acquire();
+        PlaceStructure p = lease.Value;
         p.TileX = tileX;
         p.TileY = tileY;
         p.StructureType = (byte)structureType;
@@ -213,8 +213,8 @@ internal sealed class GameplayCommandSender(IGameplayPacketTransport transport)
 
     public async Task SendStructurePlaceBatchAsync(int[] tileXs, int[] tileYs, StructureKind structureType, StructureRotation rotation)
     {
-        using PacketScope<MapStructurePlaceBatch> lease = PacketFactory<MapStructurePlaceBatch>.Acquire();
-        MapStructurePlaceBatch p = lease.Value;
+        using PacketScope<PlaceStructureBatch> lease = PacketFactory<PlaceStructureBatch>.Acquire();
+        PlaceStructureBatch p = lease.Value;
         p.TileXs = tileXs;
         p.TileYs = tileYs;
         p.StructureType = (byte)structureType;
@@ -222,10 +222,10 @@ internal sealed class GameplayCommandSender(IGameplayPacketTransport transport)
         await _transport.SendTcpAsync(p).ConfigureAwait(false);
     }
 
-    public async Task SendPortalInteractAsync(string targetWorldId, int portalTileX, int portalTileY)
+    public async Task SendUsePortalAsync(string targetWorldId, int portalTileX, int portalTileY)
     {
-        using PacketScope<PortalInteract> lease = PacketFactory<PortalInteract>.Acquire();
-        PortalInteract p = lease.Value;
+        using PacketScope<UsePortal> lease = PacketFactory<UsePortal>.Acquire();
+        UsePortal p = lease.Value;
         p.TargetWorldId = targetWorldId;
         p.PortalTileX = portalTileX;
         p.PortalTileY = portalTileY;
@@ -234,8 +234,8 @@ internal sealed class GameplayCommandSender(IGameplayPacketTransport transport)
 
     public async Task SendDoorToggleAsync(int tileX, int tileY)
     {
-        using PacketScope<MapDoorToggle> lease = PacketFactory<MapDoorToggle>.Acquire();
-        MapDoorToggle p = lease.Value;
+        using PacketScope<ToggleDoor> lease = PacketFactory<ToggleDoor>.Acquire();
+        ToggleDoor p = lease.Value;
         p.TileX = tileX;
         p.TileY = tileY;
         await _transport.SendTcpAsync(p).ConfigureAwait(false);
@@ -243,8 +243,8 @@ internal sealed class GameplayCommandSender(IGameplayPacketTransport transport)
 
     public async Task SendStructureRepairAsync(int tileX, int tileY)
     {
-        using PacketScope<MapStructureRepair> lease = PacketFactory<MapStructureRepair>.Acquire();
-        MapStructureRepair p = lease.Value;
+        using PacketScope<RepairStructure> lease = PacketFactory<RepairStructure>.Acquire();
+        RepairStructure p = lease.Value;
         p.TileX = tileX;
         p.TileY = tileY;
         await _transport.SendTcpAsync(p).ConfigureAwait(false);
@@ -252,8 +252,8 @@ internal sealed class GameplayCommandSender(IGameplayPacketTransport transport)
 
     public async Task SendStructureUninstallAsync(int tileX, int tileY)
     {
-        using PacketScope<MapStructureUninstall> lease = PacketFactory<MapStructureUninstall>.Acquire();
-        MapStructureUninstall p = lease.Value;
+        using PacketScope<UninstallStructure> lease = PacketFactory<UninstallStructure>.Acquire();
+        UninstallStructure p = lease.Value;
         p.TileX = tileX;
         p.TileY = tileY;
         await _transport.SendTcpAsync(p).ConfigureAwait(false);
@@ -261,8 +261,8 @@ internal sealed class GameplayCommandSender(IGameplayPacketTransport transport)
 
     public async Task SendRoofToggleAsync(int tileX, int tileY, bool noRoof)
     {
-        using PacketScope<MapRoofToggle> lease = PacketFactory<MapRoofToggle>.Acquire();
-        MapRoofToggle p = lease.Value;
+        using PacketScope<SetNoRoofZone> lease = PacketFactory<SetNoRoofZone>.Acquire();
+        SetNoRoofZone p = lease.Value;
         p.TileX = tileX;
         p.TileY = tileY;
         p.NoRoof = noRoof;

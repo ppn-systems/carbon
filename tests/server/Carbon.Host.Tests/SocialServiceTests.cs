@@ -739,10 +739,10 @@ public sealed class SocialServiceTests
 
         public List<(ulong Connection, GuildApplicationsView View)> Applications { get; } = [];
 
-        public void SendFriendList(ulong connectionId, FriendListView view) =>
+        public void SendFriendListChangedEvent(ulong connectionId, FriendListView view) =>
             this.FriendLists.Add((connectionId, new SentFriendList(view.Names, view.Online)));
 
-        public void SendFriendPresence(
+        public void SendFriendPresenceChangedEvent(
             ReadOnlySpan<ulong> recipientConnectionIds,
             string name,
             bool online,
@@ -754,7 +754,7 @@ public sealed class SocialServiceTests
             this.Presence.Add(new SentPresence(recipientConnectionIds.ToArray(), name, online));
         }
 
-        public void SendGuildInfo(ulong connectionId, GuildInfoView info) => this.GuildInfos.Add((connectionId, info));
+        public void SendGuildChangedEvent(ulong connectionId, GuildInfoView info) => this.GuildInfos.Add((connectionId, info));
 
         public void SendGuildTags(ReadOnlySpan<ulong> recipientConnectionIds, bool replace, string[] names, string[] tags) =>
             this.Tags.Add(new SentTags(recipientConnectionIds.ToArray(), replace, names, tags));
@@ -762,11 +762,11 @@ public sealed class SocialServiceTests
         public void SendGuildDirectory(ulong connectionId, GuildDirectoryView view) =>
             this.Directories.Add((connectionId, view));
 
-        public void SendGuildVaultStatus(ulong connectionId, GuildVaultView view)
+        public void SendGuildVaultChangedEvent(ulong connectionId, GuildVaultView view)
         {
         }
 
-        public void SendGuildVaultLog(ulong connectionId, IReadOnlyList<GuildVaultLogEntry> lines)
+        public void SendGuildVaultLogChangedEvent(ulong connectionId, IReadOnlyList<GuildVaultLogEntry> lines)
         {
         }
 
@@ -793,17 +793,17 @@ public sealed class SocialServiceTests
 
         public List<SentNotice> Notices { get; } = [];
 
-        public void SendChatMessage(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, ulong serverTick, bool isOutgoing) =>
+        public void SendChatMessageEvent(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, ulong serverTick, bool isOutgoing) =>
             this.Lines.Add(new SentLine(recipientConnectionIds.ToArray(), channel, senderName, text));
 
-        public void SendSystemNotice(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick) =>
+        public void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick) =>
             this.Notices.Add(new SentNotice(recipientConnectionIds.ToArray(), kind, args, noticeId));
 
-        public void SendChatSettings(ulong connectionId, ushort worldFeeDiamonds)
+        public void SendChatSettingsChangedEvent(ulong connectionId, ushort worldFeeDiamonds)
         {
         }
 
-        public void SendBlockedList(ulong connectionId, string[] names)
+        public void SendBlockedListChangedEvent(ulong connectionId, string[] names)
         {
         }
     }

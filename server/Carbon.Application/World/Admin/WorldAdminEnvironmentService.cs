@@ -102,7 +102,7 @@ internal sealed class WorldAdminEnvironmentService : IAdminAct
     {
         int day = _environment.ComputeDayNumber(_clock.CurrentTick, _tickRate);
         MoonPhase moon = _environment.ResolveMoonPhase(_clock.CurrentTick, _tickRate);
-        bool isManual = WorldEnvironmentSync.TryDecodeMoonPhaseOverride(_environment.MoonPhaseOverride, out _);
+        bool isManual = WorldEnvironmentChangedEvent.TryDecodeMoonPhaseOverride(_environment.MoonPhaseOverride, out _);
         return new WorldAdminOutcome(
             OpStatus.Ok,
             day.ToString(CultureInfo.InvariantCulture),
@@ -112,11 +112,11 @@ internal sealed class WorldAdminEnvironmentService : IAdminAct
 
     private WorldAdminOutcome SetMoonLocked(WorldAdminRequest req)
     {
-        byte raw = req.IntArg0 is >= 1 and <= 8 ? (byte)req.IntArg0 : WorldEnvironmentSync.AutoMoonPhase;
+        byte raw = req.IntArg0 is >= 1 and <= 8 ? (byte)req.IntArg0 : WorldEnvironmentChangedEvent.AutoMoonPhase;
         _environment.SetMoonPhaseOverride(raw);
         this.QueueEnvironmentSyncForAllPlayersLocked();
         MoonPhase moon = _environment.ResolveMoonPhase(_clock.CurrentTick, _tickRate);
-        bool isManual = WorldEnvironmentSync.TryDecodeMoonPhaseOverride(_environment.MoonPhaseOverride, out _);
+        bool isManual = WorldEnvironmentChangedEvent.TryDecodeMoonPhaseOverride(_environment.MoonPhaseOverride, out _);
         return new WorldAdminOutcome(
             OpStatus.Ok,
             MoonToken(moon),

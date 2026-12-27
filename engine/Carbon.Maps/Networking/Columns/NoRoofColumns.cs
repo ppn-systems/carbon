@@ -27,9 +27,9 @@ internal sealed class NoRoofColumns
         }
     }
 
-    public void ApplyTo(MapChunkDelta target) => target.NoRoofIndices = _indices.AsMemory(0, _count);
+    public void ApplyTo(FetchMapChunkReply target) => target.NoRoofIndices = _indices.AsMemory(0, _count);
 
-    public static void Clear(MapChunkDelta target) => target.NoRoofIndices = ReadOnlyMemory<ushort>.Empty;
+    public static void Clear(FetchMapChunkReply target) => target.NoRoofIndices = ReadOnlyMemory<ushort>.Empty;
 
     public void ResetForPool()
     {
@@ -40,7 +40,7 @@ internal sealed class NoRoofColumns
         }
     }
 
-    public static void ReadFrom(MapChunkDelta packet, BuildingChanges buildings)
+    public static void ReadFrom(FetchMapChunkReply packet, BuildingChanges buildings)
     {
         ReadOnlySpan<ushort> indices = packet.NoRoofIndices.Span;
         for (int i = 0; i < indices.Length; i++)

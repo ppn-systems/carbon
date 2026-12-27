@@ -7,5 +7,5 @@ namespace Carbon.Abstractions.World.Sinks;
 public interface ILightningOutboundSink
 {
     /// <summary>Warns a player that lightning is about to strike a spot they can see (ADR-091).</summary>
-    void SendLightningWarning(ulong connectionId, float x, float y, ulong strikeTick);
+    void SendLightningWarningEvent(ulong connectionId, float x, float y, ulong strikeTick);
 }

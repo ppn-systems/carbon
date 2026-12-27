@@ -3,7 +3,7 @@
 namespace Carbon.Contracts.Items.Inventory;
 
 /// <summary>
-/// What happened to a worn item (ADR-035), sent in <c>ItemDurabilityAlert</c> so the client can show its own localized
+/// What happened to a worn item (ADR-035), sent in <c>ItemDurabilityAlertEvent</c> so the client can show its own localized
 /// toast and effect. Wire values are stable: append new members, never renumber.
 /// </summary>
 public enum DurabilityAlertKind : byte

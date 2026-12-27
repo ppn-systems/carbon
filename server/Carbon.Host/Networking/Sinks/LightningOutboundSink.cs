@@ -17,20 +17,20 @@ internal sealed class LightningOutboundSink : ILightningOutboundSink
     public LightningOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
 
     /// <inheritdoc/>
-    public void SendLightningWarning(ulong connectionId, float x, float y, ulong strikeTick)
+    public void SendLightningWarningEvent(ulong connectionId, float x, float y, ulong strikeTick)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchLightningWarningAsync(conn, x, y, strikeTick, _sender);
+            _ = DispatchLightningWarningEventAsync(conn, x, y, strikeTick, _sender);
         }
     }
 
-    private static async Task DispatchLightningWarningAsync(IConnection connection, float x, float y, ulong strikeTick, StreamSender sender)
+    private static async Task DispatchLightningWarningEventAsync(IConnection connection, float x, float y, ulong strikeTick, StreamSender sender)
     {
         try
         {
-            using PacketScope<LightningWarning> lease = PacketFactory<LightningWarning>.Acquire();
-            LightningWarning pkt = lease.Value;
+            using PacketScope<LightningWarningEvent> lease = PacketFactory<LightningWarningEvent>.Acquire();
+            LightningWarningEvent pkt = lease.Value;
             pkt.X = x;
             pkt.Y = y;
             pkt.StrikeTick = strikeTick;
@@ -39,7 +39,7 @@ internal sealed class LightningOutboundSink : ILightningOutboundSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(LightningWarning), ex);
+            sender.Report(nameof(LightningWarningEvent), ex);
         }
     }
 }

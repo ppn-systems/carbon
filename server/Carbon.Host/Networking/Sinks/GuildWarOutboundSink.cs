@@ -18,20 +18,20 @@ internal sealed class GuildWarOutboundSink : IGuildWarOutboundSink
     public GuildWarOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
 
     /// <inheritdoc/>
-    public void SendGuildWarStatus(ulong connectionId, in GuildWarStatusSnapshot status)
+    public void SendGuildWarChangedEvent(ulong connectionId, in GuildWarStatusSnapshot status)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchGuildWarStatusAsync(conn, status, _sender);
+            _ = DispatchGuildWarChangedEventAsync(conn, status, _sender);
         }
     }
 
-    private static async Task DispatchGuildWarStatusAsync(IConnection connection, GuildWarStatusSnapshot status, StreamSender sender)
+    private static async Task DispatchGuildWarChangedEventAsync(IConnection connection, GuildWarStatusSnapshot status, StreamSender sender)
     {
         try
         {
-            using PacketScope<GuildWarStatus> lease = PacketFactory<GuildWarStatus>.Acquire();
-            GuildWarStatus pkt = lease.Value;
+            using PacketScope<GuildWarChangedEvent> lease = PacketFactory<GuildWarChangedEvent>.Acquire();
+            GuildWarChangedEvent pkt = lease.Value;
             pkt.Phase = status.Phase;
             pkt.Result = status.Result;
             pkt.OpponentName = status.OpponentName;
@@ -54,7 +54,7 @@ internal sealed class GuildWarOutboundSink : IGuildWarOutboundSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(GuildWarStatus), ex);
+            sender.Report(nameof(GuildWarChangedEvent), ex);
         }
     }
 }
