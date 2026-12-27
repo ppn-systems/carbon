@@ -1,6 +1,6 @@
 # Monsters, Difficulty Scaling & Attack Kinds
 
-Server-authoritative, data-driven creatures (`engine/Carbon.Creatures`, `engine/Carbon.Combat/Attacks`). Config: `resources/config/monsters.json` and `resources/config/spawning.json`. Durations are in world **ticks** (`WorldTickRate.Hz`); distances are in **world units** (32 units = 1 tile).
+Server-authoritative, data-driven creatures (`engine/Carbon.Creatures`, `engine/Carbon.Combat/Attacks`). Config: `resources/config/monsters.json` and `resources/config/spawning.json`. Durations are in world **ticks** (`FixedTickClock.WorldTickRate`); distances are in **world units** (32 units = 1 tile).
 
 ## 1. Simulation Pipeline
 
