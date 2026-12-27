@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using NSubstitute;
 using System;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Items.Catalog;
@@ -20,6 +21,8 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
 
     /// <summary>Gets the substitute every member except the inventory copy forwards to.</summary>
     public IWorldSession Inner { get; } = QuietWorld.For<IWorldSession>();
+
+    public SubstituteWorldSession() => this.Inner.Monsters.Returns(new global::Carbon.Desktop.Abstractions.Configuration.Synced.SyncedMonsterCatalog());
 
     /// <summary>Gets the festival exchanges asked for: the substitute serves no season.</summary>
     public global::System.Collections.Generic.List<(ulong Keeper, ushort Item, ushort Quantity)> SeasonExchanges { get; } = [];

@@ -75,6 +75,7 @@ public sealed class ArtKeyTests : IDisposable
         _ = folder switch
         {
             "biomes" => (object)ArtDocument.Read(file, ArtKind.Biome, CvgJsonContext.Default.CvgBiomeBlueprintDto),
+            "builds" => ArtDocument.Read(file, ArtKind.Build, CvgJsonContext.Default.CvgBuildDto),
             "props" => ArtDocument.Read(file, ArtKind.Prop, CvgJsonContext.Default.CvgPropBlueprintDto),
             "structures" => ArtDocument.Read(file, ArtKind.Structure, CvgJsonContext.Default.CvgStructureBlueprintDto),
             "items" or "ui" or "camp" => ArtDocument.Read(file, ArtKind.Item, CvgJsonContext.Default.CvgItemBlueprintDto),
