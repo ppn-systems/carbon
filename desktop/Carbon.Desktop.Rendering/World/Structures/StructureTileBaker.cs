@@ -5,9 +5,11 @@ using Carbon.Desktop.Rendering.World.Terrain.Shores;
 using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
@@ -46,6 +48,11 @@ internal static class StructureTileBaker
         else if (structure.Category == StructureCategory.Door && TryGetRoomFloor(world, wtx, wty, out StructureKind floor))
         {
             FloorBaker.Bake(builder, wtx, wty, x, y, floor, world, tileSize);
+        }
+
+        if (FloorSitesUnderPieces.StageAt(world, wtx, wty) is var stage and not ConstructionStage.None)
+        {
+            UnderFloorSiteBaker.Bake(builder, x, y, tileSize, stage);
         }
     }
 
