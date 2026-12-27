@@ -68,7 +68,7 @@ internal sealed class Workshop(GameEconomy economy, CraftPlanner planner, Charac
     /// <summary>Takes the wants from the stockpile or crafts them from it, optionally with cheap vendor herbs or fuel.</summary>
     public bool TryBuyFromStock(IReadOnlyList<(uint ItemId, long Quantity)> wants, bool spareGoldOnly = false, long resourceFloor = 0L, bool allowVendorHerbs = false, long keepGold = 0L)
     {
-        long goldLimit = spareGoldOnly ? purse.GoldAboveRepairs() : state.Wallet.Gold;
+        long goldLimit = spareGoldOnly ? this.GoldAboveWeaponRepair() : state.Wallet.Gold;
         if (!planner.TryPlan(state.Stock, wants, state.Hero.Level, out CraftPlan plan, allowVendorBuy: allowVendorHerbs) ||
             (!allowVendorHerbs && plan.VendorGold > 0) ||
             (allowVendorHerbs && plan.VendorGold > 20L) ||
@@ -92,7 +92,7 @@ internal sealed class Workshop(GameEconomy economy, CraftPlanner planner, Charac
     {
         if (!planner.TryPlanCraft(state.Stock, itemId, 1L, state.Hero.Level, out CraftPlan plan) ||
             plan.VendorGold > 0 ||
-            plan.Gold > purse.GoldAboveRepairs() ||
+            plan.Gold > this.GoldAboveWeaponRepair() ||
             !plan.KeepsResourceFloor(economy.Items, resourceFloor))
         {
             return false;
@@ -101,4 +101,6 @@ internal sealed class Workshop(GameEconomy economy, CraftPlanner planner, Charac
         this.PayAndCommit(plan);
         return true;
     }
+
+    private long GoldAboveWeaponRepair() => System.Math.Max(0L, state.Wallet.Gold - System.Math.Max(purse.WeaponRepairReserve(), 150L));
 }
