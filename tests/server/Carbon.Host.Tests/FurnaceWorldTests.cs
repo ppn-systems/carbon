@@ -333,7 +333,7 @@ public sealed class FurnaceWorldTests
             float tileSize = 32f;
             FurnaceReach reach = new(new LivingPlayers(world.Players, world.Simulation), world.Chunks, new BuildPermissionTable(), tiles);
             BurningFurnaces burning = new(world.Chunks, new AreaOfInterest(world.Players, world.Simulation, outbound, 1000f, tileSize), outbound, parts.Flusher);
-            WorldTables tables = TestTables.Of(world.ItemRules, world.Economy);
+            WorldTables tables = parts.Tables;
             FurnaceWatchers watchers = new(reach, tiles, world.Players, burning, tables, outbound, 30);
             FurnaceSpill spill = new(tiles, world.Chunks, parts.GroundLoot, tileSize, parts.Flusher);
             FurnaceMoveProbe probe = new();

@@ -7,7 +7,7 @@ using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
-using Carbon.Economy;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building;
@@ -303,16 +303,16 @@ internal sealed class NeedsService
     /// <summary>Resolves an item id to its code from the built-in catalog, then the data-driven economy catalog.</summary>
     private string? ResolveItemCode(uint itemId)
     {
-        GameEconomy? economy = _tables.Economy;
+        ItemCatalog? items = _tables.Items;
         return _tables.ItemRules.Items.TryGet(itemId, out ItemArchetype? builtIn)
             ? builtIn.Code
-            : economy is not null && economy.Items.TryGet(itemId, out ItemCatalogEntry? entry) ? entry.Code : null;
+            : items is not null && items.TryGet(itemId, out ItemCatalogEntry? entry) ? entry.Code : null;
     }
 
     /// <summary>Maps every food index to the item id it spoils into (0 = removed).</summary>
     private uint[] ResolveSpoiledItemIds()
     {
-        GameEconomy? economy = _tables.Economy;
+        ItemCatalog? items = _tables.Items;
         ReadOnlySpan<ItemArchetype> builtIn = _tables.ItemRules.Items.All;
         uint[] ids = new uint[this.Food.Count];
         for (int i = 0; i < ids.Length; i++)
@@ -323,7 +323,7 @@ internal sealed class NeedsService
                 continue;
             }
 
-            if (economy is not null && economy.Items.TryGetByCode(target, out ItemCatalogEntry? entry))
+            if (items is not null && items.TryGetByCode(target, out ItemCatalogEntry? entry))
             {
                 ids[i] = entry.Id;
                 continue;

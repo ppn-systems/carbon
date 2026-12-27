@@ -144,7 +144,7 @@ internal sealed class WorldBossSpotSearch(ChunkWorld2D chunkWorld, GameplayEntro
     // search can ask about are built with the world, before its first tick.
     public void PrepareSites()
     {
-        if (tables.Economy?.WorldBoss is not { Settings: { } settings } || chunkWorld.Generator.Landmarks is not { } landmarks)
+        if (tables.WorldBoss is not { Settings: { } settings } || chunkWorld.Generator.Landmarks is not { } landmarks)
         {
             return;
         }

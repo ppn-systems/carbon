@@ -64,7 +64,7 @@ internal sealed class TraderCounter
             return TradeRefusal.Of(status, TradeBatchError.None);
         }
 
-        if (!counter.Economy.Traders!.TryGet(counter.Trader.ProfileId, out TraderProfile profile))
+        if (!counter.Traders.TryGet(counter.Trader.ProfileId, out TraderProfile profile))
         {
             return TradeRefusal.Of(OpStatus.NotFound, TradeBatchError.None);
         }
@@ -73,7 +73,7 @@ internal sealed class TraderCounter
         InventoryContainer bag = state.Inventory;
         Span<ItemSlot> before = stackalloc ItemSlot[bag.Slots.Length];
         bag.Slots.CopyTo(before);
-        TradeBatchOutcome sold = counter.Economy.Vendor.TrySellBatch(
+        TradeBatchOutcome sold = counter.Vendor.TrySellBatch(
             state.Wallet, bag, lines, PlayerInventoryLayout.BagLimit, expectedGold, _clock.CurrentTick, profile);
         return this.Finish(sold, in counter, before);
     }
@@ -92,8 +92,8 @@ internal sealed class TraderCounter
         Span<ItemSlot> before = stackalloc ItemSlot[bag.Slots.Length];
         bag.Slots.CopyTo(before);
         TradeBatchOutcome bought = _book.TryBuyBatch(
-            counter.Economy.Traders!,
-            counter.Economy.Prices,
+            counter.Traders,
+            counter.Prices,
             counter.Trader,
             _time.GetUtcNow().ToUnixTimeSeconds(),
             state.Wallet,

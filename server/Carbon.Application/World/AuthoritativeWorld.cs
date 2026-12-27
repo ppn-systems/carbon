@@ -23,7 +23,6 @@ using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Creatures;
-using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building;
@@ -149,18 +148,6 @@ public sealed class AuthoritativeWorld
 
     /// <summary>Gets the progression tuning the simulation currently runs on (an immutable snapshot, swapped atomically).</summary>
     public ProgressionConfig Progression => _parts.ProgressionService.Config;
-
-    /// <summary>Gets the economy the simulation currently runs on.</summary>
-    internal GameEconomy? Economy
-    {
-        get
-        {
-            lock (_gate)
-            {
-                return _parts.Tables.Economy;
-            }
-        }
-    }
 
     /// <summary>Gets the item stat and recipe rules the simulation currently runs on.</summary>
     public ItemRules ItemRules

@@ -6,8 +6,8 @@ using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
-using Carbon.Economy;
 using Carbon.Economy.Trading;
+using Carbon.Economy.Vendor;
 using Carbon.Items.Containers;
 
 namespace Carbon.Application.World.Commerce;
@@ -46,12 +46,11 @@ internal sealed class TraderStockMessage
     /// <summary>Queues the trader's stock as it is now for the player at the counter.</summary>
     public OpStatus Queue(in TraderAtCounter counter)
     {
-        GameEconomy economy = counter.Economy;
         TraderIdentity trader = counter.Trader;
         Span<TraderOffer> offers = stackalloc TraderOffer[TraderCatalog.MaxSlots];
         int count = _book.GetOffers(
-            economy.Traders!,
-            economy.Prices,
+            counter.Traders,
+            counter.Prices,
             trader,
             _time.GetUtcNow().ToUnixTimeSeconds(),
             counter.PriceStage,
@@ -65,7 +64,7 @@ internal sealed class TraderStockMessage
             secondsToRestock = (int)Math.Max(1L, counter.DepartsAtUnixSeconds - _time.GetUtcNow().ToUnixTimeSeconds());
         }
 
-        if (count < 0 || !economy.Traders!.TryGet(trader.ProfileId, out TraderProfile profile))
+        if (count < 0 || !counter.Traders.TryGet(trader.ProfileId, out TraderProfile profile))
         {
             return OpStatus.NotFound;
         }
@@ -81,7 +80,7 @@ internal sealed class TraderStockMessage
         }
 
         int sellOffset = pending.TraderSellItemIds.Count;
-        this.QuoteBag(counter.Player.Inventory.Slots, economy, profile);
+        this.QuoteBag(counter.Player.Inventory.Slots, counter.Prices, profile);
         int sellCount = pending.TraderSellItemIds.Count - sellOffset;
 
         // A blacksmith repairs (ADR-028). The window prices a repair from the synced repair.json.
@@ -103,14 +102,14 @@ internal sealed class TraderStockMessage
     }
 
     // What the trader pays for each distinct item in the player's bag that its specialty accepts.
-    private void QuoteBag(ReadOnlySpan<ItemSlot> slots, GameEconomy economy, TraderProfile profile)
+    private void QuoteBag(ReadOnlySpan<ItemSlot> slots, PriceBook prices, TraderProfile profile)
     {
         OutboundBatch pending = _outbound.Pending;
         int sellOffset = pending.TraderSellItemIds.Count;
         for (int i = 0; i < Math.Min(PlayerInventoryLayout.BagLimit, slots.Length); i++)
         {
             ItemSlot slot = slots[i];
-            long price = slot.IsEmpty ? 0 : economy.Prices.GetSellPrice(slot.ItemId, profile);
+            long price = slot.IsEmpty ? 0 : prices.GetSellPrice(slot.ItemId, profile);
             if (price <= 0)
             {
                 continue;

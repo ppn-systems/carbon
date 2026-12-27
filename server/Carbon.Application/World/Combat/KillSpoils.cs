@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using Carbon.Application.World.Actors;
+using Carbon.Application.World.Parties;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Seasons;
 using Carbon.Application.World.Treasure;
@@ -9,13 +10,14 @@ using Carbon.Application.World.Treasure;
 namespace Carbon.Application.World.Combat;
 
 /// <summary>What a kill leaves besides its loot table. Call under the world lock.</summary>
-internal sealed class KillSpoils(MapSources maps, TokenDrop tokens)
+internal sealed class KillSpoils(WornPieceDrop wornPiece, MapSources maps, TokenDrop tokens)
 {
-    /// <summary>Rolls for a treasure map.</summary>
-    public void TryDropTreasureMap(PlayerState attacker, int attackerStage, in NpcActorProfile meta, ulong monsterNetworkId, Vector2 position) =>
-        maps.TryDropKillMapLocked(attacker, attackerStage, in meta, monsterNetworkId, position);
-
-    /// <summary>Rolls for a season token.</summary>
-    public void TryDropSeasonToken(PlayerState attacker, int attackerStage, in NpcActorProfile meta, ulong monsterNetworkId, Vector2 position) =>
-        tokens.TryDropLocked(attacker, attackerStage, in meta, monsterNetworkId, position);
+    /// <summary>Rolls for a worn piece, a treasure map and a season token, in this order.</summary>
+    public void DropLocked(
+        PlayerState killer, int killerStage, PartyShare share, ulong monsterNetworkId, in NpcActorProfile meta, Vector2 position)
+    {
+        wornPiece.TryDropLocked(killer, killerStage, share, monsterNetworkId, in meta, position);
+        maps.TryDropKillMapLocked(killer, killerStage, in meta, monsterNetworkId, position);
+        tokens.TryDropLocked(killer, killerStage, in meta, monsterNetworkId, position);
+    }
 }

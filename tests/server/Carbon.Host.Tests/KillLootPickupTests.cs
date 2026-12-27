@@ -8,7 +8,6 @@ using System.Linq;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
-using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
@@ -47,7 +46,7 @@ public sealed class KillLootPickupTests
     internal static GameEconomy AlwaysGoldEconomy => s_alwaysGold;
 
     [Fact]
-    public void TryRollLoot_Kill_SpawnsAGoldPileAndDoesNotCreditTheWallet()
+    public void TryRollLocked_Kill_SpawnsAGoldPileAndDoesNotCreditTheWallet()
     {
         Harness h = new();
 
@@ -65,7 +64,7 @@ public sealed class KillLootPickupTests
     }
 
     [Fact]
-    public void TryRollLoot_Kill_ItemStacksAreReservedForTheKillerToo()
+    public void TryRollLocked_Kill_ItemStacksAreReservedForTheKillerToo()
     {
         Harness h = new();
 
@@ -269,7 +268,7 @@ public sealed class KillLootPickupTests
                 OpenGround.World().Hand,
                 new BagPickup(tables, loot.Book, new BagReplicator(this.Outbound), new RecordingCharacterChanges(state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1), static _ => false, static (_, _) => { }),
                 new WalletPickup(loot.Book, new BagReplicator(this.Outbound), this.Clock, new RecordingCharacterChanges(state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1), LonePartyGold.Create(this.Simulation, new RecordingCharacterChanges(), new BagReplicator(this.Outbound), this.Clock)));
-            this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), TickRate, tables, this.Clock, this.GroundLoot, new BagReplicator(this.Outbound));
+            this.Falls = new LootRig(TestGameplayEntropy.Create(42UL), this.Clock, tables, this.GroundLoot, new BagReplicator(this.Outbound), TickRate);
             this.Killer = this.CreatePlayer(1UL, 900UL, "Killer");
             this.Bystander = this.CreatePlayer(2UL, 901UL, "Bystander");
         }
@@ -296,7 +295,7 @@ public sealed class KillLootPickupTests
 
         public GroundLootPickupService Pickup { get; }
 
-        public EconomyService Commerce { get; }
+        public LootRig Falls { get; }
 
         public PlayerState Killer { get; }
 
@@ -315,7 +314,7 @@ public sealed class KillLootPickupTests
             return this.CreatePlayer(3UL, 950UL, "Killer", this.Killer.Session.CharacterId);
         }
 
-        public bool Kill() => this.Commerce.TryRollLoot(this.Killer, "slime", 3, 77UL, Vector2.Zero);
+        public bool Kill() => this.Falls.Kill.TryRollLocked(this.Killer, "slime", 3, 77UL, Vector2.Zero);
 
         public IEnumerable<ulong> Ids() => this.LootIds().Where(id => this.Book.TryGet(id, out _));
 

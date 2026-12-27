@@ -41,7 +41,7 @@ internal sealed class FestivalExchange(
         }
 
         SeasonKind season = now.Current();
-        if (season == SeasonKind.None || tables.Economy?.Festivals?.Get(season) is not { } festival ||
+        if (season == SeasonKind.None || tables.Festivals?.Get(season) is not { } festival ||
             !festival.TryGetOffer(itemId, out FestivalOffer offer))
         {
             return OpStatus.NotFound;

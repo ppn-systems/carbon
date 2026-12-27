@@ -18,7 +18,7 @@ internal sealed class HuntStep(
     /// <summary>Runs once per tick under the world lock; allocates nothing while nothing happens.</summary>
     public void StepLocked()
     {
-        if (hunts.Count == 0 || tables.Economy?.Treasure is not { } table)
+        if (hunts.Count == 0 || tables.Treasure is not { } table)
         {
             return;
         }

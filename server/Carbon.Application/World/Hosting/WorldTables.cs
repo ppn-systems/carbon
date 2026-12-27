@@ -9,6 +9,17 @@ using Carbon.Progression.Races;
 using Carbon.Progression.Skills;
 using Carbon.Economy;
 using Carbon.Economy.Config;
+using Carbon.Economy.Crafting;
+using Carbon.Economy.Fishing;
+using Carbon.Economy.Loot;
+using Carbon.Economy.LuckyWheel;
+using Carbon.Economy.Rift;
+using Carbon.Economy.Seasons;
+using Carbon.Economy.Tower;
+using Carbon.Economy.Trading;
+using Carbon.Economy.Treasure;
+using Carbon.Economy.Vendor;
+using Carbon.Economy.WorldBoss;
 
 namespace Carbon.Application.World.Hosting;
 
@@ -38,7 +49,7 @@ internal sealed class WorldTables
         ArgumentNullException.ThrowIfNull(skills);
         ArgumentNullException.ThrowIfNull(propRegrowth);
         this.ItemRules = itemRules;
-        this.Economy = economy;
+        this.TakeApart(economy);
         this.Skills = skills;
         this.Races = races;
         this.PropHarvest = propHarvest;
@@ -47,20 +58,67 @@ internal sealed class WorldTables
 
     public ItemRules ItemRules { get; private set; }
 
-    /// <summary><see langword="null"/> when the world runs without an economy.</summary>
-    public GameEconomy? Economy { get; private set; }
+    // What one load of the economy gives, a table at a time. All are null in a world that runs without one.
+
+    /// <summary>The items the economy was loaded with.</summary>
+    public ItemCatalog? Items { get; private set; }
+
+    public LootCatalog? Loot { get; private set; }
+
+    public TraderCatalog? Traders { get; private set; }
+
+    public PriceBook? Prices { get; private set; }
+
+    /// <summary>What a trader buys a basket with.</summary>
+    public VendorExchange? Vendor { get; private set; }
+
+    /// <summary>What a craft pays its fee with.</summary>
+    public CraftingCheckout? Checkout { get; private set; }
+
+    public HunterIncome? HunterIncome { get; private set; }
+
+    public FishingTable? Fishing { get; private set; }
+
+    public TreasureTable? Treasure { get; private set; }
+
+    public TowerTable? Tower { get; private set; }
+
+    public RiftTable? Rift { get; private set; }
+
+    public WorldBossTable? WorldBoss { get; private set; }
+
+    public SeasonCalendar? Seasons { get; private set; }
+
+    public FestivalCatalog? Festivals { get; private set; }
+
+    public LuckyWheelOddsTable? LuckyWheelOdds { get; private set; }
 
     /// <summary>How long what lies on the ground stays, and whose it is (<c>economy.json</c> <c>groundLoot</c>).</summary>
-    public GroundLootConfig GroundLoot => this.Economy?.Config.GroundLoot ?? s_groundLootWithoutEconomy;
+    public GroundLootConfig GroundLoot { get; private set; } = s_groundLootWithoutEconomy;
 
     /// <summary>The auction house terms (<c>economy.json</c> <c>auction</c>).</summary>
-    public AuctionConfig AuctionTerms => this.Economy?.Config.Auction ?? s_auctionWithoutEconomy;
+    public AuctionConfig AuctionTerms { get; private set; } = s_auctionWithoutEconomy;
 
     /// <summary>The mail terms (<c>economy.json</c> <c>mail</c>).</summary>
-    public MailConfig MailTerms => this.Economy?.Config.Mail ?? s_mailWithoutEconomy;
+    public MailConfig MailTerms { get; private set; } = s_mailWithoutEconomy;
 
     /// <summary>The guild tunables (<c>economy.json</c> <c>guild</c>, ADR-060).</summary>
-    public GuildConfig Guild => this.Economy?.Config.Guild ?? s_guildWithoutEconomy;
+    public GuildConfig Guild { get; private set; } = s_guildWithoutEconomy;
+
+    /// <summary>What a death takes (<c>economy.json</c> <c>deathPenalty</c>, ADR-031).</summary>
+    public DeathPenaltyConfig? DeathPenalty { get; private set; }
+
+    /// <summary>The bounty board terms (<c>economy.json</c> <c>bounty</c>).</summary>
+    public BountyConfig? Bounty { get; private set; }
+
+    /// <summary>What an over-levelled looter loses (<c>economy.json</c> <c>itemDropLevelPenalty</c>).</summary>
+    public DropLevelPenaltyConfig? ItemDropLevelPenalty { get; private set; }
+
+    /// <summary>The most a purse holds (<c>economy.json</c> <c>currencies</c>).</summary>
+    public CurrencyConfig? Currencies { get; private set; }
+
+    /// <summary>The highest level the price bands reach.</summary>
+    public int? MaxLevel { get; private set; }
 
     public DefinitionRegistry<ushort, SkillDefinition> Skills { get; private set; }
 
@@ -76,7 +134,7 @@ internal sealed class WorldTables
     /// <summary>A missing economy keeps the item rules of the last one.</summary>
     public void SwapEconomy(GameEconomy? economy)
     {
-        this.Economy = economy;
+        this.TakeApart(economy);
         this.ItemRules = economy?.ItemRules ?? this.ItemRules;
     }
 
@@ -87,4 +145,33 @@ internal sealed class WorldTables
     public void SwapPropHarvest(PropHarvestTable propHarvest) => this.PropHarvest = propHarvest;
 
     public void SwapPropRegrowth(PropRegrowthRules propRegrowth) => this.PropRegrowth = propRegrowth;
+
+    // All at once, so a reader never sees one table of the old load beside one of the new.
+    private void TakeApart(GameEconomy? economy)
+    {
+        this.Items = economy?.Items;
+        this.Loot = economy?.Loot;
+        this.Traders = economy?.Traders;
+        this.Prices = economy?.Prices;
+        this.Vendor = economy?.Vendor;
+        this.Checkout = economy?.Checkout;
+        this.HunterIncome = economy?.HunterIncome;
+        this.Fishing = economy?.Fishing;
+        this.Treasure = economy?.Treasure;
+        this.Tower = economy?.Tower;
+        this.Rift = economy?.Rift;
+        this.WorldBoss = economy?.WorldBoss;
+        this.Seasons = economy?.Seasons;
+        this.Festivals = economy?.Festivals;
+        this.LuckyWheelOdds = economy?.LuckyWheelOdds;
+        this.GroundLoot = economy?.Config.GroundLoot ?? s_groundLootWithoutEconomy;
+        this.AuctionTerms = economy?.Config.Auction ?? s_auctionWithoutEconomy;
+        this.MailTerms = economy?.Config.Mail ?? s_mailWithoutEconomy;
+        this.Guild = economy?.Config.Guild ?? s_guildWithoutEconomy;
+        this.DeathPenalty = economy?.Config.DeathPenalty;
+        this.Bounty = economy?.Config.Bounty;
+        this.ItemDropLevelPenalty = economy?.Config.ItemDropLevelPenalty;
+        this.Currencies = economy?.Config.Currencies;
+        this.MaxLevel = economy?.Config.MaxLevel;
+    }
 }

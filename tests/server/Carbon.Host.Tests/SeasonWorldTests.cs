@@ -231,7 +231,7 @@ public sealed class SeasonWorldTests
 
         void Kill(int level, int count, ulong firstId)
         {
-            NpcActorProfile monster = new(EntityKind.Monster, 101, "m", (ushort)level, Vector2.Zero, 10f, 10f, 7f, 1f, 1UL);
+            NpcActorProfile monster = new(EntityKind.Monster, 101, "m", (ushort)level, Vector2.Zero, 10f, 10f, 7f, 1f, 1UL, "slime");
             for (int i = 0; i < count; i++)
             {
                 f.Hub.Seasons.TryDropTokenLocked(state, stage, in monster, firstId + (ulong)i, new Vector2(i * 4f, 0f));
@@ -258,7 +258,7 @@ public sealed class SeasonWorldTests
 
         // Beside the east wall: the token is thrown ten units east of the body.
         Vector2 body = new((tile * 32f) + 28f, (tile * 32f) + 16f);
-        NpcActorProfile monster = new(EntityKind.Monster, 101, "m", 20, Vector2.Zero, 10f, 10f, 7f, 1f, 1UL);
+        NpcActorProfile monster = new(EntityKind.Monster, 101, "m", 20, Vector2.Zero, 10f, 10f, 7f, 1f, 1UL, "slime");
         for (ulong id = 1UL; id <= 200UL; id++)
         {
             f.Hub.Seasons.TryDropTokenLocked(state, 20, in monster, id, body);
@@ -305,7 +305,7 @@ public sealed class SeasonWorldTests
                 world.TryEnterWorld(scoutConnection, scout with { Id = Guid.NewGuid(), PositionX = ((probe * 32) + 16) * 32f, PositionY = 16f * 32f }).Status.Should().Be(OpStatus.Ok);
                 world.StepFixedTick();
                 mob = sink.Spawns
-                    .Where(x => x.ConnectionId == scoutConnection && x.Snapshot.Kind == EntityKind.Monster && Carbon.Application.World.Commerce.EconomyService.ResolveLootTableId(x.Snapshot.ArchetypeId) is not null)
+                    .Where(x => x.ConnectionId == scoutConnection && x.Snapshot.Kind == EntityKind.Monster && WorldProbe.LootTableOf(world, x.Snapshot.NetworkId) is not null)
                     .Select(x => (EntitySpawnSnapshot?)x.Snapshot)
                     .FirstOrDefault();
             }

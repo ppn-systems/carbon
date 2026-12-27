@@ -5,7 +5,6 @@ using System.Numerics;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
-using Carbon.Economy;
 using Carbon.Economy.Loot;
 using Carbon.Economy.WorldBoss;
 using Carbon.Items.Containers;
@@ -17,10 +16,10 @@ internal sealed class WorldBossShareItems(
     RewardDelivery delivery, GroundLootService groundLoot, WorldTables tables, IWorldClock clock, ushort tickRate)
 {
     /// <summary>Returns how many slots of the bag changed.</summary>
-    public int GiveLocked(GameEconomy economy, PlayerState state, Vector2 feet, Guid characterId, in WorldBossReward reward)
+    public int GiveLocked(PlayerState state, Vector2 feet, Guid characterId, in WorldBossReward reward)
     {
         LootClaim owner = LootClaim.ForReward(
-            economy.Config.GroundLoot, characterId, state.Session.PlayerNetworkId, clock.CurrentTick, tickRate);
+            tables.GroundLoot, characterId, state.Session.PlayerNetworkId, clock.CurrentTick, tickRate);
         Span<ItemSlot> items =
         [
             this.Stack(reward.MaterialId, reward.MaterialCount),

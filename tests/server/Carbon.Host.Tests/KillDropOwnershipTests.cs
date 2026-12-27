@@ -120,7 +120,7 @@ public sealed class KillDropOwnershipTests
         f.World.LyingLoot.Entries.Any(e => e.Item.ItemId == item) || f.Hero.Inventory.CountItem(item) > 0;
 
     private static NpcActorProfile Monster(Vector2 at, MonsterRank rank) =>
-        new(EntityKind.Monster, WorldActorCatalog.WildSlime, "slime", 1, at, 100f, 1f, 8f, 1f, 10UL) { Rank = rank };
+        new(EntityKind.Monster, WorldActorCatalog.WildSlime, "slime", 1, at, 100f, 1f, 8f, 1f, 10UL, "slime") { Rank = rank };
 
     // The monster id whose gear roll at this tick is under the drop chance; the loadout's key is the world's secret one.
     private static ulong RarestRollAt(PetWorldFixture f)
