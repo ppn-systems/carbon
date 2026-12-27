@@ -47,9 +47,10 @@ internal static class PoseComposer
             }
         }
 
+        CompiledVectorRig? sideways = moment.View == RigView.Side ? rig : null;
         Add(layers.Act, bones);
-        Add(layers.Bearing, bones);
-        Add(layers.Mood, bones);
+        Add(layers.Bearing, bones, sideways);
+        Add(layers.Mood, bones, sideways);
 
         if (layers.SinkPixels > 0f && rig.Build is { } stander)
         {
@@ -61,7 +62,7 @@ internal static class PoseComposer
             StandUpright(bones);
         }
 
-        Add(layers.Hurt, bones);
+        Add(layers.Hurt, bones, sideways);
 
         bones[(int)VectorBoneId.Cape].RotRad += layers.CapeRadians;
         bones[(int)VectorBoneId.Tail].RotRad += layers.TailRadians;
@@ -87,17 +88,22 @@ internal static class PoseComposer
 
         if (layers.Fall.IsActive)
         {
-            Add(layers.Fall, bones);
+            Add(layers.Fall, bones, sideways);
             BodySettling.Settle(rig, moment.View, moment.Mirrored, bones, layers.Fall.Time);
         }
     }
 
-    private static void Add(in PoseGesture gesture, Span<BonePose> bones)
+    private static void Add(in PoseGesture gesture, Span<BonePose> bones, CompiledVectorRig? sideways = null)
     {
         if (gesture.IsActive)
         {
             Span<BonePose> added = stackalloc BonePose[(int)VectorBoneId.Count];
             gesture.Clip!.Sample(gesture.Time, isNormalized: true, added);
+            if (sideways is not null)
+            {
+                SideJoints.Hold(sideways, added);
+            }
+
             BonePose.ApplyAdditive(bones, added, gesture.Weight);
         }
     }

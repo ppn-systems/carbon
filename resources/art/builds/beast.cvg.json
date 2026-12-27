@@ -570,7 +570,7 @@
             },
             "body": {
               "dx": 0.5,
-              "dy": 1.5,
+              "dy": 2.6,
               "rotDeg": 2
             },
             "tail": {
@@ -580,20 +580,22 @@
             "armFront": {
               "dx": 1,
               "dy": -0.5,
-              "rotDeg": -86
+              "rotDeg": -88
             },
             "armBack": {
-              "dy": 1,
-              "rotDeg": 72
-            },
-            "legLeft": {
               "dx": -0.5,
               "dy": -0.5,
-              "rotDeg": 86
+              "rotDeg": 80
+            },
+            "legLeft": {
+              "dx": -1,
+              "dy": -0.5,
+              "rotDeg": 88
             },
             "legRight": {
-              "dy": 1,
-              "rotDeg": -60
+              "dx": 1,
+              "dy": -0.5,
+              "rotDeg": -80
             },
             "aura": {
               "dy": 6
