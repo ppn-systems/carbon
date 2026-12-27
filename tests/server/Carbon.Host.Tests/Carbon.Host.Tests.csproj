@@ -21,6 +21,12 @@
     <ItemGroup>
         <!-- HostSignalShutdownTests signs real clients into a host process. -->
         <PackageReference Include="Nalix.SDK" />
+        <Reference Include="Nalix.Observability">
+            <HintPath>..\..\..\library\Nalix.Observability.dll</HintPath>
+        </Reference>
+        <Reference Include="Nalix.Observability.Contracts">
+            <HintPath>..\..\..\library\Nalix.Observability.Contracts.dll</HintPath>
+        </Reference>
     </ItemGroup>
     <ItemGroup>
         <!-- The scenarios of the screenshot tool. Copied: the Debug job of CI builds outside the repository. -->
