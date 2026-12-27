@@ -7,6 +7,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Abstractions.World.Seasons;
 using Carbon.Desktop.Audio;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
@@ -68,6 +69,11 @@ internal sealed class SoundRunStage
     public uint Strikes;
     public Vector2 StrikeAt;
     public ActorVisualEffectMask Effects;
+    public bool Severed;
+    public ushort Mount;
+    public int CraftsDone;
+    public int FurnaceOutput;
+    public List<(Vector2 Position, byte Kind, float Age, uint Number)> Fireworks { get; } = [];
     public List<RemoteEntityView> Remotes { get; } = [];
 
     public override string ToString() => _output.ToString();
@@ -81,6 +87,11 @@ internal sealed class SoundRunStage
         _output.Audio.Update(Frame);
         _output.Pass(Frame);
         this.Doors = [];
+        for (int i = 0; i < this.Fireworks.Count; i++)
+        {
+            this.Fireworks[i] = this.Fireworks[i] with { Age = this.Fireworks[i].Age + Frame };
+        }
+
         this.WriteBeds();
     }
 
@@ -121,6 +132,51 @@ internal sealed class SoundRunStage
         }
     }
 
+    private FireworkView[] Sky()
+    {
+        FireworkView[] sky = new FireworkView[this.Fireworks.Count];
+        for (int i = 0; i < sky.Length; i++)
+        {
+            (Vector2 position, byte kind, float age, uint number) = this.Fireworks[i];
+            sky[i] = new FireworkView(position, kind, age, number);
+        }
+
+        return sky;
+    }
+
+    private Passer[] Around()
+    {
+        NearestPassers nearest = new();
+        nearest.Clear(this.Position);
+        for (int i = 0; i < this.Remotes.Count; i++)
+        {
+            if (this.Remotes[i].Kind is EntityKind.Player or EntityKind.Monster)
+            {
+                nearest.Offer(i, this.Remotes[i].Position);
+            }
+        }
+
+        Passer[] around = new Passer[nearest.Count];
+        for (int rank = 0; rank < around.Length; rank++)
+        {
+            RemoteEntityView remote = this.Remotes[nearest[rank]];
+            bool player = remote.Kind == EntityKind.Player;
+            around[rank] = new Passer(
+                remote.NetworkId,
+                remote.Position,
+                player ? (ushort)0 : remote.ArchetypeId,
+                remote.Rank == MonsterRank.Boss,
+                player && remote.EquippedWeaponId is >= 440 and <= 442 ? remote.EquippedWeaponId : (ushort)0,
+                player && remote.EquippedWeaponId == 403,
+                Down: false,
+                SwimState.Walking,
+                this.Biome,
+                this.Floor);
+        }
+
+        return around;
+    }
+
     private WorldSoundFrame Compose() => new()
     {
         Listener = this.Position,
@@ -133,7 +189,8 @@ internal sealed class SoundRunStage
             this.Action,
             this.Consumed,
             this.Effects,
-            this.Aboard),
+            this.Aboard,
+            this.Mount),
         Health = new HeroHealth(this.Health, this.MaxHealth, this.Dead),
         Purse = new HeroPurse(this.Gold, this.Diamonds, this.Bag, this.Level),
         Results = new WindowResults(
@@ -155,7 +212,10 @@ internal sealed class SoundRunStage
             this.Doors,
             this.Strikes,
             this.StrikeAt,
-            Severed: false),
+            this.Severed),
         Line = new WaterLine(this.Fishing, this.Float, 0.3f, 0.2f),
+        Fireworks = this.Sky(),
+        Passers = this.Around(),
+        Made = new MadeGoods((uint)this.CraftsDone, this.WindowOpen && this.FurnaceOutput > 0 ? new FurnaceOutput(1, 1, this.FurnaceOutput) : null),
     };
 }

@@ -19,4 +19,7 @@ internal enum SkyReach
 
     /// <summary>The top of something that stands in a snow land: snow lies there in clumps, with no sheet under them.</summary>
     Tops = 4,
+
+    /// <summary>A floor under the open sky, paving or a deck: rain wets it and it shines.</summary>
+    Paved = 5,
 }

@@ -375,10 +375,10 @@ public sealed class RoofRendererTests
             houses.Renderer.CollectLayers(layers, ViewBounds.Of(in view));
             foreach (HouseLayer layer in CollectionsMarshal.AsSpan(layers))
             {
-                houses.Renderer.DrawLayer(batch, grid, in layer, i / 60f, 1f, in sun);
+                houses.Renderer.DrawLayer(batch, grid, in layer, i / 60f, 1f, in sun, wind: default);
             }
 
-            FireScene scene = new(i / 60f, 1.5f, 0f, true, false, false, true);
+            FireScene scene = new(i / 60f, 1.5f, 0f, true, false, false, true, Wind: default);
             lamps.Draw(batch, world, WorldKind.TownHub, lights, in view, in scene, 1f, rich: true);
             lamps.Glass.Draw(batch, Matrix4x4.Identity, 1280, 720, new RectangleF(player.X - 11f, player.Y - 38f, 22f, 45f), []);
             houses.Mask.Draw(batch, grid, 1f, in view, stepped: true);

@@ -3,6 +3,7 @@
 using System;
 using System.Globalization;
 using System.Numerics;
+using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
@@ -14,7 +15,8 @@ namespace Carbon.Desktop.Rendering.World.Terrain;
 
 /// <summary>
 /// The shader of the baked chunk meshes, which reads <see cref="GroundVertex.Mark"/>: ground fragments are quantised to
-/// flat brightness steps with a 4x4 Bayer seam fixed to the world, and a bending vertex sways with the wind. The band of
+/// flat brightness steps with a 4x4 Bayer seam fixed to the world, a bending vertex sways with the wind and a hanging one is
+/// pushed east by it, further where the gust front of <see cref="WindField"/> passes it. The band of
 /// a mark (<see cref="SkyReach"/>) says what the sky does there: rain darkens it, or fresh snow gathers on it in clumps.
 /// </summary>
 internal static class TerrainShader
@@ -34,6 +36,22 @@ internal static class TerrainShader
     /// <summary>Uniform with how wet the ground is, how wet the sand is and how much fresh snow lies, 0..1 each.</summary>
     public const string WeatherUniform = "uWeather";
 
+    // How far the tip of a blade of mark one goes, in world units: in a lull a little with the wind, in a gust three times
+    // as far, with a flutter of its own; never more than two art pixels.
+    private const float BladeLean = 2.4f;
+    private const float BladeCalm = 0.2f;
+    private const float BladeGust = 1.5f;
+    private const float BladeFlutter = 0.3f;
+    private const int MostShift = 2;
+
+    // How far the hem of a cloth is pushed east, in world units: a little with the wind, further in a gust, with a flap
+    // that runs along the cloth; never west, never more than two art pixels.
+    private const float ClothPush = 3f;
+    private const float ClothCalm = 0.35f;
+    private const float ClothGust = 1.25f;
+    private const float ClothFlap = 0.2f;
+    private const float FlapAlong = 0.11f;
+
     // Fresh snow is a sheet that pales the whole of the ground, more the darker it is, and drifts on it: where a noise of
     // cells is below a threshold that rises with the snow. Two octaves of blocks and a little grain, so that they grow
     // together. A step of half a tone leads from the sheet into a drift.
@@ -47,6 +65,39 @@ internal static class TerrainShader
     private const int BroadPeriod = 14;
     private const int FinePeriod = 5;
 
+    private static readonly string s_gustRate = Number(WindField.GustRate);
+    private static readonly string s_gustEast = Number(WindField.GustEast);
+    private static readonly string s_gustSouth = Number(WindField.GustSouth);
+    private static readonly string s_flutterRate = Number(WindField.FlutterRate);
+    private static readonly string s_bladeLean = Number(BladeLean);
+    private static readonly string s_bladeCalm = Number(BladeCalm);
+    private static readonly string s_bladeGust = Number(BladeGust);
+    private static readonly string s_bladeFlutter = Number(BladeFlutter);
+    private static readonly string s_clothPush = Number(ClothPush);
+    private static readonly string s_clothCalm = Number(ClothCalm);
+    private static readonly string s_clothGust = Number(ClothGust);
+    private static readonly string s_clothFlap = Number(ClothFlap);
+    private static readonly string s_flapAlong = Number(FlapAlong);
+    private static readonly string s_hang = Number(GroundVertex.HangMark);
+    // Wet paving shines in level runs, one cell high and three to eight long, on every other row: a run to a stretch of
+    // cells where the noise gathers them. Drying shortens them from both ends; a run that would be shorter than three cells
+    // is gone, so long runs last longest, nothing ends as a dot and all are gone above a third wet.
+    private const int ShineStretch = 14;
+    private const int ShineShortest = 3;
+    private const int ShineLengths = 6;
+    private const float ShinePresent = 0.8f;
+    private const float ShineGather = 0.5f;
+    private const float ShineFrom = 1f / 3f;
+    private const float ShineShare = 1f / 3f;
+
+    /// <summary>Uniform with the tint of the sky that wet paving gives back.</summary>
+    public const string SkyUniform = "uSky";
+
+    private static readonly string s_shineStretch = ShineStretch.ToString(CultureInfo.InvariantCulture);
+    private static readonly string s_shinePresent = Number(ShinePresent);
+    private static readonly string s_shineGather = Number(ShineGather);
+    private static readonly string s_shineFrom = Number(ShineFrom);
+    private static readonly string s_shineShare = Number(ShineShare);
     private static readonly string s_floor = SnowFloor.ToString("0.000", CultureInfo.InvariantCulture);
     private static readonly string s_ceiling = SnowCeiling.ToString("0.000", CultureInfo.InvariantCulture);
     private static readonly string s_step = SnowStep.ToString("0.000", CultureInfo.InvariantCulture);
@@ -83,9 +134,20 @@ internal static class TerrainShader
             vWorld = position;
             if (mark > 0.0 && uWind.y > 0.0)
             {
-                float flutter = 0.5 * sin((uWind.x * 2.3) + (position.x * 0.031) + (position.y * 0.017));
-                float sway = mark * 2.4 * ((0.7 * uWind.y) + flutter);
-                position.x += clamp(floor((sway / uWind.z) + 0.5), -2.0, 2.0) * uWind.z;
+                float wave = 0.5 + (0.5 * sin((uWind.x * {{s_gustRate}}) - (position.x * {{s_gustEast}}) - (position.y * {{s_gustSouth}})));
+                float gust = wave * wave;
+                if (mark >= {{s_hang}})
+                {
+                    float flap = {{s_clothFlap}} * sin((uWind.x * {{s_flutterRate}}) - (position.x * {{s_flapAlong}}));
+                    float push = (mark - {{s_hang}}) * {{s_clothPush}} * ((uWind.y * ({{s_clothCalm}} + ({{s_clothGust}} * gust))) + flap);
+                    position.x += clamp(floor((push / uWind.z) + 0.5), 0.0, {{MostShift}}.0) * uWind.z;
+                }
+                else
+                {
+                    float flutter = {{s_bladeFlutter}} * sin((uWind.x * {{s_flutterRate}}) + (position.x * 0.031) + (position.y * 0.017));
+                    float sway = mark * {{s_bladeLean}} * ((uWind.y * ({{s_bladeCalm}} + ({{s_bladeGust}} * gust))) + flutter);
+                    position.x += clamp(floor((sway / uWind.z) + 0.5), -{{MostShift}}.0, {{MostShift}}.0) * uWind.z;
+                }
             }
 
             gl_Position = uViewProjection * vec4(position, 0.0, 1.0);
@@ -101,6 +163,7 @@ internal static class TerrainShader
 
         uniform vec3 uWind;
         uniform vec3 uWeather;
+        uniform vec3 uSky;
 
         out vec4 FragColor;
 
@@ -128,16 +191,43 @@ internal static class TerrainShader
             return (0.6 * Blocks(cell, {{BroadPeriod}}, 1u)) + (0.3 * Blocks(cell, {{FinePeriod}}, 2u)) + (0.1 * Grain(cell, 3u));
         }
 
+        bool Shines(ivec2 cell, float wet)
+        {
+            if ((cell.y & 1) != 0)
+            {
+                return false;
+            }
+
+            int shifted = cell.x + int(Grain(ivec2(cell.y, 0), 11u) * {{s_shineStretch}}.0);
+            int stretch = int(floor(float(shifted) / {{s_shineStretch}}.0));
+            ivec2 key = ivec2(stretch, cell.y);
+            if (Grain(key, 5u) >= {{s_shinePresent}} || Blocks(ivec2(stretch * {{s_shineStretch}}, cell.y), {{BroadPeriod}}, 4u) < {{s_shineGather}})
+            {
+                return false;
+            }
+
+            int length = {{ShineShortest}} + int(Grain(key, 6u) * {{ShineLengths}}.0);
+            int start = int(Grain(key, 7u) * float({{s_shineStretch}} - length + 1));
+            int lit = int(floor((clamp((wet - {{s_shineFrom}}) / (1.0 - {{s_shineFrom}}), 0.0, 1.0) * float(length)) + 0.5));
+            int at = shifted - (stretch * {{s_shineStretch}}) - start - ((length - lit) / 2);
+            return lit >= {{ShineShortest}} && at >= 0 && at < lit;
+        }
+
         void main()
         {
             // Water takes neither wet nor snow, whatever tile draws it.
             vec4 color = vColor;
-            if (vGround != 2 && (vSky == 1 || vSky == 2))
+            if (vGround != 2 && (vSky == 1 || vSky == 2 || vSky == 5))
             {
-                float wet = vSky == 1 ? uWeather.x : uWeather.y;
+                float wet = vSky == 2 ? uWeather.y : uWeather.x;
                 color.rgb *= mix(vec3(1.0), vec3({{WetTone.Red}}.0, {{WetTone.Green}}.0, {{WetTone.Blue}}.0) / 255.0, wet);
+                // The joints and shades that lie over paving are translucent and stay as they are.
+                if (vSky == 5 && uSky.b > 0.0 && color.a > 0.9 && wet > {{s_shineFrom}} && Shines(ivec2(floor((vWorld / {{s_snowCell}}) + {{CellOffset}})), wet))
+                {
+                    color.rgb = mix(color.rgb, uSky, {{s_shineShare}});
+                }
             }
-            else if (vGround != 2 && vSky >= 3 && uWeather.z > 0.0 && color.a > 0.9)
+            else if (vGround != 2 && (vSky == 3 || vSky == 4) && uWeather.z > 0.0 && color.a > 0.9)
             {
                 // Cells of the world, not art pixels: those follow the zoom, and the snow would jump while it eases.
                 ivec2 cell = ivec2(floor((vWorld / {{s_snowCell}}) + {{CellOffset}}));
@@ -184,6 +274,38 @@ internal static class TerrainShader
         """;
 
     /// <summary>
+    /// Gets how many art pixels east the vertex of a blade with <paramref name="mark"/> stands; the vertex shader computes
+    /// the same in 32-bit floats.
+    /// </summary>
+    public static int BladeShift(Vector2 world, in WindField wind, float mark, float artPixel)
+    {
+        if (mark <= 0f || mark >= GroundVertex.HangMark || wind.Strength <= 0f)
+        {
+            return 0;
+        }
+
+        float flutter = BladeFlutter * MathF.Sin((wind.Time * WindField.FlutterRate) + (world.X * 0.031f) + (world.Y * 0.017f));
+        float sway = mark * BladeLean * ((wind.Strength * (BladeCalm + (BladeGust * wind.Gust(world)))) + flutter);
+        return Math.Clamp((int)MathF.Floor((sway / artPixel) + 0.5f), -MostShift, MostShift);
+    }
+
+    /// <summary>
+    /// Gets how many art pixels east the vertex of a cloth with <paramref name="mark"/> stands; the vertex shader computes
+    /// the same in 32-bit floats.
+    /// </summary>
+    public static int ClothShift(Vector2 world, in WindField wind, float mark, float artPixel)
+    {
+        if (mark <= GroundVertex.HangMark || wind.Strength <= 0f)
+        {
+            return 0;
+        }
+
+        float flap = ClothFlap * MathF.Sin((wind.Time * WindField.FlutterRate) - (world.X * FlapAlong));
+        float push = (mark - GroundVertex.HangMark) * ClothPush * ((wind.Strength * (ClothCalm + (ClothGust * wind.Gust(world)))) + flap);
+        return Math.Clamp((int)MathF.Floor((push / artPixel) + 0.5f), 0, MostShift);
+    }
+
+    /// <summary>
     /// Gets the place in the 4x4 Bayer matrix of the art pixel at a world position; the fragment shader computes the
     /// same in 32-bit floats.
     /// </summary>
@@ -209,6 +331,31 @@ internal static class TerrainShader
     public static bool SnowCovers(int cellX, int cellY, float amount) =>
         amount > 0f && SnowNoise(cellX, cellY) < float.Lerp(SnowFloor, SnowCeiling, amount);
 
+    /// <summary>
+    /// Gets whether a cell of paving under the open sky shines at <paramref name="wet"/> (0..1); the fragment shader
+    /// computes the same.
+    /// </summary>
+    public static bool Shines(int cellX, int cellY, float wet)
+    {
+        if (wet <= ShineFrom || (cellY & 1) != 0)
+        {
+            return false;
+        }
+
+        int shifted = cellX + (int)(WeatherHash.Share(cellY, 0, 11u) * ShineStretch);
+        int stretch = (int)MathF.Floor(shifted / (float)ShineStretch);
+        if (WeatherHash.Share(stretch, cellY, 5u) >= ShinePresent || Blocks(stretch * ShineStretch, cellY, BroadPeriod, 4u) < ShineGather)
+        {
+            return false;
+        }
+
+        int length = ShineShortest + (int)(WeatherHash.Share(stretch, cellY, 6u) * ShineLengths);
+        int start = (int)(WeatherHash.Share(stretch, cellY, 7u) * (ShineStretch - length + 1));
+        int lit = (int)MathF.Floor((Math.Clamp((wet - ShineFrom) / (1f - ShineFrom), 0f, 1f) * length) + 0.5f);
+        int at = shifted - (stretch * ShineStretch) - start - ((length - lit) / 2);
+        return lit >= ShineShortest && at >= 0 && at < lit;
+    }
+
     private static float SnowNoise(int x, int y) =>
         (0.6f * Blocks(x, y, BroadPeriod, 1u)) + (0.3f * Blocks(x, y, FinePeriod, 2u)) + (0.1f * WeatherHash.Share(x, y, 3u));
 
@@ -224,6 +371,8 @@ internal static class TerrainShader
         float bottom = float.Lerp(WeatherHash.Share(bx, by + 1, salt), WeatherHash.Share(bx + 1, by + 1, salt), alongX);
         return float.Lerp(top, bottom, alongY);
     }
+
+    private static string Number(float value) => value.ToString("0.0#########", CultureInfo.InvariantCulture);
 
     private static string Rgb(ColorRgba color) =>
         string.Create(CultureInfo.InvariantCulture, $"(vec3({color.R}.0, {color.G}.0, {color.B}.0) / 255.0)");

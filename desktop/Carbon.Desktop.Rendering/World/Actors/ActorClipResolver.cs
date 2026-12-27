@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.World.Pets;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World.Combat;
@@ -120,7 +121,7 @@ internal static class ActorClipResolver
     }
 
     // ADR-104 D4: a pet is smaller than its wild kin and grows visibly at level 10 and again at level 20.
-    private static float PetScale(int level) => level >= 20 ? 0.95f : level >= 10 ? 0.8f : 0.65f;
+    private static float PetScale(int level) => PetSizes.StepOf(level) switch { 0 => 0.65f, 1 => 0.8f, _ => 0.95f };
 
     /// <summary>
     /// Gets the direction an actor is drawn facing: where it attacks, else where it faces, else where it moves, else

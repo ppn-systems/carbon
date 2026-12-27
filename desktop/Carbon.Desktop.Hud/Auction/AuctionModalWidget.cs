@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Elements;
 using System;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Localization;
@@ -14,14 +15,14 @@ using Carbon.Items.Containers;
 namespace Carbon.Desktop.Hud.Auction;
 
 /// <summary>Draws the auction window (ADR-086): the frame, the tabs, the purse and the page of the tab shown.</summary>
-internal sealed class AuctionModalWidget
+internal sealed class AuctionModalWidget(HudSurface surface)
 {
     private static readonly string[] s_tabKeys = ["auction.tab.search", "auction.tab.mine", "auction.tab.claims"];
 
     private readonly UiTabStrip _tabs = new();
     private readonly AuctionSearchPage _search = new();
     private readonly AuctionMinePage _mine = new();
-    private readonly AuctionSalePanel _sale = new();
+    private readonly AuctionPane _pane = new(surface);
     private readonly AuctionClaimsPage _claims = new();
     private readonly ItemSlot[] _bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
 
@@ -31,9 +32,17 @@ internal sealed class AuctionModalWidget
         ArgumentNullException.ThrowIfNull(view);
         AuctionLayout layout = AuctionLayout.For(f.ViewportWidth, f.ViewportHeight);
         f.World.CopyInventorySlots(_bag);
-        ItemSlot chosen = AuctionSalePanel.Chosen(view, _bag);
-        view.Labels.Refresh(contents, view, f.World, in chosen, f.Font);
-        _sale.Read(f.World.Items.Rules, f.Mouse, in layout, contents, view, _bag);
+        view.Labels.Refresh(contents, view, f.World);
+        bool paned = view.Tab != AuctionTab.Claims;
+        if (paned)
+        {
+            _pane.Read(in f, contents, view, _bag);
+        }
+
+        if (view.Tab == AuctionTab.Mine)
+        {
+            _mine.Read(in f, in layout, view, _bag);
+        }
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
         UiWindowFrame.Draw(f.SpriteBatch, f.Skin, layout.Window, UiButton.Resolve(layout.Close, f.Mouse, pointerDown));
@@ -45,13 +54,17 @@ internal sealed class AuctionModalWidget
                 _search.DrawSkin(in f, in layout, contents, view, pointerDown);
                 break;
             case AuctionTab.Mine:
-                _mine.DrawSkin(in f, in layout, contents, view, pointerDown);
-                _sale.DrawSkin(in f, in layout, view, _bag, pointerDown);
+                _mine.DrawSkin(in f, in layout, contents, view);
                 break;
             case AuctionTab.Claims:
             default:
-                _claims.DrawSkin(in f, in layout, contents, pointerDown);
+                _claims.DrawSkin(in f, in layout, contents, view, pointerDown);
                 break;
+        }
+
+        if (paned)
+        {
+            _pane.DrawSkin(in f, in layout, view, pointerDown);
         }
 
         f.SpriteBatch.End();
@@ -65,12 +78,16 @@ internal sealed class AuctionModalWidget
                 break;
             case AuctionTab.Mine:
                 _mine.DrawIcons(in f, in layout, contents);
-                _sale.DrawIcons(in f, in layout, view, _bag);
                 break;
             case AuctionTab.Claims:
             default:
-                _claims.DrawIcons(in f, in layout, contents);
+                _claims.DrawIcons(in f, in layout, contents, view);
                 break;
+        }
+
+        if (paned)
+        {
+            _pane.DrawIcons(in f, in layout);
         }
 
         f.Geometry.End();
@@ -88,16 +105,20 @@ internal sealed class AuctionModalWidget
         switch (view.Tab)
         {
             case AuctionTab.Search:
-                _search.DrawText(in f, in layout, contents, view, pointerDown);
+                _search.DrawText(in f, in layout, contents, view);
                 break;
             case AuctionTab.Mine:
-                _mine.DrawText(in f, in layout, contents, view, pointerDown);
-                _sale.DrawText(in f, in layout, view, _bag, pointerDown);
+                _mine.DrawText(in f, in layout, contents, view, _bag);
                 break;
             case AuctionTab.Claims:
             default:
                 _claims.DrawText(in f, in layout, contents, view, pointerDown);
                 break;
+        }
+
+        if (paned)
+        {
+            _pane.DrawText(in f, in layout, view, pointerDown);
         }
 
         f.SpriteBatch.End();

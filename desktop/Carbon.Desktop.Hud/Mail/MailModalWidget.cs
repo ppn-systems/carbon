@@ -31,10 +31,12 @@ internal sealed class MailModalWidget
         f.World.CopyInventorySlots(_bag);
         view.Labels.Refresh(contents, view, f.World, f.Font, in layout);
         bool inbox = view.Tab == MailTab.Inbox;
+        view.Moments.Follow(contents, f.AnimTime);
         MailEntry? opened = inbox ? MailLabels.Opened(contents, view) : null;
+        MailEntry? page = opened is not null && !view.Moments.IsOpening(opened.Id) ? opened : null;
         if (inbox)
         {
-            _letter.Read(in f, in layout, opened);
+            _letter.Read(in f, in layout, page, view.Moments);
         }
         else
         {
@@ -47,7 +49,15 @@ internal sealed class MailModalWidget
         if (inbox)
         {
             _inbox.DrawSkin(in f, in layout, contents, view, pointerDown);
-            _letter.DrawSkin(in f, in layout, opened, pointerDown);
+            UiSurface.DrawCard(f.SpriteBatch, f.Skin, layout.Detail);
+            if (page is null)
+            {
+                MailWaitingPage.DrawSkin(in f, in layout);
+            }
+            else
+            {
+                _letter.DrawSkin(in f, in layout, page, pointerDown);
+            }
         }
         else
         {
@@ -60,7 +70,16 @@ internal sealed class MailModalWidget
         UiWindowFrame.DrawCloseGlyph(f.Geometry, layout.Window);
         if (inbox)
         {
-            _letter.DrawIcons(in f, in layout);
+            _inbox.DrawIcons(in f, in layout, contents);
+            if (page is null)
+            {
+                MailWaitingPage.DrawEnvelope(
+                    in f, in layout, view, opened is not null || view.Labels.Unread > 0, opened is { HasContents: true });
+            }
+            else
+            {
+                _letter.DrawIcons(in f, in layout);
+            }
         }
         else
         {
@@ -81,7 +100,14 @@ internal sealed class MailModalWidget
         if (inbox)
         {
             _inbox.DrawText(in f, in layout, contents, view);
-            _letter.DrawText(in f, in layout, view, opened, pointerDown);
+            if (opened is null)
+            {
+                MailWaitingPage.DrawText(in f, in layout, view);
+            }
+            else if (page is not null)
+            {
+                _letter.DrawText(in f, in layout, view, page, pointerDown);
+            }
         }
         else
         {

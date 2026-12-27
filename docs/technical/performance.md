@@ -101,6 +101,21 @@ ticks (1 player, 50 together, 50 spread, 8 walking):
   less often while nobody was within 1,024 units. A difference reaches a monster that was never that far when a
   neighbour stands somewhere else and no longer pushes it; this was traced for one pair, not for every monster.
 
+### A body's last word said again
+
+A body that changed and then stayed quiet is told again 3 and 15 ticks later
+([ADR-169](../adr/ADR-169-what-others-see-of-you.md) D6). Bytes sent per second and player by the real sinks, 50 players
+together on connections that only count, 3,600 ticks after 900 of warm-up, on a cloud container. The frames sent are the
+same with and without the repeats.
+
+| What the 50 players do | Without | With | Added |
+| :--- | ---: | ---: | ---: |
+| Walk all the time | 37,554 | 38,033 | 479 (1.3 %) |
+| Walk 6 s, stand 3 s | 32,979 | 33,631 | 652 (2.0 %) |
+| Walk 2 s, stand 2 s | 39,627 | 40,169 | 542 (1.4 %) |
+| Walk 1 s, stand 1 s | 44,664 | 45,084 | 420 (0.9 %) |
+| Stand all the time | 16,439 | 16,950 | 511 (3.1 %) |
+
 ### Monsters by a budget around each player
 
 What [ADR-118](../adr/ADR-118-monster-spawning-by-budget.md) changed, on a cloud container with 4 vCPU. "Before" is
@@ -214,7 +229,29 @@ while the client starts, so it holds the compiling of the new methods: 16 chunks
 1.36–1.38 ms each on the base and 1.40–1.42 ms on the branch.
 
 At 1920×1080 the whole-frame test (`The_marks_of_the_weather_stay_in_their_budget_and_allocate_nothing`) holds the
-marks to 1,200 quads over the same ground gone dry, one more draw call at most and no byte.
+marks to 1,200 quads over the same ground gone dry, one more draw call at most and no byte. With four players running
+over the snow their prints may bring the marks to 1,800 quads (prompt 338).
+
+### A land that keeps the weather
+
+One wind, hanging cloth, wet shine and prints in sand and mud (prompt 338). `master` at `76c1ff86` against the branch,
+three alternating runs each of `graphics_perf.txt` on High at 1280×720, one cloud container with software OpenGL. Each
+figure is the range of the median window of the three runs.
+
+| Scene | cpu p50 base / branch (ms) | draws | vertices base / branch |
+| :--- | :--- | :--- | :--- |
+| abyss | 12.2–12.8 / 12.2–12.7 | 16 / 16 | about 35,700 / 35,800 |
+| day | 12.9–13.6 / 13.1–13.4 | 16 / 16 | about 71,600 / 71,400 |
+| dusk | 21.4–22.2 / 22.4–23.1 | 20 / 20 | 452,900 / 452,900 |
+| night | 21.9–22.3 / 21.9–22.6 | 20 / 20 | 452,900 / 452,920 |
+| rain | 19.3–19.4 / 20.7–21.5 | 19 / 19 | 456,220 / 456,150 |
+| village | 14.6–14.9 / 15.2–15.4 | 16 / 16 | 140,450 / 140,460 |
+| village_night | 16.8–17.7 / 17.4–17.6 | 18 / 18 | 152,590 / 152,590 |
+| water | 12.7–13.1 / 12.8 | 17–18 / 17–18 | 51,200–53,800 / 52,100–52,500 |
+
+The terrain shader does more for each pixel (the shine of wet paving, the swing of cloth). A software driver runs that on
+the CPU, which shows in rain (1.4 to 2.1 ms) and less in the villages and at dusk; no scene draws more calls, and the
+vertices of a chunk are the same in number and size.
 
 ### The drawing of shapes
 

@@ -59,15 +59,26 @@ public sealed class HeroMovementVoiceTests
     }
 
     [Fact]
-    public void Update_ALeapOrABoat_CountsNothing()
+    public void Update_ALeap_CountsNothing()
     {
         HeroMovementVoice voice = new(_stage.Audio);
         HeroStance ground = new() { Biome = BiomeKind.LushPlains };
 
         voice.Update(ground with { Position = new Vector2(500f, 0f) }, ground, Tile, dead: false, Frame);
-        this.Walk(voice, ground with { Aboard = true }, 180f, 340f);
 
         _stage.Heard().Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Update_ABoatUnderWay_WashesAndTakesNoStep()
+    {
+        HeroMovementVoice voice = new(_stage.Audio);
+        HeroStance ground = new() { Biome = BiomeKind.LushPlains };
+
+        this.Walk(voice, ground with { Aboard = true }, 180f, 340f);
+
+        _stage.Sound.Count("boat_wash").Should().Be(2);
+        _stage.Sound.Count("step_").Should().Be(0);
     }
 
     private void Walk(HeroMovementVoice voice, HeroStance stance, float pace, float way)

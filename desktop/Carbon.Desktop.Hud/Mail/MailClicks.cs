@@ -52,6 +52,13 @@ internal sealed class MailClicks(MailWindow window, TimeProvider time)
             return;
         }
 
+        // A press while a seal breaks only ends the breaking: the buttons are not there to be pressed yet.
+        if (this.View.Tab == MailTab.Inbox && this.View.Moments.IsOpening(this.View.Selected))
+        {
+            this.View.Moments.EndOpening();
+            return;
+        }
+
         MailLayout layout = MailLayout.For(input.ViewportWidth, input.ViewportHeight);
         MailTarget target = layout.HitTest(input.Mouse, this.View.Tab, out int index);
         if (target == MailTarget.Close || !layout.Window.Contains(input.Mouse))
@@ -79,16 +86,20 @@ internal sealed class MailClicks(MailWindow window, TimeProvider time)
                 break;
             case MailTarget.Letter when index < contents.Letters.Count:
                 this.View.Selected = contents.Letters[index].Id;
-                if (!contents.Letters[index].Read)
+                if (!contents.Letters[index].Read && this.Session.Mail.TryRead(this.View.Selected))
                 {
-                    _ = this.Session.Mail.TryRead(this.View.Selected);
+                    this.View.Moments.Open(this.View.Selected);
                 }
 
                 break;
             case MailTarget.Claim when opened is { HasContents: true }:
-                _ = this.Session.Mail.TryClaim(opened.Id);
+                if (this.Session.Mail.TryClaim(opened.Id))
+                {
+                    this.View.Moments.Claim(opened);
+                }
+
                 break;
-            case MailTarget.Delete when opened is { HasContents: false }:
+            case MailTarget.Delete when opened is { HasContents: false } && !this.View.Moments.IsTaking(opened.Id):
                 _ = this.Session.Mail.TryDelete(opened.Id);
                 break;
             case MailTarget.Reply when opened is { Sender.Length: > 0 }:

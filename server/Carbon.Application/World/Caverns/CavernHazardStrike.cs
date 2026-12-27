@@ -24,7 +24,7 @@ internal sealed class CavernHazardStrike(
     BlowInterruption blows,
     StatusEffectService statusEffects,
     CombatService combat,
-    PlayerDeathService death,
+    PlayerDeath death,
     IWorldClock clock)
 {
     /// <summary>Takes the health, gives the status and kills the player whom the blow leaves with none.</summary>

@@ -71,7 +71,7 @@ public sealed class HostStartRecordTests : IDisposable
         HostLogRecord.Of(host).Should().Equal(
             "info: Loaded server configuration from <path>.",
             "info: Loaded <n> config documents from <path> (manifest v1, mods=0).",
-            "info: Boot verification succeeded (Provider=Sqlite, Seed=4242, GeneratorVersion=2).");
+            "info: Boot verification succeeded (Provider=Sqlite, Seed=4242, GeneratorVersion=3).");
     }
 
     [LinuxAndMacFact]

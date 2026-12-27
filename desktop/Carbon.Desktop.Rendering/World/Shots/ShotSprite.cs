@@ -6,7 +6,7 @@ using System.Collections.Generic;
 namespace Carbon.Desktop.Rendering.World.Shots;
 
 /// <summary>
-/// A drawing turned the eight ways and ready to paint: the dark outline all round, the red leading edge of a monster's shot
+/// A drawing turned the eight ways and ready to paint: the dark outline all round, the red leading edge of a hostile shot
 /// outside it, and the whole covered by as few rectangles as laying one ink over another allows. It is built once.
 /// </summary>
 internal sealed class ShotSprite
@@ -21,7 +21,7 @@ internal sealed class ShotSprite
     private readonly int[] _tail = new int[Ways];
 
     /// <summary>Builds the sprite of <paramref name="drawing"/>.</summary>
-    public ShotSprite(ShotDrawing drawing, bool monsters, bool heavy)
+    public ShotSprite(ShotDrawing drawing, bool hostile, bool heavy)
     {
         ArgumentNullException.ThrowIfNull(drawing);
         Dictionary<(int X, int Y), ShotInk> east = Read(drawing.East);
@@ -29,7 +29,7 @@ internal sealed class ShotSprite
         for (int way = 0; way < Ways; way++)
         {
             Dictionary<(int X, int Y), ShotInk> cells = Turn((way & 1) == 0 ? east : southEast, way / 2);
-            Finish(cells, s_ways[way], monsters, heavy);
+            Finish(cells, s_ways[way], hostile, heavy);
             _cells[way] = ShotCover.Of(cells);
             _tail[way] = Behind(cells, s_ways[way]);
         }
@@ -106,7 +106,7 @@ internal sealed class ShotSprite
         return turned;
     }
 
-    private static void Finish(Dictionary<(int X, int Y), ShotInk> cells, (int X, int Y) way, bool monsters, bool heavy)
+    private static void Finish(Dictionary<(int X, int Y), ShotInk> cells, (int X, int Y) way, bool hostile, bool heavy)
     {
         List<(int X, int Y)> body = [.. cells.Keys];
         List<(int X, int Y)> outline = [];
@@ -121,7 +121,7 @@ internal sealed class ShotSprite
             }
         }
 
-        if (!monsters)
+        if (!hostile)
         {
             return;
         }

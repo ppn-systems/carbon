@@ -36,6 +36,9 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     private readonly CastVoice _cast = new();
     private readonly MusicVoice _music;
     private readonly BlowVoice _blows;
+    private readonly FireworkVoice _fireworks;
+    private readonly CraftVoice _craft;
+    private readonly PasserVoice _passers;
 
     /// <summary>Initializes a new instance of the <see cref="WorldSoundDirector"/> class.</summary>
     public WorldSoundDirector(GameAudio audio)
@@ -55,6 +58,9 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         _boss = new BossVoice(audio);
         _music = new MusicVoice(audio);
         _blows = new BlowVoice(audio, _voices, _boss, _music);
+        _fireworks = new FireworkVoice(audio);
+        _craft = new CraftVoice(audio);
+        _passers = new PasserVoice(audio);
         _statuses = new StatusVoice(audio);
         _sighted = new SightedRound(_voices, new ArrowVoice(audio), _statuses, _boss);
     }
@@ -79,19 +85,24 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         _primed = true;
 
         _movement.Update(frame.Stance, _previous.Stance, frame.Around.TileSize, frame.Health.Dead, dt);
-        this.UpdateEdges(in frame);
+        this.UpdateEdges(in frame, dt);
         _cast.Update(_audio, frame.Line, _previous.Line.View.Phase, frame.Stance.Position, dt);
         _thunder.Follow(_audio, frame.Around, _previous.Around, frame.Stance.Position, dt);
         _heart.Update(frame.Health, frame.Results.Open, dt);
         _voices.Advance(dt);
         _hearth.Update(frame.Around, frame.Stance.Position);
+        _fireworks.Update(frame.Fireworks);
+        _craft.Update(frame.Made, _previous.Made, dt);
         // While the link is down the world stands still: whoever was in sight is forgotten, and nobody is heard.
         if (frame.Around.Severed)
         {
             _sighted.Forget();
+            _passers.Forget();
         }
         else
         {
+            _voices.Carry(frame.Passers);
+            _passers.Update(frame.Passers, frame.Around.TileSize, dt);
             _sighted.Hear(remotes, frame.Stance.Position);
         }
 
@@ -126,9 +137,9 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     /// <inheritdoc />
     public void OnWorldVfx(in WorldVfxEvent vfx) => _sheets.Appeared(in vfx);
 
-    private void UpdateEdges(in WorldSoundFrame frame)
+    private void UpdateEdges(in WorldSoundFrame frame, float dt)
     {
-        _act.Update(frame.Stance, _previous.Stance);
+        _act.Update(frame.Stance, _previous.Stance, frame.Around.TileSize, dt);
         _music.Mourn(frame.Health.Dead, _previous.Health.Dead);
         _spoils.Update(frame.Purse, _previous.Purse, frame.Results);
         _results.Update(frame.Results, _previous.Results);
@@ -138,10 +149,13 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         {
             _boss.Forget();
             _sighted.Forget();
+            _passers.Forget();
             _thunder.Clear();
             _music.Forget();
+            _movement.Arrive();
         }
 
+        _movement.Ride(frame.Stance.Mount, dt);
         _statuses.HearHero(frame.Stance.Effects, _previous.Stance.Effects);
     }
 }

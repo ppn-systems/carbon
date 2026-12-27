@@ -16,6 +16,7 @@ internal static class PreviewList
     [
         new("achievement-banner", static seed => new AchievementBannerPreview(seed)),
         new("achievements", static seed => new AchievementsPreview(seed)),
+        new("auction:", static seed => new AuctionPreview(seed)),
         new("attribute-upgrade", static seed => new AttributeUpgradePreview(seed)),
         new("boss-omen", static seed => new BossOmenPreview(seed)),
         new("boss-phase", static seed => new BossPhasePreview(seed)),
@@ -43,6 +44,8 @@ internal static class PreviewList
         new("jump", static _ => new ClientPreview()),
         new("level-up", static seed => new LevelUpPreview(seed)),
         new("loot-row", static seed => new LootRowPreview(seed)),
+        new("mail:", static seed => new MailPreview(seed)),
+        new("pet:", static seed => new PetPreview(seed)),
         new("name-crowd", static seed => new NameCrowdPreview(seed, walk: false)),
         new("name-crowd-walk", static seed => new NameCrowdPreview(seed, walk: true)),
         new("offers", static seed => new OffersPreview(seed)),

@@ -14,5 +14,7 @@ namespace Carbon.Desktop.Rendering.Atmospherics;
 /// <param name="Opacity">Outdoor visibility, 1 outdoors and 0 indoors.</param>
 /// <param name="ReduceMotion">Half as many, half as fast.</param>
 /// <param name="ReduceFlashes">Embers hold their light.</param>
+/// <param name="Wind">The wind of the frame.</param>
+/// <param name="LeafWind">The wind that carries leaves and petals.</param>
 internal readonly record struct ParticleScene(
-    float Time, RectangleF View, GraphicsQuality Quality, float Night, float Rain, float Opacity, bool ReduceMotion, bool ReduceFlashes);
+    float Time, RectangleF View, GraphicsQuality Quality, float Night, float Rain, float Opacity, bool ReduceMotion, bool ReduceFlashes, WindField Wind, WindField LeafWind);

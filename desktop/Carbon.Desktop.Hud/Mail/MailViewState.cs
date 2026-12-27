@@ -18,6 +18,8 @@ public sealed class MailViewState
 
     internal MailLabels Labels { get; } = new();
 
+    internal MailMoments Moments { get; } = new();
+
     /// <summary>Gets the recipient box.</summary>
     public TextFieldBuffer Recipient { get; } = new(MailLimits.MaxNameLength);
 
@@ -127,6 +129,7 @@ public sealed class MailViewState
         this.Selected = 0UL;
         this.Blur();
         this.ConfirmSend = false;
+        this.Moments.Reset();
         this.Touch();
     }
 }

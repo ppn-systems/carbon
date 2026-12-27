@@ -426,6 +426,8 @@ public sealed partial class WorldMessageStreamTests
             await CommandAsync(guilds[0][1], GuildWarAction.Challenge, "BBB").ConfigureAwait(true);
             await CommandAsync(guilds[0][0], GuildWarAction.Challenge, "BBB").ConfigureAwait(true);
             await CommandAsync(guilds[1][0], GuildWarAction.Decline).ConfigureAwait(true);
+            // The declined challenge cools the pair off (ADR-097), or no war would follow.
+            _clock.Advance(TimeSpan.FromSeconds(GuildWarRules.ChallengeCooldownSeconds));
             step(10 * TickRate);
 
             await FightAsync().ConfigureAwait(true);

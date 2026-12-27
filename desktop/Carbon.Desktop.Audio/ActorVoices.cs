@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Contracts.Entities;
@@ -26,6 +27,7 @@ internal sealed class ActorVoices
     private readonly CreatureChoir _choir;
     private readonly SightMemory _sight = new(Capacity);
     private readonly Actor[] _actors = new Actor[Capacity];
+    private ReadOnlyMemory<Passer> _passers;
     private double _now;
 
     public ActorVoices(GameAudio audio)
@@ -36,6 +38,9 @@ internal sealed class ActorVoices
 
     /// <summary>Lets the time pass that keeps one actor quiet.</summary>
     public void Advance(float dt) => _now += dt;
+
+    /// <summary>Takes who of those in sight a boat, a mount or water carries in this frame.</summary>
+    public void Carry(ReadOnlyMemory<Passer> passers) => _passers = passers;
 
     /// <summary>Starts a look at who is in sight.</summary>
     public void Look() => _sight.Look();
@@ -71,10 +76,10 @@ internal sealed class ActorVoices
         actor.Boss = entity.Rank == MonsterRank.Boss;
         actor.Phase = entity.Attack.Phase;
         actor.Swing = entity.AttackAnimRemaining;
-        // An act sounds when it lands, a swing as it starts (ADR-135).
-        float landsAt = entity.AttackAnimDuration * (1f - ActPicture.ContactFraction(entity.ActiveActionKind));
+        ActionAnimationKind shown = actor.Act;
+        actor.Act = entity.ActiveActionKind;
         bool heard = ActPicture.IsAct(entity.ActiveActionKind)
-            ? swingBefore > landsAt && entity.AttackAnimRemaining <= landsAt && entity.AttackAnimRemaining > 0f && !ActorGait.IsDrawnWalking(entity.Velocity)
+            ? this.IsAtContact(in entity, fresh: shown != entity.ActiveActionKind || entity.AttackAnimRemaining > swingBefore, swingBefore)
             : entity.AttackAnimRemaining > swingBefore;
         // Someone who just came into view may be mid-attack already: note where they are and say nothing.
         if (!sighting.Here)
@@ -86,7 +91,7 @@ internal sealed class ActorVoices
         {
             // Weapon swings, the hammer and skills; a meal is not heard. A skill does not wait for the quiet time a swing set.
             if (heard && !entity.SilentAct && (_now >= actor.ReadyAt || IsSkill(entity.ActiveActionKind)) &&
-                (WorldSoundCues.OtherSwingCue(entity.ActiveActionKind) ?? WorldSoundCues.OtherCastCue(entity.ActiveActionKind)) is { } act)
+                (WorldSoundCues.OtherHandCue(entity.ActiveActionKind) ?? WorldSoundCues.OtherCastCue(entity.ActiveActionKind)) is { } act)
             {
                 actor.Voice = _audio.Start(act, entity.Position);
                 actor.ReadyAt = _now + ActorQuietSeconds;
@@ -134,6 +139,34 @@ internal sealed class ActorVoices
     private static bool IsSkill(ActionAnimationKind kind) =>
         kind is ActionAnimationKind.SpinSlash or ActionAnimationKind.VolleyShot || WorldSoundCues.OtherCastCue(kind) is not null;
 
+    // An act sounds when it lands, a swing as it starts (ADR-135).
+    private bool IsAtContact(in RemoteEntityView entity, bool fresh, float swingBefore)
+    {
+        float duration = entity.AttackAnimDuration;
+        if (entity.AttackAnimRemaining <= 0f || duration <= 0f)
+        {
+            return false;
+        }
+
+        float from = fresh ? 0f : 1f - (swingBefore / duration);
+        return ActPicture.PassesContact(entity.ActiveActionKind, mends: false, from, 1f - (entity.AttackAnimRemaining / duration)) &&
+            ActPicture.IsShown(entity.ActiveActionKind, ActorGait.IsDrawnWalking(entity.Velocity), carried: this.IsCarried(entity.NetworkId));
+    }
+
+    private bool IsCarried(ulong networkId)
+    {
+        ReadOnlySpan<Passer> passers = _passers.Span;
+        for (int i = 0; i < passers.Length; i++)
+        {
+            if (passers[i].NetworkId == networkId)
+            {
+                return passers[i].Carried;
+            }
+        }
+
+        return false;
+    }
+
     private bool IsAudible(Vector2 position) =>
         Vector2.DistanceSquared(position, _audio.Engine.ListenerPosition) < HearingDistance * HearingDistance;
 
@@ -171,6 +204,7 @@ internal sealed class ActorVoices
         public bool Boss;
         public AttackPhase Phase;
         public float Swing;
+        public ActionAnimationKind Act;
         public double ReadyAt;
         public SoundHandle Voice;
     }

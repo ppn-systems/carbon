@@ -66,7 +66,7 @@ internal sealed class ShotBursts
             PixelSurface surface = new(batch);
             ShotBurstPainter.Paint(ref surface, kind, at, burst.Way, burst.Age, in settings);
             float left = 1f - (burst.Age / ShotBurstPainter.Seconds);
-            if (kind.Element != Element.Plain && ShotGlow.TryOf(kind, at, in settings, out PointLight light))
+            if (kind.Element != Element.Plain && ShotGlow.TryOf(kind, hostile: false, at, in settings, out PointLight light))
             {
                 lights.Add(new PointLight(at, light.Radius * 1.4f, light.Color, light.Intensity * left));
             }

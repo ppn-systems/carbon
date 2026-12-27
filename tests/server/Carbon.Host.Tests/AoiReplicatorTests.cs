@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Linq;
+using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World;
@@ -13,6 +14,9 @@ using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 using FluentAssertions;
 using Xunit;
+using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Projectiles;
+using Carbon.Application.World.Players;
 
 namespace Carbon.Host.Tests;
 
@@ -101,7 +105,7 @@ public sealed class AoiReplicatorTests
         OutboundTickBuffer outbound = new();
         EntityPicture picture = new(simulation, defaultRadius: 7f, _ => SpawnIdentity.Unknown);
         TickChanges changes = new(simulation, picture);
-        AoiReplicator replication = new(simulation, outbound, new SpatialAoiTracker(768f), picture, changes);
+        AoiReplicator replication = new(simulation, outbound, new SpatialAoiTracker(768f), picture, changes, NoShots(simulation));
         const ulong connA = 21UL, connB = 22UL, observerA = 300UL, observerB = 301UL, mobNearA = 400UL, mobNearB = 401UL;
         Vector2 posA = Vector2.Zero;
         Vector2 posB = new(5_000f, 0f);
@@ -162,6 +166,84 @@ public sealed class AoiReplicatorTests
         h.Picture.TryBuildSpawnSnapshot(999UL, out _).Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData(new[] { 0 }, new[] { 0, 3, 15 })]
+    [InlineData(new[] { 0, 2 }, new[] { 0, 2, 5, 17 })]
+    public void A_body_at_rest_is_told_twice_more_and_then_no_more(int[] changes, int[] told)
+    {
+        Harness h = new();
+        Entity mob = h.Simulation.SpawnNetworkEntity(MobNetId, new Vector2(50f, 0f), 9f);
+        h.Settle();
+        List<int> rows = [];
+
+        for (int tick = 0; tick < 40; tick++)
+        {
+            if (changes.Contains(tick))
+            {
+                h.Simulation.MarkDirty(mob, EntityDirtyMask.Health);
+            }
+
+            _ = h.Replicate();
+            if (h.Outbound.Pending.DeltaEntries.Count > 0)
+            {
+                rows.Add(tick);
+            }
+
+            h.EndTick();
+        }
+
+        rows.Should().Equal(told);
+    }
+
+    [Fact]
+    public void A_repetition_owes_no_save()
+    {
+        Harness h = new();
+        h.Settle();
+        h.Simulation.MarkDirty(h.Observer, EntityDirtyMask.Transform);
+        List<(int Tick, EntityDirtyMask Owed)> told = [];
+
+        for (int tick = 0; tick < 20; tick++)
+        {
+            EntityDirtyMask owed = h.Replicate();
+            if (h.Outbound.Pending.Deltas.Count > 0)
+            {
+                told.Add((tick, owed));
+            }
+
+            h.EndTick();
+        }
+
+        told.Should().Equal((0, EntityDirtyMask.Transform), (3, EntityDirtyMask.None), (15, EntityDirtyMask.None));
+    }
+
+    [Fact]
+    public void A_change_after_a_repetition_of_the_same_tick_reaches_who_asks_next()
+    {
+        Harness h = new();
+        Entity mob = h.Simulation.SpawnNetworkEntity(MobNetId, new Vector2(50f, 0f), 9f);
+        h.Settle();
+        h.Simulation.MarkDirty(mob, EntityDirtyMask.Health);
+        _ = h.Replicate();
+        h.EndTick();
+        for (int tick = 1; tick < 3; tick++)
+        {
+            h.EndTick();
+        }
+
+        // Tick 3: one observer hears the repetition, then the body is healed, then the next one asks.
+        h.Changes.TryGetRow(mob, MobNetId, out _).Should().BeTrue();
+        h.Simulation.Entities.SetHealth(mob, new Carbon.Simulation.ECS.Components.HealthComponent(12f, 100f));
+        h.Simulation.MarkDirty(mob, EntityDirtyMask.Health);
+
+        h.Changes.TryGetRow(mob, MobNetId, out Carbon.Abstractions.World.Snapshots.EntityDeltaEntry row).Should().BeTrue();
+        row.CurrentHealth.Should().Be(12f);
+    }
+
+    private static ShotSides NoShots(WorldSimulation simulation) => new(
+        new ProjectileService(simulation, new ProjectileServiceTests.FakePhysics(), WorldLayers.Monster, new NetworkIds(1UL)),
+        new PlayerRegistry());
+
     private sealed class Harness
     {
         public Harness()
@@ -173,7 +255,7 @@ public sealed class AoiReplicatorTests
                     ? SpawnIdentity.Unknown with { Kind = EntityKind.Monster, Name = "Slime" }
                     : SpawnIdentity.Unknown);
             this.Changes = new TickChanges(this.Simulation, this.Picture);
-            this.Replication = new AoiReplicator(this.Simulation, this.Outbound, new SpatialAoiTracker(768f), this.Picture, this.Changes);
+            this.Replication = new AoiReplicator(this.Simulation, this.Outbound, new SpatialAoiTracker(768f), this.Picture, this.Changes, NoShots(this.Simulation));
             this.Observer = this.Simulation.SpawnNetworkEntity(ObserverNetId, Vector2.Zero, 7f);
             this.Replication.Track(Connection);
         }
@@ -189,6 +271,23 @@ public sealed class AoiReplicatorTests
         public TickChanges Changes { get; }
 
         public Entity Observer { get; }
+
+        /// <summary>Ends a tick as the world does.</summary>
+        public void EndTick()
+        {
+            this.Changes.ClearDirtyFlags();
+            this.Outbound.Pending.Clear();
+        }
+
+        /// <summary>Runs ticks until what the spawns left dirty has been said for the last time.</summary>
+        public void Settle()
+        {
+            for (int i = 0; i < 40; i++)
+            {
+                _ = this.Replicate();
+                this.EndTick();
+            }
+        }
 
         public EntityDirtyMask Replicate() =>
             this.Replication.ReplicateTo(Connection, ObserverNetId, this.Observer, Vector2.Zero, lastClientTick: 3U, serverTick: 7UL);

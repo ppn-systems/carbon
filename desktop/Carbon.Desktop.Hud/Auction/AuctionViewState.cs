@@ -34,6 +34,26 @@ public sealed class AuctionViewState
     /// <summary>Gets or sets the order.</summary>
     public AuctionSort Sort { get; set; }
 
+    /// <summary>Gets or sets the listing of the search page shown in the pane, or 0 for the first.</summary>
+    public ulong Chosen { get; set; }
+
+    /// <summary>Gets or sets the own listing shown in the pane, or 0 while the pane holds the sale.</summary>
+    public ulong ChosenOwn { get; set; }
+
+    /// <summary>Gets or sets the filter whose list is open.</summary>
+    public AuctionFilter Open { get; set; }
+
+    /// <summary>Gets or sets the marked choice of the open list.</summary>
+    public int Highlight { get; set; }
+
+    /// <summary>Gets the rows of the claim box in view.</summary>
+    internal ScrollRange ClaimRows { get; } = new();
+
+    /// <summary>Gets the claim box's scroll bar.</summary>
+    internal UiScrollBar ClaimBar { get; } = new();
+
+    internal AuctionDone Done { get; } = new();
+
     /// <summary>Gets or sets the bag slot chosen to sell, or -1.</summary>
     public int SellSlot { get; set; } = -1;
 
@@ -72,6 +92,13 @@ public sealed class AuctionViewState
         this.Tier = AuctionLimits.Any;
         this.Sort = AuctionSort.EndingSoon;
         this.SellSlot = -1;
+        this.Chosen = 0UL;
+        this.ChosenOwn = 0UL;
+        this.Open = AuctionFilter.None;
+        this.Highlight = 0;
+        _ = this.ClaimRows.MoveTo(0);
+        this.ClaimBar.Release();
+        this.Done.Clear();
         this.SellFee = 0L;
         this.SellTax = 0L;
         this.SellProceeds = 0L;

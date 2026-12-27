@@ -11,8 +11,8 @@ internal static class TerrainMeshPass
     public static void Draw(in WorldFrame frame, ChunkTerrainRenderer terrain)
     {
         terrain.DrawsSeamDetail = !frame.Plain;
-        terrain.SetWind(frame.Time, frame.Plain ? 0f : frame.Wind, frame.ArtPixel);
-        terrain.SetWeather(frame.Sky.Ground);
+        terrain.SetWind(frame.Wind.Time, frame.Plain ? 0f : frame.Wind.Strength, frame.ArtPixel);
+        terrain.SetWeather(frame.Sky.Ground, frame.Light.Ambient, shines: !frame.Plain);
         terrain.Prepare(frame.Chunks, frame.View.Rect);
         System.Numerics.Matrix4x4 viewProj = frame.ViewProj;
         terrain.Begin(in viewProj);

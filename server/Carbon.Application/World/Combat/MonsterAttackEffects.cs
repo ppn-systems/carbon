@@ -13,17 +13,17 @@ namespace Carbon.Application.World.Combat;
 
 /// <summary>
 /// What a monster's attack does to a player: a blow lands only where the attacker's sight reaches, and a shot is handed
-/// to the damage rule. The damage rule is built after the creatures that strike through this, hence the <see cref="Late{T}"/>.
+/// to the damage rule. That is built after the creatures that strike through this, hence the <see cref="Late{T}"/>.
 /// </summary>
-internal sealed class MonsterAttackEffects(IWorldPhysics2D terrain, Late<PlayerDamageService> damage) : IAttackEffects
+internal sealed class MonsterAttackEffects(IWorldPhysics2D terrain, Late<MonsterStrikes> strikes) : IAttackEffects
 {
     /// <inheritdoc/>
     public bool ApplyHit(WorldSimulation world, Entity attacker, Entity victim, Vector2 origin, float amount) =>
-        this.Reaches(world, attacker, victim, origin) && damage.Value.ApplyMonsterHit(attacker, victim, amount);
+        this.Reaches(world, attacker, victim, origin) && strikes.Value.ApplyMonsterHit(attacker, victim, amount);
 
     /// <inheritdoc/>
     public void LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request) =>
-        damage.Value.LaunchMonsterProjectile(in request);
+        strikes.Value.LaunchMonsterProjectile(in request);
 
     // Walls stop a blow as they stop a player's: nothing is hit through a closed house.
     private bool Reaches(WorldSimulation world, Entity attacker, Entity victim, Vector2 origin)

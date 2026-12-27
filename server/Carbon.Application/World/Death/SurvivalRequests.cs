@@ -19,7 +19,7 @@ internal sealed class SurvivalRequests(
     PlayerRegistry players,
     WorldSimulation simulation,
     PlayerRest rest,
-    PlayerDeathService death,
+    Respawn respawn,
     WorldCommandQueue commands) : IWorldSurvivalService, IWorldCommandHandler
 {
     /// <inheritdoc/>
@@ -37,7 +37,7 @@ internal sealed class SurvivalRequests(
     public WorldMutationOutcome Run(in WorldCommand command) => new(
         command.Kind == WorldCommandKind.SetResting
             ? this.TrySetResting(command.ConnectionId, command.Arg0 != 0)
-            : death.TryRespawn(command.ConnectionId, (RespawnMode)command.Arg0),
+            : this.TryRespawn(command.ConnectionId, (RespawnMode)command.Arg0),
         0);
 
     /// <summary>
@@ -57,6 +57,33 @@ internal sealed class SurvivalRequests(
             }
 
             return rest.TrySetLocked(state, resting);
+        }
+    }
+
+    /// <summary>
+    /// Respawns a dead player at the sanctuary (free) or in-place (spending diamonds), with full health, mana, stamina and
+    /// refilled needs. Synchronous form used by the tick and tests; handlers queue it (ADR-017).
+    /// </summary>
+    /// <returns>As <see cref="Respawn.StandUpLocked"/>, and <see cref="OpStatus.Forbidden"/> when not in the world.</returns>
+    public OpStatus TryRespawn(ulong connectionId, RespawnMode mode = RespawnMode.Sanctuary)
+    {
+        if (!Enum.IsDefined(mode))
+        {
+            return OpStatus.Invalid;
+        }
+
+        lock (gate)
+        {
+            return players.TryGetByConnection(connectionId, out PlayerState? state) ? respawn.StandUpLocked(state, mode) : OpStatus.Forbidden;
+        }
+    }
+
+    /// <summary>Gets whether the connection's player is dead and waiting to respawn.</summary>
+    public bool IsPlayerDead(ulong connectionId)
+    {
+        lock (gate)
+        {
+            return players.TryGetByConnection(connectionId, out PlayerState? state) && state.IsDead;
         }
     }
 }

@@ -106,7 +106,8 @@ internal sealed class RoofRenderer(
     /// <see cref="FacadeRenderer.LitAt"/> of <paramref name="night"/>; a default <paramref name="sun"/> draws the static
     /// look of the Low preset.
     /// </summary>
-    public void DrawLayer(GeometryBatch batch, BuildingGrid grid, in HouseLayer layer, float time, float night, in SunShadow.State sun)
+    public void DrawLayer(
+        GeometryBatch batch, BuildingGrid grid, in HouseLayer layer, float time, float night, in SunShadow.State sun, in WindField wind)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(grid);
@@ -125,13 +126,15 @@ internal sealed class RoofRenderer(
 
         bool moving = sun.Length > 0f; // no sun state is the Low preset: no smoke motion, no shingle joints
         bool snowed = houses.IsSnowed(building);
-        RoofSky sky = new(snowed, snowed ? 0f : this.Weather.Wet, snowed ? this.Weather.Snow : 0f);
+        // With reduced motion the smoke of a chimney rises and is not carried.
+        RoofSky sky = new(
+            snowed, this.ReduceMotion || !moving ? wind.Sheltered : wind, snowed ? 0f : this.Weather.Wet, snowed ? this.Weather.Snow : 0f);
         int share = QuadBudget.Share(houses.RoomsIn(building), room.TileCount, houses.FloorTilesIn(building));
         int budget = share - _frontQuads[layer.Room] - 2;
         float alpha = opacity.Of(building);
         if (room.IsRectangular)
         {
-            rectRoofs.Draw(batch, in room, this.ReduceMotion || !moving ? 0f : time, alpha, budget, joints: moving, in sky);
+            rectRoofs.Draw(batch, in room, !moving ? 0f : time, alpha, budget, joints: moving, in sky);
         }
         else
         {

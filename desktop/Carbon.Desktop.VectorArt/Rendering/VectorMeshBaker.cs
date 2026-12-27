@@ -29,9 +29,10 @@ internal static class VectorMeshBaker
         float tileWorldX,
         float tileWorldY,
         float tileSize,
-        bool mirrorX = false)
+        bool mirrorX = false,
+        bool inWind = false)
     {
-        BakePlacement at = BakePlacement.OnTile(tileWorldX, tileWorldY, tileSize, mirrorX);
+        BakePlacement at = BakePlacement.OnTile(tileWorldX, tileWorldY, tileSize, mirrorX, inWind);
         Stamp(builder, shapes, in at);
     }
 
@@ -48,15 +49,18 @@ internal static class VectorMeshBaker
         float tileSize,
         int tilesWide,
         int tilesHigh,
-        int turns)
+        int turns,
+        bool inWind = false)
     {
-        BakePlacement at = BakePlacement.OverFootprint(anchorWorldX, anchorWorldY, tileSize, tilesWide, tilesHigh, turns);
+        BakePlacement at = BakePlacement.OverFootprint(anchorWorldX, anchorWorldY, tileSize, tilesWide, tilesHigh, turns, inWind);
         Stamp(builder, shapes, in at);
     }
 
     // Every shape is reduced to triangles in authored units and then placed, so mirrored and turned shapes stay exact.
     private static void Stamp(ChunkMeshBuilder builder, ReadOnlySpan<CompiledVectorShape> shapes, in BakePlacement at)
     {
+        // What hangs shares one line and one hem, so that a stripe or a sign moves with the cloth under it.
+        (float line, float hem) = at.InWind ? Hanging(shapes) : default;
         for (int i = 0; i < shapes.Length; i++)
         {
             ref readonly CompiledVectorShape s = ref shapes[i];
@@ -102,7 +106,27 @@ internal static class VectorMeshBaker
             {
                 builder.BendAboveFoot(first, FootTolerance * at.Scale);
             }
+            else if (s.Hangs && hem > line)
+            {
+                builder.HangBelow(first, at.Map(new Vector2(0f, line)), at.Turn(new Vector2(0f, hem - line)));
+            }
         }
+    }
+
+    // The highest and the lowest of the shapes that hang, as authored; both zero where none does.
+    private static (float Line, float Hem) Hanging(ReadOnlySpan<CompiledVectorShape> shapes)
+    {
+        Vector2 min = new(float.MaxValue);
+        Vector2 max = new(float.MinValue);
+        foreach (ref readonly CompiledVectorShape shape in shapes)
+        {
+            if (shape.Hangs)
+            {
+                shape.Grow(ref min, ref max);
+            }
+        }
+
+        return max.Y > min.Y ? (min.Y, max.Y) : default;
     }
 
     private static void StampRect(ChunkMeshBuilder builder, in BakePlacement at, in CompiledVectorShape s)

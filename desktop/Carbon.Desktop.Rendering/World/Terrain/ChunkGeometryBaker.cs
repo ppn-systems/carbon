@@ -128,7 +128,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
                 int wty = (chunk.ChunkY * Chunk2D.Size) + ly;
                 int first = builder.VertexCount;
                 StructureTileBaker.BakeFloors(builder, wtx, wty, tileWorldX, tileWorldY, world, tileSize);
-                builder.LiftToBand(first, (int)_sky[lx, ly]);
+                builder.LiftToBand(first, (int)SkyReachRule.Floor(_sky[lx, ly]));
             }
         }
 

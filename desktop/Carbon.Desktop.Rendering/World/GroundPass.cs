@@ -114,7 +114,7 @@ internal sealed class GroundPass(LootDropTracker loot, LoadedArt art)
 
             if (remote.Kind == EntityKind.Npc)
             {
-                _markers.DrawVillager(batch, remote.NetworkId, in footing, remote.Position, playerPos, frame.Dt);
+                _markers.DrawVillager(batch, remote.NetworkId, in footing, remote.Position, playerPos, frame.Chunks.Hand, frame.Dt);
             }
             else if (remote.Kind == EntityKind.Monster && remote.NetworkId == world.LockedTargetNetworkId)
             {

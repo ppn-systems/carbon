@@ -8,6 +8,7 @@ using System.Numerics;
 using System.Reflection;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Contracts.Identity.C2S;
 using Carbon.Contracts.Identity.S2C;
@@ -152,6 +153,11 @@ public sealed class WorldPartingTests : IAsyncDisposable
     {
         _session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
         this.Journey();
+        using (EntitySpawn struck = new() { NetworkId = 5UL, Kind = EntityKind.Monster, Radius = 7f, CurrentHealth = 30f, MaxHealth = 30f })
+        {
+            _features.Take(struck);
+        }
+
         using (CombatHit blow = new() { AttackerNetworkId = JoinRunPushes.Own, DefenderNetworkId = 5UL, Damage = 8f })
         {
             _features.Take(blow);

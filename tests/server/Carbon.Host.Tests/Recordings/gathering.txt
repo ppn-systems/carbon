@@ -44,10 +44,10 @@ ground 1002 4x3 at -720,656 spawn=325 owner=00000000-0000-0000-0000-000000000000
 hero power=1015 potential=15 gold=0 harvested=1 bag=0:181x1:212
 swing Ok
 == swung 8 (tick 371)
+SendEntityDespawn 41 1002
 SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendQuestStatus 41 CharacterQuest{Accepted=True;Progress=3;QuestId="first_wood";}
 SendCodexProgress 41 ItemDiscovered 4 1 []
-SendEntityDespawn 41 1002
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1003;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-720;PositionY=656;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChanged 41 0 181 1 211 0 0 0 0 0
 SendPropChanged [41,] -23 20 0 True 1
@@ -55,9 +55,9 @@ gone 1002
 ground 1003 4x1 at -720,656 spawn=371 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=5771
 hero power=1018 potential=18 gold=0 harvested=2 bag=0:181x1:211 1:4x3:0
 == after the swings (tick 446)
+SendEntityDespawn 41 1003
 SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 SendQuestStatus 41 CharacterQuest{Accepted=True;Progress=4;QuestId="first_wood";}
-SendEntityDespawn 41 1003
 gone 1003
 hero power=1018 potential=18 gold=0 harvested=2 bag=0:181x1:211 1:4x4:0
 -- OakTree Mature with iron_axe by the key
@@ -96,8 +96,8 @@ SendPropChanged [41,] -17 20 30 False 1
 ground 1004 4x3 at -528,656 spawn=768 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=6168
 hero power=1033 potential=33 gold=0 harvested=3 bag=0:181x1:212
 == harvest 8 Ok (tick 815)
-SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntityDespawn 41 1004
+SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1005;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-528;PositionY=656;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChanged 41 0 181 1 211 0 0 0 0 0
 SendPropChanged [41,] -17 20 0 True 1
@@ -105,8 +105,8 @@ gone 1004
 ground 1005 4x1 at -528,656 spawn=814 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=6214
 hero power=1036 potential=36 gold=0 harvested=4 bag=0:181x1:211 1:4x3:0
 == after the harvest (tick 890)
-SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 SendEntityDespawn 41 1005
+SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 gone 1005
 hero power=1036 potential=36 gold=0 harvested=4 bag=0:181x1:211 1:4x4:0
 -- PineTree Mature with iron_axe by the swing
@@ -169,8 +169,8 @@ ground 1006 4x3 at -336,656 spawn=1351 owner=00000000-0000-0000-0000-00000000000
 hero power=1051 potential=51 gold=0 harvested=5 bag=0:181x1:209
 swing Ok
 == swung 11 (tick 1397)
-SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntityDespawn 41 1006
+SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1007;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-336;PositionY=656;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChanged 41 0 181 1 208 0 0 0 0 0
 SendPropChanged [41,] -11 20 0 True 1
@@ -178,8 +178,8 @@ gone 1006
 ground 1007 4x1 at -336,656 spawn=1397 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=6797
 hero power=1054 potential=54 gold=0 harvested=6 bag=0:181x1:208 1:4x3:0
 == after the swings (tick 1472)
-SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 SendEntityDespawn 41 1007
+SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 gone 1007
 hero power=1054 potential=54 gold=0 harvested=6 bag=0:181x1:208 1:4x4:0
 -- PineTree Mature with iron_axe by the key
@@ -230,8 +230,8 @@ SendPropChanged [41,] -5 20 30 False 1
 ground 1008 4x3 at -144,656 spawn=1932 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=7332
 hero power=1069 potential=69 gold=0 harvested=7 bag=0:181x1:209
 == harvest 11 Ok (tick 1979)
-SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntityDespawn 41 1008
+SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1009;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-144;PositionY=656;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1010;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-138;PositionY=660;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChanged 41 0 181 1 208 0 0 0 0 0
@@ -241,8 +241,8 @@ ground 1009 4x1 at -144,656 spawn=1978 owner=00000000-0000-0000-0000-00000000000
 ground 1010 214x1 at -138,660 spawn=1978 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=7378
 hero power=1072 potential=72 gold=0 harvested=8 bag=0:181x1:208 1:4x3:0
 == after the harvest (tick 2054)
-SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 SendEntityDespawn 41 1009
+SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 gone 1009
 hero power=1072 potential=72 gold=0 harvested=8 bag=0:181x1:208 1:4x4:0
 -- SnowPine Mature with iron_axe by the swing
@@ -305,8 +305,8 @@ ground 1011 4x3 at 48,656 spawn=2515 owner=00000000-0000-0000-0000-000000000000 
 hero power=1087 potential=87 gold=0 harvested=9 bag=0:181x1:209
 swing Ok
 == swung 11 (tick 2561)
-SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntityDespawn 41 1011
+SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1012;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=48;PositionY=656;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChanged 41 0 181 1 208 0 0 0 0 0
 SendPropChanged [41,] 1 20 0 True 1
@@ -314,8 +314,8 @@ gone 1011
 ground 1012 4x1 at 48,656 spawn=2561 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=7961
 hero power=1090 potential=90 gold=0 harvested=10 bag=0:181x1:208 1:4x3:0
 == after the swings (tick 2636)
-SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 SendEntityDespawn 41 1012
+SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 gone 1012
 hero power=1090 potential=90 gold=0 harvested=10 bag=0:181x1:208 1:4x4:0
 -- SnowPine Mature with iron_axe by the key
@@ -368,8 +368,8 @@ ground 1013 4x3 at 240,656 spawn=3096 owner=00000000-0000-0000-0000-000000000000
 ground 1014 214x1 at 246,660 spawn=3096 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=8496
 hero power=1105 potential=105 gold=0 harvested=11 bag=0:181x1:209
 == harvest 11 Ok (tick 3143)
-SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntityDespawn 41 1013
+SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1014;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=246;PositionY=660;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=2;}
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1015;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=240;PositionY=656;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChanged 41 0 181 1 208 0 0 0 0 0
@@ -379,8 +379,8 @@ ground 1014 214x2 at 246,660 spawn=3096 owner=00000000-0000-0000-0000-0000000000
 ground 1015 4x1 at 240,656 spawn=3142 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=8542
 hero power=1108 potential=108 gold=0 harvested=12 bag=0:181x1:208 1:4x3:0
 == after the harvest (tick 3218)
-SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 SendEntityDespawn 41 1015
+SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 gone 1015
 hero power=1108 potential=108 gold=0 harvested=12 bag=0:181x1:208 1:4x4:0
 -- PalmTree Mature with iron_axe by the swing
@@ -430,11 +430,11 @@ ground 1017 352x1 at 426,660 spawn=3541 owner=00000000-0000-0000-0000-0000000000
 hero power=1123 potential=123 gold=0 harvested=13 bag=0:181x1:212
 swing Ok
 == swung 8 (tick 3587)
+SendEntityDespawn 41 1016
+SendEntityDespawn 41 1017
 SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendInventorySlotChanged 41 2 352 1 0 0 0 0 0 0
 SendCodexProgress 41 ItemDiscovered 352 1 []
-SendEntityDespawn 41 1016
-SendEntityDespawn 41 1017
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1018;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=432;PositionY=656;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChanged 41 0 181 1 211 0 0 0 0 0
 SendPropChanged [41,] 13 20 0 True 1
@@ -443,8 +443,8 @@ gone 1017
 ground 1018 4x1 at 432,656 spawn=3587 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=8987
 hero power=1126 potential=126 gold=0 harvested=14 bag=0:181x1:211 1:4x3:0 2:352x1:0
 == after the swings (tick 3662)
-SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 SendEntityDespawn 41 1018
+SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 gone 1018
 hero power=1126 potential=126 gold=0 harvested=14 bag=0:181x1:211 1:4x4:0 2:352x1:0
 -- PalmTree Mature with iron_axe by the key
@@ -485,8 +485,8 @@ ground 1019 4x3 at 624,656 spawn=3984 owner=00000000-0000-0000-0000-000000000000
 ground 1020 214x1 at 630,660 spawn=3984 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=9384
 hero power=1141 potential=141 gold=0 harvested=15 bag=0:181x1:212
 == harvest 8 Ok (tick 4031)
-SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntityDespawn 41 1019
+SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1020;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=630;PositionY=660;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=2;}
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1021;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=624;PositionY=656;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChanged 41 0 181 1 211 0 0 0 0 0
@@ -496,8 +496,8 @@ ground 1020 214x2 at 630,660 spawn=3984 owner=00000000-0000-0000-0000-0000000000
 ground 1021 4x1 at 624,656 spawn=4030 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=9430
 hero power=1144 potential=144 gold=0 harvested=16 bag=0:181x1:211 1:4x3:0
 == after the harvest (tick 4106)
-SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 SendEntityDespawn 41 1021
+SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 gone 1021
 hero power=1144 potential=144 gold=0 harvested=16 bag=0:181x1:211 1:4x4:0
 -- BirchTree Mature with iron_axe by the swing
@@ -546,8 +546,8 @@ ground 1022 4x3 at 816,656 spawn=4429 owner=00000000-0000-0000-0000-000000000000
 hero power=1159 potential=159 gold=0 harvested=17 bag=0:181x1:212
 swing Ok
 == swung 8 (tick 4475)
-SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntityDespawn 41 1022
+SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1023;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=816;PositionY=656;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChanged 41 0 181 1 211 0 0 0 0 0
 SendPropChanged [41,] 25 20 0 True 1
@@ -555,8 +555,8 @@ gone 1022
 ground 1023 4x1 at 816,656 spawn=4475 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=9875
 hero power=1162 potential=162 gold=0 harvested=18 bag=0:181x1:211 1:4x3:0
 == after the swings (tick 4550)
-SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 SendEntityDespawn 41 1023
+SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 gone 1023
 hero power=1162 potential=162 gold=0 harvested=18 bag=0:181x1:211 1:4x4:0
 -- BirchTree Mature with iron_axe by the key
@@ -600,8 +600,8 @@ ground 1024 4x3 at -720,816 spawn=4872 owner=00000000-0000-0000-0000-00000000000
 ground 1025 214x1 at -714,820 spawn=4872 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=10272
 hero power=1177 potential=177 gold=0 harvested=19 bag=0:181x1:212
 == harvest 8 Ok (tick 4919)
-SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntityDespawn 41 1024
+SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1025;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-714;PositionY=820;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=2;}
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1026;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-720;PositionY=816;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChanged 41 0 181 1 211 0 0 0 0 0
@@ -611,8 +611,8 @@ ground 1025 214x2 at -714,820 spawn=4872 owner=00000000-0000-0000-0000-000000000
 ground 1026 4x1 at -720,816 spawn=4918 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=10318
 hero power=1180 potential=180 gold=0 harvested=20 bag=0:181x1:211 1:4x3:0
 == after the harvest (tick 4994)
-SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 SendEntityDespawn 41 1026
+SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 gone 1026
 hero power=1180 potential=180 gold=0 harvested=20 bag=0:181x1:211 1:4x4:0
 -- WillowTree Mature with iron_axe by the swing
@@ -660,8 +660,8 @@ ground 1027 4x3 at -528,816 spawn=5317 owner=00000000-0000-0000-0000-00000000000
 hero power=1195 potential=195 gold=0 harvested=21 bag=0:181x1:212
 swing Ok
 == swung 8 (tick 5363)
-SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntityDespawn 41 1027
+SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1028;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-528;PositionY=816;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1029;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-522;PositionY=820;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChanged 41 0 181 1 211 0 0 0 0 0
@@ -671,8 +671,8 @@ ground 1028 4x1 at -528,816 spawn=5363 owner=00000000-0000-0000-0000-00000000000
 ground 1029 214x1 at -522,820 spawn=5363 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=10763
 hero power=1198 potential=198 gold=0 harvested=22 bag=0:181x1:211 1:4x3:0
 == after the swings (tick 5438)
-SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 SendEntityDespawn 41 1028
+SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 gone 1028
 hero power=1198 potential=198 gold=0 harvested=22 bag=0:181x1:211 1:4x4:0
 -- WillowTree Mature with iron_axe by the key
@@ -714,8 +714,8 @@ ground 1030 4x3 at -336,816 spawn=5760 owner=00000000-0000-0000-0000-00000000000
 ground 1031 214x1 at -330,820 spawn=5760 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=11160
 hero power=1213 potential=213 gold=0 harvested=23 bag=0:181x1:212
 == harvest 8 Ok (tick 5807)
-SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntityDespawn 41 1030
+SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1031;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-330;PositionY=820;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=2;}
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1032;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-336;PositionY=816;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChanged 41 0 181 1 211 0 0 0 0 0
@@ -725,8 +725,8 @@ ground 1031 214x2 at -330,820 spawn=5760 owner=00000000-0000-0000-0000-000000000
 ground 1032 4x1 at -336,816 spawn=5806 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=11206
 hero power=1216 potential=216 gold=0 harvested=24 bag=0:181x1:211 1:4x3:0
 == after the harvest (tick 5882)
-SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 SendEntityDespawn 41 1032
+SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 gone 1032
 hero power=1216 potential=216 gold=0 harvested=24 bag=0:181x1:211 1:4x4:0
 -- DeadTree Mature with iron_axe by the swing
@@ -743,8 +743,8 @@ SendPropChanged [41,] -5 25 0 True 0
 ground 1033 4x2 at -144,816 spawn=5929 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=11329
 hero power=1226 potential=226 gold=0 harvested=25 bag=0:181x1:218
 == after the swings (tick 6004)
-SendInventorySlotChanged 41 1 4 2 0 0 0 0 0 0
 SendEntityDespawn 41 1033
+SendInventorySlotChanged 41 1 4 2 0 0 0 0 0 0
 gone 1033
 hero power=1226 potential=226 gold=0 harvested=25 bag=0:181x1:218 1:4x2:0
 -- DeadTree Mature with iron_axe by the key
@@ -760,8 +760,8 @@ SendPropChanged [41,] 1 25 0 True 0
 ground 1034 4x2 at 48,816 spawn=6050 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=11450
 hero power=1236 potential=236 gold=0 harvested=26 bag=0:181x1:218
 == after the harvest (tick 6126)
-SendInventorySlotChanged 41 1 4 2 0 0 0 0 0 0
 SendEntityDespawn 41 1034
+SendInventorySlotChanged 41 1 4 2 0 0 0 0 0 0
 gone 1034
 hero power=1236 potential=236 gold=0 harvested=26 bag=0:181x1:218 1:4x2:0
 -- Cactus Mature with iron_axe by the swing
@@ -779,9 +779,9 @@ SendPropChanged [41,] 7 25 0 True 0
 ground 1035 112x2 at 240,816 spawn=6173 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=11573
 hero power=1246 potential=246 gold=0 harvested=27 bag=0:181x1:218
 == after the swings (tick 6248)
+SendEntityDespawn 41 1035
 SendInventorySlotChanged 41 1 112 2 0 0 0 0 0 0
 SendCodexProgress 41 ItemDiscovered 112 1 []
-SendEntityDespawn 41 1035
 gone 1035
 hero power=1246 potential=246 gold=0 harvested=27 bag=0:181x1:218 1:112x2:0
 -- Cactus Mature with iron_axe by the key
@@ -797,8 +797,8 @@ SendPropChanged [41,] 13 25 0 True 0
 ground 1036 112x2 at 432,816 spawn=6294 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=11694
 hero power=1256 potential=256 gold=0 harvested=28 bag=0:181x1:218
 == after the harvest (tick 6370)
-SendInventorySlotChanged 41 1 112 2 0 0 0 0 0 0
 SendEntityDespawn 41 1036
+SendInventorySlotChanged 41 1 112 2 0 0 0 0 0 0
 gone 1036
 hero power=1256 potential=256 gold=0 harvested=28 bag=0:181x1:218 1:112x2:0
 -- Bush Mature with iron_axe by the swing
@@ -816,9 +816,9 @@ SendPropChanged [41,] 19 25 0 True 0
 ground 1037 120x2 at 624,816 spawn=6417 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=11817
 hero power=1266 potential=266 gold=0 harvested=29 bag=0:181x1:218
 == after the swings (tick 6492)
+SendEntityDespawn 41 1037
 SendInventorySlotChanged 41 1 120 2 0 0 0 0 0 0
 SendCodexProgress 41 ItemDiscovered 120 1 []
-SendEntityDespawn 41 1037
 gone 1037
 hero power=1266 potential=266 gold=0 harvested=29 bag=0:181x1:218 1:120x2:0
 -- Bush Mature with iron_axe by the key
@@ -834,8 +834,8 @@ SendPropChanged [41,] 25 25 0 True 0
 ground 1038 120x2 at 816,816 spawn=6538 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=11938
 hero power=1276 potential=276 gold=0 harvested=30 bag=0:181x1:218
 == after the harvest (tick 6614)
-SendInventorySlotChanged 41 1 120 2 0 0 0 0 0 0
 SendEntityDespawn 41 1038
+SendInventorySlotChanged 41 1 120 2 0 0 0 0 0 0
 gone 1038
 hero power=1276 potential=276 gold=0 harvested=30 bag=0:181x1:218 1:120x2:0
 -- MushroomCluster Mature with iron_axe by the swing
@@ -858,9 +858,9 @@ SendPropChanged [41,] -23 30 0 True 0
 ground 1039 334x2 at -720,976 spawn=6661 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=12061
 hero power=1286 potential=286 gold=0 harvested=31 bag=0:181x1:218
 == after the swings (tick 6736)
+SendEntityDespawn 41 1039
 SendInventorySlotChanged 41 1 334 2 0 0 0 0 0 0
 SendCodexProgress 41 ItemDiscovered 334 1 []
-SendEntityDespawn 41 1039
 gone 1039
 hero power=1286 potential=286 gold=0 harvested=31 bag=0:181x1:218 1:334x2:0
 -- MushroomCluster Mature with iron_axe by the key
@@ -875,8 +875,8 @@ SendPropChanged [41,] -17 30 0 True 0
 ground 1040 334x2 at -528,976 spawn=6782 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=12182
 hero power=1296 potential=296 gold=0 harvested=32 bag=0:181x1:218
 == after the harvest (tick 6858)
-SendInventorySlotChanged 41 1 334 2 0 0 0 0 0 0
 SendEntityDespawn 41 1040
+SendInventorySlotChanged 41 1 334 2 0 0 0 0 0 0
 gone 1040
 hero power=1296 potential=296 gold=0 harvested=32 bag=0:181x1:218 1:334x2:0
 -- CopperVein Mature with emberite_pickaxe by the swing
@@ -915,9 +915,9 @@ SendPropChanged [41,] -11 30 0 True 0
 ground 1041 102x2 at -336,976 spawn=7089 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=12489
 hero power=1316 potential=316 gold=0 harvested=33 bag=0:258x1:394
 == after the swings (tick 7164)
+SendEntityDespawn 41 1041
 SendInventorySlotChanged 41 1 102 2 0 0 0 0 0 0
 SendCodexProgress 41 ItemDiscovered 102 1 []
-SendEntityDespawn 41 1041
 gone 1041
 hero power=1316 potential=316 gold=0 harvested=33 bag=0:258x1:394 1:102x2:0
 -- CopperVein Mature with emberite_pickaxe by the key
@@ -950,8 +950,8 @@ gone 1010
 ground 1042 102x2 at -144,976 spawn=7394 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=12794
 hero power=1336 potential=336 gold=0 harvested=34 bag=0:258x1:394
 == after the harvest (tick 7470)
-SendInventorySlotChanged 41 1 102 2 0 0 0 0 0 0
 SendEntityDespawn 41 1042
+SendInventorySlotChanged 41 1 102 2 0 0 0 0 0 0
 gone 1042
 hero power=1336 potential=336 gold=0 harvested=34 bag=0:258x1:394 1:102x2:0
 -- IronVein Mature with emberite_pickaxe by the swing
@@ -1004,9 +1004,9 @@ SendPropChanged [41,] 1 30 0 True 0
 ground 1043 6x2 at 48,976 spawn=7839 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=13239
 hero power=1356 potential=356 gold=0 harvested=35 bag=0:258x1:391
 == after the swings (tick 7914)
+SendEntityDespawn 41 1043
 SendInventorySlotChanged 41 1 6 2 0 0 0 0 0 0
 SendCodexProgress 41 ItemDiscovered 6 1 []
-SendEntityDespawn 41 1043
 gone 1043
 hero power=1356 potential=356 gold=0 harvested=35 bag=0:258x1:391 1:6x2:0
 -- IronVein Mature with emberite_pickaxe by the key
@@ -1050,8 +1050,8 @@ SendPropChanged [41,] 7 30 0 True 0
 ground 1044 6x2 at 240,976 spawn=8282 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=13682
 hero power=1376 potential=376 gold=0 harvested=36 bag=0:258x1:391
 == after the harvest (tick 8358)
-SendInventorySlotChanged 41 1 6 2 0 0 0 0 0 0
 SendEntityDespawn 41 1044
+SendInventorySlotChanged 41 1 6 2 0 0 0 0 0 0
 gone 1044
 hero power=1376 potential=376 gold=0 harvested=36 bag=0:258x1:391 1:6x2:0
 -- GoldVein Mature with emberite_pickaxe by the swing
@@ -1121,9 +1121,9 @@ SendPropChanged [41,] 13 30 0 True 0
 ground 1045 254x2 at 432,976 spawn=8865 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=14265
 hero power=1406 potential=406 gold=0 harvested=37 bag=0:258x1:388
 == after the swings (tick 8940)
+SendEntityDespawn 41 1045
 SendInventorySlotChanged 41 1 254 2 0 0 0 0 0 0
 SendCodexProgress 41 ItemDiscovered 254 1 []
-SendEntityDespawn 41 1045
 gone 1045
 hero power=1406 potential=406 gold=0 harvested=37 bag=0:258x1:388 1:254x2:0
 -- GoldVein Mature with emberite_pickaxe by the key
@@ -1181,8 +1181,8 @@ gone 1020
 ground 1046 254x2 at 624,976 spawn=9446 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=14846
 hero power=1436 potential=436 gold=0 harvested=38 bag=0:258x1:388
 == after the harvest (tick 9522)
-SendInventorySlotChanged 41 1 254 2 0 0 0 0 0 0
 SendEntityDespawn 41 1046
+SendInventorySlotChanged 41 1 254 2 0 0 0 0 0 0
 gone 1046
 hero power=1436 potential=436 gold=0 harvested=38 bag=0:258x1:388 1:254x2:0
 -- CoalDeposit Mature with emberite_pickaxe by the swing
@@ -1219,9 +1219,9 @@ SendPropChanged [41,] 25 30 0 True 0
 ground 1047 105x3 at 816,976 spawn=9753 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=15153
 hero power=1451 potential=451 gold=0 harvested=39 bag=0:258x1:394
 == after the swings (tick 9828)
+SendEntityDespawn 41 1047
 SendInventorySlotChanged 41 1 105 3 0 0 0 0 0 0
 SendCodexProgress 41 ItemDiscovered 105 1 []
-SendEntityDespawn 41 1047
 gone 1047
 hero power=1451 potential=451 gold=0 harvested=39 bag=0:258x1:394 1:105x3:0
 -- CoalDeposit Mature with emberite_pickaxe by the key
@@ -1255,8 +1255,8 @@ SendPropChanged [41,] -23 35 0 True 0
 ground 1048 105x3 at -720,1136 spawn=10058 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=15458
 hero power=1466 potential=466 gold=0 harvested=40 bag=0:258x1:394
 == after the harvest (tick 10134)
-SendInventorySlotChanged 41 1 105 3 0 0 0 0 0 0
 SendEntityDespawn 41 1048
+SendInventorySlotChanged 41 1 105 3 0 0 0 0 0 0
 gone 1048
 hero power=1466 potential=466 gold=0 harvested=40 bag=0:258x1:394 1:105x3:0
 -- SilverVein Mature with emberite_pickaxe by the swing
@@ -1325,9 +1325,9 @@ SendPropChanged [41,] -17 35 0 True 0
 ground 1049 248x2 at -528,1136 spawn=10641 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=16041
 hero power=1500 potential=500 gold=0 harvested=41 bag=0:258x1:388
 == after the swings (tick 10716)
+SendEntityDespawn 41 1049
 SendInventorySlotChanged 41 1 248 2 0 0 0 0 0 0
 SendCodexProgress 41 ItemDiscovered 248 1 []
-SendEntityDespawn 41 1049
 gone 1049
 hero power=1500 potential=500 gold=0 harvested=41 bag=0:258x1:388 1:248x2:0
 -- SilverVein Mature with emberite_pickaxe by the key
@@ -1386,8 +1386,8 @@ gone 1031
 ground 1050 248x2 at -336,1136 spawn=11222 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=16622
 hero power=1534 potential=534 gold=0 harvested=42 bag=0:258x1:388
 == after the harvest (tick 11298)
-SendInventorySlotChanged 41 1 248 2 0 0 0 0 0 0
 SendEntityDespawn 41 1050
+SendInventorySlotChanged 41 1 248 2 0 0 0 0 0 0
 gone 1050
 hero power=1534 potential=534 gold=0 harvested=42 bag=0:258x1:388 1:248x2:0
 -- CrystalCluster Mature with emberite_pickaxe by the swing
@@ -1454,9 +1454,9 @@ SendPropChanged [41,] -5 35 0 True 0
 ground 1051 7x2 at -144,1136 spawn=11805 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=17205
 hero power=1562 potential=562 gold=0 harvested=43 bag=0:258x1:388
 == after the swings (tick 11880)
+SendEntityDespawn 41 1051
 SendInventorySlotChanged 41 1 7 2 0 0 0 0 0 0
 SendCodexProgress 41 ItemDiscovered 7 1 []
-SendEntityDespawn 41 1051
 gone 1051
 hero power=1562 potential=562 gold=0 harvested=43 bag=0:258x1:388 1:7x2:0
 -- CrystalCluster Mature with emberite_pickaxe by the key
@@ -1511,8 +1511,8 @@ SendPropChanged [41,] 1 35 0 True 0
 ground 1052 7x2 at 48,1136 spawn=12386 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=17786
 hero power=1590 potential=590 gold=0 harvested=44 bag=0:258x1:388
 == after the harvest (tick 12462)
-SendInventorySlotChanged 41 1 7 2 0 0 0 0 0 0
 SendEntityDespawn 41 1052
+SendInventorySlotChanged 41 1 7 2 0 0 0 0 0 0
 gone 1052
 hero power=1590 potential=590 gold=0 harvested=44 bag=0:258x1:388 1:7x2:0
 -- Boulder Mature with emberite_pickaxe by the swing
@@ -1549,9 +1549,9 @@ SendPropChanged [41,] 7 35 0 True 0
 ground 1053 5x3 at 240,1136 spawn=12693 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=18093
 hero power=1605 potential=605 gold=0 harvested=45 bag=0:258x1:394
 == after the swings (tick 12768)
+SendEntityDespawn 41 1053
 SendInventorySlotChanged 41 1 5 3 0 0 0 0 0 0
 SendCodexProgress 41 ItemDiscovered 5 1 []
-SendEntityDespawn 41 1053
 gone 1053
 hero power=1605 potential=605 gold=0 harvested=45 bag=0:258x1:394 1:5x3:0
 -- Boulder Mature with emberite_pickaxe by the key
@@ -1582,8 +1582,8 @@ SendPropChanged [41,] 13 35 0 True 0
 ground 1054 5x3 at 432,1136 spawn=12998 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=18398
 hero power=1620 potential=620 gold=0 harvested=46 bag=0:258x1:394
 == after the harvest (tick 13074)
-SendInventorySlotChanged 41 1 5 3 0 0 0 0 0 0
 SendEntityDespawn 41 1054
+SendInventorySlotChanged 41 1 5 3 0 0 0 0 0 0
 gone 1054
 hero power=1620 potential=620 gold=0 harvested=46 bag=0:258x1:394 1:5x3:0
 -- BasaltPillar Mature with emberite_pickaxe by the swing
@@ -1650,8 +1650,8 @@ SendPropChanged [41,] 19 35 0 True 0
 ground 1055 5x5 at 624,1136 spawn=13581 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=18981
 hero power=1650 potential=650 gold=0 harvested=47 bag=0:258x1:388
 == after the swings (tick 13656)
-SendInventorySlotChanged 41 1 5 5 0 0 0 0 0 0
 SendEntityDespawn 41 1055
+SendInventorySlotChanged 41 1 5 5 0 0 0 0 0 0
 gone 1055
 hero power=1650 potential=650 gold=0 harvested=47 bag=0:258x1:388 1:5x5:0
 -- BasaltPillar Mature with emberite_pickaxe by the key
@@ -1706,8 +1706,8 @@ SendPropChanged [41,] 25 35 0 True 0
 ground 1056 5x5 at 816,1136 spawn=14162 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=19562
 hero power=1680 potential=680 gold=0 harvested=48 bag=0:258x1:388
 == after the harvest (tick 14238)
-SendInventorySlotChanged 41 1 5 5 0 0 0 0 0 0
 SendEntityDespawn 41 1056
+SendInventorySlotChanged 41 1 5 5 0 0 0 0 0 0
 gone 1056
 hero power=1680 potential=680 gold=0 harvested=48 bag=0:258x1:388 1:5x5:0
 -- AcaciaTree Mature with iron_axe by the swing
@@ -1757,8 +1757,8 @@ ground 1058 214x1 at -714,1300 spawn=14561 owner=00000000-0000-0000-0000-0000000
 hero power=1695 potential=695 gold=0 harvested=49 bag=0:181x1:212
 swing Ok
 == swung 8 (tick 14607)
-SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntityDespawn 41 1057
+SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1058;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-714;PositionY=1300;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=2;}
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1059;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-720;PositionY=1296;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChanged 41 0 181 1 211 0 0 0 0 0
@@ -1768,8 +1768,8 @@ ground 1058 214x2 at -714,1300 spawn=14561 owner=00000000-0000-0000-0000-0000000
 ground 1059 4x1 at -720,1296 spawn=14607 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=20007
 hero power=1698 potential=698 gold=0 harvested=50 bag=0:181x1:211 1:4x3:0
 == after the swings (tick 14682)
-SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 SendEntityDespawn 41 1059
+SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 gone 1059
 hero power=1698 potential=698 gold=0 harvested=50 bag=0:181x1:211 1:4x4:0
 -- AcaciaTree Mature with iron_axe by the key
@@ -1810,8 +1810,8 @@ ground 1060 4x3 at -528,1296 spawn=15004 owner=00000000-0000-0000-0000-000000000
 ground 1061 214x1 at -522,1300 spawn=15004 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=20404
 hero power=1713 potential=713 gold=0 harvested=51 bag=0:181x1:212
 == harvest 8 Ok (tick 15051)
-SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntityDespawn 41 1060
+SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1062;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-528;PositionY=1296;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChanged 41 0 181 1 211 0 0 0 0 0
 SendPropChanged [41,] -17 40 0 True 1
@@ -1819,8 +1819,8 @@ gone 1060
 ground 1062 4x1 at -528,1296 spawn=15050 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=20450
 hero power=1716 potential=716 gold=0 harvested=52 bag=0:181x1:211 1:4x3:0
 == after the harvest (tick 15126)
-SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 SendEntityDespawn 41 1062
+SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 gone 1062
 hero power=1716 potential=716 gold=0 harvested=52 bag=0:181x1:211 1:4x4:0
 -- CherryBlossomTree Mature with iron_axe by the swing
@@ -1885,8 +1885,8 @@ ground 1064 214x1 at -330,1300 spawn=15587 owner=00000000-0000-0000-0000-0000000
 hero power=1731 potential=731 gold=0 harvested=53 bag=0:181x1:209
 swing Ok
 == swung 11 (tick 15633)
-SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntityDespawn 41 1063
+SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1064;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-330;PositionY=1300;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=2;}
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1065;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-336;PositionY=1296;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChanged 41 0 181 1 208 0 0 0 0 0
@@ -1896,8 +1896,8 @@ ground 1064 214x2 at -330,1300 spawn=15587 owner=00000000-0000-0000-0000-0000000
 ground 1065 4x1 at -336,1296 spawn=15633 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=21033
 hero power=1734 potential=734 gold=0 harvested=54 bag=0:181x1:208 1:4x3:0
 == after the swings (tick 15708)
-SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 SendEntityDespawn 41 1065
+SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 gone 1065
 hero power=1734 potential=734 gold=0 harvested=54 bag=0:181x1:208 1:4x4:0
 -- CherryBlossomTree Mature with iron_axe by the key
@@ -1948,8 +1948,8 @@ SendPropChanged [41,] -5 40 30 False 1
 ground 1066 4x3 at -144,1296 spawn=16168 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=21568
 hero power=1749 potential=749 gold=0 harvested=55 bag=0:181x1:209
 == harvest 11 Ok (tick 16215)
-SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntityDespawn 41 1066
+SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1067;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-144;PositionY=1296;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChanged 41 0 181 1 208 0 0 0 0 0
 SendPropChanged [41,] -5 40 0 True 1
@@ -1957,8 +1957,8 @@ gone 1066
 ground 1067 4x1 at -144,1296 spawn=16214 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=21614
 hero power=1752 potential=752 gold=0 harvested=56 bag=0:181x1:208 1:4x3:0
 == after the harvest (tick 16290)
-SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 SendEntityDespawn 41 1067
+SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 gone 1067
 hero power=1752 potential=752 gold=0 harvested=56 bag=0:181x1:208 1:4x4:0
 -- GlacialCrystal Mature with emberite_pickaxe by the swing
@@ -2025,8 +2025,8 @@ SendPropChanged [41,] 1 40 0 True 0
 ground 1068 7x2 at 48,1296 spawn=16797 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=22197
 hero power=1780 potential=780 gold=0 harvested=57 bag=0:258x1:388
 == after the swings (tick 16872)
-SendInventorySlotChanged 41 1 7 2 0 0 0 0 0 0
 SendEntityDespawn 41 1068
+SendInventorySlotChanged 41 1 7 2 0 0 0 0 0 0
 gone 1068
 hero power=1780 potential=780 gold=0 harvested=57 bag=0:258x1:388 1:7x2:0
 -- GlacialCrystal Mature with emberite_pickaxe by the key
@@ -2082,8 +2082,8 @@ SendPropChanged [41,] 7 40 0 True 0
 ground 1069 7x2 at 240,1296 spawn=17378 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=22778
 hero power=1808 potential=808 gold=0 harvested=58 bag=0:258x1:388
 == after the harvest (tick 17454)
-SendInventorySlotChanged 41 1 7 2 0 0 0 0 0 0
 SendEntityDespawn 41 1069
+SendInventorySlotChanged 41 1 7 2 0 0 0 0 0 0
 gone 1069
 hero power=1808 potential=808 gold=0 harvested=58 bag=0:258x1:388 1:7x2:0
 -- DryBush Mature with iron_axe by the swing
@@ -2101,9 +2101,9 @@ SendPropChanged [41,] 13 40 0 True 0
 ground 1070 100x2 at 432,1296 spawn=17501 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=22901
 hero power=1814 potential=814 gold=0 harvested=59 bag=0:181x1:218
 == after the swings (tick 17576)
+SendEntityDespawn 41 1070
 SendInventorySlotChanged 41 1 100 2 0 0 0 0 0 0
 SendCodexProgress 41 ItemDiscovered 100 1 []
-SendEntityDespawn 41 1070
 gone 1070
 hero power=1814 potential=814 gold=0 harvested=59 bag=0:181x1:218 1:100x2:0
 -- DryBush Mature with iron_axe by the key
@@ -2119,8 +2119,8 @@ SendPropChanged [41,] 19 40 0 True 0
 ground 1071 100x2 at 624,1296 spawn=17622 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=23022
 hero power=1820 potential=820 gold=0 harvested=60 bag=0:181x1:218
 == after the harvest (tick 17698)
-SendInventorySlotChanged 41 1 100 2 0 0 0 0 0 0
 SendEntityDespawn 41 1071
+SendInventorySlotChanged 41 1 100 2 0 0 0 0 0 0
 gone 1071
 hero power=1820 potential=820 gold=0 harvested=60 bag=0:181x1:218 1:100x2:0
 -- DuneGrass Mature with iron_axe by the swing
@@ -2137,8 +2137,8 @@ SendPropChanged [41,] 25 40 0 True 0
 ground 1072 100x1 at 816,1296 spawn=17745 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=23145
 hero power=1824 potential=824 gold=0 harvested=61 bag=0:181x1:218
 == after the swings (tick 17820)
-SendInventorySlotChanged 41 1 100 1 0 0 0 0 0 0
 SendEntityDespawn 41 1072
+SendInventorySlotChanged 41 1 100 1 0 0 0 0 0 0
 gone 1072
 hero power=1824 potential=824 gold=0 harvested=61 bag=0:181x1:218 1:100x1:0
 -- DuneGrass Mature with iron_axe by the key
@@ -2156,8 +2156,8 @@ SendPropChanged [41,] -23 45 0 True 0
 ground 1073 100x1 at -720,1456 spawn=17866 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=23266
 hero power=1828 potential=828 gold=0 harvested=62 bag=0:181x1:218
 == after the harvest (tick 17942)
-SendInventorySlotChanged 41 1 100 1 0 0 0 0 0 0
 SendEntityDespawn 41 1073
+SendInventorySlotChanged 41 1 100 1 0 0 0 0 0 0
 gone 1073
 hero power=1828 potential=828 gold=0 harvested=62 bag=0:181x1:218 1:100x1:0
 -- LooseStones Mature with emberite_pickaxe by the swing
@@ -2169,8 +2169,8 @@ SendPropChanged [41,] -17 45 0 True 0
 ground 1074 5x1 at -528,1456 spawn=17943 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=23343
 hero power=1831 potential=831 gold=0 harvested=63 bag=0:258x1:399
 == after the swings (tick 18018)
-SendInventorySlotChanged 41 1 5 1 0 0 0 0 0 0
 SendEntityDespawn 41 1074
+SendInventorySlotChanged 41 1 5 1 0 0 0 0 0 0
 gone 1074
 hero power=1831 potential=831 gold=0 harvested=63 bag=0:258x1:399 1:5x1:0
 -- LooseStones Mature with emberite_pickaxe by the key
@@ -2181,8 +2181,8 @@ SendPropChanged [41,] -11 45 0 True 0
 ground 1075 5x1 at -336,1456 spawn=18018 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=23418
 hero power=1834 potential=834 gold=0 harvested=64 bag=0:258x1:399
 == after the harvest (tick 18094)
-SendInventorySlotChanged 41 1 5 1 0 0 0 0 0 0
 SendEntityDespawn 41 1075
+SendInventorySlotChanged 41 1 5 1 0 0 0 0 0 0
 gone 1075
 hero power=1834 potential=834 gold=0 harvested=64 bag=0:258x1:399 1:5x1:0
 -- FallenBranch Mature with iron_axe by the swing
@@ -2194,8 +2194,8 @@ SendPropChanged [41,] -5 45 0 True 0
 ground 1076 4x1 at -144,1456 spawn=18095 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=23495
 hero power=1837 potential=837 gold=0 harvested=65 bag=0:181x1:219
 == after the swings (tick 18170)
-SendInventorySlotChanged 41 1 4 1 0 0 0 0 0 0
 SendEntityDespawn 41 1076
+SendInventorySlotChanged 41 1 4 1 0 0 0 0 0 0
 gone 1076
 hero power=1837 potential=837 gold=0 harvested=65 bag=0:181x1:219 1:4x1:0
 -- FallenBranch Mature with iron_axe by the key
@@ -2206,8 +2206,8 @@ SendPropChanged [41,] 1 45 0 True 0
 ground 1077 4x1 at 48,1456 spawn=18170 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=23570
 hero power=1840 potential=840 gold=0 harvested=66 bag=0:181x1:219
 == after the harvest (tick 18246)
-SendInventorySlotChanged 41 1 4 1 0 0 0 0 0 0
 SendEntityDespawn 41 1077
+SendInventorySlotChanged 41 1 4 1 0 0 0 0 0 0
 gone 1077
 hero power=1840 potential=840 gold=0 harvested=66 bag=0:181x1:219 1:4x1:0
 -- EmberiteVein Mature with emberite_pickaxe by the swing
@@ -2295,9 +2295,9 @@ SendPropChanged [41,] 7 45 0 True 0
 ground 1078 250x2 at 240,1456 spawn=18937 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=24337
 hero power=1888 potential=888 gold=0 harvested=67 bag=0:258x1:384
 == after the swings (tick 19012)
+SendEntityDespawn 41 1078
 SendInventorySlotChanged 41 1 250 2 0 0 0 0 0 0
 SendCodexProgress 41 ItemDiscovered 250 1 []
-SendEntityDespawn 41 1078
 gone 1078
 hero power=1888 potential=888 gold=0 harvested=67 bag=0:258x1:384 1:250x2:0
 -- EmberiteVein Mature with emberite_pickaxe by the key
@@ -2369,8 +2369,8 @@ SendPropChanged [41,] 13 45 0 True 0
 ground 1079 250x2 at 432,1456 spawn=19702 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=25102
 hero power=1936 potential=936 gold=0 harvested=68 bag=0:258x1:384
 == after the harvest (tick 19778)
-SendInventorySlotChanged 41 1 250 2 0 0 0 0 0 0
 SendEntityDespawn 41 1079
+SendInventorySlotChanged 41 1 250 2 0 0 0 0 0 0
 gone 1079
 hero power=1936 potential=936 gold=0 harvested=68 bag=0:258x1:384 1:250x2:0
 -- StarfallVein Mature with emberite_pickaxe by the swing
@@ -2475,9 +2475,9 @@ SendPropChanged [41,] 19 45 0 True 0
 ground 1080 252x6 at 624,1456 spawn=20607 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=26007
 hero power=2006 potential=1006 gold=0 harvested=69 bag=0:258x1:381
 == after the swings (tick 20682)
+SendEntityDespawn 41 1080
 SendInventorySlotChanged 41 1 252 6 0 0 0 0 0 0
 SendCodexProgress 41 ItemDiscovered 252 1 []
-SendEntityDespawn 41 1080
 gone 1080
 hero power=2006 potential=1006 gold=0 harvested=69 bag=0:258x1:381 1:252x6:0
 -- StarfallVein Mature with emberite_pickaxe by the key
@@ -2561,8 +2561,8 @@ SendPropChanged [41,] 25 45 0 True 0
 ground 1081 252x6 at 816,1456 spawn=21510 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=26910
 hero power=2076 potential=1076 gold=0 harvested=70 bag=0:258x1:381
 == after the harvest (tick 21586)
-SendInventorySlotChanged 41 1 252 6 0 0 0 0 0 0
 SendEntityDespawn 41 1081
+SendInventorySlotChanged 41 1 252 6 0 0 0 0 0 0
 gone 1081
 hero power=2076 potential=1076 gold=0 harvested=70 bag=0:258x1:381 1:252x6:0
 -- BonePile Mature with emberite_pickaxe by the swing
@@ -2574,9 +2574,9 @@ SendPropChanged [41,] -23 50 0 True 0
 ground 1082 38x1 at -720,1616 spawn=21587 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=26987
 hero power=2082 potential=1082 gold=0 harvested=71 bag=0:258x1:399
 == after the swings (tick 21662)
+SendEntityDespawn 41 1082
 SendInventorySlotChanged 41 1 38 1 0 0 0 0 0 0
 SendCodexProgress 41 ItemDiscovered 38 1 []
-SendEntityDespawn 41 1082
 gone 1082
 hero power=2082 potential=1082 gold=0 harvested=71 bag=0:258x1:399 1:38x1:0
 -- BonePile Mature with emberite_pickaxe by the key
@@ -2587,8 +2587,8 @@ SendPropChanged [41,] -17 50 0 True 0
 ground 1083 38x1 at -528,1616 spawn=21662 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=27062
 hero power=2088 potential=1088 gold=0 harvested=72 bag=0:258x1:399
 == after the harvest (tick 21738)
-SendInventorySlotChanged 41 1 38 1 0 0 0 0 0 0
 SendEntityDespawn 41 1083
+SendInventorySlotChanged 41 1 38 1 0 0 0 0 0 0
 gone 1083
 hero power=2088 potential=1088 gold=0 harvested=72 bag=0:258x1:399 1:38x1:0
 -- CobwebCluster Mature with iron_axe by the swing
@@ -2600,9 +2600,9 @@ SendPropChanged [41,] -11 50 0 True 0
 ground 1084 242x1 at -336,1616 spawn=21739 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=27139
 hero power=2096 potential=1096 gold=0 harvested=73 bag=0:181x1:219
 == after the swings (tick 21814)
+SendEntityDespawn 41 1084
 SendInventorySlotChanged 41 1 242 1 0 0 0 0 0 0
 SendCodexProgress 41 ItemDiscovered 242 1 []
-SendEntityDespawn 41 1084
 gone 1084
 hero power=2096 potential=1096 gold=0 harvested=73 bag=0:181x1:219 1:242x1:0
 -- CobwebCluster Mature with iron_axe by the key
@@ -2613,8 +2613,8 @@ SendPropChanged [41,] -5 50 0 True 0
 ground 1085 242x1 at -144,1616 spawn=21814 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=27214
 hero power=2104 potential=1104 gold=0 harvested=74 bag=0:181x1:219
 == after the harvest (tick 21890)
-SendInventorySlotChanged 41 1 242 1 0 0 0 0 0 0
 SendEntityDespawn 41 1085
+SendInventorySlotChanged 41 1 242 1 0 0 0 0 0 0
 gone 1085
 hero power=2104 potential=1104 gold=0 harvested=74 bag=0:181x1:219 1:242x1:0
 -- StalagmiteSpire Mature with emberite_pickaxe by the swing
@@ -2646,8 +2646,8 @@ SendPropChanged [41,] 1 50 0 True 0
 ground 1086 5x3 at 48,1616 spawn=22075 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=27475
 hero power=2120 potential=1120 gold=0 harvested=75 bag=0:258x1:395
 == after the swings (tick 22150)
-SendInventorySlotChanged 41 1 5 3 0 0 0 0 0 0
 SendEntityDespawn 41 1086
+SendInventorySlotChanged 41 1 5 3 0 0 0 0 0 0
 gone 1086
 hero power=2120 potential=1120 gold=0 harvested=75 bag=0:258x1:395 1:5x3:0
 -- StalagmiteSpire Mature with emberite_pickaxe by the key
@@ -2674,8 +2674,8 @@ SendPropChanged [41,] 7 50 0 True 0
 ground 1087 5x3 at 240,1616 spawn=22334 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=27734
 hero power=2136 potential=1136 gold=0 harvested=76 bag=0:258x1:395
 == after the harvest (tick 22410)
-SendInventorySlotChanged 41 1 5 3 0 0 0 0 0 0
 SendEntityDespawn 41 1087
+SendInventorySlotChanged 41 1 5 3 0 0 0 0 0 0
 gone 1087
 hero power=2136 potential=1136 gold=0 harvested=76 bag=0:258x1:395 1:5x3:0
 -- FloorSpikeTrap Mature with emberite_pickaxe by the swing
@@ -2687,9 +2687,9 @@ SendPropChanged [41,] 13 50 0 True 0
 ground 1088 111x2 at 432,1616 spawn=22411 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=27811
 hero power=2148 potential=1148 gold=0 harvested=77 bag=0:258x1:399
 == after the swings (tick 22486)
+SendEntityDespawn 41 1088
 SendInventorySlotChanged 41 1 111 2 0 0 0 0 0 0
 SendCodexProgress 41 ItemDiscovered 111 1 []
-SendEntityDespawn 41 1088
 gone 1088
 hero power=2148 potential=1148 gold=0 harvested=77 bag=0:258x1:399 1:111x2:0
 -- FloorSpikeTrap Mature with emberite_pickaxe by the key
@@ -2700,8 +2700,8 @@ SendPropChanged [41,] 19 50 0 True 0
 ground 1089 111x2 at 624,1616 spawn=22486 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=27886
 hero power=2160 potential=1160 gold=0 harvested=78 bag=0:258x1:399
 == after the harvest (tick 22562)
-SendInventorySlotChanged 41 1 111 2 0 0 0 0 0 0
 SendEntityDespawn 41 1089
+SendInventorySlotChanged 41 1 111 2 0 0 0 0 0 0
 gone 1089
 hero power=2160 potential=1160 gold=0 harvested=78 bag=0:258x1:399 1:111x2:0
 -- ToxicSporeVent Mature with iron_axe by the swing
@@ -2718,8 +2718,8 @@ SendPropChanged [41,] 25 50 0 True 0
 ground 1090 334x1 at 816,1616 spawn=22609 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=28009
 hero power=2172 potential=1172 gold=0 harvested=79 bag=0:181x1:218
 == after the swings (tick 22684)
-SendInventorySlotChanged 41 1 334 1 0 0 0 0 0 0
 SendEntityDespawn 41 1090
+SendInventorySlotChanged 41 1 334 1 0 0 0 0 0 0
 gone 1090
 hero power=2172 potential=1172 gold=0 harvested=79 bag=0:181x1:218 1:334x1:0
 -- ToxicSporeVent Mature with iron_axe by the key
@@ -2734,8 +2734,8 @@ SendPropChanged [41,] -23 55 0 True 0
 ground 1091 334x1 at -720,1776 spawn=22730 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=28130
 hero power=2184 potential=1184 gold=0 harvested=80 bag=0:181x1:218
 == after the harvest (tick 22806)
-SendInventorySlotChanged 41 1 334 1 0 0 0 0 0 0
 SendEntityDespawn 41 1091
+SendInventorySlotChanged 41 1 334 1 0 0 0 0 0 0
 gone 1091
 hero power=2184 potential=1184 gold=0 harvested=80 bag=0:181x1:218 1:334x1:0
 -- OakTree Stump with iron_axe by the swing
@@ -2747,8 +2747,8 @@ SendPropChanged [41,] -17 55 0 True 1
 ground 1092 4x1 at -528,1776 spawn=22807 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=28207
 hero power=2187 potential=1187 gold=0 harvested=81 bag=0:181x1:219
 == after the swings (tick 22882)
-SendInventorySlotChanged 41 1 4 1 0 0 0 0 0 0
 SendEntityDespawn 41 1092
+SendInventorySlotChanged 41 1 4 1 0 0 0 0 0 0
 gone 1092
 hero power=2187 potential=1187 gold=0 harvested=81 bag=0:181x1:219 1:4x1:0
 -- OakTree Stump with iron_axe by the key
@@ -2761,8 +2761,8 @@ ground 1093 4x1 at -336,1776 spawn=22882 owner=00000000-0000-0000-0000-000000000
 ground 1094 214x1 at -330,1780 spawn=22882 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=28282
 hero power=2190 potential=1190 gold=0 harvested=82 bag=0:181x1:219
 == after the harvest (tick 22958)
-SendInventorySlotChanged 41 1 4 1 0 0 0 0 0 0
 SendEntityDespawn 41 1093
+SendInventorySlotChanged 41 1 4 1 0 0 0 0 0 0
 gone 1093
 hero power=2190 potential=1190 gold=0 harvested=82 bag=0:181x1:219 1:4x1:0
 -- OakTree Sapling with iron_axe by the swing
@@ -2804,8 +2804,8 @@ SendPropChanged [41,] 7 55 0 True 3
 ground 1097 4x2 at 240,1776 spawn=23249 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=28649
 hero power=2193 potential=1193 gold=0 harvested=83 bag=0:181x1:216
 == after the swings (tick 23324)
-SendInventorySlotChanged 41 1 4 2 0 0 0 0 0 0
 SendEntityDespawn 41 1097
+SendInventorySlotChanged 41 1 4 2 0 0 0 0 0 0
 gone 1097
 hero power=2193 potential=1193 gold=0 harvested=83 bag=0:181x1:216 1:4x2:0
 -- OakTree Young with iron_axe by the key
@@ -2828,8 +2828,8 @@ SendPropChanged [41,] 13 55 0 True 3
 ground 1098 4x2 at 432,1776 spawn=23462 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=28862
 hero power=2196 potential=1196 gold=0 harvested=84 bag=0:181x1:216
 == after the harvest (tick 23538)
-SendInventorySlotChanged 41 1 4 2 0 0 0 0 0 0
 SendEntityDespawn 41 1098
+SendInventorySlotChanged 41 1 4 2 0 0 0 0 0 0
 gone 1098
 hero power=2196 potential=1196 gold=0 harvested=84 bag=0:181x1:216 1:4x2:0
 -- PineTree Stump with iron_axe by the swing
@@ -2844,8 +2844,8 @@ ground 1099 4x1 at 624,1776 spawn=23539 owner=00000000-0000-0000-0000-0000000000
 ground 1100 214x1 at 630,1780 spawn=23539 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=28939
 hero power=2199 potential=1199 gold=0 harvested=85 bag=0:181x1:219
 == after the swings (tick 23614)
-SendInventorySlotChanged 41 1 4 1 0 0 0 0 0 0
 SendEntityDespawn 41 1099
+SendInventorySlotChanged 41 1 4 1 0 0 0 0 0 0
 gone 1099
 hero power=2199 potential=1199 gold=0 harvested=85 bag=0:181x1:219 1:4x1:0
 -- PineTree Stump with iron_axe by the key
@@ -2857,8 +2857,8 @@ SendPropChanged [41,] 25 55 0 True 1
 ground 1101 4x1 at 816,1776 spawn=23614 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=29014
 hero power=2202 potential=1202 gold=0 harvested=86 bag=0:181x1:219
 == after the harvest (tick 23690)
-SendInventorySlotChanged 41 1 4 1 0 0 0 0 0 0
 SendEntityDespawn 41 1101
+SendInventorySlotChanged 41 1 4 1 0 0 0 0 0 0
 gone 1101
 hero power=2202 potential=1202 gold=0 harvested=86 bag=0:181x1:219 1:4x1:0
 -- PineTree Sapling with iron_axe by the swing
@@ -2913,8 +2913,8 @@ SendPropChanged [41,] -11 60 0 True 3
 ground 1104 4x2 at -336,1936 spawn=24073 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=29473
 hero power=2205 potential=1205 gold=0 harvested=87 bag=0:181x1:214
 == after the swings (tick 24148)
-SendInventorySlotChanged 41 1 4 2 0 0 0 0 0 0
 SendEntityDespawn 41 1104
+SendInventorySlotChanged 41 1 4 2 0 0 0 0 0 0
 gone 1104
 hero power=2205 potential=1205 gold=0 harvested=87 bag=0:181x1:214 1:4x2:0
 -- PineTree Young with iron_axe by the key
@@ -2945,8 +2945,8 @@ SendPropChanged [41,] -5 60 0 True 3
 ground 1105 4x2 at -144,1936 spawn=24378 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=29778
 hero power=2208 potential=1208 gold=0 harvested=88 bag=0:181x1:214
 == after the harvest (tick 24454)
-SendInventorySlotChanged 41 1 4 2 0 0 0 0 0 0
 SendEntityDespawn 41 1105
+SendInventorySlotChanged 41 1 4 2 0 0 0 0 0 0
 SendPropChanged [41,] 19 25 90 False 0
 gone 1105
 hero power=2208 potential=1208 gold=0 harvested=88 bag=0:181x1:214 1:4x2:0
@@ -2960,8 +2960,8 @@ SendPropChanged [41,] 1 60 0 True 1
 ground 1106 4x1 at 48,1936 spawn=24455 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=29855
 hero power=2211 potential=1211 gold=0 harvested=89 bag=0:181x1:219
 == after the swings (tick 24530)
-SendInventorySlotChanged 41 1 4 1 0 0 0 0 0 0
 SendEntityDespawn 41 1106
+SendInventorySlotChanged 41 1 4 1 0 0 0 0 0 0
 gone 1106
 hero power=2211 potential=1211 gold=0 harvested=89 bag=0:181x1:219 1:4x1:0
 -- PalmTree Stump with iron_axe by the key
@@ -2974,8 +2974,8 @@ ground 1107 4x1 at 240,1936 spawn=24530 owner=00000000-0000-0000-0000-0000000000
 hero power=2214 potential=1214 gold=0 harvested=90 bag=0:181x1:219
 == after the harvest (tick 24606)
 SendPropChanged [41,] 25 25 90 False 0
-SendInventorySlotChanged 41 1 4 1 0 0 0 0 0 0
 SendEntityDespawn 41 1107
+SendInventorySlotChanged 41 1 4 1 0 0 0 0 0 0
 gone 1107
 hero power=2214 potential=1214 gold=0 harvested=90 bag=0:181x1:219 1:4x1:0
 -- PalmTree Sapling with iron_axe by the swing
@@ -3020,8 +3020,8 @@ SendPropChanged [41,] 25 60 0 True 3
 ground 1110 4x2 at 816,1936 spawn=24897 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=30297
 hero power=2217 potential=1217 gold=0 harvested=91 bag=0:181x1:216
 == after the swings (tick 24972)
-SendInventorySlotChanged 41 1 4 2 0 0 0 0 0 0
 SendEntityDespawn 41 1110
+SendInventorySlotChanged 41 1 4 2 0 0 0 0 0 0
 gone 1110
 hero power=2217 potential=1217 gold=0 harvested=91 bag=0:181x1:216 1:4x2:0
 -- PalmTree Young with iron_axe by the key
@@ -3053,8 +3053,8 @@ SendPropChanged [41,] -23 65 0 True 3
 ground 1111 4x2 at -720,2096 spawn=25110 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=30510
 hero power=2220 potential=1220 gold=0 harvested=92 bag=0:181x1:216
 == after the harvest (tick 25186)
-SendInventorySlotChanged 41 1 4 2 0 0 0 0 0 0
 SendEntityDespawn 41 1111
+SendInventorySlotChanged 41 1 4 2 0 0 0 0 0 0
 gone 1111
 hero power=2220 potential=1220 gold=0 harvested=92 bag=0:181x1:216 1:4x2:0
 -- BirchTree Stump with  by the swing
@@ -3090,8 +3090,8 @@ ground 1112 4x1 at -528,2096 spawn=25509 owner=00000000-0000-0000-0000-000000000
 ground 1113 214x1 at -522,2100 spawn=25509 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=30909
 hero power=2223 potential=1223 gold=0 harvested=93 bag=
 == after the swings (tick 25584)
-SendInventorySlotChanged 41 0 4 1 0 0 0 0 0 0
 SendEntityDespawn 41 1112
+SendInventorySlotChanged 41 0 4 1 0 0 0 0 0 0
 gone 1112
 hero power=2223 potential=1223 gold=0 harvested=93 bag=0:4x1:0
 -- BirchTree Stump with  by the key
@@ -3118,8 +3118,8 @@ ground 1114 4x1 at -336,2096 spawn=25906 owner=00000000-0000-0000-0000-000000000
 ground 1115 214x1 at -330,2100 spawn=25906 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=31306
 hero power=2226 potential=1226 gold=0 harvested=94 bag=
 == after the harvest (tick 25982)
-SendInventorySlotChanged 41 0 4 1 0 0 0 0 0 0
 SendEntityDespawn 41 1114
+SendInventorySlotChanged 41 0 4 1 0 0 0 0 0 0
 gone 1114
 hero power=2226 potential=1226 gold=0 harvested=94 bag=0:4x1:0
 -- WillowTree Stump with stone_pickaxe by the swing
@@ -3135,8 +3135,8 @@ ground 1116 4x1 at -144,2096 spawn=25983 owner=00000000-0000-0000-0000-000000000
 ground 1117 214x1 at -138,2100 spawn=25983 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=31383
 hero power=2229 potential=1229 gold=0 harvested=95 bag=0:2x1:159
 == after the swings (tick 26058)
-SendInventorySlotChanged 41 1 4 1 0 0 0 0 0 0
 SendEntityDespawn 41 1116
+SendInventorySlotChanged 41 1 4 1 0 0 0 0 0 0
 gone 1116
 hero power=2229 potential=1229 gold=0 harvested=95 bag=0:2x1:159 1:4x1:0
 -- WillowTree Stump with stone_pickaxe by the key
@@ -3151,8 +3151,8 @@ ground 1118 4x1 at 48,2096 spawn=26058 owner=00000000-0000-0000-0000-00000000000
 ground 1119 214x1 at 54,2100 spawn=26058 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=31458
 hero power=2232 potential=1232 gold=0 harvested=96 bag=0:2x1:159
 == after the harvest (tick 26134)
-SendInventorySlotChanged 41 1 4 1 0 0 0 0 0 0
 SendEntityDespawn 41 1118
+SendInventorySlotChanged 41 1 4 1 0 0 0 0 0 0
 gone 1118
 hero power=2232 potential=1232 gold=0 harvested=96 bag=0:2x1:159 1:4x1:0
 -- PalmTree Mature with iron_axe by the swing
@@ -3201,8 +3201,8 @@ ground 1120 4x3 at 240,2096 spawn=26457 owner=00000000-0000-0000-0000-0000000000
 hero power=2247 potential=1247 gold=0 harvested=97 bag=0:181x1:212
 swing Ok
 == swung 8 (tick 26503)
-SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntityDespawn 41 1120
+SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1121;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=240;PositionY=2096;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1122;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=246;PositionY=2100;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChanged 41 0 181 1 211 0 0 0 0 0
@@ -3212,8 +3212,8 @@ ground 1121 4x1 at 240,2096 spawn=26503 owner=00000000-0000-0000-0000-0000000000
 ground 1122 214x1 at 246,2100 spawn=26503 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=31903
 hero power=2250 potential=1250 gold=0 harvested=98 bag=0:181x1:211 1:4x3:0
 == after the swings (tick 26578)
-SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 SendEntityDespawn 41 1121
+SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 gone 1121
 hero power=2250 potential=1250 gold=0 harvested=98 bag=0:181x1:211 1:4x4:0
 -- PalmTree Mature with iron_axe by the key
@@ -3258,10 +3258,10 @@ ground 1124 214x1 at 438,2100 spawn=26900 owner=00000000-0000-0000-0000-00000000
 ground 1125 352x1 at 426,2100 spawn=26900 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=32300
 hero power=2265 potential=1265 gold=0 harvested=99 bag=0:181x1:212
 == harvest 8 Ok (tick 26947)
-SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
-SendInventorySlotChanged 41 2 352 1 0 0 0 0 0 0
 SendEntityDespawn 41 1123
 SendEntityDespawn 41 1125
+SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
+SendInventorySlotChanged 41 2 352 1 0 0 0 0 0 0
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1124;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=438;PositionY=2100;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=2;}
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1126;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=432;PositionY=2096;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChanged 41 0 181 1 211 0 0 0 0 0
@@ -3272,8 +3272,8 @@ ground 1124 214x2 at 438,2100 spawn=26900 owner=00000000-0000-0000-0000-00000000
 ground 1126 4x1 at 432,2096 spawn=26946 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=32346
 hero power=2268 potential=1268 gold=0 harvested=100 bag=0:181x1:211 1:4x3:0 2:352x1:0
 == after the harvest (tick 27022)
-SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 SendEntityDespawn 41 1126
+SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 gone 1126
 hero power=2268 potential=1268 gold=0 harvested=100 bag=0:181x1:211 1:4x4:0 2:352x1:0
 -- PalmTree Mature with iron_axe by the swing
@@ -3371,10 +3371,10 @@ ground 1129 4x3 at 816,2096 spawn=27788 owner=00000000-0000-0000-0000-0000000000
 ground 1130 352x1 at 810,2100 spawn=27788 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=33188
 hero power=2301 potential=1301 gold=0 harvested=103 bag=0:181x1:212
 == harvest 8 Ok (tick 27835)
-SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
-SendInventorySlotChanged 41 2 352 1 0 0 0 0 0 0
 SendEntityDespawn 41 1130
 SendEntityDespawn 41 1129
+SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
+SendInventorySlotChanged 41 2 352 1 0 0 0 0 0 0
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1132;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=822;PositionY=2100;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1131;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=816;PositionY=2096;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChanged 41 0 181 1 211 0 0 0 0 0
@@ -3385,8 +3385,8 @@ ground 1131 4x1 at 816,2096 spawn=27834 owner=00000000-0000-0000-0000-0000000000
 ground 1132 214x1 at 822,2100 spawn=27834 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=33234
 hero power=2304 potential=1304 gold=0 harvested=104 bag=0:181x1:211 1:4x3:0 2:352x1:0
 == after the harvest (tick 27910)
-SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 SendEntityDespawn 41 1131
+SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 gone 1131
 hero power=2304 potential=1304 gold=0 harvested=104 bag=0:181x1:211 1:4x4:0 2:352x1:0
 -- PalmTree Mature with iron_axe by the swing
@@ -3451,8 +3451,8 @@ ground 1134 214x1 at -714,2260 spawn=28233 owner=00000000-0000-0000-0000-0000000
 hero power=2319 potential=1319 gold=0 harvested=105 bag=0:181x1:212
 swing Ok
 == swung 8 (tick 28279)
-SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntityDespawn 41 1133
+SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1135;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-720;PositionY=2256;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChanged 41 0 181 1 211 0 0 0 0 0
 SendPropChanged [41,] -23 70 0 True 1
@@ -3461,8 +3461,8 @@ ground 1135 4x1 at -720,2256 spawn=28279 owner=00000000-0000-0000-0000-000000000
 hero power=2322 potential=1322 gold=0 harvested=106 bag=0:181x1:211 1:4x3:0
 == after the swings (tick 28354)
 SendEntityDespawn 41 1094
-SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 SendEntityDespawn 41 1135
+SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 gone 1094
 gone 1135
 hero power=2322 potential=1322 gold=0 harvested=106 bag=0:181x1:211 1:4x4:0
@@ -3506,8 +3506,8 @@ SendPropChanged [41,] -17 70 30 False 1
 ground 1136 4x3 at -528,2256 spawn=28676 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=34076
 hero power=2337 potential=1337 gold=0 harvested=107 bag=0:181x1:212
 == harvest 8 Ok (tick 28723)
-SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntityDespawn 41 1136
+SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1138;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-522;PositionY=2260;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1137;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-528;PositionY=2256;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChanged 41 0 181 1 211 0 0 0 0 0
@@ -3517,8 +3517,8 @@ ground 1137 4x1 at -528,2256 spawn=28722 owner=00000000-0000-0000-0000-000000000
 ground 1138 214x1 at -522,2260 spawn=28722 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=34122
 hero power=2340 potential=1340 gold=0 harvested=108 bag=0:181x1:211 1:4x3:0
 == after the harvest (tick 28798)
-SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 SendEntityDespawn 41 1137
+SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 gone 1137
 hero power=2340 potential=1340 gold=0 harvested=108 bag=0:181x1:211 1:4x4:0
 #### yield lines
@@ -3568,10 +3568,10 @@ ground 1002 4x3 at -720,656 spawn=325 owner=00000000-0000-0000-0000-000000000000
 hero power=1015 potential=15 gold=0 harvested=1 bag=0:181x1:212
 swing Ok
 == swung 8 (tick 371)
+SendEntityDespawn 41 1002
 SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendQuestStatus 41 CharacterQuest{Accepted=True;Progress=3;QuestId="first_wood";}
 SendCodexProgress 41 ItemDiscovered 4 1 []
-SendEntityDespawn 41 1002
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1003;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-720;PositionY=656;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChanged 41 0 181 1 211 0 0 0 0 0
 SendPropChanged [41,] -23 20 0 True 1
@@ -3579,9 +3579,9 @@ gone 1002
 ground 1003 4x1 at -720,656 spawn=371 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=5771
 hero power=1018 potential=18 gold=0 harvested=2 bag=0:181x1:211 1:4x3:0
 == after the swings (tick 446)
+SendEntityDespawn 41 1003
 SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 SendQuestStatus 41 CharacterQuest{Accepted=True;Progress=4;QuestId="first_wood";}
-SendEntityDespawn 41 1003
 gone 1003
 hero power=1018 potential=18 gold=0 harvested=2 bag=0:181x1:211 1:4x4:0
 -- OakTree Mature with iron_axe by the key
@@ -3622,8 +3622,8 @@ ground 1004 4x3 at -528,656 spawn=768 owner=00000000-0000-0000-0000-000000000000
 ground 1005 259x1 at -528,650 spawn=768 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=6168
 hero power=1033 potential=33 gold=0 harvested=3 bag=0:181x1:212
 == harvest 8 Ok (tick 815)
-SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntityDespawn 41 1004
+SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1006;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-528;PositionY=656;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=2;}
 SendInventorySlotChanged 41 0 181 1 211 0 0 0 0 0
 SendPropChanged [41,] -17 20 0 True 1
@@ -3631,9 +3631,9 @@ gone 1004
 ground 1006 4x2 at -528,656 spawn=814 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=6214
 hero power=1036 potential=36 gold=0 harvested=4 bag=0:181x1:211 1:4x3:0
 == after the harvest (tick 890)
+SendEntityDespawn 41 1006
 SendInventorySlotChanged 41 1 4 5 0 0 0 0 0 0
 SendQuestStatus 41 CharacterQuest{Accepted=True;Progress=5;QuestId="first_wood";}
-SendEntityDespawn 41 1006
 gone 1006
 hero power=1036 potential=36 gold=0 harvested=4 bag=0:181x1:211 1:4x5:0
 -- OakTree Stump with iron_axe by the swing
@@ -3647,8 +3647,8 @@ ground 1007 4x1 at -336,656 spawn=891 owner=00000000-0000-0000-0000-000000000000
 ground 1008 214x1 at -330,660 spawn=891 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=6291
 hero power=1039 potential=39 gold=0 harvested=5 bag=0:181x1:219
 == after the swings (tick 966)
-SendInventorySlotChanged 41 1 4 1 0 0 0 0 0 0
 SendEntityDespawn 41 1007
+SendInventorySlotChanged 41 1 4 1 0 0 0 0 0 0
 gone 1007
 hero power=1039 potential=39 gold=0 harvested=5 bag=0:181x1:219 1:4x1:0
 -- OakTree Stump with iron_axe by the key
@@ -3659,8 +3659,8 @@ SendPropChanged [41,] -5 20 0 True 1
 ground 1009 4x1 at -144,656 spawn=966 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=6366
 hero power=1042 potential=42 gold=0 harvested=6 bag=0:181x1:219
 == after the harvest (tick 1042)
-SendInventorySlotChanged 41 1 4 1 0 0 0 0 0 0
 SendEntityDespawn 41 1009
+SendInventorySlotChanged 41 1 4 1 0 0 0 0 0 0
 gone 1009
 hero power=1042 potential=42 gold=0 harvested=6 bag=0:181x1:219 1:4x1:0
 -- PalmTree Mature with iron_axe by the swing
@@ -3710,11 +3710,11 @@ ground 1011 352x1 at 42,660 spawn=1365 owner=00000000-0000-0000-0000-00000000000
 hero power=1057 potential=57 gold=0 harvested=7 bag=0:181x1:212
 swing Ok
 == swung 8 (tick 1411)
+SendEntityDespawn 41 1010
+SendEntityDespawn 41 1011
 SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendInventorySlotChanged 41 2 352 1 0 0 0 0 0 0
 SendCodexProgress 41 ItemDiscovered 352 1 []
-SendEntityDespawn 41 1010
-SendEntityDespawn 41 1011
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1012;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=48;PositionY=656;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=2;}
 SendInventorySlotChanged 41 0 181 1 211 0 0 0 0 0
 SendPropChanged [41,] 1 20 0 True 1
@@ -3723,8 +3723,8 @@ gone 1011
 ground 1012 4x2 at 48,656 spawn=1411 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=6811
 hero power=1060 potential=60 gold=0 harvested=8 bag=0:181x1:211 1:4x3:0 2:352x1:0
 == after the swings (tick 1486)
-SendInventorySlotChanged 41 1 4 5 0 0 0 0 0 0
 SendEntityDespawn 41 1012
+SendInventorySlotChanged 41 1 4 5 0 0 0 0 0 0
 gone 1012
 hero power=1060 potential=60 gold=0 harvested=8 bag=0:181x1:211 1:4x5:0 2:352x1:0
 -- PalmTree Mature with iron_axe by the key
@@ -3769,10 +3769,10 @@ ground 1015 259x1 at 240,650 spawn=1808 owner=00000000-0000-0000-0000-0000000000
 ground 1016 352x1 at 234,660 spawn=1808 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=7208
 hero power=1075 potential=75 gold=0 harvested=9 bag=0:181x1:212
 == harvest 8 Ok (tick 1855)
-SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
-SendInventorySlotChanged 41 2 352 1 0 0 0 0 0 0
 SendEntityDespawn 41 1013
 SendEntityDespawn 41 1016
+SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
+SendInventorySlotChanged 41 2 352 1 0 0 0 0 0 0
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1014;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=246;PositionY=660;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=2;}
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1015;Kind=LootDrop;ArchetypeId=259;Name="Arcane Dust";PositionX=240;PositionY=650;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=2;}
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1017;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=240;PositionY=656;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=2;}
@@ -3785,8 +3785,8 @@ ground 1015 259x2 at 240,650 spawn=1808 owner=00000000-0000-0000-0000-0000000000
 ground 1017 4x2 at 240,656 spawn=1854 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=7254
 hero power=1078 potential=78 gold=0 harvested=10 bag=0:181x1:211 1:4x3:0 2:352x1:0
 == after the harvest (tick 1930)
-SendInventorySlotChanged 41 1 4 5 0 0 0 0 0 0
 SendEntityDespawn 41 1017
+SendInventorySlotChanged 41 1 4 5 0 0 0 0 0 0
 gone 1017
 hero power=1078 potential=78 gold=0 harvested=10 bag=0:181x1:211 1:4x5:0 2:352x1:0
 -- Boulder Mature with emberite_pickaxe by the swing
@@ -3825,9 +3825,9 @@ SendPropChanged [41,] 13 20 0 True 0
 ground 1018 5x3 at 432,656 spawn=2161 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=7561
 hero power=1093 potential=93 gold=0 harvested=11 bag=0:258x1:394
 == after the swings (tick 2236)
+SendEntityDespawn 41 1018
 SendInventorySlotChanged 41 1 5 3 0 0 0 0 0 0
 SendCodexProgress 41 ItemDiscovered 5 1 []
-SendEntityDespawn 41 1018
 gone 1018
 hero power=1093 potential=93 gold=0 harvested=11 bag=0:258x1:394 1:5x3:0
 -- Boulder Mature with emberite_pickaxe by the key
@@ -3859,8 +3859,8 @@ SendPropChanged [41,] 19 20 0 True 0
 ground 1019 5x3 at 624,656 spawn=2466 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=7866
 hero power=1108 potential=108 gold=0 harvested=12 bag=0:258x1:394
 == after the harvest (tick 2542)
-SendInventorySlotChanged 41 1 5 3 0 0 0 0 0 0
 SendEntityDespawn 41 1019
+SendInventorySlotChanged 41 1 5 3 0 0 0 0 0 0
 gone 1019
 hero power=1108 potential=108 gold=0 harvested=12 bag=0:258x1:394 1:5x3:0
 -- Bush Mature with iron_axe by the swing
@@ -3877,9 +3877,9 @@ SendPropChanged [41,] 25 20 0 True 0
 ground 1020 120x2 at 816,656 spawn=2589 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=7989
 hero power=1118 potential=118 gold=0 harvested=13 bag=0:181x1:218
 == after the swings (tick 2664)
+SendEntityDespawn 41 1020
 SendInventorySlotChanged 41 1 120 2 0 0 0 0 0 0
 SendCodexProgress 41 ItemDiscovered 120 1 []
-SendEntityDespawn 41 1020
 gone 1020
 hero power=1118 potential=118 gold=0 harvested=13 bag=0:181x1:218 1:120x2:0
 -- Bush Mature with iron_axe by the key
@@ -3898,8 +3898,8 @@ SendPropChanged [41,] -23 25 0 True 0
 ground 1021 120x2 at -720,816 spawn=2710 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=8110
 hero power=1128 potential=128 gold=0 harvested=14 bag=0:181x1:218
 == after the harvest (tick 2786)
-SendInventorySlotChanged 41 1 120 2 0 0 0 0 0 0
 SendEntityDespawn 41 1021
+SendInventorySlotChanged 41 1 120 2 0 0 0 0 0 0
 gone 1021
 hero power=1128 potential=128 gold=0 harvested=14 bag=0:181x1:218 1:120x2:0
 -- GoldVein Mature with emberite_pickaxe by the swing
@@ -3968,9 +3968,9 @@ ground 1022 254x2 at -528,816 spawn=3293 owner=00000000-0000-0000-0000-000000000
 ground 1023 109x1 at -522,820 spawn=3293 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=8693
 hero power=1158 potential=158 gold=0 harvested=15 bag=0:258x1:388
 == after the swings (tick 3368)
+SendEntityDespawn 41 1022
 SendInventorySlotChanged 41 1 254 2 0 0 0 0 0 0
 SendCodexProgress 41 ItemDiscovered 254 1 []
-SendEntityDespawn 41 1022
 gone 1022
 hero power=1158 potential=158 gold=0 harvested=15 bag=0:258x1:388 1:254x2:0
 -- GoldVein Mature with emberite_pickaxe by the key
@@ -4029,8 +4029,8 @@ ground 1024 254x3 at -336,816 spawn=3874 owner=00000000-0000-0000-0000-000000000
 ground 1025 109x1 at -330,820 spawn=3874 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=9274
 hero power=1188 potential=188 gold=0 harvested=16 bag=0:258x1:388
 == after the harvest (tick 3950)
-SendInventorySlotChanged 41 1 254 3 0 0 0 0 0 0
 SendEntityDespawn 41 1024
+SendInventorySlotChanged 41 1 254 3 0 0 0 0 0 0
 gone 1024
 hero power=1188 potential=188 gold=0 harvested=16 bag=0:258x1:388 1:254x3:0
 #### blessing
@@ -4079,8 +4079,8 @@ ground 1026 4x3 at -144,816 spawn=4273 owner=00000000-0000-0000-0000-00000000000
 hero power=1203 potential=203 gold=0 harvested=17 bag=0:181x1:212
 swing Ok
 == swung 8 (tick 4319)
-SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntityDespawn 41 1026
+SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1027;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-144;PositionY=816;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChanged 41 0 181 1 211 0 0 0 0 0
 SendPropChanged [41,] -5 25 0 True 1
@@ -4088,8 +4088,8 @@ gone 1026
 ground 1027 4x1 at -144,816 spawn=4319 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=9719
 hero power=1206 potential=206 gold=0 harvested=18 bag=0:181x1:211 1:4x3:0
 == after the swings (tick 4394)
-SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 SendEntityDespawn 41 1027
+SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 gone 1027
 hero power=1206 potential=206 gold=0 harvested=18 bag=0:181x1:211 1:4x4:0
 -- OakTree Mature with iron_axe by the key
@@ -4128,8 +4128,8 @@ SendPropChanged [41,] 1 25 30 False 1
 ground 1028 4x3 at 48,816 spawn=4716 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=10116
 hero power=1221 potential=221 gold=0 harvested=19 bag=0:181x1:212
 == harvest 8 Ok (tick 4763)
-SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntityDespawn 41 1028
+SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1029;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=48;PositionY=816;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1030;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=54;PositionY=820;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChanged 41 0 181 1 211 0 0 0 0 0
@@ -4139,8 +4139,8 @@ ground 1029 4x1 at 48,816 spawn=4762 owner=00000000-0000-0000-0000-000000000000 
 ground 1030 214x1 at 54,820 spawn=4762 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=10162
 hero power=1224 potential=224 gold=0 harvested=20 bag=0:181x1:211 1:4x3:0
 == after the harvest (tick 4838)
-SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 SendEntityDespawn 41 1029
+SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 gone 1029
 hero power=1224 potential=224 gold=0 harvested=20 bag=0:181x1:211 1:4x4:0
 -- OakTree Stump with iron_axe by the swing
@@ -4154,8 +4154,8 @@ ground 1031 4x2 at 240,816 spawn=4839 owner=00000000-0000-0000-0000-000000000000
 ground 1032 214x1 at 246,820 spawn=4839 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=10239
 hero power=1227 potential=227 gold=0 harvested=21 bag=0:181x1:219
 == after the swings (tick 4914)
-SendInventorySlotChanged 41 1 4 2 0 0 0 0 0 0
 SendEntityDespawn 41 1031
+SendInventorySlotChanged 41 1 4 2 0 0 0 0 0 0
 gone 1031
 hero power=1227 potential=227 gold=0 harvested=21 bag=0:181x1:219 1:4x2:0
 -- OakTree Stump with iron_axe by the key
@@ -4168,8 +4168,8 @@ SendPropChanged [41,] 13 25 0 True 1
 ground 1033 4x2 at 432,816 spawn=4914 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=10314
 hero power=1230 potential=230 gold=0 harvested=22 bag=0:181x1:219
 == after the harvest (tick 4990)
-SendInventorySlotChanged 41 1 4 2 0 0 0 0 0 0
 SendEntityDespawn 41 1033
+SendInventorySlotChanged 41 1 4 2 0 0 0 0 0 0
 gone 1033
 hero power=1230 potential=230 gold=0 harvested=22 bag=0:181x1:219 1:4x2:0
 -- PalmTree Mature with iron_axe by the swing
@@ -4219,8 +4219,8 @@ ground 1034 4x3 at 624,816 spawn=5313 owner=00000000-0000-0000-0000-000000000000
 hero power=1245 potential=245 gold=0 harvested=23 bag=0:181x1:212
 swing Ok
 == swung 8 (tick 5359)
-SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntityDespawn 41 1034
+SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1035;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=624;PositionY=816;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1036;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=630;PositionY=820;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChanged 41 0 181 1 211 0 0 0 0 0
@@ -4230,8 +4230,8 @@ ground 1035 4x1 at 624,816 spawn=5359 owner=00000000-0000-0000-0000-000000000000
 ground 1036 214x1 at 630,820 spawn=5359 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=10759
 hero power=1248 potential=248 gold=0 harvested=24 bag=0:181x1:211 1:4x3:0
 == after the swings (tick 5434)
-SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 SendEntityDespawn 41 1035
+SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 gone 1035
 hero power=1248 potential=248 gold=0 harvested=24 bag=0:181x1:211 1:4x4:0
 -- PalmTree Mature with iron_axe by the key
@@ -4274,10 +4274,10 @@ ground 1038 214x1 at 822,820 spawn=5756 owner=00000000-0000-0000-0000-0000000000
 ground 1039 352x1 at 810,820 spawn=5756 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=11156
 hero power=1263 potential=263 gold=0 harvested=25 bag=0:181x1:212
 == harvest 8 Ok (tick 5803)
-SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
-SendInventorySlotChanged 41 2 352 1 0 0 0 0 0 0
 SendEntityDespawn 41 1039
 SendEntityDespawn 41 1037
+SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
+SendInventorySlotChanged 41 2 352 1 0 0 0 0 0 0
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1038;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=822;PositionY=820;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=2;}
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1040;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=816;PositionY=816;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChanged 41 0 181 1 211 0 0 0 0 0
@@ -4288,8 +4288,8 @@ ground 1038 214x2 at 822,820 spawn=5756 owner=00000000-0000-0000-0000-0000000000
 ground 1040 4x1 at 816,816 spawn=5802 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=11202
 hero power=1266 potential=266 gold=0 harvested=26 bag=0:181x1:211 1:4x4:0 2:352x1:0
 == after the harvest (tick 5878)
-SendInventorySlotChanged 41 1 4 5 0 0 0 0 0 0
 SendEntityDespawn 41 1040
+SendInventorySlotChanged 41 1 4 5 0 0 0 0 0 0
 gone 1040
 hero power=1266 potential=266 gold=0 harvested=26 bag=0:181x1:211 1:4x5:0 2:352x1:0
 -- Boulder Mature with emberite_pickaxe by the swing
@@ -4335,8 +4335,8 @@ SendPropChanged [41,] -23 30 0 True 0
 ground 1041 5x3 at -720,976 spawn=6109 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=11509
 hero power=1281 potential=281 gold=0 harvested=27 bag=0:258x1:394
 == after the swings (tick 6184)
-SendInventorySlotChanged 41 1 5 3 0 0 0 0 0 0
 SendEntityDespawn 41 1041
+SendInventorySlotChanged 41 1 5 3 0 0 0 0 0 0
 SendEntityDespawn 41 1005
 gone 1005
 gone 1041
@@ -4371,8 +4371,8 @@ SendPropChanged [41,] -17 30 0 True 0
 ground 1042 5x4 at -528,976 spawn=6414 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=11814
 hero power=1296 potential=296 gold=0 harvested=28 bag=0:258x1:394
 == after the harvest (tick 6490)
-SendInventorySlotChanged 41 1 5 4 0 0 0 0 0 0
 SendEntityDespawn 41 1042
+SendInventorySlotChanged 41 1 5 4 0 0 0 0 0 0
 gone 1042
 hero power=1296 potential=296 gold=0 harvested=28 bag=0:258x1:394 1:5x4:0
 -- Bush Mature with iron_axe by the swing
@@ -4392,8 +4392,8 @@ SendPropChanged [41,] -11 30 0 True 0
 ground 1043 120x3 at -336,976 spawn=6537 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=11937
 hero power=1306 potential=306 gold=0 harvested=29 bag=0:181x1:218
 == after the swings (tick 6612)
-SendInventorySlotChanged 41 1 120 3 0 0 0 0 0 0
 SendEntityDespawn 41 1043
+SendInventorySlotChanged 41 1 120 3 0 0 0 0 0 0
 gone 1043
 hero power=1306 potential=306 gold=0 harvested=29 bag=0:181x1:218 1:120x3:0
 -- Bush Mature with iron_axe by the key
@@ -4410,8 +4410,8 @@ ground 1044 120x2 at -144,976 spawn=6658 owner=00000000-0000-0000-0000-000000000
 ground 1045 410x1 at -138,980 spawn=6658 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=12058
 hero power=1316 potential=316 gold=0 harvested=30 bag=0:181x1:218
 == after the harvest (tick 6734)
-SendInventorySlotChanged 41 1 120 2 0 0 0 0 0 0
 SendEntityDespawn 41 1044
+SendInventorySlotChanged 41 1 120 2 0 0 0 0 0 0
 gone 1044
 hero power=1316 potential=316 gold=0 harvested=30 bag=0:181x1:218 1:120x2:0
 -- GoldVein Mature with emberite_pickaxe by the swing
@@ -4479,8 +4479,8 @@ SendPropChanged [41,] 1 30 0 True 0
 ground 1046 254x3 at 48,976 spawn=7241 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=12641
 hero power=1346 potential=346 gold=0 harvested=31 bag=0:258x1:388
 == after the swings (tick 7316)
-SendInventorySlotChanged 41 1 254 3 0 0 0 0 0 0
 SendEntityDespawn 41 1046
+SendInventorySlotChanged 41 1 254 3 0 0 0 0 0 0
 SendEntityDespawn 41 1014
 SendEntityDespawn 41 1015
 gone 1014
@@ -4540,8 +4540,8 @@ SendPropChanged [41,] 7 30 0 True 0
 ground 1047 254x3 at 240,976 spawn=7822 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=13222
 hero power=1376 potential=376 gold=0 harvested=32 bag=0:258x1:388
 == after the harvest (tick 7898)
-SendInventorySlotChanged 41 1 254 3 0 0 0 0 0 0
 SendEntityDespawn 41 1047
+SendInventorySlotChanged 41 1 254 3 0 0 0 0 0 0
 gone 1047
 hero power=1376 potential=376 gold=0 harvested=32 bag=0:258x1:388 1:254x3:0
 #### mastery
@@ -4576,8 +4576,8 @@ ground 1048 4x3 at 432,976 spawn=8083 owner=00000000-0000-0000-0000-000000000000
 hero power=1391 potential=391 gold=0 harvested=33 bag=0:181x1:215
 swing Ok
 == swung 5 (tick 8129)
-SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntityDespawn 41 1048
+SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1049;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=432;PositionY=976;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChanged 41 0 181 1 214 0 0 0 0 0
 SendPropChanged [41,] 13 30 0 True 1
@@ -4585,8 +4585,8 @@ gone 1048
 ground 1049 4x1 at 432,976 spawn=8129 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=13529
 hero power=1394 potential=394 gold=0 harvested=34 bag=0:181x1:214 1:4x3:0
 == after the swings (tick 8204)
-SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 SendEntityDespawn 41 1049
+SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 gone 1049
 hero power=1394 potential=394 gold=0 harvested=34 bag=0:181x1:214 1:4x4:0
 -- OakTree Mature with iron_axe by the key
@@ -4614,8 +4614,8 @@ SendPropChanged [41,] 19 30 30 False 1
 ground 1050 4x3 at 624,976 spawn=8388 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=13788
 hero power=1409 potential=409 gold=0 harvested=35 bag=0:181x1:215
 == harvest 5 Ok (tick 8435)
-SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntityDespawn 41 1050
+SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1051;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=624;PositionY=976;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1052;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=630;PositionY=980;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChanged 41 0 181 1 214 0 0 0 0 0
@@ -4625,8 +4625,8 @@ ground 1051 4x1 at 624,976 spawn=8434 owner=00000000-0000-0000-0000-000000000000
 ground 1052 214x1 at 630,980 spawn=8434 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=13834
 hero power=1412 potential=412 gold=0 harvested=36 bag=0:181x1:214 1:4x3:0
 == after the harvest (tick 8510)
-SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 SendEntityDespawn 41 1051
+SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 gone 1051
 hero power=1412 potential=412 gold=0 harvested=36 bag=0:181x1:214 1:4x4:0
 -- OakTree Stump with iron_axe by the swing
@@ -4639,8 +4639,8 @@ SendPropChanged [41,] 25 30 0 True 1
 ground 1053 4x1 at 816,976 spawn=8511 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=13911
 hero power=1415 potential=415 gold=0 harvested=37 bag=0:181x1:219
 == after the swings (tick 8586)
-SendInventorySlotChanged 41 1 4 1 0 0 0 0 0 0
 SendEntityDespawn 41 1053
+SendInventorySlotChanged 41 1 4 1 0 0 0 0 0 0
 gone 1053
 hero power=1415 potential=415 gold=0 harvested=37 bag=0:181x1:219 1:4x1:0
 -- OakTree Stump with iron_axe by the key
@@ -4661,8 +4661,8 @@ ground 1054 4x1 at -720,1136 spawn=8586 owner=00000000-0000-0000-0000-0000000000
 ground 1055 214x1 at -714,1140 spawn=8586 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=13986
 hero power=1418 potential=418 gold=0 harvested=38 bag=0:181x1:219
 == after the harvest (tick 8662)
-SendInventorySlotChanged 41 1 4 1 0 0 0 0 0 0
 SendEntityDespawn 41 1054
+SendInventorySlotChanged 41 1 4 1 0 0 0 0 0 0
 gone 1054
 hero power=1418 potential=418 gold=0 harvested=38 bag=0:181x1:219 1:4x1:0
 -- PalmTree Mature with iron_axe by the swing
@@ -4698,8 +4698,8 @@ ground 1056 4x3 at -528,1136 spawn=8847 owner=00000000-0000-0000-0000-0000000000
 hero power=1433 potential=433 gold=0 harvested=39 bag=0:181x1:215
 swing Ok
 == swung 5 (tick 8893)
-SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntityDespawn 41 1056
+SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1058;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-522;PositionY=1140;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1057;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-528;PositionY=1136;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChanged 41 0 181 1 214 0 0 0 0 0
@@ -4709,8 +4709,8 @@ ground 1057 4x1 at -528,1136 spawn=8893 owner=00000000-0000-0000-0000-0000000000
 ground 1058 214x1 at -522,1140 spawn=8893 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=14293
 hero power=1436 potential=436 gold=0 harvested=40 bag=0:181x1:214 1:4x3:0
 == after the swings (tick 8968)
-SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 SendEntityDespawn 41 1057
+SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 gone 1057
 hero power=1436 potential=436 gold=0 harvested=40 bag=0:181x1:214 1:4x4:0
 -- PalmTree Mature with iron_axe by the key
@@ -4740,10 +4740,10 @@ ground 1059 4x3 at -336,1136 spawn=9152 owner=00000000-0000-0000-0000-0000000000
 ground 1060 352x1 at -342,1140 spawn=9152 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=14552
 hero power=1451 potential=451 gold=0 harvested=41 bag=0:181x1:215
 == harvest 5 Ok (tick 9199)
-SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
-SendInventorySlotChanged 41 2 352 1 0 0 0 0 0 0
 SendEntityDespawn 41 1060
 SendEntityDespawn 41 1059
+SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
+SendInventorySlotChanged 41 2 352 1 0 0 0 0 0 0
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1061;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-336;PositionY=1136;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChanged 41 0 181 1 214 0 0 0 0 0
 SendPropChanged [41,] -11 35 0 True 1
@@ -4752,8 +4752,8 @@ gone 1060
 ground 1061 4x1 at -336,1136 spawn=9198 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=14598
 hero power=1454 potential=454 gold=0 harvested=42 bag=0:181x1:214 1:4x3:0 2:352x1:0
 == after the harvest (tick 9274)
-SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 SendEntityDespawn 41 1061
+SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 SendEntityDespawn 41 1025
 gone 1025
 gone 1061
@@ -4782,8 +4782,8 @@ SendPropChanged [41,] -5 35 0 True 0
 ground 1062 5x3 at -144,1136 spawn=9413 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=14813
 hero power=1469 potential=469 gold=0 harvested=43 bag=0:258x1:396
 == after the swings (tick 9488)
-SendInventorySlotChanged 41 1 5 3 0 0 0 0 0 0
 SendEntityDespawn 41 1062
+SendInventorySlotChanged 41 1 5 3 0 0 0 0 0 0
 gone 1062
 hero power=1469 potential=469 gold=0 harvested=43 bag=0:258x1:396 1:5x3:0
 -- Boulder Mature with emberite_pickaxe by the key
@@ -4808,8 +4808,8 @@ SendPropChanged [41,] 1 35 0 True 0
 ground 1063 5x3 at 48,1136 spawn=9626 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=15026
 hero power=1484 potential=484 gold=0 harvested=44 bag=0:258x1:396
 == after the harvest (tick 9702)
-SendInventorySlotChanged 41 1 5 3 0 0 0 0 0 0
 SendEntityDespawn 41 1063
+SendInventorySlotChanged 41 1 5 3 0 0 0 0 0 0
 gone 1063
 hero power=1484 potential=484 gold=0 harvested=44 bag=0:258x1:396 1:5x3:0
 -- Bush Mature with iron_axe by the swing
@@ -4823,8 +4823,8 @@ SendPropChanged [41,] 7 35 0 True 0
 ground 1064 120x2 at 240,1136 spawn=9703 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=15103
 hero power=1494 potential=494 gold=0 harvested=45 bag=0:181x1:219
 == after the swings (tick 9778)
-SendInventorySlotChanged 41 1 120 2 0 0 0 0 0 0
 SendEntityDespawn 41 1064
+SendInventorySlotChanged 41 1 120 2 0 0 0 0 0 0
 gone 1064
 hero power=1494 potential=494 gold=0 harvested=45 bag=0:181x1:219 1:120x2:0
 -- Bush Mature with iron_axe by the key
@@ -4836,8 +4836,8 @@ SendPropChanged [41,] 13 35 0 True 0
 ground 1065 120x2 at 432,1136 spawn=9778 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=15178
 hero power=1504 potential=504 gold=0 harvested=46 bag=0:181x1:219
 == after the harvest (tick 9854)
-SendInventorySlotChanged 41 1 120 2 0 0 0 0 0 0
 SendEntityDespawn 41 1065
+SendInventorySlotChanged 41 1 120 2 0 0 0 0 0 0
 gone 1065
 hero power=1504 potential=504 gold=0 harvested=46 bag=0:181x1:219 1:120x2:0
 -- GoldVein Mature with emberite_pickaxe by the swing
@@ -4886,8 +4886,8 @@ gone 1030
 ground 1066 254x2 at 624,1136 spawn=10177 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=15577
 hero power=1534 potential=534 gold=0 harvested=47 bag=0:258x1:392
 == after the swings (tick 10252)
-SendInventorySlotChanged 41 1 254 2 0 0 0 0 0 0
 SendEntityDespawn 41 1066
+SendInventorySlotChanged 41 1 254 2 0 0 0 0 0 0
 SendEntityDespawn 41 1032
 gone 1032
 gone 1066
@@ -4929,8 +4929,8 @@ SendPropChanged [41,] 25 35 0 True 0
 ground 1067 254x2 at 816,1136 spawn=10574 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=15974
 hero power=1564 potential=564 gold=0 harvested=48 bag=0:258x1:392
 == after the harvest (tick 10650)
-SendInventorySlotChanged 41 1 254 2 0 0 0 0 0 0
 SendEntityDespawn 41 1067
+SendInventorySlotChanged 41 1 254 2 0 0 0 0 0 0
 gone 1067
 hero power=1564 potential=564 gold=0 harvested=48 bag=0:258x1:392 1:254x2:0
 #### creative
@@ -5132,9 +5132,9 @@ SendPropChanged [41,] 1 20 0 True 0
 ground 1002 6x2 at 48,656 spawn=1047 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=6447
 hero power=1020 potential=20 gold=0 harvested=1 bag=0:2x1:141
 == after the swings (tick 1122)
+SendEntityDespawn 41 1002
 SendInventorySlotChanged 41 1 6 2 0 0 0 0 0 0
 SendCodexProgress 41 ItemDiscovered 6 1 []
-SendEntityDespawn 41 1002
 gone 1002
 hero power=1020 potential=20 gold=0 harvested=1 bag=0:2x1:141 1:6x2:0
 -- IronVein Mature with stone_pickaxe by the key
@@ -5217,8 +5217,8 @@ SendPropChanged [41,] 7 20 0 True 0
 ground 1003 6x2 at 240,656 spawn=1950 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=7350
 hero power=1040 potential=40 gold=0 harvested=2 bag=0:2x1:141
 == after the harvest (tick 2026)
-SendInventorySlotChanged 41 1 6 2 0 0 0 0 0 0
 SendEntityDespawn 41 1003
+SendInventorySlotChanged 41 1 6 2 0 0 0 0 0 0
 gone 1003
 hero power=1040 potential=40 gold=0 harvested=2 bag=0:2x1:141 1:6x2:0
 -- IronVein Mature with iron_sword by the swing
@@ -5737,10 +5737,10 @@ ground 1004 4x3 at -144,816 spawn=6995 owner=00000000-0000-0000-0000-00000000000
 hero power=1055 potential=55 gold=0 harvested=3 bag=0:2x1:114
 swing Ok
 == swung 23 (tick 7041)
+SendEntityDespawn 41 1004
 SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendQuestStatus 41 CharacterQuest{Accepted=True;Progress=3;QuestId="first_wood";}
 SendCodexProgress 41 ItemDiscovered 4 1 []
-SendEntityDespawn 41 1004
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1005;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-144;PositionY=816;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1006;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-138;PositionY=820;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChanged 41 0 2 1 113 0 0 0 0 0
@@ -5750,9 +5750,9 @@ ground 1005 4x1 at -144,816 spawn=7041 owner=00000000-0000-0000-0000-00000000000
 ground 1006 214x1 at -138,820 spawn=7041 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=12441
 hero power=1058 potential=58 gold=0 harvested=4 bag=0:2x1:113 1:4x3:0
 == after the swings (tick 7116)
+SendEntityDespawn 41 1005
 SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 SendQuestStatus 41 CharacterQuest{Accepted=True;Progress=4;QuestId="first_wood";}
-SendEntityDespawn 41 1005
 gone 1005
 hero power=1058 potential=58 gold=0 harvested=4 bag=0:2x1:113 1:4x4:0
 -- OakTree Mature with stone_pickaxe by the key
@@ -5853,8 +5853,8 @@ ground 1007 4x3 at 48,816 spawn=8128 owner=00000000-0000-0000-0000-000000000000 
 ground 1008 214x1 at 54,820 spawn=8128 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=13528
 hero power=1073 potential=73 gold=0 harvested=5 bag=0:2x1:114
 == harvest 23 Ok (tick 8175)
-SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntityDespawn 41 1007
+SendInventorySlotChanged 41 1 4 3 0 0 0 0 0 0
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1009;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=48;PositionY=816;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChanged 41 0 2 1 113 0 0 0 0 0
 SendPropChanged [41,] 1 25 0 True 1
@@ -5862,8 +5862,8 @@ gone 1007
 ground 1009 4x1 at 48,816 spawn=8174 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=13574
 hero power=1076 potential=76 gold=0 harvested=6 bag=0:2x1:113 1:4x3:0
 == after the harvest (tick 8250)
-SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 SendEntityDespawn 41 1009
+SendInventorySlotChanged 41 1 4 4 0 0 0 0 0 0
 gone 1009
 hero power=1076 potential=76 gold=0 harvested=6 bag=0:2x1:113 1:4x4:0
 -- AncientShrine Mature with iron_axe by the swing
@@ -5891,9 +5891,9 @@ SendPropChanged [41,] 19 25 0 True 0
 ground 1010 120x2 at 624,816 spawn=8405 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=13805
 hero power=1086 potential=86 gold=0 harvested=7 bag=0:181x1:218
 == after the swings (tick 8480)
+SendEntityDespawn 41 1010
 SendInventorySlotChanged 41 1 120 2 0 0 0 0 0 0
 SendCodexProgress 41 ItemDiscovered 120 1 []
-SendEntityDespawn 41 1010
 gone 1010
 hero power=1086 potential=86 gold=0 harvested=7 bag=0:181x1:218 1:120x2:0
 -- aimed past IronVein
@@ -6083,6 +6083,77 @@ SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1076;Kind=LootDrop;ArchetypeId=
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1077;Kind=LootDrop;ArchetypeId=5;Name="Stone";PositionX=-124;PositionY=982;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;LootOwnerNetworkId=1001;LootProtectionMs=59866;}
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1078;Kind=LootDrop;ArchetypeId=5;Name="Stone";PositionX=-123;PositionY=982;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;LootOwnerNetworkId=1001;LootProtectionMs=59866;}
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1079;Kind=LootDrop;ArchetypeId=5;Name="Stone";PositionX=-132;PositionY=976;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=4;}
+SendEntityDespawn 41 1009
+SendEntityDespawn 41 1010
+SendEntityDespawn 41 1011
+SendEntityDespawn 41 1012
+SendEntityDespawn 41 1013
+SendEntityDespawn 41 1014
+SendEntityDespawn 41 1015
+SendEntityDespawn 41 1016
+SendEntityDespawn 41 1017
+SendEntityDespawn 41 1018
+SendEntityDespawn 41 1019
+SendEntityDespawn 41 1020
+SendEntityDespawn 41 1021
+SendEntityDespawn 41 1022
+SendEntityDespawn 41 1023
+SendEntityDespawn 41 1024
+SendEntityDespawn 41 1025
+SendEntityDespawn 41 1026
+SendEntityDespawn 41 1027
+SendEntityDespawn 41 1028
+SendEntityDespawn 41 1029
+SendEntityDespawn 41 1030
+SendEntityDespawn 41 1031
+SendEntityDespawn 41 1032
+SendEntityDespawn 41 1033
+SendEntityDespawn 41 1034
+SendEntityDespawn 41 1035
+SendEntityDespawn 41 1036
+SendEntityDespawn 41 1037
+SendEntityDespawn 41 1038
+SendEntityDespawn 41 1039
+SendEntityDespawn 41 1040
+SendEntityDespawn 41 1041
+SendEntityDespawn 41 1042
+SendEntityDespawn 41 1043
+SendEntityDespawn 41 1044
+SendEntityDespawn 41 1045
+SendEntityDespawn 41 1046
+SendEntityDespawn 41 1047
+SendEntityDespawn 41 1048
+SendEntityDespawn 41 1049
+SendEntityDespawn 41 1050
+SendEntityDespawn 41 1051
+SendEntityDespawn 41 1052
+SendEntityDespawn 41 1053
+SendEntityDespawn 41 1054
+SendEntityDespawn 41 1055
+SendEntityDespawn 41 1056
+SendEntityDespawn 41 1057
+SendEntityDespawn 41 1058
+SendEntityDespawn 41 1059
+SendEntityDespawn 41 1060
+SendEntityDespawn 41 1061
+SendEntityDespawn 41 1062
+SendEntityDespawn 41 1063
+SendEntityDespawn 41 1064
+SendEntityDespawn 41 1065
+SendEntityDespawn 41 1066
+SendEntityDespawn 41 1067
+SendEntityDespawn 41 1068
+SendEntityDespawn 41 1069
+SendEntityDespawn 41 1070
+SendEntityDespawn 41 1071
+SendEntityDespawn 41 1072
+SendEntityDespawn 41 1073
+SendEntityDespawn 41 1074
+SendEntityDespawn 41 1075
+SendEntityDespawn 41 1076
+SendEntityDespawn 41 1077
+SendEntityDespawn 41 1078
+SendEntityDespawn 41 1079
 SendInventorySlotChanged 41 0 5 1 0 0 0 0 0 0
 SendInventorySlotChanged 41 0 5 2 0 0 0 0 0 0
 SendInventorySlotChanged 41 0 5 3 0 0 0 0 0 0
@@ -6155,77 +6226,6 @@ SendInventorySlotChanged 41 0 5 69 0 0 0 0 0 0
 SendInventorySlotChanged 41 0 5 70 0 0 0 0 0 0
 SendInventorySlotChanged 41 0 5 74 0 0 0 0 0 0
 SendCodexProgress 41 ItemDiscovered 5 1 []
-SendEntityDespawn 41 1009
-SendEntityDespawn 41 1010
-SendEntityDespawn 41 1011
-SendEntityDespawn 41 1012
-SendEntityDespawn 41 1013
-SendEntityDespawn 41 1014
-SendEntityDespawn 41 1015
-SendEntityDespawn 41 1016
-SendEntityDespawn 41 1017
-SendEntityDespawn 41 1018
-SendEntityDespawn 41 1019
-SendEntityDespawn 41 1020
-SendEntityDespawn 41 1021
-SendEntityDespawn 41 1022
-SendEntityDespawn 41 1023
-SendEntityDespawn 41 1024
-SendEntityDespawn 41 1025
-SendEntityDespawn 41 1026
-SendEntityDespawn 41 1027
-SendEntityDespawn 41 1028
-SendEntityDespawn 41 1029
-SendEntityDespawn 41 1030
-SendEntityDespawn 41 1031
-SendEntityDespawn 41 1032
-SendEntityDespawn 41 1033
-SendEntityDespawn 41 1034
-SendEntityDespawn 41 1035
-SendEntityDespawn 41 1036
-SendEntityDespawn 41 1037
-SendEntityDespawn 41 1038
-SendEntityDespawn 41 1039
-SendEntityDespawn 41 1040
-SendEntityDespawn 41 1041
-SendEntityDespawn 41 1042
-SendEntityDespawn 41 1043
-SendEntityDespawn 41 1044
-SendEntityDespawn 41 1045
-SendEntityDespawn 41 1046
-SendEntityDespawn 41 1047
-SendEntityDespawn 41 1048
-SendEntityDespawn 41 1049
-SendEntityDespawn 41 1050
-SendEntityDespawn 41 1051
-SendEntityDespawn 41 1052
-SendEntityDespawn 41 1053
-SendEntityDespawn 41 1054
-SendEntityDespawn 41 1055
-SendEntityDespawn 41 1056
-SendEntityDespawn 41 1057
-SendEntityDespawn 41 1058
-SendEntityDespawn 41 1059
-SendEntityDespawn 41 1060
-SendEntityDespawn 41 1061
-SendEntityDespawn 41 1062
-SendEntityDespawn 41 1063
-SendEntityDespawn 41 1064
-SendEntityDespawn 41 1065
-SendEntityDespawn 41 1066
-SendEntityDespawn 41 1067
-SendEntityDespawn 41 1068
-SendEntityDespawn 41 1069
-SendEntityDespawn 41 1070
-SendEntityDespawn 41 1071
-SendEntityDespawn 41 1072
-SendEntityDespawn 41 1073
-SendEntityDespawn 41 1074
-SendEntityDespawn 41 1075
-SendEntityDespawn 41 1076
-SendEntityDespawn 41 1077
-SendEntityDespawn 41 1078
-SendEntityDespawn 41 1079
 gone 1009
 gone 1010
 gone 1011
@@ -6320,14 +6320,14 @@ hero power=1000 potential=0 gold=0 harvested=0 bag=0:3x1:200 1:3x1:200 2:3x1:200
 == gold (tick 114)
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1083;Kind=LootDrop;Name="Diamonds";PositionX=-232;PositionY=1496;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=4;LootCurrency=Diamond;LootOwnerNetworkId=77;LootProtectionMs=59966;}
 SendEntitySpawn 41 EntitySpawnSnapshot{NetworkId=1082;Kind=LootDrop;Name="Gold";PositionX=-232;PositionY=1496;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=120;LootCurrency=Gold;LootOwnerNetworkId=1001;LootProtectionMs=56900;}
+SendEntityDespawn 41 1082
 SendWalletSync 41 120 0 1
 SendCodexProgress 41 ItemDiscovered 3 1 []
-SendEntityDespawn 41 1082
 ground 1083 0x0 at -232,1496 spawn=94 owner=00000000-0000-0000-0000-000000000999 net=77 until=1894 life=5400 Diamond:4:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=True prop=False despawn=5494
 hero power=1000 potential=0 gold=120 harvested=0 bag=0:3x1:200 1:3x1:200 2:3x1:200 3:3x1:200 4:3x1:200 5:3x1:200 6:3x1:200 7:3x1:200 8:3x1:200 9:3x1:200 10:3x1:200 11:3x1:200 12:3x1:200 13:3x1:200 14:3x1:200 15:3x1:200 16:3x1:200 17:3x1:200 18:3x1:200 19:3x1:200 20:3x1:200 21:3x1:200 22:3x1:200 23:3x1:200 24:3x1:200 25:3x1:200 26:3x1:200 27:3x1:200 28:3x1:200 29:3x1:200 30:3x1:200 31:3x1:200 32:3x1:200 33:3x1:200 34:3x1:200 35:3x1:200 36:3x1:200 37:3x1:200 38:3x1:200 39:3x1:200 40:3x1:200
 == protection over (tick 1944)
-SendWalletSync 41 120 4 2
 SendEntityDespawn 41 1083
+SendWalletSync 41 120 4 2
 gone 1083
 == expired (tick 7344)
 SendEntityDespawn 41 1002

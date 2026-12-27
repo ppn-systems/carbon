@@ -46,7 +46,7 @@ internal sealed class GroundSky(Wilds wilds, UndergroundArrival arrival)
         RectangleF seen = view.Rect;
         FireScene scene = new(
             sky.Time, WildPixels.Length(Cell, WildPixels.Of(batch)), sky.Rain, sky.Rich && !sky.ReduceMotion, !sky.Rich || sky.ReduceMotion,
-            sky.ReduceFlashes, sky.Gloom > 0.02f);
+            sky.ReduceFlashes, sky.Gloom > 0.02f, sky.Wind);
         if (world.WorldKind == WorldKind.Dungeon)
         {
             wilds.Clear();

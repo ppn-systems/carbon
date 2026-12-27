@@ -98,7 +98,7 @@ internal sealed class ArrivalSecondSheet : IShowcaseSheet
         List<PointLight> lights = new(16) { new PointLight(centre, 190f, new ColorRgba(255, 220, 170), 0.7f) };
         ViewBounds bounds = new(view.X, view.Y, view.X + view.Width, view.Y + view.Height);
         surface.Geometry.Begin(projection);
-        ArenaTorches.Draw(surface.Geometry, arrival, centre, lights, TileSize, in view, new FireScene(Time: age, Cell: 1.5f, Rain: 0f, Rich: true, Still: false, SteadyLight: false, CollectLights: true), false);
+        ArenaTorches.Draw(surface.Geometry, arrival, centre, lights, TileSize, in view, new FireScene(Time: age, Cell: 1.5f, Rain: 0f, Rich: true, Still: false, SteadyLight: false, CollectLights: true, Wind: default), false);
         surface.Geometry.End();
 
         Vector3 ambient = Dark(place) * ArrivalCurve.Brightness(arrival.Age, false);

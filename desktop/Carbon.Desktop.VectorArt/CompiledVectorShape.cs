@@ -98,6 +98,9 @@ public readonly struct CompiledVectorShape
     /// <summary>Whether the wind bends this shape: its upper vertices sway and its feet stay.</summary>
     public bool Bend { get; init; }
 
+    /// <summary>Whether this shape is cloth, or lies on it: the line it hangs from stays and its hem is pushed by the wind.</summary>
+    public bool Hangs { get; init; }
+
     /// <summary>Returns a copy of this shape with a different <see cref="Shade"/>.</summary>
     /// <param name="shade">New cel-shading strength.</param>
     public CompiledVectorShape WithShade(float shade) =>
@@ -118,6 +121,7 @@ public readonly struct CompiledVectorShape
             shade)
         {
             Bend = this.Bend,
+            Hangs = this.Hangs,
         };
 
     /// <summary>Gets whether a rig seen from <paramref name="view"/> draws this shape.</summary>

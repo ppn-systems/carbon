@@ -24,7 +24,7 @@ public sealed class SeasonSessionTests
         clock.Advance(TimeSpan.FromSeconds(1.0));
 
         show.Copy(shown).Should().Be(1);
-        shown[0].Should().Be(new FireworkView(new Vector2(3f, 4f), 2, 1f));
+        shown[0].Should().Be(new FireworkView(new Vector2(3f, 4f), 2, 1f, 1));
         clock.Advance(TimeSpan.FromSeconds(2.0));
         show.Copy(shown).Should().Be(0);
     }
@@ -42,5 +42,10 @@ public sealed class SeasonSessionTests
         show.Copy(shown).Should().Be(24);
         show.Clear();
         show.Copy(shown).Should().Be(0);
+
+        // Whoever heard the thirty must not take the next for one of them.
+        show.Add(Vector2.Zero, 1);
+        show.Copy(shown).Should().Be(1);
+        shown[0].Number.Should().Be(31);
     }
 }

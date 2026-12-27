@@ -42,11 +42,14 @@ At shutdown the server tries to save up to four times within 15 seconds. A perio
 
 ## Docker
 
-`deploy/docker-compose.yml` runs the server with PostgreSQL. The image works in `/data`, a volume: `server.ini`, the server's handshake key and, without `CARBON_DB_PROVIDER`, the SQLite database are written there.
+The server image is published at `ghcr.io/ppn-systems/carbon-host` (`linux/amd64` and `linux/arm64`). `deploy/docker-compose.yml` pulls it (pinned with `CARBON_IMAGE_TAG` when set, otherwise `latest`) and runs the server with PostgreSQL. The image works in `/data`, a volume: `server.ini`, the server's handshake key and, without `CARBON_DB_PROVIDER`, the SQLite database are written there.
 
 ```bash
-docker compose -f deploy/docker-compose.yml up --build
+cp deploy/.env.example deploy/.env   # set POSTGRES_PASSWORD
+docker compose -f deploy/docker-compose.yml up -d
 ```
+
+To build the image from a local checkout instead of pulling it, use `deploy/Dockerfile.host` from the repository root (`docker build -f deploy/Dockerfile.host -t carbon-host:local .`).
 
 ## Backup
 

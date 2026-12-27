@@ -67,7 +67,7 @@ internal sealed class OtherActsSession : SessionFeature
                 _world.Entities.TryGet(pkt.CasterNetworkId, out RemoteEntityState? caster))
             {
                 Vector2 aim = new(pkt.AimX, pkt.AimY);
-                caster.TurnTowards(aim);
+                caster.Motion.TurnTowards(aim);
 
                 float impactDistance = 0f;
                 bool silent = false;
@@ -82,12 +82,12 @@ internal sealed class OtherActsSession : SessionFeature
                     // The server tells of a scroll read as of a cast; a passive is never cast.
                     silent = skillDef.IsPassive;
                     SkillSpec remoteSpec = skillDef.EvaluateRank(Math.Max((byte)1, pkt.SkillRank));
-                    impactDistance = SkillVfx.ImpactDistance(caster.Position, aim, skillDef, in remoteSpec);
+                    impactDistance = SkillVfx.ImpactDistance(caster.Motion.Position, aim, skillDef, in remoteSpec);
                     SkillVfx.Emit(
                         _feedback.Vfx,
-                        caster.Position,
+                        caster.Motion.Position,
                         aim,
-                        caster.FacingDir,
+                        caster.Motion.FacingDir,
                         skillDef,
                         in remoteSpec);
                 }
@@ -116,7 +116,7 @@ internal sealed class OtherActsSession : SessionFeature
                 return;
             }
 
-            actor.TurnTowards(new Vector2(pkt.AimX, pkt.AimY));
+            actor.Motion.TurnTowards(new Vector2(pkt.AimX, pkt.AimY));
             actor.Swing(kind, itemId: pkt.ItemId);
             _world.Entities.Changed();
         }

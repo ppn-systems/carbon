@@ -201,7 +201,7 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
     public global::Carbon.Desktop.Abstractions.World.Travel.ITravelSession Travel => new RecordingTravel(this);
 
     public float BuildReachTiles => this.World is null ? Unused<float>() : 4f;
-    public StructureCatalog? StructureDefinitions => this.FarmPlots is null ? Unused<StructureCatalog?>() : StructureCatalog.LoadEmbedded();
+    public StructureCatalog? StructureDefinitions => this.FarmPlots is null && this.World is null ? Unused<StructureCatalog?>() : StructureCatalog.LoadEmbedded();
     public SessionLinkState LinkState => Unused<SessionLinkState>();
     public string ActiveCharacterName => Unused<string>();
     public Guid ActiveCharacterId => Unused<Guid>();
@@ -256,7 +256,15 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
     public global::Carbon.Configuration.Modding.Assets.ModAssetSyncProgress ModAssetSyncProgress => global::Carbon.Configuration.Modding.Assets.ModAssetSyncProgress.Idle;
 
     public bool IsNearForgeStation(float maxDistance = InteractionReach.TalkPx) => Unused<bool>();
-    public void CopyConstructionMarkers(List<ConstructionMarker> destination) => Unused<bool>();
+    public void CopyConstructionMarkers(List<ConstructionMarker> destination)
+    {
+        if (this.World is null)
+        {
+            _ = Unused<bool>();
+        }
+
+        destination.Clear();
+    }
     public BuildOutcomeCode PreviewPlacement(int tileX, int tileY, StructureKind type, StructureRotation rotation, out int width, out int height) => throw NotUsed();
     public Task<ProfileStatusOutcome> CheckProfileStatusAsync(string host, ushort tcpPort, string profileName, CancellationToken ct = default) => Unused<Task<ProfileStatusOutcome>>();
     public Task<AuthenticationOutcome> LoginAsync(string host, ushort tcpPort, string username, string password, CancellationToken ct = default) => Unused<Task<AuthenticationOutcome>>();
@@ -394,6 +402,8 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
     private sealed class RecordingSky(RecordingWorldSession owner) : global::Carbon.Desktop.Abstractions.World.ISkyView
     {
+        public double? ServerSeconds => null;
+
         public float? TimeHour => null;
 
         public bool? IsNight => null;

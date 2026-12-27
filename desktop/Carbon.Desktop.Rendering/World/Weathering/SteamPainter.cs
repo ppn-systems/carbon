@@ -26,7 +26,7 @@ internal static class SteamPainter
     private static readonly ColorRgba s_steam = new(0xF0, 0xF5, 0xFF, 255);
 
     public static void Draw(
-        GeometryBatch batch, PuddleLayer puddles, float tileSize, in RectangleF view, float sunOnWet, float time, bool still)
+        GeometryBatch batch, PuddleLayer puddles, float tileSize, in RectangleF view, float sunOnWet, float time, in WindField wind, bool still)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(puddles);
@@ -48,13 +48,13 @@ internal static class SteamPainter
                 if (puddles.TryGetSquare(sx, sy, out PuddleSpot spot))
                 {
                     shown++;
-                    Wisp(batch, in spot, time, strength, still);
+                    Wisp(batch, in spot, time, strength, in wind, still);
                 }
             }
         }
     }
 
-    private static void Wisp(GeometryBatch batch, in PuddleSpot spot, float time, float strength, bool still)
+    private static void Wisp(GeometryBatch batch, in PuddleSpot spot, float time, float strength, in WindField wind, bool still)
     {
         float turns = (time / Lasts) + ((spot.Seed & 0xFF) / 256f);
         float spent = turns - MathF.Floor(turns);
@@ -62,7 +62,7 @@ internal static class SteamPainter
         Vector2 at = spot.Middle;
         if (!still)
         {
-            at += new Vector2(WindField.Strength(time, 0f) * 14f * spent, -Rise * spent);
+            at += new Vector2(wind.Carried(14f / Lasts, spent * Lasts), -Rise * spent);
         }
 
         Vector2 origin = WildPixels.Snap(at, Cell);
