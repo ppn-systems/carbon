@@ -71,7 +71,8 @@ internal sealed class ServerListPage : IMenuPage
     {
         _focus.Sync();
         float listX = MathF.Floor((width - ListWidth) * 0.5f);
-        _view.Fit(bandBottom - bandTop - 26f, MostRows);
+        // The foot of the band stays free for the status line.
+        _view.Fit(bandBottom - bandTop - 58f, _browser.Rows.HasGroup ? MostRows : VisibleRows);
         _view.Layout(listX, bandTop + 18f, ListWidth);
         _footer.Layout(width, bandBottom);
         return new RectangleF(listX, bandTop, ListWidth, _footer.Bottom - bandTop);
@@ -250,7 +251,7 @@ internal sealed class ServerListPage : IMenuPage
             return MenuStep.To(this.Join);
         }
 
-        _status(MenuStatus.Failed("multiplayer.lan.other_version"));
+        _status(MenuStatus.Failed("multiplayer.lan_other_version"));
         return default;
     }
 

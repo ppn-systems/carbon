@@ -28,6 +28,9 @@ internal sealed class ServerRows(ServerDirectory servers, ILanWorldWatch? nearby
     /// <summary>Gets a number that changes when a row comes, goes or says something else.</summary>
     public int Version { get; private set; }
 
+    /// <summary>Gets whether the screen has a group of worlds nearby at all.</summary>
+    public bool HasGroup => nearby is not null;
+
     /// <summary>Gets whether this machine could not be made to listen.</summary>
     public bool IsDeaf => nearby?.IsDeaf == true;
 
@@ -87,5 +90,5 @@ internal sealed class ServerRows(ServerDirectory servers, ILanWorldWatch? nearby
     }
 
     private static GameServer AsServer(LanWorld world) =>
-        new(NearbyId, world.Name.Length > 0 ? world.Name : GameText.Get("multiplayer.lan.unnamed"), world.Host, world.Port);
+        new(NearbyId, world.Name.Length > 0 ? world.Name : GameText.Get("multiplayer.lan_unnamed"), world.Host, world.Port);
 }
