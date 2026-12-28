@@ -7,9 +7,9 @@ using Carbon.Graphics.Batching.Geometry;
 namespace Carbon.Desktop.Rendering.World.Weathering;
 
 /// <summary>
-/// Draws a puddle: the sky in the water, one dark row under its upper edge where the bank is mirrored, a lit lip along
-/// its lower edge, runs of lighter cells that drift like a cloud and, in grass, blades that stand over the edge. At night
-/// the water takes the colour of a moonlit sky and the bank all but goes.
+/// Draws a puddle: the sky in the water, a value above the wet ground, two dark rows under its upper edge where the bank
+/// is mirrored, a lit lip along its lower edge, broken glints that drift like a cloud and, in grass, blades that stand over
+/// the edge. At night the water takes the colour of a moonlit sky and the bank all but goes.
 /// </summary>
 internal static class PuddlePainter
 {
@@ -17,10 +17,10 @@ internal static class PuddlePainter
     private const byte WaterAlpha = 165;
 
     // How far the sky in the water goes toward the blue-violet of the ground's shade: water keeps less light than air.
-    private const float Depth = 0.08f;
+    private const float Depth = 0.35f;
 
     // How far the water takes the blue of open sky, whatever the hour's tint.
-    private const float Blue = 0.65f;
+    private const float Blue = 0.45f;
     private const float DriftsPerSecond = 0.5f;
     private const int Tufts = 2;
 
@@ -46,14 +46,15 @@ internal static class PuddlePainter
         ColorRgba lip = Toward(water, ColorRgba.White, 0.4f) with { A = 110 };
         ColorRgba bank = s_bank.WithAlphaFactor(1f - (0.7f * night));
         Body(batch, in spot, shape, water);
-        Sheen(batch, in spot, shape, Toward(water, ColorRgba.White, 0.3f) with { A = 110 });
+        Sheen(batch, in spot, shape, Toward(water, ColorRgba.White, 0.2f) with { A = 70 });
         for (int row = 0; row < shape.Rows; row++)
         {
-            Runs(batch, in spot, shape.Row(row) & ~shape.Row(row - 1), row, bank);
-            Runs(batch, in spot, shape.Row(row) & ~shape.Row(row + 1), row, lip);
+            ulong mirrored = shape.Row(row) & ~(shape.Row(row - 1) & shape.Row(row - 2));
+            Runs(batch, in spot, mirrored, row, bank);
+            Runs(batch, in spot, shape.Row(row) & ~shape.Row(row + 1) & ~mirrored, row, lip);
         }
 
-        ColorRgba glint = Toward(water, ColorRgba.White, 0.85f) with { A = 240 };
+        ColorRgba glint = Toward(water, ColorRgba.White, 0.85f) with { A = 170 };
         Glint(batch, in spot, shape, (int)(shape.Rows * 0.34f), time, 0u, glint);
         Glint(batch, in spot, shape, (int)(shape.Rows * 0.66f), time, 1u, glint);
         if (spot.Grassy)
@@ -96,21 +97,26 @@ internal static class PuddlePainter
             {
                 int to = 64 - System.Numerics.BitOperations.LeadingZeroCount(bits);
                 batch.FillRectangle(
-                    new RectangleF(spot.Corner.X + (from * Cell), spot.Corner.Y + (row * Cell), (to - from) * Cell, 2f * Cell), color);
+                    new RectangleF(spot.Corner.X + (from * Cell), spot.Corner.Y + (row * Cell), (to - from) * Cell, Cell), color);
             }
         }
     }
 
-    // A run of light that sways over the water, never off it: one high on the left, a shorter one low on the right.
+    // Dashes of light that sway over the water, never off it: three high on the left, two low on the right, three to five
+    // cells each with two between them, every other one a row lower, as ripples break a reflection.
     private static void Glint(
         GeometryBatch batch, in PuddleSpot spot, PuddleShape shape, int row, float time, uint which, ColorRgba color)
     {
-        int length = Math.Max(4, spot.Columns / (which == 0u ? 3 : 5));
         float phase = WeatherHash.Share((int)which, 0, spot.Seed + 1u) * MathF.Tau;
         float sway = MathF.Sin((time * DriftsPerSecond) + phase) * spot.Columns * 0.08f;
-        int from = Math.Max(0, (int)((spot.Columns * (which == 0u ? 0.22f : 0.5f)) + sway));
-        ulong window = ((1UL << length) - 1UL) << from;
-        Runs(batch, in spot, window & shape.Row(row) & shape.Row(row - 1), row, color);
+        int at = Math.Max(0, (int)((spot.Columns * (which == 0u ? 0.16f : 0.5f)) + sway));
+        for (int dash = 0; dash < (which == 0u ? 3 : 2); dash++)
+        {
+            int length = 3 + (int)(WeatherHash.Share(dash, (int)which, spot.Seed + 3u) * 2.99f);
+            int line = row + (dash & 1);
+            Runs(batch, in spot, (((1UL << length) - 1UL) << at) & shape.Row(line) & shape.Row(line - 2), line, color);
+            at += length + 2;
+        }
     }
 
     // A few tufts that stand on the lower edge and lean over the water.
