@@ -8,8 +8,7 @@ namespace Carbon.ScreenshotTool.Previews;
 
 /// <summary><c>death</c> (ADR-031): the death screen after a sample slime kill with its dropped gold.</summary>
 /// <param name="seed">What the preview is made from.</param>
-/// <param name="endedOnDay">The day of a life's end (<c>death-last</c>, ADR-202); 0 for a death to rise from.</param>
-internal sealed class DeathPreview(PreviewSeed seed, int endedOnDay = 0) : MomentPreview(seed)
+internal sealed class DeathPreview(PreviewSeed seed) : MomentPreview(seed)
 {
     private readonly PreviewSeed _seed = seed;
 
@@ -19,7 +18,7 @@ internal sealed class DeathPreview(PreviewSeed seed, int endedOnDay = 0) : Momen
     protected override bool TryStart()
     {
         _seed.Hud.State.DeathPreview = new DeathView(DeathCause.Monster, 0, "monster.wild_slime.name", GoldDropped: 120,
-            Loot: new LootCountdown(TimeProvider.System, TimeProvider.System.GetTimestamp(), 300), ReviveDiamonds: 1, EndedOnDay: endedOnDay);
+            Loot: new LootCountdown(TimeProvider.System, TimeProvider.System.GetTimestamp(), 300), ReviveDiamonds: 1);
         return true;
     }
 }

@@ -54,6 +54,12 @@ internal sealed class NameplateLayout(NameplatePlacement placement, NameplateMem
             : 0UL;
         ulong primary = target != 0UL ? target : hovered;
 
+        // ADR-202: where a life ends, no name crosses what is said of it.
+        if (world.Death.View is { IsFinal: true })
+        {
+            return;
+        }
+
         IReadOnlyList<RemoteEntityView> remotes = world.RemoteEntities;
         for (int i = 0; i < remotes.Count; i++)
         {
