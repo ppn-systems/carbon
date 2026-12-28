@@ -282,6 +282,7 @@ public sealed class ItemCatalog : IStackSizeProvider
             BlindnessWard = item.BlindnessWard,
             TriggersHomeRecall = item.TriggersHomeRecall,
             StartsDefence = item.StartsDefence,
+            CallsWorldBoss = item.CallsWorldBoss,
             ResetsAttributes = item.ResetsAttributes,
             Light = light,
             BoatSpeed = item.BoatSpeed,

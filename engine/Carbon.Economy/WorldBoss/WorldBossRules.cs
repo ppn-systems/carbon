@@ -51,12 +51,48 @@ public static class WorldBossRules
         return Math.Clamp(median, minLevel, maxLevel);
     }
 
-    /// <summary>Gets the maximum health with <paramref name="participants"/> players in the fight.</summary>
-    public static float MaxHealth(WorldBossDocument settings, float lairHealth, int participants)
+    /// <summary>
+    /// Gets the species of a scheduled turn that follows <paramref name="previous"/>: the pick itself, or the next in the list
+    /// when a called boss has just been that one.
+    /// </summary>
+    public static int AfterPrevious(int pick, int previous, int count) => pick == previous ? (pick + 1) % count : pick;
+
+    /// <summary>
+    /// Picks the species of a boss called by a horn from the secret key, never <paramref name="previous"/> (-1 for none).
+    /// </summary>
+    public static int PickCalled(GameplayKey key, long appearUnix, int previous, int count)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(count, 3);
+        bool avoids = previous >= 0 && previous < count;
+        DeterministicRandom random = key.CreateRandom(GameplayDomain.WorldBoss, (ulong)appearUnix, 0UL);
+        int pick = random.NextInt(0, avoids ? count - 1 : count);
+        return avoids && pick >= previous ? pick + 1 : pick;
+    }
+
+    /// <summary>Gets whether the scheduled turn after <paramref name="unixSeconds"/> is too close for a horn.</summary>
+    public static bool IsScheduledSoon(WorldBossDocument settings, long unixSeconds)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return SecondsToNextTurn(settings, unixSeconds) <= settings.CallHoldBackSeconds;
+    }
+
+    /// <summary>Gets the seconds left until the next scheduled boss appears.</summary>
+    public static long SecondsToNextTurn(WorldBossDocument settings, long unixSeconds)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return (NextTurn(unixSeconds, settings.PeriodSeconds) * settings.PeriodSeconds) - unixSeconds;
+    }
+
+    /// <summary>
+    /// Gets the maximum health with <paramref name="participants"/> players in the fight;
+    /// <paramref name="isAlone"/> is a singleplayer world.
+    /// </summary>
+    public static float MaxHealth(WorldBossDocument settings, float lairHealth, int participants, bool isAlone)
     {
         ArgumentNullException.ThrowIfNull(settings);
         int extra = Math.Clamp(participants, 1, settings.MaxScaledPlayers) - 1;
-        return lairHealth * settings.HealthMultiplier * (1f + (settings.HealthPerExtraPlayer * extra));
+        float factor = isAlone ? settings.AloneHealthMultiplier : settings.HealthMultiplier;
+        return lairHealth * factor * (1f + (settings.HealthPerExtraPlayer * extra));
     }
 
     /// <summary>Gets whether a contribution earns a reward: enough damage, or enough blows and enough time near.</summary>
