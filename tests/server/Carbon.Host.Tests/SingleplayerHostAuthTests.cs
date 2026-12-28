@@ -8,6 +8,7 @@ using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
+using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
 using Carbon.Application.Identity;
 using Carbon.Contracts.Common.Sidecar;
@@ -15,7 +16,6 @@ using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Identity.SignIn;
 using Carbon.Contracts.Identity.SignIn.C2S;
 using Carbon.Contracts.Identity.SignIn.S2C;
-using Carbon.Handlers.Identity;
 using Carbon.Host.Composition;
 using Carbon.Host.Lifecycle;
 using Carbon.Infrastructure.Configuration;
@@ -28,7 +28,6 @@ using Nalix.Codec.DataFrames;
 using Nalix.Framework.Memory.Objects;
 using NSubstitute;
 using Xunit;
-using Carbon.Abstractions.Session;
 
 namespace Carbon.Host.Tests;
 
@@ -59,7 +58,8 @@ public sealed class SingleplayerHostAuthTests
             accounts,
             Substitute.For<ICharacterStore>(),
             Substitute.For<IPasswordHasher>(),
-            singleplayer: new SingleplayerAuthOptions(true, EphemeralSecret));
+            door: new WorldDoor(localWorld: true),
+            secret: EphemeralSecret);
 
         AuthOutcome first = await auth.SignIn.LoginAsync("local", EphemeralSecret, WireProtocol.Version, "127.0.0.1").ConfigureAwait(true);
         AuthOutcome second = await auth.SignIn.LoginAsync("local", EphemeralSecret, WireProtocol.Version, "127.0.0.1").ConfigureAwait(true);
@@ -83,7 +83,8 @@ public sealed class SingleplayerHostAuthTests
             accounts,
             Substitute.For<ICharacterStore>(),
             Substitute.For<IPasswordHasher>(),
-            singleplayer: new SingleplayerAuthOptions(true, EphemeralSecret));
+            door: new WorldDoor(localWorld: true),
+            secret: EphemeralSecret);
 
         AuthOutcome outcome = await auth.SignIn.LoginAsync(username, secret, WireProtocol.Version, "127.0.0.1").ConfigureAwait(true);
 
@@ -98,7 +99,8 @@ public sealed class SingleplayerHostAuthTests
             Substitute.For<IAccountStore>(),
             Substitute.For<ICharacterStore>(),
             Substitute.For<IPasswordHasher>(),
-            singleplayer: new SingleplayerAuthOptions(true, EphemeralSecret));
+            door: new WorldDoor(localWorld: true),
+            secret: EphemeralSecret);
 
         AuthOutcome reg = await auth.Registration.RegisterAsync("adventurer", "SecretPass123", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
         AuthOutcome token = await auth.SignIn.LoginWithRememberTokenAsync(new Bytes32(new byte[32]), WireProtocol.Version).ConfigureAwait(true);
@@ -107,20 +109,8 @@ public sealed class SingleplayerHostAuthTests
         token.Status.Should().Be(AuthStatus.InvalidCredentials);
     }
 
-    [Theory]
-    [InlineData("127.0.0.1", true)]
-    [InlineData("::1", true)]
-    [InlineData("[::1]", true)]
-    [InlineData("localhost", true)]
-    [InlineData("203.0.113.5", false)]
-    [InlineData("192.168.1.10", false)]
-    [InlineData("", false)]
-    [InlineData(null, false)]
-    public void LoopbackRule_IsLoopbackAddress_RecognizesLoopbackOnly(string? address, bool expected) =>
-        LoopbackRule.IsLoopbackAddress(address).Should().Be(expected);
-
     [Fact]
-    public async Task SignInHandlers_SingleplayerLoopbackOnly_RejectsExternalAddressBeforeSigningIn()
+    public async Task SignInHandlers_ClosedLocalWorld_RejectsExternalAddressBeforeSigningIn()
     {
         using ObjectPoolManager pool = new();
         PacketRegistry.Configure(pool);
@@ -134,7 +124,7 @@ public sealed class SingleplayerHostAuthTests
                 transports,
                 Substitute.For<IGameConfigStore>(),
                 static () => null,
-                loopbackOnly: true);
+                door: new WorldDoor(localWorld: true));
 
             INetworkEndpoint remoteEndpoint = Substitute.For<INetworkEndpoint>();
             remoteEndpoint.Address.Returns("203.0.113.5");
@@ -269,18 +259,6 @@ public sealed class SingleplayerHostAuthTests
         cts.Token.WaitHandle.WaitOne(TimeSpan.FromSeconds(30)).Should().BeTrue("EOF on synchronized stdin must trigger host shutdown");
     }
 
-    [Theory]
-    [InlineData("127.0.0.1", true)]
-    [InlineData("localhost", true)]
-    [InlineData(" [::1] ", true)]
-    [InlineData("::1%1", true)]
-    [InlineData("fe80::1%eth0", false)]
-    [InlineData("203.0.113.10", false)]
-    [InlineData("", false)]
-    [InlineData("   ", false)]
-    public void LoopbackRule_IsLoopbackAddress_HandlesIpv4Ipv6ZonesAndInvalidInputs(string raw, bool expected) =>
-        LoopbackRule.IsLoopbackAddress(raw).Should().Be(expected);
-
     [Fact]
     public async Task Singleplayer_SupportsSecretsOver256Bytes()
     {
@@ -299,7 +277,8 @@ public sealed class SingleplayerHostAuthTests
             accounts,
             Substitute.For<ICharacterStore>(),
             Substitute.For<IPasswordHasher>(),
-            singleplayer: new SingleplayerAuthOptions(true, longSecret));
+            door: new WorldDoor(localWorld: true),
+            secret: longSecret);
 
         AuthOutcome ok = await auth.SignIn.LoginAsync("local", longSecret, WireProtocol.Version, "::1").ConfigureAwait(true);
         AuthOutcome wrong = await auth.SignIn.LoginAsync("local", longSecret + "!", WireProtocol.Version, "::1").ConfigureAwait(true);
@@ -317,7 +296,8 @@ public sealed class SingleplayerHostAuthTests
             Substitute.For<ICharacterStore>(),
             Substitute.For<IPasswordHasher>(),
             rememberTokens: tokens,
-            singleplayer: new SingleplayerAuthOptions(true, EphemeralSecret));
+            door: new WorldDoor(localWorld: true),
+            secret: EphemeralSecret);
 
         RememberTokenIssue issued = await auth.RememberTokens.IssueAsync(Guid.NewGuid()).ConfigureAwait(true);
         issued.Token.IsZero.Should().BeTrue();

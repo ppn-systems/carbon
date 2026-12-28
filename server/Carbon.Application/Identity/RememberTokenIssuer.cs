@@ -28,32 +28,33 @@ public sealed class RememberTokenIssuer : IRememberTokens
     private readonly IRememberTokenStore _tokens;
     private readonly IAccountStore _accounts;
     private readonly TimeProvider _time;
-    private readonly SingleplayerAuthOptions _singleplayer;
+    private readonly IWorldDoor _door;
 
     /// <summary>Initializes a new instance of the <see cref="RememberTokenIssuer"/> class.</summary>
     /// <param name="tokens">Where the token digests are kept.</param>
     /// <param name="accounts">The account a token signs in, read fresh.</param>
     /// <param name="time">The clock a token expires on.</param>
-    /// <param name="singleplayer">A singleplayer world issues no token (ADR-064).</param>
-    public RememberTokenIssuer(IRememberTokenStore tokens, IAccountStore accounts, TimeProvider time, SingleplayerAuthOptions singleplayer)
+    /// <param name="door">The owner of a local world has no token (ADR-203 D3).</param>
+    public RememberTokenIssuer(IRememberTokenStore tokens, IAccountStore accounts, TimeProvider time, IWorldDoor door)
     {
         _tokens = tokens ?? throw new ArgumentNullException(nameof(tokens));
         _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
         _time = time ?? throw new ArgumentNullException(nameof(time));
-        _singleplayer = singleplayer ?? throw new ArgumentNullException(nameof(singleplayer));
+        _door = door ?? throw new ArgumentNullException(nameof(door));
     }
 
     /// <inheritdoc/>
     public async Task<RememberTokenIssue> IssueAsync(Guid accountId, CancellationToken ct = default)
     {
-        if (_singleplayer.Enabled)
-        {
-            return new RememberTokenIssue(Bytes32.Zero, default);
-        }
-
         if (accountId == Guid.Empty)
         {
             throw new ArgumentException("A remember-me token needs a signed-in account.", nameof(accountId));
+        }
+
+        if (_door.IsLocalWorld &&
+            (await _accounts.FindByIdAsync(accountId, ct).ConfigureAwait(false) is not { } account || _door.IsOwnerName(account.Username)))
+        {
+            return new RememberTokenIssue(Bytes32.Zero, default);
         }
 
         Span<byte> random = stackalloc byte[Bytes32.Size];

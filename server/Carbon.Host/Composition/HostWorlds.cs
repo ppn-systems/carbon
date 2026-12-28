@@ -2,6 +2,7 @@
 
 using Carbon.Abstractions.World;
 using Carbon.Application.Chat;
+using Carbon.Application.Identity;
 using Carbon.Application.Permissions;
 using Carbon.Application.World;
 using Carbon.Application.World.Entropy;
@@ -18,6 +19,12 @@ internal sealed record HostWorlds
     public required SharedWorldState Shared { get; init; }
 
     public required ShutdownDoors Doors { get; init; }
+
+    /// <summary>Gets who may sign in from where (ADR-203).</summary>
+    public required WorldDoor Door { get; init; }
+
+    /// <summary>Gets the places of a local world's guests.</summary>
+    public required GuestSeats Seats { get; init; }
 
     public required ChatProfanityMask NameMask { get; init; }
 

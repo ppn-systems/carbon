@@ -26,7 +26,6 @@ internal sealed class TestAccounts : IDisposable
     private readonly IAccountStore _accounts;
     private readonly IPasswordHasher _hasher;
     private readonly IRememberTokenStore _rememberTokens;
-    private readonly SingleplayerAuthOptions _singleplayer;
 
     public TestAccounts(
         IAccountStore? accounts = null,
@@ -34,7 +33,8 @@ internal sealed class TestAccounts : IDisposable
         IPasswordHasher? hasher = null,
         TimeProvider? time = null,
         IRememberTokenStore? rememberTokens = null,
-        SingleplayerAuthOptions? singleplayer = null,
+        WorldDoor? door = null,
+        string? secret = null,
         int maxRegistrationsPerAddress = RegistrationLimits.DefaultPerAddress,
         Func<RaceCatalog>? races = null,
         DebugStarterKit? debugKit = null,
@@ -43,7 +43,7 @@ internal sealed class TestAccounts : IDisposable
         _accounts = accounts ?? Substitute.For<IAccountStore>();
         _hasher = hasher ?? Substitute.For<IPasswordHasher>();
         _rememberTokens = rememberTokens ?? new InMemoryRememberTokenStore();
-        _singleplayer = singleplayer ?? SingleplayerAuthOptions.Disabled;
+        this.Door = door ?? WorldDoor.Public();
         this.Time = time ?? new ManualClock();
         this.Attempts = new LoginAttemptGate(new LoginRateLimiter(maxRegistrationsPerAddress), this.Time);
         this.Checker = new PasswordChecker(_hasher, this.HashGate);
@@ -59,7 +59,7 @@ internal sealed class TestAccounts : IDisposable
         this.Services = AccountServices.Create(
             new AccountStores(_accounts, characters ?? Substitute.For<ICharacterStore>(), _rememberTokens),
             new PasswordTools(_hasher, this.HashGate, this.Checker),
-            new SignInRules(this.Attempts, _singleplayer, this.Doors, this.Kicked, this.Time),
+            new SignInRules(this.Attempts, this.Door, secret, this.Doors, this.Kicked, this.Time),
             new NewCharacterContent(() => itemRules, () => progression, races, debugKit ?? DebugStarterKit.None),
             logger ?? NullLogger.Instance);
     }
@@ -86,10 +86,13 @@ internal sealed class TestAccounts : IDisposable
 
     public ShutdownDoors Doors { get; } = new();
 
+    /// <summary>Gets the door of the world: a public server's unless the test hands a local one.</summary>
+    public WorldDoor Door { get; }
+
     /// <summary>Password change beside these services, as the host wires it: the same throttle, gate and checker.</summary>
     public PasswordChangeService PasswordChange(IConnectionDisconnectPort disconnect, ILogger? logger = null) =>
         new(_accounts, _hasher, this.Checker, _rememberTokens, this.Attempts, this.HashGate, this.Kicked, disconnect, this.Time,
-            logger ?? NullLogger.Instance, _singleplayer);
+            logger ?? NullLogger.Instance, this.Door);
 
     public void Dispose() => this.HashGate.Dispose();
 }

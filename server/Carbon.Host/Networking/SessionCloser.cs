@@ -13,17 +13,19 @@ using Nalix.Runtime.Extensions;
 namespace Carbon.Host.Networking;
 
 /// <summary>
-/// Tells a connection that its hero is played from a newer one, then closes it (ADR-138). Nothing waits for it.
+/// Tells a connection why it ends, then closes it: its hero is played from a newer one (ADR-138), or the owner of a local
+/// world shut it or sent the player out (ADR-203 D7).
 /// </summary>
-internal sealed class SupersededSessionCloser(SessionTransportRegistry transports, ILogger logger)
+internal sealed class SessionCloser(SessionTransportRegistry transports, ILogger logger)
 {
     // A connection that takes no bytes is closed without the notice.
     private static readonly TimeSpan s_sendLimit = TimeSpan.FromSeconds(5);
 
-    /// <summary>Starts telling and closing the stream connection.</summary>
-    public void Dismiss(ulong connectionId) => _ = this.TellAndCloseAsync(connectionId);
+    /// <summary>Starts telling and closing a connection whose hero is played elsewhere. Nothing waits for it.</summary>
+    public void Dismiss(ulong connectionId) => _ = this.SendAwayAsync(connectionId, SystemNoticeKind.EnteredElsewhere);
 
-    private async Task TellAndCloseAsync(ulong connectionId)
+    /// <summary>Tells the stream connection <paramref name="reason"/> and closes it.</summary>
+    public async Task SendAwayAsync(ulong connectionId, SystemNoticeKind reason)
     {
         try
         {
@@ -32,7 +34,7 @@ internal sealed class SupersededSessionCloser(SessionTransportRegistry transport
                 using CancellationTokenSource limit = new(s_sendLimit);
                 using PacketScope<SystemNoticeEvent> lease = PacketFactory<SystemNoticeEvent>.Acquire();
                 SystemNoticeEvent notice = lease.Value;
-                notice.Kind = SystemNoticeKind.EnteredElsewhere;
+                notice.Kind = reason;
                 notice.Args = [];
                 notice.NoticeId = 0U;
                 await connection.SendAsync(notice, enableEncrypt: connection.Algorithm != CipherSuiteType.None, limit.Token)
@@ -43,12 +45,12 @@ internal sealed class SupersededSessionCloser(SessionTransportRegistry transport
         {
             if (logger.IsEnabled(LogLevel.Debug))
             {
-                logger.LogDebug(ex, "Telling connection {ConnectionId} that its hero is played elsewhere failed.", connectionId);
+                logger.LogDebug(ex, "Telling connection {ConnectionId} why it ends ({Reason}) failed.", connectionId, reason);
             }
         }
         finally
         {
-            transports.DisconnectSession(connectionId, "entered_elsewhere");
+            transports.DisconnectSession(connectionId, reason.ToString());
         }
     }
 }

@@ -473,6 +473,7 @@ public sealed class LuckyWheelWorldTests
             if (creative)
             {
                 cheats = Substitute.For<ISingleplayerCheatsOverride>();
+                cheats.IsOwner(Arg.Any<ulong>()).Returns(true);
                 cheats.IsSingleplayerAllowCheatsEnabled.Returns(true);
             }
 

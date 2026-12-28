@@ -220,6 +220,8 @@ internal static class ChatLineFormatter
             SystemNoticeKind.GemCut => GameText.Format("chat.notice.gem_cut", new TextArg("gems", GemText.Names(line.Args))),
             SystemNoticeKind.Unsaddled => GameText.Get("chat.notice.unsaddled"),
             SystemNoticeKind.EnteredElsewhere => GameText.Get("chat.notice.entered_elsewhere"),
+            SystemNoticeKind.HostClosedWorld => GameText.Get("chat.notice.host_closed"),
+            SystemNoticeKind.SentOutByHost => GameText.Get("chat.notice.sent_out"),
             SystemNoticeKind.HomeSet => GameText.Get("chat.notice.home_set"),
             SystemNoticeKind.QuestCompleted => GameText.Format("chat.notice.quest_completed", new TextArg("quest", GameText.Get("quest." + a0 + ".title"))),
             SystemNoticeKind.QuestReady => GameText.Format("chat.notice.quest_ready", new TextArg("quest", GameText.Get("quest." + a0 + ".title"))),

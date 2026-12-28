@@ -17,17 +17,14 @@ internal static class AccountStep
     {
         ServerLaunch launch = settings.Launch;
         WorldDirectory world = worlds.Directory;
-        SingleplayerAuthOptions singleplayer = launch.Singleplayer is { } local
-            ? new SingleplayerAuthOptions(true, local.Secret)
-            : SingleplayerAuthOptions.Disabled;
-
         // Sign-in and password change count wrong passwords together and hash behind one gate.
         Pbkdf2PasswordHasher hasher = new();
         PasswordHashGate hashGate = new();
         PasswordTools passwords = new(hasher, hashGate, new PasswordChecker(hasher, hashGate));
         SignInRules rules = new(
             new LoginAttemptGate(new LoginRateLimiter(launch.Accounts.MaxRegistrationsPerAddress), TimeProvider.System),
-            singleplayer,
+            worlds.Door,
+            launch.Singleplayer?.Secret,
             worlds.Doors,
             new KickedAccounts(TimeProvider.System),
             TimeProvider.System);
@@ -61,7 +58,7 @@ internal static class AccountStep
                 worlds.Wire.Transports,
                 TimeProvider.System,
                 logger,
-                singleplayer),
+                worlds.Door),
             Stores = accounts,
             Hasher = hasher,
             HashGate = hashGate,

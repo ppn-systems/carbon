@@ -189,7 +189,7 @@ internal sealed class LiveServer : IAsyncDisposable
             Weather = data.Weather,
             Quests = data.Quests,
             NameMask = nameMask,
-            ClosedArrivalGround = true,
+            ClosedArrivalGround = () => true,
             // 12:30 and moving with the ticks: the countdowns of a scenario end, and no world event falls into it.
             Time = new TickClock(ManualClock.DefaultStart, FixedTickClock.WorldTickRate, () => this.Worlds?.CurrentTick ?? 0UL, ClockTicks),
         });

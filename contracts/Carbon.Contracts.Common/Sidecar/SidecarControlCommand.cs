@@ -16,6 +16,9 @@ public static class SidecarControlCommand
     private const string GameModeCreative = "GAMEMODE 1";
     private const string PauseOn = "PAUSE 1";
     private const string PauseOff = "PAUSE 0";
+    private const string LanOpen = "LAN 1";
+    private const string LanShut = "LAN 0";
+    private const string SendOutPrefix = "SENDOUT ";
 
     /// <summary>Formats a live Allow Cheats state toggle line for <c>stdin</c>.</summary>
     public static string FormatCheats(bool enabled) => enabled ? CheatsOn : CheatsOff;
@@ -25,6 +28,28 @@ public static class SidecarControlCommand
 
     /// <summary>Formats a line for <c>stdin</c> that stops or starts the ticks of a local world (ADR-199).</summary>
     public static string FormatPause(bool paused) => paused ? PauseOn : PauseOff;
+
+    /// <summary>Formats a line for <c>stdin</c> that opens a local world to the local network, or shuts it (ADR-203).</summary>
+    public static string FormatLan(bool open) => open ? LanOpen : LanShut;
+
+    /// <summary>Formats a line for <c>stdin</c> that sends a guest of an open world out (ADR-203 D7).</summary>
+    public static string FormatSendOut(string guest) => SendOutPrefix + guest;
+
+    /// <summary>Parses a <c>LAN 0|1</c> control line if recognized (ADR-203).</summary>
+    public static bool TryParseLan(string? rawLine, out bool open)
+    {
+        string trimmed = rawLine?.Trim() ?? string.Empty;
+        open = string.Equals(trimmed, LanOpen, StringComparison.OrdinalIgnoreCase);
+        return open || string.Equals(trimmed, LanShut, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Parses a <c>SENDOUT name</c> control line if recognized (ADR-203).</summary>
+    public static bool TryParseSendOut(string? rawLine, out string guest)
+    {
+        string trimmed = rawLine?.Trim() ?? string.Empty;
+        guest = trimmed.StartsWith(SendOutPrefix, StringComparison.OrdinalIgnoreCase) ? trimmed[SendOutPrefix.Length..].Trim() : string.Empty;
+        return guest.Length > 0;
+    }
 
     /// <summary>Parses a <c>PAUSE 0|1</c> control line if recognized (ADR-199).</summary>
     public static bool TryParsePause(string? rawLine, out bool paused)

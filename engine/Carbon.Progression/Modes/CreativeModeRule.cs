@@ -43,6 +43,14 @@ public static class CreativeModeRule
         return new CreativeStanding(creative, creative && savedFlying);
     }
 
+    /// <summary>
+    /// Decides how a guest of a local world stands (ADR-203 D4): as the world's mode says. The cheats and the mode asked for
+    /// are the owner's alone.
+    /// </summary>
+    /// <param name="worldMode">The mode of the world.</param>
+    /// <param name="wasFlying">Whether the guest flew, or saved a flight, and may go on.</param>
+    public static CreativeStanding OfGuest(GameMode worldMode, bool wasFlying) => OnSwitch(worldMode == GameMode.Creative, wasFlying);
+
     /// <summary>Decides how a player stands after a switch of mode: only one who stays creative goes on flying.</summary>
     /// <param name="creative">The mode switched to.</param>
     /// <param name="wasFlying">Whether the player flew before it, and may go on.</param>

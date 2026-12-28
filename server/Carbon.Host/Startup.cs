@@ -80,7 +80,7 @@ internal static class Startup
         }
 
         WorldPorts ports = new(world);
-        builder = AccountHandlerBindings.Map(builder, signIn, world, commands, endpoint.LoopbackOnly, config, logger);
+        builder = AccountHandlerBindings.Map(builder, signIn, world, commands, config, logger);
         builder = WorldHandlerBindings.Map(builder, ports, world, signIn.Transports);
         builder = CommunityHandlerBindings.Map(builder, community, ports, signIn.Transports);
         builder = CommandHandlerBindings.Map(builder, commands, signIn, endpoint.Stop, logger);
@@ -101,6 +101,7 @@ internal static class Startup
             signIn.Roles.ClearSession(streamConnectionId);
             commands.Dispatcher.ClearConnection(streamConnectionId);
             _ = world.LeaveWorld(streamConnectionId);
+            signIn.Seats.Leave(streamConnectionId);
         });
 
         return builder.Build();

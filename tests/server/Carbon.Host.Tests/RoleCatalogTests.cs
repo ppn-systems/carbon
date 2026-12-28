@@ -6,6 +6,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Permissions;
+using Carbon.Application.Identity;
 using Carbon.Application.Permissions;
 using Carbon.Host.Lifecycle;
 using Carbon.Infrastructure.Configuration;
@@ -149,7 +150,7 @@ public sealed class RoleCatalogTests
         dedicatedTracker.UpdateRoleForAccount(normal.Priority == 0 ? Guid.Empty : accountId, "gm", affected);
         affected.Should().BeEmpty("mismatched account id updates zero sessions");
 
-        ConnectionRoleTracker cheatsTracker = new(auth, singleplayerAllowCheats: true);
+        ConnectionRoleTracker cheatsTracker = new(auth, singleplayerAllowCheats: true, door: new WorldDoor(localWorld: true));
         CompiledRole localRole = cheatsTracker.RegisterSession(1UL, Guid.NewGuid(), "local", "player");
         localRole.Id.Should().Be("owner");
     }
@@ -187,7 +188,7 @@ public sealed class RoleCatalogTests
     {
         RoleCatalog catalog = RoleCatalog.CreateDefault();
         RoleCommandAuthorization auth = new(catalog);
-        ConnectionRoleTracker tracker = new(auth, singleplayerAllowCheats: false);
+        ConnectionRoleTracker tracker = new(auth, singleplayerAllowCheats: false, door: new WorldDoor(localWorld: true));
 
         CompiledRole initial = tracker.RegisterSession(1UL, Guid.NewGuid(), "local", "player");
         initial.Id.Should().Be("player");

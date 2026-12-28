@@ -125,7 +125,8 @@ public sealed class ProfileStatusTests : IDisposable
             _characters,
             new Pbkdf2PasswordHasher(),
             races: RaceCatalog.LoadShippedDefaults,
-            singleplayer: new SingleplayerAuthOptions(Enabled: true, Secret: "solo", LocalUsername: "solo"));
+            door: new WorldDoor(localWorld: true),
+            secret: "solo");
 
         ProfileAvailability status = await singleplayer
             .Registration.CheckProfileStatusAsync("kestrel", WireProtocol.Version, "127.0.0.1", _ => false)

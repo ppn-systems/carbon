@@ -305,4 +305,14 @@ public enum SystemNoticeKind : byte
 
     /// <summary>The boss a horn called does not come: its player has left or no longer holds a horn.</summary>
     WorldBossHornGone = 118,
+
+    /// <summary>
+    /// The owner of a local world shut it or left it (ADR-203 D7); this connection is closed after the notice. Args: none.
+    /// </summary>
+    HostClosedWorld = 119,
+
+    /// <summary>
+    /// The owner of a local world sent this player out (ADR-203 D7); this connection is closed after the notice. Args: none.
+    /// </summary>
+    SentOutByHost = 120,
 }

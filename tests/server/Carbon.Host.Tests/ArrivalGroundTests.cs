@@ -84,7 +84,7 @@ public sealed class ArrivalGroundTests
             WorldKind = kind,
             GeneratorKind = generator,
             Entropy = TestGameplayEntropy.Create(1UL),
-            ClosedArrivalGround = closed,
+            ClosedArrivalGround = () => closed,
         });
         Vector2 spawn = world.DefaultSpawnWorldPosition;
         world.TryEnterWorld(Connection, new CharacterRecord(

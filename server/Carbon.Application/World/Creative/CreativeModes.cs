@@ -45,6 +45,13 @@ internal sealed class CreativeModes(Lock gate, PlayerRegistry players, CreativeA
                 foreach (KeyValuePair<ulong, PlayerState> player in players)
                 {
                     PlayerState state = player.Value;
+                    if (access.IsGuest(player.Key))
+                    {
+                        state.IsGodMode = false;
+                        change.ApplyLocked(state, access.OfGuest(state.IsCreativeFlying));
+                        continue;
+                    }
+
                     if (answer.EndsGodMode)
                     {
                         state.IsGodMode = false;

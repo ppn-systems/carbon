@@ -23,16 +23,10 @@ namespace Carbon.Handlers.Identity;
 public sealed class RememberTokenHandlers
 {
     private readonly IRememberTokens _tokens;
-    private readonly LoopbackRule _loopback;
 
     /// <summary>Initializes a new instance of the <see cref="RememberTokenHandlers"/> class.</summary>
     /// <param name="tokens">Issues and revokes the tokens.</param>
-    /// <param name="loopback">A singleplayer world issues no token.</param>
-    public RememberTokenHandlers(IRememberTokens tokens, LoopbackRule loopback)
-    {
-        _tokens = tokens ?? throw new ArgumentNullException(nameof(tokens));
-        _loopback = loopback ?? throw new ArgumentNullException(nameof(loopback));
-    }
+    public RememberTokenHandlers(IRememberTokens tokens) => _tokens = tokens ?? throw new ArgumentNullException(nameof(tokens));
 
     /// <summary>Opcode <c>0x2020</c>. Issues a remember-me token for the signed-in account.</summary>
     [PacketOpcode(IdentityOpCode.IssueRememberToken)]
@@ -47,7 +41,7 @@ public sealed class RememberTokenHandlers
         // Captured before the first await: the pooled context may be recycled while the store runs (audit TS-4).
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
-        if (_loopback.IsLoopbackOnly || !context.Connection.TryGetAccountId(out Guid accountId))
+        if (!context.Connection.TryGetAccountId(out Guid accountId))
         {
             await SendRememberTokenAsync(sender, OpStatus.Forbidden, Bytes32.Zero, 0L, ct).ConfigureAwait(false);
             return;

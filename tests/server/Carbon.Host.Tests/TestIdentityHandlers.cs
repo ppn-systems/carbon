@@ -7,6 +7,7 @@ using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
+using Carbon.Application.Identity;
 using Carbon.Handlers.Identity;
 using Carbon.Host.Composition;
 using Nalix.Abstractions.Networking;
@@ -23,19 +24,21 @@ internal sealed class TestIdentityHandlers
         ISessionTransportRegistry transports,
         IGameConfigStore config,
         Func<IConnectionGroupRegistry?> groups,
-        bool loopbackOnly = false,
+        IWorldDoor? door = null,
+        IGuestSeats? seats = null,
         IConnectionRoleTracker? roles = null,
         ICommandDispatcher? commands = null,
         IWorldVisibilityService? visibility = null,
         IPasswordChangeService? passwords = null,
         Action<ulong>? superseded = null)
     {
-        LoopbackRule loopback = new(loopbackOnly);
-        SignInCompletion completion = new(world, config, roles, groups);
-        this.SignIn = new SignInHandlers(services.SignIn, services.Registration, world, transports, completion, loopback, roles, commands, groups);
-        this.RememberTokens = new RememberTokenHandlers(services.RememberTokens, loopback);
+        IWorldDoor own = door ?? WorldDoor.Public();
+        IGuestSeats taken = seats ?? new GuestSeats((WorldDoor)own);
+        SignInCompletion completion = new(world, config, roles, taken, groups);
+        this.SignIn = new SignInHandlers(services.SignIn, services.Registration, world, transports, completion, own, taken, roles, commands, groups);
+        this.RememberTokens = new RememberTokenHandlers(services.RememberTokens);
         this.Passwords = new PasswordHandlers(transports, passwords);
-        this.ProfileStatus = new ProfileStatusHandlers(services.Registration, world, loopback);
+        this.ProfileStatus = new ProfileStatusHandlers(services.Registration, world, own);
         this.Characters = new CharacterHandlers(
             services.Characters,
             world,

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Threading;
+using Carbon.Application.Identity;
 using Carbon.Abstractions.Achievements;
 using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.Chat;
@@ -65,13 +66,18 @@ internal sealed record TestHostNetwork(
     /// <summary>Gets the observability paths when testing a dedicated server.</summary>
     public ObservabilityPaths? Observability { get; init; }
 
-    public NetworkApplication Build() => Startup.Build(
-        new NetworkEndpoint(this.Listeners, LoopbackOnly: false, CancellationToken.None, this.Probe is null ? [] : [this.Probe], this.Observability),
+    public NetworkApplication Build()
+    {
+        WorldDoor door = WorldDoor.Public();
+        return Startup.Build(
+        new NetworkEndpoint(this.Listeners, CancellationToken.None, this.Probe is null ? [] : [this.Probe], this.Observability),
         new SignInParts(
             this.Accounts,
             this.Passwords ?? Substitute.For<IPasswordChangeService>(),
             this.Transports,
-            this.Roles ?? NoRoles()),
+            this.Roles ?? NoRoles(),
+            door,
+            new GuestSeats(door)),
         this.World,
         new CommunityParts(
             this.Chat ?? new ChatRequestPorts(Substitute.For<IChatService>(), Substitute.For<IChatBlockRequests>(), Substitute.For<IOfferAnswers>()),
@@ -86,6 +92,7 @@ internal sealed record TestHostNetwork(
             this.Answers ?? Substitute.For<ICommandAnswerPort>()),
         this.Config ?? GameConfigStore.CreateEmpty(),
         this.Logger);
+    }
 
     // Signs everyone in as a plain player and knows no caller, so no command tree is sent.
     private static IConnectionRoleTracker NoRoles()

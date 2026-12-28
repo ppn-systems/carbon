@@ -46,7 +46,7 @@ internal sealed class SessionComposition
         this.Core.GameData, this.Core.Refusals, this.Scene.Remotes, this.Scene.RemoteFrames, this.Scene.OtherActs, this.Scene.Blows,
         this.Carried.Inventory, this.Hero.Stats, this.Hero.StatusEffects, this.Hero.Locomotion, this.Hero.Forge, this.Hero.LuckyWheel,
         this.Scene.MapNews, this.Scene.Construction, this.Scene.Journey, this.Scene.Sky, this.Services.Chat, this.Services.Achievements,
-        this.Services.Bounties, new EnteredElsewhereSession(this.Core.Connection), this.Services.Social, this.Services.Mail,
+        this.Services.Bounties, new DismissedSession(this.Core.Connection), this.Services.Social, this.Services.Mail,
         this.Services.Auction, this.Services.Trading, this.Services.Smelting, this.Services.Chest, this.Services.Codex,
         this.Services.PlayerTrade, this.Services.Duels, this.Services.GuildWars, this.Services.Party, this.Services.Pets,
         this.Services.Death, this.Services.Fishing, this.Services.Farming, this.Services.Quests, this.Services.Treasure,

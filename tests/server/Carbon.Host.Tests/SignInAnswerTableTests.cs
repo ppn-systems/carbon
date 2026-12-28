@@ -159,7 +159,7 @@ public sealed class SignInAnswerTableTests
     {
         InMemoryAccountStore accounts = new();
         CountingHasher hasher = new();
-        using TestAccounts services = new(accounts, hasher: hasher, singleplayer: new SingleplayerAuthOptions(true, Secret));
+        using TestAccounts services = new(accounts, hasher: hasher, door: new WorldDoor(localWorld: true), secret: Secret);
 
         AuthOutcome outcome = await services.SignIn.LoginAsync(name, password, WireProtocol.Version, "127.0.0.1").ConfigureAwait(true);
 

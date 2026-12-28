@@ -3,6 +3,7 @@
 using Carbon.Abstractions.World;
 using System;
 using Carbon.Application.Chat;
+using Carbon.Application.Identity;
 using Carbon.Application.Permissions;
 using Carbon.Application.World;
 using Carbon.Application.World.Bounties;
@@ -32,6 +33,7 @@ internal static class WorldStep
 
         ChatProfanityMask nameMask = new(content.ChatRules.MaskedWords);
         ShutdownDoors doors = new();
+        WorldDoor door = new(singleplayer is not null);
 
         // What the worlds share is made before the first of them.
         SharedWorldState shared = new(database.Tower, new SharedBounties(database.Bounties, entropy, game.Creatures, game.Economy.Items));
@@ -42,7 +44,8 @@ internal static class WorldStep
             authorization,
             singleplayerAllowCheats: singleplayer?.AllowCheats == true,
             ownerAccountsCsv: launch.Accounts.Owners,
-            privilegeSink: new TransportPrivilegeSink(wire.Transports));
+            privilegeSink: new TransportPrivilegeSink(wire.Transports),
+            door: door);
 
         WorldDirectory directory = new(content.Worlds, template => new AuthoritativeWorldDependencies
         {
@@ -72,7 +75,7 @@ internal static class WorldStep
             Logger = logger,
             BuildPermissions = database.BuildPermissions,
             NameMask = nameMask,
-            ClosedArrivalGround = singleplayer is null,
+            ClosedArrivalGround = () => !door.IsLocalWorld || door.IsOpen,
             Shared = shared,
             SingleplayerMode = singleplayer is not null,
             SingleplayerDefaultGameMode = singleplayer?.GameMode ?? GameMode.Survival,
@@ -101,6 +104,8 @@ internal static class WorldStep
             Directory = directory,
             Shared = shared,
             Doors = doors,
+            Door = door,
+            Seats = new GuestSeats(door),
             NameMask = nameMask,
             Authorization = authorization,
             Roles = roles,
