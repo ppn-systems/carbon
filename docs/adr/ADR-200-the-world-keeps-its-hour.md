@@ -24,10 +24,10 @@ vậy, và không bảng nào giữ giờ. Thoát game là hết Huyết Nguyệ
 - **D4 — Lần đầu.** World chưa có hàng bắt đầu ở ngày 1 lúc 10:00. Giờ bắt đầu của debug
   (`CARBON_DEBUG_START_HOUR`) vẫn thắng, trên ngày đã lưu.
 
-- **D5 — Ai và khi nào.** Chỉ ở world chơi một mình và không có ai khác: đang nằm trên giường còn nguyên, từ 19:00 đến
+- **D5 — Ai và khi nào.** D5 đến D10 nói về việc ngủ một mình: ở world chơi một mình và không có ai khác: đang nằm trên giường còn nguyên, từ 19:00 đến
   05:00, không có Huyết Nguyệt hay lời cảnh báo của nó, thời gian không đóng băng, không có gì đang săn mình. Server
   nói cho client biết từng trạng thái (`NightSleepChangedEvent`), chỉ khi nó đổi; client hiện nút "Ngủ tới sáng" với
-  phím tương tác, hoặc một dòng nói vì sao không. Server thật không đề nghị và từ chối yêu cầu.
+  phím tương tác, hoặc một dòng nói vì sao không. Trong phần này server không đề nghị và từ chối yêu cầu.
 - **D6 — Yêu cầu** là `SleepUntilDawn` (ADR-191), một gói một việc, trả lời bằng `MutationResult`.
 - **D7 — Đêm trôi qua.** Server chờ một giây trong trạng thái `Dozing` (màn hình tối dần), rồi mới cho đồng hồ của mọi
   world đi tới 06:00 kế tiếp của chính world đó. World đang đóng băng không đổi. Đứng dậy hay bị săn trong lúc đó thì
