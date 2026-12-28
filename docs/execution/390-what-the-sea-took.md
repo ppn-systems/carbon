@@ -1,9 +1,9 @@
-# 383 — What the sea took
+# 390 — What the sea took
 
 > **Type:** feat
 > **Scope:** generated deep-water places: shipwrecks and sunken temples
-> **Depends on:** 382 merged
-> **ADR:** 210, amends ADR-032 (D11) and ADR-094 (D3). The owner approved these decisions on 2026-12-28, so its status is Accepted
+> **Depends on:** 389 merged
+> **ADR:** 211, amends ADR-032 (D11) and ADR-094 (D3). The owner approved these decisions on 2026-12-28, so its status is Accepted
 > **Declared paths:**
 > - `contracts/**`
 > - `engine/**`
@@ -66,7 +66,7 @@ Boats and diving lead nowhere in particular. This puts wrecks and drowned temple
 
 ## Definition of done
 
-- [ ] ADR-210 and a document under `docs/world/` are written; `boats.md` tells the breath on board.
+- [ ] ADR-211 and a document under `docs/world/` are written; `boats.md` tells the breath on board.
 - [ ] Tests over several seeds: every place is in Deep water of the sea on all its tiles; count per area in the PR.
 - [ ] Tests: shut, opened, emptied, not filled before two hours, filled after the guards fall again, the same after a restart.
 - [ ] Tests for breath on board above each depth.
