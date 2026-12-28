@@ -63,7 +63,7 @@ public sealed class ChestServiceTests
                     Durability: 82.5f,
                     UpgradeLevel: 6,
                     Enchantments: new ItemEnchantments(0x0301_0204UL, 2),
-                    Sockets: new ItemSockets(0x0401)));
+                    Sockets: new ItemSockets(0xFF01)));
                 bag.SetSlot(ExtraLogBagSlot, new ItemSlot(f.WoodLog, 5, FreshnessSeconds: 20f));
             }).ConfigureAwait(true);
 
@@ -89,7 +89,7 @@ public sealed class ChestServiceTests
         storedSword.UpgradeLevel.Should().Be(6);
         storedSword.EnchantLines.Should().Be(0x0301_0204UL);
         storedSword.EnchantCount.Should().Be(2);
-        storedSword.Sockets.Should().Be(0x0401);
+        storedSword.Sockets.Should().Be(0xFF01);
 
         // Putting another item into occupied slot 26 is refused cleanly.
         (await f.TakeAsync(OwnerConn, f.ChestX, f.ChestY, 0, WoodLogBagSlot, 3, (ushort)f.WoodLog).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
@@ -102,7 +102,7 @@ public sealed class ChestServiceTests
         returnedSword.Durability.Should().Be(82.5f);
         returnedSword.UpgradeLevel.Should().Be(6);
         returnedSword.Enchantments.Should().Be(new ItemEnchantments(0x0301_0204UL, 2));
-        returnedSword.Sockets.Should().Be(new ItemSockets(0x0401));
+        returnedSword.Sockets.Should().Be(new ItemSockets(0xFF01));
     }
 
     [Fact]

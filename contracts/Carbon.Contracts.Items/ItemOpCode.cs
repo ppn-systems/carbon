@@ -135,6 +135,12 @@ public static class ItemOpCode
     /// <summary>C2S: combine gems, answered with a <c>MutationResult</c>.</summary>
     public const ushort CombineGems = 0x50B4;
 
+    /// <summary>C2S: drill the next socket, answered with <see cref="DrillSocketReply"/> (ADR-197).</summary>
+    public const ushort DrillSocket = 0x50B6;
+
+    /// <summary>S2C: the outcome of <see cref="DrillSocket"/>.</summary>
+    public const ushort DrillSocketReply = 0x50B7;
+
     // 0x50A6 retired: it was EnchantItemRequest.
 
     // 0x50A7 retired: it was EnchantItemReply.

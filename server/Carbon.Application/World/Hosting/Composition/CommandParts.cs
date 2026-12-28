@@ -67,6 +67,7 @@ internal sealed class CommandParts
         this.EnchantWork = new Enchanting.EnchantWork(works, built.Character.Venues, built.Ground.Tables, built.Ground.Clock, built.Ground.Entropy);
         this.SocketWork = new Sockets.SocketWork(
             works, built.Character.Venues, built.Ground.Tables, built.Ground.Clock, built.Ground.Entropy, built.Character.PlayerDeeds, built.Character.Chat);
+        this.DrillWork = new Sockets.DrillWork(works, built.Character.Venues, built.Ground.Tables, built.Ground.Clock, built.Ground.Entropy);
         this.Shrines = new Shrines.ShrineService(
             built.Ground.Players, built.Ground.ChunkWorld, built.Hand.Reach, built.Character.StatusEffects, built.Ground.Outbound, built.Ground.Clock, built.Character.Changes, built.Ground.Time, built.Field.Stillness, built.Dependencies.TickRate);
         this.Harvest = new Props.HarvestRequests(
@@ -110,6 +111,8 @@ internal sealed class CommandParts
     internal Enchanting.EnchantWork EnchantWork { get; }
 
     internal Sockets.SocketWork SocketWork { get; }
+
+    internal Sockets.DrillWork DrillWork { get; }
 
     internal Props.HarvestRequests Harvest { get; }
 

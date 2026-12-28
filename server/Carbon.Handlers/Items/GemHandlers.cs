@@ -1,14 +1,18 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Commerce;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.Forge.C2S;
+using Carbon.Contracts.Items.Forge.S2C;
 using Carbon.Handlers.Internal;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
+using Nalix.Codec.Pooling;
 
 namespace Carbon.Handlers.Items;
 
@@ -26,6 +30,27 @@ public sealed class GemHandlers
     {
         _forge = forge ?? throw new ArgumentNullException(nameof(forge));
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
+    }
+
+    /// <summary>Drills the next socket in a series of attempts and answers with <see cref="DrillSocketReply"/> (ADR-197).</summary>
+    [PacketOpcode(ItemOpCode.DrillSocket)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5, PolicyId = Budget)]
+    [PacketTimeout(5_000)]
+    public async ValueTask HandleDrillSocketAsync(IPacketContext<DrillSocket> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        ForgeDrillOutcome series = await _forge.Resolve(connectionId)
+            .SubmitDrillSocketAsync(connectionId, context.Packet.SlotIndex, context.Packet.Attempts).ConfigureAwait(false);
+
+        using PacketScope<DrillSocketReply> lease = PacketFactory<DrillSocketReply>.Acquire();
+        DrillSocketReply reply = lease.Value;
+        GemReplies.Fill(reply, series.Status, series.Report);
+        await sender.ReplyAsync(reply, ct).ConfigureAwait(false);
     }
 
     /// <summary>Sets a gem into a socket.</summary>

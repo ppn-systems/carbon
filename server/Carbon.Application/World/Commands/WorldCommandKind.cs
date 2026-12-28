@@ -247,4 +247,7 @@ internal enum WorldCommandKind : byte
 
     /// <summary>Claim a bounty contract at the board on <c>TileX</c>/<c>TileY</c>: Arg0 the slot, Arg2 the day.</summary>
     BountyClaim = 132,
+
+    /// <summary>Drill the next socket at a forge (ADR-197): Arg0 the slot, Arg1 the most attempts.</summary>
+    DrillSocket = 134,
 }

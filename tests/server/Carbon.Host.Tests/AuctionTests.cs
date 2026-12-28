@@ -472,7 +472,7 @@ public sealed class AuctionTests
         f.Store.CallsUnderTheWorldLock.Should().Be(0);
     }
 
-    private static ItemSlot Fancy(AuctionFixture f) => new(f.Sword, 1, 4242UL, 7.5f, 3, 0f, new ItemEnchantments(0x0102030405UL, 2), new ItemSockets(0x0401));
+    private static ItemSlot Fancy(AuctionFixture f) => new(f.Sword, 1, 4242UL, 7.5f, 3, 0f, new ItemEnchantments(0x0102030405UL, 2), new ItemSockets(0xFF01));
 
     private static async Task<long> ListedSwordAsync(AuctionFixture f)
     {

@@ -6049,6 +6049,19 @@
       "outputs": [
         { "item": "venom_draught", "qty": 2 }
       ]
+    },
+    {
+      "id": 272,
+      "code": "socket_drill",
+      "station": "forge",
+      "ingredients": [
+        { "item": "iron_ingot", "qty": 2 },
+        { "item": "stone_chunk", "qty": 8 },
+        { "item": "coal", "qty": 4 }
+      ],
+      "outputs": [
+        { "item": "socket_drill", "qty": 4 }
+      ]
     }
   ],
   "fuels": [

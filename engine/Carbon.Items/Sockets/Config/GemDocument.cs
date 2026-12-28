@@ -28,6 +28,9 @@ public sealed class GemDocument
     /// <summary>Gets or sets how many equal gems combine into one of the next level.</summary>
     public int CombineCount { get; set; }
 
+    /// <summary>Gets or sets what drilling a socket costs and how likely it is.</summary>
+    public GemDrillDefinition? Drill { get; set; }
+
     /// <summary>Gets or sets the gem kinds.</summary>
     public IReadOnlyList<GemEntryDefinition> Gems { get; set; } = [];
 }

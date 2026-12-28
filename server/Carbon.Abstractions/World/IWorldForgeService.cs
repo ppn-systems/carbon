@@ -18,6 +18,12 @@ public interface IWorldForgeService
         ulong connectionId, ushort slotIndex, ushort protectionItemId, byte attempts);
 
     /// <summary>
+    /// Queues a series of at most <paramref name="attempts"/> attempts at drilling the next socket of the piece in
+    /// <paramref name="slotIndex"/> (ADR-197); completes after the next tick (ADR-017) with what the series did.
+    /// </summary>
+    ValueTask<ForgeDrillOutcome> SubmitDrillSocketAsync(ulong connectionId, ushort slotIndex, byte attempts);
+
+    /// <summary>
     /// Queues repairing ONE item (ADR-028): <paramref name="steps"/> steps of the item in <paramref name="slotIndex"/>
     /// at <paramref name="venue"/>, for the materials and fee in <c>repair.json</c>. Completes after the next tick
     /// (ADR-017) with a packed <see cref="RepairReceipt"/> in <see cref="WorldMutationOutcome.Revision"/>.

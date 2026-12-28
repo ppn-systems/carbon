@@ -6085,6 +6085,22 @@
         "gem"
       ],
       "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 531,
+      "code": "socket_drill",
+      "name": "Drill Bit",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 3,
+      "maxStack": 99,
+      "basePrice": 30,
+      "maxDurability": 0,
+      "vendorBuyable": true,
+      "tags": [
+        "enhancement"
+      ],
+      "actionHint": "Drill Bit | Opens a socket in a weapon or armour piece at a forge"
     }
   ]
 }

@@ -21,6 +21,7 @@ using Carbon.Creatures.Pets;
 using Carbon.Economy.Enchanting;
 using Carbon.Economy.Enhancement;
 using Carbon.Economy.Gems;
+using Carbon.Economy.Gems.Drilling;
 using Carbon.Host.Composition;
 using Carbon.Items.Containers;
 using Carbon.Maps.Farming;
@@ -208,6 +209,10 @@ internal static class WorldActions
     public static WorldMutationOutcome TryEnhanceSeries(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, ushort protectionItemId, byte attempts, ForgeSeriesReport report) =>
         world.Features.EnhanceWork.Run(
             Command(WorldCommandKind.UpgradeInventoryItem, connectionId, slotIndex, protectionItemId, attempts) with { Payload = report });
+
+    /// <summary>A series of at most <paramref name="attempts"/> attempts at drilling (ADR-197); <paramref name="report"/> takes what it did.</summary>
+    public static WorldMutationOutcome TryDrillSeries(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, byte attempts, DrillSeriesReport report) =>
+        world.Features.DrillWork.Run(Command(WorldCommandKind.DrillSocket, connectionId, slotIndex, attempts) with { Payload = report });
 
     public static WorldMutationOutcome TryRepairItem(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue) =>
         world.Features.RepairWork.Run(Command(WorldCommandKind.RepairItem, connectionId, slotIndex, expectedItemId, steps, (ushort)venue));

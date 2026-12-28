@@ -17,6 +17,9 @@ public static class GameplayDomain
     /// <summary>Forge enhancement attempt.</summary>
     public const ulong Forge = 0x4547524F465F4B47UL; // "GK_FORGE"
 
+    /// <summary>Attempt at drilling a socket (ADR-197 D6).</summary>
+    public const ulong Drill = 0x4C4C4952445F4B47UL; // "GK_DRILL"
+
     /// <summary>Loot table roll of a kill or a gathered node.</summary>
     public const ulong Loot = 0x5F544F4F4C5F4B47UL; // "GK_LOOT_"
 

@@ -62,6 +62,7 @@ internal sealed class RequestParts
             built.Command.RepairWork,
             built.Command.EnchantWork,
             built.Command.SocketWork,
+            built.Command.DrillWork,
             this.CreativeRequests,
             this.ProgressionRequests,
             this.SurvivalRequests,

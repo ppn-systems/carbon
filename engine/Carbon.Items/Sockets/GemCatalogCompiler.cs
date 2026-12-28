@@ -45,9 +45,43 @@ internal static class GemCatalogCompiler
             CompileKinds(document.Gems, items),
             document.InsertGoldPerTier,
             document.RemoveCostMultiplier,
-            rough.Id,
-            document.CutCount,
-            document.CombineCount);
+            new GemCraft(rough.Id, document.CutCount, document.CombineCount),
+            CompileDrill(document.Drill, document.SocketsByTier.Count, items));
+    }
+
+    private static DrillRules CompileDrill(GemDrillDefinition? drill, int tiers, ItemCatalog items)
+    {
+        if (drill is null || !items.TryGetByCode(drill.Bit, out ItemCatalogEntry? bit))
+        {
+            throw Fail($"needs drill.bit to name an item, not '{drill?.Bit}'.");
+        }
+
+        if (drill.Chances?.Count != ItemSockets.Capacity || !Within(drill.Chances, float.Epsilon, 1f))
+        {
+            throw Fail($"needs {ItemSockets.Capacity} drill.chances in (0, 1], one for each socket.");
+        }
+
+        if (drill.GoldByTier?.Count != tiers || !Within(drill.GoldByTier, 0L, 1_000_000L))
+        {
+            throw Fail($"needs drill.goldByTier with {tiers} values from 0 to 1000000, one for each tier of socketsByTier.");
+        }
+
+        return new DrillRules(bit.Id, [.. drill.Chances], [.. drill.GoldByTier]);
+    }
+
+    // Also false for a chance that is not a number.
+    private static bool Within<T>(IReadOnlyList<T> values, T least, T most)
+        where T : System.Numerics.INumber<T>
+    {
+        foreach (T value in values)
+        {
+            if (!(value >= least && value <= most))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static Dictionary<uint, (byte Count, bool IsWeapon)> CompileSockets(IReadOnlyList<int> byTier, ItemCatalog items)

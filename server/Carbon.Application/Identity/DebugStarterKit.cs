@@ -204,5 +204,20 @@ public sealed class DebugStarterKit
         {
             _ = PlayerInventoryLayout.TryAddBagItem(inv, new ItemSlot(items.ResolveId(code), quantity), items.GetMaxStack(items.ResolveId(code)));
         }
+
+        DrillFirstSockets(rules, inv);
+    }
+
+    // Each piece the kit holds has its first socket drilled, so both states of the gem tab can be reviewed (ADR-197).
+    private static void DrillFirstSockets(ItemRules rules, InventoryContainer inv)
+    {
+        for (int i = 0; i < inv.Capacity; i++)
+        {
+            ItemSlot slot = inv.GetSlot(i);
+            if (!slot.IsEmpty && slot.Sockets.IsEmpty && rules.Gems.GetSocketCount(slot.ItemId) > 0)
+            {
+                inv.SetSlot(i, slot with { Sockets = slot.Sockets.DrillNext() });
+            }
+        }
     }
 }

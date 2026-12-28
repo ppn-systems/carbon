@@ -6,6 +6,7 @@ using Carbon.Application.World.Commands;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Economy.Enchanting;
 using Carbon.Economy.Gems;
+using Carbon.Economy.Gems.Drilling;
 using Carbon.Economy.Enhancement;
 using System.Threading.Tasks;
 
@@ -22,6 +23,15 @@ internal sealed class ForgeRequests(WorldCommandQueue commands) : IWorldForgeSer
         WorldMutationOutcome outcome = await commands.SubmitReportedAsync(
             WorldCommandKind.UpgradeInventoryItem, connectionId, slotIndex, protectionItemId, attempts, report).ConfigureAwait(false);
         return new ForgeSeriesOutcome(outcome.Status, report);
+    }
+
+    /// <inheritdoc/>
+    public async ValueTask<ForgeDrillOutcome> SubmitDrillSocketAsync(ulong connectionId, ushort slotIndex, byte attempts)
+    {
+        DrillSeriesReport report = new();
+        WorldMutationOutcome outcome = await commands.SubmitReportedAsync(
+            WorldCommandKind.DrillSocket, connectionId, slotIndex, attempts, 0, report).ConfigureAwait(false);
+        return new ForgeDrillOutcome(outcome.Status, report);
     }
 
     /// <inheritdoc/>

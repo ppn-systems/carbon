@@ -251,6 +251,12 @@ public sealed class ItemReachabilityTests
         // A gem is set into gear or combined (ADR-093).
         sinks.UnionWith(GemCodes());
 
+        // A drill bit is spent on a socket (ADR-197 D6).
+        using (JsonDocument gems = JsonDocument.Parse(ShippedConfig.Read("gems.json")))
+        {
+            _ = sinks.Add(gems.RootElement.GetProperty("drill").GetProperty("bit").GetString()!);
+        }
+
         // Seeds are planted in farm plots (ADR-103).
         sinks.UnionWith(Crops().Select(c => c.Seed));
 

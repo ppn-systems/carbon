@@ -107,6 +107,7 @@ internal sealed class ForgeAnvilModalWidget
         _selection.Forget();
         _work.Forget();
         this.Enhance.Close();
+        this.Sockets.Drill.Close();
         foreach (IForgeTab tab in _tabs)
         {
             tab.Forget();

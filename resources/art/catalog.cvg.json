@@ -3171,6 +3171,14 @@
       "tier": 6,
       "accentColor": "#FACC15",
       "file": "items/starfall_feast.cvg.json"
+    },
+    {
+      "itemId": 531,
+      "id": "socket_drill",
+      "displayName": "Drill Bit",
+      "tier": 3,
+      "accentColor": "#D9A441",
+      "file": "items/socket_drill.cvg.json"
     }
   ],
   "props": [

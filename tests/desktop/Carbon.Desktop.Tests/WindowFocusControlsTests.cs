@@ -103,7 +103,7 @@ public sealed class WindowFocusControlsTests : IDisposable
             ForgeAnvilLayout.GetGearCellRect(ox, oy, 0),
             EnhanceLayout.GetProtectionRect(ox, oy, -1, table.Protections.Length),
             EnhanceLayout.GetProtectionRect(ox, oy, choice, table.Protections.Length),
-            .. Enumerable.Range(0, AttemptChoice.Counts.Length).Select(i => EnhanceLayout.GetAttemptRect(ox, oy, i)),
+            .. Enumerable.Range(0, AttemptChoice.Counts.Length).Select(i => ForgeAnvilLayout.GetAttemptRect(ox, oy, i)),
             ForgeAnvilLayout.GetCloseButtonRect(ox, oy),
             .. Switch(ox, oy),
         ];
@@ -115,7 +115,7 @@ public sealed class WindowFocusControlsTests : IDisposable
     public void GemTab_OffersItsSocketsItsGemsAndTheActionOnlyWhenItCanBeTaken()
     {
         uint piece = (uint)Enumerable.Range(1, 2000).First(i => _items.Rules.Gems.GetSocketCount((uint)i) == 1);
-        _world.Inventory[0] = new ItemSlot(piece, 1);
+        _world.Inventory[0] = new ItemSlot(piece, 1) { Sockets = default(ItemSockets).DrillNext() };
         this.OpenForge(tab: 2);
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
         List<RectangleF> always =

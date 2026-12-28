@@ -525,7 +525,7 @@ public sealed class MailTests
 
     private static ulong Party(Guid characterId) => BinaryPrimitives.ReadUInt64LittleEndian(characterId.ToByteArray());
 
-    private static ItemSlot Fancy(MailFixture f) => new(f.Sword, 1, 4242UL, 7.5f, 3, 0f, new ItemEnchantments(0x0102030405UL, 2), new ItemSockets(0x0401));
+    private static ItemSlot Fancy(MailFixture f) => new(f.Sword, 1, 4242UL, 7.5f, 3, 0f, new ItemEnchantments(0x0102030405UL, 2), new ItemSockets(0xFF01));
 
     private static async Task<long> SentAsync(MailFixture f, ItemSlot item, long gold)
     {

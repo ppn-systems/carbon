@@ -80,6 +80,11 @@ public static class GemWorkshop
             return new SocketAttempt(SocketError.NotSocketable);
         }
 
+        if (!item.Sockets.IsDrilled(socketIndex))
+        {
+            return new SocketAttempt(SocketError.NotDrilled);
+        }
+
         if (item.Sockets[socketIndex].IsValid)
         {
             return new SocketAttempt(SocketError.SocketFull);

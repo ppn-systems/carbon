@@ -1,18 +1,26 @@
 # Gem Sockets
 
 Server-authoritative gem sockets on weapons and armour ([ADR-093](../adr/ADR-093-gem-sockets.md), [ADR-099](../adr/ADR-099-gem-cutting-packet.md),
-[ADR-198](../adr/ADR-198-more-gems.md)).
-The **Gems** tab of the forge window (`GameAction.Forge`) sets, removes, cuts and combines gems. Numbers live in
+[ADR-197](../adr/ADR-197-strike-until-it-rises.md), [ADR-198](../adr/ADR-198-more-gems.md)).
+The **Gems** tab of the forge window (`GameAction.Forge`) drills sockets, sets, removes, cuts and combines gems. Numbers live in
 [`resources/config/gems.json`](../../resources/config/gems.json) (synced to clients).
 
 ## Sockets and gems
 
-- A weapon or armour piece has sockets by its tier (`gems.json:socketsByTier`). Accessories and tools have none. The
-  count comes from the item, so it is not stored; only the gems in the sockets are.
+- A weapon or armour piece can have sockets, as many as its tier says (`gems.json:socketsByTier`). Accessories and tools
+  have none. A piece has no open socket until one is drilled; what is drilled and what sits in it travel with the item.
 - A gem has a kind and a level. `gems.json:gems` lists the kinds: each gives one stat in a weapon and another in armour,
   stronger at each level, and names the item of each level.
 - A socketed item never stacks. Loose gems of one kind and level do.
 - A weapon's gems count while it is held; armour gems count while it is worn.
+
+## Drilling
+
+Sockets are drilled in order, one attempt at a time, at a forge in reach. An attempt costs the gold of the piece's tier
+(`gems.json:drill.goldByTier`) and one drill bit (`drill.bit`, forged or bought from the smith), and opens the next socket
+with the chance of that socket (`drill.chances`). A miss costs the gold and the bit only; the piece, its level and its gems
+are never harmed. The server rolls on its own secret stream. One press may ask for up to 100 attempts and stops when the
+socket opens or the gold or bits run out.
 
 ## Actions
 
@@ -21,8 +29,8 @@ the character's saves. A refusal spends nothing.
 
 | Action | Cost | Result |
 | :--- | :--- | :--- |
-| Insert | `gems.json:insertGoldPerTier` × item tier | Never fails. |
-| Remove | insert fee × `gems.json:removeCostMultiplier` | The gem returns to the bag. Refused when the bag has no room. |
+| Insert | `gems.json:insertGoldPerTier` × item tier | Needs a drilled, empty socket. Never fails. |
+| Remove | insert fee × `gems.json:removeCostMultiplier` | The gem returns to the bag and the socket stays open. Refused when the bag has no room. |
 | Cut | one rough gem (`gems.json:roughGem`) | `gems.json:cutCount` random level I gems, each rolled on the server's secret stream. Refused unless the bag holds the worst case. |
 | Combine | `gems.json:combineCount` gems of one kind and level | One gem of the next level. |
 
@@ -46,5 +54,5 @@ picked up. Quests, crafting, harvests and admin grants are not raised. What a ki
 ## Where gems are kept
 
 Sockets travel with the item through the bag, chests, ground loot, trade, the guild vault and the auction house, whose
-window shows the item card of the row under the cursor. Inventory and chunk data
-written before sockets load unchanged, without gems.
+window shows the item card of the row under the cursor. A piece with no socket drilled
+stores nothing for them.

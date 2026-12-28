@@ -24,17 +24,20 @@ internal sealed class ForgeNotices(LocalAvatar avatar, SyncedItemCatalog items, 
     private readonly InventoryGainTracker _news = news ?? throw new ArgumentNullException(nameof(news));
     private readonly SessionFeedback _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
 
+    /// <summary>Says why the anvil did no work: an upgrade or a drill (ADR-197); runs under the world lock.</summary>
+    public void OnRefusedLocked(OpStatus status) => _feedback.Notices.Add(HudNotice.Warning(
+        GameText.Get(status == OpStatus.RateLimited ? RequestRejections.TooFastKey
+        : status == OpStatus.Conflict ? "forge.missing_costs"
+        : status == OpStatus.OutOfRange ? "forge.out_of_range"
+        : "forge.refused")));
+
     /// <summary>Shows a server forge result on the HUD (notification, floating label); runs under the world lock.</summary>
     public void OnForgeResultLocked(OpStatus status, ForgeSeriesView series)
     {
         ArgumentNullException.ThrowIfNull(series);
         if (status != OpStatus.Ok)
         {
-            _feedback.Notices.Add(HudNotice.Warning(
-                GameText.Get(status == OpStatus.RateLimited ? RequestRejections.TooFastKey
-                : status == OpStatus.Conflict ? "forge.missing_costs"
-                : status == OpStatus.OutOfRange ? "forge.out_of_range"
-                : "forge.refused")));
+            this.OnRefusedLocked(status);
             return;
         }
 

@@ -124,7 +124,7 @@ public sealed class ForgeWindowRecordTests : IDisposable
         }
 
         Gem ruby = Gem.Of(GemKind.Ruby, 1);
-        _world.Inventory[0] = new ItemSlot(piece, 1, Sockets: default(ItemSockets).With(1, Gem.Of(GemKind.Topaz, 2)));
+        _world.Inventory[0] = new ItemSlot(piece, 1, Sockets: default(ItemSockets).DrillNext().DrillNext().With(1, Gem.Of(GemKind.Topaz, 2)));
         _world.Inventory[1] = new ItemSlot(_items.Rules.Gems.ItemOf(ruby), 3);
         _world.Inventory[2] = new ItemSlot(_items.Rules.Gems.RoughGemItemId, 1);
 
@@ -220,14 +220,14 @@ public sealed class ForgeWindowRecordTests : IDisposable
         get
         {
             (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
-            return EnhanceLayout.GetButtonRect(ox, oy);
+            return ForgeAnvilLayout.GetSeriesButtonRect(ox, oy);
         }
     }
 
     private static RectangleF Attempts(int index)
     {
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
-        return EnhanceLayout.GetAttemptRect(ox, oy, index);
+        return ForgeAnvilLayout.GetAttemptRect(ox, oy, index);
     }
 
     private Dictionary<RectangleF, string> Names()

@@ -39,4 +39,13 @@ public sealed class ItemSocketTests
         ItemSlot gem = new(388U, 3);
         gem.IsStackable.Should().BeTrue("loose gems of one kind and level carry no instance data, so they stack");
     }
+
+    [Fact]
+    public void With_NoGem_DoesNotOpenASocketNotDrilled()
+    {
+        ItemSockets none = default;
+
+        none.With(0, default).Should().Be(none, "only drilling opens a socket");
+        none.DrillNext().With(1, default).Should().Be(none.DrillNext());
+    }
 }

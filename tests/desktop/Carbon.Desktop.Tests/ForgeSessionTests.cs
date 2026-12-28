@@ -55,6 +55,19 @@ public sealed class ForgeSessionTests : IAsyncDisposable
     }
 
     [Fact]
+    public void ApplyDrillReply_Refused_StillBumpsSerialAndTellsNoSeries()
+    {
+        ForgeResults forge = this.Results;
+        forge.ApplyDrillReply(OpStatus.Ok, new DrillSeriesView(1, 0, 3, SeriesStop.Reached, 750));
+
+        forge.ApplyDrillReply(OpStatus.RateLimited, DrillSeriesView.None);
+
+        forge.DrillResultSerial.Should().Be(2U, "every answer ends the press");
+        forge.LastDrill.Should().Be(DrillSeriesView.None);
+        this.Notices().Should().ContainSingle();
+    }
+
+    [Fact]
     public void TickLocked_RunsPulseDownToZero()
     {
         ForgeResults forge = this.Results;

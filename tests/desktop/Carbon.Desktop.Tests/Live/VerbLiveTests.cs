@@ -106,6 +106,7 @@ public sealed class VerbLiveTests
             await verbs.MutatedAsync<RemoveGem>().ConfigureAwait(true);
             await verbs.MutatedAsync<CutGem>().ConfigureAwait(true);
             await verbs.MutatedAsync<CombineGems>().ConfigureAwait(true);
+            await verbs.AnsweredAsync<DrillSocket, DrillSocketReply>(p => p.Attempts = 1).ConfigureAwait(true);
 
             live.ShouldHaveSent(
                 typeof(StartSkillTraining), typeof(SkipSkillTraining), typeof(CancelSkillTraining),
@@ -116,7 +117,7 @@ public sealed class VerbLiveTests
                 typeof(RenameWaystone), typeof(LockPlayerTrade), typeof(UnlockPlayerTrade), typeof(ConfirmPlayerTrade), typeof(CancelPlayerTrade),
                 typeof(AddCreativeItem), typeof(SetCreativeSlot), typeof(ClearCreativeBackpack), typeof(BuyAuction), typeof(CancelAuction),
                 typeof(ClaimAuction), typeof(ClaimMail), typeof(DeleteMail), typeof(MarkMailRead), typeof(EnchantItem), typeof(CleanseEnchant),
-                typeof(RerollEnchant), typeof(SetGem), typeof(RemoveGem), typeof(CutGem), typeof(CombineGems));
+                typeof(RerollEnchant), typeof(SetGem), typeof(RemoveGem), typeof(CutGem), typeof(CombineGems), typeof(DrillSocket));
 
             // Six of each of the four Rift verbs at once: a budget per verb would let twenty through, one budget about five.
             int answered = await verbs.AnsweredWhenRefusedAsync<RiftChangedEvent>(async () =>

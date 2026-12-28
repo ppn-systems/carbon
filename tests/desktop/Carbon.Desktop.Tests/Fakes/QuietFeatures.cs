@@ -164,6 +164,12 @@ internal sealed class QuietFeatures :
 
     ForgeSeriesView IForgeSession.LastSeries => ForgeSeriesView.None;
 
+    bool IForgeSession.TryDrill(ushort slotIndex, byte attempts) => false;
+
+    DrillSeriesView IForgeSession.LastDrill => DrillSeriesView.None;
+
+    uint IForgeSession.DrillResultSerial => 0U;
+
     bool IForgeSession.TryEnchant(ushort slotIndex, ushort scrollItemId) => false;
     bool IForgeSession.TryCleanse(ushort slotIndex, ushort scrollItemId, byte lineIndex) => false;
     bool IForgeSession.TryReroll(ushort slotIndex, ushort scrollItemId, byte lineIndex) => false;

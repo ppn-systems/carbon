@@ -173,6 +173,7 @@
  "Carbon.Desktop.Tests.ForgeLookTests": 0.1,
  "Carbon.Desktop.Tests.ForgeScrollAndLineTests": 0.0,
  "Carbon.Desktop.Tests.ForgeSeriesWindowTests": 0.1,
+ "Carbon.Desktop.Tests.DrillPressTests": 0.1,
  "Carbon.Desktop.Tests.ForgeSessionTests": 0.2,
  "Carbon.Desktop.Tests.ForgeWindowPartsTests": 0.0,
  "Carbon.Desktop.Tests.FrameStatsSamplerTests": 0.0,

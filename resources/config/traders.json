@@ -289,7 +289,7 @@
     },
     {
       "id": "blacksmith",
-      "slots": 8,
+      "slots": 9,
       "buyRatioPercent": 30,
       "priceVariancePercent": 15,
       "restockMinutes": 60,
@@ -372,6 +372,13 @@
           "weight": 2,
           "min": 1,
           "max": 4
+        },
+        {
+          "item": "socket_drill",
+          "weight": 1,
+          "min": 10,
+          "max": 20,
+          "guaranteed": true
         }
       ]
     },

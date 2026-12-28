@@ -3,7 +3,7 @@
 - **Date**: 2026-12-23
 - **Status**: Accepted
 - **Builds on**: [ADR-052](ADR-052-enchanting.md), [ADR-087](ADR-087-armour-set-bonuses.md)
-- **Amended by**: [ADR-099](ADR-099-gem-cutting-packet.md) (D6, D7: cắt và ghép ngọc, định dạng lưu), [ADR-100](ADR-100-gem-values.md) (D2: trị số ngọc), [ADR-198](ADR-198-more-gems.md) (D2, D3: mười hai loại, hai viên một lần cắt)
+- **Amended by**: [ADR-099](ADR-099-gem-cutting-packet.md) (D6, D7: cắt và ghép ngọc, định dạng lưu), [ADR-100](ADR-100-gem-values.md) (D2: trị số ngọc), [ADR-198](ADR-198-more-gems.md) (D2, D3: mười hai loại, hai viên một lần cắt), [ADR-197](ADR-197-strike-until-it-rises.md) (D1 và phương án "đục lỗ ngẫu nhiên" bị bỏ: lỗ nay phải đục)
 - **Scope**: `contracts/Carbon.Contracts.Items/`, `engine/`, `server/`, `desktop/`, `resources/`
 
 ## Context

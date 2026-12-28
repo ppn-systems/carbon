@@ -4,7 +4,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
-using static Carbon.Desktop.Hud.Crafting.EnhanceLayout;
+using static Carbon.Desktop.Hud.Crafting.ForgeAnvilLayout;
 
 namespace Carbon.Desktop.Hud.Crafting;
 
@@ -31,7 +31,13 @@ internal sealed class AttemptChipsView
         }
     }
 
-    public void DrawText(in ForgeFrame frame, AttemptChoice choice, EnhancePlan plan, bool working)
+    /// <summary>Writes the chips and, unless the work plays, the line under them.</summary>
+    /// <param name="frame">The window's picture.</param>
+    /// <param name="choice">The picked chip.</param>
+    /// <param name="refusal">The text key of why no attempt can run, or null.</param>
+    /// <param name="payable">How many attempts the bag and purse pay for.</param>
+    /// <param name="working">Whether an attempt plays.</param>
+    public void DrawText(in ForgeFrame frame, AttemptChoice choice, string? refusal, int payable, bool working)
     {
         ForgeContext forge = frame.Forge;
         for (int i = 0; i < AttemptChoice.Counts.Length; i++)
@@ -47,8 +53,8 @@ internal sealed class AttemptChipsView
         }
 
         RectangleF line = GetPaidRect(forge.Ox, forge.Oy);
-        bool refused = plan.Reason is not null;
-        string text = refused ? GameText.Get(plan.Reason!) : this.Paid(plan.Payable);
+        bool refused = refusal is not null;
+        string text = refused ? GameText.Get(refusal!) : this.Paid(payable);
         UiText.DrawCenteredTruncatedText(
             frame.Window.SpriteBatch,
             frame.Window.Font,

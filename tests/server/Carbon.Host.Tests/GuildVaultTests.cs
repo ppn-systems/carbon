@@ -398,11 +398,11 @@ public sealed class GuildVaultTests
         ItemSlot food;
         using GuildVaultFixture first = await GuildVaultFixture.CreateAsync(provider, time: clock).ConfigureAwait(true);
         {
-            sword = new ItemSlot(first.Sword, 1, 444555UL, 12.5f, 6, 0f, new ItemEnchantments(0x8301_0204_0301_0204UL, 2), new ItemSockets(0x0D02));
+            sword = new ItemSlot(first.Sword, 1, 444555UL, 12.5f, 6, 0f, new ItemEnchantments(0x8301_0204_0301_0204UL, 2), new ItemSockets(0xFF02));
             food = new ItemSlot(first.Log, 3, FreshnessSeconds: 45.5f);
             ann = (await first.JoinWorldAsync(Ann, "Ann", 0L, (0, sword), (1, food)).ConfigureAwait(true)).Id;
             sword = first.Bag(Ann)[0];
-            sword.Sockets.Packed.Should().Be(0x0D02);
+            sword.Sockets.Packed.Should().Be(0xFF02);
             food = first.Bag(Ann)[1];
             await first.FoundAsync(Ann).ConfigureAwait(true);
             await first.SendAsync(Ann, GuildVaultAction.Deposit, vaultSlot: 0, bagSlot: 0).ConfigureAwait(true);

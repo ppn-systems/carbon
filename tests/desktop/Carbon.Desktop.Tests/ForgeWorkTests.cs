@@ -17,6 +17,8 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Enhancement;
 using Carbon.Items.Sockets;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Items.Definitions;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -198,7 +200,7 @@ public sealed class ForgeWorkTests : IDisposable
     {
         uint piece = (uint)Enumerable.Range(1, 2000).First(i => _items.Rules.Gems.GetSocketCount((uint)i) > 0);
         Gem gem = new(1);
-        ItemSlot target = new(piece, 1);
+        ItemSlot target = new(piece, 1) { Sockets = default(ItemSockets).DrillNext() };
         Gem picked = situation is "empty socket, no gem" ? default : gem;
         _world.Inventory[1] = new ItemSlot(_items.Rules.Gems.ItemOf(gem), 1);
         switch (situation)
@@ -238,6 +240,47 @@ public sealed class ForgeWorkTests : IDisposable
 
         plan.Action.Should().Be(action);
         plan.Enabled.Should().Be(enabled);
+    }
+
+    [Theory]
+    [InlineData(1_000_000L, 3, true)]
+    [InlineData(1_000_000L, 0, false)]
+    [InlineData(0L, 3, false)]
+    public void TheGemTab_OffersTheDrillForASocketNotDrilled(long gold, int bits, bool enabled)
+    {
+        uint piece = (uint)Enumerable.Range(1, 2000).First(i => _items.Rules.Gems.GetSocketCount((uint)i) == 2);
+        ItemSlot target = new(piece, 1) { Sockets = default(ItemSockets).DrillNext() };
+        _world.Inventory[0] = target;
+        if (bits > 0)
+        {
+            _world.Inventory[1] = new ItemSlot(_items.Rules.Gems.Drill.BitItemId, (ushort)bits);
+        }
+
+        _world.Inner.LocalPlayerGold.Returns(gold);
+
+        GemPlan plan = GemPlanner.Plan(_items.Rules, _world.Inventory, in target, GemPlanner.FirstSocket(_items.Rules, in target), default, _world);
+        GemPlan next = GemPlanner.Plan(_items.Rules, _world.Inventory, in target, 1, default, _world);
+
+        plan.Drill.IsOffered.Should().BeFalse("an open socket waits for a gem first");
+        next.Drill.IsOffered.Should().BeTrue();
+        next.Drill.Chance.Should().Be(_items.Rules.Gems.Drill.ChanceOf(1));
+        next.Price.Should().Be(_items.Rules.Gems.Drill.GoldOf(5));
+        next.Enabled.Should().Be(enabled);
+    }
+
+    [Fact]
+    public void TheItemCard_SaysHowManySocketsAreDrilledAndListsOnlyThose()
+    {
+        uint piece = (uint)Enumerable.Range(1, 2000).First(i => _items.Rules.Gems.GetSocketCount((uint)i) == 2);
+        _items.Rules.Items.TryGet(piece, out ItemArchetype? def).Should().BeTrue();
+        ItemSlot target = new(piece, 1) { Sockets = default(ItemSockets).DrillNext() };
+        ItemCardContent content = new();
+
+        ItemCardDetails.Gems(_items.Rules, def!, in target, content);
+
+        content.Rows.Select(row => row.Text).Where(text => text.Length > 0).Should().Equal(
+            GameText.Format("tooltip.sockets", new TextArg("open", 1), new TextArg("max", 2)),
+            GameText.Get("tooltip.socket_empty"));
     }
 
     [Fact]

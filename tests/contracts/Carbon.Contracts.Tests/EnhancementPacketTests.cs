@@ -95,4 +95,18 @@ public sealed class EnhancementPacketTests
         Assert.Equal(3, (byte)EnhancementOutcome.Downgrade);
         Assert.Equal(4, (byte)EnhancementOutcome.Destroyed);
     }
+
+    [Theory]
+    [InlineData((byte)0, false)]
+    [InlineData((byte)1, true)]
+    [InlineData((byte)100, true)]
+    [InlineData((byte)101, false)]
+    [InlineData((byte)255, false)]
+    public void DrillSocket_CountOutsideOneToAHundred_IsRefused(byte attempts, bool accepted)
+    {
+        using DrillSocket request = new() { SlotIndex = 0, Attempts = attempts };
+
+        Assert.Equal(accepted, request.Validate(out string? reason));
+        Assert.Equal(accepted, reason is null);
+    }
 }

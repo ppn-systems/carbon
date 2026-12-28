@@ -44,6 +44,7 @@ internal static class PlayerActTable
         [WorldCommandKind.ChestOpen] = new(PlayerAct.Reach, ActPlace.Tile),
         [WorldCommandKind.ChestTransfer] = default,
         [WorldCommandKind.SocketItem] = new(PlayerAct.Reach, ActPlace.Self),
+        [WorldCommandKind.DrillSocket] = new(PlayerAct.Hammer, ActPlace.Self),
         [WorldCommandKind.PlayerTradeRequest] = default,
         [WorldCommandKind.PlayerTradeRespond] = default,
         [WorldCommandKind.PlayerTradeOffer] = default,

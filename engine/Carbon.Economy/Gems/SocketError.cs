@@ -34,4 +34,7 @@ public enum SocketError : byte
 
     /// <summary>No forge in reach.</summary>
     OutOfRange,
+
+    /// <summary>The socket is not drilled yet (ADR-197 D5).</summary>
+    NotDrilled,
 }

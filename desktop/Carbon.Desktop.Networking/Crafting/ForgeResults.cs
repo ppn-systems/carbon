@@ -23,6 +23,8 @@ internal sealed class ForgeResults(InventoryBag bag, ForgeNotices notices)
     private readonly ForgeNotices _notices = notices ?? throw new ArgumentNullException(nameof(notices));
     private uint _forgeResultSerial;
     private uint _enchantResultSerial;
+    private uint _drillResultSerial;
+    private DrillSeriesView _lastDrill;
     private EnchantOutcomeView _lastEnchantResult;
 
     /// <summary>Gets the seconds the last upgrade result still shows; read without the lock, like a HUD poll.</summary>
@@ -42,6 +44,21 @@ internal sealed class ForgeResults(InventoryBag bag, ForgeNotices notices)
 
     /// <summary>Gets a number that changes with every enchanting reply.</summary>
     public uint EnchantResultSerial => Volatile.Read(ref _enchantResultSerial);
+
+    /// <summary>Gets a number that changes with every answer to a press of the drill.</summary>
+    public uint DrillResultSerial => Volatile.Read(ref _drillResultSerial);
+
+    /// <summary>Gets what the last series of drilling did and cost.</summary>
+    public DrillSeriesView LastDrill
+    {
+        get
+        {
+            lock (_bag.Gate)
+            {
+                return _lastDrill;
+            }
+        }
+    }
 
     /// <summary>Gets the last enchanting reply.</summary>
     public EnchantOutcomeView LastEnchantResult
@@ -89,6 +106,21 @@ internal sealed class ForgeResults(InventoryBag bag, ForgeNotices notices)
             }
 
             _notices.OnForgeResultLocked(status, series);
+        }
+    }
+
+    /// <summary>Records the reply to a series of drilling; a refusal is told only.</summary>
+    public void ApplyDrillReply(OpStatus status, DrillSeriesView series)
+    {
+        lock (_bag.Gate)
+        {
+            // Every answer ends the press; a refused one leaves no series to show, only its notice.
+            _lastDrill = status == OpStatus.Ok ? series : DrillSeriesView.None;
+            _ = Interlocked.Increment(ref _drillResultSerial);
+            if (status != OpStatus.Ok)
+            {
+                _notices.OnRefusedLocked(status);
+            }
         }
     }
 
