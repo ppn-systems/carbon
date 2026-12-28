@@ -290,6 +290,65 @@ public sealed class PropRegrowthTests
         Assert.True(window.Bytes == 0, window.ToString());
     }
 
+    [Fact]
+    public void Pass_GrowsAsFarAsTheTicksAllow_AndBringsTheRestCloser()
+    {
+        ChunkWorld2D world = new(new ProceduralWorldGenerator(Seed));
+        List<(int X, int Y)> trees = FindProps(world, p => MapProp.IsTree(p.Type), count: 2);
+        ((int x, int y), (int lateX, int lateY)) = (trees[0], trees[1]);
+        Assert.True(world.PropEdits.Strikes.TryDamagePropAt(x, y, float.MaxValue, byte.MaxValue, respawnAtTick: 1_000UL, out _));
+        Assert.True(world.PropEdits.Strikes.TryDamagePropAt(lateX, lateY, float.MaxValue, byte.MaxValue, respawnAtTick: 9_000UL, out _));
+        List<(int TileX, int TileY, uint Revision, float Durability, TreeGrowthStage Stage)> changed = [];
+        List<(int ChunkX, int ChunkY)> waited = [];
+
+        // From tick 500, 3000 ticks: the first is due, the second is not.
+        world.PropEdits.Regrowth.Pass(3_000UL, 500UL, s_regrowth, 30, null, null, changed, waited);
+
+        Assert.Contains(changed, c => (c.TileX, c.TileY) == (x, y));
+        Assert.DoesNotContain(changed, c => (c.TileX, c.TileY) == (lateX, lateY));
+        Assert.NotEmpty(waited);
+        Assert.Equal(0, world.PropEdits.Regrowth.ProcessPropRespawns(5_999UL, s_regrowth, 30, (tx, ty) => (tx, ty) == (x, y), null, null));
+        Assert.Equal(1, world.PropEdits.Regrowth.ProcessPropRespawns(6_000UL, s_regrowth, 30, (tx, ty) => (tx, ty) == (x, y), null, null));
+    }
+
+    [Fact]
+    public void Pass_WithAWholeNight_TakesATreeThroughEveryStageItHasTimeFor()
+    {
+        PropRegrowthRules rules = PropRegrowthRules.LoadFromJson(
+            """{ "unseenWithinTiles": 64, "blockedRetrySeconds": 5, "regrowSeconds": {}, """ + TreesJson + "}");
+        ChunkWorld2D world = new(new ProceduralWorldGenerator(Seed));
+        (int x, int y) = FindProp(world, p => MapProp.IsTree(p.Type));
+        Assert.True(world.PropEdits.Strikes.TryDamagePropAt(x, y, float.MaxValue, byte.MaxValue, respawnAtTick: 100UL, out _));
+        List<(int TileX, int TileY, uint Revision, float Durability, TreeGrowthStage Stage)> changed = [];
+
+        // A stage of the test rules is 30, 20 and 10 s: at 10 ticks a second the tree stands after 100 + 200 + 100 ticks.
+        world.PropEdits.Regrowth.Pass(2_750UL, 0UL, rules, 10, null, null, changed, []);
+
+        Assert.True(world.Props.TryGetPropAt(x, y, out MapProp grown));
+        Assert.False(grown.Destructibility.IsDestroyed);
+        Assert.Equal(TreeGrowthStage.Mature, grown.GrowthStage);
+        Assert.Equal(TreeGrowthStage.Mature, changed[^1].Stage);
+    }
+
+    [Fact]
+    public void Pass_WatchedOrBuiltOver_WaitsAsEver()
+    {
+        ChunkWorld2D world = new(new ProceduralWorldGenerator(Seed));
+        (int x, int y) = FindProp(world, p => MapProp.IsTree(p.Type));
+        Assert.True(world.PropEdits.Strikes.TryDamagePropAt(x, y, float.MaxValue, byte.MaxValue, respawnAtTick: 100UL, out _));
+        List<(int TileX, int TileY, uint Revision, float Durability, TreeGrowthStage Stage)> changed = [];
+
+        world.PropEdits.Regrowth.Pass(5_000UL, 0UL, s_regrowth, 30, null, static (_, _, _) => true, changed, []);
+
+        Assert.Empty(changed);
+        Assert.True(world.Props.TryGetPropAt(x, y, out MapProp stump));
+        Assert.True(stump.Destructibility.IsDestroyed);
+        // Seen, it tries again the blocked delay after the morning: 5000 ticks passed, so that far after now.
+        ulong retry = s_regrowth.BlockedRetryTicks(30);
+        Assert.Equal(0, world.PropEdits.Regrowth.ProcessPropRespawns(retry - 1, s_regrowth, 30, null, null, null));
+        Assert.Equal(1, world.PropEdits.Regrowth.ProcessPropRespawns(retry, s_regrowth, 30, null, null, null));
+    }
+
     private static void Fell(ChunkWorld2D world, List<(int X, int Y)> tiles, ulong respawnAt)
     {
         foreach ((int x, int y) in tiles)

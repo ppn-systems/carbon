@@ -11,6 +11,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
+using Carbon.Application.World.Sleep;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
@@ -81,6 +82,21 @@ public sealed partial class FarmingWorldTests
 
         f.Grown(x, y).Should().Be(30 * 60, "one watering lasts 30 minutes");
         f.Sync(Owner, x, y).Crop.Should().Be(CropKind.Pumpkin);
+    }
+
+    [Fact]
+    public void Growth_OverANightSlept_IsTheSameStageOnServerAndClient()
+    {
+        Fixture f = new();
+        (int x, int y) = f.PlotWithWheat();
+        f.Act(FarmActionKind.Water, x, y, Fixture.CanSlot).Should().Be(OpStatus.Ok);
+        int before = f.Grown(x, y);
+
+        f.World.Features.NightSlept.Pass(new PassedTime(275f, TestWorld.TickRate));
+        f.World.StepFixedTick();
+
+        f.Grown(x, y).Should().Be(before + 275, "no real time passed: the night alone grew it");
+        f.Sync(Owner, x, y).Grown.Should().Be(before + 275, "the client is told what the server holds");
     }
 
     [Fact]
