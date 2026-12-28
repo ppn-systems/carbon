@@ -65,6 +65,6 @@ internal sealed class HornGround(
             return DefencePhase.Forbidden;
         }
 
-        return ownerId == StructureOwners.OwnerIdOf(state.SourceCharacter.Id) ? null : DefencePhase.NoRights;
+        return ownerId == state.OwnerId ? null : DefencePhase.NoRights;
     }
 }

@@ -25,7 +25,7 @@ internal sealed class QuestHeadStart(ChunkWorld2D chunkWorld, RecordBook records
     // A finished structure of the kind that this character owns, among the chunks in memory.
     private bool HasBuilt(PlayerState state, StructureKind kind)
     {
-        ulong owner = StructureOwners.OwnerIdOf(state.SourceCharacter.Id);
+        ulong owner = state.OwnerId;
         foreach (KeyValuePair<(int X, int Y), StructureTile> placed in chunkWorld.Buildings.PlacedStructures)
         {
             if (placed.Value.Type == kind && records.IsOwnedBy(placed.Key.X, placed.Key.Y, owner))

@@ -32,4 +32,10 @@ public enum CharacterTraits : ulong
 
     /// <summary>Indicates Creative Flight and terrain/entity no-clip locomotion is currently active (ADR-078).</summary>
     CreativeFlying = 1UL << 6,
+
+    /// <summary>
+    /// Made after the first hero of a household (ADR-204): the hero without it is the one whose owner id the household's
+    /// things are recorded under.
+    /// </summary>
+    LaterHero = 1UL << 7,
 }

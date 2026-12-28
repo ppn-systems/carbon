@@ -30,7 +30,7 @@ internal sealed class StructureBlowService(
 
     public void Strike(PlayerState state, int tileX, int tileY, in StructureTile target, in ItemSlot heldSlot)
     {
-        if (!actors.TryCreate(state.Entity, state.SourceCharacter.Id, state.Inventory.Slots, out BuildActor actor, state.IsCreative))
+        if (!actors.TryCreate(state.Entity, state.OwnerId, state.Inventory.Slots, out BuildActor actor, state.IsCreative))
         {
             return;
         }

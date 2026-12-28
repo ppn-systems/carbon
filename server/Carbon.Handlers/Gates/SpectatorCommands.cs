@@ -29,6 +29,7 @@ internal static class SpectatorCommands
         IdentityOpCode.ListCharacters,
         IdentityOpCode.CreateCharacter,
         IdentityOpCode.SelectCharacter,
+        IdentityOpCode.LeaveHero,
         IdentityOpCode.ChangePassword,
         IdentityOpCode.CheckProfileStatus,
         IdentityOpCode.IssueRememberToken,

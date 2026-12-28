@@ -60,7 +60,7 @@ internal sealed class WaystoneNames(
         }
 
         if (!chunkWorld.Records.TryGetRecord(tileX, tileY, out StructureRecord record) ||
-            record.OwnerId != StructureOwners.OwnerIdOf(state.SourceCharacter.Id))
+            record.OwnerId != state.OwnerId)
         {
             return OpStatus.Forbidden;
         }

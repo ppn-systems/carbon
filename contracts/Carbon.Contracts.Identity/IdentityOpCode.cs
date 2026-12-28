@@ -73,4 +73,7 @@ public static class IdentityOpCode
 
     /// <summary>Server response to <see cref="SelectCharacter"/> authorizing world entry.</summary>
     public const ushort SelectCharacterReply = 0x2085;
+
+    /// <summary>A local world's owner steps out of the world to play another hero (ADR-204 D3).</summary>
+    public const ushort LeaveHero = 0x2086;
 }

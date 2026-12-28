@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Maps.Building.Structures;
 using System;
 using System.Collections.Generic;
 using Carbon.Application.World.Players;
@@ -56,8 +55,8 @@ internal sealed class BuildPermissionBook
         }
 
         _rights.Set(
-            StructureOwners.OwnerIdOf(ownerState.SourceCharacter.Id),
-            StructureOwners.OwnerIdOf(guestCharacterId),
+            ownerState.OwnerId,
+            _rights.Household.OwnerOf(guestCharacterId),
             allow);
         return OpStatus.Ok;
     }

@@ -23,9 +23,6 @@ namespace Carbon.Application.Identity;
 /// </summary>
 internal sealed class CharacterCreator
 {
-    /// <summary>Maximum number of characters permitted per account (ADR-074).</summary>
-    public const int MaxCharactersPerAccount = 1;
-
     private const byte SelectedSlot = 2;
 
     private readonly ICharacterStore _characters;
@@ -33,14 +30,16 @@ internal sealed class CharacterCreator
     private readonly Func<ItemRules> _itemRules;
     private readonly Func<ProgressionConfig> _progression;
     private readonly Func<RaceCatalog> _races;
+    private readonly HouseholdHeroes _household;
 
-    public CharacterCreator(ICharacterStore characters, TimeProvider time, Func<ItemRules> itemRules, Func<ProgressionConfig> progression, Func<RaceCatalog> races)
+    public CharacterCreator(ICharacterStore characters, TimeProvider time, Func<ItemRules> itemRules, Func<ProgressionConfig> progression, Func<RaceCatalog> races, HouseholdHeroes household)
     {
         _characters = characters ?? throw new ArgumentNullException(nameof(characters));
         _time = time ?? throw new ArgumentNullException(nameof(time));
         _itemRules = itemRules ?? throw new ArgumentNullException(nameof(itemRules));
         _progression = progression ?? throw new ArgumentNullException(nameof(progression));
         _races = races ?? throw new ArgumentNullException(nameof(races));
+        _household = household ?? throw new ArgumentNullException(nameof(household));
     }
 
     public async Task<CharacterCreateOutcome> CreateAsync(
@@ -66,7 +65,8 @@ internal sealed class CharacterCreator
         }
 
         IReadOnlyList<CharacterRecord> existing = await _characters.ListByAccountAsync(accountId, ct).ConfigureAwait(false);
-        if (existing.Count >= MaxCharactersPerAccount)
+        bool isHousehold = await _household.IsHouseholdAsync(accountId, ct).ConfigureAwait(false);
+        if (existing.Count >= _household.Allowed(isHousehold))
         {
             return new CharacterCreateOutcome(false, "character_limit_reached", null);
         }
@@ -98,12 +98,17 @@ internal sealed class CharacterCreator
             CurrentStamina: stats.MaxStamina,
             MaxStamina: stats.MaxStamina,
             Class: HeroArchetypeClass.None,
-            Flags: CharacterTraits.StarterLoadoutGranted,
+            Flags: CharacterTraits.StarterLoadoutGranted | (existing.Count > 0 ? CharacterTraits.LaterHero : CharacterTraits.None),
             ProgressionBlob: [],
             Gold: kit.StartingGold,
             Pets: kit.StartingPets);
 
         bool inserted = await _characters.TryCreateAsync(created, ct).ConfigureAwait(false);
+        if (inserted && isHousehold)
+        {
+            _household.TakeIn([.. existing, created]);
+        }
+
         return inserted
             ? new CharacterCreateOutcome(true, null, created)
             : new CharacterCreateOutcome(false, "name_taken", null);

@@ -18,6 +18,7 @@ public sealed class AccountCharacters : IAccountCharacters
 {
     private readonly ICharacterStore _characters;
     private readonly CharacterCreator _creator;
+    private readonly HouseholdHeroes _household;
     private readonly DebugStarterKit _debugKit;
 
     /// <summary>Initializes a new instance of the <see cref="AccountCharacters"/> class.</summary>
@@ -29,16 +30,19 @@ public sealed class AccountCharacters : IAccountCharacters
     /// <param name="debugKit">
     /// The review items new characters are granted. Only Debug hosts hand in anything but <see cref="DebugStarterKit.None"/>.
     /// </param>
+    /// <param name="household">Which account owns as one.</param>
     public AccountCharacters(
         ICharacterStore characters,
         TimeProvider time,
         Func<ItemRules> itemRules,
         Func<ProgressionConfig> progression,
         Func<RaceCatalog> races,
-        DebugStarterKit debugKit)
+        DebugStarterKit debugKit,
+        HouseholdHeroes household)
     {
         _characters = characters ?? throw new ArgumentNullException(nameof(characters));
-        _creator = new CharacterCreator(characters, time, itemRules, progression, races);
+        _household = household ?? throw new ArgumentNullException(nameof(household));
+        _creator = new CharacterCreator(characters, time, itemRules, progression, races, household);
         _debugKit = debugKit ?? throw new ArgumentNullException(nameof(debugKit));
     }
 
@@ -62,6 +66,17 @@ public sealed class AccountCharacters : IAccountCharacters
     public async Task<CharacterRecord?> FindOwnedCharacterAsync(Guid accountId, Guid characterId, CancellationToken ct = default)
     {
         CharacterRecord? character = await _characters.FindByIdAsync(characterId, ct).ConfigureAwait(false);
-        return character is not null && character.AccountId == accountId ? character : null;
+        if (character is null || character.AccountId != accountId)
+        {
+            return null;
+        }
+
+        // Before it enters: its household must know it, so that what it builds is the household's (ADR-204 D5).
+        if (await _household.IsHouseholdAsync(accountId, ct).ConfigureAwait(false))
+        {
+            _household.TakeIn(await _characters.ListByAccountAsync(accountId, ct).ConfigureAwait(false));
+        }
+
+        return character;
     }
 }

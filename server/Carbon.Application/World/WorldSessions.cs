@@ -81,6 +81,12 @@ internal sealed class WorldSessions
     {
         ArgumentNullException.ThrowIfNull(character);
 
+        // A hero of the household wears the look the world keeps: the profile's is for making one (ADR-204 D4).
+        if (_shared.Household.Includes(character.Id))
+        {
+            look = null;
+        }
+
         // Entering the world finishes a sign-in, and a stopping server takes no new ones.
         if (_doors.IsClosed)
         {
@@ -122,6 +128,51 @@ internal sealed class WorldSessions
 
         this.Announcer.Tell();
         return left;
+    }
+
+    /// <summary>The owner of a local world steps out of it to play another hero (ADR-204 D3).</summary>
+    public OpStatus LeaveForAnotherHero(ulong connectionId)
+    {
+        OpStatus status;
+        lock (this.Gate)
+        {
+            status = this.MayLeaveForAnotherLocked(connectionId);
+            if (status == OpStatus.Ok)
+            {
+                _ = this.LeaveLocked(connectionId);
+            }
+        }
+
+        this.Announcer.Tell();
+        return status;
+    }
+
+    private OpStatus MayLeaveForAnotherLocked(ulong connectionId)
+    {
+        if (!this.TryGetWorldOf(connectionId, out AuthoritativeWorld? world) || !world.TryGetSessionByConnection(connectionId, out ConnectedPlayerSession? session))
+        {
+            return OpStatus.NotFound;
+        }
+
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            if (_worldList[i].HoldsAnybodyBut(connectionId))
+            {
+                return OpStatus.Forbidden;
+            }
+        }
+
+        if (!_shared.Household.Includes(session!.CharacterId))
+        {
+            return OpStatus.Forbidden;
+        }
+
+        if (world.IsRiftWorld || world.IsTowerWorld)
+        {
+            return OpStatus.OutOfRange;
+        }
+
+        return world.IsFighting(connectionId) ? OpStatus.Conflict : OpStatus.Ok;
     }
 
     /// <summary>Removes what a kicked or banned account left behind, in every world.</summary>

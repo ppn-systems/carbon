@@ -83,11 +83,17 @@ public sealed class CharacterHandlers
                 .ListCharactersAsync(accountId, ct)
                 .ConfigureAwait(false);
 
-            for (int i = 0; i < characters.Count; i++)
+            CharacterRecord[] heroes = new CharacterRecord[characters.Count];
+            for (int i = 0; i < heroes.Length; i++)
             {
-                CharacterRecord c = _world.TryGetPendingCharacterSnapshot(characters[i].Id, out CharacterRecord? latest) && latest is not null
+                heroes[i] = _world.TryGetPendingCharacterSnapshot(characters[i].Id, out CharacterRecord? latest) && latest is not null
                     ? latest
                     : characters[i];
+            }
+
+            Array.Sort(heroes, HeroOrder.LastPlayedFirst);
+            foreach (CharacterRecord c in heroes)
+            {
                 using PacketScope<ListCharactersReply> lease = PacketFactory<ListCharactersReply>.Acquire();
                 ListCharactersReply item = lease.Value;
                 item.IsEndOfStream = false;
@@ -242,6 +248,21 @@ public sealed class CharacterHandlers
         {
             await SendCommandTreeAsync(sender, _commandDispatcher.BuildCommandTree(caller), ct).ConfigureAwait(false);
         }
+    }
+
+    /// <summary>Opcode <c>0x2086</c>. Takes the hero out of the world so that the owner can play another (ADR-204 D3).</summary>
+    [PacketOpcode(IdentityOpCode.LeaveHero)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(5, 5)]
+    [PacketTimeout(10_000)]
+    public async ValueTask HandleLeaveHeroAsync(IPacketContext<LeaveHero> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
+        OpStatus status = _world.LeaveForAnotherHero(_transports.ResolveLogicalConnectionId(context.Connection));
+        await PacketReplies.SendMutationAsync(sender, status, IdentityOpCode.LeaveHero, ct).ConfigureAwait(false);
     }
 
     private static ValueTask SendEnterWorldAsync(IPacketSender sender, EnterWorldOutcome result, CancellationToken ct)

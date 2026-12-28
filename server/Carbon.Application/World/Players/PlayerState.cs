@@ -17,6 +17,7 @@ using Carbon.Economy.Loot;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Progression.Characters;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Hydrology;
 using Carbon.Progression.Quests;
 using Carbon.Simulation.ECS;
@@ -35,6 +36,7 @@ internal sealed class PlayerState
         this.Session = session;
         this.Entity = entity;
         this.SourceCharacter = sourceCharacter;
+        this.OwnerId = StructureOwners.OwnerIdOf(sourceCharacter.Id);
         this.Quest = sourceCharacter.Quest;
         this.Home = sourceCharacter.Home;
         this.Inventory = inventory;
@@ -45,6 +47,12 @@ internal sealed class PlayerState
     public ConnectedPlayerSession Session { get; set; }
     public Entity Entity { get; }
     public CharacterRecord SourceCharacter { get; set; }
+
+    /// <summary>
+    /// Gets the owner id what this player builds is recorded under, and under which they are asked for a right: the
+    /// household's for a hero of the owner of a local world (ADR-204 D5).
+    /// </summary>
+    public ulong OwnerId { get; init; }
 
     /// <summary>Gets or sets the place in the quest chain (ADR-107); the persistence snapshot writes it back.</summary>
     public CharacterQuest Quest { get; set; }

@@ -44,9 +44,12 @@ internal static class AccountStep
                 ArmorFxLines = launch.Debug.ArmorFxLines,
             });
 
+        HouseholdHeroes household = new(
+            accounts.Accounts, worlds.Door, worlds.Shared.Household, launch.Singleplayer?.Rules.IsOneLife == true);
+
         return new HostAccounts
         {
-            Services = AccountServices.Create(accounts, passwords, rules, content, logger),
+            Services = AccountServices.Create(accounts, passwords, rules, content, household, logger),
             Passwords = new PasswordChangeService(
                 accounts.Accounts,
                 hasher,

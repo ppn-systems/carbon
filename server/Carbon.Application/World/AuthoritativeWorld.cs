@@ -415,6 +415,32 @@ public sealed class AuthoritativeWorld
         }
     }
 
+    /// <summary>Whether a player other than the connection's stands in this world, a lingering one too.</summary>
+    internal bool HoldsAnybodyBut(ulong connectionId)
+    {
+        lock (_gate)
+        {
+            foreach (KeyValuePair<ulong, PlayerState> pair in _parts.Players.Everyone)
+            {
+                if (pair.Key != connectionId)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+
+    /// <summary>Whether the connection's living hero is in a fight, whether or not one lingers on this server.</summary>
+    internal bool IsFighting(ulong connectionId)
+    {
+        lock (_gate)
+        {
+            return _parts.Players.TryGetByConnection(connectionId, out PlayerState? state) && _parts.Linger.IsFighting(state);
+        }
+    }
+
     /// <summary>The account was kicked or banned (ADR-124 D8).</summary>
     public void ExpelAccount(Guid accountId)
     {

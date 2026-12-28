@@ -6,7 +6,6 @@ using System.Numerics;
 using Carbon.Application.World.Players;
 using Carbon.Maps.Building.Defence;
 using Carbon.Maps.Building.Placement;
-using Carbon.Maps.Building.Structures;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Defence;
@@ -22,7 +21,7 @@ internal sealed class RaidDefenders(
     public bool IsNear(PlayerState player, ulong ownerId, int postX, int postY)
     {
         if (player.IsDead || !simulation.Entities.IsAlive(player.Entity) || !simulation.Entities.HasTransform(player.Entity) ||
-            !permissions.CanModify(StructureOwners.OwnerIdOf(player.SourceCharacter.Id), ownerId))
+            !permissions.CanModify(player.OwnerId, ownerId))
         {
             return false;
         }

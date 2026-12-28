@@ -11,6 +11,7 @@ using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
+using Carbon.Contracts.Common;
 using Carbon.Application.World.Arenas;
 using Carbon.Application.World.FastTravel;
 using Carbon.Application.World.Hosting;
@@ -204,6 +205,9 @@ public sealed class WorldDirectory : IWorldSessionGateway, IWorldVisibilityServi
 
     /// <inheritdoc/>
     public bool LeaveWorld(ulong connectionId) => _sessions.Leave(connectionId);
+
+    /// <inheritdoc/>
+    public OpStatus LeaveForAnotherHero(ulong connectionId) => _sessions.LeaveForAnotherHero(connectionId);
 
     /// <inheritdoc/>
     public bool IsAccountOnline(Guid accountId) => _sessions.IsAccountOnline(accountId);

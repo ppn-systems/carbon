@@ -14,6 +14,7 @@ using Carbon.Economy.Currency;
 using Carbon.Economy.Loot;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Maps.Building.Structures;
 using Carbon.Progression.Characters;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
@@ -36,6 +37,7 @@ internal sealed class PlayerEntryService
     private readonly NeedsService _needs;
     private readonly StatusEffectService _statusEffects;
     private readonly BagReplicator _replicator;
+    private readonly Household _household;
 
     /// <summary>Initializes a new instance of the <see cref="PlayerEntryService"/> class.</summary>
     /// <param name="simulation">World simulation (the player entity's health and needs).</param>
@@ -44,13 +46,15 @@ internal sealed class PlayerEntryService
     /// <param name="needs">Survival needs.</param>
     /// <param name="statusEffects">Status effects (ADR-029).</param>
     /// <param name="replicator">Tells the arriving player their purse.</param>
+    /// <param name="household">Whose the arriving hero's things are.</param>
     public PlayerEntryService(
         WorldSimulation simulation,
         WorldTables tables,
         CharacterProgressionService progression,
         NeedsService needs,
         StatusEffectService statusEffects,
-        BagReplicator replicator)
+        BagReplicator replicator,
+        Household household)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));
@@ -58,6 +62,7 @@ internal sealed class PlayerEntryService
         _needs = needs ?? throw new ArgumentNullException(nameof(needs));
         _statusEffects = statusEffects ?? throw new ArgumentNullException(nameof(statusEffects));
         _replicator = replicator ?? throw new ArgumentNullException(nameof(replicator));
+        _household = household ?? throw new ArgumentNullException(nameof(household));
     }
 
     /// <summary>
@@ -135,6 +140,7 @@ internal sealed class PlayerEntryService
         CurrencyConfig? caps = _tables.Currencies;
         PlayerState playerState = new(session, entity, character, inventory)
         {
+            OwnerId = _household.OwnerOf(character.Id),
             RaceModifiers = raceModifiers,
             Power = startPower,
             Potential = character.Potential,

@@ -22,6 +22,7 @@ internal sealed record AccountServices(
         PasswordTools passwords,
         SignInRules rules,
         NewCharacterContent content,
+        HouseholdHeroes household,
         ILogger logger)
     {
         RememberTokenIssuer tokens = new(stores.RememberTokens, stores.Accounts, rules.Time, rules.Door);
@@ -37,7 +38,7 @@ internal sealed record AccountServices(
             rules.Time);
         AccountRegistration registration = new(
             stores.Accounts, stores.Characters, passwords.Hasher, passwords.Gate, rules.Attempts.Limiter, rules.Door, rules.Doors, rules.Time);
-        AccountCharacters characters = new(stores.Characters, rules.Time, content.ItemRules, content.Progression, content.Races, content.DebugKit);
+        AccountCharacters characters = new(stores.Characters, rules.Time, content.ItemRules, content.Progression, content.Races, content.DebugKit, household);
         return new AccountServices(signIn, tokens, registration, characters);
     }
 }

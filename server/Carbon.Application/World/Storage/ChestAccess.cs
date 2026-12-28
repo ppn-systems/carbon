@@ -67,7 +67,7 @@ internal sealed class ChestAccess(
             return OpStatus.Conflict;
         }
 
-        if (!this.MayOpen(StructureOwners.OwnerIdOf(state.SourceCharacter.Id), tileX, tileY, structure.Type))
+        if (!this.MayOpen(state, tileX, tileY, structure.Type))
         {
             return OpStatus.Forbidden;
         }
@@ -78,7 +78,7 @@ internal sealed class ChestAccess(
     /// <summary>Gets whether the player may have what the chest on the tile holds, wherever they stand.</summary>
     public bool HoldsRight(PlayerState state, int tileX, int tileY) =>
         _chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) &&
-        this.MayOpen(StructureOwners.OwnerIdOf(state.SourceCharacter.Id), tileX, tileY, structure.Type);
+        this.MayOpen(state, tileX, tileY, structure.Type);
 
     /// <summary>
     /// Gets whether work of the player may draw from the tile without opening it: a wooden chest that is theirs to open and
@@ -89,7 +89,7 @@ internal sealed class ChestAccess(
         structure.Type == StructureKind.WoodChest &&
         !structure.IsDestroyed &&
         !StructureOwners.IsFaction(_halves.OwnerOf(tileX, tileY)) &&
-        this.MayOpen(actorId, tileX, tileY, structure.Type);
+        this.MayOpen(actorId, actorId, tileX, tileY, structure.Type);
 
     /// <summary>Gets whether a player may put into the chest: nothing goes into a chest the world fills (ADR-126 D3).</summary>
     public bool TakesDeposits(int tileX, int tileY) =>
@@ -97,9 +97,13 @@ internal sealed class ChestAccess(
 
     private bool IsSealed(int tileX, int tileY, StructureKind kind) => kind == StructureKind.CryptChest && _bossLock.IsLocked(tileX, tileY);
 
-    private bool MayOpen(ulong actorId, int tileX, int tileY, StructureKind kind) =>
+    // A chest that names who fought for it asks for the hero who did, not for the household (ADR-204 D5).
+    private bool MayOpen(PlayerState state, int tileX, int tileY, StructureKind kind) =>
+        this.MayOpen(state.OwnerId, StructureOwners.OwnerIdOf(state.SourceCharacter.Id), tileX, tileY, kind);
+
+    private bool MayOpen(ulong actorId, ulong openerId, int tileX, int tileY, StructureKind kind) =>
         !GuildVaultSite.IsChest(_worldId, tileX, tileY) &&
         !this.IsSealed(tileX, tileY, kind) &&
-        _halves.LetsIn(actorId, tileX, tileY) &&
+        _halves.LetsIn(openerId, tileX, tileY) &&
         StructureAccess.MayUse(_chunkWorld.Records, _permissions, actorId, tileX, tileY);
 }

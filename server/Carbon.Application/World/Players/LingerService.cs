@@ -26,7 +26,11 @@ internal sealed class LingerService(
     /// <summary>Gets whether quitting now would leave the player in the world.</summary>
     public bool WouldStay(PlayerState state) =>
         lingers && !_closed && !state.MustLeaveAtOnce && !state.IsLingering && !state.IsDead && !state.IsSpectator && state.Bout is null &&
-        !state.IsCreative && !state.IsGodMode && state.IsInCombat(clock.CurrentTick, tickRate);
+        this.IsFighting(state);
+
+    /// <summary>Gets whether a fight holds the player: none holds the dead or one past harm.</summary>
+    public bool IsFighting(PlayerState state) =>
+        !state.IsDead && !state.IsCreative && !state.IsGodMode && state.IsInCombat(clock.CurrentTick, tickRate);
 
     /// <summary>Keeps the player of <paramref name="connectionId"/> in the world, when a fight holds them there.</summary>
     public bool TryStayLocked(ulong connectionId)

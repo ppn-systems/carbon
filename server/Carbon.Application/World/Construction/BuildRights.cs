@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Persistence;
 using Carbon.Maps.Building.Placement;
+using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Application.World.Construction;
 
@@ -15,12 +16,15 @@ namespace Carbon.Application.World.Construction;
 /// yet. Only the last change of a pair waits, and one save runs at a time, so the store ends with the owner's last word
 /// also after a failed write. Thread-safe; its gate is a leaf.
 /// </summary>
-internal sealed class BuildRights
+internal sealed class BuildRights(Household household)
 {
     private readonly Lock _gate = new();
     private readonly Dictionary<(ulong OwnerId, ulong GuestId), (bool Allow, ulong Change)> _unsaved = [];
     private readonly FlushTurns _saves = new();
     private ulong _changes;
+
+    /// <summary>Gets whose a character's things are.</summary>
+    public Household Household { get; } = household;
 
     /// <summary>Gets the rights as they are now.</summary>
     public BuildPermissionTable Table { get; } = new();

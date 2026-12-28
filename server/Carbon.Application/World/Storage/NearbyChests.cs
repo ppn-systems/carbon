@@ -105,7 +105,7 @@ internal sealed class NearbyChests(
         }
 
         (int px, int py) = this.TileOfLocked(state);
-        ulong actorId = StructureOwners.OwnerIdOf(state.SourceCharacter.Id);
+        ulong actorId = state.OwnerId;
         HashSet<long>.Enumerator stocked = _contents.Stocked();
         while (stocked.MoveNext())
         {

@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Maps.Building.Placement;
-using Carbon.Maps.Building.Structures;
 using Carbon.Contracts.Common;
 using System;
 using Carbon.Application.World.Players;
@@ -28,7 +27,7 @@ internal sealed class PlotWork
 
     public OpStatus Do(PlayerState state, FarmPlot plot, FarmActionKind action, in HeldTool held)
     {
-        if (!_permissions.CanModify(StructureOwners.OwnerIdOf(state.SourceCharacter.Id), plot.OwnerId))
+        if (!_permissions.CanModify(state.OwnerId, plot.OwnerId))
         {
             return OpStatus.Forbidden;
         }

@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Maps.Building.Construction;
-using Carbon.Maps.Building.Structures;
 using Carbon.Items.Definitions;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Codex;
@@ -68,7 +67,7 @@ internal sealed class PlotReaping
 
         _codex.RecordItemDiscoveredLocked(state, crops.ItemId);
         // ADR-121 D2: a guest harvesting somebody else's plot is not the goal.
-        if (_records.IsOwnedBy(plot.TileX, plot.TileY, StructureOwners.OwnerIdOf(state.SourceCharacter.Id)))
+        if (_records.IsOwnedBy(plot.TileX, plot.TileY, state.OwnerId))
         {
             _deeds.RecordQuestDeed(state, PlayerDeed.Harvest, 0U);
         }

@@ -6,7 +6,6 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
-using Carbon.Maps.Building.Structures;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Construction;
@@ -61,7 +60,7 @@ internal sealed class DoorRound
 
             Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
             _actors.Add(new DoorActor(
-                StructureOwners.OwnerIdOf(state.SourceCharacter.Id),
+                state.OwnerId,
                 (int)MathF.Floor(pos.X * invTile),
                 (int)MathF.Floor(pos.Y * invTile),
                 pos.X,

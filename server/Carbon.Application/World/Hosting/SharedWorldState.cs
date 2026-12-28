@@ -13,6 +13,7 @@ using Carbon.Application.World.Caverns;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Rift;
 using Carbon.Contracts.Social.Notices;
+using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Application.World.Hosting;
 
@@ -27,6 +28,8 @@ public sealed class SharedWorldState(ITowerStore towerStore, SharedBounties? bou
     /// <summary>Gets the bounty board of the worlds.</summary>
     public SharedBounties? Bounties { get; } = bounties;
 
+    private Construction.BuildRights? _rights;
+
     /// <summary>Gets the tower progress of the server's climbers (ADR-095).</summary>
     internal Tower.TowerLedger TowerLedger { get; } = new(towerStore);
 
@@ -40,7 +43,10 @@ public sealed class SharedWorldState(ITowerStore towerStore, SharedBounties? bou
     public Seasons.SeasonSwitch SeasonSwitch { get; } = new();
 
     /// <summary>Gets the build and door rights of the worlds.</summary>
-    internal Construction.BuildRights BuildRights { get; } = new();
+    internal Construction.BuildRights BuildRights => _rights ??= new(this.Household);
+
+    /// <summary>Gets who owns as one in a local world (ADR-204 D5); empty on a server.</summary>
+    public Household Household { get; } = new();
 
     /// <summary>Gets the cooldowns of characters between worlds.</summary>
     internal Combat.CooldownLedger Cooldowns { get; } = new();

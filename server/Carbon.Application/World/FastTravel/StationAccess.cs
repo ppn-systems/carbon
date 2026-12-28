@@ -4,7 +4,6 @@ using System.Threading;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building;
-using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
 
@@ -22,7 +21,7 @@ internal sealed class StationAccess(Lock gate, PlayerRegistry players, WorldSimu
         {
             if (players.TryGetByConnection(connectionId, out PlayerState? state))
             {
-                ownerId = StructureOwners.OwnerIdOf(state.SourceCharacter.Id);
+                ownerId = state.OwnerId;
                 return true;
             }
         }
@@ -51,7 +50,7 @@ internal sealed class StationAccess(Lock gate, PlayerRegistry players, WorldSimu
                 return false;
             }
 
-            ownerId = StructureOwners.OwnerIdOf(state.SourceCharacter.Id);
+            ownerId = state.OwnerId;
             return this.IsNearLocked(state, tileX, tileY, expectedKind);
         }
     }

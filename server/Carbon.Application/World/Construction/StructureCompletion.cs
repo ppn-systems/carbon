@@ -38,7 +38,7 @@ internal sealed class StructureCompletion(
         ulong owner = record.FloorBeneath == kind ? record.FloorOwnerId : record.OwnerId;
         foreach (KeyValuePair<ulong, PlayerState> player in players)
         {
-            if (owner == StructureOwners.OwnerIdOf(player.Value.SourceCharacter.Id))
+            if (owner == player.Value.OwnerId)
             {
                 quests.OnPlayerDeedLocked(player.Value, PlayerDeed.Build, (uint)kind);
                 return;

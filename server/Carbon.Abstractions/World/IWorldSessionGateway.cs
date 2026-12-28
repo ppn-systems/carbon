@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
+using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity.Characters;
 
 namespace Carbon.Abstractions.World;
@@ -49,6 +50,13 @@ public interface IWorldSessionGateway
     /// the world for a while first (ADR-124 D5), until <see cref="TryEnterWorld"/> takes it over or its time is up.
     /// </summary>
     bool LeaveWorld(ulong connectionId);
+
+    /// <summary>
+    /// Takes the hero of a local world's owner out of the world so that another can be played (ADR-204 D3), saving it as
+    /// on leaving. Refused in a fight, a rift or the tower, and while anybody else is in any world.
+    /// </summary>
+    /// <returns>As <c>LeaveHero</c> says.</returns>
+    OpStatus LeaveForAnotherHero(ulong connectionId);
 
     /// <summary>
     /// Retrieves the latest unflushed in-memory <see cref="CharacterRecord"/> for <paramref name="characterId"/>
