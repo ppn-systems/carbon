@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 2,
+  "structureType": 65,
+  "id": "sharp_stake",
+  "displayName": "Sharpened Stakes",
+  "palette": {
+    "shade": "#00000055",
+    "log": "#7A4E2A",
+    "lit": "#A36F3E",
+    "dark": "#4E3019",
+    "tip": "#C9A26B",
+    "rope": "#3B2A1A"
+  },
+  "shapes": [
+    {"kind": "ellipse", "x": 16, "y": 29, "rx": 17, "ry": 3, "color": "$shade"},
+    {"kind": "polygon", "points": [[0.3, 2], [5.3, -6], [10.3, 2]], "color": "$tip", "outlineColor": "#1C1410", "outlineThickness": 1.2},
+    {"kind": "rect", "x": 0.3, "y": 2, "w": 10, "h": 25, "color": "$log", "outlineColor": "#1C1410", "outlineThickness": 1.2},
+    {"kind": "rect", "x": 1.5, "y": 3, "w": 2.4, "h": 23, "color": "$lit"},
+    {"kind": "rect", "x": 7.3, "y": 3, "w": 2, "h": 23, "color": "$dark"},
+    {"kind": "polygon", "points": [[11, -2], [16, -10], [21, -2]], "color": "$tip", "outlineColor": "#1C1410", "outlineThickness": 1.2},
+    {"kind": "rect", "x": 11, "y": -2, "w": 10, "h": 32, "color": "$log", "outlineColor": "#1C1410", "outlineThickness": 1.2},
+    {"kind": "rect", "x": 12.2, "y": -1, "w": 2.4, "h": 30, "color": "$lit"},
+    {"kind": "rect", "x": 18, "y": -1, "w": 2, "h": 30, "color": "$dark"},
+    {"kind": "polygon", "points": [[21.7, 4], [26.7, -4], [31.7, 4]], "color": "$tip", "outlineColor": "#1C1410", "outlineThickness": 1.2},
+    {"kind": "rect", "x": 21.7, "y": 4, "w": 10, "h": 24, "color": "$log", "outlineColor": "#1C1410", "outlineThickness": 1.2},
+    {"kind": "rect", "x": 22.9, "y": 5, "w": 2.4, "h": 22, "color": "$lit"},
+    {"kind": "rect", "x": 28.7, "y": 5, "w": 2, "h": 22, "color": "$dark"},
+    {"kind": "rect", "x": 0, "y": 13, "w": 32, "h": 3.4, "color": "$rope", "outlineColor": "#1C1410", "outlineThickness": 1.2},
+    {"kind": "rect", "x": 0, "y": 22, "w": 32, "h": 2.6, "color": "$rope"}
+  ],
+  "openShapes": []
+}

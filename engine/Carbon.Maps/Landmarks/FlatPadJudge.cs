@@ -3,17 +3,14 @@
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 
-namespace Carbon.Maps.Landmarks.Balloons;
+namespace Carbon.Maps.Landmarks;
 
 /// <summary>
-/// Says whether the ground at a spot can hold a moored balloon and its camp (ADR-187 D11): a flat dry pad, and ways out
-/// of it on foot. Reads the pure terrain only.
+/// Says whether the ground at a spot can hold a site (ADR-187 D11, ADR-205 D2): a flat dry pad, and ways out of it on
+/// foot. Reads the pure terrain only.
 /// </summary>
-internal sealed class BalloonPadJudge(ITileSource tiles)
+internal sealed class FlatPadJudge(ITileSource tiles, int padReach)
 {
-    /// <summary>Tiles of flat dry ground around the balloon in every direction.</summary>
-    public const int PadReach = 3;
-
     // One must be able to walk off: this many of the eight straight ways stay walkable this far.
     private const int WayLength = 24;
     private const int WaysNeeded = 3;
@@ -32,7 +29,7 @@ internal sealed class BalloonPadJudge(ITileSource tiles)
     private bool IsFlat(int tileX, int tileY, byte level)
     {
         // Ring by ring from outside, where a spot that does not fit fails soonest.
-        for (int ring = PadReach; ring >= 1; ring--)
+        for (int ring = padReach; ring >= 1; ring--)
         {
             for (int step = -ring; step < ring; step++)
             {
@@ -76,7 +73,7 @@ internal sealed class BalloonPadJudge(ITileSource tiles)
     private bool IsWalkable(int tileX, int tileY, int dx, int dy, byte level)
     {
         int last = level;
-        for (int step = PadReach + 1; step <= WayLength; step++)
+        for (int step = padReach + 1; step <= WayLength; step++)
         {
             MapTile tile = tiles.SampleTile(tileX + (dx * step), tileY + (dy * step));
             if (!IsDryGround(tile) || System.Math.Abs(tile.HeightLevel - last) > 1)

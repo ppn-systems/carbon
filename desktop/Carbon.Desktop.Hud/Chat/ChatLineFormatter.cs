@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Maps.Landmarks.Outposts;
 using System.Globalization;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Commands;
@@ -95,6 +96,15 @@ internal static class ChatLineFormatter
         return text;
     }
 
+    // An id this client does not know shows as it came.
+    private static string OutpostName(string id) => !OutpostKinds.TryParse(id, out OutpostKind kind) ? id : kind switch
+    {
+        OutpostKind.GnollCamp => GameText.Get("outpost.gnoll_camp.name"),
+        OutpostKind.BrokenWatchtower => GameText.Get("outpost.broken_watchtower.name"),
+        OutpostKind.AshenAltar => GameText.Get("outpost.ashen_altar.name"),
+        _ => id,
+    };
+
     /// <summary>Localizes a system line.</summary>
     /// <param name="line">The line.</param>
     /// <param name="villages">The villages the hero knows.</param>
@@ -161,6 +171,8 @@ internal static class ChatLineFormatter
             SystemNoticeKind.RiftRewardSpent => GameText.Get("chat.notice.rift_reward_spent"),
             SystemNoticeKind.RiftFull => GameText.Get("chat.notice.rift_full"),
             SystemNoticeKind.CryptChestRefilled => GameText.Get("chat.notice.crypt_chest_refilled"),
+            SystemNoticeKind.OutpostFreed => GameText.Format("chat.notice.outpost_freed", new TextArg("place", OutpostName(a0))),
+            SystemNoticeKind.BannerStillHeld => GameText.Get("chat.notice.banner_still_held"),
             SystemNoticeKind.GuildUnavailable => GameText.Get("chat.notice.guild_unavailable"),
             SystemNoticeKind.TradeInvite => GameText.Format("chat.notice.trade_invite", new TextArg("name", a0)),
             SystemNoticeKind.DuelInvite => GameText.Format("chat.notice.duel_invite", new TextArg("name", a0)),

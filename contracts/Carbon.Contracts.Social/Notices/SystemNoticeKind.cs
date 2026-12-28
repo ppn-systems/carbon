@@ -306,6 +306,12 @@ public enum SystemNoticeKind : byte
     /// <summary>The boss a horn called does not come: its player has left or no longer holds a horn.</summary>
     WorldBossHornGone = 118,
 
+    /// <summary>An outpost nearby fell with its banner (ADR-205 D6). Args: the outpost kind (<c>gnoll_camp</c>, ...).</summary>
+    OutpostFreed = 119,
+
+    /// <summary>A blow on a war banner while its master lives did nothing (ADR-205 D5). Args: none.</summary>
+    BannerStillHeld = 120,
+
     /// <summary>
     /// The owner of a local world shut it or left it (ADR-203 D7); this connection is closed after the notice. Args: none.
     /// </summary>

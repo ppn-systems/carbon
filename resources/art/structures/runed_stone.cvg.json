@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 2,
+  "structureType": 67,
+  "id": "runed_stone",
+  "displayName": "Runed Standing Stone",
+  "palette": {
+    "shade": "#00000066",
+    "stone": "#5F6470",
+    "lit": "#8A909C",
+    "dark": "#3A3E49",
+    "moss": "#4D7C3A",
+    "rune": "#A855F7",
+    "glow": "#A855F740"
+  },
+  "shapes": [
+    {"kind": "ellipse", "x": 16, "y": 28, "rx": 15, "ry": 5, "color": "$shade"},
+    {"kind": "polygon", "points": [[7, 29], [5, 4], [9, -15], [19, -21], [26, -12], [28, 8], [25, 29]], "color": "$stone", "outlineColor": "#1C1410", "outlineThickness": 1.2},
+    {"kind": "polygon", "points": [[7, 29], [5, 4], [11, 8], [12, 29]], "color": "$lit"},
+    {"kind": "polygon", "points": [[5, 4], [9, -15], [14, -10], [11, 8]], "color": "$lit"},
+    {"kind": "polygon", "points": [[9, -15], [19, -21], [14, -10]], "color": "$lit"},
+    {"kind": "polygon", "points": [[23, 4], [19, -21], [26, -12]], "color": "$dark"},
+    {"kind": "polygon", "points": [[23, 4], [26, -12], [28, 8], [25, 29], [21, 29]], "color": "$dark"},
+    {"kind": "ellipse", "x": 16, "y": 0, "rx": 9, "ry": 13, "color": "$glow"},
+    {"kind": "line", "x": 16, "y": -9, "x2": 16, "y2": 9, "color": "$rune", "thickness": 2},
+    {"kind": "line", "x": 16, "y": -7, "x2": 11, "y2": -2, "color": "$rune", "thickness": 1.8},
+    {"kind": "line", "x": 16, "y": -7, "x2": 21, "y2": -2, "color": "$rune", "thickness": 1.8},
+    {"kind": "line", "x": 11, "y": 5, "x2": 21, "y2": 1, "color": "$rune", "thickness": 1.8},
+    {"kind": "line", "x": 19, "y": -17, "x2": 21, "y2": -9, "color": "$dark", "thickness": 1.2},
+    {"kind": "line", "x": 8, "y": 14, "x2": 13, "y2": 20, "color": "$dark", "thickness": 1.2},
+    {"kind": "ellipse", "x": 8, "y": 27, "rx": 6, "ry": 3.4, "color": "$moss"},
+    {"kind": "ellipse", "x": 23, "y": 28, "rx": 7, "ry": 3, "color": "$moss"},
+    {"kind": "ellipse", "x": 9, "y": -11, "rx": 3, "ry": 2, "color": "$moss"}
+  ],
+  "openShapes": []
+}

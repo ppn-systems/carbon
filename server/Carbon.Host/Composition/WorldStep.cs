@@ -94,6 +94,7 @@ internal static class WorldStep
             WorldClocks = database.WorldClocks,
             Farming = game.Farming,
             FarmingOdds = game.FarmingOdds,
+            Outposts = game.Outposts,
             RiftStore = database.Rift,
             Skills = game.Skills,
             Npcs = game.Npcs,
