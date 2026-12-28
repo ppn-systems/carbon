@@ -19,31 +19,27 @@
       "facing": "any",
       "points": [
         [
-          -7.0,
-          2.0
+          -4.57,
+          -3.87
         ],
         [
-          7.0,
-          2.0
+          -6.42,
+          -8.14
         ],
         [
-          8.8,
-          7.0
+          -4.01,
+          -8.88
         ],
         [
-          6.6,
-          9.8
+          -1.79,
+          -7.21
         ],
         [
-          -6.6,
-          9.8
-        ],
-        [
-          -8.8,
-          7.0
+          -1.41,
+          -3.87
         ]
       ],
-      "color": "#B08968",
+      "color": "#C9A877",
       "outlineColor": "#0F172A",
       "outlineThickness": 1.0
     },
@@ -53,27 +49,29 @@
       "facing": "any",
       "points": [
         [
-          -6.2,
-          2.8
+          -2.71,
+          -3.87
         ],
         [
-          -3.0,
-          2.8
+          -1.79,
+          -7.21
         ],
         [
-          -4.6,
-          8.6
+          0.63,
+          -8.88
         ],
         [
-          -6.4,
-          8.6
+          2.3,
+          -7.58
         ],
         [
-          -7.8,
-          6.8
+          1.0,
+          -3.87
         ]
       ],
-      "color": "#D9BA97"
+      "color": "#AC8A5E",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
     },
     {
       "kind": "polygon",
@@ -81,23 +79,41 @@
       "facing": "any",
       "points": [
         [
-          3.4,
-          6.6
+          -5.5,
+          -4.06
         ],
         [
-          7.8,
-          6.6
+          1.37,
+          -4.06
         ],
         [
-          6.0,
-          9.0
+          4.71,
+          0.21
         ],
         [
-          0.0,
-          9.0
+          5.08,
+          5.4
+        ],
+        [
+          2.48,
+          8.56
+        ],
+        [
+          -6.8,
+          8.56
+        ],
+        [
+          -9.02,
+          5.4
+        ],
+        [
+          -8.65,
+          0.21
         ]
       ],
-      "color": "#7A5A40"
+      "color": "#C9A877",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
     },
     {
       "kind": "polygon",
@@ -105,23 +121,74 @@
       "facing": "any",
       "points": [
         [
-          -7.4,
-          0.8
+          4.52,
+          1.51
         ],
         [
-          7.4,
-          0.8
+          4.71,
+          5.22
         ],
         [
-          7.4,
-          2.9
+          2.3,
+          8.0
         ],
         [
-          -7.4,
-          2.9
+          -4.38,
+          8.0
+        ],
+        [
+          1.74,
+          6.15
+        ],
+        [
+          3.78,
+          3.73
         ]
       ],
-      "color": "#D9BA97",
+      "color": "#8A6A4A"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -5.31,
+          -2.95
+        ],
+        [
+          -3.08,
+          -2.95
+        ],
+        [
+          -6.61,
+          0.77
+        ],
+        [
+          -7.17,
+          4.85
+        ],
+        [
+          -8.28,
+          4.66
+        ],
+        [
+          -7.91,
+          0.39
+        ]
+      ],
+      "color": "#E6CD9F"
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": -4.75,
+      "y": -4.34,
+      "x2": 0.63,
+      "y2": -4.34,
+      "thickness": 2.04,
+      "color": "#6B4226",
       "outlineColor": "#0F172A",
       "outlineThickness": 1.0
     },
@@ -129,12 +196,12 @@
       "kind": "capsule",
       "bone": "root",
       "facing": "any",
-      "x": 1.2,
-      "y": -4.4,
-      "x2": -1.6,
-      "y2": -9.0,
-      "thickness": 2.0,
-      "color": "#4D9A3A",
+      "x": 0.81,
+      "y": -3.87,
+      "x2": 1.92,
+      "y2": -1.65,
+      "thickness": 1.02,
+      "color": "#6B4226",
       "outlineColor": "#0F172A",
       "outlineThickness": 1.0
     },
@@ -142,12 +209,12 @@
       "kind": "capsule",
       "bone": "root",
       "facing": "any",
-      "x": 2.6,
-      "y": -4.6,
-      "x2": 3.2,
-      "y2": -9.6,
-      "thickness": 2.0,
-      "color": "#86C95C",
+      "x": -2.16,
+      "y": 0.77,
+      "x2": -4.38,
+      "y2": -1.46,
+      "thickness": 1.21,
+      "color": "#4D9A38",
       "outlineColor": "#0F172A",
       "outlineThickness": 1.0
     },
@@ -155,12 +222,12 @@
       "kind": "capsule",
       "bone": "root",
       "facing": "any",
-      "x": 4.0,
-      "y": -3.8,
-      "x2": 8.4,
-      "y2": -7.6,
-      "thickness": 2.0,
-      "color": "#4D9A3A",
+      "x": -2.16,
+      "y": 0.77,
+      "x2": -0.12,
+      "y2": -1.65,
+      "thickness": 1.21,
+      "color": "#6CBF4B",
       "outlineColor": "#0F172A",
       "outlineThickness": 1.0
     },
@@ -170,31 +237,19 @@
       "facing": "any",
       "points": [
         [
-          -0.8,
-          -3.4
+          -4.29,
+          0.77
         ],
         [
-          2.4,
-          -6.0
+          -0.02,
+          0.77
         ],
         [
-          5.8,
-          -3.6
-        ],
-        [
-          5.0,
-          -0.4
-        ],
-        [
-          -7.6,
-          7.0
-        ],
-        [
-          -5.6,
-          2.2
+          -2.34,
+          7.07
         ]
       ],
-      "color": "#F97316",
+      "color": "#F07D1D",
       "outlineColor": "#0F172A",
       "outlineThickness": 1.0
     },
@@ -204,45 +259,108 @@
       "facing": "any",
       "points": [
         [
-          0.0,
-          -3.0
+          -3.55,
+          1.32
         ],
         [
-          2.2,
-          -4.6
+          -2.34,
+          1.32
         ],
         [
-          3.0,
-          -3.0
-        ],
-        [
-          -4.6,
-          3.4
+          -2.71,
+          4.1
         ]
       ],
-      "color": "#FDBA74"
+      "color": "#FFA94D"
     },
     {
-      "kind": "line",
+      "kind": "capsule",
       "bone": "root",
       "facing": "any",
-      "x": 0.6,
-      "y": 0.0,
-      "x2": 3.4,
-      "y2": 1.0,
-      "thickness": 0.8,
-      "color": "#B4530E"
+      "x": -1.97,
+      "y": 2.62,
+      "x2": -0.86,
+      "y2": 2.62,
+      "thickness": 0.56,
+      "color": "#B45309"
     },
     {
-      "kind": "line",
+      "kind": "capsule",
       "bone": "root",
       "facing": "any",
-      "x": -2.6,
-      "y": 2.4,
-      "x2": -0.6,
-      "y2": 3.8,
-      "thickness": 0.8,
-      "color": "#B4530E"
+      "x": 1.74,
+      "y": -4.8,
+      "x2": 3.59,
+      "y2": -8.7,
+      "thickness": 1.21,
+      "color": "#4D9A38",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": 1.74,
+      "y": -4.8,
+      "x2": 7.49,
+      "y2": -7.77,
+      "thickness": 1.21,
+      "color": "#6CBF4B",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": 1.74,
+      "y": -4.8,
+      "x2": 8.42,
+      "y2": -3.5,
+      "thickness": 1.21,
+      "color": "#4D9A38",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": 4.15,
+      "y": 8.37,
+      "x2": 6.01,
+      "y2": 7.54,
+      "thickness": 1.11,
+      "color": "#B98A52",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": 6.75,
+      "y": 4.48,
+      "x2": 7.95,
+      "y2": 6.15,
+      "thickness": 1.11,
+      "color": "#B98A52",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": 7.31,
+      "y": 7.82,
+      "x2": 8.14,
+      "y2": 8.74,
+      "thickness": 1.11,
+      "color": "#B98A52",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
     }
   ]
 }

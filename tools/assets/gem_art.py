@@ -9,14 +9,15 @@ The item ids come from resources/config/items.json; catalog.cvg.json is edited b
 import json
 import math
 import pathlib
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+
+from art_shapes import OUTLINE, dot, fitted, polygon, ring, stroke  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 ITEMS = ROOT / "resources" / "art" / "items"
-OUTLINE = "#0F172A"
 GOLD, GOLD_LIGHT = "#F59E0B", "#FDE68A"
-
-# The long side of every icon, inside the [-10..10] box.
-FILL = 18.6
 
 # The clear space between two stones: more than their outlines take, so the grade is counted in black.
 GAP = 2.5
@@ -65,32 +66,6 @@ MARKS = {
 }
 
 ROMAN = {1: "I", 2: "II", 3: "III"}
-
-
-def number(value):
-    return round(value + 0.0, 2)
-
-
-def polygon(points, color, outline=False):
-    shape = {"kind": "polygon", "bone": "root", "facing": "any", "points": [[number(x), number(y)] for x, y in points], "color": color}
-    if outline:
-        shape.update(outlineColor=OUTLINE, outlineThickness=1.0)
-    return shape
-
-
-def dot(x, y, radius, color):
-    return {"kind": "ellipse", "bone": "root", "facing": "any", "x": number(x), "y": number(y), "rx": number(radius),
-            "ry": number(radius), "color": color}
-
-
-def stroke(x, y, x2, y2, thickness, color):
-    return {"kind": "capsule", "bone": "root", "facing": "any", "x": number(x), "y": number(y), "x2": number(x2), "y2": number(y2),
-            "thickness": number(thickness), "color": color}
-
-
-def ring(x, y, radius, thickness, color):
-    return {"kind": "ring", "bone": "root", "facing": "any", "x": number(x), "y": number(y), "rx": number(radius),
-            "ry": number(radius), "thickness": number(thickness), "color": color}
 
 
 def placed(points, cx, cy, scale, grow=1.0, dx=0.0, dy=0.0):
@@ -291,40 +266,6 @@ def bezel(kind, scale):
 
     return [polygon(placed(cut, 0.0, 0.0, scale, grow=1.22), GOLD, outline=True),
             polygon(placed(cut, 0.0, 0.0, scale, grow=1.12, dx=-0.5, dy=-0.5), GOLD_LIGHT)]
-
-
-def extent(shapes):
-    xs, ys = [], []
-    for shape in shapes:
-        if shape["kind"] == "polygon":
-            xs += [x for x, _ in shape["points"]]
-            ys += [y for _, y in shape["points"]]
-        elif shape["kind"] == "capsule":
-            half = shape["thickness"] / 2
-            xs += [shape["x"] - half, shape["x"] + half, shape["x2"] - half, shape["x2"] + half]
-            ys += [shape["y"] - half, shape["y"] + half, shape["y2"] - half, shape["y2"] + half]
-        else:
-            half = shape["thickness"] / 2 if shape["kind"] == "ring" else 0.0
-            xs += [shape["x"] - shape["rx"] - half, shape["x"] + shape["rx"] + half]
-            ys += [shape["y"] - shape["ry"] - half, shape["y"] + shape["ry"] + half]
-    return min(xs), min(ys), max(xs), max(ys)
-
-
-def fitted(shapes):
-    """Centres the drawing and makes its long side the same for every icon."""
-    left, top, right, bottom = extent(shapes)
-    scale = FILL / max(right - left, bottom - top)
-    ox, oy = (left + right) / 2, (top + bottom) / 2
-    for shape in shapes:
-        if "points" in shape:
-            shape["points"] = [[number((x - ox) * scale), number((y - oy) * scale)] for x, y in shape["points"]]
-        for key, origin in (("x", ox), ("x2", ox), ("y", oy), ("y2", oy)):
-            if key in shape:
-                shape[key] = number((shape[key] - origin) * scale)
-        for key in ("rx", "ry", "thickness"):
-            if key in shape:
-                shape[key] = number(shape[key] * scale)
-    return shapes
 
 
 def main():
