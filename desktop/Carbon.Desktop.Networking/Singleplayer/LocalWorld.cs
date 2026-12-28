@@ -35,8 +35,14 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
 
     /// <summary>Initializes a new instance of the <see cref="LocalWorld"/> class.</summary>
     /// <param name="options">Where the host binary and the mods are.</param>
-    public LocalWorld(PathOptions options) =>
+    public LocalWorld(PathOptions options)
+    {
         _options = options ?? throw new ArgumentNullException(nameof(options));
+        this.Land = new HostLandSettings(options);
+    }
+
+    /// <inheritdoc/>
+    public ILandSettings Land { get; }
 
     /// <summary>Gets how long a stopping host is waited for before it is killed.</summary>
     internal TimeSpan StopTimeout { get; init; } = HostStopBudget + TimeSpan.FromSeconds(5);
