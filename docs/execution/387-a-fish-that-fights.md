@@ -67,7 +67,7 @@ Today a click within the reel window lands the fish at once. The owner wants a c
 
 ## Definition of done
 
-- [ ] ADR-207 is written, linked from ADR-083 and ADR-153, and `docs/world/fishing.md` tells the new flow.
+- [ ] ADR-208 is written, linked from ADR-083 and ADR-153, and `docs/world/fishing.md` tells the new flow.
 - [ ] Engine tests: a recorded contest gives the same end step by step; covering the mark always wins; never pressing loses; the zone respects the track; a perfect contest is reported only when the mark was never left.
 - [ ] A test plays every fish with the least rod that catches it, by a simple player with a human reaction delay, and shows that the easiest are won nearly always and the hardest sometimes.
 - [ ] Server tests: batches that are honest, too early, late, too long, malformed, after the end and without a contest; a hit during it; leaving during it; the species is in no message before the landing.
