@@ -189,12 +189,9 @@ public static class VectorRigRenderer
 
             if (underHead && equippedItem is not null)
             {
+                // What lies on the shoulder or the back passes behind the head, so the head goes back over it.
                 tip = HeldItemRenderer.Draw(batch, in held, in bones[(int)VectorBoneId.ArmFront]);
-                if (rest == HeldRestStyle.Rod)
-                {
-                    // The long rod reaches past the shoulder: the head goes back over it.
-                    RigPass.DrawHead(batch, in figure, shapes.AsSpan(ground));
-                }
+                RigPass.DrawHead(batch, in figure, shapes.AsSpan(ground));
             }
 
             if (showsHead && person is null)
