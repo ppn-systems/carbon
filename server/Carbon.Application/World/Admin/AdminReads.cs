@@ -13,7 +13,7 @@ internal sealed class AdminReads(
     Lock gate,
     string worldId,
     PlayerRegistry players,
-    CharacterProgressionService progression,
+    DerivedStats derived,
     WorldEnvironmentState environment,
     IWorldClock clock)
 {
@@ -40,7 +40,7 @@ internal sealed class AdminReads(
         {
             if (players.TryGetByConnection(connectionId, out PlayerState? player))
             {
-                playerLevel = (ushort)progression.Config.StagePower.GetEquivalentStage(player.Power);
+                playerLevel = (ushort)derived.Config.StagePower.GetEquivalentStage(player.Power);
                 return true;
             }
         }

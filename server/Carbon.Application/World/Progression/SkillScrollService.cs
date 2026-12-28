@@ -21,7 +21,7 @@ namespace Carbon.Application.World.Progression;
 /// </summary>
 internal sealed class SkillScrollService(
     WorldTables tables,
-    CharacterProgressionService progression,
+    DerivedStats derived,
     IWornGear gear,
     HeldItemUse held,
     CombatService combat,
@@ -29,7 +29,7 @@ internal sealed class SkillScrollService(
     BagReplicator replicator)
 {
     private readonly WorldTables _tables = tables ?? throw new ArgumentNullException(nameof(tables));
-    private readonly CharacterProgressionService _progression = progression ?? throw new ArgumentNullException(nameof(progression));
+    private readonly DerivedStats _derived = derived ?? throw new ArgumentNullException(nameof(derived));
     private readonly IWornGear _gear = gear ?? throw new ArgumentNullException(nameof(gear));
     private readonly HeldItemUse _held = held ?? throw new ArgumentNullException(nameof(held));
     private readonly CombatService _combat = combat ?? throw new ArgumentNullException(nameof(combat));
@@ -49,7 +49,7 @@ internal sealed class SkillScrollService(
         }
 
         byte rank = state.Progression.GetSkillRank(skillId);
-        SkillRankCheck next = SkillRankRequirement.Check(_progression.Config.SkillTraining, skill, rank, state.Power, state.IsCreative);
+        SkillRankCheck next = SkillRankRequirement.Check(_derived.Config.SkillTraining, skill, rank, state.Power, state.IsCreative);
         if (next.Verdict != SkillRankVerdict.Met || (!state.IsCreative && !this.TryTake(state, scroll.Id, next.ScrollCount)))
         {
             return false;

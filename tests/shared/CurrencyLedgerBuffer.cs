@@ -1,14 +1,15 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Economy.Currency;
 using Carbon.Primitives.Buffers;
 
-namespace Carbon.Economy.Currency;
+namespace Carbon.Testing;
 
 /// <summary>
 /// In-memory <see cref="ICurrencyLedger"/> keeping the most recent entries in a ring buffer (for draining to
 /// persistence) and running faucet/sink totals per currency. Not thread-safe: owned by the world tick thread.
 /// </summary>
-public sealed class CurrencyLedgerBuffer : ICurrencyLedger
+internal sealed class CurrencyLedgerBuffer : ICurrencyLedger
 {
     private readonly RingBuffer<CurrencyLedgerEntry> _entries;
     private long _goldMinted;

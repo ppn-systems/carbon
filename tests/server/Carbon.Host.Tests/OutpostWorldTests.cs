@@ -206,6 +206,22 @@ public sealed class OutpostWorldTests
         worlds.World.LyingLoot.Entries.Count(drop => drop.CreditReason == CurrencyReason.Outpost).Should().Be(2);
     }
 
+    [Fact]
+    public async Task FreedNotice_ReachesOnlyThoseNearTheBanner()
+    {
+        (JourneyWorlds worlds, OutpostSite site) = await this.ArriveAsync().ConfigureAwait(true);
+        CharacterRecord record = new(
+            Guid.NewGuid(), Guid.NewGuid(), "Far", 1, new CharacterLook(1, 0, []), (site.TileX - 200) * TileSize, site.TileY * TileSize,
+            100f, 100f, 0, [], ManualClock.DefaultStart, WorldId: "overworld");
+        worlds.Directory.TryEnterWorld(JourneyWorlds.Conn + 1UL, record).Status.Should().Be(OpStatus.Ok);
+
+        Free(worlds, Place(worlds, site));
+        Step(worlds, 2);
+
+        worlds.Sink.SystemNotices.Where(notice => notice.Kind == SystemNoticeKind.OutpostFreed)
+            .SelectMany(notice => notice.Recipients).Should().Equal(JourneyWorlds.Conn);
+    }
+
     private static void Free(JourneyWorlds worlds, OutpostPlace place)
     {
         Kill(worlds, place.Leader);

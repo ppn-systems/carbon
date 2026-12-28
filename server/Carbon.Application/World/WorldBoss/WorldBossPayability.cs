@@ -15,7 +15,7 @@ namespace Carbon.Application.World.WorldBoss;
 /// (<paramref name="pays"/>): the claim waits until the player has left. Call under the world lock.
 /// </summary>
 internal sealed class WorldBossPayability(
-    WorldSimulation simulation, BagLocks bags, CharacterProgressionService progression, WorldChatService chat, bool pays)
+    WorldSimulation simulation, BagLocks bags, DerivedStats derived, WorldChatService chat, bool pays)
 {
     /// <summary>
     /// Prices a claim. False when it has to wait; <paramref name="told"/> then says whether the player has heard that their
@@ -32,7 +32,7 @@ internal sealed class WorldBossPayability(
             return false;
         }
 
-        stage = progression.Config.StagePower.GetEquivalentStage(state.Power);
+        stage = derived.Config.StagePower.GetEquivalentStage(state.Power);
         budget = income.GoldPerHour(stage, stage) * table.Settings.RewardHuntingHours;
 
         // The roll is made once, when it is paid, so the wallet is asked for the most it can pay: the budget.

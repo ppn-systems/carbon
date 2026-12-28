@@ -9,7 +9,7 @@ using Carbon.Economy.WorldBoss;
 namespace Carbon.Application.World.WorldBoss;
 
 /// <summary>How strong the boss is raised: as far as the players present are (ADR-102). Call under the world lock.</summary>
-internal sealed class WorldBossLevel(PlayerRegistry players, CharacterProgressionService progression)
+internal sealed class WorldBossLevel(PlayerRegistry players, DerivedStats derived)
 {
     public int ForPlayersLocked(WorldBossDocument settings)
     {
@@ -19,7 +19,7 @@ internal sealed class WorldBossLevel(PlayerRegistry players, CharacterProgressio
         {
             if (count < stages.Length)
             {
-                stages[count++] = progression.Config.StagePower.GetEquivalentStage(pair.Value.Power);
+                stages[count++] = derived.Config.StagePower.GetEquivalentStage(pair.Value.Power);
             }
         }
 
