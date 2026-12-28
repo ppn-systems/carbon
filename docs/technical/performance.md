@@ -309,7 +309,7 @@ completed, which fails a run.
 
 | Candidate | Measured cost | Why not taken |
 | :--- | :--- | :--- |
-| Replication of players standing together (`SpatialAoiTracker`, `PlayerObservationStep`) | about 4 ms of a 7–9 ms tick at 200 together | Not measured again since the other changes |
+| Replication of players standing together (`SpatialAoiTracker`, `PlayerObservationStep`) | about half of a 3.4 ms tick at 200 together (on `f1ee48c0`, cloud container, 4 vCPU) | The budget is met |
 | AI behaviour of the monsters that still think | 4.2 ms of a 15.7 ms tick at 200 spread | The budget is met |
 | Movement of every entity | 3.7 ms of the same tick | The budget is met |
 | Monster steering raycasts and navigation clearance | not measured on its own since spatial lookups got cheaper | Fewer rays would change monster behaviour; needs its own measurement and proof |
