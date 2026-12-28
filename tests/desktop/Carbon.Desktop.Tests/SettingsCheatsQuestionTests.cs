@@ -21,7 +21,7 @@ public sealed class SettingsCheatsQuestionTests : IDisposable
     private const int Height = 720;
 
     private readonly SubstituteWorldSession _fake = new();
-    private readonly HudUiState _state = new() { IsSingleplayer = true };
+    private readonly HudUiState _state = new() { IsOwnWorld = true };
     private readonly HudOverlayRenderer _hud;
 
     public SettingsCheatsQuestionTests() =>

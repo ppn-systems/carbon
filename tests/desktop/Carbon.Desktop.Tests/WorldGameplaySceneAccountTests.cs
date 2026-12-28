@@ -172,7 +172,7 @@ public sealed partial class WorldGameplaySceneInputTests
     [Fact]
     public void EscMenu_Singleplayer_HasNoAccountPage()
     {
-        this.Hud.IsSingleplayer = true;
+        this.Hud.IsOwnWorld = true;
         this.Press(Key.Escape);
         this.Release();
 

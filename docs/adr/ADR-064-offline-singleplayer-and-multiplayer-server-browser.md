@@ -3,7 +3,7 @@
 - **Date**: 2026-12-07
 - **Status**: Accepted
 - **Scope**: `server/`, `desktop/`, `resources/localization/`, `docs/art/menu-ui.md`, `tests/`
-- **Amended by**: [ADR-199](ADR-199-a-pause-that-pauses.md), which takes up the deferred pause
+- **Amended by**: [ADR-199](ADR-199-a-pause-that-pauses.md), which takes up the deferred pause; [ADR-203](ADR-203-friends-on-the-same-network.md), which lets the local network in and corrects that the host listens on every interface
 - **Amends**: [ADR-037](ADR-037-login-flow-and-remember-me-tokens.md)
 
 ## Context

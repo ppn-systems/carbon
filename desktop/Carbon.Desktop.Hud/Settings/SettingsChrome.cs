@@ -70,5 +70,5 @@ internal static class SettingsChrome
     }
 
     private static RectangleF Done(SettingsPageView page, RectangleF panel) =>
-        GetDoneButtonRect(panel.X, panel.Y, panel.Width, page.Id, page.Context.IsSingleplayer);
+        GetDoneButtonRect(panel.X, panel.Y, panel.Width, page.Id, page.Context.IsOwnWorld);
 }

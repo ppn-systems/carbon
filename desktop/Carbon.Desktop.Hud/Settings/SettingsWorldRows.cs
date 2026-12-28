@@ -19,7 +19,10 @@ namespace Carbon.Desktop.Hud.Settings;
 /// </summary>
 internal sealed class SettingsWorldRows(Func<SettingsModalContext> context)
 {
-    public LocalCheatsConfirmDialog Dialog { get; } = new();
+    public SettingsConfirmDialog Dialog { get; } = new(
+        new SettingsQuestionKeys(
+            "settings.cheats_confirm_title", "settings.cheats_confirm_body", "settings.cheats_confirm_accept", "settings.cheats_confirm_cancel"),
+        SettingsModalAction.ToggleLocalCheats);
 
     public bool TryClick(Vector2 point, float ox, float oy, out SettingsModalAction action)
     {

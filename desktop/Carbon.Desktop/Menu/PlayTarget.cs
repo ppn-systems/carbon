@@ -28,7 +28,7 @@ internal sealed class PlayTarget
     public LocalWorldEntry? ActiveLocalWorld { get; private set; }
 
     /// <summary>Gets a value indicating whether the current or most recent session is a local world.</summary>
-    public bool IsSingleplayer => this.ActiveLocalWorld is not null;
+    public bool IsOwnWorld => this.ActiveLocalWorld is not null;
 
     /// <summary>
     /// Gets the name of where the player is playing: the single-player world, or the server's address and port

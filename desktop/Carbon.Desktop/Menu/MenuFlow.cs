@@ -200,7 +200,7 @@ internal sealed class MenuFlow : IDisposable
         }
         finally
         {
-            if (this.Target.IsSingleplayer || this.LocalWorld.IsRunning)
+            if (this.Target.IsOwnWorld || this.LocalWorld.IsRunning)
             {
                 LocalWorldStop stop = await this.LocalWorld.StopAsync().ConfigureAwait(false);
                 if (stop.Save != LocalWorldSave.Saved)

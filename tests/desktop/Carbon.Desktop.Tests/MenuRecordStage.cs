@@ -240,7 +240,7 @@ internal sealed partial class MenuRecordStage : IDisposable
         WorldLoadingScene loading = (WorldLoadingScene)scene;
         string state = string.Create(
             CultureInfo.InvariantCulture,
-            $"failed={loading.HasFailed} error='{loading.ErrorMessage}' local={this.Flow.Target.IsSingleplayer} notice='{this.Flow.Notice.Take()}' scene={_changed} calls={this.TakeCalls()}");
+            $"failed={loading.HasFailed} error='{loading.ErrorMessage}' local={this.Flow.Target.IsOwnWorld} notice='{this.Flow.Notice.Take()}' scene={_changed} calls={this.TakeCalls()}");
         _changed = "-";
         return state;
     }

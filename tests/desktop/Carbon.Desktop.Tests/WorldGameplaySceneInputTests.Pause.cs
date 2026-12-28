@@ -141,9 +141,9 @@ public sealed partial class WorldGameplaySceneInputTests
         this.PlayOwnWorld();
         this.Press(Key.Escape);
         this.Release();
-        (float ox, float oy, _, _) = SettingsModalLayout.Frame(SettingsPage.Menu, 1280, 720, isSingleplayer: true);
+        (float ox, float oy, _, _) = SettingsModalLayout.Frame(SettingsPage.Menu, 1280, 720, isOwnWorld: true);
         this.Click(MouseButton.Left, SettingsModalLayout.GetMenuOptionsRect(ox, oy).Center);
-        (ox, oy, _, _) = SettingsModalLayout.Frame(SettingsPage.Options, 1280, 720, isSingleplayer: true);
+        (ox, oy, _, _) = SettingsModalLayout.Frame(SettingsPage.Options, 1280, 720, isOwnWorld: true);
         Vector2 toggle = SettingsModalLayout.GetDisplayOptionRect(ox, oy, (int)DisplayRow.PauseWhenAway).Center;
 
         this.Click(MouseButton.Left, toggle);
@@ -161,9 +161,9 @@ public sealed partial class WorldGameplaySceneInputTests
         _localWorld.TrySetGameMode(Arg.Any<GameMode>()).Returns(true);
         this.Press(Key.Escape);
         this.Release();
-        (float ox, float oy, _, _) = SettingsModalLayout.Frame(SettingsPage.Menu, 1280, 720, isSingleplayer: true);
+        (float ox, float oy, _, _) = SettingsModalLayout.Frame(SettingsPage.Menu, 1280, 720, isOwnWorld: true);
         this.Click(MouseButton.Left, SettingsModalLayout.GetMenuOptionsRect(ox, oy).Center);
-        (ox, oy, _, _) = SettingsModalLayout.Frame(SettingsPage.Options, 1280, 720, isSingleplayer: true);
+        (ox, oy, _, _) = SettingsModalLayout.Frame(SettingsPage.Options, 1280, 720, isOwnWorld: true);
         Vector2 mode = SettingsModalLayout.GetLocalGameModeButtonRect(ox, oy).Center;
 
         this.Click(MouseButton.Left, mode);
@@ -181,6 +181,6 @@ public sealed partial class WorldGameplaySceneInputTests
         _flow.Target.PlayLocally(new LocalWorldEntry("w", "World", 1UL, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, "w", "w"));
         _localWorld.TrySetPaused(Arg.Any<bool>()).Returns(true);
         _context.Window.IsFocused.Returns(true);
-        this.Hud.IsSingleplayer = true;
+        this.Hud.IsOwnWorld = true;
     }
 }

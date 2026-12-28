@@ -1,0 +1,39 @@
+# ADR-203: Friends on the same network
+
+- **Date**: 2026-12-28
+- **Status**: Accepted (by delegation of the owner, prompt 375)
+- **Scope**: `contracts/`, `server/`, `desktop/`, `engine/Carbon.Primitives/Net/`
+- **Amends**: [ADR-064](ADR-064-offline-singleplayer-and-multiplayer-server-browser.md), [ADR-065](ADR-065-slash-commands-and-rbac.md), [ADR-199](ADR-199-a-pause-that-pauses.md)
+
+## Context
+
+A singleplayer world is a `Carbon.Host` of its own on the owner's machine (ADR-064). ADR-064 says that it is bound to `127.0.0.1`; it is not. Its sockets listen on every IPv4 interface, and what kept others out was the check of the address at sign-in. Friends on one home network, or on a network program such as Tailscale, Radmin VPN or Hamachi, can therefore reach it as soon as the sign-in lets them.
+
+Two meanings had grown into "singleplayer": this is the owner's world (save and quit, cheats, game mode), and nobody else can be in it (no parties, trade, duels or friends). An open world is the first and not the second.
+
+## Decision
+
+- **D1 — Opening.** The menu of an own world has "Open to LAN", with a question first that says what it does. A line on the control channel (`LAN 1`, `LAN 0`) opens or shuts the door, and the host answers on `stdout` (`CARBON_LAN open a,b` or `CARBON_LAN closed`), so the menu shows what is. The door stays open until it is closed or the world is left; the next start has it shut.
+- **D2 — Who may come.** While it is open: the machine itself, private and link-local addresses, `100.64.0.0/10` (Tailscale), `26.0.0.0/8` (Radmin VPN), `25.0.0.0/8` (Hamachi) and their IPv6 counterparts. Everyone else is refused, and so is an address that cannot be read. An IPv4 address mapped into IPv6 is judged as IPv4. The rule is `AddressOriginRule` and nothing else decides it. At most eight players, the owner among them.
+- **D3 — Two ways to sign in.** `local` signs in only from the machine itself and with the secret of this start, which never leaves the machine and is never logged. Everyone else signs in with a name and a password, under every limit and with remembered sign-ins as on a server, and can neither register nor sign in as `local`. With the door shut nobody else registers or signs in.
+- **D4 — Rights.** Cheats, the owner's role and the world's game mode belong to `local`. A guest has the ordinary role whatever is stored; in a creative world a guest plays creative. The place of arrival is protected while others may come.
+- **D5 — Two answers.** `IsOwnWorld` says whose machine this is; `IsAlone` says that nobody else can be in it. While the world is open the owner has parties, trade, duels, friends, chat and rifts without signing in again, and closing takes them away. A test names every file that asks either question.
+- **D6 — Addresses.** The host of a local world takes TCP `57210` (UDP `57211`) when free, so a saved connection goes on working, and a free pair otherwise. The menu shows this machine's addresses with the port and copies one on a press. A guest uses "Direct Connection".
+- **D7 — Leaving.** Closing the door, leaving and quitting tell each guest why (`SystemNoticeKind.HostClosedWorld`), take the character out of the world so that it is saved, and close the connection. The owner can send a guest out (`SENDOUT name`, `SystemNoticeKind.SentOutByHost`); that account and address stay out until the door is opened anew. The client shows the reason and does not reconnect. A full world answers `AuthStatus.WorldFull`.
+- **D8 — No pause.** An open world is not paused (ADR-199), for the owner alone in it too, and the client does not hold its picture. A world that is paused when the door opens goes on.
+- **D9 — Characters stay.** A guest's character is in the world's database and is there the next time.
+
+The wire gains one `AuthStatus` value and two notice kinds, all appended; no packet and no opcode changes.
+
+## Alternatives considered
+
+- **Binding to loopback and opening a second listener.** Rejected: a listener cannot be added to the running host, and a restart would end the owner's session.
+- **A room password.** Rejected for now: accounts with passwords already say who is who.
+- **Admitting every address while open.** Rejected: a machine with a public address would be open to the internet.
+
+## Consequences
+
+- A port that was forwarded to the machine makes no difference: a public address is refused.
+- `100.64.0.0/10` is also what a provider's carrier-grade NAT hands out, and `25.0.0.0/8` and `26.0.0.0/8` are public ranges that the two programs took for themselves. A stranger from those ranges could reach the sign-in of an open world that the internet can reach; they still need to register and be seen in the guest list.
+- The first time, the owner's computer may ask to allow Carbon through its firewall.
+- Rules that hold in a local world (boss timetable, drops) hold for guests too.

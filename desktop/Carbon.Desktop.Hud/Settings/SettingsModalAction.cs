@@ -34,4 +34,13 @@ public enum SettingsModalAction : byte
 
     /// <summary>Leaves the tower or rift run, asked twice.</summary>
     LeaveRun = 10,
+
+    /// <summary>Opens the local world to the local network, after the question (ADR-203 D1).</summary>
+    OpenLan = 11,
+
+    /// <summary>Closes the local world to the local network.</summary>
+    CloseLan = 12,
+
+    /// <summary>Sends the guest chosen on the Local Network page out.</summary>
+    SendOutGuest = 13,
 }

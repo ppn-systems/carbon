@@ -33,7 +33,7 @@ internal sealed class SettingsPagesWorld : IDisposable
         this.Path = stage.PathOf($"world-{Guid.NewGuid():N}.ini");
         PlayerFiles files = SettingsFiles.At(this.Path);
         this.Settings = files.Settings.Settings;
-        HudUiState state = new() { IsSingleplayer = solo };
+        HudUiState state = new() { IsOwnWorld = solo };
         _hud = new HudOverlayRenderer(
             Substitute.For<IGraphicsDevice>(), string.Empty, Substitute.For<IVectorArtLibrary>(), state, _ui, files);
         _ui.Choice = null;

@@ -36,7 +36,7 @@ internal sealed class DebugFactsSource(MenuFlow flow)
 
     private string? ServerAddress()
     {
-        if (flow.Target.IsSingleplayer)
+        if (flow.Target.IsOwnWorld)
         {
             return null;
         }

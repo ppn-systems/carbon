@@ -23,7 +23,7 @@ internal sealed class DuelBannerElement(HudSurface surface) : HudElementView, IT
     private DuelBoard Board => surface.State.DuelBoard;
 
     /// <summary>Gets the banner's place in the top stack.</summary>
-    public TopCard CardOf() => this.Board.IsShown && !surface.State.IsSingleplayer
+    public TopCard CardOf() => this.Board.IsShown && !surface.State.IsAlone
         ? new TopCard(DuelBannerLayout.Width, DuelBannerLayout.Height + (this.Board.Ending != DuelResult.None ? DuelBannerLayout.EndingHeight : 0f))
         : default;
 
@@ -36,7 +36,7 @@ internal sealed class DuelBannerElement(HudSurface surface) : HudElementView, IT
     internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight)
     {
         (Vector2 point, int width) = surface.ToCanvas(mouse, windowWidth);
-        return !surface.State.IsSingleplayer && DuelBannerLayout.Covers(this.Board, width, surface.TopStack.Duel, point)
+        return !surface.State.IsAlone && DuelBannerLayout.Covers(this.Board, width, surface.TopStack.Duel, point)
             ? PlateKind.Plate
             : PlateKind.None;
     }
@@ -46,7 +46,7 @@ internal sealed class DuelBannerElement(HudSurface surface) : HudElementView, IT
     {
         HudUiState state = surface.State;
         DuelBoard board = state.DuelBoard;
-        if (state.IsSingleplayer)
+        if (state.IsAlone)
         {
             board.Clear();
             return;

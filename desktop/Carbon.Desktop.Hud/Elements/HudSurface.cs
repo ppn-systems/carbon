@@ -56,6 +56,9 @@ internal sealed class HudSurface(HudUiState state, PlayerFiles files, HudResourc
     /// <summary>Gets or sets what opens the folder of the log; <see langword="null"/> in tests and tools.</summary>
     public Action? OpenLogFolder { get; set; }
 
+    /// <summary>Gets or sets how a text is put on the clipboard; <see langword="null"/> offers no copy.</summary>
+    public Action<string>? CopyText { get; set; }
+
     /// <summary>Maps a window-pixel point and window size onto the UI-scale canvas.</summary>
     public (Vector2 Point, int Width, int Height) ToCanvas(Vector2 windowPoint, int windowWidth, int windowHeight) =>
         this.Resources.ToCanvas(windowPoint, windowWidth, windowHeight);

@@ -16,8 +16,7 @@ namespace Carbon.Desktop.Hud.Settings;
 internal static class SettingsModalLayout
 {
     internal const float MenuPanelW = 460f;
-    internal const float MenuPanelH = 326f;
-    internal const float MenuServerPanelH = 378f;
+    internal const float MenuPanelH = 378f;
     internal const float OptionsPanelW = 660f;
     internal const float AudioPanelH = 310f;
     internal const float DisplayPanelH = 500f;
@@ -45,16 +44,17 @@ internal static class SettingsModalLayout
     private const float OptionColumnWidth = (OptionsPanelW - (2f * UiMetrics.WindowInset) - UiMetrics.WindowCardGap) / 2f;
 
     /// <summary>Gets the panel origin and size of <paramref name="page"/>, centred in the viewport.</summary>
-    internal static (float Ox, float Oy, float Width, float Height) Frame(SettingsPage page, int viewportWidth, int viewportHeight, bool isSingleplayer = false)
+    internal static (float Ox, float Oy, float Width, float Height) Frame(SettingsPage page, int viewportWidth, int viewportHeight, bool isOwnWorld = false)
     {
         (float w, float h) = page switch
         {
-            SettingsPage.Options => (OptionsPanelW, isSingleplayer ? DisplaySingleplayerPanelH : DisplayPanelH),
+            SettingsPage.Options => (OptionsPanelW, isOwnWorld ? DisplaySingleplayerPanelH : DisplayPanelH),
             SettingsPage.Audio => (OptionsPanelW, AudioPanelH),
             SettingsPage.Account => (OptionsPanelW, AccountPanelH),
             SettingsPage.Controls => (ControlsPanelW, ControlsPanelH),
             SettingsPage.Mods => (ModsPanelW, ModsPanelH),
-            SettingsPage.Menu or _ => (MenuPanelW, isSingleplayer ? MenuPanelH : MenuServerPanelH),
+            SettingsPage.Lan => (SettingsLanLayout.Width, SettingsLanLayout.Height),
+            SettingsPage.Menu or _ => (MenuPanelW, MenuPanelH),
         };
         (float ox, float oy) = OriginFor(w, h, viewportWidth, viewportHeight);
         return (ox, oy, w, h);
@@ -135,6 +135,12 @@ internal static class SettingsModalLayout
 
     internal static RectangleF GetMenuReturnToTitleRect(float ox, float oy) => new(ox + 10f, oy + 268f, 440f, 42f);
 
+    /// <summary>Gets the button of the door to the local network, which only the menu of an own world has.</summary>
+    internal static RectangleF GetMenuLanRect(float ox, float oy) => new(ox + 10f, oy + 268f, 440f, 42f);
+
+    /// <summary>Gets the Save and Quit button of an own world, under <see cref="GetMenuLanRect"/>.</summary>
+    internal static RectangleF GetMenuSaveAndQuitRect(float ox, float oy) => new(ox + 10f, oy + 320f, 440f, 42f);
+
     /// <summary>Gets the Account button, which only a server's menu has.</summary>
     internal static RectangleF GetMenuAccountRect(float ox, float oy) => new(ox + 10f, oy + 320f, 214f, 42f);
 
@@ -156,17 +162,23 @@ internal static class SettingsModalLayout
     /// <summary>Gets the line under the sign-out button: its hint, or what came of a request.</summary>
     internal static RectangleF GetAccountStatusRect(float ox, float oy) => new(ox + 10f, oy + 374f, OptionsPanelW - 20f, 28f);
 
-    internal static RectangleF GetDoneButtonRect(float ox, float oy, float panelW, SettingsPage page, bool isSingleplayer = false)
+    internal static RectangleF GetDoneButtonRect(float ox, float oy, float panelW, SettingsPage page, bool isOwnWorld = false)
     {
+        // Done shares its line with the button that closes the door.
+        if (page == SettingsPage.Lan)
+        {
+            return SettingsLanLayout.Done(ox, oy);
+        }
+
         float y = page switch
         {
             SettingsPage.Controls => oy + 492f,
             SettingsPage.Mods => oy + 456f,
-            SettingsPage.Options when isSingleplayer => oy + DisplaySingleplayerPanelH - 56f,
+            SettingsPage.Options when isOwnWorld => oy + DisplaySingleplayerPanelH - 56f,
             SettingsPage.Options => oy + DisplayPanelH - 56f,
             SettingsPage.Audio => oy + AudioPanelH - 56f,
             SettingsPage.Account => oy + 418f,
-            SettingsPage.Menu or _ => oy + 356f,
+            SettingsPage.Lan or SettingsPage.Menu or _ => oy + 356f,
         };
         return new(ox + MathF.Floor((panelW - 260f) * 0.5f), y, 260f, 40f);
     }

@@ -37,7 +37,7 @@ internal static class LocalHostLaunchOptions
         LocalWorldEntry world,
         string? modsDirectory = null)
     {
-        (ushort tcpPort, ushort udpPort) = LoopbackPortAllocator.AllocatePortPair();
+        (ushort tcpPort, ushort udpPort) = LoopbackPortAllocator.AllocatePortPair(LocalWorld.PreferredPort);
         string secret = Convert.ToHexString(Csprng.GetBytes(32));
 
         ProcessStartInfo startInfo = new()

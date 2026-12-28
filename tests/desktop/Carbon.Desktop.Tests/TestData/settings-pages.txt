@@ -614,26 +614,28 @@ left on stop 2 saved:sfx=75
 left on stop 3 saved:ambience=65
 left on stop 4 saved:ui_volume=65
 == world Menu solo=True run=False
-stops [420,253,440,42] [420,307,214,40] [646,307,214,40] [420,359,214,40] [646,359,214,40] [420,411,440,40] [420,465,440,42] [832,203,30,30]
-skin 41 7DEFD1C2A3775C0F
-shapes 8 81FCBECCFC8911D9
-text 218 52F257C17F12162B
-  426,212 Game Menu
-  588,268 Back to Game
-  490,321 Options...
-  686,321 Music &Sounds...
-  488,373 Controls...
-  685,373 Language: English
-  543,425 Mods & Resource Packs...
-  559,480 Save and Quitto Title
-click [420,253,440,42] Resume page=Menu  now: saved: window:
-click [420,307,214,40] SettingChanged page=Options  now: saved: window:
-click [646,307,214,40] SettingChanged page=Audio  now: saved: window:
-click [420,359,214,40] SettingChanged page=Controls  now: saved: window:
-click [646,359,214,40] SettingChanged page=Menu  now:language=vi language_shown=vi saved:language=vi language_shown=vi window:
-click [420,411,440,40] SettingChanged page=Mods  now: saved: window:
-click [420,465,440,42] ReturnToTitle page=Menu  now: saved: window:
-click [832,203,30,30] Resume page=Menu  now: saved: window:
+stops [420,227,440,42] [420,281,214,40] [646,281,214,40] [420,333,214,40] [646,333,214,40] [420,385,440,40] [420,439,440,42] [420,491,440,42] [832,177,30,30]
+skin 44 E1B7C2A5612C5633
+shapes 8 447D083C2555C6A8
+text 236 FA286C0596B418F0
+  426,186 Game Menu
+  588,242 Back to Game
+  490,295 Options...
+  686,295 Music &Sounds...
+  488,347 Controls...
+  685,347 Language: English
+  543,399 Mods & Resource Packs...
+  591,454 Open to LAN
+  559,506 Save and Quitto Title
+click [420,227,440,42] Resume page=Menu  now: saved: window:
+click [420,281,214,40] SettingChanged page=Options  now: saved: window:
+click [646,281,214,40] SettingChanged page=Audio  now: saved: window:
+click [420,333,214,40] SettingChanged page=Controls  now: saved: window:
+click [646,333,214,40] SettingChanged page=Menu  now:language=vi language_shown=vi saved:language=vi language_shown=vi window:
+click [420,385,440,40] SettingChanged page=Mods  now: saved: window:
+click [420,439,440,42] SettingChanged page=Menu  now: saved: window:
+click [420,491,440,42] ReturnToTitle page=Menu  now: saved: window:
+click [832,177,30,30] Resume page=Menu  now: saved: window:
 == world Menu solo=False run=True
 stops [420,227,440,42] [420,281,214,40] [646,281,214,40] [420,333,214,40] [646,333,214,40] [420,385,214,40] [646,385,214,40] [420,439,440,42] [420,491,214,42] [646,491,214,42] [832,177,30,30]
 skin 50 DEAC267988CF18CA
@@ -662,28 +664,30 @@ click [420,491,214,42] SettingChanged page=Account  now: saved: window:
 click [646,491,214,42] SignOut page=Menu  now: saved: window:
 click [832,177,30,30] Resume page=Menu  now: saved: window:
 == world Menu solo=True run=True
-stops [420,253,440,42] [420,307,214,40] [646,307,214,40] [420,359,214,40] [646,359,214,40] [420,411,214,40] [646,411,214,40] [420,465,440,42] [832,203,30,30]
-skin 44 446AB7DA03B60E68
-shapes 8 81FCBECCFC8911D9
-text 234 8DC1DB62C3AA1BA6
-  426,212 Game Menu
-  588,268 Back to Game
-  490,321 Options...
-  686,321 Music &Sounds...
-  488,373 Controls...
-  685,373 Language: English
-  430,425 Mods & Resource Packs...
-  716,425 Leave run
-  559,480 Save and Quitto Title
-click [420,253,440,42] Resume page=Menu  now: saved: window:
-click [420,307,214,40] SettingChanged page=Options  now: saved: window:
-click [646,307,214,40] SettingChanged page=Audio  now: saved: window:
-click [420,359,214,40] SettingChanged page=Controls  now: saved: window:
-click [646,359,214,40] SettingChanged page=Menu  now:language=vi language_shown=vi saved:language=vi language_shown=vi window:
-click [420,411,214,40] SettingChanged page=Mods  now: saved: window:
-click [646,411,214,40] None page=Menu  now: saved: window:
-click [420,465,440,42] ReturnToTitle page=Menu  now: saved: window:
-click [832,203,30,30] Resume page=Menu  now: saved: window:
+stops [420,227,440,42] [420,281,214,40] [646,281,214,40] [420,333,214,40] [646,333,214,40] [420,385,214,40] [646,385,214,40] [420,439,440,42] [420,491,440,42] [832,177,30,30]
+skin 47 522E301258A08B97
+shapes 8 447D083C2555C6A8
+text 252 684E7F630D7F3C55
+  426,186 Game Menu
+  588,242 Back to Game
+  490,295 Options...
+  686,295 Music &Sounds...
+  488,347 Controls...
+  685,347 Language: English
+  430,399 Mods & Resource Packs...
+  716,399 Leave run
+  591,454 Open to LAN
+  559,506 Save and Quitto Title
+click [420,227,440,42] Resume page=Menu  now: saved: window:
+click [420,281,214,40] SettingChanged page=Options  now: saved: window:
+click [646,281,214,40] SettingChanged page=Audio  now: saved: window:
+click [420,333,214,40] SettingChanged page=Controls  now: saved: window:
+click [646,333,214,40] SettingChanged page=Menu  now:language=vi language_shown=vi saved:language=vi language_shown=vi window:
+click [420,385,214,40] SettingChanged page=Mods  now: saved: window:
+click [646,385,214,40] None page=Menu  now: saved: window:
+click [420,439,440,42] SettingChanged page=Menu  now: saved: window:
+click [420,491,440,42] ReturnToTitle page=Menu  now: saved: window:
+click [832,177,30,30] Resume page=Menu  now: saved: window:
 == world Audio solo=True run=False
 stops [326,251,310,36] [644,251,310,36] [326,291,310,36] [644,291,310,36] [326,331,310,36] [644,331,310,36] [326,371,310,36] [644,371,310,36] [326,411,310,36] [644,411,310,36] [510,459,260,40] [932,211,30,30]
 skin 87 DFD62C37F44716AB

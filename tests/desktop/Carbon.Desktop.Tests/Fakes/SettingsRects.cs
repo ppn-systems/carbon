@@ -32,15 +32,15 @@ internal static class SettingsRects
         return SettingsModalLayout.GetOptionButtonRect(ox, oy, index / 2, index % 2);
     }
 
-    public static RectangleF Done(int width, int height, SettingsPage page, bool isSingleplayer = false)
+    public static RectangleF Done(int width, int height, SettingsPage page, bool isOwnWorld = false)
     {
-        (float ox, float oy, float panel, _) = SettingsModalLayout.Frame(page, width, height, isSingleplayer);
-        return SettingsModalLayout.GetDoneButtonRect(ox, oy, panel, page, isSingleplayer);
+        (float ox, float oy, float panel, _) = SettingsModalLayout.Frame(page, width, height, isOwnWorld);
+        return SettingsModalLayout.GetDoneButtonRect(ox, oy, panel, page, isOwnWorld);
     }
 
     public static RectangleF LocalCheats(int width, int height)
     {
-        (float ox, float oy, _, _) = SettingsModalLayout.Frame(SettingsPage.Options, width, height, isSingleplayer: true);
+        (float ox, float oy, _, _) = SettingsModalLayout.Frame(SettingsPage.Options, width, height, isOwnWorld: true);
         return SettingsModalLayout.GetLocalCheatsButtonRect(ox, oy);
     }
 

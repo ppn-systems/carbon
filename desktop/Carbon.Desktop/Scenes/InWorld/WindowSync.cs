@@ -47,7 +47,7 @@ internal sealed class WindowSync
         _hud.FurnaceWindow.Sync(_session, dt);
         _storage.Sync();
         _hud.ChestWindow.Sync(_session, dt);
-        if (!state.IsSingleplayer)
+        if (!state.IsAlone)
         {
             _hud.GuildVaultWindow.Sync(_session, dt);
             _hud.AuctionWindow.Sync(_session, dt);
@@ -56,7 +56,7 @@ internal sealed class WindowSync
         state.TreasureConfirmingGiveUp = _treasure.IsConfirmingGiveUp(state.FrameTime);
         _hud.BountyBoardWindow.Sync(_session, dt);
         _hud.MailWindow.Sync(_session, dt);
-        if (!state.IsSingleplayer)
+        if (!state.IsAlone)
         {
             _players.Step(frame, dt);
         }
