@@ -10,8 +10,9 @@ namespace Carbon.Contracts.Adventures.Fishing.S2C;
 
 /// <summary>
 /// Server push to the angler whose strike was in time (ADR-208 D4): the whole start of the contest. The client plays it at
-/// once with the rule it shares with the server and sends its steps as <c>PlayFishFight</c>. It never says which fish is on
-/// the line, how rare it is or what it was drawn from. Lengths are in track units and every rate is per step.
+/// once with the rule it shares with the server and sends its steps as <c>PlayFishFight</c>. It names no species, rarity or
+/// seed. The moves do follow the fish's difficulty and temperament, so a changed client can guess at both and narrow down
+/// the species (ADR-208 D4); the bite is spent by then, and letting go only loses that cast. Lengths are in track units and every rate is per step.
 /// </summary>
 [Packet]
 [GenerateFormatter]

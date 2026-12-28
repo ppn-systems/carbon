@@ -7,7 +7,9 @@ using Carbon.Simulation.Fishing;
 namespace Carbon.Economy.Fishing;
 
 /// <summary>
-/// Draws the contest of one fish on one rod (ADR-208 D4, D6). The server alone runs it: what it draws is sent, not how.
+/// Draws the contest of one fish on one rod (ADR-208 D4, D6). The server alone runs it and sends what it drew, not the
+/// fish or the stream it drew from. The moves do follow the fish's difficulty and temperament, so whoever reads them can
+/// guess at both.
 /// </summary>
 public static class FishFightPath
 {
@@ -36,8 +38,13 @@ public static class FishFightPath
             }
         }
 
-        return DrawWithin(table, in rod, in fish, ref random, rod.ZoneSize + 1, FishFightRule.Track - rod.ZoneSize - 1);
+        return DrawOutOfReach(table, in rod, in fish, ref random);
     }
+
+    // The draw of last resort, not played through: the mark leaves the reach of a zone resting at either end for good.
+    internal static FishFightSetup DrawOutOfReach(
+        FishingTable table, in FishingRod rod, in FishSpec fish, ref DeterministicRandom random) =>
+        DrawWithin(table, in rod, in fish, ref random, rod.ZoneSize + 1, FishFightRule.Track - rod.ZoneSize - 1);
 
     private static bool IsWonWithoutPlaying(FishFightSetup setup, bool held)
     {

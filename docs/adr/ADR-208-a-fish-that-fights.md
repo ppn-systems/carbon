@@ -14,7 +14,7 @@ Một cú giật đúng lúc là cá vào túi ngay. Owner muốn một cuộc g
 - **D1 — Vòng chơi.** Quăng, chờ, cắn, giật trong cửa sổ như cũ. Giật đúng lúc thì bắt đầu cuộc giằng co chứ chưa được cá. Loại cá được quay lúc giật và ở lại server.
 - **D2 — Luật.** Đường dọc dài `FishFightRule.Track`. Giữ `GameAction.Attack` thì vùng đi lên nhanh dần, thả thì rơi, chạm đáy nảy nhẹ. Thanh bắt đầu ở `fishing.json:fight.gaugeStart`, đầy dần khi vùng đè dấu cá và cạn dần khi không; `fight.graceSeconds` đầu không cạn. Đầy là được, cạn là mất.
 - **D3 — Một luật cho cả hai bên.** `FishFightRule` trong `engine/` chỉ dùng số nguyên, không cấp phát, chạy `FishFightRule.StepsPerSecond` bước mỗi giây từ giá trị đầu và một bit mỗi bước. Client chạy ngay bằng input của mình nên không thấy độ trễ, gửi các bit theo lô vài lần mỗi giây; server chạy lại đúng luật đó và một mình quyết định. Client không bao giờ nói kết quả.
-- **D4 — Gửi đường đi, không gửi seed.** Đầu cuộc, server gửi mọi bước di chuyển của cá cho cuộc dài nhất (tối đa `FishFightPath.MaxMoves` hàng), cỡ vùng và các tốc độ. Không gửi loại cá, độ hiếm hay seed. Đường đi mà thả yên hoặc giữ mãi cũng thắng được thì quay lại; vẫn vậy sau vài lần thì dấu cá được giữ ngoài tầm vùng nằm yên ở hai đầu.
+- **D4 — Gửi đường đi, không gửi seed.** Đầu cuộc, server gửi mọi bước di chuyển của cá cho cuộc dài nhất (tối đa `FishFightPath.MaxMoves` hàng), cỡ vùng và các tốc độ. Trước khi lên cá, không gói tin nào nêu loại cá, độ hiếm hay seed. Nhưng các bước di chuyển đi theo `difficulty` và `temperament` (D6): cá khó phải trông khó, nên client bị sửa đoán được độ khó và tính khí, rồi thu hẹp được loại cá. Chấp nhận, vì cú cắn đã dùng rồi và buông ra chỉ mất lượt câu đó. Đường đi mà thả yên hoặc giữ mãi cũng thắng được thì quay lại; vẫn vậy sau vài lần thì dấu cá được giữ ngoài tầm vùng nằm yên ở hai đầu.
 - **D5 — Nhịp.** Bước chạy trước thời gian thật quá nửa giây (`FishFightReferee.AheadSteps`) bị từ chối. Tụt sau quá ba giây (`FishFightReferee.BehindSteps`) thì mất cá. Cuộc dài quá `fight.longestSeconds` thì mất.
 - **D6 — Độ khó.** Mỗi loại cá có `difficulty` (1–100) và `temperament` (calm, darting, diving, rising, wild); khó hơn thì di chuyển xa hơn, nhanh hơn, ít nghỉ hơn. Cần tốt hơn cho vùng lớn hơn (`fishing.json:rods[].zone`).
 - **D7 — Cái gì làm hỏng.** Như dây bây giờ, kể cả trúng đòn. World không dừng.
@@ -35,6 +35,7 @@ Một cú giật đúng lúc là cá vào túi ngay. Owner muốn một cuộc g
 ## Consequences
 
 - Một lượt câu dài thêm vài giây, nên vài loại cá và món cá bán đắt hơn, và `river_perch` cắn thường hơn (cá bậc đầu bán rẻ tới mức giá nguyên không đủ để chỉnh).
-- Client bị sửa có thể tự chơi hoàn hảo, vì nó biết đường đi; nó vẫn không nhanh hơn luật và không biết đang câu loài gì.
+- Client bị sửa có thể tự chơi hoàn hảo, vì nó biết đường đi; nó vẫn không nhanh hơn luật.
+- Client bị sửa đoán được độ khó và tính khí từ đường đi, nên đoán hẹp được loại cá trước khi lên; không gói tin nào nêu tên nó.
 - Mô hình cân bằng tính mọi cuộc đều thắng, nên vàng câu cá thật thấp hơn số trong báo cáo khi người chơi thua.
 - Client chưa có tay cầm, nên D9 chỉ phủ chuột và bàn phím.

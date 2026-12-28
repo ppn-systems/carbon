@@ -22,7 +22,7 @@ A fish swims up and down a column of water. Holding `GameAction.Attack` raises t
 
 - **Fish differ** by `difficulty` and `temperament`: a calm one drifts, a darting one bolts, a diving one keeps low, a rising one high, a wild one hardly rests. A better rod has a larger net (`fishing.json:rods[].zone`). The easiest fish is won at the first try with the first rod; the hardest is often lost with the best.
 - **One rule on both sides** (`FishFightRule`): the client plays its own input at once, so latency is not felt, and sends the steps in small batches. The server plays them again and alone decides. Steps may not run ahead of the time passed, and a player who stops sending them loses the fish (`FishFightReferee`).
-- The client is told the fish's moves, the size of the net and the rates. It is not told the species or its rarity: every fish is drawn with the same figure.
+- The client is told the fish's moves, the size of the net and the rates. No packet names the species, its rarity or a seed before the fish is landed, and every fish is drawn with the same figure. The moves do follow the fish's `difficulty` and `temperament`, so a changed client can guess at both and narrow down the species; this is accepted, since the bite is already spent and letting go only loses that cast.
 
 ## What one sees
 
@@ -62,7 +62,7 @@ A rod's art lists in `shapes` what the hand holds and in `iconShapes` what only 
 
 - The contest is judged by the server alone.
 - Waits, species and the fish's moves are rolled on the tick with the secret gameplay key (domain `Fishing`, [ADR-026](../adr/ADR-026-server-secret-gameplay-entropy.md)).
-- No packet names the species or the wait before the catch.
+- No packet names the species or the wait before the catch ([the contest](#the-contest) says what its moves give away).
 - A cast needs the line of sight a strike needs ([ADR-144](../adr/ADR-144-what-stops-a-body-and-what-hides-a-target.md)): water never hides water, but rock, a step in height, a tree and a building do.
 
 ## Rods
