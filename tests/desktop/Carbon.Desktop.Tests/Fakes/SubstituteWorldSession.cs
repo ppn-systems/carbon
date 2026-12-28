@@ -304,7 +304,7 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IWorldCombatView.IsLocalPlayerCreative => this.Inner.IsLocalPlayerCreative;
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IWorldCombatView.IsLocalPlayerCreativeFlying => this.Inner.IsLocalPlayerCreativeFlying;
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IWorldCombatView.IsLocalPlayerFlying => this.Inner.IsLocalPlayerFlying;
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TrySetCreativeFlight(global::System.Boolean isFlying) => this.Inner.TrySetCreativeFlight(isFlying);
 

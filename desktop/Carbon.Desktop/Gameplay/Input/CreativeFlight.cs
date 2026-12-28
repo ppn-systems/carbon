@@ -26,7 +26,7 @@ internal sealed class CreativeFlight(IWorldSession session, Action<string, Notic
         {
             if (_sinceLastPress <= 0.32f)
             {
-                bool nextFlight = !session.IsLocalPlayerCreativeFlying;
+                bool nextFlight = !session.IsLocalPlayerFlying;
                 _ = session.TrySetCreativeFlight(nextFlight);
                 notify(
                     GameText.Get(nextFlight ? "creative.flight_enabled" : "creative.flight_disabled"),
@@ -40,7 +40,7 @@ internal sealed class CreativeFlight(IWorldSession session, Action<string, Notic
             }
         }
 
-        if (session.IsLocalPlayerCreativeFlying)
+        if (session.IsLocalPlayerFlying)
         {
             jump = false;
         }

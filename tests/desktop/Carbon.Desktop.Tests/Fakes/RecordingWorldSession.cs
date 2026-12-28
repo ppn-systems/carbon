@@ -107,6 +107,10 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
     bool Carbon.Desktop.Abstractions.World.IDeathSession.IsRespawnPending => false;
 
+    bool Carbon.Desktop.Abstractions.World.IDeathSession.IsLookingOn => false;
+
+    bool Carbon.Desktop.Abstractions.World.IDeathSession.LookOn() => false;
+
     public Carbon.Desktop.Abstractions.World.IDeathSession Death => this;
 
     /// <summary>Gets or sets what <see cref="TryRequestRespawn"/> does; by default it records <c>Respawn(mode)</c>.</summary>
@@ -345,7 +349,7 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
     public void SetLockedTarget(ulong networkId) => Unused<bool>();
     public bool CycleNearestHostileTarget(float maxRange = 340f) => Unused<bool>();
     public bool IsLocalPlayerCreative => false;
-    public bool IsLocalPlayerCreativeFlying => false;
+    public bool IsLocalPlayerFlying => false;
     public bool TryCreativeAdd(ushort itemId, ushort quantity) => this.Record("Creative(AddToBag)");
     public bool TryCreativeSetSlot(ushort itemId, ushort quantity, ushort targetSlot) => this.Record("Creative(SetSlot)");
     public bool TryCreativeClear() => this.Record("Creative(ClearBackpack)");

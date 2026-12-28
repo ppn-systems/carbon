@@ -42,6 +42,13 @@ internal sealed class PaceForecast
     /// <summary>Predicts a frame of the meter and of the mana, and gets the pace of the tick it leads to.</summary>
     public Pace StepLocked(float fdt, Vector2 moveDir, bool sprint)
     {
+        // The server flies an onlooker by the same rule: no stamina, no load and nothing that holds (ADR-202 D11).
+        if (_locomotion.IsLookingOn)
+        {
+            float glide = HeroPace.Speed(flying: true, sprint, mountSpeed: 0f, statsScale: 1f, creative: true, needsScale: 1f, statusScale: 1f);
+            return new Pace(false, moveDir.LengthSquared() > 0.001f, false, false, false, sprint, 0f, glide, 0f);
+        }
+
         float statusScale = _statusEffects.MoveScale();
         bool held = statusScale <= 0f;
         bool moving = !held && moveDir.LengthSquared() > 0.001f;
@@ -58,7 +65,7 @@ internal sealed class PaceForecast
             _gameData.Foods.Needs, (HungerState)_local.Needs.HungerState, (RestState)_local.Needs.RestState, _local.Needs.FoodPoisoned);
         float footSpeed = held
             ? 0f
-            : HeroPace.Speed(_local.Growth.IsCreativeFlying, sprinting, mountSpeed: 0f, statsScale, creative, needsScale, statusScale);
+            : HeroPace.Speed(_locomotion.IsFlying, sprinting, mountSpeed: 0f, statsScale, creative, needsScale, statusScale);
         // A replay takes this up again when the saddle does.
         float rideSpeed = held || mountSpeed <= 0f
             ? 0f

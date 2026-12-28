@@ -35,7 +35,7 @@ internal sealed class LocomotionSession : SessionFeature
     private readonly InventoryBag _bag;
     private readonly StatusEffectState _statusEffects;
     private readonly SessionFeedback _feedback;
-    private readonly Func<bool> _isDead;
+    private readonly IDeathSession _death;
     private readonly Func<bool> _isDuelling;
     private readonly SyncedWaterRules _waterRules = new();
 
@@ -47,7 +47,7 @@ internal sealed class LocomotionSession : SessionFeature
     /// <param name="bag">The bag, for the held item.</param>
     /// <param name="statusEffects">The effects on the player.</param>
     /// <param name="feedback">Where a refusal is told.</param>
-    /// <param name="isDead">Whether the player is dead.</param>
+    /// <param name="death">Whether the player is dead, or looks on.</param>
     /// <param name="isDuelling">Whether a duel forbids riding.</param>
     public LocomotionSession(
         ReplicatedWorld world,
@@ -57,7 +57,7 @@ internal sealed class LocomotionSession : SessionFeature
         InventoryBag bag,
         StatusEffectState statusEffects,
         SessionFeedback feedback,
-        Func<bool> isDead,
+        IDeathSession death,
         Func<bool> isDuelling)
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
@@ -67,9 +67,15 @@ internal sealed class LocomotionSession : SessionFeature
         _bag = bag ?? throw new ArgumentNullException(nameof(bag));
         _statusEffects = statusEffects ?? throw new ArgumentNullException(nameof(statusEffects));
         _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
-        _isDead = isDead ?? throw new ArgumentNullException(nameof(isDead));
+        _death = death ?? throw new ArgumentNullException(nameof(death));
         _isDuelling = isDuelling ?? throw new ArgumentNullException(nameof(isDuelling));
     }
+
+    /// <summary>Gets whether the player only looks on: flying, with nothing to spend and nothing to slow them.</summary>
+    public bool IsLookingOn => _death.IsLookingOn;
+
+    /// <summary>Gets whether the hero flies, in Creative Mode or looking on.</summary>
+    public bool IsFlying => _local.Growth.IsCreativeFlying || _death.IsLookingOn;
 
     /// <summary>Gets the predicted stamina meter.</summary>
     public StaminaPredictor Stamina { get; } = new();
@@ -166,7 +172,7 @@ internal sealed class LocomotionSession : SessionFeature
 
     /// <summary>Gets the water at the predicted position; dry while flying or aboard.</summary>
     public WaterView Water =>
-        _local.Growth.IsCreativeFlying || this.IsAboardLocked()
+        this.IsFlying || this.IsAboardLocked()
             ? default
             : this.Oxygen.ViewAt(_world.ChunkWorld, _avatar.Position);
 
@@ -177,7 +183,7 @@ internal sealed class LocomotionSession : SessionFeature
             return;
         }
 
-        bool flying = _local.Growth.IsCreativeFlying;
+        bool flying = this.IsFlying;
 
         if (_world.Simulation.Entities.HasCollider(_avatar.Entity))
         {
@@ -222,7 +228,7 @@ internal sealed class LocomotionSession : SessionFeature
     // Judged at the predicted position, where the next input's speed is taken. Called under the world lock.
     public float MountSpeed()
     {
-        if (_isDead() || _local.Growth.IsCreativeFlying ||
+        if (_death.View is not null || this.IsFlying ||
             _isDuelling() ||
             _world.ChunkWorld is null || _world.Simulation is null || !_world.Simulation.Entities.IsAlive(_avatar.Entity))
         {
@@ -247,7 +253,7 @@ internal sealed class LocomotionSession : SessionFeature
     // The speed of the held boat; 0 without one, when dead or flying.
     public float HullSpeed()
     {
-        return _isDead() || _local.Growth.IsCreativeFlying
+        return _death.View is not null || this.IsFlying
             ? 0f
             : BoatRules.HullSpeedOf(_items.Rules, _bag.Container, _bag.SelectedSlot);
     }

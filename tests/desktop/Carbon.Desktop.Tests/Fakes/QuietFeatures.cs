@@ -82,6 +82,10 @@ internal sealed class QuietFeatures :
 
     bool IDeathSession.TryRequestRespawn(RespawnMode mode) => false;
 
+    bool IDeathSession.IsLookingOn => false;
+
+    bool IDeathSession.LookOn() => false;
+
     SeasonView ISeasonSession.View => default;
 
     FestivalCatalog ISeasonSession.Festivals => FestivalCatalog.Embedded;

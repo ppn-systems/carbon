@@ -181,7 +181,7 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
     public Carbon.Desktop.Abstractions.World.Achievements.IAchievementSession Achievements => QuietFeatures.Instance;
 
     public Carbon.Desktop.Abstractions.World.IDeathSession Death => QuietFeatures.Instance;
-    public bool IsLocalPlayerCreativeFlying { get; set; }
+    public bool IsLocalPlayerFlying { get; set; }
     public float Cooldown(ushort skillId) => 0f;
 
     public float LockRemaining => 0f;
