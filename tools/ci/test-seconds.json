@@ -47,6 +47,7 @@
  "Carbon.Desktop.Tests.BuildPaletteAndDragTests": 0.0,
  "Carbon.Desktop.Tests.BuildToolRuleLiveTests": 3.5,
  "Carbon.Desktop.Tests.CachedLabelTests": 0.0,
+ "Carbon.Desktop.Tests.CapeCutTests": 0.2,
  "Carbon.Desktop.Tests.CaptureSceneTests": 0.0,
  "Carbon.Desktop.Tests.CaptureSubjectTests": 0.0,
  "Carbon.Desktop.Tests.CarriedToolTests": 0.3,
