@@ -243,7 +243,7 @@ public sealed class OneLifeTests
         cheats.IsSingleplayerAllowCheatsEnabled.Returns(true);
         IWorldAdminService admin = Substitute.For<IWorldAdminService>();
         SingleplayerControlChannel channel = new(
-            cheats, Substitute.For<ICommandTreeSynchronizer>(), NullLogger.Instance, admin, cheatsNever: true);
+            cheats, Substitute.For<ICommandTreeSynchronizer>(), NullLogger.Instance, admin, new SidecarWorldTerms(default, CheatsNever: true));
 
         channel.HandleLine(command);
 

@@ -54,7 +54,7 @@ internal sealed class PlayerFeatures
     /// <summary>Keeps the offers that can be answered for this player meanwhile: their buttons go with them.</summary>
     public void StepOffers(int frame)
     {
-        if (!_hud.State.IsSingleplayer)
+        if (!_hud.State.IsAlone)
         {
             this.GuildWars.Sync(frame);
             this.Party.Sync(frame);

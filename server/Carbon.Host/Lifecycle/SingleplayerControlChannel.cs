@@ -11,8 +11,8 @@ using Microsoft.Extensions.Logging;
 namespace Carbon.Host.Lifecycle;
 
 /// <summary>
-/// Processes line-oriented singleplayer sidecar control commands (the pause, Allow Cheats and GameMode toggles) received
-/// over redirected <c>stdin</c> (ADR-064 / ADR-065 / ADR-078 / ADR-199).
+/// Processes line-oriented singleplayer sidecar control commands (the door to the local network, the pause, Allow Cheats
+/// and GameMode toggles) received over redirected <c>stdin</c> (ADR-064 / ADR-065 / ADR-078 / ADR-199 / ADR-203).
 /// </summary>
 internal sealed class SingleplayerControlChannel
 {
@@ -22,6 +22,7 @@ internal sealed class SingleplayerControlChannel
     private readonly IWorldAdminService? _world;
     private readonly GameMode _defaultGameMode;
     private readonly WorldPause? _pause;
+    private readonly LocalNetworkControl? _network;
     private readonly bool _cheatsNever;
 
     public SingleplayerControlChannel(
@@ -29,21 +30,42 @@ internal sealed class SingleplayerControlChannel
         ICommandTreeSynchronizer treeSynchronizer,
         ILogger logger,
         IWorldAdminService? world = null,
-        GameMode defaultGameMode = GameMode.Survival,
+        SidecarWorldTerms terms = default,
         WorldPause? pause = null,
-        bool cheatsNever = false)
+        LocalNetworkControl? network = null)
     {
         _cheatsOverride = cheatsOverride ?? throw new ArgumentNullException(nameof(cheatsOverride));
         _treeSynchronizer = treeSynchronizer ?? throw new ArgumentNullException(nameof(treeSynchronizer));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _world = world;
-        _defaultGameMode = defaultGameMode;
+        _defaultGameMode = terms.DefaultGameMode;
         _pause = pause;
-        _cheatsNever = cheatsNever;
+        _network = network;
+        _cheatsNever = terms.CheatsNever;
     }
 
     public void HandleLine(string rawLine)
     {
+        if (SidecarControlCommand.TryParseLan(rawLine, out bool open))
+        {
+            if (open)
+            {
+                _network?.Open();
+            }
+            else
+            {
+                _network?.Close();
+            }
+
+            return;
+        }
+
+        if (SidecarControlCommand.TryParseSendOut(rawLine, out string guest))
+        {
+            _network?.SendOut(guest);
+            return;
+        }
+
         if (SidecarControlCommand.TryParsePause(rawLine, out bool paused))
         {
             _pause?.Request(paused);

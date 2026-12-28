@@ -7,11 +7,12 @@ namespace Carbon.Host.Lifecycle;
 
 /// <summary>
 /// The pause of a local world (ADR-199). Any thread asks; the tick loop takes a <see cref="TickVerdict"/> once per period.
-/// A world with a second player in it does not pause.
+/// A world with a second player in it, or one that is open to others (ADR-203 D8), does not pause.
 /// </summary>
 /// <param name="playersInWorld">How many players the worlds hold now.</param>
+/// <param name="isOpen">Whether others may come in now.</param>
 /// <param name="logger">Logger.</param>
-internal sealed class WorldPause(Func<int> playersInWorld, ILogger logger)
+internal sealed class WorldPause(Func<int> playersInWorld, Func<bool> isOpen, ILogger logger)
 {
     // The first of these periods answers what had arrived when the wish did, the second what was still on its way.
     internal const int SettleSteps = 2;
@@ -33,12 +34,12 @@ internal sealed class WorldPause(Func<int> playersInWorld, ILogger logger)
             return TickVerdict.Step;
         }
 
-        if (playersInWorld() > 1)
+        if (isOpen() || playersInWorld() > 1)
         {
             if (!_refused)
             {
                 _refused = true;
-                logger.LogWarning("The world is not paused: another player is in it.");
+                logger.LogWarning("The world is not paused: others are in it, or may come.");
             }
 
             _settled = 0;

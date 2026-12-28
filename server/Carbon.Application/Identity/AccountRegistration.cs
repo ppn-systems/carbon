@@ -23,7 +23,7 @@ public sealed class AccountRegistration : IAccountRegistration
     private readonly IPasswordHasher _hasher;
     private readonly PasswordHashGate _hashGate;
     private readonly LoginRateLimiter _throttle;
-    private readonly SingleplayerAuthOptions _singleplayer;
+    private readonly IWorldDoor _door;
     private readonly ShutdownDoors _doors;
     private readonly TimeProvider _time;
 
@@ -33,7 +33,7 @@ public sealed class AccountRegistration : IAccountRegistration
     /// <param name="hasher">The password hasher.</param>
     /// <param name="hashGate">The gate every password hash runs behind.</param>
     /// <param name="throttle">The limits sign-in counts in, which hold the registration budget too.</param>
-    /// <param name="singleplayer">A singleplayer world registers nobody (ADR-064).</param>
+    /// <param name="door">A shut local world registers nobody, and its owner's name is never registered (ADR-203 D3).</param>
     /// <param name="doors">The doors a stopping server closes; while closed, nobody new registers.</param>
     /// <param name="time">The clock the windows run on.</param>
     public AccountRegistration(
@@ -42,7 +42,7 @@ public sealed class AccountRegistration : IAccountRegistration
         IPasswordHasher hasher,
         PasswordHashGate hashGate,
         LoginRateLimiter throttle,
-        SingleplayerAuthOptions singleplayer,
+        IWorldDoor door,
         ShutdownDoors doors,
         TimeProvider time)
     {
@@ -51,7 +51,7 @@ public sealed class AccountRegistration : IAccountRegistration
         _hasher = hasher ?? throw new ArgumentNullException(nameof(hasher));
         _hashGate = hashGate ?? throw new ArgumentNullException(nameof(hashGate));
         _throttle = throttle ?? throw new ArgumentNullException(nameof(throttle));
-        _singleplayer = singleplayer ?? throw new ArgumentNullException(nameof(singleplayer));
+        _door = door ?? throw new ArgumentNullException(nameof(door));
         _doors = doors ?? throw new ArgumentNullException(nameof(doors));
         _time = time ?? throw new ArgumentNullException(nameof(time));
     }
@@ -66,7 +66,7 @@ public sealed class AccountRegistration : IAccountRegistration
     {
         ArgumentNullException.ThrowIfNull(isAccountOnline);
 
-        if (_singleplayer.Enabled)
+        if (!_door.AdmitsGuests)
         {
             return ProfileAvailability.Locked;
         }
@@ -87,6 +87,11 @@ public sealed class AccountRegistration : IAccountRegistration
         if (!CharacterNameRules.IsValid(trimmed))
         {
             return ProfileAvailability.InvalidName;
+        }
+
+        if (_door.IsOwnerName(trimmed))
+        {
+            return ProfileAvailability.NameTaken;
         }
 
         AccountRecord? existing = await _accounts.FindByUsernameAsync(trimmed.ToUpperInvariant(), ct).ConfigureAwait(false);
@@ -112,7 +117,7 @@ public sealed class AccountRegistration : IAccountRegistration
     {
         ArgumentNullException.ThrowIfNull(username);
 
-        if (_singleplayer.Enabled)
+        if (!_door.AdmitsGuests)
         {
             return new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty);
         }
@@ -134,6 +139,11 @@ public sealed class AccountRegistration : IAccountRegistration
 
         string trimmed = username.Trim();
         string normalized = trimmed.ToUpperInvariant();
+        if (_door.IsOwnerName(trimmed))
+        {
+            return new AuthOutcome(AuthStatus.AccountExists, Guid.Empty);
+        }
+
         // A taken name is answered before the hash, so it costs no hashing time and none of the address's budget.
         if (await _accounts.FindByUsernameAsync(normalized, ct).ConfigureAwait(false) is not null)
         {

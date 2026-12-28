@@ -11,7 +11,7 @@ using Carbon.Contracts.Common;
 namespace Carbon.Application.World.Sleep;
 
 /// <summary>Takes the requests to sleep until dawn and runs them on the tick (ADR-200 D6).</summary>
-internal sealed class SleepRequests(Lock gate, PlayerRegistry players, SleepWatch watch, WorldCommandQueue commands)
+internal sealed class SleepRequests(Lock gate, PlayerRegistry players, Sleepers sleepers, WorldCommandQueue commands)
     : IWorldSleepService, IWorldCommandHandler
 {
     /// <inheritdoc/>
@@ -27,7 +27,7 @@ internal sealed class SleepRequests(Lock gate, PlayerRegistry players, SleepWatc
         lock (gate)
         {
             return new(
-                players.TryGetByConnection(command.ConnectionId, out PlayerState? state) ? watch.TryDozeLocked(state) : OpStatus.Forbidden,
+                players.TryGetByConnection(command.ConnectionId, out PlayerState? state) ? sleepers.TryDozeLocked(state) : OpStatus.Forbidden,
                 0);
         }
     }

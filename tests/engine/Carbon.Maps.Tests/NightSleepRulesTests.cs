@@ -11,7 +11,7 @@ namespace Carbon.Maps.Tests;
 public sealed class NightSleepRulesTests
 {
     private static readonly SleepCircumstances s_fine = new(
-        LiesInBed: true, Hour: 22f, IsAlone: true, IsBloodMoon: false, IsTimeFrozen: false, IsHunted: false);
+        LiesInBed: true, Hour: 22f, IsBloodMoon: false, IsTimeFrozen: false, IsHunted: false);
 
     [Theory]
     [InlineData(18.9f, NightSleepState.None)]
@@ -30,7 +30,6 @@ public sealed class NightSleepRulesTests
     [Fact]
     public void OfferOf_EveryReasonAgainst_IsNamed()
     {
-        NightSleepRules.OfferOf(s_fine with { IsAlone = false }).Should().Be(NightSleepState.OthersHere);
         NightSleepRules.OfferOf(s_fine with { IsBloodMoon = true }).Should().Be(NightSleepState.BloodMoon);
         NightSleepRules.OfferOf(s_fine with { IsTimeFrozen = true }).Should().Be(NightSleepState.TimeFrozen);
         NightSleepRules.OfferOf(s_fine with { IsHunted = true }).Should().Be(NightSleepState.Hunted);

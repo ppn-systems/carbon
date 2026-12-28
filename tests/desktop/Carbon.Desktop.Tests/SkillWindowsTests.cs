@@ -228,9 +228,9 @@ public sealed class SkillWindowsTests
     public void SkillMomentStyle_OfSurface_ReadsSingleplayerFlag(bool singleplayer)
     {
         using WindowRecordStage stage = new();
-        stage.Hud.State.IsSingleplayer = singleplayer;
+        stage.Hud.State.IsOwnWorld = singleplayer;
 
-        SkillMomentStyle.Of(stage.Hud.Surface, reduceMotion: false).IsSingleplayer.Should().Be(singleplayer);
+        SkillMomentStyle.Of(stage.Hud.Surface, reduceMotion: false).IsOwnWorld.Should().Be(singleplayer);
     }
 
     private static SkillDefinition Skill(ushort id) => SkillBookCatalog.Embedded.All.ToArray().Single(s => s.Id == id);

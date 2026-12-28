@@ -46,8 +46,8 @@ internal sealed class ChatInput
     public bool Route(in DesktopInputFrame input, int windowWidth, int windowHeight, float dt)
     {
         ChatPanelState chat = _hudState.Chat;
-        _chatPanel.Update(_session.Chat, dt, input.MouseScreenPosition, windowWidth, windowHeight, _session, _hudState.IsSingleplayer ? null : _session.Social);
-        if (!_hudState.IsSingleplayer)
+        _chatPanel.Update(_session.Chat, dt, input.MouseScreenPosition, windowWidth, windowHeight, _session, _hudState.IsAlone ? null : _session.Social);
+        if (!_hudState.IsAlone)
         {
             _socialWindow.Update(
                 _session.Social,

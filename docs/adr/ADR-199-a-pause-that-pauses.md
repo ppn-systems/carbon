@@ -4,6 +4,7 @@
 - **Status**: Accepted (by delegation of the owner, prompt 371)
 - **Scope**: `contracts/Carbon.Contracts.Common/Sidecar/`, `server/Carbon.Host/`, `desktop/`, `graphics/Carbon.Graphics.Windowing/`
 - **Amends**: [ADR-064](ADR-064-offline-singleplayer-and-multiplayer-server-browser.md), which deferred the pause
+- **Amended by**: [ADR-203](ADR-203-friends-on-the-same-network.md), which pauses no world that others may join
 
 ## Context
 
@@ -30,4 +31,4 @@ In a singleplayer world the menu on `GameAction.Menu` stopped nothing: monsters 
 
 - A request sent during the pause is answered only when the world goes on, so the client sends none by itself while paused.
 - A feature that follows real time on the server goes on during the pause; a new one that should stand counts ticks.
-- Opening a world to the local network relies on D7.
+- Opening a world to the local network relies on D7, and ADR-203 D8 adds that an open world does not pause either.

@@ -141,9 +141,9 @@ public sealed partial class WorldGameplaySceneInputTests
         this.PlayOwnWorld();
         this.Press(Key.Escape);
         this.Release();
-        (float ox, float oy, _, _) = SettingsModalLayout.Frame(SettingsPage.Menu, 1280, 720, isSingleplayer: true);
+        (float ox, float oy, _, _) = SettingsModalLayout.Frame(SettingsPage.Menu, 1280, 720, isOwnWorld: true);
         this.Click(MouseButton.Left, SettingsModalLayout.GetMenuOptionsRect(ox, oy).Center);
-        (ox, oy, _, _) = SettingsModalLayout.Frame(SettingsPage.Options, 1280, 720, isSingleplayer: true);
+        (ox, oy, _, _) = SettingsModalLayout.Frame(SettingsPage.Options, 1280, 720, isOwnWorld: true);
         Vector2 toggle = SettingsModalLayout.GetDisplayOptionRect(ox, oy, (int)DisplayRow.PauseWhenAway).Center;
 
         this.Click(MouseButton.Left, toggle);
@@ -161,9 +161,9 @@ public sealed partial class WorldGameplaySceneInputTests
         _localWorld.TrySetGameMode(Arg.Any<GameMode>()).Returns(true);
         this.Press(Key.Escape);
         this.Release();
-        (float ox, float oy, _, _) = SettingsModalLayout.Frame(SettingsPage.Menu, 1280, 720, isSingleplayer: true);
+        (float ox, float oy, _, _) = SettingsModalLayout.Frame(SettingsPage.Menu, 1280, 720, isOwnWorld: true);
         this.Click(MouseButton.Left, SettingsModalLayout.GetMenuOptionsRect(ox, oy).Center);
-        (ox, oy, _, _) = SettingsModalLayout.Frame(SettingsPage.Options, 1280, 720, isSingleplayer: true);
+        (ox, oy, _, _) = SettingsModalLayout.Frame(SettingsPage.Options, 1280, 720, isOwnWorld: true);
         Vector2 mode = SettingsModalLayout.GetLocalGameModeButtonRect(ox, oy).Center;
 
         this.Click(MouseButton.Left, mode);
@@ -175,12 +175,58 @@ public sealed partial class WorldGameplaySceneInputTests
         this.Hud.AskedGameMode.Should().Be(GameMode.Survival);
     }
 
+    // ADR-203 D8: an open world neither pauses nor holds the picture, for its owner alone in it too.
+    [Theory]
+    [InlineData(LanDoorState.Opening)]
+    [InlineData(LanDoorState.Open)]
+    [InlineData(LanDoorState.Closing)]
+    public void Pause_AnOpenWorld_NeitherTheMenuKeyNorAShownMenuNorALeftWindowPauses(LanDoorState door)
+    {
+        this.PlayOwnWorld();
+        _localWorld.Lan.Returns(LanStatus.Closed with { State = door });
+
+        this.Press(Key.Escape);
+        this.Release();
+        _context.Window.IsFocused.Returns(false);
+        this.Frame();
+        _context.Window.IsMinimized.Returns(true);
+        this.Frame();
+
+        _localWorld.DidNotReceive().TrySetPaused(true);
+        _session.DidNotReceive().HoldWorld(true);
+        this.Hud.IsWorldHeld.Should().BeFalse();
+        this.Hud.IsAlone.Should().BeFalse("parties and trade are there while others may come");
+
+        // The door closes under the open menu: the world is the owner's alone again.
+        _localWorld.Lan.Returns(LanStatus.Closed);
+        this.Frame();
+
+        _localWorld.Received(1).TrySetPaused(true);
+        this.Hud.IsAlone.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Pause_APausedWorldThatOpens_GoesOn()
+    {
+        this.PlayOwnWorld();
+        this.Press(Key.Escape);
+        this.Release();
+        this.Hud.IsWorldHeld.Should().BeTrue();
+
+        _localWorld.Lan.Returns(LanStatus.Closed with { State = LanDoorState.Opening });
+        this.Frame();
+
+        _localWorld.Received(1).TrySetPaused(false);
+        _session.Received(1).HoldWorld(false);
+        this.Hud.IsWorldHeld.Should().BeFalse();
+    }
+
     // The player's own world, in a window that has the focus, with a server that takes the pause.
     private void PlayOwnWorld()
     {
         _flow.Target.PlayLocally(new LocalWorldEntry("w", "World", 1UL, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, "w", "w"));
         _localWorld.TrySetPaused(Arg.Any<bool>()).Returns(true);
         _context.Window.IsFocused.Returns(true);
-        this.Hud.IsSingleplayer = true;
+        this.Hud.IsOwnWorld = true;
     }
 }

@@ -98,6 +98,26 @@ public sealed class InputState : IInputState, IDisposable
         _mouseSnapshot = new MouseSnapshot(_currentMousePos, _previousMousePos, Vector2.Zero, _currentButtons, _previousButtons);
     }
 
+    /// <summary>Puts <paramref name="text"/> on the clipboard the keyboard reaches; <see langword="false"/> when it did not take it.</summary>
+    public bool TrySetClipboard(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        if (_disposed || _keyboard is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            _keyboard.ClipboardText = text;
+            return true;
+        }
+        catch (Silk.NET.GLFW.GlfwException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>
     /// Advances input state buffers at the beginning of each frame tick.
     /// Zero heap allocation.

@@ -179,9 +179,9 @@ public sealed class IdentityOpcodeReplyTests
             await session.IssueAsync().ConfigureAwait(true);
             session.Took().Should().Equal("IssueRememberTokenReply Forbidden no-token");
         },
-        loopbackOnly: true);
+        localWorld: true);
 
-    private static async Task RunAsync(Func<Session, Task> test, bool loopbackOnly = false)
+    private static async Task RunAsync(Func<Session, Task> test, bool localWorld = false)
     {
         using ObjectPoolManager pool = new();
         PacketRegistry.Configure(pool);
@@ -189,7 +189,7 @@ public sealed class IdentityOpcodeReplyTests
         {
             using TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
             using Carbon.Infrastructure.Persistence.PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
-            using Session session = new(stores, loopbackOnly);
+            using Session session = new(stores, localWorld);
             await test(session).ConfigureAwait(true);
         }
         finally
@@ -205,7 +205,7 @@ public sealed class IdentityOpcodeReplyTests
         private readonly IPacketSender _sender = Substitute.For<IPacketSender>();
         private readonly TestAccounts _accounts;
 
-        public Session(Carbon.Infrastructure.Persistence.PersistenceStores stores, bool loopbackOnly)
+        public Session(Carbon.Infrastructure.Persistence.PersistenceStores stores, bool localWorld)
         {
             Pbkdf2PasswordHasher hasher = new();
             _accounts = new TestAccounts(stores.Accounts, stores.Characters, hasher, rememberTokens: stores.RememberTokens);
@@ -245,7 +245,8 @@ public sealed class IdentityOpcodeReplyTests
                 transports,
                 GameConfigStore.CreateEmpty(),
                 () => groups,
-                loopbackOnly,
+                door: new WorldDoor(localWorld),
+                seats: null,
                 new ConnectionRoleTracker(new RoleCommandAuthorization(RoleCatalog.CreateDefault())),
                 Commands(),
                 this.Visibility(),

@@ -15,14 +15,14 @@ internal sealed class PartyFrameElement(HudSurface surface) : HudElementView
     internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight)
     {
         (Vector2 point, _) = surface.ToCanvas(mouse, windowWidth);
-        return !surface.State.IsSingleplayer && PartyFrameWidget.Covers(surface.State.Party, surface.LeftColumn.Party, point)
+        return !surface.State.IsAlone && PartyFrameWidget.Covers(surface.State.Party, surface.LeftColumn.Party, point)
             ? PlateKind.Plate
             : PlateKind.None;
     }
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {
-        if (!surface.State.IsSingleplayer && surface.State.Party is { } party)
+        if (!surface.State.IsAlone && surface.State.Party is { } party)
         {
             PartyFrameWidget.DrawSkin(spriteBatch, f.Skin, party, surface.LeftColumn.Party, f.BackgroundMouse);
         }
@@ -30,7 +30,7 @@ internal sealed class PartyFrameElement(HudSurface surface) : HudElementView
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
     {
-        if (!surface.State.IsSingleplayer && surface.State.Party is { } party)
+        if (!surface.State.IsAlone && surface.State.Party is { } party)
         {
             _widget.DrawText(spriteBatch, f.Fonts.Ui, party, surface.LeftColumn.Party, f.World.Progression?.Current);
         }

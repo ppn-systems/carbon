@@ -164,7 +164,7 @@ internal sealed class GameplayHotkeyRouter
             }
         }
 
-        if (!_state.IsSingleplayer && input.ToggleSocialPressed)
+        if (!_state.IsAlone && input.ToggleSocialPressed)
         {
             if (_hud.SocialWindow.IsOpen)
             {

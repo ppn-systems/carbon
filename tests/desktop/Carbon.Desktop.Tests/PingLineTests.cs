@@ -81,7 +81,7 @@ public sealed class PingLineTests : IDisposable
         using SpriteBatch sprites = new(device);
         using HudOverlayRenderer hud = new(device, string.Empty, VectorArtLibrary.LoadOrDefault());
         hud.Settings.Display.ShowPing = wanted;
-        hud.State.IsSingleplayer = ownWorld;
+        hud.State.IsOwnWorld = ownWorld;
         StillWorld world = new() { Ping = new PingReading(state, 42, 42, 42, 0) };
         hud.Surface.Link = world;
         PingLineElement line = new(hud.Surface);

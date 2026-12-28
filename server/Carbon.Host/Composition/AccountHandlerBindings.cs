@@ -20,21 +20,19 @@ internal static class AccountHandlerBindings
         SignInParts signIn,
         WorldDirectory world,
         CommandPorts commands,
-        bool loopbackOnly,
         GameConfigStore config,
         ILogger logger)
     {
         AccountServices accounts = signIn.Accounts;
         SessionTransportRegistry transports = signIn.Transports;
-        LoopbackRule loopback = new(loopbackOnly);
         static IConnectionGroupRegistry? Groups() => InstanceManager.Instance.GetExistingInstance<IConnectionGroupRegistry>();
-        SignInCompletion completion = new(world, config, signIn.Roles, Groups);
+        SignInCompletion completion = new(world, config, signIn.Roles, signIn.Seats, transports, Groups);
         return builder
             .MapHandlers(() => new SignInHandlers(
-                accounts.SignIn, accounts.Registration, world, transports, completion, loopback, signIn.Roles, commands.Dispatcher, Groups))
-            .MapHandlers(() => new RememberTokenHandlers(accounts.RememberTokens, loopback))
+                accounts.SignIn, accounts.Registration, world, transports, completion, signIn.Door, signIn.Seats, signIn.Roles, commands.Dispatcher, Groups))
+            .MapHandlers(() => new RememberTokenHandlers(accounts.RememberTokens))
             .MapHandlers(() => new PasswordHandlers(transports, signIn.Passwords))
-            .MapHandlers(() => new ProfileStatusHandlers(accounts.Registration, world, loopback))
+            .MapHandlers(() => new ProfileStatusHandlers(accounts.Registration, world, signIn.Door))
             .MapHandlers(() => new CharacterHandlers(
                 accounts.Characters,
                 world,
@@ -42,7 +40,7 @@ internal static class AccountHandlerBindings
                 signIn.Roles,
                 commands.Dispatcher,
                 world,
-                new SupersededSessionCloser(transports, logger).Dismiss))
+                new SessionCloser(transports, logger).Dismiss))
             .MapHandlers(() => new ConfigHandlers(config));
     }
 }

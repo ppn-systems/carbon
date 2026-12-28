@@ -17,7 +17,7 @@ internal sealed class LocalWorldSettings(IWorldSession session, HudOverlayRender
 {
     public void ToggleGameMode()
     {
-        if (!flow.Target.IsSingleplayer || !hud.State.LocalCheatsEnabled)
+        if (!flow.Target.IsOwnWorld || !hud.State.LocalCheatsEnabled)
         {
             return;
         }
@@ -46,7 +46,7 @@ internal sealed class LocalWorldSettings(IWorldSession session, HudOverlayRender
 
     public void ToggleCheats()
     {
-        if (!flow.Target.IsSingleplayer || flow.Target.ActiveLocalWorld is not { } world)
+        if (!flow.Target.IsOwnWorld || flow.Target.ActiveLocalWorld is not { } world)
         {
             return;
         }

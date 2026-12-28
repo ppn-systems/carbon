@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Windows;
 using System;
@@ -33,8 +34,23 @@ public sealed class HudUiState
     /// <summary>Gets or sets whether the HUD overlay is visible.</summary>
     public bool IsVisible { get; set; } = true;
 
-    /// <summary>Gets or sets whether the active game session runs in offline singleplayer mode (ADR-064), hiding MMO Social &amp; Player Trade UI.</summary>
-    public bool IsSingleplayer { get; set; }
+    /// <summary>
+    /// Gets or sets a value indicating whether the world played in is this machine's own (ADR-203 D5): what belongs to its
+    /// owner, such as save-and-quit, cheats and the game mode, goes by this.
+    /// </summary>
+    public bool IsOwnWorld { get; set; }
+
+    /// <summary>Gets or sets the door of the local world (ADR-203); closed on a server.</summary>
+    public LanStatus Lan { get; set; } = LanStatus.Closed;
+
+    /// <summary>Gets a value indicating whether others on the network may join that world now.</summary>
+    public bool IsOpenToOthers => this.Lan.State != LanDoorState.Closed;
+
+    /// <summary>
+    /// Gets a value indicating whether nobody else can be in the world (ADR-203 D5): what takes a second player, such as
+    /// parties, trades, duels and friends, goes by this.
+    /// </summary>
+    public bool IsAlone => this.IsOwnWorld && !this.IsOpenToOthers;
 
     /// <summary>Gets or sets whether the local world is paused (ADR-199): its countdowns stand and the screen says so.</summary>
     public bool IsWorldHeld { get; set; }

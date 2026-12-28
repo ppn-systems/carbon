@@ -67,4 +67,13 @@ public sealed class CreativeModeRuleTests
     public void StandingOf_FliesOnlyACreativeFlyerWhoKeepsFlight(bool creative, bool keepsFlight, bool wasFlying, bool flying) =>
         new CreativeChange(CreativeChangeKind.Apply, creative, keepsFlight, false).StandingOf(wasFlying)
             .Should().Be(new CreativeStanding(creative, flying));
+
+    // ADR-203 D4: a guest stands as the world's mode says, whatever its own cheats or the owner's say.
+    [Theory]
+    [InlineData(GameMode.Creative, false, true, false)]
+    [InlineData(GameMode.Creative, true, true, true)]
+    [InlineData(GameMode.Survival, false, false, false)]
+    [InlineData(GameMode.Survival, true, false, false)]
+    public void OfGuest_FollowsTheWorldsMode(GameMode mode, bool wasFlying, bool creative, bool flying) =>
+        CreativeModeRule.OfGuest(mode, wasFlying).Should().Be(new CreativeStanding(creative, flying));
 }

@@ -139,7 +139,7 @@ public sealed partial class WorldGameplaySceneInputTests
     [Fact]
     public void PauseMenu_CheatsChoiceThatCannotBeSaved_IsToldWhileItIsOpen()
     {
-        this.Hud.IsSingleplayer = true;
+        this.Hud.IsOwnWorld = true;
         _flow.Target.PlayLocally(new LocalWorldEntry("w", "World", 1UL, default, default, "w", "w.db"));
         _localWorld.TrySetCheatsEnabled(true).Returns(true);
         _worlds.Update("w", "World", true, null).Returns(_ => throw new IOException("full"));

@@ -205,6 +205,9 @@ public sealed class GameWindow : IGameWindow
     }
 
     /// <inheritdoc/>
+    public bool TrySetClipboard(string text) => !_disposed && (_inputState?.TrySetClipboard(text) ?? false);
+
+    /// <inheritdoc/>
     public void SetDisplayMode(WindowDisplayMode mode)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);

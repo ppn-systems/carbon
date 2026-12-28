@@ -82,7 +82,7 @@ internal sealed class ServerConnection : IAsyncDisposable
     /// </summary>
     public SessionLinkState LinkState => this.State.Phase switch
     {
-        ConnectionPhase.Dismissed => SessionLinkState.PlayedElsewhere,
+        ConnectionPhase.Dismissed => this.State.DismissedAs,
         ConnectionPhase.GivenUp => SessionLinkState.SignedOut,
         ConnectionPhase.Lost or ConnectionPhase.Waiting or ConnectionPhase.Reconnecting => SessionLinkState.Reconnecting,
         ConnectionPhase.InWorld when !this.IsConnected => SessionLinkState.Reconnecting,

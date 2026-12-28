@@ -12,11 +12,16 @@ namespace Carbon.Desktop.Networking.Singleplayer;
 /// </summary>
 internal static class LoopbackPortAllocator
 {
-    internal static (ushort TcpPort, ushort UdpPort) AllocatePortPair()
+    internal static (ushort TcpPort, ushort UdpPort) AllocatePortPair(ushort preferred = 0)
     {
         bool useIPv6 = Socket.OSSupportsIPv6;
         AddressFamily family = useIPv6 ? AddressFamily.InterNetworkV6 : AddressFamily.InterNetwork;
         IPAddress bindAddress = useIPv6 ? IPAddress.IPv6Any : IPAddress.Any;
+
+        if (preferred != 0 && IsFree(preferred, family, bindAddress, useIPv6))
+        {
+            return (preferred, (ushort)(preferred + 1));
+        }
 
         for (int attempt = 0; attempt < 64; attempt++)
         {
@@ -44,6 +49,23 @@ internal static class LoopbackPortAllocator
         }
 
         throw new InvalidOperationException("Unable to allocate a dual-stack port pair for local host.");
+    }
+
+    private static bool IsFree(ushort tcpPort, AddressFamily family, IPAddress bindAddress, bool dualMode)
+    {
+        try
+        {
+            using Socket tcp = CreateProbeSocket(family, SocketType.Stream, ProtocolType.Tcp, dualMode);
+            tcp.Bind(new IPEndPoint(bindAddress, tcpPort));
+            tcp.Listen(1);
+            using Socket udp = CreateProbeSocket(family, SocketType.Dgram, ProtocolType.Udp, dualMode);
+            udp.Bind(new IPEndPoint(bindAddress, tcpPort + 1));
+            return true;
+        }
+        catch (SocketException)
+        {
+            return false;
+        }
     }
 
     private static Socket CreateProbeSocket(

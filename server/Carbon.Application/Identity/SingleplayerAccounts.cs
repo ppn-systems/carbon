@@ -10,41 +10,48 @@ using Carbon.Contracts.Identity.SignIn;
 namespace Carbon.Application.Identity;
 
 /// <summary>
-/// The only account of a singleplayer world (ADR-064): signed in with the secret of this launch, and made on the first
-/// sign-in.
+/// The owner's account of a local world (ADR-064, ADR-203 D3): signed in only from the machine itself with the secret of
+/// this launch, and made on the first sign-in. It also says whether others may sign in the ordinary way.
 /// </summary>
 public sealed class SingleplayerAccounts
 {
     private readonly IAccountStore _accounts;
     private readonly PasswordChecker _passwords;
-    private readonly SingleplayerAuthOptions _singleplayer;
+    private readonly IWorldDoor _door;
+    private readonly string? _secret;
     private readonly TimeProvider _time;
 
     /// <summary>Initializes a new instance of the <see cref="SingleplayerAccounts"/> class.</summary>
     /// <param name="accounts">The account store.</param>
     /// <param name="passwords">Compares the launch secret.</param>
-    /// <param name="singleplayer">The secret and the name of the local account.</param>
+    /// <param name="door">The door of this server.</param>
+    /// <param name="secret">The secret of this launch of a local world; <see langword="null"/> on a public server.</param>
     /// <param name="time">The clock a new account is stamped with.</param>
-    public SingleplayerAccounts(IAccountStore accounts, PasswordChecker passwords, SingleplayerAuthOptions singleplayer, TimeProvider time)
+    public SingleplayerAccounts(IAccountStore accounts, PasswordChecker passwords, IWorldDoor door, string? secret, TimeProvider time)
     {
         _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
         _passwords = passwords ?? throw new ArgumentNullException(nameof(passwords));
-        _singleplayer = singleplayer ?? throw new ArgumentNullException(nameof(singleplayer));
+        _door = door ?? throw new ArgumentNullException(nameof(door));
+        _secret = secret;
         _time = time ?? throw new ArgumentNullException(nameof(time));
     }
 
-    /// <summary>Signs the local account in when the name is its name and the password is the launch secret.</summary>
-    public async Task<AuthOutcome> SignInAsync(string username, string password, CancellationToken ct)
+    /// <summary>Gets whether an account other than the owner's may sign in now: always on a public server.</summary>
+    public bool AdmitsGuests => _door.AdmitsGuests;
+
+    /// <summary>Gets whether <paramref name="username"/> names the owner's account, which only this class signs in.</summary>
+    public bool Claims(string? username) => _door.IsOwnerName(username);
+
+    /// <summary>Signs the owner in from the machine itself when the password is the launch secret.</summary>
+    public async Task<AuthOutcome> SignInAsync(string username, string password, string? clientAddress, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(password) || string.IsNullOrWhiteSpace(_singleplayer.Secret))
+        if (!_door.IsOwnMachine(clientAddress) || !this.Claims(username) || string.IsNullOrEmpty(password) || string.IsNullOrWhiteSpace(_secret))
         {
             return new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty);
         }
 
-        bool secretMatches = PasswordChecker.IsSecret(password, _singleplayer.Secret);
-        string localUsername = _singleplayer.LocalUsername.Trim();
-        bool usernameMatches = string.Equals(username.Trim(), localUsername, StringComparison.Ordinal);
-        if (!secretMatches || !usernameMatches)
+        string localUsername = WorldDoor.LocalOwnerName;
+        if (!PasswordChecker.IsSecret(password, _secret))
         {
             return new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty);
         }

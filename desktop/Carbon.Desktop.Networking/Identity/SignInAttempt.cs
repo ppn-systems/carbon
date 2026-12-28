@@ -84,6 +84,7 @@ internal sealed class SignInAttempt(ServerConnection connection, Action onNewCon
         AuthStatus.InvalidInput => new(AuthenticationStatus.InvalidFormat),
         AuthStatus.ProtocolMismatch => new(AuthenticationStatus.VersionMismatch),
         AuthStatus.ServerClosing => new(AuthenticationStatus.ServerClosing),
+        AuthStatus.WorldFull => new(AuthenticationStatus.WorldFull),
         AuthStatus.Ok or _ => new(AuthenticationStatus.Refused, Reason: status.ToString()),
     };
 

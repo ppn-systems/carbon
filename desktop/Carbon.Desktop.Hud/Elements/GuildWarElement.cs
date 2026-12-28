@@ -15,14 +15,14 @@ internal sealed class GuildWarElement(HudSurface surface) : HudElementView
     internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight)
     {
         (Vector2 point, int width) = surface.ToCanvas(mouse, windowWidth);
-        return !surface.State.IsSingleplayer && GuildWarWidget.Covers(surface.State.GuildWar, width, point)
+        return !surface.State.IsAlone && GuildWarWidget.Covers(surface.State.GuildWar, width, point)
             ? PlateKind.Plate
             : PlateKind.None;
     }
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {
-        if (!surface.State.IsSingleplayer && surface.State.GuildWar is { } war)
+        if (!surface.State.IsAlone && surface.State.GuildWar is { } war)
         {
             GuildWarWidget.DrawSkin(spriteBatch, f.Skin, f.ViewportWidth, war, f.BackgroundMouse);
         }
@@ -30,7 +30,7 @@ internal sealed class GuildWarElement(HudSurface surface) : HudElementView
 
     internal override void DrawGeometry(in HudFrame f)
     {
-        if (!surface.State.IsSingleplayer && surface.State.GuildWar is { } war)
+        if (!surface.State.IsAlone && surface.State.GuildWar is { } war)
         {
             GuildWarWidget.DrawGeometry(f.Geometry, f.ViewportWidth, war);
         }
@@ -38,7 +38,7 @@ internal sealed class GuildWarElement(HudSurface surface) : HudElementView
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
     {
-        if (!surface.State.IsSingleplayer && surface.State.GuildWar is { } war)
+        if (!surface.State.IsAlone && surface.State.GuildWar is { } war)
         {
             _widget.DrawText(spriteBatch, f.Fonts.Ui, f.ViewportWidth, f.ViewportHeight, war, surface.State.FrameTime);
         }

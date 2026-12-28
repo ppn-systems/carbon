@@ -120,7 +120,7 @@ public sealed class HudFrameStepper
 
     // The war card is not drawn behind a window, so it holds no place there.
     internal static TopCard WarCardOf(HudUiState state) =>
-        !state.IsSingleplayer && state.GuildWar is { } war && !state.Windows.IsCovering
+        !state.IsAlone && state.GuildWar is { } war && !state.Windows.IsCovering
             ? GuildWarWidget.CardOf(war)
             : default;
 
@@ -128,7 +128,7 @@ public sealed class HudFrameStepper
     private void ArrangeLeftColumn(IWorldReadModel world, int viewportWidth)
     {
         HudUiState state = _surface.State;
-        bool shared = !state.IsSingleplayer;
+        bool shared = !state.IsAlone;
         _surface.LeftColumn.Arrange(
             ChatPanelLayout.GetPanelRect(viewportWidth, _surface.Resources.UiScale.CanvasHeight).Y,
             shared ? _elements.PlayerTarget.Count : 0,

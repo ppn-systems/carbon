@@ -28,7 +28,7 @@ public sealed class WorldPauseTests
     [Fact]
     public void Next_AskedToPause_SettlesSavesOnceAndStandsUntilAskedToGoOn()
     {
-        WorldPause pause = new(() => 1, NullLogger.Instance);
+        WorldPause pause = new(() => 1, () => false, NullLogger.Instance);
         pause.Next().Should().Be(TickVerdict.Step);
 
         pause.Request(paused: true);
@@ -46,7 +46,7 @@ public sealed class WorldPauseTests
     public void Next_WithASecondPlayerInTheWorld_GoesOn()
     {
         int players = 2;
-        WorldPause pause = new(() => players, NullLogger.Instance);
+        WorldPause pause = new(() => players, () => false, NullLogger.Instance);
         pause.Request(paused: true);
 
         Enumerable.Range(0, 5).Select(_ => pause.Next()).Should().OnlyContain(v => v == TickVerdict.Step);
@@ -54,6 +54,23 @@ public sealed class WorldPauseTests
         players = 1;
         Enumerable.Range(0, 3).Select(_ => pause.Next()).Should()
             .Equal(TickVerdict.Step, TickVerdict.StepAndSave, TickVerdict.Skip);
+    }
+
+    [Fact]
+    public void Next_WhileOthersMayComeIn_GoesOnForTheOwnerAlone()
+    {
+        bool open = false;
+        WorldPause pause = new(() => 1, () => open, NullLogger.Instance);
+        pause.Request(paused: true);
+        Enumerable.Range(0, 3).Select(_ => pause.Next()).Should()
+            .Equal(TickVerdict.Step, TickVerdict.StepAndSave, TickVerdict.Skip);
+
+        open = true;
+        Enumerable.Range(0, 5).Select(_ => pause.Next()).Should()
+            .OnlyContain(v => v == TickVerdict.Step, "a paused world runs again when its door opens");
+
+        open = false;
+        pause.Next().Should().Be(TickVerdict.Step, "it settles anew");
     }
 
     [Fact]
@@ -68,7 +85,7 @@ public sealed class WorldPauseTests
         Vector2 beside = simulation.Entities.GetTransform(hero).Position + new Vector2(48f, 0f);
         simulation.Entities.SetTransform(monster, simulation.Entities.GetTransform(monster) with { Position = beside });
 
-        WorldPause pause = new(() => f.Directory.PlayerCount, NullLogger.Instance);
+        WorldPause pause = new(() => f.Directory.PlayerCount, () => false, NullLogger.Instance);
         TaskCompletionSource saved = new(TaskCreationOptions.RunContinuationsAsynchronously);
         WorldTickRunner runner = new(
             f.Directory,
@@ -112,7 +129,7 @@ public sealed class WorldPauseTests
     {
         using RiftWorldFixture f = new();
         Hero[] heroes = f.Party("An");
-        WorldPause pause = new(() => f.Directory.PlayerCount, NullLogger.Instance);
+        WorldPause pause = new(() => f.Directory.PlayerCount, () => false, NullLogger.Instance);
         WorldTickRunner runner = new(f.Directory, NullLogger<WorldTickRunner>.Instance, () => { }, flushEveryTicks: null) { Pause = pause };
         using CancellationTokenSource stop = new();
 
@@ -130,7 +147,7 @@ public sealed class WorldPauseTests
     {
         using RiftWorldFixture f = new();
         Hero[] heroes = f.Party("An");
-        WorldPause pause = new(() => f.Directory.PlayerCount, NullLogger.Instance);
+        WorldPause pause = new(() => f.Directory.PlayerCount, () => false, NullLogger.Instance);
         TaskCompletionSource saved = new(TaskCreationOptions.RunContinuationsAsynchronously);
         WorldTickRunner runner = new(
             f.Directory,

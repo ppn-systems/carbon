@@ -27,7 +27,7 @@ internal sealed class PlayerTargetElement(HudSurface surface) : HudElementView
     internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight)
     {
         (Vector2 point, _) = surface.ToCanvas(mouse, windowWidth);
-        if (surface.State.IsSingleplayer || _count == 0)
+        if (surface.State.IsAlone || _count == 0)
         {
             return PlateKind.None;
         }
@@ -93,7 +93,7 @@ internal sealed class PlayerTargetElement(HudSurface surface) : HudElementView
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {
-        if (!surface.State.IsSingleplayer)
+        if (!surface.State.IsAlone)
         {
             PlayerTargetWidget.DrawSkin(spriteBatch, f.Skin, _targets.AsSpan(0, _count), surface.LeftColumn.TargetTop, f.BackgroundMouse, surface.State.PlayerTargetActions);
         }
@@ -101,7 +101,7 @@ internal sealed class PlayerTargetElement(HudSurface surface) : HudElementView
 
     internal override void DrawGeometry(in HudFrame f)
     {
-        if (!surface.State.IsSingleplayer)
+        if (!surface.State.IsAlone)
         {
             PlayerTargetWidget.DrawGeometry(f.Geometry, _targets.AsSpan(0, _count), surface.LeftColumn.TargetTop, surface.State.PlayerTargetActions);
         }
@@ -109,7 +109,7 @@ internal sealed class PlayerTargetElement(HudSurface surface) : HudElementView
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
     {
-        if (!surface.State.IsSingleplayer)
+        if (!surface.State.IsAlone)
         {
             PlayerTargetWidget.DrawText(spriteBatch, f.Skin, f.Fonts.Ui, _targets.AsSpan(0, _count), surface.LeftColumn.TargetTop, f.BackgroundMouse, surface.State.PlayerTargetActions, f.World.Progression?.Current, surface.Settings.Display.ShowRealmTitles, f.World.Achievements.GetTitle(_targets[0].Name ?? string.Empty));
         }

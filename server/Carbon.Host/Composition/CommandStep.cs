@@ -28,9 +28,12 @@ internal static class CommandStep
                 ? caller!.AccountId
                 : System.Guid.Empty;
 
-        WorldPause? pause = launch.Singleplayer is null ? null : new WorldPause(() => worlds.Directory.CountHeldByPause(worlds.OwnerEnd.HasEnded), logger);
+        WorldPause? pause = launch.Singleplayer is null
+            ? null
+            : new WorldPause(() => worlds.Directory.CountHeldByPause(worlds.OwnerEnd.HasEnded), () => worlds.Door.IsOpen, logger);
+        LocalNetworkControl? network = launch.Singleplayer is null ? null : LocalNetworkComposition.Create(worlds, logger);
         (CommandDispatcher dispatcher, ParentProcessWatchdog watchdog) = HostCommandComposition.Create(
-            new CommandSession(launch.Singleplayer, launch.ParentPid, stop.Source, pause),
+            new CommandSession(launch.Singleplayer, launch.ParentPid, stop.Source, pause, network),
             new CommandWorld(worlds.Directory, community.Chat, worlds.Wire.Sinks.Commands, community.Modding, worlds.Config, community.Evidence),
             new CommandAccounts(
                 worlds.Authorization, worlds.Roles, accounts.Stores.Accounts, accounts.Stores.RememberTokens, worlds.Wire.Transports, accounts.Kicked),

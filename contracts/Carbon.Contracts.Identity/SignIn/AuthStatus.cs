@@ -28,4 +28,7 @@ public enum AuthStatus : byte
 
     /// <summary>The server is about to stop and takes no newcomers; signing in works again later (ADR-129).</summary>
     ServerClosing = 6,
+
+    /// <summary>The local world holds as many players as it takes (ADR-203 D2).</summary>
+    WorldFull = 7,
 }

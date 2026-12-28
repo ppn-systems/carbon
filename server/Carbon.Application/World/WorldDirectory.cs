@@ -59,7 +59,8 @@ public sealed class WorldDirectory : IWorldSessionGateway, IWorldVisibilityServi
             _set.ById,
             _transfers);
         this.Shared.EveryWorld.Set(_sessions.NotifyEveryWorld);
-        _nights = Sleep.NightPassing.Over(_set.All);
+        _nights = Sleep.NightPassing.Over(
+            _set.All, () => Math.Max(_set.Shared.ConnectionWorlds.Count - _set.Shared.Spectators.Count, this.CountHeldByPause(ownerLooksOn: false)));
         for (int i = 0; i < _set.All.Count; i++)
         {
             _set.All[i].Features.QuestBest.Source = _arenas;

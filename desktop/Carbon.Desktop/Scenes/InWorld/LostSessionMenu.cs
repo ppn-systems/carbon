@@ -14,8 +14,10 @@ internal sealed class LostSessionMenu(HudOverlayRenderer hud)
     /// <summary>Looks at the link; once a frame, after the HUD's step.</summary>
     public void Check()
     {
-        // A refused sign-in, or a hero entered elsewhere.
-        if (hud.Elements.Connection.State is SessionLinkState.SignedOut or SessionLinkState.PlayedElsewhere && !_opened)
+        // A refused sign-in, a hero entered elsewhere, or a local world that let this player go.
+        if (hud.Elements.Connection.State is SessionLinkState.SignedOut or SessionLinkState.PlayedElsewhere
+                or SessionLinkState.HostClosedWorld or SessionLinkState.SentOutByHost
+            && !_opened)
         {
             _opened = true;
             hud.OpenSettings(SettingsPage.Menu);

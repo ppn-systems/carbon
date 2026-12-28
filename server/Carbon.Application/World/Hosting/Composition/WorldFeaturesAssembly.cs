@@ -31,6 +31,7 @@ internal static class WorldFeaturesAssembly
         SleepWatch = built.Sleep.Watch,
         Rest = built.Environment.Rest,
         RestNews = built.Environment.RestNews,
+        Sleepers = built.Sleep.Sleepers,
         NightSlept = built.Sleep.Night,
         FarmRequests = built.Request.FarmRequests,
         SeasonRequests = built.Request.SeasonRequests,

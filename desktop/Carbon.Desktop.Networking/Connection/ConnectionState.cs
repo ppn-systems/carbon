@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Session;
 using System;
 using System.Threading;
 
@@ -107,9 +108,27 @@ internal sealed class ConnectionState
         }
     }
 
-    /// <summary>The server gave the hero to a newer connection.</summary>
-    public bool Dismiss() =>
-        this.Move(static phase => phase is not (ConnectionPhase.ShutDown or ConnectionPhase.Dismissed), ConnectionPhase.Dismissed);
+    /// <summary>Gets why the server dismissed this session; meaningful in <see cref="ConnectionPhase.Dismissed"/>.</summary>
+    public SessionLinkState DismissedAs { get; private set; } = SessionLinkState.PlayedElsewhere;
+
+    /// <summary>
+    /// The server ended this session for good: the hero went to a newer connection, or the owner of a local world shut it
+    /// or sent the player out. The first reason stands.
+    /// </summary>
+    public bool Dismiss(SessionLinkState reason)
+    {
+        lock (_lock)
+        {
+            if (_phase is ConnectionPhase.ShutDown or ConnectionPhase.Dismissed)
+            {
+                return false;
+            }
+
+            this.DismissedAs = reason;
+            _phase = ConnectionPhase.Dismissed;
+            return true;
+        }
+    }
 
     /// <summary>The player signs out. A dismissal and a given-up sign-in stay as they are.</summary>
     public bool SignOut()

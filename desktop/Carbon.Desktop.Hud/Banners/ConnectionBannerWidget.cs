@@ -41,6 +41,8 @@ internal sealed class ConnectionBannerWidget
         SessionLinkState.Offline => "net.banner.offline",
         SessionLinkState.SignedOut => "net.banner.signed_out",
         SessionLinkState.PlayedElsewhere => "net.banner.played_elsewhere",
+        SessionLinkState.HostClosedWorld => "net.banner.host_closed",
+        SessionLinkState.SentOutByHost => "net.banner.sent_out",
         SessionLinkState.Online => null,
         _ => null,
     };

@@ -89,12 +89,13 @@ internal static class LocalHostReadinessProbe
                 : $"Timed out waiting for local Carbon.Host readiness signal: {timeoutDetail}");
     }
 
-    internal static async Task DrainStreamAsync(StreamReader reader, List<string>? tail)
+    internal static async Task DrainStreamAsync(StreamReader reader, List<string>? tail, Action<string>? onLine = null)
     {
         try
         {
             while (await reader.ReadLineAsync().ConfigureAwait(false) is { } line)
             {
+                onLine?.Invoke(line);
                 if (tail is null)
                 {
                     continue;
