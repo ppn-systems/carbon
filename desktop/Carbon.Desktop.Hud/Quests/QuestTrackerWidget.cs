@@ -10,6 +10,7 @@ using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Items.Catalog;
 using Carbon.Progression.Quests;
 
 namespace Carbon.Desktop.Hud.Quests;
@@ -33,7 +34,7 @@ internal sealed class QuestTrackerWidget
     private const float CapHeight = 16f;
 
     private readonly CachedLabel<(string Id, int Version)> _title = new();
-    private readonly CachedLabel<(string Id, QuestGoalKind Kind, int Count, long Progress, bool Accepted, int Version)> _goal = new();
+    private readonly CachedLabel<(string Id, QuestGoalKind Kind, int Count, long Progress, bool Accepted, bool Horn, int Version)> _goal = new();
     private readonly CachedLabel<(int Key, int Version)> _turnIn = new();
     private readonly HudTwoLineText _titleLines = new();
     private readonly HudTwoLineText _goalLines = new();
@@ -61,7 +62,7 @@ internal sealed class QuestTrackerWidget
     }
 
     /// <summary>Formats and lays out this frame's card.</summary>
-    public void Prepare(IQuestSession quests, BitmapFont font)
+    public void Prepare(IQuestSession quests, ItemRules rules, BitmapFont font)
     {
         ArgumentNullException.ThrowIfNull(quests);
         ArgumentNullException.ThrowIfNull(font);
@@ -71,7 +72,7 @@ internal sealed class QuestTrackerWidget
             return;
         }
 
-        (string title, string goal) = this.Refresh(quests);
+        (string title, string goal) = this.Refresh(quests, rules);
         QuestView view = quests.View;
         QuestDefinition quest = quests.Catalog[view.Completed];
         _ready = QuestOffer.IsReady(quests);
@@ -158,7 +159,7 @@ internal sealed class QuestTrackerWidget
         font.MeasureString(goalLine, scale: UiMetrics.BodyScale).Width + WordGap + wordWidth <= TextWidth;
 
     /// <summary>Gets the two texts of the accepted or offered quest, formatted again only when they change.</summary>
-    internal (string Title, string Goal) Refresh(IQuestSession quests)
+    internal (string Title, string Goal) Refresh(IQuestSession quests, ItemRules rules)
     {
         QuestView view = quests.View;
         QuestDefinition quest = quests.Catalog[view.Completed];
@@ -167,13 +168,13 @@ internal sealed class QuestTrackerWidget
         // Static lambdas: a capturing one allocates on every frame, also when the label is unchanged.
         string title = _title.Get((quest.Id, version), static k => GameText.Get("quest." + k.Id + ".title"));
         string goal = _goal.Get(
-            (quest.Id, quest.Kind, quest.Count, view.Progress, view.Accepted, version),
+            (quest.Id, quest.Kind, quest.Count, view.Progress, view.Accepted, QuestWords.NamesHorn(quest, rules), version),
             static k => !k.Accepted
                 ? GameText.Get("quest.not_accepted")
                 : k.Kind == QuestGoalKind.Talk
-                    ? GameText.Get("quest." + k.Id + ".goal")
+                    ? GameText.Get(QuestWords.GoalKey(k.Id, k.Horn))
                     : GameText.Format("quest.progress", new TextArg("progress", (int)k.Progress), new TextArg("count", k.Count)) +
-                        "  " + GameText.Get("quest." + k.Id + ".goal"));
+                        "  " + GameText.Get(QuestWords.GoalKey(k.Id, k.Horn)));
         return (title, goal);
     }
 

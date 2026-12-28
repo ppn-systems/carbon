@@ -23,19 +23,29 @@ internal sealed class WorldBossStatusSender(
     WorldTables tables,
     TimeProvider time)
 {
+    private WorldBossPhase _sent;
+
     public void SendLocked()
     {
-        if (tables.WorldBoss is not { } table || fight.Phase == WorldBossPhase.None)
+        if (tables.WorldBoss is not { } table)
         {
             return;
         }
+
+        if (fight.Phase == WorldBossPhase.None)
+        {
+            this.CallOffLocked();
+            return;
+        }
+
+        _sent = fight.Phase;
 
         uint left = 0U;
         ushort healthPermille = 0;
         float max = fight.Phase is WorldBossPhase.Defeated or WorldBossPhase.Escaped ? fight.MaxHealth : 0f;
         if (fight.Phase == WorldBossPhase.Announced)
         {
-            left = (uint)Math.Max(0L, (fight.AppearUnix * 1000L) - time.GetUtcNow().ToUnixTimeMilliseconds());
+            left = (uint)Math.Max(0L, (fight.Turn * 1000L) - time.GetUtcNow().ToUnixTimeMilliseconds());
         }
         else if (fight.Phase == WorldBossPhase.Active && simulation.Entities.IsAlive(fight.Entity))
         {
@@ -64,6 +74,21 @@ internal sealed class WorldBossStatusSender(
                     own.Gold,
                     (ushort)Math.Min(own.Items, ushort.MaxValue),
                     (ushort)table.Settings.StructureClearanceTiles)));
+        }
+    }
+
+    // An announced boss that does not come is taken off every screen: the card would otherwise stay.
+    private void CallOffLocked()
+    {
+        if (_sent != WorldBossPhase.Announced)
+        {
+            return;
+        }
+
+        _sent = WorldBossPhase.None;
+        foreach (KeyValuePair<ulong, PlayerState> pair in players)
+        {
+            outbound.Pending.WorldBossStatuses.Add(new OutboundWorldBossStatus(pair.Key, default));
         }
     }
 }

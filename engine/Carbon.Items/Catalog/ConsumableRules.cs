@@ -43,7 +43,7 @@ public static class ConsumableRules
             return ConsumableUseKind.SkillScroll;
         }
 
-        bool takesEffect = item.ResetsAttributes || item.StartsDefence || item.TriggersHomeRecall ||
+        bool takesEffect = item.ResetsAttributes || item.StartsDefence || item.CallsWorldBoss || item.TriggersHomeRecall ||
             item.HealHealth > 0f || item.RestoreMana > 0f || item.RestoreStamina > 0f ||
             !string.IsNullOrEmpty(item.GrantsStatusEffect) || item.CleansesStatusEffects.Count > 0;
         return takesEffect ? ConsumableUseKind.Dose : ConsumableUseKind.None;

@@ -6062,6 +6062,36 @@
       "outputs": [
         { "item": "socket_drill", "qty": 4 }
       ]
+    },
+    {
+      "id": 273,
+      "code": "titan_horn",
+      "station": "forge",
+      "singleplayerOnly": true,
+      "ingredients": [
+        {
+          "item": "bone",
+          "qty": 10
+        },
+        {
+          "item": "gold_ingot",
+          "qty": 8
+        },
+        {
+          "item": "mana_crystal",
+          "qty": 6
+        },
+        {
+          "item": "rough_gem",
+          "qty": 3
+        }
+      ],
+      "outputs": [
+        {
+          "item": "titan_horn",
+          "qty": 1
+        }
+      ]
     }
   ],
   "fuels": [

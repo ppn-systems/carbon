@@ -16,7 +16,7 @@ internal sealed class WorldBossService(
     WorldTables tables,
     WorldBossFight fight,
     WorldBossSchedule schedule,
-    WorldBossRaise raise,
+    WorldBossOpening opening,
     WorldBossHold hold,
     WorldBossEnd end,
     TimeProvider time)
@@ -56,13 +56,13 @@ internal sealed class WorldBossService(
         {
             case WorldBossPhase.Announced:
                 // A clock that jumped past the whole fight, or far back, drops the turn; it is never run twice.
-                if (now >= fight.AppearUnix + settings.DurationSeconds || fight.AppearUnix - now > settings.PeriodSeconds)
+                if (now >= fight.Turn + settings.DurationSeconds || fight.Turn - now > settings.PeriodSeconds)
                 {
                     fight.Clear();
                 }
-                else if (now >= fight.AppearUnix)
+                else if (now >= fight.Turn)
                 {
-                    raise.RaiseLocked(table);
+                    opening.OpenLocked(table);
                 }
 
                 return;

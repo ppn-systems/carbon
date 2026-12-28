@@ -47,7 +47,7 @@ internal sealed class WorldBossTurns(
         int level = Math.Clamp(state.Hero.Level, settings.MinLevel, settings.MaxLevel);
         ScaledMonsterStats lair = content.Scaling.ComputeAtLevel(level, 0, isNight: false, def);
         int party = Math.Clamp(profile.BossPartySize, 1, settings.MaxScaledPlayers);
-        double share = WorldBossRules.MaxHealth(settings, lair.MaxHealth, party) / lair.MaxHealth / party;
+        double share = WorldBossRules.MaxHealth(settings, lair.MaxHealth, party, isAlone: false) / lair.MaxHealth / party;
         ScaledMonsterStats boss = combat.Monster(def, level, isNight: false, MonsterRank.Boss);
         double seconds = combat.TimeToKill(state.Hero, in state.Stats, def, in boss) * share;
 

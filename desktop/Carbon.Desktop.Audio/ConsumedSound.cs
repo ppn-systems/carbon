@@ -5,7 +5,7 @@ namespace Carbon.Desktop.Audio;
 /// <summary>What is heard of the consumable in use.</summary>
 public enum ConsumedSound : byte
 {
-    /// <summary>A scroll, a map, a treat or a horn: nothing is eaten or drunk.</summary>
+    /// <summary>A scroll, a map, a treat or a war horn: nothing is eaten or drunk.</summary>
     Silent = 0,
 
     /// <summary>A food of <c>food.json</c>.</summary>
@@ -13,4 +13,7 @@ public enum ConsumedSound : byte
 
     /// <summary>A potion.</summary>
     Drink = 2,
+
+    /// <summary>The horn that calls a world boss, blown (ADR-201).</summary>
+    Horn = 3,
 }
