@@ -88,7 +88,8 @@ public sealed class ConfigIntegrityTests
         foreach (LootTable table in ShippedConfig.Loot.All)
         {
             // The reward of a won defence battle (ADR-096) is a war chest of building materials, not a monster family's drop.
-            if (table.Kind == LootSourceKind.Defence)
+            // So is the old chest of a freed outpost (ADR-205 D9).
+            if (table.Kind is LootSourceKind.Defence or LootSourceKind.Chest)
             {
                 continue;
             }

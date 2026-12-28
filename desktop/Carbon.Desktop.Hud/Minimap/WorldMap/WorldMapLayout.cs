@@ -12,9 +12,12 @@ namespace Carbon.Desktop.Hud.Minimap.WorldMap;
 internal readonly struct WorldMapLayout
 {
     public const int PinIconCount = 5;
-    public const int LegendRowCount = 17;
+    public const int LegendRowCount = 19;
     public const float LegendRowHeight = 16f;
     public const float StatusHeight = 26f;
+
+    private const int LegendColumnRows = (LegendRowCount + 1) / 2;
+    private const float LegendColumnWidth = 150f;
 
     private const float ToolSize = 28f;
     private const float ToolGap = 4f;
@@ -78,12 +81,14 @@ internal readonly struct WorldMapLayout
         this.MapViewport = new RectangleF(winX + UiMetrics.WindowInset, mapY, winW - (UiMetrics.WindowInset * 2f), winY + winH - UiMetrics.WindowInset - mapY);
         this.MapStatusStrip = new RectangleF(this.MapViewport.X, this.MapViewport.Bottom - StatusHeight, this.MapViewport.Width, StatusHeight);
         this.LegendButton = new RectangleF(this.MapViewport.X + UiMetrics.Space2, this.MapViewport.Y + UiMetrics.Space2, 72f, UiChip.Height);
-        this.LegendCard = new RectangleF(this.LegendButton.X, this.LegendButton.Bottom + ToolGap, 150f, 10f + (LegendRowCount * LegendRowHeight));
+        this.LegendCard = new RectangleF(this.LegendButton.X, this.LegendButton.Bottom + ToolGap, LegendColumnWidth * 2f, 10f + (LegendColumnRows * LegendRowHeight));
     }
 
-    /// <summary>Gets the centre of the glyph in legend row <paramref name="row"/>.</summary>
+    /// <summary>Gets the centre of the glyph of legend entry <paramref name="row"/>; the card has two columns.</summary>
     public Vector2 GetLegendGlyphCenter(int row) =>
-        new(this.LegendCard.X + 14f, this.LegendCard.Y + 5f + (row * LegendRowHeight) + (LegendRowHeight * 0.5f));
+        new(
+            this.LegendCard.X + 14f + (row / LegendColumnRows * LegendColumnWidth),
+            this.LegendCard.Y + 5f + (row % LegendColumnRows * LegendRowHeight) + (LegendRowHeight * 0.5f));
 
     public static WorldMapLayout Compute(int viewportWidth, int viewportHeight) => new(viewportWidth, viewportHeight);
 

@@ -22,7 +22,8 @@ namespace Carbon.Desktop.Rendering.Atmospherics;
 /// </summary>
 /// <param name="wilds">The wild things, which this finds the places of.</param>
 /// <param name="arrival">Where under the ground the hero stands and since when.</param>
-internal sealed class GroundSky(Wilds wilds, UndergroundArrival arrival)
+/// <param name="outposts">The held places it finds, for the overhead pass to draw over.</param>
+internal sealed class GroundSky(Wilds wilds, UndergroundArrival arrival, OutpostAmbience outposts)
 {
     private const float Cell = 1.5f;
 
@@ -79,6 +80,7 @@ internal sealed class GroundSky(Wilds wilds, UndergroundArrival arrival)
         }
 
         _fires.Draw(batch, chunkWorld, lights, in seen, in scene, roofs);
+        outposts.Find(chunkWorld, lights, in seen, in scene);
         _lamps.Draw(batch, chunkWorld, world.WorldKind, lights, in seen, in scene, sky.Gloom, sky.Rich);
     }
 }

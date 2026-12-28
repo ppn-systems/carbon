@@ -42,6 +42,11 @@ internal sealed class BuildingParts
             garrisons.Strikes = this.Strikes;
         }
 
+        if (built.Outpost.Spoils is { } spoils)
+        {
+            spoils.Changes = changes;
+        }
+
         this.Restoration = new RuinRestoration(this.Engine.Raids, this.Engine.Catalog, changes);
         this.PropSwing = new PropSwing(
             built.Ground.Simulation, built.Hand.SwingTarget, built.Hand.PropBlow, built.Hand.PropNotice,

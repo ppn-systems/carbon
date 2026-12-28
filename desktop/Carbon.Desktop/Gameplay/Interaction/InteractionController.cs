@@ -296,7 +296,7 @@ internal sealed class InteractionController(IWorldSession session)
                     {
                         output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.Furnace, centre, 0UL, x, y), InteractionReach.Of(st.Type).FarthestPx(tile));
                     }
-                    else if (st.Type is StructureKind.WoodChest or StructureKind.CryptChest or StructureKind.MinerCache)
+                    else if (st.Type is StructureKind.WoodChest or StructureKind.CryptChest or StructureKind.MinerCache or StructureKind.OldChest)
                     {
                         InteractionKind kind = GuildVaultChest.TryGet(_session.WorldId, out int vaultX, out int vaultY) && x == vaultX && y == vaultY
                             ? InteractionKind.GuildVault

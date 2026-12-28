@@ -5,6 +5,7 @@ using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology.Rivers;
 using Carbon.Maps.Landmarks.Balloons;
+using Carbon.Maps.Streaming;
 using Carbon.Primitives.Hashing;
 using Carbon.Primitives.Math;
 using Carbon.Primitives.Random;
@@ -96,6 +97,20 @@ public sealed class OutpostResolver
 
         OutpostSite site = this.GetCell(cellX, cellY);
         return InSite(in site, tileX, tileY);
+    }
+
+    /// <summary>Gets whether the tile is ground of an outpost whose banner still stands. Allocation-free once the cell is known.</summary>
+    public bool IsHeldGround(int tileX, int tileY, ChunkWorld2D world)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        if (!this.IsGround(tileX, tileY))
+        {
+            return false;
+        }
+
+        (int cellX, int cellY) = CellOfTile(tileX, tileY);
+        OutpostSite site = this.GetCell(cellX, cellY);
+        return !world.HasFallen(site.TileX, site.TileY);
     }
 
     /// <summary>Gets whether the tile lies within the layout's square of the site, if there is one.</summary>

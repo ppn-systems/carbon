@@ -11,5 +11,5 @@ namespace Carbon.Maps.Building;
 public static class WorldChests
 {
     /// <summary>Gets whether a structure of this kind is a chest the world fills.</summary>
-    public static bool Fills(StructureKind kind) => kind is StructureKind.CryptChest or StructureKind.MinerCache;
+    public static bool Fills(StructureKind kind) => kind is StructureKind.CryptChest or StructureKind.MinerCache or StructureKind.OldChest;
 }

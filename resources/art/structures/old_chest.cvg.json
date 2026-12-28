@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 2,
+  "structureType": 71,
+  "id": "old_chest",
+  "displayName": "Old Chest",
+  "palette": {
+    "shadow": "#1B1410",
+    "wood": "#6B4A2B",
+    "woodDark": "#4A3220",
+    "woodLit": "#8A6238",
+    "rust": "#8C5A3C",
+    "gold": "#E8B64C",
+    "goldLit": "#FFE29A",
+    "moss": "#4F7A3A",
+    "mossLit": "#76A04C",
+    "outline": "#120C08"
+  },
+  "shapes": [
+    {"kind": "ellipse", "x": 16, "y": 28, "rx": 14, "ry": 3, "color": "$shadow"},
+    {"kind": "rect", "x": 4, "y": 15, "w": 24, "h": 13, "color": "$woodDark", "outlineColor": "$outline", "outlineThickness": 1.2},
+    {"kind": "rect", "x": 6, "y": 17, "w": 20, "h": 4, "color": "$wood"},
+    {"kind": "rect", "x": 6, "y": 23, "w": 20, "h": 3, "color": "$wood"},
+    {"kind": "polygon", "points": [[3, 15], [5, 8], [10, 5], [22, 5], [27, 8], [29, 15]], "color": "$wood", "outlineColor": "$outline", "outlineThickness": 1.0},
+    {"kind": "polygon", "points": [[6, 10], [10, 7], [22, 7], [26, 10]], "color": "$woodLit"},
+    {"kind": "rect", "x": 3, "y": 14, "w": 26, "h": 3, "color": "$rust", "outlineColor": "$outline", "outlineThickness": 1.0},
+    {"kind": "rect", "x": 7, "y": 6, "w": 3, "h": 22, "color": "$rust", "outlineColor": "$outline", "outlineThickness": 1.0},
+    {"kind": "rect", "x": 22, "y": 6, "w": 3, "h": 22, "color": "$rust", "outlineColor": "$outline", "outlineThickness": 1.0},
+    {"kind": "rect", "x": 13, "y": 13, "w": 6, "h": 7, "color": "$gold", "outlineColor": "$outline", "outlineThickness": 1.0},
+    {"kind": "rect", "x": 15, "y": 16, "w": 2, "h": 3, "color": "$outline"},
+    {"kind": "rect", "x": 14, "y": 14, "w": 4, "h": 1, "color": "$goldLit"},
+    {"kind": "ellipse", "x": 6, "y": 27, "rx": 3.5, "ry": 2, "color": "$moss"},
+    {"kind": "ellipse", "x": 25, "y": 26, "rx": 2.5, "ry": 1.8, "color": "$moss"},
+    {"kind": "ellipse", "x": 24, "y": 7, "rx": 3, "ry": 1.6, "color": "$moss"},
+    {"kind": "ellipse", "x": 5, "y": 26, "rx": 1.4, "ry": 1, "color": "$mossLit"},
+    {"kind": "ellipse", "x": 23, "y": 6.6, "rx": 1.2, "ry": 0.8, "color": "$mossLit"}
+  ]
+}

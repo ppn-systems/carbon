@@ -1,7 +1,7 @@
 # ADR-205: Land one wins back
 
 - **Date**: 2026-12-28
-- **Status**: Proposed
+- **Status**: Accepted
 - **Scope**: `contracts/`, `engine/`, `server/`, `desktop/`, `resources/`
 - **Amends**: [ADR-118](ADR-118-monster-spawning-by-budget.md) (no wandering monster inside an outpost)
 
@@ -35,6 +35,22 @@ after it. Wandering monsters appear by a budget round each player and leave noth
 - **D8 One owner.** `OutpostState` in `Carbon.Maps` decides held, leaderless and freed. The server raises, counts
   and tells.
 
+- **D9 The chest.** `OldChest` comes to light when the banner falls, filled once from the `outpost_chest` table by the
+  secret key for the stage of the ground, with a chance of a treasure map (`treasure.json` `outpostChestMapChance`).
+  Its gold bursts out as one pile per fighter still in the world. `ChestState.Openers` lets in only those who fought;
+  what is left stays. `Carbon.BalanceSim` holds it to 20 minutes of hunting.
+- **D10 The fire.** Every layout has a campfire, which needs no fuel.
+- **D11 Building on.** The fall marks every piece's tile and gives the pieces to nobody. None of them is materialised
+  again; what still stands is kept by the delta like all building. A piece of a fallen place pays no materials when
+  taken down, replaced or broken, and it cannot be uninstalled into a kit item. While the banner stands nothing is built on the place's ground.
+- **D12 The map.** A held place gets an enemy sign once its chunk has been seen; a freed one a fire. The client decides
+  from the chunk it has, so nothing about unseen places is sent.
+- **D13 The looks.** `OutpostAmbience` draws soot over a gnoll camp, cold light and motes over a watchtower and embers
+  over an altar while the banner stands, and lets the banner tip over when it goes. Low quality and Reduce Motion draw
+  the light only.
+- **Added for part 2**: on the wire `StructureKind` 71 `OldChest`; in the chunk delta the openers of a chest; in the
+  ledger `CurrencyReason` 33 `Outpost`. As in D7, no version number rises.
+
 A leader's name is sent in `EntityEnteredViewEvent.Name` as a localization key starting with `outpost.`; the client
 prefers it to the species name.
 
@@ -48,5 +64,7 @@ prefers it to the species name.
 
 ## Consequences
 
-- Freed pieces still belong to the world until D9 to D13 (part 2 of this ADR) hand them to nobody.
+- A chunk delta with chests saved before this change cannot be read (see D7).
+- The kind of a freed place can no longer be told from its pieces once they are taken down; its ground stays free of
+  wandering monsters.
 - A garrison's losses and the leader's death are not stored: a restart raises a held place whole.
