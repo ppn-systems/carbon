@@ -21,10 +21,8 @@ public sealed class CellsAheadTests
     private readonly ConcurrentQueue<int> _finders = [];
     private readonly CellsAhead<int> _cells;
 
-    public CellsAheadTests()
-    {
+    public CellsAheadTests() =>
         _cells = new CellsAhead<int>(new ChunkWorld2D(_generator, 32f), capacity: 64, this.Find);
-    }
 
     [Fact]
     public void Get_AfterPrepareSettled_FindsTheCellWorkedOutElsewhere()

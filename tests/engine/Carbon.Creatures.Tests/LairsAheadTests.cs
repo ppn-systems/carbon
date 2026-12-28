@@ -27,7 +27,7 @@ public sealed class LairsAheadTests
         List<ILairSource> prepared = SourcesOf(generator);
         foreach (ILairSource source in prepared)
         {
-            ForEachCell((x, y) => source.Prepare(x, y));
+            ForEachCell(source.Prepare);
         }
 
         SpinWait.SpinUntil(() => generator.Sites.IsIdle, s_timeout).Should().BeTrue("the background work settles");
