@@ -4,13 +4,13 @@ Native AOT Windows setup wizard (`tools/installer/Carbon.Installer/Carbon.Instal
 
 ## Layout
 
-- `tools/installer/Carbon.Installer/Carbon.Installer.csproj` — Standalone `WinExe` emitting `Installer.exe` (`PE` subsystem 2, Windows GUI). When copied or renamed to `Uninstall.exe`, launching it automatically opens the Uninstall Wizard.
+- `tools/installer/Carbon.Installer/Carbon.Installer.csproj` — Standalone Windows GUI executable project emitting `Installer.exe` (PE subsystem 2). When copied or renamed to `Uninstall.exe`, launching it automatically opens the Uninstall Wizard.
 - `tools/installer/Carbon.Installer/Catalog/` — Semantic version parsing, manifest/GitHub release documents, SHA-256 & ECDSA validation (`ManifestValidator`), and `ReleaseCatalog`.
-- `tools/installer/Carbon.Installer/Deployment/` — HTTP `Range` resumable download (`ArchiveDownloader`), Zip-Slip-safe `ZipExtractor`, atomic `DirectoryTransaction`, and `InstallerWorkflow`.
+- `tools/installer/Carbon.Installer/Deployment/` — HTTP Range resumable download (`ArchiveDownloader`), Zip-Slip-safe `ZipExtractor`, atomic `DirectoryTransaction`, and `InstallerWorkflow`.
 - `tools/installer/Carbon.Installer/Platform/` — OS boundary interfaces and Windows implementations (`TempUninstallRelauncher`, `WindowsProcessCloser`, `WindowsShortcutStore`, `WindowsUninstallStore`, `WindowsClientLauncher`, `NullPlatformShell`).
 - `tools/installer/Carbon.Installer/Localization/` — Bilingual Vietnamese/English strings (`UiLanguage`, `LocalizedText`).
 - `tools/installer/Carbon.Installer/Ui/` — Adaptive Light/Dark & DWM Accent `SystemTheme`, `WizardPainter`, and custom-rendered High-DPI Fluent Win32 windows (`SetupWindow`, `UninstallWindow`, `UpdateWindow`).
-- `tools/installer/msi/Package.wxs` & `tools/installer/msi/Eula.rtf` — Per-user WiX v5 bootstrapper MSI (`Welcome` → `License Agreement` → `Verify` → `Exit & Launch`) that presents the bilingual Carbon EULA & Privacy Policy and installs `Installer.exe` into `%LocalAppData%\Programs\Carbon`.
+- `tools/installer/msi/Package.wxs` & `tools/installer/msi/Eula.rtf` — Per-user WiX v5 bootstrapper MSI (Welcome → License Agreement → Verify → Exit & Launch) that presents the bilingual Carbon EULA & Privacy Policy and installs `Installer.exe` into `%LocalAppData%\Programs\Carbon`.
 - `tools/installer/msi/Build-Msi.ps1` — Publishes Native AOT `Installer.exe` and builds the `.msi` package.
 
 ## Building locally (Windows)
