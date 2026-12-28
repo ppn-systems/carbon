@@ -16,8 +16,6 @@ internal sealed class RareDropRule(double factor) : IDocumentRule
     // The factor as a fraction of whole numbers, so that the new weights stay whole.
     private const long Parts = 100L;
 
-    private static readonly HashSet<string> s_rare = new(StringComparer.Ordinal) { "rare", "epic", "legendary" };
-
     public string Document => "loot";
 
     public void Apply(JsonNode root, IReadOnlyDictionary<string, byte[]> documents)
@@ -85,7 +83,7 @@ internal sealed class RareDropRule(double factor) : IDocumentRule
         using JsonDocument items = JsonDocument.Parse(bytes);
         foreach (JsonElement item in items.RootElement.GetProperty("items").EnumerateArray())
         {
-            if (item.TryGetProperty("rarity", out JsonElement rarity) && s_rare.Contains(rarity.GetString() ?? string.Empty))
+            if (item.TryGetProperty("rarity", out JsonElement rarity) && rarity.GetString() is "rare" or "epic" or "legendary")
             {
                 _ = codes.Add(item.GetProperty("code").GetString() ?? string.Empty);
             }

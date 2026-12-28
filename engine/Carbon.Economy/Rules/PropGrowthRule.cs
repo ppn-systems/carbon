@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
-using System.Linq;
 using System.Text.Json.Nodes;
 
 namespace Carbon.Economy.Rules;
@@ -17,7 +16,9 @@ internal sealed class PropGrowthRule(double factor) : IDocumentRule
     {
         if (root["regrowSeconds"] is JsonObject regrow)
         {
-            foreach (string kind in regrow.Select(static pair => pair.Key).ToArray())
+            string[] kinds = new string[regrow.Count];
+            ((IDictionary<string, JsonNode?>)regrow).Keys.CopyTo(kinds, 0);
+            foreach (string kind in kinds)
             {
                 DocumentNumbers.Scale(regrow, kind, factor);
             }

@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Economy.Seasons;
 
@@ -73,7 +72,7 @@ public static class WorldRulesCodec
         {
             if (!SeasonCodes.TryParse(asked, out SeasonKind season))
             {
-                refusal = new(FestivalKey, [Calendar, .. Enum.GetValues<SeasonKind>().Select(SeasonCodes.Of)], asked);
+                refusal = new(FestivalKey, Festivals(), asked);
                 return false;
             }
 
@@ -107,13 +106,33 @@ public static class WorldRulesCodec
             return true;
         }
 
-        if (int.TryParse(word, NumberStyles.None, CultureInfo.InvariantCulture, out rate) && rates.Contains(rate))
+        bool parsed = int.TryParse(word, NumberStyles.None, CultureInfo.InvariantCulture, out rate);
+        string[] offered = new string[rates.Count];
+        for (int i = 0; i < offered.Length; i++)
         {
-            return true;
+            if (parsed && rates[i] == rate)
+            {
+                return true;
+            }
+
+            offered[i] = rates[i].ToString(CultureInfo.InvariantCulture);
         }
 
-        refusal = new(key, [.. rates.Select(static r => r.ToString(CultureInfo.InvariantCulture))], word);
+        refusal = new(key, offered, word);
         return false;
+    }
+
+    private static string[] Festivals()
+    {
+        SeasonKind[] seasons = Enum.GetValues<SeasonKind>();
+        string[] words = new string[seasons.Length + 1];
+        words[0] = Calendar;
+        for (int i = 0; i < seasons.Length; i++)
+        {
+            words[i + 1] = SeasonCodes.Of(seasons[i]);
+        }
+
+        return words;
     }
 
     private static bool Same(string known, string word) => string.Equals(known, word.Trim(), StringComparison.OrdinalIgnoreCase);
