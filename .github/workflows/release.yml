@@ -291,7 +291,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.plan.outputs.tag }}
-          name: Carbon ${{ needs.plan.outputs.tag }}
+          name: ${{ needs.plan.outputs.tag }}
           target_commitish: ${{ github.sha }}
           draft: ${{ inputs.draft }}
           prerelease: ${{ needs.plan.outputs.is_prerelease == 'true' }}
