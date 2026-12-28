@@ -3,6 +3,7 @@
 using System;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Currency;
+using Carbon.Economy.Series;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Primitives.Random;
@@ -70,7 +71,7 @@ public static class SocketDrill
 
     /// <summary>Gets how many attempts <paramref name="gold"/> and <paramref name="bits"/> pay for.</summary>
     public static int Payable(long gold, int bits, long price) =>
-        (int)Math.Max(0L, price > 0L ? Math.Min(bits, gold / price) : bits);
+        AttemptFunds.OfGold(gold, price).LimitedBy(bits, 1).Attempts;
 
     /// <summary>Makes one attempt on the item in <paramref name="slotIndex"/>.</summary>
     /// <param name="rules">Item rules holding the drill numbers.</param>

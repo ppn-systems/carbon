@@ -87,6 +87,13 @@ internal sealed class DrillPress
             return;
         }
 
+        if (serial != _serial && answer == DrillSeriesView.None)
+        {
+            // Refused: the notices say why, and the bit stops without a hit or a miss.
+            this.IsBoring = false;
+            return;
+        }
+
         _bite += dt;
         if (_bite >= BiteSeconds)
         {
@@ -104,7 +111,7 @@ internal sealed class DrillPress
         }
         else if (this.Time > _boreFor + 5f)
         {
-            // No answer came: a refusal is told by the notices, and the bit stops.
+            // No answer came: the bit stops.
             this.IsBoring = false;
         }
     }

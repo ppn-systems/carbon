@@ -57,12 +57,17 @@ public readonly record struct ItemSockets(ushort Packed)
         return next < Capacity ? this.Write(next, OpenCode) : this;
     }
 
-    /// <summary>Returns these sockets with <paramref name="gem"/> in socket <paramref name="index"/>, which is then drilled.</summary>
+    /// <summary>
+    /// Returns these sockets with <paramref name="gem"/> in socket <paramref name="index"/>, which is then drilled. Taking a
+    /// gem out of a socket not drilled changes nothing: only <see cref="DrillNext"/> opens one.
+    /// </summary>
     /// <param name="index">Socket index; an index past the last socket changes nothing.</param>
     /// <param name="gem">Gem, or <c>default</c> to leave the socket open and empty.</param>
     /// <returns>The changed sockets.</returns>
     public ItemSockets With(int index, Gem gem) =>
-        (uint)index < Capacity ? this.Write(index, gem.IsValid ? gem.Code : OpenCode) : this;
+        (uint)index < Capacity && (gem.IsValid || this.IsDrilled(index))
+            ? this.Write(index, gem.IsValid ? gem.Code : OpenCode)
+            : this;
 
     private byte CodeAt(int index) => (uint)index < Capacity ? (byte)(this.Packed >> (index * 8)) : (byte)0;
 

@@ -7,6 +7,7 @@ using Carbon.Economy.Currency;
 using Carbon.Economy.Series;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Crafting;
 using Carbon.Items.Enhancement;
 using Carbon.Primitives.Random;
 
@@ -77,4 +78,32 @@ public static class ForgeSeries
         : stop == SeriesStop.Reached ? EnhancementOutcome.Success
         : levelAfter < levelBefore ? EnhancementOutcome.Downgrade
         : EnhancementOutcome.NoChange;
+
+    /// <summary>
+    /// Gets how many attempts on <paramref name="step"/> the bag and the purse pay for, each at the same price: what a
+    /// window may say before a series. A series that drops a level pays another row's price from then on.
+    /// </summary>
+    /// <param name="slots">Inventory slots the attempts spend from.</param>
+    /// <param name="step">The attempt row.</param>
+    /// <param name="protectionItemId">The picked scroll that applies to the row, or <c>0</c> for none.</param>
+    /// <param name="gold">Gold in the purse.</param>
+    public static int CountPayable(ReadOnlySpan<ItemSlot> slots, EnhancementStep step, uint protectionItemId, long gold)
+    {
+        ArgumentNullException.ThrowIfNull(step);
+        AttemptFunds funds = AttemptFunds.OfGold(gold, step.Gold);
+        ReadOnlySpan<RecipeIngredient> materials = step.MaterialSpan;
+        for (int i = 0; i < materials.Length; i++)
+        {
+            funds = funds.LimitedBy(
+                InventoryContainer.CountItem(slots, materials[i].ItemId),
+                ItemEnhancementPolicy.NeededQuantity(materials[i], protectionItemId));
+        }
+
+        if (protectionItemId != 0U)
+        {
+            funds = funds.LimitedBy(InventoryContainer.CountItem(slots, protectionItemId), 1);
+        }
+
+        return funds.Attempts;
+    }
 }

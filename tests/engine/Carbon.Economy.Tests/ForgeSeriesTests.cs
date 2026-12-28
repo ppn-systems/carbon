@@ -291,7 +291,7 @@ public sealed class ForgeSeriesTests
         ItemSlot target = kit.Bag.GetSlot(TargetSlot);
         _ = ItemEnhancementPolicy.TryGetStep(Rules, in target, out EnhancementStep? step);
 
-        ItemEnhancementPolicy.CountPayable(kit.Bag.Slots, step!, Blessed, kit.Wallet.Gold).Should().Be(7);
+        ForgeSeries.CountPayable(kit.Bag.Slots, step!, Blessed, kit.Wallet.Gold).Should().Be(7);
     }
 
     private static bool Applies(uint scroll, in ItemSlot target) =>

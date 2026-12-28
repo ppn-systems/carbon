@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Economy.Enhancement;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -53,7 +54,7 @@ internal static class EnhancePlanner
             : ItemEnhancementPolicy.CheckStock(slots, step, scrollId) != EnhancementStock.Ok ? "forge.missing_materials"
             : gold < step.Gold ? "forge.not_enough_gold"
             : null;
-        int payable = ItemEnhancementPolicy.CountPayable(slots, step, picked is not null ? scrollId : 0U, gold);
+        int payable = ForgeSeries.CountPayable(slots, step, picked is not null ? scrollId : 0U, gold);
         return new EnhancePlan(step, level, odds, scrollId, reason, wearOnly, now, next, gold >= step.Gold, payable);
     }
 

@@ -45,7 +45,7 @@ internal sealed class ForgeResults(InventoryBag bag, ForgeNotices notices)
     /// <summary>Gets a number that changes with every enchanting reply.</summary>
     public uint EnchantResultSerial => Volatile.Read(ref _enchantResultSerial);
 
-    /// <summary>Gets a number that changes with every series of drilling that ran.</summary>
+    /// <summary>Gets a number that changes with every answer to a press of the drill.</summary>
     public uint DrillResultSerial => Volatile.Read(ref _drillResultSerial);
 
     /// <summary>Gets what the last series of drilling did and cost.</summary>
@@ -114,14 +114,13 @@ internal sealed class ForgeResults(InventoryBag bag, ForgeNotices notices)
     {
         lock (_bag.Gate)
         {
-            if (status == OpStatus.Ok)
+            // Every answer ends the press; a refused one leaves no series to show, only its notice.
+            _lastDrill = status == OpStatus.Ok ? series : DrillSeriesView.None;
+            _ = Interlocked.Increment(ref _drillResultSerial);
+            if (status != OpStatus.Ok)
             {
-                _lastDrill = series;
-                _ = Interlocked.Increment(ref _drillResultSerial);
-                return;
+                _notices.OnRefusedLocked(status);
             }
-
-            _notices.OnRefusedLocked(status);
         }
     }
 

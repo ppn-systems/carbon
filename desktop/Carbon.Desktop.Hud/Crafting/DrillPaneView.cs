@@ -179,7 +179,7 @@ internal sealed class DrillPaneView
         ForgeContext forge = frame.Forge;
         RectangleF sentence = GetNoteRect(forge.Ox, forge.Oy, ToldTop, ToldHeight);
         Line(in frame, DrillText.Describe(_sentence, series), in sentence, series.Opened ? UiPalette.SuccessText : UiPalette.TextWarm, UiMetrics.BodyScale);
-        string spent = _spent.Format("forge.drill.spent", new TextArg("gold", GameText.Numbers.Quantity(series.GoldSpent)), new TextArg("count", series.Attempts));
+        string spent = _spent.Format("forge.drill.spent", new TextArg("gold", series.GoldSpent), new TextArg("count", series.Attempts));
         Line(in frame, spent, new RectangleF(sentence.X, sentence.Bottom, sentence.Width, 18f), UiPalette.TextMuted, UiMetrics.CaptionScale);
     }
 
