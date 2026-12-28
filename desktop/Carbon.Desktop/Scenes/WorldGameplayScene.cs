@@ -140,11 +140,9 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _cameraRig.Resize(context.WindowWidth, context.WindowHeight);
         _worldRenderer = new WorldSceneRenderer(context.Device, _options.View, _flow.Mods.VectorArt.Value, _flow.Mods.Roots);
         _appliedModAssetsVersion = _flow.Mods.ModAssetsVersion;
-        bool pausedPreview = string.Equals(_options.Automation.UiPreview, "paused", StringComparison.OrdinalIgnoreCase);
         _hudState = new HudUiState
         {
-            IsSingleplayer = _flow.Target.IsSingleplayer || pausedPreview,
-            PausedPreview = pausedPreview,
+            IsSingleplayer = _flow.Target.IsSingleplayer,
             LocalCheatsEnabled = _flow.Target.IsSingleplayer && _flow.Target.ActiveLocalWorld?.AllowCheats == true,
             LocalCheatsUsed = _flow.Target.IsSingleplayer && (_flow.Target.ActiveLocalWorld?.CheatsUsed == true || _flow.Target.ActiveLocalWorld?.AllowCheats == true),
         };

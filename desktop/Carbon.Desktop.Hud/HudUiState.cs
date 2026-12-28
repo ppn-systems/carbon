@@ -39,9 +39,6 @@ public sealed class HudUiState
     /// <summary>Gets or sets whether the local world is paused (ADR-199): its countdowns stand and the screen says so.</summary>
     public bool IsWorldHeld { get; set; }
 
-    /// <summary>Gets or sets whether a capture shows the paused notice over a world that runs.</summary>
-    public bool PausedPreview { get; set; }
-
     /// <summary>
     /// Gets or sets the game mode a paused world was asked for and has not shown yet (ADR-199 D6), or
     /// <see langword="null"/> once the world's own word counts again.

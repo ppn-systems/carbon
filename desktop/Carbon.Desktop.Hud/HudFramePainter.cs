@@ -146,7 +146,7 @@ public sealed class HudFramePainter
             this.DrawElements(composition.ModAssetSyncBanner, spriteBatch, screenProj, in frame);
         }
 
-        if ((state.IsWorldHeld || state.PausedPreview) && this.PausedPlace(viewportWidth, viewportHeight) is { } place)
+        if (state.IsWorldHeld && this.PausedPlace(viewportWidth, viewportHeight) is { } place)
         {
             _paused.Draw(spriteBatch, resources, hudFont, screenProj, place);
         }
