@@ -5,17 +5,14 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Needs;
-using Carbon.Contracts.Maps.Building;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Maps.Building;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 using Carbon.Survival.Components;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
-using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -23,8 +20,6 @@ namespace Carbon.Host.Tests;
 
 public sealed class NeedsServiceTests
 {
-    private const float TileSize = 32f;
-
     [Fact]
     public void AdvanceSpoilage_UnstampedPerishable_StampsAndReportsTheSlot()
     {
@@ -150,8 +145,6 @@ public sealed class NeedsServiceTests
         }
 
         public WorldSimulation Simulation { get; } = new();
-
-        public BuildingGrid Buildings { get; } = new(TestStructures.Shipped, PieceListeners.None);
 
         public NeedsService Needs { get; }
 
