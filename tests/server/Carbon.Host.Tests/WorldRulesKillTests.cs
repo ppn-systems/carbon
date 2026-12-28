@@ -1,8 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Threading.Tasks;
+using System.Text.Json.Nodes;
+using System.IO;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.World.Admin;
 using Carbon.Application.World;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Players;
@@ -58,7 +62,31 @@ public sealed class WorldRulesKillTests
         faster.Paid.Should().Be(usual.Paid * (ulong)rate);
     }
 
-    private static Fight Kill(WorldRules rules)
+    [Fact]
+    public async Task QuestsAndCommands_AtAPowerRate_PayWhatTheyState()
+    {
+        (AuthoritativeWorld world, PlayerState hero) = Enter(new WorldRules { PowerRate = 5 });
+        JsonNode first = JsonNode.Parse(await File.ReadAllTextAsync(RepositoryPaths.ConfigFile("quests.json")).ConfigureAwait(true))!["quests"]![0]!;
+        ItemCatalog items = ItemCatalog.LoadFromJson(await File.ReadAllTextAsync(RepositoryPaths.ConfigFile("items.json")).ConfigureAwait(true));
+        hero.Inventory.SetSlot(20, new ItemSlot(items.ResolveId((string)first["target"]!), (ushort)(int)first["count"]!));
+        world.TryMoveInventorySlot(Conn, 20, 21, 0).Should().Be(OpStatus.Ok);
+        world.StepFixedTick();
+        ulong before = hero.Power;
+
+        world.TryTurnInQuest(Conn, 0UL).Should().Be(OpStatus.Ok);
+
+        (hero.Power - before).Should().Be((ulong)first["xp"]! * 5UL, "the quest promises five times and pays it once");
+        before = hero.Power;
+
+        Task<WorldAdminOutcome> granted = world.Features.Admin.SubmitAdminActionAsync(
+            new WorldAdminRequest(WorldAdminActionKind.AddExperience, Conn, IntArg0: 1_000L)).AsTask();
+        world.StepFixedTick();
+        await Eventually.CompletesAsync(granted, "the tick answers the command").ConfigureAwait(true);
+
+        (hero.Power - before).Should().Be(1_000UL, "a command grants what it says");
+    }
+
+    private static (AuthoritativeWorld World, PlayerState Hero) Enter(WorldRules rules)
     {
         GameConfigStore config = GameConfigStore.Load(
             RepositoryPaths.ConfigDirectory, ContentStep.ServerOnlyDocuments,
@@ -72,6 +100,7 @@ public sealed class WorldRulesKillTests
             Creatures = creatures,
             Progression = data.Progression,
             Economy = data.Economy,
+            Quests = data.Quests,
             Entropy = TestGameplayEntropy.Create(4UL),
         });
         Vector2 spawn = world.DefaultSpawnWorldPosition;
@@ -82,10 +111,16 @@ public sealed class WorldRulesKillTests
             spawn.X, spawn.Y, 100f, 100f, 0, InventoryBinaryCodec.Serialize(bag), DateTimeOffset.UnixEpoch,
             Flags: CharacterTraits.StarterLoadoutGranted)).Status.Should().Be(OpStatus.Ok);
         world.Players.TryGetByConnection(Conn, out PlayerState? hero).Should().BeTrue();
+        return (world, hero!);
+    }
+
+    private static Fight Kill(WorldRules rules)
+    {
+        (AuthoritativeWorld world, PlayerState hero) = Enter(rules);
 
         MonsterCatalog catalog = WorldProbe.Creatures(world);
         catalog.TryGetIndex("death_knight", out ushort index).Should().BeTrue();
-        Vector2 at = world.Simulation.Entities.GetTransform(hero!.Entity).Position + new Vector2(14f, 0f);
+        Vector2 at = world.Simulation.Entities.GetTransform(hero.Entity).Position + new Vector2(14f, 0f);
         Entity monster;
         lock (WorldProbe.Gate(world))
         {
