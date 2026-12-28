@@ -146,6 +146,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends clang zlib1g-dev
 
+      - name: Install WiX Toolset (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          wix extension add --global WixToolset.UI.wixext/5.0.2
+
       - name: Publish Carbon Desktop (NativeAOT)
         if: inputs.publish_mode == 'aot'
         shell: bash
@@ -157,6 +164,29 @@ jobs:
         shell: bash
         run: |
           dotnet publish desktop/Carbon.Desktop/Carbon.Desktop.csproj -c Release -r "${{ matrix.platform.rid }}" --self-contained -p:PublishAot=false -p:PublishSingleFile=true -p:Version="${{ needs.plan.outputs.version }}" -p:AssemblyVersion="${{ needs.plan.outputs.assembly_version }}.0" -p:FileVersion="${{ needs.plan.outputs.assembly_version }}.0"
+
+      - name: Publish & Package Carbon Installer + MSI (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          RID: ${{ matrix.platform.rid }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          ASM_VERSION: ${{ needs.plan.outputs.assembly_version }}
+          PUBLISH_MODE: ${{ inputs.publish_mode }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $installerProj = "tools/installer/Carbon.Installer/Carbon.Installer.csproj"
+          if ($env:PUBLISH_MODE -eq 'aot') {
+            dotnet publish $installerProj -c Release -r $env:RID -p:PublishAot=true -p:Version="$env:VERSION" -p:AssemblyVersion="$($env:ASM_VERSION).0" -p:FileVersion="$($env:ASM_VERSION).0"
+          } else {
+            dotnet publish $installerProj -c Release -r $env:RID --self-contained -p:PublishAot=false -p:PublishSingleFile=true -p:Version="$env:VERSION" -p:AssemblyVersion="$($env:ASM_VERSION).0" -p:FileVersion="$($env:ASM_VERSION).0"
+          }
+          $pubInstaller = "artifacts/publish/Carbon.Installer/release_$($env:RID)/Installer.exe"
+          New-Item -ItemType Directory -Path dist -Force | Out-Null
+          Copy-Item $pubInstaller "dist/carbon-installer-$($env:TAG)-$($env:RID).exe" -Force
+          pwsh -NoProfile -File tools/installer/msi/Build-Msi.ps1 -Version "$env:VERSION" -InstallerExePath $pubInstaller -OutputMsi "dist/carbon-installer-$($env:TAG)-$($env:RID).msi"
 
       - name: Verify & package Carbon Desktop
         shell: bash
@@ -237,7 +267,7 @@ jobs:
         run: |
           set -euo pipefail
           cd dist
-          sha256sum carbon-desktop-* > SHA256SUMS.txt
+          sha256sum carbon-* > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Create or update GitHub Release
