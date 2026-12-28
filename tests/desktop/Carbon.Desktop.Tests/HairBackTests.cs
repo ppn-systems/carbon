@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
@@ -23,27 +22,17 @@ public sealed class HairBackTests
     public void The_nape_ends_in_locks(byte style)
     {
         using HeadlessGeometry drawn = Draw(style);
-        List<float> ends = [];
 
-        // How far down the hair comes, column by column across the nape.
-        for (float x = -7f; x <= 7f; x += 0.5f)
+        // Three tips with a notch between each pair, in design units across the nape.
+        float[] tips = [-5f, -0.5f, 5f];
+        float[] notches = [-2.5f, 2.5f];
+
+        for (int i = 0; i < notches.Length; i++)
         {
-            float lowest = -30f;
-            for (float y = -30f; y <= -19f; y += 0.25f)
-            {
-                lowest = TopColour.At(drawn, s_foot + new Vector2(x, y)) != 0U ? y : lowest;
-            }
-
-            ends.Add(lowest);
+            float notch = LowestHair(drawn, notches[i]);
+            (LowestHair(drawn, tips[i]) - notch).Should().BeGreaterThan(0.75f, $"the lock left of notch {i} hangs below it");
+            (LowestHair(drawn, tips[i + 1]) - notch).Should().BeGreaterThan(0.75f, $"the lock right of notch {i} hangs below it");
         }
-
-        int rises = 0;
-        for (int i = 2; i < ends.Count; i++)
-        {
-            rises += ends[i - 1] - ends[i - 2] > 0f && ends[i] - ends[i - 1] <= 0f ? 1 : 0;
-        }
-
-        rises.Should().BeGreaterThanOrEqualTo(3, "each lock has a tip of its own");
     }
 
     [Theory]
@@ -56,6 +45,18 @@ public sealed class HairBackTests
 
         TopColour.At(drawn, s_foot + new Vector2(-7.8f, -26.5f)).Should().Be(skin);
         TopColour.At(drawn, s_foot + new Vector2(7.8f, -26.5f)).Should().Be(skin);
+    }
+
+    // How far down the hair comes in one column, in design units from the feet.
+    private static float LowestHair(HeadlessGeometry drawn, float x)
+    {
+        float lowest = -30f;
+        for (float y = -30f; y <= -18f; y += 0.25f)
+        {
+            lowest = TopColour.At(drawn, s_foot + new Vector2(x, y)) != 0U ? y : lowest;
+        }
+
+        return lowest;
     }
 
     // The hair alone, one design unit to a batch unit.
