@@ -1,0 +1,80 @@
+THỎA THUẬN CẤP PHÉP NGƯỜI DÙNG CUỐI (EULA), QUY TẮC CỘNG ĐỒNG & CHÍNH SÁCH BẢO VỆ DỮ LIỆU CÁ NHÂN — Carbon
+
+Sản phẩm phần mềm   : Carbon
+Đơn vị phát hành    : PPN Systems
+Kho mã nguồn gốc    : https://github.com/ppn-systems/carbon
+Khung pháp lý       : Apache License 2.0 | Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 | Nghị định số 356/2025/NĐ-CP
+
+Bằng việc đánh dấu xác nhận đồng ý và tiếp tục cài đặt hoặc sử dụng Carbon, bạn xác nhận rằng bạn đã đọc, hiểu và đồng ý tuân thủ toàn bộ Thỏa thuận Cấp phép Người dùng Cuối (Phần I), Quy tắc Cộng đồng, Mod & Máy chủ (Phần II), cùng Chính sách Bảo vệ Dữ liệu Cá nhân & Quyền Riêng tư (Phần III) dưới đây. Nếu bạn chưa đủ độ tuổi thành niên theo pháp luật nơi cư trú, vui lòng đọc và xác nhận cùng cha, mẹ hoặc người giám hộ hợp pháp trước khi cài đặt.
+
+PHẦN I — THỎA THUẬN CẤP PHÉP NGƯỜI DÙNG CUỐI (EULA) & BẢO HỘ THƯƠNG HIỆU
+
+ĐIỀU 1. PHẠM VI ÁP DỤNG VÀ ĐỊNH NGHĨA
+1.1. "Phần mềm" bao gồm bộ cài đặt (Installer.exe), bộ gỡ cài đặt (Uninstall.exe), ứng dụng máy khách trò chơi Carbon (Carbon.exe), máy chủ cục bộ đi kèm cho chế độ chơi đơn (host\Carbon.Host.exe), cùng tài nguyên đồ họa, âm thanh, phông chữ và bản địa hóa được đóng gói trong bản phát hành chính thức.
+1.2. "Nhà phát hành" là PPN Systems, đơn vị phát triển và phát hành bản phân phối chính thức của Carbon.
+1.3. "Máy chủ cộng đồng" là máy chủ chuyên dụng (Carbon.Host) do cá nhân, nhóm hoặc tổ chức bên thứ ba tự vận hành độc lập ngoài sự kiểm soát của Nhà phát hành.
+1.4. "Gói Mod / Tài nguyên" là các gói mở rộng (.cpack, .zip hoặc thư mục) tuân thủ định dạng an toàn Native AOT của Carbon (config/, assets/, scripts/).
+
+ĐIỀU 2. GIẤY PHÉP SỬ DỤNG & MÃ NGUỒN MỞ APACHE 2.0
+2.1. Mã nguồn của Carbon được công bố theo Giấy phép Apache Phiên bản 2.0 (Apache License, Version 2.0, bản quyền (c) 2026 PPN Systems). Tài nguyên âm thanh bên thứ ba tuân theo ghi công tại resources/audio/ATTRIBUTION.txt.
+2.2. Theo Thỏa thuận này, PPN Systems cấp cho bạn quyền không độc quyền, miễn phí, có thể thu hồi để tải xuống, cài đặt và chạy bản phân phối chính thức của Carbon cho mục đích giải trí cá nhân, chơi đơn (Singleplayer) hoặc kết nối tới các Máy chủ cộng đồng.
+2.3. BẢO HỘ NHÃN HIỆU (ĐIỀU 6 APACHE LICENSE 2.0): Giấy phép Apache 2.0 KHÔNG cấp quyền sử dụng tên thương mại, nhãn hiệu, biểu trưng (logo) "Carbon" hoặc "PPN Systems". Mọi bản dựng lại hoặc bản sửa đổi của bên thứ ba không được phép mạo danh là "Bản phát hành chính thức của Carbon", không được gắn mã độc, phần mềm gián điệp hay công cụ gian lận dưới tên gọi của Carbon.
+
+ĐIỀU 3. CÀI ĐẶT CỐ ĐỊNH, CẬP NHẬT VÀ GỠ CÀI ĐẶT AN TOÀN
+3.1. Bộ cài đặt cài đặt Carbon tại một vị trí chuẩn duy nhất cho người dùng hiện tại: %LocalAppData%\Programs\Carbon (không cần quyền Quản trị viên) và tách biệt hoàn toàn với thư mục dữ liệu người chơi tại: %LocalAppData%\Carbon.
+3.2. Khi tải xuống hoặc cập nhật bản phát hành chính thức qua HTTPS, bộ cài đặt xác minh kích thước tệp và mã băm SHA-256 (cùng chữ ký số ECDSA P-256 nếu có trên kênh ổn định), giải nén an toàn chống thoát đường dẫn (Zip-Slip) và hoán đổi nguyên tử (atomic swap) để tránh hỏng tệp trò chơi.
+3.3. BẢO TOÀN MOD VÀ DỮ LIỆU NGƯỜI CHƠI:
+• Khi cập nhật phiên bản mới, bộ cài đặt giữ nguyên thư mục mod cục bộ tại %LocalAppData%\Programs\Carbon\mods.
+• Khi gỡ cài đặt qua Uninstall.exe hoặc Windows Installed Apps, chỉ tệp chương trình, lối tắt và mục đăng ký hệ thống bị xóa; toàn bộ thế giới Singleplayer, bản sao lưu, ảnh chụp màn hình, thiết lập và thư mục mod được GIỮ NGUYÊN theo mặc định trừ khi bạn chủ động đánh dấu tùy chọn xóa bỏ trong trình gỡ cài đặt.
+
+PHẦN II — QUY TẮC CỘNG ĐỒNG, MOD, SÁNG TẠO NỘI DUNG & MÁY CHỦ RIÊNG
+
+ĐIỀU 4. NGUYÊN TẮC CỐT LÕI VỀ CÔNG BẰNG VÀ TÔN TRỌNG
+4.1. Khi tham gia chơi mạng (Multiplayer), bạn cam kết tôn trọng cộng đồng người chơi, không quấy rối, lừa đảo giao dịch (P2P Trade / Auction House / Mail), không giả mạo quản trị viên và không phá hoại trải nghiệm chung.
+4.2. Kiến trúc của Carbon đặt quyền quyết định ở phía máy chủ (Server-Authoritative). Nghiêm cấm sử dụng phần mềm can thiệp bộ nhớ, hack tốc độ, macro tự động tấn công/khai thác trái quy định máy chủ, khai thác lỗ hổng trùng lặp vật phẩm, hoặc tấn công từ chối dịch vụ (DoS/flood) vào cổng TCP 57207, UDP 57208 hay cơ chế đăng nhập của bất kỳ máy chủ nào.
+
+ĐIỀU 5. SÁNG TẠO NỘI DUNG (VIDEO, LIVESTREAM, HƯỚNG DẪN)
+5.1. PPN Systems khuyến khích bạn quay video, phát trực tiếp (livestream), chụp ảnh màn hình và viết nội dung hướng dẫn về Carbon, đồng thời được phép bật kiếm tiền từ quảng cáo hoặc tài trợ trên các nền tảng video miễn là nội dung không mạo danh phát ngôn chính thức của PPN Systems và không quảng bá công cụ gian lận hay lừa đảo.
+
+ĐIỀU 6. GÓI MOD VÀ TÀI NGUYÊN CỘNG ĐỒNG (.cpack / Carbon.ModTool)
+6.1. Tác giả bản mod giữ bản quyền đối với phần nội dung gốc do mình tạo ra (dữ liệu JSON, hình ảnh vector .cvg.json, âm thanh .ogg, bản địa hóa .ini, quy tắc kịch bản khai báo .script.json) và có trách nhiệm bảo đảm bản mod không vi phạm bản quyền bên thứ ba, không chứa mã độc hoặc nội dung vi phạm pháp luật.
+6.2. Khi bạn kết nối vào một Máy chủ cộng đồng, máy chủ có thể tự động đồng bộ gói tài nguyên phiên chơi vào bộ nhớ đệm cục bộ (%LocalAppData%\Carbon\cache\server-packs) và tự động dọn dẹp khi ngắt kết nối. Không tự ý phân phối lại tài nguyên có bản quyền của máy chủ khác khi chưa được phép.
+
+ĐIỀU 7. QUY TẮC VẬN HÀNH MÁY CHỦ CỘNG ĐỒNG (Carbon.Host)
+7.1. Cá nhân và cộng đồng được phép tải và tự vận hành máy chủ Carbon.Host. Chủ vận hành máy chủ phải thông báo rõ cho người chơi rằng đó là "Máy chủ cộng đồng (không thuộc hệ thống máy chủ chính thức của PPN Systems)".
+7.2. Chủ vận hành máy chủ chịu hoàn toàn trách nhiệm pháp lý đối với dữ liệu, nội dung mod, quy tắc ứng xử và sao lưu của máy chủ mình.
+7.3. Chủ máy chủ có thể nhận đóng góp tự nguyện hoặc vật phẩm trang trí không ảnh hưởng cân bằng để duy trì hạ tầng, nhưng NGHIÊM CẤM bán lợi thế trả tiền để thắng (Pay-to-Win) gây mất công bằng nghiêm trọng, nghiêm cấm lừa đảo giao dịch tiền thật (RMT) và nghiêm cấm tổ chức cờ bạc, cá cược trái phép dưới mọi hình thức.
+
+PHẦN III — CHÍNH SÁCH BẢO VỆ DỮ LIỆU CÁ NHÂN & QUYỀN RIÊNG TƯ
+(Tuân thủ Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 & Nghị định 356/2025/NĐ-CP)
+
+MỤC 1. PHÂN TÁCH CHẾ ĐỘ CHƠI ĐƠN (OFFLINE) VÀ CHƠI MẠNG (MULTIPLAYER)
+1.1. CHẾ ĐỘ CHƠI ĐƠN (SINGLEPLAYER OFFLINE):
+• Trò chơi khởi chạy máy chủ cục bộ trên địa chỉ nội bộ 127.0.0.1 và lưu toàn bộ thế giới, nhân vật, bản sao lưu vào %LocalAppData%\Carbon\worlds\ và %LocalAppData%\Carbon\world-backups\.
+• Không gửi dữ liệu chơi đơn lên máy chủ từ xa; KHÔNG thu thập telemetry ẩn, KHÔNG gắn quảng cáo, KHÔNG bán dữ liệu và KHÔNG dùng dữ liệu để huấn luyện AI.
+1.2. CHẾ ĐỘ CHƠI MẠNG (MULTIPLAYER):
+• Khi bạn kết nối tới một Máy chủ cộng đồng, Đơn vị vận hành máy chủ đó là "Bên Kiểm soát dữ liệu cá nhân" đối với mọi dữ liệu phát sinh trên máy chủ đó. PPN Systems không truy cập hay kiểm soát cơ sở dữ liệu của các máy chủ cộng đồng độc lập.
+
+MỤC 2. CÁC NHÓM DỮ LIỆU ĐƯỢC XỬ LÝ
+2.1. Dữ liệu trên thiết bị người chơi (%LocalAppData%\Carbon):
+• account.ini: chỉ lưu mã phiên RememberToken có thể thu hồi từ máy chủ đã chọn (tuyệt đối KHÔNG lưu mật khẩu gốc dạng văn bản thuần).
+• user_servers.ini: danh sách máy chủ bạn tự thêm.
+• settings.ini, window.ini: thiết lập âm thanh, hiển thị, phím bấm, cửa sổ.
+• screenshots\, maps\: ảnh chụp màn hình và bản đồ vùng đất đã khám phá.
+• logs\client.log (và client.previous.log): nhật ký chẩn đoán lỗi cục bộ, giới hạn tối đa 2 MB trên máy của bạn và không bao giờ tự động tải lên mạng.
+2.2. Dữ liệu trên Máy chủ Multiplayer (do chủ máy chủ lưu trong SQLite / PostgreSQL):
+• Tên tài khoản, mật khẩu được băm PBKDF2 kèm muối (>= 310.000 vòng lặp), mã phiên RememberToken đã băm, dữ liệu nhân vật, vật phẩm, công trình, bang hội, thư tín, đấu giá, nhật ký giao dịch/trò chuyện và bộ đếm địa chỉ IP tạm thời nhằm chống đăng ký hàng loạt hoặc tấn công mạng.
+2.3. Mã hóa đường truyền: Lưu lượng mạng giữa Carbon.exe và Carbon.Host được mã hóa bằng bắt tay khóa X25519 kết hợp mã hóa xác thực ChaCha20-Poly1305.
+
+MỤC 3. QUYỀN CỦA CHỦ THỂ DỮ LIỆU & LIÊN HỆ
+3.1. Theo Luật số 91/2025/QH15 và Nghị định số 356/2025/NĐ-CP, bạn có quyền được biết, đồng ý hoặc rút lại sự đồng ý, yêu cầu truy cập, chỉnh sửa, xóa hoặc hạn chế xử lý dữ liệu cá nhân của mình đối với Bên Kiểm soát dữ liệu (chủ vận hành máy chủ nơi bạn đăng ký tài khoản, hoặc chính bạn đối với dữ liệu cục bộ trên thiết bị).
+3.2. Dữ liệu cục bộ trên máy có thể được xóa bất kỳ lúc nào bằng cách xóa thủ công thư mục %LocalAppData%\Carbon hoặc đánh dấu tùy chọn xóa dữ liệu trong Uninstall.exe.
+
+ĐIỀU 8. MIỄN TRỪ BẢO ĐẢM, GIỚI HẠN TRÁCH NHIỆM & LUẬT ĐIỀU CHỈNH
+8.1. Phù hợp với Điều 7 và Điều 8 của Apache License 2.0, Phần mềm được cung cấp theo nguyên trạng ("AS IS") và như hiện có ("AS AVAILABLE"), không kèm bảo đảm ngầm định về khả năng thương mại hay phù hợp cho mục đích cụ thể.
+8.2. PPN Systems không chịu trách nhiệm đối với mất mát dữ liệu do lỗi phần cứng, mod bên thứ ba không tương thích, hoặc tranh chấp phát sinh trên các Máy chủ cộng đồng độc lập.
+8.3. Thỏa thuận này được điều chỉnh bởi pháp luật nước Cộng hòa Xã hội Chủ nghĩa Việt Nam, không ảnh hưởng tới các quyền bắt buộc theo luật định của bạn.
+8.4. Liên hệ hỗ trợ pháp lý & bản quyền:
+• Đơn vị phát hành : PPN Systems
+• Kho dự án        : https://github.com/ppn-systems/carbon
+• Email liên hệ    : ppn.system@gmail.com

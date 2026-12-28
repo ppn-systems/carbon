@@ -81,6 +81,7 @@
   </Folder>
   <Folder Name="/tests/tools/">
     <Project Path="tests/tools/Carbon.BalanceSim.Tests/Carbon.BalanceSim.Tests.csproj" />
+    <Project Path="tests/tools/Carbon.Installer.Tests/Carbon.Installer.Tests.csproj" />
     <Project Path="tests/tools/Carbon.LoadBots.Tests/Carbon.LoadBots.Tests.csproj" />
     <Project Path="tests/tools/Carbon.ModTool.Tests/Carbon.ModTool.Tests.csproj" />
   </Folder>
@@ -103,6 +104,7 @@
     <Project Path="tools/art-studio/Carbon.ArtStudio/Carbon.ArtStudio.csproj" />
     <Project Path="tools/balance-sim/Carbon.BalanceSim/Carbon.BalanceSim.csproj" />
     <Project Path="tools/benchmarks/Carbon.Benchmarks/Carbon.Benchmarks.csproj" />
+    <Project Path="tools/installer/Carbon.Installer/Carbon.Installer.csproj" />
     <Project Path="tools/load-bots/Carbon.LoadBots/Carbon.LoadBots.csproj" />
     <Project Path="tools/mod-tool/Carbon.ModTool/Carbon.ModTool.csproj" />
     <Project Path="tools/screenshots/Carbon.ScreenshotTool/Carbon.ScreenshotTool.csproj" />
