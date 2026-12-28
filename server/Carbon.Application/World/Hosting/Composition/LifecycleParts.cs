@@ -47,11 +47,16 @@ internal sealed class LifecycleParts
             built.Ground.Shared.Bounties?.Progress, built.Character.CodexSaver);
         this.CavePortals = new Caverns.CavePortalLookup(
             built.Gate, built.Ground.Generator, built.Ground.Players, built.Ground.ChunkWorld, built.Ground.Simulation);
+        // Under the lock no tick is left: nothing is won any more (the prize), then the duels end so that the final flush
+        // saves restored players, and only then the lingering leave.
         this.PendingCommandDrain = new PendingCommandDrain(
-            built.Gate, built.Ground.Commands, built.Station.Trade, built.Station.Furnaces, built.Station.Chests,
-            built.Field.Handovers.GuildVault, built.Field.Handovers.Auction, built.Field.Handovers.Mail,
-            built.Character.PlayerTrade, built.Defence.Duels, built.Arena.Warfield, built.Treasure.Prize,
-            this.Linger, built.Environment.LuckyWheel, built.Arena.Tower.Keeper, built.Character.Chat, built.Command.Admin);
+            built.Gate,
+            [
+                built.Ground.Commands, built.Station.Trade, built.Station.Furnaces, built.Station.Chests,
+                built.Field.Handovers.GuildVault, built.Field.Handovers.Auction, built.Field.Handovers.Mail,
+                built.Character.PlayerTrade, built.Treasure.Prize, built.Defence.Duels, built.Arena.Warfield, this.Linger,
+                built.Environment.LuckyWheel, built.Arena.Tower.Keeper, built.Character.Chat, built.Command.Admin,
+            ]);
         this.DebugStaging = new WorldDebugStaging(
             built.Gate, built.Dependencies.TileSize, built.Ground.ChunkWorld,
             built.Ground.Generator, built.Ground.DebugArrival,

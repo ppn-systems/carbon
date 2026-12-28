@@ -15,7 +15,6 @@ Carbon.Application.World.Combat.CombatService
 Carbon.Application.World.Commerce.WanderingTraderService
 Carbon.Application.World.Duels.DuelService
 Carbon.Application.World.Fishing.CatchBag
-Carbon.Application.World.Hosting.PendingCommandDrain
 Carbon.Application.World.Hosting.WorldDebugStaging
 Carbon.Application.World.Hosting.WorldReload
 Carbon.Application.World.Mounts.MountService

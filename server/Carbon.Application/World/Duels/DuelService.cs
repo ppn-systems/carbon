@@ -19,7 +19,7 @@ namespace Carbon.Application.World.Duels;
 /// pair, and a player is in at most one. From acceptance each side holds the values it had (<see cref="DuelFighter"/>),
 /// and every end puts them back. Damage between fighters is resolved by the world.
 /// </summary>
-internal sealed class DuelService : IWorldDuelService
+internal sealed class DuelService : IClosesWithWorld, IWorldDuelService
 {
     private readonly WorldCommandQueue _commands = new();
     private readonly Func<WorldCommand, WorldMutationOutcome> _execute;
@@ -61,7 +61,7 @@ internal sealed class DuelService : IWorldDuelService
         _commands.SubmitTargetedAsync(WorldCommandKind.DuelCommand, connectionId, targetNetworkId, (ushort)action, 0, 0);
 
     /// <summary>Fails every queued command (world shutting down).</summary>
-    public void FailPendingCommands() => _commands.FailAll(OpStatus.Conflict);
+    public void FailPending() => _commands.FailAll(OpStatus.Conflict);
 
     /// <summary>Runs the queued commands. Call on the tick, under the world lock.</summary>
     public void DrainLocked() => _commands.Drain(_execute);
@@ -126,7 +126,7 @@ internal sealed class DuelService : IWorldDuelService
     }
 
     /// <summary>Calls off everything (server shutting down). Call under the world lock.</summary>
-    public void CancelAllLocked()
+    public void CloseLocked()
     {
         while (_duels.Count > 0)
         {

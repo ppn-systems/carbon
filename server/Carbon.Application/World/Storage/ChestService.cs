@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
@@ -17,7 +18,7 @@ namespace Carbon.Application.World.Storage;
 /// The chest port of the world (ADR-072, ADR-123): a request to open a window, move a stack, quick stack or watch the
 /// totals is queued and run on the tick (ADR-017).
 /// </summary>
-internal sealed class ChestService : IWorldStorageService
+internal sealed class ChestService : IClosesWithWorld, IWorldStorageService
 {
     private readonly WorldCommandQueue _commands = new();
     private readonly ChestWindows _windows;
@@ -86,7 +87,12 @@ internal sealed class ChestService : IWorldStorageService
         _commands.SubmitTargetedAsync(WorldCommandKind.StorageWatch, connectionId, 0, (ushort)purpose, 0, 0);
 
     /// <summary>Fails every queued request (world shutting down or player list being reset).</summary>
-    public void FailPendingCommands() => _commands.FailAll(OpStatus.Conflict);
+    public void FailPending() => _commands.FailAll(OpStatus.Conflict);
+
+    /// <inheritdoc/>
+    public void CloseLocked()
+    {
+    }
 
     /// <summary>Runs queued chest requests. Call on the tick, under the world lock.</summary>
     public void DrainLocked() => _commands.Drain(_execute);
