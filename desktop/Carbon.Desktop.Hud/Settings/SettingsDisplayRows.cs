@@ -8,7 +8,7 @@ using Carbon.Graphics.Windowing.Configuration;
 
 namespace Carbon.Desktop.Hud.Settings;
 
-/// <summary>The rows about the window, the screen and the language. Each change is taken by the store once.</summary>
+/// <summary>The rows about the window, the screen, the language and pausing a world of one's own. Each change is taken by the store once.</summary>
 internal sealed class SettingsDisplayRows
 {
     private readonly UiSettingsStore _store;
@@ -58,6 +58,7 @@ internal sealed class SettingsDisplayRows
             this.Switch("settings.show_debug", () => display.ShowDebug, () => display.ShowDebug = !display.ShowDebug),
             SettingRow.Choice(
                 "settings.log_folder", static () => GameText.Get("settings.open_log_folder"), () => _context().OpenLogFolder?.Invoke()),
+            this.PauseWhenAwaySwitch(),
         ];
     }
 
@@ -102,6 +103,17 @@ internal sealed class SettingsDisplayRows
                 }
             }),
     ];
+
+    // Only a singleplayer world pauses (ADR-199); the title screen offers it too, as it does every other preference.
+    private SettingRow PauseWhenAwaySwitch()
+    {
+        GeneralSettings general = _store.Settings.General;
+        return SettingRow.Switch("settings.pause_when_away", () => general.PauseWhenAway, () =>
+        {
+            general.PauseWhenAway = !general.PauseWhenAway;
+            _store.Take(general);
+        });
+    }
 
     private SettingRow Switch(string labelKey, Func<bool> isOn, Action toggle) => SettingRow.Switch(labelKey, isOn, () => this.Change(toggle));
 

@@ -13,6 +13,12 @@ internal readonly record struct MenuStep(MenuPageChange Page, Func<GameScene>? S
     /// <summary>Gets the step that shows the form.</summary>
     public static MenuStep Form => new(MenuPageChange.Form, null);
 
+    /// <summary>Gets the step that shows the page reached from the form.</summary>
+    public static MenuStep Detail => new(MenuPageChange.Detail, null);
+
+    /// <summary>Gets the step that goes back to the form without filling it anew.</summary>
+    public static MenuStep FormAgain => new(MenuPageChange.FormAgain, null);
+
     /// <summary>Gets the step that shows the list.</summary>
     public static MenuStep List => new(MenuPageChange.List, null);
 

@@ -23,6 +23,9 @@ internal sealed record HostCommands : IDisposable
 
     public required ConfigHotReloadWatcher? Watcher { get; init; }
 
+    /// <summary>Gets the pause of a local world; a server has none.</summary>
+    public WorldPause? Pause { get; init; }
+
     /// <summary>Reads commands from the console of a public server until <paramref name="ct"/> is cancelled.</summary>
     public void StartConsole(ILogger logger, CancellationToken ct) =>
         _ = new ServerConsoleCommandLoop(this.Dispatcher, this.Authorization, logger).StartBackground(ct);

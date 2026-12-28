@@ -165,11 +165,7 @@ public sealed class ChunkTerrainRendererTests : IDisposable
         _renderer.Prepare(_world, in view);
         Matrix4x4 projection = Matrix4x4.Identity;
         _renderer.Begin(in projection);
-        foreach (Chunk2D chunk in _world.Chunks.Active)
-        {
-            _renderer.RenderChunk(chunk);
-        }
-
+        _renderer.Render(_world.Chunks.Active);
         _renderer.End();
         _clock.Advance(TimeSpan.FromMilliseconds(16));
     }

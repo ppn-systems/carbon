@@ -12,7 +12,7 @@ internal sealed class QuestTrackerElement(HudColumn column) : HudElementView
 
     internal override void Prepare(in HudStep step)
     {
-        _widget.Prepare(step.World.Quests, step.Fonts!.Ui);
+        _widget.Prepare(step.World.Quests, step.World.Items.Rules, step.Fonts!.Ui);
         column.QuestHeight = _widget.Height;
     }
 

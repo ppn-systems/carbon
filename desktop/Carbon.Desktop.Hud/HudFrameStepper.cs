@@ -90,9 +90,11 @@ public sealed class HudFrameStepper
         Vector2? mouseScreenPos = mouseWindowPos is { } mouseWindow ? resources.UiScale.ToCanvas(mouseWindow) : null;
 
         this.AnimTime += frameDt;
+        // What counts down with the world stands with it (ADR-199 D5); the interface itself goes on moving.
+        float worldDt = state.IsWorldHeld ? 0f : frameDt;
         state.IsCreativeMode = world.IsLocalPlayerCreative;
-        _forge.Step(frameDt, world);
-        HudStep step = new(world, frameDt, viewportWidth, BackgroundMouse: null, feedback, aimedWorldPos, Covered: state.Windows.IsCovering);
+        _forge.Step(worldDt, world);
+        HudStep step = new(world, worldDt, viewportWidth, BackgroundMouse: null, feedback, aimedWorldPos, Covered: state.Windows.IsCovering);
         HudComposition composition = _elements.Composition;
         HudElementPasses.Step(composition.StepOrder, in step);
 

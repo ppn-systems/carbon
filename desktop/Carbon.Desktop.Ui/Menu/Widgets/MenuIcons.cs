@@ -64,6 +64,18 @@ internal static class MenuIcons
         }
     }
 
+    /// <summary>Draws a die showing five, about 20 px across (draw a new number).</summary>
+    public static void DrawDie(GeometryBatch batch, Vector2 c, ColorRgba color)
+    {
+        RectangleF face = new(c.X - 10f, c.Y - 10f, 20f, 20f);
+        batch.DrawRectangle(in face, color, 2f);
+        ReadOnlySpan<Vector2> pips = [new(-4.5f, -4.5f), new(4.5f, -4.5f), Vector2.Zero, new(-4.5f, 4.5f), new(4.5f, 4.5f)];
+        foreach (Vector2 pip in pips)
+        {
+            batch.FillCircle(c + pip, 2.1f, color, segments: 10);
+        }
+    }
+
     /// <summary>Draws a check mark (valid field).</summary>
     public static void DrawCheck(GeometryBatch batch, Vector2 c, ColorRgba color)
     {

@@ -103,14 +103,7 @@ internal sealed class UndergroundSheet : IShowcaseSheet
         terrain.InvalidateAll();
         terrain.Prepare(world, in view);
         terrain.Begin(Matrix4x4.CreateOrthographicOffCenter(view.X, view.X + view.Width, view.Y + view.Height, view.Y, -1f, 1f));
-        for (int cy = y0; cy <= y1; cy++)
-        {
-            for (int cx = x0; cx <= x1; cx++)
-            {
-                terrain.RenderChunk(world.Chunks.GetOrCreate(cx, cy));
-            }
-        }
-
+        terrain.Render(world.Chunks.Active);
         terrain.End();
     }
 

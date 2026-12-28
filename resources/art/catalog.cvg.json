@@ -3179,6 +3179,14 @@
       "tier": 3,
       "accentColor": "#D9A441",
       "file": "items/socket_drill.cvg.json"
+    },
+    {
+      "itemId": 532,
+      "id": "titan_horn",
+      "displayName": "Titan Horn",
+      "tier": 4,
+      "accentColor": "#F97316",
+      "file": "items/titan_horn.cvg.json"
     }
   ],
   "props": [

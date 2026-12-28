@@ -32,6 +32,41 @@ public sealed class WorldBossRulesTests
         seen.Should().HaveCount(8);
     }
 
+    [Fact]
+    public void PickCalled_IsNeverTheSpeciesBefore_AndUsesEveryOne()
+    {
+        GameplayKey key = GameplayKey.FromBytes([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
+        HashSet<int> seen = [];
+        int before = -1;
+        for (long appear = 1; appear < 5_000; appear++)
+        {
+            int pick = WorldBossRules.PickCalled(key, appear, before, 8);
+            pick.Should().BeInRange(0, 7).And.NotBe(before, "second {0}", appear);
+            _ = seen.Add(pick);
+            before = pick;
+        }
+
+        seen.Should().HaveCount(8);
+    }
+
+    [Theory]
+    [InlineData(2, 2, 3)]
+    [InlineData(7, 7, 0)]
+    [InlineData(2, 5, 2)]
+    public void AfterPrevious_PassesOverTheSpeciesJustCalled(int pick, int previous, int expected) =>
+        WorldBossRules.AfterPrevious(pick, previous, 8).Should().Be(expected);
+
+    [Theory]
+    [InlineData(601, false)]
+    [InlineData(600, true)]
+    [InlineData(1, true)]
+    public void ScheduledSoon_IsTheHoldBackBeforeATurn(int secondsAhead, bool soon)
+    {
+        WorldBossDocument settings = s_economy.WorldBoss!.Settings;
+
+        WorldBossRules.IsScheduledSoon(settings, (5L * settings.PeriodSeconds) - secondsAhead).Should().Be(soon);
+    }
+
     // The clearance is a circle: the tile on its edge may be built on, the one inside it may not (ADR-102 D7).
     [Fact]
     public void Clearance_IsACircleWithoutItsEdge()

@@ -25,12 +25,21 @@ internal sealed class ChunkMeshStore : IDisposable
     /// <summary>Gets the last bake of a chunk.</summary>
     public bool TryGet(long key, out BakedChunk chunk) => _chunks.TryGetValue(key, out chunk);
 
-    /// <summary>Draws the chunk's mesh, if it has one.</summary>
-    public void Draw(long key)
+    /// <summary>Draws the ground of the chunk's mesh, if it has one.</summary>
+    public void DrawGround(long key)
     {
         if (this.TryGet(key, out BakedChunk chunk))
         {
-            chunk.Mesh.Draw();
+            chunk.Mesh.DrawBase();
+        }
+    }
+
+    /// <summary>Draws what stands on the chunk, if it has a mesh.</summary>
+    public void DrawStanding(long key)
+    {
+        if (this.TryGet(key, out BakedChunk chunk))
+        {
+            chunk.Mesh.DrawRaised();
         }
     }
 

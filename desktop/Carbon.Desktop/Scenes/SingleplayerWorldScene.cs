@@ -3,15 +3,21 @@
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Menu.Browsing;
 using Carbon.Desktop.Scenes.Browsing;
+using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Scenes.Director;
 
 namespace Carbon.Desktop.Scenes;
 
-/// <summary>Full-width Minecraft-inspired Select World browser (ADR-064): the world list page and the form page.</summary>
+/// <summary>
+/// Full-width Minecraft-inspired Select World browser (ADR-064): the world list page, the form page and the page of the
+/// world's rules.
+/// </summary>
 internal sealed class SingleplayerWorldScene : PagedMenuScene
 {
     private readonly WorldListPage _list;
+    private readonly LandPicturePanel _land;
     private readonly WorldFormPage _form;
+    private readonly WorldRulesPage _rules;
 
     public SingleplayerWorldScene(MenuFlow flow)
         : base(nameof(SingleplayerWorldScene), flow, "singleplayer")
@@ -19,15 +25,36 @@ internal sealed class SingleplayerWorldScene : PagedMenuScene
         WorldDraft draft = new();
         LocalWorldList worlds = new(flow.Worlds);
         _list = new WorldListPage(flow, worlds, draft, this.Show);
-        _form = new WorldFormPage(flow, worlds, draft, _list, this.Show);
+        _land = NewLandPanel(flow);
+        _form = new WorldFormPage(flow, worlds, draft, _list, _land, this.Show);
+        _rules = new WorldRulesPage(flow, draft);
     }
 
     internal WorldListPage List => _list;
 
     internal WorldFormPage Form => _form;
 
+    internal WorldRulesPage Rules => _rules;
+
     /// <inheritdoc/>
     protected override IMenuPage ListPage => _list;
+
+    /// <inheritdoc/>
+    protected override bool ReadyForCapture => this.Page != _form || !_land.Preview.IsBehind;
+
+    /// <inheritdoc/>
+    public override void Load(SceneContext context)
+    {
+        base.Load(context);
+        _land.Load(context.Device);
+    }
+
+    /// <inheritdoc/>
+    public override void Leave(SceneContext context)
+    {
+        _land.Close();
+        base.Leave(context);
+    }
 
     /// <inheritdoc/>
     public override void Enter(SceneContext context)
@@ -41,5 +68,30 @@ internal sealed class SingleplayerWorldScene : PagedMenuScene
     {
         _form.Load();
         return _form;
+    }
+
+    /// <inheritdoc/>
+    protected override IMenuPage LoadDetail()
+    {
+        _rules.Load();
+        return _rules;
+    }
+
+    /// <inheritdoc/>
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _land.Dispose();
+        }
+
+        base.Dispose(disposing);
+    }
+
+    private static LandPicturePanel NewLandPanel(MenuFlow flow)
+    {
+        IVectorArtLibrary? Art() => flow.Mods.VectorArt.Value;
+        LandPictureArtist artist = new(flow.LocalWorld.Land, Art);
+        return new LandPicturePanel(new LandPreview(new LandPictureWorker(artist.Draw)), new LandLegend(Art));
     }
 }

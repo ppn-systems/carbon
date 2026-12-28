@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Numerics;
 using Carbon.Contracts.Common.Sidecar;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Singleplayer;
@@ -37,12 +38,17 @@ internal sealed class WorldFormControls(WorldDraft draft)
         Note = GameText.Get("singleplayer.hint.allow_cheats"),
     };
 
+    private readonly MenuButton _dice = new(string.Empty);
+
     private GameMode _wordedMode;
     private int _wordedLanguage = -1;
 
     public MenuTextField Name => _name;
 
     public MenuTextField Seed => _seed;
+
+    /// <summary>Gets the button beside the seed that draws a new one.</summary>
+    public MenuButton Dice => _dice;
 
     public MenuPicker Mode => _mode;
 
@@ -86,17 +92,22 @@ internal sealed class WorldFormControls(WorldDraft draft)
         _name.Bounds = new RectangleF(x, y, width, 40f);
         if (!draft.IsEdit)
         {
-            _seed.Bounds = new RectangleF(x, y + 86f, width, 40f);
+            _seed.Bounds = new RectangleF(x, y + 86f, width - 50f, 40f);
+            _dice.Bounds = new RectangleF(x + width - 40f, y + 86f, 40f, 40f);
             _mode.Bounds = new RectangleF(x, y + 140f, width, 38f);
             _cheats.Bounds = new RectangleF(x, y + 190f, width, 46f);
         }
         else
         {
             _seed.Bounds = default;
+            _dice.Bounds = default;
             _mode.Bounds = new RectangleF(x, y + 58f, width, 38f);
             _cheats.Bounds = new RectangleF(x, y + 108f, width, 46f);
         }
     }
+
+    /// <summary>Writes a newly drawn number into the seed field.</summary>
+    public void RollSeed() => _seed.Text = WorldSeed.Draw();
 
     public void AppendChar(char ch)
     {
@@ -134,6 +145,8 @@ internal sealed class WorldFormControls(WorldDraft draft)
         if (!draft.IsEdit)
         {
             _seed.DrawCursorGeometry(geometry, font);
+            RectangleF die = _dice.ContentBounds();
+            MenuIcons.DrawDie(geometry, new Vector2(die.X + (die.Width * 0.5f), die.Y + (die.Height * 0.5f)), UiPalette.TextPrimary);
         }
 
         _mode.DrawOverlay(geometry);

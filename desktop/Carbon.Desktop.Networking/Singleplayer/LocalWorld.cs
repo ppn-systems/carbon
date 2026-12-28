@@ -45,7 +45,11 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
     {
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _backup = new LocalWorldBackup(time);
+        this.Land = new HostLandSettings(options);
     }
+
+    /// <inheritdoc/>
+    public ILandSettings Land { get; }
 
     /// <summary>Gets how long a stopping host is waited for before it is killed.</summary>
     internal TimeSpan StopTimeout { get; init; } = HostStopBudget + TimeSpan.FromSeconds(5);
@@ -161,6 +165,10 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
     /// <inheritdoc/>
     public bool TrySetGameMode(Carbon.Contracts.Common.Sidecar.GameMode mode) =>
         this.TrySendControlLine(Carbon.Contracts.Common.Sidecar.SidecarControlCommand.FormatGameMode(mode));
+
+    /// <inheritdoc/>
+    public bool TrySetPaused(bool paused) =>
+        this.TrySendControlLine(Carbon.Contracts.Common.Sidecar.SidecarControlCommand.FormatPause(paused));
 
     private bool TrySendControlLine(string line)
     {

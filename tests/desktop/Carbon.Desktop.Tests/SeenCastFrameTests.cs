@@ -79,7 +79,8 @@ public sealed class SeenCastFrameTests(ITestOutputHelper output) : IDisposable
 
         output.WriteLine($"{quality}: bytes per frame {result.BytesPerIteration}, draws per frame {(scene.Device.DrawCallCount - draws) / (double)Frames}");
         result.Bytes.Should().Be(0L, result.ToString());
-        ((scene.Device.DrawCallCount - draws) / Frames).Should().BeLessThanOrEqualTo(6L);
+        // Seven: what stands on a chunk takes a draw of its own, after the ground of all chunks.
+        ((scene.Device.DrawCallCount - draws) / Frames).Should().BeLessThanOrEqualTo(7L);
     }
 
     [Fact]

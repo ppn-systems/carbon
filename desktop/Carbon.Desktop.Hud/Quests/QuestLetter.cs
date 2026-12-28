@@ -22,15 +22,15 @@ namespace Carbon.Desktop.Hud.Quests;
 /// </summary>
 internal sealed class QuestLetter
 {
-    private readonly CachedLabel<(string Id, int Version)> _text = new();
+    private readonly CachedLabel<(string Id, bool Horn, int Version)> _text = new();
     private readonly CachedLabel<(string Id, long Progress, int Count, int Version)> _count = new();
     private readonly CachedLabel<string> _titleKey = new();
-    private readonly CachedLabel<string> _goalKey = new();
+    private readonly CachedLabel<(string Id, bool Horn)> _goalKey = new();
     private readonly SpeakerHead _head = new();
 
     /// <summary>The words of a quest; the first quest's name the key that boards the balloon, the first night's the key that lies down.</summary>
-    public static string BodyText(string questId) => GameText.Format(
-        "quest." + questId + ".text",
+    public static string BodyText(string questId, bool namesHorn = false) => GameText.Format(
+        QuestWords.TextKey(questId, namesHorn),
         new TextArg("key", GameText.KeyName(GameAction.Interact)),
         new TextArg("rest", GameText.KeyName(GameAction.Rest)));
 
@@ -72,7 +72,8 @@ internal sealed class QuestLetter
         RectangleF words = QuestWindowLayout.Words(in panel, page.Speaker != 0);
         string title = GameText.Get(_titleKey.Get(quest.Id, static id => "quest." + id + ".title"));
         UiText.DrawTruncatedOutlinedString(f.SpriteBatch, font, title, new Vector2(words.X, words.Y), words.Width, UiPalette.TextWarm, outline, UiMetrics.TitleScale);
-        string text = _text.Get((quest.Id, version), static k => BodyText(k.Id));
+        bool horn = QuestWords.NamesHorn(quest, f.World.Items.Rules);
+        string text = _text.Get((quest.Id, horn, version), static k => BodyText(k.Id, k.Horn));
         float top = words.Y + MathF.Round(font.LineHeight * UiMetrics.TitleScale) + UiMetrics.Space1;
         f.SpriteBatch.DrawOutlinedString(
             font, text, new Vector2(words.X, top), new TextLayoutOptions(maxWidth: words.Width, wordWrap: true), UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
@@ -91,7 +92,8 @@ internal sealed class QuestLetter
         ColorRgba color = QuestGoalRules.IsReached(quest, progress) ? UiPalette.SuccessText : UiPalette.TextPrimary;
         f.SpriteBatch.DrawOutlinedString(f.Font, count, new Vector2(goal.Right - width, goal.Y), color, UiPalette.TextOutline, UiMetrics.BodyScale);
         UiText.DrawTruncatedOutlinedString(
-            f.SpriteBatch, f.Font, GameText.Get(_goalKey.Get(quest.Id, static id => "quest." + id + ".goal")), new Vector2(goal.X, goal.Y), goal.Width - width - UiMetrics.Space2,
+            f.SpriteBatch, f.Font, GameText.Get(_goalKey.Get(
+                (quest.Id, QuestWords.NamesHorn(quest, f.World.Items.Rules)), static k => QuestWords.GoalKey(k.Id, k.Horn))), new Vector2(goal.X, goal.Y), goal.Width - width - UiMetrics.Space2,
             color, UiPalette.TextOutline, UiMetrics.BodyScale);
     }
 }

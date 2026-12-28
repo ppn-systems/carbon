@@ -17,9 +17,12 @@ internal sealed class SceneSound
     private readonly Camera2D _camera;
     private readonly WorldSceneRenderer _world;
     private readonly WorldSoundProbe _probe = new();
+    private readonly GameAudio _audio;
+    private bool _held;
 
     public SceneSound(GameAudio audio, IWorldSession session, Camera2D camera, WorldSceneRenderer world)
     {
+        _audio = audio;
         _session = session;
         _camera = camera;
         _world = world;
@@ -39,9 +42,21 @@ internal sealed class SceneSound
         hud.CraftingTab.Asked += recipe => _probe.CraftAsked(_session, recipe);
     }
 
+    /// <summary>Stills the world's sounds while it stands, or lets them be heard again (ADR-199).</summary>
+    public void Hold(bool held)
+    {
+        _held = held;
+        _audio.HoldWorld(held);
+    }
+
     /// <summary>Sounds a frame that shows the world, under the death screen and the pause menu too.</summary>
     public void Play(HudUiState state, float dt)
     {
+        if (_held)
+        {
+            return;
+        }
+
         WorldSoundFrame frame = _probe.Read(_session, state, _camera.Position, _world.NightFactor > 0.5f, _world.RainIntensity, _world.Feel.ReduceMotion, dt);
         this.Director.Update(in frame, _session.RemoteEntities, dt);
     }

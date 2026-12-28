@@ -186,6 +186,8 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         scene.Enter(_context);
         scene.OpenCreateMode();
 
+        // Past the seed and its die.
+        this.PressOn(scene, Key.Tab);
         this.PressOn(scene, Key.Tab);
         this.PressOn(scene, Key.Tab);
         this.PressOn(scene, Key.Enter);
@@ -196,6 +198,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         this.PressOn(scene, Key.Space);
         scene.AllowCheatsChecked.Should().BeTrue();
 
+        this.PressOn(scene, Key.Tab);
         this.PressOn(scene, Key.Tab);
         this.PressOn(scene, Key.Tab);
         this.PressOn(scene, Key.Enter);

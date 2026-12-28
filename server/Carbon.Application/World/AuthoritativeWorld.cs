@@ -284,6 +284,18 @@ public sealed class AuthoritativeWorld
         }
     }
 
+    /// <summary>Gets how many players are in this world.</summary>
+    public int PlayerCount
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _parts.Players.Count;
+            }
+        }
+    }
+
     /// <summary>Gets the default safe starter spawn position.</summary>
     public Vector2 DefaultSpawnWorldPosition => _parts.ChunkWorld.SpawnWorldPosition;
 
