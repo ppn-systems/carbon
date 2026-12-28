@@ -17,6 +17,12 @@ namespace Carbon.Maps.Generators.Stages;
 /// </summary>
 public sealed class PropStage : IChunkStage
 {
+    // The chunk and one tile around it.
+    private const int HeightsSide = Chunk2D.Size + 2;
+
+    // No terrain height level: those are 0 to 2.
+    private const byte UnknownHeight = byte.MaxValue;
+
     private readonly ulong _seed;
     private readonly FractalNoise2D _foliage;
     private readonly FractalNoise2D _minerals;
@@ -75,6 +81,10 @@ public sealed class PropStage : IChunkStage
 
         WildBalloonSite camp = this.CampNear(context);
         OutpostSite outpost = this.OutpostNear(context);
+
+        // Up to three tiles of the border ask for the same tile beyond it, and to sample its height is most of making it.
+        Span<byte> heightsBeyond = stackalloc byte[HeightsSide * HeightsSide];
+        heightsBeyond.Fill(UnknownHeight);
         for (int i = 0; i < tiles.Length; i++)
         {
             ref readonly TileSample s = ref tiles[i];
@@ -93,7 +103,7 @@ public sealed class PropStage : IChunkStage
             }
 
             // 1-tile 8-neighbor clearance buffer along cliff transitions (spanning chunk borders cleanly).
-            if (this.HasAdjacentCliffTransition(tiles, lx, ly, s.WorldX, s.WorldY, s.Tile.HeightLevel))
+            if (this.HasAdjacentCliffTransition(tiles, heightsBeyond, lx, ly, s.WorldX, s.WorldY, s.Tile.HeightLevel))
             {
                 continue;
             }
@@ -158,6 +168,7 @@ public sealed class PropStage : IChunkStage
 
     private bool HasAdjacentCliffTransition(
         ReadOnlySpan<TileSample> tiles,
+        Span<byte> heightsBeyond,
         int lx,
         int ly,
         int worldX,
@@ -182,7 +193,13 @@ public sealed class PropStage : IChunkStage
                 }
                 else if (_terrain is not null)
                 {
-                    neighborHeight = _terrain.SampleTerrainHeightLevel(worldX + dx, worldY + dy);
+                    ref byte known = ref heightsBeyond[((ny + 1) * HeightsSide) + nx + 1];
+                    if (known == UnknownHeight)
+                    {
+                        known = _terrain.SampleTerrainHeightLevel(worldX + dx, worldY + dy);
+                    }
+
+                    neighborHeight = known;
                 }
                 else
                 {
