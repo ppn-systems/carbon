@@ -34,7 +34,8 @@ internal sealed class EnvironmentParts
             built.Ground.RewardDelivery,
             new WorldBossShareDeeds(
                 built.Character.PlayerDeeds, built.Character.Power, built.Character.ProgressionService,
-                new BossKindCredit(built.Character.Codex, built.Settlement.BountyKills), built.Character.Changes),
+                new BossKindCredit(built.Character.Codex, built.Settlement.BountyKills), built.Character.Changes,
+                built.Ground.Time, built.Dependencies.SingleplayerMode),
             this.BossFight);
         bool overworld = built.Dependencies.WorldKind == WorldKind.Overworld;
         this.WorldBossClaims = new(
