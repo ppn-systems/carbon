@@ -20,7 +20,7 @@ public sealed class SpatialAoiTrackerTests
     private readonly WorldSimulation _simulation = new();
     private readonly SpatialAoiTracker _tracker = new(ViewRadius);
     private readonly List<ulong> _entered = [];
-    private readonly List<ulong> _visible = [];
+    private readonly List<VisibleBody> _visible = [];
     private readonly List<ulong> _exited = [];
     private ulong _tick;
 
@@ -67,7 +67,7 @@ public sealed class SpatialAoiTrackerTests
         this.MoveTo(mob, new Vector2(ViewRadius + (SpatialAoiTracker.DefaultExitMargin * 0.5f), 0f));
         this.Compute();
         _exited.Should().BeEmpty("the edge hysteresis keeps it visible");
-        _visible.Should().Contain(42UL);
+        _visible.Should().Contain(new VisibleBody(mob, 42UL));
 
         this.MoveTo(mob, new Vector2(ViewRadius - 8f, 0f));
         this.Compute();
