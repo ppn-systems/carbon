@@ -70,7 +70,7 @@ public static class Program
         using HostCommands commands = CommandStep.Create(settings, worlds, community, accounts, monitoring, stop, logger);
         HostNetwork network = NetworkStep.Build(settings, worlds, community, accounts, commands, stop, logger);
         await using System.Runtime.CompilerServices.ConfiguredAsyncDisposable scope = network.ConfigureAwait(false);
-        WorldTickRunner ticks = TickStep.Create(tickLoop, worlds, community, monitoring, stop, loggers);
+        WorldTickRunner ticks = TickStep.Create(tickLoop, worlds, community, monitoring, commands.Pause, stop, loggers);
         return await RunStep.RunAsync(network, ticks, commands, monitoring, stop, logger).ConfigureAwait(false);
     }
 }
