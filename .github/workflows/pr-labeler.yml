@@ -1,10 +1,10 @@
 name: "PR: Auto label"
 
 # Automatically classifies and labels pull requests from title, branch, template checkboxes,
-# and changed files. Runs from the default branch via pull_request_target so fork PRs work safely
-# without checking out untrusted PR code. Also supports manual backfill via workflow_dispatch.
+# and changed files. Runs on pull_request checking out only the trusted base commit, and falls
+# back to a Step Summary preview for external fork PRs whose token is read-only.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, synchronize, reopened, ready_for_review]
   workflow_dispatch:
     inputs:
@@ -33,7 +33,7 @@ on:
 
 concurrency:
   group: pr-labeler-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request_target' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -45,9 +45,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Checkout labeler script from default branch
+      - name: Checkout labeler script from base branch
         uses: actions/checkout@v7
         with:
+          ref: ${{ github.event.pull_request.base.sha || github.ref }}
           sparse-checkout: |
             tools/ci
             .github/labels.yml
@@ -129,7 +130,11 @@ jobs:
                       print(f"::warning::Label '{lbl}' does not exist in {repo} yet; skipping.")
 
               to_remove = result["to_remove"]
-              if not dry_run:
+              head_repo = ((pr.get("head") or {}).get("repo") or {}).get("full_name") or ""
+              is_fork = event_name == "pull_request" and bool(head_repo) and head_repo.lower() != repo.lower()
+              if is_fork and not dry_run:
+                  print(f"::notice::Fork PR #{pr_number} ({head_repo}) uses read-only token; skipping label writes.")
+              elif not dry_run:
                   if to_add:
                       subprocess.run(
                           ["gh", "api", f"repos/{repo}/issues/{pr_number}/labels", "-X", "POST", "--input", "-"],
@@ -148,7 +153,7 @@ jobs:
 
           existing_labels = {lbl["name"] for lbl in gh_paginated(f"repos/{repo}/labels")}
 
-          if event_name == "pull_request_target":
+          if event_name == "pull_request":
               with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as f:
                   ev = json.load(f)
               pr_number = ev["pull_request"]["number"]
