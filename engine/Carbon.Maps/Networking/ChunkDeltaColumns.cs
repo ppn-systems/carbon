@@ -25,6 +25,7 @@ public sealed class ChunkDeltaColumns : IPoolable, IPoolStateTracked
     private readonly SiteColumns _sites = new();
     private readonly RecordColumns _records = new();
     private readonly NoRoofColumns _noRoof = new();
+    private readonly FallenColumns _fallen = new();
     private int _poolState;
     private int _chunkX;
     private int _chunkY;
@@ -48,6 +49,7 @@ public sealed class ChunkDeltaColumns : IPoolable, IPoolStateTracked
         _sites.Fill(delta.Buildings);
         _records.Fill(delta.Buildings);
         _noRoof.Fill(delta.Buildings);
+        _fallen.Fill(delta.Buildings);
     }
 
     /// <summary>Assigns exact-length slices from these columns onto <paramref name="target"/>.</summary>
@@ -68,6 +70,7 @@ public sealed class ChunkDeltaColumns : IPoolable, IPoolStateTracked
         _sites.ApplyTo(target);
         _records.ApplyTo(target);
         _noRoof.ApplyTo(target);
+        _fallen.ApplyTo(target);
     }
 
     /// <summary>Detaches all slice references from <paramref name="target"/> before returning columns to the pool.</summary>
@@ -81,6 +84,7 @@ public sealed class ChunkDeltaColumns : IPoolable, IPoolStateTracked
         SiteColumns.Clear(target);
         RecordColumns.Clear(target);
         NoRoofColumns.Clear(target);
+        FallenColumns.Clear(target);
     }
 
     /// <inheritdoc/>
@@ -95,5 +99,6 @@ public sealed class ChunkDeltaColumns : IPoolable, IPoolStateTracked
         _sites.ResetForPool();
         _records.ResetForPool();
         _noRoof.ResetForPool();
+        _fallen.ResetForPool();
     }
 }

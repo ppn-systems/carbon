@@ -284,4 +284,10 @@ public enum SystemNoticeKind : byte
 
     /// <summary>A friend list could not be read yet, so nothing changed. Args: none.</summary>
     FriendsUnavailable = 111,
+
+    /// <summary>An outpost nearby fell with its banner (ADR-205 D6). Args: the outpost kind (<c>gnoll_camp</c>, ...).</summary>
+    OutpostFreed = 112,
+
+    /// <summary>A blow on a war banner while its master lives did nothing (ADR-205 D5). Args: none.</summary>
+    BannerStillHeld = 113,
 }

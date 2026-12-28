@@ -95,6 +95,13 @@ internal static class ChatLineFormatter
         return text;
     }
 
+    private static string OutpostName(string kind) => kind switch
+    {
+        "broken_watchtower" => GameText.Get("outpost.broken_watchtower.name"),
+        "ashen_altar" => GameText.Get("outpost.ashen_altar.name"),
+        _ => GameText.Get("outpost.gnoll_camp.name"),
+    };
+
     /// <summary>Localizes a system line.</summary>
     /// <param name="line">The line.</param>
     /// <param name="villages">The villages the hero knows.</param>
@@ -154,6 +161,8 @@ internal static class ChatLineFormatter
             SystemNoticeKind.RiftRewardSpent => GameText.Get("chat.notice.rift_reward_spent"),
             SystemNoticeKind.RiftFull => GameText.Get("chat.notice.rift_full"),
             SystemNoticeKind.CryptChestRefilled => GameText.Get("chat.notice.crypt_chest_refilled"),
+            SystemNoticeKind.OutpostFreed => GameText.Format("chat.notice.outpost_freed", new TextArg("place", OutpostName(a0))),
+            SystemNoticeKind.BannerStillHeld => GameText.Get("chat.notice.banner_still_held"),
             SystemNoticeKind.GuildUnavailable => GameText.Get("chat.notice.guild_unavailable"),
             SystemNoticeKind.TradeInvite => GameText.Format("chat.notice.trade_invite", new TextArg("name", a0)),
             SystemNoticeKind.DuelInvite => GameText.Format("chat.notice.duel_invite", new TextArg("name", a0)),

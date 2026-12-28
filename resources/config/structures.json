@@ -952,6 +952,29 @@
       "moveSpeed": 1.0
     },
     {
+      "id": "war_banner",
+      "type": "WarBanner",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Impassable",
+      "buildable": false,
+      "cost": [
+        {
+          "item": "cloth",
+          "qty": 4
+        }
+      ],
+      "work": 80,
+      "hitPoints": 600,
+      "toolTier": 0,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
       "id": "miner_cache",
       "type": "MinerCache",
       "category": "Furniture",

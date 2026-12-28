@@ -3775,6 +3775,12 @@
       "file": "structures/miner_cache.cvg.json"
     },
     {
+      "structureType": 63,
+      "id": "war_banner",
+      "displayName": "War Banner",
+      "file": "structures/war_banner.cvg.json"
+    },
+    {
       "structureType": 36,
       "id": "rug_small",
       "displayName": "Small Rug",

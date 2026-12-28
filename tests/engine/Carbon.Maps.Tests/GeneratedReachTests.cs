@@ -168,7 +168,7 @@ public sealed class GeneratedReachTests(ITestOutputHelper output)
             GeneratedReachWorld place = new(world, count, failures);
             place.Load(site.TileX, site.TileY, 16);
             WildBalloonMaterializer.Materialize(world, generator.Structures, in site).Should().Be(1);
-            place.Walk(site.TileX, site.TileY + BalloonPadJudge.PadReach, site.TileX, site.TileY, 16);
+            place.Walk(site.TileX, site.TileY + WildBalloonResolver.PadReach, site.TileX, site.TileY, 16);
             place.Things(site.TileX, site.TileY, 4, "wild balloon");
         }
 

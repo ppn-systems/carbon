@@ -32,6 +32,8 @@ internal sealed class WorldBlueprint
 
     public FieldParts Field { get; set; } = null!;
 
+    public OutpostParts Outpost { get; set; } = null!;
+
     /// <summary>Gets what is built and who builds it.</summary>
     public BuildingParts Building { get; set; } = null!;
 

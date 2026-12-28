@@ -78,7 +78,7 @@ internal sealed class BuildingRig
         this.Strikes = new StructureStrikes(this.Engine.Rights, this.Engine.Authority, new RaidGroundStrikes(grounds, chunks.Buildings, this.Engine.Raids), drops, changes);
         FrameJob frames = new(
             this.Engine, grounds, new SiteSupply(this.Engine.Sites, new BuildTools(this.Engine, tables), drops, changes), orders, new BuildPauses(this.Outbound), feed, changes);
-        this.Blows = new StructureBlowService(this.Actors, this.Strikes, chunks.Buildings, tables, this.Outbound);
+        this.Blows = new StructureBlowService(this.Actors, this.Strikes, chunks.Buildings, tables, this.Outbound, banners: null);
         this.Jobs = new JobWork(frames, new TakeDownJob(this.Engine.Upkeep, chunks.Buildings, orders, feed, changes), new RepairJob(this.Engine.Upkeep, orders, changes));
     }
 

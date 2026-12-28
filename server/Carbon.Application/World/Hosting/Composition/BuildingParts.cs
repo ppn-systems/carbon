@@ -40,7 +40,7 @@ internal sealed class BuildingParts
         this.Restoration = new RuinRestoration(this.Engine.Raids, this.Engine.Catalog, changes);
         this.PropSwing = new PropSwing(
             built.Ground.Simulation, built.Hand.SwingTarget, built.Hand.PropBlow, built.Hand.PropNotice,
-            new StructureBlowService(actors, this.Strikes, buildings, built.Ground.Tables, built.Ground.Outbound));
+            new StructureBlowService(actors, this.Strikes, buildings, built.Ground.Tables, built.Ground.Outbound, built.Outpost.Banners));
 
         AutoDoors automatic = new(buildings, this.Engine.Records, built.Ground.BuildRights.Table, this.Engine.Catalog, tileSize);
         this.Doorways = new Doorways(built.Ground.ChunkWorld, automatic, changes);

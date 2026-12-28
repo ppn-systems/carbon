@@ -11,7 +11,7 @@ using Carbon.Maps.Streaming.PropEditing;
 
 namespace Carbon.Maps.Streaming.Changes;
 
-/// <summary>What players built in a chunk: structures, sites, ownership records and tiles without a roof. It is sent.</summary>
+/// <summary>What players built in a chunk: structures, sites, ownership records tiles without a roof and fallen banners. It is sent.</summary>
 public sealed class BuildingChanges
 {
     private readonly ChunkRevision _revision;
@@ -20,6 +20,7 @@ public sealed class BuildingChanges
     private readonly Dictionary<int, ConstructionSite> _sites = new();
     private readonly Dictionary<int, StructureRecord> _records = new();
     private readonly HashSet<int> _noRoof = new();
+    private readonly HashSet<int> _fallen = new();
     private readonly ReadOnlyDictionary<int, StructureTile> _structuresView;
     private readonly ReadOnlyDictionary<int, ConstructionSite> _sitesView;
     private readonly ReadOnlyDictionary<int, StructureRecord> _recordsView;
@@ -37,7 +38,7 @@ public sealed class BuildingChanges
         _noRoofView = new(_noRoof);
     }
 
-    internal bool IsEmpty => _structures.Count == 0 && _sites.Count == 0 && _records.Count == 0 && _noRoof.Count == 0;
+    internal bool IsEmpty => _structures.Count == 0 && _sites.Count == 0 && _records.Count == 0 && _noRoof.Count == 0 && _fallen.Count == 0;
 
     internal Entries<int, StructureTile> StructureEntries => new(_structures);
 
@@ -46,6 +47,8 @@ public sealed class BuildingChanges
     internal Entries<int, StructureRecord> RecordEntries => new(_records);
 
     internal SetEntries<int> NoRoofEntries => new(_noRoof);
+
+    internal SetEntries<int> FallenEntries => new(_fallen);
 
     /// <summary>Gets the constructed structures in this chunk, keyed by local tile index (<c>localY * Chunk2D.Size + localX</c>).</summary>
     public ReadOnlyDictionary<int, StructureTile> Structures => _structuresView;
@@ -73,6 +76,18 @@ public sealed class BuildingChanges
         int key = ChunkDelta.ToLocalIndex(localX, localY);
         bool changed = noRoof ? _noRoof.Add(key) : _noRoof.Remove(key);
         if (changed)
+        {
+            _revision.Raise();
+        }
+    }
+
+    /// <summary>Gets whether the banner that stood on the tile has fallen (ADR-205 D7).</summary>
+    public bool HasFallen(int localX, int localY) => _fallen.Contains(ChunkDelta.ToLocalIndex(localX, localY));
+
+    /// <summary>Marks that the banner on the tile has fallen, for good.</summary>
+    public void SetFallen(int localX, int localY)
+    {
+        if (_fallen.Add(ChunkDelta.ToLocalIndex(localX, localY)))
         {
             _revision.Raise();
         }
@@ -178,6 +193,8 @@ public sealed class BuildingChanges
     internal void RestoreRecord(int index, StructureRecord record) => _records[index] = record;
 
     internal void RestoreNoRoof(int index) => _ = _noRoof.Add(index);
+
+    internal void RestoreFallen(int index) => _ = _fallen.Add(index);
 
     // Every piece in the chunk takes what grew beneath it.
     internal void ApplyTo(Chunk2D chunk)

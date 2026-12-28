@@ -36,6 +36,20 @@ internal sealed class StructureStrikes(
     }
 
     /// <summary>
+    /// Damages a piece a rule of the world has opened to the blow (ADR-205 D5); nothing is dropped. The caller judged.
+    /// </summary>
+    public bool ByWorldRule(int tileX, int tileY, float damage)
+    {
+        if (!ground.TryStrike(tileX, tileY, damage, NoDrops.Instance, out BuildMutationOutcome result))
+        {
+            return false;
+        }
+
+        this.Tell(in result);
+        return result.IsSuccess;
+    }
+
+    /// <summary>
     /// Inflicts monster siege or trap trigger damage against a player structure; generated faction settlement structures
     /// are always skipped with <see cref="BuildOutcomeCode.ProtectedSettlement"/> (ADR-046 D4).
     /// </summary>

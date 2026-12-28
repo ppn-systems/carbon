@@ -1,0 +1,47 @@
+# ADR-205: Land one wins back
+
+- **Date**: 2026-12-28
+- **Status**: Proposed
+- **Scope**: `contracts/`, `engine/`, `server/`, `desktop/`, `resources/`
+- **Amends**: [ADR-118](ADR-118-monster-spawning-by-budget.md) (no wandering monster inside an outpost)
+
+## Context
+
+The open land holds villages, shrines, mines and balloons, but no place that is one thing before a fight and another
+after it. Wandering monsters appear by a budget round each player and leave nothing behind.
+
+## Decision
+
+- **D1 Three kinds.** A gnoll camp (lush plains, ancient forest, savanna, blossom woods), a broken watchtower held by
+  the dead (tundra, alpine peaks, red mesa, dune desert) and an ashen altar held by a cult (swamp, jungle, ashland).
+  `OutpostBiomes` is the one table. Each kind has three layouts in `OutpostLayouts`, turned and mirrored by the seed.
+- **D2 Where.** Cells of 600 tiles, at most one site each, from the public seed alone: 250 tiles from the first spawn,
+  48 from villages, shrines, balloons and cave mouths, on level dry ground with ways out on foot.
+- **D3 Strength.** The stage is that of the ground. The numbers stand in the server-only `outposts.json`.
+- **D4 Garrison.** Guards and a champion leader are raised when a player comes near and leave unseen when all are far.
+  They are not the spawner's: they count for no budget. A garrison with losses fills again after a time, never in view.
+- **D5 The banner.** A new world-owned piece, `WarBanner`, in the middle. A blow harms it only after the leader died.
+- **D6 Freed.** With the banner the place falls: the remaining guards are gone, everyone near is told, and the fighters
+  record a deed (`AchievementDeed.OutpostFreed`; no quest or achievement reads it yet).
+- **D7 For good.** The fall is a mark on the banner's tile in the chunk delta. It is stored in the delta and sent
+  (`FetchMapChunkReply.FallenIndices`, the one wire column added, beside two `SystemNoticeKind` values).
+  Neither `ProceduralWorldGenerator.GeneratorVersion` nor the delta format number rises, and nothing reads the old
+  layout: by the owner's choice, worlds saved and clients built before this change are not supported.
+- **D8 One owner.** `OutpostState` in `Carbon.Maps` decides held, leaderless and freed. The server raises, counts
+  and tells.
+
+A leader's name is sent in `EntityEnteredViewEvent.Name` as a localization key starting with `outpost.`; the client
+prefers it to the species name.
+
+## Alternatives considered
+
+- **Sites by the village rules**: rejected, anything that is a landmark counts as a safe village for spawning, the
+  world boss, the war horn and treasure.
+- **A database table for freed places**: rejected, the chunk delta already holds what changed in a chunk, is saved
+  with it and is what the client is told.
+- **Garrisons on the wandering budget**: rejected, a place would thin out the land around its visitor.
+
+## Consequences
+
+- Freed pieces still belong to the world until D9 to D13 (part 2 of this ADR) hand them to nobody.
+- A garrison's losses and the leader's death are not stored: a restart raises a held place whole.

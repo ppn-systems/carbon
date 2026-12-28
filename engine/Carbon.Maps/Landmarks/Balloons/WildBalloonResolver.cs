@@ -35,6 +35,9 @@ public sealed class WildBalloonResolver
     internal const int CaveClearance = 32;
     internal const float RiverClearance = 10f;
 
+    /// <summary>Tiles of flat dry ground around the balloon in every direction.</summary>
+    internal const int PadReach = 3;
+
     private const int Candidates = 32;
     private const int Span = CellTiles - (2 * CellMargin);
 
@@ -44,7 +47,7 @@ public sealed class WildBalloonResolver
     private const ulong CandidateSalt = 0x42414C4C4F4F4E53UL; // "BALLOONS"
 
     private readonly ulong _seed;
-    private readonly BalloonPadJudge _pad;
+    private readonly FlatPadJudge _pad;
     private readonly IRiverDistanceSource _rivers;
     private readonly PointOfInterestResolver _landmarks;
     private readonly CaveEntranceResolver _caves;
@@ -60,7 +63,7 @@ public sealed class WildBalloonResolver
         Lazy<(int X, int Y)> spawn)
     {
         _seed = seed;
-        _pad = new BalloonPadJudge(tiles);
+        _pad = new FlatPadJudge(tiles, PadReach);
         _rivers = rivers;
         _landmarks = landmarks;
         _caves = caves;

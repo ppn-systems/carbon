@@ -315,4 +315,10 @@ public enum StructureKind : byte
     /// A miner's cache in an ore alcove of a cavern: a small world-owned chest that fills again by itself (ADR-194 D5).
     /// </summary>
     MinerCache = 62,
+
+    /// <summary>
+    /// The war banner in the middle of an outpost (ADR-205 D5): a blow harms it only once the place's leader is dead;
+    /// players cannot build it.
+    /// </summary>
+    WarBanner = 63,
 }

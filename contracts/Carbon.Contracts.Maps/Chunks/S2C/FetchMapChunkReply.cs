@@ -136,4 +136,8 @@ public sealed partial class FetchMapChunkReply : PacketBase<FetchMapChunkReply>,
     /// <summary>Local tile indices explicitly marked as no-roof zones (ADR-046 D3).</summary>
     [SerializeOrder(28)]
     public ReadOnlyMemory<ushort> NoRoofIndices { get; set; }
+
+    /// <summary>Local indices of the tiles whose war banner has fallen (ADR-205 D7).</summary>
+    [SerializeOrder(29)]
+    public ReadOnlyMemory<ushort> FallenIndices { get; set; }
 }
