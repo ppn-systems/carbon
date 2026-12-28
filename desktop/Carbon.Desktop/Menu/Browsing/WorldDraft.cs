@@ -26,7 +26,7 @@ internal sealed class WorldDraft
     /// <summary>Gets the name the form starts with.</summary>
     public string Name { get; private set; } = string.Empty;
 
-    /// <summary>Gets the seed the form starts with.</summary>
+    /// <summary>Gets the seed the form starts with; an edited world keeps its own, which is only shown.</summary>
     public string Seed { get; private set; } = string.Empty;
 
     /// <summary>Gets whether the game mode may be chosen.</summary>
@@ -64,7 +64,7 @@ internal sealed class WorldDraft
 
     /// <summary>Starts a new world.</summary>
     public void OpenCreate() =>
-        this.Open(editing: null, GameText.Get("singleplayer.default_name"), string.Empty, GameMode.Survival, allowCheats: false, WorldRules.Standard);
+        this.Open(editing: null, GameText.Get("singleplayer.default_name"), WorldSeed.Draw(), GameMode.Survival, allowCheats: false, WorldRules.Standard);
 
     /// <summary>Starts a new world with a copy of the name of <paramref name="source"/> and its seed and choices.</summary>
     public void OpenRecreate(LocalWorldEntry source)
@@ -83,7 +83,7 @@ internal sealed class WorldDraft
     public void OpenEdit(LocalWorldEntry world)
     {
         ArgumentNullException.ThrowIfNull(world);
-        this.Open(world, world.Name, string.Empty, world.DefaultGameMode, world.AllowCheats, world.Rules);
+        this.Open(world, world.Name, world.Seed.ToString(CultureInfo.InvariantCulture), world.DefaultGameMode, world.AllowCheats, world.Rules);
     }
 
     /// <summary>

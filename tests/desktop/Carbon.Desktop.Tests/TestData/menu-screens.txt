@@ -339,7 +339,7 @@ click:864,622: page=AddServer focus=name question=- server=Realm 0 status='' sce
 click:773,640: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=-
 == world create defaults
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
-click:823,624: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+click:823,624: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
 Enter: page=List focus=list question=- world=New World listed=4 search='' status='' scene=WorldLoading(New World) calls=create[New World,random,False,Survival]
 == world keypad enter on list
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
@@ -365,10 +365,12 @@ open: page=List focus=list question=- world=World 0 listed=3 search='' status=''
 Esc: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=Start calls=-
 == world create typed
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
-click:823,624: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
-type: two: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World two' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Tab: page=Create focus=seed question=- world=World 0 listed=3 search='' name='New World two' seed='' mode=Survival cheats=False status='' scene=- calls=-
+click:823,624: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+type: two: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World two' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=seed question=- world=World 0 listed=3 search='' name='New World two' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+erase-seed: page=Create focus=seed question=- world=World 0 listed=3 search='' name='New World two' seed='' mode=Survival cheats=False status='' scene=- calls=-
 type:abc: page=Create focus=seed question=- world=World 0 listed=3 search='' name='New World two' seed='abc' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=dice question=- world=World 0 listed=3 search='' name='New World two' seed='abc' mode=Survival cheats=False status='' scene=- calls=-
 Tab: page=Create focus=mode question=- world=World 0 listed=3 search='' name='New World two' seed='abc' mode=Survival cheats=False status='' scene=- calls=-
 Right: page=Create focus=mode question=- world=World 0 listed=3 search='' name='New World two' seed='abc' mode=Creative cheats=False status='' scene=- calls=-
 Tab: page=Create focus=cheats question=- world=World 0 listed=3 search='' name='New World two' seed='abc' mode=Creative cheats=False status='' scene=- calls=-
@@ -394,8 +396,8 @@ Up: page=List focus=list question=- world=World 0 listed=12 search='' status='' 
 Up: page=List focus=list question=- world=World 11 listed=12 search='' status='' scene=- calls=-
 == world create write fails
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
-click:823,624: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Enter: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='The world could not be saved. Check the worlds folder.' scene=- calls=create[New World,random,False,Survival]
+click:823,624: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Enter: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='The world could not be saved. Check the worlds folder.' scene=- calls=create[New World,random,False,Survival]
 Esc: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
 == world delete confirm
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
@@ -408,18 +410,18 @@ open: page=List focus=list question=- world=World 0 listed=3 search='' status=''
 Tab: page=List focus=play question=- world=World 0 listed=3 search='' status='' scene=- calls=-
 Tab: page=List focus=create question=- world=World 0 listed=3 search='' status='' scene=- calls=-
 Tab: page=List focus=edit question=- world=World 0 listed=3 search='' status='' scene=- calls=-
-Enter: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Enter: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=False status='' scene=- calls=-
 Esc: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
 == world unreadable
 open: page=List focus=list question=- world=- listed=0 search='' status='The worlds folder could not be read.' scene=- calls=-
 Down: page=List focus=list question=- world=- listed=0 search='' status='The worlds folder could not be read.' scene=- calls=-
-Enter: page=Create focus=name question=- world=- listed=0 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Enter: page=Create focus=name question=- world=- listed=0 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
 Esc: page=List focus=list question=- world=- listed=0 search='' status='' scene=- calls=-
 == world create after search
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
 click:640,73: page=List focus=search question=- world=World 0 listed=3 search='' status='' scene=- calls=-
 type:zzz: page=List focus=search question=- world=- listed=0 search='zzz' status='' scene=- calls=-
-click:823,624: page=Create focus=name question=- world=- listed=0 search='zzz' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+click:823,624: page=Create focus=name question=- world=- listed=0 search='zzz' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
 Enter: page=List focus=list question=- world=New World listed=4 search='' status='' scene=WorldLoading(New World) calls=create[New World,random,False,Survival]
 == world click play mark
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
@@ -447,13 +449,13 @@ Space: page=List focus=back question=- world=World 0 listed=3 search='' status='
 == world edit ring cheats on
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
 click:640,239: page=List focus=list question=- world=World 1 listed=3 search='' status='' scene=- calls=-
-click:365,665: page=Edit focus=name question=- world=World 1 listed=3 search='' name='World 1' seed='' mode=Creative cheats=True status='' scene=- calls=-
-Tab: page=Edit focus=mode question=- world=World 1 listed=3 search='' name='World 1' seed='' mode=Creative cheats=True status='' scene=- calls=-
-Tab: page=Edit focus=cheats question=- world=World 1 listed=3 search='' name='World 1' seed='' mode=Creative cheats=True status='' scene=- calls=-
-Tab: page=Edit focus=rules question=- world=World 1 listed=3 search='' name='World 1' seed='' mode=Creative cheats=True status='' scene=- calls=-
-Tab: page=Edit focus=confirm question=- world=World 1 listed=3 search='' name='World 1' seed='' mode=Creative cheats=True status='' scene=- calls=-
-Tab: page=Edit focus=cancel question=- world=World 1 listed=3 search='' name='World 1' seed='' mode=Creative cheats=True status='' scene=- calls=-
-Tab: page=Edit focus=name question=- world=World 1 listed=3 search='' name='World 1' seed='' mode=Creative cheats=True status='' scene=- calls=-
+click:365,665: page=Edit focus=name question=- world=World 1 listed=3 search='' name='World 1' seed='15838' mode=Creative cheats=True status='' scene=- calls=-
+Tab: page=Edit focus=mode question=- world=World 1 listed=3 search='' name='World 1' seed='15838' mode=Creative cheats=True status='' scene=- calls=-
+Tab: page=Edit focus=cheats question=- world=World 1 listed=3 search='' name='World 1' seed='15838' mode=Creative cheats=True status='' scene=- calls=-
+Tab: page=Edit focus=rules question=- world=World 1 listed=3 search='' name='World 1' seed='15838' mode=Creative cheats=True status='' scene=- calls=-
+Tab: page=Edit focus=confirm question=- world=World 1 listed=3 search='' name='World 1' seed='15838' mode=Creative cheats=True status='' scene=- calls=-
+Tab: page=Edit focus=cancel question=- world=World 1 listed=3 search='' name='World 1' seed='15838' mode=Creative cheats=True status='' scene=- calls=-
+Tab: page=Edit focus=name question=- world=World 1 listed=3 search='' name='World 1' seed='15838' mode=Creative cheats=True status='' scene=- calls=-
 == world typed without focus
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
 type:1: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
@@ -467,27 +469,27 @@ open: page=List focus=list question=- world=World 0 listed=3 search='' status=''
 Space: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
 == world edit mode unlocked then locked
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
-click:365,665: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=False status='' scene=- calls=-
-click:640,253: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=True status='' scene=- calls=-
-Tab: page=Edit focus=mode question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=True status='' scene=- calls=-
-Tab: page=Edit focus=cheats question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=True status='' scene=- calls=-
-STab: page=Edit focus=mode question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=True status='' scene=- calls=-
-STab: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=True status='' scene=- calls=-
-Space: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=True status='' scene=- calls=-
-STab: page=Edit focus=cancel question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=True status='' scene=- calls=-
-Right: page=Edit focus=cancel question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=True status='' scene=- calls=-
-Tab: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=True status='' scene=- calls=-
-Space: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=True status='' scene=- calls=-
-Tab: page=Edit focus=mode question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=True status='' scene=- calls=-
-Enter: page=Edit focus=mode question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Creative cheats=True status='' scene=- calls=-
+click:365,665: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=False status='' scene=- calls=-
+click:640,253: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=True status='' scene=- calls=-
+Tab: page=Edit focus=mode question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=True status='' scene=- calls=-
+Tab: page=Edit focus=cheats question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=True status='' scene=- calls=-
+STab: page=Edit focus=mode question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=True status='' scene=- calls=-
+STab: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=True status='' scene=- calls=-
+Space: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=True status='' scene=- calls=-
+STab: page=Edit focus=cancel question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=True status='' scene=- calls=-
+Right: page=Edit focus=cancel question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=True status='' scene=- calls=-
+Tab: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=True status='' scene=- calls=-
+Space: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=True status='' scene=- calls=-
+Tab: page=Edit focus=mode question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=True status='' scene=- calls=-
+Enter: page=Edit focus=mode question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Creative cheats=True status='' scene=- calls=-
 == world edit mode locked
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
-click:365,665: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=False status='' scene=- calls=-
-click:640,255: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=True status='' scene=- calls=-
-Tab: page=Edit focus=mode question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=True status='' scene=- calls=-
-Space: page=Edit focus=mode question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Creative cheats=True status='' scene=- calls=-
-Tab: page=Edit focus=cheats question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Creative cheats=True status='' scene=- calls=-
-Right: page=Edit focus=cheats question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Creative cheats=True status='' scene=- calls=-
+click:365,665: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=False status='' scene=- calls=-
+click:640,255: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=True status='' scene=- calls=-
+Tab: page=Edit focus=mode question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=True status='' scene=- calls=-
+Space: page=Edit focus=mode question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Creative cheats=True status='' scene=- calls=-
+Tab: page=Edit focus=cheats question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Creative cheats=True status='' scene=- calls=-
+Right: page=Edit focus=cheats question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Creative cheats=True status='' scene=- calls=-
 == world enter on recreate
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
 Tab: page=List focus=play question=- world=World 0 listed=3 search='' status='' scene=- calls=-
@@ -503,7 +505,7 @@ click:457,624: page=List focus=list question=- world=- listed=0 search='' status
 click:365,665: page=List focus=list question=- world=- listed=0 search='' status='' scene=- calls=-
 click:457,665: page=List focus=list question=- world=- listed=0 search='' status='' scene=- calls=-
 click:578,665: page=List focus=list question=- world=- listed=0 search='' status='' scene=- calls=-
-click:823,624: page=Create focus=name question=- world=- listed=0 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+click:823,624: page=Create focus=name question=- world=- listed=0 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
 == world click play
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
 click:640,239: page=List focus=list question=- world=World 1 listed=3 search='' status='' scene=- calls=-
@@ -512,38 +514,38 @@ click:457,624: page=List focus=list question=- world=World 1 listed=3 search='' 
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
 Tab: page=List focus=play question=- world=World 0 listed=3 search='' status='' scene=- calls=-
 Tab: page=List focus=create question=- world=World 0 listed=3 search='' status='' scene=- calls=-
-Enter: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Enter: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
 Esc: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
 == world create mode clicked
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
-click:823,624: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
-click:640,281: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
-click:640,335: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=True status='' scene=- calls=-
+click:823,624: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+click:640,281: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+click:640,335: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=True status='' scene=- calls=-
 click:513,640: page=List focus=list question=- world=New World listed=4 search='' status='' scene=WorldLoading(New World) calls=create[New World,random,True,Survival]
 == world edit ring cheats off
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
-click:365,665: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Tab: page=Edit focus=cheats question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Tab: page=Edit focus=rules question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Tab: page=Edit focus=confirm question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Tab: page=Edit focus=cancel question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Tab: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=False status='' scene=- calls=-
-STab: page=Edit focus=cancel question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=False status='' scene=- calls=-
+click:365,665: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Edit focus=cheats question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Edit focus=rules question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Edit focus=confirm question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Edit focus=cancel question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=False status='' scene=- calls=-
+STab: page=Edit focus=cancel question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=False status='' scene=- calls=-
 == world create empty name
 open: page=List focus=list question=- world=- listed=0 search='' status='' scene=- calls=-
-click:823,624: page=Create focus=name question=- world=- listed=0 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Back: page=Create focus=name question=- world=- listed=0 search='' name='New Worl' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Back: page=Create focus=name question=- world=- listed=0 search='' name='New Wor' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Back: page=Create focus=name question=- world=- listed=0 search='' name='New Wo' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Back: page=Create focus=name question=- world=- listed=0 search='' name='New W' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Back: page=Create focus=name question=- world=- listed=0 search='' name='New ' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Back: page=Create focus=name question=- world=- listed=0 search='' name='New' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Back: page=Create focus=name question=- world=- listed=0 search='' name='Ne' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Back: page=Create focus=name question=- world=- listed=0 search='' name='N' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Back: page=Create focus=name question=- world=- listed=0 search='' name='' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Back: page=Create focus=name question=- world=- listed=0 search='' name='' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Back: page=Create focus=name question=- world=- listed=0 search='' name='' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Back: page=Create focus=name question=- world=- listed=0 search='' name='' seed='' mode=Survival cheats=False status='' scene=- calls=-
+click:823,624: page=Create focus=name question=- world=- listed=0 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Back: page=Create focus=name question=- world=- listed=0 search='' name='New Worl' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Back: page=Create focus=name question=- world=- listed=0 search='' name='New Wor' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Back: page=Create focus=name question=- world=- listed=0 search='' name='New Wo' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Back: page=Create focus=name question=- world=- listed=0 search='' name='New W' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Back: page=Create focus=name question=- world=- listed=0 search='' name='New ' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Back: page=Create focus=name question=- world=- listed=0 search='' name='New' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Back: page=Create focus=name question=- world=- listed=0 search='' name='Ne' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Back: page=Create focus=name question=- world=- listed=0 search='' name='N' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Back: page=Create focus=name question=- world=- listed=0 search='' name='' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Back: page=Create focus=name question=- world=- listed=0 search='' name='' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Back: page=Create focus=name question=- world=- listed=0 search='' name='' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Back: page=Create focus=name question=- world=- listed=0 search='' name='' seed='random' mode=Survival cheats=False status='' scene=- calls=-
 Enter: page=List focus=list question=- world=New World listed=1 search='' status='' scene=WorldLoading(New World) calls=create[New World,random,False,Survival]
 == world delete confirm write fails
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
@@ -555,13 +557,14 @@ open: page=List focus=list question=- world=World 0 listed=3 search='' status=''
 click:972,239: page=List focus=list question=- world=World 1 listed=3 search='' status='' scene=- calls=-
 == world create cancel by keys
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
-click:823,624: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Tab: page=Create focus=seed question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Tab: page=Create focus=mode question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Tab: page=Create focus=cheats question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Tab: page=Create focus=rules question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Tab: page=Create focus=confirm question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Tab: page=Create focus=cancel question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+click:823,624: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=seed question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=dice question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=mode question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=cheats question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=rules question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=confirm question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=cancel question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
 Space: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
 == world delete confirm in use
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
@@ -570,11 +573,11 @@ Tab: page=List focus=list question=open world=World 0 listed=3 search='' status=
 Enter: page=List focus=list question=- world=World 0 listed=3 search='' status='This world is already open.' scene=- calls=delete[world_0]
 == world edit enter on cheats
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
-click:365,665: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Tab: page=Edit focus=cheats question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Enter: page=Edit focus=cheats question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=True status='' scene=- calls=-
-Tab: page=Edit focus=rules question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=True status='' scene=- calls=-
-Tab: page=Edit focus=confirm question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=True status='' scene=- calls=-
+click:365,665: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Edit focus=cheats question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=False status='' scene=- calls=-
+Enter: page=Edit focus=cheats question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=True status='' scene=- calls=-
+Tab: page=Edit focus=rules question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=True status='' scene=- calls=-
+Tab: page=Edit focus=confirm question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=True status='' scene=- calls=-
 Enter: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=update[world_0,World 0,True,Survival]
 == world double click
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
@@ -589,11 +592,11 @@ Space: page=List focus=delete question=open world=World 0 listed=3 search='' sta
 Esc: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
 == world create click cancel
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
-click:823,624: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+click:823,624: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
 click:773,640: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
 == world enter on empty list
 open: page=List focus=list question=- world=- listed=0 search='' status='' scene=- calls=-
-Enter: page=Create focus=name question=- world=- listed=0 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Enter: page=Create focus=name question=- world=- listed=0 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
 == world click back
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
 click:914,665: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=Start calls=-
@@ -627,33 +630,35 @@ STab: page=List focus=backup question=- world=World 0 listed=3 search='' status=
 STab: page=List focus=recreate question=- world=World 0 listed=3 search='' status='' scene=- calls=-
 == world create ring
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
-click:823,624: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Tab: page=Create focus=seed question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Tab: page=Create focus=mode question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Tab: page=Create focus=cheats question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Tab: page=Create focus=rules question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Tab: page=Create focus=confirm question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Tab: page=Create focus=cancel question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Tab: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
-STab: page=Create focus=cancel question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+click:823,624: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=seed question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=dice question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=mode question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=cheats question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=rules question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=confirm question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=cancel question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+STab: page=Create focus=cancel question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
 == world edit saved
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
 click:640,239: page=List focus=list question=- world=World 1 listed=3 search='' status='' scene=- calls=-
-click:365,665: page=Edit focus=name question=- world=World 1 listed=3 search='' name='World 1' seed='' mode=Creative cheats=True status='' scene=- calls=-
-type: new: page=Edit focus=name question=- world=World 1 listed=3 search='' name='World 1 new' seed='' mode=Creative cheats=True status='' scene=- calls=-
+click:365,665: page=Edit focus=name question=- world=World 1 listed=3 search='' name='World 1' seed='15838' mode=Creative cheats=True status='' scene=- calls=-
+type: new: page=Edit focus=name question=- world=World 1 listed=3 search='' name='World 1 new' seed='15838' mode=Creative cheats=True status='' scene=- calls=-
 Enter: page=List focus=list question=- world=World 1 new listed=3 search='' status='' scene=- calls=update[world_1,World 1 new,True,Creative]
 == world create mode by keys
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
-click:823,624: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Tab: page=Create focus=seed question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Tab: page=Create focus=mode question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Space: page=Create focus=mode question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Creative cheats=False status='' scene=- calls=-
-Enter: page=Create focus=mode question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Left: page=Create focus=mode question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Creative cheats=False status='' scene=- calls=-
-Right: page=Create focus=mode question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Tab: page=Create focus=cheats question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Enter: page=Create focus=cheats question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=True status='' scene=- calls=-
-Enter: page=Create focus=cheats question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+click:823,624: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=seed question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=dice question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=mode question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Space: page=Create focus=mode question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Creative cheats=False status='' scene=- calls=-
+Enter: page=Create focus=mode question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Left: page=Create focus=mode question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Creative cheats=False status='' scene=- calls=-
+Right: page=Create focus=mode question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=cheats question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Enter: page=Create focus=cheats question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=True status='' scene=- calls=-
+Enter: page=Create focus=cheats question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
 == world delete deaf
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
 click:457,665: page=List focus=list question=open world=World 0 listed=3 search='' status='' scene=- calls=-
@@ -662,9 +667,9 @@ Down: page=List focus=list question=open world=World 0 listed=3 search='' status
 Esc: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
 == world edit write fails
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
-click:365,665: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=False status='' scene=- calls=-
-type:x: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0x' seed='' mode=Survival cheats=False status='' scene=- calls=-
-Enter: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0x' seed='' mode=Survival cheats=False status='The world could not be saved. Check the worlds folder.' scene=- calls=update[world_0,World 0x,False,Survival]
+click:365,665: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=False status='' scene=- calls=-
+type:x: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0x' seed='7919' mode=Survival cheats=False status='' scene=- calls=-
+Enter: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0x' seed='7919' mode=Survival cheats=False status='The world could not be saved. Check the worlds folder.' scene=- calls=update[world_0,World 0x,False,Survival]
 == pictures worlds en 1280
 empty: draws=27 vertices=10027 B5EFCEB13F004DE9
 short: draws=27 vertices=10969 6CCD111601B09D2C
@@ -682,26 +687,26 @@ focus 8: draws=27 vertices=10969 115BC8CE5B96CD70
 search: draws=27 vertices=10085 C100DE7705821322
 question: draws=27 vertices=10961 4E48DE4360CA4F71
 question delete focused: draws=27 vertices=11649 C76C69075974EB0C
-create 0: draws=27 vertices=10292 7965E274A8E261C6
-create 1: draws=27 vertices=10324 AB35918C54E4F272
-create 2: draws=27 vertices=10320 D193D62DE853003B
-create 3: draws=27 vertices=10320 AEFEFEDF1B93F85E
-create 4: draws=27 vertices=10320 65E4F0521F3F3D5C
-create 5: draws=27 vertices=10320 081DB5144448719B
-recreate 0: draws=27 vertices=10220 0F20ECC76BAC68FA
-recreate 1: draws=27 vertices=10252 A3DBB91134C2890A
-recreate 2: draws=27 vertices=10248 393F5548694CE76B
-recreate 3: draws=27 vertices=10248 12398B6433D1A21E
-recreate 4: draws=27 vertices=10248 FC0E4FEDAE2B3627
-recreate 5: draws=27 vertices=10248 E3A1D89ACCB997B5
+create 0: draws=27 vertices=10291 2CC5CE60AFB33652
+create 1: draws=27 vertices=10691 1E395CEBEAA737B1
+create 2: draws=27 vertices=10319 44549A4A9B08AD90
+create 3: draws=27 vertices=10319 8D1974708DA7900E
+create 4: draws=27 vertices=10319 6993D645D3E42288
+create 5: draws=27 vertices=10319 6BF8EFCDD8E97E5A
+recreate 0: draws=27 vertices=10299 42126B685820F4D4
+recreate 1: draws=27 vertices=10699 50D91F0431AFF2F6
+recreate 2: draws=27 vertices=10327 C2D216C096761507
+recreate 3: draws=27 vertices=10327 C0938098F286BD27
+recreate 4: draws=27 vertices=10327 B810810F282664A0
+recreate 5: draws=27 vertices=10327 47175FC37604A7B4
 edit 0: draws=27 vertices=9820 BBE7FF998B3DDF75
-edit 1: draws=27 vertices=9832 73EC6BEBAF1C64EA
+edit 1: draws=27 vertices=10200 5A9E96D8FFC3EF76
 edit 2: draws=27 vertices=9832 6F71B4F43A285E0E
 edit 3: draws=27 vertices=9832 82DD21354DB5DB4E
 edit 4: draws=27 vertices=9832 97411C522BBF913A
 edit 5: draws=27 vertices=9836 603CBE24FDA5E5C5
 edit cheats 0: draws=27 vertices=9828 E243D6310BAD4401
-edit cheats 1: draws=27 vertices=9856 4CCE540C573F8890
+edit cheats 1: draws=27 vertices=10224 9EE8FAA0EA4EE4F4
 edit cheats 2: draws=27 vertices=9856 B7527C903A76BAEF
 edit cheats 3: draws=27 vertices=9856 B71B3097EC904FB8
 edit cheats 4: draws=27 vertices=9856 3CC99FA94BC4EE35
@@ -723,26 +728,26 @@ focus 8: draws=27 vertices=10945 21878AB06A213503
 search: draws=27 vertices=10045 89F3D939EBCCD2AB
 question: draws=27 vertices=10937 24169124FC472A64
 question delete focused: draws=27 vertices=11473 6C0C75F035BD1EF6
-create 0: draws=27 vertices=10276 2D65751F159DE33E
-create 1: draws=27 vertices=10308 DB987AC323F23BCF
-create 2: draws=27 vertices=10304 C25F8D8C0AAC4E48
-create 3: draws=27 vertices=10304 4B561D68A03872DD
-create 4: draws=27 vertices=10304 2FF13DC69BB051C9
-create 5: draws=27 vertices=10304 7B31FE8476F9C012
-recreate 0: draws=27 vertices=10172 1B9F899EE45D0EB4
-recreate 1: draws=27 vertices=10204 ADC8A8368CC20126
-recreate 2: draws=27 vertices=10200 F736B91A1BFF0E73
-recreate 3: draws=27 vertices=10200 B36B42F64CFC2392
-recreate 4: draws=27 vertices=10200 567AAF8A3B659C87
-recreate 5: draws=27 vertices=10200 FE1262B966D425B3
+create 0: draws=27 vertices=10259 2B9E0DDB52412CDC
+create 1: draws=27 vertices=10643 6FBEEAB47B69EE31
+create 2: draws=27 vertices=10287 75D49DF921E8BBF4
+create 3: draws=27 vertices=10287 26A0472738139322
+create 4: draws=27 vertices=10287 8913933BC16897B5
+create 5: draws=27 vertices=10287 16E7B97CC1D12F4A
+recreate 0: draws=27 vertices=10251 1CA9FE18FD1D41CA
+recreate 1: draws=27 vertices=10635 086076B134E4FC31
+recreate 2: draws=27 vertices=10279 1DC0B9E2FDADD11D
+recreate 3: draws=27 vertices=10279 09C5BBEA962C9B62
+recreate 4: draws=27 vertices=10279 D716C6F6FA9247DA
+recreate 5: draws=27 vertices=10279 32FCA33F4B6D0AF5
 edit 0: draws=27 vertices=9804 A089627A775CB12F
-edit 1: draws=27 vertices=9816 06D9F13FFCCF3644
+edit 1: draws=27 vertices=10168 018F17D50F0F4B11
 edit 2: draws=27 vertices=9816 FA77DCBFE8F17369
 edit 3: draws=27 vertices=9816 F93A41C3E52C4770
 edit 4: draws=27 vertices=9816 A33352935A09C41F
 edit 5: draws=27 vertices=9820 2DDE241D73B136A5
 edit cheats 0: draws=27 vertices=9812 B838A1FF01B2F87E
-edit cheats 1: draws=27 vertices=9840 E0BE5CCD0DB1C6A1
+edit cheats 1: draws=27 vertices=10192 CD65BB5158998B84
 edit cheats 2: draws=27 vertices=9840 1FB60ABD6DD93799
 edit cheats 3: draws=27 vertices=9840 57CF90EF494F925E
 edit cheats 4: draws=27 vertices=9840 9CD90524981EF010
@@ -764,26 +769,26 @@ focus 8: draws=27 vertices=11001 9CD352684E51812C
 search: draws=27 vertices=10101 3F042FF8DD7DB512
 question: draws=27 vertices=10993 895C732768A92328
 question delete focused: draws=27 vertices=11529 A38425D555A96E81
-create 0: draws=27 vertices=10332 D5CA9555C7708504
-create 1: draws=27 vertices=10364 A3AB42C148A1D300
-create 2: draws=27 vertices=10360 B6F2AFC0560A1F4E
-create 3: draws=27 vertices=10360 ED3F88027ADCA4BB
-create 4: draws=27 vertices=10360 FDA7F0E7F000C226
-create 5: draws=27 vertices=10360 17B2F4BD5CFF3D7B
-recreate 0: draws=27 vertices=10228 941D7C30A25F6CD0
-recreate 1: draws=27 vertices=10260 8AEC9735BFC411F3
-recreate 2: draws=27 vertices=10256 593F2EDF29C0F032
-recreate 3: draws=27 vertices=10256 E5133A4AEC26D6A8
-recreate 4: draws=27 vertices=10256 F0CB633EEB01FC89
-recreate 5: draws=27 vertices=10256 04674564975B37FD
+create 0: draws=27 vertices=10315 1F5EF419AD5986AB
+create 1: draws=27 vertices=10699 9BFCEA714946323C
+create 2: draws=27 vertices=10343 8A7F0C7A10E73CD8
+create 3: draws=27 vertices=10343 7DCAED8499D90AA2
+create 4: draws=27 vertices=10343 77A58E4B4582F4D1
+create 5: draws=27 vertices=10343 9D4C190284714454
+recreate 0: draws=27 vertices=10307 BA5D45FDBC7DCEC0
+recreate 1: draws=27 vertices=10691 AA425FB3A6EA74FB
+recreate 2: draws=27 vertices=10335 EC5334C6240C7A6C
+recreate 3: draws=27 vertices=10335 017F19C80B4DCEB2
+recreate 4: draws=27 vertices=10335 2E8AB919156E5E30
+recreate 5: draws=27 vertices=10335 1DC3E69948E234C0
 edit 0: draws=27 vertices=9860 1672BD00691EC96E
-edit 1: draws=27 vertices=9872 C4BEA1A16FDBB232
+edit 1: draws=27 vertices=10224 59EBC7EB933C7786
 edit 2: draws=27 vertices=9872 81A7DD90BCD11990
 edit 3: draws=27 vertices=9872 BA2D871D3047C7CA
 edit 4: draws=27 vertices=9872 A89AA02D8E9A7C7D
 edit 5: draws=27 vertices=9876 36D15133C64F2F9C
 edit cheats 0: draws=27 vertices=9868 D5D8726160D547CC
-edit cheats 1: draws=27 vertices=9896 6E1A1113A2EFEB0C
+edit cheats 1: draws=27 vertices=10248 F4B61FD95FFBA377
 edit cheats 2: draws=27 vertices=9896 244DC4CE64A6B9D8
 edit cheats 3: draws=27 vertices=9896 41D18ACC08CCE534
 edit cheats 4: draws=27 vertices=9896 EE9DFF103E413EF0
@@ -805,26 +810,26 @@ focus 8: draws=27 vertices=11025 B358A2152A2172D0
 search: draws=27 vertices=10141 24C8F9AE76B0AA65
 question: draws=27 vertices=11017 814471E0AFB700A4
 question delete focused: draws=27 vertices=11705 42F2B414A1F81889
-create 0: draws=27 vertices=10348 9D7D93F959F05C4D
-create 1: draws=27 vertices=10380 89DF8FB3DD7D1CD5
-create 2: draws=27 vertices=10376 3E7843C8E1AE55CD
-create 3: draws=27 vertices=10376 CAA8B7F8BF24B3CC
-create 4: draws=27 vertices=10376 C42332C65C908274
-create 5: draws=27 vertices=10376 80D5EF7C251E3E01
-recreate 0: draws=27 vertices=10276 ABDCF3FE7E38E737
-recreate 1: draws=27 vertices=10308 C36562E4A893EF20
-recreate 2: draws=27 vertices=10304 5835CF39516287C5
-recreate 3: draws=27 vertices=10304 FAF09F464899728E
-recreate 4: draws=27 vertices=10304 C20C8A86670E63F1
-recreate 5: draws=27 vertices=10304 68D5BCFC768EFFBE
+create 0: draws=27 vertices=10347 4EC33AFD6D5A8FB5
+create 1: draws=27 vertices=10747 81BB7942B6FCD865
+create 2: draws=27 vertices=10375 742C057A8E894CC0
+create 3: draws=27 vertices=10375 3BFBC5C91A1A682C
+create 4: draws=27 vertices=10375 8ACF2D95C491EAAD
+create 5: draws=27 vertices=10375 322F96F4F978D2A2
+recreate 0: draws=27 vertices=10355 2A8451859DBF9BE4
+recreate 1: draws=27 vertices=10755 40F3A51A1F0102AC
+recreate 2: draws=27 vertices=10383 091D6BEAF2F65370
+recreate 3: draws=27 vertices=10383 F0679CAE2080294B
+recreate 4: draws=27 vertices=10383 22355AFAFDAF5774
+recreate 5: draws=27 vertices=10383 47BE625C98A15558
 edit 0: draws=27 vertices=9876 35E0D068F24BEC52
-edit 1: draws=27 vertices=9888 49E0855C11773575
+edit 1: draws=27 vertices=10256 A77D5F3690DF03B4
 edit 2: draws=27 vertices=9888 CD95C53E5DF6834D
 edit 3: draws=27 vertices=9888 20AFB8E73E038E19
 edit 4: draws=27 vertices=9888 86270C57A7572F85
 edit 5: draws=27 vertices=9892 64CF345431097F9A
 edit cheats 0: draws=27 vertices=9884 F335AD187F45C077
-edit cheats 1: draws=27 vertices=9912 C5FDB5389BFEB22B
+edit cheats 1: draws=27 vertices=10280 8E1AE46B04354A9D
 edit cheats 2: draws=27 vertices=9912 F018232BEA86DAA3
 edit cheats 3: draws=27 vertices=9912 283A5AA959DEEF0A
 edit cheats 4: draws=27 vertices=9912 686BD92A157E4069

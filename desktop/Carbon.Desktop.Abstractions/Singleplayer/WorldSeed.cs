@@ -15,6 +15,12 @@ public readonly record struct WorldSeed(ulong Value)
     private const ulong FnvOffsetBasis = 14695981039346656037UL;
     private const ulong FnvPrime = 1099511628211UL;
 
+    // Always nine digits: short enough to read out to a friend and to type again.
+    private const long SmallestDrawn = 100_000_000;
+
+    /// <summary>Draws a new seed as the text of the seed field.</summary>
+    public static string Draw() => Random.Shared.NextInt64(SmallestDrawn, SmallestDrawn * 10).ToString(CultureInfo.InvariantCulture);
+
     /// <summary>
     /// Converts user-supplied seed text into a deterministic non-zero <see cref="ulong"/> seed, or generates
     /// a random seed when left blank.

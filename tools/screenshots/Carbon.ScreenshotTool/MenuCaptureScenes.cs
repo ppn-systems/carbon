@@ -5,10 +5,12 @@ using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Menu;
+using Carbon.Desktop.Menu.Browsing;
+using Carbon.Desktop.Scenes.Browsing;
 using Carbon.Desktop.Networking.Identity;
 using Carbon.Desktop.Scenes;
-using Carbon.Desktop.Scenes.Browsing;
 using Carbon.Desktop.Ui.Menu.Forms;
 using Carbon.Graphics.Scenes.Abstractions;
 using Carbon.Graphics.Scenes.Base;
@@ -38,6 +40,10 @@ internal static class MenuCaptureScenes
         ["world_list"] = "singleplayer",
         ["world_form"] = "singleplayer",
         ["world_rules"] = "singleplayer",
+        ["world_new"] = "singleplayer",
+        ["world_blank"] = "singleplayer",
+        ["world_again"] = "singleplayer",
+        ["world_edit"] = "singleplayer",
         ["language_list"] = "language",
         ["mods_list"] = "mods",
         [Login] = JoinScene,
@@ -75,8 +81,12 @@ internal static class MenuCaptureScenes
             "singleplayer" => () => new SingleplayerWorldScene(flow),
             "server" => () => new ServerSelectScene(flow),
             "world_list" => () => Worlds(flow),
-            "world_form" => () => WorldForm(flow, showsRules: false),
-            "world_rules" => () => WorldForm(flow, showsRules: true),
+            "world_form" => () => RuledForm(flow, showsRules: false),
+            "world_rules" => () => RuledForm(flow, showsRules: true),
+            "world_new" => () => Form(flow, static (_, draft) => draft.OpenCreate(), "1337"),
+            "world_blank" => () => Form(flow, static (_, draft) => draft.OpenCreate(), string.Empty),
+            "world_again" => () => Form(flow, static (world, draft) => draft.OpenRecreate(world), seed: null),
+            "world_edit" => () => Form(flow, static (world, draft) => draft.OpenEdit(world), seed: null),
             "language_list" => () => Languages(flow),
             "mods_list" => () => Mods(flow),
             Login => () => JoinWithAccount(flow),
@@ -92,15 +102,34 @@ internal static class MenuCaptureScenes
     }
 
     // The form of a new world with rules that differ, or the page of those rules.
-    private static SingleplayerWorldScene WorldForm(MenuFlow flow, bool showsRules)
+    private static SingleplayerWorldScene RuledForm(MenuFlow flow, bool showsRules)
     {
-        SingleplayerWorldScene scene = new(flow);
-        scene.Form.Draft.OpenCreate();
-        scene.Form.Draft.Rules = CaptureListSamples.Harsh;
-        scene.Take(null, MenuStep.Form);
+        SingleplayerWorldScene scene = Form(
+            flow,
+            static (_, draft) =>
+            {
+                draft.OpenCreate();
+                draft.Rules = CaptureListSamples.Harsh;
+            },
+            "1337");
         if (showsRules)
         {
-            scene.Take(null, MenuStep.Detail);
+            scene.Take(context: null, MenuStep.Detail);
+        }
+
+        return scene;
+    }
+
+    // The form of the first sample world's screen. A new world's seed is drawn by chance, so the capture types its own.
+    private static SingleplayerWorldScene Form(MenuFlow flow, Action<LocalWorldEntry, WorldDraft> open, string? seed)
+    {
+        CaptureListSamples.Worlds(flow);
+        SingleplayerWorldScene scene = new(flow);
+        open(flow.Worlds.List()[0], scene.Form.Draft);
+        scene.Take(context: null, MenuStep.Form);
+        if (seed is not null)
+        {
+            scene.Form.Controls.Seed.Text = seed;
         }
 
         return scene;

@@ -2,11 +2,12 @@
 
 namespace Carbon.Desktop.Scenes.Browsing;
 
-/// <summary>The Tab stops of the world form. The seed exists only for a new world, and the mode only while it can change.</summary>
+/// <summary>The Tab stops of the world form. The seed and its dice exist only for a new world, and the mode only while it can change.</summary>
 internal enum WorldFormStop
 {
     Name,
     Seed,
+    Dice,
     Mode,
     Cheats,
     Rules,
