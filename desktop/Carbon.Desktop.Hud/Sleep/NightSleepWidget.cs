@@ -36,7 +36,6 @@ internal sealed class NightSleepWidget
     internal static string? LabelKey(NightSleepState state) => state switch
     {
         NightSleepState.Offered => "sleep.button",
-        NightSleepState.OthersHere => "sleep.others_here",
         NightSleepState.BloodMoon => "sleep.blood_moon",
         NightSleepState.TimeFrozen => "sleep.time_frozen",
         NightSleepState.Hunted => "sleep.hunted",

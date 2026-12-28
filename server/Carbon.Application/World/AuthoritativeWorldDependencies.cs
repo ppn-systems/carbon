@@ -131,10 +131,10 @@ public sealed record AuthoritativeWorldDependencies
     public required IBuildPermissionStore? BuildPermissions { get; init; }
 
     /// <summary>
-    /// Gets whether nobody may build where everybody arrives: the Overworld's spawn, cave mouths and cave ladders. A
-    /// server closes this ground; a local world for one player does not.
+    /// Gets whether, at this moment, nobody may build where everybody arrives: the Overworld's spawn, cave mouths and cave
+    /// ladders. A server always closes this ground; a local world while others may come (ADR-203 D4).
     /// </summary>
-    public required bool ClosedArrivalGround { get; init; }
+    public required Func<bool> ClosedArrivalGround { get; init; }
 
     /// <summary>Gets the optional Codex &amp; Cosmetic Wardrobe store (ADR-079).</summary>
     public required ICodexStore? CodexStore { get; init; }

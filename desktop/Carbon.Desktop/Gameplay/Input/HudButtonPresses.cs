@@ -29,7 +29,7 @@ internal sealed class HudButtonPresses(
         ((input.LeftClickPressed && hud.Elements.RiftRun.HandleRiftRunClick(session, input.MouseScreenPosition, width)) ||
         (input.LeftClickPressed && hud.Elements.NightSleep.HandleClick(session, input.MouseScreenPosition, width, height)) ||
         (input.LeftClickPressed && hud.Elements.TowerRun.HandleTowerRunClick(session, input.MouseScreenPosition, width)) ||
-        (!hud.State.IsSingleplayer &&
+        (!hud.State.IsAlone &&
             (party.HandleHudClick(in input, width, height) ||
             guildWars.HandleHudClick(in input, width, height) ||
             duels.HandleHudClick(in input, width, height) ||

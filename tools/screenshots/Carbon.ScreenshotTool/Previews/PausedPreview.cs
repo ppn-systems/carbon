@@ -10,7 +10,7 @@ internal sealed class PausedPreview(PreviewSeed seed) : MomentPreview(seed)
 
     protected override bool TryStart()
     {
-        _seed.Hud.State.IsSingleplayer = true;
+        _seed.Hud.State.IsOwnWorld = true;
         _seed.Hud.State.IsWorldHeld = true;
         return true;
     }

@@ -131,7 +131,7 @@ internal sealed class RememberedSignIns
     public async Task SignOutAsync(Func<Task> returnToTitle)
     {
         ArgumentNullException.ThrowIfNull(returnToTitle);
-        if (_target.IsSingleplayer)
+        if (_target.IsOwnWorld)
         {
             await returnToTitle().ConfigureAwait(false);
             return;

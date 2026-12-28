@@ -21,6 +21,9 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
     private const string LocalUsername = "local";
     private const int MaxStartAttempts = 2;
 
+    /// <summary>The port a local world takes when it is free, so that a guest's saved connection still works (ADR-203 D6).</summary>
+    internal const ushort PreferredPort = 57210;
+
     /// <summary>
     /// How long a stop of the host may take without a notice: the last save, friends and guilds, builds and a backup that
     /// still runs (ADR-175 D3). A test compares it with the host's.
@@ -29,6 +32,7 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
 
     private readonly PathOptions _options;
     private readonly LocalWorldBackup _backup;
+    private readonly LanDoorView _door = new(LanAddressBook.Read);
     private readonly Lock _stdinLock = new();
     [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "_run's process is atomically exchanged and disposed in StopAsync and Dispose.")]
     private LocalHostRun? _run;
@@ -113,7 +117,7 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
             try
             {
                 await LocalHostReadinessProbe.WaitForReadyAsync(process, tcpPort, stdoutTail, stderrTail, cancellationToken).ConfigureAwait(false);
-                run.OutputDrain = LocalHostReadinessProbe.DrainStreamAsync(process.StandardOutput, stdoutTail);
+                this.Listen(run, tcpPort);
                 run.BackupWorld = world;
                 return new LocalWorldEndpoint("127.0.0.1", tcpPort, udpPort, LocalUsername, secret);
             }
@@ -150,6 +154,13 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
         return run;
     }
 
+    /// <summary>Reads what a ready host writes from here on, the state of its door among it.</summary>
+    internal void Listen(LocalHostRun run, ushort tcpPort)
+    {
+        _door.Reset(tcpPort);
+        run.OutputDrain = LocalHostReadinessProbe.DrainStreamAsync(run.Process.StandardOutput, run.StdoutTail, _door.Read);
+    }
+
     /// <summary>Takes over a started host with its world entry so a clean stop also writes an automatic backup.</summary>
     internal LocalHostRun Adopt(Process process, LocalWorldEntry world)
     {
@@ -169,6 +180,28 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
     /// <inheritdoc/>
     public bool TrySetPaused(bool paused) =>
         this.TrySendControlLine(Carbon.Contracts.Common.Sidecar.SidecarControlCommand.FormatPause(paused));
+
+    /// <inheritdoc/>
+    public LanStatus Lan => _door.Status;
+
+    /// <inheritdoc/>
+    public bool TrySetLanOpen(bool open)
+    {
+        // Said before the line is sent: the answer may be read before the call returns.
+        LanStatus before = _door.Status;
+        _door.Asked(open);
+        if (this.TrySendControlLine(Carbon.Contracts.Common.Sidecar.SidecarControlCommand.FormatLan(open)))
+        {
+            return true;
+        }
+
+        _door.Restore(before);
+        return false;
+    }
+
+    /// <inheritdoc/>
+    public bool TrySendOut(string guest) =>
+        this.TrySendControlLine(Carbon.Contracts.Common.Sidecar.SidecarControlCommand.FormatSendOut(guest));
 
     private bool TrySendControlLine(string line)
     {
@@ -220,6 +253,7 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
         finally
         {
             run.Process.Dispose();
+            _door.Reset(0);
         }
 
         if (stop.Save == LocalWorldSave.Saved && run.BackupWorld is { } world)

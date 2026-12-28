@@ -31,8 +31,8 @@ internal static class NetworkStep
     {
         ServerLaunch launch = settings.Launch;
         NetworkApplication app = Startup.Build(
-            new NetworkEndpoint(launch.Listeners, launch.Singleplayer is not null, stop.Token, [], ObservabilityFor(launch)),
-            new SignInParts(accounts.Services, accounts.Passwords, worlds.Wire.Transports, worlds.Roles),
+            new NetworkEndpoint(launch.Listeners, stop.Token, [], ObservabilityFor(launch)),
+            new SignInParts(accounts.Services, accounts.Passwords, worlds.Wire.Transports, worlds.Roles, worlds.Door, worlds.Seats),
             worlds.Directory,
             new CommunityParts(
                 new ChatRequestPorts(community.Router, community.Chat.BlockLists, community.Chat.Answers),

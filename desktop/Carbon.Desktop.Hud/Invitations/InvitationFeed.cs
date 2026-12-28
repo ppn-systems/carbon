@@ -16,7 +16,7 @@ internal static class InvitationFeed
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(stack);
-        if (state.IsSingleplayer)
+        if (state.IsAlone)
         {
             return;
         }

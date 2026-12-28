@@ -20,7 +20,7 @@ internal sealed class ChatSessionActions(
     GuildWarInteraction guildWars,
     PartyInteraction party) : IChatActions
 {
-    private bool IsAlone => hudState.IsSingleplayer;
+    private bool IsAlone => hudState.IsAlone;
 
     public void RequestFriend(string name)
     {

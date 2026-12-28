@@ -274,7 +274,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
     private static readonly Dictionary<string, string> s_holdsNothingOfACharacter = new(StringComparer.Ordinal)
     {
         ["ConstructionSession"] = "markers of the world",
-        ["EnteredElsewhereSession"] = "stops the reconnect",
+        ["DismissedSession"] = "stops the reconnect",
         ["GameConfigSession"] = "the server's config",
         ["GrowthSession"] = "sends requests",
         ["LocalStatsSession"] = "writes the local player state, which is reset as a whole",

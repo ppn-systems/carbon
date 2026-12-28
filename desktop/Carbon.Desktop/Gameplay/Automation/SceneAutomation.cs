@@ -36,7 +36,7 @@ internal sealed class SceneAutomation(IWorldSession session, HudOverlayRenderer 
         _furnace.Step(frame);
         _mail.Automate(frame);
         _repair.Step(frame);
-        if (!hud.State.IsSingleplayer)
+        if (!hud.State.IsAlone)
         {
             _playerTrade.Step(frame, hud.PlayerTradeWindow.Held);
             _rift.Step(frame);

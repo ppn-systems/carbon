@@ -11,7 +11,7 @@ namespace Carbon.Application.World.Hosting;
 /// The ground where players arrive, closed to building so that nobody can be walled in: around the Overworld's spawn
 /// tile and around the arrival tile at each cave mouth and under each cave ladder.
 /// </summary>
-internal sealed class ArrivalGround((int X, int Y)? spawnTile, CaveEntranceResolver? caves, StructureCatalog structures)
+internal sealed class ArrivalGround((int X, int Y)? spawnTile, CaveEntranceResolver? caves, StructureCatalog structures, Func<bool> inForce)
 {
     /// <summary>The closed distance in tiles around the Overworld's spawn tile.</summary>
     public const int SpawnClearanceTiles = 10;
@@ -22,6 +22,11 @@ internal sealed class ArrivalGround((int X, int Y)? spawnTile, CaveEntranceResol
     /// <summary>Gets whether any tile of the structure would stand on closed ground.</summary>
     public bool IsClosed(int tileX, int tileY, StructureKind type, StructureRotation rotation)
     {
+        if (!inForce())
+        {
+            return false;
+        }
+
         (int width, int height) = structures.TryGet(type, out StructureDefinition definition) ? definition.GetFootprint(rotation) : (1, 1);
         if (spawnTile is { } spawn && Reaches(spawn.X, spawn.Y, SpawnClearanceTiles, tileX, tileY, width, height))
         {

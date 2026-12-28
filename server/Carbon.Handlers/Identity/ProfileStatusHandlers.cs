@@ -24,17 +24,17 @@ public sealed class ProfileStatusHandlers
 {
     private readonly IAccountRegistration _registration;
     private readonly IWorldSessionGateway _world;
-    private readonly LoopbackRule _loopback;
+    private readonly IWorldDoor _door;
 
     /// <summary>Initializes a new instance of the <see cref="ProfileStatusHandlers"/> class.</summary>
     /// <param name="registration">Knows the names.</param>
     /// <param name="world">The world's terrain and who is in it.</param>
-    /// <param name="loopback">Which addresses may ask.</param>
-    public ProfileStatusHandlers(IAccountRegistration registration, IWorldSessionGateway world, LoopbackRule loopback)
+    /// <param name="door">Which addresses may ask.</param>
+    public ProfileStatusHandlers(IAccountRegistration registration, IWorldSessionGateway world, IWorldDoor door)
     {
         _registration = registration ?? throw new ArgumentNullException(nameof(registration));
         _world = world ?? throw new ArgumentNullException(nameof(world));
-        _loopback = loopback ?? throw new ArgumentNullException(nameof(loopback));
+        _door = door ?? throw new ArgumentNullException(nameof(door));
     }
 
     /// <summary>Opcode <c>0x2060</c>. Probes whether a unified profile name is available, registered, or online (ADR-075).</summary>
@@ -53,7 +53,7 @@ public sealed class ProfileStatusHandlers
         CancellationToken ct = context.CancellationToken;
         string profileName = context.Packet.ProfileName;
         ushort protocolVersion = context.Packet.ClientProtocolVersion;
-        if (_loopback.Refuses(connection.NetworkEndpoint?.Address))
+        if (!_door.Admits(connection.NetworkEndpoint?.Address))
         {
             await this.SendCheckProfileStatusReplyAsync(sender, ProfileAvailability.Locked, ct).ConfigureAwait(false);
             return;

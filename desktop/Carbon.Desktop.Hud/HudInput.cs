@@ -243,7 +243,7 @@ public sealed class HudInput
     /// </summary>
     internal bool DeliverInput(IWorldSession session, in HudWindowInput input)
     {
-        if (this.Top is not { } window || (!window.ServesSoloWorld && _surface.State.IsSingleplayer))
+        if (this.Top is not { } window || (!window.ServesSoloWorld && _surface.State.IsAlone))
         {
             return false;
         }

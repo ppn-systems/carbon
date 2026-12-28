@@ -3,6 +3,7 @@
 using Carbon.Abstractions.World;
 using System;
 using Carbon.Application.Chat;
+using Carbon.Application.Identity;
 using Carbon.Application.Permissions;
 using Carbon.Application.World;
 using Carbon.Application.World.Bounties;
@@ -34,6 +35,7 @@ internal static class WorldStep
 
         ChatProfanityMask nameMask = new(content.ChatRules.MaskedWords);
         ShutdownDoors doors = new();
+        WorldDoor door = new(singleplayer is not null);
 
         // What the worlds share is made before the first of them.
         WorldRules rules = singleplayer?.Rules ?? WorldRules.Standard;
@@ -48,7 +50,8 @@ internal static class WorldStep
             authorization,
             singleplayerAllowCheats: singleplayer?.AllowCheats == true,
             ownerAccountsCsv: launch.Accounts.Owners,
-            privilegeSink: new TransportPrivilegeSink(wire.Transports));
+            privilegeSink: new TransportPrivilegeSink(wire.Transports),
+            door: door);
 
         OwnerEnd ownerEnd = new(
             database.Accounts, database.Characters, singleplayer?.EndFile, game.Progression.PowerRealms, logger);
@@ -83,7 +86,7 @@ internal static class WorldStep
             Logger = logger,
             BuildPermissions = database.BuildPermissions,
             NameMask = nameMask,
-            ClosedArrivalGround = singleplayer is null,
+            ClosedArrivalGround = () => door.AdmitsGuests,
             Shared = shared,
             SingleplayerMode = singleplayer is not null,
             Rules = rules,
@@ -115,6 +118,8 @@ internal static class WorldStep
             OwnerEnd = ownerEnd,
             Shared = shared,
             Doors = doors,
+            Door = door,
+            Seats = new GuestSeats(door),
             NameMask = nameMask,
             Authorization = authorization,
             Roles = roles,

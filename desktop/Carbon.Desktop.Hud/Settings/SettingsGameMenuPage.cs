@@ -5,6 +5,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Hud.Rift;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
@@ -23,6 +24,10 @@ internal sealed class SettingsGameMenuPage(UiSettingsStore store, Func<double> c
 
     private readonly CachedText _languageText = new();
     private readonly LeaveConfirm _leaveRun = new();
+    private readonly SettingsConfirmDialog _openLan = new(
+        new SettingsQuestionKeys(
+            "settings.lan_confirm_title", "settings.lan_confirm_body", "settings.lan_confirm_accept", "settings.cheats_confirm_cancel"),
+        SettingsModalAction.OpenLan);
 
     /// <summary>Gets or sets whether a tower or rift run can be left from here.</summary>
     public bool CanLeaveRun { get; set; }
@@ -34,6 +39,23 @@ internal sealed class SettingsGameMenuPage(UiSettingsStore store, Func<double> c
     public override bool HasDone => false;
 
     public override float TitleScale => 1.25f;
+
+    public override bool IsAsking => this.Context.IsOwnWorld && _openLan.IsOpen;
+
+    public override SettingsModalAction AnswerQuestion(Vector2 point, int viewportWidth, int viewportHeight) =>
+        _openLan.HandleClick(point, viewportWidth, viewportHeight);
+
+    public override bool DismissQuestion()
+    {
+        bool stood = _openLan.IsOpen;
+        _openLan.Dismiss();
+        return stood;
+    }
+
+    public override void DrawQuestion(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, int viewportWidth, int viewportHeight, Vector2? mouse) =>
+        _openLan.Draw(spriteBatch, skin, font, viewportWidth, viewportHeight, mouse, clock(), store.Settings.Display.ReduceMotion);
+
+    public override void Leave() => _openLan.Dismiss();
 
     public override void CollectStops(HudFocusTargets targets, float ox, float oy)
     {
@@ -93,8 +115,8 @@ internal sealed class SettingsGameMenuPage(UiSettingsStore store, Func<double> c
 
     private bool TryGet(SettingsMenuEntry entry, float ox, float oy, out RectangleF rect)
     {
-        rect = SettingsMenuLayout.Rect(entry, ox, oy, this.CanLeaveRun);
-        return SettingsMenuLayout.Shows(entry, this.CanLeaveRun, this.Context.IsSingleplayer);
+        rect = SettingsMenuLayout.Rect(entry, ox, oy, this.CanLeaveRun, this.Context.IsOwnWorld);
+        return SettingsMenuLayout.Shows(entry, this.CanLeaveRun, this.Context.IsOwnWorld);
     }
 
     private SettingsModalAction Press(SettingsMenuEntry entry)
@@ -122,6 +144,18 @@ internal sealed class SettingsGameMenuPage(UiSettingsStore store, Func<double> c
                 return _leaveRun.Press(clock()) ? SettingsModalAction.LeaveRun : SettingsModalAction.None;
             case SettingsMenuEntry.ReturnToTitle:
                 return SettingsModalAction.ReturnToTitle;
+            case SettingsMenuEntry.Lan:
+                // A door that stands open, or moves, has its page; a shut one is asked about first.
+                if (this.Context.Lan is { State: not LanDoorState.Closed })
+                {
+                    open(SettingsPage.Lan);
+                }
+                else
+                {
+                    _openLan.Open();
+                }
+
+                break;
             case SettingsMenuEntry.Account:
                 open(SettingsPage.Account);
                 break;
@@ -142,8 +176,9 @@ internal sealed class SettingsGameMenuPage(UiSettingsStore store, Func<double> c
         SettingsMenuEntry.Language => _languageText.Format("settings.language_button", new TextArg("name", GameText.Current.Locale.NativeName)),
         SettingsMenuEntry.Mods => GameText.Get("options.mods"),
         SettingsMenuEntry.LeaveRun => GameText.Get(_leaveRun.IsAsking(clock()) ? "settings.leave_run_confirm" : "settings.leave_run"),
-        SettingsMenuEntry.ReturnToTitle => GameText.Get(this.Context.IsSingleplayer ? "settings.save_and_quit" : "settings.return_to_title"),
+        SettingsMenuEntry.ReturnToTitle => GameText.Get(this.Context.IsOwnWorld ? "settings.save_and_quit" : "settings.return_to_title"),
         SettingsMenuEntry.Account => GameText.Get("settings.account"),
+        SettingsMenuEntry.Lan => GameText.Get(this.Context.Lan is { State: not LanDoorState.Closed } ? "settings.lan_menu_open" : "settings.lan_open"),
         SettingsMenuEntry.SignOut or _ => GameText.Get("settings.sign_out"),
     };
 }

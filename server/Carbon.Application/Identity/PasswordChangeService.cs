@@ -28,7 +28,7 @@ public sealed class PasswordChangeService : IPasswordChangeService
     private readonly IConnectionDisconnectPort _disconnect;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
-    private readonly bool _singleplayer;
+    private readonly IWorldDoor _door;
 
     /// <summary>Initializes a new instance of the <see cref="PasswordChangeService"/> class.</summary>
     /// <param name="accounts">The account store.</param>
@@ -41,7 +41,7 @@ public sealed class PasswordChangeService : IPasswordChangeService
     /// <param name="disconnect">Closes the other sessions.</param>
     /// <param name="time">Clock (tests pass a fake).</param>
     /// <param name="logger">Log of the security event.</param>
-    /// <param name="singleplayer">A singleplayer host has no passwords (ADR-064).</param>
+    /// <param name="door">The owner of a local world has no password (ADR-203 D3).</param>
     public PasswordChangeService(
         IAccountStore accounts,
         IPasswordHasher hasher,
@@ -53,7 +53,7 @@ public sealed class PasswordChangeService : IPasswordChangeService
         IConnectionDisconnectPort disconnect,
         TimeProvider time,
         ILogger logger,
-        SingleplayerAuthOptions singleplayer)
+        IWorldDoor door)
     {
         _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
         _hasher = hasher ?? throw new ArgumentNullException(nameof(hasher));
@@ -65,7 +65,7 @@ public sealed class PasswordChangeService : IPasswordChangeService
         _disconnect = disconnect ?? throw new ArgumentNullException(nameof(disconnect));
         _time = time ?? throw new ArgumentNullException(nameof(time));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        _singleplayer = (singleplayer ?? throw new ArgumentNullException(nameof(singleplayer))).Enabled;
+        _door = door ?? throw new ArgumentNullException(nameof(door));
     }
 
     /// <inheritdoc/>
@@ -77,11 +77,6 @@ public sealed class PasswordChangeService : IPasswordChangeService
         string? clientAddress,
         CancellationToken ct = default)
     {
-        if (_singleplayer)
-        {
-            return PasswordChangeCode.Unavailable;
-        }
-
         if (string.IsNullOrEmpty(currentPassword) || currentPassword.Length > PasswordRules.MaxLength)
         {
             return PasswordChangeCode.WrongPassword;
@@ -97,6 +92,11 @@ public sealed class PasswordChangeService : IPasswordChangeService
         if (account is null)
         {
             return PasswordChangeCode.WrongPassword;
+        }
+
+        if (_door.IsOwnerName(account.Username))
+        {
+            return PasswordChangeCode.Unavailable;
         }
 
         DateTimeOffset now = _time.GetUtcNow();

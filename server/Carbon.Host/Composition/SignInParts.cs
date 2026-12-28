@@ -11,4 +11,6 @@ internal sealed record SignInParts(
     AccountServices Accounts,
     IPasswordChangeService Passwords,
     SessionTransportRegistry Transports,
-    IConnectionRoleTracker Roles);
+    IConnectionRoleTracker Roles,
+    IWorldDoor Door,
+    IGuestSeats Seats);

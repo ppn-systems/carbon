@@ -101,7 +101,7 @@ internal static class TestWorld
             WorldClocks = new InMemoryWorldClockStore(),
             RiftStore = new InMemoryRiftStore(),
             Weather = null,
-            ClosedArrivalGround = false,
+            ClosedArrivalGround = () => false,
             Doors = new ShutdownDoors(),
         };
     }

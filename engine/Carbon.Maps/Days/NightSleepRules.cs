@@ -18,7 +18,6 @@ public static class NightSleepRules
     /// </summary>
     public static NightSleepState OfferOf(in SleepCircumstances circumstances) =>
         !circumstances.LiesInBed || !WorldProgression.IsNightHour(circumstances.Hour) ? NightSleepState.None
-        : !circumstances.IsAlone ? NightSleepState.OthersHere
         : circumstances.IsBloodMoon ? NightSleepState.BloodMoon
         : circumstances.IsTimeFrozen ? NightSleepState.TimeFrozen
         : circumstances.IsHunted ? NightSleepState.Hunted

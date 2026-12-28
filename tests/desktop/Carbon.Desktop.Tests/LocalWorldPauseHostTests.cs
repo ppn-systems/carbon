@@ -119,36 +119,9 @@ public sealed partial class LocalWorldPauseHostTests : IDisposable
 
     private Process Start(ushort port, string mode)
     {
-        ProcessStartInfo start = new()
-        {
-            FileName = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet",
-            WorkingDirectory = _directory,
-            UseShellExecute = false,
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-        };
-        start.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "Carbon.Host.dll"));
-        start.ArgumentList.Add(mode);
-
-        // Nalix keeps server.ini and its keys under the user profile.
-        start.Environment["HOME"] = _directory;
-        start.Environment["XDG_CONFIG_HOME"] = _directory;
-        start.Environment["XDG_DATA_HOME"] = _directory;
-        start.Environment["CARBON_SINGLEPLAYER"] = "1";
-        start.Environment["CARBON_SINGLEPLAYER_SECRET"] = Secret;
-        start.Environment["CARBON_DB_PROVIDER"] = "sqlite";
-        start.Environment["CARBON_DB_CONNECTION"] = "Data Source=" + Path.Combine(_directory, "world.db");
-        start.Environment["CARBON_CONFIG_DIR"] = RepositoryPaths.ConfigDirectory;
-        start.Environment["CARBON_TCP_PORT"] = port.ToString(CultureInfo.InvariantCulture);
-        start.Environment["CARBON_UDP_PORT"] = LiveServer.FreeUdpPort().ToString(CultureInfo.InvariantCulture);
-        start.Environment["CARBON_WS_PORT"] = "0";
-
-        Process host = Process.Start(start)!;
+        Process host = RealLocalHost.Start(_directory, port, Secret, mode);
         host.OutputDataReceived += static (_, _) => { };
-        host.ErrorDataReceived += static (_, _) => { };
         host.BeginOutputReadLine();
-        host.BeginErrorReadLine();
         return host;
     }
 }

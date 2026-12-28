@@ -57,14 +57,11 @@ internal sealed class BuildingParts
         this.DoorRound = new DoorRound(
             built.Ground.Players, built.Ground.Simulation, automatic, built.Ground.Occupancy, built.Creature.LyingLoot, changes, tileSize);
 
-        ArrivalGround? arrivalGround = null;
-        if (built.Dependencies.ClosedArrivalGround)
-        {
-            arrivalGround = new ArrivalGround(
-                built.Dependencies.WorldKind == WorldKind.Overworld ? WorldTerrain.TileOf(built.Ground.ChunkWorld.SpawnWorldPosition, tileSize) : null,
-                built.Ground.Generator.Caves,
-                this.Engine.Catalog);
-        }
+        ArrivalGround arrivalGround = new(
+            built.Dependencies.WorldKind == WorldKind.Overworld ? WorldTerrain.TileOf(built.Ground.ChunkWorld.SpawnWorldPosition, tileSize) : null,
+            built.Ground.Generator.Caves,
+            this.Engine.Catalog,
+            built.Dependencies.ClosedArrivalGround);
 
         this.Saplings = new SaplingPlanting(
             built.Hand.Reach, arrivalGround, built.Ground.Tables, built.Hand.Trees, built.Hand.PropNotice, built.Ground.BagReplicator, built.Character.Changes);

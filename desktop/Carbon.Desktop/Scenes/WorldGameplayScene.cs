@@ -143,16 +143,17 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _appliedModAssetsVersion = _flow.Mods.ModAssetsVersion;
         _hudState = new HudUiState
         {
-            IsSingleplayer = _flow.Target.IsSingleplayer,
-            LocalCheatsEnabled = _flow.Target.IsSingleplayer && _flow.Target.ActiveLocalWorld?.AllowCheats == true,
+            IsOwnWorld = _flow.Target.IsOwnWorld,
+            LocalCheatsEnabled = _flow.Target.IsOwnWorld && _flow.Target.ActiveLocalWorld?.AllowCheats == true,
             LocalCheatsNever = _flow.Target.ActiveLocalWorld?.Rules.AllowsCheats == false,
-            LocalCheatsUsed = _flow.Target.IsSingleplayer && (_flow.Target.ActiveLocalWorld?.CheatsUsed == true || _flow.Target.ActiveLocalWorld?.AllowCheats == true),
+            LocalCheatsUsed = _flow.Target.IsOwnWorld && (_flow.Target.ActiveLocalWorld?.CheatsUsed == true || _flow.Target.ActiveLocalWorld?.AllowCheats == true),
         };
         _hudRenderer = new HudOverlayRenderer(context.Device, _options.Paths.MapsDirectory, _worldRenderer.VectorArt, _hudState, _flow.Ui, _flow.Files);
         _hudRenderer.Map.Place = _flow.Target.PlayPlace;
         _hudRenderer.Surface.Window = _flow.Window;
         _hudRenderer.Surface.Link = _session;
         _hudRenderer.Surface.OpenLogFolder = _flow.OpenLogFolder;
+        _hudRenderer.Surface.CopyText = text => context.Window.TrySetClipboard(text);
         if (_flow.Audio is not null)
         {
             _sound = new SceneSound(_flow.Audio, _session, _camera, _worldRenderer);

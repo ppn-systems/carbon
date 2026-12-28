@@ -11,24 +11,21 @@ public enum NightSleepState : byte
     /// <summary>The night can be slept through.</summary>
     Offered = 1,
 
-    /// <summary>Not while somebody else is in the world.</summary>
-    OthersHere = 2,
-
     /// <summary>Not under a blood moon or its warning.</summary>
-    BloodMoon = 3,
+    BloodMoon = 2,
 
     /// <summary>Not while time stands still.</summary>
-    TimeFrozen = 4,
+    TimeFrozen = 3,
 
     /// <summary>Not while something hunts the player.</summary>
-    Hunted = 5,
+    Hunted = 4,
 
     /// <summary>Falling asleep: the screen darkens.</summary>
-    Dozing = 6,
+    Dozing = 5,
 
     /// <summary>The night passed: the screen brightens on the morning.</summary>
-    Morning = 7,
+    Morning = 6,
 
     /// <summary>The sleep was broken and no time passed.</summary>
-    Broken = 8,
+    Broken = 7,
 }

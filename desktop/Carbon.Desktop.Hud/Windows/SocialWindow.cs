@@ -34,7 +34,7 @@ public sealed class SocialWindow : HudWindow
     public SocialModalState State { get; }
 
     /// <inheritdoc/>
-    public override bool IsCapturingText => this.IsOpen && !_surface.State.IsSingleplayer && this.State.IsCapturingText;
+    public override bool IsCapturingText => this.IsOpen && !_surface.State.IsAlone && this.State.IsCapturingText;
 
     /// <summary>Opens the window on <paramref name="tab"/>.</summary>
     public void Open(SocialTab tab)
@@ -52,7 +52,7 @@ public sealed class SocialWindow : HudWindow
     internal override void Render(in HudWindowFrame f)
     {
         HudUiState state = _surface.State;
-        if (!state.IsSingleplayer)
+        if (!state.IsAlone)
         {
             f.DrawScrim(138);
 
@@ -130,7 +130,7 @@ public sealed class SocialWindow : HudWindow
 
     internal override bool HandlePointer(IWorldSession session, in HudWindowInput p)
     {
-        if (p.Button != HudMouseButton.Left || _surface.State.IsSingleplayer)
+        if (p.Button != HudMouseButton.Left || _surface.State.IsAlone)
         {
             return false;
         }
@@ -140,7 +140,7 @@ public sealed class SocialWindow : HudWindow
 
     internal override void HandleDrag(IWorldSession session, in HudWindowInput p)
     {
-        if (!_surface.State.IsSingleplayer)
+        if (!_surface.State.IsAlone)
         {
             _widget.HandleDrag(session.Social, _surface.State.Chat, p.Mouse, p.ViewportWidth, p.ViewportHeight);
         }
@@ -148,7 +148,7 @@ public sealed class SocialWindow : HudWindow
 
     internal override bool HandleWheel(IWorldSession session, in HudWindowInput p, int notches)
     {
-        if (!_surface.State.IsSingleplayer)
+        if (!_surface.State.IsAlone)
         {
             _ = _widget.HandleScroll(notches, p.Mouse, p.ViewportWidth, p.ViewportHeight, _surface.State.Chat);
         }

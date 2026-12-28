@@ -31,4 +31,13 @@ public interface ILocalWorld : IAsyncDisposable
 
     /// <summary>Stops the ticks of the running local world, or starts them again (ADR-199); whether the line was sent.</summary>
     bool TrySetPaused(bool paused) => false;
+
+    /// <summary>Gets the door of the running local world (ADR-203). Safe to read on any thread, every frame.</summary>
+    LanStatus Lan => LanStatus.Closed;
+
+    /// <summary>Asks the running local world to open to the local network, or to close; whether the line was sent.</summary>
+    bool TrySetLanOpen(bool open) => false;
+
+    /// <summary>Asks the running local world to send a guest out; whether the line was sent.</summary>
+    bool TrySendOut(string guest) => false;
 }

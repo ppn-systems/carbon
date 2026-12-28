@@ -20,7 +20,7 @@ public sealed partial class WorldGameplaySceneInputTests
     [InlineData(true)]
     public void TreasureCard_DigAndTheQuestionBeforeGivingUp_WorkInEveryWorld(bool singleplayer)
     {
-        this.Hud.IsSingleplayer = singleplayer;
+        this.Hud.IsOwnWorld = singleplayer;
         _fake.Treasure = new TreasureView(TreasureEvent.Circle, 2, 10, 20, 24);
         this.Frame();
         HudOverlayRenderer hud = _scene.HudRenderer!;

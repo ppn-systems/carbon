@@ -299,6 +299,7 @@ public sealed class CreativeRulesWorldTests
         {
             _roleAllows = roleAllows;
             ISingleplayerCheatsOverride allow = Substitute.For<ISingleplayerCheatsOverride>();
+            allow.IsOwner(Arg.Any<ulong>()).Returns(true);
             allow.IsSingleplayerAllowCheatsEnabled.Returns(cheats);
             this.World = TestWorld.Create(this.Sink, d => d with
             {

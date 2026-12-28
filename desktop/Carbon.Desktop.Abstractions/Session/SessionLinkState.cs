@@ -19,4 +19,10 @@ public enum SessionLinkState : byte
 
     /// <summary>The hero was entered from another place, which ended this session; it does not reconnect.</summary>
     PlayedElsewhere,
+
+    /// <summary>The owner of the local world shut it or left it; it does not reconnect.</summary>
+    HostClosedWorld,
+
+    /// <summary>The owner of the local world sent this player out; it does not reconnect.</summary>
+    SentOutByHost,
 }

@@ -37,7 +37,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         await Eventually.CompletesAsync(loading.LaunchTask, "the loading screen ends its work").ConfigureAwait(true);
         loading.Update(_context, 0.5);
 
-        _flow.Target.IsSingleplayer.Should().BeTrue();
+        _flow.Target.IsOwnWorld.Should().BeTrue();
         _flow.Target.SelectedServer.Should().Be(_servers.Servers[0]);
     }
 

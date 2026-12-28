@@ -46,7 +46,7 @@ internal sealed class SettingsModsView(Func<double> clock) : SettingsPageView
         }
 
         RectangleF focused = _page.FocusedButton == SettingsModsPage.DoneStop
-            ? GetDoneButtonRect(ox, oy, ModsPanelW, SettingsPage.Mods, this.Context.IsSingleplayer)
+            ? GetDoneButtonRect(ox, oy, ModsPanelW, SettingsPage.Mods, this.Context.IsOwnWorld)
             : UiWindowFrame.CloseRect(new RectangleF(ox, oy, ModsPanelW, ModsPanelH));
         MenuButton.DrawFocusRing(pass.Geometry, in focused, time);
     }

@@ -57,7 +57,7 @@ internal sealed class SettingsDisplayPage : SettingsPageView
             targets.Add(GetDisplayOptionRect(ox, oy, i));
         }
 
-        if (this.Context.IsSingleplayer)
+        if (this.Context.IsOwnWorld)
         {
             targets.Add(GetLocalCheatsButtonRect(ox, oy));
             targets.Add(GetLocalGameModeButtonRect(ox, oy));
@@ -66,7 +66,7 @@ internal sealed class SettingsDisplayPage : SettingsPageView
 
     public override SettingsModalAction Click(Vector2 point, float ox, float oy)
     {
-        if (this.Context.IsSingleplayer && _world.TryClick(point, ox, oy, out SettingsModalAction world))
+        if (this.Context.IsOwnWorld && _world.TryClick(point, ox, oy, out SettingsModalAction world))
         {
             return world;
         }
@@ -89,7 +89,7 @@ internal sealed class SettingsDisplayPage : SettingsPageView
             SettingsOptionRow.DrawSkin(in pass, GetDisplayOptionRect(ox, oy, i), _rows.All[i]);
         }
 
-        if (this.Context.IsSingleplayer)
+        if (this.Context.IsOwnWorld)
         {
             _world.DrawSkin(in pass, ox, oy);
         }
@@ -105,7 +105,7 @@ internal sealed class SettingsDisplayPage : SettingsPageView
             SettingsOptionRow.DrawText(spriteBatch, font, in rect, GameText.Get(row.LabelKey), row.Value, outline);
         }
 
-        if (this.Context.IsSingleplayer)
+        if (this.Context.IsOwnWorld)
         {
             _world.DrawText(spriteBatch, font, ox, oy);
         }
@@ -114,7 +114,7 @@ internal sealed class SettingsDisplayPage : SettingsPageView
     /// <summary>Gets whether the question before cheats are first allowed is open.</summary>
     public bool IsConfirmingCheats => _world.Dialog.IsOpen;
 
-    public override bool IsAsking => this.Context.IsSingleplayer && _world.Dialog.IsOpen;
+    public override bool IsAsking => this.Context.IsOwnWorld && _world.Dialog.IsOpen;
 
     public override SettingsModalAction AnswerQuestion(Vector2 point, int viewportWidth, int viewportHeight) =>
         _world.Dialog.HandleClick(point, viewportWidth, viewportHeight);
@@ -128,7 +128,7 @@ internal sealed class SettingsDisplayPage : SettingsPageView
 
     public override void DrawQuestion(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, int viewportWidth, int viewportHeight, Vector2? mouse)
     {
-        if (this.Context.IsSingleplayer)
+        if (this.Context.IsOwnWorld)
         {
             _world.Dialog.Draw(spriteBatch, skin, font, viewportWidth, viewportHeight, mouse, _clock(), _display.ReduceMotion);
         }
