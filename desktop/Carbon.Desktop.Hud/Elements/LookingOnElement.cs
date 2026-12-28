@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
@@ -18,6 +19,7 @@ internal sealed class LookingOnElement : HudElementView
     private static readonly ColorRgba s_edge = new(154, 134, 214, 255);
 
     private readonly CachedText _title = new();
+    private readonly CachedText _hint = new();
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) =>
         HudPlate.Draw(spriteBatch, f.Skin, Box(f.ViewportWidth), edge: s_edge, opacity: 0.92f);
@@ -31,7 +33,11 @@ internal sealed class LookingOnElement : HudElementView
             UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
         RectangleF hint = new(box.X + 8f, box.Y + 29f, box.Width - 16f, 18f);
         UiText.DrawCenteredTruncatedText(
-            spriteBatch, f.Font, GameText.Get("death.looking_on_hint"), in hint, hint.Width, UiPalette.TextMuted, UiPalette.TextOutline,
+            spriteBatch, f.Font,
+            _hint.Format(
+                "death.looking_on_hint", new TextArg("sprint", GameText.KeyName(GameAction.Sprint)),
+                new TextArg("menu", "Esc")),
+            in hint, hint.Width, UiPalette.TextMuted, UiPalette.TextOutline,
             UiMetrics.CaptionScale);
     }
 

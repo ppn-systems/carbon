@@ -39,7 +39,25 @@ một mình không chỉnh được thế giới của mình cho dễ hơn hay k
   sau. Hàng của thế giới hiện điều khác bình thường.
 - **D7 — Tài liệu.** [world-rules.md](../gameplay/world-rules.md). Công cụ cân bằng vẫn đánh giá "Chuẩn".
 
-Phần D8–D12 (một mạng) do phần 2 của prompt 374 viết thêm.
+- **D8 — Chọn một lần.** `Difficulty.OneLife` (`one_life`) dùng con số của `harsh`, chỉ chọn lúc tạo thế giới và không
+  đổi được theo chiều nào (`WorldRules.CanBecome`). Gian lận và sáng tạo luôn tắt: form, `world.ini`, menu trong game,
+  biến môi trường của host và kênh điều khiển đều từ chối.
+- **D9 — Cái chết.** Là cái chết làm mất vàng (`PlayerDeath.KillPlayerLocked` sau `FallSettlement`). Ngã trong rift, tháp
+  hay đấu tay đôi không tính. Không hồi sinh bằng cách nào.
+- **D10 — Giữ được.** Sự kết thúc thuộc về nhân vật (`characters.life_ended_day`, ghi một lần). Thứ tự khi chết:
+  1. ghi `life_ended_day` và máu 0 xuống cơ sở dữ liệu, đồng bộ trên tick;
+  2. đặt thân xác xuống, rơi vàng, soạn thông báo chết;
+  3. đánh dấu nhân vật cần lưu và chuyển thành người ngắm;
+  4. gói tin mới được gửi đi sau tick.
+
+  Lần lưu thường chạy sau hay mang dữ liệu cũ không xóa được ngày kết thúc và không trả lại máu. Schema lên 16.
+- **D11 — Ngắm lại.** Là trạng thái của người chơi (`PlayerState.IsSpectator`), không phải sáng tạo. `PlayerRegistry` chỉ
+  duyệt người còn sống; chỗ nào cần cả người ngắm (lưu, gửi môi trường, chat, thoát) gọi `Everyone`. Người ngắm không có
+  trong tầm nhìn của ai và không đánh thức quái. Mọi lệnh đi qua một chỗ, `SpectatorGate`; `SpectatorCommands` liệt kê
+  từng opcode là cho phép hay từ chối, và một test giữ cho không lệnh nào thiếu trong danh sách.
+- **D12 — Danh sách.** Khi nhân vật của chủ thế giới kết thúc, host ghi `end.ini` (ngày, cảnh giới) cạnh `world.db`; danh
+  sách đọc tệp đó. Cơ sở dữ liệu vẫn là nguồn đúng: mỗi lần mở, host viết lại hoặc xóa tệp theo nó. Khách chết không
+  đánh dấu thế giới.
 
 ## Alternatives considered
 
@@ -53,4 +71,7 @@ Phần D8–D12 (một mạng) do phần 2 của prompt 374 viết thêm.
 - `world.ini` có thêm năm khóa; một từ lạ làm thế giới không hiện trong danh sách thay vì chạy sai quy tắc.
 - Tài liệu config mà quy tắc đổi được viết lại dạng JSON, nên hash manifest khác với thế giới chuẩn; client tải như mọi
   thay đổi config.
-- Thêm độ khó thứ tư chỉ chọn lúc tạo (phần 2) chỉ cần một giá trị `Difficulty` và một nhánh trong `WorldRuleChoices`.
+- Một lần ghi đồng bộ trên tick khi một đời kết thúc. Chấp nhận: mỗi nhân vật chỉ một lần, và chỉ ở thế giới một người
+  chơi.
+- Xóa `end.ini` không trả lại mạng; chỉ một bản sao lưu cơ sở dữ liệu của người chơi làm được.
+- Người ngắm vẫn chat được; chat không thay đổi thế giới.
