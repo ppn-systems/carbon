@@ -40,21 +40,21 @@ internal static class RigCompiler
 
         string? word = dto.Build ?? usualBuild;
         return new CompiledVectorRig(
-            dto.Id,
-            title,
-            level,
-            accent,
             dto.DesignHeight,
             dto.WorldHeight,
-            RigProportions.HeadTop(dto),
-            grips.South,
-            grips.Side,
-            grips.North,
             CvgGeometryParser.CompilePivots(dto.BonePivots, dto.DesignHeight),
             shapes,
-            animations,
-            dto.SupportsModularHuman)
+            animations)
         {
+            Id = dto.Id,
+            Title = title,
+            Level = level,
+            AccentColor = accent,
+            HeadTopOffset = RigProportions.HeadTop(dto),
+            SouthGrip = grips.South,
+            SideGrip = grips.Side,
+            NorthGrip = grips.North,
+            SupportsModularHuman = dto.SupportsModularHuman,
             IsElite = isElite,
             Build = builds is null || word is null ? null : builds.Fit(word, dto.Id, filePath, dto.DesignHeight, animations),
             Markers = markers,
