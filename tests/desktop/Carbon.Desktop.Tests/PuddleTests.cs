@@ -10,6 +10,10 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
+using System.Linq;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Vertices;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -148,6 +152,27 @@ public sealed class PuddleTests
         }
 
         rings.Should().BePositive();
+    }
+
+    [Fact]
+    public void A_puddles_bank_lies_two_cells_deep_along_its_upper_edge()
+    {
+        (_, _, PuddleSpot spot) = First(World());
+        PuddleShape shape = new();
+        shape.Fill(in spot, 1f);
+        int top = Enumerable.Range(0, shape.Rows).First(row => shape.Row(row) != 0UL);
+        int column = BitOperations.TrailingZeroCount(shape.Row(top) & shape.Row(top + 1));
+        uint bank = new ColorRgba(0x12, 0x16, 0x28, 150).PackedValue;
+        using GeometryCapture capture = new();
+
+        VertexColor[] drawn = [.. capture.Draw(batch => PuddlePainter.Draw(batch, in spot, shape, ColorRgba.White, 0f, 0f))
+            .Where(vertex => vertex.Color == bank)];
+
+        Vector2 second = spot.Corner + (new Vector2(column + 0.5f, top + 1.5f) * PuddleSpot.Cell);
+        drawn.Chunk(4).Should().Contain(
+            quad => quad.Min(v => v.Position.X) < second.X && quad.Max(v => v.Position.X) > second.X
+                && quad.Min(v => v.Position.Y) < second.Y && quad.Max(v => v.Position.Y) > second.Y,
+            "the bank is mirrored two cells deep");
     }
 
     private static bool Inside(PuddleShape shape, float column, float row) => shape.Holds((int)MathF.Floor(column), (int)MathF.Floor(row));
