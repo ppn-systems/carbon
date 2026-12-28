@@ -24,7 +24,7 @@
   ],
   "fish": [
     { "item": "minnow", "weight": 75, "tiers": ["Shore", "Shallow", "Medium"], "fromHour": 0, "toHour": 24, "minRod": "wood_rod", "difficulty": 4, "temperament": "calm" },
-    { "item": "river_perch", "weight": 18, "tiers": ["Shore", "Shallow", "Medium"], "fromHour": 6, "toHour": 18, "minRod": "wood_rod", "difficulty": 12, "temperament": "calm" },
+    { "item": "river_perch", "weight": 32, "tiers": ["Shore", "Shallow", "Medium"], "fromHour": 6, "toHour": 18, "minRod": "wood_rod", "difficulty": 12, "temperament": "calm" },
     { "item": "mud_carp", "weight": 18, "tiers": ["Shallow", "Medium"], "fromHour": 18, "toHour": 6, "minRod": "wood_rod", "difficulty": 18, "temperament": "diving" },
     { "item": "silver_herring", "weight": 6, "tiers": ["Medium", "Deep", "Abyss"], "fromHour": 0, "toHour": 24, "minRod": "wood_rod", "difficulty": 30, "temperament": "darting" },
     { "item": "moon_eel", "weight": 10, "tiers": ["Shallow", "Medium", "Deep"], "fromHour": 19, "toHour": 5, "minRod": "iron_rod", "difficulty": 34, "temperament": "diving" },

@@ -34,7 +34,7 @@ Một cú giật đúng lúc là cá vào túi ngay. Owner muốn một cuộc g
 
 ## Consequences
 
-- Một lượt câu dài thêm vài giây, nên cá bán đắt hơn một chút.
+- Một lượt câu dài thêm vài giây, nên vài loại cá và món cá bán đắt hơn, và `river_perch` cắn thường hơn (cá bậc đầu bán rẻ tới mức giá nguyên không đủ để chỉnh).
 - Client bị sửa có thể tự chơi hoàn hảo, vì nó biết đường đi; nó vẫn không nhanh hơn luật và không biết đang câu loài gì.
 - Mô hình cân bằng tính mọi cuộc đều thắng, nên vàng câu cá thật thấp hơn số trong báo cáo khi người chơi thua.
 - Client chưa có tay cầm, nên D9 chỉ phủ chuột và bàn phím.
