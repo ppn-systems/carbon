@@ -21,9 +21,9 @@ internal sealed class HandParts
         this.Reach = new Construction.TileReach(built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.StructureCatalog, built.Character.Combat, built.Dependencies.TileSize);
         this.PropNotice = new(built.Ground.Outbound, built.Ground.Area.AppendTileRecipients, built.Ground.Flusher.MarkTileDirty);
         this.Trees = new TreeGround(built.Ground.ChunkWorld, built.Ground.Tables, built.Ground.Clock, built.Dependencies.TickRate);
+        TilePresence presence = new(built.Ground.Players, built.Ground.Simulation, built.Dependencies.TileSize);
         this.PropRegrowth = new PropRegrowth(
-            built.Ground.ChunkWorld, built.Ground.Tables, built.Ground.Clock, built.Dependencies.TickRate,
-            new TilePresence(built.Ground.Players, built.Ground.Simulation, built.Dependencies.TileSize), this.PropNotice);
+            built.Ground.ChunkWorld, built.Ground.Tables, built.Ground.Clock, built.Dependencies.TickRate, presence, this.PropNotice);
         this.PropScenes = new PropDebugScenes(built.Ground.ChunkWorld, this.Trees);
         this.Gear = new WornGear(built.Character.ProgressionService, built.Ground.Simulation, built.Character.Updates);
         this.Wear = new EquipmentWearService(built.Ground.Tables, built.Ground.Outbound, built.Ground.BagReplicator, built.Character.Changes, this.Gear);
@@ -33,19 +33,24 @@ internal sealed class HandParts
             built.Ground.Simulation, built.Ground.ChunkWorld, built.Character.StatusEffects, built.Ground.BagReplicator, built.Ground.Tables, built.Dependencies.WorldKind, built.Dependencies.GeneratorKind, this.Wear, built.Character.Chat);
         this.Vehicles = new PlayerVehicles(this.Boats, this.Mounts);
         this.SwingTarget = new(built.Ground.ChunkWorld, built.Dependencies.TileSize, this.Reach.IsInSight);
+        PropHarvestReward reward = new(
+            built.Character.HarvestAftermath.OnBagFilledLocked,
+            built.Character.HarvestAftermath.OnHarvestedLocked,
+            built.Character.HarvestAftermath.GrantLocked);
+        this.Motherlodes = new MotherlodeParts(built, presence, this.PropNotice, reward);
+        float Blessing(PlayerState state) => built.Character.StatusEffects.TryGetBuffer(state.Entity, out StatusEffectBuffer held)
+            ? held.HarvestYieldMultiplier(built.Character.StatusEffects.Catalog)
+            : 1f;
+        this.Motherlodes.Payout.UseBlessing(Blessing);
         PropStrikeService strikes = new(
             new PropDamage(built.Ground.ChunkWorld, built.Ground.Tables, built.Ground.Clock, built.Dependencies.TickRate, built.Ground.Flusher.DirtyChunks),
             built.Ground.Tables,
             this.Wear,
-            new PropHarvestReward(
-                built.Character.HarvestAftermath.OnBagFilledLocked,
-                built.Character.HarvestAftermath.OnHarvestedLocked,
-                built.Character.HarvestAftermath.GrantLocked),
+            reward,
             new PropYieldOnGround(
                 built.Ground.Tables, built.Ground.Entropy, built.Ground.Clock, built.Creature.GroundLoot, built.Dependencies.TileSize,
-                state => built.Character.StatusEffects.TryGetBuffer(state.Entity, out StatusEffectBuffer held)
-                    ? held.HarvestYieldMultiplier(built.Character.StatusEffects.Catalog)
-                    : 1f));
+                Blessing),
+            this.Motherlodes.Strikes);
         this.PropBlow = new PropBlow(strikes, this.PropNotice, built.Ground.BagReplicator);
         this.Projectiles = new ProjectileService(built.Ground.Simulation, built.Ground.ChunkWorld.Physics, WorldLayers.Monster, built.Ground.Ids);
 
@@ -73,6 +78,8 @@ internal sealed class HandParts
     internal ConsumableEffects Consumables { get; }
 
     internal WornGear Gear { get; }
+
+    internal MotherlodeParts Motherlodes { get; }
 
     internal MountService Mounts { get; }
 

@@ -23,6 +23,8 @@ public sealed class PropHarvestCatalogTests
         MapPropKind.None, MapPropKind.AncientShrine, MapPropKind.SoulBrazier, MapPropKind.IcicleCluster, MapPropKind.FrozenBones,
         MapPropKind.BuriedPillar, MapPropKind.SandDrift, MapPropKind.CaveRoots, MapPropKind.GlowCaps, MapPropKind.EmberCrack,
         MapPropKind.BasaltShards,
+        // A motherlode pays shares of the veins it is made of (ADR-194 D8), not a harvest entry of its own.
+        MapPropKind.Motherlode,
     ];
 
     // The exact item each prop drops. A tag check is not enough: a berry herb is a "plant" too, and that is how a
@@ -92,8 +94,8 @@ public sealed class PropHarvestCatalogTests
             ItemSlot drop = PropHarvestDropResolver.ResolveDrop(s_rules, s_harvest, type, out uint xp);
             if (s_notHarvestable.Contains(type))
             {
-                drop.IsEmpty.Should().BeTrue($"{type} is scenery");
-                xp.Should().Be(0U, $"{type} is scenery");
+                drop.IsEmpty.Should().BeTrue($"{type} has no harvest entry");
+                xp.Should().Be(0U, $"{type} has no harvest entry");
                 continue;
             }
 

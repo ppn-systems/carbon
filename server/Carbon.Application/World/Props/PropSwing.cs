@@ -70,15 +70,15 @@ internal sealed class PropSwing
             }
 
             MapProp localBlocked = default;
-            if (this.TryStrikeAndTell(state, wx, wy, in heldSlot, ref localBlocked))
+            (int X, int Y) struck = (wx, wy);
+            if (this.TryStrikeAndTell(state, wx, wy, in heldSlot, ref struck, ref localBlocked))
             {
                 return;
             }
 
             if (localBlocked.Type != MapPropKind.None)
             {
-                blockedTx = wx;
-                blockedTy = wy;
+                (blockedTx, blockedTy) = struck;
                 blockedProp = localBlocked;
                 hasBlocked = true;
             }
@@ -99,17 +99,19 @@ internal sealed class PropSwing
 
     // Returns false when there was no prop in reach or it resisted; one that resisted because of the tool is written to
     // tierBlockedProp.
-    private bool TryStrikeAndTell(PlayerState state, int wx, int wy, in ItemSlot heldSlot, ref MapProp tierBlockedProp)
+    private bool TryStrikeAndTell(
+        PlayerState state, int wx, int wy, in ItemSlot heldSlot, ref (int X, int Y) struck, ref MapProp tierBlockedProp)
     {
         if (!_simulation.Entities.IsAlive(state.Entity) ||
             !_simulation.Entities.HasTransform(state.Entity) ||
             !_target.IsWithinReach(_simulation.Entities.GetTransform(state.Entity).Position, wx, wy) ||
-            !_target.TryGetStandingProp(wx, wy, out MapProp existing))
+            !_target.TryFindStandingProp(wx, wy, out (int X, int Y) anchor, out MapProp existing))
         {
             return false;
         }
 
-        PropStrikeOutcome strike = _blow.Deal(state, wx, wy, in existing, in heldSlot);
+        struck = anchor;
+        PropStrikeOutcome strike = _blow.Deal(state, anchor.X, anchor.Y, in existing, in heldSlot);
         if (!strike.Damaged)
         {
             if (strike.Evaluation.Outcome != ToolStrikeOutcome.Optimal || strike.Evaluation.EffectiveTier < existing.Destructibility.HarvestTier)

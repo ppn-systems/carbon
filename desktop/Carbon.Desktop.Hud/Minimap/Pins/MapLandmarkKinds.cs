@@ -18,5 +18,6 @@ internal static class MapLandmarkKinds
             or MapLandmarkKind.MountainShrine
             or MapLandmarkKind.CaveEntrance
             or MapLandmarkKind.CaveExit
-            or MapLandmarkKind.Balloon;
+            or MapLandmarkKind.Balloon
+            or MapLandmarkKind.Motherlode;
 }

@@ -171,6 +171,10 @@ public sealed class ExploredMap
         }
 
         this.Chunks.Record(world, art, playerWorldPos, exploreRadiusChunks, maxChunksToBake);
+        if (MotherlodeSightings.Look(world, playerWorldPos, this.Chunks))
+        {
+            _changes.Explored();
+        }
     }
 
     /// <summary>

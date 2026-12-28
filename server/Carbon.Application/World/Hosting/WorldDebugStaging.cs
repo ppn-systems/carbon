@@ -94,6 +94,11 @@ internal sealed class WorldDebugStaging(
 
             int staged = (overrides.UseTreeStages ? _propScenes.StageTreesAroundLocked(spawnX, spawnY) : 0) +
                 (overrides.UsePlantedGrove ? _propScenes.PlantGroveLocked(spawnX, spawnY) : 0);
+            if (overrides.LodeStage > 0)
+            {
+                _ = _propScenes.BreakLodeLocked(spawnX, spawnY, overrides.LodeStage);
+            }
+
             if (overrides.UseFurnace)
             {
                 this.PlaceDebugFurnaceLocked(spawnX, spawnY);

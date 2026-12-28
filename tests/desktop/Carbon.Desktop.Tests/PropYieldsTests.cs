@@ -18,7 +18,9 @@ public sealed class PropYieldsTests
     {
         PropHarvestTable harvest = PropHarvestTable.LoadEmbedded();
         SyncedItemCatalog items = new();
-        MapPropKind[] breakable = [.. Enum.GetValues<MapPropKind>().Where(static kind => MapProp.BaselineDestructibility(kind).IsDestructible)];
+        // A motherlode yields the ore of its mine's band, so no one item names it (ADR-194 D8).
+        MapPropKind[] breakable = [.. Enum.GetValues<MapPropKind>().Where(static kind =>
+            kind != MapPropKind.Motherlode && MapProp.BaselineDestructibility(kind).IsDestructible)];
 
         PropYields.All.Keys.Order().Should().Equal(breakable.Order(), "every breakable prop has a harvest entry and nothing else does");
         foreach (MapPropKind kind in breakable)

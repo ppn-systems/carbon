@@ -160,6 +160,8 @@ internal static class WorldFeaturesAssembly
         Creatures = built.Creature.Creatures,
         CryptFill = built.Treasure.CryptFill,
         MinerCaches = built.Treasure.MinerCaches,
+        MotherlodePacks = built.Hand.Motherlodes.Packs,
+        MotherlodeRegrowth = built.Hand.Motherlodes.Regrowth,
         CryptRefill = built.Treasure.CryptRefill,
         Damage = built.Action.Damage,
         MonsterStrikes = built.Action.Strikes,

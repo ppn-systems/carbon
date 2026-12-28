@@ -246,4 +246,9 @@ public enum MapPropKind : byte
     /// A vent in the floor that spits fire and sets who steps on it alight; can be smashed.
     /// </summary>
     EmberVent = 45,
+
+    /// <summary>
+    /// A mine's motherlode: a mass of one ore three tiles wide that breaks in four stages (ADR-194 D7, D8).
+    /// </summary>
+    Motherlode = 46,
 }

@@ -12,7 +12,7 @@ namespace Carbon.Maps.Streaming;
 /// </summary>
 internal static class ChunkDeltaCodec
 {
-    private const byte FormatVersion = 7;
+    private const byte FormatVersion = 8;
     private const int HeaderSize = 1 + 2 + 4 + 4 + 4;
 
     public static byte[] Serialize(ChunkDelta delta, ulong currentTick)
@@ -25,6 +25,7 @@ internal static class ChunkDeltaCodec
             SiteSection.SizeOf(delta.Buildings) +
             RecordSection.SizeOf(delta.Buildings) +
             PlantedSection.SizeOf(delta.Props) +
+            RestoreSection.SizeOf(delta.Props.Restores) +
             NoRoofSection.SizeOf(delta.Buildings) +
             FurnaceSection.SizeOf(delta.Contents) +
             ChestSection.SizeOf(delta.Contents) +
@@ -44,6 +45,7 @@ internal static class ChunkDeltaCodec
         SiteSection.Write(ref writer, delta.Buildings);
         RecordSection.Write(ref writer, delta.Buildings);
         PlantedSection.Write(ref writer, delta.Props);
+        RestoreSection.Write(ref writer, delta.Props.Restores);
         NoRoofSection.Write(ref writer, delta.Buildings);
         FurnaceSection.Write(ref writer, delta.Contents);
         ChestSection.Write(ref writer, delta.Contents);
@@ -78,6 +80,7 @@ internal static class ChunkDeltaCodec
         SiteSection.Read(ref reader, delta.Buildings, chunkX, chunkY);
         RecordSection.Read(ref reader, delta.Buildings);
         PlantedSection.Read(ref reader, delta.Props);
+        RestoreSection.Read(ref reader, delta.Props.Restores);
         NoRoofSection.Read(ref reader, delta.Buildings);
         FurnaceSection.Read(ref reader, delta.Contents);
         ChestSection.Read(ref reader, delta.Contents);

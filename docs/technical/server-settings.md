@@ -65,6 +65,7 @@ Developer variables, read by Debug builds only ([screenshot tool](../../tools/sc
 | `CARBON_DEBUG_SPAWN_POI` | `type[:role[:inside]]`; an unknown one stops the start. |
 | `CARBON_DEBUG_SPAWN_WORLD` | A world id; an unknown one stops the start. |
 | `CARBON_DEBUG_START_HOUR` | From 0 to below 24. |
+| `CARBON_DEBUG_LODE_STAGE` | 1 to 4: the motherlode near the spawn tile starts with that many stages broken, for captures. |
 | `CARBON_DEBUG_START_LEVEL` | 1 to 65535; 1 changes nothing. |
 | `CARBON_DEBUG_ARMOR_FX` | `level[:lines]`, level 0 to 10 and lines 0 to 4. |
 | `CARBON_DEBUG_STARTER_ITEMS` | `id[xQty][+Level]` entries separated by commas, level 0 to 10; an item the game does not have stops the start. |

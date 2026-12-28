@@ -29,6 +29,7 @@ internal static class WorldMapLandmarkNames
         MapLandmarkKind.CaveEntrance => "world_map.landmark_cave_entrance",
         MapLandmarkKind.CaveExit => "world_map.landmark_cave_exit",
         MapLandmarkKind.Balloon => "world_map.landmark_balloon",
+        MapLandmarkKind.Motherlode => "world_map.landmark_motherlode",
         MapLandmarkKind.None or MapLandmarkKind.RiverVillage or _ => "village_land.river",
     };
 }

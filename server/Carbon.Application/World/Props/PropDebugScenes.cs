@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Maps.Caverns.Motherlodes;
 using Carbon.Maps.Props;
 using Carbon.Maps.Props.Growth;
 using Carbon.Maps.Streaming;
@@ -9,7 +10,7 @@ using Carbon.Maps.Streaming;
 namespace Carbon.Application.World.Props;
 
 /// <summary>
-/// The trees of the debug screenshots. Neither scene marks a chunk for the save nor tells anybody. Call under the world lock.
+/// The trees and the motherlode of the debug screenshots. No scene marks a chunk for the save nor tells anybody. Call under the world lock.
 /// </summary>
 internal sealed class PropDebugScenes(ChunkWorld2D chunkWorld, TreeGround ground)
 {
@@ -44,6 +45,27 @@ internal sealed class PropDebugScenes(ChunkWorld2D chunkWorld, TreeGround ground
         }
 
         return staged;
+    }
+
+    /// <summary>
+    /// <c>CARBON_DEBUG_LODE_STAGE</c>: the motherlode within 24 tiles of the spawn starts with that many stages broken.
+    /// </summary>
+    /// <returns>Whether there was one.</returns>
+    public bool BreakLodeLocked(int spawnX, int spawnY, int stages)
+    {
+        for (int dy = -24; dy <= 24; dy++)
+        {
+            for (int dx = -24; dx <= 24; dx++)
+            {
+                if (chunkWorld.Props.TryGetPropAt(spawnX + dx, spawnY + dy, out MapProp prop) && prop.Type == MapPropKind.Motherlode)
+                {
+                    float damage = prop.Destructibility.MaxDurability * Math.Min(stages, MotherlodeStages.Count) / MotherlodeStages.Count;
+                    return chunkWorld.PropEdits.Strikes.TryDamagePropAt(spawnX + dx, spawnY + dy, damage, byte.MaxValue, 0UL, out _);
+                }
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

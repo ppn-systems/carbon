@@ -12,8 +12,8 @@ using Carbon.Maps.Streaming;
 namespace Carbon.Desktop.Rendering.World.Underground;
 
 /// <summary>
-/// What moves or shines in a cave over the baked ground: the faint glow of a landmark, the water of a fall, and the still
-/// puddles that give back the nearest light.
+/// What moves or shines in a cave over the baked ground: the faint glow of a landmark, the water of a fall, the seam of a
+/// motherlode and the still puddles that give back the nearest light.
 /// </summary>
 internal sealed class CaveEffects
 {
@@ -46,6 +46,7 @@ internal sealed class CaveEffects
         ArgumentNullException.ThrowIfNull(lights);
         float tileSize = world.TileSize;
         this.Landmarks(batch, world, lights, in view, tileSize, time, reduceMotion, collectLights);
+        MotherlodeSeam.Draw(batch, world, lights, in view, time, reduceMotion, collectLights);
         if (puddles)
         {
             this.Puddles(batch, world, lights, in view, tileSize);

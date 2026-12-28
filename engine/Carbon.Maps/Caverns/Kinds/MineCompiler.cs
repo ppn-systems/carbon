@@ -25,7 +25,8 @@ internal static class MineCompiler
         Require(document.TrapDensityLastLand >= 1f, "trapDensityLastLand", "must be at least 1");
         Require(document.FavourFactor >= 1f, "favourFactor", "must be at least 1");
 
-        List<(int MinTier, Dictionary<MapPropKind, float> Shares)> bands = Bands(document);
+        List<MineBand> bands = Bands(document);
+        Require(document.MotherlodeChancePercent is >= 0 and <= 100, "motherlodeChancePercent", "must be a percentage");
         ImmutableArray<MineTrap> traps = Traps(document);
         ImmutableArray<MineRow> rows = Rows(document, bands, traps);
 
@@ -51,17 +52,18 @@ internal static class MineCompiler
             [.. kindOfBiome],
             traps,
             (document.TrapDamageFirstLand, document.TrapDamageLastLand),
-            document.TrapDensityLastLand);
+            document.TrapDensityLastLand,
+            document.MotherlodeChancePercent);
     }
 
     /// <summary>Whether an entrance may stand on a land.</summary>
     internal static bool HoldsEntrance(BiomeKind biome) =>
         biome is not (BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.BeachSand or BiomeKind.SkyAbyss or BiomeKind.Cavern);
 
-    private static List<(int MinTier, Dictionary<MapPropKind, float> Shares)> Bands(MineDocument document)
+    private static List<MineBand> Bands(MineDocument document)
     {
         Require(document.Bands is { Count: > 0 }, "bands", "is missing");
-        List<(int, Dictionary<MapPropKind, float>)> bands = [];
+        List<MineBand> bands = [];
         int previous = -1;
         foreach (MineBandDocument band in document.Bands!)
         {
@@ -82,7 +84,9 @@ internal static class MineCompiler
                 ores[ore] /= total;
             }
 
-            bands.Add((band.MinTier, ores));
+            MapPropKind lode = band.Motherlode is null ? MapPropKind.None : Prop(band.Motherlode, "bands.motherlode");
+            Require(lode == MapPropKind.None || ores.ContainsKey(lode), "bands.motherlode", $"{lode} is not an ore of its band");
+            bands.Add(new MineBand(band.MinTier, ores, lode));
         }
 
         return bands;
@@ -109,7 +113,7 @@ internal static class MineCompiler
     }
 
     private static ImmutableArray<MineRow> Rows(
-        MineDocument document, List<(int MinTier, Dictionary<MapPropKind, float> Shares)> bands, ImmutableArray<MineTrap> traps)
+        MineDocument document, List<MineBand> bands, ImmutableArray<MineTrap> traps)
     {
         MineKind[] kinds = Enum.GetValues<MineKind>();
         MineRow?[] rows = new MineRow?[kinds.Length];

@@ -25,6 +25,7 @@ internal sealed class PropStrikeService
     private readonly EquipmentWearService _wear;
     private readonly PropHarvestReward _reward;
     private readonly PropYieldOnGround _yield;
+    private readonly IMotherlodeBlows _motherlodes;
 
     /// <summary>Initializes a new instance of the <see cref="PropStrikeService"/> class.</summary>
     /// <param name="damage">What a strike does to the tile.</param>
@@ -32,13 +33,16 @@ internal sealed class PropStrikeService
     /// <param name="wear">Wears the held tool.</param>
     /// <param name="reward">What breaking brings the striker.</param>
     /// <param name="yield">Drops what the prop yields.</param>
+    /// <param name="motherlodes">What a blow on a motherlode brings instead (ADR-194 D8).</param>
     public PropStrikeService(
         PropDamage damage,
         WorldTables tables,
         EquipmentWearService wear,
         PropHarvestReward reward,
-        PropYieldOnGround yield)
+        PropYieldOnGround yield,
+        IMotherlodeBlows motherlodes)
     {
+        _motherlodes = motherlodes ?? throw new ArgumentNullException(nameof(motherlodes));
         _damage = damage ?? throw new ArgumentNullException(nameof(damage));
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _wear = wear ?? throw new ArgumentNullException(nameof(wear));
@@ -64,6 +68,11 @@ internal sealed class PropStrikeService
     {
         PropStrikeEvaluation creative = PropToolRule.Creative;
         bool damaged = _damage.TryClear(tileX, tileY, creative.Damage, creative.EffectiveTier, in existing, out MapProp updated);
+        if (damaged && existing.Type == MapPropKind.Motherlode && updated.Destructibility.IsDestroyed)
+        {
+            _motherlodes.Cleared(tileX, tileY);
+        }
+
         return new PropStrikeOutcome(damaged, damaged ? updated : existing, _damage.ChunkRevision(tileX, tileY), creative);
     }
 
@@ -88,7 +97,11 @@ internal sealed class PropStrikeService
         }
 
         uint revision = _damage.ChunkRevision(tileX, tileY);
-        if (updated.Destructibility.IsDestroyed)
+        if (existing.Type == MapPropKind.Motherlode)
+        {
+            _motherlodes.Struck(state, tileX, tileY, in existing, in updated);
+        }
+        else if (updated.Destructibility.IsDestroyed)
         {
             BrokenProp broken = new(existing.Type, existing.GrowthStage, tileX, tileY);
             _reward.Broke(state, in broken);

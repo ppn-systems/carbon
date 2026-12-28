@@ -20,12 +20,16 @@ Mines were few, every one looked alike whatever land lay above it, and the crypt
 - **D5 — Chests by strength.** `treasure.json:mineBands` holds one band for each ore band and one more for the last lands; each has a pool for the crypt chest and one for the miner's caches. A mine has one or two caches (`StructureKind.MinerCache`) in ore alcoves at least `MinerCacheSites.CryptClearTiles` from the warden and the chest: one to three stacks, no guard, filled again `cryptRefillHours` after the last fill once empty and nobody within `MinerCacheRefill.NobodyWithinTiles`. Rolls use the gameplay entropy ([ADR-026](ADR-026-server-secret-gameplay-entropy.md)); no table reaches a client. The warden's rules of [ADR-126](ADR-126-waystone-choice-crypt-refill-and-shrines.md) stay.
 - **D6 — Traps by strength.** A trap takes a share of full health that grows with the tier (`trapDamageFirstLand` to `trapDamageLastLand`) and lies thicker with it (`trapDensityLastLand`). Frost rime slows, ember vents burn, sand blades bleed, spore vents poison; spikes make bleed. No trap lies within `CavernTrapPlacer.LadderClearTiles` of the ladder, and traps are lifted from the cheapest way to every chamber, the chest and each cache. Only traps are cleared from those ways: a vein may stand in one, and is dug.
 
-### Part 2, decided, built after part 1
+### Part 2
 
-- **D7 — The motherlode.** From tier 1, about one mine in three has a mass of ore up to three tiles wide in the ore alcove farthest from the ladder, of the best ore of its band. The walls of the last tunnel show the same seam, glowing low.
-- **D8 — Work that is shared.** Four stages, each seen in its shape and heard, each about four times the blows of a common vein with the tool its ore needs; every player who took part gets a share of their own. All four give one player about twelve common veins' worth.
-- **D9 — The noise wakes them.** When stages two and three break, a pack of the mine's monsters comes from at least 12 tiles away, sized by the players who took part, announced half a second before by a sound and falling dust, within the spawner's budget and rules.
-- **D10 — Slow regrowth.** Unseen ([prompt 354](../execution/354-nothing-appears-from-nowhere.md)), 20 hours after the last stage by the real clock, also over a restart; progress survives a restart. The map marks it once seen and drops the mark when it is spent.
+- **D7 — The motherlode.** From tier 1, a mine has one by `motherlodeChancePercent` of `resources/config/mines.json` (34, about one in three): a mass three tiles wide (`MapPropKind.Motherlode`) in the ore alcove farthest from the ladder on the way, of the ore its band names (`motherlode`). Veins in the rock of the last tunnel show the same seam and glow low. The pocket plan places it (`ICavernPocketSites.MotherlodeOf`), so server and client agree without a packet. `GeneratorVersion` is 5; an older world is refused.
+- **D8 — Work that is shared.** The mass has four stages (`MotherlodeStages`), read from its durability alone, each `MotherlodeMass.VeinsPerStage` common veins of work with the tool its ore needs. Every player whose blow did damage joins the crew; each player of the crew gets `treasure.json:motherlode:shareVeins` (3) veins' worth of ore and experience of their own at each stage, into the bag or, when it is full, at their feet. Whoever has left the game when a stage breaks gets no share of it. All four give one player twelve veins' worth.
+- **D9 — The noise wakes them.** When stages two and three break, a pack of the mine's monsters comes out of dark places of the lode that no player is within `MotherlodePackRules.QuietTiles` of, `spawning.json:motherlodePack` sizing it by the crew, half a second after the sound and the falling dust, within the spawner's world budget. It goes home as any monster does. A blow that destroys the mass calls no pack.
+- **D10 — Slow regrowth.** A spent mass grows back `regrowHours` (20) after its last stage by the real clock and only unseen ([prompt 354](../execution/354-nothing-appears-from-nowhere.md)). The time it is due is kept in the chunk delta (format 8), so it holds over a restart, as does the durability left. The crew is kept in memory only: after a restart a player strikes once to join again. The client marks the mass on the map when the hero comes within `MotherlodeSightings.SightTiles` of it and takes the mark off when it is found spent.
+
+**Income.** A visit to a mine with a mass yields about twelve vein values more, one mine in three: four on average. See the economy document for the figure against part 1.
+
+No packet, opcode or wire field was added: the mass is a prop, and its durability already travels.
 
 ## Alternatives considered
 
@@ -35,4 +39,5 @@ Mines were few, every one looked alike whatever land lay above it, and the crypt
 ## Consequences
 
 - A new world is needed.
+- The new scenes stay within the frame budget of [prompt 333](../execution/333-dark-places-worth-entering.md) as measured at High: no managed bytes in a quiet frame and at most 11 lights in view.
 - A crypt or cache roll reads the band of its tier and distance, so a late mine pays what a late player can use.

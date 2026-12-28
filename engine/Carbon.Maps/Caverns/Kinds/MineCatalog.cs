@@ -34,14 +34,19 @@ public sealed class MineCatalog
         ImmutableArray<MineKind> kindOfBiome,
         ImmutableArray<MineTrap> traps,
         (float First, float Last) damage,
-        float densityLast)
+        float densityLast,
+        int motherlodeChancePercent)
     {
+        this.MotherlodeChancePercent = motherlodeChancePercent;
         _rows = rows;
         _kindOfBiome = kindOfBiome;
         _traps = traps;
         (_damageFirst, _damageLast) = damage;
         _densityLast = densityLast;
     }
+
+    /// <summary>Gets how many of a hundred mines of a band with motherlodes have one (ADR-194 D7).</summary>
+    public int MotherlodeChancePercent { get; }
 
     /// <summary>Gets the shipped table.</summary>
     public static MineCatalog Shipped => s_shipped.Value;

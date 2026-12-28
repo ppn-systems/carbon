@@ -12,9 +12,10 @@ public sealed class MineOreTable
     private readonly ImmutableArray<MapPropKind> _ores;
     private readonly ImmutableArray<float> _upTo;
 
-    internal MineOreTable(int minTier, ImmutableArray<MapPropKind> ores, ImmutableArray<float> shares)
+    internal MineOreTable(int minTier, ImmutableArray<MapPropKind> ores, ImmutableArray<float> shares, MapPropKind motherlode)
     {
         this.MinTier = minTier;
+        this.Motherlode = motherlode;
         _ores = ores;
         this.Shares = shares;
         ImmutableArray<float>.Builder upTo = ImmutableArray.CreateBuilder<float>(shares.Length);
@@ -30,6 +31,9 @@ public sealed class MineOreTable
 
     /// <summary>Gets the lowest tier this table serves.</summary>
     public int MinTier { get; }
+
+    /// <summary>Gets the ore of the motherlode of a mine of this band (ADR-194 D7); none when it has none.</summary>
+    public MapPropKind Motherlode { get; }
 
     /// <summary>Gets the ores, in the order of their shares.</summary>
     public ImmutableArray<MapPropKind> Ores => _ores;

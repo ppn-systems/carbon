@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Maps.Data;
 using Carbon.Application.World.Players;
 using Carbon.Simulation.World;
 
@@ -40,13 +41,11 @@ internal sealed class TilePresence(PlayerRegistry players, WorldSimulation simul
             return false;
         }
 
-        float reach = (radius + 0.5f) * tileSize;
-        Vector2 center = new((tileX + 0.5f) * tileSize, (tileY + 0.5f) * tileSize);
         foreach (KeyValuePair<ulong, PlayerState> kvp in players)
         {
             PlayerState state = kvp.Value;
             if (!state.IsDead && simulation.Entities.IsAlive(state.Entity) && simulation.Entities.HasTransform(state.Entity) &&
-                Vector2.DistanceSquared(simulation.Entities.GetTransform(state.Entity).Position, center) <= reach * reach)
+                TileCircle.Holds(simulation.Entities.GetTransform(state.Entity).Position, tileX, tileY, radius, tileSize))
             {
                 return true;
             }

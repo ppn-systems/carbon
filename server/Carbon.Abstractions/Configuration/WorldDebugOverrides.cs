@@ -100,6 +100,12 @@ public sealed record WorldDebugOverrides
     /// </summary>
     public bool UseFurnace { get; init; }
 
+    /// <summary>
+    /// Gets how many stages of the motherlode nearest the spawn start broken (<c>CARBON_DEBUG_LODE_STAGE=1..4</c>,
+    /// ADR-194), for screenshot review of its stages.
+    /// </summary>
+    public byte LodeStage { get; init; }
+
     /// <summary>Gets the event forced on (<c>CARBON_DEBUG_SEASON=tet|…</c>, ADR-109), or empty to follow the calendar.</summary>
     public string Season { get; init; } = string.Empty;
 
@@ -133,5 +139,5 @@ public sealed record WorldDebugOverrides
     /// <summary>Gets a value indicating whether any override is set.</summary>
     public bool IsActive => this.SpawnTile.HasValue || this.SpawnBiome is not null || this.SpawnPoi is not null || this.SpawnWorld is not null || this.StartHour.HasValue ||
         this.SpawnOffset != default || this.StartLevel.HasValue || this.UseForgeKit || this.UsePetKit || this.StarterItems.Count > 0 || this.UseWornGear || this.WornGearPercents.Count > 0 || this.ArmorFxLevel > 0 || this.ArmorFxLines > 0 ||
-        this.StatusEffects.Length > 0 || this.UseTreeStages || this.UsePlantedGrove || this.UseFurnace || this.UseFarmField || this.UseMeeting || this.Season.Length > 0 || this.RiftClearRooms > 0;
+        this.StatusEffects.Length > 0 || this.UseTreeStages || this.UsePlantedGrove || this.UseFurnace || this.UseFarmField || this.UseMeeting || this.Season.Length > 0 || this.RiftClearRooms > 0 || this.LodeStage > 0;
 }

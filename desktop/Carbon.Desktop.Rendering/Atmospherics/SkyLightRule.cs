@@ -174,6 +174,4 @@ internal static class SkyLightRule
 
         return Vector3.One;
     }
-
-    // The dark of a mine leans to the colour of its rock; a stone mine keeps the cave's cold blue.
 }
