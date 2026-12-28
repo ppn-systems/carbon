@@ -74,6 +74,16 @@ internal static class LocalHostLaunchOptions
         {
             _ = startInfo.Environment.Remove("CARBON_MODS_DIR");
         }
+        // Where the host says that the owner's one life ended, for the list of worlds (ADR-202 D12).
+        if (world.Rules.IsOneLife)
+        {
+            startInfo.Environment["CARBON_SINGLEPLAYER_END_FILE"] = Path.Combine(world.WorldDirectory, LocalWorldEnd.FileName);
+        }
+        else
+        {
+            _ = startInfo.Environment.Remove("CARBON_SINGLEPLAYER_END_FILE");
+        }
+
         if (world.AllowCheats)
         {
             startInfo.Environment["CARBON_SINGLEPLAYER_ALLOW_CHEATS"] = "1";
