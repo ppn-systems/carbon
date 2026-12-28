@@ -46,7 +46,7 @@ internal sealed class LanguagePage : IMenuPage
     {
         _selection = selection ?? throw new ArgumentNullException(nameof(selection));
         _back = back ?? throw new ArgumentNullException(nameof(back));
-        _list = new MenuListView(visibleRows: 6, rowHeight: 44f, rowPitch: 52f, sounds);
+        _list = new MenuListView(leastRows: 6, rowHeight: 44f, rowPitch: 52f, sounds);
         _doneButton.Sounds = sounds;
         this.Search();
     }

@@ -1,0 +1,80 @@
+END-USER LICENSE AGREEMENT (EULA), COMMUNITY RULES & PERSONAL DATA PRIVACY POLICY — Carbon
+
+Software Product : Carbon
+Publisher        : PPN Systems
+Source Repo      : https://github.com/ppn-systems/carbon
+Legal Framework  : Apache License 2.0 | Vietnam Law on Personal Data Protection No. 91/2025/QH15 | Decree No. 356/2025/ND-CP
+
+By checking the acceptance box and proceeding with the installation or use of Carbon, you confirm that you have read, understood, and agreed to comply with the End-User License Agreement (Part I), Community, Modding & Server Rules (Part II), and Personal Data Protection & Privacy Policy (Part III) below. If you are under the age of majority in your jurisdiction, please review and accept these terms with a parent or legal guardian before installing.
+
+PART I — END-USER LICENSE AGREEMENT (EULA) & TRADEMARK PROTECTION
+
+ARTICLE 1. SCOPE AND DEFINITIONS
+1.1. "Software" means the standalone setup wizard (Installer.exe), uninstaller (Uninstall.exe), the Carbon desktop game client (Carbon.exe), the bundled local singleplayer host (host\Carbon.Host.exe), and official art, audio, font, and localization resources distributed in official releases.
+1.2. "Publisher" means PPN Systems, developer and distributor of official Carbon releases.
+1.3. "Community Server" means any dedicated server (Carbon.Host) independently operated by an individual, group, or third party outside Publisher's control.
+1.4. "Mod / Resource Pack" means an extension pack (.cpack, .zip, or folder) conforming to Carbon's AOT-safe modding format (config/, assets/, scripts/).
+
+ARTICLE 2. SOFTWARE LICENSE & APACHE 2.0 OPEN-SOURCE NOTICE
+2.1. The Carbon source code is published under the Apache License, Version 2.0 (Copyright (c) 2026 PPN Systems). Third-party audio attributions are documented in resources/audio/ATTRIBUTION.txt.
+2.2. Subject to this Agreement, PPN Systems grants you a non-exclusive, royalty-free, revocable right to download, install, and run official Carbon distributions for personal entertainment, offline singleplayer play, or connecting to Community Servers.
+2.3. TRADEMARK PROTECTION (APACHE 2.0 SECTION 6): The Apache-2.0 license does NOT grant permission to use the "Carbon" or "PPN Systems" trade names, trademarks, or logos. Modified or third-party builds MUST NOT impersonate official Carbon releases or distribute malware, spyware, or cheat tools under the Carbon name.
+
+ARTICLE 3. CANONICAL INSTALLATION, UPDATES & SAFE UNINSTALLATION
+3.1. Setup installs Carbon into a single canonical per-user directory: %LocalAppData%\Programs\Carbon (no Administrator privileges required), kept strictly separate from your player data directory at: %LocalAppData%\Carbon.
+3.2. Official downloads and updates over HTTPS verify file size and SHA-256 digests (plus ECDSA P-256 manifest signatures when configured), enforce Zip-Slip path traversal protection, and apply atomic directory swaps with automatic rollback safety.
+3.3. MOD & PLAYER DATA PRESERVATION:
+• Updates automatically preserve your local mods folder at %LocalAppData%\Programs\Carbon\mods.
+• Uninstalling via Uninstall.exe or Windows Installed Apps removes only program binaries, shortcuts, and uninstall registration. Your singleplayer worlds, world backups, screenshots, settings, and local mods are PRESERVED by default unless you explicitly opt in to delete them in the Uninstaller.
+
+PART II — COMMUNITY, MODDING, CONTENT CREATION & DEDICATED SERVER RULES
+
+ARTICLE 4. FAIR PLAY & NETWORK INTEGRITY
+4.1. When playing Multiplayer, you agree to treat other players respectfully and must not harass, defraud during trading (P2P Trade / Auction House / Mail), impersonate administrators, or disrupt shared worlds.
+4.2. Carbon uses a server-authoritative architecture. You must not use memory-tampering cheats, speed hacks, unauthorized automation bots, item duplication exploits, or denial-of-service / flood attacks against TCP port 57207, UDP port 57208, or authentication endpoints of any server.
+
+ARTICLE 5. CONTENT CREATION (VIDEOS, STREAMS & GUIDES)
+5.1. PPN Systems encourages players to record gameplay videos, livestream, share screenshots, and publish guides about Carbon, and permits platform ad revenue or sponsorships provided your content does not impersonate official PPN Systems statements or promote cheats/scams.
+
+ARTICLE 6. COMMUNITY MODS & RESOURCE PACKS (.cpack / Carbon.ModTool)
+6.1. Mod authors retain rights to their original content (JSON configs, vector art .cvg.json, .ogg audio, .ini localizations, declarative .script.json) and are responsible for ensuring packs do not infringe third-party rights, contain malware, or violate applicable law.
+6.2. When joining a Community Server, the server may sync session resource packs into a temporary cache (%LocalAppData%\Carbon\cache\server-packs) which is cleaned up on disconnect. Do not redistribute another server's proprietary assets without permission.
+
+ARTICLE 7. COMMUNITY DEDICATED SERVER RULES (Carbon.Host)
+7.1. Individuals and communities may self-host Carbon.Host servers. Operators must clearly disclose to players that their server is a "Community Server (unofficial, not operated by PPN Systems)".
+7.2. Server operators bear sole legal responsibility for server data, installed mods, moderation, and backups on their server.
+7.3. Server operators may accept voluntary donations or offer non-gameplay-breaking cosmetics to cover hosting costs, but STRICTLY PROHIBITED are Pay-to-Win gameplay advantages, deceptive real-money trading (RMT) fraud, and unlawful gambling mechanics.
+
+PART III — PERSONAL DATA PROTECTION & PRIVACY POLICY
+(Vietnam Law on Personal Data Protection No. 91/2025/QH15 & Decree 356/2025/ND-CP)
+
+CLAUSE 1. OFFLINE SINGLEPLAYER VS. MULTIPLAYER SEPARATION
+1.1. OFFLINE SINGLEPLAYER:
+• Runs a local server bound to 127.0.0.1 and stores all worlds, characters, and backups locally in %LocalAppData%\Carbon\worlds\ and %LocalAppData%\Carbon\world-backups\.
+• Sends no singleplayer data to remote servers; performs ZERO hidden telemetry, ZERO ad tracking, ZERO data sales, and ZERO AI training.
+1.2. MULTIPLAYER SERVERS:
+• When you connect to a Community Server, that server's operator is the Data Controller for all personal and gameplay data processed on that server. PPN Systems does not access or control independent Community Server databases.
+
+CLAUSE 2. CATEGORIES OF DATA PROCESSED
+2.1. Local Device Storage (%LocalAppData%\Carbon):
+• account.ini: stores only a revocable server RememberToken (never plaintext passwords).
+• user_servers.ini: your saved server list.
+• settings.ini, window.ini: audio, display, keybind, and window settings.
+• screenshots\, maps\: captured screenshots and explored map tiles.
+• logs\client.log (and client.previous.log): local diagnostic log capped at 2 MB on your device and never automatically uploaded.
+2.2. Multiplayer Server Storage (SQLite / PostgreSQL controlled by server host):
+• Username, salted PBKDF2 password hash (>= 310,000 iterations), hashed revocable RememberToken, character/inventory/building/guild/mail/auction/chat records, and transient IP rate-limit counters for anti-abuse.
+2.3. Encryption in Transit: Network traffic between Carbon.exe and Carbon.Host is encrypted using X25519 key exchange and ChaCha20-Poly1305 AEAD.
+
+CLAUSE 3. DATA SUBJECT RIGHTS & CONTACT
+3.1. Under Law No. 91/2025/QH15 and Decree No. 356/2025/ND-CP, you have the right to be informed, consent or withdraw consent, access, rectify, erase, or restrict processing of your personal data by contacting the relevant Data Controller (the operator of the server where you hold an account, or yourself for local device storage).
+3.2. Local device data may be deleted at any time by removing %LocalAppData%\Carbon or opting in to delete player data inside Uninstall.exe.
+
+ARTICLE 8. DISCLAIMERS, LIMITATION OF LIABILITY & GOVERNING LAW
+8.1. Consistent with Apache License 2.0 Sections 7 and 8, the Software is provided "AS IS" and "AS AVAILABLE", without implied warranties of merchantability or fitness for a particular purpose.
+8.2. PPN Systems is not liable for data loss caused by hardware failure, incompatible third-party mods, or disputes on independent Community Servers.
+8.3. This Agreement is governed by the laws of the Socialist Republic of Vietnam, without limiting any mandatory statutory rights.
+8.4. Legal & Licensing Contact:
+• Publisher        : PPN Systems
+• Repository       : https://github.com/ppn-systems/carbon
+• Contact E-mail   : ppn.system@gmail.com

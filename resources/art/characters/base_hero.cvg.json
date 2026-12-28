@@ -4606,6 +4606,98 @@
         }
       ]
     },
+    "abed": {
+      "duration": 3.2,
+      "loop": true,
+      "tracks": [
+        {
+          "t": 0.0,
+          "bones": {
+            "body": {
+              "dy": 0.0,
+              "scaleX": 1.0,
+              "scaleY": 1.0
+            },
+            "armBack": {
+              "rotDeg": -9.0,
+              "dx": 0.8
+            },
+            "armFront": {
+              "rotDeg": 9.0,
+              "dx": -0.8
+            },
+            "head": {
+              "rotDeg": 0.0,
+              "dy": 0.0
+            },
+            "headgear": {
+              "rotDeg": 0.0
+            },
+            "cape": {
+              "scaleX": 0.8
+            }
+          }
+        },
+        {
+          "t": 0.5,
+          "ease": "inOut",
+          "bones": {
+            "body": {
+              "dy": 0.3,
+              "scaleX": 1.03,
+              "scaleY": 1.0
+            },
+            "armBack": {
+              "rotDeg": -9.0,
+              "dx": 0.8
+            },
+            "armFront": {
+              "rotDeg": 9.0,
+              "dx": -0.8
+            },
+            "head": {
+              "rotDeg": 0.0,
+              "dy": 0.25
+            },
+            "headgear": {
+              "rotDeg": 0.0
+            },
+            "cape": {
+              "scaleX": 0.8
+            }
+          }
+        },
+        {
+          "t": 1.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {
+              "dy": 0.0,
+              "scaleX": 1.0,
+              "scaleY": 1.0
+            },
+            "armBack": {
+              "rotDeg": -9.0,
+              "dx": 0.8
+            },
+            "armFront": {
+              "rotDeg": 9.0,
+              "dx": -0.8
+            },
+            "head": {
+              "rotDeg": 0.0,
+              "dy": 0.0
+            },
+            "headgear": {
+              "rotDeg": 0.0
+            },
+            "cape": {
+              "scaleX": 0.8
+            }
+          }
+        }
+      ]
+    },
     "sleep": {
       "duration": 2.6,
       "loop": true,

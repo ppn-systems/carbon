@@ -18,7 +18,7 @@ internal sealed class LingerService(
     PlayerDepartureService departure,
     bool lingers,
     ushort tickRate,
-    IWorldClock clock)
+    IWorldClock clock) : IClosesWithWorld
 {
     private readonly List<ulong> _leaving = [];
     private bool _closed;
@@ -105,6 +105,11 @@ internal sealed class LingerService(
         }
 
         this.RemoveLeaving();
+    }
+
+    /// <inheritdoc/>
+    public void FailPending()
+    {
     }
 
     /// <summary>The server stops: everyone lingering leaves, and nobody starts to.</summary>

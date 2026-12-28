@@ -3,7 +3,9 @@
 using Carbon.Contracts.Maps.Days;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Targeting;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Rendering;
 
 namespace Carbon.Desktop.Hud.Elements;
 
@@ -11,6 +13,10 @@ namespace Carbon.Desktop.Hud.Elements;
 internal sealed class InteractPromptElement(HudSurface surface) : HudElementView
 {
     private readonly InteractionPromptWidget _widget = new();
+
+    /// <summary>Gets the room the prompt takes on the canvas; empty when none shows.</summary>
+    internal RectangleF Bounds(IWorldReadModel world, BitmapFont font) =>
+        this.TryGetPrompt(world, out InteractionPrompt onCanvas) ? _widget.Bounds(font, in onCanvas) : default;
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {

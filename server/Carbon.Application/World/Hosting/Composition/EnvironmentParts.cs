@@ -25,7 +25,7 @@ internal sealed class EnvironmentParts
             built.Ground.Simulation, built.Ground.Clock, built.Dependencies.TickRate, built.Dependencies.SingleplayerMode);
         this.BossGround = new(this.BossFight, built.Dependencies.StructureCatalog, built.Ground.Tables, built.Dependencies.TileSize);
         this.WorldBossAnnouncements = new(built.Gate, built.Ground.Players, built.Ground.Notices, built.Ground.Shared.EveryWorld);
-        WorldBossSpoils spoils = new(this.BossFight, built.Ground.Shared.BossClaims, built.Ground.Time, built.Character.ProgressionService, built.Creature.Creatures,
+        WorldBossSpoils spoils = new(this.BossFight, built.Ground.Shared.BossClaims, built.Ground.Time, built.Character.DerivedStats, built.Creature.Creatures,
             built.Creature.CreatureCatalog);
         this.BossEnd = new(this.BossFight, spoils, built.Ground.Simulation, built.Ground.ActorsByNetworkId, this.WorldBossAnnouncements, built.Ground.Tables);
         this.WorldBossStatus = new(this.BossFight, built.Ground.Players, built.Ground.Simulation, built.Ground.Outbound, built.Ground.Tables, built.Ground.Time);
@@ -34,15 +34,15 @@ internal sealed class EnvironmentParts
             new WorldBossShareItems(built.Ground.RewardDelivery, built.Creature.GroundLoot, built.Ground.Tables, built.Ground.Clock, built.Dependencies.TickRate),
             built.Ground.RewardDelivery,
             new WorldBossShareDeeds(
-                built.Character.PlayerDeeds, built.Character.Power, built.Character.ProgressionService,
+                built.Character.PlayerDeeds, built.Character.Power, built.Character.DerivedStats,
                 new BossKindCredit(built.Character.Codex, built.Settlement.BountyKills), built.Character.Changes,
-                built.Ground.Time, built.Dependencies.SingleplayerMode),
+                built.Character.TrainingTrim),
             this.BossFight);
         bool overworld = built.Dependencies.WorldKind == WorldKind.Overworld;
         this.WorldBossClaims = new(
             built.Ground.Shared.BossClaims, built.Ground.Players, built.Ground.Tables, built.Ground.Time,
             new WorldBossPayability(
-                built.Ground.Simulation, built.Character.BagLocks, built.Character.ProgressionService, built.Character.Chat,
+                built.Ground.Simulation, built.Character.BagLocks, built.Character.DerivedStats, built.Character.Chat,
                 !built.Ground.Traits.IsArena && !built.Ground.Traits.IsWar),
             share, overworld);
         if (overworld)
@@ -65,7 +65,7 @@ internal sealed class EnvironmentParts
                 new WorldBossOpening(
                     this.BossFight, bag,
                     new WorldBossRaise(
-                        new WorldBossLevel(built.Ground.Players, built.Character.ProgressionService), built.Ground.Simulation,
+                        new WorldBossLevel(built.Ground.Players, built.Character.DerivedStats), built.Ground.Simulation,
                         built.Creature.Creatures, built.Creature.CreatureCatalog, built.Character.StatusEffects, this.BossFight,
                         built.Dependencies.TileSize)),
                 new WorldBossHold(
@@ -98,10 +98,13 @@ internal sealed class EnvironmentParts
         this.Reel = new Fishing.FishingReel(built.Gate, built.Ground.Players, built.Ground.Tables, this.FishingLines, landing, built.Ground.Clock, built.Dependencies.TickRate);
         this.HomeBeds = new(built.Ground.ChunkWorld.Buildings, built.Ground.ChunkWorld.Records, built.Ground.BuildRights.Table);
         this.Meals = new(built.Ground.Simulation, built.Character.Needs);
+        this.RestNews = new(built.Ground.Players, built.Ground.Onlookers, built.Ground.Outbound);
+        built.Settlement.Replication.Entered += this.RestNews.ArrivedLocked;
         this.Rest = new(
-            built.Ground.Simulation, built.Character.Needs, built.Character.StatusEffects, built.Hand.Vehicles,
+            built.Ground.Simulation,
+            new Needs.RestingPlaces(built.Ground.ChunkWorld, built.Character.Needs, built.Ground.Players, built.Dependencies.TileSize), built.Character.StatusEffects, built.Hand.Vehicles,
             new Needs.HomeClaim(this.HomeBeds, built.Character.Changes, built.Character.Chat, built.Dependencies.WorldId),
-            built.Character.PlayerDeeds, built.Ground.Traits.IsArena);
+            built.Character.PlayerDeeds, built.Ground.Traits.GeneratorKind);
         this.Interruption = new(this.Meals, this.FishingLines, this.Rest);
         this.Spoilage = new(built.Ground.Players, built.Character.Needs, built.Ground.BagReplicator, built.Character.Changes);
 
@@ -126,6 +129,8 @@ internal sealed class EnvironmentParts
     internal FishingReel Reel { get; }
 
     internal PlayerRest Rest { get; }
+
+    internal RestNews RestNews { get; }
 
     internal Death.PlayerRevival Revival { get; }
 

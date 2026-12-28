@@ -24,7 +24,7 @@ public sealed class BountyPayoutTests
     {
         BountyBoardPolicy policy = BountyBoardPolicy.FromCatalogs(s_creatures.Catalog, items: null, s_creatures.Spawning);
 
-        string[] named = [.. policy.MythrilTargets.Select(Id)];
+        string[] named = [.. policy.GetTargetsForTier(BountyTier.Mythril).Select(Id)];
 
         named.Should().BeEquivalentTo(s_creatures.Spawning.LandBossLairs.Select(l => l.Monster), "one boss a player can reach on the surface");
         named.Should().NotContain(["storm_harpy", "crypt_warden", "abyss_leviathan"]);
@@ -41,7 +41,7 @@ public sealed class BountyPayoutTests
 
         BountyBoardPolicy policy = BountyBoardPolicy.FromCatalogs(s_creatures.Catalog, items: null, noLairs);
 
-        policy.MythrilTargets.Select(Id).Should().Equal(["orc_warlord"], "slime_king stops at level 20");
+        policy.GetTargetsForTier(BountyTier.Mythril).Select(Id).Should().Equal(["orc_warlord"], "slime_king stops at level 20");
     }
 
     private static string Id(ushort archetype) =>

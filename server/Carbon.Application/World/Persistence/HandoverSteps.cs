@@ -17,7 +17,7 @@ namespace Carbon.Application.World.Persistence;
 /// Complete (tick) releases them and gives what the outcome says. Everything but the submits runs under the world lock.
 /// </summary>
 /// <typeparam name="TTicket">The operation passed between the two sides.</typeparam>
-internal sealed class HandoverSteps<TTicket> : IPreparedStepWorld<TTicket>
+internal sealed class HandoverSteps<TTicket> : IClosesWithWorld, IPreparedStepWorld<TTicket>
     where TTicket : class, IPreparedTicket<TTicket>
 {
     private readonly HeldCommitQueue<TTicket> _queue;
@@ -50,6 +50,14 @@ internal sealed class HandoverSteps<TTicket> : IPreparedStepWorld<TTicket>
 
     /// <summary>Gets the tick queue; the world completes, drains and closes it.</summary>
     public HeldCommitQueue<TTicket> Commits => _queue;
+
+    /// <inheritdoc/>
+    public void FailPending()
+    {
+    }
+
+    /// <inheritdoc/>
+    public void CloseLocked() => _queue.CloseLocked();
 
     /// <inheritdoc/>
     public ValueTask CompleteAsync(TTicket ticket, bool committed) => _queue.CompleteAsync(ticket, committed);

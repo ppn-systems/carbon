@@ -21,7 +21,7 @@ public sealed class SpatialHashGrid2D
     // The cells and the occupancy words are keyed by CellCoord.HashKey.
     private readonly Dictionary<ulong, List<int>> _cells = new(1024);
     private readonly CellOccupancy _occupancy = new();
-    private readonly Dictionary<int, (CellCoord Min, CellCoord Max)> _entityBounds = new(2048);
+    private readonly CellBoundsTable _entityBounds = new();
     private readonly Stack<List<int>> _bucketPool = new(256);
 
     /// <summary>
@@ -63,7 +63,7 @@ public sealed class SpatialHashGrid2D
     /// <summary>
     /// Puts an entity into every cell its world-space bounds overlap, and takes it out of those it left.
     /// </summary>
-    /// <param name="entityId">Unique integer entity identifier.</param>
+    /// <param name="entityId">Entity slot, not negative. The grid keeps room for every slot up to the highest it was given.</param>
     /// <param name="worldBounds">Current world-space AABB bounds.</param>
     /// <returns><see langword="true"/> if any occupied cell changed; otherwise, <see langword="false"/>.</returns>
     public bool Update(int entityId, in Aabb2D worldBounds) =>
@@ -76,7 +76,7 @@ public sealed class SpatialHashGrid2D
     /// <returns><see langword="true"/> if removed; otherwise, <see langword="false"/>.</returns>
     public bool Remove(int entityId)
     {
-        if (_entityBounds.Remove(entityId, out (CellCoord Min, CellCoord Max) bounds))
+        if (_entityBounds.Remove(entityId, out CellBounds bounds))
         {
             for (int cy = bounds.Min.Y; cy <= bounds.Max.Y; cy++)
             {
@@ -130,22 +130,7 @@ public sealed class SpatialHashGrid2D
         long spanY = (long)maxCell.Y - minCell.Y + 1L;
         if (spanX > 8 && spanY > 8 && _entityBounds.Count < spanX * spanY)
         {
-            foreach (KeyValuePair<int, (CellCoord Min, CellCoord Max)> kvp in _entityBounds)
-            {
-                (CellCoord min, CellCoord max) = kvp.Value;
-                if (max.X >= minCell.X && min.X <= maxCell.X && max.Y >= minCell.Y && min.Y <= maxCell.Y)
-                {
-                    if (count < maxCapacity)
-                    {
-                        resultsBuffer[count++] = kvp.Key;
-                    }
-                    else
-                    {
-                        return;
-                    }
-                }
-            }
-
+            count = _entityBounds.CollectOverlapping(new CellBounds(minCell, maxCell), resultsBuffer);
             return;
         }
 
@@ -179,8 +164,7 @@ public sealed class SpatialHashGrid2D
                     for (int i = 0; i < bucketCount; i++)
                     {
                         int id = bucket[i];
-                        if (_entityBounds.TryGetValue(id, out (CellCoord Min, CellCoord Max) bounds) &&
-                            bounds.Min != bounds.Max)
+                        if (_entityBounds.TryGetSpanning(id, out CellBounds bounds))
                         {
                             // Emit a multi-cell entity only at its unique top-left intersection cell.
                             int firstX = Math.Max(bounds.Min.X, minCell.X);
@@ -221,7 +205,7 @@ public sealed class SpatialHashGrid2D
 
     private bool UpdateBounds(int entityId, CellCoord newMin, CellCoord newMax)
     {
-        if (_entityBounds.TryGetValue(entityId, out (CellCoord Min, CellCoord Max) oldBounds))
+        if (_entityBounds.TryGet(entityId, out CellBounds oldBounds))
         {
             if (oldBounds.Min == newMin && oldBounds.Max == newMax)
             {
@@ -261,7 +245,7 @@ public sealed class SpatialHashGrid2D
             }
         }
 
-        _entityBounds[entityId] = (newMin, newMax);
+        _entityBounds.Set(entityId, new CellBounds(newMin, newMax));
         return true;
     }
 

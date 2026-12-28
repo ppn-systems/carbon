@@ -82,6 +82,8 @@ internal static class VariableOverrides
                 ?? asked.GameMode,
             Rules = RuleVariables.Read(variables) ?? asked.Rules,
             EndFile = variables.Text("CARBON_SINGLEPLAYER_END_FILE") ?? asked.EndFile,
+            WorldName = variables.Text("CARBON_SINGLEPLAYER_WORLD_NAME") ?? asked.WorldName,
+            CallTo = variables.Text("CARBON_SINGLEPLAYER_CALL_TO") ?? asked.CallTo,
         };
 
     // The setting is gone; a deployment that still asks for another rate must not start as if it got it.

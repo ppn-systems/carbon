@@ -49,6 +49,8 @@ ends when that process does) and `--mods-dir <folder>`; `--name=value` is read t
 | `CARBON_SINGLEPLAYER_ALLOW_CHEATS` | A switch. Singleplayer only. |
 | `CARBON_SINGLEPLAYER_DEFAULT_GAMEMODE` | `survival`, `creative`, `0` or `1`. Singleplayer only. |
 | `CARBON_SINGLEPLAYER_END_FILE` | Where the server writes that the owner's one life ended, for the world list. Set by the client for a one-life world. Singleplayer only. |
+| `CARBON_SINGLEPLAYER_WORLD_NAME` | What the world is called in the calls of an open world (ADR-203). Set by the client. Singleplayer only. |
+| `CARBON_SINGLEPLAYER_CALL_TO` | `address:port` on this machine that the calls of an open world go to instead of the near networks; any other address is ignored. For tests. Singleplayer only. |
 | `CARBON_SINGLEPLAYER_DIFFICULTY` | `relaxed`, `standard`, `harsh` or `one_life` ([world rules](../gameplay/world-rules.md)). Singleplayer only, like the four below. |
 | `CARBON_SINGLEPLAYER_POWER_RATE` | `1`, `2` or `5`. |
 | `CARBON_SINGLEPLAYER_GROWTH_RATE` | `1`, `2` or `4`. |
@@ -73,6 +75,7 @@ Developer variables, read by Debug builds only ([screenshot tool](../../tools/sc
 | `CARBON_DEBUG_START_HOUR` | From 0 to below 24. |
 | `CARBON_DEBUG_LODE_STAGE` | 1 to 4: the motherlode near the spawn tile starts with that many stages broken, for captures. |
 | `CARBON_DEBUG_START_LEVEL` | 1 to 65535; 1 changes nothing. |
+| `CARBON_DEBUG_BEDS` | Letters of `nesw`: one bed for each beside the spawn tile, its head to that side, for captures. |
 | `CARBON_DEBUG_ARMOR_FX` | `level[:lines]`, level 0 to 10 and lines 0 to 4. |
 | `CARBON_DEBUG_STARTER_ITEMS` | `id[xQty][+Level]` entries separated by commas, level 0 to 10; an item the game does not have stops the start. |
 | `CARBON_DEBUG_STATUS_EFFECTS` | `v1;key:ms:stacks:level;...` or `key:ms:stacks;...`; an unknown effect stops the start. |

@@ -40,6 +40,7 @@ internal static class StructureArtCompiler
             EastShapes = Facing(dto.EastShapes, dto, filePath),
             WestShapes = Facing(dto.WestShapes, dto, filePath),
             Traces = Traces(dto, width, height, filePath),
+            CoverShapes = Facing(dto.CoverShapes, dto, filePath),
         };
     }
 
