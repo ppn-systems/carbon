@@ -20,7 +20,7 @@ internal sealed class WorldBounds(PlayerRegistry players, WorldSimulation simula
     {
         float limit = AdminTileLimits.MaxTileFromOrigin * tileSize;
         float farEdge = limit + tileSize;
-        foreach (KeyValuePair<ulong, PlayerState> kvp in players)
+        foreach (KeyValuePair<ulong, PlayerState> kvp in players.Everyone)
         {
             PlayerState state = kvp.Value;
             if (!simulation.Entities.HasTransform(state.Entity))

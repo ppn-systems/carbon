@@ -91,6 +91,13 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
         _ = Directory.CreateDirectory(worldDir);
 
         DateTimeOffset now = _time.GetUtcNow();
+        // One life has no cheats and no creative mode, whatever was asked (ADR-202 D8).
+        if (rules is { AllowsCheats: false })
+        {
+            allowCheats = false;
+            defaultGameMode = GameMode.Survival;
+        }
+
         LocalWorldEntry entry = new(
             id,
             trimmedName,
@@ -120,13 +127,23 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
         string trimmedName = NormalizeName(newName);
         return this.UpdateEntry(
             id,
-            existing => existing with
+            existing =>
             {
-                Name = trimmedName,
-                AllowCheats = allowCheats,
-                CheatsUsed = existing.CheatsUsed || allowCheats,
-                DefaultGameMode = !allowCheats ? existing.DefaultGameMode : (defaultGameMode ?? existing.DefaultGameMode),
-                Rules = rules ?? existing.Rules,
+                WorldRules next = rules ?? existing.Rules;
+                if (!existing.Rules.CanBecome(next))
+                {
+                    throw new InvalidOperationException("One life is chosen when a world is made and never changes.");
+                }
+
+                bool cheats = allowCheats && next.AllowsCheats;
+                return existing with
+                {
+                    Name = trimmedName,
+                    AllowCheats = cheats,
+                    CheatsUsed = existing.CheatsUsed || cheats,
+                    DefaultGameMode = !cheats ? existing.DefaultGameMode : (defaultGameMode ?? existing.DefaultGameMode),
+                    Rules = next,
+                };
             });
     }
 
@@ -247,6 +264,13 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
                 return false;
             }
 
+            // A file edited by hand does not give one life its cheats back.
+            if (!rules.AllowsCheats)
+            {
+                allowCheats = false;
+                defaultGameMode = GameMode.Survival;
+            }
+
             entry = new LocalWorldEntry(
                 id,
                 name,
@@ -260,6 +284,7 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
                 defaultGameMode)
             {
                 Rules = rules,
+                End = LocalWorldEnd.Read(worldDir),
             };
             return true;
         }

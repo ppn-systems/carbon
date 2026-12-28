@@ -30,15 +30,21 @@ internal sealed class WorldDraft
     public string Seed { get; private set; } = string.Empty;
 
     /// <summary>Gets whether the game mode may be chosen.</summary>
-    public bool CanChangeMode => !this.IsEdit || _allowCheats;
+    public bool CanChangeMode => !this.Rules.IsOneLife && (!this.IsEdit || _allowCheats);
+
+    /// <summary>Gets whether cheats may be allowed at all; a world of one life never allows them (ADR-202 D8).</summary>
+    public bool CanAllowCheats => !this.Rules.IsOneLife;
+
+    /// <summary>Gets whether the difficulty may be changed; one life is chosen once.</summary>
+    public bool CanChangeDifficulty => _editing is not { Rules.IsOneLife: true };
 
     /// <summary>Gets or sets whether cheats are allowed; without them an existing world keeps its own game mode.</summary>
     public bool AllowCheats
     {
-        get => _allowCheats;
+        get => _allowCheats && this.CanAllowCheats;
         set
         {
-            _allowCheats = value;
+            _allowCheats = value && this.CanAllowCheats;
             if (!this.CanChangeMode && _editing is { } world)
             {
                 _mode = world.DefaultGameMode;
@@ -49,7 +55,7 @@ internal sealed class WorldDraft
     /// <summary>Gets or sets the game mode; it is not taken while it cannot be changed.</summary>
     public GameMode Mode
     {
-        get => _mode;
+        get => this.Rules.IsOneLife ? GameMode.Survival : _mode;
         set
         {
             if (this.CanChangeMode)
@@ -99,8 +105,8 @@ internal sealed class WorldDraft
         try
         {
             return _editing is { } target
-                ? worlds.Update(target.Id, worldName, _allowCheats, _mode, this.Rules)
-                : worlds.Create(worldName, WorldSeed.Resolve(seed), _allowCheats, _mode, this.Rules);
+                ? worlds.Update(target.Id, worldName, this.AllowCheats, this.Mode, this.Rules)
+                : worlds.Create(worldName, WorldSeed.Resolve(seed), this.AllowCheats, this.Mode, this.Rules);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

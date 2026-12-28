@@ -125,7 +125,7 @@ internal sealed class OwedCharacters
                 }
 
                 // Back in this world, the live state is the newer one.
-                added.Add(_saves.TryGetPending(_players.Values, id, out CharacterRecord? live) ? live! : left);
+                added.Add(_saves.TryGetPending(_players.Everyone.Values, id, out CharacterRecord? live) ? live! : left);
                 batch.CoveredOwed.Add(left);
             }
             else if (ReferenceEquals(collected, left))

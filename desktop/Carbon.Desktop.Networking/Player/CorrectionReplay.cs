@@ -18,7 +18,6 @@ internal sealed class CorrectionReplay
 {
     private readonly ReplicatedWorld _world;
     private readonly LocalAvatar _avatar;
-    private readonly LocalPlayerState _local;
     private readonly PendingCorrection _correction;
     private readonly StatusEffectState _statusEffects;
     private readonly LocomotionSession _locomotion;
@@ -28,14 +27,12 @@ internal sealed class CorrectionReplay
     public CorrectionReplay(
         ReplicatedWorld world,
         LocalAvatar avatar,
-        LocalPlayerState local,
         PendingCorrection correction,
         StatusEffectState statusEffects,
         LocomotionSession locomotion)
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
-        _local = local ?? throw new ArgumentNullException(nameof(local));
         _correction = correction ?? throw new ArgumentNullException(nameof(correction));
         _statusEffects = statusEffects ?? throw new ArgumentNullException(nameof(statusEffects));
         _locomotion = locomotion ?? throw new ArgumentNullException(nameof(locomotion));
@@ -107,7 +104,7 @@ internal sealed class CorrectionReplay
         }
 
         _correction.Consume();
-        if (_local.Growth.IsCreativeFlying)
+        if (_locomotion.IsFlying)
         {
             _locomotion.SyncCreativePhysicsLocked();
         }

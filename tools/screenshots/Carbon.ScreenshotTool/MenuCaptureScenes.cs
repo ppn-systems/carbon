@@ -12,6 +12,7 @@ using Carbon.Desktop.Scenes.Browsing;
 using Carbon.Desktop.Networking.Identity;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Ui.Menu.Forms;
+using Carbon.Economy.Rules;
 using Carbon.Graphics.Scenes.Abstractions;
 using Carbon.Graphics.Scenes.Base;
 using Carbon.Progression.Races;
@@ -40,6 +41,9 @@ internal static class MenuCaptureScenes
         ["world_list"] = "singleplayer",
         ["world_form"] = "singleplayer",
         ["world_rules"] = "singleplayer",
+        ["world_once"] = "singleplayer",
+        ["rules_once"] = "singleplayer",
+        ["world_ended"] = "singleplayer",
         ["world_new"] = "singleplayer",
         ["world_blank"] = "singleplayer",
         ["world_again"] = "singleplayer",
@@ -81,8 +85,11 @@ internal static class MenuCaptureScenes
             "singleplayer" => () => new SingleplayerWorldScene(flow),
             "server" => () => new ServerSelectScene(flow),
             "world_list" => () => Worlds(flow),
-            "world_form" => () => RuledForm(flow, showsRules: false),
-            "world_rules" => () => RuledForm(flow, showsRules: true),
+            "world_form" => () => RuledForm(flow, CaptureListSamples.Harsh, showsRules: false),
+            "world_rules" => () => RuledForm(flow, CaptureListSamples.Harsh, showsRules: true),
+            "world_once" => () => RuledForm(flow, CaptureListSamples.OneLife, showsRules: false),
+            "rules_once" => () => RuledForm(flow, CaptureListSamples.OneLife, showsRules: true),
+            "world_ended" => () => Ended(flow),
             "world_new" => () => Form(flow, static (_, draft) => draft.OpenCreate(), "1337"),
             "world_blank" => () => Form(flow, static (_, draft) => draft.OpenCreate(), string.Empty),
             "world_again" => () => Form(flow, static (world, draft) => draft.OpenRecreate(world), seed: null),
@@ -101,15 +108,21 @@ internal static class MenuCaptureScenes
         return new SingleplayerWorldScene(flow);
     }
 
+    private static SingleplayerWorldScene Ended(MenuFlow flow)
+    {
+        CaptureListSamples.EndedWorld(flow);
+        return new SingleplayerWorldScene(flow);
+    }
+
     // The form of a new world with rules that differ, or the page of those rules.
-    private static SingleplayerWorldScene RuledForm(MenuFlow flow, bool showsRules)
+    private static SingleplayerWorldScene RuledForm(MenuFlow flow, WorldRules rules, bool showsRules)
     {
         SingleplayerWorldScene scene = Form(
             flow,
-            static (_, draft) =>
+            (_, draft) =>
             {
                 draft.OpenCreate();
-                draft.Rules = CaptureListSamples.Harsh;
+                draft.Rules = rules;
             },
             "1337");
         if (showsRules)

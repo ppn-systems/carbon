@@ -263,6 +263,9 @@ guild_disband      | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI
 # --- death screen (ADR-031, CARBON_UI_PREVIEW=death: a sample slime kill; the gold drop is not shown; visual only) ---
 death_screen       | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=death CARBON_CAPTURE_FRAMES=1
 death_screen_night | CARBON_DEBUG_START_HOUR=22 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=death CARBON_CAPTURE_FRAMES=1
+# A one-life death and the look on the world after it (ADR-202).
+death_last         | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_GRAPHICS_QUALITY=high CARBON_UI_PREVIEW=death-last CARBON_CAPTURE_FRAMES=1
+looking_on         | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_GRAPHICS_QUALITY=high CARBON_UI_PREVIEW=looking-on CARBON_CAPTURE_FRAMES=1
 fall_first         | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=death CARBON_PREVIEW_AGE=0.5 CARBON_CAPTURE_FRAMES=1
 
 # --- durability warning and break (ADR-035): gear worn to 60/20/8/15/5 % shows green, yellow and red bars;
@@ -748,6 +751,9 @@ card_keyboard      | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CA
 world_list         | | CARBON_AUTO_LOGIN=0 CARBON_GRAPHICS_QUALITY=high CARBON_CAPTURE_SCENE=world_list CARBON_WORLDS_DIR=/tmp/carbon-capture-worlds
 world_form         | | CARBON_AUTO_LOGIN=0 CARBON_GRAPHICS_QUALITY=high CARBON_CAPTURE_SCENE=world_form CARBON_WORLDS_DIR=/tmp/carbon-capture-worlds
 world_rules        | | CARBON_AUTO_LOGIN=0 CARBON_GRAPHICS_QUALITY=high CARBON_CAPTURE_SCENE=world_rules CARBON_WORLDS_DIR=/tmp/carbon-capture-worlds
+world_once         | | CARBON_AUTO_LOGIN=0 CARBON_GRAPHICS_QUALITY=high CARBON_CAPTURE_SCENE=world_once CARBON_WORLDS_DIR=/tmp/carbon-capture-worlds
+rules_once         | | CARBON_AUTO_LOGIN=0 CARBON_GRAPHICS_QUALITY=high CARBON_CAPTURE_SCENE=rules_once CARBON_WORLDS_DIR=/tmp/carbon-capture-worlds
+world_ended        | | CARBON_AUTO_LOGIN=0 CARBON_GRAPHICS_QUALITY=high CARBON_CAPTURE_SCENE=world_ended CARBON_WORLDS_DIR=/tmp/carbon-capture-ended
 language_list      | | CARBON_AUTO_LOGIN=0 CARBON_GRAPHICS_QUALITY=high CARBON_CAPTURE_SCENE=language_list
 mods_list          | | CARBON_AUTO_LOGIN=0 CARBON_GRAPHICS_QUALITY=high CARBON_CAPTURE_SCENE=mods_list CARBON_MODS_DIR=/tmp/carbon-capture-mods
 settings_mods      | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=mods CARBON_MODS_DIR=/tmp/carbon-capture-mods

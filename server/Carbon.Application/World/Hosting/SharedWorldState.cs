@@ -30,6 +30,9 @@ public sealed class SharedWorldState(ITowerStore towerStore, SharedBounties? bou
     /// <summary>Gets the tower progress of the server's climbers (ADR-095).</summary>
     internal Tower.TowerLedger TowerLedger { get; } = new(towerStore);
 
+    /// <summary>Gets who only looks on, in any world (ADR-202 D11).</summary>
+    internal Players.SpectatorRoll Spectators { get; } = new();
+
     /// <summary>Gets the Codex cache, so that a zone transfer keeps the state at once (ADR-079).</summary>
     public CodexTransferCache CodexCache { get; } = new();
 

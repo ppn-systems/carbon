@@ -40,6 +40,9 @@ public sealed class PersistenceStores : IDisposable
     /// <summary>Gets the character store.</summary>
     public required ICharacterStore Characters { get; init; }
 
+    /// <summary>Gets where the end of a one-life character is written.</summary>
+    public required ILifeStore Lives { get; init; }
+
     /// <summary>Gets the chunk delta store.</summary>
     public required IChunkDeltaStore ChunkDeltas { get; init; }
 

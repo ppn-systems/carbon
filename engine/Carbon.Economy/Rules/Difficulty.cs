@@ -13,4 +13,10 @@ public enum Difficulty : byte
 
     /// <summary>"Khắc nghiệt": death costs more, monsters are tougher and drops are better.</summary>
     Harsh = 2,
+
+    /// <summary>
+    /// "Một mạng": the numbers of <see cref="Harsh"/>, and a death ends the life of the character for good. Chosen when a
+    /// world is made and never changed (ADR-202 D8).
+    /// </summary>
+    OneLife = 3,
 }

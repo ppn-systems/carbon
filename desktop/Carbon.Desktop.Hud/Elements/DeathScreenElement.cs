@@ -8,6 +8,7 @@ using Carbon.Graphics.Batching.Sprites;
 
 using System;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Windows;
 namespace Carbon.Desktop.Hud.Elements;
 
@@ -19,6 +20,7 @@ public sealed class DeathScreenElement : HudElementView
     internal DeathScreenElement(HudSurface surface) => _surface = surface;
 
     private readonly DeathScreenWidget _widget = new();
+    private readonly LastLifeWidget _last = new();
 
     /// <summary>Gets whether the window is on screen, and so takes a press of the pointer.</summary>
     public bool TakesPointer => _surface.Death.IsWindowShown;
@@ -32,6 +34,14 @@ public sealed class DeathScreenElement : HudElementView
         _surface.Death.Step(step.FrameDt, HeroDown.Of(_surface.State.DeathPreview, step.World).IsDown);
     }
 
+    internal override void DrawGeometry(in HudFrame f)
+    {
+        if (f.Death is { IsFinal: true })
+        {
+            LastLifeWidget.DrawGeometry(f.Geometry, f.ViewportWidth, f.ViewportHeight, _surface.Death.VeilOpacity);
+        }
+    }
+
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {
         DeathMotion motion = _surface.Death;
@@ -40,7 +50,11 @@ public sealed class DeathScreenElement : HudElementView
             return;
         }
 
-        if (f.Death is DeathView death)
+        if (f.Death is { IsFinal: true })
+        {
+            LastLifeWidget.DrawSkin(spriteBatch, f.Skin, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, motion.WindowOpacity, motion.WindowOffsetY);
+        }
+        else if (f.Death is DeathView death)
         {
             _widget.DrawSkin(spriteBatch, f.Skin, in death, f.RespawnPending, f.World.LocalPlayerDiamonds, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse,
                 motion.WindowOpacity, motion.WindowOffsetY);
@@ -54,6 +68,16 @@ public sealed class DeathScreenElement : HudElementView
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
     {
         DeathMotion motion = _surface.Death;
+        // The title of a life's end comes with the veil, ahead of the window.
+        if (f.Death is { IsFinal: true } ended)
+        {
+            string realm = GameText.PowerRealmName(f.World.Progression.Current?.PowerRealms.Resolve(f.World.LocalPlayerPower).Code ?? "forsaken_stray");
+            _last.DrawText(
+                spriteBatch, f.Fonts.Ui, f.Fonts.Display, in ended, realm, f.ViewportWidth, f.ViewportHeight, motion.VeilOpacity,
+                motion.WindowOpacity, motion.WindowOffsetY);
+            return;
+        }
+
         if (!motion.IsWindowShown)
         {
             return;
@@ -81,7 +105,7 @@ public sealed class DeathScreenElement : HudElementView
     internal static void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
         targets.Add(DeathWindowLayout.Respawn(width, height));
-        if (world.Death.View is DeathView death && death.AffordsRevival(world.LocalPlayerDiamonds))
+        if (world.Death.View is DeathView death && (death.IsFinal || death.AffordsRevival(world.LocalPlayerDiamonds)))
         {
             targets.Add(DeathWindowLayout.ReviveHere(width, height));
         }

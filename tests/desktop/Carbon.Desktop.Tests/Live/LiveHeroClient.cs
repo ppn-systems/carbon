@@ -34,7 +34,8 @@ internal sealed class LiveHeroClient(string name, MultiplayerSession client) : I
     /// <summary>Registers an account and creates its one character.</summary>
     public static async Task<Guid> CreateCharacterAsync(MultiplayerSession client, ushort port, string account, string name)
     {
-        (await client.RegisterAsync("127.0.0.1", port, account, "password123").ConfigureAwait(true)).Succeeded.Should().BeTrue();
+        AuthenticationOutcome registered = await client.RegisterAsync("127.0.0.1", port, account, "password123").ConfigureAwait(true);
+        registered.Succeeded.Should().BeTrue("the server answered {0}", registered);
         CharacterCreationOutcome created = await client.CreateCharacterAsync(name, new CharacterLook(1, 0, [0, 0, 0, 0])).ConfigureAwait(true);
         created.Succeeded.Should().BeTrue(created.Status.ToString());
         return (await client.ListCharactersAsync().ConfigureAwait(true))[0].CharacterId;

@@ -57,6 +57,13 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
         float animTime,
         BodySigns signs)
     {
+        // ADR-202 D11: who looks on has no body to show.
+        if (world.Death.IsLookingOn)
+        {
+            SpectatorWisp.Draw(batch, world.LocalPlayerInterpolatedPosition, animTime, feel.ReduceMotion);
+            return;
+        }
+
         if (!ActorFooting.TryLocal(world, entity, art, previewDowned, animTime, out ActorFooting footing))
         {
             return;
@@ -64,7 +71,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
 
         WorldSimulation sim = world.Simulation;
         Vector2 entityPos = world.LocalPlayerInterpolatedPosition;
-        bool isFlying = world.IsLocalPlayerCreativeFlying;
+        bool isFlying = world.IsLocalPlayerFlying;
         float jumpHeight = MathF.Max(0f, world.LocalPlayerJumpHeight);
         float effectiveJumpHeight = footing.Jump;
         ref readonly Collider2D col = ref sim.Entities.GetCollider(entity);

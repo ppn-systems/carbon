@@ -6,6 +6,7 @@ using System.Globalization;
 using System.IO;
 using Carbon.Configuration.Ini;
 using Carbon.Contracts.Common.Seasons;
+using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Menu;
 using Carbon.Economy.Rules;
@@ -50,6 +51,22 @@ internal static class CaptureListSamples
     }
 
     /// <summary>Adds made-up languages, each with the English texts, to the shipped ones.</summary>
+    public static WorldRules OneLife { get; } = new() { Difficulty = Difficulty.OneLife };
+
+    // Three worlds, the newest of them one whose life has ended, as the host would have marked it (ADR-202 D12).
+    public static void EndedWorld(MenuFlow flow)
+    {
+        if (flow.Worlds.List().Count > 0)
+        {
+            return;
+        }
+
+        _ = flow.Worlds.Create("Sample World 2", 1002UL, rules: Harsh);
+        _ = flow.Worlds.Create("Sample World 3", 1003UL);
+        LocalWorldEntry ended = flow.Worlds.Create("A Last Life", 1001UL, rules: OneLife);
+        File.WriteAllText(Path.Combine(ended.WorldDirectory, LocalWorldEnd.FileName), "day = 12\nrealm = forsaken_stray\n");
+    }
+
     public static void Languages()
     {
         string directory = LocaleCatalog.TryFindDirectory() ?? throw new InvalidOperationException("resources/localization not found");

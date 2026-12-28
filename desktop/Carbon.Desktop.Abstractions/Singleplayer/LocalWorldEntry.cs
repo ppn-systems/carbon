@@ -34,6 +34,9 @@ public sealed record LocalWorldEntry(
     /// <summary>Gets the rules of the world (ADR-202); they hold from its next start.</summary>
     public WorldRules Rules { get; init; } = WorldRules.Standard;
 
+    /// <summary>Gets how the owner's one life ended here (ADR-202 D12); <see langword="null"/> while it goes on.</summary>
+    public LocalWorldEnd? End { get; init; }
+
     /// <summary>Maximum allowed display name length enforced across store and UI input.</summary>
     public const int MaxNameLength = 48;
 }

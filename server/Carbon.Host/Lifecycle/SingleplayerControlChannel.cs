@@ -22,6 +22,7 @@ internal sealed class SingleplayerControlChannel
     private readonly IWorldAdminService? _world;
     private readonly GameMode _defaultGameMode;
     private readonly WorldPause? _pause;
+    private readonly bool _cheatsNever;
 
     public SingleplayerControlChannel(
         ISingleplayerCheatsOverride cheatsOverride,
@@ -29,7 +30,8 @@ internal sealed class SingleplayerControlChannel
         ILogger logger,
         IWorldAdminService? world = null,
         GameMode defaultGameMode = GameMode.Survival,
-        WorldPause? pause = null)
+        WorldPause? pause = null,
+        bool cheatsNever = false)
     {
         _cheatsOverride = cheatsOverride ?? throw new ArgumentNullException(nameof(cheatsOverride));
         _treeSynchronizer = treeSynchronizer ?? throw new ArgumentNullException(nameof(treeSynchronizer));
@@ -37,6 +39,7 @@ internal sealed class SingleplayerControlChannel
         _world = world;
         _defaultGameMode = defaultGameMode;
         _pause = pause;
+        _cheatsNever = cheatsNever;
     }
 
     public void HandleLine(string rawLine)
@@ -54,6 +57,13 @@ internal sealed class SingleplayerControlChannel
 
         if (SidecarControlCommand.TryParseCheats(rawLine, out bool enableCheats))
         {
+            // ADR-202 D8: a world of one life never takes them, whoever asks.
+            if (enableCheats && _cheatsNever)
+            {
+                _logger.LogWarning("Rejected singleplayer CHEATS on: a world of one life never allows cheats.");
+                return;
+            }
+
             List<ulong> affected = [];
             _ = _cheatsOverride.SetSingleplayerAllowCheats(enableCheats, affected);
             for (int i = 0; i < affected.Count; i++)
@@ -76,11 +86,12 @@ internal sealed class SingleplayerControlChannel
 
         if (SidecarControlCommand.TryParseGameMode(rawLine, out GameMode requestedMode))
         {
-            if (!_cheatsOverride.IsSingleplayerAllowCheatsEnabled)
+            // ADR-202 D8: asked of the rule itself, not left to the cheats never having been switched on.
+            if (_cheatsNever || !_cheatsOverride.IsSingleplayerAllowCheatsEnabled)
             {
                 if (_logger.IsEnabled(LogLevel.Warning))
                 {
-                    _logger.LogWarning("Rejected singleplayer GAMEMODE change to {Mode}: Allow Cheats is disabled.", requestedMode);
+                    _logger.LogWarning("Rejected singleplayer GAMEMODE change to {Mode}: cheats are not allowed here.", requestedMode);
                 }
 
                 return;

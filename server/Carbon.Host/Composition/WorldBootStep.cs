@@ -16,6 +16,10 @@ internal static class WorldBootStep
     public static async Task LoadAsync(HostSettings settings, HostWorlds worlds, HostCommunity community, ILogger logger)
     {
         await worlds.Directory.InitializeAllFromStoreAsync().ConfigureAwait(false);
+        if (settings.Launch.Singleplayer is not null)
+        {
+            await worlds.OwnerEnd.ReconcileAsync().ConfigureAwait(false);
+        }
 
         // After the load: a debug start hour is put on the day that was kept (ADR-200 D4).
         if (settings.Launch.Debug.IsActive)

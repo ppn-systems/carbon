@@ -24,7 +24,7 @@ internal sealed class PlayerMoveInputs(PlayerRegistry players)
     {
         while (_pending.TryDequeue(out MoveInput input))
         {
-            if (players.TryGetByConnection(input.ConnectionId, out PlayerState? state) && !state.IsDead)
+            if (players.TryGetByConnection(input.ConnectionId, out PlayerState? state) && (!state.IsDead || state.IsSpectator))
             {
                 state.PendingDirection = input.Direction;
                 state.IsPendingSprint = input.Sprint;

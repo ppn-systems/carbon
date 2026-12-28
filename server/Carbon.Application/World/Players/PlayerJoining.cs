@@ -13,7 +13,8 @@ internal sealed class PlayerJoining(
     PlayerExploration exploration,
     PlayerRegistration registration,
     PlayerGreeting greeting,
-    CharacterChanges changes)
+    CharacterChanges changes,
+    Spectators spectators)
 {
     /// <summary>Joins the player; a change made on the way in, or before it, is saved.</summary>
     public void JoinLocked(ulong connectionId, PlayerState state, Vector2 position, bool unsaved)
@@ -23,6 +24,11 @@ internal sealed class PlayerJoining(
         BiomeKind biome = exploration.SettleLocked(state, position);
         registration.RegisterLocked(connectionId, state, character);
         greeting.GreetLocked(state, biome);
+        if (state.IsSpectator)
+        {
+            spectators.EnterLocked(state);
+        }
+
         if (unsaved || completedTraining)
         {
             changes.MarkDirty(state, inventoryChanged: false);

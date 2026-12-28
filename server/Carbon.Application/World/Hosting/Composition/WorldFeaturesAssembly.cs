@@ -196,6 +196,7 @@ internal static class WorldFeaturesAssembly
         LyingLoot = built.Creature.LyingLoot,
         Harvest = built.Command.Harvest,
         HuntFlush = built.Treasure.HuntFlush,
+        DeathNotice = built.Conflict.DeathNotice,
         RunningHunts = built.Treasure.Hunts,
         Logger = built.Ground.Logger,
         MapSources = built.Treasure.MapSources,

@@ -26,6 +26,12 @@ internal sealed class SettingsWorldRows(Func<SettingsModalContext> context)
         SettingsModalContext now = context();
         if (GetLocalCheatsButtonRect(ox, oy).Contains(point))
         {
+            if (now.CheatsNever)
+            {
+                action = SettingsModalAction.OneLifeCheatsAttempt;
+                return true;
+            }
+
             action = SettingsModalAction.ToggleLocalCheats;
             if (!now.LocalCheatsEnabled && !now.LocalCheatsUsed)
             {
@@ -43,7 +49,7 @@ internal sealed class SettingsWorldRows(Func<SettingsModalContext> context)
     public void DrawSkin(in SettingsSkinPass pass, float ox, float oy)
     {
         RectangleF cheats = GetLocalCheatsButtonRect(ox, oy);
-        bool cheatsHover = pass.Mouse is { } overCheats && cheats.Contains(overCheats);
+        bool cheatsHover = !context().CheatsNever && pass.Mouse is { } overCheats && cheats.Contains(overCheats);
         UiRow.Draw(pass.SpriteBatch, pass.Skin, in cheats, cheatsHover);
         SettingsOptionRow.DrawSwitch(pass.SpriteBatch, pass.Skin, in cheats, context().LocalCheatsEnabled, cheatsHover);
 
@@ -58,7 +64,8 @@ internal sealed class SettingsWorldRows(Func<SettingsModalContext> context)
         SettingsModalContext now = context();
         RectangleF cheats = GetLocalCheatsButtonRect(ox, oy);
         SettingsOptionRow.DrawText(
-            spriteBatch, font, in cheats, GameText.Get("singleplayer.field.allow_cheats"), default, UiPalette.TextOutline);
+            spriteBatch, font, in cheats, GameText.Get("singleplayer.field.allow_cheats"), default, UiPalette.TextOutline,
+            locked: now.CheatsNever);
 
         RectangleF mode = GetLocalGameModeButtonRect(ox, oy);
         SettingsOptionRow.DrawText(
