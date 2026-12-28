@@ -41,15 +41,14 @@ public sealed class ItemArtShapeTests
     // Files that were off their box before prompt 310. This list may only get shorter.
     private static readonly string[] s_offTheBox =
     [
-        "abyss_angler", "antidote_tonic", "arcane_dust", "arcane_staff", "baked_potato", "banh_day", "carrot_seed",
-        "cavern_mushroom_stew", "crab_shell", "crystal_rod", "crystal_staff", "deep_grouper", "demon_cleaver", "demon_horn",
-        "farmhouse_stew", "gold_ingot", "gold_ore", "hand_torch", "hemostatic_salve", "hoe", "iron_axe", "iron_rod", "matriarch_gland",
-        "meat_pie", "minnow", "moon_eel", "moonflower", "moonflower_seed", "moth_dust", "mud_carp", "night_vision_potion", "orc_tusk",
-        "panther_claw", "potato_seed", "pumpkin", "pumpkin_cake", "pumpkin_seed", "rift_shard", "river_perch", "sail_boat",
-        "scroll_arcane_focus", "scroll_axe_mastery", "scroll_blade_mastery", "scroll_bow_mastery", "scroll_pickaxe_mastery",
-        "scroll_unarmed_mastery", "scroll_whirlwind", "shaman_staff", "silk_thread", "silver_herring", "silverthorn_ingot",
-        "spiced_hunter_roast", "stone_axe", "stone_pickaxe", "taming_bait", "tempest_cleaver", "tempest_plume", "tomato", "war_horn",
-        "watering_can", "wheat_seed", "wolf_pelt", "wood_axe", "wood_rod", "yule_log",
+        "abyss_angler", "antidote_tonic", "arcane_dust", "arcane_staff", "baked_potato", "banh_day", "cavern_mushroom_stew",
+        "crab_shell", "crystal_rod", "crystal_staff", "deep_grouper", "demon_cleaver", "demon_horn", "farmhouse_stew", "gold_ingot",
+        "gold_ore", "hand_torch", "hemostatic_salve", "hoe", "iron_axe", "iron_rod", "matriarch_gland", "meat_pie", "minnow",
+        "moon_eel", "moonflower", "moth_dust", "mud_carp", "night_vision_potion", "orc_tusk", "panther_claw", "pumpkin", "pumpkin_cake",
+        "rift_shard", "river_perch", "sail_boat", "scroll_arcane_focus", "scroll_axe_mastery", "scroll_blade_mastery",
+        "scroll_bow_mastery", "scroll_pickaxe_mastery", "scroll_unarmed_mastery", "scroll_whirlwind", "shaman_staff", "silk_thread",
+        "silver_herring", "silverthorn_ingot", "spiced_hunter_roast", "stone_axe", "stone_pickaxe", "taming_bait", "tempest_cleaver",
+        "tempest_plume", "tomato", "war_horn", "watering_can", "wolf_pelt", "wood_axe", "wood_rod", "yule_log",
     ];
 
     // Where the far end of each weapon drawn again by prompt 310 lay from the grip before: the distance in design units
