@@ -21,7 +21,6 @@ Carbon.Application.World.Mounts.MountService
 Carbon.Application.World.Outposts.OutpostGarrisons
 Carbon.Application.World.Outposts.OutpostSpoils
 Carbon.Application.World.Persistence.WorldPersistenceFlusher
-Carbon.Application.World.Persistence.WorldStoreHydration
 Carbon.Application.World.Pets.PetStep
 Carbon.Application.World.Pets.PetTaming
 Carbon.Application.World.Pets.TameSearch

@@ -37,11 +37,12 @@ internal sealed class LifecycleParts
             !built.Ground.Traits.IsArena && !built.Ground.Traits.IsWar, built.Dependencies.TickRate, built.Ground.Clock);
         this.TransferExit = new PlayerTransferExit(
             built.Ground.Players, built.Field.Travel, built.Defence.Duels, built.Ground.Simulation, this.Departure, this.Record, new ArenaAbandon(built.Arena.Arenas, built.Arena.Tower.Fates, built.Arena.Rift.Exits));
+        Persistence.ChunkDeltaImport chunks = new(
+            built.Dependencies.WorldId, built.Ground.ChunkWorld, built.Ground.Clock, built.Station.FurnaceRebuild,
+            built.Station.ChestContents, built.Building.Doorways, built.Ground.Logger);
         this.StoreHydration = new Persistence.WorldStoreHydration(
-            built.Dependencies.WorldId, built.Gate, built.Ground.ChunkDeltaStore, built.Station.TraderSales, built.Field.Fields,
-            built.Ground.Clock, built.Ground.ChunkWorld, built.Settlement.Population, built.Defence.RaidRecovery,
-            built.Station.FurnaceRebuild, built.Station.ChestContents, built.Building.Doorways, built.Ground.Logger,
-            AuthoritativeWorld.StreamChunkRadius);
+            built.Ground.ChunkDeltaStore, built.Gate, built.Station.TraderSales, built.Field.Fields, chunks,
+            built.Settlement.Population, built.Defence.RaidRecovery);
         this.TransferredPlayerFlush = new Persistence.TransferredPlayerFlush(
             built.Gate, built.Character.Owed, built.Treasure.HuntFlush, built.Arena.Rift.Saves, this.Saves,
             built.Ground.Shared.Bounties?.Progress, built.Character.CodexSaver);
