@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
+using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes.Browsing;
 using Carbon.Graphics.Scenes.Director;
@@ -18,11 +20,12 @@ internal sealed class HeroChoiceScene : MenuPageScene
     /// <summary>Initializes a new instance of the <see cref="HeroChoiceScene"/> class.</summary>
     /// <param name="flow">Shared menu coordinator.</param>
     /// <param name="asked">A hero to make and enter as at once; <see langword="null"/> to choose.</param>
-    public HeroChoiceScene(MenuFlow flow, NewHeroRequest? asked = null)
+    /// <param name="listed">The heroes to show instead of asking the world for them (screenshot samples).</param>
+    public HeroChoiceScene(MenuFlow flow, NewHeroRequest? asked = null, IReadOnlyList<CharacterRosterEntry>? listed = null)
         : base(nameof(HeroChoiceScene), flow, "heroes")
     {
         ArgumentNullException.ThrowIfNull(flow);
-        _page = new HeroChoicePage(flow, asked);
+        _page = new HeroChoicePage(flow, asked, listed);
     }
 
     /// <inheritdoc/>

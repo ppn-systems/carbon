@@ -13,7 +13,7 @@ namespace Carbon.Desktop.Scenes.Heroes;
 /// The state of one choosing of a hero: the heroes the world lists, which one is chosen, and the request that is under
 /// way. Its requests end on other threads; <see cref="Poll"/> takes them on the frame's.
 /// </summary>
-internal sealed class HeroChoice(MenuFlow flow, NewHeroRequest? asked)
+internal sealed class HeroChoice(MenuFlow flow, NewHeroRequest? asked, IReadOnlyList<CharacterRosterEntry>? listed = null)
 {
     private Task<IReadOnlyList<CharacterRosterEntry>>? _listing;
     private Task<WorldEntryOutcome>? _entering;
@@ -47,7 +47,7 @@ internal sealed class HeroChoice(MenuFlow flow, NewHeroRequest? asked)
             return;
         }
 
-        _listing = flow.Hero.ListAsync();
+        _listing = listed is null ? flow.Hero.ListAsync() : Task.FromResult(listed);
     }
 
     public void Choose(int index)
@@ -86,12 +86,12 @@ internal sealed class HeroChoice(MenuFlow flow, NewHeroRequest? asked)
             return HeroChoiceEnd.Left;
         }
 
-        if (_listing is { IsCompleted: true } listed)
+        if (_listing is { IsCompleted: true } answer)
         {
             _listing = null;
-            if (listed.IsCompletedSuccessfully)
+            if (answer.IsCompletedSuccessfully)
             {
-                this.Heroes = listed.Result;
+                this.Heroes = answer.Result;
                 this.Chosen = 0;
             }
             else

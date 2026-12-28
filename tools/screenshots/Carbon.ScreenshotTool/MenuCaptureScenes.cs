@@ -11,6 +11,7 @@ using Carbon.Desktop.Menu.Browsing;
 using Carbon.Desktop.Scenes.Browsing;
 using Carbon.Desktop.Networking.Identity;
 using Carbon.Desktop.Scenes;
+using Carbon.Desktop.Scenes.Heroes;
 using Carbon.Desktop.Ui.Menu.Forms;
 using Carbon.Economy.Rules;
 using Carbon.Graphics.Scenes.Abstractions;
@@ -37,6 +38,10 @@ internal static class MenuCaptureScenes
         ["options"] = "options",
         ["profile"] = "profile",
         ["singleplayer"] = "singleplayer",
+        ["heroes_one"] = "heroes",
+        ["heroes_three"] = "heroes",
+        ["heroes_five"] = "heroes",
+        ["hero_new"] = "new_hero",
         ["server"] = "server",
         ["world_list"] = "singleplayer",
         ["world_form"] = "singleplayer",
@@ -84,6 +89,10 @@ internal static class MenuCaptureScenes
             "profile" => () => Profile(flow),
             "singleplayer" => () => new SingleplayerWorldScene(flow),
             "server" => () => new ServerSelectScene(flow),
+            "heroes_one" => () => new HeroChoiceScene(flow, listed: CaptureHeroSamples.Heroes(1)),
+            "heroes_three" => () => new HeroChoiceScene(flow, listed: CaptureHeroSamples.Heroes(3)),
+            "heroes_five" => () => new HeroChoiceScene(flow, listed: CaptureHeroSamples.Heroes(5)),
+            "hero_new" => () => new NewHeroScene(flow),
             "world_list" => () => Worlds(flow),
             "world_form" => () => RuledForm(flow, CaptureListSamples.Harsh, showsRules: false),
             "world_rules" => () => RuledForm(flow, CaptureListSamples.Harsh, showsRules: true),

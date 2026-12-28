@@ -12,6 +12,8 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Progression.Config;
+using Carbon.Progression.Races;
 using Silk.NET.Input;
 
 namespace Carbon.Desktop.Scenes.Heroes;
@@ -30,17 +32,18 @@ internal sealed class HeroChoicePage : IMenuPage
     private readonly MenuButton _title = new(string.Empty, MenuButtonStyle.Secondary);
     private readonly MenuButtonRing<Stop> _ring;
     private readonly NewHeroRequest? _asked;
+    private readonly RaceCatalog _shippedRaces = RaceCatalog.LoadShippedDefaults();
 
     private IReadOnlyList<CharacterRosterEntry> _shown = [];
     private DoubleClickTracker<int> _clicks;
     private RectangleF _lineRect;
     private RectangleF _keysRect;
 
-    public HeroChoicePage(MenuFlow flow, NewHeroRequest? asked)
+    public HeroChoicePage(MenuFlow flow, NewHeroRequest? asked, IReadOnlyList<CharacterRosterEntry>? listed = null)
     {
         _flow = flow;
         _asked = asked;
-        _choice = new HeroChoice(flow, asked);
+        _choice = new HeroChoice(flow, asked, listed);
         _cards = new HeroCards(flow.Mods.VectorArt, flow.Options.View.MenuMotion);
         _ring = new MenuButtonRing<Stop>(
             flow.Audio,
@@ -126,7 +129,7 @@ internal sealed class HeroChoicePage : IMenuPage
         if (!ReferenceEquals(_shown, _choice.Heroes))
         {
             _shown = _choice.Heroes;
-            _cards.Show(_shown, _flow.Session.Progression.Current?.PowerRealms);
+            _cards.Show(_shown, (_flow.Session.Progression.Current ?? ProgressionConfig.LoadShippedDefaults()).PowerRealms);
         }
 
         _enter.IsEnabled = !_choice.IsBusy && _shown.Count > 0;
@@ -179,7 +182,7 @@ internal sealed class HeroChoicePage : IMenuPage
     /// <inheritdoc/>
     public void DrawGeometry(GeometryBatch geometry, BitmapFont font, in MenuCanvas canvas)
     {
-        _cards.DrawGeometry(geometry, _flow.Session.Races.Current, _choice.Chosen, canvas.Time);
+        _cards.DrawGeometry(geometry, _flow.Session.Races.Current ?? _shippedRaces, _choice.Chosen, canvas.Time);
         _title.DrawOverlay(geometry);
         _another.DrawOverlay(geometry);
         _enter.DrawOverlay(geometry);
