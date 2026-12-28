@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Singleplayer;
 
 namespace Carbon.Desktop.Menu.Browsing;
@@ -26,6 +27,9 @@ internal sealed class LandPreview(LandPictureWorker worker)
 
     /// <summary>Gets whether <see cref="Picture"/> is not the one of the text yet.</summary>
     public bool IsBehind { get; private set; }
+
+    /// <summary>Gets the drawing in hand, for tests.</summary>
+    internal Task Running => worker.Running;
 
     /// <summary>Takes the field's text for one frame of <paramref name="dt"/> seconds.</summary>
     public void Follow(string text, float dt)
