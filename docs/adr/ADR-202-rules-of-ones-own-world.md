@@ -28,6 +28,8 @@ một mình không chỉnh được thế giới của mình cho dễ hơn hay k
 - **D4 — Tốc độ.** SM và TN ×1, ×2, ×5; lớn (cây trồng, cây rừng, bụi) ×1, ×2, ×4; luyện kỹ năng ×1, ×2, ×5. Cái gì cửa
   sổ hứa là cái được trả: `quests.json:xp` được nhân ngay trong tài liệu và không nhân lần nữa khi trả. Lệnh cấp và hoàn
   trả không được nhân. Thời gian cây lớn tính bằng phút nguyên, ít nhất một phút.
+  - Tốc độ luyện chỉ chia thời lượng. Số giây một lần hạ quái trừ vào lần luyện đang chạy
+    (`progression.json:skillTraining.singleplayerKillSeconds`) giữ nguyên như trong tệp.
 - **D5 — Lễ hội.** `calendar` (mặc định), một trong năm lễ hội, hoặc `none`. Giữ từ lúc thế giới khởi động đến khi lệnh
   đổi, không cần gian lận, không đụng thế giới khác.
 - **D6 — Trang.** Form giữ nguyên kích thước, thêm một nút "Quy tắc thế giới" với tóm tắt vài chữ bên dưới; nút mở trang
