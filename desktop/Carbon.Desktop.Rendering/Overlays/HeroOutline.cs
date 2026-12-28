@@ -82,7 +82,9 @@ internal static class HeroOutline
     public static Vector2 LocalFeet(IWorldReadModel world, IVectorArtLibrary? art)
     {
         ArgumentNullException.ThrowIfNull(world);
-        Vector2 feet = world.LocalPlayerInterpolatedPosition + new Vector2(0f, FootOffset);
+        // ADR-206 D5: what goes with a figure follows it into the bed.
+        Vector2 at = world.LocalRest.InBed ? world.LocalRest.Anchor(world.ChunkWorld.TileSize) : world.LocalPlayerInterpolatedPosition;
+        Vector2 feet = at + new Vector2(0f, FootOffset);
         if (BoatAboard.IsLocal(world) && BoatAboard.ArtOf(art, HeldItemId(world)) is { } boat)
         {
             feet += BoatSeat.Of(boat, DirectionExtensions.FromVector(world.Pose.Facing, Direction8.South));

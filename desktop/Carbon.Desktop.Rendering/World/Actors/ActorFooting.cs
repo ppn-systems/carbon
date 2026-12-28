@@ -52,7 +52,10 @@ internal readonly record struct ActorFooting(
     public bool ClearOfWater => this.Jump > 2f;
 
     /// <summary>Whether the actor stands on the ground itself, or rides something that does, so a shadow falls there.</summary>
-    public bool IsGrounded => !this.Aboard && !(this.Wade.IsWading && !this.ClearOfWater);
+    public bool IsGrounded => !this.InBed && !this.Aboard && !(this.Wade.IsWading && !this.ClearOfWater);
+
+    /// <summary>Whether the actor lies in a bed, or is on the way into or out of it.</summary>
+    public bool InBed { get; init; }
 
     /// <summary>Whether the tile under the actor holds water, from the first one on, before any depth shows.</summary>
     public bool OnWaterTile { get; init; }
@@ -95,7 +98,11 @@ internal readonly record struct ActorFooting(
             ? RestMode.None
             : world.Needs.RestMode;
         Vector2 foot = new(position.X, position.Y + radius);
-        footing = new ActorFooting(foot, mount?.ShadowRadius ?? radius, radius, mount?.Behind.WorldHeight ?? height, jump, aboard, aboard ? BoatAboard.ArtOf(art, held) : null, wade, mount, rest) { OnWaterTile = world.ChunkWorld.Water.GetWaterTierAt(position) != WaterDepthTier.Dry };
+        footing = new ActorFooting(foot, mount?.ShadowRadius ?? radius, radius, mount?.Behind.WorldHeight ?? height, jump, aboard, aboard ? BoatAboard.ArtOf(art, held) : null, wade, mount, rest)
+        {
+            InBed = !downed && world.LocalRest.InBed,
+            OnWaterTile = world.ChunkWorld.Water.GetWaterTierAt(position) != WaterDepthTier.Dry,
+        };
         return true;
     }
 
@@ -117,7 +124,13 @@ internal readonly record struct ActorFooting(
             ? MountRiding.ArtUnder(art, world, remote.EquippedWeaponId, remote.VisualEffects, remote.Position)
             : null;
         Vector2 foot = new(remote.Position.X, remote.Position.Y + radius);
-        return new ActorFooting(foot, mount?.ShadowRadius ?? radius, radius, mount?.Behind.WorldHeight ?? height, jump, aboard, aboard ? BoatAboard.ArtOf(art, remote.EquippedWeaponId) : null, wade, mount, RestMode.None) { OnWaterTile = world.ChunkWorld.Water.GetWaterTierAt(remote.Position) != WaterDepthTier.Dry };
+        bool still = !ActorGait.IsDrawnWalking(remote.Velocity) && remote.AttackAnimRemaining <= 0f;
+        RestMode rest = !alivePlayer || wade.IsWading || !still ? RestMode.None : remote.Rest.Mode;
+        return new ActorFooting(foot, mount?.ShadowRadius ?? radius, radius, mount?.Behind.WorldHeight ?? height, jump, aboard, aboard ? BoatAboard.ArtOf(art, remote.EquippedWeaponId) : null, wade, mount, rest)
+        {
+            InBed = alivePlayer && remote.Rest.InBed,
+            OnWaterTile = world.ChunkWorld.Water.GetWaterTierAt(remote.Position) != WaterDepthTier.Dry,
+        };
     }
 
     /// <summary>The rig a replicated actor is drawn with, and the colours of a player's look.</summary>

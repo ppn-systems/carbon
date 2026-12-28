@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
 using Carbon.Contracts.Entities.Vitals;
 using Carbon.Maps.Building.Beds;
@@ -27,4 +28,11 @@ public readonly record struct RestPicture(RestMode Mode, BedPlace Bed, float Set
     /// Gets where the figure is for what goes with it (name, bar, bubble, a click): the body, or the bed it lies in.
     /// </summary>
     public Vector2 Anchor(float tileSize) => this.InBed ? Vector2.Lerp(this.Body, this.BedCentre(tileSize), this.Eased) : this.Body;
+
+    /// <summary>
+    /// Gets the line a figure is sorted by: <paramref name="body"/>, or the foot of the bed it lies in if that is further
+    /// south.
+    /// </summary>
+    public float Depth(float body, float tileSize) =>
+        this.InBed ? MathF.Max(body, (this.Bed.AnchorY + this.Bed.Height) * tileSize) : body;
 }

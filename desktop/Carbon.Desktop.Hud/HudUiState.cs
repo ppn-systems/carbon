@@ -174,6 +174,9 @@ public sealed class HudUiState
     /// <summary>Gets or sets the interact-key prompt to draw this frame (hidden while a window is open).</summary>
     public InteractionPrompt? InteractPrompt { get; set; }
 
+    /// <summary>Gets or sets the hint at a bed this frame, or <see langword="null"/>.</summary>
+    public RestPrompt? RestPrompt { get; set; }
+
     /// <summary>Gets the chat panel's state (ADR-058).</summary>
     public ChatPanelState Chat { get; } = new();
 

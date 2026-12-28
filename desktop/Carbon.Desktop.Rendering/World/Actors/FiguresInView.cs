@@ -31,6 +31,7 @@ internal sealed class FiguresInView(LoadedArt art, LootDropTracker loot, ImpactP
     private readonly List<PointLight> _lights = new(32);
     private readonly FootLights _feet = new();
     private bool _underground;
+    private float _tileSize;
 
     /// <summary>Gets the entities of the hero's own simulation.</summary>
     public List<Entity> Entities => _entities;
@@ -53,7 +54,8 @@ internal sealed class FiguresInView(LoadedArt art, LootDropTracker loot, ImpactP
         _underground = world.WorldKind == WorldKind.Dungeon;
         grass.Clear(frame.Hero);
 
-        this.CollectOwn(world.Simulation);
+        _tileSize = world.ChunkWorld.TileSize;
+        this.CollectOwn(world);
 
         // The dying first: what they dropped is held until they lie on the ground.
         DyingMonsterPresenter dying = art.Actors.Dying;
@@ -114,12 +116,14 @@ internal sealed class FiguresInView(LoadedArt art, LootDropTracker loot, ImpactP
         for (int i = 0; i < _remotes.Count; i++)
         {
             RemoteEntityView remote = _remotes[i];
-            order.Add(new DepthKey(remote.Position.Y + remote.Radius, DepthKind.RemoteEntity, i, remote.Position));
+            float line = remote.Rest.Depth(remote.Position.Y + remote.Radius, _tileSize);
+            order.Add(new DepthKey(line, DepthKind.RemoteEntity, i, remote.Position));
         }
     }
 
-    private void CollectOwn(WorldSimulation simulation)
+    private void CollectOwn(IWorldReadModel world)
     {
+        WorldSimulation simulation = world.Simulation;
         ReadOnlySpan<Entity> active = simulation.Entities.ActiveEntitiesSpan;
         for (int i = 0; i < active.Length; i++)
         {
@@ -133,7 +137,8 @@ internal sealed class FiguresInView(LoadedArt art, LootDropTracker loot, ImpactP
             ref readonly Collider2D collider = ref simulation.Entities.GetCollider(entity);
             _entities.Add(entity);
             _places.Add(transform.Position);
-            _depths.Add(transform.Position.Y + collider.Radius);
+            float line = transform.Position.Y + collider.Radius;
+            _depths.Add(entity == world.LocalPlayer ? world.LocalRest.Depth(line, _tileSize) : line);
             grass.Add(transform.Position);
         }
     }

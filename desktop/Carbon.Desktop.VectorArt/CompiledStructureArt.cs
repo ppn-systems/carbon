@@ -72,6 +72,11 @@ public sealed class CompiledStructureArt
     /// </summary>
     public CompiledVectorShape[] Traces { get; init; } = [];
 
+    /// <summary>
+    /// Gets what is drawn over a figure that lies in the piece, a bed's blanket, authored like <see cref="Shapes"/>.
+    /// </summary>
+    public CompiledVectorShape[] CoverShapes { get; init; } = [];
+
     /// <summary>Alternate geometry rendered when a door structure is in the open state.</summary>
     public CompiledVectorShape[] OpenShapes { get; }
 }
