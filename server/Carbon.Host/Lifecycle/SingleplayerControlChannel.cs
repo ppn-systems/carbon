@@ -44,6 +44,11 @@ internal sealed class SingleplayerControlChannel
         if (SidecarControlCommand.TryParsePause(rawLine, out bool paused))
         {
             _pause?.Request(paused);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Singleplayer parent asked for the world to {Wish}.", paused ? "pause" : "go on");
+            }
+
             return;
         }
 
