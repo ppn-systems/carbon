@@ -49,7 +49,8 @@ internal sealed class QuietFeatures :
     ILuckyWheelSession,
     IRiftSession,
     ITowerSession,
-    ITravelSession
+    ITravelSession,
+    IHeroSleep
 {
     public static QuietFeatures Instance { get; } = new();
 
@@ -218,6 +219,10 @@ internal sealed class QuietFeatures :
     bool ITowerSession.TryLeave() => false;
 
     bool ITowerSession.TryClaimReward(ulong npcNetworkId, byte floor) => false;
+
+    NightSleepView IHeroSleep.Night => default;
+
+    bool IHeroSleep.TrySleep() => false;
 
     WaystoneView ITravelSession.Waystones => default;
 

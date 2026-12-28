@@ -36,6 +36,7 @@ public sealed class MonsterProcLevelWorldTests
           "effects": [ { "id": 1, "key": "marked", "icon": "status_poisoned", "durationSeconds": 600, "stacking": "Refresh", "maxLevel": 255, "persist": true } ],
           "monsterProcs": [
             { "monster": "wild_slime", "effect": "marked", "chance": 1 },
+            { "monster": "plains_stalker_hound", "effect": "marked", "chance": 1 },
             { "monster": "slime_king", "effect": "marked", "chance": 1 },
             { "monster": "rock_golem", "effect": "marked", "chance": 1 },
             { "monster": "frost_wolf", "effect": "marked", "chance": 1 },

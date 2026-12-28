@@ -202,13 +202,13 @@ public sealed class WorldDebugOverridesTests
     }
 
     [Fact]
-    public void ApplyDebugOverrides_StartHour_WindsTheClock()
+    public void ApplyDebugOverrides_StartHour_SetsTheHourOfTheDay()
     {
         AuthoritativeWorld world = CreateWorld();
 
         _ = world.ApplyDebugOverrides(new WorldDebugOverrides { StartHour = 22f });
 
-        WorldProgression.ComputeTimeOfDayHours(world.CurrentTick, world.TickRate).Should().BeApproximately(22f, 0.01f);
+        world.Features.Environment.ComputeTimeOfDayHours(world.CurrentTick, world.TickRate).Should().BeApproximately(22f, 0.01f);
         world.DebugSpawnPosition.Should().BeNull();
     }
 

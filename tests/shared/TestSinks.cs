@@ -15,6 +15,7 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Contracts.Items.Storage;
+using Carbon.Contracts.Maps.Days;
 using Carbon.Contracts.Maps.Farming;
 using Carbon.Contracts.Maps.Shrines;
 using Carbon.Contracts.Maps.Travel;
@@ -133,6 +134,8 @@ internal class TestSinks :
     public virtual void SendFarmPlot(ReadOnlySpan<ulong> recipientConnectionIds, FarmPlotWire plot) => this.OnSend();
 
     public virtual void SendJourneyChangedEvent(ulong connectionId, JourneyPhase phase, JourneyKind kind, JourneyStop reason, JourneyGoal goal, ulong goalId, uint milliseconds) => this.OnSend();
+
+    public virtual void SendNightSleepChangedEvent(ulong connectionId, NightSleepState state) => this.OnSend();
 
     public virtual void SendShrineChangedEvent(ulong connectionId, ShrinePhase phase, ShrineTileWire[] used) => this.OnSend();
 

@@ -199,6 +199,47 @@ public sealed class FarmPlotTests
         plot.GrownAt(At(Start + 100)).Should().Be(700L);
     }
 
+    [Theory]
+    [InlineData(0L, 0L, 600L, 0L)]
+    [InlineData(100L, 275L, 700L, 0L)]
+    [InlineData(1_000L, 275L, 875L, 725L)]
+    public void Pass_GrowsForAsLongAsTheSoilWaterLasts_AndDriesByAsMuch(long water, long slept, long grown, long wetLeft)
+    {
+        FarmPlot plot = Stand(Field.Growing);
+        plot.Prepare(CropKind.Wheat, 600L, water == 0L ? 0L : Start + water, Start);
+
+        plot.Pass(slept, At(Start)).Should().Be(water > 0L);
+
+        plot.GrownAt(At(Start)).Should().Be(grown);
+        plot.WateredUntil.Should().Be(water == 0L ? 0L : Start + wetLeft);
+    }
+
+    [Fact]
+    public void Pass_OnASprinkledPlot_GrowsTheWholeTime_AndNeverPastRipe()
+    {
+        FarmPlot plot = new(3, 4, 7UL, Start, roofed: false, sprinkled: true);
+        plot.Prepare(CropKind.Wheat, 600L, wateredUntil: 0L, Start);
+
+        plot.Pass(275L, At(Start)).Should().BeTrue();
+        plot.GrownAt(At(Start)).Should().Be(875L);
+
+        _ = plot.Pass(10_000L, At(Start));
+        plot.GrownAt(At(Start)).Should().Be(Grow);
+    }
+
+    [Theory]
+    [InlineData(Field.Empty)]
+    [InlineData(Field.Broken)]
+    public void Pass_WithNothingGrowing_GrowsNothing(Field field)
+    {
+        FarmPlot plot = Stand(field);
+        long grown = plot.GrownAt(At(Start));
+
+        plot.Pass(275L, At(Start)).Should().BeFalse();
+
+        plot.GrownAt(At(Start)).Should().Be(grown);
+    }
+
     private static GrowthConditions At(long now) => new(s_rules, 0L, null, now);
 
     private static GrowthConditions Rain(long now) => new(s_rules, 600L, static _ => true, now);

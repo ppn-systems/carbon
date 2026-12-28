@@ -2,6 +2,7 @@
 
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.World;
 using System;
 
 namespace Carbon.Desktop.Networking.Session;
@@ -19,7 +20,9 @@ internal sealed class SessionCarried
 
     public ItemRequestNumbers ItemNumbers { get; } = new();
 
-    public LocalActionState Action { get; } = new();
+    public NightSleepSession NightSleep { get; }
+
+    public LocalActionState Action { get; }
 
     public OwnActs Acts { get; }
 
@@ -29,6 +32,8 @@ internal sealed class SessionCarried
         GameConfigSession data = core.GameData;
         this.Bag = new InventoryBag(core.World);
         this.Gains = new InventoryGainTracker(this.Bag, data.Items, data.Foods, () => core.Avatar.PositionLocked, core.Feedback);
+        this.NightSleep = new NightSleepSession(() => core.Outbox.Ready);
+        this.Action = new LocalActionState(this.NightSleep);
         this.Filling = new InventoryFilling(this.Bag, this.Gains, core.Outbox);
         this.Inventory = new InventorySession(this.Bag, this.Filling, this.Gains, data.Items, core.Avatar, core.Feedback);
         this.Acts = new OwnActs(core.World, core.Avatar, this.Action, this.Bag, data.Items, data.Foods);

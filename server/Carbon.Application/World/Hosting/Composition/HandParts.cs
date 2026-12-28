@@ -23,7 +23,8 @@ internal sealed class HandParts
         this.Trees = new TreeGround(built.Ground.ChunkWorld, built.Ground.Tables, built.Ground.Clock, built.Dependencies.TickRate);
         TilePresence presence = new(built.Ground.Players, built.Ground.Simulation, built.Dependencies.TileSize);
         this.PropRegrowth = new PropRegrowth(
-            built.Ground.ChunkWorld, built.Ground.Tables, built.Ground.Clock, built.Dependencies.TickRate, presence, this.PropNotice);
+            built.Ground.ChunkWorld, built.Ground.Tables, built.Ground.Clock, built.Dependencies.TickRate, presence, this.PropNotice,
+            built.Ground.Flusher.MarkTileDirty);
         this.PropScenes = new PropDebugScenes(built.Ground.ChunkWorld, this.Trees);
         this.Gear = new WornGear(built.Character.ProgressionService, built.Ground.Simulation, built.Character.Updates);
         this.Wear = new EquipmentWearService(built.Ground.Tables, built.Ground.Outbound, built.Ground.BagReplicator, built.Character.Changes, this.Gear);

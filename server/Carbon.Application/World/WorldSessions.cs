@@ -21,7 +21,7 @@ namespace Carbon.Application.World;
 /// </summary>
 internal sealed class WorldSessions
 {
-    private readonly ConcurrentDictionary<ulong, string> _connectionWorld = new();
+    private readonly ConcurrentDictionary<ulong, string> _connectionWorld;
     private readonly IReadOnlyList<AuthoritativeWorld> _worldList;
     private readonly IReadOnlyDictionary<string, AuthoritativeWorld> _worlds;
     private readonly string _defaultWorldId;
@@ -38,6 +38,7 @@ internal sealed class WorldSessions
         IReadOnlyList<ArenaReturn> arenaReturns)
     {
         this.ArenaReturns = arenaReturns;
+        _connectionWorld = shared.ConnectionWorlds;
         this.Announcer = new PresenceAnnouncer(_connectionWorld.ContainsKey, shared.Presence);
         _shared = shared;
         _worldList = worldList;

@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Application.World.Hosting;
+using Carbon.Maps.Data;
 using Carbon.Maps.Props.Growth;
 using Carbon.Maps.Streaming;
 
@@ -16,12 +17,14 @@ internal sealed class PropRegrowth
     private readonly IWorldClock _clock;
     private readonly ushort _tickRate;
     private readonly PropChangeNotice _notice;
+    private readonly Action<int, int> _markTileDirty;
     private readonly Func<int, int, bool> _isBlocked;
     private readonly Func<int, int, int, bool> _isWatched;
     private readonly List<(int TileX, int TileY, uint Revision, float Durability, TreeGrowthStage Stage)> _respawned = new(16);
 
     public PropRegrowth(
-        ChunkWorld2D chunkWorld, WorldTables tables, IWorldClock clock, ushort tickRate, TilePresence presence, PropChangeNotice notice)
+        ChunkWorld2D chunkWorld, WorldTables tables, IWorldClock clock, ushort tickRate, TilePresence presence, PropChangeNotice notice,
+        Action<int, int> markChunkDirty)
     {
         ArgumentNullException.ThrowIfNull(presence);
         _chunkWorld = chunkWorld;
@@ -29,6 +32,7 @@ internal sealed class PropRegrowth
         _clock = clock;
         _tickRate = tickRate;
         _notice = notice;
+        _markTileDirty = markChunkDirty;
         _isBlocked = presence.IsStoodOn;
         _isWatched = presence.IsNear;
     }
@@ -47,6 +51,27 @@ internal sealed class PropRegrowth
             return;
         }
 
+        this.TellRespawned();
+    }
+
+    /// <summary>Brings back and grows what a stretch that was not ticked allows (ADR-200 D9).</summary>
+    public void PassLocked(ulong ticks)
+    {
+        List<(int ChunkX, int ChunkY)> waited = [];
+        _respawned.Clear();
+        _chunkWorld.PropEdits.Regrowth.Pass(
+            ticks, _clock.CurrentTick, _tables.PropRegrowth, _tickRate, _isBlocked, _isWatched, _respawned, waited);
+        this.TellRespawned();
+
+        // What is left to wait is saved with the chunk.
+        for (int i = 0; i < waited.Count; i++)
+        {
+            _markTileDirty(waited[i].ChunkX * Chunk2D.Size, waited[i].ChunkY * Chunk2D.Size);
+        }
+    }
+
+    private void TellRespawned()
+    {
         for (int i = 0; i < _respawned.Count; i++)
         {
             (int tileX, int tileY, _, float durability, TreeGrowthStage stage) = _respawned[i];

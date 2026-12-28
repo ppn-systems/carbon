@@ -8,6 +8,9 @@ namespace Carbon.Desktop.Abstractions.World;
 /// <summary>How the local player is posed right now: facing, aim, the running action and the flashes after a hit.</summary>
 public interface IHeroPose
 {
+    /// <summary>Gets what lying in bed offers: sleeping the night through (ADR-200).</summary>
+    IHeroSleep Sleep { get; }
+
     /// <summary>Gets the normalized facing direction of the local player.</summary>
     Vector2 Facing { get; }
 

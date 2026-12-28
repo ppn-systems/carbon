@@ -41,6 +41,7 @@
 0x30A4 Carbon.Contracts.Maps.Travel.C2S.ListWaystones 0:TileX:Int32 1:TileY:Int32
 0x30A6 Carbon.Contracts.Maps.Travel.C2S.RenameWaystone 0:TileX:Int32 1:TileY:Int32 2:Name:String
 0x30C0 Carbon.Contracts.Maps.Shrines.C2S.PrayAtShrine 0:TileX:Int32 1:TileY:Int32
+0x3100 Carbon.Contracts.Maps.Days.C2S.SleepUntilDawn
 0x3820 Carbon.Contracts.Maps.Building.S2C.MapStructureChangedEvent 0:TileX:Int32 1:TileY:Int32 2:StructureType:Byte 3:DoorState:Byte 4:IsDamaged:Boolean 5:NoRoof:Boolean
 0x3821 Carbon.Contracts.Maps.Building.S2C.MapConstructionChangedEvent 0:TileX:Int32 1:TileY:Int32 2:StructureType:Byte 3:Rotation:Byte 4:Stage:Byte 5:Size:Byte 6:Progress:Single 7:IsDeconstruction:Boolean
 0x3860 Carbon.Contracts.Maps.Harvesting.S2C.MapPropChangedEvent 0:TileX:Int32 1:TileY:Int32 2:Durability:Single 3:IsDestroyed:Boolean 4:GrowthStage:Byte
@@ -52,6 +53,7 @@
 0x38E0 Carbon.Contracts.Maps.Environment.S2C.WorldEnvironmentChangedEvent 0:TimeOffsetTicks:Int64 1:IsTimeFrozen:Boolean 2:FrozenHour:Single 3:Weather:Carbon.Contracts.Maps.Environment.WeatherKind 4:RainIntensity:Single 5:ServerTick:UInt64 6:ActiveNightEvent:Carbon.Contracts.Maps.Environment.NightEventKind 7:NightEventPhase:Carbon.Contracts.Maps.Environment.NightEventPhase 8:HasMoonPhaseOverride:Boolean 9:MoonPhaseOverride:Carbon.Contracts.Maps.Environment.MoonPhase 10:ScheduleRains:Boolean
 0x38E1 Carbon.Contracts.Maps.Environment.S2C.LightningWarningEvent 0:X:Single 1:Y:Single 2:StrikeTick:UInt64
 0x38E2 Carbon.Contracts.Maps.Environment.S2C.SeasonChangedEvent 0:Season:Carbon.Contracts.Common.Seasons.SeasonKind 1:EndsAtUnixMs:Int64
+0x3900 Carbon.Contracts.Maps.Days.S2C.NightSleepChangedEvent 0:State:Carbon.Contracts.Maps.Days.NightSleepState
 0x4000 Carbon.Contracts.Entities.Movement.C2S.MoveCharacter 0:ClientTick:UInt32 1:DirectionX:Single 2:DirectionY:Single 3:Sprint:Boolean 4:Jump:Boolean
 0x4002 Carbon.Contracts.Entities.Movement.C2S.SetCreativeFlight 0:IsFlying:Boolean
 0x4020 Carbon.Contracts.Entities.Presence.C2S.PickUpLoot 0:LootNetworkId:UInt64

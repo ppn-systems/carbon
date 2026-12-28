@@ -213,6 +213,19 @@ internal sealed class StatusEffectService
         _simulation.Entities.GetComponent<NeedsComponent>(entity).PoisonRemainingSeconds = seconds;
     }
 
+    /// <summary>Runs the effects of an entity down by a stretch that was not ticked (ADR-200 D9).</summary>
+    public void PassTime(Entity entity, long ticks)
+    {
+        if (this.TryGetBuffer(entity, out StatusEffectBuffer buffer))
+        {
+            ActorVisualEffectMask before = buffer.ActiveVisualMask;
+            if (buffer.Pass(ticks))
+            {
+                this.MarkIfLookChanged(entity, buffer, before);
+            }
+        }
+    }
+
     /// <summary>Grants the wake-up buff when the sleeper's rest reached the configured fraction.</summary>
     public bool TryGrantRested(Entity entity)
     {
