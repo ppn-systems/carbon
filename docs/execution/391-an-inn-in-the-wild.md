@@ -1,9 +1,9 @@
-# 384 — An inn in the wild
+# 391 — An inn in the wild
 
 > **Type:** feat
 > **Scope:** generated wayfarer inns in lands without villages
-> **Depends on:** 383 and 379 (PR 868) merged
-> **ADR:** 211. The owner approved these decisions on 2026-12-28, so its status is Accepted
+> **Depends on:** 390 and 379 (PR 868) merged
+> **ADR:** 212. The owner approved these decisions on 2026-12-28, so its status is Accepted
 > **Declared paths:**
 > - `contracts/**`
 > - `engine/**`
@@ -65,7 +65,7 @@ Volcanic ashland and alpine peaks have no villages, and parts of the red mesa li
 
 ## Definition of done
 
-- [ ] ADR-211 and a document under `docs/world/` are written.
+- [ ] ADR-212 and a document under `docs/world/` are written.
 - [ ] Tests over several seeds: count per area of each land in the PR, the least distance to villages, a way in from outside, every bed reachable.
 - [ ] Tests: sleeping there leaves the home bed as it was; the recall scroll still goes to the old one; lightning does not strike inside.
 - [ ] Tests for the board: right direction and rounding, name hidden and shown, nothing in reach.
