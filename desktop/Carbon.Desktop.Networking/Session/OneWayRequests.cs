@@ -22,6 +22,7 @@ using Carbon.Contracts.Items.Smelting.C2S;
 using Carbon.Contracts.Items.Storage.C2S;
 using Carbon.Contracts.Items.Traders.C2S;
 using Carbon.Contracts.Maps.Building.C2S;
+using Carbon.Contracts.Maps.Days.C2S;
 using Carbon.Contracts.Maps.Doors.C2S;
 using Carbon.Contracts.Maps.Harvesting.C2S;
 using Carbon.Contracts.Maps.Travel.C2S;
@@ -45,6 +46,7 @@ internal static class OneWayRequests
     private static readonly FrozenSet<ushort> s_opCodes = FrozenSet.ToFrozenSet(
     [
         ListAchievements.StaticOpCode,
+        SleepUntilDawn.StaticOpCode,
         SelectTitle.StaticOpCode,
         InviteToParty.StaticOpCode,
         LeaveParty.StaticOpCode,

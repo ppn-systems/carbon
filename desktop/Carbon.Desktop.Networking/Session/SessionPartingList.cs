@@ -89,6 +89,7 @@ internal static class SessionPartingList
             .Free(nameof(TowerSession), Partings.Journey, (in to) => services.Tower.LeaveArenaUnlessTo(to.WorldId))
             .Free(nameof(RiftSession), Gone, services.Rift.Reset)
             .Free(nameof(TravelSession), Gone, services.Travel.Reset)
+            .Free(nameof(NightSleepSession), Zone, carried.NightSleep.Reset)
             .Free(nameof(DefenceSession), Zone, services.Defence.Reset)
             .Free(nameof(LightningSession), Zone, services.Lightning.Reset)
             .Locked("queuedEvents", Partings.SignOut, core.World.DiscardPending)

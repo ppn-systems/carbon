@@ -66,6 +66,7 @@ internal static class SpectatorCommands
         EntityOpCode.DeclineDuel,
         EntityOpCode.ForfeitDuel,
         EntityOpCode.PerformAttack,
+        MapOpCode.SleepUntilDawn,
         MapOpCode.PlantCrop,
         MapOpCode.WaterPlot,
         MapOpCode.HarvestPlot,

@@ -36,6 +36,7 @@ public sealed class HudRegistrationTests : IDisposable
         Type[] drawn =
         [
             .. composition.MainHud.Select(element => element.GetType()),
+            .. composition.NightVeil.Select(element => element.GetType()),
             .. composition.DeathVeil.Select(element => element.GetType()),
             .. composition.DeathScreen.Select(element => element.GetType()),
             .. composition.ConnectionBanner.Select(element => element.GetType()),

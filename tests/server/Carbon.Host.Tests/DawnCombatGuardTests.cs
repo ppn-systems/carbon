@@ -17,7 +17,6 @@ using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
-using Carbon.Maps.Generators;
 using Carbon.Progression.Characters;
 using Carbon.Progression.Serialization;
 using Carbon.Testing;
@@ -132,5 +131,6 @@ public sealed class DawnCombatGuardTests
         }
     }
 
-    private static float Hour(AuthoritativeWorld world) => WorldProgression.ComputeTimeOfDayHours(world.CurrentTick, world.TickRate);
+    private static float Hour(AuthoritativeWorld world) =>
+        world.Features.Environment.ComputeTimeOfDayHours(world.CurrentTick, world.TickRate);
 }

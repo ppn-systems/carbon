@@ -60,6 +60,7 @@ internal static class PreviewList
         new("sheet-potential", static seed => new SheetPotentialPreview(seed)),
         new("signed-out", static seed => new LinkPreview(seed, SessionLinkState.SignedOut)),
         new("skill-cast", static seed => new SkillCastPreview(seed)),
+        new("sleep:", static seed => new SleepPreview(seed)),
         new("skills-cooldown", static seed => new SkillsCooldownPreview(seed)),
         new("skills-drill", static seed => new SkillsSamplePreview(seed)),
         new("skills-lacking", static seed => new SkillsSamplePreview(seed)),

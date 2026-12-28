@@ -15,7 +15,8 @@ internal sealed class InteractionKeys(IWorldSession session, InteractionControll
     {
         interaction.Aim(cursor);
         interaction.UpdateHold(input.InteractHeld, Stopwatch.GetElapsedTime(0).TotalSeconds);
-        if (input.InteractOrPickupPressed)
+        // In bed with a night to sleep, the key asks for that and nothing near is used (ADR-200 D5).
+        if (input.InteractOrPickupPressed && !session.Pose.Sleep.TrySleep())
         {
             _ = interaction.TryInteract(windows);
         }

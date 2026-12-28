@@ -201,6 +201,34 @@ public sealed class FurnaceSmelterTests
         throw new InvalidOperationException("the furnace never produced");
     }
 
+    [Theory]
+    [InlineData("copper_ore", 3, "coal", 1)]
+    [InlineData("copper_ore", 200, "coal", 10)]
+    [InlineData("copper_ore", 4, "wood_plank", 2)]
+    [InlineData("iron_ingot", 30, "coal", 3)]
+    [InlineData("copper_ore", 2, null, 0)]
+    public void Pass_LeavesTheFurnaceAsThatManyTicksWould(string input, int inputs, string? fuel, int fuels)
+    {
+        foreach (int ticks in new[] { 1, 149, 150, 151, 4_500, 8_250, 11 * 25 * TickRate })
+        {
+            FurnaceState passed = Loaded(input, (ushort)inputs, fuel, (ushort)fuels);
+            // A smelt under way when the night begins.
+            Run(ref passed, 37);
+            FurnaceState ticked = passed;
+
+            FurnaceSmelter.Pass(ref passed, s_table, TickRate, ticks);
+            for (int t = 0; t < ticks; t++)
+            {
+                if (FurnaceSmelter.Advance(ref ticked, s_table, TickRate) is not (FurnaceStep.Smelting or FurnaceStep.Produced))
+                {
+                    break;
+                }
+            }
+
+            passed.Should().Be(ticked, $"{ticks} ticks passed at once");
+        }
+    }
+
     private static float SmeltSeconds(string input)
     {
         s_table.TryGetByInput(Id(input), out SmeltingRecipe recipe).Should().BeTrue($"{input} is smeltable");

@@ -4,6 +4,7 @@ using System;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Inventory;
+using Carbon.Contracts.Maps.Days;
 using Carbon.Contracts.Maps.Travel;
 
 namespace Carbon.Abstractions.World.Sinks;
@@ -50,4 +51,7 @@ public interface IPlayerStateSink
 
     /// <summary>Tells a traveller that their journey is being prepared, was broken or was refused (ADR-187 D6).</summary>
     void SendJourneyChangedEvent(ulong connectionId, JourneyPhase phase, JourneyKind kind, JourneyStop reason, JourneyGoal goal, ulong goalId, uint milliseconds);
+
+    /// <summary>Tells a player where they stand with sleeping until dawn (ADR-200 D5, D7).</summary>
+    void SendNightSleepChangedEvent(ulong connectionId, NightSleepState state);
 }

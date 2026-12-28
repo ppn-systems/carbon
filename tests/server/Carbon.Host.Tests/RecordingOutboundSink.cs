@@ -8,6 +8,7 @@ using Carbon.Contracts.Entities.Growth;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Items.Inventory;
+using Carbon.Contracts.Maps.Days;
 using Carbon.Contracts.Maps.Shrines;
 using Carbon.Contracts.Maps.Travel;
 using Carbon.Contracts.Social.Notices;
@@ -130,6 +131,10 @@ internal sealed class RecordingOutboundSink : TestSinks
 
     public override void SendJourneyChangedEvent(ulong connectionId, JourneyPhase phase, JourneyKind kind, JourneyStop reason, JourneyGoal goal, ulong goalId, uint milliseconds) =>
         this.Journeys.Add((connectionId, phase, kind, reason, milliseconds));
+
+    public List<(ulong ConnectionId, NightSleepState State)> NightSleeps { get; } = [];
+
+    public override void SendNightSleepChangedEvent(ulong connectionId, NightSleepState state) => this.NightSleeps.Add((connectionId, state));
 
     public List<(ulong ConnectionId, PlayerDeathSnapshot Death)> PlayerDeaths { get; } = [];
 

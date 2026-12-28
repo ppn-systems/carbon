@@ -11,6 +11,8 @@ using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Entities.Vitals.S2C;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Contracts.Items.Inventory.S2C;
+using Carbon.Contracts.Maps.Days;
+using Carbon.Contracts.Maps.Days.S2C;
 using Carbon.Contracts.Maps.Travel;
 using Carbon.Contracts.Maps.Travel.S2C;
 using Carbon.Host.Networking.Rows;
@@ -90,6 +92,30 @@ internal sealed class PlayerStateSink : IPlayerStateSink
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             sender.Report(nameof(JourneyChangedEvent), ex);
+        }
+    }
+
+    /// <inheritdoc/>
+    public void SendNightSleepChangedEvent(ulong connectionId, NightSleepState state)
+    {
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        {
+            _ = DispatchNightSleepChangedEventAsync(conn, state, _sender);
+        }
+    }
+
+    private static async Task DispatchNightSleepChangedEventAsync(IConnection connection, NightSleepState state, StreamSender sender)
+    {
+        try
+        {
+            using PacketScope<NightSleepChangedEvent> lease = PacketFactory<NightSleepChangedEvent>.Acquire();
+            NightSleepChangedEvent packet = lease.Value;
+            packet.State = state;
+            await StreamSender.WriteAsync(connection, packet).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            sender.Report(nameof(NightSleepChangedEvent), ex);
         }
     }
 

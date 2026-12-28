@@ -8,6 +8,7 @@ using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Replication.Sending;
+using Carbon.Contracts.Maps.Days;
 using Carbon.Contracts.Common;
 
 namespace Carbon.Application.World.Replication;
@@ -70,6 +71,7 @@ internal sealed class OutboundBatch
         this.EnvironmentSyncs = this.Kind<(ulong ConnectionId, WorldEnvironmentSnapshot Snapshot)>(8, LandSends.Environment);
         this.StatusSyncs = this.Kind<OutboundStatusSync>(16, PlayerSends.StatusEffects);
         this.OxygenSyncs = this.Kind<OutboundOxygenSync>(32, PlayerSends.Oxygen);
+        this.NightSleeps = this.Kind<(ulong ConnectionId, NightSleepState State)>(4, PlayerSends.NightSleep);
         // After the slot changes, so a window that just took ingots already holds them in the bag (ADR-053).
         this.FurnaceStatuses = this.Kind<OutboundFurnaceStatus>(8, GoodsSends.Furnace);
         // After the slot changes, so a window that just moved items already shows the updated bag (ADR-072).
@@ -147,6 +149,9 @@ internal sealed class OutboundBatch
     public OutboundKind<(ulong ConnectionId, WorldEnvironmentSnapshot Snapshot)> EnvironmentSyncs { get; }
     public OutboundKind<OutboundStatusSync> StatusSyncs { get; }
     public OutboundKind<OutboundOxygenSync> OxygenSyncs { get; }
+
+    /// <summary>Gets who is to hear about sleeping until dawn (ADR-200).</summary>
+    public OutboundKind<(ulong ConnectionId, NightSleepState State)> NightSleeps { get; }
 
     /// <summary>Gets the furnace windows to update (ADR-053).</summary>
     public OutboundKind<OutboundFurnaceStatus> FurnaceStatuses { get; }

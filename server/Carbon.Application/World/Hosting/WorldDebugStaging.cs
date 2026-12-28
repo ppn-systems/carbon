@@ -19,19 +19,20 @@ using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
-using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World.Hosting;
 
-/// <summary>Applies developer-only debug overrides and stages debug props, fields, and furnaces at boot (ADR-050, ADR-053).</summary>
+/// <summary>
+/// Applies developer-only debug overrides and stages debug props, fields, and furnaces at boot (ADR-050, ADR-053), after
+/// the stored state is loaded, so a debug start hour is put on the day that was kept (ADR-200 D4).
+/// </summary>
 internal sealed class WorldDebugStaging(
     Lock gate,
     float tileSize,
-    int tickRate,
     ChunkWorld2D chunkWorld,
     IWorldGenerator generator,
     DebugArrival debugArrival,
-    WorldTickClock clock,
+    Action<float> setHour,
     PropDebugScenes propScenes,
     WorldTables tables,
     FurnaceRebuild furnaceRebuild,
@@ -41,11 +42,10 @@ internal sealed class WorldDebugStaging(
 {
     private readonly Lock _gate = gate;
     private readonly float _tileSize = tileSize;
-    private readonly int _tickRate = tickRate;
     private readonly ChunkWorld2D _chunkWorld = chunkWorld;
     private readonly IWorldGenerator _generator = generator;
     private readonly DebugArrival _debugArrival = debugArrival;
-    private readonly WorldTickClock _clock = clock;
+    private readonly Action<float> _setHour = setHour;
     private readonly PropDebugScenes _propScenes = propScenes;
     private readonly WorldTables _tables = tables;
     private readonly FurnaceRebuild _furnaceRebuild = furnaceRebuild;
@@ -83,14 +83,10 @@ internal sealed class WorldDebugStaging(
             }
 
             _debugArrival.StartLevel = overrides.StartLevel ?? 0;
-            _debugArrival.StartHour = overrides.StartHour;
             _debugArrival.StatusEffects = overrides.StatusEffects;
             if (overrides.StartHour is float hour)
             {
-                // The clock is a pure function of the tick (WorldProgression), so the start hour is a tick offset.
-                float hoursAhead = (((hour - WorldProgression.DefaultStartHour) % 24f) + 24f) % 24f;
-                double seconds = hoursAhead / 24.0 * WorldProgression.DefaultDayLengthSeconds;
-                _clock.WindTo((ulong)SimulationTicks.Nearest(seconds, _tickRate));
+                _setHour(hour);
             }
 
             int staged = (overrides.UseTreeStages ? _propScenes.StageTreesAroundLocked(spawnX, spawnY) : 0) +

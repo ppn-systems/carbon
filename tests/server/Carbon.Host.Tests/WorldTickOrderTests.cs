@@ -82,6 +82,7 @@ public sealed class WorldTickOrderTests
         "player-upkeep",
         "shrines",
         "journeys",
+        "night-sleep",
         "linger",
         "player-observation",
         "clear-dirty",

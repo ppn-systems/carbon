@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Maps.Days;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Targeting;
 using Carbon.Graphics.Batching.Sprites;
 
@@ -12,7 +14,7 @@ internal sealed class InteractPromptElement(HudSurface surface) : HudElementView
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {
-        if (this.TryGetPrompt(out InteractionPrompt onCanvas))
+        if (this.TryGetPrompt(f.World, out InteractionPrompt onCanvas))
         {
             _widget.DrawSkin(spriteBatch, f.Skin, f.Font, in onCanvas);
         }
@@ -20,15 +22,16 @@ internal sealed class InteractPromptElement(HudSurface surface) : HudElementView
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
     {
-        if (this.TryGetPrompt(out InteractionPrompt onCanvas))
+        if (this.TryGetPrompt(f.World, out InteractionPrompt onCanvas))
         {
             _widget.DrawText(spriteBatch, f.Fonts.Ui, in onCanvas);
         }
     }
 
-    private bool TryGetPrompt(out InteractionPrompt onCanvas)
+    // While the night is offered the interact key sleeps, so no other thing claims it (ADR-200 D5).
+    private bool TryGetPrompt(IWorldReadModel world, out InteractionPrompt onCanvas)
     {
-        if (!surface.State.Windows.HasOpen && surface.State.InteractPrompt is InteractionPrompt prompt)
+        if (!surface.State.Windows.HasOpen && world.Pose.Sleep.Night.State != NightSleepState.Offered && surface.State.InteractPrompt is InteractionPrompt prompt)
         {
             onCanvas = prompt.OnCanvas(surface.Resources.UiScale);
             return true;

@@ -848,5 +848,10 @@
  "Carbon.Host.Tests.WorldTickOrderTests": 0.3,
  "Carbon.Infrastructure.Config.Tests.SingleplayerOnlyConfigTests": 0.2,
  "Carbon.Items.Tests.MotherlodeShareTests": 0.1,
- "Carbon.Maps.Tests.MotherlodeTests": 9.0
+ "Carbon.Maps.Tests.MotherlodeTests": 9.0,
+ "Carbon.Desktop.Tests.NightSleepTests": 0.1,
+ "Carbon.Desktop.Tests.Live.NightSleepLiveTests": 3.0,
+ "Carbon.Host.Tests.NightSleepWorldTests": 20.0,
+ "Carbon.Maps.Tests.NightSleepRulesTests": 0.0,
+ "Carbon.Survival.Tests.SleptNeedsTests": 0.0
 }

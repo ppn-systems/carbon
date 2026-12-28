@@ -22,7 +22,7 @@ internal sealed class LifecycleParts
             built.Gate, built.Dependencies.WorldClocks, built.Dependencies.WorldId,
             new Persistence.ClockedSky(
                 built.Ground.Environment, built.Ground.Clock, built.Dependencies.TickRate, built.Environment.WeatherSchedule,
-                this.Night, built.Ground.DebugArrival));
+                this.Night));
         this.Flush = new Persistence.WorldFlush(
             built.Gate, built.Ground.Shared.TowerLedger, this.Saves,
             new Persistence.LateSavers(built.Ground.Shared.Bounties?.Progress, built.Character.CodexSaver, this.KeptClock),
@@ -53,8 +53,9 @@ internal sealed class LifecycleParts
             built.Character.PlayerTrade, built.Defence.Duels, built.Arena.Warfield, built.Treasure.Prize,
             this.Linger, built.Environment.LuckyWheel, built.Arena.Tower.Keeper, built.Character.Chat, built.Command.Admin);
         this.DebugStaging = new WorldDebugStaging(
-            built.Gate, built.Dependencies.TileSize, built.Dependencies.TickRate, built.Ground.ChunkWorld,
-            built.Ground.Generator, built.Ground.DebugArrival, built.Ground.Clock, built.Hand.PropScenes,
+            built.Gate, built.Dependencies.TileSize, built.Ground.ChunkWorld,
+            built.Ground.Generator, built.Ground.DebugArrival,
+            hour => built.Ground.Environment.SetTimeOfDayHours(hour, built.Ground.Clock.CurrentTick, built.Dependencies.TickRate), built.Hand.PropScenes,
             built.Ground.Tables, built.Station.FurnaceRebuild, built.Field.Fields, built.Settlement.VillagerSpawner,
             built.Ground.Shared);
     }
