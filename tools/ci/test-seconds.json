@@ -1,4 +1,5 @@
 {
+ "Carbon.Architecture.Tests.ConstructorSizeTests": 0.1,
  "Carbon.Contracts.Tests.C2sBoundsTests": 0.1,
  "Carbon.Contracts.Tests.SidecarLanLineTests": 0.0,
  "Carbon.Desktop.Tests.AccountTextTests": 0.0,
