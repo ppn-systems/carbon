@@ -50,7 +50,7 @@ một mình không chỉnh được thế giới của mình cho dễ hơn hay k
   3. đánh dấu nhân vật cần lưu và chuyển thành người ngắm;
   4. gói tin mới được gửi đi sau tick.
 
-  Lần lưu thường chạy sau hay mang dữ liệu cũ không xóa được ngày kết thúc và không trả lại máu. Schema lên 16.
+  Lần lưu thường chạy sau hay mang dữ liệu cũ không xóa được ngày kết thúc và không trả lại máu. Không tăng số phiên bản schema (lời chủ dự án: chưa tăng số nào).
 - **D11 — Ngắm lại.** Là trạng thái của người chơi (`PlayerState.IsSpectator`), không phải sáng tạo. `PlayerRegistry` chỉ
   duyệt người còn sống; chỗ nào cần cả người ngắm (lưu, gửi môi trường, chat, thoát) gọi `Everyone`. Người ngắm không có
   trong tầm nhìn của ai và không đánh thức quái. Mọi lệnh đi qua một chỗ, `SpectatorGate`; `SpectatorCommands` liệt kê

@@ -86,11 +86,12 @@ internal sealed class SingleplayerControlChannel
 
         if (SidecarControlCommand.TryParseGameMode(rawLine, out GameMode requestedMode))
         {
-            if (!_cheatsOverride.IsSingleplayerAllowCheatsEnabled)
+            // ADR-202 D8: asked of the rule itself, not left to the cheats never having been switched on.
+            if (_cheatsNever || !_cheatsOverride.IsSingleplayerAllowCheatsEnabled)
             {
                 if (_logger.IsEnabled(LogLevel.Warning))
                 {
-                    _logger.LogWarning("Rejected singleplayer GAMEMODE change to {Mode}: Allow Cheats is disabled.", requestedMode);
+                    _logger.LogWarning("Rejected singleplayer GAMEMODE change to {Mode}: cheats are not allowed here.", requestedMode);
                 }
 
                 return;

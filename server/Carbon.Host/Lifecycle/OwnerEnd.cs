@@ -34,10 +34,18 @@ internal sealed class OwnerEnd(
     /// <summary>Takes an end just written: the owner's marks the world, a guest's does not.</summary>
     public async Task TakeAsync(LifeEnd life)
     {
-        AccountRecord? owner = await accounts.FindByUsernameAsync(OwnerUsername).ConfigureAwait(false);
-        if (owner?.Id == life.AccountId)
+        try
         {
-            this.Mark(life.Day, life.Power);
+            AccountRecord? owner = await accounts.FindByUsernameAsync(OwnerUsername).ConfigureAwait(false);
+            if (owner?.Id == life.AccountId)
+            {
+                this.Mark(life.Day, life.Power);
+            }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // The store holds the end already: nothing said to the list may keep the world from holding it too.
+            logger.LogWarning(ex, "The world's list could not be told of an end; the next start tells it from the store.");
         }
     }
 

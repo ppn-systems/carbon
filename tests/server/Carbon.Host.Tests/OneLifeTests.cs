@@ -217,12 +217,30 @@ public sealed class OneLifeTests
         }
     }
 
+    [Fact]
+    public async Task Death_TheListCannotBeTold_TheWorldStillHoldsTheEnd()
+    {
+        IAccountStore accounts = Substitute.For<IAccountStore>();
+        accounts.FindByUsernameAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<AccountRecord?>(new InvalidOperationException("no accounts to read")));
+        OwnerEnd owner = new(
+            accounts, Substitute.For<ICharacterStore>(), path: null, ProgressionConfig.LoadShippedDefaults().PowerRealms, NullLogger.Instance);
+        AuthoritativeWorld world = World(new DeathSinks(), new MarkedLifeStore(Substitute.For<ILifeStore>(), owner));
+        CharacterRecord walker = Character("Walker");
+        world.TryEnterWorld(1UL, walker).Status.Should().Be(OpStatus.Ok);
+
+        await SlayAsync(world, 1UL, walker.Name).ConfigureAwait(true);
+
+        ShouldLookOn(world, 1UL);
+    }
+
     [Theory]
     [InlineData("CHEATS 1")]
     [InlineData("GAMEMODE 1")]
     public void ControlChannel_InAOneLifeWorld_RefusesCheatsAndCreative(string command)
     {
         ISingleplayerCheatsOverride cheats = Substitute.For<ISingleplayerCheatsOverride>();
+        cheats.IsSingleplayerAllowCheatsEnabled.Returns(true);
         IWorldAdminService admin = Substitute.For<IWorldAdminService>();
         SingleplayerControlChannel channel = new(
             cheats, Substitute.For<ICommandTreeSynchronizer>(), NullLogger.Instance, admin, cheatsNever: true);
