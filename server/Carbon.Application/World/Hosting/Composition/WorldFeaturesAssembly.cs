@@ -29,6 +29,7 @@ internal static class WorldFeaturesAssembly
         ShrineRequests = built.Request.ShrineRequests,
         SleepRequests = built.Sleep.Requests,
         SleepWatch = built.Sleep.Watch,
+        RestNews = built.Environment.RestNews,
         NightSlept = built.Sleep.Night,
         FarmRequests = built.Request.FarmRequests,
         SeasonRequests = built.Request.SeasonRequests,

@@ -116,6 +116,8 @@ internal sealed class WorldTickOrder
             // After everything that may wake a sleeper.
             new("night-sleep", world.SleepWatch.StepLocked),
             new("linger", world.Linger.StepLocked),
+            // After everything that may end a rest, the lingering cut off included.
+            new("rest-news", world.RestNews.StepLocked),
             new("player-observation", world.Observation.StepLocked),
             new("clear-dirty", world.TickChanges.ClearDirtyFlags),
             new("swap-outbound", () =>

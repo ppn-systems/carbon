@@ -102,6 +102,7 @@ internal sealed class WorldPicture
         DisplaySettings display = _hud.Settings.Display;
         _world.EnsureWorldBound(_session);
         _world.Feel = FeelOf(_hud.Settings);
+        _session.SetStillFigures(display.ReduceMotion);
         _world.QualityChoice = display.GraphicsQuality; // cosmetic only (ADR-041)
         _world.PixelArtMode = display.PixelArtMode; // cosmetic only (ADR-051)
         _world.PixelScaleChoice = display.PixelScaleChoice;

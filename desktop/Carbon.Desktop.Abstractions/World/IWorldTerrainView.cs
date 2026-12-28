@@ -34,6 +34,9 @@ public interface IWorldTerrainView
     /// <summary>Gets the frame-interpolated local player vertical jump offset in world units.</summary>
     float LocalPlayerJumpHeight => 0f;
 
+    /// <summary>Gets how the own hero rests as a frame draws it (ADR-206).</summary>
+    RestPicture LocalRest => default;
+
     /// <summary>Gets the remote players, monsters, and NPCs currently visible in the Area of Interest.</summary>
     IReadOnlyList<RemoteEntityView> RemoteEntities { get; }
 
