@@ -44,7 +44,7 @@ public sealed class FaceTurnTests
             turned.Should().HaveSameCount(expected);
             foreach (Vector2 corner in expected)
             {
-                turned.Should().Contain(other => Vector2.Distance(other - shift, corner) < 0.05f, $"quarter {quarter} has {corner}");
+                turned.Should().Contain(other => Vector2.Distance(other, corner) < 1.5f * Pixel, $"quarter {quarter} has {corner}");
             }
         }
     }
@@ -70,7 +70,41 @@ public sealed class FaceTurnTests
         turned.Should().HaveSameCount(expected);
         foreach (Vector2 corner in expected)
         {
-            turned.Should().Contain(other => Vector2.Distance(other - shift, corner) < 0.05f);
+            turned.Should().Contain(other => Vector2.Distance(other, corner) < 1.5f * Pixel);
+        }
+    }
+
+    // Whatever cell the head falls in, each lid lies on the pixels nearest to its eye and the mouth to its mouth: the
+    // blush and the rest of the head are rasterised from the same places.
+    [Theory]
+    [InlineData(0.1f, 0.2f)]
+    [InlineData(0.3f, 0.45f)]
+    [InlineData(0.55f, 0.7f)]
+    [InlineData(0.8f, 0.95f)]
+    public void Face_OffTheGrid_LiesWhereTheHeadHasItsEyesAndMouth(float x, float y)
+    {
+        Vector2 origin = s_origin + new Vector2(x, y);
+        FaceExpression expression = new(EyeState.Closed, MouthState.ChewOpen);
+        for (int quarter = 0; quarter < 4; quarter++)
+        {
+            BonePose head = BonePose.Identity;
+            head.TiltRadians = quarter * MathF.PI / 2f;
+            Matrix3x2 turn = Matrix3x2.CreateRotation(head.TiltRadians);
+
+            using HeadlessGeometry geometry = new(Pixel);
+            FaceRenderer.Draw(geometry.Batch, s_rig, in head, origin, 1f, 1f, isSouth: true, isSide: false, CharacterPalette.Default, 0f, expression);
+
+            Vector2[] corners = Positions(geometry.Vertices);
+            Vector2[] places = [new(-2.5f, -26f), new(2.5f, -26f), new(0f, -23.2f)];
+            foreach (Vector2 place in places)
+            {
+                Vector2 truly = origin + Vector2.Transform(place, turn);
+                Enumerable.Range(0, corners.Length / 4)
+                    .Select(rect => Mean(corners[(rect * 4)..((rect * 4) + 4)]))
+                    .Should().Contain(
+                        middle => MathF.Abs(middle.X - truly.X) <= 0.51f && MathF.Abs(middle.Y - truly.Y) <= 0.51f,
+                        $"quarter {quarter} has something at {place}");
+            }
         }
     }
 

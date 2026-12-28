@@ -57,7 +57,7 @@ internal static class FaceRenderer
         float eyeH = faceStyle == 2 ? 1.15f : 1.55f;
         float browTilt = faceStyle == 1 ? 0.8f : -0.2f;
         float pixel = OnePixel(batch);
-        FaceBrush brush = new(batch, turn, Snap(head.Place(s_faceMiddle), pixel), Snap(turned.Place(s_faceMiddle), pixel));
+        FaceBrush brush = new(batch, turn, head.Place(s_faceMiddle), turned.Place(s_faceMiddle), pixel);
 
         // #266: brows in a darkened hair colour, so light hair never merges with the eye whites.
         ColorRgba browCol = HitFlash.Apply(Mix(hairMain, RigInk.Outline, 0.55f), hitFlash);
@@ -158,13 +158,16 @@ internal static class FaceRenderer
     {
         Span<EyeShape> shapes = stackalloc EyeShape[MaxEyeShapes];
         int count = BuildEye(shapes, center, rx, ry, lookX, iris, hitFlash, pixel);
+
+        // A small eye is pixels, moved as one block off the grid to where the eye is: by the first of them, its white.
+        Vector2 sprite = shapes[0].Kind == EyeShapeKind.Rect ? shapes[0].A - (center - (shapes[0].B * 0.5f)) : default;
         for (int i = 0; i < count; i++)
         {
             ref readonly EyeShape e = ref shapes[i];
             switch (e.Kind)
             {
                 case EyeShapeKind.Rect:
-                    brush.Rectangle(e.A, e.B, e.Color);
+                    brush.Laid(e.A, e.B, sprite, e.Color);
                     break;
                 case EyeShapeKind.Circle:
                     brush.Circle(e.A, e.Size, e.Color);
@@ -182,10 +185,10 @@ internal static class FaceRenderer
     {
         ColorRgba lid = HitFlash.Apply(RigInk.Outline, hitFlash * 0.45f);
         float width = MathF.Max(2f, MathF.Round(2f * rx / pixel)) * pixel;
-        float left = Snap(eye.X - (width * 0.5f), pixel);
+        float left = eye.X - (width * 0.5f);
         if (state is EyeState.Closed or EyeState.Squint)
         {
-            brush.Rectangle(new Vector2(left, Snap(eye.Y - (pixel * 0.5f), pixel)), new Vector2(width, pixel), lid);
+            brush.Rectangle(new Vector2(left, eye.Y - (pixel * 0.5f)), new Vector2(width, pixel), lid);
             return;
         }
 
@@ -193,7 +196,7 @@ internal static class FaceRenderer
         if (state == EyeState.Half)
         {
             float height = MathF.Max(2f, MathF.Round(2f * ry / pixel)) * pixel;
-            brush.Rectangle(new Vector2(left, Snap(eye.Y - (height * 0.5f), pixel)), new Vector2(width, MathF.Max(pixel, height * 0.5f)), lid);
+            brush.Rectangle(new Vector2(left, eye.Y - (height * 0.5f)), new Vector2(width, MathF.Max(pixel, height * 0.5f)), lid);
         }
     }
 
@@ -206,7 +209,7 @@ internal static class FaceRenderer
         }
 
         float height = state == MouthState.ChewShut ? pixel : 2f * pixel;
-        brush.Rectangle(new Vector2(Snap(at.X - pixel, pixel), Snap(at.Y - pixel, pixel)), new Vector2(2f * pixel, height), HitFlash.Apply(s_mouth, hitFlash));
+        brush.Rectangle(at - new Vector2(pixel), new Vector2(2f * pixel, height), HitFlash.Apply(s_mouth, hitFlash));
     }
 
     // One flat row, one pixel above the eye white, a pixel wider on the outer side.
@@ -214,8 +217,8 @@ internal static class FaceRenderer
     {
         int w = Math.Max(2, (int)MathF.Round(2f * rx / pixel));
         int h = Math.Max(2, (int)MathF.Round(2f * ry / pixel));
-        float left = Snap(eye.X - (w * pixel * 0.5f), pixel);
-        float top = Snap(eye.Y - (h * pixel * 0.5f), pixel);
+        float left = eye.X - (w * pixel * 0.5f);
+        float top = eye.Y - (h * pixel * 0.5f);
         brush.Rectangle(new Vector2(left, top - (2f * pixel)), new Vector2(w * pixel, pixel), color);
     }
 
