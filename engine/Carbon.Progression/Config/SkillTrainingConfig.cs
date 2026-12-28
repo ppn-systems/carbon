@@ -2,7 +2,9 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Text.Json.Serialization;
+using Carbon.Contracts.Entities.Presence;
 
 namespace Carbon.Progression.Config;
 
@@ -11,6 +13,9 @@ namespace Carbon.Progression.Config;
 /// </summary>
 public sealed class SkillTrainingConfig
 {
+    /// <summary>Maximum stage difference below the character for a monster kill to shorten training in singleplayer.</summary>
+    public const int SingleplayerKillMaxStageGap = 5;
+
     /// <summary>Base rank entries for target ranks <c>1..7</c>.</summary>
     [JsonRequired, JsonInclude]
     public IReadOnlyList<SkillTrainingRankConfig> Ranks { get; internal set; } = [];
@@ -26,6 +31,68 @@ public sealed class SkillTrainingConfig
     /// <summary>Maximum Diamond skip cost after tier scaling.</summary>
     [JsonInclude]
     public int MaxSkipDiamondsCap { get; internal set; } = 400;
+
+    /// <summary>Seconds trimmed from active skill training per ordinary kill in singleplayer.</summary>
+    [JsonRequired, JsonInclude]
+    public int SingleplayerKillSeconds { get; internal set; } = 180;
+
+    /// <summary>Multiplier applied to <see cref="SingleplayerKillSeconds"/> for elite or higher non-boss kills in singleplayer.</summary>
+    [JsonRequired, JsonInclude]
+    public int SingleplayerKillEliteFactor { get; internal set; } = 3;
+
+    /// <summary>Multiplier applied to <see cref="SingleplayerKillSeconds"/> for boss kills in singleplayer.</summary>
+    [JsonRequired, JsonInclude]
+    public int SingleplayerKillBossFactor { get; internal set; } = 30;
+
+    /// <summary>Multiplier applied to <see cref="SingleplayerKillSeconds"/> for world boss kills in singleplayer.</summary>
+    [JsonRequired, JsonInclude]
+    public int SingleplayerKillWorldBossFactor { get; internal set; } = 120;
+
+    /// <summary>Validates singleplayer kill-training tuning.</summary>
+    /// <exception cref="InvalidDataException">Thrown when a value is negative.</exception>
+    public void Validate()
+    {
+        if (this.SingleplayerKillSeconds < 0)
+        {
+            throw new InvalidDataException("progression.json skillTraining.singleplayerKillSeconds must be >= 0.");
+        }
+
+        if (this.SingleplayerKillEliteFactor < 0)
+        {
+            throw new InvalidDataException("progression.json skillTraining.singleplayerKillEliteFactor must be >= 0.");
+        }
+
+        if (this.SingleplayerKillBossFactor < 0)
+        {
+            throw new InvalidDataException("progression.json skillTraining.singleplayerKillBossFactor must be >= 0.");
+        }
+
+        if (this.SingleplayerKillWorldBossFactor < 0)
+        {
+            throw new InvalidDataException("progression.json skillTraining.singleplayerKillWorldBossFactor must be >= 0.");
+        }
+    }
+
+    /// <summary>
+    /// Computes how many seconds a singleplayer monster kill shortens an active skill training, or <c>0</c> when the
+    /// monster is more than five stages below the character.
+    /// </summary>
+    public long ComputeSingleplayerKillTrimSeconds(int characterStage, int monsterLevel, MonsterRank rank, bool isWorldBoss = false)
+    {
+        if (this.SingleplayerKillSeconds <= 0 || characterStage - monsterLevel > SingleplayerKillMaxStageGap)
+        {
+            return 0L;
+        }
+
+        int factor = isWorldBoss
+            ? this.SingleplayerKillWorldBossFactor
+            : rank == MonsterRank.Boss
+                ? this.SingleplayerKillBossFactor
+                : rank >= MonsterRank.Elite
+                    ? this.SingleplayerKillEliteFactor
+                    : 1;
+        return factor <= 0 ? 0L : (long)this.SingleplayerKillSeconds * factor;
+    }
 
     /// <summary>Resolves scaled training requirements for <paramref name="targetRank"/> and <paramref name="trainingTier"/>.</summary>
     public bool TryGetScaled(
