@@ -17,15 +17,34 @@ namespace Carbon.Desktop.Hud.Character.Skills;
 internal sealed class SkillStripView
 {
     private static readonly ColorRgba s_veil = new(10, 12, 22, 150);
+    private static readonly ColorRgba s_empty = new(255, 255, 255, 14);
+    private static readonly ColorRgba s_emptyEdge = new(255, 255, 255, 40);
+    private static readonly ColorRgba s_offered = UiPalette.Ember.WithAlphaFactor(0.5f);
 
-    public void DrawSkin(in HudWindowFrame f, in SkillWindowLayout layout, bool open)
+    /// <summary>
+    /// Draws the strip. An empty slot has a ground and an edge of its own; while the chosen skill may be put in a slot
+    /// (<paramref name="open"/>), the empty ones are edged in faded ember and the one under the pointer in full ember.
+    /// </summary>
+    public void DrawSkin(in HudWindowFrame f, in SkillWindowLayout layout, SkillBook book, ushort[] equipped, bool open)
     {
         RectangleF strip = layout.Strip;
         UiSurface.DrawCard(f.SpriteBatch, f.Skin, in strip);
         for (int i = 0; i < HudBarLayout.SkillBarSlotCount; i++)
         {
             RectangleF slot = layout.BarSlot(i);
-            UiRow.Draw(f.SpriteBatch, f.Skin, in slot, open && f.Mouse is { } at && slot.Contains(at));
+            bool hover = open && f.Mouse is { } at && slot.Contains(at);
+            bool empty = book.Find(equipped[i]) is null;
+            UiRow.Draw(f.SpriteBatch, f.Skin, in slot, hover);
+            if (empty)
+            {
+                f.Skin.DrawFill(f.SpriteBatch, in slot, s_empty);
+                f.Skin.DrawRing(f.SpriteBatch, in slot, 1f, open ? s_offered : s_emptyEdge);
+            }
+
+            if (hover)
+            {
+                f.Skin.DrawRing(f.SpriteBatch, in slot, 2f, UiPalette.Ember);
+            }
         }
     }
 
@@ -41,11 +60,12 @@ internal sealed class SkillStripView
                 SkillGlyphRenderer.Draw(
                     f.Geometry, skill.AnimArchetype, center, SkillGlyphRenderer.ResolveAccentColor(skill), rank > 0,
                     SkillDefinition.ResolveTier(Math.Max((byte)1, rank)), layout.Scale);
-            }
 
-            if (!open)
-            {
-                f.Geometry.FillRectangle(in slot, s_veil);
+                // A skill on the bar is dimmed while the chosen one cannot be put there; an empty slot has nothing to dim.
+                if (!open)
+                {
+                    f.Geometry.FillRectangle(in slot, s_veil);
+                }
             }
         }
     }

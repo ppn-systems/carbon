@@ -89,7 +89,7 @@ public sealed class PriceLineFitTests : IDisposable
             using BitmapFont font = Bake(code);
             CodexAchievementsLayout layout = new(CodexModalLayout.Compute(1280, 720));
             float width = layout.ProgressWidth(titled: true);
-            (layout.ListBounds.X + CodexAchievementsLayout.TickWidth + width).Should().BeLessThanOrEqualTo(layout.UseTitleRect(0).X);
+            (layout.ListBounds.X + CodexAchievementsLayout.MedalRoom + width).Should().BeLessThanOrEqualTo(layout.UseTitleRect(0).X);
             foreach (AchievementDefinition row in AchievementCatalog.Embedded.Achievements)
             {
                 font.MeasureString(string.Create(CultureInfo.InvariantCulture, $"{row.Goal}/{row.Goal}"), scale: Body)

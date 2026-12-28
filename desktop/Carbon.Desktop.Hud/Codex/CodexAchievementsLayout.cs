@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Numerics;
+using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
@@ -16,8 +18,11 @@ internal readonly record struct CodexAchievementsLayout(CodexModalLayout Modal)
     public const float UseHeight = 26f;
     public const float ClearHeight = 32f;
 
-    /// <summary>The room at the left of a row for the tick of an earned achievement.</summary>
-    public const float TickWidth = 28f;
+    /// <summary>The room at the left of a row for its medal.</summary>
+    public const float MedalRoom = 40f;
+
+    /// <summary>The gauge under a group's button that says how much of it is earned.</summary>
+    public const float GroupGauge = 3f;
 
     public RectangleF GroupRect(int index)
     {
@@ -51,6 +56,13 @@ internal readonly record struct CodexAchievementsLayout(CodexModalLayout Modal)
         }
     }
 
+    /// <summary>Gets the medal of the row <paramref name="row"/>.</summary>
+    public static Vector2 MedalAt(in RectangleF row) =>
+        new(row.X + ((MedalRoom - AchievementMedal.Size) * 0.5f), row.Y + ((row.Height - AchievementMedal.Size) * 0.5f));
+
+    /// <summary>Gets the gauge of a row: every row's is as long as the one beside a title button.</summary>
+    public RectangleF Gauge(in RectangleF row) => new(row.X + MedalRoom, row.Bottom - 8f, this.ProgressWidth(titled: true), UiGauge.Thin);
+
     public RectangleF Track => new(
         this.Modal.RightPane.Right - UiMetrics.CardInset - UiScrollBar.Width, this.ListBounds.Y, UiScrollBar.Width, this.ListBounds.Height);
 
@@ -67,5 +79,5 @@ internal readonly record struct CodexAchievementsLayout(CodexModalLayout Modal)
 
     /// <summary>Width of a row's progress line and gauge: a titled row keeps the room of its title button free.</summary>
     public float ProgressWidth(bool titled) =>
-        this.ListBounds.Width - TickWidth - UiMetrics.Space2 - (titled ? UseWidth + UiMetrics.Space2 : 0f);
+        this.ListBounds.Width - MedalRoom - UiMetrics.Space2 - (titled ? UseWidth + UiMetrics.Space2 : 0f);
 }
