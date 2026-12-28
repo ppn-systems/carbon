@@ -83,7 +83,7 @@ internal static class HeroOutline
     {
         ArgumentNullException.ThrowIfNull(world);
         // ADR-206 D5: what goes with a figure follows it into the bed.
-        Vector2 at = world.LocalRest.InBed ? world.LocalRest.Anchor(world.ChunkWorld.TileSize) : world.LocalPlayerInterpolatedPosition;
+        Vector2 at = world.Needs.RestPicture.InBed ? world.Needs.RestPicture.Anchor(world.ChunkWorld.TileSize) : world.LocalPlayerInterpolatedPosition;
         Vector2 feet = at + new Vector2(0f, FootOffset);
         if (BoatAboard.IsLocal(world) && BoatAboard.ArtOf(art, HeldItemId(world)) is { } boat)
         {
@@ -93,9 +93,17 @@ internal static class HeroOutline
         return feet;
     }
 
-    /// <summary>Gets the box of the own character in world units, from the feet to the hat.</summary>
+    /// <summary>Gets the box of the own character in world units, from the feet to the hat; in a bed, the bed.</summary>
     public static RectangleF LocalBox(IWorldReadModel world, IVectorArtLibrary? art)
     {
+        ArgumentNullException.ThrowIfNull(world);
+        RestPicture rest = world.Needs.RestPicture;
+        if (rest.InBed)
+        {
+            float tile = world.ChunkWorld.TileSize;
+            return new RectangleF(rest.Bed.AnchorX * tile, rest.Bed.AnchorY * tile, rest.Bed.Width * tile, rest.Bed.Height * tile);
+        }
+
         Vector2 feet = LocalFeet(world, art);
         float height = LocalHeight(world, art);
         return new RectangleF(feet.X - HalfWidth, feet.Y - height, HalfWidth * 2f, height);

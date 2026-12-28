@@ -44,6 +44,19 @@ public sealed class RestPostureTests
     }
 
     [Fact]
+    public void ThePlateOfASleeper_HangsOverTheBed_NotOverTheFace()
+    {
+        RestPosture posture = Asleep();
+        Vector2 standing = new(10f, -25f);
+        posture.Advance(1f, walking: false, still: false);
+
+        Vector2 over = posture.Picture(_world, _body).Over(standing, Tile, clearance: 4f);
+
+        over.Should().Be(new Vector2(2.5f * Tile, (3f * Tile) - 4f));
+        default(RestPicture).Over(standing, Tile, clearance: 4f).Should().Be(standing);
+    }
+
+    [Fact]
     public void ToldAwake_KeepsTheBedUntilOutOfIt()
     {
         RestPosture posture = Asleep();

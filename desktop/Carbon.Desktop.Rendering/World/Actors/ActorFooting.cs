@@ -100,7 +100,7 @@ internal readonly record struct ActorFooting(
         Vector2 foot = new(position.X, position.Y + radius);
         footing = new ActorFooting(foot, mount?.ShadowRadius ?? radius, radius, mount?.Behind.WorldHeight ?? height, jump, aboard, aboard ? BoatAboard.ArtOf(art, held) : null, wade, mount, rest)
         {
-            InBed = !downed && world.LocalRest.InBed,
+            InBed = !downed && world.Needs.RestPicture.InBed,
             OnWaterTile = world.ChunkWorld.Water.GetWaterTierAt(position) != WaterDepthTier.Dry,
         };
         return true;

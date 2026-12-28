@@ -25,7 +25,7 @@ public sealed class RestLiveTests
             live.Place(LiveWorld.Skyhaven, bed.AnchorX, bed.AnchorY, StructureKind.WoodBed);
             LiveHeroClient alice = await live.JoinAsync("alice", new HeroSeed { Tile = (x, y) }).ConfigureAwait(true);
             await live.UntilAsync(alice.Client.Growth.TryToggleRest, "alice may ask to rest").ConfigureAwait(true);
-            await live.UntilAsync(() => alice.Client.LocalRest.InBed, "alice lies in the bed").ConfigureAwait(true);
+            await live.UntilAsync(() => alice.Client.Needs.RestPicture.InBed, "alice lies in the bed").ConfigureAwait(true);
 
             // Bob comes into view of one who lies there already.
             LiveHeroClient bob = await live.JoinAsync("bob", new HeroSeed { Tile = (x, y + 1) }).ConfigureAwait(true);

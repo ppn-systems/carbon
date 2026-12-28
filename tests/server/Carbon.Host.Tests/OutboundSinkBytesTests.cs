@@ -149,6 +149,7 @@ public sealed partial class OutboundSinkBytesTests
     private static void SendEntities(IEntityReplicationSink sink, Action<string, Action> pin)
     {
         ArmorVfxSnapshot fx = new(1, 2, 3, 4, 5, 6, 7, 8);
+        pin("RestChangedEvent", () => sink.SendRestChangedEvent([Connection], 1UL, (RestMode)2, 3, 4));
         pin("EntityEnteredViewEvent", () => sink.SendEntityEnteredViewEvent(Connection, new EntitySpawnSnapshot(
             101UL, (EntityKind)1, 5, "walker", 1.5f, 2.5f, 3.5f, 4.5f, 0.5f, 60f, 100f, 11, 12, 13, 14, 15, 9, 3, 2,
             (LootCurrency)1, 44UL, 500U, default, (MonsterRank)2, 3, fx, 4, 999UL)));

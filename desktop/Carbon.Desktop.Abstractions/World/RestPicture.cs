@@ -30,6 +30,14 @@ public readonly record struct RestPicture(RestMode Mode, BedPlace Bed, float Set
     public Vector2 Anchor(float tileSize) => this.InBed ? Vector2.Lerp(this.Body, this.BedCentre(tileSize), this.Eased) : this.Body;
 
     /// <summary>
+    /// Gets where a plate hangs from: <paramref name="standing"/>, over the head of one who stands, or
+    /// <paramref name="clearance"/> above the middle of the bed's far edge, where no face of a sleeper is.
+    /// </summary>
+    public Vector2 Over(Vector2 standing, float tileSize, float clearance) => this.InBed
+        ? Vector2.Lerp(standing, new Vector2(this.BedCentre(tileSize).X, (this.Bed.AnchorY * tileSize) - clearance), this.Eased)
+        : standing;
+
+    /// <summary>
     /// Gets the line a figure is sorted by: <paramref name="body"/>, or the foot of the bed it lies in if that is further
     /// south.
     /// </summary>

@@ -86,6 +86,7 @@ public sealed class WorldTickOrderTests
         "journeys",
         "night-sleep",
         "linger",
+        "rest-news",
         "player-observation",
         "clear-dirty",
         "swap-outbound",

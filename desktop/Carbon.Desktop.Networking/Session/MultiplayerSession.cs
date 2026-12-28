@@ -393,20 +393,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IFigureForgettin
     public ISkyView Sky => _parts.Scene.Sky;
 
     /// <inheritdoc/>
-    public RestPicture LocalRest
-    {
-        get
-        {
-            lock (_parts.Core.World.Gate)
-            {
-                return _parts.Core.Local.Rest.IsIdle
-                    ? default
-                    : _parts.Core.Local.Rest.Picture(_parts.Core.World.ChunkWorld, this.LocalPlayerInterpolatedPosition);
-            }
-        }
-    }
-
-    /// <inheritdoc/>
     public void SetStillFigures(bool still) => _parts.Scene.RemoteFrames.Still = still;
 
     /// <inheritdoc/>

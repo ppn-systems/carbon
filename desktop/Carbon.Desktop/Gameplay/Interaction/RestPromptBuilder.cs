@@ -64,7 +64,7 @@ internal sealed class RestPromptBuilder(IWorldSession session)
             return false;
         }
 
-        RestPicture rest = _session.LocalRest;
+        RestPicture rest = _session.Needs.RestPicture;
         if (rest.Mode is RestMode.Sleeping or RestMode.SleepingComfortable && rest.InBed)
         {
             (offer, bed) = (RestOffer.GetUp, rest.Bed);

@@ -29,7 +29,7 @@ internal sealed class RestCaptureDriver(IWorldSession session, string who) : Cap
             return false;
         }
 
-        _seen = (who == "other" || Rests(session.LocalRest)) && (who == "self" || this.SomeoneElseRests());
+        _seen = (who == "other" || Rests(session.Needs.RestPicture)) && (who == "self" || this.SomeoneElseRests());
         if (_seen)
         {
             Console.WriteLine($"[Subject] {who} resting at frame {view.Frame}");

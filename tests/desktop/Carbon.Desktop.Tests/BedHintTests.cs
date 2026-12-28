@@ -87,7 +87,7 @@ public sealed class BedHintTests
     {
         SubstituteWorldSession session = Session(WorldWithABed(), Beside());
         BedPlace bed = new(BedX, BedY, StructureRotation.North);
-        session.LocalRest = new RestPicture(RestMode.Sleeping, bed, 1f, Beside());
+        session.Inner.Needs.RestPicture.Returns(new RestPicture(RestMode.Sleeping, bed, 1f, Beside()));
 
         new RestPromptBuilder(session).TryOffer(null, out RestOffer offer, out BedPlace shown).Should().BeTrue();
 
@@ -104,7 +104,7 @@ public sealed class BedHintTests
         switch (why)
         {
             case "sits":
-                session.LocalRest = new RestPicture(RestMode.Sitting, default, 0f, Beside());
+                session.Inner.Needs.RestPicture.Returns(new RestPicture(RestMode.Sitting, default, 0f, Beside()));
                 break;
             case "tower":
                 session.WorldId = "tower";

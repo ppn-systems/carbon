@@ -74,6 +74,7 @@ internal sealed class RemoteFrameSession : SessionFeature
         }
 
         _local.Rest.Advance(fdt, _avatar.IsReady && this.IsWalkingLocked(), this.Still);
+        _local.Needs.RestPicture = _local.Rest.IsIdle ? default : _local.Rest.Picture(_world.ChunkWorld, _avatar.PositionLocked);
 
         if (_world.Entities.Count > 0)
         {

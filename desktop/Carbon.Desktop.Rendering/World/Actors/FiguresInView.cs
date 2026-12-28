@@ -138,7 +138,7 @@ internal sealed class FiguresInView(LoadedArt art, LootDropTracker loot, ImpactP
             _entities.Add(entity);
             _places.Add(transform.Position);
             float line = transform.Position.Y + collider.Radius;
-            _depths.Add(entity == world.LocalPlayer ? world.LocalRest.Depth(line, _tileSize) : line);
+            _depths.Add(entity == world.LocalPlayer ? world.Needs.RestPicture.Depth(line, _tileSize) : line);
             grass.Add(transform.Position);
         }
     }

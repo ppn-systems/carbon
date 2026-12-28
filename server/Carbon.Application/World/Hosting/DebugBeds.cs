@@ -37,10 +37,14 @@ internal static class DebugBeds
             int offsetY = sideways ? 0 : part;
             int x = anchorX + offsetX;
             int y = anchorY + offsetY;
+            // As a bed put up by a builder does (ADR-192 D2): the floor it stands on stays beneath it.
+            StructureKind floor = world.Buildings.TryGetStructure(x, y, out StructureTile stands) && stands.Category == StructureCategory.Floor
+                ? stands.Type
+                : StructureKind.None;
             world.Buildings.ForcePlaceStructure(x, y, StructureKind.WoodBed);
             if (world.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out ChunkDelta? delta) && delta is not null)
             {
-                StructureRecord record = new(StructureOwners.Village, (byte)offsetX, (byte)offsetY, rotation, StructureKind.None);
+                StructureRecord record = new(StructureOwners.Village, (byte)offsetX, (byte)offsetY, rotation, floor);
                 delta.Buildings.SetStructureRecord(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), record);
                 _ = changed.Add(delta);
             }
