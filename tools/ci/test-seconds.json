@@ -193,6 +193,7 @@
  "Carbon.Desktop.Tests.GuildVaultClientTests": 0.0,
  "Carbon.Desktop.Tests.GuildVaultNightGlassTests": 0.0,
  "Carbon.Desktop.Tests.GuildWarClientTests": 0.0,
+ "Carbon.Desktop.Tests.HairBackTests": 0.1,
  "Carbon.Desktop.Tests.HeldBackspaceTests": 0.0,
  "Carbon.Desktop.Tests.HeldRestTests": 0.0,
  "Carbon.Desktop.Tests.HeroAttackAnimationTests": 0.1,

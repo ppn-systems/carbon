@@ -43,13 +43,7 @@ internal static class CapeTrim
                 float drop = (i & 1) == 0 ? 2.4f * pixel : 1.6f * pixel;
                 Vector2 from = hem.At((i * 0.25f) + 0.02f);
                 Vector2 to = hem.At((i * 0.25f) + 0.23f);
-                Span<Vector2> tongue =
-                [
-                    from - new Vector2(0f, pixel),
-                    to - new Vector2(0f, pixel),
-                    Vector2.Lerp(from, to, 0.75f) + new Vector2(0f, drop),
-                    Vector2.Lerp(from, to, 0.2f) + new Vector2(0f, drop * 0.7f),
-                ];
+                Span<Vector2> tongue = [from - new Vector2(0f, pixel), to - new Vector2(0f, pixel), Vector2.Lerp(from, to, 0.45f) + new Vector2(0f, drop)];
                 Hang(batch, in space, tongue, cloth, ink, pixel);
             }
         }
@@ -88,9 +82,9 @@ internal static class CapeTrim
         switch (style)
         {
             case ArmourStyle.Tunic or ArmourStyle.Jerkin:
-                for (int i = 0; i < 6; i++)
+                for (int i = 0; i < 4; i++)
                 {
-                    Band(batch, in space, hem.At((i / 6f) + 0.04f), hem.At((i / 6f) + 0.12f), 2f * pixel, pixel, thread);
+                    Band(batch, in space, hem.At((i / 4f) + 0.07f), hem.At((i / 4f) + 0.18f), 2f * pixel, pixel, thread);
                 }
 
                 break;
