@@ -15,6 +15,8 @@ internal sealed class FakeConstructionEnvironment : IConstructionEnvironment
 {
     public HashSet<(int X, int Y)> KeptClear { get; } = [];
 
+    public bool HasFallen(int worldTileX, int worldTileY) => false;
+
     public bool IsKeptClear(int worldTileX, int worldTileY) => this.KeptClear.Contains((worldTileX, worldTileY));
 
     private readonly Dictionary<(int X, int Y), MapTile> _terrain = new();

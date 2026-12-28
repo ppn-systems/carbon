@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Rendering.Camera;
+using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
@@ -8,7 +9,8 @@ namespace Carbon.Desktop.Rendering.Atmospherics;
 
 /// <summary>What flies and falls over the world: birds, rain or snow, the thunderstorm's flash and the wild things of the air.</summary>
 /// <param name="wilds">The wild things, at the places the ground found.</param>
-internal sealed class OverheadSky(Wilds wilds)
+/// <param name="outposts">The held places the ground found.</param>
+internal sealed class OverheadSky(Wilds wilds, OutpostAmbience outposts)
 {
     private readonly SnowField _snow = new();
 
@@ -21,6 +23,7 @@ internal sealed class OverheadSky(Wilds wilds)
     /// <summary>Draws over the view; where no flock flies (a town in the sky, a cave, under water) it asks for no <paramref name="birds"/>.</summary>
     public void Draw(GeometryBatch batch, in SkyFrame sky, in ViewBounds view, bool birds = true)
     {
+        outposts.DrawAbove(batch);
         if (birds)
         {
             this.Birds.Draw(batch, in sky, view.Rect);

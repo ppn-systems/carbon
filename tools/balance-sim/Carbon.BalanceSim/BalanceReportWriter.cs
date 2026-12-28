@@ -143,6 +143,16 @@ internal static class BalanceReportWriter
         }
 
         Line(md, $"");
+        Line(md, $"## Freed outpost: the old chest vs 20 minutes of hunting (ADR-205 D9)");
+        Line(md, $"");
+        Line(md, $"| Stages | Chest gold | Items and map (sale value) | 20 min of hunting | Chest / hunting |");
+        Line(md, $"| --- | ---: | ---: | ---: | ---: |");
+        foreach (DefenceRewardRow d in data.OutpostChests)
+        {
+            Line(md, $"| {d.MinLevel}–{d.MaxLevel} | {d.RewardGold:N0} | {d.RewardMaterials:N0} | {d.Hunting:N0} | {d.Ratio:0.00} |");
+        }
+
+        Line(md, $"");
         Line(md, $"## World boss: one share vs 15 minutes of hunting (ADR-102 D6)");
         Line(md, $"");
         Line(md, $"| Stage | Mean gold | Mean material value | 15 min of hunting | Share / hunting |");

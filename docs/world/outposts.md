@@ -29,6 +29,20 @@ mouths. An operator finds the nearest one with `/locate`, by the name of its `Ou
 With the banner the place falls: the remaining guards are gone and everyone near is told. The fall is kept for good,
 through unloading and restarts, for everybody on the server.
 
+## What is left
+
+- **The old chest** comes to light where the place hid it. It is filled once: gold, materials, at times a gem, an
+  enchant scroll or a treasure map. It opens for whoever fought there, and what is left in it stays.
+- **The fire** burns on without fuel: a safe halt with light, warmth and a place to cook.
+- **The pieces** belong to nobody: anyone may repair, take down and build there. Taking them down gives no materials.
+  Before the fall nothing can be built, taken down or repaired there.
+
+## On the map and in sight
+
+A held place shows as a war banner once you have seen it, a freed one as a fire; both are in the legend. A held gnoll
+camp stands under black smoke, a watchtower in a cold blue light, an altar in rising embers. When the banner falls it
+tips over and the place goes quiet. Low quality and Reduce Motion keep the light and drop the rest.
+
 ## Settings
 
 `outposts.json` (server-only) holds the distances, the refill time, the number of guards and the species of each kind.

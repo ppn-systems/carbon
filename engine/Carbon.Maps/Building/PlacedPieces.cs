@@ -17,13 +17,24 @@ internal sealed class PlacedPieces
     private readonly StructureCatalog _catalog;
     private readonly TakeDownWork _takeDown;
 
-    public PlacedPieces(BuildingGrid grid, RecordBook records, StructureCatalog catalog, TakeDownWork takeDown)
+    private readonly IConstructionEnvironment _environment;
+
+    public PlacedPieces(
+        BuildingGrid grid, RecordBook records, StructureCatalog catalog, TakeDownWork takeDown, IConstructionEnvironment environment)
     {
+        _environment = environment;
         _grid = grid;
         _records = records;
         _catalog = catalog;
         _takeDown = takeDown;
     }
+
+    /// <summary>
+    /// Gets whether the piece on the tile is what is left of a fallen outpost, nobody's: it gives no material back, so a
+    /// freed ruin is no mine (ADR-205 D11). Whatever a player builds there is theirs and gives back as any piece does.
+    /// </summary>
+    public bool IsSpoil(int tileX, int tileY) =>
+        _records.TryGetRecord(tileX, tileY, out StructureRecord record) && record.OwnerId == 0UL && _environment.HasFallen(tileX, tileY);
 
     /// <summary>Puts one tile of a piece up with its record.</summary>
     public void Put(int tileX, int tileY, in StructureTile tile, in StructureRecord record)
@@ -59,7 +70,8 @@ internal sealed class PlacedPieces
                     floorOwner = prevRecord.FloorOwnerId;
                 }
 
-                if (replaceRefundSink is not null && _catalog.TryGet(replacedTile.Type, out StructureDefinition oldDefinition))
+                if (replaceRefundSink is not null && !this.IsSpoil(tx, ty) &&
+                    _catalog.TryGet(replacedTile.Type, out StructureDefinition oldDefinition))
                 {
                     Refund(oldDefinition, replaceRefundSink, _catalog.Rules.DeconstructRefundFraction);
                 }

@@ -68,14 +68,15 @@ internal sealed class ChestContents(
     /// Fills an empty chest at (<paramref name="tileX"/>, <paramref name="tileY"/>) with <paramref name="items"/> and tells
     /// whoever has it open. Leaves a stocked chest as it is.
     /// </summary>
-    public void SeedLootIfEmptyLocked(int tileX, int tileY, ReadOnlySpan<StoredItemSlot> items, long filledAtUnixMs = 0L)
+    public void SeedLootIfEmptyLocked(
+        int tileX, int tileY, ReadOnlySpan<StoredItemSlot> items, long filledAtUnixMs = 0L, ulong[]? openers = null)
     {
         if (items.IsEmpty || !this.CanFill(tileX, tileY))
         {
             return;
         }
 
-        ChestState chest = new() { FilledAtUnixMs = filledAtUnixMs };
+        ChestState chest = new() { FilledAtUnixMs = filledAtUnixMs, Openers = openers ?? [] };
         int count = Math.Min(items.Length, ChestState.SlotCount);
         for (int i = 0; i < count; i++)
         {

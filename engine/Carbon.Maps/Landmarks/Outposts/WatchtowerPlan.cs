@@ -45,5 +45,6 @@ internal static class WatchtowerPlan
         grid.Scatter(ref random, 'p', random.NextInt(2, 5), near: 3, far: 3, apart: 3);
         grid.Scatter(ref random, 'u', random.NextInt(8, 16), near: 2, far: 7, apart: 1);
         grid.Scatter(ref random, 'g', 8, near: 2, far: 6, apart: 3);
+        grid.PlaceChestAndFire(ref random);
     }
 }

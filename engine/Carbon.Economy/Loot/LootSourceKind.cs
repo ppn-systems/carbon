@@ -14,5 +14,8 @@ public enum LootSourceKind : byte
     Gather = 1,
 
     /// <summary>The reward of a won base defence battle (ADR-096).</summary>
-    Defence = 2
+    Defence = 2,
+
+    /// <summary>The old chest of a freed outpost (ADR-205 D9).</summary>
+    Chest = 3
 }

@@ -34,6 +34,7 @@ internal static class GnollCampPlan
         grid.Scatter(ref random, 'c', random.NextInt(1, 3), near: 2, far: 4, apart: 3);
         grid.Scatter(ref random, 'C', random.NextInt(2, 6), near: 3, far: 5, apart: 1);
         grid.Scatter(ref random, 'g', 8, near: 2, far: 5, apart: 2);
+        grid.PlaceChestAndFire(ref random);
     }
 
     // A horseshoe has one wide mouth; the others have two gates facing each other.

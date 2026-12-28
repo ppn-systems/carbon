@@ -75,6 +75,28 @@ internal sealed class OutpostGrid
         _signs[IndexOf(x, y)] = 'L';
     }
 
+    /// <summary>
+    /// Hides the chest and, where the plan drew none, lights a fire: every freed place has both (ADR-205 D9, D10). Draw
+    /// these last, so the rolls of the rest stay as they are.
+    /// </summary>
+    public void PlaceChestAndFire(ref DeterministicRandom random)
+    {
+        this.Scatter(ref random, 'H', 1, near: 3, far: 5, apart: 1);
+        if (Array.IndexOf(_signs, 'H') < 0)
+        {
+            _signs[IndexOf(0, -2)] = 'H';
+        }
+
+        if (Array.IndexOf(_signs, 'c') < 0)
+        {
+            this.Scatter(ref random, 'c', 1, near: 2, far: 4, apart: 1);
+            if (Array.IndexOf(_signs, 'c') < 0)
+            {
+                _signs[IndexOf(0, 2)] = 'c';
+            }
+        }
+    }
+
     /// <summary>Opens a way from outside to the banner when a plan has closed every one.</summary>
     public void OpenAWay()
     {
@@ -85,7 +107,7 @@ internal sealed class OutpostGrid
 
         for (int y = 1; y <= OutpostLayouts.Reach; y++)
         {
-            if (_signs[IndexOf(0, y)] is not ('g' or 'L'))
+            if (_signs[IndexOf(0, y)] is not ('g' or 'L' or 'H'))
             {
                 _signs[IndexOf(0, y)] = '.';
             }
@@ -105,7 +127,7 @@ internal sealed class OutpostGrid
 
     private static int IndexOf(int x, int y) => ((y + OutpostLayouts.Reach) * Width) + x + OutpostLayouts.Reach;
 
-    private static bool IsOpen(char sign) => sign is '.' or 'g' or 'L' or 'u' or 'X';
+    private static bool IsOpen(char sign) => sign is '.' or 'g' or 'L' or 'H' or 'u' or 'X';
 
     private bool HasNear(int x, int y, char sign, int apart)
     {

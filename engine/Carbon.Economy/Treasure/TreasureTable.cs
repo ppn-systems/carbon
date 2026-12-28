@@ -101,6 +101,9 @@ public sealed class TreasureTable
     public bool RollFishingMap(ref DeterministicRandom random) => random.NextFloat() < this.Settings.FishingMapChance;
 
     /// <summary>Rolls whether a filled crypt chest holds a map.</summary>
+    public bool RollOutpostChestMap(ref DeterministicRandom random) => random.NextFloat() < this.Settings.OutpostChestMapChance;
+
+    /// <summary>Rolls whether a filled crypt chest holds a map.</summary>
     public bool RollCryptChestMap(ref DeterministicRandom random) => random.NextFloat() < this.Settings.CryptChestMapChance;
 
     /// <summary>Rolls one treasure. Returns the number of stacks written to <paramref name="drops"/>.</summary>
@@ -157,7 +160,7 @@ public sealed class TreasureTable
         Require(d.MinDistanceTiles >= 1 && d.MaxDistanceTiles > d.MinDistanceTiles && d.MaxDistanceTiles <= 4000, "bad distances");
         Require(d.GuardLeashTiles >= 8f && d.GuardAwaySeconds >= 1f, "bad guard leash");
         Require(d.MinGuards >= 1 && d.MaxGuards >= d.MinGuards && d.MaxGuards <= 8, "guards must be 1..8");
-        Require(IsChance(d.EliteMapChance) && IsChance(d.BossMapChance) && IsChance(d.CryptChestMapChance) && IsChance(d.FishingMapChance), "chances must be 0..1");
+        Require(IsChance(d.EliteMapChance) && IsChance(d.BossMapChance) && IsChance(d.CryptChestMapChance) && IsChance(d.OutpostChestMapChance) && IsChance(d.FishingMapChance), "chances must be 0..1");
         Require(d.CryptRefillHours is >= 0.1f and <= 168f, "cryptRefillHours must be 0.1..168");
         Require(d.Motherlode is { ShareVeins: >= 1 and <= 8, RegrowHours: >= 0.1f and <= 168f }, "motherlode needs shareVeins 1..8 and regrowHours 0.1..168");
 

@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
-using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
@@ -11,7 +10,8 @@ namespace Carbon.Maps.Landmarks.Outposts;
 
 /// <summary>
 /// Puts an outpost into the world, owned by <see cref="StructureOwners.World"/> (ADR-205). Running it again changes
-/// nothing. A fallen banner is not put back (D7).
+/// nothing. Once it has
+/// fallen none of it is put back: what stands there is kept like all building (D7, D11).
 /// </summary>
 internal static class OutpostMaterializer
 {
@@ -31,7 +31,7 @@ internal static class OutpostMaterializer
             (int dx, int dy) = OutpostLayout.Orient(spot.X, spot.Y, site.Orientation);
             int x = site.TileX + dx;
             int y = site.TileY + dy;
-            if ((spot.Piece == StructureKind.WarBanner && world.HasFallen(x, y)) ||
+            if (world.HasFallen(x, y) ||
                 !CavePortalMaterializer.TryPlaceWorldStructure(world, structures, x, y, spot.Piece))
             {
                 continue;

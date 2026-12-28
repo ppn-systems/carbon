@@ -205,10 +205,11 @@ internal static class MinimapIconCollector
             MapLandmark place = seen[i];
             int chunkX = Chunk2D.ToChunkCoord(place.TileX);
             int chunkY = Chunk2D.ToChunkCoord(place.TileY);
-            if (place.Type is MapLandmarkKind.Balloon or MapLandmarkKind.Motherlode && chunkX >= minX && chunkX <= maxX && chunkY >= minY && chunkY <= maxY)
+            if (place.Type is MapLandmarkKind.Balloon or MapLandmarkKind.Motherlode or MapLandmarkKind.OutpostHeld
+                    or MapLandmarkKind.OutpostFreed && chunkX >= minX && chunkX <= maxX && chunkY >= minY && chunkY <= maxY)
             {
                 Vector2 p = view.Project(place.TileX + 0.5f, place.TileY + 0.5f);
-                MinimapIconKind kind = place.Type == MapLandmarkKind.Balloon ? MinimapIconKind.Airship : MinimapIconKind.Motherlode;
+                MinimapIconKind kind = SignOf(place.Type);
                 destination[count++] = IsInsideCircle(in view, p, RimHintInset)
                     ? new MinimapIcon(kind, p)
                     : new MinimapIcon(kind, ClampToRim(in view, p), IsRimHint: true);
@@ -216,6 +217,21 @@ internal static class MinimapIconCollector
         }
 
         return count;
+    }
+
+    private static MinimapIconKind SignOf(MapLandmarkKind place)
+    {
+        if (place == MapLandmarkKind.OutpostHeld)
+        {
+            return MinimapIconKind.OutpostHeld;
+        }
+
+        if (place == MapLandmarkKind.OutpostFreed)
+        {
+            return MinimapIconKind.OutpostFreed;
+        }
+
+        return place == MapLandmarkKind.Balloon ? MinimapIconKind.Airship : MinimapIconKind.Motherlode;
     }
 
     /// <summary>Returns the marker kind of a replicated actor (NPC roles and monster rank as the session reports them).</summary>

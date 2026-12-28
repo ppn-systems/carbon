@@ -27,7 +27,8 @@ internal sealed class ChestHalvesReader
     }
 
     /// <summary>Gets whether a structure of the kind holds a chest's slots.</summary>
-    public static bool IsChestKind(StructureKind kind) => kind is StructureKind.WoodChest or StructureKind.CryptChest or StructureKind.MinerCache;
+    public static bool IsChestKind(StructureKind kind) =>
+        kind is StructureKind.WoodChest or StructureKind.CryptChest or StructureKind.MinerCache or StructureKind.OldChest;
 
     /// <summary>Gets the owner of the structure on the tile, or 0 when it has none.</summary>
     public ulong OwnerOf(int tileX, int tileY) =>
@@ -36,6 +37,10 @@ internal sealed class ChestHalvesReader
     /// <summary>Gets the chest standing on the tile, ruined or not.</summary>
     public bool TryGetChest(int tileX, int tileY, out StructureTile structure) =>
         _chunkWorld.Buildings.TryGetStructure(tileX, tileY, out structure) && IsChestKind(structure.Type);
+
+    /// <summary>Gets whether the chest on the tile lets the actor in: one that names who may open it lets only them.</summary>
+    public bool LetsIn(ulong actorId, int tileX, int tileY) =>
+        !this.TryGetContents(tileX, tileY, out ChestState? chest) || chest!.Openers.Length == 0 || chest.Openers.AsSpan().Contains(actorId);
 
     /// <summary>Gets the pairing of the wooden chest on the tile.</summary>
     public ChestPair PairOf(int tileX, int tileY) => ChestPairing.Resolve(_chunkWorld.Buildings, tileX, tileY, _ownerOf);

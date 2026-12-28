@@ -356,4 +356,9 @@ public enum StructureKind : byte
     /// The slab of an ashen altar (ADR-205).
     /// </summary>
     AltarSlab = 70,
+
+    /// <summary>
+    /// The old chest a fallen outpost gives up (ADR-205 D9): the world fills it once, and only who fought there opens it.
+    /// </summary>
+    OldChest = 71,
 }
