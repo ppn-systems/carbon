@@ -23,6 +23,9 @@ public interface IDeathSession
     /// <summary>Gets whether the character's one life ended and the player looks on at the world (ADR-202).</summary>
     bool IsLookingOn { get; }
 
+    /// <summary>Gets the day the character's one life ended on; 0 while it has not.</summary>
+    int EndedOnDay { get; }
+
     /// <summary>Closes the last death screen to look on at the world.</summary>
     /// <returns><see langword="false"/> when the death held is not one that ended a life.</returns>
     bool LookOn();

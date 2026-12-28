@@ -67,6 +67,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private AccountPasswordInteraction? _accountPassword;
     private CreativeFlight? _flight;
     private readonly WorldExit _exit;
+    private Action? _leave;
     private SessionFeeds? _feeds;
     private readonly TreasureInteraction _treasure = new();
     private PlayerFeatures? _players;
@@ -281,7 +282,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _hudState.Chat.InputLine.Cancel();
         }
 
-        if (DeathScreenInput.Handle(_session, _hudRenderer, input.ConfirmPressed && !_hudState.IsCapturingText, input.LeftClickPressed, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight))
+        if (DeathScreenInput.Handle(_session, _hudRenderer, input.ConfirmPressed && !_hudState.IsCapturingText, input.LeftClickPressed, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight, _leave ??= () => _exit.Begin(_flow.ReturnToTitleAsync())))
         {
             if (_hudState.Windows.HasOpen)
             {
@@ -297,6 +298,12 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
             this.EndFrame(context, dt, Vector2.Zero, sprint: false, FrameEnd.DeathScreen);
             return;
+        }
+
+        // ADR-202 D11: looking on takes what moves the view, and nothing that would act.
+        if (_session.Death.IsLookingOn)
+        {
+            input = LookingOnInput.Of(in input, _hudState.Windows.HasOpen);
         }
 
         _accountPassword!.Update(in input);

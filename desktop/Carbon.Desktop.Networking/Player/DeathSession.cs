@@ -64,6 +64,18 @@ internal sealed class DeathSession(
     }
 
     /// <inheritdoc/>
+    public int EndedOnDay
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _death?.EndedOnDay ?? 0;
+            }
+        }
+    }
+
+    /// <inheritdoc/>
     public bool LookOn()
     {
         lock (_gate)

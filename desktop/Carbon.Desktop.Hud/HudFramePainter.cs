@@ -95,7 +95,7 @@ public sealed class HudFramePainter
         if (!state.Windows.IsCovering)
         {
             // Hide the main HUD overlay whenever a modal is open (or still animating out) so the workspace fills the screen without clutter.
-            this.DrawElements(composition.MainHud, spriteBatch, screenProj, in frame);
+            this.DrawElements(world.Death.IsLookingOn ? composition.LookingOn : composition.MainHud, spriteBatch, screenProj, in frame);
             if (_elements.ChatWidget.HasOverlay && !state.IsBuildPaletteShown)
             {
                 _elements.ChatWidget.DrawMenuOverlay(spriteBatch, resources.GeometryBatch, resources.UiSkin, hudFont, in screenProj, viewportWidth, viewportHeight, hudFonts.Caption);

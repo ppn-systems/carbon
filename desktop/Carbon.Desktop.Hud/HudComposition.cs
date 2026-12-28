@@ -23,6 +23,9 @@ internal sealed class HudComposition
     public required HudElementView[] LayoutOrder { get; init; }
 
     /// <summary>Gets the veil drawn over everything while the player is dead, before <see cref="DeathScreen"/> (ADR-031).</summary>
+    /// <summary>Gets what is drawn in place of the main HUD while the player only looks on.</summary>
+    public required HudElementView[] LookingOn { get; init; }
+
     public required HudElementView[] DeathVeil { get; init; }
 
     /// <summary>Gets the death screen drawn on top of the veil while the player is dead (ADR-031).</summary>

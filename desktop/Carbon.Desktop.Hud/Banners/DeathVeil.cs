@@ -14,6 +14,9 @@ namespace Carbon.Desktop.Hud.Banners;
 internal static class DeathVeil
 {
     public const byte Alpha = 110;
+
+    /// <summary>The shade where the life ended: deeper, the world seen through it for the last time as the living.</summary>
+    public const byte FinalAlpha = 165;
     public const float ClearTilesWide = 5f;
     public const float ClearTilesHigh = 3.5f;
 
@@ -23,9 +26,10 @@ internal static class DeathVeil
     private const float Edge = 1.45f;
 
     private static readonly ColorRgba s_shade = new(18, 22, 40, Alpha);
+    private static readonly ColorRgba s_finalShade = new(14, 10, 30, FinalAlpha);
 
     /// <summary>Draws the veil clear around <paramref name="body"/> for a tile of <paramref name="tile"/> canvas units.</summary>
-    public static void Draw(GeometryBatch batch, int viewportWidth, int viewportHeight, Vector2 body, float tile, float opacity)
+    public static void Draw(GeometryBatch batch, int viewportWidth, int viewportHeight, Vector2 body, float tile, float opacity, bool final = false)
     {
         ArgumentNullException.ThrowIfNull(batch);
         if (opacity <= 0f)
@@ -33,7 +37,7 @@ internal static class DeathVeil
             return;
         }
 
-        ColorRgba shade = s_shade.WithAlphaFactor(opacity);
+        ColorRgba shade = (final ? s_finalShade : s_shade).WithAlphaFactor(opacity);
         ColorRgba clear = shade.WithAlphaFactor(0f);
         Vector2 radius = new(ClearTilesWide * tile * 0.5f, ClearTilesHigh * tile * 0.5f);
 

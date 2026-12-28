@@ -111,6 +111,8 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
     bool Carbon.Desktop.Abstractions.World.IDeathSession.LookOn() => false;
 
+    int Carbon.Desktop.Abstractions.World.IDeathSession.EndedOnDay => 0;
+
     public Carbon.Desktop.Abstractions.World.IDeathSession Death => this;
 
     /// <summary>Gets or sets what <see cref="TryRequestRespawn"/> does; by default it records <c>Respawn(mode)</c>.</summary>

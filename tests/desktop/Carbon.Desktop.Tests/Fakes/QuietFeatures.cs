@@ -86,6 +86,8 @@ internal sealed class QuietFeatures :
 
     bool IDeathSession.LookOn() => false;
 
+    int IDeathSession.EndedOnDay => 0;
+
     SeasonView ISeasonSession.View => default;
 
     FestivalCatalog ISeasonSession.Festivals => FestivalCatalog.Embedded;
