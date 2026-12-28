@@ -13,6 +13,12 @@ internal enum ShotInk : byte
     Core,
     Wood,
     Head,
+
+    /// <summary>The one lit pixel on the upper left of a head.</summary>
+    Glint,
     Bone,
     Pale,
+
+    /// <summary>The vanes of an arrow.</summary>
+    Fletch,
 }
