@@ -34,6 +34,9 @@ internal sealed class HudComposition
     /// </summary>
     public required HudElementView[] CoveredNotices { get; init; }
 
+    /// <summary>Gets the dark of a night being slept, over the HUD and every window (ADR-200).</summary>
+    public required HudElementView[] NightVeil { get; init; }
+
     /// <summary>Gets the server link banner, drawn last so neither a window nor the death screen hides it.</summary>
     public required HudElementView[] ConnectionBanner { get; init; }
 

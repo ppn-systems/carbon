@@ -170,6 +170,7 @@ public sealed class SessionSubscriptionTests : IAsyncDisposable
         ["StatusEffectsChangedEvent"] = "StatusEffectSession",
         ["SystemNoticeEvent"] = "ChatSession, AchievementSession, BountySession, DismissedSession",
         ["TowerChangedEvent"] = "TowerSession",
+        ["NightSleepChangedEvent"] = "NightSleepSession",
         ["OpenTraderReply"] = "TraderSession",
         ["TreasureChangedEvent"] = "TreasureSession",
         ["WalletChangedEvent"] = "LocalStatsSession",

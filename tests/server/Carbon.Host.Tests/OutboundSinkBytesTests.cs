@@ -41,6 +41,7 @@ using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Contracts.Items.Mail;
 using Carbon.Contracts.Items.Traders;
+using Carbon.Contracts.Maps.Days;
 using Carbon.Contracts.Maps.Environment;
 using Carbon.Contracts.Maps.Farming;
 using Carbon.Contracts.Maps.Shrines;
@@ -237,6 +238,7 @@ public sealed partial class OutboundSinkBytesTests
         pin("TreasureChangedEvent", () => sinks.Treasure.SendTreasureChangedEvent(Connection, (TreasureEvent)1, 2, 3, 4, 5));
         pin("ShrineChangedEvent", () => sinks.Shrines.SendShrineChangedEvent(Connection, (ShrinePhase)1, [new() { TileX = 3, TileY = 5 }, new() { TileX = 4, TileY = 6 }]));
         pin("JourneyChangedEvent", () => sinks.Players.SendJourneyChangedEvent(Connection, (JourneyPhase)1, (JourneyKind)2, (JourneyStop)3, (JourneyGoal)4, 5UL, 6000U));
+        pin("NightSleepChangedEvent", () => sinks.Players.SendNightSleepChangedEvent(Connection, NightSleepState.Offered));
     }
 
     private static void SendItemWindows(

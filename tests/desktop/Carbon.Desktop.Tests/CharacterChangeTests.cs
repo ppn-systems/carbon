@@ -32,6 +32,8 @@ using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Entities.Vitals.S2C;
 using Carbon.Contracts.Items.Exchange.S2C;
 using Carbon.Contracts.Items.Inventory.S2C;
+using Carbon.Contracts.Maps.Days;
+using Carbon.Contracts.Maps.Days.S2C;
 using Carbon.Contracts.Maps.Environment.S2C;
 using Carbon.Contracts.Maps.Farming;
 using Carbon.Contracts.Maps.Farming.S2C;
@@ -189,6 +191,13 @@ public sealed class CharacterChangeTests : IAsyncDisposable
                 using PlayerTradeInvitedEvent invite = new() { RequesterNetworkId = 7UL, RequesterName = "Lan", ExpiresInSeconds = 30 };
                 Feed(c, "Parts.Services.PlayerTrade", "OnInvite", invite);
             }),
+        ["NightSleepSession"] = new(
+            static c => c.Pose.Sleep.Night.State,
+            static c =>
+            {
+                using NightSleepChangedEvent status = new() { State = NightSleepState.Offered };
+                Feed(c, "Parts.Carried.NightSleep", "OnNightSleepChangedEvent", status);
+            }),
         ["QuestSession"] = new(
             static c => c.Quests.View,
             static c =>
@@ -324,6 +333,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
         ("TowerSession", Partings.Journey),
         ("RiftSession", Partings.LinkLost | Partings.SignOut),
         ("TravelSession", Partings.LinkLost | Partings.SignOut),
+        ("NightSleepSession", Partings.LinkLost | Partings.SignOut | Partings.Journey),
         ("DefenceSession", Partings.LinkLost | Partings.SignOut | Partings.Journey),
         ("LightningSession", Partings.LinkLost | Partings.SignOut | Partings.Journey),
         ("queuedEvents", Partings.SignOut),

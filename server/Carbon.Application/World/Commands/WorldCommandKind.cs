@@ -250,4 +250,7 @@ internal enum WorldCommandKind : byte
 
     /// <summary>Drill the next socket at a forge (ADR-197): Arg0 the slot, Arg1 the most attempts.</summary>
     DrillSocket = 134,
+
+    /// <summary>Sleep until dawn (ADR-200 D6).</summary>
+    SleepUntilDawn = 135,
 }

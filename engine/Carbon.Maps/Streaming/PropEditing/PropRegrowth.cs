@@ -77,6 +77,65 @@ public sealed class PropRegrowth
         return respawned;
     }
 
+    /// <summary>
+    /// Lets <paramref name="ticks"/> pass at once for everything that waits to grow or come back (ADR-200 D9): a tree goes
+    /// through every stage the time allows, what is watched or built over waits as ever, and what is left to wait waits that
+    /// much less. No tick is run.
+    /// </summary>
+    /// <param name="ticks">The ticks that passed.</param>
+    /// <param name="currentTick">Current simulation tick.</param>
+    /// <param name="rules">Regrowth rules.</param>
+    /// <param name="tickRate">World ticks per second.</param>
+    /// <param name="isTileBlocked">As in <see cref="ProcessPropRespawns"/>.</param>
+    /// <param name="isTileWatched">As in <see cref="ProcessPropRespawns"/>.</param>
+    /// <param name="changedProps">Destination for the changed props.</param>
+    /// <param name="changedChunks">Destination for the chunks whose waits changed, to be saved.</param>
+    public void Pass(
+        ulong ticks,
+        ulong currentTick,
+        PropRegrowthRules rules,
+        int tickRate,
+        Func<int, int, bool>? isTileBlocked,
+        Func<int, int, int, bool>? isTileWatched,
+        List<(int TileX, int TileY, uint Revision, float Durability, TreeGrowthStage Stage)> changedProps,
+        List<(int ChunkX, int ChunkY)> changedChunks)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+        ArgumentNullException.ThrowIfNull(changedChunks);
+        ulong until = currentTick + ticks;
+        ulong retryAt = until + rules.BlockedRetryTicks(tickRate);
+        List<int> pending = [];
+        lock (_gate)
+        {
+            ReadOnlySpan<ChunkDelta> all = _deltas.All;
+            for (int i = 0; i < all.Length; i++)
+            {
+                ChunkDelta delta = all[i];
+                if (delta.Props.PendingRespawnCount == 0)
+                {
+                    continue;
+                }
+
+                pending.Clear();
+                delta.Props.CollectPending(pending);
+                bool resident = _streamer.TryGet(delta.ChunkX, delta.ChunkY, out Chunk2D? chunk) && chunk is not null;
+                for (int k = 0; k < pending.Count; k++)
+                {
+                    while (delta.Props.TryGetRespawnTickByIndex(pending[k], out ulong due) && due <= until)
+                    {
+                        // Each step counts from when it was due, so the next one is not late by the whole night.
+                        _ = this.TryProcessSingleRespawn(
+                            delta, resident ? chunk : null, pending[k], delta.ChunkX * Chunk2D.Size, delta.ChunkY * Chunk2D.Size,
+                            due, retryAt, rules, tickRate, isTileBlocked, isTileWatched, changedProps);
+                    }
+                }
+
+                delta.Props.BringCloser(ticks, currentTick, pending);
+                changedChunks.Add((delta.ChunkX, delta.ChunkY));
+            }
+        }
+    }
+
     private int ProcessDeltaRespawns(
         ChunkDelta delta,
         ulong currentTick,

@@ -9,12 +9,15 @@ using Microsoft.Extensions.Logging;
 
 namespace Carbon.Host.Composition;
 
-/// <summary>Loads the stored state of every world, with the developer's overrides on it.</summary>
+/// <summary>Loads the stored state of every world, then puts the developer's overrides on it.</summary>
 internal static class WorldBootStep
 {
     /// <summary>Loads the worlds and tells the mods that they have started.</summary>
     public static async Task LoadAsync(HostSettings settings, HostWorlds worlds, HostCommunity community, ILogger logger)
     {
+        await worlds.Directory.InitializeAllFromStoreAsync().ConfigureAwait(false);
+
+        // After the load: a debug start hour is put on the day that was kept (ADR-200 D4).
         if (settings.Launch.Debug.IsActive)
         {
             string applied = ApplyDebugOverrides(worlds.Directory, settings.Launch.Debug);
@@ -24,7 +27,6 @@ internal static class WorldBootStep
             }
         }
 
-        await worlds.Directory.InitializeAllFromStoreAsync().ConfigureAwait(false);
         HostModdingComposition.EmitWorldStarted(community.Modding, worlds.Directory);
     }
 

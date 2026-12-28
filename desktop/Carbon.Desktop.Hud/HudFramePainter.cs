@@ -135,6 +135,11 @@ public sealed class HudFramePainter
             this.DrawElements(composition.CoveredNotices, spriteBatch, screenProj, in frame);
         }
 
+        if (composition.NightVeil[0].IsShown)
+        {
+            this.DrawElements(composition.NightVeil, spriteBatch, screenProj, in frame);
+        }
+
         if (_elements.Connection.IsShown)
         {
             this.DrawElements(composition.ConnectionBanner, spriteBatch, screenProj, in frame);

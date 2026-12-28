@@ -49,6 +49,7 @@ public sealed class HudElements
         BountyTrackerElement bounties = new(column);
         QuestTrackerElement quests = new(column);
         DefenceBannerElement defence = new(surface);
+        NightVeilElement nightVeil = new(surface);
         this.Toasts.MakeRoomFor(this.LevelUp, this.Achievement, this.WorldEvent, defence, this.DuelBanner, this.Village);
 
         // Every element is named here: its line in the list that says when it draws is all a new one needs.
@@ -78,6 +79,7 @@ public sealed class HudElements
                 this.BuildPalette = new BuildPaletteElement(surface, new BuildPaletteWidget()),
                 new OxygenBarElement(),
                 new JourneyBarElement(),
+                this.NightSleep = new NightSleepElement(surface),
                 this.TowerRun = new TowerRunElement(surface),
                 this.RiftRun,
                 this.SkillBar,
@@ -96,11 +98,12 @@ public sealed class HudElements
 
             // Clocks and feeds, before the GPU resources are ensured. The mod sync banner makes room for the connection
             // banner stepped before it.
-            StepOrder = [playerFrame, this.WorldEvent, this.Connection, this.ModSync, this.LevelUp, this.Achievement, this.Village, pinned, this.DeathScreen],
+            StepOrder = [nightVeil, playerFrame, this.WorldEvent, this.Connection, this.ModSync, this.LevelUp, this.Achievement, this.Village, pinned, this.DeathScreen],
             WorldReadOrder = [this.Target, this.PlayerTarget],
 
             // After the column inset is applied; the skill bar starts under the status strip's last row.
             LayoutOrder = [this.StatusStrip, this.SkillBar, quests, bounties, this.DuelBanner, this.RiftRun],
+            NightVeil = [nightVeil],
             DeathVeil = [new DeathVeilElement(surface)],
             DeathScreen = [this.DeathScreen],
             CoveredNotices = [this.Toasts],
@@ -159,6 +162,9 @@ public sealed class HudElements
 
     /// <summary>Gets the death screen and its button rectangles.</summary>
     public DeathScreenElement DeathScreen { get; }
+
+    /// <summary>Gets the sleep button and its click.</summary>
+    public NightSleepElement NightSleep { get; }
 
     /// <summary>Gets the rift run display and its Leave button.</summary>
     public RiftRunElement RiftRun { get; }

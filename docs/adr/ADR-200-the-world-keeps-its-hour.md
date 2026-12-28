@@ -24,10 +24,29 @@ vậy, và không bảng nào giữ giờ. Thoát game là hết Huyết Nguyệ
 - **D4 — Lần đầu.** World chưa có hàng bắt đầu ở ngày 1 lúc 10:00. Giờ bắt đầu của debug
   (`CARBON_DEBUG_START_HOUR`) vẫn thắng, trên ngày đã lưu.
 
-Phần ngủ tới sáng (D5 trở đi) được viết thêm vào ADR này cùng phần 2 của prompt 372.
+- **D5 — Ai và khi nào.** D5 đến D10 nói về việc ngủ một mình, ở world chơi một mình và không có ai khác: đang nằm trên giường còn nguyên, từ 19:00 đến
+  05:00, không có Huyết Nguyệt hay lời cảnh báo của nó, thời gian không đóng băng, không có gì đang săn mình. Server
+  nói cho client biết từng trạng thái (`NightSleepChangedEvent`), chỉ khi nó đổi; client hiện nút "Ngủ tới sáng" với
+  phím tương tác, hoặc một dòng nói vì sao không. Trong phần này server không đề nghị và từ chối yêu cầu.
+- **D6 — Yêu cầu** là `SleepUntilDawn` (ADR-191), một gói một việc, trả lời bằng `MutationResult`.
+- **D7 — Đêm trôi qua.** Server chờ một giây trong trạng thái `Dozing` (màn hình tối dần), rồi mới cho đồng hồ của mọi
+  world đi tới 06:00 kế tiếp của chính world đó. World đang đóng băng không đổi. Đứng dậy hay bị săn trong lúc đó thì
+  đêm hỏng (`Broken`) và không gì bị bỏ qua. Reduce Motion dùng một lần mờ ngắn.
+- **D8 — Người chơi** tỉnh dậy đứng, máu, mana, stamina và nghỉ ngơi đầy, có hiệu ứng Rested. Đói giảm và đồ ăn trong
+  túi già đi theo thời gian ngủ, ở mức của người đang ngủ; không mất máu vì đói trong lúc ngủ.
+- **D9 — World** nhận đúng thời gian của người ngủ ở những chỗ thời gian là việc: lò nấu, cây và đồ vật mọc lại (vẫn
+  không mọc trước mắt), hiệu ứng trôi đi (không nhịp sát thương nào nổ trong đó), ruộng lớn khi còn nước của chính nó
+  hay được tưới tự động. Mưa không được tính, vì lịch mưa theo giờ thực (D3). Tick không đổi, nên mọi deadline khác
+  (huấn luyện, thương nhân, mỏ, trùm thế giới) không dời.
+- **D10 — Một chủ.** `WorldNight` giữ độ dài đêm và nói với từng tính năng "đã trôi qua chừng này"; mỗi tính năng tự áp
+  dụng bằng luật của nó trong `engine/`. Không tính năng nào chạy từng tick.
+
+Quái chỉ ra ban đêm ở gần giường được xử lý như mọi bình minh: con nào rảnh và không ai thấy thì biến mất.
 
 ## Alternatives considered
 
+- **Chạy từng tick của cả đêm**: hơn sáu nghìn tick trong một lần, và mỗi hệ thống phải chịu được việc đó.
+- **Tua tick**: dời mọi deadline đếm theo tick, kể cả những thứ theo thời gian thực.
 - **Tua tick khi khôi phục**: làm lệch mọi deadline và epoch của các lần gieo bí mật.
 - **Cột trong `world_settings`**: bảng đó ghi một lần và được so khớp lúc khởi động.
 - **Chỉ giữ giờ, không giữ trí nhớ Huyết Nguyệt**: sau mười hai ngày, mỗi lần nạp world sẽ ép ra một Huyết Nguyệt.
@@ -38,3 +57,4 @@ Phần ngủ tới sáng (D5 trở đi) được viết thêm vào ADR này cùn
 - Schema đổi: database của bản cũ bị từ chối (ADR-119).
 - Thoát game giữa Huyết Nguyệt không còn kết thúc nó.
 - Pha trăng do `/moon` ép không được giữ.
+- Đêm ngủ qua ngắn nhất là một giờ, dài nhất mười một giờ game (275 giây thực), nên không đáng để lạm dụng.

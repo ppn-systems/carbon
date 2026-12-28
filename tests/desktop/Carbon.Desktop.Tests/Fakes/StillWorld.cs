@@ -40,6 +40,8 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
     Carbon.Desktop.Abstractions.World.ICombatEventFeed, Carbon.Desktop.Abstractions.World.IChunkChanges,
     Carbon.Desktop.Abstractions.World.INeedsView, Carbon.Desktop.Abstractions.World.ISkillWaitsView, Carbon.Desktop.Abstractions.World.Fishing.IFishingSession, global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession
 {
+    public global::Carbon.Desktop.Abstractions.World.IHeroSleep Sleep => QuietFeatures.Instance;
+
     private const float Tile = 32f;
 
     private readonly ItemSlot[] _slots = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
