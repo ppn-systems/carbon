@@ -145,6 +145,7 @@
  "Carbon.Desktop.Tests.ExploredMapBehaviourTests": 0.8,
  "Carbon.Desktop.Tests.ExploredMapPerServerTests": 0.0,
  "Carbon.Desktop.Tests.ExploredMapSaveTests": 4.4,
+ "Carbon.Desktop.Tests.FaceTurnTests": 1.0,
  "Carbon.Desktop.Tests.FaceExpressionTests": 0.0,
  "Carbon.Desktop.Tests.FailedPlayerFileWriteTests": 0.6,
  "Carbon.Desktop.Tests.FarmPlotStoreTests": 0.0,
