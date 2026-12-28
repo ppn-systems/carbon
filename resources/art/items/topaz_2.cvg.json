@@ -88,52 +88,98 @@
       "color": "#FDE68A"
     },
     {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": -4.39,
+      "y": -4.16,
+      "x2": -5.56,
+      "y2": -5.4,
+      "thickness": 0.83,
+      "color": "#FEFCE8"
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.43,
+      "y": -4.16,
+      "x2": 1.6,
+      "y2": -5.4,
+      "thickness": 0.83,
+      "color": "#FEFCE8"
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.43,
+      "y": 0.66,
+      "x2": 1.6,
+      "y2": 1.9,
+      "thickness": 0.83,
+      "color": "#FEFCE8"
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": -4.39,
+      "y": 0.66,
+      "x2": -5.56,
+      "y2": 1.9,
+      "thickness": 0.83,
+      "color": "#FEFCE8"
+    },
+    {
       "kind": "polygon",
       "bone": "root",
       "facing": "any",
       "points": [
         [
-          -1.98,
-          -6.39
+          -4.39,
+          -4.16
         ],
         [
-          2.55,
-          -1.75
+          0.43,
+          -4.16
         ],
         [
-          -1.98,
-          2.89
+          0.43,
+          0.66
         ],
         [
-          -6.52,
-          -1.75
+          -4.39,
+          0.66
         ]
       ],
-      "color": "#EAB308",
+      "color": "#FDE68A",
       "outlineColor": "#0F172A",
       "outlineThickness": 1.0
     },
     {
-      "kind": "capsule",
+      "kind": "polygon",
       "bone": "root",
       "facing": "any",
-      "x": -4.15,
-      "y": -1.75,
-      "x2": 0.18,
-      "y2": -1.75,
-      "thickness": 1.0,
-      "color": "#FEFCE8"
-    },
-    {
-      "kind": "capsule",
-      "bone": "root",
-      "facing": "any",
-      "x": -1.98,
-      "y": -3.92,
-      "x2": -1.98,
-      "y2": 0.42,
-      "thickness": 1.0,
-      "color": "#FEFCE8"
+      "points": [
+        [
+          -3.06,
+          -2.83
+        ],
+        [
+          -0.07,
+          -2.83
+        ],
+        [
+          -0.07,
+          0.16
+        ],
+        [
+          -3.06,
+          0.16
+        ]
+      ],
+      "color": "#EAB308"
     },
     {
       "kind": "ellipse",

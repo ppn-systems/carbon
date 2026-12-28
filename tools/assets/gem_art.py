@@ -21,12 +21,17 @@ FILL = 18.6
 # The clear space between two stones: more than their outlines take, so the grade is counted in black.
 GAP = 2.5
 
+def oval(rx, ry, corners=12):
+    """A true oval: twelve corners, the most a polygon of the art may have."""
+    return [(round(rx * math.sin(i * math.tau / corners), 2), round(-ry * math.cos(i * math.tau / corners), 2))
+            for i in range(corners)]
+
+
 # (cut, base, light, shadow, mark). A cut is a convex outline at full size; None is the jade disc with a hole.
 KINDS = {
     "ruby": ([(-8.8, -5.4), (-5.2, -8.8), (5.2, -8.8), (8.8, -5.4), (8.4, 1.0), (0.0, 9.2), (-8.4, 1.0)],
              "#DC2626", "#F87171", "#7F1D1D", "#FEE2E2"),
-    "sapphire": ([(-3.0, -8.8), (3.0, -8.8), (7.0, -5.5), (8.0, 0.0), (7.0, 5.5), (3.0, 8.8), (-3.0, 8.8), (-7.0, 5.5),
-                  (-8.0, 0.0), (-7.0, -5.5)], "#2563EB", "#93C5FD", "#1E3A8A", "#DBEAFE"),
+    "sapphire": (oval(7.4, 9.0), "#2563EB", "#93C5FD", "#1E3A8A", "#DBEAFE"),
     "emerald": ([(-5.0, -8.8), (5.0, -8.8), (7.6, -6.0), (7.6, 6.0), (5.0, 8.8), (-5.0, 8.8), (-7.6, 6.0), (-7.6, -6.0)],
                 "#16A34A", "#86EFAC", "#14532D", "#DCFCE7"),
     "topaz": ([(0.0, -9.0), (8.8, 0.0), (0.0, 9.0), (-8.8, 0.0)], "#EAB308", "#FDE68A", "#854D0E", "#FEFCE8"),
@@ -47,17 +52,14 @@ KINDS = {
              "#3F3F5E", "#9C9CC4", "#1C1C30", "#F8FAFC"),
 }
 
-# Marks on the face of the large stone, as strokes (x, y, x2, y2, thickness) or dots (x, y, radius), in full-size units.
+# Marks on the table of the large stone, as strokes (x, y, x2, y2, thickness) or dots (x, y, radius), in full-size units.
+# A kind with a face of its own (FACES, below) has none: its cut says which stone it is.
 MARKS = {
     "ruby": [(-2.6, -2.6, 0.0, 0.4, 1.3), (0.0, 0.4, 2.6, -2.6, 1.3)],
-    "sapphire": [(-2.4, 0.0, 2.4, 0.0, 1.4)],
-    "emerald": [(-1.6, -3.0, -1.6, 3.0, 1.2), (1.6, -3.0, 1.6, 3.0, 1.2)],
-    "topaz": [(-2.6, 0.0, 2.6, 0.0, 1.2), (0.0, -2.6, 0.0, 2.6, 1.2)],
     "amethyst": [(0.0, -2.2, 1.0), (-2.1, 1.4, 1.0), (2.1, 1.4, 1.0)],
     "citrine": [(-2.2, 3.4, 0.0, -0.4, 1.2), (0.0, -0.4, 2.2, 3.4, 1.2), (-2.2, 3.4, 2.2, 3.4, 1.2)],
     "aquamarine": [(-3.0, 3.4, -1.0, 2.0, 1.2), (-1.0, 2.0, 1.0, 3.4, 1.2), (1.0, 3.4, 3.0, 2.0, 1.2)],
     "pearl": [(2.4, 2.4, 1.5)],
-    "garnet": [(-2.4, 0.0, 1.1), (2.4, 0.0, 1.1)],
     "turquoise": [(-5.0, -2.4, -1.2, 0.4, 0.9), (-1.2, 0.4, 4.8, -1.2, 0.9), (-1.2, 0.4, 0.8, 5.2, 0.9)],
     "onyx": [(-7.6, 1.0, 7.6, -1.0, 1.2)],
 }
@@ -116,8 +118,24 @@ def large(kind, cx, cy, scale):
         polygon(placed(cut, cx, cy, scale), base, outline=True),
         polygon(placed(cut, cx, cy, scale, grow=0.82, dx=1.1, dy=1.1), shadow),
         polygon(placed(cut, cx, cy, scale, grow=0.82, dx=-0.8, dy=-0.8), light),
-        polygon(placed(cut, cx, cy, scale, grow=0.62), base, outline=True),
     ]
+    face = FACES.get(kind, tabled)
+    shapes += face(kind, cx, cy, scale)
+    top = min(y for _, y in cut)
+    left = min(x for x, _ in cut)
+    shapes.append(dot(cx + left * 0.34 * scale, cy + top * 0.4 * scale, 0.9 * scale, "#FFFFFF"))
+    return shapes
+
+
+def line(cx, cy, scale, a, b, color, thickness=0.9):
+    """A facet edge from one point of the stone to another, in full-size units."""
+    return stroke(cx + a[0] * scale, cy + a[1] * scale, cx + b[0] * scale, cy + b[1] * scale, thickness * scale, color)
+
+
+def tabled(kind, cx, cy, scale):
+    """The plain face: a flat table with the mark of the kind on it."""
+    cut, base, _, _, mark = KINDS[kind]
+    shapes = [polygon(placed(cut, cx, cy, scale, grow=0.62), base, outline=True)]
     for entry in MARKS[kind]:
         if len(entry) == 3:
             x, y, radius = entry
@@ -126,10 +144,51 @@ def large(kind, cx, cy, scale):
             x, y, x2, y2, thickness = entry
             shapes.append(stroke(cx + x * scale, cy + y * scale, cx + x2 * scale, cy + y2 * scale, thickness * scale, mark))
 
-    top = min(y for _, y in cut)
-    left = min(x for x, _ in cut)
-    shapes.append(dot(cx + left * 0.34 * scale, cy + top * 0.4 * scale, 0.9 * scale, "#FFFFFF"))
     return shapes
+
+
+def step_cut(kind, cx, cy, scale):
+    """Emerald: a rectangle inside a rectangle, and a facet line at each of the four corners."""
+    cut, base, light, _, _ = KINDS[kind]
+    corners = [(-5.9, -7.3), (5.9, -7.3), (5.9, 7.3), (-5.9, 7.3)]
+    table = [(-4.2, -5.4), (4.2, -5.4), (4.2, 5.4), (-4.2, 5.4)]
+    step = [(-2.3, -3.3), (2.3, -3.3), (2.3, 3.3), (-2.3, 3.3)]
+    heart = [(-1.0, -2.0), (1.0, -2.0), (1.0, 2.0), (-1.0, 2.0)]
+    return [polygon(placed(table, cx, cy, scale), base, outline=True),
+            *[line(cx, cy, scale, a, (a[0] * 0.75, a[1] * 0.77), "#DCFCE7") for a in corners],
+            polygon(placed(step, cx, cy, scale), light),
+            polygon(placed(heart, cx, cy, scale), base)]
+
+
+def brilliant(kind, cx, cy, scale):
+    """Sapphire: an oval table with six facet edges running out from it."""
+    cut, base, light, _, mark = KINDS[kind]
+    spokes = [(math.sin(i * math.tau / 6), -math.cos(i * math.tau / 6)) for i in range(6)]
+    edges = [line(cx, cy, scale, (x * 2.6, y * 3.2), (x * 5.9, y * 7.3), mark) for x, y in spokes]
+    return [polygon(placed(cut, cx, cy, scale, grow=0.7), base), *edges,
+            polygon(placed(oval(3.2, 4.0, 6), cx, cy, scale), light),
+            polygon(placed(oval(2.2, 2.8, 6), cx, cy, scale, dx=0.5, dy=0.5), "#1D4ED8")]
+
+
+def cross_facet(kind, cx, cy, scale):
+    """Topaz: a square table set across the diamond, its corners carried out to the edges, so every edge runs aslant."""
+    _, base, _, _, mark = KINDS[kind]
+    corners = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
+    square = [(x * 2.9, y * 2.9) for x, y in corners]
+    return [*[line(cx, cy, scale, (x * 2.9, y * 2.9), (x * 4.3, y * 4.4), mark, 1.0) for x, y in corners],
+            polygon(placed(square, cx, cy, scale), "#FDE68A", outline=True),
+            polygon(placed(square, cx, cy, scale, grow=0.62, dx=0.5, dy=0.5), base)]
+
+
+def cabochon(kind, cx, cy, scale):
+    """Garnet: a smooth dome with no facet, told by the one crescent of light on it."""
+    cut, base, light, _, mark = KINDS[kind]
+    crescent = [(-5.8, 0.2), (-4.4, -2.4), (-1.8, -3.6), (0.8, -3.8)]
+    return [polygon(placed(cut, cx, cy, scale, grow=0.66, dx=-0.6, dy=-0.4), base),
+            *[line(cx, cy, scale, a, b, mark, 1.3) for a, b in zip(crescent, crescent[1:])]]
+
+
+FACES = {"emerald": step_cut, "sapphire": brilliant, "topaz": cross_facet, "garnet": cabochon}
 
 
 def small(kind, cx, cy, scale):
