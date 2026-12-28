@@ -1,9 +1,9 @@
-# 380 — A fish that fights
+# 387 — A fish that fights
 
 > **Type:** feat
 > **Scope:** fishing: what happens between the strike and the catch
-> **Depends on:** none; 381 builds on it
-> **ADR:** 207, amends ADR-083 (its first rejected alternative, D1, D2, D8) and ADR-153 (D1 to D3, D8). The owner approved these decisions on 2026-12-28, so its status is Accepted
+> **Depends on:** none; 388 builds on it
+> **ADR:** 208, amends ADR-083 (its first rejected alternative, D1, D2, D8) and ADR-153 (D1 to D3, D8). The owner approved these decisions on 2026-12-28, so its status is Accepted
 > **Declared paths:**
 > - `contracts/**`
 > - `engine/**`
@@ -85,5 +85,5 @@ tools/ci/verify.sh --merge-master
 
 ## Out of scope
 
-- Weight, bait, rubbish and new species (381).
+- Weight, bait, rubbish and new species (388).
 - Rod attachments, a fishing level and treasure during the contest.
