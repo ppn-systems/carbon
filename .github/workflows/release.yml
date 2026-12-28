@@ -270,15 +270,32 @@ jobs:
           sha256sum carbon-* > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
+      - name: Check for existing Release Drafter notes
+        id: check_notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: |
+          set -euo pipefail
+          has_notes=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=30" \
+            --jq "[.[] | select(.tag_name == env.TAG and ((.body // \"\") | length > 0))] | length > 0" 2>/dev/null || echo "false")
+          if [ "$has_notes" = "true" ]; then
+            echo "Found existing release/draft notes for ${TAG} — preserving curated Release Drafter body."
+            echo "generate=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "No existing release/draft notes for ${TAG} — enabling GitHub auto-generated release notes."
+            echo "generate=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Create or update GitHub Release
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.plan.outputs.tag }}
-          name: Carbon ${{ needs.plan.outputs.tag }}
+          name: ${{ needs.plan.outputs.tag }}
           target_commitish: ${{ github.sha }}
           draft: ${{ inputs.draft }}
           prerelease: ${{ needs.plan.outputs.is_prerelease == 'true' }}
-          generate_release_notes: true
+          generate_release_notes: ${{ steps.check_notes.outputs.generate == 'true' }}
           files: dist/*
 
       - name: Write release summary
