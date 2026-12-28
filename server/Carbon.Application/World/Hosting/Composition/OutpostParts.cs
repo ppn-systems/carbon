@@ -23,7 +23,7 @@ internal sealed class OutpostParts
             built.Ground.Simulation, built.Ground.ChunkWorld, built.Ground.Players, raising, settings, built.Ground.Clock,
             built.Dependencies.TickRate, tileSize);
         this.Spoils = new OutpostSpoils(
-            built.Ground.Entropy, built.Ground.Clock, built.Ground.Tables, built.Character.Throws, built.Creature.Creatures,
+            built.Ground.Entropy, built.Ground.Clock, built.Ground.Time, built.Ground.Tables, built.Character.Throws, built.Creature.Creatures,
             built.Ground.ChunkWorld, built.Station.ChestContents, built.Ground.Players, tileSize);
         OutpostFall fall = new(
             this.Garrisons, raising, this.Spoils, settings, built.Ground.ChunkWorld, built.Ground.Flusher, built.Ground.Simulation,

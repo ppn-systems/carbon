@@ -27,6 +27,7 @@ namespace Carbon.Application.World.Outposts;
 internal sealed class OutpostSpoils(
     IGameplayEntropy entropy,
     IWorldClock clock,
+    TimeProvider time,
     WorldTables tables,
     ClaimedThrows throws,
     CreatureSystems creatures,
@@ -80,7 +81,7 @@ internal sealed class OutpostSpoils(
             held[count++] = new StoredItemSlot((ushort)treasure.MapForLevel(level).ItemId, 1);
         }
 
-        chests.SeedLootIfEmptyLocked(x, y, held[..count], Math.Max(1L, (long)tick), Openers(place));
+        chests.SeedLootIfEmptyLocked(x, y, held[..count], time.GetUtcNow().ToUnixTimeMilliseconds(), Openers(place));
         this.PayGold(place, rolled.Gold, new Vector2((x + 0.5f) * tileSize, (y + 0.5f) * tileSize));
     }
 

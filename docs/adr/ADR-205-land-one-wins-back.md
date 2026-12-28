@@ -42,7 +42,7 @@ after it. Wandering monsters appear by a budget round each player and leave noth
 - **D10 The fire.** Every layout has a campfire, which needs no fuel.
 - **D11 Building on.** The fall marks every piece's tile and gives the pieces to nobody. None of them is materialised
   again; what still stands is kept by the delta like all building. A piece of a fallen place pays no materials when
-  taken down, replaced or broken. While the banner stands nothing is built on the place's ground.
+  taken down, replaced or broken, and it cannot be uninstalled into a kit item. While the banner stands nothing is built on the place's ground.
 - **D12 The map.** A held place gets an enemy sign once its chunk has been seen; a freed one a fire. The client decides
   from the chunk it has, so nothing about unseen places is sent.
 - **D13 The looks.** `OutpostAmbience` draws soot over a gnoll camp, cold light and motes over a watchtower and embers

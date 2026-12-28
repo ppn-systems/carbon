@@ -100,7 +100,7 @@ public sealed class TreasureTable
     /// <summary>Rolls whether a landed fish comes with a map.</summary>
     public bool RollFishingMap(ref DeterministicRandom random) => random.NextFloat() < this.Settings.FishingMapChance;
 
-    /// <summary>Rolls whether a filled crypt chest holds a map.</summary>
+    /// <summary>Rolls whether the old chest of a fallen outpost holds a map.</summary>
     public bool RollOutpostChestMap(ref DeterministicRandom random) => random.NextFloat() < this.Settings.OutpostChestMapChance;
 
     /// <summary>Rolls whether a filled crypt chest holds a map.</summary>

@@ -46,6 +46,5 @@ internal static class AshenAltarPlan
         grid.Scatter(ref random, 't', random.NextInt(2, 5), near: 3, far: 5, apart: 3);
         grid.Scatter(ref random, 'u', random.NextInt(2, 7), near: 3, far: 7, apart: 2);
         grid.Scatter(ref random, 'g', 8, near: 2, far: 5, apart: 2);
-        grid.PlaceChestAndFire(ref random);
     }
 }

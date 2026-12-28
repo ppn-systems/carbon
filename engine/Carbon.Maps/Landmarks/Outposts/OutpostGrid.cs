@@ -76,29 +76,73 @@ internal sealed class OutpostGrid
     }
 
     /// <summary>
-    /// Hides the chest and, where the plan drew none, lights a fire: every freed place has both (ADR-205 D9, D10). Draw
-    /// these last, so the rolls of the rest stay as they are.
+    /// Finishes a drawn plan: opens a way where the plan closed every one, hides the chest and, where no fire is left,
+    /// lights one. Every freed place has both (ADR-205 D9, D10). The fire goes down last, so clearing the way cannot
+    /// wipe it, and never where it would close that way again.
     /// </summary>
-    public void PlaceChestAndFire(ref DeterministicRandom random)
+    public void Finish(ref DeterministicRandom random)
     {
+        this.OpenAWay();
         this.Scatter(ref random, 'H', 1, near: 3, far: 5, apart: 1);
         if (Array.IndexOf(_signs, 'H') < 0)
         {
-            _signs[IndexOf(0, -2)] = 'H';
+            this.PutOnFirstFree('H');
         }
 
-        if (Array.IndexOf(_signs, 'c') < 0)
+        if (Array.IndexOf(_signs, 'c') >= 0)
         {
-            this.Scatter(ref random, 'c', 1, near: 2, far: 4, apart: 1);
-            if (Array.IndexOf(_signs, 'c') < 0)
+            return;
+        }
+
+        for (int tries = 0; tries < 200; tries++)
+        {
+            int x = random.NextInt(-4, 5);
+            int y = random.NextInt(-4, 5);
+            int squared = (x * x) + (y * y);
+            if (squared is >= 4 and <= 16 && this.TryPutBesideTheWay(x, y, 'c'))
             {
-                _signs[IndexOf(0, 2)] = 'c';
+                return;
+            }
+        }
+
+        this.PutOnFirstFree('c');
+    }
+
+    // The nearest free tile to the banner, ring by ring, where the sign leaves the way open.
+    private void PutOnFirstFree(char sign)
+    {
+        for (int ring = 2; ring <= OutpostLayouts.Reach; ring++)
+        {
+            for (int y = -ring; y <= ring; y++)
+            {
+                for (int x = -ring; x <= ring; x++)
+                {
+                    if (Math.Max(Math.Abs(x), Math.Abs(y)) == ring && this.TryPutBesideTheWay(x, y, sign))
+                    {
+                        return;
+                    }
+                }
             }
         }
     }
 
-    /// <summary>Opens a way from outside to the banner when a plan has closed every one.</summary>
-    public void OpenAWay()
+    private bool TryPutBesideTheWay(int x, int y, char sign)
+    {
+        if (!this.TryPut(x, y, sign))
+        {
+            return false;
+        }
+
+        if (this.IsBannerReached())
+        {
+            return true;
+        }
+
+        _signs[IndexOf(x, y)] = '.';
+        return false;
+    }
+
+    private void OpenAWay()
     {
         if (this.IsBannerReached())
         {
@@ -107,7 +151,7 @@ internal sealed class OutpostGrid
 
         for (int y = 1; y <= OutpostLayouts.Reach; y++)
         {
-            if (_signs[IndexOf(0, y)] is not ('g' or 'L' or 'H'))
+            if (_signs[IndexOf(0, y)] is not ('g' or 'L'))
             {
                 _signs[IndexOf(0, y)] = '.';
             }
