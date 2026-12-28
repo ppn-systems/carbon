@@ -1,9 +1,9 @@
-# 382 — A light on the shore
+# 389 — A light on the shore
 
 > **Type:** feat
 > **Scope:** generated coastal place: lighthouse, pier and angler
-> **Depends on:** 381 merged
-> **ADR:** 209. The owner approved these decisions on 2026-12-28, so its status is Accepted
+> **Depends on:** 388 merged
+> **ADR:** 210. The owner approved these decisions on 2026-12-28, so its status is Accepted
 > **Declared paths:**
 > - `contracts/**`
 > - `engine/**`
@@ -66,7 +66,7 @@ No generated place stands on the coast. This adds a stone lighthouse with a wood
 
 ## Definition of done
 
-- [ ] ADR-209, `docs/world/coast.md` and the index are written.
+- [ ] ADR-210, `docs/world/coast.md` and the index are written.
 - [ ] Over several seeds a test finds such places on the coast, with their count per area in the PR, each with a walkable pier from the pad to its end and Shallow water there.
 - [ ] Tests: no overlap with other places; same answer in any order of loading; a boat boards at the end; the angler trades at the two prices and is there again after unloading.
 - [ ] Preview images of the map with the places marked; captures by day, by night, in rain, on Low.
