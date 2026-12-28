@@ -76,6 +76,9 @@ internal sealed class WorldTickRunner
         _flushEveryTicks = flushEveryTicks is > 0 ? flushEveryTicks.Value : (int)SimulationTicks.Whole(10UL, world.TickRate);
     }
 
+    /// <summary>Gets the pause of a local world; a server has none.</summary>
+    public WorldPause? Pause { get; init; }
+
     /// <summary>Gets where each tick's time is recorded.</summary>
     public TickStatistics? Statistics { get; init; }
 
@@ -101,15 +104,23 @@ internal sealed class WorldTickRunner
         {
             while (await timer.WaitForNextTickAsync(ct).ConfigureAwait(false))
             {
+                TickVerdict verdict = this.Pause?.Next() ?? TickVerdict.Step;
+                if (verdict == TickVerdict.Skip)
+                {
+                    continue;
+                }
+
                 long tickStarted = this.Statistics?.Timestamp() ?? 0L;
                 _world.StepFixedTick();
                 this.Statistics?.RecordTick(tickStarted);
                 ticksSinceFlush++;
 
-                if (ticksSinceFlush >= _flushEveryTicks)
+                // A pause saves once, as no period of a paused world counts towards the next save (ADR-199 D2).
+                bool pausing = verdict == TickVerdict.StepAndSave;
+                if (pausing || ticksSinceFlush >= _flushEveryTicks)
                 {
                     ticksSinceFlush = 0;
-                    if (activeFlush is null || activeFlush.IsCompleted)
+                    if (pausing || activeFlush is null || activeFlush.IsCompleted)
                     {
                         // Off the loop's thread: a store that writes synchronously (SQLite) would hold the next tick.
                         activeFlush = Task.Run(() => this.RunPeriodicFlushAsync(ct), CancellationToken.None);

@@ -24,6 +24,9 @@ public sealed class GameAudio : IUiSoundSink, IDisposable
     /// <summary>Seconds music and ambience take to come back after the engine was replaced.</summary>
     private const float ResumeFadeSeconds = 0.5f;
 
+    /// <summary>How much lower the music plays while the world stands.</summary>
+    private const float HeldMusicDecibels = -9f;
+
     private readonly List<SoundLoop> _loops = new(8);
     private readonly Func<string, IAudioBackend> _openBackend;
     private readonly Action<string> _logger;
@@ -33,6 +36,7 @@ public sealed class GameAudio : IUiSoundSink, IDisposable
     private string? _music;
     private string? _ambience;
     private int _engineNumber;
+    private bool _worldHeld;
 
     private GameAudio(
         AudioEngine engine,
@@ -153,7 +157,7 @@ public sealed class GameAudio : IUiSoundSink, IDisposable
 
         // Loops need their clips, so Update starts them once those are in.
         replacement.PlayMusic(_music, ResumeFadeSeconds);
-        replacement.PlayAmbience(_ambience, ResumeFadeSeconds);
+        replacement.PlayAmbience(_worldHeld ? null : _ambience, ResumeFadeSeconds);
     }
 
     private static AudioCatalog LoadCatalog(string audioRoot, IReadOnlyList<string>? modAudioDirectories, Action<string> logger)
@@ -223,6 +227,11 @@ public sealed class GameAudio : IUiSoundSink, IDisposable
     public void Update(float dt)
     {
         bool loading = this.Engine.IsLoading;
+        if (_worldHeld)
+        {
+            this.Engine.HoldBedDuck(HeldMusicDecibels, 0.2f);
+        }
+
         this.Engine.Update(dt);
         if (loading && !this.Engine.IsLoading)
         {
@@ -247,6 +256,26 @@ public sealed class GameAudio : IUiSoundSink, IDisposable
     {
         _ambience = cueId;
         this.Engine.PlayAmbience(cueId, fadeSeconds);
+    }
+
+    /// <summary>
+    /// Silences the world while it stands (ADR-199): its sounds, loops and ambience stop and the music plays on more
+    /// softly. The interface is still heard.
+    /// </summary>
+    public void HoldWorld(bool held)
+    {
+        if (held == _worldHeld)
+        {
+            return;
+        }
+
+        _worldHeld = held;
+        if (held)
+        {
+            this.StopAllVoices();
+        }
+
+        this.Engine.PlayAmbience(held ? null : _ambience, ResumeFadeSeconds);
     }
 
     /// <summary>Stops every voice and loop; music and ambience go on.</summary>

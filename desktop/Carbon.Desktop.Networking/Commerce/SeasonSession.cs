@@ -24,11 +24,12 @@ namespace Carbon.Desktop.Networking.Commerce;
 /// <summary>The seasonal event (ADR-109): what the server says runs, its fireworks, and the keeper's exchange.</summary>
 /// <param name="tcp">The reliable session, or <see langword="null"/> while offline.</param>
 /// <param name="items">The synced items, which the festival goods refer to.</param>
-internal sealed class SeasonSession(Func<TcpSession?> tcp, SyncedItemCatalog items) : SessionFeature, ISeasonSession
+/// <param name="time">The clock the fireworks fly on; the machine's when omitted.</param>
+internal sealed class SeasonSession(Func<TcpSession?> tcp, SyncedItemCatalog items, TimeProvider? time = null) : SessionFeature, ISeasonSession
 {
     private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
     private readonly SyncedItemCatalog _items = items ?? throw new ArgumentNullException(nameof(items));
-    private readonly FireworkShow _fireworks = new(TimeProvider.System);
+    private readonly FireworkShow _fireworks = new(time ?? TimeProvider.System);
     private readonly Lock _gate = new();
     private SeasonView _season;
     private int _generation; // moves when the season is replaced or forgotten, so that a late answer finds it

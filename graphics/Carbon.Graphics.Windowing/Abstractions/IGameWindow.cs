@@ -39,6 +39,9 @@ public interface IGameWindow : IDisposable
     /// </summary>
     bool IsMinimized { get; }
 
+    /// <summary>Gets whether the window has the input focus.</summary>
+    bool IsFocused => true;
+
     /// <summary>
     /// Gets or sets the title bar caption text.
     /// </summary>

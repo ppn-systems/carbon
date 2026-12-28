@@ -92,7 +92,7 @@ public sealed record AutomationOptions
     /// <summary>
     /// Gets an optional UI state the screenshot tool opens on start (<c>CARBON_UI_PREVIEW</c>):
     /// <c>inventory</c>, or <c>inventory-tooltip:N</c>, <c>inventory-split:N</c>, <c>inventory-destroy:N</c> for slot
-    /// <c>N</c>, <c>death</c> (the ADR-031 death screen), or <c>chat</c> / <c>chat-idle</c> (sample chat lines with the
+    /// <c>N</c>, <c>death</c> (the ADR-031 death screen), <c>paused</c> (a local world's paused screen, ADR-199), or <c>chat</c> / <c>chat-idle</c> (sample chat lines with the
     /// input line open, or the panel faded; ADR-058). Purely visual; nothing is sent to the server.
     /// </summary>
     public string? UiPreview { get; init; }
@@ -102,6 +102,10 @@ public sealed record AutomationOptions
     /// used by the screenshot tool to review localized UI, ADR-023 D8). Empty when unset.
     /// </summary>
     public string CaptureModal { get; init; } = string.Empty;
+
+    /// <summary>Gets whether the run drives itself: it has no player a pause would be for.</summary>
+    public bool DrivesItself =>
+        this.CaptureFrames > 0 || this.AutoExit || this.AutoWalk.HasValue || this.AutoAttackSeconds > 0f || this.CaptureModal.Length > 0;
 
     /// <summary>
     /// Gets how the client drives player-to-player trade by itself for screenshots (ADR-059; <c>CARBON_PLAYER_TRADE</c>):

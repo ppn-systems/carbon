@@ -73,7 +73,7 @@ public sealed class SettingsWindow : HudWindow
             state.IsSingleplayer,
             state.LocalCheatsEnabled,
             state.LocalCheatsUsed,
-            f.World.IsLocalPlayerCreative ? Contracts.Common.Sidecar.GameMode.Creative : Contracts.Common.Sidecar.GameMode.Survival,
+            this.ShownGameMode(f.World.IsLocalPlayerCreative),
             InWorld: true,
             Window: _surface.Window,
             OpenLogFolder: _surface.OpenLogFolder);
@@ -159,6 +159,10 @@ public sealed class SettingsWindow : HudWindow
         return _widget.HandleScroll(wheelDelta, mousePos, viewportWidth, viewportHeight, _surface.State.IsSingleplayer);
     }
 
+    // A paused world shows its new mode only when it goes on; the menu says what was asked until then (ADR-199 D6).
+    private Contracts.Common.Sidecar.GameMode ShownGameMode(bool creative) => _surface.State.AskedGameMode ??
+        (creative ? Contracts.Common.Sidecar.GameMode.Creative : Contracts.Common.Sidecar.GameMode.Survival);
+
     /// <summary>Hit-tests clicks inside the System Settings &amp; Controls modal.</summary>
     public SettingsModalAction HandleSettingsClick(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
@@ -172,7 +176,7 @@ public sealed class SettingsWindow : HudWindow
                     _surface.State.IsSingleplayer,
                     _surface.State.LocalCheatsEnabled,
                     _surface.State.LocalCheatsUsed,
-                    _surface.State.IsCreativeMode ? Contracts.Common.Sidecar.GameMode.Creative : Contracts.Common.Sidecar.GameMode.Survival,
+                    this.ShownGameMode(_surface.State.IsCreativeMode),
                     InWorld: true,
                     Window: _surface.Window,
                     OpenLogFolder: _surface.OpenLogFolder))
