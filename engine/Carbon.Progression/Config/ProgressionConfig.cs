@@ -125,6 +125,7 @@ public sealed class ProgressionConfig
 
         this.ValidateExperience();
         this.ValidateStats();
+        this.SkillTraining.Validate();
         this.Mitigation.Physical.Validate("physical");
         this.Mitigation.Magical.Validate("magical");
         this.Mitigation.Evasion.Validate("evasion");

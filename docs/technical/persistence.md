@@ -19,6 +19,10 @@ The world is saved every few seconds, at shutdown, and before a commit that depe
 
 Finished auctions are deleted 7 days after they ended ([auction house](../social/auction-house.md)), and mail operations 7 days after they were made ([mail](../social/mail.md)). A failed sweep is one warning and is tried again 6 hours later.
 
+## The clock of a world
+
+Each world of a server keeps its own hour and day, whether time is frozen and at which hour, what it remembers of blood moons with the one going on, and its weather with the time that had left ([ADR-200](../adr/ADR-200-the-world-keeps-its-hour.md)). They are written with every save and the last one, so a crash loses at most the time since the last save. A world with no row begins on day 1 at 10:00.
+
 ## The terrain of a world
 
 The database keeps, for each world whose changes it stores (Skyhaven, the overworld and the caverns), the seed, frequency, tile size and generator the world was first built with ([ADR-175](../adr/ADR-175-what-a-server-keeps-and-how-it-ends.md)). The frequency and tile size come from `worlds.json`; the seed is the one `worlds.json` gives the world, or else the server's (`CARBON_WORLD_SEED`). A server that would build one of them from other values stops with exit code 5 and one line that names the world, both values and where to set them; nothing is changed. A world that has a row is compared even when `worlds.json` now builds it anew at every start. A world the database does not know yet is added to it. A cavern must have the `worldSeed` of the surface world, or neither has one: otherwise `worlds.json` is refused. A `CARBON_*` variable that is set and cannot be read stops the start too, instead of leaving the default in its place ([server settings](server-settings.md#what-stops-the-start)).

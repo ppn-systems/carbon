@@ -151,6 +151,9 @@ public sealed record AuthoritativeWorldDependencies
     /// <summary>Gets the farm plot store.</summary>
     public required IFarmPlotStore? FarmPlots { get; init; }
 
+    /// <summary>Gets where the clock of the world is kept (ADR-200).</summary>
+    public required IWorldClockStore WorldClocks { get; init; }
+
     /// <summary>Writes the rows of a save that belong together.</summary>
     public required IWorldRowsStore WorldRows { get; init; }
 
