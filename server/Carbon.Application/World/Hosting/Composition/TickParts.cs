@@ -41,7 +41,7 @@ internal sealed class TickParts
             built.Ground.Players, built.Hand.Protection, built.Hand.Gear,
             new PlayerMovementStep(built.Ground.Simulation, built.Character.StatusEffects, built.Environment.Rest, built.Hand.Boats, built.Hand.Mounts, built.Hand.Stamina, built.Character.Needs),
             new PlayerRecovery(
-                built.Command.Mending, built.Ground.Simulation, built.Environment.Rest,
+                built.Command.Mending, built.Ground.Simulation,
                 new Needs.NeedsActivityReport(built.Ground.Simulation, built.Character.Needs, built.Ground.Clock, built.Dependencies.TickRate),
                 built.Character.StatusEffects,
                 new Needs.RoomComfort(built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.StructureCatalog, built.Character.Needs, built.Dependencies.TileSize),

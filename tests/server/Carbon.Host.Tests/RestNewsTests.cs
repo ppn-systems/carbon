@@ -7,8 +7,10 @@ using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World;
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Maps.Building;
@@ -98,6 +100,32 @@ public sealed class RestNewsTests
         }
 
         camp.Step(1);
+
+        camp.Told(Watcher, id).Should().Be((RestMode.None, 0, 0));
+    }
+
+    [Fact]
+    public void ABedThatGoesDuringTheTick_EndsTheRestInThatTick()
+    {
+        Camp camp = new();
+        camp.PutBed(1, -1);
+        camp.Enter(Sleeper, 0f);
+        camp.Enter(Watcher, 3f);
+        camp.World.TrySetResting(Sleeper, rest: true).Should().Be(OpStatus.Ok);
+        camp.Step(2);
+        ulong id = camp.IdOf(Sleeper);
+
+        // The tick by hand: the bed falls with the lightning, long after the players were prepared.
+        foreach (WorldStep step in camp.World.TickOrder.Locked)
+        {
+            step.Run();
+            if (step.Name == "lightning")
+            {
+                camp.World.Chunks.Buildings.ApplyDamage(camp.TileX + 1, camp.TileY - 1, 50_000f, out _).Should().BeTrue();
+            }
+        }
+
+        camp.World.TickOrder.RunUnlocked();
 
         camp.Told(Watcher, id).Should().Be((RestMode.None, 0, 0));
     }
@@ -200,6 +228,17 @@ public sealed class RestNewsTests
         camp.State(Sleeper).RestBedTileX.Should().NotBe(camp.State(Watcher).RestBedTileX);
     }
 
+    [Fact]
+    public void AFlyer_MayNotRest()
+    {
+        Camp camp = new();
+        camp.PutBed(1, -1);
+        camp.Enter(Sleeper, 0f, CharacterTraits.CreativeMode | CharacterTraits.CreativeFlying);
+        camp.Step(1);
+
+        camp.World.TrySetResting(Sleeper, rest: true).Should().Be(OpStatus.Forbidden);
+    }
+
     // Open ground far from the spawn, with a hero's place in the middle of one tile.
     private sealed class Camp
     {
@@ -240,14 +279,14 @@ public sealed class RestNewsTests
             }
         }
 
-        public void Enter(ulong connectionId, float tilesEast) =>
-            this.Enter(connectionId, (this.TileX + 0.5f + tilesEast) * 32f, (this.TileY + 0.5f) * 32f, 100f);
+        public void Enter(ulong connectionId, float tilesEast, CharacterTraits traits = default) =>
+            this.Enter(connectionId, (this.TileX + 0.5f + tilesEast) * 32f, (this.TileY + 0.5f) * 32f, 100f, traits);
 
-        public void Enter(ulong connectionId, float x, float y, float health)
+        public void Enter(ulong connectionId, float x, float y, float health, CharacterTraits traits = default)
         {
             CharacterRecord character = new(
                 Guid.NewGuid(), Guid.NewGuid(), $"Camper{connectionId}", 1, default, x, y, health, 100f, 0,
-                InventoryBinaryCodec.Serialize(new InventoryContainer(PlayerInventoryLayout.TotalCapacity)), ManualClock.DefaultStart);
+                InventoryBinaryCodec.Serialize(new InventoryContainer(PlayerInventoryLayout.TotalCapacity)), ManualClock.DefaultStart, Flags: traits);
             this.World.TryEnterWorld(connectionId, character).Status.Should().Be(OpStatus.Ok);
         }
 

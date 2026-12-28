@@ -104,7 +104,7 @@ internal sealed class EnvironmentParts
             built.Ground.Simulation,
             new Needs.RestingPlaces(built.Ground.ChunkWorld, built.Character.Needs, built.Ground.Players, built.Dependencies.TileSize), built.Character.StatusEffects, built.Hand.Vehicles,
             new Needs.HomeClaim(this.HomeBeds, built.Character.Changes, built.Character.Chat, built.Dependencies.WorldId),
-            built.Character.PlayerDeeds, built.Ground.Traits.IsArena);
+            built.Character.PlayerDeeds, built.Ground.Traits.GeneratorKind);
         this.Interruption = new(this.Meals, this.FishingLines, this.Rest);
         this.Spoilage = new(built.Ground.Players, built.Character.Needs, built.Ground.BagReplicator, built.Character.Changes);
 

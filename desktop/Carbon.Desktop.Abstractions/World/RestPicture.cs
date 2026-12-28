@@ -9,7 +9,7 @@ namespace Carbon.Desktop.Abstractions.World;
 
 /// <summary>How a player rests as a frame draws it (ADR-206 D2): the body stays, the figure lies in the bed.</summary>
 /// <param name="Mode">How the server says the player rests; <see cref="RestMode.None"/> while getting up.</param>
-/// <param name="Bed">The bed the figure lies in or leaves; meaningless while <see cref="Settle"/> is 0.</param>
+/// <param name="Bed">The bed told of, or the one the figure leaves.</param>
 /// <param name="Settle">How far into the bed the figure is, 0 to 1, in equal steps of time.</param>
 /// <param name="Body">Where the body stands.</param>
 public readonly record struct RestPicture(RestMode Mode, BedPlace Bed, float Settle, Vector2 Body)

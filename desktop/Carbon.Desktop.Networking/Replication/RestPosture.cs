@@ -73,7 +73,8 @@ internal sealed class RestPosture
     public RestPicture Picture(ChunkWorld2D? world, Vector2 body)
     {
         BedPlace bed = default;
-        bool there = _settle > 0f && world is not null &&
+        // The bed told of counts from the start, before the figure has begun to settle into it.
+        bool there = (_settle > 0f || this.IsSleeping) && world is not null &&
             BedSearch.TryGet(world.Buildings, world.Records, _tileX, _tileY, out bed);
         return new RestPicture(this.Mode, bed, there ? _settle : 0f, body);
     }

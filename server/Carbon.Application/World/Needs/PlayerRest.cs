@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Deeds;
 using Carbon.Application.World.Players;
@@ -22,7 +23,7 @@ internal sealed class PlayerRest(
     PlayerVehicles vehicles,
     HomeClaim home,
     PlayerDeeds deeds,
-    bool isArenaWorld)
+    string generatorKind)
 {
     /// <summary>
     /// Starts resting (sleeping in a free bed within reach, otherwise sitting) or stands the player up. The player is one who
@@ -31,8 +32,7 @@ internal sealed class PlayerRest(
     /// <returns><see cref="OpStatus.Ok"/>, or <see cref="OpStatus.Forbidden"/> where nobody rests.</returns>
     public OpStatus TrySetLocked(PlayerState state, bool rest)
     {
-        // ADR-095 D3: resting does not refill a climber between floors. Nobody rests swimming, sailing or riding.
-        if (rest && (isArenaWorld || this.IsUnableToRest(state)))
+        if (rest && this.IsUnableToRest(state))
         {
             return OpStatus.Forbidden;
         }
@@ -64,10 +64,19 @@ internal sealed class PlayerRest(
         state.IsStatsDirty = true;
     }
 
+    /// <summary>Stands up everyone whose rest this tick has made impossible.</summary>
+    public void WakeDisturbedLocked(PlayerRegistry players)
+    {
+        foreach (KeyValuePair<ulong, PlayerState> pair in players.Everyone)
+        {
+            this.WakeIfDisturbedLocked(pair.Value);
+        }
+    }
+
     /// <summary>
-    /// A sleeper whose bed was destroyed or deconstructed wakes up, as does anyone who took to water, boat or mount.
+    /// A sleeper whose bed was destroyed or deconstructed wakes up, as does anyone who took to water, boat, mount or the air.
     /// </summary>
-    public void WakeIfDisturbedLocked(PlayerState state)
+    private void WakeIfDisturbedLocked(PlayerState state)
     {
         if ((state.RestMode != RestMode.None && this.IsUnableToRest(state)) ||
             (state.RestMode is RestMode.Sleeping or RestMode.SleepingComfortable &&
@@ -77,8 +86,8 @@ internal sealed class PlayerRest(
         }
     }
 
-    private bool IsUnableToRest(PlayerState state) =>
-        state.SwimState >= SwimState.Swimming || vehicles.IsAboard(state) || vehicles.IsRiding(state);
+    private bool IsUnableToRest(PlayerState state) => !RestRule.Allows(new RestCircumstances(
+        generatorKind, state.SwimState >= SwimState.Swimming, vehicles.IsAboard(state), vehicles.IsRiding(state), state.IsCreativeFlying));
 
     private void LieOrSit(PlayerState state)
     {

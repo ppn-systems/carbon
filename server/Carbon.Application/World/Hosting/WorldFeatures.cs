@@ -232,6 +232,8 @@ internal sealed class WorldFeatures
 
     public required Sleep.SleepWatch SleepWatch { get; init; }
 
+    public required Needs.PlayerRest Rest { get; init; }
+
     public required Needs.RestNews RestNews { get; init; }
 
     public required Sleep.WorldNight NightSlept { get; init; }

@@ -57,6 +57,15 @@ public sealed class RestPostureTests
     }
 
     [Fact]
+    public void JustTold_NamesTheBed_BeforeTheFigureHasBegunToSettle()
+    {
+        RestPicture picture = Asleep().Picture(_world, _body);
+
+        picture.Settle.Should().Be(0f);
+        (picture.Bed.AnchorX, picture.Bed.AnchorY).Should().Be((2, 3));
+    }
+
+    [Fact]
     public void ToldAwake_KeepsTheBedUntilOutOfIt()
     {
         RestPosture posture = Asleep();

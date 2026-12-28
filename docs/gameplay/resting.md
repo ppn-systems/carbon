@@ -15,4 +15,4 @@ The key sits down where the player stands. Sitting rests slowly, and others see 
 
 ## What ends a rest
 
-Getting up with the key, a step, an attack or any other work, a blow, death, the bed being broken, and leaving the world. Nobody rests in the tower or a rift, nor swimming, sailing or riding.
+Getting up with the key, a step, an attack or any other work, a blow, death, the bed being broken, and leaving the world. Nobody rests in the tower or a rift, nor swimming, sailing, riding or flying.

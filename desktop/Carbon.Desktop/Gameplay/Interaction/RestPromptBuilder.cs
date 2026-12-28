@@ -14,7 +14,6 @@ using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Building.Beds;
 using Carbon.Maps.Hydrology;
-using Carbon.Maps.Generators;
 
 namespace Carbon.Desktop.Gameplay.Interaction;
 
@@ -58,8 +57,7 @@ internal sealed class RestPromptBuilder(IWorldSession session)
             return false;
         }
 
-        // Nobody rests in the tower or a rift, nor swimming, sailing or riding (ADR-095 D3).
-        if (IsFightingGround(_session.WorldId) || this.IsCarried(art))
+        if (!RestRule.Allows(this.Circumstances(art)))
         {
             return false;
         }
@@ -88,15 +86,17 @@ internal sealed class RestPromptBuilder(IWorldSession session)
         return choice.Kind != BedChoiceKind.None;
     }
 
-    private bool IsCarried(IVectorArtLibrary? art) =>
-        _session.IsLocalPlayerFlying
-        || _session.LocalWater.SwimState >= SwimState.Swimming
-        || (ActorFooting.TryLocal(_session, _session.LocalPlayer, art, false, 0f, out ActorFooting footing) && (footing.Aboard || footing.IsRiding));
-
-    // The warfield is not one of them: the server lets a soldier rest there.
-    private static bool IsFightingGround(string worldId) =>
-        string.Equals(worldId, WorldGeneratorFactory.TowerKind, StringComparison.Ordinal) ||
-        string.Equals(worldId, WorldGeneratorFactory.RiftKind, StringComparison.Ordinal);
+    // A world of the tower or a rift is named as its generator is.
+    private RestCircumstances Circumstances(IVectorArtLibrary? art)
+    {
+        bool known = ActorFooting.TryLocal(_session, _session.LocalPlayer, art, false, 0f, out ActorFooting footing);
+        return new RestCircumstances(
+            _session.WorldId,
+            _session.LocalWater.SwimState >= SwimState.Swimming,
+            known && footing.Aboard,
+            known && footing.IsRiding,
+            _session.IsLocalPlayerFlying);
+    }
 
     private static RectangleF OnScreen(Func<Vector2, Vector2> worldToScreen, RectangleF world)
     {
