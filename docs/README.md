@@ -10,6 +10,7 @@ Active design specifications, architecture decision records, balance reports, an
 - [enhancement.md](gameplay/enhancement.md) — Forge enhancement odds, catalysts, protection scrolls, and sheen visuals ([ADR-024](adr/ADR-024-forge-enhancement-outcomes.md)).
 - [enchanting.md](gameplay/enchanting.md) — Enchantment pool, category budgets, scrolls, and exponential gold sink ([ADR-052](adr/ADR-052-enchanting.md)).
 - [gem-sockets.md](gameplay/gem-sockets.md) — Sockets on weapons and armour, gems and their levels, forge actions ([ADR-093](adr/ADR-093-gem-sockets.md)).
+- [world-rules.md](gameplay/world-rules.md) — Difficulty, rates and festival of a singleplayer world ([ADR-202](adr/ADR-202-rules-of-ones-own-world.md)).
 - [monsters.md](gameplay/monsters.md) — Land, water, and cavern creatures, world and crypt bosses, attack timelines, and level scaling.
 - [monster-ai.md](gameplay/monster-ai.md) — Deterministic tactical AI state machine, kiting, melee surrounding, and pack aggro.
 - [world-boss.md](gameplay/world-boss.md) — The scheduled boss: schedule, scaling, who is rewarded and what the client shows ([ADR-102](adr/ADR-102-scheduled-world-boss.md)).

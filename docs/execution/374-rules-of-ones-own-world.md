@@ -6,7 +6,7 @@
 > **ADR:** 202, written in part 1 (D1 to D7), completed in part 2 (D8 to D12)
 > **Parts:** two pull requests, each on its own branch and by its own session
 >
-> 1. `feat/374-rules-of-ones-own-world`: D1 to D7
+> 1. `feat/374-rules-of-ones-own-world`: D1 to D7 (done)
 > 2. `feat/374-2-one-life`: D8 to D12
 >
 > **Declared paths:** `contracts/`, `engine/`, `server/`, `desktop/`, `resources/`, `tests/`, `tools/`, `docs/`
@@ -59,9 +59,9 @@ Traps found in the code:
 
 ## Definition of done
 
-- [ ] Part 1: a test per rule that it acts, that "Chuẩn" changes no number (compare the compiled documents), that client and server read the same training time, crop time and freshness, and that a reload keeps it.
-- [ ] A test holds that a kill at "Khắc nghiệt" pays what it pays at "Chuẩn", and that a rate multiplies it once.
-- [ ] A round trip through `world.ini` of every value, and a refused unknown one.
+- [x] Part 1: a test per rule that it acts, that "Chuẩn" changes no number (compare the compiled documents), that client and server read the same training time, crop time and freshness, and that a reload keeps it.
+- [x] A test holds that a kill at "Khắc nghiệt" pays what it pays at "Chuẩn", and that a rate multiplies it once.
+- [x] A round trip through `world.ini` of every value, and a refused unknown one.
 - [ ] Part 2: tests for death followed by quitting, by a killed process and by `Respawn` in both modes; for every command of an onlooker being refused; for `CHEATS 1` and `GAMEMODE 1` being refused.
 - [ ] Captures of form, page, list, death screen and looking on, both languages, 1280×720 and 2560×1440.
 

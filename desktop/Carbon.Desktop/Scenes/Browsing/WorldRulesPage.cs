@@ -50,6 +50,8 @@ internal sealed class WorldRulesPage : IMenuPage
 
     internal WorldRulesControls Controls => _controls;
 
+    internal RectangleF DoneButtonBounds => _done.Bounds;
+
     /// <summary>Shows the draft's rules, with the first one focused.</summary>
     public void Load()
     {

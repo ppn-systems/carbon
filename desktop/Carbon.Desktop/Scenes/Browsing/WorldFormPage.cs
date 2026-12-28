@@ -66,6 +66,8 @@ internal sealed class WorldFormPage : IMenuPage
 
     internal WorldFormControls Controls => _controls;
 
+    internal RectangleF RulesButtonBounds => _rules.Bounds;
+
     /// <summary>Fills the form with what the draft starts with.</summary>
     public void Load()
     {
