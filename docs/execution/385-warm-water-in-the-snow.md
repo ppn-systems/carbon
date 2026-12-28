@@ -54,6 +54,7 @@ A steaming pool in the snow is a place to rest before going on. The owner approv
 
 ## Constraints
 
+- By the owner's word of 2026-12-28: no compatibility with earlier builds, saves, databases or configs, and no version number rises (`WireProtocol.Version`, `GeneratorVersion`, the chunk delta format, the schema version, a config's `version`). Write no reader, migration or fallback for old data. If a test demands a higher number, that is a blocker issue, not a reason to raise it.
 - Name no other game anywhere: code, comments, documents, ADR, commits, PR, issues. The owner asked for this.
 - Declared paths are wide because the feature crosses every layer. Touch only what the decisions need.
 - Texts in `en.ini` and `vi.ini`, both natural to a player.
