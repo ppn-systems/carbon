@@ -17,10 +17,10 @@ namespace Carbon.ScreenshotTool.Drivers;
 
 /// <summary>
 /// Screenshot driver for the rod and the line
-/// (<c>CARBON_CAPTURE_FISHING=cast|wait|nibble|bite|fight|fightnear|fightloss|lift|catch|empty|gotaway,shore|shallow</c>):
+/// (<c>CARBON_CAPTURE_FISHING=cast|wait|nibble|bite|fight|fightdown|fightnear|fightloss|lift|catch|empty|gotaway,shore|shallow</c>):
 /// walks to the water's edge, casts east with the REAL request the primary action sends and holds the capture until the
 /// cast's story is at the moment the shot shows. A contest is played by holding the primary action down as a player
-/// would: <c>fight</c> is its start, <c>fightnear</c> the gauge nearly full, <c>fightloss</c> a hand that never holds with
+/// would: <c>fight</c> is its start, <c>fightdown</c> a moment the fish swims down, <c>fightnear</c> the gauge nearly full, <c>fightloss</c> a hand that never holds with
 /// the gauge nearly empty. A <c>see_*</c> moment casts nothing: it stands at the water and waits for somebody else's cast
 /// (<see cref="FishingSighting"/>). With <c>,again</c> the client is the one seen: it fishes from the water's edge, over
 /// and over, until it is stopped.
@@ -75,6 +75,7 @@ internal sealed class FishingCaptureDriver(CaptureSetup setup) : CaptureDriver
     private int _reeled = -1;
     private bool _ready;
     private bool _holding;
+    private int _peak;
 
     public override DesktopInputFrame PinInput(in DesktopInputFrame input) => _holding ? input with { AttackDown = true } : input;
 
@@ -132,7 +133,7 @@ internal sealed class FishingCaptureDriver(CaptureSetup setup) : CaptureDriver
         CastBeat beat = this.Beat();
         bool reels = _stage switch
         {
-            "lift" or "catch" or "fight" or "fightnear" or "fightloss" => phase == FishingPhase.Bite && beat.Age >= CastStory.TautSeconds,
+            "lift" or "catch" or "fight" or "fightdown" or "fightnear" or "fightloss" => phase == FishingPhase.Bite && beat.Age >= CastStory.TautSeconds,
             "empty" => beat.Moment == CastMoment.Wait && beat.Age >= EmptyAfter,
             _ => false,
         };
@@ -149,6 +150,7 @@ internal sealed class FishingCaptureDriver(CaptureSetup setup) : CaptureDriver
             "nibble" => beat.Moment == CastMoment.Nibble && beat.Progress >= 0.05f,
             "bite" => beat.Moment == CastMoment.Bite && beat.Age >= 0.22f,
             "fight" => this.Fight() is { IsRunning: true, IsCovering: true, Current.Step: >= 40 },
+            "fightdown" => this.Fight() is { IsRunning: true, Current.Step: >= 40 } down && this.FallenFrom(down.Current.Mark),
             "fightnear" => this.Fight() is { IsRunning: true } near && near.Gauge >= 0.82f * FishFightRule.Full,
             "fightloss" => this.Fight() is { IsRunning: true } losing && losing.Gauge <= 0.16f * FishFightRule.Full,
             "lift" => beat.Moment == CastMoment.Lift && beat.Progress >= 0.6f,
@@ -161,11 +163,20 @@ internal sealed class FishingCaptureDriver(CaptureSetup setup) : CaptureDriver
 
     private FishFightView Fight() => _session.Fishing.Fight;
 
+    // Well below the highest it has been, and so turned about.
+    private bool FallenFrom(int mark)
+    {
+        _peak = Math.Max(_peak, mark);
+        return _peak - mark >= FishFightRule.Track / 30;
+    }
+
     // Held while the fish is above where the zone is heading, which wins nearly every fish there is.
     private bool Holds()
     {
         FishFightView fight = this.Fight();
-        if (fight.Setup is not { } setup || _stage == "fightloss")
+        // A shot of the fish swimming down lets the contest run long: the hand rests while the gauge is well up.
+        bool rests = _stage == "fightdown" && fight.Gauge >= 0.4f * FishFightRule.Full;
+        if (fight.Setup is not { } setup || _stage == "fightloss" || rests)
         {
             return false;
         }

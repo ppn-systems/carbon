@@ -18,8 +18,9 @@ using Carbon.Desktop.Abstractions.Localization;
 namespace Carbon.Desktop.Rendering.Overlays;
 
 /// <summary>
-/// The small plate over a catch held up: the fish's name and its rarity's word, with a word more for a perfect contest, on the glass of the HUD with the rarity in
-/// a bar down its left side (docs/art/look.md rule 9).
+/// The small plate over a catch held up: the fish's name and its rarity's word on the glass of the HUD, with the rarity in a
+/// bar down its left side (docs/art/look.md rule 9). A perfect contest adds a word in gold, a gold line on top and a small
+/// glint at both ends of it.
 /// </summary>
 internal sealed class CatchPlateRenderer
 {
@@ -34,6 +35,8 @@ internal sealed class CatchPlateRenderer
     private bool _perfect;
     private string _name = string.Empty;
     private string _rarity = string.Empty;
+    private string _gold = string.Empty;
+    private float _rarityWidth;
     private ColorRgba _bar;
     private RectangleF _plate;
     private float _nameHeight;
@@ -62,12 +65,14 @@ internal sealed class CatchPlateRenderer
 
         Vector2 name = Size(font, _name, NameScale);
         Vector2 rarity = Size(font, _rarity, RarityScale);
-        float width = scale.Span(MathF.Max(name.X, rarity.X)) + (scale.Round(PadX) * 2f) + scale.Line(HudPlate.EdgeWidth);
+        Vector2 gold = Size(font, _gold, RarityScale);
+        float width = scale.Span(MathF.Max(name.X, rarity.X + gold.X)) + (scale.Round(PadX) * 2f) + scale.Line(HudPlate.EdgeWidth);
         float height = scale.Span(name.Y + rarity.Y) + (scale.Round(PadY) * 2f);
         Vector2 anchor = cameraRig.Camera.WorldToScreen(shown.Anchor);
         float rise = reduceMotion ? 0f : (1f - UiMotion.EaseOutBack(shown.Alpha)) * Rise * scale.Pixels;
         _plate = new RectangleF(MathF.Floor(anchor.X - (width * 0.5f)), MathF.Floor(anchor.Y - scale.Round(Gap) - height + rise), width, height);
         _scale = scale;
+        _rarityWidth = scale.Span(rarity.X);
         _nameHeight = scale.Span(name.Y);
         _alpha = shown.Alpha;
 
@@ -93,6 +98,13 @@ internal sealed class CatchPlateRenderer
         batch.FillRectangle(new RectangleF(plate.X, plate.Bottom - line, plate.Width, line), hairline);
         batch.FillRectangle(new RectangleF(plate.Right - line, plate.Y + line, line, plate.Height - (line * 2f)), hairline);
         batch.FillRectangle(new RectangleF(plate.X, plate.Y, _scale.Line(HudPlate.EdgeWidth), plate.Height), NameplateStyle.Fade(_bar, _alpha));
+        if (_perfect)
+        {
+            ColorRgba gold = NameplateStyle.Fade(UiPalette.GoldText, _alpha);
+            batch.FillRectangle(new RectangleF(plate.X, plate.Y - line, plate.Width, line), gold);
+            this.Glint(batch, new Vector2(plate.X, plate.Y), gold);
+            this.Glint(batch, new Vector2(plate.Right, plate.Y), gold);
+        }
     }
 
     /// <summary>Draws the two words.</summary>
@@ -108,6 +120,21 @@ internal sealed class CatchPlateRenderer
         ColorRgba outline = NameplateStyle.Fade(UiPalette.TextOutline, _alpha);
         spriteBatch.DrawOutlinedString(font, _name, _scale.Units(x, y), NameplateStyle.Fade(UiPalette.TextPrimary, _alpha), outline, NameScale);
         spriteBatch.DrawOutlinedString(font, _rarity, _scale.Units(x, y + _nameHeight), NameplateStyle.Fade(_bar, _alpha), outline, RarityScale);
+        if (_perfect)
+        {
+            spriteBatch.DrawOutlinedString(
+                font, _gold, _scale.Units(x + _rarityWidth, y + _nameHeight), NameplateStyle.Fade(UiPalette.GoldText, _alpha), outline, RarityScale);
+        }
+    }
+
+    // A four-pointed glint of square cells.
+    private void Glint(GeometryBatch batch, Vector2 at, ColorRgba color)
+    {
+        float cell = _scale.Line(2f);
+        float half = MathF.Floor(cell * 0.5f);
+        batch.FillRectangle(new RectangleF(at.X - half - (cell * 2f), at.Y - half, cell * 5f, cell), color);
+        batch.FillRectangle(new RectangleF(at.X - half, at.Y - half - (cell * 2f), cell, cell * 5f), color);
+        batch.FillRectangle(new RectangleF(at.X - half, at.Y - half, cell, cell), NameplateStyle.Fade(ColorRgba.White, _alpha));
     }
 
     private static Vector2 Size(BitmapFont font, string text, float scale)
@@ -123,7 +150,8 @@ internal sealed class CatchPlateRenderer
         _perfect = perfect;
         _name = world.Items.GetDisplayName(itemId);
         ItemRarity rarity = ItemRarities.Of(world.Items.Rules, itemId);
-        _rarity = perfect ? $"{ItemRarities.NameOf(rarity)} · {GameText.Get("fishing.perfect")}" : ItemRarities.NameOf(rarity);
+        _rarity = perfect ? $"{ItemRarities.NameOf(rarity)} · " : ItemRarities.NameOf(rarity);
+        _gold = perfect ? GameText.Get("fishing.perfect") : string.Empty;
         _bar = rarity == ItemRarity.Common ? UiPalette.TextMuted : RarityPalette.Of(rarity);
     }
 }

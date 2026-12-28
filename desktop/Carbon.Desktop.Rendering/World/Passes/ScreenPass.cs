@@ -58,7 +58,8 @@ internal sealed class ScreenPass(
 
         RectangleF kept = _catch.Layout(art.Actors.LocalCatch, frame.World, frame.Camera, font, scale, frame.Feel.ReduceMotion);
         OverlayFrame over = overlays.FrameOf(in frame, in text, lights, (maskHouses, activeBuilding), kept);
-        _fight.Layout(frame.World, frame.Camera, font, scale, frame.Width, frame.Height);
+        _fight.Layout(
+            frame.World, frame.Camera, font, scale, frame.Width, frame.Height, new FightMoment(frame.Time, frame.Dt, frame.Feel, frame.Plain));
         overlays.DrawGeometry(batch, in over, props.Damaged);
         _catch.DrawGeometry(batch);
         aim.DrawBars(in frame, batch, scale);
