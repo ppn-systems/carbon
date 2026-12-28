@@ -83,6 +83,7 @@ internal static class WorldFeaturesAssembly
         WorldBossAnnouncements = built.Environment.WorldBossAnnouncements,
         WorldBossClaims = built.Environment.WorldBossClaims,
         WorldBossStatus = built.Environment.WorldBossStatus,
+        WorldBossCall = built.Environment.WorldBossCall,
         Projectiles = built.Hand.Projectiles,
         ProjectileImpacts = built.Action.ProjectileImpacts,
         PlayerAttacks = built.Tick.PlayerAttacks,

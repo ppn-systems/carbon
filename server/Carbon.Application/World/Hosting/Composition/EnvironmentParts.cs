@@ -22,7 +22,7 @@ internal sealed class EnvironmentParts
             new LuckyWheel.LuckyWheelDraws(built.Ground.Entropy, built.Ground.Clock),
             new LuckyWheel.LuckyWheelAward(built.Ground.BagReplicator, built.Ground.RewardDelivery, built.Character.Changes)));
         this.BossFight = new(
-            built.Ground.Simulation, built.Ground.Clock, built.Dependencies.TickRate);
+            built.Ground.Simulation, built.Ground.Clock, built.Dependencies.TickRate, built.Dependencies.SingleplayerMode);
         this.BossGround = new(this.BossFight, built.Dependencies.StructureCatalog, built.Ground.Tables, built.Dependencies.TileSize);
         this.WorldBossAnnouncements = new(built.Gate, built.Ground.Players, built.Ground.Notices, built.Ground.Shared.EveryWorld);
         WorldBossSpoils spoils = new(this.BossFight, built.Ground.Shared.BossClaims, built.Ground.Time, built.Character.ProgressionService, built.Creature.Creatures);
@@ -47,19 +47,35 @@ internal sealed class EnvironmentParts
         if (overworld)
         {
             this.WorldBossSearch = new(built.Ground.ChunkWorld, built.Ground.Entropy, built.Ground.Tables, built.Dependencies.TileSize);
+            WorldBossHerald herald = new(
+                this.BossFight, this.WorldBossAnnouncements, built.Ground.Entropy, built.Creature.CreatureCatalog, built.Dependencies.TileSize);
+            WorldBossSchedule schedule = new(this.BossFight, this.WorldBossSearch, herald, built.Ground.Logger);
+            WorldBossHornBag bag = new(
+                built.Ground.Players, built.Ground.Tables, built.Ground.BagReplicator, built.Character.Changes, built.Character.BagLocks,
+                this.WorldBossAnnouncements);
+            this.WorldBossCall = new(
+                built.Ground.Tables, this.BossFight, schedule,
+                new WorldBossSpotSearch(built.Ground.ChunkWorld, built.Ground.Entropy, built.Ground.Tables, built.Dependencies.TileSize),
+                herald,
+                bag,
+                built.Ground.Time);
             this.WorldBoss = new(
-                built.Ground.Tables, this.BossFight,
-                new WorldBossSchedule(
-                    this.BossFight, this.WorldBossSearch, this.WorldBossAnnouncements, built.Ground.Entropy, built.Creature.CreatureCatalog, built.Ground.Logger),
-                new WorldBossRaise(
-                    new WorldBossLevel(built.Ground.Players, built.Character.ProgressionService), built.Ground.Simulation, built.Creature.Creatures,
-                    built.Creature.CreatureCatalog, built.Character.StatusEffects, this.BossFight, built.Dependencies.TileSize),
+                built.Ground.Tables, this.BossFight, schedule,
+                new WorldBossOpening(
+                    this.BossFight, bag,
+                    new WorldBossRaise(
+                        new WorldBossLevel(built.Ground.Players, built.Character.ProgressionService), built.Ground.Simulation,
+                        built.Creature.Creatures, built.Creature.CreatureCatalog, built.Character.StatusEffects, this.BossFight,
+                        built.Dependencies.TileSize)),
                 new WorldBossHold(
                     this.BossFight, built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.Area, built.Ground.Outbound, built.Ground.Players,
                     built.Dependencies.TileSize),
                 this.BossEnd, built.Ground.Time);
         }
 
+        this.BossHorn = new(
+            built.Ground.Simulation, built.Ground.ChunkWorld, built.Creature.CreatureContent.Spawning.VillageSafeMarginTiles,
+            built.Dependencies.TileSize, this.WorldBossCall, this.WorldBossAnnouncements, built.Dependencies.SingleplayerMode);
         this.WeatherSchedule = new(
             built.Dependencies.Weather, built.Ground.Entropy, built.Ground.Time, built.Dependencies.WorldKind == WorldKind.Overworld,
             built.Ground.Environment, built.Ground.Clock, built.Ground.EnvironmentBroadcast);
@@ -123,6 +139,10 @@ internal sealed class EnvironmentParts
     internal WeatherSchedule WeatherSchedule { get; }
 
     internal WorldBossEnd BossEnd { get; }
+
+    internal BossHorn BossHorn { get; }
+
+    internal WorldBossCall? WorldBossCall { get; }
 
     internal WorldBossFight BossFight { get; }
 

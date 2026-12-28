@@ -27,18 +27,23 @@ internal sealed class WorldFormPage : IMenuPage
     private readonly MenuButton _cancel = new(GameText.Get("singleplayer.cancel"), MenuButtonStyle.Secondary);
     private readonly MenuButtonRing<WorldFormStop> _ring;
 
-    public WorldFormPage(MenuFlow flow, LocalWorldList worlds, WorldDraft draft, WorldListPage list, Action<MenuStatus> status)
+    private readonly LandPicturePanel _land;
+
+    public WorldFormPage(
+        MenuFlow flow, LocalWorldList worlds, WorldDraft draft, WorldListPage list, LandPicturePanel land, Action<MenuStatus> status)
     {
         ArgumentNullException.ThrowIfNull(flow);
         _worlds = worlds;
         _draft = draft;
         _list = list;
+        _land = land;
         _status = status;
         _controls = new WorldFormControls(draft);
         _ring = new MenuButtonRing<WorldFormStop>(
             flow.Audio,
             new(WorldFormStop.Name, Show: focused => _controls.Name.IsFocused = focused),
             new(WorldFormStop.Seed, Show: focused => _controls.Seed.IsFocused = focused && !_draft.IsEdit, Available: () => !_draft.IsEdit),
+            new(WorldFormStop.Dice, _controls.Dice, Available: () => !_draft.IsEdit),
             new(WorldFormStop.Mode, Show: focused => _controls.Mode.IsFocused = focused, Available: () => _draft.CanChangeMode),
             new(WorldFormStop.Cheats, Show: focused => _controls.Cheats.IsFocused = focused),
             new(WorldFormStop.Confirm, _confirm),
@@ -59,12 +64,15 @@ internal sealed class WorldFormPage : IMenuPage
 
     internal WorldFormControls Controls => _controls;
 
+    internal LandPicturePanel Land => _land;
+
     /// <summary>Fills the form with what the draft starts with.</summary>
     public void Load()
     {
         _ring.Current = WorldFormStop.Name;
         _confirm.Text = GameText.Get(_draft.IsEdit ? "multiplayer.save" : "singleplayer.create_play");
         _controls.Load();
+        _land.Close();
     }
 
     public RectangleF Layout(int width, float bandTop, float bandBottom)
@@ -72,6 +80,7 @@ internal sealed class WorldFormPage : IMenuPage
         const float formW = 520f;
         float fx = MathF.Floor((width - formW) * 0.5f);
         _controls.Layout(fx, bandTop + 46f, formW);
+        _land.Layout(fx + formW, width, bandTop + 46f, bandBottom);
         float halfW = MathF.Floor((formW - 14f) * 0.5f);
         float btnY = bandBottom + 24f;
         _confirm.Bounds = new RectangleF(fx, btnY, halfW, 40f);
@@ -119,6 +128,12 @@ internal sealed class WorldFormPage : IMenuPage
             return this.Cancel();
         }
 
+        if (pressed == WorldFormStop.Dice)
+        {
+            _controls.RollSeed();
+        }
+
+        _land.Update(_controls.Seed.Text, frame.Dt);
         bool submit = frame.Enter && _ring.Current is WorldFormStop.Name or WorldFormStop.Seed;
         return pressed == WorldFormStop.Confirm || submit ? this.Submit() : default;
     }
@@ -129,18 +144,21 @@ internal sealed class WorldFormPage : IMenuPage
 
     public void DrawSkins(SpriteBatch spriteBatch, NineSliceUiSkin skin)
     {
+        _land.DrawSkins(spriteBatch, skin);
         _controls.DrawSkins(spriteBatch, skin);
         _ring.DrawSkins(spriteBatch, skin);
     }
 
     public void DrawGeometry(GeometryBatch geometry, BitmapFont font, in MenuCanvas canvas)
     {
+        _land.DrawGeometry(geometry);
         _controls.DrawGeometry(geometry, font);
         _ring.DrawOverlays(geometry);
     }
 
     public void DrawTexts(SpriteBatch spriteBatch, BitmapFont font, in MenuCanvas canvas)
     {
+        _land.DrawTexts(spriteBatch, font);
         _controls.DrawTexts(spriteBatch, font);
         _ring.DrawTexts(spriteBatch, font);
     }
@@ -178,17 +196,23 @@ internal sealed class WorldFormPage : IMenuPage
         // A refused form stays, so nothing typed is lost; a new world is opened at once.
         return result switch
         {
-            WorldSubmit.Created => _list.OpenCreated(world!),
-            WorldSubmit.Saved => MenuStep.List,
+            WorldSubmit.Created => this.Leave(_list.OpenCreated(world!)),
+            WorldSubmit.Saved => this.Leave(MenuStep.List),
             WorldSubmit.Refused => default,
             _ => default,
         };
+    }
+
+    private MenuStep Leave(MenuStep step)
+    {
+        _land.Close();
+        return step;
     }
 
     private MenuStep Cancel()
     {
         _list.Return();
         _status(MenuStatus.None);
-        return MenuStep.List;
+        return this.Leave(MenuStep.List);
     }
 }

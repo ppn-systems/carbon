@@ -47,7 +47,10 @@ public static class ChatTabs
             SystemNoticeKind.GuildApplicationNotFound or SystemNoticeKind.PartyRefused or SystemNoticeKind.PartyDeclined or
             SystemNoticeKind.FarmPlotLimit or SystemNoticeKind.SprinklerLimit or SystemNoticeKind.FarmGroundUnsuitable or SystemNoticeKind.RiftFull or
             SystemNoticeKind.RiftRewardSpent or SystemNoticeKind.CryptChestRefilled or SystemNoticeKind.WalletFull or
-            SystemNoticeKind.HomeSet);
+            SystemNoticeKind.HomeSet or SystemNoticeKind.WorldBossHornSounded or SystemNoticeKind.WorldBossHornNotHere or
+            SystemNoticeKind.WorldBossHornBusy or SystemNoticeKind.WorldBossHornSoon or SystemNoticeKind.WorldBossHornNoGround or
+            SystemNoticeKind.WorldBossHornBagBusy or
+            SystemNoticeKind.WorldBossHornGone);
     }
 
     /// <summary>Gets whether <paramref name="tab"/> shows lines of <paramref name="channel"/>.</summary>

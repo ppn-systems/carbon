@@ -56,6 +56,8 @@ internal static class WorldSeams
 
         internal bool BossSearching => world.Features.WorldBoss?.IsSearching == true;
 
+        internal bool CallSearching => world.Features.WorldBossCall?.IsSearching == true;
+
         /// <summary>A player's effect lands on the boss, as a skill of theirs would.</summary>
         internal void AfflictWorldBoss(ulong connectionId, string effectKey)
         {

@@ -10,7 +10,7 @@ One chain of quests, in chapters, that leads a new player from the first night t
 - One line under the right-hand HUD column shows the goal and its count. The book turns it off and on.
 - A talk quest is turned in beside its NPC. In Skyhaven, the minimap and the world map mark an NPC that stands at a fixed place; the Tower Keeper is not marked.
 - Other goals that have a place are marked too; see [Where to go](#where-to-go).
-- A quest that asks for a rift tier or a world boss has a **Skip** button in the book. It pays nothing. The chain has a solo quest right before each of them. A rift can be run alone; a world boss needs other players.
+- A quest that asks for a rift tier or a world boss has a **Skip** button in the book. It pays nothing. The chain has a solo quest right before each of them. A rift can be run alone; a world boss on a server needs other players. In a singleplayer world a horn calls one, weaker for one hero, and the quest says so ([world-boss.md](world-boss.md)).
 - Creative mode takes, counts and pays nothing.
 
 ## Words
@@ -48,7 +48,7 @@ server test checks that each listed biome spawns the monster or holds its lair.
 | Realm | The character's level. A level already reached counts at once. |
 | Sleep, Fish, Enhance | Resting at a bed, a landed catch, a successful enhancement. |
 | TowerFloor, RiftTier | The floor or tier cleared. The best one already stored counts at once. |
-| WorldBoss | Earning a share of a scheduled world boss. |
+| WorldBoss | Earning a share of a world boss. |
 | Socket | Setting a gem into a socket. |
 | Harvest | Harvesting a crop from your own plot; a guest's harvest does not count. |
 | Tame | A tamed beast. |
