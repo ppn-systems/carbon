@@ -1,6 +1,5 @@
 # Classes over seven constructor parameters (ConstructorSizeTests). Remove a line when its class is split.
 # This list only shrinks.
-Carbon.Application.Bounties.BountyBoardPolicy
 Carbon.Application.Chat.ChatRouter
 Carbon.Application.Commands.BuiltIn.ModerationCommands
 Carbon.Application.Commands.BuiltInSlashCommand
