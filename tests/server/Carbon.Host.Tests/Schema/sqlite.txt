@@ -215,6 +215,18 @@ column world_chunk_deltas.generator_version INTEGER not null
 column world_chunk_deltas.payload BLOB not null
 column world_chunk_deltas.revision INTEGER not null
 column world_chunk_deltas.world_id TEXT not null key 1
+column world_clocks.frozen INTEGER not null
+column world_clocks.frozen_hour REAL not null
+column world_clocks.moon_called INTEGER not null
+column world_clocks.moon_evaluated_day INTEGER not null
+column world_clocks.moon_last_day INTEGER not null
+column world_clocks.moon_scheduled_day INTEGER not null
+column world_clocks.night_event INTEGER not null
+column world_clocks.night_phase INTEGER not null
+column world_clocks.time_ms INTEGER not null
+column world_clocks.weather INTEGER not null
+column world_clocks.weather_left_seconds INTEGER not null
+column world_clocks.world_id TEXT not null key 1
 column world_settings.frequency REAL not null
 column world_settings.generator TEXT not null
 column world_settings.generator_version INTEGER not null
@@ -265,4 +277,5 @@ index rift_progress (implicit) unique=1 origin=pk partial=0 (character_id)
 index tower_progress (implicit) unique=1 origin=pk partial=0 (character_id)
 index treasure_hunts (implicit) unique=1 origin=pk partial=0 (character_id)
 index world_chunk_deltas (implicit) unique=1 origin=pk partial=0 (world_id, chunk_x, chunk_y)
+index world_clocks (implicit) unique=1 origin=pk partial=0 (world_id)
 index world_settings (implicit) unique=1 origin=pk partial=0 (world_id)

@@ -20,7 +20,12 @@ internal sealed class NightState(
     public bool IsNight => creatures.Spawner.IsNight;
 
     /// <summary>Hands the hour and the moon to the monsters and records a change of day, night or moon.</summary>
-    public void StepLocked()
+    public void StepLocked() => this.HandOver(hasObserver());
+
+    /// <summary>Takes up the night of a world that was left: it began before, so nothing is announced.</summary>
+    public void ResumeLocked() => this.HandOver(announce: false);
+
+    private void HandOver(bool announce)
     {
         bool isBloodMoonActive = environment.IsBloodMoon;
         creatures.Spawner.TimeOfDayHours = environment.ComputeTimeOfDayHours(clock.CurrentTick, tickRate);
@@ -29,6 +34,6 @@ internal sealed class NightState(
         creatures.Ai.NightAggroBonusMultiplier = isBloodMoonActive
             ? creatures.Spawner.BloodMoon.AggroMultiplierBonus
             : 1f;
-        lifecycleEvents.RecordTimeTransitions(worldId, this.IsNight, isBloodMoonActive, hasObserver());
+        lifecycleEvents.RecordTimeTransitions(worldId, this.IsNight, isBloodMoonActive, announce);
     }
 }
