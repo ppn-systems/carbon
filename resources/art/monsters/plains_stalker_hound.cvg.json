@@ -121,25 +121,58 @@
       "facing": "south",
       "points": [
         [
-          5.5,
-          -12.5
+          3.6,
+          -10.8
         ],
         [
-          11.5,
-          -18.5
+          7.4,
+          -9.6
         ],
         [
-          12.5,
-          -14.2
+          10.6,
+          -6.4
         ],
         [
-          7.2,
-          -10.0
+          10.0,
+          -4.6
+        ],
+        [
+          7.6,
+          -4.8
+        ],
+        [
+          4.4,
+          -7.4
         ]
       ],
       "color": "$primary",
       "outlineColor": "$outline",
       "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "tail",
+      "facing": "south",
+      "points": [
+        [
+          9.0,
+          -7.6
+        ],
+        [
+          10.6,
+          -6.4
+        ],
+        [
+          10.0,
+          -4.6
+        ],
+        [
+          7.6,
+          -4.8
+        ]
+      ],
+      "color": "$primaryLight",
+      "shade": 0
     },
     {
       "kind": "capsule",
@@ -353,21 +386,25 @@
       "kind": "ellipse",
       "bone": "body",
       "facing": "north",
-      "x": -4.3,
-      "y": -12.6,
-      "rx": 2.6,
-      "ry": 4.2,
-      "color": "$primary"
+      "x": -3.9,
+      "y": -12.0,
+      "rx": 3.7,
+      "ry": 4.8,
+      "color": "$primary",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.0
     },
     {
       "kind": "ellipse",
       "bone": "body",
       "facing": "north",
-      "x": 4.3,
-      "y": -12.6,
-      "rx": 2.6,
-      "ry": 4.2,
-      "color": "$primary"
+      "x": 3.9,
+      "y": -12.0,
+      "rx": 3.7,
+      "ry": 4.8,
+      "color": "$primary",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.0
     },
     {
       "kind": "polygon",
@@ -375,23 +412,71 @@
       "facing": "north",
       "points": [
         [
-          -1.3,
-          -19.4
+          -0.7,
+          -15.2
         ],
         [
-          1.3,
-          -19.4
+          0.7,
+          -15.2
         ],
         [
-          0.8,
-          -12.0
+          0.7,
+          -8.6
         ],
         [
-          -0.8,
-          -12.0
+          -0.7,
+          -8.6
         ]
       ],
-      "color": "$primaryDark"
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "polygon",
+      "bone": "body",
+      "facing": "north",
+      "points": [
+        [
+          -1.2,
+          -19.4
+        ],
+        [
+          1.2,
+          -19.4
+        ],
+        [
+          0.7,
+          -15.0
+        ],
+        [
+          -0.7,
+          -15.0
+        ]
+      ],
+      "color": "$primaryDark",
+      "shade": 0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "body",
+      "facing": "north",
+      "x": -4.4,
+      "y": -16.8,
+      "rx": 2.0,
+      "ry": 0.9,
+      "color": "$primaryLight",
+      "shade": 0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "body",
+      "facing": "north",
+      "x": -5.2,
+      "y": -14.2,
+      "rx": 1.1,
+      "ry": 1.3,
+      "color": "$primaryLight",
+      "shade": 0
     },
     {
       "kind": "polygon",
@@ -399,28 +484,40 @@
       "facing": "north",
       "points": [
         [
-          -1.7,
-          -13.6
+          -1.5,
+          -14.2
         ],
         [
-          1.7,
-          -14.4
+          1.5,
+          -14.2
         ],
         [
-          6.6,
-          -11.8
+          3.0,
+          -11.2
         ],
         [
-          9.4,
-          -7.2
+          3.6,
+          -8.0
         ],
         [
-          6.6,
-          -6.4
+          2.2,
+          -5.0
         ],
         [
-          1.0,
-          -9.6
+          0.0,
+          -3.8
+        ],
+        [
+          -2.2,
+          -5.0
+        ],
+        [
+          -3.6,
+          -8.0
+        ],
+        [
+          -3.0,
+          -11.2
         ]
       ],
       "color": "$primaryDark",
@@ -433,23 +530,57 @@
       "facing": "north",
       "points": [
         [
-          7.6,
-          -10.1
+          -1.6,
+          -12.6
         ],
         [
-          9.4,
-          -7.2
+          -0.4,
+          -13.4
         ],
         [
-          6.6,
-          -6.4
+          -0.6,
+          -8.0
         ],
         [
-          5.9,
-          -7.9
+          -2.2,
+          -8.6
         ]
       ],
-      "color": "$primaryLight"
+      "color": "$primary",
+      "shade": 0
+    },
+    {
+      "kind": "polygon",
+      "bone": "tail",
+      "facing": "north",
+      "points": [
+        [
+          -2.6,
+          -7.0
+        ],
+        [
+          0.0,
+          -8.0
+        ],
+        [
+          2.6,
+          -7.0
+        ],
+        [
+          1.8,
+          -5.2
+        ],
+        [
+          0.0,
+          -4.2
+        ],
+        [
+          -1.8,
+          -5.2
+        ]
+      ],
+      "color": "$primaryLight",
+      "shade": 0
     },
     {
       "kind": "capsule",
