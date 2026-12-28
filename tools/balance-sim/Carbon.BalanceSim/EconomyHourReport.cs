@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Economy.Simulation;
+namespace Carbon.BalanceSim;
 
 /// <summary>
 /// Per-hour gold flows of one simulated level: faucets (loot gold, vendor sales) against sinks (repairs, station fees,
@@ -13,7 +13,7 @@ namespace Carbon.Economy.Simulation;
 /// <param name="CraftingFees">Gold/hour spent on station fees.</param>
 /// <param name="VendorPurchases">Gold/hour spent buying from vendors.</param>
 /// <param name="Diamonds">Diamonds/hour.</param>
-public readonly record struct EconomyHourReport(
+internal readonly record struct EconomyHourReport(
     int Level,
     double MonsterGold,
     double VendorSales,

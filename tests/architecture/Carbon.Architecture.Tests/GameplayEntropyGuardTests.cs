@@ -41,7 +41,6 @@ public sealed class GameplayEntropyGuardTests
         ["WanderingMonsters"] = [".ctor"],
         ["MonsterPlacer"] = [".ctor"],
         ["CreatureSystems"] = ["Register"],
-        ["EconomySimulator"] = ["Simulate"],
         ["EnhanceWork"] = [".ctor"],
         ["EnchantWork"] = [".ctor"],
         ["SocketWork"] = [".ctor"],
