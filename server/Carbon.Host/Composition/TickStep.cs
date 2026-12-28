@@ -16,6 +16,7 @@ internal static class TickStep
         HostWorlds worlds,
         HostCommunity community,
         HostMonitoring monitoring,
+        WorldPause? pause,
         StopRequest stop,
         ILoggerFactory loggers) =>
         new(
@@ -26,5 +27,6 @@ internal static class TickStep
             () => community.Social.Flushing.FlushAllAsync(StopShares.SocialSaves))
         {
             Statistics = monitoring.Statistics,
+            Pause = pause,
         };
 }

@@ -114,11 +114,13 @@ internal sealed class SessionServices
             },
             id => data.Items.Rules.GetMaxStackSize(id));
         this.Treasure = new TreasureSession(Tcp, Answer, ActHere);
-        this.Defence = new DefenceSession((phase, seconds) => feedback.Notify(DefenceSession.NoticeFor(phase, seconds)));
-        this.Death = new DeathSession(new RespawnRequests(Tcp, feedback).SendAsync, core.MonsterNameKey, core.IsInWorld);
+        this.Defence = new DefenceSession(
+            (phase, seconds) => feedback.Notify(DefenceSession.NoticeFor(phase, seconds)),
+            () => (long)core.WorldTime.GetElapsedTime(0L).TotalMilliseconds);
+        this.Death = new DeathSession(new RespawnRequests(Tcp, feedback).SendAsync, core.MonsterNameKey, core.IsInWorld, core.WorldTime);
         this.Farming = new FarmingSession(outbox, feedback, ActAtTile);
         this.Quests = new QuestSession(outbox, data.Quests, data.Npcs, feedback, core.World, core.Avatar);
-        this.Season = new SeasonSession(Tcp, data.Items);
+        this.Season = new SeasonSession(Tcp, data.Items, core.WorldTime);
         this.Repair = new RepairSession(outbox, Told, MendHere);
         this.PlayerTrade = new PlayerTradeSession(outbox);
         this.Duels = new DuelSession(outbox);
@@ -126,7 +128,7 @@ internal sealed class SessionServices
         this.WorldBoss = new Bosses.WorldBossSession(core.MonsterNameKey);
         this.Party = new PartySession(outbox);
         this.Pets = new PetSession(outbox);
-        this.Smelting = new FurnaceSession(outbox, ActAtTile);
+        this.Smelting = new FurnaceSession(outbox, ActAtTile, core.WorldTime);
         this.Auction = new AuctionSession(outbox);
         this.Mail = new MailSession(outbox);
         this.Chest = new ChestSession(outbox, ActAtTile);
@@ -137,6 +139,6 @@ internal sealed class SessionServices
         this.Tower = new TowerSession(() => outbox.Ready, reason => feedback.Notify(TowerSession.NoticeFor(reason)));
         this.Rift = new RiftSession(() => outbox.Ready);
         this.Travel = new TravelSession(() => outbox.Ready, () => core.World.Id, feedback.Notify, ActAtTile);
-        this.Lightning = new LightningSession(TimeProvider.System, core.Clock);
+        this.Lightning = new LightningSession(core.WorldTime, core.Clock);
     }
 }

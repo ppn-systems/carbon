@@ -12,6 +12,7 @@ using Nalix.SDK.Transport.Extensions;
 using Nalix.SDK.Transport;
 using System.Threading;
 using System;
+using Carbon.Desktop.Abstractions.World;
 
 namespace Carbon.Desktop.Networking.Session;
 
@@ -35,6 +36,9 @@ internal sealed class SessionCore
     public LocalAvatar Avatar { get; }
 
     public ServerClock Clock { get; } = new();
+
+    /// <summary>Gets the time the world has lived, which stands while a local world is paused.</summary>
+    public PausableClock WorldTime { get; } = new(TimeProvider.System);
 
     public PacketOutbox Outbox { get; }
 

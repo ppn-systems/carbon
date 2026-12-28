@@ -67,7 +67,7 @@ internal sealed class WorldPicture
     {
         HudUiState state = _hud.State;
         float frameDt = _options.CaptureFrames > 0 ? 1f / 15f : dt;
-        this.DrawWorld(context, spriteBatch, frameDt, mouseWorld);
+        this.DrawWorld(context, spriteBatch, state.IsWorldHeld ? 0f : frameDt, mouseWorld);
         _hud.Surface.QualityInUse = _world.Quality;
 
         // No prompt while dead: Update stops refreshing the target then (ADR-031 death screen).
@@ -86,7 +86,8 @@ internal sealed class WorldPicture
             _world.RainIntensity,
             _world.NightDepth,
             _rig.Camera.Zoom);
-        _hud.Painter.Render(_session, spriteBatch, context.WindowWidth, context.WindowHeight, frameDt, mouseScreen, backdrop);
+        _hud.Painter.Render(
+            _session, spriteBatch, context.WindowWidth, context.WindowHeight, state.IsWorldHeld ? 0f : frameDt, mouseScreen, backdrop);
     }
 
     // The world writes with the HUD's fonts, at the HUD's scale.

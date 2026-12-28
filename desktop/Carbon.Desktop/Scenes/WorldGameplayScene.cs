@@ -73,6 +73,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private WindowSync? _sync;
     private HeroFollow? _follow;
     private WorldPicture? _picture;
+    private ScenePause? _pause;
     private float _autoWalked;
 
     private Vector2 _mouseScreenPosition;
@@ -179,6 +180,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _follow = new HeroFollow(_session, _options.Automation, _cameraRig, _worldRenderer, _hudRenderer.Map);
         _feeds = new SessionFeeds(_session, _flow.Notice, _screenshots, _worldRenderer, _hudRenderer.Map, _hudRenderer.Toasts, _sound?.Director);
         _picture = new WorldPicture(_session, _options.Automation, _worldRenderer, _hudRenderer, _cameraRig, _interaction, _arenaGround);
+        _pause = new ScenePause(_flow, _hudRenderer, _sound);
         this.ApplyZoomPreset(_hudRenderer.Settings.Display.CameraZoomPreset);
 
         _worldRenderer.EnsureWorldBound(_session);
@@ -206,6 +208,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _modChoices?.SaveOnLeave(leavingWorld: true);
         _hudRenderer?.SettingsWindow.ReleaseSlider();
         _follow?.Release(context.Window);
+        _pause?.Release();
 
         base.Leave(context);
     }
@@ -224,6 +227,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
         if (!_session.IsReady || _cameraRig is null || _worldRenderer is null || _hudRenderer is null)
         {
+            _pause?.Release();
             return;
         }
 
@@ -402,6 +406,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     // Every frame of the world ends here: the session moves, its changes and notices are taken, the sounds play.
     private void EndFrame(SceneContext context, double dt, Vector2 move, bool sprint, FrameEnd end, bool jump = false)
     {
+        bool held = _pause!.Step(context.Window);
         _session.Update(dt, move, sprint, jump);
         _feeds!.Flush();
         if (end == FrameEnd.DeathScreen)
@@ -410,7 +415,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         }
         else if (end == FrameEnd.Living)
         {
-            _follow!.Follow(context.Window, (float)dt);
+            _follow!.Follow(context.Window, held ? 0f : (float)dt);
         }
 
         _sound?.Play(_hudState, (float)dt);
