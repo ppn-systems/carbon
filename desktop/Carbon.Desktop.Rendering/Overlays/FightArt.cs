@@ -61,25 +61,25 @@ internal static class FightArt
     private static readonly string[] s_reel =
     [
         "....ooooo.......",
-        "..ooHHHHBoo.....",
-        ".oHHBooooBBo....",
-        ".oHBoHBBBoBDoooo",
-        "oHBooBoDoBoBDHHo",
-        ".oHBoBBDDoBDoooo",
-        ".oBBBooooBDDo...",
-        "..ooBBDDDDoo....",
+        "..oohhhhcoo.....",
+        ".ohhcoooocco....",
+        ".ohcohcccocdoooo",
+        "ohcoocodococdhho",
+        ".ohcoccddocdoooo",
+        ".occcoooocddo...",
+        "..ooccddddoo....",
         "....ooooo.......",
     ];
 
     private static readonly string[] s_sign =
     [
-        "..H..",
-        ".HHB.",
-        "HoHHB",
-        ".HBB.",
-        "..B..",
-        ".BDB.",
-        "B...D",
+        "..h..",
+        ".hhc.",
+        "hohhc",
+        ".hcc.",
+        "..c..",
+        ".cdc.",
+        "c...d",
     ];
 
     private static readonly ColorRgba s_outline = new(28, 18, 20, 255);
@@ -135,7 +135,7 @@ internal static class FightArt
                 if (line[column] != '.')
                 {
                     ColorRgba colour = Colour(line[column]);
-                    pen.Fill(x + column, y + row, 1, 1, lit && line[column] == 'B' ? s_brassLight : colour);
+                    pen.Fill(x + column, y + row, 1, 1, lit && line[column] == 'c' ? s_brassLight : colour);
                 }
             }
         }
@@ -148,9 +148,9 @@ internal static class FightArt
         'l' => s_belly,
         'f' => s_fin,
         'w' => s_eyeLight,
-        'H' => s_brassLight,
-        'B' => s_brass,
-        'D' => s_brassDark,
+        'h' => s_brassLight,
+        'c' => s_brass,
+        'd' => s_brassDark,
         _ => s_outline,
     };
 }
