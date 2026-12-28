@@ -234,6 +234,10 @@ internal sealed class CharacterProgressionService
     public bool TickSkillTraining(PlayerState state, long utcNowMs) =>
         _skillTraining.TickSkillTraining(state, utcNowMs);
 
+    /// <summary>Shortens an active timed skill training by <paramref name="trimSeconds"/> on a singleplayer kill.</summary>
+    public bool TryShortenSkillTraining(PlayerState state, long trimSeconds, long utcNowMs) =>
+        _skillTraining.TryShortenTraining(state, trimSeconds, utcNowMs);
+
     /// <summary>Assigns a learned active skill to a skill bar slot, or clears the slot with skill id 0 (ADR-048).</summary>
     /// <param name="state">Player.</param>
     /// <param name="slotIndex">Bar slot, already checked to be below <see cref="CharacterProgressionState.MaxEquippedSkillSlots"/>.</param>

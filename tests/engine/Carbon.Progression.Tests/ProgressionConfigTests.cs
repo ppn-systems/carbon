@@ -5,6 +5,7 @@ using System.IO;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Carbon.Contracts.Entities.Growth;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Progression.Characters;
@@ -396,6 +397,38 @@ public sealed class ProgressionConfigTests
         Action load = () => ProgressionConfig.LoadFromJson(root.ToJsonString());
 
         load.Should().Throw<InvalidDataException>();
+    }
+
+    [Theory]
+    [InlineData("singleplayerKillSeconds")]
+    [InlineData("singleplayerKillEliteFactor")]
+    [InlineData("singleplayerKillBossFactor")]
+    [InlineData("singleplayerKillWorldBossFactor")]
+    public void LoadFromJson_NegativeSingleplayerKillTuning_IsRefusedByName(string key)
+    {
+        JsonObject root = JsonNode.Parse(File.ReadAllText(Path.Combine(FindConfigDirectory(), "progression.json")))!.AsObject();
+        root["skillTraining"]!.AsObject()[key] = -1;
+
+        Action load = () => ProgressionConfig.LoadFromJson(root.ToJsonString());
+
+        load.Should().Throw<InvalidDataException>().WithMessage($"*{key}*");
+    }
+
+    [Theory]
+    [InlineData(10, 10, MonsterRank.Normal, false, 180L)]
+    [InlineData(10, 5, MonsterRank.Normal, false, 180L)]
+    [InlineData(10, 4, MonsterRank.Normal, false, 0L)]
+    [InlineData(10, 10, MonsterRank.Veteran, false, 180L)]
+    [InlineData(10, 10, MonsterRank.Elite, false, 540L)]
+    [InlineData(10, 10, MonsterRank.Champion, false, 540L)]
+    [InlineData(10, 10, MonsterRank.Mythic, false, 540L)]
+    [InlineData(10, 10, MonsterRank.Boss, false, 5_400L)]
+    [InlineData(10, 10, MonsterRank.Boss, true, 21_600L)]
+    public void ComputeSingleplayerKillTrimSeconds_ByRankAndStageGap_ReturnsExpectedSeconds(
+        int characterStage, int monsterLevel, MonsterRank rank, bool isWorldBoss, long expectedSeconds)
+    {
+        s_config.SkillTraining.ComputeSingleplayerKillTrimSeconds(characterStage, monsterLevel, rank, isWorldBoss)
+            .Should().Be(expectedSeconds);
     }
 
     private static DerivedCharacterStats Stats(float defense = 0f, float magicResist = 0f) =>
