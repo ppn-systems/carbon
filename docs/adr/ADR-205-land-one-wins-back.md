@@ -1,7 +1,7 @@
 # ADR-205: Land one wins back
 
 - **Date**: 2026-12-28
-- **Status**: Proposed
+- **Status**: Accepted
 - **Scope**: `contracts/`, `engine/`, `server/`, `desktop/`, `resources/`
 - **Amends**: [ADR-118](ADR-118-monster-spawning-by-budget.md) (no wandering monster inside an outpost)
 
