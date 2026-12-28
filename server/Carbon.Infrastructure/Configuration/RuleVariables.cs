@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Linq;
 using Carbon.Economy.Rules;
 
@@ -11,8 +12,6 @@ namespace Carbon.Infrastructure.Configuration;
 /// </summary>
 internal static class RuleVariables
 {
-    private const string Prefix = "CARBON_SINGLEPLAYER_";
-
     /// <summary>The rules the variables give, or <see langword="null"/> when none of them is set.</summary>
     public static WorldRules? Read(VariableReader variables)
     {
@@ -33,6 +32,14 @@ internal static class RuleVariables
         }
     }
 
-    /// <summary>The variable of a rule.</summary>
-    private static string NameOf(string key) => Prefix + key.ToUpperInvariant();
+    // Written out in full: the test of the operator's document reads the names from the code.
+    private static string NameOf(string key) => key switch
+    {
+        WorldRulesCodec.DifficultyKey => "CARBON_SINGLEPLAYER_DIFFICULTY",
+        WorldRulesCodec.PowerRateKey => "CARBON_SINGLEPLAYER_POWER_RATE",
+        WorldRulesCodec.GrowthRateKey => "CARBON_SINGLEPLAYER_GROWTH_RATE",
+        WorldRulesCodec.TrainingRateKey => "CARBON_SINGLEPLAYER_TRAINING_RATE",
+        WorldRulesCodec.FestivalKey => "CARBON_SINGLEPLAYER_FESTIVAL",
+        _ => throw new ArgumentOutOfRangeException(nameof(key), key, "Not a rule."),
+    };
 }
