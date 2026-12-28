@@ -24,7 +24,7 @@ internal sealed class KillLoot(
     IWorldClock clock,
     WorldTables tables,
     ClaimedThrows throws,
-    CharacterProgressionService progression,
+    DerivedStats derived,
     BonusLootRolls bonus,
     KillSpoils spoils)
 {
@@ -34,7 +34,7 @@ internal sealed class KillLoot(
     /// <summary>Drops what <paramref name="killer"/> and the others of <paramref name="share"/> earned by this death.</summary>
     public void DropLocked(PlayerState killer, PartyShare share, ulong monsterNetworkId, in NpcActorProfile meta, Vector2 position)
     {
-        int killerStage = progression.Config.StagePower.GetEquivalentStage(killer.Power);
+        int killerStage = derived.Config.StagePower.GetEquivalentStage(killer.Power);
         if (this.TryRollLocked(killer, meta.LootTableId, meta.Level, monsterNetworkId, position, killerStage, share))
         {
             int bonusRolls = bonus.For(meta.Rank);

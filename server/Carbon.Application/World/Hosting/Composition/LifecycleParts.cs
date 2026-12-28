@@ -12,7 +12,7 @@ internal sealed class LifecycleParts
         this.Saves = SavesOf(built, out Persistence.SaveSoon soon);
         built.Character.LateSaves.Set(soon);
         this.Reload = new WorldReload(
-            built.Ground.Tables, built.Character.EnchantHooks, built.Character.ArchetypeByMonsterId, built.Character.Needs, built.Ground.Players, built.Character.ProgressionService, built.Character.StatusEffects, built.Character.MonsterHits,
+            built.Ground.Tables, built.Character.EnchantHooks, built.Character.ArchetypeByMonsterId, built.Character.Needs, built.Ground.Players, built.Character.DerivedStats, built.Character.StatusEffects, built.Character.MonsterHits,
             built.Hand.Stamina, built.Ground.ChunkWorld, built.Ground.CodexMetadata, built.Creature.CreatureCatalog);
         built.Environment.WorldBossSearch?.PrepareSites();
         this.MoveInputs = new PlayerMoveInputs(built.Ground.Players);

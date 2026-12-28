@@ -22,7 +22,7 @@ internal sealed class BoutStrike(
     CombatService combat,
     StatusEffectService statusEffects,
     EnchantStrikeHooks enchantHooks,
-    CharacterProgressionService progression,
+    IncomingDamage incoming,
     IWorldClock clock,
     BoutDefeat defeat)
 {
@@ -74,8 +74,7 @@ internal sealed class BoutStrike(
         }
 
         HealthComponent hp = simulation.Entities.GetHealth(target);
-        float dealt = progression.ResolveIncomingDamage(
-            defender, damage, kind, progression.Config.StagePower.GetEquivalentStage(attacker.Power), out bool avoided);
+        float dealt = incoming.Resolve(defender, damage, kind, incoming.LevelOfPower(attacker.Power), out bool avoided);
         if (avoided)
         {
             combat.QueueCombatHit(targetPos, attackerId, targetId, 0f, hp.Current, false, false);

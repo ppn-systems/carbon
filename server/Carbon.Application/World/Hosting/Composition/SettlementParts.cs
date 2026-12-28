@@ -47,7 +47,7 @@ internal sealed class SettlementParts
         this.Population = new WorldPopulation(villagePopulation, this.Sites, built.Ground.Flusher, built.Dependencies.TileSize);
         BountyProgressBook? bountyBook = built.Ground.Shared.Bounties?.Progress;
         BountyToday bountyToday = new(built.Ground.Clock, built.Dependencies.TickRate);
-        BountyGoldCap bountyGoldCap = new(built.Ground.Tables, built.Character.ProgressionService);
+        BountyGoldCap bountyGoldCap = new(built.Ground.Tables, built.Character.DerivedStats);
         BountyPayment bountyPayment = new(
             built.Ground.RewardDelivery, built.Ground.Tables, bountyGoldCap, built.Character.Chat, built.Character.BagLocks,
             new BountyRewardDrop(built.Ground.Simulation, built.Creature.GroundLoot),

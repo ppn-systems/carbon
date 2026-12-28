@@ -11,7 +11,7 @@ namespace Carbon.Application.World.PlayerTrade;
 
 /// <summary>What follows for a character whose bag a trade changed (ADR-059).</summary>
 internal sealed class TradeAftermath(
-    CharacterProgressionService progression,
+    DerivedStats derived,
     CharacterChanges changes,
     CharacterExchanges exchanges,
     PlayerUpdateReplicator updates,
@@ -20,7 +20,7 @@ internal sealed class TradeAftermath(
 {
     public void OnTradedLocked(PlayerState state)
     {
-        progression.RecomputeDerivedStats(state);
+        derived.Recompute(state);
         changes.MarkDirty(state, inventoryChanged: true);
         exchanges.MarkTraded(state.SourceCharacter.Id);
         updates.StageStats(state, leveledUp: false);

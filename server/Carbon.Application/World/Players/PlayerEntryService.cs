@@ -32,7 +32,7 @@ internal sealed class PlayerEntryService
 
     private readonly WorldSimulation _simulation;
     private readonly WorldTables _tables;
-    private readonly CharacterProgressionService _progression;
+    private readonly DerivedStats _derived;
     private readonly NeedsService _needs;
     private readonly StatusEffectService _statusEffects;
     private readonly BagReplicator _replicator;
@@ -40,21 +40,21 @@ internal sealed class PlayerEntryService
     /// <summary>Initializes a new instance of the <see cref="PlayerEntryService"/> class.</summary>
     /// <param name="simulation">World simulation (the player entity's health and needs).</param>
     /// <param name="tables">The tables as they are when read.</param>
-    /// <param name="progression">Character progression (level cap, budget refunds, tuning).</param>
+    /// <param name="derived">Character progression (level cap, budget refunds, tuning).</param>
     /// <param name="needs">Survival needs.</param>
     /// <param name="statusEffects">Status effects (ADR-029).</param>
     /// <param name="replicator">Tells the arriving player their purse.</param>
     public PlayerEntryService(
         WorldSimulation simulation,
         WorldTables tables,
-        CharacterProgressionService progression,
+        DerivedStats derived,
         NeedsService needs,
         StatusEffectService statusEffects,
         BagReplicator replicator)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));
-        _progression = progression ?? throw new ArgumentNullException(nameof(progression));
+        _derived = derived ?? throw new ArgumentNullException(nameof(derived));
         _needs = needs ?? throw new ArgumentNullException(nameof(needs));
         _statusEffects = statusEffects ?? throw new ArgumentNullException(nameof(statusEffects));
         _replicator = replicator ?? throw new ArgumentNullException(nameof(replicator));
@@ -95,7 +95,7 @@ internal sealed class PlayerEntryService
         ulong startPower = Math.Max(100UL, character.Power);
         if (debugStartLevel > 1)
         {
-            startPower = Math.Max(startPower, _progression.Config.StagePower.GetStagePowerThreshold(debugStartLevel));
+            startPower = Math.Max(startPower, _derived.Config.StagePower.GetStagePowerThreshold(debugStartLevel));
         }
 
         byte selectedSlot = character.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount ? character.SelectedHotbarSlot : (byte)0;
@@ -103,7 +103,7 @@ internal sealed class PlayerEntryService
         refunded = false;
 
         StatBlock? raceModifiers = _tables.Races.GetStatModifiers(character.Look);
-        DerivedCharacterStats stats = CharacterStatCalculator.Compute(itemRules, _progression.Config, inventory, selectedSlot, startProg, raceModifiers);
+        DerivedCharacterStats stats = CharacterStatCalculator.Compute(itemRules, _derived.Config, inventory, selectedSlot, startProg, raceModifiers);
         startHp = diedBeforeLogout ? stats.MaxHealth : MathF.Min(stats.MaxHealth, MathF.Max(1f, character.CurrentHealth));
         _simulation.Entities.SetHealth(entity, new HealthComponent(startHp, stats.MaxHealth));
         _simulation.Entities.SetComponent(entity, _needs.Restore(character));
@@ -157,7 +157,7 @@ internal sealed class PlayerEntryService
         startProg.CopyTo(playerState.Progression);
         // Those nearby get the look with the spawn; the first tick derives the stats and enchants from the same gear.
         playerState.LookGear = GearSignature.Of(playerState);
-        _progression.TakeIntoHand(playerState, selectedSlot);
+        _derived.TakeIntoHand(playerState, selectedSlot);
         return playerState;
     }
 }

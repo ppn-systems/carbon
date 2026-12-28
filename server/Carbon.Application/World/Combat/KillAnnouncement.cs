@@ -14,7 +14,7 @@ namespace Carbon.Application.World.Combat;
 internal sealed class KillAnnouncement(
     WorldLifecycleEventBuffer lifecycleEvents,
     Late<IWorldLifecycleObserver> observer,
-    CharacterProgressionService progression,
+    DerivedStats derived,
     CreatureSystems creatures,
     WorldEnvironmentState environment,
     FrozenDictionary<ushort, string> monsterIdByArchetype,
@@ -38,7 +38,7 @@ internal sealed class KillAnnouncement(
             IsBloodMoon: environment.IsBloodMoon,
             PlayerConnectionId: killer.Session.ConnectionId,
             PlayerName: killer.SourceCharacter.Name,
-            PlayerLevel: (ushort)progression.Config.StagePower.GetEquivalentStage(killer.Power),
+            PlayerLevel: (ushort)derived.Config.StagePower.GetEquivalentStage(killer.Power),
             MonsterId: monsterId));
     }
 }

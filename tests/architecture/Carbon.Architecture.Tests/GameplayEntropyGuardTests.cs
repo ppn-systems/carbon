@@ -51,7 +51,7 @@ public sealed class GameplayEntropyGuardTests
         ["DeathGold"] = [".ctor"],
         ["NeedsService"] = [".ctor"],
         ["CriticalRolls"] = [".ctor"],
-        ["CharacterProgressionService"] = [".ctor"],
+        ["IncomingDamage"] = [".ctor"],
         ["StatusProcRoll"] = ["Sample"],
         ["MonsterHitStatuses"] = [".ctor"],
         ["BountyService"] = [".ctor"],
@@ -66,7 +66,7 @@ public sealed class GameplayEntropyGuardTests
     {
         "CreateRandom", "RollCriticalHit", "Simulate", "FromBytes",
         "TraderBook", "EatActionSystem", "MonsterSpawnerSystem", "WanderingMonsters", "MonsterPlacer", "EnhanceWork", "EnchantWork", "SocketWork", "KillLoot", "WornPieceDrop", "DefenceRewardDrop", "DeathGold", "NeedsService",
-        "CriticalRolls", "CharacterProgressionService", "GameplayEntropy", "MonsterHitStatuses",
+        "CriticalRolls", "IncomingDamage", "GameplayEntropy", "MonsterHitStatuses",
         "BountyService", "StepLunarEvents",
     };
 

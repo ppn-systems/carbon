@@ -8,7 +8,7 @@ namespace Carbon.Application.World.Players;
 
 /// <summary>Tells the world's observer that a player joined (ADR-069). Called outside the world lock.</summary>
 internal sealed class EntryAnnouncement(
-    CharacterProgressionService progression,
+    DerivedStats derived,
     Func<IWorldLifecycleObserver?> observer,
     string worldId)
 {
@@ -24,7 +24,7 @@ internal sealed class EntryAnnouncement(
                 IsBloodMoon: isBloodMoon,
                 PlayerConnectionId: connectionId,
                 PlayerName: name,
-                PlayerLevel: (ushort)progression.Config.StagePower.GetEquivalentStage(power));
+                PlayerLevel: (ushort)derived.Config.StagePower.GetEquivalentStage(power));
             heard.OnWorldEvent(in joined);
         }
     }
