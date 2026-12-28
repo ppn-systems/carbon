@@ -10,6 +10,7 @@ using Xunit;
 namespace Carbon.Desktop.Tests;
 
 /// <summary>The boss quest names the horn where there is one (ADR-201).</summary>
+[Collection("GameText")]
 public sealed class QuestHornWordsTests
 {
     [Fact]
