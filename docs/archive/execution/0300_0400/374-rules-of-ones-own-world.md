@@ -62,8 +62,8 @@ Traps found in the code:
 - [x] Part 1: a test per rule that it acts, that "Chuẩn" changes no number (compare the compiled documents), that client and server read the same training time, crop time and freshness, and that a reload keeps it.
 - [x] A test holds that a kill at "Khắc nghiệt" pays what it pays at "Chuẩn", and that a rate multiplies it once.
 - [x] A round trip through `world.ini` of every value, and a refused unknown one.
-- [ ] Part 2: tests for death followed by quitting, by a killed process and by `Respawn` in both modes; for every command of an onlooker being refused; for `CHEATS 1` and `GAMEMODE 1` being refused.
-- [ ] Captures of form, page, list, death screen and looking on, both languages, 1280×720 and 2560×1440.
+- [x] Part 2: tests for death followed by quitting, by a killed process and by `Respawn` in both modes; for every command of an onlooker being refused; for `CHEATS 1` and `GAMEMODE 1` being refused.
+- [x] Captures of form, page, list, death screen and looking on, both languages, 1280×720 and 2560×1440.
 
 ## Verification
 
