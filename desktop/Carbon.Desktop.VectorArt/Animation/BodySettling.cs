@@ -68,6 +68,6 @@ internal static class BodySettling
 
     // The trunk, the head, the limbs and the tail hold a body up; auras, capes and floating bits do not.
     private static bool IsSolid(VectorBoneId bone) =>
-        bone is VectorBoneId.Body or VectorBoneId.Head or VectorBoneId.Headgear or VectorBoneId.ArmFront
-            or VectorBoneId.ArmBack or VectorBoneId.LegLeft or VectorBoneId.LegRight or VectorBoneId.Tail;
+        bone is VectorBoneId.Body or VectorBoneId.Head or VectorBoneId.Headgear or VectorBoneId.Tail
+        || ProfileLimbs.Bones.Contains(bone);
 }

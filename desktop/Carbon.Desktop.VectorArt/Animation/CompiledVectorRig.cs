@@ -111,6 +111,9 @@ public sealed class CompiledVectorRig
     /// <summary>Gets the joints of the side view; <see langword="null"/> when a profile turns about the same ones.</summary>
     internal Vector2[]? SideBonePivots { init => _sideBonePivots = value; }
 
+    /// <summary>Gets whether a profile has joints of its own.</summary>
+    internal bool HasSideJoints => _sideBonePivots is not null;
+
     /// <summary>Gets the pivot <paramref name="bone"/> turns about when the rig is seen from <paramref name="view"/>.</summary>
     internal Vector2 GetBonePivot(VectorBoneId bone, RigView view)
     {

@@ -169,12 +169,13 @@ internal static class CvgGeometryParser
     /// <summary>
     /// The joints of a profile: <paramref name="pivots"/>, with those of <paramref name="side"/> in their place. A giant's
     /// shoulders lie far apart seen from the front and nearly behind each other seen from the side.
+    /// <see langword="null"/> when the rig names none for its profile.
     /// </summary>
-    public static Vector2[] CompileSidePivots(Dictionary<string, CvgPointDto>? side, Vector2[] pivots)
+    public static Vector2[]? CompileSidePivots(Dictionary<string, CvgPointDto>? side, Vector2[] pivots)
     {
         if (side is null)
         {
-            return pivots;
+            return null;
         }
 
         Vector2[] profile = [.. pivots];
