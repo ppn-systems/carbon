@@ -12,7 +12,7 @@ namespace Carbon.Application.World.Sleep;
 
 /// <summary>
 /// Who may sleep the night through, and who is falling asleep (ADR-200 D5, D7). A sleep asked for takes a second to take
-/// hold, while the screen darkens; whatever wakes the sleeper in that second ends it, and no time passes.
+/// hold, while the screen darkens; whatever takes the offer away in that second ends it, and no time passes.
 /// </summary>
 internal sealed class SleepWatch(
     Lock gate,
@@ -38,10 +38,9 @@ internal sealed class SleepWatch(
                     news.Tell(state, offer);
                 }
             }
-            else if (!SleepSurroundings.IsInBed(state) || surroundings.IsHunted(state))
+            else if (surroundings.OfferOf(state) != NightSleepState.Offered)
             {
-                rest.WakeLocked(state);
-                news.Tell(state, NightSleepState.Broken);
+                this.BreakLocked(state);
             }
         }
     }
@@ -66,11 +65,20 @@ internal sealed class SleepWatch(
         {
             foreach (KeyValuePair<ulong, PlayerState> pair in players)
             {
-                if (pair.Value.NightSleep == NightSleepState.Dozing && clock.CurrentTick - pair.Value.DozedSinceTick >= tickRate)
+                PlayerState state = pair.Value;
+                if (state.NightSleep != NightSleepState.Dozing || clock.CurrentTick - state.DozedSinceTick < tickRate)
                 {
-                    (sleeper, hour) = (pair.Value, surroundings.Hour);
+                    continue;
+                }
+
+                // Asked once more: what happened since this world's step, in a later world's, must still count.
+                if (surroundings.OfferOf(state) == NightSleepState.Offered)
+                {
+                    (sleeper, hour) = (state, surroundings.Hour);
                     return true;
                 }
+
+                this.BreakLocked(state);
             }
         }
 
@@ -86,5 +94,11 @@ internal sealed class SleepWatch(
             rest.WakeLocked(sleeper);
             news.Tell(sleeper, NightSleepState.Morning);
         }
+    }
+
+    private void BreakLocked(PlayerState state)
+    {
+        rest.WakeLocked(state);
+        news.Tell(state, NightSleepState.Broken);
     }
 }

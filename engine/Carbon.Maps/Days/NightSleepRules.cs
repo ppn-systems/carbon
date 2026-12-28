@@ -24,14 +24,16 @@ public static class NightSleepRules
         : circumstances.IsHunted ? NightSleepState.Hunted
         : NightSleepState.Offered;
 
-    /// <summary>Gets the real seconds from <paramref name="hour"/> to the next <see cref="WakeHour"/>.</summary>
-    public static float SecondsUntilWake(float hour)
+    /// <summary>
+    /// Gets the length of the night in whole real seconds, from <paramref name="hour"/> to the next
+    /// <see cref="WakeHour"/>, never short of it. The only rounding of a night: clocks, ticked work and fields count this.
+    /// </summary>
+    public static long SecondsUntilWake(float hour)
     {
         float hours = WorldProgression.NormalizeHour(WakeHour - hour);
-        return (hours <= 0f ? 24f : hours) * (WorldProgression.DefaultDayLengthSeconds / 24f);
+        return (long)Math.Ceiling((hours <= 0f ? 24f : hours) * (WorldProgression.DefaultDayLengthSeconds / 24f));
     }
 
-    /// <summary>Gets the ticks a clock goes forward to reach the next <see cref="WakeHour"/>, never short of it.</summary>
-    public static long TicksUntilWake(float hour, ushort tickRate) =>
-        (long)Math.Ceiling(SecondsUntilWake(hour) * (double)tickRate);
+    /// <summary>Gets the same night in ticks.</summary>
+    public static long TicksUntilWake(float hour, ushort tickRate) => SecondsUntilWake(hour) * tickRate;
 }

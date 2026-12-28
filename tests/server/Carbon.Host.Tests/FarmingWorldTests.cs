@@ -92,7 +92,7 @@ public sealed partial class FarmingWorldTests
         f.Act(FarmActionKind.Water, x, y, Fixture.CanSlot).Should().Be(OpStatus.Ok);
         int before = f.Grown(x, y);
 
-        f.World.Features.NightSlept.Pass(new PassedTime(275f, TestWorld.TickRate));
+        f.World.Features.NightSlept.Pass(new PassedTime(275L, TestWorld.TickRate));
         f.World.StepFixedTick();
 
         f.Grown(x, y).Should().Be(before + 275, "no real time passed: the night alone grew it");

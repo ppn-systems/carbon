@@ -27,7 +27,7 @@ internal sealed class WorldNight(
             bodies.PassLocked(passed);
             furnaces.PassLocked(passed.Ticks);
             regrowth.PassLocked((ulong)passed.Ticks);
-            fields?.PassLocked((long)passed.Seconds);
+            fields?.PassLocked(passed.Seconds);
         }
     }
 }

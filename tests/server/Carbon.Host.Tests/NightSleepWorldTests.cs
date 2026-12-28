@@ -96,26 +96,7 @@ public sealed class NightSleepWorldTests
     {
         Night night = new(singleplayer: against != Against.Server);
         night.LieDownAt(against == Against.ByDay ? 12f : 22f, lie: against != Against.OutOfBed);
-        switch (against)
-        {
-            case Against.BloodMoon:
-                night.World.Features.Environment.SetNightEventManual(NightEventKind.BloodMoon, night.World.CurrentTick, Rate);
-                break;
-            case Against.FrozenTime:
-                night.World.Features.Environment.SetFreeze(true, night.World.CurrentTick, Rate);
-                break;
-            case Against.Hunted:
-                night.SendAHunter();
-                break;
-            case Against.SomebodyElse:
-                night.Enter(Friend, "skyhaven");
-                break;
-            case Against.OutOfBed:
-            case Against.ByDay:
-            case Against.Server:
-            default:
-                break;
-        }
+        night.Disturb(against);
 
         float hour = Hour(night.World);
         (await night.SleepAsync()).Should().Be(OpStatus.Forbidden);
@@ -127,24 +108,19 @@ public sealed class NightSleepWorldTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Sleep_DisturbedInTheDark_EndsAndNothingIsSkipped(bool hunter)
+    [InlineData(Against.OutOfBed)]
+    [InlineData(Against.Hunted)]
+    [InlineData(Against.BloodMoon)]
+    [InlineData(Against.FrozenTime)]
+    [InlineData(Against.SomebodyElse)]
+    public async Task Sleep_WhoseOfferGoesAwayInTheDark_EndsAndNothingIsSkipped(Against against)
     {
         Night night = new();
         night.LieDownAt(22f);
         (await night.SleepAsync()).Should().Be(OpStatus.Ok);
         night.Step(Rate / 2);
 
-        if (hunter)
-        {
-            night.SendAHunter();
-        }
-        else
-        {
-            night.World.TrySetResting(Conn, rest: false).Should().Be(OpStatus.Ok);
-        }
-
+        night.Disturb(against);
         night.Step(Rate * 2);
 
         Hour(night.World).Should().BeInRange(22f, 22.2f);
@@ -280,6 +256,34 @@ public sealed class NightSleepWorldTests
             }
 
             this.Step(1);
+        }
+
+        // Puts in the way what takes the offer of a night from a player lying in bed.
+        public void Disturb(Against against)
+        {
+            switch (against)
+            {
+                case Against.BloodMoon:
+                    this.World.Features.Environment.SetNightEventManual(NightEventKind.BloodMoon, this.World.CurrentTick, Rate);
+                    break;
+                case Against.FrozenTime:
+                    this.World.Features.Environment.SetFreeze(true, this.World.CurrentTick, Rate);
+                    break;
+                case Against.Hunted:
+                    this.SendAHunter();
+                    break;
+                case Against.SomebodyElse:
+                    this.Enter(Friend, "skyhaven");
+                    break;
+                case Against.OutOfBed when this.Hero.RestMode != RestMode.None:
+                    this.World.TrySetResting(Conn, rest: false).Should().Be(OpStatus.Ok);
+                    break;
+                case Against.OutOfBed:
+                case Against.ByDay:
+                case Against.Server:
+                default:
+                    break;
+            }
         }
 
         public void SendAHunter()

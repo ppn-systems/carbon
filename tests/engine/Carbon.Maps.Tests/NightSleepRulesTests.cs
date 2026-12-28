@@ -41,9 +41,9 @@ public sealed class NightSleepRulesTests
     [InlineData(19f, 275f)]
     [InlineData(2f, 100f)]
     [InlineData(6f, 600f)]
-    public void SecondsUntilWake_RunsToSixInTheMorning(float hour, float seconds)
+    public void SecondsUntilWake_RunsToSixInTheMorning(float hour, long seconds)
     {
-        NightSleepRules.SecondsUntilWake(hour).Should().BeApproximately(seconds, 0.001f);
-        NightSleepRules.TicksUntilWake(hour, 30).Should().Be((long)(seconds * 30f));
+        NightSleepRules.SecondsUntilWake(hour).Should().Be(seconds);
+        NightSleepRules.TicksUntilWake(hour, 30).Should().Be(seconds * 30L);
     }
 }
