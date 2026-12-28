@@ -7,6 +7,7 @@ using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Animation.Directions;
+using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using Xunit;
 
@@ -65,6 +66,25 @@ public sealed class CarriedToolTests
         }
 
         hidden.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void The_gripping_hand_is_as_round_as_the_free_one()
+    {
+        ColorRgba skin = new(245, 198, 165);
+        using HeadlessGeometry drawn = new(1f);
+
+        HeldItemRenderer.DrawFist(drawn.Batch, new Vector2(10f, 10f), 1f, skin);
+
+        // Four art pixels across about the grip: its corners are ink, the middle of each side is hand.
+        foreach (Vector2 corner in (Vector2[])[new(8.5f, 8.5f), new(11.5f, 8.5f), new(8.5f, 11.5f), new(11.5f, 11.5f)])
+        {
+            TopColour.At(drawn, corner).Should().Be(RigInk.Outline.PackedValue, $"{corner} is a corner");
+        }
+
+        TopColour.At(drawn, new Vector2(9.5f, 8.5f)).Should().Be(skin.PackedValue, "the top of the hand");
+        TopColour.At(drawn, new Vector2(8.5f, 9.5f)).Should().Be(skin.PackedValue, "the side of the hand");
+        TopColour.At(drawn, new Vector2(10.5f, 10.5f)).Should().Be(RigInk.Outline.PackedValue, "the crease of the thumb");
     }
 
     private static IEnumerable<(uint Item, Direction8 Direction)> Carried()
