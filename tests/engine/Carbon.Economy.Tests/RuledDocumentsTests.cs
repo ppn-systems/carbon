@@ -118,6 +118,7 @@ public sealed class RuledDocumentsTests
         Numbers(after["ranks"]!.AsArray(), "durationSeconds").Should()
             .Equal(ranks.Select(seconds => Math.Max(1d, Math.Round(seconds / rate, MidpointRounding.AwayFromZero))));
         ((double)after["maxDurationSeconds"]!).Should().Be(Math.Round((double)training["maxDurationSeconds"]! / rate, MidpointRounding.AwayFromZero));
+        ((double)after["singleplayerKillSeconds"]!).Should().Be((double)training["singleplayerKillSeconds"]!, "the rate shortens the training, not what a kill takes off it too");
     }
 
     [Fact]
