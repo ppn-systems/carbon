@@ -14,8 +14,9 @@ using Carbon.Maps.Streaming;
 namespace Carbon.Desktop.Rendering.World.Terrain;
 
 /// <summary>
-/// Draws the terrain from static chunk meshes: the ground of every chunk in view, then what stands, a draw call each. <see cref="Prepare"/> bakes what the frame needs,
-/// ahead of the view and within a time budget (<see cref="ChunkBakeQueue"/>), before the pass draws.
+/// Draws the terrain from static chunk meshes: the ground of every chunk in view, then what stands, a draw call each.
+/// <see cref="Prepare"/> bakes what the frame needs, ahead of the view and within a time budget
+/// (<see cref="ChunkBakeQueue"/>), before the pass draws.
 /// </summary>
 public sealed class ChunkTerrainRenderer : IDisposable
 {
