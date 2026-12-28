@@ -16,12 +16,14 @@ using Xunit;
 namespace Carbon.Host.Tests;
 
 /// <summary>The calls of an open world (ADR-203 D10): when they go out, where to, and what a network that fails costs.</summary>
-public sealed class WorldCallTests
+public sealed class WorldCallTests : IDisposable
 {
     private readonly TimerClock _clock = new(new DateTimeOffset(2026, 6, 10, 12, 0, 0, TimeSpan.Zero));
     private readonly RecordingWire _wire = new();
     private readonly LineLogger _log = new();
     private byte _players = 1;
+
+    public void Dispose() => _wire.Dispose();
 
     private WorldCaller Caller() => new(() => new LanCall(1, "Valley", 57210, _players, 8), _wire, _clock, _log);
 

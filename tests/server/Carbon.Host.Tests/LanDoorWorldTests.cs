@@ -58,7 +58,7 @@ public sealed class LanDoorWorldTests : IDisposable
             NullLogger.Instance);
         TimerClock clock = new(DateTimeOffset.UnixEpoch);
         int calls = 0;
-        CountingWire wire = new(() => calls++);
+        using CountingWire wire = new(() => calls++);
         using WorldCaller caller = new(static () => new LanCall(1, "Valley", 57210, 1, 8), wire, clock, NullLogger.Instance);
         GuestFarewell farewell = new(
             new SessionCloser(worlds.Wire.Transports, NullLogger.Instance), worlds.Directory, worlds.Directory.Operator);
