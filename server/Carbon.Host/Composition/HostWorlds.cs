@@ -17,6 +17,8 @@ internal sealed record HostWorlds
 
     public required SharedWorldState Shared { get; init; }
 
+    public required Lifecycle.OwnerEnd OwnerEnd { get; init; }
+
     public required ShutdownDoors Doors { get; init; }
 
     public required ChatProfanityMask NameMask { get; init; }

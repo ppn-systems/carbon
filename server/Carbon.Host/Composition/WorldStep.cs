@@ -12,6 +12,7 @@ using Carbon.Contracts.Common.Sidecar;
 using Carbon.Economy.Rules;
 using Carbon.Host.Configuration;
 using Carbon.Host.Networking;
+using Carbon.Host.Lifecycle;
 using Carbon.Infrastructure.Configuration;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Simulation.Clock;
@@ -49,6 +50,10 @@ internal static class WorldStep
             ownerAccountsCsv: launch.Accounts.Owners,
             privilegeSink: new TransportPrivilegeSink(wire.Transports));
 
+        OwnerEnd ownerEnd = new(
+            database.Accounts, database.Characters, singleplayer?.EndFile, game.Progression.PowerRealms, logger);
+        MarkedLifeStore lives = new(database.Lives, ownerEnd);
+
         WorldDirectory directory = new(content.Worlds, template => new AuthoritativeWorldDependencies
         {
             WorldId = template.WorldId,
@@ -60,6 +65,7 @@ internal static class WorldStep
             TickRate = FixedTickClock.WorldTickRate,
             ChunkDeltaStore = database.ChunkDeltas,
             CharacterStore = database.Characters,
+            Lives = lives,
             Sinks = wire.Sinks,
             NeedsConfig = game.Needs,
             FoodCatalog = game.Food,
@@ -105,6 +111,7 @@ internal static class WorldStep
         return new HostWorlds
         {
             Directory = directory,
+            OwnerEnd = ownerEnd,
             Shared = shared,
             Doors = doors,
             NameMask = nameMask,

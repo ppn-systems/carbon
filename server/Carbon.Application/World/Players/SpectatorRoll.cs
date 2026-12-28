@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Collections.Concurrent;
 
 namespace Carbon.Application.World.Players;
@@ -11,30 +10,11 @@ namespace Carbon.Application.World.Players;
 /// </summary>
 internal sealed class SpectatorRoll
 {
-    private readonly ConcurrentDictionary<ulong, Guid> _connections = new();
+    private readonly ConcurrentDictionary<ulong, byte> _connections = new();
 
-    public void Add(ulong connectionId, Guid accountId) => _connections[connectionId] = accountId;
+    public void Add(ulong connectionId) => _connections[connectionId] = 0;
 
     public void Remove(ulong connectionId) => _ = _connections.TryRemove(connectionId, out _);
 
     public bool Contains(ulong connectionId) => !_connections.IsEmpty && _connections.ContainsKey(connectionId);
-
-    /// <summary>Whether a character of <paramref name="accountId"/> is looking on.</summary>
-    public bool Holds(Guid accountId)
-    {
-        if (_connections.IsEmpty)
-        {
-            return false;
-        }
-
-        foreach (System.Collections.Generic.KeyValuePair<ulong, Guid> looking in _connections)
-        {
-            if (looking.Value == accountId)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
 }

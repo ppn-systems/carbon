@@ -29,7 +29,7 @@ internal sealed class Spectators(
         this.FlyLocked(state);
         visibility.Hide(state.Session.PlayerNetworkId);
         players.Withdraw(state);
-        roll.Add(state.Session.ConnectionId, state.SourceCharacter.AccountId);
+        roll.Add(state.Session.ConnectionId);
     }
 
     /// <summary>Forgets a character that left the world, or whose connection did.</summary>

@@ -25,6 +25,11 @@ internal static class WorldBootStep
         }
 
         await worlds.Directory.InitializeAllFromStoreAsync().ConfigureAwait(false);
+        if (settings.Launch.Singleplayer is not null)
+        {
+            await worlds.OwnerEnd.ReconcileAsync().ConfigureAwait(false);
+        }
+
         HostModdingComposition.EmitWorldStarted(community.Modding, worlds.Directory);
     }
 

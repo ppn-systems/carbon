@@ -132,10 +132,11 @@ public sealed class WorldDirectory : IWorldSessionGateway, IWorldVisibilityServi
     public bool IsSpectator(ulong connectionId) => this.Shared.Spectators.Contains(connectionId);
 
     /// <summary>
-    /// How many a pause asked for by <paramref name="ownerAccountId"/> would hold up: the living, and the owner too when
-    /// they only look on at others who live. One who looks on holds nothing up.
+    /// How many a pause would hold up: the living, and the owner too when they only look on at others who live. One who
+    /// looks on holds nothing up (ADR-202 D11).
     /// </summary>
-    public int CountHeldByPause(Guid ownerAccountId)
+    /// <param name="ownerLooksOn">Whether the one who asks for the pause only looks on.</param>
+    public int CountHeldByPause(bool ownerLooksOn)
     {
         int living = 0;
         for (int i = 0; i < _set.All.Count; i++)
@@ -143,7 +144,7 @@ public sealed class WorldDirectory : IWorldSessionGateway, IWorldVisibilityServi
             living += _set.All[i].LivingCount;
         }
 
-        return living > 0 && this.Shared.Spectators.Holds(ownerAccountId) ? living + 1 : living;
+        return living > 0 && ownerLooksOn ? living + 1 : living;
     }
 
     /// <summary>All active world instances.</summary>
