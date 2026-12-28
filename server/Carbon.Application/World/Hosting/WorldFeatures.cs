@@ -232,6 +232,9 @@ internal sealed class WorldFeatures
 
     public required Sleep.SleepWatch SleepWatch { get; init; }
 
+    /// <summary>Gets who of the world lies abed and who is falling asleep.</summary>
+    public required Sleep.Sleepers Sleepers { get; init; }
+
     public required Sleep.WorldNight NightSlept { get; init; }
 
     public required Inventory.InventoryRequests InventoryRequests { get; init; }
