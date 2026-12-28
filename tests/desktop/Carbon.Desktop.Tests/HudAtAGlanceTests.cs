@@ -168,7 +168,7 @@ public sealed class HudAtAGlanceTests : IAsyncDisposable
                 IQuestSession session = Substitute.For<IQuestSession>();
                 session.Catalog.Returns(quests);
                 session.View.Returns(new QuestView(true, i, true, 1_000_000L, true));
-                tracker.Prepare(session, font);
+                tracker.Prepare(session, ItemRules.LoadShippedDefaults(), font);
 
                 _sprites.Begin();
                 tracker.DrawText(_sprites, font, session, Width, 100f);

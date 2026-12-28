@@ -39,7 +39,8 @@ internal static class ContentStep
             // serves to clients, so both sides always run on identical bytes. Community mods (ADR-069) overlay cleanly on top.
             string configDir = ResolveConfigDirectory(launch.Content.ConfigDirectory);
             string? modsDir = ModDirectoryLocator.Resolve(launch.Content.ModsDirectory, configDir);
-            GameConfigStore config = GameConfigStore.Load(configDir, ServerOnlyDocuments, modsDir, operatorDocuments: OperatorDocuments);
+            GameConfigStore config = GameConfigStore.Load(configDir, ServerOnlyDocuments, modsDir, operatorDocuments: OperatorDocuments,
+                rewrite: launch.Singleplayer is null ? documents => SingleplayerOnlyEntries.OmitFrom(documents, configDir) : null);
             HostModdingComposition.LogLoadedConfigAndMods(config, logger);
 
             ServerGameConfig game = ServerGameConfig.Load(config.Catalog);

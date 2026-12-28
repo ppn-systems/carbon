@@ -32,7 +32,7 @@ internal sealed class WorldBossRaise(
         int level = levels.ForPlayersLocked(settings);
         ScaledMonsterStats stats = creatures.Spawner.Scaling.ComputeAtLevel(level, 0, isNight: false, def);
         float lairHealth = stats.MaxHealth;
-        stats = stats with { MaxHealth = WorldBossRules.MaxHealth(settings, lairHealth, 1) };
+        stats = stats with { MaxHealth = WorldBossRules.MaxHealth(settings, lairHealth, 1, fight.IsAlone) };
         MonsterBirth birth = new(index, fight.Spot, stats, WorldLayers.Monster, WorldLayers.Player) { Rank = MonsterRank.Boss, IsSeen = true };
         Entity boss = MonsterFactory.Spawn(simulation, creatureCatalog, in birth);
 

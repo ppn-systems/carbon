@@ -73,6 +73,7 @@ internal sealed class WorldTickOrder
             // Once a second the boss, then the claims it may have made, then the status that shows what was paid.
             new("world-boss", () =>
             {
+                world.WorldBossCall?.StepLocked();
                 world.WorldBoss?.StepLocked();
                 if (IsNewSecond())
                 {

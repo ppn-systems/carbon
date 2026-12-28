@@ -152,6 +152,7 @@ internal sealed class WorldFeatures
     public required WorldBossAnnouncements WorldBossAnnouncements { get; init; }
     public required WorldBossClaimService WorldBossClaims { get; init; }
     public required WorldBossStatusSender WorldBossStatus { get; init; }
+    public required WorldBossCall? WorldBossCall { get; init; }
     public required ProjectileService Projectiles { get; init; }
     public required ShotImpacts ProjectileImpacts { get; init; }
     public required PlayerAttackStep PlayerAttacks { get; init; }
