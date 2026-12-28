@@ -7,6 +7,7 @@
   - [ADR-042](ADR-042-data-driven-races-body-types-and-character-looks.md) (validated `CharacterLook` can be synced on world entry via `C2S.CharacterSelect`)
   - [ADR-064](ADR-064-offline-singleplayer-and-multiplayer-server-browser.md) (replaces the 4-slot character roster with direct entry from `StartScene` / `ProfileScene`)
   - [ADR-073](ADR-073-pre-release-protocol-version-baseline.md) (`WireProtocol.Version` remains `1` pre-release)
+- **Update 2026-12-28**: the owner of a local world may have five characters ([ADR-204](ADR-204-several-heroes-one-home.md)). A server and a guest keep one.
 - **Update 2026-12-25**: `CharacterStoreSql` is gone; `CharacterColumns` names the columns of a character and `SqlCharacterStore` writes `characters.appearance`.
 - **Update 2026-12-25**: the profile of D1 is no longer a section of `settings.ini`: the hero's name and look are kept in `heroes.ini` beside it, one full key per line (`hero.name = kestrel`), and `HeroStore` reads and writes it. An older profile is not read.
 

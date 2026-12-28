@@ -5,7 +5,6 @@ using System.Numerics;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes.Browsing;
 using Carbon.Desktop.Ui.Menu.Forms.Character;
@@ -23,8 +22,8 @@ using Silk.NET.Input;
 namespace Carbon.Desktop.Scenes.Profile;
 
 /// <summary>
-/// The page of the local hero (ADR-074): the name and the race, body, hair, eyes and skin tone chosen ahead of any
-/// world, with the hero shown as chosen.
+/// The page of a hero's form (ADR-074, ADR-204): the name and the race, body, hair, eyes and skin tone, with the hero
+/// shown as chosen.
 /// </summary>
 internal sealed class ProfilePage : IMenuPage
 {
@@ -44,25 +43,27 @@ internal sealed class ProfilePage : IMenuPage
     private RectangleF _stageCard;
     private RectangleF _formCard;
 
+    private readonly HeroForm _form;
+
     public ProfilePage(
-        HeroStore heroes,
+        HeroForm form,
         RaceCatalog races,
         SharedVectorArt art,
         bool menuMotion,
         IUiSoundSink? sounds,
         Func<GameScene> returnFactory)
     {
-        ArgumentNullException.ThrowIfNull(heroes);
+        _form = form ?? throw new ArgumentNullException(nameof(form));
         _races = races ?? throw new ArgumentNullException(nameof(races));
         _art = art ?? throw new ArgumentNullException(nameof(art));
         _returnFactory = returnFactory ?? throw new ArgumentNullException(nameof(returnFactory));
         _stage = new CharacterStagePreview(menuMotion);
         _appearance.Bind(_races);
-        _appearance.ApplyLook(heroes.Profile.Look);
+        _appearance.ApplyLook(form.Look);
         _rows = new LookRows(_races, _appearance);
         _controls = new LookRowControls(_rows);
-        _name = new ProfileName(heroes);
-        _buttons = new ProfileControls(_name, _rows, _controls, _stage, sounds);
+        _name = new ProfileName(form);
+        _buttons = new ProfileControls(_name, _rows, _controls, _stage, sounds, form.SaveKey);
     }
 
     /// <summary>Gets the configured hero look (tests).</summary>
@@ -93,7 +94,7 @@ internal sealed class ProfilePage : IMenuPage
     internal RectangleF OptionBounds(int row) => _controls.Bounds(row);
 
     /// <inheritdoc/>
-    public string Title => GameText.Get("profile.header");
+    public string Title => GameText.Get(_form.TitleKey);
 
     /// <inheritdoc/>
     public float BandTop => 76f;
@@ -198,7 +199,7 @@ internal sealed class ProfilePage : IMenuPage
         {
             if (_name.TrySave(_appearance.Look))
             {
-                return MenuStep.To(_returnFactory);
+                return MenuStep.To(_form.Next ?? _returnFactory);
             }
 
             _buttons.FocusName();

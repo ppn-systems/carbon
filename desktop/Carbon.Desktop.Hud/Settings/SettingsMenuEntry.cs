@@ -13,6 +13,7 @@ internal enum SettingsMenuEntry
     Mods,
     LeaveRun,
     Lan,
+    ChangeHero,
     ReturnToTitle,
     Account,
     SignOut,

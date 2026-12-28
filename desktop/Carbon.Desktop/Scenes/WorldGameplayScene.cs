@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.CaptureHooks;
@@ -171,7 +172,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _worldInput = new WorldInteractionInput(_session, _hudRenderer, _interaction, traders,
             new WindowOpener(_session, _hudRenderer));
         LocalWorldSettings localWorld = new(_session, _hudRenderer, _flow);
-        _pauseMenu = new PauseMenu(_session, _hudRenderer, _flow, localWorld, this.ApplyZoomPreset, _exit.Begin);
+        _pauseMenu = new PauseMenu(_session, _hudRenderer, _flow, localWorld, this.ApplyZoomPreset, _exit.Begin,
+            leaving => _exit.BeginChangingHero(leaving, why => _hudRenderer.Toasts.Push(why, NoticeTone.Warning)));
         _modChoices = new ModChoiceOnLeave(_hudRenderer, new ModChoiceStore(_options.Paths, _session, _flow.Mods.ReloadLocalModAssets));
         _wheel = new WheelInput(_session, _hudRenderer);
         _hotbarKeys = new HotbarKeys(_session, _hudRenderer.InventoryTab, _hudState);

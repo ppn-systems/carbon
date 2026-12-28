@@ -46,4 +46,7 @@ public enum SettingsModalAction : byte
 
     /// <summary>Cheats were asked for in a one-life world, which never has them.</summary>
     OneLifeCheatsAttempt,
+
+    /// <summary>Leave the hero and choose another (ADR-204 D3).</summary>
+    ChangeHero,
 }

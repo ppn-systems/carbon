@@ -29,6 +29,7 @@ public sealed class OwnWorldAndAloneTests
         "Carbon.Desktop.Hud/Settings/SettingsChrome.cs",
         "Carbon.Desktop.Hud/Settings/SettingsDisplayPage.cs",
         "Carbon.Desktop.Hud/Settings/SettingsGameMenuPage.cs",
+        "Carbon.Desktop.Hud/Settings/SettingsModalContext.cs",
         "Carbon.Desktop.Hud/Settings/SettingsModalWidget.cs",
         "Carbon.Desktop.Hud/Settings/SettingsModsView.cs",
         "Carbon.Desktop.Hud/Settings/SettingsPageView.cs",

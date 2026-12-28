@@ -115,8 +115,8 @@ internal sealed class SettingsGameMenuPage(UiSettingsStore store, Func<double> c
 
     private bool TryGet(SettingsMenuEntry entry, float ox, float oy, out RectangleF rect)
     {
-        rect = SettingsMenuLayout.Rect(entry, ox, oy, this.CanLeaveRun, this.Context.IsOwnWorld);
-        return SettingsMenuLayout.Shows(entry, this.CanLeaveRun, this.Context.IsOwnWorld);
+        rect = SettingsMenuLayout.Rect(entry, ox, oy, this.CanLeaveRun, this.Context.IsOwnWorld, this.Context.CanChangeHero);
+        return SettingsMenuLayout.Shows(entry, this.CanLeaveRun, this.Context.IsOwnWorld, this.Context.CanChangeHero);
     }
 
     private SettingsModalAction Press(SettingsMenuEntry entry)
@@ -144,6 +144,8 @@ internal sealed class SettingsGameMenuPage(UiSettingsStore store, Func<double> c
                 return _leaveRun.Press(clock()) ? SettingsModalAction.LeaveRun : SettingsModalAction.None;
             case SettingsMenuEntry.ReturnToTitle:
                 return SettingsModalAction.ReturnToTitle;
+            case SettingsMenuEntry.ChangeHero:
+                return SettingsModalAction.ChangeHero;
             case SettingsMenuEntry.Lan:
                 // A door that stands open, or moves, has its page; a shut one is asked about first.
                 if (this.Context.Lan is { State: not LanDoorState.Closed })
@@ -177,6 +179,7 @@ internal sealed class SettingsGameMenuPage(UiSettingsStore store, Func<double> c
         SettingsMenuEntry.Mods => GameText.Get("options.mods"),
         SettingsMenuEntry.LeaveRun => GameText.Get(_leaveRun.IsAsking(clock()) ? "settings.leave_run_confirm" : "settings.leave_run"),
         SettingsMenuEntry.ReturnToTitle => GameText.Get(this.Context.IsOwnWorld ? "settings.save_and_quit" : "settings.return_to_title"),
+        SettingsMenuEntry.ChangeHero => GameText.Get("settings.change_hero"),
         SettingsMenuEntry.Account => GameText.Get("settings.account"),
         SettingsMenuEntry.Lan => GameText.Get(this.Context.Lan is { State: not LanDoorState.Closed } ? "settings.lan_menu_open" : "settings.lan_open"),
         SettingsMenuEntry.SignOut or _ => GameText.Get("settings.sign_out"),

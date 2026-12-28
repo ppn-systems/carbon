@@ -19,8 +19,11 @@ internal sealed class ProfileControls
     private readonly LookRowControls _rowControls;
     private readonly MenuButtonRing<ProfileStop> _ring;
 
-    public ProfileControls(ProfileName name, LookRows rows, LookRowControls rowControls, CharacterStagePreview stage, IUiSoundSink? sounds)
+    private readonly string _saveKey;
+
+    public ProfileControls(ProfileName name, LookRows rows, LookRowControls rowControls, CharacterStagePreview stage, IUiSoundSink? sounds, string saveKey)
     {
+        _saveKey = saveKey;
         _name = name;
         _rows = rows;
         _rowControls = rowControls;
@@ -41,7 +44,7 @@ internal sealed class ProfileControls
 
     public MenuButton Randomize { get; } = new(GameText.Get("character.randomize"), MenuButtonStyle.Secondary);
 
-    public MenuButton Save { get; } = new(GameText.Get("profile.save"), MenuButtonStyle.Primary);
+    public MenuButton Save { get; } = new(string.Empty, MenuButtonStyle.Primary);
 
     public MenuButton Cancel { get; } = new(GameText.Get("profile.cancel"), MenuButtonStyle.Secondary);
 
@@ -49,7 +52,7 @@ internal sealed class ProfileControls
     public void RefreshLabels()
     {
         this.Randomize.Text = GameText.Get("character.randomize");
-        this.Save.Text = GameText.Get("profile.save");
+        this.Save.Text = GameText.Get(_saveKey);
         this.Cancel.Text = GameText.Get("profile.cancel");
     }
 

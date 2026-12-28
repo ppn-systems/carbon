@@ -8,6 +8,7 @@ using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes.Frame;
 using Carbon.Desktop.Menu.Launching;
+using Carbon.Desktop.Scenes.Heroes;
 using Carbon.Desktop.Scenes.Loading;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.Skin;
@@ -123,6 +124,12 @@ internal sealed class WorldLoadingScene : MenuScene
             if (_completeHold >= holdTarget)
             {
                 _transitioned = true;
+                if (_start.MustChoose)
+                {
+                    MenuSwitch.To(context, () => new HeroChoiceScene(this.Flow));
+                    return;
+                }
+
                 this.EnteringWorld = true;
                 MenuSwitch.To(context, () => new WorldGameplayScene(this.Flow));
             }

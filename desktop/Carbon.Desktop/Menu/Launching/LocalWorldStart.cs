@@ -43,6 +43,9 @@ internal sealed class LocalWorldStart(
     /// <summary>Gets the world the hero is in, once <see cref="Phase"/> is <see cref="LocalStartPhase.Entered"/>.</summary>
     public LocalWorldEntry? World { get; private set; }
 
+    /// <summary>Gets whether the world is served and its owner has several heroes to choose from (ADR-204 D2).</summary>
+    public bool MustChoose { get; private set; }
+
     /// <summary>Gets why the start failed, or an empty string.</summary>
     public string ErrorMessage { get; private set; } = string.Empty;
 
@@ -90,6 +93,7 @@ internal sealed class LocalWorldStart(
         }
 
         this.World = outcome.World;
+        this.MustChoose = outcome.MustChoose;
         this.ErrorMessage = outcome.ErrorMessage;
         _phase = (int)(outcome.World is null ? LocalStartPhase.Failed : LocalStartPhase.Entered);
         return true;
@@ -168,7 +172,9 @@ internal sealed class LocalWorldStart(
 
         _phase = (int)LocalStartPhase.EnteringWorld;
         WorldEntryOutcome entry = await hero.EnterAsync(heroes.Profile.Name, ct).ConfigureAwait(false);
-        return entry.Succeeded ? LocalStartOutcome.Entered(marked) : LocalStartOutcome.Failed(entry.Message);
+        return entry.Succeeded || entry.MustChoose
+            ? LocalStartOutcome.Entered(marked, entry.MustChoose)
+            : LocalStartOutcome.Failed(entry.Message);
     }
 
     // Before the host stops: the session would keep the account's secret and stay signed in to a host that is gone.

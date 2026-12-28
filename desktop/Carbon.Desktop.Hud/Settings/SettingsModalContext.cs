@@ -25,4 +25,8 @@ internal readonly record struct SettingsModalContext(
     Carbon.Graphics.Windowing.Abstractions.IGameWindow? Window = null,
     System.Action? OpenLogFolder = null,
     Carbon.Desktop.Abstractions.Singleplayer.LanStatus? Lan = null,
-    System.Func<string, bool>? CopyText = null);
+    System.Func<string, bool>? CopyText = null)
+{
+    /// <summary>Gets whether another hero may be played here: in the owner's own world, unless it gives one life.</summary>
+    public bool CanChangeHero => this.IsOwnWorld && !this.CheatsNever;
+}

@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
@@ -21,7 +22,8 @@ internal sealed class PauseMenu(
     MenuFlow flow,
     LocalWorldSettings world,
     Action<int> applyZoomPreset,
-    Action<Task> startPendingLogout)
+    Action<Task> startPendingLogout,
+    Action<Task<OpStatus>> startChangingHero)
 {
     public void Click(in DesktopInputFrame input, int windowWidth, int windowHeight)
     {
@@ -67,6 +69,10 @@ internal sealed class PauseMenu(
                 break;
             case SettingsModalAction.ReturnToTitle:
                 startPendingLogout(flow.ReturnToTitleAsync());
+                break;
+            case SettingsModalAction.ChangeHero:
+                hud.State.Windows.Close(hud.SettingsWindow);
+                startChangingHero(session.LeaveHeroAsync());
                 break;
             case SettingsModalAction.SignOut:
                 startPendingLogout(flow.SignIns.SignOutAsync(flow.ReturnToTitleAsync));

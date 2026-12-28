@@ -2,30 +2,29 @@
 
 using System;
 using Carbon.Contracts.Identity.Characters;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Menu.Forms;
 using Carbon.Desktop.Ui.Menu.Widgets;
 
 namespace Carbon.Desktop.Scenes.Profile;
 
-/// <summary>The name of the local hero: its field, what the field says about it and the saving of the profile.</summary>
+/// <summary>The name of a hero on its form: its field, what the field says about it and the keeping of the choice.</summary>
 internal sealed class ProfileName
 {
     private const float RejectedSeconds = 3f;
 
-    private readonly HeroStore _heroes;
+    private readonly HeroForm _form;
     private float _rejectedFor;
     private string? _unwritten;
     private bool _saveAttempted;
 
-    public ProfileName(HeroStore heroes)
+    public ProfileName(HeroForm form)
     {
-        _heroes = heroes ?? throw new ArgumentNullException(nameof(heroes));
+        _form = form ?? throw new ArgumentNullException(nameof(form));
         this.Field = new MenuTextField(
             GameText.Get("character.field.name"),
             GameText.Get("character.hint.name"),
-            _heroes.Profile.Name,
+            form.Name,
             isPassword: false,
             maxLength: AccountRules.MaxCharacterName)
         {
@@ -59,8 +58,8 @@ internal sealed class ProfileName
     }
 
     /// <summary>
-    /// Saves the profile with this name and <paramref name="look"/>; returns <see langword="false"/> when the name cannot
-    /// be used, and saves nothing then, or when the file cannot be written, and keeps the hero in memory then.
+    /// Keeps this name and <paramref name="look"/>; returns <see langword="false"/> when the name cannot be used, and keeps
+    /// nothing then, or when the form could not write them down.
     /// </summary>
     public bool TrySave(CharacterLook look)
     {
@@ -70,9 +69,7 @@ internal sealed class ProfileName
             return false;
         }
 
-        _heroes.Profile.Name = this.Field.Text;
-        _heroes.Profile.Look = look;
-        bool written = _heroes.Save(_heroes.Profile);
+        bool written = _form.Keep(this.Field.Text, look);
         _unwritten = written ? null : this.Field.Text;
         return written;
     }
@@ -84,6 +81,10 @@ internal sealed class ProfileName
         if (_rejectedFor > 0f)
         {
             this.Field.SetFeedback(FieldFeedback.Error, GameText.Get("character.name.chars"));
+        }
+        else if (_form.Refusal is { Length: > 0 } refusal && string.Equals(_form.Name, this.Field.Text, StringComparison.Ordinal))
+        {
+            this.Field.SetFeedback(FieldFeedback.Error, refusal);
         }
         else if (string.Equals(_unwritten, this.Field.Text, StringComparison.Ordinal))
         {

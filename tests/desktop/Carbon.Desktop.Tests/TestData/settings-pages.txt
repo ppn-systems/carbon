@@ -614,10 +614,10 @@ left on stop 2 saved:sfx=75
 left on stop 3 saved:ambience=65
 left on stop 4 saved:ui_volume=65
 == world Menu solo=True run=False
-stops [420,227,440,42] [420,281,214,40] [646,281,214,40] [420,333,214,40] [646,333,214,40] [420,385,440,40] [420,439,440,42] [420,491,440,42] [832,177,30,30]
-skin 44 E1B7C2A5612C5633
+stops [420,227,440,42] [420,281,214,40] [646,281,214,40] [420,333,214,40] [646,333,214,40] [420,385,440,40] [420,439,440,42] [420,491,214,42] [646,491,214,42] [832,177,30,30]
+skin 47 1FBA867020F75421
 shapes 8 447D083C2555C6A8
-text 236 FA286C0596B418F0
+text 256 BF28C0E0096717D5
   426,186 Game Menu
   588,242 Back to Game
   490,295 Options...
@@ -626,7 +626,8 @@ text 236 FA286C0596B418F0
   685,347 Language: English
   543,399 Mods & Resource Packs...
   591,454 Open to LAN
-  559,506 Save and Quitto Title
+  478,506 Change hero
+  672,506 Save and Quitto Title
 click [420,227,440,42] Resume page=Menu  now: saved: window:
 click [420,281,214,40] SettingChanged page=Options  now: saved: window:
 click [646,281,214,40] SettingChanged page=Audio  now: saved: window:
@@ -634,7 +635,8 @@ click [420,333,214,40] SettingChanged page=Controls  now: saved: window:
 click [646,333,214,40] SettingChanged page=Menu  now:language=vi language_shown=vi saved:language=vi language_shown=vi window:
 click [420,385,440,40] SettingChanged page=Mods  now: saved: window:
 click [420,439,440,42] SettingChanged page=Menu  now: saved: window:
-click [420,491,440,42] ReturnToTitle page=Menu  now: saved: window:
+click [420,491,214,42] ChangeHero page=Menu  now: saved: window:
+click [646,491,214,42] ReturnToTitle page=Menu  now: saved: window:
 click [832,177,30,30] Resume page=Menu  now: saved: window:
 == world Menu solo=False run=True
 stops [420,227,440,42] [420,281,214,40] [646,281,214,40] [420,333,214,40] [646,333,214,40] [420,385,214,40] [646,385,214,40] [420,439,440,42] [420,491,214,42] [646,491,214,42] [832,177,30,30]
@@ -664,10 +666,10 @@ click [420,491,214,42] SettingChanged page=Account  now: saved: window:
 click [646,491,214,42] SignOut page=Menu  now: saved: window:
 click [832,177,30,30] Resume page=Menu  now: saved: window:
 == world Menu solo=True run=True
-stops [420,227,440,42] [420,281,214,40] [646,281,214,40] [420,333,214,40] [646,333,214,40] [420,385,214,40] [646,385,214,40] [420,439,440,42] [420,491,440,42] [832,177,30,30]
-skin 47 522E301258A08B97
+stops [420,227,440,42] [420,281,214,40] [646,281,214,40] [420,333,214,40] [646,333,214,40] [420,385,214,40] [646,385,214,40] [420,439,440,42] [420,491,214,42] [646,491,214,42] [832,177,30,30]
+skin 50 DEAC267988CF18CA
 shapes 8 447D083C2555C6A8
-text 252 684E7F630D7F3C55
+text 272 E5D0E3DA47BE30C7
   426,186 Game Menu
   588,242 Back to Game
   490,295 Options...
@@ -677,7 +679,8 @@ text 252 684E7F630D7F3C55
   430,399 Mods & Resource Packs...
   716,399 Leave run
   591,454 Open to LAN
-  559,506 Save and Quitto Title
+  478,506 Change hero
+  672,506 Save and Quitto Title
 click [420,227,440,42] Resume page=Menu  now: saved: window:
 click [420,281,214,40] SettingChanged page=Options  now: saved: window:
 click [646,281,214,40] SettingChanged page=Audio  now: saved: window:
@@ -686,7 +689,8 @@ click [646,333,214,40] SettingChanged page=Menu  now:language=vi language_shown=
 click [420,385,214,40] SettingChanged page=Mods  now: saved: window:
 click [646,385,214,40] None page=Menu  now: saved: window:
 click [420,439,440,42] SettingChanged page=Menu  now: saved: window:
-click [420,491,440,42] ReturnToTitle page=Menu  now: saved: window:
+click [420,491,214,42] ChangeHero page=Menu  now: saved: window:
+click [646,491,214,42] ReturnToTitle page=Menu  now: saved: window:
 click [832,177,30,30] Resume page=Menu  now: saved: window:
 == world Audio solo=True run=False
 stops [326,251,310,36] [644,251,310,36] [326,291,310,36] [644,291,310,36] [326,331,310,36] [644,331,310,36] [326,371,310,36] [644,371,310,36] [326,411,310,36] [644,411,310,36] [510,459,260,40] [932,211,30,30]
