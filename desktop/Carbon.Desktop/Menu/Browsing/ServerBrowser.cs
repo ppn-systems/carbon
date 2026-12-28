@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
+using Carbon.Desktop.Abstractions.Discovery;
 using Carbon.Desktop.Ui.Menu.Server;
 
 namespace Carbon.Desktop.Menu.Browsing;
@@ -12,12 +13,23 @@ namespace Carbon.Desktop.Menu.Browsing;
 /// The server list as the player uses it: which server is chosen, what may be done with it, what each server answers,
 /// and what deleting one or submitting the form leads to.
 /// </summary>
-internal sealed class ServerBrowser(ServerDirectory servers, PlayTarget target, IServerProbe probe) : IDisposable
+internal sealed class ServerBrowser(ServerDirectory servers, PlayTarget target, IServerProbe probe, ILanWorldWatch? nearby = null) : IDisposable
 {
     private readonly ServerChecks _checks = new(probe);
+    private readonly ServerRows _rows = new(servers, nearby);
 
     /// <summary>Gets the listed servers, shipped ones first.</summary>
     public IReadOnlyList<GameServer> Servers => servers.Servers;
+
+    /// <summary>Gets the rows of the screen: the listed servers, then what is heard nearby.</summary>
+    public ServerRows Rows
+    {
+        get
+        {
+            _rows.Refresh(this.Version);
+            return _rows;
+        }
+    }
 
     /// <summary>Gets the server the player chose; it need not be listed.</summary>
     public GameServer Selected => target.SelectedServer;
@@ -52,8 +64,22 @@ internal sealed class ServerBrowser(ServerDirectory servers, PlayTarget target, 
     public void Select(GameServer server) => target.SelectedServer = server;
 
     /// <summary>Gets the server the buttons act on: the focused row's, or the chosen one when no row is focused.</summary>
-    public GameServer Active(int focusedRow) =>
-        focusedRow >= 0 && focusedRow < this.Servers.Count ? this.Servers[focusedRow] : target.SelectedServer;
+    public GameServer Active(int focusedRow)
+    {
+        IReadOnlyList<ServerRow> rows = this.Rows.All;
+        return focusedRow >= 0 && focusedRow < rows.Count && rows[focusedRow].Server is { } server ? server : target.SelectedServer;
+    }
+
+    /// <summary>
+    /// Gets whether <paramref name="server"/> may be joined: all but a world nearby that speaks another version
+    /// (ADR-203 D11).
+    /// </summary>
+    public bool MayJoin(GameServer server)
+    {
+        ServerRows rows = this.Rows;
+        int row = rows.IndexOf(server);
+        return row < 0 || !rows.All[row].IsOtherVersion;
+    }
 
     /// <summary>Gets whether <paramref name="server"/> may be edited or deleted: only the player's own may.</summary>
     public static bool MayChange(GameServer server) => server.IsUserAdded;

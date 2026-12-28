@@ -58,6 +58,8 @@ internal static class LocalHostLaunchOptions
 
         startInfo.Environment["CARBON_SINGLEPLAYER"] = "1";
         startInfo.Environment["CARBON_SINGLEPLAYER_SECRET"] = secret;
+        startInfo.Environment["CARBON_SINGLEPLAYER_WORLD_NAME"] = world.Name;
+        _ = startInfo.Environment.Remove("CARBON_SINGLEPLAYER_CALL_TO");
         startInfo.Environment["CARBON_PARENT_PID"] = Environment.ProcessId.ToString(CultureInfo.InvariantCulture);
         startInfo.Environment["CARBON_DB_PROVIDER"] = "sqlite";
         startInfo.Environment["CARBON_DB_CONNECTION"] = string.Join(' ', "data", $"source={world.DatabasePath}");

@@ -76,6 +76,18 @@ public sealed class GuestSeats(WorldDoor door) : IGuestSeats
         }
     }
 
+    /// <summary>Gets how many guests are in.</summary>
+    public int Count
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _seats.Count;
+            }
+        }
+    }
+
     /// <summary>Gets the names of the guests, sorted.</summary>
     public List<string> Names()
     {
