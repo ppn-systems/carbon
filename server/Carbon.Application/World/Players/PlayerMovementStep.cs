@@ -103,6 +103,20 @@ internal sealed class PlayerMovementStep(
         return isSprinting;
     }
 
+    /// <summary>Flies one who only looks on: no stamina, no load, nothing that could hold them (ADR-202 D11).</summary>
+    public void GlideLocked(PlayerState state)
+    {
+        if (!state.HasPendingInput)
+        {
+            return;
+        }
+
+        float speed = HeroPace.Speed(flying: true, state.IsPendingSprint, mountSpeed: 0f, statsScale: 1f, creative: true, needsScale: 1f, statusScale: 1f);
+        simulation.EnqueueCommand(SimulationCommand.MoveInput(state.Entity, state.PendingDirection, speed, jump: false, 0f));
+        state.HasPendingInput = false;
+        state.IsPendingJump = false;
+    }
+
     private bool SpendStamina(PlayerState state, float dt, bool wantsSprint, bool aboard, bool isMoving)
     {
         float staminaRegenMult = (statusEffects.TryGetBuffer(state.Entity, out StatusEffectBuffer statuses) ? statuses.StaminaRegenMultiplier : 1f)

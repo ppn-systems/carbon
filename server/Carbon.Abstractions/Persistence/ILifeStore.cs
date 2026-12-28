@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -10,12 +9,10 @@ namespace Carbon.Abstractions.Persistence;
 public interface ILifeStore
 {
     /// <summary>
-    /// Writes that the life of the character ended on <paramref name="day"/>. It is durable when the task completes, and
-    /// no later save, of an older or a newer record, takes it back.
+    /// Writes that the life of the character ended. It is durable when the task completes, and no later save, of an older
+    /// or a newer record, takes it back.
     /// </summary>
-    /// <param name="characterId">The character.</param>
-    /// <param name="accountId">The account it belongs to.</param>
-    /// <param name="day">The world day, at least 1.</param>
+    /// <param name="life">Whose life ended, and when.</param>
     /// <param name="ct">Cancellation token.</param>
-    Task EndLifeAsync(Guid characterId, Guid accountId, int day, CancellationToken ct = default);
+    Task EndLifeAsync(LifeEnd life, CancellationToken ct = default);
 }

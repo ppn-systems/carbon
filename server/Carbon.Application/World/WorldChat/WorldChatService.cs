@@ -126,7 +126,7 @@ internal sealed class WorldChatService
     /// <summary>Adds the connections of the players within <paramref name="radiusSquared"/> of <paramref name="center"/>. Under the world lock.</summary>
     private void CollectPlayersWithinLocked(Vector2 center, float radiusSquared, List<ulong> output)
     {
-        foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
+        foreach (KeyValuePair<ulong, PlayerState> kvp in _players.Everyone)
         {
             PlayerState state = kvp.Value;
             if (_simulation.Entities.IsAlive(state.Entity) && _simulation.Entities.HasTransform(state.Entity) &&

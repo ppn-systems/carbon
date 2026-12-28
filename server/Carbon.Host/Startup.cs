@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Carbon.Application.World;
+using Carbon.Handlers.Gates;
 using Carbon.Host.Composition;
 using Carbon.Host.Configuration;
 using Carbon.Host.Networking.Columns;
@@ -84,7 +85,7 @@ internal static class Startup
         builder = WorldHandlerBindings.Map(builder, ports, world, signIn.Transports);
         builder = CommunityHandlerBindings.Map(builder, community, ports, signIn.Transports);
         builder = CommandHandlerBindings.Map(builder, commands, signIn, endpoint.Stop, logger);
-        builder = DispatchBindings.Configure(builder, endpoint.Probes, logger);
+        builder = DispatchBindings.Configure(builder, [new SpectatorGate(world, signIn.Transports), .. endpoint.Probes], logger);
         // NALIX044 looks for MapTcp only in the method that calls Build.
         builder = DispatchBindings.BindTransports(builder.MapTcp<DefaultProtocol>(), endpoint.Listeners);
 

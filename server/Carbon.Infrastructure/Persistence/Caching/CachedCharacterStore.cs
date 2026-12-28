@@ -145,25 +145,25 @@ public sealed class CachedCharacterStore : ICharacterStore, ILifeStore
     }
 
     /// <inheritdoc />
-    public async Task EndLifeAsync(Guid characterId, Guid accountId, int day, CancellationToken ct = default)
+    public async Task EndLifeAsync(LifeEnd life, CancellationToken ct = default)
     {
         ILifeStore lives = _inner as ILifeStore ?? throw new NotSupportedException("The store under the cache keeps no lives.");
         lock (_cacheGate)
         {
-            _ = _ended.Add(characterId);
+            _ = _ended.Add(life.CharacterId);
         }
 
         try
         {
-            await lives.EndLifeAsync(characterId, accountId, day, ct).ConfigureAwait(false);
+            await lives.EndLifeAsync(life, ct).ConfigureAwait(false);
         }
         finally
         {
             lock (_cacheGate)
             {
                 _ = Interlocked.Increment(ref _writeEpoch);
-                _cache.Remove(("char:id", characterId));
-                _cache.Remove(("char:acct", accountId));
+                _cache.Remove(("char:id", life.CharacterId));
+                _cache.Remove(("char:acct", life.AccountId));
             }
         }
     }

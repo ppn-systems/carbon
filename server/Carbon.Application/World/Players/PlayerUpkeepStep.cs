@@ -52,5 +52,14 @@ internal sealed class PlayerUpkeepStep(
             training.StepLocked(player);
             gear.SyncLocked(player);
         }
+
+        foreach (KeyValuePair<ulong, PlayerState> pair in players.Spectators)
+        {
+            PlayerState spectator = pair.Value;
+            if (simulation.Entities.HasTransform(spectator.Entity))
+            {
+                _ = exploration.TryStreamLocked(spectator, simulation.Entities.GetTransform(spectator.Entity).Position);
+            }
+        }
     }
 }

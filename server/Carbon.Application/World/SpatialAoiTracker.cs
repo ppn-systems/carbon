@@ -32,6 +32,7 @@ public sealed class SpatialAoiTracker
     private readonly List<ulong> _exitedIds = new(64);
     private readonly float _viewRadius;
     private readonly float _exitRadius;
+    private readonly HashSet<ulong> _unseen = new();
     private int[] _broadphaseBuffer = new int[InitialScratchCapacity];
 
     /// <summary>
@@ -47,6 +48,14 @@ public sealed class SpatialAoiTracker
 
     /// <summary>Gets the configured Area of Interest radius in world units (the enter radius).</summary>
     public float ViewRadius => _viewRadius;
+
+    /// <summary>Nothing sees <paramref name="networkId"/> from the next tick on, until it is revealed.</summary>
+    /// <param name="networkId">What to hide.</param>
+    public void Hide(ulong networkId) => _ = _unseen.Add(networkId);
+
+    /// <summary>Lets <paramref name="networkId"/> be seen again.</summary>
+    /// <param name="networkId">What was hidden.</param>
+    public void Reveal(ulong networkId) => _ = _unseen.Remove(networkId);
 
     /// <summary>
     /// Registers or resets the visibility set for a session connection.
@@ -138,6 +147,7 @@ public sealed class SpatialAoiTracker
             if (!simulation.Entities.IsAlive(candidate) ||
                 !simulation.TryGetNetworkIdentity(candidate, out NetworkIdentity identity) ||
                 identity.NetworkId == selfNetworkId ||
+                (_unseen.Count > 0 && _unseen.Contains(identity.NetworkId)) ||
                 !simulation.Entities.HasTransform(candidate))
             {
                 continue;

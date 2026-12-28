@@ -61,7 +61,7 @@ internal sealed class LingerService(
     /// <summary>Gets whether another character of the account still lingers.</summary>
     public bool HoldsAnother(Guid accountId, Guid characterId)
     {
-        foreach (PlayerState state in players.Values)
+        foreach (PlayerState state in players.Everyone.Values)
         {
             if (state.IsLingering && state.SourceCharacter.AccountId == accountId && state.SourceCharacter.Id != characterId)
             {
@@ -76,7 +76,7 @@ internal sealed class LingerService(
     public void StepLocked()
     {
         ulong now = clock.CurrentTick;
-        foreach (KeyValuePair<ulong, PlayerState> pair in players)
+        foreach (KeyValuePair<ulong, PlayerState> pair in players.Everyone)
         {
             if (pair.Value.IsLingering && (pair.Value.IsDead || now >= pair.Value.LingerUntilTick))
             {
@@ -90,7 +90,7 @@ internal sealed class LingerService(
     /// <summary>The account was kicked or banned: its characters leave now, or as soon as their connections close.</summary>
     public void ExpelLocked(Guid accountId)
     {
-        foreach (KeyValuePair<ulong, PlayerState> pair in players)
+        foreach (KeyValuePair<ulong, PlayerState> pair in players.Everyone)
         {
             if (pair.Value.SourceCharacter.AccountId != accountId)
             {
@@ -111,7 +111,7 @@ internal sealed class LingerService(
     public void CloseLocked()
     {
         _closed = true;
-        foreach (KeyValuePair<ulong, PlayerState> pair in players)
+        foreach (KeyValuePair<ulong, PlayerState> pair in players.Everyone)
         {
             if (pair.Value.IsLingering)
             {

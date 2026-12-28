@@ -27,6 +27,12 @@ internal sealed class PlayerRevival(
     /// <summary>Restores a dead player's health, mana, stamina and needs, optionally teleporting to the sanctuary spawn.</summary>
     public void Revive(PlayerState state, bool teleportToSanctuary)
     {
+        // ADR-202 D10: whoever asks, nothing raises one whose life ended.
+        if (state.IsSpectator)
+        {
+            return;
+        }
+
         simulation.Entities.SetHealth(state.Entity, new HealthComponent(state.Stats.MaxHealth, state.Stats.MaxHealth));
         simulation.MarkDirty(state.Entity, EntityDirtyMask.Health);
         if (teleportToSanctuary && worldKind != WorldKind.Dungeon)

@@ -57,14 +57,28 @@ internal sealed class PlayerExploration(
             quests.OnPlayerDeedLocked(observer, PlayerDeed.Reach, (uint)biome);
         }
 
-        int chunkX = Chunk2D.ToChunkCoord(tileX);
-        int chunkY = Chunk2D.ToChunkCoord(tileY);
-        if (observer.LastStreamedChunkX != chunkX || observer.LastStreamedChunkY != chunkY)
+        if (this.TryStreamLocked(observer, position))
         {
-            observer.LastStreamedChunkX = chunkX;
-            observer.LastStreamedChunkY = chunkY;
-            chunkWorld.UpdateAroundPosition(position, chunkRadius: AuthoritativeWorld.StreamChunkRadius, evictionRadius: 8, stream: observer.Session.ConnectionId);
             population.PopulateAround(position);
         }
+    }
+
+    /// <summary>
+    /// Sends the land around a character who moved into another chunk, and says whether it did. Land alone: who only
+    /// looks on wakes nothing and discovers nothing (ADR-202 D11).
+    /// </summary>
+    public bool TryStreamLocked(PlayerState observer, Vector2 position)
+    {
+        int chunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(position.X / tileSize));
+        int chunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(position.Y / tileSize));
+        if (observer.LastStreamedChunkX == chunkX && observer.LastStreamedChunkY == chunkY)
+        {
+            return false;
+        }
+
+        observer.LastStreamedChunkX = chunkX;
+        observer.LastStreamedChunkY = chunkY;
+        chunkWorld.UpdateAroundPosition(position, chunkRadius: AuthoritativeWorld.StreamChunkRadius, evictionRadius: 8, stream: observer.Session.ConnectionId);
+        return true;
     }
 }

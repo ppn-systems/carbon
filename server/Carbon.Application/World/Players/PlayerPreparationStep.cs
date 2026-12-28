@@ -32,5 +32,10 @@ internal sealed class PlayerPreparationStep(
             cavernHazards.StepLocked(state);
             pickups.StepLocked(state);
         }
+
+        foreach (KeyValuePair<ulong, PlayerState> pair in players.Spectators)
+        {
+            movement.GlideLocked(pair.Value);
+        }
     }
 }

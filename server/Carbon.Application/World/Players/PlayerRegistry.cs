@@ -15,19 +15,39 @@ namespace Carbon.Application.World.Players;
 internal sealed class PlayerRegistry
 {
     private readonly Dictionary<ulong, PlayerState> _byConnection = new();
+    private readonly Dictionary<ulong, PlayerState> _living = new();
+    private readonly Dictionary<ulong, PlayerState> _spectators = new();
     private readonly Dictionary<ulong, ulong> _connectionByNetworkId = new();
 
-    /// <summary>Gets the number of active players in the world.</summary>
+    /// <summary>Gets how many characters are in the world, those looking on included.</summary>
     public int Count => _byConnection.Count;
 
-    /// <summary>Gets a zero-allocation collection view of active players.</summary>
-    public Dictionary<ulong, PlayerState>.ValueCollection Values => _byConnection.Values;
+    /// <summary>Gets the living. One who only looks on is in <see cref="Everyone"/> and <see cref="Spectators"/> alone.</summary>
+    public Dictionary<ulong, PlayerState>.ValueCollection Values => _living.Values;
 
-    /// <summary>Gets a zero-allocation collection view of active connection ids.</summary>
-    public Dictionary<ulong, PlayerState>.KeyCollection ConnectionIds => _byConnection.Keys;
+    public Dictionary<ulong, PlayerState>.KeyCollection ConnectionIds => _living.Keys;
 
-    /// <summary>Returns a zero-allocation struct enumerator over <c>(connectionId, state)</c> entries.</summary>
-    public Dictionary<ulong, PlayerState>.Enumerator GetEnumerator() => _byConnection.GetEnumerator();
+    /// <summary>Gets every character in the world: what is stored, sent or shown goes over these.</summary>
+    public PlayerSet Everyone => new(_byConnection);
+
+    /// <summary>Gets those whose life ended and who look on.</summary>
+    public PlayerSet Spectators => new(_spectators);
+
+    /// <summary>
+    /// Goes over the living, so that what the world does to a player never reaches one who only looks on (ADR-202 D11).
+    /// </summary>
+    public Dictionary<ulong, PlayerState>.Enumerator GetEnumerator() => _living.GetEnumerator();
+
+    /// <summary>Takes a character out of the living, also while they are being gone over.</summary>
+    public void Withdraw(PlayerState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ulong connectionId = state.Session.ConnectionId;
+        if (_living.Remove(connectionId))
+        {
+            _spectators[connectionId] = state;
+        }
+    }
 
     /// <summary>Gets whether <paramref name="connectionId"/> currently has a registered player.</summary>
     public bool ContainsConnection(ulong connectionId) => _byConnection.ContainsKey(connectionId);
@@ -35,7 +55,7 @@ internal sealed class PlayerRegistry
     /// <summary>Gets the player in this world whose character is <paramref name="characterId"/>, or <c>null</c>.</summary>
     public PlayerState? FindByCharacter(Guid characterId)
     {
-        foreach (KeyValuePair<ulong, PlayerState> pair in this)
+        foreach (KeyValuePair<ulong, PlayerState> pair in _byConnection)
         {
             if (pair.Value.SourceCharacter.Id == characterId)
             {
@@ -62,6 +82,9 @@ internal sealed class PlayerRegistry
         }
 
         _byConnection[connectionId] = state;
+        _ = _living.Remove(connectionId);
+        _ = _spectators.Remove(connectionId);
+        (state.IsSpectator ? _spectators : _living)[connectionId] = state;
         _connectionByNetworkId[state.Session.PlayerNetworkId] = connectionId;
     }
 
@@ -74,6 +97,8 @@ internal sealed class PlayerRegistry
         }
 
         _ = _connectionByNetworkId.Remove(state.Session.PlayerNetworkId);
+        _ = _living.Remove(connectionId);
+        _ = _spectators.Remove(connectionId);
         return true;
     }
 

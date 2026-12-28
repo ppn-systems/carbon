@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Entities.Death;
 using System.Numerics;
@@ -18,7 +17,7 @@ internal sealed class PlayerDeath(
     FallenBody body,
     DeathGold gold,
     DeathNotice notice,
-    ICharacterChanges characters)
+    LifeEnding life)
 {
     public void KillPlayerLocked(PlayerState victim, ulong killerNetworkId, Vector2 deathPos, DeathCause cause, ushort killerArchetype = 0)
     {
@@ -27,6 +26,7 @@ internal sealed class PlayerDeath(
             return;
         }
 
+        life.EndLocked(victim);
         protection.EndLocked(victim);
         body.LayDownLocked(victim);
         endings.EndMealAndSleepLocked(victim);
@@ -34,6 +34,6 @@ internal sealed class PlayerDeath(
         long goldDropped = gold.DropLocked(victim, deathPos);
         notice.TellLocked(victim, killerNetworkId, cause, killerArchetype, goldDropped);
         victim.IsStatsDirty = true;
-        characters.MarkDirty(victim, inventoryChanged: false);
+        life.RecordLocked(victim);
     }
 }

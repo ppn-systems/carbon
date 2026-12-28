@@ -25,7 +25,7 @@ namespace Carbon.Application.World;
 /// (ADR-050). Who plays where is <see cref="WorldSessions"/>, the moves between worlds <see cref="WorldTransfers"/>, the
 /// save of all of them <see cref="WorldSaveRounds"/>, what an operator asks <see cref="WorldOperatorDesk"/>.
 /// </summary>
-public sealed class WorldDirectory : IWorldSessionGateway, IWorldVisibilityService, IWorldSimulationLoop
+public sealed class WorldDirectory : IWorldSessionGateway, IWorldVisibilityService, IWorldSimulationLoop, IWorldSpectators
 {
     private readonly WorldSet _set;
     private readonly WorldLoader _loader;
@@ -126,6 +126,24 @@ public sealed class WorldDirectory : IWorldSessionGateway, IWorldVisibilityServi
 
             return count;
         }
+    }
+
+    /// <summary>Whether the connection only looks on: its character's one life ended (ADR-202 D11).</summary>
+    public bool IsSpectator(ulong connectionId) => this.Shared.Spectators.Contains(connectionId);
+
+    /// <summary>
+    /// How many a pause asked for by <paramref name="ownerAccountId"/> would hold up: the living, and the owner too when
+    /// they only look on at others who live. One who looks on holds nothing up.
+    /// </summary>
+    public int CountHeldByPause(Guid ownerAccountId)
+    {
+        int living = 0;
+        for (int i = 0; i < _set.All.Count; i++)
+        {
+            living += _set.All[i].LivingCount;
+        }
+
+        return living > 0 && this.Shared.Spectators.Holds(ownerAccountId) ? living + 1 : living;
     }
 
     /// <summary>All active world instances.</summary>

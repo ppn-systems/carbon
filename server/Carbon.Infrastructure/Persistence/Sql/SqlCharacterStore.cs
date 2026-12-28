@@ -80,10 +80,10 @@ public sealed class SqlCharacterStore : ICharacterStore, ILifeStore
     }
 
     /// <inheritdoc/>
-    public async Task EndLifeAsync(Guid characterId, Guid accountId, int day, CancellationToken ct = default)
+    public async Task EndLifeAsync(LifeEnd life, CancellationToken ct = default)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThan(day, 1);
-        _ = await _database.ExecuteAsync(CharacterColumns.EndLifeSql, ct, ("@id", _database.IdValue(characterId)), ("@day", day))
+        ArgumentOutOfRangeException.ThrowIfLessThan(life.Day, 1);
+        _ = await _database.ExecuteAsync(CharacterColumns.EndLifeSql, ct, ("@id", _database.IdValue(life.CharacterId)), ("@day", life.Day))
             .ConfigureAwait(false);
     }
 

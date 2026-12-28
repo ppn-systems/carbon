@@ -110,6 +110,9 @@ internal sealed class PlayerState
     /// <summary>Gets whether nothing but the player and the water can hurt them at <paramref name="currentTick"/>.</summary>
     public bool IsProtected(ulong currentTick) => currentTick < this.ProtectedUntilTick;
 
+    /// <summary>Gets whether the character's one life ended and it only looks on (ADR-202 D11).</summary>
+    public bool IsSpectator => this.SourceCharacter.IsLifeEnded;
+
     /// <summary>Gets whether nothing hurts this player at <paramref name="currentTick"/>: dead, past harm by an operator or a mode, or protected.</summary>
     public bool IsUnharmable(ulong currentTick) => this.IsDead || this.IsGodMode || this.IsCreative || this.IsProtected(currentTick);
 
