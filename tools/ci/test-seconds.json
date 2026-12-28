@@ -319,6 +319,7 @@
  "Carbon.Desktop.Tests.PartyClientTests": 0.0,
  "Carbon.Desktop.Tests.PartyPingClientTests": 0.0,
  "Carbon.Desktop.Tests.PasswordChangeLiveTests": 6.1,
+ "Carbon.Desktop.Tests.PausableClockTests": 0.0,
  "Carbon.Desktop.Tests.PerishableCountdownTests": 0.0,
  "Carbon.Desktop.Tests.PetSettlingTests": 0.1,
  "Carbon.Desktop.Tests.PetWindowTests": 0.0,
