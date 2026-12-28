@@ -130,11 +130,13 @@ internal static class DrillPainter
             return;
         }
 
-        for (int i = 0; i < Sparks; i++)
+        float skid = MathF.Max(0f, 1f - (share * 3f));
+        batch.FillCircle(centre, 14f, s_fire.WithAlpha((byte)((frame.ReduceFlashes ? 50f : 120f) * skid)), 20);
+        for (int i = 0; i < Sparks * 2; i++)
         {
-            float side = (i % 2 == 0 ? -1f : 1f) * (0.3f + (i * 0.09f));
-            float reach = share * (24f + (i * 3f));
-            Spark(batch, centre, side < 0f ? MathF.PI - side : side, reach, 44f * share * share, left);
+            float side = (i % 2 == 0 ? -1f : 1f) * (0.15f + (i * 0.065f));
+            float reach = 18f + (share * (34f + (i % 5 * 8f)));
+            Spark(batch, centre, side < 0f ? MathF.PI - side : side, reach, 52f * share * share, left);
         }
     }
 
@@ -143,8 +145,8 @@ internal static class DrillPainter
         Vector2 way = new(MathF.Cos(angle), -MathF.Abs(MathF.Sin(angle)));
         Vector2 head = from + (way * reach) + new Vector2(0f, drop);
         byte alpha = (byte)(255f * Math.Clamp(life, 0f, 1f));
-        batch.DrawLine(head - (way * 6f * life), head, s_fire.WithAlpha(alpha), 2f);
-        batch.FillCircle(head, 1.2f, s_fireCore.WithAlpha(alpha), 6);
+        batch.DrawLine(head - (way * 11f * life), head, s_fire.WithAlpha(alpha), 2.5f);
+        batch.FillCircle(head, 1.8f, s_fireCore.WithAlpha(alpha), 8);
     }
 
     private static void Rivet(GeometryBatch batch, Vector2 at)
