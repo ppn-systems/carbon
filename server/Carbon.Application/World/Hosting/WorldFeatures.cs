@@ -333,7 +333,8 @@ internal sealed class WorldFeatures
     public required CharacterSaveQueue SaveQueue { get; init; }
     public required PetStable PetStable { get; init; }
     public required WorldPopulation Population { get; init; }
-    public required CharacterProgressionService ProgressionService { get; init; }
+    public required DerivedStats DerivedStats { get; init; }
+    public required SkillTrainingService SkillTraining { get; init; }
     public required QuestStoredBest QuestBest { get; init; }
     public required QuestGoals QuestGoals { get; init; }
     public required QuestRequests QuestRequests { get; init; }

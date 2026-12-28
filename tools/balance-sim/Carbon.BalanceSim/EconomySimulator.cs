@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Carbon.Contracts.Items.Forge;
+using Carbon.Economy;
 using Carbon.Economy.Config;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Loot;
@@ -16,14 +17,14 @@ using Carbon.Primitives.Random;
 using Carbon.Economy.Config.Modeling;
 using Carbon.Items.Catalog.Tools;
 
-namespace Carbon.Economy.Simulation;
+namespace Carbon.BalanceSim;
 
 /// <summary>
 /// Deterministic headless balance simulation: plays an engaged player (<see cref="PlayerModel"/>) for N hours at a level
 /// against the real loot tables, vendor prices, repair costs and station fees, and reports faucets versus sinks.
 /// Every gold movement goes through a real <see cref="Wallet"/>, so the report is the ledger, not a formula.
 /// </summary>
-public sealed class EconomySimulator
+internal sealed class EconomySimulator
 {
     private const long StartingGold = 1_000_000_000L;
     private readonly GameEconomy _economy;

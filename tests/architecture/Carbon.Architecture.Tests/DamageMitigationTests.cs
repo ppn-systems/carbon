@@ -51,7 +51,7 @@ public sealed partial class DamageMitigationTests
         string[] paths =
         [
             "server/Carbon.Application/World/Combat/CombatService.cs",
-            "server/Carbon.Application/World/Progression/CharacterProgressionService.cs",
+            "server/Carbon.Application/World/Progression/IncomingDamage.cs",
         ];
 
         foreach (string path in paths)

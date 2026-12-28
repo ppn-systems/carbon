@@ -23,7 +23,7 @@ internal sealed class AttributeReset(
     Lock gate,
     PlayerRegistry players,
     WorldSimulation simulation,
-    CharacterProgressionService progression,
+    AttributeAllocation attributes,
     PlayerUpdateReplicator updates,
     CombatService combat,
     WorldTables tables,
@@ -78,7 +78,7 @@ internal sealed class AttributeReset(
                 }
             }
 
-            OpStatus resetStatus = progression.TryResetAttributes(state, out _);
+            OpStatus resetStatus = attributes.TryReset(state, out _);
             if (resetStatus != OpStatus.Ok)
             {
                 return resetStatus;

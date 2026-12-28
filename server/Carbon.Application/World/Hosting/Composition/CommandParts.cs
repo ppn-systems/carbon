@@ -12,7 +12,7 @@ internal sealed class CommandParts
     {
         Admin.BoutExits boutExits = new(built.Defence.Duels, built.Arena.Warfield);
         Creative.CreativeSwitch creativeSwitch = new(
-            built.Ground.Simulation, built.Character.ProgressionService, built.Character.CodexSender, built.Character.Changes, built.Character.AchievementRecorder, AuthoritativeWorld.DefaultEntityRadius, WorldLayers.Player);
+            built.Ground.Simulation, built.Character.DerivedStats, built.Character.CodexSender, built.Character.Changes, built.Character.AchievementRecorder, AuthoritativeWorld.DefaultEntityRadius, WorldLayers.Player);
         Creative.CreativeAccess creativeAccess = new(
             built.Dependencies.SingleplayerMode,
             built.Dependencies.SingleplayerDefaultGameMode,
@@ -20,7 +20,7 @@ internal sealed class CommandParts
             built.Dependencies.RoleTracker);
         this.CreativeModes = new Creative.CreativeModes(built.Gate, built.Ground.Players, creativeAccess, creativeSwitch);
         this.CreativeFlight = new Creative.CreativeFlight(built.Gate, built.Ground.Players, creativeSwitch);
-        this.CreativeHand = new Creative.CreativeHand(built.Gate, built.Ground.Players, built.Ground.Tables, built.Ground.BagReplicator, built.Character.Changes, built.Character.ProgressionService, built.Hand.Gear);
+        this.CreativeHand = new Creative.CreativeHand(built.Gate, built.Ground.Players, built.Ground.Tables, built.Ground.BagReplicator, built.Character.Changes, built.Character.DerivedStats, built.Hand.Gear);
 
         Admin.AdminTargets adminTargets = new(built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld);
         Admin.WorldSelectorEvaluator selectors = new(
@@ -45,14 +45,14 @@ internal sealed class CommandParts
             landmarks);
         this.Admin = new Admin.WorldAdminService(built.Dependencies.WorldId, acts, landmarks);
         this.AdminReads = new Admin.AdminReads(
-            built.Gate, built.Dependencies.WorldId, built.Ground.Players, built.Character.ProgressionService, built.Ground.Environment, built.Ground.Clock);
+            built.Gate, built.Dependencies.WorldId, built.Ground.Players, built.Character.DerivedStats, built.Ground.Environment, built.Ground.Clock);
 
         Inventory.BagAftermath bagAftermath = new(
-            built.Character.ProgressionService, built.Character.Changes, built.Ground.BagReplicator, built.Character.Updates);
+            built.Character.DerivedStats, built.Character.Changes, built.Ground.BagReplicator, built.Character.Updates);
         Inventory.BagWorkRunner works = new(built.Gate, built.Ground.Players, built.Ground.LivingPlayers, built.Ground.Simulation, bagAftermath);
         this.Mending = new Enchanting.SelfMendingGear(built.Ground.Tables, built.Ground.BagReplicator, built.Character.Changes, built.Character.BagLocks);
         this.HotbarSelection = new Inventory.HotbarSelection(
-            built.Gate, built.Ground.Players, built.Character.ProgressionService, built.Character.Changes, built.Character.Updates, built.Ground.Simulation,
+            built.Gate, built.Ground.Players, built.Character.DerivedStats, built.Character.Changes, built.Character.Updates, built.Ground.Simulation,
             built.Environment.FishingLines);
         this.SlotArrangement = new Inventory.SlotArrangement(works, built.Ground.Tables);
         this.ItemDrop = new Inventory.ItemDrop(

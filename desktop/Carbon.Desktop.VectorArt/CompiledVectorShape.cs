@@ -132,6 +132,7 @@ public readonly struct CompiledVectorShape
         VectorFacingFilter.Side => view == RigView.Side,
         VectorFacingFilter.North => view == RigView.Back,
         VectorFacingFilter.NotNorth => view != RigView.Back,
+        VectorFacingFilter.NotSide => view != RigView.Side,
         VectorFacingFilter.Any or _ => true,
     };
 
