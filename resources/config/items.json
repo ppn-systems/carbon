@@ -6101,6 +6101,24 @@
         "enhancement"
       ],
       "actionHint": "Drill Bit | Opens a socket in a weapon or armour piece at a forge"
+    },
+    {
+      "id": 532,
+      "code": "titan_horn",
+      "name": "Titan Horn",
+      "category": "consumable",
+      "rarity": "rare",
+      "tier": 4,
+      "maxStack": 5,
+      "basePrice": 1100,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "callsWorldBoss": true,
+      "singleplayerOnly": true,
+      "tags": [
+        "beast"
+      ],
+      "actionHint": "Horn | Blow in the open overworld: a world boss answers"
     }
   ]
 }

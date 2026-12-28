@@ -65,7 +65,14 @@ public sealed class ItemRules
         this.ItemSets = itemSets;
         this.Gems = gems;
         this.Items = items.BuildArchetypeRegistry();
+        foreach (ItemArchetype item in this.Items.All)
+        {
+            this.HasBossHorn |= item.CallsWorldBoss;
+        }
     }
+
+    /// <summary>Gets whether these tables hold a horn that calls a world boss: a singleplayer world's do (ADR-201).</summary>
+    public bool HasBossHorn { get; }
 
     /// <summary>Gets the item catalog (codes, prices, rarity).</summary>
     public ItemCatalog ItemCatalog { get; }
