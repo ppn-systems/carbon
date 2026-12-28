@@ -1,9 +1,9 @@
-# 385 — Warm water in the snow
+# 392 — Warm water in the snow
 
 > **Type:** feat
 > **Scope:** generated hot springs in tundra and peaks
-> **Depends on:** 384 merged
-> **ADR:** 212. The owner approved these decisions on 2026-12-28, so its status is Accepted
+> **Depends on:** 391 merged
+> **ADR:** 213. The owner approved these decisions on 2026-12-28, so its status is Accepted
 > **Declared paths:**
 > - `contracts/**`
 > - `engine/**`
@@ -63,7 +63,7 @@ A steaming pool in the snow is a place to rest before going on. The owner approv
 
 ## Definition of done
 
-- [ ] ADR-212 and a document under `docs/world/` are written; `travel-and-shrines.md` and `survival-needs.md` mention it where it matters.
+- [ ] ADR-213 and a document under `docs/world/` are written; `travel-and-shrines.md` and `survival-needs.md` mention it where it matters.
 - [ ] Tests over several seeds: count per area in the PR, the pool reachable.
 - [ ] Tests: ten seconds, a step, a hit, two bathers, rest filled, frostbite gone, the exchange with the shrine's blessing both ways, kept after signing in again.
 - [ ] Captures by day, by night, with two bathers and on Low.
