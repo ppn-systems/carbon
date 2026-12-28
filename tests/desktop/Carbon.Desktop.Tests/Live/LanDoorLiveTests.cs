@@ -182,7 +182,7 @@ public sealed class LanDoorLiveTests : IDisposable
         beds.Should().HaveCount(wanted, "the ground here takes a bed for each");
     }
 
-    // Bare grass carries no bed, a floor does (ADR-192 D1). One drag, for single pieces are rate limited.
+    // A bed stands only on a floor. One drag, for single pieces are rate limited.
     private async Task LayFloorAsync(LiveHeroClient builder, int x, int y)
     {
         (int X, int Y)[] tiles = [.. from dy in Enumerable.Range(-2, 5) from dx in Enumerable.Range(-2, 5) select (x + dx, y + dy)];

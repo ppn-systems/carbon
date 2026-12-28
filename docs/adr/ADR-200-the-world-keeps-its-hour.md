@@ -4,6 +4,7 @@
 - **Status**: Accepted (by delegation of the owner, prompt 372)
 - **Scope**: `engine/`, `server/`, `tests/`, `docs/`
 - **Amends**: [ADR-068](ADR-068-lunar-cycle-night-darkness-and-blood-moon.md) (D4: trí nhớ của Huyết Nguyệt), [ADR-091](ADR-091-weather-with-gameplay-effect.md) (D2: thời tiết khi quay lại)
+- **Amended by**: [ADR-203](ADR-203-friends-on-the-same-network.md) (D5: ngủ cùng nhau trong world đã mở cho bạn bè)
 
 ## Context
 

@@ -3,7 +3,7 @@
 - **Date**: 2026-12-28
 - **Status**: Accepted (by delegation of the owner, prompt 375)
 - **Scope**: `contracts/`, `server/`, `desktop/`, `engine/Carbon.Primitives/Net/`
-- **Amends**: [ADR-064](ADR-064-offline-singleplayer-and-multiplayer-server-browser.md), [ADR-065](ADR-065-slash-commands-and-rbac.md), [ADR-199](ADR-199-a-pause-that-pauses.md)
+- **Amends**: [ADR-064](ADR-064-offline-singleplayer-and-multiplayer-server-browser.md), [ADR-065](ADR-065-slash-commands-and-rbac.md), [ADR-199](ADR-199-a-pause-that-pauses.md), [ADR-200](ADR-200-the-world-keeps-its-hour.md) (D5)
 
 ## Context
 
@@ -18,9 +18,10 @@ Two meanings had grown into "singleplayer": this is the owner's world (save and 
 - **D3 — Two ways to sign in.** `local` signs in only from the machine itself and with the secret of this start, which never leaves the machine and is never logged. Everyone else signs in with a name and a password, under every limit and with remembered sign-ins as on a server, and can neither register nor sign in as `local`. With the door shut nobody else registers or signs in.
 - **D4 — Rights.** Cheats, the owner's role and the world's game mode belong to `local`. A guest has the ordinary role whatever is stored; in a creative world a guest plays creative. The place of arrival is protected while others may come.
 - **D5 — Two answers.** `IsOwnWorld` says whose machine this is; `IsAlone` says that nobody else can be in it. While the world is open the owner has parties, trade, duels, friends, chat and rifts without signing in again, and closing takes them away. A test names every file that asks either question.
-- **D6 — Addresses.** The host of a local world takes TCP `57210` (UDP `57211`) when free, so a saved connection goes on working, and a free pair otherwise. The menu shows this machine's addresses with the port and copies one on a press. A guest uses "Direct Connection".
+- **D6 — Addresses.** The host of a local world takes TCP `57210` (UDP `57211`) when free, so a saved connection goes on working, and a free pair otherwise. The menu shows this machine's addresses with the port and copies one on a press, through the game window's clipboard, which it only writes; a clipboard that fails is said on the page. A guest uses "Direct Connection".
 - **D7 — Leaving.** Closing the door, leaving and quitting tell each guest why (`SystemNoticeKind.HostClosedWorld`), take the character out of the world so that it is saved, and close the connection. The owner can send a guest out (`SENDOUT name`, `SystemNoticeKind.SentOutByHost`); that account and address stay out until the door is opened anew. The client shows the reason and does not reconnect. A full world answers `AuthStatus.WorldFull`.
 - **D8 — No pause.** An open world is not paused (ADR-199), for the owner alone in it too, and the client does not hold its picture. A world that is paused when the door opens goes on.
+- **D8b — Sleeping together** (amends ADR-200 D5; the owner's word of 2026-12-28). In the owner's world the night passes when every player in the host, over all its worlds, lies in an intact bed at night. One who is awake, dead, in a mine or in a rift holds it up; one who leaves or is sent out no longer counts, and that can itself complete the sleepers. With two or more players nobody presses anything: lying down is enough. Once the last one lies, five seconds pass in which anybody can still get up; then the screens darken together and it is morning for all. Alone, open or not, the button of ADR-200 stays as it is. The refusals of ADR-200 D5 (blood moon, frozen time, daytime) hold for all, and a sleeper who is hunted or hit wakes, which breaks the sleep of all with nothing skipped. Everyone gets ADR-200 D8, and the world gains the time once (D9), never once per sleeper. No count of sleepers is shown. A dedicated server skips no night. `NightPassing` stays the one owner of the time.
 - **D9 — Characters stay.** A guest's character is in the world's database and is there the next time.
 
 The wire gains one `AuthStatus` value and two notice kinds, all appended; no packet and no opcode changes.
