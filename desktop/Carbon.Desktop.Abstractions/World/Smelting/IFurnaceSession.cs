@@ -2,6 +2,8 @@
 
 using Carbon.Contracts.Items.Smelting;
 
+using System;
+
 namespace Carbon.Desktop.Abstractions.World.Smelting;
 
 /// <summary>
@@ -12,6 +14,12 @@ public interface IFurnaceSession
 {
     /// <summary>Gets the open furnace, or <see langword="null"/> when no furnace window is open.</summary>
     FurnaceView? Active { get; }
+
+    /// <summary>
+    /// Gets the time on the clock <see cref="FurnaceView.ReceivedAt"/> is stamped on, which stands while a local world is
+    /// paused (ADR-199).
+    /// </summary>
+    DateTimeOffset Now => DateTimeOffset.UtcNow;
 
     /// <summary>Asks to open the furnace on a tile; the window opens when its state arrives.</summary>
     /// <param name="tileX">World tile X of the furnace.</param>

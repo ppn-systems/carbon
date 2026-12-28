@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Smelting;
@@ -15,6 +16,7 @@ namespace Carbon.Desktop.Hud.Windows;
 public sealed class FurnaceWindow : HudServerWindow<FurnaceView>
 {
     private readonly HudSurface _surface;
+    private DateTimeOffset _now;
     private readonly FurnaceModalWidget _widget = new();
     private readonly ItemCardPopup _card = new();
 
@@ -42,6 +44,7 @@ public sealed class FurnaceWindow : HudServerWindow<FurnaceView>
 
     internal override void Followed(IWorldSession session, FurnaceView? active)
     {
+        _now = session.Smelting.Now;
         if (active is null)
         {
             _gestures.Reset();
@@ -61,7 +64,7 @@ public sealed class FurnaceWindow : HudServerWindow<FurnaceView>
         HudUiState state = _surface.State;
         if (this.Displayed is FurnaceView furnace)
         {
-            _widget.Render(in f, furnace, this.DragSlot, f.World.WorldNow, state.PointerDown);
+            _widget.Render(in f, furnace, this.DragSlot, _now, state.PointerDown);
             if (this.DragSlot < 0 && f.Mouse is { } mouse &&
                 _widget.TryGetHovered(mouse, furnace, f.World, f.ViewportWidth, f.ViewportHeight, out ItemSlot item, out RectangleF anchor, out int bagSlot))
             {

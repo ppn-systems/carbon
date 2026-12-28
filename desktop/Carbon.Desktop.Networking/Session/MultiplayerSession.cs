@@ -463,9 +463,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IFigureForgettin
     internal SessionFeedback Feedback => _parts.Core.Feedback;
 
     /// <inheritdoc/>
-    public DateTimeOffset WorldNow => _parts.Core.WorldTime.GetUtcNow();
-
-    /// <inheritdoc/>
     public void HoldWorld(bool held) => _parts.Core.WorldTime.Hold(held);
 
     /// <inheritdoc/>

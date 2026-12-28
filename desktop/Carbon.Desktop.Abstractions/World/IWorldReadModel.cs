@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using Carbon.Configuration.Modding.Assets;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
@@ -32,9 +31,6 @@ public interface IWorldReadModel :
 {
     /// <summary>Gets live server resource-pack download progress when syncing assets.</summary>
     ModAssetSyncProgress ModAssetSyncProgress { get; }
-
-    /// <summary>Gets the time the world has lived, which stands while a local world is paused (ADR-199).</summary>
-    DateTimeOffset WorldNow => DateTimeOffset.UtcNow;
 
     /// <summary>Gets the guild tag drawn before a player's name (ADR-060), or empty.</summary>
     /// <param name="playerName">Character name.</param>

@@ -35,6 +35,9 @@ internal sealed class FurnaceSession(PacketOutbox outbox, Action<PlayerAct, int,
     public FurnaceView? Active => Volatile.Read(ref _active);
 
     /// <inheritdoc/>
+    public DateTimeOffset Now => (time ?? TimeProvider.System).GetUtcNow();
+
+    /// <inheritdoc/>
     public bool TryOpen(int tileX, int tileY)
     {
         if (this.Connected() is not TcpSession session)
@@ -113,7 +116,7 @@ internal sealed class FurnaceSession(PacketOutbox outbox, Action<PlayerAct, int,
             pkt.ProgressSeconds,
             pkt.SmeltSeconds,
             pkt.IsLit,
-            (time ?? TimeProvider.System).GetUtcNow());
+            this.Now);
         Volatile.Write(ref _active, view);
     }
 
