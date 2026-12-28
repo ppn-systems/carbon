@@ -79,6 +79,8 @@ public sealed class OutpostSiteTests
                 layout.Guards.Length.Should().BeGreaterThanOrEqualTo(4);
                 OutpostSpot[] banners = [.. layout.Pieces.ToArray().Where(spot => spot.Piece == StructureKind.WarBanner)];
                 banners.Should().ContainSingle().Which.Should().Be(new OutpostSpot(0, 0, StructureKind.WarBanner));
+                // Turned or mirrored, a leader in line with the banner can stand before it and hide it.
+                Math.Min(Math.Abs(layout.Leader.X), Math.Abs(layout.Leader.Y)).Should().BeGreaterThanOrEqualTo(2);
             }
         }
     }
