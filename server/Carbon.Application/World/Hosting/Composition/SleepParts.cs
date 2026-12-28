@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Application.World.Sleep;
 
 namespace Carbon.Application.World.Hosting.Composition;
@@ -12,7 +13,7 @@ internal sealed class SleepParts
         SharedWorldState shared = built.Ground.Shared;
         SleepSurroundings surroundings = new(
             built.Ground.Simulation, built.Ground.Environment, built.Ground.Clock, built.Dependencies.TickRate,
-            built.Dependencies.SingleplayerMode, () => shared.PlayersOnline.OrNull?.Invoke() ?? built.Ground.Players.Count);
+            built.Dependencies.SingleplayerMode, () => Math.Max(shared.ConnectionWorlds.Count, built.Ground.Players.Count));
         this.Watch = new(
             built.Gate, built.Ground.Players, surroundings, built.Environment.Rest, new SleepNews(built.Ground.Outbound), built.Ground.Clock,
             built.Dependencies.TickRate);

@@ -205,6 +205,12 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
     public global::Carbon.Desktop.Abstractions.World.Travel.ITravelSession Travel => new RecordingTravel(this);
 
+    /// <summary>Gets or sets what the server last said about sleeping.</summary>
+    public global::Carbon.Desktop.Abstractions.World.NightSleepView Night { get; set; }
+
+    /// <summary>Gets how often a sleep was asked for.</summary>
+    public int SleepAsks { get; private set; }
+
     public float BuildReachTiles => this.World is null ? Unused<float>() : 4f;
     public StructureCatalog? StructureDefinitions => this.FarmPlots is null && this.World is null ? Unused<StructureCatalog?>() : StructureCatalog.LoadEmbedded();
     public SessionLinkState LinkState => Unused<SessionLinkState>();
@@ -392,6 +398,8 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
     private sealed class RecordingPose(RecordingWorldSession owner) : global::Carbon.Desktop.Abstractions.World.IHeroPose
     {
+        public global::Carbon.Desktop.Abstractions.World.IHeroSleep Sleep => new RecordingSleep(owner);
+
         public Vector2 Facing => Unused<Vector2>();
 
         public Vector2 AimDirection => Unused<Vector2>();
@@ -481,6 +489,22 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
         public bool TryRepair(ushort slotIndex) => throw NotUsed();
 
         public void Close() => throw NotUsed();
+    }
+
+    private sealed class RecordingSleep(RecordingWorldSession owner) : global::Carbon.Desktop.Abstractions.World.IHeroSleep
+    {
+        public global::Carbon.Desktop.Abstractions.World.NightSleepView Night => owner.Night;
+
+        public bool TrySleep()
+        {
+            if (owner.Night.State != global::Carbon.Contracts.Maps.Days.NightSleepState.Offered)
+            {
+                return false;
+            }
+
+            owner.SleepAsks++;
+            return true;
+        }
     }
 
     private sealed class RecordingTravel(RecordingWorldSession owner) : global::Carbon.Desktop.Abstractions.World.Travel.ITravelSession
