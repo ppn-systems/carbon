@@ -1130,6 +1130,50 @@
       "outlineThickness": 0.8
     },
     {
+      "kind": "polygon",
+      "bone": "head",
+      "facing": "north",
+      "points": [
+        [
+          -1.5,
+          -27.6
+        ],
+        [
+          1.5,
+          -27.6
+        ],
+        [
+          0.8,
+          -22.0
+        ],
+        [
+          -0.8,
+          -22.0
+        ]
+      ],
+      "color": "$spot"
+    },
+    {
+      "kind": "polygon",
+      "bone": "head",
+      "facing": "north",
+      "points": [
+        [
+          -0.8,
+          -22.0
+        ],
+        [
+          0.8,
+          -22.0
+        ],
+        [
+          0.0,
+          -19.8
+        ]
+      ],
+      "color": "$spot"
+    },
+    {
       "kind": "capsule",
       "bone": "armBack",
       "facing": "side",

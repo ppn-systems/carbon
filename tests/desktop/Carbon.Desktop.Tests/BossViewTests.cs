@@ -124,6 +124,8 @@ public sealed class BossViewTests
     [InlineData(GlacialTitan, 0f, -24f)]
     [InlineData(TidecallerHydra, 0f, -4f)]
     [InlineData(GnollWarchief, 0f, -15f)]
+    [InlineData(GnollRaider, 2.4f, -16.5f)]
+    [InlineData(GnollTrapper, 2.4f, -16.5f)]
     public void BackView_WhereTheFrontHasItsGemOrBelly_ShowsSomethingElse(ushort archetype, float x, float y)
     {
         CompiledVectorRig rig = Rig(archetype);
