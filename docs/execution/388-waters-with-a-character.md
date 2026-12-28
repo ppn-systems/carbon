@@ -1,9 +1,9 @@
-# 381 — Waters with a character
+# 388 — Waters with a character
 
 > **Type:** feat
 > **Scope:** fishing: weight, bait, rubbish and fish of each land
-> **Depends on:** 380 merged
-> **ADR:** 208, amends ADR-083, ADR-196 and ADR-207. The owner approved these decisions on 2026-12-28, so its status is Accepted
+> **Depends on:** 387 merged
+> **ADR:** 209, amends ADR-083, ADR-196 and ADR-208. The owner approved these decisions on 2026-12-28, so its status is Accepted
 > **Declared paths:**
 > - `contracts/**`
 > - `engine/**`
@@ -28,7 +28,7 @@
 
 ## Context
 
-After 380 a fish fights. This gives each catch a weight in kilograms, each land fish of its own, rubbish on the hook, and bait. The owner's rule: the heavier the fish, the dearer and the harder.
+After 387 a fish fights. This gives each catch a weight in kilograms, each land fish of its own, rubbish on the hook, and bait. The owner's rule: the heavier the fish, the dearer and the harder.
 
 ## Findings
 
@@ -43,7 +43,7 @@ After 380 a fish fights. This gives each catch a weight in kilograms, each land 
 
 - **D1, weight.** Each species has a least and a greatest weight in `fishing.json`. The server rolls it at the strike; light ones are common, giants rare. It travels in grams and is shown as kilograms with one decimal (grams below 1 kg).
 - **D2, it is not on the item.** The weight says how many pieces the catch gives: small and common 1, large 2, giant 3. So a heavy fish is worth more, fish still stack, and no save of a bag changes.
-- **D3, heavier is harder.** Weight adds to the difficulty of ADR-207, strongly for a giant.
+- **D3, heavier is harder.** Weight adds to the difficulty of ADR-208, strongly for a giant.
 - **D4, the plate.** The catch plate shows name, weight, class, "perfect" and "new record". Onlookers see the fish held up larger for a large one. A perfect contest raises the class by one, at most to giant.
 - **D5, records.** The heaviest of each species is kept per character with the codex and shown on the fish's codex entry.
 - **D6, fish of the lands.** Twelve new species, items 533 to 544: `reef_snapper` (beach), `meadow_carp` (plains), `petal_loach` (blossom woods), `mossback_trout` (ancient forest), `mire_catfish` (swamp), `canopy_arowana` (jungle), `oasis_tilapia` (desert), `clay_sturgeon` (mesa), `golden_mudskipper` (savanna), `ice_smelt` (tundra), `snow_char` (peaks), `ash_lungfish` (ashland). Each bites only in its land, in a tier a fisher on foot there reaches, spread over rods and hours. `frost_salmon` belongs to tundra and peaks, `magma_bream` to ashland, if the gold tests still hold; otherwise say so in the ADR and leave them.
@@ -66,7 +66,7 @@ After 380 a fish fights. This gives each catch a weight in kilograms, each land 
 
 ## Definition of done
 
-- [ ] ADR-208 is written and linked; `docs/world/fishing.md` tells weight, bait, rubbish and the lands.
+- [ ] ADR-209 is written and linked; `docs/world/fishing.md` tells weight, bait, rubbish and the lands.
 - [ ] A test shows that each of the twelve lands has a fish of its own that a fisher there can catch.
 - [ ] Tests for the pieces of each class, the perfect step, a full bag with a giant, a record beaten, not beaten and kept after a restart.
 - [ ] Tests for bait: used by a bite, kept by a cancelled cast, the first of the bag, none left, pet bait refused.
@@ -85,4 +85,4 @@ tools/ci/verify.sh --merge-master
 ## Out of scope
 
 - Rod attachments, a fishing level, contests between players, a server-wide record list.
-- Who sells bait: the angler of 382.
+- Who sells bait: the angler of 389.
