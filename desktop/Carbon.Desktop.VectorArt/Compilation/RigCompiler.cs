@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.IO;
+using System.Numerics;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Animation.Poses.Arrivals;
 using Carbon.Desktop.VectorArt.Characters;
@@ -39,10 +40,11 @@ internal static class RigCompiler
         RigMarkers markers = RigMarkerCompiler.Compile(dto, accent);
 
         string? word = dto.Build ?? usualBuild;
+        Vector2[] pivots = CvgGeometryParser.CompilePivots(dto.BonePivots, dto.DesignHeight);
         return new CompiledVectorRig(
             dto.DesignHeight,
             dto.WorldHeight,
-            CvgGeometryParser.CompilePivots(dto.BonePivots, dto.DesignHeight),
+            pivots,
             shapes,
             animations)
         {
@@ -56,6 +58,7 @@ internal static class RigCompiler
             NorthGrip = grips.North,
             SupportsModularHuman = dto.SupportsModularHuman,
             IsElite = isElite,
+            SideBonePivots = CvgGeometryParser.CompileSidePivots(dto.SideBonePivots, pivots),
             Build = builds is null || word is null ? null : builds.Fit(word, dto.Id, filePath, dto.DesignHeight, animations),
             Markers = markers,
             Look = RigLookCompiler.Compile(dto, filePath),

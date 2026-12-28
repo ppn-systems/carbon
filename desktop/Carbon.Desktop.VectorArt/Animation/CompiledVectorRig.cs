@@ -19,6 +19,7 @@ public sealed class CompiledVectorRig
 {
     private CompiledVectorShape[]? _lowShapes;
     private readonly Vector2[] _bonePivots;
+    private readonly Vector2[]? _sideBonePivots;
     private readonly Dictionary<string, CompiledVectorAnimation> _animations;
 
     /// <summary>Initializes a compiled vector rig from what is worked out of its inputs.</summary>
@@ -92,6 +93,21 @@ public sealed class CompiledVectorRig
         copy.SidePortraitBounds = ComputePortraitBounds(copy.Shapes, RigView.Side, copy.DesignHeight);
         copy.NorthPortraitBounds = ComputePortraitBounds(copy.Shapes, RigView.Back, copy.DesignHeight);
         return copy;
+    }
+
+    /// <summary>Gets the joints of the side view; <see langword="null"/> when a profile turns about the same ones.</summary>
+    internal Vector2[]? SideBonePivots { init => _sideBonePivots = value; }
+
+    /// <summary>Gets whether a profile has joints of its own.</summary>
+    internal bool HasSideJoints => _sideBonePivots is not null;
+
+    /// <summary>Gets the pivot <paramref name="bone"/> turns about when the rig is seen from <paramref name="view"/>.</summary>
+    internal Vector2 GetBonePivot(VectorBoneId bone, RigView view)
+    {
+        int idx = (int)bone;
+        return view == RigView.Side && _sideBonePivots is { } profile && (uint)idx < (uint)profile.Length
+            ? profile[idx]
+            : this.GetBonePivot(bone);
     }
 
     /// <summary>Gets the anatomical joint rotation pivot (in design-space pixels relative to feet) for <paramref name="bone"/>.</summary>

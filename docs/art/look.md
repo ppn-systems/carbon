@@ -182,3 +182,9 @@ A language's titles come from one face. Titles (`fonts.display`) and rare names 
 ## Villagers
 
 A keeper is read from the outline before the colour: the merchant's belly and feathered hat, the wanderer's pack, the ore broker's helmet lamp and pick, the pointed hood, the two-tipped cap. Each rig carries its trade in its hands and works at it inside one idle loop, borrows the merchant's stroll, wears a lamp at the belt at every hour, turns to a player within talking reach, exchanges a look with a standing neighbour now and then, and otherwise faces south (`VillagerAttention`). Between its rare steps it rests a while, and a step never turns its eyes. Look at `villagers.png` from `tools/screenshots/filmstrip.sh` before changing one: its last rows show every villager in solid black.
+
+## Great figures from every side
+
+- **A profile is a drawing of its own,** never the front with a feature taken away: a narrower trunk, one eye, a jaw past the skull, the near arm over the trunk but under the head (a raised fist never covers the face) and the far one a sliver behind it, wings, pack or spikes trailing. Its shapes face `side`, its joints are the rig's `sideBonePivots`, and what front and back share but a profile draws another way faces `notSide`.
+- **A back view shows nothing of the front** (no face, gem, breastplate, mouth or belly plates) and has marks of its own: wing roots, a spine, a mane, a cloak's lining, a wing case.
+- **A head is read by its shape:** a muzzle or snout that narrows, eyes under a brow, teeth against a dark mouth; two bars on a ball are no face.
