@@ -14,13 +14,24 @@ internal sealed class WorldBossAnnouncements(
     Lock gate, PlayerRegistry players, NoticeBoard notices, Late<Action<SystemNoticeKind, string[]>> everyWorld)
 {
     private readonly List<(SystemNoticeKind Kind, string[] Args)> _waiting = new(2);
+    private readonly List<(ulong Connection, SystemNoticeKind Kind, string[] Args)> _toOne = new(2);
 
     /// <summary>Call under the world lock.</summary>
     public void Add(SystemNoticeKind kind, string[] args) => _waiting.Add((kind, args));
 
+    /// <summary>A line for one player, sent with the others after the tick. Call under the world lock.</summary>
+    public void Tell(ulong connectionId, SystemNoticeKind kind, params string[] args) => _toOne.Add((connectionId, kind, args));
+
     // After the tick, outside the lock: a line to every world takes their locks.
     public void Dispatch()
     {
+        for (int i = 0; i < _toOne.Count; i++)
+        {
+            (ulong connection, SystemNoticeKind kind, string[] args) = _toOne[i];
+            notices.Service?.Notify(connection, kind, args);
+        }
+
+        _toOne.Clear();
         if (_waiting.Count == 0)
         {
             return;

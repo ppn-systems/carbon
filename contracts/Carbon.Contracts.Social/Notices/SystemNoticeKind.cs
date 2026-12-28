@@ -284,4 +284,22 @@ public enum SystemNoticeKind : byte
 
     /// <summary>A friend list could not be read yet, so nothing changed. Args: none.</summary>
     FriendsUnavailable = 111,
+
+    /// <summary>The player's horn sounded and a place for the boss is looked for (ADR-201). Args: none.</summary>
+    WorldBossHornSounded = 112,
+
+    /// <summary>A horn for a world boss is blown only in the open overworld, away from villages. Args: none.</summary>
+    WorldBossHornNotHere = 113,
+
+    /// <summary>A boss is already coming or there, so the horn stays in the bag. Args: none.</summary>
+    WorldBossHornBusy = 114,
+
+    /// <summary>A scheduled boss is close, so the horn stays in the bag. Args: minutes until it appears.</summary>
+    WorldBossHornSoon = 115,
+
+    /// <summary>No open ground was found for the boss, so the horn stays in the bag. Args: none.</summary>
+    WorldBossHornNoGround = 116,
+
+    /// <summary>The bag was locked when the boss was about to be announced, so the horn stays. Args: none.</summary>
+    WorldBossHornBagBusy = 117,
 }

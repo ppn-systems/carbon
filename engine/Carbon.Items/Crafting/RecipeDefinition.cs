@@ -15,6 +15,9 @@ public sealed record RecipeDefinition
     /// <summary>Gets the stable recipe code.</summary>
     public string Code { get; set; } = string.Empty;
 
+    /// <summary>Gets whether only a singleplayer world has the recipe: a public server neither loads nor serves it (ADR-201).</summary>
+    public bool SingleplayerOnly { get; set; }
+
     /// <summary>Gets the required station.</summary>
     public CraftingStation Station { get; set; }
 

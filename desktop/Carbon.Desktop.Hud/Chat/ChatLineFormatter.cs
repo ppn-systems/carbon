@@ -118,6 +118,12 @@ internal static class ChatLineFormatter
             SystemNoticeKind.WorldBossAnnounced => GameText.Format("chat.notice.world_boss_announced", new TextArg("monster", GameText.MonsterName(a0, a0)), new TextArg("x", a1), new TextArg("y", a2), TextArg.Digits("minutes", a3)),
             SystemNoticeKind.WorldBossDefeated => GameText.Format("chat.notice.world_boss_defeated", new TextArg("monster", GameText.MonsterName(a0, a0))),
             SystemNoticeKind.WorldBossEscaped => GameText.Format("chat.notice.world_boss_escaped", new TextArg("monster", GameText.MonsterName(a0, a0))),
+            SystemNoticeKind.WorldBossHornSounded => GameText.Get("chat.notice.boss_horn_sounded"),
+            SystemNoticeKind.WorldBossHornNotHere => GameText.Get("chat.notice.boss_horn_not_here"),
+            SystemNoticeKind.WorldBossHornBusy => GameText.Get("chat.notice.boss_horn_busy"),
+            SystemNoticeKind.WorldBossHornSoon => GameText.Format("chat.notice.boss_horn_soon", TextArg.Digits("minutes", a0)),
+            SystemNoticeKind.WorldBossHornNoGround => GameText.Get("chat.notice.boss_horn_no_ground"),
+            SystemNoticeKind.WorldBossHornBagBusy => GameText.Get("chat.notice.boss_horn_bag_busy"),
             SystemNoticeKind.WanderingTraderArrived => VillageNear(villages, a0, a1) is { } reached
                 ? GameText.Format("chat.notice.wandering_trader_arrived_named", new TextArg("village", reached), new TextArg("x", a0), new TextArg("y", a1))
                 : GameText.Format("chat.notice.wandering_trader_arrived", new TextArg("x", a0), new TextArg("y", a1)),

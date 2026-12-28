@@ -35,7 +35,7 @@ internal sealed class WorldBossStatusSender(
         float max = fight.Phase is WorldBossPhase.Defeated or WorldBossPhase.Escaped ? fight.MaxHealth : 0f;
         if (fight.Phase == WorldBossPhase.Announced)
         {
-            left = (uint)Math.Max(0L, (fight.AppearUnix * 1000L) - time.GetUtcNow().ToUnixTimeMilliseconds());
+            left = (uint)Math.Max(0L, (fight.Turn * 1000L) - time.GetUtcNow().ToUnixTimeMilliseconds());
         }
         else if (fight.Phase == WorldBossPhase.Active && simulation.Entities.IsAlive(fight.Entity))
         {
