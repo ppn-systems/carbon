@@ -28,6 +28,7 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
     internal static readonly TimeSpan HostStopBudget = TimeSpan.FromSeconds(40);
 
     private readonly PathOptions _options;
+    private readonly LocalWorldBackup _backup;
     private readonly Lock _stdinLock = new();
     [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "_run's process is atomically exchanged and disposed in StopAsync and Dispose.")]
     private LocalHostRun? _run;
@@ -35,8 +36,16 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
 
     /// <summary>Initializes a new instance of the <see cref="LocalWorld"/> class.</summary>
     /// <param name="options">Where the host binary and the mods are.</param>
-    public LocalWorld(PathOptions options) =>
+    public LocalWorld(PathOptions options)
+        : this(options, TimeProvider.System)
+    {
+    }
+
+    internal LocalWorld(PathOptions options, TimeProvider time)
+    {
         _options = options ?? throw new ArgumentNullException(nameof(options));
+        _backup = new LocalWorldBackup(time);
+    }
 
     /// <summary>Gets how long a stopping host is waited for before it is killed.</summary>
     internal TimeSpan StopTimeout { get; init; } = HostStopBudget + TimeSpan.FromSeconds(5);
@@ -101,6 +110,7 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
             {
                 await LocalHostReadinessProbe.WaitForReadyAsync(process, tcpPort, stdoutTail, stderrTail, cancellationToken).ConfigureAwait(false);
                 run.OutputDrain = LocalHostReadinessProbe.DrainStreamAsync(process.StandardOutput, stdoutTail);
+                run.BackupWorld = world;
                 return new LocalWorldEndpoint("127.0.0.1", tcpPort, udpPort, LocalUsername, secret);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -133,6 +143,14 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
     {
         LocalHostRun run = new(worldDirectory) { Process = process };
         Interlocked.Exchange(ref _run, run)?.Process.Dispose();
+        return run;
+    }
+
+    /// <summary>Takes over a started host with its world entry so a clean stop also writes an automatic backup.</summary>
+    internal LocalHostRun Adopt(Process process, LocalWorldEntry world)
+    {
+        LocalHostRun run = this.Adopt(process, world.WorldDirectory);
+        run.BackupWorld = world;
         return run;
     }
 
@@ -181,19 +199,27 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
             return default;
         }
 
+        LocalWorldStop stop;
         try
         {
             this.CloseStdinQuietly(run.Process);
-            return await LocalHostShutdown.FinishAsync(run, this.StopTimeout).ConfigureAwait(false);
+            stop = await LocalHostShutdown.FinishAsync(run, this.StopTimeout).ConfigureAwait(false);
         }
         catch (InvalidOperationException)
         {
-            return new LocalWorldStop(LocalWorldSave.NotSaved, null);
+            stop = new LocalWorldStop(LocalWorldSave.NotSaved, null);
         }
         finally
         {
             run.Process.Dispose();
         }
+
+        if (stop.Save == LocalWorldSave.Saved && run.BackupWorld is { } world)
+        {
+            this.TryWriteAutomaticBackup(world);
+        }
+
+        return stop;
     }
 
     /// <inheritdoc/>
@@ -206,17 +232,24 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
             return;
         }
 
+        LocalWorldStop stop;
         try
         {
             this.CloseStdinQuietly(run.Process);
-            _ = LocalHostShutdown.Finish(run, this.StopTimeout);
+            stop = LocalHostShutdown.Finish(run, this.StopTimeout);
         }
         catch (Exception ex) when (ex is InvalidOperationException or Win32Exception or ObjectDisposedException)
         {
+            stop = new LocalWorldStop(LocalWorldSave.NotSaved, null);
         }
         finally
         {
             run.Process.Dispose();
+        }
+
+        if (stop.Save == LocalWorldSave.Saved && run.BackupWorld is { } world)
+        {
+            this.TryWriteAutomaticBackup(world);
         }
     }
 
@@ -242,6 +275,18 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
     /// <summary>Allocates an ephemeral loopback <c>(tcpPort, udpPort)</c> pair where <c>udpPort = tcpPort + 1</c>.</summary>
     internal static (ushort TcpPort, ushort UdpPort) AllocatePortPair() =>
         LoopbackPortAllocator.AllocatePortPair();
+
+    private void TryWriteAutomaticBackup(LocalWorldEntry world)
+    {
+        try
+        {
+            _ = _backup.Write(world, automatic: true);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            Console.Error.WriteLine($"[Worlds] Could not back up world '{world.Id}': {ex.Message}");
+        }
+    }
 
     private void CloseStdinQuietly(Process process)
     {

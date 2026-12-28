@@ -74,6 +74,15 @@ cp backups/carbon-backup-<UTC time>.db carbon_world.db
 ./Carbon.Host --verify-boot
 ```
 
+### Local worlds
+
+`LocalWorldBackup` writes a zip archive into `world-backups/<world id>/` beside the `worlds` folder (so deleting a world keeps its backups). Each archive holds `<world id>/world.ini`, `<world id>/world.db` (when present), and `<world id>/world.db-wal` (when present); lock files, `-shm` files, and host logs are excluded. Archives are written under a temporary `.tmp` name and renamed once complete, and are refused while the world's lock file is held.
+
+- **Manual (`manual-<UTC time>.zip`)**: created from **Back Up** on the world list and never removed by the game.
+- **Automatic (`auto-<UTC time>.zip`)**: created when a running local world saves and exits cleanly (`LocalWorldSave.Saved`), whether by returning to the title or closing the application; the newest 5 automatic backups are kept. A world that was not saved, was killed, or never started makes none and pushes none out.
+
+To restore: make sure the world is not open, move or delete the existing `worlds/<world id>/` folder if present, and unpack the zip into the `worlds` folder so `world.ini`, `world.db`, and `world.db-wal` sit in `worlds/<world id>/`.
+
 ### PostgreSQL
 
 The server does not back up PostgreSQL; `/backup` says so. Schedule `pg_dump`. With the compose file, the `backup` profile writes one dump a day into a `backups` folder beside the compose file, the first once the server is healthy. A failed dump is tried again after 10 minutes. Remove old ones yourself:
