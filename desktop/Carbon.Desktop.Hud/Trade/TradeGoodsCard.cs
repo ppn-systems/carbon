@@ -36,8 +36,8 @@ internal sealed class TradeGoodsCard
                 f.Skin.DrawEdge(f.SpriteBatch, in row, UiSide.Left, UiRow.ChosenBarWidth, UiPalette.ReservedMark);
             }
 
-            MoneyText.DrawSign(
-                f.SpriteBatch, f.Skin, new Vector2(PriceLeft(in row), PriceMiddle(in row)), view.Trader.UsesDiamonds, view.Balance >= view.Trader.Offers[stock].UnitPrice);
+            bool affordable = Affords(in view, stock);
+            MoneyText.DrawSign(f.SpriteBatch, f.Skin, PriceAt(in row, affordable), view.Trader.UsesDiamonds, affordable);
             if (ShowsStepper(in view, in row, stock))
             {
                 UiStepper.Draw(
@@ -53,8 +53,14 @@ internal sealed class TradeGoodsCard
     {
         for (int i = 0; i < view.Layout.StockRows; i++)
         {
-            ItemCellState item = Item(in f, in view, view.Layout.FirstStock + i);
-            ItemRow.DrawIcon(f.Geometry, f.Art, view.Layout.StockRow(i), in item, f.AnimTime, f.Quality);
+            int stock = view.Layout.FirstStock + i;
+            RectangleF row = view.Layout.StockRow(i);
+            ItemCellState item = Item(in f, in view, stock);
+            ItemRow.DrawIcon(f.Geometry, f.Art, row, in item, f.AnimTime, f.Quality);
+            if (!Affords(in view, stock))
+            {
+                MoneyText.DrawCross(f.Geometry, PriceAt(in row, affordable: false));
+            }
         }
     }
 
@@ -75,16 +81,16 @@ internal sealed class TradeGoodsCard
             ItemRow.DrawText(f.SpriteBatch, f.Skin, f.Fonts, in row, in item, f.World.Items.GetDisplayName(view.Trader.Offers[stock].ItemId), " ", stepper);
 
             int price = view.Trader.Offers[stock].UnitPrice;
-            bool affordable = view.Balance >= price;
-            MoneyText.DrawText(
-                f.SpriteBatch, f.Skin, f.Font, price, new Vector2(PriceLeft(in row), PriceMiddle(in row)), view.Trader.UsesDiamonds, affordable, UiMetrics.CaptionScale);
+            bool affordable = Affords(in view, stock);
+            Vector2 at = PriceAt(in row, affordable);
+            MoneyText.DrawText(f.SpriteBatch, f.Skin, f.Font, price, at, view.Trader.UsesDiamonds, affordable, UiMetrics.CaptionScale);
 
             int left = Math.Max(0, view.Trader.Offers[stock].Remaining - view.Basket.Cart.InCartAt(stock));
             bool soldOut = view.Trader.Offers[stock].Remaining == 0;
             string text = soldOut
                 ? GameText.Get("trade.sold_out")
                 : _left[i].Get((left, GameText.Current.Version), static k => GameText.Format("trade.left", new TextArg("count", k.Left)));
-            float after = PriceLeft(in row) + MoneyText.Measure(f.Skin, f.Font, price, UiMetrics.CaptionScale) + UiMetrics.Space3;
+            float after = at.X + MoneyText.Measure(f.Skin, f.Font, price, UiMetrics.CaptionScale) + UiMetrics.Space3;
             float end = ShowsStepper(in view, in row, stock) ? TradeModalLayout.StockStepper(in row).X : row.Right;
             TradeText.Draw(
                 f.SpriteBatch, f.Font, text, after, TradeText.Top(f.Font, PriceMiddle(in row)), end - after - UiMetrics.Space1,
@@ -109,7 +115,11 @@ internal sealed class TradeGoodsCard
             Refused = TradeWindowRules.IsSoldOut(view.Trader, view.Basket, stock),
         };
 
-    private static float PriceLeft(in RectangleF row) => ItemRow.CellRect(in row).Right + UiMetrics.Space2;
+    private static bool Affords(in TradeView view, int stock) => view.Balance >= view.Trader.Offers[stock].UnitPrice;
+
+    // A price one cannot pay starts further right: its cross stands where the coin would.
+    private static Vector2 PriceAt(in RectangleF row, bool affordable) =>
+        new(ItemRow.CellRect(in row).Right + UiMetrics.Space2 + MoneyText.Indent(affordable), PriceMiddle(in row));
 
     private static float PriceMiddle(in RectangleF row) => row.Y + SecondLineY + 6f;
 

@@ -45,8 +45,13 @@ internal sealed class AuctionSearchPage
     {
         for (int i = 0; i < contents.Found.Count && i < AuctionLimits.PageSize; i++)
         {
-            ItemRow.DrawIcon(
-                f.Geometry, f.Art, layout.Found(i), ItemCellState.Of(f.World.Items.Rules, contents.Found[i].Item), f.AnimTime, f.Quality);
+            AuctionEntry entry = contents.Found[i];
+            RectangleF line = layout.Found(i);
+            ItemRow.DrawIcon(f.Geometry, f.Art, line, ItemCellState.Of(f.World.Items.Rules, entry.Item), f.AnimTime, f.Quality);
+            if (entry.Gold > f.World.LocalPlayerGold)
+            {
+                MoneyText.DrawCross(f.Geometry, AuctionPrices.RightOf(in f, in line, entry.Gold));
+            }
         }
     }
 
@@ -69,7 +74,7 @@ internal sealed class AuctionSearchPage
             RectangleF line = layout.Found(i);
             ItemRow.DrawText(
                 f.SpriteBatch, f.Skin, f.Fonts, in line, ItemCellState.Of(f.World.Items.Rules, entry.Item), row.Title, row.Second,
-                AuctionPrices.Room(in f, row.Gold));
+                AuctionPrices.Room(in f, row.Gold) + MoneyText.Indent(entry.Gold <= f.World.LocalPlayerGold));
             MoneyText.DrawText(
                 f.SpriteBatch, f.Skin, f.Font, row.Gold, AuctionPrices.RightOf(in f, in line, row.Gold), diamond: false,
                 entry.Gold <= f.World.LocalPlayerGold);
