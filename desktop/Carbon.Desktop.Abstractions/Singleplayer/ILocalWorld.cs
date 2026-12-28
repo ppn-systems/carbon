@@ -11,6 +11,9 @@ namespace Carbon.Desktop.Abstractions.Singleplayer;
 /// </summary>
 public interface ILocalWorld : IAsyncDisposable
 {
+    /// <summary>Gets what the land of a local world will grow from.</summary>
+    ILandSettings Land { get; }
+
     /// <summary>Gets whether a local world host process is currently running.</summary>
     bool IsRunning { get; }
 

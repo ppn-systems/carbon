@@ -292,9 +292,9 @@ public sealed class ProceduralWorldGenerator : IWorldGenerator, IWildBalloonSite
         return sample.Tile;
     }
 
-    // The biome without river shaping: cheap enough to scan thousands of tiles, as no river region is built. Below sea
-    // level is water.
-    internal BiomeKind SampleClimateBiome(int worldX, int worldY)
+    // The tile without river shaping: cheap enough to scan thousands of tiles, as no river region is built. Below sea
+    // level is shallow water, however far from the coast.
+    internal MapTile SampleClimateTile(int worldX, int worldY)
     {
         TileSample sample = default;
         sample.WorldX = worldX;
@@ -307,7 +307,7 @@ public sealed class ProceduralWorldGenerator : IWorldGenerator, IWildBalloonSite
             {
                 if (sample.Elevation < WorldConstants.SeaLevel)
                 {
-                    return BiomeKind.ShallowWater;
+                    return new MapTile(BiomeKind.ShallowWater, sample.Elevation, sample.Temperature, Moisture: 0.85f, IsSolid: false, 0, 0);
                 }
             }
             else if (!_tileStages[i].Apply(ref sample))
@@ -316,8 +316,11 @@ public sealed class ProceduralWorldGenerator : IWorldGenerator, IWildBalloonSite
             }
         }
 
-        return sample.Tile.Biome;
+        return sample.Tile;
     }
+
+    // The biome without river shaping.
+    internal BiomeKind SampleClimateBiome(int worldX, int worldY) => this.SampleClimateTile(worldX, worldY).Biome;
 
     /// <inheritdoc/>
     MapTile ITileSource.SampleTile(int worldX, int worldY) => this.SampleTile(worldX, worldY);
