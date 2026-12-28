@@ -309,10 +309,10 @@ public enum SystemNoticeKind : byte
     /// <summary>
     /// The owner of a local world shut it or left it (ADR-203 D7); this connection is closed after the notice. Args: none.
     /// </summary>
-    HostClosedWorld = 119,
+    HostClosedWorld = 121,
 
     /// <summary>
     /// The owner of a local world sent this player out (ADR-203 D7); this connection is closed after the notice. Args: none.
     /// </summary>
-    SentOutByHost = 120,
+    SentOutByHost = 122,
 }
