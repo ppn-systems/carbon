@@ -20,6 +20,7 @@ Active design specifications, architecture decision records, balance reports, an
 - [achievements.md](gameplay/achievements.md) — Achievements, titles, the codex tab and how progress is counted ([ADR-108](adr/ADR-108-achievements-and-titles.md)).
 - [pets.md](gameplay/pets.md) — Taming, caring for and fighting beside a pet ([ADR-104](adr/ADR-104-pets.md)).
 - [death-and-leaving.md](gameplay/death-and-leaving.md) — Protection after standing up and staying in the world when quitting a fight ([ADR-124](adr/ADR-124-fair-fights.md)).
+- [resting.md](gameplay/resting.md) — Lying down in a bed and sitting, what others see and what ends a rest ([ADR-206](adr/ADR-206-asleep-in-the-bed.md)).
 
 ## World, Homestead & Survival (`world/`)
 

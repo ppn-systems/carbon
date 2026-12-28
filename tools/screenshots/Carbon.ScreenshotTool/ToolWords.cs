@@ -20,6 +20,9 @@ internal sealed class ToolWords
     /// <summary>Gets <c>CARBON_CAPTURE_SUBJECT</c>, what the hero walks to.</summary>
     public string CaptureSubject { get; init; } = string.Empty;
 
+    /// <summary>Gets <c>CARBON_CAPTURE_REST</c>, who must rest before the shot.</summary>
+    public string CaptureRest { get; init; } = string.Empty;
+
     /// <summary>Gets a fixed mouse position in window pixels (<c>CARBON_CAPTURE_MOUSE=x,y</c>), for pictures of hover states.</summary>
     public (float X, float Y)? CaptureMouse { get; init; }
 
@@ -96,6 +99,7 @@ internal sealed class ToolWords
             ScreenshotPath = words.Raw("CARBON_SCREENSHOT_PATH") ?? shipped.ScreenshotPath,
             CaptureScene = words.Word("CARBON_CAPTURE_SCENE") ?? string.Empty,
             CaptureSubject = words.Word("CARBON_CAPTURE_SUBJECT") ?? string.Empty,
+            CaptureRest = words.Word("CARBON_CAPTURE_REST") ?? string.Empty,
             CaptureMouse = words.Point("CARBON_CAPTURE_MOUSE"),
             Travel = get("CARBON_CAPTURE_TRAVEL"),
             Tower = get("CARBON_CAPTURE_TOWER"),

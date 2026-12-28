@@ -113,9 +113,13 @@ internal sealed class WorldTickOrder
             // After the upkeep, which regenerates health.
             new("shrines", world.Shrines.StepLocked),
             new("journeys", world.JourneyWatch.StepLocked),
+            // After everything that may break a bed, so that the same tick wakes its sleeper (ADR-206 D4).
+            new("rest-disturbed", () => world.Rest.WakeDisturbedLocked(world.Players)),
             // After everything that may wake a sleeper.
             new("night-sleep", world.SleepWatch.StepLocked),
             new("linger", world.Linger.StepLocked),
+            // After everything that may end a rest, the lingering cut off included.
+            new("rest-news", world.RestNews.StepLocked),
             new("player-observation", world.Observation.StepLocked),
             new("clear-dirty", world.TickChanges.ClearDirtyFlags),
             new("swap-outbound", () =>

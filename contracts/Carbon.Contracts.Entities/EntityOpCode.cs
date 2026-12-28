@@ -80,6 +80,9 @@ public static class EntityOpCode
     /// <summary>Unilateral push of the local player's stamina exhaustion and refusal count (ADR-033).</summary>
     public const ushort StaminaChangedEvent = 0x4884;
 
+    /// <summary>How a player rests and in which bed, told to everyone who sees them (ADR-206).</summary>
+    public const ushort RestChangedEvent = 0x4885;
+
     // ── Growth ──────────────────────────────────────────────────────────────────
     // Points, respec and skill training.
 

@@ -178,6 +178,11 @@ internal sealed class NameplateLayout(NameplatePlacement placement, NameplateMem
 
         Vector2 feet = HeroOutline.LocalFeet(world, frame.Art);
         Vector2 crown = new(feet.X, feet.Y - HeroOutline.LocalHeight(world, frame.Art) - FigureCrown.Clearance);
+        if (world.Needs.RestPicture.InBed)
+        {
+            crown = world.Needs.RestPicture.Over(crown, world.ChunkWorld.TileSize, FigureCrown.Clearance);
+        }
+
         Vector2 head = frame.Camera.Camera.WorldToScreen(in crown);
         if (head.X < -90f || head.X > frame.Width + 90f || head.Y < -70f || head.Y > frame.Height + 70f)
         {
