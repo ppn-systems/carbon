@@ -449,6 +449,11 @@ creator_female     | | CARBON_AUTO_LOGIN=0 CARBON_GRAPHICS_QUALITY=high CARBON_C
 # --- furnace smelting (ADR-053): the window over a burning furnace with the ore ladder in the bag, and the lit furnace at night ---
 furnace_window     | CARBON_DEBUG_FURNACE=1 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=102x20,6x14,248x6,250x4,252x2,254x5,105x12,256x10,4x15,247x3,249x2,251x2,253x1,255x2 | CARBON_OPEN_FURNACE=1 CARBON_WEATHER=clear CARBON_CAPTURE_MOUSE=414,136
 furnace_night      | CARBON_DEBUG_FURNACE=1 CARBON_DEBUG_START_HOUR=23 | CARBON_WEATHER=clear CARBON_GRAPHICS_QUALITY=high
+# prompt 372: sleeping until dawn (ADR-200): the offer by a bed, why not, the dark and the dawn after it
+sleep_offer        | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=-750,554 CARBON_DEBUG_START_HOUR=22 | CARBON_WEATHER=clear CARBON_GRAPHICS_QUALITY=high CARBON_CAPTURE_FRAMES=1 CARBON_UI_PREVIEW=sleep:offered
+sleep_hunted       | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=-750,554 CARBON_DEBUG_START_HOUR=22 | CARBON_WEATHER=clear CARBON_GRAPHICS_QUALITY=high CARBON_CAPTURE_FRAMES=1 CARBON_UI_PREVIEW=sleep:hunted
+sleep_dark         | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=-750,554 CARBON_DEBUG_START_HOUR=22 | CARBON_WEATHER=clear CARBON_GRAPHICS_QUALITY=high CARBON_CAPTURE_FRAMES=1 CARBON_UI_PREVIEW=sleep:dozing
+sleep_morning      | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=-750,554 CARBON_DEBUG_START_HOUR=6 | CARBON_WEATHER=clear CARBON_GRAPHICS_QUALITY=high CARBON_CAPTURE_FRAMES=1 CARBON_UI_PREVIEW=sleep:morning CARBON_PREVIEW_AGE=0.8
 # --- another player's worn armour (ADR-055): a companion walks north from the shared spawn until a birch trunk stops it
 #     two tiles up (tiles picked for the default seed, 1337). armour_fx_plain is the same view in unforged iron ---
 armour_fx_remote   | CARBON_DEBUG_SPAWN_OFFSET=16,28 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_ARMOR_FX=10:3 | CARBON_WEATHER=clear CARBON_COMPANION=1 CARBON_COMPANION_WALK=0,-1

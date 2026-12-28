@@ -398,7 +398,7 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
     private sealed class RecordingPose(RecordingWorldSession owner) : global::Carbon.Desktop.Abstractions.World.IHeroPose
     {
-        public global::Carbon.Desktop.Abstractions.World.IHeroSleep Sleep => new RecordingSleep(owner);
+        public global::Carbon.Desktop.Abstractions.World.IHeroSleep Sleep { get; } = new RecordingSleep(owner);
 
         public Vector2 Facing => Unused<Vector2>();
 
