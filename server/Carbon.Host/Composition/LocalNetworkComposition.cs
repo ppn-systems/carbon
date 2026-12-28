@@ -29,7 +29,7 @@ internal static class LocalNetworkComposition
                 WireProtocol.Version,
                 own.WorldName,
                 launch.Listeners.TcpPort ?? ConfigurationManager.Instance.Get<NetworkSocketOptions>().Port,
-                (byte)(worlds.Seats.Count + 1),
+                (byte)worlds.Seats.Players,
                 GuestSeats.MaxPlayers),
             new UdpCallWire(targets, logger),
             TimeProvider.System,

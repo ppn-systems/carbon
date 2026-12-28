@@ -16,8 +16,6 @@ namespace Carbon.Contracts.Common.Discovery;
 /// </summary>
 public static class LanCallCodec
 {
-    private const int HeaderBytes = 11;
-
     private static ReadOnlySpan<byte> Mark => "CRBL"u8;
 
     /// <summary>Writes <paramref name="call"/> into <paramref name="into"/>, which holds <see cref="LanCall.MaxBytes"/>.</summary>
@@ -30,16 +28,16 @@ public static class LanCallCodec
         BinaryPrimitives.WriteUInt16LittleEndian(into[6..], call.Port);
         into[8] = call.Players;
         into[9] = call.Capacity;
-        int length = LanCallName.Write(call.Name, into.Slice(HeaderBytes, LanCall.MaxNameBytes));
+        int length = LanCallName.Write(call.Name, into.Slice(LanCall.HeaderBytes, LanCall.MaxNameBytes));
         into[10] = (byte)length;
-        return HeaderBytes + length;
+        return LanCall.HeaderBytes + length;
     }
 
     /// <summary>Reads <paramref name="datagram"/>; <see langword="false"/> for anything that is not one whole, sound call.</summary>
     public static bool TryRead(ReadOnlySpan<byte> datagram, out LanCall call)
     {
         call = default;
-        if (datagram.Length < HeaderBytes || datagram.Length > LanCall.MaxBytes || !datagram.StartsWith(Mark))
+        if (datagram.Length < LanCall.HeaderBytes || datagram.Length > LanCall.MaxBytes || !datagram.StartsWith(Mark))
         {
             return false;
         }
@@ -48,8 +46,9 @@ public static class LanCallCodec
         ushort port = BinaryPrimitives.ReadUInt16LittleEndian(datagram[6..]);
         byte players = datagram[8];
         byte capacity = datagram[9];
-        if (port == 0 || players == 0 || players > capacity || datagram.Length != HeaderBytes + datagram[10]
-            || !TryReadName(datagram[HeaderBytes..], out string name))
+        if (port == 0 || players == 0 || players > capacity || capacity > LanCall.MaxCapacity
+            || datagram.Length != LanCall.HeaderBytes + datagram[10]
+            || !TryReadName(datagram[LanCall.HeaderBytes..], out string name))
         {
             return false;
         }

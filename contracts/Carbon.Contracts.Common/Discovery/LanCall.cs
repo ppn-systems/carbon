@@ -21,8 +21,14 @@ public readonly record struct LanCall(ushort WireVersion, string Name, ushort Po
     /// <summary>The longest name in a call, in UTF-8 bytes.</summary>
     public const int MaxNameBytes = 144;
 
+    /// <summary>The most a world that calls may hold, its owner among them; a call that says more is refused.</summary>
+    public const int MaxCapacity = 8;
+
     /// <summary>The longest datagram a call can be.</summary>
-    public const int MaxBytes = 11 + MaxNameBytes;
+    public const int MaxBytes = HeaderBytes + MaxNameBytes;
+
+    /// <summary>The bytes of a call before its name.</summary>
+    internal const int HeaderBytes = 11;
 
     /// <summary>Gets how long lies between two calls.</summary>
     public static TimeSpan Interval => TimeSpan.FromSeconds(2);

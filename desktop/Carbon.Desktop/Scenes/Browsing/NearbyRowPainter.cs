@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Contracts.Common.Discovery;
 using Carbon.Desktop.Abstractions.Discovery;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Menu.Browsing;
@@ -51,7 +52,7 @@ internal sealed class NearbyRowPainter(int slots)
         }
 
         // A seat for each player that may be in, lit for each that is.
-        int seats = Math.Min(world.Capacity, 8);
+        int seats = Math.Min(world.Capacity, LanCall.MaxCapacity);
         float x = b.Right - 16f - (seats * SeatPitch);
         float y = b.Y + (b.Height * 0.5f) - 7f;
         for (int seat = 0; seat < seats; seat++)

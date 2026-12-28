@@ -47,14 +47,14 @@ internal sealed class ServerSelectScene : PagedMenuScene
         _browser.Check();
 
         // ADR-203 D11: heard only while this screen shows.
-        _browser.Rows.Listen();
+        this.Flow.Nearby?.Listen();
     }
 
     /// <inheritdoc/>
     public override void Leave(SceneContext context)
     {
         _browser.StopChecking();
-        _browser.Rows.StopListening();
+        this.Flow.Nearby?.StopListening();
         base.Leave(context);
     }
 

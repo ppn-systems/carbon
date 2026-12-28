@@ -16,20 +16,15 @@ namespace Carbon.Desktop.Menu.Browsing;
 internal sealed class ServerBrowser(ServerDirectory servers, PlayTarget target, IServerProbe probe, ILanWorldWatch? nearby = null) : IDisposable
 {
     private readonly ServerChecks _checks = new(probe);
-    private readonly ServerRows _rows = new(servers, nearby);
+    private readonly ServerRows _rows = new(servers);
 
     /// <summary>Gets the listed servers, shipped ones first.</summary>
     public IReadOnlyList<GameServer> Servers => servers.Servers;
 
-    /// <summary>Gets the rows of the screen: the listed servers, then what is heard nearby.</summary>
-    public ServerRows Rows
-    {
-        get
-        {
-            _rows.Refresh(this.Version);
-            return _rows;
-        }
-    }
+    /// <summary>
+    /// Gets the rows of the screen: the listed servers, then what was heard nearby, as of the last <see cref="TakeRows"/>.
+    /// </summary>
+    public ServerRows Rows => _rows;
 
     /// <summary>Gets the server the player chose; it need not be listed.</summary>
     public GameServer Selected => target.SelectedServer;
@@ -83,6 +78,9 @@ internal sealed class ServerBrowser(ServerDirectory servers, PlayTarget target, 
 
     /// <summary>Gets whether <paramref name="server"/> may be edited or deleted: only the player's own may.</summary>
     public static bool MayChange(GameServer server) => server.IsUserAdded;
+
+    /// <summary>Takes the rows anew; whoever sizes a view by them asks for this, and everything else reads them.</summary>
+    public void TakeRows() => _rows.Refresh(this.Version, nearby?.Collect(), nearby?.IsDeaf == true);
 
     /// <summary>Probes every listed server again.</summary>
     public void Check() => _checks.Start(this.Servers);

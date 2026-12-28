@@ -395,6 +395,7 @@
  "Carbon.Desktop.Tests.ServerClockTests": 0.0,
  "Carbon.Desktop.Tests.ServerConnectionTests": 0.4,
  "Carbon.Desktop.Tests.ServerJoinSceneTests": 0.3,
+ "Carbon.Desktop.Tests.ServerSelectNearbyDrawTests": 2.0,
  "Carbon.Desktop.Tests.ServerSelectNearbyTests": 1.0,
  "Carbon.Desktop.Tests.SessionConfigSyncTests": 0.1,
  "Carbon.Desktop.Tests.SessionFeedbackLimitTests": 1.5,

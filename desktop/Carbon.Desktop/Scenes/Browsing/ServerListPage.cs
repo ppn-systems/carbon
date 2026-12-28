@@ -80,7 +80,6 @@ internal sealed class ServerListPage : IMenuPage
 
     public MenuStep Update(in MenuFrame frame)
     {
-        _focus.Sync();
         MenuButtonRing<ServerStop> ring = _footer.Ring;
         if (_view.UpdateQuestion(in frame, _flow.Ui.CanvasWidth, _flow.Ui.CanvasHeight, this.ReducedMotion, out MenuFormAction answer))
         {
@@ -141,6 +140,8 @@ internal sealed class ServerListPage : IMenuPage
     {
         if (_browser.Delete(server) is { } status)
         {
+            // The probes started anew, one for each server left: no row of the old list may ask for its own.
+            _focus.Sync();
             _status(status);
         }
     }

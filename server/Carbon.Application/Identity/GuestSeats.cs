@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Carbon.Abstractions.Identity;
+using Carbon.Contracts.Common.Discovery;
 
 namespace Carbon.Application.Identity;
 
@@ -15,7 +16,7 @@ namespace Carbon.Application.Identity;
 public sealed class GuestSeats(WorldDoor door) : IGuestSeats
 {
     /// <summary>How many players an open world holds, the owner among them.</summary>
-    public const int MaxPlayers = 8;
+    public const int MaxPlayers = LanCall.MaxCapacity;
 
     private readonly Lock _gate = new();
     private readonly Dictionary<ulong, GuestSeat> _seats = [];
@@ -76,14 +77,14 @@ public sealed class GuestSeats(WorldDoor door) : IGuestSeats
         }
     }
 
-    /// <summary>Gets how many guests are in.</summary>
-    public int Count
+    /// <summary>Gets how many players are in: the guests, and the owner.</summary>
+    public int Players
     {
         get
         {
             lock (_gate)
             {
-                return _seats.Count;
+                return _seats.Count + 1;
             }
         }
     }

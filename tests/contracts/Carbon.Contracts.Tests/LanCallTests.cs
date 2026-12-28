@@ -49,7 +49,8 @@ public sealed class LanCallTests
         { "far longer than a call", new byte[65507] },
         { "no port", Datagram(port: 0) },
         { "nobody in", Datagram(players: 0) },
-        { "more in than may be", Datagram(players: 9, capacity: 8) },
+        { "more in than may be", Datagram(players: 8, capacity: 7) },
+        { "room for more than a world holds", Datagram(capacity: LanCall.MaxCapacity + 1) },
         { "a name longer than allowed", Named([.. Enumerable.Repeat((byte)'a', LanCall.MaxNameBytes + 1)]) },
         { "a half character", Named([0xC3]) },
         { "bytes that are no text", Named([0xFF, 0xFE]) },
@@ -138,6 +139,7 @@ public sealed class LanCallTests
             {
                 call.Port.Should().NotBe(0);
                 call.Players.Should().BeInRange(1, call.Capacity);
+                ((int)call.Capacity).Should().BeLessThanOrEqualTo(LanCall.MaxCapacity);
                 call.Name.EnumerateRunes().Should().OnlyContain(c => LanCallName.Allows(c));
             }
         }

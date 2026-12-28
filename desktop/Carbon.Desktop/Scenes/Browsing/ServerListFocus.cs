@@ -29,11 +29,13 @@ internal sealed class ServerListFocus(ServerBrowser browser, MenuListView view, 
     }
 
     /// <summary>
-    /// Puts the focus on the chosen server's row when the list was read or has changed. A world nearby that comes or goes
+    /// Takes the rows and sizes the view to them; nothing else takes them, so the view never runs past them. Puts the focus
+    /// on the chosen server's row when the list was read or has changed. A world nearby that comes or goes
     /// moves neither the focused stop nor the scrolled place: the focus only follows its row.
     /// </summary>
     public void Sync()
     {
+        browser.TakeRows();
         ServerRows rows = browser.Rows;
         if (_listed != browser.Version)
         {

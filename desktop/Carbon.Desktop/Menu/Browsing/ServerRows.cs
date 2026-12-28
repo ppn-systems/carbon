@@ -9,11 +9,11 @@ namespace Carbon.Desktop.Menu.Browsing;
 
 /// <summary>
 /// The rows of the server screen (ADR-203 D11): the listed servers, then the group of the worlds heard on the local
-/// network. Without a watch there is no group.
+/// network. Where nothing can be heard of, there is no group. The rows are a picture taken by <see cref="Refresh"/>: it
+/// holds until the next one, whatever is heard meanwhile.
 /// </summary>
 /// <param name="servers">The listed servers.</param>
-/// <param name="nearby">What hears the worlds, or <see langword="null"/>.</param>
-internal sealed class ServerRows(ServerDirectory servers, ILanWorldWatch? nearby)
+internal sealed class ServerRows(ServerDirectory servers)
 {
     /// <summary>The id of the server that stands for a world heard nearby; it is never saved.</summary>
     public const string NearbyId = "nearby";
@@ -29,22 +29,19 @@ internal sealed class ServerRows(ServerDirectory servers, ILanWorldWatch? nearby
     public int Version { get; private set; }
 
     /// <summary>Gets whether the screen has a group of worlds nearby at all.</summary>
-    public bool HasGroup => nearby is not null;
+    public bool HasGroup => _heard is not null;
 
     /// <summary>Gets whether this machine could not be made to listen.</summary>
-    public bool IsDeaf => nearby?.IsDeaf == true;
-
-    public void Listen() => nearby?.Listen();
-
-    public void StopListening() => nearby?.StopListening();
+    public bool IsDeaf { get; private set; }
 
     /// <summary>
-    /// Takes what is heard now and the saved list as of <paramref name="listed"/>, the browser's count of its changes.
-    /// Nothing is built while neither has changed, so it may be called every frame.
+    /// Takes the worlds <paramref name="heard"/>, <see langword="null"/> for none to hear of, and the saved list as of
+    /// <paramref name="listed"/>, the browser's count of its changes. Nothing is built while neither has changed, so it may
+    /// be called every frame.
     /// </summary>
-    public void Refresh(int listed)
+    public void Refresh(int listed, IReadOnlyList<LanWorld>? heard, bool deaf)
     {
-        IReadOnlyList<LanWorld>? heard = nearby?.Collect();
+        this.IsDeaf = deaf;
         if (listed == _listed && ReferenceEquals(heard, _heard))
         {
             return;
