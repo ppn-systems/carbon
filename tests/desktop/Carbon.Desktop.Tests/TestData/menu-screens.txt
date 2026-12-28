@@ -723,25 +723,25 @@ search: draws=27 vertices=9901 780F4EE5B0EF472D
 question: draws=27 vertices=10793 420C0D75B2D9A81F
 question delete focused: draws=27 vertices=11329 3E080BE0123997AA
 create 0: draws=27 vertices=10099 4191112F5A5DC465
-create 1: draws=27 vertices=10483 5D3A1B1AEAF49C43
+create 1: draws=27 vertices=10483 453D3658B492C42F
 create 2: draws=27 vertices=10127 8EFB15F97E852970
 create 3: draws=27 vertices=10127 B17A81DA939F848C
 create 4: draws=27 vertices=10127 41F0E115D29DA757
 create 5: draws=27 vertices=10127 72508E87787D33B9
 recreate 0: draws=27 vertices=10091 B00FC9923721E988
-recreate 1: draws=27 vertices=10475 91C7D6B45E1DA57A
+recreate 1: draws=27 vertices=10475 67AB3C83FDEE33F8
 recreate 2: draws=27 vertices=10119 13809C3F18EB6EF7
 recreate 3: draws=27 vertices=10119 EF0443ED2BCB3F13
 recreate 4: draws=27 vertices=10119 7647369C6569A5DE
 recreate 5: draws=27 vertices=10119 950A2BF5BC431752
 edit 0: draws=27 vertices=9644 90022FAA4AC7CA97
-edit 1: draws=27 vertices=10008 5D67E2C12A232B4E
+edit 1: draws=27 vertices=10008 34B049893AF04C05
 edit 2: draws=27 vertices=9656 1D9365F33C1BA5C4
 edit 3: draws=27 vertices=9656 F90643CFB75AF0F8
 edit 4: draws=27 vertices=9660 3064EE70209A8184
 edit 5: draws=27 vertices=9656 2FAC052CC5E8540B
 edit cheats 0: draws=27 vertices=9652 F3902AF5EDE73F1B
-edit cheats 1: draws=27 vertices=10032 BFD84BFD0F4667FC
+edit cheats 1: draws=27 vertices=10032 DB4013EBB0660667
 edit cheats 2: draws=27 vertices=9680 294DC8D98C5BD8FB
 edit cheats 3: draws=27 vertices=9680 0672139D823BB030
 edit cheats 4: draws=27 vertices=9680 1C59F5E6419EFEDC
@@ -764,25 +764,25 @@ search: draws=27 vertices=9957 DAB9BC0E6388165D
 question: draws=27 vertices=10849 37566358B1AE9356
 question delete focused: draws=27 vertices=11385 25A31919726444CF
 create 0: draws=27 vertices=10155 DF5EF2EDFA684A61
-create 1: draws=27 vertices=10539 CD1916FF690E9BF9
+create 1: draws=27 vertices=10539 9A600704C626091F
 create 2: draws=27 vertices=10183 3387070A71E68901
 create 3: draws=27 vertices=10183 FE3CE67D107EB811
 create 4: draws=27 vertices=10183 DD65559AB97024BC
 create 5: draws=27 vertices=10183 02DAAC78878417FD
 recreate 0: draws=27 vertices=10147 ADFFC95297005597
-recreate 1: draws=27 vertices=10531 6E265878D998CF50
+recreate 1: draws=27 vertices=10531 5B403772C59FC878
 recreate 2: draws=27 vertices=10175 792B73B89C1F3CD1
 recreate 3: draws=27 vertices=10175 5E58FCE247D3F34F
 recreate 4: draws=27 vertices=10175 56287916F88F1D35
 recreate 5: draws=27 vertices=10175 44DCEF2C32F70EE9
 edit 0: draws=27 vertices=9700 53C310D9AABB880D
-edit 1: draws=27 vertices=10064 FC7F51E36E813941
+edit 1: draws=27 vertices=10064 1D3E52F38DE9BA2A
 edit 2: draws=27 vertices=9712 331874DC0B64A7A8
 edit 3: draws=27 vertices=9712 4624CE13478336E4
 edit 4: draws=27 vertices=9716 E397CF41498987B3
 edit 5: draws=27 vertices=9712 D8FE917EEFA824EB
 edit cheats 0: draws=27 vertices=9708 F75D8DED7826B0D9
-edit cheats 1: draws=27 vertices=10088 7C640EC9DCA4D0DF
+edit cheats 1: draws=27 vertices=10088 229065A526554624
 edit cheats 2: draws=27 vertices=9736 C1209485600EF7A1
 edit cheats 3: draws=27 vertices=9736 82CE95792645A371
 edit cheats 4: draws=27 vertices=9736 5E5352E7DFF224BB
