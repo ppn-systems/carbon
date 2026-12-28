@@ -85,7 +85,7 @@
 0x4882 Carbon.Contracts.Entities.Vitals.S2C.StatusEffectsChangedEvent 0:Effects:ReadOnlyMemory<Carbon.Contracts.Entities.Vitals.StatusEffectWire>
 0x4883 Carbon.Contracts.Entities.Vitals.S2C.PlayerOxygenChangedEvent 0:OxygenMs:UInt32 1:MaxOxygenMs:UInt32
 0x4884 Carbon.Contracts.Entities.Vitals.S2C.StaminaChangedEvent 0:Exhausted:Boolean 1:RefusalCount:UInt32
-0x48C0 Carbon.Contracts.Entities.Death.S2C.PlayerDiedEvent 0:Cause:Carbon.Contracts.Entities.Death.DeathCause 1:KillerArchetypeId:UInt16 2:GoldDropped:Int64 3:LootLifetimeSeconds:UInt16 4:ReviveDiamonds:Int32
+0x48C0 Carbon.Contracts.Entities.Death.S2C.PlayerDiedEvent 0:Cause:Carbon.Contracts.Entities.Death.DeathCause 1:KillerArchetypeId:UInt16 2:GoldDropped:Int64 3:LootLifetimeSeconds:UInt16 4:ReviveDiamonds:Int32 5:EndedOnDay:Int32
 0x48E0 Carbon.Contracts.Entities.Duels.S2C.DuelChangedEvent 0:Phase:Carbon.Contracts.Entities.Duels.DuelPhase 1:Result:Carbon.Contracts.Entities.Duels.DuelResult 2:Incoming:Boolean 3:OpponentNetworkId:UInt64 4:CenterX:Single 5:CenterY:Single 6:Radius:Single 7:TimeLeftMs:UInt32 8:ReturnMs:UInt32
 0x4900 Carbon.Contracts.Entities.Pets.S2C.PetsChangedEvent 0:Result:Carbon.Contracts.Entities.Pets.PetResult 1:Presence:Carbon.Contracts.Entities.Pets.PetPresence 2:ActiveSlot:Byte 3:ActiveNetworkId:UInt64 4:HasHint:Boolean 5:HintX:Single 6:HintY:Single 7:Pets:ReadOnlyMemory<Carbon.Contracts.Entities.Pets.PetWire>
 0x5000 Carbon.Contracts.Items.Inventory.C2S.ListInventory
