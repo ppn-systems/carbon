@@ -80,7 +80,7 @@ internal static class WorldStep
             Logger = logger,
             BuildPermissions = database.BuildPermissions,
             NameMask = nameMask,
-            ClosedArrivalGround = () => !door.IsLocalWorld || door.IsOpen,
+            ClosedArrivalGround = () => door.AdmitsGuests,
             Shared = shared,
             SingleplayerMode = singleplayer is not null,
             Rules = rules,

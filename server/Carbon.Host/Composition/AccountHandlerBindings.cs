@@ -26,7 +26,7 @@ internal static class AccountHandlerBindings
         AccountServices accounts = signIn.Accounts;
         SessionTransportRegistry transports = signIn.Transports;
         static IConnectionGroupRegistry? Groups() => InstanceManager.Instance.GetExistingInstance<IConnectionGroupRegistry>();
-        SignInCompletion completion = new(world, config, signIn.Roles, signIn.Seats, Groups);
+        SignInCompletion completion = new(world, config, signIn.Roles, signIn.Seats, transports, Groups);
         return builder
             .MapHandlers(() => new SignInHandlers(
                 accounts.SignIn, accounts.Registration, world, transports, completion, signIn.Door, signIn.Seats, signIn.Roles, commands.Dispatcher, Groups))

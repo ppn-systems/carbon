@@ -14,6 +14,9 @@ public interface IWorldDoor
     /// <summary>Gets a value indicating whether the owner of a local world lets friends in now.</summary>
     bool IsOpen { get; }
 
+    /// <summary>Gets a value indicating whether anyone but the owner may come in: always, unless a local world is shut.</summary>
+    bool AdmitsGuests { get; }
+
     /// <summary>Gets whether <paramref name="username"/> names the owner's account of a local world, however it is cased.</summary>
     bool IsOwnerName(string? username);
 

@@ -31,6 +31,9 @@ public sealed class WorldDoor(bool localWorld, string ownerName = WorldDoor.Loca
     public bool IsOpen => _open;
 
     /// <inheritdoc/>
+    public bool AdmitsGuests => !localWorld || _open;
+
+    /// <inheritdoc/>
     public bool IsOwnerName(string? username) =>
         localWorld && username is not null && username.AsSpan().Trim().Equals(ownerName, StringComparison.OrdinalIgnoreCase);
 

@@ -3,6 +3,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
 using Carbon.Application.Identity;
@@ -145,6 +146,19 @@ public sealed class LanDoorSignInTests
             (await world.SignInAsync("guest", Password, "192.168.1.20").ConfigureAwait(true)).Status.Should().Be(AuthStatus.Ok);
         });
 
+    [Fact]
+    public Task SignIn_WhoseLineClosesDuringTheHash_KeepsNoSeatAndNoRole() =>
+        RunAsync(async world =>
+        {
+            world.Seats.Open();
+            world.Hasher.ClosesTheLine = true;
+
+            Seen gone = await world.RegisterAsync("guest", "192.168.1.20", answered: false).ConfigureAwait(true);
+
+            world.Seats.Names().Should().BeEmpty();
+            world.Roles.TryGetCaller(gone.ConnectionId, "guest", out _).Should().BeFalse();
+        });
+
     private static async Task RunAsync(Func<LocalWorld, Task> test)
     {
         using ObjectPoolManager pool = new();
@@ -175,7 +189,8 @@ public sealed class LanDoorSignInTests
             this.Seats = new GuestSeats(door);
             this.Roles = new ConnectionRoleTracker(
                 new RoleCommandAuthorization(RoleCatalog.CreateDefault()), singleplayerAllowCheats: true, door: door);
-            _accounts = new TestAccounts(new InMemoryAccountStore(), hasher: new Pbkdf2PasswordHasher(), door: door, secret: Secret);
+            this.Hasher = new LineClosingHasher(() => _transports.IsStreamClosed(Arg.Any<ulong>()).Returns(true));
+            _accounts = new TestAccounts(new InMemoryAccountStore(), hasher: this.Hasher, door: door, secret: Secret);
             _handlers = new TestIdentityHandlers(
                 _accounts.Services,
                 Substitute.For<IWorldSessionGateway>(),
@@ -189,13 +204,16 @@ public sealed class LanDoorSignInTests
 
         public GuestSeats Seats { get; }
 
+        public LineClosingHasher Hasher { get; }
+
         public ConnectionRoleTracker Roles { get; }
 
-        public Task<Seen> RegisterAsync(string name, string? address) =>
+        public Task<Seen> RegisterAsync(string name, string? address, bool answered = true) =>
             this.AskAsync<RegisterAccount>(
                 p => (p.Username, p.Password, p.ClientProtocolVersion) = (name, Password, WireProtocol.Version),
                 address,
-                _handlers.SignIn.HandleRegisterAccountAsync);
+                _handlers.SignIn.HandleRegisterAccountAsync,
+                answered);
 
         public Task<Seen> SignInAsync(string name, string password, string? address) =>
             this.AskAsync<SignIn>(
@@ -205,7 +223,7 @@ public sealed class LanDoorSignInTests
 
         public void Dispose() => _accounts.Dispose();
 
-        private async Task<Seen> AskAsync<TPacket>(Action<TPacket> fill, string? address, Func<IPacketContext<TPacket>, ValueTask> handle)
+        private async Task<Seen> AskAsync<TPacket>(Action<TPacket> fill, string? address, Func<IPacketContext<TPacket>, ValueTask> handle, bool answered = true)
             where TPacket : IPacket, IDisposable, new()
         {
             using TPacket packet = new();
@@ -239,8 +257,28 @@ public sealed class LanDoorSignInTests
 
             await handle(context).ConfigureAwait(true);
 
-            status.Should().NotBeNull("every sign-in is answered");
-            return new Seen(status.Value, connectionId, connection);
+            status.HasValue.Should().Be(answered, "every sign-in on a live line is answered, and only those");
+            return new Seen(status ?? default, connectionId, connection);
         }
+    }
+
+    // Stands for a line that goes away while its password is being hashed.
+    private sealed class LineClosingHasher(Action close) : IPasswordHasher
+    {
+        private readonly Pbkdf2PasswordHasher _inner = new();
+
+        public bool ClosesTheLine { get; set; }
+
+        public PasswordVerifier Hash(string password)
+        {
+            if (this.ClosesTheLine)
+            {
+                close();
+            }
+
+            return _inner.Hash(password);
+        }
+
+        public PasswordCheck Verify(string password, PasswordVerifier verifier) => _inner.Verify(password, verifier);
     }
 }

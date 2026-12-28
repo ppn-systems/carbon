@@ -37,7 +37,7 @@ public sealed class SingleplayerAccounts
     }
 
     /// <summary>Gets whether an account other than the owner's may sign in now: always on a public server.</summary>
-    public bool AdmitsGuests => !_door.IsLocalWorld || _door.IsOpen;
+    public bool AdmitsGuests => _door.AdmitsGuests;
 
     /// <summary>Gets whether <paramref name="username"/> names the owner's account, which only this class signs in.</summary>
     public bool Claims(string? username) => _door.IsOwnerName(username);

@@ -34,7 +34,7 @@ internal sealed class TestIdentityHandlers
     {
         IWorldDoor own = door ?? WorldDoor.Public();
         IGuestSeats taken = seats ?? new GuestSeats((WorldDoor)own);
-        SignInCompletion completion = new(world, config, roles, taken, groups);
+        SignInCompletion completion = new(world, config, roles, taken, transports, groups);
         this.SignIn = new SignInHandlers(services.SignIn, services.Registration, world, transports, completion, own, taken, roles, commands, groups);
         this.RememberTokens = new RememberTokenHandlers(services.RememberTokens);
         this.Passwords = new PasswordHandlers(transports, passwords);

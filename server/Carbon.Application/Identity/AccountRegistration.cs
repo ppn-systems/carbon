@@ -66,7 +66,7 @@ public sealed class AccountRegistration : IAccountRegistration
     {
         ArgumentNullException.ThrowIfNull(isAccountOnline);
 
-        if (_door.IsLocalWorld && !_door.IsOpen)
+        if (!_door.AdmitsGuests)
         {
             return ProfileAvailability.Locked;
         }
@@ -117,7 +117,7 @@ public sealed class AccountRegistration : IAccountRegistration
     {
         ArgumentNullException.ThrowIfNull(username);
 
-        if (_door.IsLocalWorld && !_door.IsOpen)
+        if (!_door.AdmitsGuests)
         {
             return new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty);
         }
