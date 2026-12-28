@@ -143,7 +143,7 @@ harness, not with a test in the tree.
 
 | Benchmark (`--job short`, range of three means) | Cost |
 | :--- | ---: |
-| `ChunkGenerationBenchmarks.PopulateChunk` | 0.88–1.03 ms, 0 B |
+| `ChunkGenerationBenchmarks.PopulateChunk` (on `fe296212`, Intel Xeon at 2.10 GHz) | 0.71–0.78 ms, 0 B |
 | `ChunkStreamingBenchmarks.CrossOneChunk` | 0.20–0.25 ms, 294 B |
 
 - Landmark sites are resolved on the thread pool ahead of the player
