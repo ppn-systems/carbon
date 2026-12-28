@@ -161,6 +161,7 @@ public sealed class SessionSubscriptionTests : IAsyncDisposable
         ["PlayerTradeChangedEvent"] = "PlayerTradeSession",
         ["QuestChangedEvent"] = "QuestSession",
         ["QuickStackItemsReply"] = "ChestSession",
+        ["RestChangedEvent"] = "RemoteEntitySession",
         ["RiftChangedEvent"] = "RiftSession",
         ["SeasonChangedEvent"] = "SeasonSession",
         ["ShrineChangedEvent"] = "TravelSession",

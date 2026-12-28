@@ -125,6 +125,7 @@ internal static class LaunchOptionsBuilder
             PartyCapture = words.Word("CARBON_PARTY_SHOT"),
             RiftAuto = words.Word("CARBON_RIFT"),
             RiftCapture = words.Word("CARBON_RIFT_SHOT"),
+            AutoRest = words.Switch("CARBON_AUTO_REST"),
             AutoWalk = walk,
             AutoWalkSeconds = walkSeconds,
             AutoAttackSeconds = words.Number("CARBON_AUTO_ATTACK") is float swing ? Math.Clamp(swing, 0f, 60f) : 0f,

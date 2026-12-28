@@ -131,12 +131,13 @@ internal static class ShapePainter
             float darkShare = jaw
                 ? MathF.Min(DarkShare, batch.MinLineThickness > 0f ? batch.MinLineThickness / (2f * s.P1.Y * MathF.Abs(at.ScaleY)) : 1.5f / (2f * s.P1.Y))
                 : DarkShare;
-            Body(batch, in s, pts, in ink, darkShare);
+            Body(batch, in s, pts, in ink, in at, darkShare);
         }
     }
 
     /// <summary>Fills a body polygon with cel-shading bands, or flat when the shape opts out (<c>shade: 0</c>) or renders a solid tint silhouette.</summary>
-    private static void Body(GeometryBatch batch, in CompiledVectorShape s, ReadOnlySpan<Vector2> pts, in ShapeInk ink, float darkShare = DarkShare)
+    private static void Body(
+        GeometryBatch batch, in CompiledVectorShape s, ReadOnlySpan<Vector2> pts, in ShapeInk ink, in ShapePlacement at, float darkShare = DarkShare)
     {
         if (ink.Flat || s.Shade <= 0f || pts.Length > GeometryBatch.MaxBandedVertices)
         {
@@ -145,6 +146,13 @@ internal static class ShapePainter
         }
 
         (ColorRgba top, ColorRgba bottom) = ShapeColouring.BandsOf(in s, ink.Fill);
+        // The batch bands from the top of the screen; a figure that lies is shaded from its own head, as one that stands.
+        if (at.IsLyingDown(out Vector2 down))
+        {
+            TurnedBands.Fill(batch, pts, down, new TurnedBands.Colours(top, ink.Fill, bottom), darkShare);
+            return;
+        }
+
         batch.FillConvexPolygonBanded(pts, top, ink.Fill, bottom, darkFrac: darkShare);
     }
 
@@ -179,7 +187,7 @@ internal static class ShapePainter
         if (!s.HasOutline || !ink.Flat || ink.Outline != ink.Fill)
         {
             QuadCorners(quad, c, new Vector2(hw, hh), new Vector2(cosL, sinL), in at);
-            Body(batch, in s, quad, in ink);
+            Body(batch, in s, quad, in ink, in at);
         }
     }
 
@@ -205,7 +213,7 @@ internal static class ShapePainter
             pts[i] = at.Place(rawPts[i]);
         }
 
-        Body(batch, in s, pts, in ink);
+        Body(batch, in s, pts, in ink, in at);
         if (s.HasOutline)
         {
             float stroke = MathF.Max(1f, s.OutlineThickness * MathF.Abs(at.ScaleX));

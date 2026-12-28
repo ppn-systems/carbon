@@ -177,4 +177,7 @@ public sealed record AutomationOptions
     /// 0 = off; used by the screenshot tool to measure and capture combat).
     /// </summary>
     public float AutoAttackSeconds { get; init; }
+
+    /// <summary>Gets whether the hero asks once to rest (<c>CARBON_AUTO_REST=1</c>; used by the screenshot tool).</summary>
+    public bool AutoRest { get; init; }
 }

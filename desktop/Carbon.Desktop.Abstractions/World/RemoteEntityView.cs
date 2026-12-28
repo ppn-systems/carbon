@@ -51,6 +51,7 @@ namespace Carbon.Desktop.Abstractions.World;
 /// <param name="Cast">What another player was last seen to do with a line (ADR-153).</param>
 /// <param name="SilentAct">Whether the act shown is one that is not heard: a passive skill read from its scroll.</param>
 /// <param name="IsHostile">Whether this shot can hurt the own hero, as the server said; its drawing is edged.</param>
+/// <param name="Rest">How another player rests and how far their figure is into a bed (ADR-206).</param>
 public readonly record struct RemoteEntityView(
     ulong NetworkId,
     EntityKind Kind,
@@ -92,4 +93,5 @@ public readonly record struct RemoteEntityView(
     PetPosture Posture = default,
     RemoteCast Cast = default,
     bool SilentAct = false,
-    bool IsHostile = false);
+    bool IsHostile = false,
+    RestPicture Rest = default);

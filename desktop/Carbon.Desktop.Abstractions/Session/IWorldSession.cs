@@ -29,4 +29,9 @@ public interface IWorldSession :
     /// still sends and keeps its link, and steps nothing.
     /// </summary>
     void HoldWorld(bool held);
+
+    /// <summary>Says whether motion is reduced, so a figure changes places without a way between them.</summary>
+    void SetStillFigures(bool still)
+    {
+    }
 }
