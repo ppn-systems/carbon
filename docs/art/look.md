@@ -50,6 +50,14 @@ A clay roof is flat: on a rectangular house a parapet 4 art pixels wide with its
 - **A spent shrine sleeps** until the next day: its own shapes are drawn at 0.6 of their brightness, the rune with them, and it gives no light and no spark. No disc lies over it.
 - **A prop's foot** is the lowest point of its solid shapes. A first shape that is an ellipse one can see through is its contact shadow: it stays flat on the ground while the prop falls.
 
+## Beasts and faces
+
+- **A shape names its view** as `south`, `side`, `north`, `notNorth`, `notSide` or `any`; the compiler draws a shape with any other word in every view.
+- **A face at rest stays open:** hood, quiver and horns stop short of the eyes, and the eyes sit on the markers the night glow is drawn at.
+- **A tail seen from behind** grows from the middle of the rump and hangs down the spine line; from the front it stays behind the hips, at most its tip showing low.
+- **A long face** (a horse) is longer than it is wide, ends in a dark muzzle and keeps its nostrils at the outer edges; a pale round snout reads as a pig's.
+- **A face of a few pixels** is drawn as rectangles on the art-pixel grid, so that no eye or nostril falls between two pixels.
+
 ## Cliffs, facings and mounts
 
 - **A ledge** reads as a step: the higher ground ends in a lit lip, its face is two courses of broad broken stones with slanted stepped edges, its foot throws a shade that follows each stone, and fallen stones lie below. A side and a corner are built of the same stones.
