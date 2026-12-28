@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>WinExe</OutputType>
+        <RootNamespace>Carbon.Installer</RootNamespace>
+        <AssemblyName>Carbon.Installer</AssemblyName>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+        <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
+        <OptimizationPreference>Size</OptimizationPreference>
+        <InvariantGlobalization>true</InvariantGlobalization>
+        <EventSourceSupport>false</EventSourceSupport>
+        <HttpActivityPropagationSupport>false</HttpActivityPropagationSupport>
+        <DebuggerSupport>false</DebuggerSupport>
+        <Product>Carbon Installer</Product>
+        <FileDescription>Carbon Setup &amp; Uninstaller</FileDescription>
+        <ApplicationIcon>..\..\..\resources\ui\app_icon.ico</ApplicationIcon>
+        <ApplicationManifest>app.manifest</ApplicationManifest>
+        <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+        <PublishDocumentationFiles>false</PublishDocumentationFiles>
+        <_PublishFinalizeAfterTarget Condition="'$(PublishAot)' == 'true'">CopyNativeBinary</_PublishFinalizeAfterTarget>
+        <_PublishFinalizeAfterTarget Condition="'$(PublishAot)' != 'true'">Publish</_PublishFinalizeAfterTarget>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Carbon.Installer.Tests" />
+    </ItemGroup>
+
+    <Target Name="EmitInstallerExecutable" AfterTargets="Build" Condition="'$(DesignTimeBuild)' != 'true' and '$(OS)' == 'Windows_NT'">
+        <Copy SourceFiles="$(TargetDir)$(AssemblyName).exe" DestinationFiles="$(TargetDir)Installer.exe" SkipUnchangedFiles="true" Condition="Exists('$(TargetDir)$(AssemblyName).exe')" />
+    </Target>
+
+    <Target Name="FinalizePublishedInstallerExecutable" AfterTargets="$(_PublishFinalizeAfterTarget)">
+        <PropertyGroup>
+            <_InstallerExt Condition="$(RuntimeIdentifier.StartsWith('win')) or ('$(RuntimeIdentifier)' == '' and '$(OS)' == 'Windows_NT')">.exe</_InstallerExt>
+            <_PublishedRootDir>$([MSBuild]::EnsureTrailingSlash($([System.IO.Path]::GetFullPath('$(PublishDir)'))))</_PublishedRootDir>
+        </PropertyGroup>
+        <Move SourceFiles="$(PublishDir)$(AssemblyName)$(_InstallerExt)" DestinationFiles="$(PublishDir)Installer$(_InstallerExt)" OverwriteReadOnlyFiles="true" Condition="Exists('$(PublishDir)$(AssemblyName)$(_InstallerExt)')" />
+        <ItemGroup>
+            <_InstallerDebugAndDocFiles Include="$(_PublishedRootDir)**\*.pdb;$(_PublishedRootDir)**\*.xml" />
+        </ItemGroup>
+        <Delete Files="@(_InstallerDebugAndDocFiles)" />
+    </Target>
+
+</Project>

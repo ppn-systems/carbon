@@ -18,10 +18,21 @@ internal sealed class Onlookers(SpatialAoiTracker visibility, OutboundTickBuffer
     /// Stages the recipients of a message about <paramref name="player"/>. <see langword="false"/> with nobody near, and
     /// then nothing is staged.
     /// </summary>
-    public bool TryStageLocked(PlayerState player, out int offset, out int count)
+    public bool TryStageLocked(PlayerState player, out int offset, out int count) =>
+        this.TryStageLocked(player, withThemselves: false, out offset, out count);
+
+    /// <summary>As <see cref="TryStageLocked(PlayerState, out int, out int)"/>, with the player among those told.</summary>
+    public bool TryStageWithThemselvesLocked(PlayerState player, out int offset, out int count) =>
+        this.TryStageLocked(player, withThemselves: true, out offset, out count);
+
+    private bool TryStageLocked(PlayerState player, bool withThemselves, out int offset, out int count)
     {
         visibility.CollectKnowers(player.Session.PlayerNetworkId, _knowers);
         _ = _knowers.Remove(player.Session.ConnectionId);
+        if (withThemselves)
+        {
+            _knowers.Add(player.Session.ConnectionId);
+        }
 
         OutboundBatch pending = outbound.Pending;
         (offset, count) = pending.AddRecipients(CollectionsMarshal.AsSpan(_knowers));

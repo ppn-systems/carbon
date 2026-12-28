@@ -43,6 +43,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private SceneSound? _sound;
     private readonly IWorldSession _session;
     private readonly AutoAttackDriver _autoAttack = new();
+    private readonly AutoRestDriver _autoRest = new();
     private readonly DesktopOptions _options;
     private readonly Camera2D _camera;
     private readonly ScreenshotKeeper _screenshots;
@@ -397,6 +398,11 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         if (listens && _options.Automation.AutoAttackSeconds > 0f)
         {
             _autoAttack.Update((float)dt, _options.Automation.AutoAttackSeconds, _session, _session);
+        }
+
+        if (listens && _options.Automation.AutoRest)
+        {
+            _autoRest.Update((float)dt, _session, _session.Growth);
         }
 
         Vector2 move = !listens || _hudState.IsCapturingText

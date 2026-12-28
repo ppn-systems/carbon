@@ -20,6 +20,9 @@ internal sealed class LocalPlayerState(Lock gate)
 
     public HeroNeeds Needs { get; } = new();
 
+    /// <summary>Gets how the own hero rests (ADR-206).</summary>
+    public Replication.RestPosture Rest { get; } = new();
+
     public SkillWaits Waits { get; } = new(gate);
 
     public HeroGrowth Growth { get; } = new();
@@ -30,6 +33,7 @@ internal sealed class LocalPlayerState(Lock gate)
         this.Vitals.Reset();
         this.Purse.Empty();
         this.Needs.Reset();
+        this.Rest.Forget();
         this.Growth.Reset();
         this.Waits.Forget();
     }

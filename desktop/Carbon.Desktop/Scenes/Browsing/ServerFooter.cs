@@ -21,12 +21,15 @@ internal sealed class ServerFooter
     private readonly MenuButton _refresh = new(GameText.Get("multiplayer.refresh"), MenuButtonStyle.Secondary);
     private readonly MenuButton _back = new(GameText.Get("login.back"), MenuButtonStyle.Secondary);
 
-    /// <summary><paramref name="mayChange"/> says whether Tab stops on Edit and Delete.</summary>
-    public ServerFooter(IUiSoundSink? sounds, Func<bool> mayChange) =>
+    /// <summary>
+    /// <paramref name="mayChange"/> says whether Tab stops on Edit and Delete, <paramref name="mayJoin"/> whether it
+    /// stops on Join.
+    /// </summary>
+    public ServerFooter(IUiSoundSink? sounds, Func<bool> mayChange, Func<bool> mayJoin) =>
         this.Ring = new MenuButtonRing<ServerStop>(
             sounds,
             new(ServerStop.List),
-            new(ServerStop.Join, _join),
+            new(ServerStop.Join, _join, Available: mayJoin),
             new(ServerStop.Direct, _direct),
             new(ServerStop.Add, _add),
             new(ServerStop.Edit, _edit, Available: mayChange),
@@ -41,9 +44,10 @@ internal sealed class ServerFooter
     /// <summary>Gets the bottom of the lower row.</summary>
     public float Bottom => _back.Bounds.Bottom;
 
-    /// <summary>Sets whether the server the buttons act on may be edited and deleted.</summary>
-    public void Allow(bool mayChange)
+    /// <summary>Sets whether the server the buttons act on may be joined, and edited and deleted.</summary>
+    public void Allow(bool mayChange, bool mayJoin)
     {
+        _join.IsEnabled = mayJoin;
         _edit.IsEnabled = mayChange;
         _delete.IsEnabled = mayChange;
     }

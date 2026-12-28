@@ -59,7 +59,7 @@ internal sealed class SessionScene
         this.Pictures = new FramePictures(world, core.Clock, avatar);
         this.Remotes = new RemoteEntitySession(
             world, avatar, core.Local, core.Clock, core.Correction, this.Pictures, new SpawnedFigures(data.EntityNames, data.Npcs));
-        this.RemoteFrames = new RemoteFrameSession(world, avatar, carried.Action);
+        this.RemoteFrames = new RemoteFrameSession(world, avatar, carried.Action, core.Local);
         this.OtherActs = new OtherActsSession(
             world, avatar, data.Items, data.Skills, core.Clock, feedback,
             services.Season.AddFirework);

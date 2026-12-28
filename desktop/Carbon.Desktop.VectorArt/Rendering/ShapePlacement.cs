@@ -56,6 +56,15 @@ internal readonly struct ShapePlacement
     /// <summary>Gets the vertical scale of design units.</summary>
     public float ScaleY { get; }
 
+    /// <summary>
+    /// Gets whether the figure is tipped over past an eighth of a turn, and where its feet are then from its head.
+    /// </summary>
+    public bool IsLyingDown(out Vector2 down)
+    {
+        down = _tilted ? new Vector2(-_tiltSin, _tiltCos) : Vector2.UnitY;
+        return _tilted && _tiltCos < MathF.Sqrt(0.5f);
+    }
+
     /// <summary>Returns where a design point lands.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Vector2 Place(Vector2 local)

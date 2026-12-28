@@ -60,6 +60,7 @@ public sealed partial class WorldGameplaySceneInputTests
         _session.Races.Returns(new Abstractions.Configuration.Synced.SyncedRaceCatalog());
         _session.Items.Returns(new Abstractions.Configuration.Synced.SyncedItemCatalog());
         _session.Lightning.Returns(QuietFeatures.Instance);
+        _session.Foods.Returns(new Abstractions.Configuration.Synced.SyncedFoodCatalog());
         this.Press(Key.Escape);
 
         // The hero's ground has arrived: a frame draws what is loaded and loads nothing itself.
