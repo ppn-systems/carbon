@@ -6,7 +6,7 @@ using Carbon.Desktop.Abstractions.World;
 
 namespace Carbon.Desktop.Hud.Crafting;
 
-/// <summary>The one sentence that says what a series of drilling did.</summary>
+/// <summary>The sentences that say what a series of drilling did and cost.</summary>
 internal static class DrillText
 {
     /// <summary>Says why the series ended and after how many attempts.</summary>
@@ -23,4 +23,10 @@ internal static class DrillText
         };
         return text.Format(key, new TextArg("count", series.Attempts));
     }
+
+    /// <summary>Says what the series cost in gold and bits.</summary>
+    public static string Spent(CachedText text, DrillSeriesView series) => text.Format(
+        series.Attempts == 1 ? "forge.drill.spent.one" : "forge.drill.spent.other",
+        new TextArg("gold", series.GoldSpent),
+        new TextArg("count", series.Attempts));
 }
