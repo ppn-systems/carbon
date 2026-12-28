@@ -160,14 +160,14 @@ internal sealed class SettingsLanPage(Func<double> clock) : SettingsPageView
 
     private static string Endpoint(LanStatus door, int row) => $"{door.Addresses[row].Host}:{door.Port}";
 
-    // Proper names of products; only a home network has a word of the player's language.
-    private static string Network(AddressOrigin origin) => origin switch
+    private static string Network(AddressOrigin origin) => GameText.Get(origin switch
     {
-        AddressOrigin.Tailscale => "Tailscale",
-        AddressOrigin.Radmin => "Radmin",
-        AddressOrigin.Hamachi => "Hamachi",
-        AddressOrigin.Unreadable or AddressOrigin.ThisMachine or AddressOrigin.LocalNetwork or AddressOrigin.Elsewhere or _ => "LAN",
-    };
+        AddressOrigin.Tailscale => "settings.lan_network_tailscale",
+        AddressOrigin.Radmin => "settings.lan_network_radmin",
+        AddressOrigin.Hamachi => "settings.lan_network_hamachi",
+        AddressOrigin.Unreadable or AddressOrigin.ThisMachine or AddressOrigin.LocalNetwork or AddressOrigin.Elsewhere or _ =>
+            "settings.lan_network_home",
+    });
 
     private void DrawAddresses(SpriteBatch spriteBatch, BitmapFont font, LanStatus door, float ox, float oy)
     {
