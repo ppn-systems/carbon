@@ -36,8 +36,8 @@ public sealed class LanDoorLiveTests : IDisposable
     private const string Secret = "lan-test-secret-0123456789abcdef";
     private const string Password = "password123";
 
-    private static readonly (int X, int Y)[] s_bedOffsets =
-        [(1, 0), (-1, 0), (2, 0), (-2, 0), (1, 1), (-1, 1), (1, -2), (-1, -2), (0, 2), (0, -2)];
+    // Two tiles off, for a body reaches over the tile beside it and nothing is built under a body.
+    private static readonly (int X, int Y)[] s_bedOffsets = [(2, 0), (2, 1), (2, -1), (-2, 0), (-2, 1), (-2, -1)];
 
     private readonly string _directory = Directory.CreateTempSubdirectory("carbon-lan-").FullName;
     private readonly List<LiveHeroClient> _clients = [];
@@ -124,13 +124,13 @@ public sealed class LanDoorLiveTests : IDisposable
                 (await RegisterAsync(guest, port).ConfigureAwait(true)).Succeeded.Should().BeTrue();
                 _ = await EnterAsync(guest, await CreateHeroAsync(guest).ConfigureAwait(true)).ConfigureAwait(true);
                 world.TrySetCheatsEnabled(true).Should().BeTrue();
-                await this.UntilAsync(() => owner.Client.Chat.AvailableCommands.Any(c => c.Name == "time"), "the owner may command").ConfigureAwait(true);
+                await this.UntilAsync(() => owner.Client.Chat.AvailableCommands.Any(c => c.Name == "tp"), "the owner may command").ConfigureAwait(true);
 
-                await this.BringBothToOpenGroundAsync(owner, guest).ConfigureAwait(true);
-                // Creative builds for nothing, and no monster hunts either of them through the night.
-                await this.CommandAsync(
-                    owner, "/gamemode creative @a", () => IsCreative(owner) && IsCreative(guest), "both are creative").ConfigureAwait(true);
-                await this.PlaceBedsAsync(owner, 2).ConfigureAwait(true);
+                // Creative builds for nothing.
+                await this.CommandAsync(owner, "/gamemode creative", () => IsCreative(owner), "the owner is creative").ConfigureAwait(true);
+                await this.GoToOpenGroundAsync(owner).ConfigureAwait(true);
+                (int X, int Y) bed = await this.PlaceABedAsync(owner).ConfigureAwait(true);
+                await this.BringToTheBedAsync(owner, guest, bed).ConfigureAwait(true);
                 owner.Client.Chat.TrySendCommand("/time set 22").Should().BeTrue();
                 await this.UntilAsync(() => owner.Client.Sky.TimeHour is >= 22f, "night falls").ConfigureAwait(true);
 
@@ -156,30 +156,25 @@ public sealed class LanDoorLiveTests : IDisposable
         await this.UntilAsync(done, what).ConfigureAwait(true);
     }
 
-    // Beside the builder, on whatever ground takes them.
-    private async Task PlaceBedsAsync(LiveHeroClient builder, int wanted)
+    // One bed serves both: the server asks only that it be in reach, which each tile between the two is.
+    private async Task<(int X, int Y)> PlaceABedAsync(LiveHeroClient builder)
     {
         (int x, int y) = Tile(builder);
         await this.LayFloorAsync(builder, x, y).ConfigureAwait(true);
-        List<(int X, int Y)> beds = [];
         foreach ((int dx, int dy) in s_bedOffsets)
         {
-            if (beds.Count == wanted)
-            {
-                break;
-            }
-
             (int X, int Y) site = (x + dx, y + dy);
             builder.Client.Building.TryPlaceStructure(site.X, site.Y, StructureKind.WoodBed).Should().BeTrue();
             int frames = 0;
-            await this.UntilAsync(() => Stands(builder, site, StructureKind.WoodBed) || ++frames > 20, "the server has had time to answer").ConfigureAwait(true);
+            await this.UntilAsync(() => Stands(builder, site, StructureKind.WoodBed) || ++frames > 90, "the server has had time to answer").ConfigureAwait(true);
             if (Stands(builder, site, StructureKind.WoodBed))
             {
-                beds.Add(site);
+                return site;
             }
         }
 
-        beds.Should().HaveCount(wanted, "the ground here takes a bed for each");
+        Assert.Fail("the ground here takes no bed");
+        return default;
     }
 
     // A bed stands only on a floor. One drag, for single pieces are rate limited.
@@ -197,16 +192,25 @@ public sealed class LanDoorLiveTests : IDisposable
         standing.Type == kind;
 
     // Away from the arrival ground, where nothing is built while the door is open.
-    private async Task BringBothToOpenGroundAsync(LiveHeroClient owner, LiveHeroClient guest)
+    private async Task GoToOpenGroundAsync(LiveHeroClient owner)
     {
         owner.Client.Chat.TrySendCommand("/tp owner overworld").Should().BeTrue();
-        owner.Client.Chat.TrySendCommand("/tp friend overworld").Should().BeTrue();
-        await this.UntilAsync(
-            () => owner.Client.WorldId == LiveWorld.Overworld && guest.Client.WorldId == LiveWorld.Overworld &&
-                owner.See(guest) is not null && guest.See(owner) is not null,
-            "both stand in the overworld").ConfigureAwait(true);
+        await this.UntilAsync(() => owner.Client.WorldId == LiveWorld.Overworld, "the owner stands in the overworld").ConfigureAwait(true);
         await this.CommandAsync(owner, "/tp 2 33", () => Tile(owner) == (2, 33), "the owner steps away").ConfigureAwait(true);
-        await this.CommandAsync(owner, "/tp friend owner", () => Tile(guest) == (2, 33), "the friend follows").ConfigureAwait(true);
+    }
+
+    // One on each side of the bed, in its reach and apart: two heroes on one spot push each other, and a sleeper who
+    // is moved gets up.
+    private async Task BringToTheBedAsync(LiveHeroClient owner, LiveHeroClient guest, (int X, int Y) bed)
+    {
+        owner.Client.Chat.TrySendCommand("/tp friend overworld").Should().BeTrue();
+        await this.UntilAsync(() => guest.Client.WorldId == LiveWorld.Overworld, "the friend stands in the overworld").ConfigureAwait(true);
+        // Only here: a guest enters a world in that world's mode. No monster's blow gets the friend up from a creative bed.
+        await this.CommandAsync(owner, "/gamemode creative friend", () => IsCreative(guest), "the friend is creative").ConfigureAwait(true);
+        (int X, int Y) left = (bed.X - 1, bed.Y);
+        (int X, int Y) right = (bed.X + 1, bed.Y);
+        await this.CommandAsync(owner, $"/tp {left.X} {left.Y}", () => Tile(owner) == left, "the owner stands left of the bed").ConfigureAwait(true);
+        await this.CommandAsync(owner, $"/tp friend {right.X} {right.Y}", () => Tile(guest) == right, "the friend stands right of it").ConfigureAwait(true);
     }
 
     private static Task<AuthenticationOutcome> RegisterAsync(LiveHeroClient guest, ushort port) =>

@@ -21,6 +21,7 @@ using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Bounties;
 using Carbon.Creatures;
 using Carbon.Economy;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Host.Composition;
 using Carbon.Host.Configuration;
 using Carbon.Host.Networking;
@@ -96,6 +97,7 @@ internal sealed class LiveServer : IAsyncDisposable
     /// <summary>Starts the server; <paramref name="characters"/> may stand in front of the character store.</summary>
     public static async Task<LiveServer> StartAsync(Func<ICharacterStore, ICharacterStore>? characters = null)
     {
+        RequestLimits.ApplyTheHosts();
         LiveServer server = new();
         await server.BuildAsync(characters).ConfigureAwait(true);
         return server;
