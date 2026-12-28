@@ -9,6 +9,7 @@ internal enum WorldFormStop
     Seed,
     Mode,
     Cheats,
+    Rules,
     Confirm,
     Cancel,
 }

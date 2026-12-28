@@ -15,26 +15,38 @@ internal sealed class PowerAwardService
     private readonly WorldSimulation _simulation;
     private readonly CharacterProgressionService _progression;
     private readonly PlayerUpdateReplicator _updates;
+    private readonly ulong _rate;
     private List<(ulong ConnectionId, Guid CharacterId, ulong Power)> _pendingLevelChanges = new(4);
     private List<(ulong ConnectionId, Guid CharacterId, ulong Power)> _dispatchLevelChanges = new(4);
 
     /// <summary>Initializes a new instance of the <see cref="PowerAwardService"/> class.</summary>
-    public PowerAwardService(WorldSimulation simulation, CharacterProgressionService progression, PlayerUpdateReplicator updates)
+    public PowerAwardService(WorldSimulation simulation, CharacterProgressionService progression, PlayerUpdateReplicator updates, int rate = 1)
     {
+        _rate = (ulong)Math.Max(1, rate);
         _simulation = simulation;
         _progression = progression;
         _updates = updates;
     }
 
-    /// <summary>Grants a player the power and potential a feat pays. Call under the world lock.</summary>
-    public void Grant(PlayerState state, ulong amount) => this.Add(state, amount, amount);
+    /// <summary>
+    /// Grants a player the power and potential a feat pays, at the world's rate (ADR-202 D4). Call under the world lock.
+    /// </summary>
+    public void Grant(PlayerState state, ulong amount) => this.Add(state, this.Rated(amount), this.Rated(amount));
+
+    /// <summary>
+    /// Grants exactly <paramref name="amount"/>: what a command gives, and what a document already states at the world's
+    /// rate. Call under the world lock.
+    /// </summary>
+    public void GrantAsStated(PlayerState state, ulong amount) => this.Add(state, amount, amount);
 
     /// <summary>
     /// Grants a player their share of a kill, with what their own gems add to power and to potential (ADR-198). Call under
     /// the world lock.
     /// </summary>
     public void GrantKill(PlayerState state, ulong amount) =>
-        this.Add(state, state.Gains.Power(amount), state.Gains.Potential(amount));
+        this.Add(state, this.Rated(state.Gains.Power(amount)), this.Rated(state.Gains.Potential(amount)));
+
+    private ulong Rated(ulong amount) => amount <= ulong.MaxValue / _rate ? amount * _rate : ulong.MaxValue;
 
     private void Add(PlayerState state, ulong power, ulong potential)
     {

@@ -51,7 +51,7 @@ internal sealed class QuestReward(
         this.Stacks(index, items);
         _ = delivery.TryGiveAll(state, items);
         _ = delivery.TryPay(state, quest.Gold, 0L, CurrencyReason.Quest);
-        power.Grant(state, (ulong)quest.Xp);
+        power.GrantAsStated(state, (ulong)quest.Xp);
         updates.StageStats(state, leveledUp: state.HasLeveledUpPending);
     }
 

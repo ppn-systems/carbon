@@ -7,11 +7,15 @@ using Carbon.Graphics.Scenes.Director;
 
 namespace Carbon.Desktop.Scenes;
 
-/// <summary>Full-width Minecraft-inspired Select World browser (ADR-064): the world list page and the form page.</summary>
+/// <summary>
+/// Full-width Minecraft-inspired Select World browser (ADR-064): the world list page, the form page and the page of the
+/// world's rules.
+/// </summary>
 internal sealed class SingleplayerWorldScene : PagedMenuScene
 {
     private readonly WorldListPage _list;
     private readonly WorldFormPage _form;
+    private readonly WorldRulesPage _rules;
 
     public SingleplayerWorldScene(MenuFlow flow)
         : base(nameof(SingleplayerWorldScene), flow, "singleplayer")
@@ -20,11 +24,14 @@ internal sealed class SingleplayerWorldScene : PagedMenuScene
         LocalWorldList worlds = new(flow.Worlds);
         _list = new WorldListPage(flow, worlds, draft, this.Show);
         _form = new WorldFormPage(flow, worlds, draft, _list, this.Show);
+        _rules = new WorldRulesPage(flow, draft);
     }
 
     internal WorldListPage List => _list;
 
     internal WorldFormPage Form => _form;
+
+    internal WorldRulesPage Rules => _rules;
 
     /// <inheritdoc/>
     protected override IMenuPage ListPage => _list;
@@ -41,5 +48,12 @@ internal sealed class SingleplayerWorldScene : PagedMenuScene
     {
         _form.Load();
         return _form;
+    }
+
+    /// <inheritdoc/>
+    protected override IMenuPage LoadDetail()
+    {
+        _rules.Load();
+        return _rules;
     }
 }
