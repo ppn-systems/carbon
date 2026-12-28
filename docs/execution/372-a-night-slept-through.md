@@ -6,7 +6,7 @@
 > **ADR:** 200, written in part 1 (D1 to D4), completed in part 2 (D5 to D10)
 > **Parts:** two pull requests, each on its own branch and by its own session
 >
-> 1. `feat/372-a-night-slept-through`: D1 to D4
+> 1. `feat/372-a-night-slept-through`: D1 to D4 (done)
 > 2. `feat/372-2-sleep-until-dawn`: D5 to D10
 >
 > **Declared paths:** `contracts/`, `engine/Carbon.Maps/`, `engine/Carbon.Survival/`, `engine/Carbon.Economy/`, `server/`, `desktop/`, `resources/`, `tests/`, `tools/`, `docs/`
