@@ -61,7 +61,11 @@ internal sealed class HouseWorld
         this.EnterWith(dx, dy, creative, held is null ? [] : [(held, 1)]);
 
     /// <summary>Enters a character on a tile of the patch carrying <paramref name="stock"/>, the first of it in the hand.</summary>
-    public (ulong Connection, Guid Character) EnterWith(int dx, int dy, bool creative, params (string Code, int Quantity)[] stock)
+    public (ulong Connection, Guid Character) EnterWith(int dx, int dy, bool creative, params (string Code, int Quantity)[] stock) =>
+        this.EnterAs(Guid.NewGuid(), dx, dy, creative, stock);
+
+    /// <summary>Enters the given character, as <see cref="EnterWith"/> does.</summary>
+    public (ulong Connection, Guid Character) EnterAs(Guid id, int dx, int dy, bool creative, params (string Code, int Quantity)[] stock)
     {
         ulong connection = ++_nextConnection;
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
@@ -74,7 +78,7 @@ internal sealed class HouseWorld
         Vector2 at = this.Centre(dx, dy);
         CharacterTraits traits = CharacterTraits.StarterLoadoutGranted | (creative ? CharacterTraits.CreativeMode : default);
         CharacterRecord hero = new(
-            Guid.NewGuid(), Guid.NewGuid(), $"Keeper{connection}", 1, default, at.X, at.Y, 100f, 100f, 0,
+            id, Guid.NewGuid(), $"Keeper{connection}", 1, default, at.X, at.Y, 100f, 100f, 0,
             InventoryBinaryCodec.Serialize(bag), DateTimeOffset.UnixEpoch, Flags: traits);
         this.World.TryEnterWorld(connection, hero).Status.Should().Be(OpStatus.Ok);
         this.World.StepFixedTick();

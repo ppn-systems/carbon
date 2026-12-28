@@ -12,6 +12,7 @@
 0x2080 Permission(USER) RateLimit(10,5) Timeout(10000) -
 0x2082 Permission(USER) RateLimit(10,5) Timeout(10000) -
 0x2084 Permission(USER) RateLimit(10,5) Timeout(10000) -
+0x2086 Permission(USER) RateLimit(5,5) Timeout(10000) -
 0x3000 Permission(USER) RateLimit(120,120) Timeout(5000) -
 0x3020 Permission(USER) RateLimit(20,5) - -
 0x3022 Permission(USER) RateLimit(20,5) - -

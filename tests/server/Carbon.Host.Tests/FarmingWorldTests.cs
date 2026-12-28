@@ -54,6 +54,17 @@ public sealed partial class FarmingWorldTests
             .Replace("\"minDistanceTiles\": 300", "\"minDistanceTiles\": 30", StringComparison.Ordinal)
             .Replace("\"maxDistanceTiles\": 1200", "\"maxDistanceTiles\": 60", StringComparison.Ordinal))));
 
+    [Theory]
+    [InlineData(true, OpStatus.Ok)]
+    [InlineData(false, OpStatus.Forbidden)]
+    public void Field_OfTheFirstHero_IsSownByTheSecondOfAHouseholdAndNotByAStranger(bool household, OpStatus expected)
+    {
+        Fixture f = new(household: household);
+        (int x, int y) = f.OwnersPlot();
+
+        f.Act(FarmActionKind.Plant, x, y, Fixture.SeedSlot, Other).Should().Be(expected);
+    }
+
     [Fact]
     public async Task Growth_WithNobodyInTheWorld_CountsTheWateredTimeOnly()
     {
@@ -736,7 +747,7 @@ public sealed partial class FarmingWorldTests
 
         public RecordingOutboundSink Sink => _recording;
 
-        public Fixture(bool weather = false, bool creative = false, int plotLimit = 64, PersistenceStores? stores = null, TestSinks? sink = null, ITreasureHuntStore? hunts = null, bool fixedIds = false, bool fields = true)
+        public Fixture(bool weather = false, bool creative = false, int plotLimit = 64, PersistenceStores? stores = null, TestSinks? sink = null, ITreasureHuntStore? hunts = null, bool fixedIds = false, bool fields = true, bool household = false)
         {
             _ids = new()
             {
@@ -754,6 +765,12 @@ public sealed partial class FarmingWorldTests
             this.StandX = (int)MathF.Floor(this.World.DefaultSpawnWorldPosition.X / 32f);
             this.StandY = (int)MathF.Floor(this.World.DefaultSpawnWorldPosition.Y / 32f);
             this.Prepare();
+            if (household)
+            {
+                this.World.Shared.Household.Join(_ids[Owner]);
+                this.World.Shared.Household.Join(_ids[Other]);
+            }
+
             this.Enter(Owner, "Owner", 0, creative);
             this.Enter(Other, "Other", 1, creative);
             this.World.StepFixedTick();
@@ -808,6 +825,14 @@ public sealed partial class FarmingWorldTests
 
             this.Clock.Advance(TimeSpan.FromSeconds(WheatSeconds));
             return plots;
+        }
+
+        /// <summary>Stands a bare plot of the owner's beside both heroes.</summary>
+        public (int X, int Y) OwnersPlot()
+        {
+            (int x, int y) = (this.StandX, this.StandY + 1);
+            this.World.PlaceOwnedStructure(_ids[Owner], x, y, StructureKind.FarmPlot, StructureRotation.North).Should().Be(BuildOutcomeCode.Ok);
+            return (x, y);
         }
 
         public (int X, int Y) PlotWithWheat() => this.PlotWith(SeedSlot);
