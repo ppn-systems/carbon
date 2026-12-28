@@ -89,11 +89,13 @@ public sealed class LandPreviewTests
     public async Task Close_WhileOneIsDrawn_GivesItUpAndNothingArrives()
     {
         using ManualResetEventSlim begun = new();
+        using ManualResetEventSlim cancelled = new();
         bool givenUp = false;
         LandPictureWorker worker = new((seed, token) =>
         {
+            using CancellationTokenRegistration told = token.Register(cancelled.Set);
             begun.Set();
-            givenUp = token.WaitHandle.WaitOne(Eventually.Limit);
+            givenUp = cancelled.Wait(Eventually.Limit, CancellationToken.None);
             token.ThrowIfCancellationRequested();
             return this.Draw(seed, token);
         });

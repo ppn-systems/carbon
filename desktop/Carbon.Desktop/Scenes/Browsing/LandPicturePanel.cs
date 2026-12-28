@@ -22,13 +22,15 @@ internal sealed class LandPicturePanel(LandPreview preview, LandLegend legend) :
     private const float Largest = 344f;
     private const float Smallest = 180f;
     private const float Frame = 6f;
+    private const float NoteLineHeight = 22f;
+    private const float LegendGap = 10f;
 
     private static readonly ColorRgba s_dimmed = new(96, 100, 118, 255);
     private readonly LandTexture _texture = new();
     private RectangleF _map;
     private string _header = string.Empty;
     private string _drawing = string.Empty;
-    private string _any = string.Empty;
+    private string[] _any = [];
     private int _language = -1;
 
     /// <summary>Gets what belongs beside the field.</summary>
@@ -43,7 +45,7 @@ internal sealed class LandPicturePanel(LandPreview preview, LandLegend legend) :
     public void Layout(float columnRight, float canvasWidth, float top, float bottom)
     {
         float room = canvasWidth - columnRight - Gap - Margin;
-        float size = MathF.Floor(MathF.Min(MathF.Min(room, Largest), bottom - top - LandLegend.Height - Frame - 10f));
+        float size = MathF.Floor(MathF.Min(MathF.Min(room, Largest), bottom - top - LandLegend.Height - LegendGap - Frame - 4f));
         _map = size < Smallest ? default : new RectangleF(MathF.Floor(columnRight + Gap), top, size, size);
     }
 
@@ -57,7 +59,7 @@ internal sealed class LandPicturePanel(LandPreview preview, LandLegend legend) :
             _language = language;
             _header = GameText.Get("singleplayer.land.header");
             _drawing = GameText.Get("singleplayer.land.drawing");
-            _any = GameText.Get("singleplayer.land.any");
+            _any = GameText.Get("singleplayer.land.any").Split('\n');
         }
 
         if (preview.Picture is { } picture)
@@ -82,7 +84,9 @@ internal sealed class LandPicturePanel(LandPreview preview, LandLegend legend) :
             return;
         }
 
-        RectangleF frame = new(_map.X - Frame, _map.Y - Frame, _map.Width + (Frame * 2f), _map.Height + (Frame * 2f));
+        // One plate under the map and, once there is a land to tell of, its legend.
+        float legendHeight = preview.Picture is null ? 0f : LegendGap + LandLegend.Height;
+        RectangleF frame = new(_map.X - Frame, _map.Y - Frame, _map.Width + (Frame * 2f), _map.Height + (Frame * 2f) + legendHeight);
         skin.DrawInset(spriteBatch, frame, UiPalette.PlateGlass, UiPalette.BorderSubtle);
         _texture.Show(preview.Picture);
         if (preview.Picture is not null && _texture.Value is { } texture)
@@ -103,7 +107,7 @@ internal sealed class LandPicturePanel(LandPreview preview, LandLegend legend) :
             LandingSign.Draw(geometry, new Vector2(_map.X + (_map.Width * 0.5f), _map.Y + (_map.Height * 0.5f)), 1f);
         }
 
-        legend.DrawGeometry(geometry, _map.X, _map.Bottom + Frame + 8f);
+        legend.DrawGeometry(geometry, _map.X + Frame, _map.Bottom + LegendGap);
     }
 
     public void DrawTexts(SpriteBatch spriteBatch, BitmapFont font)
@@ -116,23 +120,30 @@ internal sealed class LandPicturePanel(LandPreview preview, LandLegend legend) :
         spriteBatch.DrawOutlinedString(font, _header, new Vector2(_map.X - Frame, _map.Y - 29f), UiPalette.TextMuted, UiPalette.TextOutline, 1f);
         if (preview.Picture is not null)
         {
-            legend.DrawTexts(spriteBatch, font, _map.X, _map.Bottom + Frame + 8f);
+            legend.DrawTexts(spriteBatch, font, _map.X + Frame, _map.Bottom + LegendGap);
         }
 
-        string? note = preview.IsAnyLand ? _any : preview.IsBehind ? _drawing : null;
-        if (note is not null)
+        if (preview.IsAnyLand)
         {
-            this.DrawNote(spriteBatch, font, note);
+            for (int i = 0; i < _any.Length; i++)
+            {
+                this.DrawNote(spriteBatch, font, _any[i], (i - ((_any.Length - 1) * 0.5f)) * NoteLineHeight);
+            }
+        }
+        else if (preview.IsBehind)
+        {
+            this.DrawNote(spriteBatch, font, _drawing, 0f);
         }
     }
 
     // A panel with no land to tell of, and none on its way, is not shown.
     private bool IsShown => _map.Width > 0f && (preview.Picture is not null || preview.IsBehind || preview.IsAnyLand);
 
-    private void DrawNote(SpriteBatch spriteBatch, BitmapFont font, string note)
+    // A line of a note in the middle of the map, moved down by offset.
+    private void DrawNote(SpriteBatch spriteBatch, BitmapFont font, string note, float offset)
     {
         TextMeasureOutcome size = font.MeasureString(note, TextLayoutOptions.Default, 1f);
-        Vector2 at = new(MathF.Floor(_map.X + ((_map.Width - size.Width) * 0.5f)), MathF.Floor(_map.Y + ((_map.Height - size.Height) * 0.5f)));
+        Vector2 at = new(MathF.Floor(_map.X + ((_map.Width - size.Width) * 0.5f)), MathF.Floor(_map.Y + ((_map.Height - size.Height) * 0.5f) + offset));
         spriteBatch.DrawOutlinedString(font, note, at, UiPalette.TextPrimary, UiPalette.TextOutline, 1f);
     }
 }
