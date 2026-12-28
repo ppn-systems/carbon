@@ -1,7 +1,7 @@
 # ADR-199: A pause that pauses
 
 - **Date**: 2026-12-28
-- **Status**: Proposed
+- **Status**: Accepted (by delegation of the owner, prompt 371)
 - **Scope**: `contracts/Carbon.Contracts.Common/Sidecar/`, `server/Carbon.Host/`, `desktop/`, `graphics/Carbon.Graphics.Windowing/`
 - **Amends**: [ADR-064](ADR-064-offline-singleplayer-and-multiplayer-server-browser.md), which deferred the pause
 

@@ -28,7 +28,5 @@ public interface IWorldSession :
     /// Stops the client's side of a paused local world, or lets it go on (ADR-199): a held session takes what the server
     /// still sends and keeps its link, and steps nothing.
     /// </summary>
-    void HoldWorld(bool held)
-    {
-    }
+    void HoldWorld(bool held);
 }

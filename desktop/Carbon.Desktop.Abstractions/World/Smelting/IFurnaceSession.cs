@@ -19,7 +19,7 @@ public interface IFurnaceSession
     /// Gets the time on the clock <see cref="FurnaceView.ReceivedAt"/> is stamped on, which stands while a local world is
     /// paused (ADR-199).
     /// </summary>
-    DateTimeOffset Now => DateTimeOffset.UtcNow;
+    DateTimeOffset Now { get; }
 
     /// <summary>Asks to open the furnace on a tile; the window opens when its state arrives.</summary>
     /// <param name="tileX">World tile X of the furnace.</param>
