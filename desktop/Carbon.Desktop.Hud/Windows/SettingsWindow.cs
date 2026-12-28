@@ -159,10 +159,6 @@ public sealed class SettingsWindow : HudWindow
         return _widget.HandleScroll(wheelDelta, mousePos, viewportWidth, viewportHeight, _surface.State.IsSingleplayer);
     }
 
-    /// <summary>Gets where the shown page's panel begins, in canvas units.</summary>
-    internal float PanelTop(int canvasWidth, int canvasHeight) =>
-        SettingsModalLayout.Frame(_widget.CurrentPage, canvasWidth, canvasHeight, _surface.State.IsSingleplayer).Oy;
-
     // A paused world shows its new mode only when it goes on; the menu says what was asked until then (ADR-199 D6).
     private Contracts.Common.Sidecar.GameMode ShownGameMode(bool creative) => _surface.State.AskedGameMode ??
         (creative ? Contracts.Common.Sidecar.GameMode.Creative : Contracts.Common.Sidecar.GameMode.Survival);

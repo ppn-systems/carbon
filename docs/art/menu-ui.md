@@ -22,7 +22,7 @@ Code: `desktop/Carbon.Desktop.Ui/Menu/`, `desktop/Carbon.Desktop/Scenes/`. Revie
 
 On a server, the Esc menu has an **Account** page ([ADR-127](../adr/ADR-127-change-password-and-sign-out-other-devices.md)): three masked fields (current, new, new again) and two buttons, **Change password** and **Sign out other devices**; the second needs only the current password. A single player world has no such page. The typed passwords are dropped when a request is sent, when the page or the menu closes and when another window opens.
 
-A single player world is **paused** while the Esc menu is open, and, unless **Pause when you leave the window** (a switch of its Game Menu) is off, while the window is left or minimised ([ADR-199](../adr/ADR-199-a-pause-that-pauses.md)). The world and the client's picture of it stand, the world's sounds stop, the music plays on more softly and a **Game paused** pill stands above the menu. A world on a server never pauses.
+A single player world is **paused** while the Esc menu is open, and, unless **Pause when you leave the window** (a switch on the Options page) is off, while the window is left or minimised ([ADR-199](../adr/ADR-199-a-pause-that-pauses.md)). The world and the client's picture of it stand, the world's sounds stop, the music plays on more softly. No notice says so on screen. A world on a server never pauses.
 
 ## 3. Backdrop, Motion & UI Scale
 

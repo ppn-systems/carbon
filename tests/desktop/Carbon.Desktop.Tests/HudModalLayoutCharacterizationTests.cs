@@ -96,19 +96,16 @@ public sealed class HudModalLayoutCharacterizationTests
         Expect(SettingsModalLayout.GetMenuModsRect(10f, 20f), 20f, 234f, 440f, 40f);
         Expect(SettingsModalLayout.GetMenuReturnToTitleRect(10f, 20f), 20f, 288f, 440f, 42f);
         Expect(SettingsModalLayout.GetOptionButtonRect(10f, 20f, 3, 1), 344f, 186f, 310f, 36f);
-        Expect(SettingsModalLayout.GetDoneButtonRect(10f, 20f, 660f, SettingsPage.Options), 210f, 434f, 260f, 40f);
-        Expect(SettingsModalLayout.GetDisplayOptionRect(10f, 20f, 13), 344f, 306f, 310f, 36f);
+        Expect(SettingsModalLayout.GetDoneButtonRect(10f, 20f, 660f, SettingsPage.Options), 210f, 464f, 260f, 40f);
+        Expect(SettingsModalLayout.GetDisplayOptionRect(10f, 20f, 13), 344f, 300f, 310f, 36f);
         Expect(SettingsModalLayout.GetDoneButtonRect(10f, 20f, 660f, SettingsPage.Controls), 210f, 512f, 260f, 40f);
         Expect(SettingsModalLayout.GetDoneButtonRect(10f, 20f, 880f, SettingsPage.Mods), 320f, 476f, 260f, 40f);
-        // A server's menu has its last row for Account (ADR-127) and Sign out; a local world's has the pause switch (ADR-199)
-        // above the way out, which is one row lower for it.
+        // A server's menu has one row more, for Account (ADR-127) and Sign out; the single player menu ends one row sooner.
         SettingsModalLayout.Frame(SettingsPage.Menu, 1280, 720).Should().Be((410f, 171f, 460f, 378f));
-        SettingsModalLayout.Frame(SettingsPage.Menu, 1280, 720, isSingleplayer: true).Should().Be((410f, 171f, 460f, 378f));
-        Expect(SettingsModalLayout.GetMenuPauseWhenAwayRect(10f, 20f), 20f, 288f, 440f, 40f);
-        Expect(SettingsModalLayout.GetMenuReturnToTitleRect(10f, 20f, isSingleplayer: true), 20f, 340f, 440f, 42f);
+        SettingsModalLayout.Frame(SettingsPage.Menu, 1280, 720, isSingleplayer: true).Should().Be((410f, 197f, 460f, 326f));
         Expect(SettingsModalLayout.GetMenuAccountRect(10f, 20f), 20f, 340f, 214f, 42f);
         Expect(SettingsModalLayout.GetMenuSignOutRect(10f, 20f), 246f, 340f, 214f, 42f);
-        SettingsModalLayout.Frame(SettingsPage.Options, 1280, 720).Should().Be((310f, 125f, 660f, 470f));
+        SettingsModalLayout.Frame(SettingsPage.Options, 1280, 720).Should().Be((310f, 110f, 660f, 500f));
         SettingsModalLayout.Frame(SettingsPage.Audio, 1280, 720).Should().Be((310f, 205f, 660f, 310f));
         SettingsModalLayout.Frame(SettingsPage.Controls, 1280, 720).Should().Be((200f, 86f, 880f, 548f));
         SettingsModalLayout.Frame(SettingsPage.Mods, 1280, 720).Should().Be((200f, 105f, 880f, 510f));

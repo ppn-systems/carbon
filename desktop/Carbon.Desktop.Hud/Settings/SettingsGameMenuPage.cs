@@ -14,7 +14,7 @@ using Carbon.Graphics.Fonts.Rendering;
 namespace Carbon.Desktop.Hud.Settings;
 
 /// <summary>The Game Menu over a world: back to the game, the other pages, the language and the ways out.</summary>
-/// <param name="store">Takes the language and the pause switch.</param>
+/// <param name="store">Takes the language.</param>
 /// <param name="clock">Times the question before a run is left.</param>
 /// <param name="open">Shows another page of the window.</param>
 internal sealed class SettingsGameMenuPage(UiSettingsStore store, Func<double> clock, Action<SettingsPage> open) : SettingsPageView
@@ -69,12 +69,6 @@ internal sealed class SettingsGameMenuPage(UiSettingsStore store, Func<double> c
                 continue;
             }
 
-            if (entry == SettingsMenuEntry.PauseWhenAway)
-            {
-                SettingsOptionRow.DrawSkin(in pass, rect, this.PauseSwitch());
-                continue;
-            }
-
             UiButtonKind kind = entry == SettingsMenuEntry.BackToGame ? UiButtonKind.Primary : UiButtonKind.Secondary;
             if (entry == SettingsMenuEntry.LeaveRun && _leaveRun.IsAsking(clock()))
             {
@@ -89,26 +83,17 @@ internal sealed class SettingsGameMenuPage(UiSettingsStore store, Func<double> c
     {
         for (int i = 0; i < EntryCount; i++)
         {
-            SettingsMenuEntry entry = (SettingsMenuEntry)i;
-            if (!this.TryGet(entry, ox, oy, out RectangleF rect))
+            if (this.TryGet((SettingsMenuEntry)i, ox, oy, out RectangleF rect))
             {
-                continue;
+                UiText.DrawCenteredTruncatedText(
+                    spriteBatch, font, this.Label((SettingsMenuEntry)i), in rect, rect.Width - 16f, UiPalette.TextPrimary, UiPalette.TextOutline, 1f);
             }
-
-            if (entry == SettingsMenuEntry.PauseWhenAway)
-            {
-                SettingsOptionRow.DrawText(spriteBatch, font, in rect, this.Label(entry), default, UiPalette.TextOutline);
-                continue;
-            }
-
-            UiText.DrawCenteredTruncatedText(
-                spriteBatch, font, this.Label(entry), in rect, rect.Width - 16f, UiPalette.TextPrimary, UiPalette.TextOutline, 1f);
         }
     }
 
     private bool TryGet(SettingsMenuEntry entry, float ox, float oy, out RectangleF rect)
     {
-        rect = SettingsMenuLayout.Rect(entry, ox, oy, this.CanLeaveRun, this.Context.IsSingleplayer);
+        rect = SettingsMenuLayout.Rect(entry, ox, oy, this.CanLeaveRun);
         return SettingsMenuLayout.Shows(entry, this.CanLeaveRun, this.Context.IsSingleplayer);
     }
 
@@ -135,10 +120,6 @@ internal sealed class SettingsGameMenuPage(UiSettingsStore store, Func<double> c
                 break;
             case SettingsMenuEntry.LeaveRun:
                 return _leaveRun.Press(clock()) ? SettingsModalAction.LeaveRun : SettingsModalAction.None;
-            case SettingsMenuEntry.PauseWhenAway:
-                store.Settings.General.PauseWhenAway = !store.Settings.General.PauseWhenAway;
-                store.Take(store.Settings.General);
-                break;
             case SettingsMenuEntry.ReturnToTitle:
                 return SettingsModalAction.ReturnToTitle;
             case SettingsMenuEntry.Account:
@@ -152,11 +133,6 @@ internal sealed class SettingsGameMenuPage(UiSettingsStore store, Func<double> c
         return SettingsModalAction.SettingChanged;
     }
 
-    private SettingRow PauseSwitch() => SettingRow.Switch(
-        "settings.pause_when_away",
-        () => store.Settings.General.PauseWhenAway,
-        static () => { });
-
     private string Label(SettingsMenuEntry entry) => entry switch
     {
         SettingsMenuEntry.BackToGame => GameText.Get("settings.back_to_game"),
@@ -166,7 +142,6 @@ internal sealed class SettingsGameMenuPage(UiSettingsStore store, Func<double> c
         SettingsMenuEntry.Language => _languageText.Format("settings.language_button", new TextArg("name", GameText.Current.Locale.NativeName)),
         SettingsMenuEntry.Mods => GameText.Get("options.mods"),
         SettingsMenuEntry.LeaveRun => GameText.Get(_leaveRun.IsAsking(clock()) ? "settings.leave_run_confirm" : "settings.leave_run"),
-        SettingsMenuEntry.PauseWhenAway => GameText.Get("settings.pause_when_away"),
         SettingsMenuEntry.ReturnToTitle => GameText.Get(this.Context.IsSingleplayer ? "settings.save_and_quit" : "settings.return_to_title"),
         SettingsMenuEntry.Account => GameText.Get("settings.account"),
         SettingsMenuEntry.SignOut or _ => GameText.Get("settings.sign_out"),

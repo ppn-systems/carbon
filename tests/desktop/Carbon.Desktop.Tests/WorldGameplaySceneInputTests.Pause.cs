@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Common.Sidecar;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Scenes;
@@ -135,13 +136,15 @@ public sealed partial class WorldGameplaySceneInputTests
     }
 
     [Fact]
-    public void Pause_TheMenusSwitch_TurnsTheSettingOffAndOn()
+    public void Pause_TheOptionsSwitch_TurnsTheSettingOffAndOn()
     {
         this.PlayOwnWorld();
         this.Press(Key.Escape);
         this.Release();
         (float ox, float oy, _, _) = SettingsModalLayout.Frame(SettingsPage.Menu, 1280, 720, isSingleplayer: true);
-        Vector2 toggle = SettingsModalLayout.GetMenuPauseWhenAwayRect(ox, oy).Center;
+        this.Click(MouseButton.Left, SettingsModalLayout.GetMenuOptionsRect(ox, oy).Center);
+        (ox, oy, _, _) = SettingsModalLayout.Frame(SettingsPage.Options, 1280, 720, isSingleplayer: true);
+        Vector2 toggle = SettingsModalLayout.GetDisplayOptionRect(ox, oy, (int)DisplayRow.PauseWhenAway).Center;
 
         this.Click(MouseButton.Left, toggle);
         _scene.Settings.General.PauseWhenAway.Should().BeFalse();
