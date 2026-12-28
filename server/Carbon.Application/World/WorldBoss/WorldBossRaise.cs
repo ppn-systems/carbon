@@ -39,7 +39,8 @@ internal sealed class WorldBossRaise(
         // ADR-102 D7: it never walks home healing, and the leash is checked every tick.
         AiBrainComponent brain = simulation.Entities.GetComponent<AiBrainComponent>(boss);
         simulation.Entities.SetComponent(boss, brain with { LeashRadius = settings.LeashTiles * tileSize, Marches = true });
-        statusEffects.Attach(boss).PercentHealthBase = lairHealth;
-        fight.Raise(boss, level, lairHealth, stats.MaxHealth, settings.DurationSeconds);
+        statusEffects.Attach(boss).PercentHealthBase = lairHealth * creatureCatalog.Toughness.Health;
+        float toughness = creatureCatalog.Toughness.Health;
+        fight.Raise(boss, level, lairHealth * toughness, stats.MaxHealth * toughness, settings.DurationSeconds);
     }
 }

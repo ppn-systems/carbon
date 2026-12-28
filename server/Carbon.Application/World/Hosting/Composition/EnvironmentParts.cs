@@ -25,7 +25,8 @@ internal sealed class EnvironmentParts
             built.Ground.Simulation, built.Ground.Clock, built.Dependencies.TickRate, built.Dependencies.SingleplayerMode);
         this.BossGround = new(this.BossFight, built.Dependencies.StructureCatalog, built.Ground.Tables, built.Dependencies.TileSize);
         this.WorldBossAnnouncements = new(built.Gate, built.Ground.Players, built.Ground.Notices, built.Ground.Shared.EveryWorld);
-        WorldBossSpoils spoils = new(this.BossFight, built.Ground.Shared.BossClaims, built.Ground.Time, built.Character.ProgressionService, built.Creature.Creatures);
+        WorldBossSpoils spoils = new(this.BossFight, built.Ground.Shared.BossClaims, built.Ground.Time, built.Character.ProgressionService, built.Creature.Creatures,
+            built.Creature.CreatureCatalog);
         this.BossEnd = new(this.BossFight, spoils, built.Ground.Simulation, built.Ground.ActorsByNetworkId, this.WorldBossAnnouncements, built.Ground.Tables);
         this.WorldBossStatus = new(this.BossFight, built.Ground.Players, built.Ground.Simulation, built.Ground.Outbound, built.Ground.Tables, built.Ground.Time);
         WorldBossShare share = new(

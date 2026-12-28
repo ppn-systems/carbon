@@ -80,7 +80,8 @@ internal sealed class CharacterParts
         PlayerStatsSnapshotBuilder statsSnapshots = new(built.Ground.Simulation, this.ProgressionService, this.Needs, built.Ground.Cooldowns, built.Dependencies.TickRate, built.Ground.Tables);
         this.Chat = new WorldChat.WorldChatService(built.Ground.Players, built.Ground.Simulation, built.Ground.Outbound, built.Ground.BagReplicator, this.ProgressionService, built.Ground.Clock, this.BagLocks);
         this.Updates = new PlayerUpdateReplicator(built.Ground.Outbound, built.Ground.Area, statsSnapshots, this.Chat, built.Ground.Tables);
-        this.Power = new Progression.PowerAwardService(built.Ground.Simulation, this.ProgressionService, this.Updates);
+        this.Power = new Progression.PowerAwardService(
+            built.Ground.Simulation, this.ProgressionService, this.Updates, built.Dependencies.Rules.PowerRate);
         QuestRules quests = QuestRules.Compile(
             built.Dependencies.Quests, built.Creature.CreatureCatalog, built.Ground.Tables.ItemRules.ItemCatalog, built.Ground.Npcs);
         this.StoredBests = new Quests.StoredBests(built.Ground.Shared.TowerLedger, this.RiftLedger, built.Ground.Logger);

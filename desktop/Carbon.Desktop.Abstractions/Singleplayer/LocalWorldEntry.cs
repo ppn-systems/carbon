@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Contracts.Common.Sidecar;
+using Carbon.Economy.Rules;
 
 namespace Carbon.Desktop.Abstractions.Singleplayer;
 
@@ -30,6 +31,9 @@ public sealed record LocalWorldEntry(
     bool CheatsUsed = false,
     GameMode DefaultGameMode = GameMode.Survival)
 {
+    /// <summary>Gets the rules of the world (ADR-202); they hold from its next start.</summary>
+    public WorldRules Rules { get; init; } = WorldRules.Standard;
+
     /// <summary>Maximum allowed display name length enforced across store and UI input.</summary>
     public const int MaxNameLength = 48;
 }

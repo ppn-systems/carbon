@@ -6,6 +6,7 @@ using System.IO;
 using Carbon.Contracts.Common.Sidecar;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.Economy.Rules;
 
 namespace Carbon.Desktop.Menu.Browsing;
 
@@ -58,9 +59,12 @@ internal sealed class WorldDraft
         }
     }
 
+    /// <summary>Gets or sets the rules of the world (ADR-202).</summary>
+    public WorldRules Rules { get; set; } = WorldRules.Standard;
+
     /// <summary>Starts a new world.</summary>
     public void OpenCreate() =>
-        this.Open(editing: null, GameText.Get("singleplayer.default_name"), WorldSeed.Draw(), GameMode.Survival, allowCheats: false);
+        this.Open(editing: null, GameText.Get("singleplayer.default_name"), WorldSeed.Draw(), GameMode.Survival, allowCheats: false, WorldRules.Standard);
 
     /// <summary>Starts a new world with a copy of the name of <paramref name="source"/> and its seed and choices.</summary>
     public void OpenRecreate(LocalWorldEntry source)
@@ -71,14 +75,15 @@ internal sealed class WorldDraft
             GameText.Format("singleplayer.copy_name", new TextArg("name", source.Name)),
             source.Seed.ToString(CultureInfo.InvariantCulture),
             source.DefaultGameMode,
-            source.AllowCheats);
+            source.AllowCheats,
+            source.Rules);
     }
 
     /// <summary>Starts editing <paramref name="world"/>.</summary>
     public void OpenEdit(LocalWorldEntry world)
     {
         ArgumentNullException.ThrowIfNull(world);
-        this.Open(world, world.Name, world.Seed.ToString(CultureInfo.InvariantCulture), world.DefaultGameMode, world.AllowCheats);
+        this.Open(world, world.Name, world.Seed.ToString(CultureInfo.InvariantCulture), world.DefaultGameMode, world.AllowCheats, world.Rules);
     }
 
     /// <summary>
@@ -94,8 +99,8 @@ internal sealed class WorldDraft
         try
         {
             return _editing is { } target
-                ? worlds.Update(target.Id, worldName, _allowCheats, _mode)
-                : worlds.Create(worldName, WorldSeed.Resolve(seed), _allowCheats, _mode);
+                ? worlds.Update(target.Id, worldName, _allowCheats, _mode, this.Rules)
+                : worlds.Create(worldName, WorldSeed.Resolve(seed), _allowCheats, _mode, this.Rules);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -104,8 +109,9 @@ internal sealed class WorldDraft
         }
     }
 
-    private void Open(LocalWorldEntry? editing, string name, string seed, GameMode mode, bool allowCheats)
+    private void Open(LocalWorldEntry? editing, string name, string seed, GameMode mode, bool allowCheats, WorldRules rules)
     {
+        this.Rules = rules;
         _editing = editing;
         this.Name = name;
         this.Seed = seed;

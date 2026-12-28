@@ -5,8 +5,10 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using Carbon.Configuration.Ini;
+using Carbon.Contracts.Common.Seasons;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Menu;
+using Carbon.Economy.Rules;
 
 namespace Carbon.ScreenshotTool;
 
@@ -14,6 +16,23 @@ namespace Carbon.ScreenshotTool;
 internal static class CaptureListSamples
 {
     private const int Rows = 9;
+
+    /// <summary>Gets rules that differ from the standard in every way a row can show.</summary>
+    public static WorldRules Harsh { get; } = new()
+    {
+        Difficulty = Difficulty.Harsh,
+        PowerRate = 2,
+        GrowthRate = 4,
+        Festival = SeasonKind.Halloween,
+    };
+
+    // The first sample worlds, by name, show what a row says of its rules; the rest run on the standard ones.
+    private static readonly WorldRules[] s_rules =
+    [
+        Harsh,
+        new() { Difficulty = Difficulty.Relaxed },
+        new() { TrainingRate = 5, Festival = SeasonKind.None },
+    ];
 
     /// <summary>Creates sample worlds when the scenario's own folder has none.</summary>
     public static void Worlds(MenuFlow flow)
@@ -25,7 +44,8 @@ internal static class CaptureListSamples
 
         for (int i = 1; i <= Rows; i++)
         {
-            _ = flow.Worlds.Create($"Sample World {i.ToString(CultureInfo.InvariantCulture)}", (ulong)(1000 + i));
+            _ = flow.Worlds.Create(
+                $"Sample World {i.ToString(CultureInfo.InvariantCulture)}", (ulong)(1000 + i), rules: i <= s_rules.Length ? s_rules[i - 1] : null);
         }
     }
 

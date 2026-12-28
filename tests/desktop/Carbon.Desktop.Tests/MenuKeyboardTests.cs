@@ -200,6 +200,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
 
         this.PressOn(scene, Key.Tab);
         this.PressOn(scene, Key.Tab);
+        this.PressOn(scene, Key.Tab);
         this.PressOn(scene, Key.Enter);
         scene.IsCreateMode.Should().BeFalse();
         _worlds.List().Should().BeEmpty("the focus was on Cancel");

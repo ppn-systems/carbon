@@ -3,7 +3,9 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Carbon.Contracts.Common.Seasons;
 using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.Economy.Rules;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
@@ -135,5 +137,42 @@ public sealed class LocalWorldStoreTests : IDisposable
         toggledOffAgain.AllowCheats.Should().BeFalse();
         toggledOffAgain.CheatsUsed.Should().BeTrue("cheats_used remains sticky once activated");
         store.List().Should().Contain(w => w.Id == defaultWorld.Id && !w.AllowCheats && w.CheatsUsed);
+    }
+
+    [Fact]
+    public void CreateAndUpdate_KeepTheRulesOfTheWorld()
+    {
+        FileLocalWorldStore store = new(_root);
+        WorldRules harsh = new()
+        {
+            Difficulty = Difficulty.Harsh,
+            PowerRate = 5,
+            GrowthRate = 4,
+            TrainingRate = 2,
+            Festival = SeasonKind.Tet,
+        };
+
+        LocalWorldEntry made = store.Create("Ruled", 1UL, rules: harsh);
+        store.List().Should().ContainSingle().Which.Rules.Should().Be(harsh);
+
+        _ = store.Update(made.Id, "Renamed", allowCheats: false);
+        store.List().Should().ContainSingle().Which.Rules.Should().Be(harsh, "a change that says nothing of the rules keeps them");
+
+        _ = store.TouchLastPlayed(made.Id);
+        store.List().Should().ContainSingle().Which.Rules.Should().Be(harsh);
+
+        _ = store.Update(made.Id, "Renamed", allowCheats: false, rules: WorldRules.Standard);
+        store.List().Should().ContainSingle().Which.Rules.Should().Be(WorldRules.Standard);
+    }
+
+    [Fact]
+    public void List_AWorldWithARuleThatIsNotOffered_LeavesItOut()
+    {
+        FileLocalWorldStore store = new(_root);
+        LocalWorldEntry made = store.Create("Ruled", 1UL, rules: new WorldRules { Difficulty = Difficulty.Harsh });
+        string ini = Path.Combine(made.WorldDirectory, "world.ini");
+        File.WriteAllText(ini, File.ReadAllText(ini).Replace("difficulty = harsh", "difficulty = nightmare", StringComparison.Ordinal));
+
+        store.List().Should().BeEmpty();
     }
 }

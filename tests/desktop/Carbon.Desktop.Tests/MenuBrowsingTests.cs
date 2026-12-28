@@ -72,7 +72,7 @@ public sealed class MenuBrowsingTests
         LocalWorldEntry made = new("made", "Made", 7UL, default, default, "made", "made.db");
         Exception? fault = new IOException("full");
         _ = store.Create(default!, default, default, default).ReturnsForAnyArgs(_ => fault is { } thrown ? throw thrown : made);
-        _ = store.Update(default!, default!, default, default).ReturnsForAnyArgs(s_beta);
+        _ = store.Update(default!, default!, default, default, default).ReturnsForAnyArgs(s_beta);
         store.List().Returns([made, s_alpha, s_beta]);
         LocalWorldList worlds = new(store);
         WorldDraft draft = new();
@@ -121,11 +121,11 @@ public sealed class MenuBrowsingTests
         draft.Seed.Should().Be("1111");
 
         _ = draft.Save(store, "  ", draft.Seed);
-        _ = store.Received(1).Create(GameText.Get("singleplayer.default_name"), 1111UL, s_alpha.AllowCheats, s_alpha.DefaultGameMode);
+        _ = store.Received(1).Create(GameText.Get("singleplayer.default_name"), 1111UL, s_alpha.AllowCheats, s_alpha.DefaultGameMode, s_alpha.Rules);
         draft.OpenEdit(s_beta);
         _ = draft.Save(store, "Gamma", string.Empty);
-        _ = store.Received(1).Update(s_beta.Id, "Gamma", s_beta.AllowCheats, s_beta.DefaultGameMode);
-        store.Update(default!, default!, default, default).ThrowsForAnyArgs(new UnauthorizedAccessException("no"));
+        _ = store.Received(1).Update(s_beta.Id, "Gamma", s_beta.AllowCheats, s_beta.DefaultGameMode, s_beta.Rules);
+        store.Update(default!, default!, default, default, default).ThrowsForAnyArgs(new UnauthorizedAccessException("no"));
 
         draft.Save(store, "Gamma", string.Empty).Should().BeNull();
     }

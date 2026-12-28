@@ -55,7 +55,7 @@ public sealed class LootCatalog
         ArgumentNullException.ThrowIfNull(json);
         LootTableDocument document = RuleDocumentReader.Read(json, EconomyJsonContext.Default.LootTableDocument, "loot.json");
 
-        return Compile(document.Tables ?? throw new InvalidDataException("loot.json is empty."), items, config);
+        return Compile(document.Tables ?? throw new InvalidDataException("loot.json is empty."), items, config, document.RareSharePercent);
     }
 
     /// <summary>
@@ -64,13 +64,18 @@ public sealed class LootCatalog
     /// <param name="definitions">Table definitions.</param>
     /// <param name="items">Item catalog used to resolve item codes.</param>
     /// <param name="config">Economy tunables.</param>
+    /// <param name="rareSharePercent">The share of the rare entries, in percent of what their weights give.</param>
     /// <returns>The compiled catalog.</returns>
     /// <exception cref="InvalidDataException">Thrown when a definition is invalid.</exception>
-    public static LootCatalog Compile(IReadOnlyList<LootTableDefinition> definitions, ItemCatalog items, EconomyConfig config)
+    public static LootCatalog Compile(IReadOnlyList<LootTableDefinition> definitions, ItemCatalog items, EconomyConfig config, int rareSharePercent = 100)
     {
         ArgumentNullException.ThrowIfNull(definitions);
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(config);
+        if (rareSharePercent is < 1 or > 10_000)
+        {
+            throw new InvalidDataException("loot.json: rareSharePercent must be in [1, 10000].");
+        }
 
         HashSet<string> ids = new(StringComparer.Ordinal);
         LootTable[] tables = new LootTable[definitions.Count];
@@ -95,7 +100,7 @@ public sealed class LootCatalog
             LootEntry[] guaranteed = CompileEntries(definition.Guaranteed, items, config, id, weighted: false);
             LootEntry[] weighted = CompileEntries(definition.Entries, items, config, id, weighted: true);
             uint signature = CompileSignature(definition, items, id);
-            tables[i] = new LootTable(definition, guaranteed, weighted, signature, config);
+            tables[i] = new LootTable(definition, guaranteed, weighted, signature, config) { RareSharePercent = rareSharePercent };
         }
 
         return new LootCatalog(tables);
@@ -153,7 +158,7 @@ public sealed class LootCatalog
                 definition.MinLevel >= 1 && definition.MinLevel <= config.MaxLevel && (definition.MaxLevel == 0 || definition.MaxLevel >= definition.MinLevel),
                 tableId,
                 $"'{definition.Item}' has an invalid level band");
-            entries[i] = new LootEntry(item.Id, weighted ? definition.Weight : 0, definition.Min, definition.Max, definition.MinLevel, definition.MaxLevel);
+            entries[i] = new LootEntry(item.Id, weighted ? definition.Weight : 0, definition.Min, definition.Max, definition.MinLevel, definition.MaxLevel, definition.Rare);
         }
 
         return entries;

@@ -5,9 +5,11 @@ using System.Buffers;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
 using Carbon.Configuration.Files;
 using Carbon.Contracts.Common.Sidecar;
+using Carbon.Economy.Rules;
 using Carbon.Configuration.Ini;
 
 namespace Carbon.Desktop.Abstractions.Singleplayer;
@@ -78,7 +80,8 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
     }
 
     /// <inheritdoc/>
-    public LocalWorldEntry Create(string name, ulong seed, bool allowCheats = false, GameMode defaultGameMode = GameMode.Survival)
+    public LocalWorldEntry Create(
+        string name, ulong seed, bool allowCheats = false, GameMode defaultGameMode = GameMode.Survival, WorldRules? rules = null)
     {
         string trimmedName = NormalizeName(name);
 
@@ -98,7 +101,10 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
             Path.Combine(worldDir, DatabaseFileName),
             allowCheats,
             CheatsUsed: allowCheats,
-            DefaultGameMode: defaultGameMode);
+            DefaultGameMode: defaultGameMode)
+        {
+            Rules = rules ?? WorldRules.Standard,
+        };
 
         WriteMetadata(Path.Combine(worldDir, MetadataFileName), entry);
         return entry;
@@ -109,7 +115,7 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
         this.UpdateEntry(id, existing => existing with { LastPlayedUtc = _time.GetUtcNow() });
 
     /// <inheritdoc/>
-    public LocalWorldEntry Update(string id, string newName, bool allowCheats, GameMode? defaultGameMode = null)
+    public LocalWorldEntry Update(string id, string newName, bool allowCheats, GameMode? defaultGameMode = null, WorldRules? rules = null)
     {
         string trimmedName = NormalizeName(newName);
         return this.UpdateEntry(
@@ -120,6 +126,7 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
                 AllowCheats = allowCheats,
                 CheatsUsed = existing.CheatsUsed || allowCheats,
                 DefaultGameMode = !allowCheats ? existing.DefaultGameMode : (defaultGameMode ?? existing.DefaultGameMode),
+                Rules = rules ?? existing.Rules,
             });
     }
 
@@ -231,6 +238,15 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
                 ? GameMode.Creative
                 : GameMode.Survival;
 
+            if (!WorldRulesCodec.TryRead(
+                    key => doc.TryGetValue("world." + key, out string word) ? word : null,
+                    out WorldRules rules,
+                    out WorldRuleRefusal refusal))
+            {
+                Console.Error.WriteLine($"[Worlds] Ignoring world '{id}': '{refusal.Stood}' is no {refusal.Key}.");
+                return false;
+            }
+
             entry = new LocalWorldEntry(
                 id,
                 name,
@@ -241,7 +257,10 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
                 Path.Combine(worldDir, DatabaseFileName),
                 allowCheats,
                 cheatsUsed,
-                defaultGameMode);
+                defaultGameMode)
+            {
+                Rules = rules,
+            };
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or IniFormatException or ArgumentOutOfRangeException)
@@ -264,6 +283,7 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
             $"allow_cheats = {(entry.AllowCheats ? "true" : "false")}",
             $"cheats_used = {(entry.CheatsUsed ? "true" : "false")}",
             $"default_game_mode = {(entry.DefaultGameMode == GameMode.Creative ? "creative" : "survival")}",
+            string.Join('\n', WorldRulesCodec.Write(entry.Rules).Select(static pair => $"{pair.Key} = {pair.Value}")),
             string.Empty);
 
         using FileReplacement replacement = FileReplacement.Open(iniPath);

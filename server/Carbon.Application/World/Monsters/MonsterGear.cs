@@ -29,6 +29,7 @@ internal sealed class MonsterGear(
         in MonsterSpawnedEvent born,
         MonsterDefinition definition,
         ulong networkId,
+        MonsterToughness toughness,
         bool wearsNothing,
         ref HealthComponent health,
         ref MonsterComponent body)
@@ -48,24 +49,29 @@ internal sealed class MonsterGear(
 
         if (gear.HasAny)
         {
-            this.Wear(born, in gear, ref health, ref body);
+            this.Wear(born, in gear, toughness, ref health, ref body);
         }
 
         return gear;
     }
 
-    private void Wear(in MonsterSpawnedEvent born, in MonsterEquipmentLoadout gear, ref HealthComponent health, ref MonsterComponent body)
+    private void Wear(
+        in MonsterSpawnedEvent born,
+        in MonsterEquipmentLoadout gear,
+        MonsterToughness toughness,
+        ref HealthComponent health,
+        ref MonsterComponent body)
     {
         if (gear.BonusHealth > 0f)
         {
-            float newMaxHp = health.Max + gear.BonusHealth;
+            float newMaxHp = health.Max + (gear.BonusHealth * toughness.Health);
             health = new HealthComponent(newMaxHp, newMaxHp);
             simulation.Entities.SetHealth(born.Monster, health);
         }
 
         if (gear.BonusDamage > 0f)
         {
-            body = body with { Damage = body.Damage + gear.BonusDamage };
+            body = body with { Damage = body.Damage + (gear.BonusDamage * toughness.Damage) };
             simulation.Entities.SetComponent(born.Monster, body);
         }
 

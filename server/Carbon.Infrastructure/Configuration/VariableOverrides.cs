@@ -80,6 +80,7 @@ internal static class VariableOverrides
                 "CARBON_SINGLEPLAYER_DEFAULT_GAMEMODE",
                 [("survival", GameMode.Survival), ("creative", GameMode.Creative), ("0", GameMode.Survival), ("1", GameMode.Creative)])
                 ?? asked.GameMode,
+            Rules = RuleVariables.Read(variables) ?? asked.Rules,
         };
 
     // The setting is gone; a deployment that still asks for another rate must not start as if it got it.
