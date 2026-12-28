@@ -476,7 +476,7 @@ bed_south          | CARBON_DEBUG_BEDS=s CARBON_DEBUG_START_HOUR=11 | CARBON_WEA
 bed_west           | CARBON_DEBUG_BEDS=w CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_AUTO_REST=1 CARBON_CAPTURE_REST=self
 bed_two            | CARBON_DEBUG_BEDS=nn CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_AUTO_REST=1 CARBON_COMPANION_REST=1 CARBON_CAPTURE_REST=both
 bed_taken          | CARBON_DEBUG_BEDS=n CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_COMPANION_REST=1 CARBON_CAPTURE_REST=other
-bed_sit_friend     |  CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_COMPANION_REST=1 CARBON_CAPTURE_REST=other
+bed_sit_friend     | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_COMPANION_REST=1 CARBON_CAPTURE_REST=other
 # --- another player's worn armour (ADR-055): a companion walks north from the shared spawn until a birch trunk stops it
 #     two tiles up (tiles picked for the default seed, 1337). armour_fx_plain is the same view in unforged iron ---
 armour_fx_remote   | CARBON_DEBUG_SPAWN_OFFSET=16,28 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_ARMOR_FX=10:3 | CARBON_WEATHER=clear CARBON_COMPANION=1 CARBON_COMPANION_WALK=0,-1
