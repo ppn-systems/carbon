@@ -214,6 +214,18 @@ column world_chunk_deltas.generator_version int4 not null
 column world_chunk_deltas.payload bytea not null
 column world_chunk_deltas.revision int8 not null
 column world_chunk_deltas.world_id text not null
+column world_clocks.frozen bool not null
+column world_clocks.frozen_hour float4 not null
+column world_clocks.moon_called bool not null
+column world_clocks.moon_evaluated_day int4 not null
+column world_clocks.moon_last_day int4 not null
+column world_clocks.moon_scheduled_day int4 not null
+column world_clocks.night_event int4 not null
+column world_clocks.night_phase int4 not null
+column world_clocks.time_ms int8 not null
+column world_clocks.weather int4 not null
+column world_clocks.weather_left_seconds int4 not null
+column world_clocks.world_id text not null
 column world_settings.frequency float4 not null
 column world_settings.generator text not null
 column world_settings.generator_version int4 not null
@@ -254,6 +266,7 @@ constraint tower_progress tower_progress_pkey PRIMARY KEY (character_id)
 constraint trader_stock trader_stock_pkey PRIMARY KEY (trader_key)
 constraint treasure_hunts treasure_hunts_pkey PRIMARY KEY (character_id)
 constraint world_chunk_deltas world_chunk_deltas_pkey PRIMARY KEY (world_id, chunk_x, chunk_y)
+constraint world_clocks world_clocks_pkey PRIMARY KEY (world_id)
 constraint world_settings world_settings_pkey PRIMARY KEY (world_id)
 index CREATE INDEX ix_auction_claims_op ON public.auction_claims USING btree (claimed_op)
 index CREATE INDEX ix_auction_claims_owner ON public.auction_claims USING btree (character_id, claimed_op, created_at_ms)
@@ -302,4 +315,5 @@ index CREATE UNIQUE INDEX trader_stock_pkey ON public.trader_stock USING btree (
 index CREATE UNIQUE INDEX treasure_hunts_pkey ON public.treasure_hunts USING btree (character_id)
 index CREATE UNIQUE INDEX ux_characters_lower_name ON public.characters USING btree (lower(name))
 index CREATE UNIQUE INDEX world_chunk_deltas_pkey ON public.world_chunk_deltas USING btree (world_id, chunk_x, chunk_y)
+index CREATE UNIQUE INDEX world_clocks_pkey ON public.world_clocks USING btree (world_id)
 index CREATE UNIQUE INDEX world_settings_pkey ON public.world_settings USING btree (world_id)
