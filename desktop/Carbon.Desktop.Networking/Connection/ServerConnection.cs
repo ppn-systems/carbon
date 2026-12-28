@@ -228,6 +228,13 @@ internal sealed class ServerConnection : IAsyncDisposable
         }
     }
 
+    /// <summary>Drops the datagram link and has the next frame bind a fresh one; packets go over TCP until then.</summary>
+    public async Task RenewDatagramAsync()
+    {
+        await _links.Udp.CloseAsync().ConfigureAwait(false);
+        this.State.Datagrams.Cut(TimeSpan.Zero);
+    }
+
     /// <summary>Sends UDP to another port than the server names, for tests.</summary>
     internal ushort DatagramPortForTesting
     {

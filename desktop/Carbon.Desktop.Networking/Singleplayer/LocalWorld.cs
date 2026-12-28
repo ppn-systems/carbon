@@ -144,6 +144,10 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
     public bool TrySetGameMode(Carbon.Contracts.Common.Sidecar.GameMode mode) =>
         this.TrySendControlLine(Carbon.Contracts.Common.Sidecar.SidecarControlCommand.FormatGameMode(mode));
 
+    /// <inheritdoc/>
+    public bool TrySetPaused(bool paused) =>
+        this.TrySendControlLine(Carbon.Contracts.Common.Sidecar.SidecarControlCommand.FormatPause(paused));
+
     private bool TrySendControlLine(string line)
     {
         Process? process = Volatile.Read(ref _run)?.Process;

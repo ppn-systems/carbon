@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Smelting;
@@ -62,7 +61,7 @@ public sealed class FurnaceWindow : HudServerWindow<FurnaceView>
         HudUiState state = _surface.State;
         if (this.Displayed is FurnaceView furnace)
         {
-            _widget.Render(in f, furnace, this.DragSlot, DateTimeOffset.UtcNow, state.PointerDown);
+            _widget.Render(in f, furnace, this.DragSlot, f.World.WorldNow, state.PointerDown);
             if (this.DragSlot < 0 && f.Mouse is { } mouse &&
                 _widget.TryGetHovered(mouse, furnace, f.World, f.ViewportWidth, f.ViewportHeight, out ItemSlot item, out RectangleF anchor, out int bagSlot))
             {

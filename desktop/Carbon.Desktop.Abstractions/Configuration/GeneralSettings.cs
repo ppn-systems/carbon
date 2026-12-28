@@ -18,21 +18,29 @@ public sealed class GeneralSettings : IPlayerFileGroup
         set => _language = value?.Trim() ?? string.Empty;
     }
 
+    /// <summary>Gets or sets whether a local world pauses while the window is left or minimised (ADR-199 D3).</summary>
+    public bool PauseWhenAway { get; set; } = true;
+
     /// <inheritdoc/>
     public string Prefix => "general";
 
     /// <inheritdoc/>
     public bool TryRead(string name, string value)
     {
-        if (name != "language")
+        switch (name)
         {
-            return false;
+            case "language":
+                this.Language = value;
+                return true;
+            case "pause_when_away":
+                this.PauseWhenAway = !string.Equals(value, "false", System.StringComparison.OrdinalIgnoreCase);
+                return true;
+            default:
+                return false;
         }
-
-        this.Language = value;
-        return true;
     }
 
     /// <inheritdoc/>
-    public IEnumerable<(string Name, string Value)> Entries() => [("language", this.Language)];
+    public IEnumerable<(string Name, string Value)> Entries() =>
+        [("language", this.Language), ("pause_when_away", this.PauseWhenAway ? "true" : "false")];
 }

@@ -16,8 +16,7 @@ namespace Carbon.Desktop.Hud.Settings;
 internal static class SettingsModalLayout
 {
     internal const float MenuPanelW = 460f;
-    internal const float MenuPanelH = 326f;
-    internal const float MenuServerPanelH = 378f;
+    internal const float MenuPanelH = 378f;
     internal const float OptionsPanelW = 660f;
     internal const float AudioPanelH = 310f;
     internal const float DisplayPanelH = 470f;
@@ -48,7 +47,7 @@ internal static class SettingsModalLayout
             SettingsPage.Account => (OptionsPanelW, AccountPanelH),
             SettingsPage.Controls => (ControlsPanelW, ControlsPanelH),
             SettingsPage.Mods => (ModsPanelW, ModsPanelH),
-            SettingsPage.Menu or _ => (MenuPanelW, isSingleplayer ? MenuPanelH : MenuServerPanelH),
+            SettingsPage.Menu or _ => (MenuPanelW, MenuPanelH),
         };
         (float ox, float oy) = OriginFor(w, h, viewportWidth, viewportHeight);
         return (ox, oy, w, h);
@@ -121,7 +120,12 @@ internal static class SettingsModalLayout
 
     internal static RectangleF GetMenuLeaveRunRect(float ox, float oy) => new(ox + 236f, oy + 214f, 214f, 40f);
 
-    internal static RectangleF GetMenuReturnToTitleRect(float ox, float oy) => new(ox + 10f, oy + 268f, 440f, 42f);
+    /// <summary>Gets the Return to title button, under the pause switch that only a local world's menu has.</summary>
+    internal static RectangleF GetMenuReturnToTitleRect(float ox, float oy, bool isSingleplayer = false) =>
+        new(ox + 10f, oy + (isSingleplayer ? 320f : 268f), 440f, 42f);
+
+    /// <summary>Gets the switch that pauses a local world while the window is left.</summary>
+    internal static RectangleF GetMenuPauseWhenAwayRect(float ox, float oy) => new(ox + 10f, oy + 268f, 440f, 40f);
 
     /// <summary>Gets the Account button, which only a server's menu has.</summary>
     internal static RectangleF GetMenuAccountRect(float ox, float oy) => new(ox + 10f, oy + 320f, 214f, 42f);

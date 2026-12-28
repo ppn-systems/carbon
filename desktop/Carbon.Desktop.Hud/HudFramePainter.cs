@@ -29,6 +29,7 @@ public sealed class HudFramePainter
     private readonly HudFrameStepper _stepper;
     private readonly ModalLayerRenderer _modalLayer;
     private readonly DamageVignetteWidget _vignette = new();
+    private readonly PausedNoticeWidget _paused = new();
 
     internal HudFramePainter(HudSurface surface, HudElements elements, HudInput input, TownFlight flight, HudFrameStepper stepper)
     {
@@ -145,6 +146,11 @@ public sealed class HudFramePainter
             this.DrawElements(composition.ModAssetSyncBanner, spriteBatch, screenProj, in frame);
         }
 
+        if ((state.IsWorldHeld || state.PausedPreview) && this.PausedPlace(viewportWidth, viewportHeight) is { } place)
+        {
+            _paused.Draw(spriteBatch, resources, hudFont, screenProj, place);
+        }
+
         if (_flight.Remaining > 0f)
         {
             FlightRequest flight = new(resources.Device, _surface.Art, world, spriteBatch, resources.UiSkin, hudFont, screenProj, (windowWidth, windowHeight), (viewportWidth, viewportHeight))
@@ -157,6 +163,19 @@ public sealed class HudFramePainter
             };
             _flight.Draw(in flight, frameDt);
         }
+    }
+
+    // Above the pause menu, when its page leaves room; over an open play window at the very top; else high above the hero.
+    private Vector2? PausedPlace(int viewportWidth, int viewportHeight)
+    {
+        HudUiState state = _surface.State;
+        float top = state.Windows.HasOpen ? PausedNoticeWidget.TopMargin : MathF.Floor(viewportHeight * 0.2f);
+        if (state.Windows.Current is SettingsWindow menu)
+        {
+            top = menu.PanelTop(viewportWidth, viewportHeight) - PausedNoticeWidget.Height - PausedNoticeWidget.Gap;
+        }
+
+        return top < 0f ? null : new Vector2(viewportWidth * 0.5f, top);
     }
 
     // Keyboard focus is an ember ring just outside the control, over whichever window holds it.

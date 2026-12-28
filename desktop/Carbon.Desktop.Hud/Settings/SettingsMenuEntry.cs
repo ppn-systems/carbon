@@ -12,6 +12,7 @@ internal enum SettingsMenuEntry
     Language,
     Mods,
     LeaveRun,
+    PauseWhenAway,
     ReturnToTitle,
     Account,
     SignOut,

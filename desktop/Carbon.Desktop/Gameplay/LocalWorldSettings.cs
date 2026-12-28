@@ -22,13 +22,26 @@ internal sealed class LocalWorldSettings(IWorldSession session, HudOverlayRender
             return;
         }
 
-        GameMode next = session.IsLocalPlayerCreative ? GameMode.Survival : GameMode.Creative;
-        if (flow.LocalWorld.TrySetGameMode(next))
+        bool creative = hud.State.AskedGameMode is { } asked ? asked == GameMode.Creative : session.IsLocalPlayerCreative;
+        GameMode next = creative ? GameMode.Survival : GameMode.Creative;
+        if (this.TrySetGameMode(next))
         {
             hud.Toasts.Push(
                 GameText.Get(next == GameMode.Creative ? "settings.gamemode_switched_creative" : "settings.gamemode_switched_survival"),
                 NoticeTone.Info);
         }
+    }
+
+    // A paused world answers only when it goes on, so the menu shows what was asked until then (ADR-199 D6).
+    private bool TrySetGameMode(GameMode mode)
+    {
+        bool sent = flow.LocalWorld.TrySetGameMode(mode);
+        if (sent && hud.State.IsWorldHeld)
+        {
+            hud.State.AskedGameMode = mode;
+        }
+
+        return sent;
     }
 
     public void ToggleCheats()
@@ -47,7 +60,7 @@ internal sealed class LocalWorldSettings(IWorldSession session, HudOverlayRender
 
         if (!allowed && world.DefaultGameMode == GameMode.Survival)
         {
-            _ = flow.LocalWorld.TrySetGameMode(GameMode.Survival);
+            _ = this.TrySetGameMode(GameMode.Survival);
         }
 
         try

@@ -22,7 +22,9 @@ namespace Carbon.Desktop.Networking.Smelting;
 /// </summary>
 /// <param name="reached">Starts the player's own reach for a tile.</param>
 /// <param name="outbox">Where it sends from.</param>
-internal sealed class FurnaceSession(PacketOutbox outbox, Action<PlayerAct, int, int> reached) : SessionFeature, IFurnaceSession
+/// <param name="time">The clock a furnace is stamped on, which the window draws its progress from.</param>
+internal sealed class FurnaceSession(PacketOutbox outbox, Action<PlayerAct, int, int> reached, TimeProvider? time = null)
+    : SessionFeature, IFurnaceSession
 {
     private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
     private readonly Action<PlayerAct, int, int> _reached = reached ?? throw new ArgumentNullException(nameof(reached));
@@ -111,7 +113,7 @@ internal sealed class FurnaceSession(PacketOutbox outbox, Action<PlayerAct, int,
             pkt.ProgressSeconds,
             pkt.SmeltSeconds,
             pkt.IsLit,
-            DateTimeOffset.UtcNow);
+            (time ?? TimeProvider.System).GetUtcNow());
         Volatile.Write(ref _active, view);
     }
 
