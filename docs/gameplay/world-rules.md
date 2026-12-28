@@ -20,7 +20,7 @@ The form of a world has the row **World Rules**, which opens a page with one cho
 | Monsters at night | as usual | 1.3 times as many |
 | Chance of rare and better drops | as usual | 1.25 times |
 
-A kill in a harsh world pays the SM and TN it pays in a standard one: the pay follows the health the monster would have there. Drop chances stay on the server.
+A kill in a harsh world pays the SM and TN it pays in a standard one: the pay follows the health the monster would have there. Rare drops are raised among what a monster of that level can drop, at most to every drop. Drop chances stay on the server.
 
 ## Rates
 
