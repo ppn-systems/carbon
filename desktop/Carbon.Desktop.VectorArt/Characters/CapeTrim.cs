@@ -14,8 +14,10 @@ namespace Carbon.Desktop.VectorArt.Characters;
 /// </summary>
 internal static class CapeTrim
 {
-    private static readonly ColorRgba s_gold = new(0xE0, 0xB8, 0x4A, 255);
     private static readonly ColorRgba s_goldLight = new(0xFD, 0xE6, 0x8A, 255);
+
+    /// <summary>Gets the gold of a cape's clasp and trim.</summary>
+    public static ColorRgba Gold { get; } = new(0xE0, 0xB8, 0x4A, 255);
 
     /// <summary>Gets whether the cape hangs in two tails.</summary>
     public static bool IsSplit(ArmourStyle style) => style == ArmourStyle.Cuirass;
@@ -102,8 +104,8 @@ internal static class CapeTrim
 
                 break;
             case ArmourStyle.Cuirass:
-                Band(batch, in space, hem.Left, hem.At(0.45f), pixel, 1.2f * pixel, s_gold);
-                Band(batch, in space, hem.At(0.55f), hem.Right, pixel, 1.2f * pixel, s_gold);
+                Border(batch, in space, hem.Left, hem.LeftTip, hem.Middle, 1.2f * pixel, Gold);
+                Border(batch, in space, hem.Right, hem.RightTip, hem.Middle, 1.2f * pixel, Gold);
                 if (showsBack)
                 {
                     DrawDiamond(batch, in space, pixel);
@@ -111,8 +113,8 @@ internal static class CapeTrim
 
                 break;
             case ArmourStyle.Robe:
-                Band(batch, in space, hem.Left, hem.Middle, 0f, 1.8f * pixel, s_gold);
-                Band(batch, in space, hem.Middle, hem.Right, 0f, 1.8f * pixel, s_gold);
+                Band(batch, in space, hem.Left, hem.Middle, 0f, 1.8f * pixel, Gold);
+                Band(batch, in space, hem.Middle, hem.Right, 0f, 1.8f * pixel, Gold);
                 Band(batch, in space, hem.Left, hem.Middle, 2.6f * pixel, 0.7f * pixel, s_goldLight);
                 Band(batch, in space, hem.Middle, hem.Right, 2.6f * pixel, 0.7f * pixel, s_goldLight);
                 if (showsBack)
@@ -129,17 +131,26 @@ internal static class CapeTrim
         }
     }
 
-    // A crest five art pixels each way in the middle of the back.
+    // The gold along the foot of one tail: it starts at the outer end and climbs the notch's side by its own width, so it
+    // reaches both ends of the hem and no further.
+    private static void Border(GeometryBatch batch, in CapeSpace space, Vector2 end, Vector2 tip, Vector2 notch, float width, ColorRgba colour)
+    {
+        Span<Vector2> strip = [end - new Vector2(0f, width), Vector2.Lerp(tip, notch, width / (tip.Y - notch.Y)), tip, end];
+        space.Hang(strip);
+        batch.FillConvexPolygon(strip, colour);
+    }
+
+    // A crest five art pixels each way in the middle of the back, high enough to leave cloth between it and the notch.
     private static void DrawDiamond(GeometryBatch batch, in CapeSpace space, float pixel)
     {
-        Vector2 centre = new(0f, CapeSpace.JointY);
+        Vector2 centre = new(0f, CapeSpace.JointY - 2f);
         float half = 2.6f * pixel;
         Span<Vector2> outer =
         [
             centre + new Vector2(0f, -half), centre + new Vector2(half, 0f), centre + new Vector2(0f, half), centre + new Vector2(-half, 0f),
         ];
         space.Lay(outer);
-        batch.FillConvexPolygon(outer, s_gold);
+        batch.FillConvexPolygon(outer, Gold);
         Span<Vector2> facet =
         [
             centre + new Vector2(0f, -half * 0.6f), centre + new Vector2(0f, 0f), centre + new Vector2(-half * 0.6f, 0f),
@@ -164,8 +175,8 @@ internal static class CapeTrim
         ];
         space.Lay(upright);
         space.Lay(across);
-        batch.FillConvexPolygon(upright, s_gold);
-        batch.FillConvexPolygon(across, s_gold);
+        batch.FillConvexPolygon(upright, Gold);
+        batch.FillConvexPolygon(across, Gold);
         Span<Vector2> heart =
         [
             centre + new Vector2(0f, -thin), centre + new Vector2(thin, 0f), centre + new Vector2(0f, thin), centre + new Vector2(-thin, 0f),

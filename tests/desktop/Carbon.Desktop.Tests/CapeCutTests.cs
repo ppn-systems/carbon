@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
+using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using Xunit;
@@ -59,6 +60,45 @@ public sealed class CapeCutTests
         }
 
         (gold > 20).Should().Be(gilded, $"{gold} samples of gold");
+    }
+
+    [Fact]
+    public void A_swinging_lower_panel_stays_joined_to_the_shoulders()
+    {
+        BonePose still = new() { ScaleX = 1f, ScaleY = 1f };
+        CapeSpace space = new(new Vector2(0f, -20f), in still, s_foot, 1f, 1f, 0.3f);
+        Vector2[] shoulders = [new(8f, CapeSpace.JointY), new(-8f, CapeSpace.JointY), new(-9f, -4f)];
+        Vector2[] lower = [.. shoulders];
+
+        space.Lay(shoulders);
+        space.Hang(lower);
+
+        lower.Take(2).Should().Equal(shoulders.Take(2), "the two panels share their corners");
+        Vector2.Distance(lower[2], shoulders[2]).Should().BeGreaterThan(2f, "what hangs below the joint still swings");
+    }
+
+    [Fact]
+    public void Plate_cape_opens_below_cloth_under_its_crest()
+    {
+        using HeadlessGeometry drawn = Draw(Cuirass);
+        uint cloth = CapeRenderer.Colours(Cuirass, HeroArt.Library).Main.PackedValue;
+
+        TopColour.At(drawn, s_foot + new Vector2(0.1f, -9.5f)).Should().Be(cloth, "cloth lies between the crest and the notch");
+        TopColour.At(drawn, s_foot + new Vector2(0.1f, -5f)).Should().Be(0U, "and the tails part below it");
+    }
+
+    [Theory]
+    [InlineData(-9.3f)]
+    [InlineData(9.3f)]
+    public void Gold_of_a_plate_cape_lies_on_the_very_foot_of_both_tails(float x)
+    {
+        using HeadlessGeometry drawn = Draw(Cuirass);
+
+        uint lowest = Enumerable.Range(0, 80)
+            .Select(step => TopColour.At(drawn, s_foot + new Vector2(x, -8f + (step * 0.1f))))
+            .Last(colour => colour != 0U && colour != RigInk.Outline.PackedValue);
+
+        lowest.Should().Be(s_gold.PackedValue, "no cloth shows under the gold");
     }
 
     // What the cape covers from the waist down, one design unit to a batch unit.

@@ -23,7 +23,6 @@ internal static class CapeRenderer
     private static readonly ColorRgba s_base = new(0xA6, 0x1E, 0x2B, 255);
     private static readonly ColorRgba s_shade = new(0x6E, 0x12, 0x20, 255);
     private static readonly ColorRgba s_light = new(0xC9, 0x38, 0x44, 255);
-    private static readonly ColorRgba s_clasp = new(0xE0, 0xB8, 0x4A, 255);
     private static readonly ColorRgba s_warm = new(0xFF, 0xD9, 0x9C, 255);
 
     internal static void Draw(
@@ -60,11 +59,9 @@ internal static class CapeRenderer
             profile ? new Vector2(-1.4f, CapeSpace.JointY) : new Vector2(7.8f * wide, CapeSpace.JointY),
             profile ? new Vector2(-8.6f, CapeSpace.JointY) : new Vector2(-7.8f * wide, CapeSpace.JointY),
         ];
-        CapeHem hem = profile
-            ? new CapeHem(new Vector2(-11.2f, -5f), new Vector2(-7.4f, -2.8f), new Vector2(-3.2f, -4.6f))
-            : new CapeHem(new Vector2(-9f * wide, -4.6f), new Vector2(0f, -3f), new Vector2(9f * wide, -4.6f));
-        CapeSpace space = new(pivot, in capePose, origin, sx, sy, extra);
         ArmourStyle style = ArmorFinish.StyleOf(chestId, art);
+        CapeHem hem = HemOf(style, profile, wide);
+        CapeSpace space = new(pivot, in capePose, origin, sx, sy, extra);
         float pixel = (batch.MinLineThickness > 0f ? batch.MinLineThickness : 1.5f * MathF.Abs(sx)) / MathF.Max(0.01f, MathF.Abs(sx));
         ColorRgba fill = HitFlash.Apply(view == RigView.Back ? main : shade, hitFlash);
 
@@ -89,7 +86,7 @@ internal static class CapeRenderer
             Vector2.Lerp(upper[0], upper[3], 0.16f),
         ];
         space.Lay(clasp);
-        batch.FillConvexPolygon(clasp, HitFlash.Apply(s_clasp, hitFlash));
+        batch.FillConvexPolygon(clasp, HitFlash.Apply(CapeTrim.Gold, hitFlash));
     }
 
     // The shoulders' panel and the one that hangs from it, whole or in two tails about a deep notch: all their ink, then
@@ -104,9 +101,8 @@ internal static class CapeRenderer
         if (CapeTrim.IsSplit(style))
         {
             Vector2 waist = Vector2.Lerp(upper[3], upper[2], 0.5f);
-            Vector2 notch = new(hem.Middle.X, float.Lerp(hem.Middle.Y, CapeSpace.JointY, 0.7f));
-            Span<Vector2> one = [upper[3], waist, notch, hem.Left];
-            Span<Vector2> other = [waist, upper[2], hem.Right, notch];
+            Span<Vector2> one = [upper[3], waist, hem.Middle, hem.LeftTip, hem.Left];
+            Span<Vector2> other = [waist, upper[2], hem.Right, hem.RightTip, hem.Middle];
             space.Hang(one);
             space.Hang(other);
             CapeSpace.Outline(batch, one, ink, width);
@@ -125,6 +121,23 @@ internal static class CapeRenderer
         }
 
         batch.FillConvexPolygon(shoulders, fill);
+    }
+
+    // A whole cape ends in one curve. A cape in two tails opens from a notch low enough to leave cloth under the crest, its
+    // tips far enough apart that their ink does not close the gap.
+    private static CapeHem HemOf(ArmourStyle style, bool profile, float wide)
+    {
+        CapeHem hem = profile
+            ? new CapeHem(new Vector2(-11.2f, -5f), new Vector2(-7.4f, -2.8f), new Vector2(-3.2f, -4.6f))
+            : new CapeHem(new Vector2(-9f * wide, -4.6f), new Vector2(0f, -3f), new Vector2(9f * wide, -4.6f));
+        if (!CapeTrim.IsSplit(style))
+        {
+            return hem;
+        }
+
+        return profile
+            ? hem with { Middle = new Vector2(-7.2f, -7.8f), LeftTip = new Vector2(-9.4f, -2.6f), RightTip = new Vector2(-5f, -2.6f) }
+            : hem with { Middle = new Vector2(0f, -8.2f), LeftTip = new Vector2(-4.2f * wide, -2.6f), RightTip = new Vector2(4.2f * wide, -2.6f) };
     }
 
     /// <summary>Gets the cape colours: the item's cape colour, or the plain red when its art gives none.</summary>
