@@ -13,7 +13,7 @@ namespace Carbon.ScreenshotTool.Previews;
 internal abstract class UiPreview : CaptureDriver
 {
     /// <summary>Returns the frame's input, with what the preview does to the pointer.</summary>
-    public virtual DesktopInputFrame PinInput(in DesktopInputFrame input) => input;
+    public override DesktopInputFrame PinInput(in DesktopInputFrame input) => input;
 
     /// <summary>Shows the state before the frame is drawn. Returns where the pointer is to be, or <see langword="null"/>.</summary>
     public virtual Vector2? Apply(in PreviewFrame frame) => null;

@@ -9,7 +9,7 @@ internal sealed class RequestParts
 {
     public RequestParts(WorldBlueprint built)
     {
-        this.FishingRequests = new(built.Environment.Cast, built.Environment.Reel, built.Ground.Commands);
+        this.FishingRequests = new(built.Environment.Cast, built.Environment.Reel, built.Environment.Play, built.Ground.Commands);
         this.SeasonRequests = new(built.Settlement.FestivalExchange, built.Settlement.SeasonNow, built.Gate, built.Ground.Commands);
         this.FarmRequests = new(built.Field.Fields, built.Ground.Commands);
         this.ShrineRequests = new(built.Gate, built.Command.Shrines, built.Ground.Commands);

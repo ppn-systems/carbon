@@ -44,7 +44,8 @@ internal sealed class HandAction
     /// <inheritdoc cref="Abstractions.World.IGameplayController.TryTriggerPrimaryAction"/>
     public bool TryAct(Vector2 aimWorldPosition)
     {
-        if (!_outbox.CanSend || _locomotion.IsAboardNow() || _locomotion.IsRidingNow())
+        // ADR-208 D9: in a contest the button drives the zone, and a press of it casts, swings and turns nothing.
+        if (!_outbox.CanSend || _fishing.IsFighting || _locomotion.IsAboardNow() || _locomotion.IsRidingNow())
         {
             return false;
         }

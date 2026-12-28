@@ -105,6 +105,7 @@ internal sealed class SessionServices
         this.Fishing = new FishingSession(
             fishing.CastAsync,
             fishing.ReelAsync,
+            fishing.PlayAsync,
             core.Refusals.OnFishing,
             () =>
             {

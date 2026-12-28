@@ -13,11 +13,12 @@ using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Definitions;
+using Carbon.Desktop.Abstractions.Localization;
 
 namespace Carbon.Desktop.Rendering.Overlays;
 
 /// <summary>
-/// The small plate over a catch held up: the fish's name and its rarity's word, on the glass of the HUD with the rarity in
+/// The small plate over a catch held up: the fish's name and its rarity's word, with a word more for a perfect contest, on the glass of the HUD with the rarity in
 /// a bar down its left side (docs/art/look.md rule 9).
 /// </summary>
 internal sealed class CatchPlateRenderer
@@ -30,6 +31,7 @@ internal sealed class CatchPlateRenderer
     private const float RarityScale = 0.75f;
 
     private uint _itemId;
+    private bool _perfect;
     private string _name = string.Empty;
     private string _rarity = string.Empty;
     private ColorRgba _bar;
@@ -53,9 +55,9 @@ internal sealed class CatchPlateRenderer
             return default;
         }
 
-        if (shown.ItemId != _itemId)
+        if (shown.ItemId != _itemId || shown.IsPerfect != _perfect)
         {
-            this.Name(shown.ItemId, world);
+            this.Name(shown.ItemId, shown.IsPerfect, world);
         }
 
         Vector2 name = Size(font, _name, NameScale);
@@ -115,12 +117,13 @@ internal sealed class CatchPlateRenderer
     }
 
     // Looked up once for a catch, not once a frame.
-    private void Name(uint itemId, IWorldReadModel world)
+    private void Name(uint itemId, bool perfect, IWorldReadModel world)
     {
         _itemId = itemId;
+        _perfect = perfect;
         _name = world.Items.GetDisplayName(itemId);
         ItemRarity rarity = ItemRarities.Of(world.Items.Rules, itemId);
-        _rarity = ItemRarities.NameOf(rarity);
+        _rarity = perfect ? $"{ItemRarities.NameOf(rarity)} · {GameText.Get("fishing.perfect")}" : ItemRarities.NameOf(rarity);
         _bar = rarity == ItemRarity.Common ? UiPalette.TextMuted : RarityPalette.Of(rarity);
     }
 }

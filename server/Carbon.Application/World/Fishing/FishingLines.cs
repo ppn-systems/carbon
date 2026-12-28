@@ -6,6 +6,7 @@ using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Items.Containers;
+using Carbon.Simulation.Fishing;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Fishing;
@@ -45,7 +46,7 @@ internal sealed class FishingLines(
         news.ThrownLocked(state, in line);
     }
 
-    /// <summary>Breaks casts, signals bites and expires windows. Runs once per tick; allocates nothing.</summary>
+    /// <summary>Breaks casts, signals bites, expires windows and abandoned contests. Runs once per tick; allocates nothing.</summary>
     public void StepLocked()
     {
         foreach (KeyValuePair<ulong, PlayerState> pair in players)
@@ -74,6 +75,12 @@ internal sealed class FishingLines(
             {
                 this.EndLocked(state, FishingPhase.Missed);
             }
+            else if (line.Phase == FishingPhase.Fighting &&
+                FishFightReferee.IsBehind(in line.Fight!.State, line.Fight.Elapsed(clock.CurrentTick, tickRate)))
+            {
+                // ADR-208 D5: an angler who stops playing loses the fish.
+                this.EndLocked(state, FishingPhase.Lost);
+            }
         }
     }
 
@@ -95,7 +102,7 @@ internal sealed class FishingLines(
     }
 
     /// <summary>The one way a line ends. Does nothing without one.</summary>
-    public void EndLocked(PlayerState state, FishingPhase result, uint itemId = 0U)
+    public void EndLocked(PlayerState state, FishingPhase result, uint itemId = 0U, bool isPerfect = false)
     {
         if (!state.Fishing.IsActive)
         {
@@ -104,7 +111,7 @@ internal sealed class FishingLines(
 
         FishingLine line = state.Fishing;
         state.Fishing = default;
-        news.EndedLocked(state, in line, result, itemId);
+        news.EndedLocked(state, in line, result, itemId, isPerfect);
     }
 
     private bool CanHoldLineLocked(PlayerState state) =>
