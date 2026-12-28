@@ -174,6 +174,28 @@ public sealed class BossViewTests
         limbs.Should().OnlyContain(s => Light(s) > wingCase, "a leg stands out against the shell it starts under");
     }
 
+    [Theory]
+    [InlineData(CrimsonDemon)]
+    [InlineData(GlacialTitan)]
+    public void Profile_WithARaisedArm_DrawsTheHeadOverIt(ushort archetype)
+    {
+        CompiledVectorRig rig = Rig(archetype);
+        VectorBoneId[] drawn = [.. rig.Shapes.Where(static s => s.IsSeenFrom(RigView.Side)).Select(static s => s.Bone)];
+
+        Array.LastIndexOf(drawn, VectorBoneId.ArmFront).Should().BeLessThan(
+            Array.IndexOf(drawn, VectorBoneId.Head), "no fist of {0} comes over its face, however high it is raised", rig.Id);
+    }
+
+    [Fact]
+    public void Profile_OfTheDemon_ShowsItsNearArmAgainstADarkerTrunk()
+    {
+        CompiledVectorRig rig = Rig(CrimsonDemon);
+        CompiledVectorShape trunk = rig.Shapes.First(static s => s.Bone == VectorBoneId.Body && s.IsSeenFrom(RigView.Side));
+        CompiledVectorShape arm = rig.Shapes.First(static s => s.Bone == VectorBoneId.ArmFront && s.IsSeenFrom(RigView.Side));
+
+        Light(arm).Should().BeGreaterThan(Light(trunk) * 1.4f, "an arm that swings across the trunk stays apart from it");
+    }
+
     [Fact]
     public void Joints_OfARigWithSidePivots_MoveInProfileAlone()
     {
