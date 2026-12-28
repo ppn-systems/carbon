@@ -33,7 +33,7 @@ public static class BoatAboard
     public static bool IsLocal(IWorldReadModel world)
     {
         ArgumentNullException.ThrowIfNull(world);
-        if (world.IsLocalPlayerCreativeFlying || WorldActorRenderer.IsLocalFallen(world))
+        if (world.IsLocalPlayerFlying || WorldActorRenderer.IsLocalFallen(world))
         {
             return false;
         }

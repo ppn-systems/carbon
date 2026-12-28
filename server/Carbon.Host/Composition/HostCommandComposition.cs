@@ -58,7 +58,9 @@ internal static class HostCommandComposition
         });
 
         SingleplayerControlChannel? controlChannel = session.Singleplayer is { } local
-            ? new SingleplayerControlChannel(accounts.Roles, commandDispatcher, logger, game.World.Operator, local.GameMode, session.Pause, session.Network)
+            ? new SingleplayerControlChannel(
+                accounts.Roles, commandDispatcher, logger, game.World.Operator,
+                new SidecarWorldTerms(local.GameMode, CheatsNever: !local.Rules.AllowsCheats), session.Pause, session.Network)
             : null;
         ParentProcessWatchdog parentWatchdog = new(
             session.ParentPid,

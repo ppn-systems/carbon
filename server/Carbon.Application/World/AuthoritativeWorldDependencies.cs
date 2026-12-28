@@ -157,6 +157,9 @@ public sealed record AuthoritativeWorldDependencies
     /// <summary>Gets where the clock of the world is kept (ADR-200).</summary>
     public required IWorldClockStore WorldClocks { get; init; }
 
+    /// <summary>Where the end of a one-life character is written (ADR-202); a world of one life needs it.</summary>
+    public ILifeStore? Lives { get; init; }
+
     /// <summary>Writes the rows of a save that belong together.</summary>
     public required IWorldRowsStore WorldRows { get; init; }
 

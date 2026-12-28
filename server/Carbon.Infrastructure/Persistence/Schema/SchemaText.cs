@@ -76,7 +76,8 @@ internal static class SchemaText
                 shrine_tiles         TEXT,
                 home_world           TEXT    NOT NULL, -- ADR-139: the bed slept in last, empty for none
                 home_x               INTEGER NOT NULL,
-                home_y               INTEGER NOT NULL
+                home_y               INTEGER NOT NULL,
+                life_ended_day       INTEGER NOT NULL -- ADR-202 D10: written once, no save takes it back
             );
 
             CREATE INDEX ix_characters_account_id ON characters(account_id);

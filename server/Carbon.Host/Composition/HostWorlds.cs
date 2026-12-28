@@ -18,6 +18,8 @@ internal sealed record HostWorlds
 
     public required SharedWorldState Shared { get; init; }
 
+    public required Lifecycle.OwnerEnd OwnerEnd { get; init; }
+
     public required ShutdownDoors Doors { get; init; }
 
     /// <summary>Gets who may sign in from where (ADR-203).</summary>

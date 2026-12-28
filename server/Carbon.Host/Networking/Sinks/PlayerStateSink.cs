@@ -345,6 +345,7 @@ internal sealed class PlayerStateSink : IPlayerStateSink
             pkt.GoldDropped = death.GoldDropped;
             pkt.LootLifetimeSeconds = death.LootLifetimeSeconds;
             pkt.ReviveDiamonds = death.ReviveDiamonds;
+            pkt.EndedOnDay = death.EndedOnDay;
 
             await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }

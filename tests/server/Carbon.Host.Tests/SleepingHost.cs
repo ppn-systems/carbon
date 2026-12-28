@@ -57,13 +57,13 @@ internal sealed class SleepingHost
 
     public IEnumerable<NightSleepState> News => this.NewsOf(Conn);
 
-    public void Enter(ulong connectionId, string worldId)
+    public void Enter(ulong connectionId, string worldId, bool looksOn = false)
     {
         this.Directory.TryGetWorld(worldId, out AuthoritativeWorld? world).Should().BeTrue();
         Vector2 spawn = world!.DefaultSpawnWorldPosition;
         CharacterRecord record = new(
             Guid.NewGuid(), Guid.NewGuid(), $"Sleeper{connectionId}", 1, default, spawn.X, spawn.Y, 100f, 100f, 0, [], ManualClock.DefaultStart);
-        this.Directory.TryEnterWorld(connectionId, record with { WorldId = worldId }).Status.Should().Be(OpStatus.Ok);
+        this.Directory.TryEnterWorld(connectionId, record with { WorldId = worldId, LifeEndedOnDay = looksOn ? 1 : 0 }).Status.Should().Be(OpStatus.Ok);
     }
 
     // A tile east of the player.

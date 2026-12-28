@@ -30,7 +30,7 @@ internal static class CommandStep
 
         WorldPause? pause = launch.Singleplayer is null
             ? null
-            : new WorldPause(() => worlds.Directory.PlayerCount, () => worlds.Door.IsOpen, logger);
+            : new WorldPause(() => worlds.Directory.CountHeldByPause(worlds.OwnerEnd.HasEnded), () => worlds.Door.IsOpen, logger);
         LocalNetworkControl? network = launch.Singleplayer is null ? null : LocalNetworkComposition.Create(worlds, logger);
         (CommandDispatcher dispatcher, ParentProcessWatchdog watchdog) = HostCommandComposition.Create(
             new CommandSession(launch.Singleplayer, launch.ParentPid, stop.Source, pause, network),

@@ -73,7 +73,7 @@ public sealed class BoatAndRodReviewTests
     {
         StillWorld world = Harbour(out Vector2 water);
         world.StandHero(water);
-        world.IsLocalPlayerCreativeFlying = true;
+        world.IsLocalPlayerFlying = true;
         float emptyHanded = OwnPlate(world);
 
         world.Hold(Sailboat);

@@ -64,6 +64,9 @@ public sealed class HudUiState
     /// <summary>Gets or sets whether slash command cheats are currently enabled on the local singleplayer world (ADR-065).</summary>
     public bool LocalCheatsEnabled { get; set; }
 
+    /// <summary>Gets or sets whether the world is one life, which never has cheats (ADR-202).</summary>
+    public bool LocalCheatsNever { get; set; }
+
     /// <summary>Gets or sets whether cheats have ever been activated on the active singleplayer world (ADR-065).</summary>
     public bool LocalCheatsUsed { get; set; }
 

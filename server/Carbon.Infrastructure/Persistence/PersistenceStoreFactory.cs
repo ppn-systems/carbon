@@ -50,6 +50,7 @@ public static class PersistenceStoreFactory
             Schema = schema,
             Accounts = new CachedAccountStore(new SqlAccountStore(database), cache.Cache),
             Characters = characters,
+            Lives = characters,
             ChunkDeltas = new SqlChunkDeltaStore(database),
             TraderStocks = new SqlTraderStockStore(database),
             BuildPermissions = new SqlBuildPermissionStore(database),

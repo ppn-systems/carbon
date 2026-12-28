@@ -10,16 +10,20 @@ namespace Carbon.Desktop.Menu.Browsing;
 /// <summary>What each rule of the page can be, as an index into its choices.</summary>
 internal static class WorldRuleChoices
 {
-    // A difficulty offered only when a world is made (ADR-202) joins the list here, for a new world alone.
-    private static readonly Difficulty[] s_difficulties = [Difficulty.Relaxed, Difficulty.Standard, Difficulty.Harsh];
+    // One life stands last: it is offered to a new world alone (ADR-202 D8).
+    private static readonly Difficulty[] s_difficulties =
+        [Difficulty.Relaxed, Difficulty.Standard, Difficulty.Harsh, Difficulty.OneLife];
 
     // By calendar, none, then each festival.
     private static readonly SeasonKind?[] s_festivals =
         [null, SeasonKind.None, SeasonKind.Tet, SeasonKind.HungKings, SeasonKind.MidAutumn, SeasonKind.Halloween, SeasonKind.Christmas];
 
-    public static int Count(WorldRule rule) => rule switch
+    /// <summary>
+    /// How many choices <paramref name="rule"/> has. An existing world that is not one of one life cannot become one.
+    /// </summary>
+    public static int Count(WorldRule rule, WorldRules rules, bool isNew) => rule switch
     {
-        WorldRule.Difficulty => s_difficulties.Length,
+        WorldRule.Difficulty => isNew || rules.IsOneLife ? s_difficulties.Length : s_difficulties.Length - 1,
         WorldRule.Power => WorldRules.PowerRates.Count,
         WorldRule.Growth => WorldRules.GrowthRates.Count,
         WorldRule.Training => WorldRules.TrainingRates.Count,

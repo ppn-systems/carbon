@@ -28,7 +28,7 @@ public static class WorldRulesCodec
     /// <summary>The word of the festival that follows the calendar.</summary>
     public const string Calendar = "calendar";
 
-    private static readonly string[] s_difficulties = ["relaxed", "standard", "harsh"];
+    private static readonly string[] s_difficulties = ["relaxed", "standard", "harsh", "one_life"];
 
     /// <summary>Gets every key with its value, in the order they are written.</summary>
     public static IReadOnlyList<(string Key, string Value)> Write(WorldRules rules)

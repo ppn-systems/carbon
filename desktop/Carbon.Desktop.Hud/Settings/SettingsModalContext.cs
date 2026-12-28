@@ -7,6 +7,7 @@ namespace Carbon.Desktop.Hud.Settings;
 /// </summary>
 /// <param name="IsOwnWorld">Whether the active session hosts a local singleplayer world.</param>
 /// <param name="LocalCheatsEnabled">Whether Allow Cheats is currently active.</param>
+/// <param name="CheatsNever">Whether the world is one life, which never has cheats (ADR-202).</param>
 /// <param name="LocalCheatsUsed">Whether cheats have already been activated once this world session.</param>
 /// <param name="InWorld">Whether the settings are opened over a world, and so use the in-world frame (docs/art/hud-ui.md).</param>
 /// <param name="Window">The game window the display rows act on; <see langword="null"/> shows the defaults and ignores clicks.</param>
@@ -18,6 +19,7 @@ internal readonly record struct SettingsModalContext(
     bool IsOwnWorld = false,
     bool LocalCheatsEnabled = false,
     bool LocalCheatsUsed = false,
+    bool CheatsNever = false,
     Carbon.Contracts.Common.Sidecar.GameMode ActiveGameMode = Carbon.Contracts.Common.Sidecar.GameMode.Survival,
     bool InWorld = false,
     Carbon.Graphics.Windowing.Abstractions.IGameWindow? Window = null,

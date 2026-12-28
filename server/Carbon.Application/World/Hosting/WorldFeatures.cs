@@ -339,6 +339,7 @@ internal sealed class WorldFeatures
     public required Combat.HitPay HitPay { get; init; }
 
     public required Combat.KillPay KillPay { get; init; }
+    public required Death.DeathNotice DeathNotice { get; init; }
     public required RunningHunts RunningHunts { get; init; }
     public required SaplingPlanting Saplings { get; init; }
     public required Persistence.WorldSaveService Saves { get; init; }

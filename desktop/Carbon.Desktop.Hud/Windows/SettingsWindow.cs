@@ -158,6 +158,7 @@ public sealed class SettingsWindow : HudWindow
         _surface.State.IsOwnWorld,
         _surface.State.LocalCheatsEnabled,
         _surface.State.LocalCheatsUsed,
+        _surface.State.LocalCheatsNever,
         this.ShownGameMode(creative),
         InWorld: true,
         Window: _surface.Window,

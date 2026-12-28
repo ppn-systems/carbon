@@ -16,7 +16,8 @@ internal sealed class DepartureCleanup(
     TreasurePrize prizes,
     BountyArrivals bounties,
     CodexSaver codexSaver,
-    PetSpawner pets)
+    PetSpawner pets,
+    Spectators spectators)
 {
     /// <summary>Pays what one player still has coming and lets go of them.</summary>
     public void RunLocked(PlayerState state)
@@ -34,5 +35,6 @@ internal sealed class DepartureCleanup(
         bounties.LeftLocked(state.SourceCharacter.Id);
         codexSaver.OnPlayerRemovedLocked(state);
         pets.RemoveLocked(state);
+        spectators.LeaveLocked(state, state.Session.ConnectionId);
     }
 }

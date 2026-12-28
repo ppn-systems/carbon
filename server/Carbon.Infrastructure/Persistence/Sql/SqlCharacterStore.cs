@@ -11,7 +11,7 @@ using Carbon.Abstractions.Persistence;
 namespace Carbon.Infrastructure.Persistence.Sql;
 
 /// <summary>Characters in SQL (table <c>characters</c>).</summary>
-public sealed class SqlCharacterStore : ICharacterStore
+public sealed class SqlCharacterStore : ICharacterStore, ILifeStore
 {
     private const string ExistsByNameSql = """
         SELECT 1
@@ -77,6 +77,14 @@ public sealed class SqlCharacterStore : ICharacterStore
         _ = await _database.ExecuteRowsAsync(
             conn, tx, CharacterColumns.UpdateSql, CharacterColumns.UpdateRows(characters, _database), ct).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc/>
+    public async Task EndLifeAsync(LifeEnd life, CancellationToken ct = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(life.Day, 1);
+        _ = await _database.ExecuteAsync(CharacterColumns.EndLifeSql, ct, ("@id", _database.IdValue(life.CharacterId)), ("@day", life.Day))
+            .ConfigureAwait(false);
     }
 
     private async Task<IReadOnlyList<CharacterRecord>> ReadAsync(

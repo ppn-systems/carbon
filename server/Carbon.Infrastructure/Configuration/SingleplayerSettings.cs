@@ -12,10 +12,22 @@ public sealed record SingleplayerSettings
     public string Secret { get; init; } = string.Empty;
 
     /// <summary>Gets the game mode the world is set to (ADR-078).</summary>
-    public GameMode GameMode { get; init; } = GameMode.Survival;
+    public GameMode GameMode
+    {
+        // A world of one life is Survival and without cheats, whatever the launch asks (ADR-202 D8).
+        get => this.Rules.IsOneLife ? GameMode.Survival : field;
+        init;
+    } = GameMode.Survival;
 
     /// <summary>Gets a value indicating whether the local player gets the cheats role (ADR-065).</summary>
-    public bool AllowCheats { get; init; }
+    public bool AllowCheats
+    {
+        get => field && this.Rules.AllowsCheats;
+        init;
+    }
+
+    /// <summary>Gets the file that tells the list of worlds the owner's life ended (ADR-202 D12).</summary>
+    public string? EndFile { get; init; }
 
     /// <summary>Gets the rules of the world (ADR-202).</summary>
     public WorldRules Rules { get; init; } = WorldRules.Standard;

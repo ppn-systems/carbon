@@ -86,7 +86,7 @@ internal sealed class NeedTilePainter
     {
         if (world.IsLocalPlayerCreative)
         {
-            return GameText.Get(world.IsLocalPlayerCreativeFlying ? "hud.creative_flying_badge" : "hud.creative_badge");
+            return GameText.Get(world.IsLocalPlayerFlying ? "hud.creative_flying_badge" : "hud.creative_badge");
         }
 
         HungerState hunger = (HungerState)world.Needs.HungerState;

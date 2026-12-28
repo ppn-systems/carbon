@@ -43,4 +43,7 @@ public enum SettingsModalAction : byte
 
     /// <summary>Sends the guest chosen on the Local Network page out.</summary>
     SendOutGuest = 13,
+
+    /// <summary>Cheats were asked for in a one-life world, which never has them.</summary>
+    OneLifeCheatsAttempt,
 }

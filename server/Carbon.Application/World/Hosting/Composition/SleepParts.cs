@@ -15,7 +15,7 @@ internal sealed class SleepParts
         SleepSurroundings surroundings = new(
             built.Ground.Simulation, built.Ground.Environment, built.Ground.Clock, built.Dependencies.TickRate,
             built.Dependencies.SingleplayerMode, built.Dependencies.WorldKind == WorldKind.Dungeon,
-            () => Math.Max(shared.ConnectionWorlds.Count, built.Ground.Players.Count));
+            () => Math.Max(shared.ConnectionWorlds.Count - shared.Spectators.Count, built.Ground.Players.Values.Count));
         SleepNews news = new(built.Ground.Outbound);
         this.Watch = new(built.Ground.Players, surroundings, news);
         this.Sleepers = new(

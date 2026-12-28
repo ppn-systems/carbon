@@ -18,7 +18,8 @@ internal sealed class PlayerArrival(DebugArrival debug, ArrivalSpot spot, Player
         out bool refunded)
     {
         // ADR-031: a character saved dead (it logged out before respawning) respawns at the sanctuary with full vitals.
-        diedBeforeLogout = character.CurrentHealth <= 0f;
+        // One whose life ended comes back where it looked from, to look on; nobody heals it (ADR-202 D10).
+        diedBeforeLogout = character.CurrentHealth <= 0f && !character.IsLifeEnded;
         position = spot.Choose(character, diedBeforeLogout);
         Entity entity = bodies.Spawn(connectionId, position, out ulong networkId);
         return entry.Admit(

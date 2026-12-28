@@ -96,6 +96,8 @@ public sealed class HudElements
                 this.StatusStrip,
             ],
 
+            LookingOn = [this.Minimap, new LookingOnElement(), this.Chat, this.Toasts],
+
             // Clocks and feeds, before the GPU resources are ensured. The mod sync banner makes room for the connection
             // banner stepped before it.
             StepOrder = [nightVeil, playerFrame, this.WorldEvent, this.Connection, this.ModSync, this.LevelUp, this.Achievement, this.Village, pinned, this.DeathScreen],

@@ -54,7 +54,7 @@ internal sealed class PlayerTransferExit(
         }
 
         arenas.LeaveRunLocked(connectionId, characterId);
-        _ = record.TryGetPendingLocked(players.Values, characterId, out snapshot);
+        _ = record.TryGetPendingLocked(players.Everyone.Values, characterId, out snapshot);
         record.HandOnLocked(characterId, snapshot);
         return snapshot is not null;
     }

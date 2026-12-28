@@ -33,6 +33,7 @@ internal sealed class DeathSession(
     private readonly Lock _gate = new();
     private DeathView? _death;
     private bool _pending;
+    private bool _lookingOn;
     private uint _number; // which death this is, so that an answer meant for an earlier one ends nothing
 
     /// <summary>Gets the current death, or <see langword="null"/> while alive.</summary>
@@ -42,9 +43,53 @@ internal sealed class DeathSession(
         {
             lock (_gate)
             {
-                return _death;
+                return _lookingOn ? null : _death;
             }
         }
+    }
+
+    /// <summary>Raised on the thread that chose to look on, once the death screen is closed.</summary>
+    public event Action? LookedOn;
+
+    /// <inheritdoc/>
+    public bool IsLookingOn
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _lookingOn;
+            }
+        }
+    }
+
+    /// <inheritdoc/>
+    public int EndedOnDay
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _death?.EndedOnDay ?? 0;
+            }
+        }
+    }
+
+    /// <inheritdoc/>
+    public bool LookOn()
+    {
+        lock (_gate)
+        {
+            if (_death is not { IsFinal: true } || _lookingOn)
+            {
+                return false;
+            }
+
+            _lookingOn = true;
+        }
+
+        this.LookedOn?.Invoke();
+        return true;
     }
 
     /// <summary>Gets whether a respawn request is waiting for the server's answer.</summary>
@@ -69,7 +114,8 @@ internal sealed class DeathSession(
             LootCountdown? loot = packet.GoldDropped > 0L && packet.LootLifetimeSeconds > 0
                 ? new LootCountdown(_clock, _clock.GetTimestamp(), packet.LootLifetimeSeconds)
                 : null;
-            _death = new DeathView(packet.Cause, packet.KillerArchetypeId, killerKey, Math.Max(0L, packet.GoldDropped), loot, Math.Max(0, packet.ReviveDiamonds));
+            _death = new DeathView(packet.Cause, packet.KillerArchetypeId, killerKey, Math.Max(0L, packet.GoldDropped), loot, Math.Max(0, packet.ReviveDiamonds),
+                Math.Max(0, packet.EndedOnDay));
             _number++;
             _pending = false;
         }
@@ -87,7 +133,7 @@ internal sealed class DeathSession(
         uint number;
         lock (_gate)
         {
-            if (_death is null || _pending)
+            if (_death is not { IsFinal: false } || _pending)
             {
                 return false;
             }
@@ -107,6 +153,7 @@ internal sealed class DeathSession(
         {
             _death = null;
             _pending = false;
+            _lookingOn = false;
         }
     }
 

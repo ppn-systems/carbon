@@ -146,6 +146,32 @@ public sealed class SharedNightWorldTests
         night.NewsOf(Conn).Should().Equal(NightSleepState.Offered);
     }
 
+    [Fact]
+    public void OneWhoOnlyLooksOn_DoesNotHoldTheNight()
+    {
+        SleepingHost night = Two("overworld");
+        night.Enter(Third, "overworld", looksOn: true);
+        night.LieDown(Friend);
+
+        night.Step(Stir + Rate + 2);
+
+        SleepingHost.HourOf(night.World).Should().BeApproximately(6f, 0.2f);
+    }
+
+    [Fact]
+    public void BesideOneWhoOnlyLooksOn_TheOwnerIsAlone_AndHasTheButton()
+    {
+        SleepingHost night = new();
+        night.Enter(Friend, "overworld", looksOn: true);
+        night.LieDownAt(22f);
+
+        night.Step(Stir * 2);
+
+        NothingPassed(night);
+        night.NewsOf(Conn).Should().Equal(NightSleepState.Offered);
+        night.Directory.CountHeldByPause(ownerLooksOn: false).Should().Be(1, "one who looks on holds no pause up either");
+    }
+
     // The owner lies abed at ten in the evening, and a friend stands in the world named.
     private static SleepingHost Two(string friendsWorld)
     {
