@@ -600,7 +600,7 @@ def self_test():
             "files": [
                 {"filename": "engine/Carbon.World/Banner.cs", "additions": 100, "deletions": 20},
                 {"filename": "tests/engine/Carbon.World.Tests/BannerTests.cs", "additions": 50, "deletions": 0},
-                {"filename": "docs/gameplay/banners.md", "additions": 40, "deletions": 0},
+                {"filename": "docs/technical/architecture.md", "additions": 40, "deletions": 0},
             ],
         }
     )
@@ -627,13 +627,13 @@ def self_test():
     res = plan(
         {
             "number": 11,
-            "title": "chore(adr): record ADR-150",
+            "title": "chore(adr): record ADR-119",
             "body": "",
-            "head_ref": "docs/adr-150",
+            "head_ref": "chore/adr-119",
             "author": "dev",
             "current_labels": [],
             "files": [
-                {"filename": "docs/adr/ADR-150-test.md", "additions": 120, "deletions": 0},
+                {"filename": "docs/adr/ADR-119-no-readers-for-old-data.md", "additions": 120, "deletions": 0},
             ],
         }
     )
