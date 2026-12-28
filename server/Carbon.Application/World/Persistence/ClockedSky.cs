@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Hosting;
-using Carbon.Application.World.Players;
 using Carbon.Application.World.Weather;
 using Carbon.Maps.Days;
 
@@ -13,8 +12,7 @@ internal sealed class ClockedSky(
     IWorldClock clock,
     ushort tickRate,
     WeatherSchedule weather,
-    NightState night,
-    DebugArrival debug)
+    NightState night)
 {
     public WorldClockState CaptureLocked() => environment.Capture(clock.CurrentTick, tickRate, weather.SecondsLeftLocked());
 
@@ -22,12 +20,6 @@ internal sealed class ClockedSky(
     {
         environment.Restore(in kept, clock.CurrentTick, tickRate);
         weather.HoldLocked(kept.WeatherSecondsLeft);
-
-        // ADR-200 D4: a debug start hour is applied before the store is read, and still wins.
-        if (debug.StartHour is float hour)
-        {
-            environment.SetTimeOfDayHours(hour, clock.CurrentTick, tickRate);
-        }
 
         night.ResumeLocked();
     }
