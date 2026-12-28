@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Numerics;
+using System;
+using System.Runtime.Intrinsics;
 using Carbon.Primitives.Random;
 
 namespace Carbon.Maps.Noise;
@@ -14,17 +15,10 @@ public sealed class SimplexNoise2D
     private const float F2 = 0.366025403784439f; // 0.5 * (sqrt(3) - 1)
     private const float G2 = 0.211324865405187f; // (3 - sqrt(3)) / 6
 
-    private static readonly Vector2[] s_gradients =
-    [
-        new(1f, 1f),
-        new(-1f, 1f),
-        new(1f, -1f),
-        new(-1f, -1f),
-        new(1f, 0f),
-        new(-1f, 0f),
-        new(0f, 1f),
-        new(0f, -1f)
-    ];
+    // The eight directions a corner can point in, by the low three bits of its hash.
+    private static ReadOnlySpan<float> GradientX => [1f, -1f, 1f, -1f, 1f, -1f, 0f, 0f];
+
+    private static ReadOnlySpan<float> GradientY => [1f, 1f, -1f, -1f, 0f, 0f, 1f, -1f];
 
     private readonly byte[] _perm = new byte[512];
 
@@ -69,57 +63,32 @@ public sealed class SimplexNoise2D
         float x0 = x - (i - t);
         float y0 = y - (j - t);
 
-        int i1;
-        int j1;
-        if (x0 > y0)
-        {
-            i1 = 1;
-            j1 = 0;
-        }
-        else
-        {
-            i1 = 0;
-            j1 = 1;
-        }
-
-        float x1 = x0 - i1 + G2;
-        float y1 = y0 - j1 + G2;
-        float x2 = x0 - 1f + (2f * G2);
-        float y2 = y0 - 1f + (2f * G2);
-
+        // The middle corner lies right of the first below the diagonal of the cell, above it otherwise.
+        int i1 = x0 > y0 ? 1 : 0;
+        int j1 = 1 - i1;
         int ii = i & 255;
         int jj = j & 255;
+        byte[] perm = _perm;
+        int g0 = perm[ii + perm[jj]] & 7;
+        int g1 = perm[ii + i1 + perm[jj + j1]] & 7;
+        int g2 = perm[ii + 1 + perm[jj + 1]] & 7;
 
-        float n0 = 0f;
-        float n1 = 0f;
-        float n2 = 0f;
-
-        float t0 = 0.5f - (x0 * x0) - (y0 * y0);
-        if (t0 > 0f)
-        {
-            t0 *= t0;
-            int gi0 = _perm[ii + _perm[jj]] & 7;
-            n0 = t0 * t0 * Vector2.Dot(s_gradients[gi0], new Vector2(x0, y0));
-        }
-
-        float t1 = 0.5f - (x1 * x1) - (y1 * y1);
-        if (t1 > 0f)
-        {
-            t1 *= t1;
-            int gi1 = _perm[ii + i1 + _perm[jj + j1]] & 7;
-            n1 = t1 * t1 * Vector2.Dot(s_gradients[gi1], new Vector2(x1, y1));
-        }
-
-        float t2 = 0.5f - (x2 * x2) - (y2 * y2);
-        if (t2 > 0f)
-        {
-            t2 *= t2;
-            int gi2 = _perm[ii + 1 + _perm[jj + 1]] & 7;
-            n2 = t2 * t2 * Vector2.Dot(s_gradients[gi2], new Vector2(x2, y2));
-        }
+        // The three corners at once, one to a lane; the fourth lane stays zero. Which corners reach the point changes from
+        // call to call, so a branch for each is guessed wrong too often. Every operation and its order is part of the world:
+        // no fused multiply-add, or the land of a seed changes.
+        Vector128<float> skew = Vector128.Create(0f, G2, 2f * G2, 0f);
+        Vector128<float> dx = Vector128.Create(x0) - Vector128.Create(0f, i1, 1f, 0f) + skew;
+        Vector128<float> dy = Vector128.Create(y0) - Vector128.Create(0f, j1, 1f, 0f) + skew;
+        Vector128<float> reach = Vector128.Create(0.5f) - (dx * dx) - (dy * dy);
+        Vector128<float> reached = Vector128.GreaterThan(reach, Vector128<float>.Zero);
+        reach *= reach;
+        Vector128<float> slope =
+            (Vector128.Create(GradientX[g0], GradientX[g1], GradientX[g2], 0f) * dx) +
+            (Vector128.Create(GradientY[g0], GradientY[g1], GradientY[g2], 0f) * dy);
+        Vector128<float> corners = (reach * reach * slope) & reached;
 
         // Scale result to [-1, 1]
-        return 70.0f * (n0 + n1 + n2);
+        return 70.0f * (corners.GetElement(0) + corners.GetElement(1) + corners.GetElement(2));
     }
 
     private static int FastFloor(float x)

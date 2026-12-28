@@ -101,10 +101,13 @@ internal sealed class EnvironmentParts
         this.Play = new Fishing.FishingPlay(built.Gate, built.Ground.Players, this.FishingLines, landing, built.Ground.Clock, built.Dependencies.TickRate);
         this.HomeBeds = new(built.Ground.ChunkWorld.Buildings, built.Ground.ChunkWorld.Records, built.Ground.BuildRights.Table);
         this.Meals = new(built.Ground.Simulation, built.Character.Needs);
+        this.RestNews = new(built.Ground.Players, built.Ground.Onlookers, built.Ground.Outbound);
+        built.Settlement.Replication.Entered += this.RestNews.ArrivedLocked;
         this.Rest = new(
-            built.Ground.Simulation, built.Character.Needs, built.Character.StatusEffects, built.Hand.Vehicles,
+            built.Ground.Simulation,
+            new Needs.RestingPlaces(built.Ground.ChunkWorld, built.Character.Needs, built.Ground.Players, built.Dependencies.TileSize), built.Character.StatusEffects, built.Hand.Vehicles,
             new Needs.HomeClaim(this.HomeBeds, built.Character.Changes, built.Character.Chat, built.Dependencies.WorldId),
-            built.Character.PlayerDeeds, built.Ground.Traits.IsArena);
+            built.Character.PlayerDeeds, built.Ground.Traits.GeneratorKind);
         this.Interruption = new(this.Meals, this.FishingLines, this.Rest);
         this.Spoilage = new(built.Ground.Players, built.Character.Needs, built.Ground.BagReplicator, built.Character.Changes);
 
@@ -131,6 +134,8 @@ internal sealed class EnvironmentParts
     internal FishingPlay Play { get; }
 
     internal PlayerRest Rest { get; }
+
+    internal RestNews RestNews { get; }
 
     internal Death.PlayerRevival Revival { get; }
 

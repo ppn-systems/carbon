@@ -262,6 +262,10 @@ internal sealed class PlayerState
     /// <summary>Gets or sets the tick at which the player asked to sleep until dawn.</summary>
     public ulong DozedSinceTick { get; set; }
 
+    /// <summary>Gets or sets what was last told of this player's rest (ADR-206 D4).</summary>
+    public Needs.ToldRest ToldRest { get; set; }
+
+    /// <summary>Gets or sets the anchor of the bed slept in; meaningless unless sleeping.</summary>
     public int RestBedTileX { get; set; }
     public int RestBedTileY { get; set; }
     public int RestRoomRevision { get; set; } = -1;

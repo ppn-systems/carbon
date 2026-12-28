@@ -23,6 +23,7 @@ public class SpatialHashGridRegionBenchmarks
     private readonly int[] _results = new int[512];
     private readonly CellCoord[] _centers = new CellCoord[Groups];
     private SpatialHashGrid2D _grid = null!;
+    private SpatialHashGrid2D _fewer = null!;
     private int _next;
 
     /// <summary>Places the groups 3,072 units apart, 15 to a row.</summary>
@@ -30,6 +31,7 @@ public class SpatialHashGridRegionBenchmarks
     public void Setup()
     {
         _grid = new SpatialHashGrid2D(CellSize);
+        _fewer = new SpatialHashGrid2D(CellSize);
         Random random = new(1234);
         int id = 0;
         for (int group = 0; group < Groups; group++)
@@ -39,7 +41,13 @@ public class SpatialHashGridRegionBenchmarks
             for (int i = 0; i < EntitiesPerGroup; i++)
             {
                 Vector2 offset = new((random.NextSingle() - 0.5f) * 1200f, (random.NextSingle() - 0.5f) * 1200f);
-                _ = _grid.Update(id++, new Aabb2D(center + offset, center + offset));
+                Aabb2D bounds = new(center + offset, center + offset);
+                if (i < EntitiesPerGroup * 3 / 4)
+                {
+                    _ = _fewer.Update(id, in bounds);
+                }
+
+                _ = _grid.Update(id++, in bounds);
             }
         }
     }
@@ -53,6 +61,15 @@ public class SpatialHashGridRegionBenchmarks
     {
         _next = (_next + 1) % Groups;
         _grid.QueryCellRadius(in _centers[_next], cellRadius, _results, out int count);
+        return count;
+    }
+
+    /// <summary>Queries what a player sees, 26 cells around them, which are more cells than there are entities.</summary>
+    [Benchmark]
+    public int QueryView()
+    {
+        _next = (_next + 1) % Groups;
+        _fewer.QueryCellRadius(in _centers[_next], 26, _results, out int count);
         return count;
     }
 }

@@ -12,6 +12,7 @@ using Carbon.Contracts.Adventures.Treasure;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Contracts.Items.Storage;
@@ -105,6 +106,8 @@ internal class TestSinks :
     public virtual void SendPlayerActedEvent(ReadOnlySpan<ulong> recipientConnectionIds, ulong networkId, PlayerAct act, ushort itemId, float aimX, float aimY) => this.OnSend();
 
     public virtual void SendEntityLeftViewEvent(ulong connectionId, ulong networkId) => this.OnSend();
+
+    public virtual void SendRestChangedEvent(ReadOnlySpan<ulong> recipientConnectionIds, ulong networkId, RestMode mode, int bedTileX, int bedTileY) => this.OnSend();
 
     public virtual void SendEntityDeltaBatchEvent(ulong connectionId, ulong serverTick, uint lastProcessedClientTick, float selfX, float selfY, ReadOnlySpan<EntityDeltaEntry> entries) => this.OnSend();
 

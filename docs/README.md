@@ -20,6 +20,7 @@ Active design specifications, architecture decision records, balance reports, an
 - [achievements.md](gameplay/achievements.md) — Achievements, titles, the codex tab and how progress is counted ([ADR-108](adr/ADR-108-achievements-and-titles.md)).
 - [pets.md](gameplay/pets.md) — Taming, caring for and fighting beside a pet ([ADR-104](adr/ADR-104-pets.md)).
 - [death-and-leaving.md](gameplay/death-and-leaving.md) — Protection after standing up and staying in the world when quitting a fight ([ADR-124](adr/ADR-124-fair-fights.md)).
+- [resting.md](gameplay/resting.md) — Lying down in a bed and sitting, what others see and what ends a rest ([ADR-206](adr/ADR-206-asleep-in-the-bed.md)).
 
 ## World, Homestead & Survival (`world/`)
 
@@ -41,6 +42,7 @@ Active design specifications, architecture decision records, balance reports, an
 
 - [chat.md](social/chat.md) — Always-on chat panel, channels, Diamond World fee, rate-limit mutes, and `ISystemNoticeService` ([ADR-058](adr/ADR-058-chat.md)).
 - [social.md](social/social.md) — Social & Guild Hub, Friends, Guild ranks, Guild Directory, and presence metadata ([ADR-060](adr/ADR-060-friends-guilds.md), [ADR-066](adr/ADR-066-social-hub-guild-directory-and-presence-metadata.md)).
+- [local-network.md](social/local-network.md) — Opening an own world to friends, how they find it and what to do when they cannot ([ADR-203](adr/ADR-203-friends-on-the-same-network.md)).
 - [party.md](social/party.md) — Parties: invites, shared Power, gold and drops, the party frame and `/p` ([ADR-101](adr/ADR-101-party.md)).
 - [trade.md](social/trade.md) — Atomic face-to-face player-to-player item and gold trading ([ADR-059](adr/ADR-059-p2p-trade.md)).
 - [auction-house.md](social/auction-house.md) — Buy-now listings, fee and tax, and the claim box ([ADR-086](adr/ADR-086-auction-house.md)).

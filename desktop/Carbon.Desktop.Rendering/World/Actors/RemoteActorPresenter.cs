@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Entities.Vitals;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Atmospherics;
@@ -69,6 +70,11 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, FigureAnimato
         }
 
         ActorFooting footing = ActorFooting.Remote(world, in remote, art);
+        if (footing.InBed && this.DrawSleeper(batch, world, in remote, feel, animTime))
+        {
+            return;
+        }
+
         float r = footing.BodyRadius;
         float jumpHeight = footing.Jump;
         Vector2 footPos = footing.Foot;
@@ -207,6 +213,13 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, FigureAnimato
                     (clip, eval, norm) = (JourneyPose.Clip, JourneyPose.At(animTime, feel.ReduceMotion), true);
                 }
 
+                if (!norm && ActorClipResolver.RestClip(footing.Rest) is { } restClip)
+                {
+                    // A resting figure holds nothing.
+                    (clip, remoteWeapon) = (restClip, null);
+                    remoteLoadout = remoteLoadout with { WeaponId = 0 };
+                }
+
                 if ((vfx & ActorVisualEffectMask.WarHaste) != 0)
                 {
                     overlays |= RigOverlay.Rage | WorldActorRenderer.StillOverlay(feel);
@@ -317,7 +330,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, FigureAnimato
                     Gait = motion.GaitOf(world.Monsters.Current, in remote, rig),
                     Feel = feel,
                     Low = plain,
-                    OnFoot = !remoteDead && !remoteRiding && !footing.Aboard && !arriving && !body.Posed
+                    OnFoot = !remoteDead && !remoteRiding && !footing.Aboard && !arriving && !body.Posed && footing.Rest == RestMode.None
                         && jumpHeight <= 1.5f && wade.State == SwimState.Walking,
                     MayWait = remote.Kind != EntityKind.Npc && !remote.Attack.IsActive,
                     Hero = remote.Kind == EntityKind.Player,
@@ -432,6 +445,11 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, FigureAnimato
                 // What is held up sinks with a wader and rises with a jump.
                 Vector2 standing = remote.Position + jumpOffset + new Vector2(0f, suppressWade ? 0f : wade.Sink);
                 FishingPresenter.Draw(batch, art, in fishing, rodTip, standing, ItemRarities.Of(world.Items.Rules, fishing.ItemId));
+                if (footing.Rest != RestMode.None)
+                {
+                    ActorFeedbackRenderer.DrawRestFeedback(batch, footPos, footing.Rest, animTime);
+                }
+
                 return;
             }
         }
@@ -440,6 +458,21 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, FigureAnimato
         SignLevels plainLevels = signs.Of(remote.NetworkId, vfx);
         ActorStatusPainter.DrawBehind(batch, footPos + jumpOffset, r, r * 2f, in plainLevels, animTime, remote.NetworkId);
         ActorStatusPainter.Draw(batch, footPos + jumpOffset, r, r * 2f, in plainLevels, animTime, remote.NetworkId);
+    }
+
+    // A player in a bed is drawn there, with nothing in hand and nothing worn over the blanket (ADR-206 D2).
+    private bool DrawSleeper(
+        GeometryBatch batch, IWorldReadModel world, in RemoteEntityView remote, ImpactFeelOptions feel, float animTime)
+    {
+        if (art is null || !CharacterLookResolver.TryResolve(art, world.Races.Current, remote.Look, out CompiledVectorRig? rig, out CharacterPalette palette))
+        {
+            return false;
+        }
+
+        Vector2 bodyFoot = remote.Rest.Body + new Vector2(0f, remote.Radius > 0f ? remote.Radius : 7f);
+        SleeperPainter.Draw(batch, art, rig!, palette, remote.Rest, bodyFoot, world.ChunkWorld.TileSize, feel.ReduceMotion ? 0f : animTime);
+        SleeperPainter.DrawSigns(batch, remote.Rest, world.ChunkWorld.TileSize, animTime);
+        return true;
     }
 
     // A dead player lies where they fell until they respawn (ADR-031).
