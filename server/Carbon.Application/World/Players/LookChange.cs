@@ -12,7 +12,7 @@ namespace Carbon.Application.World.Players;
 internal sealed class LookChange(
     LookChoice looks,
     WorldTables tables,
-    CharacterProgressionService progression,
+    DerivedStats derived,
     CharacterChanges changes)
 {
     /// <summary>Applies <paramref name="look"/> when the server allows it.</summary>
@@ -23,7 +23,7 @@ internal sealed class LookChange(
         {
             state.SourceCharacter = record;
             state.RaceModifiers = tables.Races.GetStatModifiers(record.Look);
-            progression.RecomputeDerivedStats(state);
+            derived.Recompute(state);
             changes.MarkDirty(state, inventoryChanged: false);
         }
     }

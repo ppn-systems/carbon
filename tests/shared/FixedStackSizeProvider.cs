@@ -1,13 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Items.Containers;
 
-namespace Carbon.Items.Containers;
+namespace Carbon.Testing;
 
 /// <summary>
 /// <see cref="IStackSizeProvider"/> returning the same stack size for every item.
 /// </summary>
-public sealed class FixedStackSizeProvider : IStackSizeProvider
+internal sealed class FixedStackSizeProvider : IStackSizeProvider
 {
     private readonly int _maxStack;
 

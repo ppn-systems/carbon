@@ -64,8 +64,15 @@ internal sealed class CharacterParts
         TradePairCheck tradePair = new(this.Proximity, this.SaveHolds, built.Ground.Players);
         this.BagLocks = new BagLocks(built.Ground.Players, this.TradeTable, this.SaveHolds);
         this.Throws = new ClaimedThrows(built.Creature.GroundLoot, built.Ground.Tables, built.Ground.Clock, built.Dependencies.TickRate);
-        this.ProgressionService = new CharacterProgressionService(built.Ground.Simulation, built.Dependencies.Progression, built.Creature.CreatureCatalog, built.Ground.Tables,
-            built.Ground.Clock, state => this.Changes!.MarkDirty(state, inventoryChanged: false), built.Ground.BagReplicator.StageWallet, built.Ground.Entropy);
+        this.DerivedStats = new DerivedStats(built.Ground.Simulation, built.Dependencies.Progression, built.Ground.Tables);
+        void MarkProgressDirty(PlayerState state) => this.Changes!.MarkDirty(state, inventoryChanged: false);
+        this.AttributeAllocation = new AttributeAllocation(built.Ground.Simulation, this.DerivedStats, MarkProgressDirty);
+        this.SkillTraining = new SkillTrainingService(
+            this.DerivedStats, built.Ground.Tables, built.Ground.Clock, MarkProgressDirty, built.Ground.BagReplicator.StageWallet, this.AttributeAllocation);
+        this.TrainingTrim = new KillTrainingTrim(this.DerivedStats, this.SkillTraining, built.Ground.Time, built.Dependencies.SingleplayerMode);
+        this.SkillBar = new SkillBar(built.Ground.Tables, MarkProgressDirty);
+        this.IncomingDamage = new IncomingDamage(
+            built.Ground.Simulation, this.DerivedStats, built.Creature.CreatureCatalog, built.Ground.Clock, built.Ground.Entropy);
         this.EnchantHooks = new EnchantStrikeHooks(built.Ground.Simulation, this.StatusEffects, built.Ground.Entropy, built.Ground.Clock, networkId => Monsters.ArchetypeMaps.OfActor(built.Ground.ActorsByNetworkId, networkId));
         this.ArchetypeByMonsterId = Monsters.ArchetypeMaps.ArchetypeById(built.Creature.CreatureCatalog);
         this.EnchantHooks.Configure(built.Ground.Tables.ItemRules, this.ArchetypeByMonsterId);
@@ -75,16 +82,16 @@ internal sealed class CharacterParts
             // The deaths are built further down, on top of combat.
             Die, built.Ground.Clock, this.EnchantHooks,
             (attacker, monster, damage, killed) => this.LateDeaths.Value.OnHurt(attacker, monster, damage, killed));
-        PlayerStatsSnapshotBuilder statsSnapshots = new(built.Ground.Simulation, this.ProgressionService, this.Needs, built.Ground.Cooldowns, built.Dependencies.TickRate, built.Ground.Tables);
-        this.Chat = new WorldChat.WorldChatService(built.Ground.Players, built.Ground.Simulation, built.Ground.Outbound, built.Ground.BagReplicator, this.ProgressionService, built.Ground.Clock, this.BagLocks);
+        PlayerStatsSnapshotBuilder statsSnapshots = new(built.Ground.Simulation, this.Needs, built.Ground.Cooldowns, built.Dependencies.TickRate, built.Ground.Tables);
+        this.Chat = new WorldChat.WorldChatService(built.Ground.Players, built.Ground.Simulation, built.Ground.Outbound, built.Ground.BagReplicator, this.DerivedStats, built.Ground.Clock, this.BagLocks);
         this.Updates = new PlayerUpdateReplicator(built.Ground.Outbound, built.Ground.Area, statsSnapshots, this.Chat, built.Ground.Tables);
         this.Power = new Progression.PowerAwardService(
-            built.Ground.Simulation, this.ProgressionService, this.Updates, built.Dependencies.Rules.PowerRate);
+            built.Ground.Simulation, this.DerivedStats, this.Updates, built.Dependencies.Rules.PowerRate);
         QuestRules quests = QuestRules.Compile(
             built.Dependencies.Quests, built.Creature.CreatureCatalog, built.Ground.Tables.ItemRules.ItemCatalog, built.Ground.Npcs);
         this.StoredBests = new Quests.StoredBests(built.Ground.Shared.TowerLedger, this.RiftLedger, built.Ground.Logger);
         QuestJournal questJournal = new(built.Ground.Outbound, this.Chat, quests);
-        this.QuestGoals = new Quests.QuestGoals(quests, questJournal, this.ProgressionService, built.Ground.Traits.IsRift);
+        this.QuestGoals = new Quests.QuestGoals(quests, questJournal, this.DerivedStats, built.Ground.Traits.IsRift);
         // What is built above reads it only inside lambdas, so it waits for the goals it reads again.
         this.Changes = new Persistence.CharacterChanges(this.Exchanges, this.Codex, this.QuestGoals);
         this.QuestBest = new Quests.QuestStoredBest(built.Gate, built.Ground.Players, quests, this.QuestGoals, this.StoredBests);
@@ -95,7 +102,7 @@ internal sealed class CharacterParts
         this.QuestRequests = new Quests.QuestRequests(built.Gate, built.Ground.Players, this.BagLocks, quests, questAcceptance, questHandIn, questJournal, built.Ground.Commands);
 
         this.PlayerDeeds = new Deeds.PlayerDeeds(this.AchievementRecorder, this.QuestGoals);
-        PlayerTrade.TradeAftermath tradeAftermath = new(this.ProgressionService, this.Changes, this.Exchanges, this.Updates, this.AchievementRecorder, built.Ground.Simulation);
+        PlayerTrade.TradeAftermath tradeAftermath = new(this.DerivedStats, this.Changes, this.Exchanges, this.Updates, this.AchievementRecorder, built.Ground.Simulation);
         PlayerTradeAnnouncer tradeAnnouncer = new(built.Ground.Players, built.Ground.Outbound, built.Ground.Clock, built.Dependencies.TickRate);
         PlayerTradeSwap swap = new(built.Ground.Tables, built.Ground.BagReplicator, tradeAftermath.OnTradedLocked, built.Ground.Logger);
         this.PlayerTrade = new PlayerTradeService(built.Ground.Players, built.Ground.Clock, this.TradeTable, tradePair, new PlayerTradeRequestRule(this.TradeTable, this.DuelTable, this.Blocks, tradePair, built.Dependencies.TickRate),
@@ -165,7 +172,17 @@ internal sealed class CharacterParts
 
     internal Progression.PowerAwardService Power { get; }
 
-    internal CharacterProgressionService ProgressionService { get; }
+    internal AttributeAllocation AttributeAllocation { get; }
+
+    internal DerivedStats DerivedStats { get; }
+
+    internal IncomingDamage IncomingDamage { get; }
+
+    internal SkillBar SkillBar { get; }
+
+    internal SkillTrainingService SkillTraining { get; }
+
+    internal KillTrainingTrim TrainingTrim { get; }
 
     internal PairProximity Proximity { get; }
 

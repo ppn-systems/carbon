@@ -19,7 +19,7 @@ namespace Carbon.Application.World.PlayerTrade;
 /// presses are drained on the world tick (ADR-017), so every check and the swap run under the world lock, one command at
 /// a time. Offers only name bag slots; both bags are frozen while the trade is open, and the swap re-checks everything.
 /// </summary>
-internal sealed class PlayerTradeService : IWorldPlayerTradeService
+internal sealed class PlayerTradeService : IClosesWithWorld, IWorldPlayerTradeService
 {
     private readonly WorldCommandQueue _commands = new();
     private readonly Func<WorldCommand, WorldMutationOutcome> _execute;
@@ -87,7 +87,12 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
         _commands.SubmitTargetedAsync(WorldCommandKind.PlayerTradeCommand, connectionId, sessionId, (byte)action, 0, unchecked((int)revision));
 
     /// <summary>Fails every queued request (world shutting down).</summary>
-    public void FailPendingCommands() => _commands.FailAll(OpStatus.Conflict);
+    public void FailPending() => _commands.FailAll(OpStatus.Conflict);
+
+    /// <inheritdoc/>
+    public void CloseLocked()
+    {
+    }
 
     /// <summary>Runs the queued trade requests. Call on the tick, under the world lock.</summary>
     public void DrainLocked() => _commands.Drain(_execute);

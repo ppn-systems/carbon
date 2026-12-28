@@ -10,7 +10,8 @@ using Carbon.Progression.Characters;
 namespace Carbon.Application.World.Progression;
 
 /// <summary>What a player asks of their own growth: queued for the tick, then handed to the class that rules on it.</summary>
-internal sealed class ProgressionRequests(CharacterGrowth growth, AttributeReset reset, WorldCommandQueue commands)
+internal sealed class ProgressionRequests(
+    CharacterGrowth growth, SkillMasterLessons lessons, AttributeReset reset, WorldCommandQueue commands)
     : IWorldProgressionService, IWorldCommandHandler
 {
     /// <inheritdoc/>
@@ -50,7 +51,7 @@ internal sealed class ProgressionRequests(CharacterGrowth growth, AttributeReset
         command.Kind == WorldCommandKind.AllocateCharacterPoint
             ? growth.TryAllocatePoint(command.ConnectionId, (PointAllocationKind)command.Arg0, command.Arg1, (ushort)Math.Clamp(command.Arg2, 1, ushort.MaxValue))
         : command.Kind == WorldCommandKind.SkillTraining
-            ? growth.TryTrainSkill(command.ConnectionId, ((ulong)(uint)command.TileY << 32) | (uint)command.TileX, command.Arg0, (SkillTrainingOp)command.Arg1)
+            ? lessons.TryTrainSkill(command.ConnectionId, ((ulong)(uint)command.TileY << 32) | (uint)command.TileX, command.Arg0, (SkillTrainingOp)command.Arg1)
         : command.Kind == WorldCommandKind.EquipSkillSlot
             ? growth.TryEquipSkill(command.ConnectionId, (byte)command.Arg0, command.Arg1)
             : reset.TryCharacterRespec(command.ConnectionId),

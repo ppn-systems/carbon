@@ -1,4 +1,5 @@
 {
+ "Carbon.Architecture.Tests.ConstructorSizeTests": 0.1,
  "Carbon.Contracts.Tests.C2sBoundsTests": 0.1,
  "Carbon.Contracts.Tests.LanCallTests": 1.0,
  "Carbon.Contracts.Tests.RestPacketTests": 0.0,

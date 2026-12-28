@@ -25,10 +25,9 @@ internal sealed class OutpostParts
         this.Spoils = new OutpostSpoils(
             built.Ground.Entropy, built.Ground.Clock, built.Ground.Time, built.Ground.Tables, built.Character.Throws, built.Creature.Creatures,
             built.Ground.ChunkWorld, built.Station.ChestContents, built.Ground.Players, tileSize);
-        OutpostFall fall = new(
-            this.Garrisons, raising, this.Spoils, settings, built.Ground.ChunkWorld, built.Ground.Flusher, built.Ground.Simulation,
-            built.Ground.Players, built.Character.Chat, built.Character.PlayerDeeds, built.Ground.Clock, built.Dependencies.TickRate,
-            tileSize);
+        OutpostFreedNews news = new(
+            built.Ground.Players, built.Ground.Simulation, built.Character.PlayerDeeds, built.Character.Chat, settings, tileSize);
+        OutpostFall fall = new(this.Garrisons, this.Spoils, built.Ground.ChunkWorld, built.Ground.Flusher, news);
         this.Banners = new OutpostBanners(
             this.Garrisons, fall, built.Ground.ChunkWorld, built.Character.Chat, built.Ground.Clock, built.Dependencies.TickRate);
     }

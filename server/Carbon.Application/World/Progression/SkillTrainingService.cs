@@ -6,38 +6,36 @@ using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Currency;
 using Carbon.Progression.Characters;
-using Carbon.Progression.Config;
 using Carbon.Progression.Skills;
 
 namespace Carbon.Application.World.Progression;
 
 /// <summary>
-/// Timed skill mastery &amp; Diamond skip lifecycle on the server (ADR-080, extracted per SRP from
-/// <see cref="CharacterProgressionService"/>). Called only under the world lock.
+/// Timed skill mastery &amp; Diamond skip lifecycle on the server (ADR-080). Called only under the world lock.
 /// </summary>
 internal sealed class SkillTrainingService
 {
-    private readonly Func<ProgressionConfig> _getConfig;
+    private readonly DerivedStats _derived;
     private readonly WorldTables _tables;
     private readonly IWorldClock _clock;
     private readonly Action<PlayerState> _markCharacterDirty;
     private readonly Action<PlayerState> _queueWalletSync;
-    private readonly Action<PlayerState> _applyAllocationChange;
+    private readonly AttributeAllocation _allocation;
 
     public SkillTrainingService(
-        Func<ProgressionConfig> getConfig,
+        DerivedStats derived,
         WorldTables tables,
         IWorldClock clock,
         Action<PlayerState> markCharacterDirty,
         Action<PlayerState> queueWalletSync,
-        Action<PlayerState> applyAllocationChange)
+        AttributeAllocation allocation)
     {
-        _getConfig = getConfig ?? throw new ArgumentNullException(nameof(getConfig));
+        _derived = derived ?? throw new ArgumentNullException(nameof(derived));
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _markCharacterDirty = markCharacterDirty ?? throw new ArgumentNullException(nameof(markCharacterDirty));
         _queueWalletSync = queueWalletSync ?? throw new ArgumentNullException(nameof(queueWalletSync));
-        _applyAllocationChange = applyAllocationChange ?? throw new ArgumentNullException(nameof(applyAllocationChange));
+        _allocation = allocation ?? throw new ArgumentNullException(nameof(allocation));
     }
 
     /// <summary>Begins timed training of the next rank of <paramref name="skillId"/> by spending Potential (ADR-080).</summary>
@@ -64,7 +62,7 @@ internal sealed class SkillTrainingService
         }
 
         SkillRankCheck next = SkillRankRequirement.Check(
-            _getConfig().SkillTraining, skillDef, prog.GetSkillRank(skillId), state.Power, state.IsCreative);
+            _derived.Config.SkillTraining, skillDef, prog.GetSkillRank(skillId), state.Power, state.IsCreative);
         if (next.Verdict == SkillRankVerdict.HighestRank)
         {
             return OpStatus.Conflict;
@@ -109,7 +107,7 @@ internal sealed class SkillTrainingService
         if (utcNowMs < prog.TrainingFinishUtcMs && !state.IsCreative)
         {
             byte tier = _tables.Skills.TryGet(prog.TrainingSkillId, out SkillDefinition? skillDef) ? skillDef.TrainingTier : (byte)1;
-            int diamonds = _getConfig().SkillTraining.ComputeRemainingSkipDiamonds(
+            int diamonds = _derived.Config.SkillTraining.ComputeRemainingSkipDiamonds(
                 prog.TrainingTargetRank,
                 tier,
                 prog.TrainingFinishUtcMs - utcNowMs);
@@ -156,7 +154,7 @@ internal sealed class SkillTrainingService
     /// Shortens an active skill training by <paramref name="trimSeconds"/> on a singleplayer monster kill, never moving
     /// the finish time before <paramref name="utcNowMs"/> and completing it when reached.
     /// </summary>
-    public bool TryShortenTraining(PlayerState state, long trimSeconds, long utcNowMs)
+    public bool TryShortenSkillTraining(PlayerState state, long trimSeconds, long utcNowMs)
     {
         ArgumentNullException.ThrowIfNull(state);
         CharacterProgressionState prog = state.Progression;
@@ -202,7 +200,7 @@ internal sealed class SkillTrainingService
                 _ = prog.TryAutoAssignSkill(skillId);
             }
 
-            _applyAllocationChange(state);
+            _allocation.ApplyChange(state);
             return true;
         }
 
