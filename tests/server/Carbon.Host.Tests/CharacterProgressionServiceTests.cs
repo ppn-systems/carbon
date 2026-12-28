@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
 using Carbon.Combat.Components;
@@ -41,7 +42,7 @@ public sealed class CharacterProgressionServiceTests
     {
         Fixture f = new(potential: 0UL);
 
-        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.Attack, 1).Should().Be(OpStatus.Conflict, "0 Potential cannot buy step 0");
+        f.Attributes.TryAllocate(f.Player, PrimaryAttributeId.Attack, 1).Should().Be(OpStatus.Conflict, "0 Potential cannot buy step 0");
         f.Player.Progression.GetTotalSpentAttributePoints().Should().Be(0);
         f.Dirty.Should().BeEmpty();
     }
@@ -52,10 +53,10 @@ public sealed class CharacterProgressionServiceTests
         // Attack step 0 = 600, step 1 = 600 + 220 + 16 = 836 -> 1,436 total, leaving 14 Potential.
         Fixture f = new(potential: 1_450UL);
 
-        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.Attack, 2).Should().Be(OpStatus.Ok);
+        f.Attributes.TryAllocate(f.Player, PrimaryAttributeId.Attack, 2).Should().Be(OpStatus.Ok);
         f.Player.Progression.GetAttribute(PrimaryAttributeId.Attack).Should().Be(2);
         f.Player.Potential.Should().Be(14UL);
-        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.MaxHealth, 1).Should().Be(OpStatus.Conflict, "14 Potential is below MaxHealth step 0 cost (100)");
+        f.Attributes.TryAllocate(f.Player, PrimaryAttributeId.MaxHealth, 1).Should().Be(OpStatus.Conflict, "14 Potential is below MaxHealth step 0 cost (100)");
         f.Player.Stats.AttackMultiplier.Should().BeGreaterThan(1f, "Attack steps raise attack multiplier");
     }
 
@@ -63,7 +64,7 @@ public sealed class CharacterProgressionServiceTests
     public void TryAllocateAttribute_UnknownAttribute_IsInvalid()
     {
         Fixture f = new(potential: 500UL);
-        f.Service.TryAllocateAttribute(f.Player, (PrimaryAttributeId)9, 1).Should().Be(OpStatus.Invalid);
+        f.Attributes.TryAllocate(f.Player, (PrimaryAttributeId)9, 1).Should().Be(OpStatus.Invalid);
     }
 
     [Fact]
@@ -73,7 +74,7 @@ public sealed class CharacterProgressionServiceTests
         float before = f.Player.Stats.MaxHealth;
         HealthComponent hpBefore = f.Simulation.Entities.GetHealth(f.Player.Entity);
 
-        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.MaxHealth, 2).Should().Be(OpStatus.Ok);
+        f.Attributes.TryAllocate(f.Player, PrimaryAttributeId.MaxHealth, 2).Should().Be(OpStatus.Ok);
 
         float gained = f.Player.Stats.MaxHealth - before;
         gained.Should().BeApproximately(2f * s_config.Attributes.MaxHealth.MaxHealth, 1e-3f);
@@ -87,11 +88,11 @@ public sealed class CharacterProgressionServiceTests
         Fixture f = new(power: 200_000_000_000UL, potential: 100_000_000UL);
         float before = f.Player.Stats.MaxStamina;
 
-        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.MaxStamina, 20).Should().Be(OpStatus.Ok);
+        f.Attributes.TryAllocate(f.Player, PrimaryAttributeId.MaxStamina, 20).Should().Be(OpStatus.Ok);
         f.Player.Stats.MaxStamina.Should().BeApproximately(before + (20f * s_config.Attributes.MaxStamina.MaxStamina), 1e-3f);
         f.Player.Progression.GetAttribute(PrimaryAttributeId.MaxStamina).Should().Be(20U);
 
-        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.MaxStamina, 1)
+        f.Attributes.TryAllocate(f.Player, PrimaryAttributeId.MaxStamina, 1)
             .Should().Be(OpStatus.Conflict, "special attributes cannot exceed MaxSteps");
     }
 
@@ -100,17 +101,17 @@ public sealed class CharacterProgressionServiceTests
     {
         Fixture f = new(power: 100UL, potential: 10_000_000UL);
 
-        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.MaxStamina, 2).Should().Be(OpStatus.Ok);
-        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.MaxStamina, 1)
+        f.Attributes.TryAllocate(f.Player, PrimaryAttributeId.MaxStamina, 2).Should().Be(OpStatus.Ok);
+        f.Attributes.TryAllocate(f.Player, PrimaryAttributeId.MaxStamina, 1)
             .Should().Be(OpStatus.Conflict, "Tier 1 caps special attributes at 2 steps");
 
-        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.MaxHealth, 25).Should().Be(OpStatus.Ok);
-        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.MaxHealth, 1)
+        f.Attributes.TryAllocate(f.Player, PrimaryAttributeId.MaxHealth, 25).Should().Be(OpStatus.Ok);
+        f.Attributes.TryAllocate(f.Player, PrimaryAttributeId.MaxHealth, 1)
             .Should().Be(OpStatus.Conflict, "Tier 1 caps core attributes at 25 steps");
 
         f.Player.Power = 10_000UL;
-        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.MaxStamina, 2).Should().Be(OpStatus.Ok);
-        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.MaxHealth, 5).Should().Be(OpStatus.Ok);
+        f.Attributes.TryAllocate(f.Player, PrimaryAttributeId.MaxStamina, 2).Should().Be(OpStatus.Ok);
+        f.Attributes.TryAllocate(f.Player, PrimaryAttributeId.MaxHealth, 5).Should().Be(OpStatus.Ok);
     }
 
     [Fact]
@@ -118,7 +119,7 @@ public sealed class CharacterProgressionServiceTests
     {
         Fixture f = new(potential: 10_000UL);
 
-        f.Service.TryResetAttributes(f.Player, out ulong refunded).Should().Be(OpStatus.Conflict);
+        f.Attributes.TryReset(f.Player, out ulong refunded).Should().Be(OpStatus.Conflict);
         refunded.Should().Be(0UL);
         f.Player.Potential.Should().Be(10_000UL);
         f.Dirty.Should().BeEmpty();
@@ -128,15 +129,15 @@ public sealed class CharacterProgressionServiceTests
     public void TryResetAttributes_Refunds100PercentPotentialClampsVitalsAndPreservesPowerAndSkills()
     {
         Fixture f = new(power: 50_000UL, potential: 50_000UL);
-        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.MaxHealth, 10).Should().Be(OpStatus.Ok);
-        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.MaxMana, 8).Should().Be(OpStatus.Ok);
-        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.Attack, 5).Should().Be(OpStatus.Ok);
+        f.Attributes.TryAllocate(f.Player, PrimaryAttributeId.MaxHealth, 10).Should().Be(OpStatus.Ok);
+        f.Attributes.TryAllocate(f.Player, PrimaryAttributeId.MaxMana, 8).Should().Be(OpStatus.Ok);
+        f.Attributes.TryAllocate(f.Player, PrimaryAttributeId.Attack, 5).Should().Be(OpStatus.Ok);
         f.Player.Progression.SetSkillRank(1, 3);
         f.Player.Progression.SetEquippedSkill(0, 1);
         f.Simulation.Entities.SetHealth(f.Player.Entity, new HealthComponent(f.Player.Stats.MaxHealth, f.Player.Stats.MaxHealth));
         f.Player.CurrentMana = f.Player.Stats.MaxMana;
 
-        f.Service.TryResetAttributes(f.Player, out ulong refunded).Should().Be(OpStatus.Ok);
+        f.Attributes.TryReset(f.Player, out ulong refunded).Should().Be(OpStatus.Ok);
 
         f.Player.Potential.Should().Be(50_000UL, "100% of spent TN across all attributes is refunded");
         refunded.Should().BeGreaterThan(0UL);
@@ -156,18 +157,18 @@ public sealed class CharacterProgressionServiceTests
         ushort shaman = Archetype("orc_shaman");
         ushort slime = Archetype("wild_slime");
 
-        f.Service.ResolveMonsterDamageKind(shaman, AttackKind.Spell).Should().Be(DamageKind.Magical);
-        f.Service.ResolveMonsterDamageKind(shaman, AttackKind.Projectile).Should().Be(DamageKind.Magical);
-        f.Service.ResolveMonsterDamageKind(shaman, AttackKind.Melee).Should().Be(DamageKind.Physical);
-        f.Service.ResolveMonsterDamageKind(Archetype("skeleton_archer"), AttackKind.Projectile).Should().Be(DamageKind.Physical, "arrows are physical");
-        f.Service.ResolveMonsterDamageKind(slime, AttackKind.Leap).Should().Be(DamageKind.Physical);
+        f.Incoming.KindOfMonsterBlow(shaman, AttackKind.Spell).Should().Be(DamageKind.Magical);
+        f.Incoming.KindOfMonsterBlow(shaman, AttackKind.Projectile).Should().Be(DamageKind.Magical);
+        f.Incoming.KindOfMonsterBlow(shaman, AttackKind.Melee).Should().Be(DamageKind.Physical);
+        f.Incoming.KindOfMonsterBlow(Archetype("skeleton_archer"), AttackKind.Projectile).Should().Be(DamageKind.Physical, "arrows are physical");
+        f.Incoming.KindOfMonsterBlow(slime, AttackKind.Leap).Should().Be(DamageKind.Physical);
     }
 
     [Fact]
     public void ResolveIncomingDamage_ManyHits_DodgesAtTheEvasionRateAndMitigatesTheRest()
     {
         Fixture f = new(potential: 100_000UL);
-        f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.Defense, 20).Should().Be(OpStatus.Ok);
+        f.Attributes.TryAllocate(f.Player, PrimaryAttributeId.Defense, 20).Should().Be(OpStatus.Ok);
         f.Player.Stats = f.Player.Stats with { Evasion = 100f };
         DerivedCharacterStats stats = f.Player.Stats;
         float chance = s_config.Mitigation.GetEvasionChance(in stats, 60);
@@ -178,7 +179,7 @@ public sealed class CharacterProgressionServiceTests
         const int Hits = 20_000;
         for (int i = 0; i < Hits; i++)
         {
-            float dealt = f.Service.ResolveIncomingDamage(f.Player, 500f, DamageKind.Physical, 60, out bool dodged);
+            float dealt = f.Incoming.Resolve(f.Player, 500f, DamageKind.Physical, 60, out bool dodged);
             if (dodged)
             {
                 dodges++;
@@ -200,7 +201,7 @@ public sealed class CharacterProgressionServiceTests
         Fixture f = new();
         f.Simulation.Entities.SetComponent(f.Player.Entity, new CombatStateComponent(CrowdControlMask.Invulnerable));
 
-        float dealt = f.Service.ResolveIncomingDamage(f.Player, 80f, DamageKind.Physical, 10, out bool avoided);
+        float dealt = f.Incoming.Resolve(f.Player, 80f, DamageKind.Physical, 10, out bool avoided);
 
         avoided.Should().BeTrue("monster hits on players go through CombatDamage.TryResolve too (audit DOM-1)");
         dealt.Should().Be(0f);
@@ -216,8 +217,8 @@ public sealed class CharacterProgressionServiceTests
 
         for (int i = 0; i < 200; i++)
         {
-            float x = a.Service.ResolveIncomingDamage(a.Player, 100f, DamageKind.Magical, 40, out bool dodgedA);
-            float y = b.Service.ResolveIncomingDamage(b.Player, 100f, DamageKind.Magical, 40, out bool dodgedB);
+            float x = a.Incoming.Resolve(a.Player, 100f, DamageKind.Magical, 40, out bool dodgedA);
+            float y = b.Incoming.Resolve(b.Player, 100f, DamageKind.Magical, 40, out bool dodgedB);
             dodgedA.Should().Be(dodgedB);
             x.Should().Be(y);
         }
@@ -233,7 +234,7 @@ public sealed class CharacterProgressionServiceTests
         (float Health, float Mana, float Stamina) previous = VitalPools.Capture(f.Player);
         f.Player.Progression.AddAttribute(PrimaryAttributeId.MaxHealth, 1);
 
-        f.Service.RecomputeDerivedStats(f.Player);
+        f.Derived.Recompute(f.Player);
         VitalPools.AddGrowth(f.Simulation, f.Player, previous);
 
         f.Simulation.Entities.GetHealth(f.Player.Entity).Current.Should().Be(0f, "only a respawn request brings a dead player back");
@@ -254,11 +255,11 @@ public sealed class CharacterProgressionServiceTests
 
         f.Player.Inventory.SetSlot(1, new ItemSlot(bestTool!.Id, 1));
 
-        f.Service.RecomputeDerivedStats(f.Player, 1);
+        f.Derived.Recompute(f.Player, 1);
         f.Player.Session.SelectedHarvestTier.Should().Be(bestTool.HarvestTier);
         f.Player.Session.SelectedHotbarSlot.Should().Be(1);
 
-        f.Service.RecomputeDerivedStats(f.Player, 0);
+        f.Derived.Recompute(f.Player, 0);
         f.Player.Session.SelectedHarvestTier.Should().Be(0);
     }
 
@@ -297,7 +298,7 @@ public sealed class CharacterProgressionServiceTests
             f.Player.Progression.SetSkillRank((ushort)skill, (byte)rank);
         }
 
-        f.Service.TryStartSkillTraining(f.Player, (ushort)skill, 1_000L).Should().Be(expected);
+        f.Training.TryStartSkillTraining(f.Player, (ushort)skill, 1_000L).Should().Be(expected);
 
         f.Player.Progression.IsTrainingSkill.Should().Be(expected == OpStatus.Ok);
         ulong paid = expected != OpStatus.Ok || creative ? 0UL : (skill, rank) switch { (1, 0) => 10_000UL, (1, 1) => 100_000UL, _ => 50_000UL };
@@ -310,9 +311,9 @@ public sealed class CharacterProgressionServiceTests
     public void TryStartSkillTraining_WhileAnySkillIsInTraining_IsRefused(int skill)
     {
         Fixture f = new(power: 1_000_000UL, potential: 1_000_000UL);
-        f.Service.TryStartSkillTraining(f.Player, 1, 1_000L).Should().Be(OpStatus.Ok);
+        f.Training.TryStartSkillTraining(f.Player, 1, 1_000L).Should().Be(OpStatus.Ok);
 
-        f.Service.TryStartSkillTraining(f.Player, (ushort)skill, 2_000L).Should().Be(OpStatus.Conflict);
+        f.Training.TryStartSkillTraining(f.Player, (ushort)skill, 2_000L).Should().Be(OpStatus.Conflict);
     }
 
     private sealed class Fixture
@@ -330,23 +331,26 @@ public sealed class CharacterProgressionServiceTests
             };
             this.Player.Wallet.Restore(gold, 0L, 0UL);
             this.Simulation.Entities.SetHealth(this.Player.Entity, new HealthComponent(50f, 100f));
-            this.Service = new CharacterProgressionService(
-                this.Simulation,
-                s_config,
-                s_creatures.Catalog,
-                TestTables.Of(s_rules),
-                TestClock.At(7UL),
-                this.Dirty.Add,
-                this.WalletSyncs.Add,
-                TestGameplayEntropy.Create(1UL));
-            this.Service.RecomputeDerivedStats(this.Player);
+            WorldTables tables = TestTables.Of(s_rules);
+            WorldTickClock clock = TestClock.At(7UL);
+            this.Derived = new DerivedStats(this.Simulation, s_config, tables);
+            this.Attributes = new AttributeAllocation(this.Simulation, this.Derived, this.Dirty.Add);
+            this.Incoming = new IncomingDamage(this.Simulation, this.Derived, s_creatures.Catalog, clock, TestGameplayEntropy.Create(1UL));
+            this.Training = new SkillTrainingService(this.Derived, tables, clock, this.Dirty.Add, this.WalletSyncs.Add, this.Attributes);
+            this.Derived.Recompute(this.Player);
         }
 
         public WorldSimulation Simulation { get; } = new();
 
         public PlayerState Player { get; }
 
-        public CharacterProgressionService Service { get; }
+        public DerivedStats Derived { get; }
+
+        public AttributeAllocation Attributes { get; }
+
+        public IncomingDamage Incoming { get; }
+
+        public SkillTrainingService Training { get; }
 
         public List<PlayerState> Dirty { get; } = [];
 

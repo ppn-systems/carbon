@@ -24,7 +24,7 @@ internal sealed class CreativeHand(
     WorldTables tables,
     BagReplicator replicator,
     ICharacterChanges characters,
-    CharacterProgressionService progression,
+    DerivedStats derived,
     IWornGear gear)
 {
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _changed = new(8);
@@ -95,7 +95,7 @@ internal sealed class CreativeHand(
     private void Tell(PlayerState state)
     {
         characters.MarkDirty(state, inventoryChanged: true);
-        progression.RecomputeDerivedStats(state);
+        derived.Recompute(state);
         state.IsStatsDirty = true;
         for (int i = 0; i < _changed.Count; i++)
         {

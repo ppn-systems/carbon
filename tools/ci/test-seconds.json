@@ -1,4 +1,5 @@
 {
+ "Carbon.Architecture.Tests.ConstructorSizeTests": 0.1,
  "Carbon.Contracts.Tests.C2sBoundsTests": 0.1,
  "Carbon.Contracts.Tests.LanCallTests": 1.0,
  "Carbon.Contracts.Tests.RestPacketTests": 0.0,
@@ -41,6 +42,7 @@
  "Carbon.Desktop.Tests.BodyRigParityTests": 0.1,
  "Carbon.Desktop.Tests.BooksWindowAllocationTests": 0.3,
  "Carbon.Desktop.Tests.BossBarMotionTests": 0.0,
+ "Carbon.Desktop.Tests.BossViewTests": 0.1,
  "Carbon.Desktop.Tests.BottomBarsTests": 0.1,
  "Carbon.Desktop.Tests.BountyBoardUiTests": 0.0,
  "Carbon.Desktop.Tests.BountyClockTests": 0.0,

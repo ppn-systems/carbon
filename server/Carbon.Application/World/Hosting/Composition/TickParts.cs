@@ -27,7 +27,7 @@ internal sealed class TickParts
             built.Ground.Players, built.Ground.Simulation,
             new PlayerExploration(built.Ground.Traits, built.Ground.ChunkWorld, built.Character.Codex, built.Character.QuestGoals, built.Settlement.Population, built.Dependencies.TileSize),
             regeneration, built.Arena.LootPickup,
-            new Progression.SkillTrainingPulse(built.Character.ProgressionService, built.Ground.Time, built.Ground.Clock, built.Dependencies.TickRate),
+            new Progression.SkillTrainingPulse(built.Character.SkillTraining, built.Ground.Time, built.Ground.Clock, built.Dependencies.TickRate),
             built.Hand.Gear);
         this.Observation = new(
             built.Ground.Players, built.Ground.Simulation,

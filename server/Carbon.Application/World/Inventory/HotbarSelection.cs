@@ -18,7 +18,7 @@ namespace Carbon.Application.World.Inventory;
 
 /// <summary>Taking another hotbar slot in the hand.</summary>
 internal sealed class HotbarSelection(
-    Lock gate, PlayerRegistry players, CharacterProgressionService progression, ICharacterChanges changes,
+    Lock gate, PlayerRegistry players, DerivedStats derived, ICharacterChanges changes,
     PlayerUpdateReplicator updates, WorldSimulation simulation, FishingLines fishingLines)
     : IWorldCommandHandler
 {
@@ -46,7 +46,7 @@ internal sealed class HotbarSelection(
                 fishingLines.EndLocked(state, FishingPhase.Cancelled);
             }
 
-            progression.RecomputeDerivedStats(state, slotIndex);
+            derived.Recompute(state, slotIndex);
             changes.MarkDirty(state, inventoryChanged: false);
 
             updates.StageStats(state, leveledUp: false);

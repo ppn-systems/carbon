@@ -3,14 +3,14 @@
 using System.Collections.Generic;
 using System.Linq;
 using Carbon.Contracts.Items.Inventory;
-using Carbon.Economy.Simulation;
+using Carbon.Economy;
 using Carbon.Items.Definitions;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Carbon.Economy.Config.Modeling;
 
-namespace Carbon.Economy.Tests;
+namespace Carbon.BalanceSim.Tests;
 
 /// <summary>
 /// Player-hour balance gate: plays the <c>economy.json → playerModel</c> against the shipped loot, vendor, repair and
@@ -20,14 +20,14 @@ public sealed class EconomyBalanceSimulatorTests
 {
     private const int Hours = 20;
     private static readonly int[] s_levels = [1, 5, 9, 10, 15, 20, 24, 25, 30, 35, 40, 45, 49, 50, 55, 60, 65, 70, 74, 75, 80, 85, 90, 95, 100];
-    private static GameEconomy Economy => GameEconomy.Load(ShippedDocuments.With());
+    private static GameEconomy Economy { get; } = GameEconomy.Load(ShippedDocuments.With());
 
     [Fact]
     public void Simulate_PlayerHoursAtEveryStage_NetGoldAndSinkShareStayInsideDesignBands()
     {
         EconomySimulator simulator = new(Economy);
         List<EconomyHourReport> reports = [.. s_levels.Select(level => simulator.Simulate(level, Hours, TestGameplayKeys.Key(2026)))];
-        DesignTargets targets = ShippedConfig.Economy.DesignTargets;
+        DesignTargets targets = Economy.Config.DesignTargets;
 
         foreach (EconomyHourReport r in reports)
         {
@@ -56,20 +56,20 @@ public sealed class EconomyBalanceSimulatorTests
     [Fact]
     public void PlayerModel_Stages_CoverEveryLevelWithoutGaps()
     {
-        PlayerModel model = ShippedConfig.Economy.PlayerModel;
+        PlayerModel model = Economy.Config.PlayerModel;
 
-        for (int level = 1; level <= ShippedConfig.Economy.MaxLevel; level++)
+        for (int level = 1; level <= Economy.Config.MaxLevel; level++)
         {
             model.Stages.Count(s => s.MinLevel <= level && level <= s.MaxLevel).Should().Be(1, "level {0}", level);
         }
 
         foreach (PlayerStage stage in model.Stages)
         {
-            ShippedConfig.Items.TryGetByCode(stage.Weapon, out ItemCatalogEntry? weapon).Should().BeTrue("weapon '{0}' must exist in items.json", stage.Weapon);
+            Economy.Items.TryGetByCode(stage.Weapon, out ItemCatalogEntry? weapon).Should().BeTrue("weapon '{0}' must exist in items.json", stage.Weapon);
             weapon!.Category.Should().Be(ItemCategory.Weapon, "'{0}' is the stage's weapon", stage.Weapon);
-            stage.Consumables.Where(use => !ShippedConfig.Items.TryGetByCode(use.Item, out ItemCatalogEntry? item) || !item.VendorBuyable)
+            stage.Consumables.Where(use => !Economy.Items.TryGetByCode(use.Item, out ItemCatalogEntry? item) || !item.VendorBuyable)
                 .Should().BeEmpty("consumables must be vendor-buyable items in items.json");
-            stage.Recipes.Where(code => !ShippedConfig.Recipes.TryGetByCode(code, out _)).Should().BeEmpty("recipes must exist in recipes.json");
+            stage.Recipes.Where(code => !Economy.Recipes.TryGetByCode(code, out _)).Should().BeEmpty("recipes must exist in recipes.json");
         }
     }
 }

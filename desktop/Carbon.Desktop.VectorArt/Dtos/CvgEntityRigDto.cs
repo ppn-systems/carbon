@@ -22,6 +22,9 @@ internal sealed class CvgEntityRigDto
     public string AccentColor { get; set; } = "#38BDF8";
     public Dictionary<string, CvgPointDto>? WeaponGrip { get; set; }
     public Dictionary<string, CvgPointDto>? BonePivots { get; set; }
+
+    /// <summary>Optional joints of the side view, where they differ from <see cref="BonePivots"/>.</summary>
+    public Dictionary<string, CvgPointDto>? SideBonePivots { get; set; }
     public Dictionary<string, string> Palette { get; set; } = [];
     public List<CvgShapeDto> Shapes { get; set; } = [];
 

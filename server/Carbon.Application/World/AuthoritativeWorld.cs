@@ -139,7 +139,7 @@ public sealed class AuthoritativeWorld
     internal StatusEffectCatalog StatusEffects => _parts.StatusEffects.Catalog;
 
     /// <summary>Gets the progression tuning the simulation currently runs on (an immutable snapshot, swapped atomically).</summary>
-    public ProgressionConfig Progression => _parts.ProgressionService.Config;
+    public ProgressionConfig Progression => _parts.DerivedStats.Config;
 
     /// <summary>Gets the item stat and recipe rules the simulation currently runs on.</summary>
     public ItemRules ItemRules

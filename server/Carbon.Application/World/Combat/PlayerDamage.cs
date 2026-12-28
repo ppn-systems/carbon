@@ -18,7 +18,7 @@ namespace Carbon.Application.World.Combat;
 internal sealed class PlayerDamage(
     WorldSimulation simulation,
     PlayerHarm harm,
-    CharacterProgressionService progression,
+    IncomingDamage incoming,
     CombatService combat,
     BlowToll toll,
     PlayerDeath death,
@@ -41,8 +41,8 @@ internal sealed class PlayerDamage(
         }
 
         DamageKind kind = blow?.Kind ?? DamageKind.Physical;
-        int attackerLevel = blow?.Level ?? progression.Config.StagePower.GetEquivalentStage(victim.Power);
-        float dealt = progression.ResolveIncomingDamage(victim, rawDamage, kind, attackerLevel, out bool avoided);
+        int attackerLevel = blow?.Level ?? incoming.LevelOfPower(victim.Power);
+        float dealt = incoming.Resolve(victim, rawDamage, kind, attackerLevel, out bool avoided);
         if (avoided)
         {
             // A dodged (or refused) hit deals nothing and does not count as a hit; clients show it as a miss.

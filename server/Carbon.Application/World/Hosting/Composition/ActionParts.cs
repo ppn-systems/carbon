@@ -10,7 +10,7 @@ internal sealed class ActionParts
     public ActionParts(WorldBlueprint built)
     {
 
-        Combat.MonsterBlowReader blows = new(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Character.ProgressionService, built.Creature.Creatures, built.Creature.CreatureCatalog);
+        Combat.MonsterBlowReader blows = new(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Character.IncomingDamage, built.Creature.Creatures, built.Creature.CreatureCatalog);
         Combat.BlowToll toll = new(
             built.Defence.Duels, built.Hand.Wear, built.Ground.Clock, built.Hand.Boats, built.Hand.Mounts, built.Environment.Interruption, built.Ground.ChunkWorld);
         Combat.SurvivedBlow survived = new(
@@ -23,7 +23,7 @@ internal sealed class ActionParts
         this.Damage = new Combat.PlayerDamage(
             built.Ground.Simulation,
             new Combat.PlayerHarm(built.Ground.Simulation, built.Arena.Tower.Fates, built.Ground.Clock),
-            built.Character.ProgressionService, built.Character.Combat, toll, built.Conflict.Death, survived);
+            built.Character.IncomingDamage, built.Character.Combat, toll, built.Conflict.Death, survived);
         this.Strikes = new Combat.MonsterStrikes(
             built.Ground.Simulation, built.Ground.Players, built.Pet.PetAttention, blows, this.Damage, built.Hand.Projectiles, built.Arena.Rift.Effects);
         built.Creature.LateStrikes.Set(this.Strikes);
@@ -42,18 +42,18 @@ internal sealed class ActionParts
         Combat.SkillStatusService skillStatuses = new(built.Ground.Simulation, built.Character.StatusEffects, built.Ground.Entropy, built.Ground.Clock);
         HeldItemUse held = new(built.Hand.Acts, built.Ground.Tables, built.Ground.BagReplicator, built.Character.Codex, built.Character.Changes);
         Progression.SkillScrollService scrolls = new(
-            built.Ground.Tables, built.Character.ProgressionService, built.Hand.Gear, held, built.Character.Combat, built.Ground.Simulation, built.Ground.BagReplicator);
+            built.Ground.Tables, built.Character.DerivedStats, built.Hand.Gear, held, built.Character.Combat, built.Ground.Simulation, built.Ground.BagReplicator);
         ConsumableUseService consumables = new(
             built.Environment.Meals,
             new FireworkLaunch(built.Ground.Cooldowns, built.Ground.Simulation, built.Character.Combat, built.Ground.Tables, held, built.Dependencies.TickRate),
             new ConsumableWait(built.Ground.Cooldowns, built.Ground.Tables, built.Dependencies.TickRate),
             new ScrollMapAndBaitUse(built.Pet.PetTaming, built.Treasure.MapUse, scrolls),
             new ConsumablePurpose(
-                built.Character.ProgressionService, built.Character.Updates, built.Character.Combat, built.Ground.Simulation, new HornUse(built.Defence.WarHorn, built.Environment.BossHorn), built.Field.Journeys,
+                built.Character.AttributeAllocation, built.Character.Updates, built.Character.Combat, built.Ground.Simulation, new HornUse(built.Defence.WarHorn, built.Environment.BossHorn), built.Field.Journeys,
                 built.Hand.Consumables),
             held,
             built.Treasure.MapUse);
-        Combat.CriticalRolls criticals = new(built.Ground.Clock, built.Ground.Entropy, built.Character.ProgressionService);
+        Combat.CriticalRolls criticals = new(built.Ground.Clock, built.Ground.Entropy, built.Character.DerivedStats);
         Combat.StrikeTargets targets = new(built.Ground.Simulation, built.Character.Combat, built.Ground.Tables);
         Combat.DuelBlows duelBlows = new(targets, built.Conflict.BoutStrikes);
         PlayerRousing rousing = new(built.Environment.Rest, built.Hand.Protection);

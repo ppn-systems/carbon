@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
@@ -15,7 +16,7 @@ namespace Carbon.Application.World.Smelting;
 /// The furnace port of the world (ADR-053): a request to open a window or move a stack is queued and run on the tick
 /// (ADR-017).
 /// </summary>
-internal sealed class FurnaceService : IWorldSmeltingService
+internal sealed class FurnaceService : IClosesWithWorld, IWorldSmeltingService
 {
     private readonly WorldCommandQueue _commands = new();
     private readonly FurnaceHand _hand;
@@ -61,7 +62,12 @@ internal sealed class FurnaceService : IWorldSmeltingService
             quantity | (expectedItemId << 16));
 
     /// <summary>Fails every queued request (world shutting down or the player list being reset).</summary>
-    public void FailPendingCommands() => _commands.FailAll(OpStatus.Conflict);
+    public void FailPending() => _commands.FailAll(OpStatus.Conflict);
+
+    /// <inheritdoc/>
+    public void CloseLocked()
+    {
+    }
 
     /// <summary>Runs the queued furnace requests. Call on the tick, under the world lock.</summary>
     public void DrainLocked() => _commands.Drain(_execute);
