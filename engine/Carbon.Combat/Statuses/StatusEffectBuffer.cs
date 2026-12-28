@@ -158,6 +158,35 @@ public sealed class StatusEffectBuffer : IReusableAttachment
         }
     }
 
+    /// <summary>
+    /// Lets <paramref name="ticks"/> pass at once over every effect, as over a night that was slept (ADR-200 D9): the ones
+    /// that run out are removed, and none pulses.
+    /// </summary>
+    /// <returns>Whether there was an effect.</returns>
+    public bool Pass(long ticks)
+    {
+        if (_count == 0 || ticks <= 0)
+        {
+            return false;
+        }
+
+        for (int i = _count - 1; i >= 0; i--)
+        {
+            ref ActiveStatusEffect effect = ref _effects[i];
+            if (effect.Time.RemainingTicks <= ticks)
+            {
+                this.RemoveAt(i);
+            }
+            else
+            {
+                effect.Time = effect.Time with { RemainingTicks = effect.Time.RemainingTicks - (uint)ticks };
+            }
+        }
+
+        this.Version++;
+        return true;
+    }
+
     /// <summary>Replaces every effect with <paramref name="effects"/>, taken earlier from <see cref="ActiveEffects"/>.</summary>
     public void Restore(ReadOnlySpan<ActiveStatusEffect> effects)
     {

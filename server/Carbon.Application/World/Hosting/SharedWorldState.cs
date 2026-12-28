@@ -86,6 +86,9 @@ public sealed class SharedWorldState(ITowerStore towerStore, SharedBounties? bou
     /// <summary>Gets what tells a line to the players of every world; without it a world tells only its own.</summary>
     internal Late<Action<SystemNoticeKind, string[]>> EveryWorld { get; } = new();
 
+    /// <summary>Gets how many play in the host, over all its worlds (ADR-200 D5).</summary>
+    internal Late<Func<int>> PlayersOnline { get; } = new();
+
     /// <summary>Fills the party slots (boot, before players connect).</summary>
     /// <param name="roster">The roster of the server.</param>
     /// <param name="heartbeat">What sends the party vitals out.</param>

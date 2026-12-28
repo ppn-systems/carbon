@@ -127,4 +127,13 @@ public static class MapOpCode
 
     /// <summary>Server pushes the running seasonal event (ADR-109).</summary>
     public const ushort SeasonChangedEvent = 0x38E2;
+
+    // ── Days ────────────────────────────────────────────────────────────────────
+    // The night a player sleeps through (ADR-200).
+
+    /// <summary>Sleep until dawn, in a singleplayer world (ADR-200 D6).</summary>
+    public const ushort SleepUntilDawn = 0x3100;
+
+    /// <summary>Whether the night can be slept through, and how that sleep goes (ADR-200 D7).</summary>
+    public const ushort NightSleepChangedEvent = 0x3900;
 }

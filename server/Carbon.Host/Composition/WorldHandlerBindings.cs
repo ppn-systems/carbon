@@ -50,6 +50,7 @@ internal static class WorldHandlerBindings
             .MapHandlers(() => new RiftHandlers(ports.Rift, transportRegistry))
             .MapHandlers(() => new TowerHandlers(ports.Tower, transportRegistry))
             .MapHandlers(() => new FishingHandlers(ports.Fishing, transportRegistry))
+            .MapHandlers(() => new Carbon.Handlers.Sleep.SleepHandlers(ports.Sleep, transportRegistry))
             .MapHandlers(() => new DuelHandlers(ports.Duels, transportRegistry))
             .MapHandlers(() => new BountyHandlers(ports.Bounties, transportRegistry))
             .MapHandlers(() => new PlayerTradeHandlers(ports.PlayerTrade, transportRegistry))

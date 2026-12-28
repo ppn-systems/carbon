@@ -210,6 +210,35 @@ public sealed class FarmPlot
     /// </summary>
     public void RecallSprinkled(bool sprinkled) => this.Sprinkled = sprinkled;
 
+    /// <summary>
+    /// Passes <paramref name="seconds"/> that did not run on the real clock, as over a night that was slept (ADR-200 D9):
+    /// the crop grows for as long as the soil's own water lasts, and that water dries by as much. The rain follows the
+    /// real clock and is not counted here.
+    /// </summary>
+    public bool Pass(long seconds, in GrowthConditions conditions)
+    {
+        if (seconds <= 0 || this.IsBroken)
+        {
+            return false;
+        }
+
+        this.Settle(conditions);
+        long wetFor = this.Sprinkled ? seconds : Math.Clamp(this.WateredUntil - conditions.Now, 0L, seconds);
+        bool grows = this.Crop != CropKind.None && wetFor > 0;
+        if (grows)
+        {
+            this.GrownSeconds = Math.Min(conditions.Rules.GrowSeconds(this.Crop), this.GrownSeconds + wetFor);
+        }
+
+        bool dries = this.WateredUntil > conditions.Now;
+        if (dries)
+        {
+            this.WateredUntil = Math.Max(conditions.Now, this.WateredUntil - seconds);
+        }
+
+        return grows || dries;
+    }
+
     /// <summary>Stands a crop that has grown to <paramref name="grownSeconds"/>, for a field that is made ready.</summary>
     public void Prepare(CropKind crop, long grownSeconds, long wateredUntil, long now)
     {

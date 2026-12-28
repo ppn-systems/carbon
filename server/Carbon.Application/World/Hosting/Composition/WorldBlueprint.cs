@@ -54,5 +54,7 @@ internal sealed class WorldBlueprint
 
     public TickParts Tick { get; set; } = null!;
 
+    public SleepParts Sleep { get; set; } = null!;
+
     public RequestParts Request { get; set; } = null!;
 }

@@ -3,6 +3,7 @@
 using System.Runtime.InteropServices;
 using Carbon.Abstractions.World.Codex;
 using Carbon.Abstractions.World.Sinks;
+using Carbon.Contracts.Maps.Days;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Items.Containers;
@@ -56,6 +57,9 @@ internal static class PlayerSends
         PlayerOxygenSnapshot oxygen = m.Oxygen;
         sinks.Players.SendPlayerOxygen(m.ConnectionId, in oxygen);
     }
+
+    public static void NightSleep(in (ulong ConnectionId, NightSleepState State) m, OutboundBatch _, WorldSinks sinks) =>
+        sinks.Players.SendNightSleepChangedEvent(m.ConnectionId, m.State);
 
     public static void Pet(in OutboundPetStatus m, OutboundBatch _, WorldSinks sinks)
     {

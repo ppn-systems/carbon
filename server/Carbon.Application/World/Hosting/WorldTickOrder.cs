@@ -108,6 +108,8 @@ internal sealed class WorldTickOrder
             // After the upkeep, which regenerates health.
             new("shrines", world.Shrines.StepLocked),
             new("journeys", world.JourneyWatch.StepLocked),
+            // After everything that may wake a sleeper.
+            new("night-sleep", world.SleepWatch.StepLocked),
             new("linger", world.Linger.StepLocked),
             new("player-observation", world.Observation.StepLocked),
             new("clear-dirty", world.TickChanges.ClearDirtyFlags),

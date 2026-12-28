@@ -10,6 +10,7 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Construction;
 using Carbon.Application.World.Fishing;
+using Carbon.Contracts.Maps.Days;
 using Carbon.Contracts.Entities.Vitals;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Loot;
@@ -248,6 +249,13 @@ internal sealed class PlayerState
     public bool PendingAttackFireworkOnly { get; set; }
     public uint EatingItemId { get; set; }
     public RestMode RestMode { get; set; }
+
+    /// <summary>Gets or sets where the player stands with sleeping until dawn, as they were last told (ADR-200 D5).</summary>
+    public NightSleepState NightSleep { get; set; }
+
+    /// <summary>Gets or sets the tick at which the player asked to sleep until dawn.</summary>
+    public ulong DozedSinceTick { get; set; }
+
     public int RestBedTileX { get; set; }
     public int RestBedTileY { get; set; }
     public int RestRoomRevision { get; set; } = -1;

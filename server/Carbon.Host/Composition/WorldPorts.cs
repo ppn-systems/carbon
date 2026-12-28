@@ -11,6 +11,8 @@ namespace Carbon.Host.Composition;
 /// <summary>The feature ports of the worlds, one each: what a handler class takes instead of the worlds.</summary>
 internal sealed class WorldPorts(WorldDirectory worlds)
 {
+    public IConnectionPort<IWorldSleepService> Sleep { get; } = Port<IWorldSleepService>(worlds, static world => world.SleepRequests);
+
     public IConnectionPort<IWorldFishingService> Fishing { get; } = Port<IWorldFishingService>(worlds, static world => world.FishingRequests);
 
     public IConnectionPort<IWorldTreasureService> Treasure { get; } = Port<IWorldTreasureService>(worlds, static world => world.TreasureRequests);

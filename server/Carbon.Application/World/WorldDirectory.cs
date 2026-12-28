@@ -34,6 +34,7 @@ public sealed class WorldDirectory : IWorldSessionGateway, IWorldVisibilityServi
     private readonly Parties.PartyPulse _partyPulse;
     private readonly WorldTransfers _transfers;
     private readonly WorldArenas _arenas;
+    private readonly Sleep.NightPassing _nights;
     private readonly WorldFastTravelRouter _fastTravelRouter;
     private readonly WorldTickQueue _onTick = new();
 
@@ -58,6 +59,8 @@ public sealed class WorldDirectory : IWorldSessionGateway, IWorldVisibilityServi
             _set.ById,
             _transfers);
         this.Shared.EveryWorld.Set(_sessions.NotifyEveryWorld);
+        this.Shared.PlayersOnline.Set(_sessions.CountOnline);
+        _nights = new Sleep.NightPassing(_set.All);
         for (int i = 0; i < _set.All.Count; i++)
         {
             _set.All[i].Features.QuestBest.Source = _arenas;
@@ -189,6 +192,7 @@ public sealed class WorldDirectory : IWorldSessionGateway, IWorldVisibilityServi
 
         _partyPulse.Step(this.TickRate);
         _arenas.Step();
+        _nights.Step();
         _onTick.Drain();
     }
 

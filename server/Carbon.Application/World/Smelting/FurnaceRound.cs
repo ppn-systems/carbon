@@ -51,6 +51,25 @@ internal sealed class FurnaceRound(
         }
     }
 
+    /// <summary>
+    /// Lets the burning furnaces work through <paramref name="ticks"/> that were not run (ADR-200 D9). One that goes out
+    /// on the way is found out by the next tick.
+    /// </summary>
+    public void PassLocked(long ticks)
+    {
+        SmeltingTable table = _tables.ItemRules.RecipeCatalog.Smelting;
+        for (int i = 0; i < _burning.Count; i++)
+        {
+            (int tileX, int tileY) = TileKey.Unpack(_burning[i]);
+            if (_tiles.TryGet(tileX, tileY, out ChunkDelta? delta, out FurnaceState furnace))
+            {
+                FurnaceSmelter.Pass(ref furnace, table, _tickRate, ticks);
+                delta.Contents.SetFurnace(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), in furnace);
+                _changes.Publish(tileX, tileY, in furnace);
+            }
+        }
+    }
+
     // Walked backwards: a furnace that goes out is swapped for the last one.
     private void AdvanceBurning()
     {

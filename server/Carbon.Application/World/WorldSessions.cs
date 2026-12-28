@@ -59,6 +59,9 @@ internal sealed class WorldSessions
     /// <summary>Gets or sets the world every character enters, for developers.</summary>
     public string? DebugEntryWorldId { get; set; }
 
+    /// <summary>Gets how many connections play, over all the worlds.</summary>
+    public int CountOnline() => _connectionWorld.Count;
+
     /// <summary>The world holding the connection, or the starter default.</summary>
     public AuthoritativeWorld WorldOf(ulong connectionId) =>
         this.TryGetWorldOf(connectionId, out AuthoritativeWorld? world) ? world : _worlds[_defaultWorldId];

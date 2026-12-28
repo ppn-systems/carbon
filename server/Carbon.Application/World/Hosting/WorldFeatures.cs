@@ -227,6 +227,12 @@ internal sealed class WorldFeatures
 
     public required FishingRequests FishingRequests { get; init; }
 
+    public required Sleep.SleepRequests SleepRequests { get; init; }
+
+    public required Sleep.SleepWatch SleepWatch { get; init; }
+
+    public required Sleep.WorldNight NightSlept { get; init; }
+
     public required Inventory.InventoryRequests InventoryRequests { get; init; }
 
     public required Inventory.ForgeRequests ForgeRequests { get; init; }
