@@ -332,6 +332,8 @@ internal sealed class WorldFeatures
     public required Persistence.WorldSaveService Saves { get; init; }
     public required Persistence.WorldFlush Flush { get; init; }
     public required Persistence.WorldStoreHydration StoreHydration { get; init; }
+
+    public required Persistence.KeptClock KeptClock { get; init; }
     public required Persistence.TransferredPlayerFlush TransferredPlayerFlush { get; init; }
     public required Caverns.CavePortalLookup CavePortals { get; init; }
     public required PendingCommandDrain PendingCommandDrain { get; init; }
