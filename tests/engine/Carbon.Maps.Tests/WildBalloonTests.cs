@@ -63,9 +63,9 @@ public sealed class WildBalloonTests
         foreach ((int x, int y) in Sites())
         {
             byte level = s_generator.SampleTile(x, y).HeightLevel;
-            for (int dy = -BalloonPadJudge.PadReach; dy <= BalloonPadJudge.PadReach; dy++)
+            for (int dy = -WildBalloonResolver.PadReach; dy <= WildBalloonResolver.PadReach; dy++)
             {
-                for (int dx = -BalloonPadJudge.PadReach; dx <= BalloonPadJudge.PadReach; dx++)
+                for (int dx = -WildBalloonResolver.PadReach; dx <= WildBalloonResolver.PadReach; dx++)
                 {
                     MapTile tile = s_generator.SampleTile(x + dx, y + dy);
                     tile.IsSolid.Should().BeFalse();

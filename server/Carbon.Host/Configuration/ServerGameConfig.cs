@@ -22,6 +22,7 @@ using Carbon.Economy.Tower;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
 using Carbon.Progression.Races;
+using Carbon.Maps.Landmarks.Outposts;
 using Carbon.Maps.Weather;
 using Carbon.Maps.Farming;
 using Carbon.Maps.Building.Structures;
@@ -61,6 +62,7 @@ namespace Carbon.Host.Configuration;
 /// <param name="Weather">Weather shares and effects (<c>weather.json</c>, ADR-091).</param>
 /// <param name="Farming">Crop rules (<c>farming.json</c>, ADR-103).</param>
 /// <param name="FarmingOdds">Harvest odds (<c>farming_odds.json</c>).</param>
+/// <param name="Outposts">Who holds the outposts (<c>outposts.json</c>, ADR-205).</param>
 /// <param name="Quests">The quest chain (<c>quests.json</c>, ADR-107).</param>
 internal sealed record ServerGameConfig(
     GameEconomy Economy,
@@ -79,6 +81,7 @@ internal sealed record ServerGameConfig(
     WeatherRules Weather,
     FarmingRules Farming,
     FarmingOddsDocument FarmingOdds,
+    OutpostDocument Outposts,
     QuestCatalog Quests)
 {
     /// <summary>
@@ -86,7 +89,7 @@ internal sealed record ServerGameConfig(
     /// them is rejected, so clients never get data the server is not running. Restart the server to apply them.
     /// </summary>
     public static readonly FrozenSet<string> RestartRequiredDocuments =
-        FrozenSet.ToFrozenSet(["structures", "monsters", "spawning", "npcs", "weather", "farming", "farming_odds", "pets", "quests", "worlds", "achievements", "chat"], StringComparer.Ordinal);
+        FrozenSet.ToFrozenSet(["structures", "monsters", "spawning", "npcs", "weather", "farming", "farming_odds", "outposts", "pets", "quests", "worlds", "achievements", "chat"], StringComparer.Ordinal);
 
     /// <summary>
     /// Documents the server and the client read from the copy built into them, so a restart does not apply an edit: it
@@ -169,11 +172,30 @@ internal sealed record ServerGameConfig(
             WeatherRules weather = Read(catalog, WeatherRules.DocumentName + ".json", WeatherRules.LoadFromJson);
             FarmingRules farming = Read(catalog, FarmingRules.DocumentName + ".json", FarmingRules.LoadFromJson);
             FarmingOddsDocument farmingOdds = Read(catalog, "farming_odds.json", FarmingRules.LoadOdds);
-            return new ServerGameConfig(economy, needs, food, progression, statusEffects, stamina, water, props, races, harvest, skills, npcs, creatures, weather, farming, farmingOdds, quests);
+            OutpostDocument outposts = Read(catalog, OutpostRules.DocumentName + ".json", OutpostRules.Load);
+            RequireKnownOutpostMonsters(outposts, monsters);
+            return new ServerGameConfig(
+                economy, needs, food, progression, statusEffects, stamina, water, props, races, harvest, skills, npcs, creatures, weather,
+                farming, farmingOdds, outposts, quests);
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or ArgumentException or FormatException)
         {
             throw new InvalidDataException($"Server config is invalid: {ex.Message}", ex);
+        }
+    }
+
+    private static void RequireKnownOutpostMonsters(OutpostDocument outposts, MonsterCatalog monsters)
+    {
+        foreach (OutpostKind kind in Enum.GetValues<OutpostKind>())
+        {
+            OutpostKindDocument holders = outposts.Of(kind);
+            foreach (string species in (string[])[holders.Leader, .. holders.Guards])
+            {
+                if (!monsters.TryGetIndex(species, out _))
+                {
+                    throw RefusedConfigFile.Because("outposts.json", $"outposts.json names the unknown monster '{species}'.");
+                }
+            }
         }
     }
 

@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 2,
+  "structureType": 64,
+  "id": "gnoll_tent",
+  "displayName": "Gnoll Tent",
+  "palette": {
+    "shade": "#00000055",
+    "hide": "#A0713F",
+    "hideLit": "#C08F55",
+    "hideDark": "#6F4A28",
+    "patch": "#8B5E34",
+    "mouth": "#1A100A",
+    "pole": "#4A3018",
+    "bone": "#E7E0CF",
+    "red": "#7F1D1D"
+  },
+  "shapes": [
+    {"kind": "ellipse", "x": 16, "y": 28, "rx": 31, "ry": 6, "color": "$shade"},
+    {"kind": "line", "x": 12, "y": -12, "x2": 7, "y2": -21, "color": "$pole", "thickness": 2.4},
+    {"kind": "line", "x": 20, "y": -12, "x2": 25, "y2": -21, "color": "$pole", "thickness": 2.4},
+    {"kind": "line", "x": 16, "y": -12, "x2": 17, "y2": -23, "color": "$pole", "thickness": 2.4},
+    {"kind": "polygon", "points": [[16, -15], [-13, 27], [16, 29]], "color": "$hideLit", "outlineColor": "#1C1410", "outlineThickness": 1.2},
+    {"kind": "polygon", "points": [[16, -15], [16, 29], [45, 27]], "color": "$hideDark", "outlineColor": "#1C1410", "outlineThickness": 1.2},
+    {"kind": "polygon", "points": [[16, -15], [8, 28], [24, 28]], "color": "$hide", "outlineColor": "#1C1410", "outlineThickness": 1.2},
+    {"kind": "polygon", "points": [[16, 2], [9, 28.5], [23, 28.5]], "color": "$mouth"},
+    {"kind": "polygon", "points": [[16, 2], [9, 28.5], [12, 28.5]], "color": "$patch"},
+    {"kind": "polygon", "points": [[-3, 14], [3, 8], [6, 17], [0, 21]], "color": "$patch", "outlineColor": "#1C1410", "outlineThickness": 1.2},
+    {"kind": "polygon", "points": [[29, 12], [35, 19], [31, 23], [26, 17]], "color": "$patch", "outlineColor": "#1C1410", "outlineThickness": 1.2},
+    {"kind": "line", "x": -2, "y": 13, "x2": 2, "y2": 18, "color": "$pole", "thickness": 1},
+    {"kind": "line", "x": 30, "y": 14, "x2": 32, "y2": 20, "color": "$pole", "thickness": 1},
+    {"kind": "line", "x": 16, "y": -15, "x2": 16, "y2": 2, "color": "$pole", "thickness": 1.6},
+    {"kind": "ellipse", "x": 16, "y": -3, "rx": 4.2, "ry": 3.6, "color": "$bone", "outlineColor": "#1C1410", "outlineThickness": 1.2},
+    {"kind": "rect", "x": 14, "y": 0, "w": 4, "h": 2.6, "color": "$bone"},
+    {"kind": "ellipse", "x": 14.4, "y": -3, "rx": 1.1, "ry": 1.2, "color": "$mouth"},
+    {"kind": "ellipse", "x": 17.6, "y": -3, "rx": 1.1, "ry": 1.2, "color": "$mouth"},
+    {"kind": "line", "x": 12, "y": -6, "x2": 8, "y2": -11, "color": "$bone", "thickness": 2},
+    {"kind": "line", "x": 20, "y": -6, "x2": 24, "y2": -11, "color": "$bone", "thickness": 2},
+    {"kind": "rect", "x": -9, "y": 21, "w": 3, "h": 8, "color": "$red"},
+    {"kind": "rect", "x": 38, "y": 21, "w": 3, "h": 8, "color": "$red"}
+  ],
+  "openShapes": []
+}

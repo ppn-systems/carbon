@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 2,
+  "structureType": 69,
+  "id": "rubble",
+  "displayName": "Rubble",
+  "palette": {
+    "shade": "#00000040",
+    "stone": "#8B8F99",
+    "lit": "#B4B7BE",
+    "dark": "#5A5E6B"
+  },
+  "shapes": [
+    {"kind": "ellipse", "x": 14, "y": 22, "rx": 13, "ry": 5, "color": "$shade"},
+    {"kind": "polygon", "points": [[3, 23], [6, 15], [13, 14], [16, 21], [10, 25]], "color": "$stone", "outlineColor": "#1C1410", "outlineThickness": 1.2},
+    {"kind": "polygon", "points": [[6, 15], [13, 14], [11, 18]], "color": "$lit"},
+    {"kind": "polygon", "points": [[17, 27], [19, 20], [27, 19], [29, 26], [24, 29]], "color": "$dark", "outlineColor": "#1C1410", "outlineThickness": 1.2},
+    {"kind": "polygon", "points": [[19, 20], [27, 19], [23, 23]], "color": "$stone"},
+    {"kind": "polygon", "points": [[20, 10], [24, 6], [28, 9], [26, 13]], "color": "$stone", "outlineColor": "#1C1410", "outlineThickness": 1.2},
+    {"kind": "ellipse", "x": 5, "y": 8, "rx": 2.6, "ry": 2, "color": "$dark"},
+    {"kind": "ellipse", "x": 15, "y": 6, "rx": 1.8, "ry": 1.4, "color": "$stone"},
+    {"kind": "ellipse", "x": 29, "y": 16, "rx": 2, "ry": 1.6, "color": "$lit"},
+    {"kind": "ellipse", "x": 8, "y": 29, "rx": 2.2, "ry": 1.6, "color": "$stone"}
+  ],
+  "openShapes": []
+}

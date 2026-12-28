@@ -62,6 +62,7 @@ public static class ChunkDeltaPacketMapper
         SiteColumns.ReadFrom(packet, delta.Buildings);
         RecordColumns.ReadFrom(packet, delta.Buildings);
         NoRoofColumns.ReadFrom(packet, delta.Buildings);
+        FallenColumns.ReadFrom(packet, delta.Buildings);
 
         delta.Buildings.DropLeftOutRecords();
         delta.RestoreRevision(packet.Revision);

@@ -61,4 +61,7 @@ internal enum AchievementDeed : byte
 
     /// <summary>A world boss was brought down with this player qualified for its reward (ADR-120 D8).</summary>
     WorldBossWon,
+
+    /// <summary>An outpost this player fought at fell with its banner (ADR-205 D6). Subject: <c>OutpostKind</c>.</summary>
+    OutpostFreed,
 }

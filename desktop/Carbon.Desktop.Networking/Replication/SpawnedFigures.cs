@@ -27,6 +27,10 @@ internal sealed class SpawnedFigures
     public RemoteEntityState From(EntityEnteredViewEvent pkt)
     {
         string? npcName = pkt.Kind == EntityKind.Npc ? _npcs.Current.GetSpec(pkt.ArchetypeId).Name : null;
-        return RemoteEntityState.FromSpawn(pkt, _names.Resolve(pkt.Kind, pkt.ArchetypeId, pkt.LootCurrency, npcName));
+        // ADR-205: a leader of an outpost has a name of its own, sent as its key.
+        string? nameKey = pkt.Kind == EntityKind.Monster && pkt.Name.StartsWith("outpost.", StringComparison.Ordinal)
+            ? pkt.Name
+            : _names.Resolve(pkt.Kind, pkt.ArchetypeId, pkt.LootCurrency, npcName);
+        return RemoteEntityState.FromSpawn(pkt, nameKey);
     }
 }

@@ -275,6 +275,8 @@ internal sealed class WorldFeatures
 
     public required MinerCacheRefill MinerCaches { get; init; }
 
+    public Outposts.OutpostGarrisons? Outposts { get; init; }
+
     /// <summary>Gets the packs the motherlodes call.</summary>
     public required MotherlodePacks MotherlodePacks { get; init; }
 

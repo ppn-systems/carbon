@@ -148,6 +148,9 @@ public sealed record AuthoritativeWorldDependencies
     /// <summary>Gets the harvest odds of <c>farming_odds.json</c>.</summary>
     public required Carbon.Maps.Farming.FarmingOddsDocument? FarmingOdds { get; init; }
 
+    /// <summary>Gets the garrisons of <c>outposts.json</c> (ADR-205); without them the outposts stand empty.</summary>
+    public Carbon.Maps.Landmarks.Outposts.OutpostDocument? Outposts { get; init; }
+
     /// <summary>Gets the farm plot store.</summary>
     public required IFarmPlotStore? FarmPlots { get; init; }
 

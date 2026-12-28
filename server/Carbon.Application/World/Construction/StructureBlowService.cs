@@ -1,9 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Outposts;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Placement;
@@ -21,7 +23,8 @@ internal sealed class StructureBlowService(
     StructureStrikes strikes,
     BuildingGrid buildings,
     WorldTables tables,
-    OutboundTickBuffer outbound)
+    OutboundTickBuffer outbound,
+    OutpostBanners? banners)
 {
     private const float CreativeDamage = 999999f;
 
@@ -33,6 +36,17 @@ internal sealed class StructureBlowService(
         }
 
         float damage = state.IsCreative ? CreativeDamage : this.DamageOf(state, in target, in heldSlot);
+        // ADR-205 D5: a war banner belongs to the world, so only its own rule lets a blow through.
+        if (target.Type == StructureKind.WarBanner && banners is not null)
+        {
+            if (!banners.Strike(strikes, state, tileX, tileY, damage))
+            {
+                this.QueueUnchanged(state.Session.ConnectionId, tileX, tileY);
+            }
+
+            return;
+        }
+
         if (strikes.ByPlayer(actor, tileX, tileY, damage, dropRefund: !state.IsCreative) != BuildOutcomeCode.Ok)
         {
             this.QueueUnchanged(state.Session.ConnectionId, tileX, tileY);

@@ -33,6 +33,7 @@ internal static class StructureTileBaker
         ChunkWorld2D world,
         float tileSize)
     {
+        OutpostGroundBaker.Bake(builder, wtx, wty, x, y, world, tileSize);
         if (!world.Buildings.TryGetStructure(wtx, wty, out StructureTile structure))
         {
             return;

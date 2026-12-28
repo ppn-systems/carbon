@@ -9,6 +9,7 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology.Rivers;
 using Carbon.Maps.Landmarks;
+using Carbon.Maps.Landmarks.Outposts;
 using Carbon.Testing;
 using Carbon.Maps.Building.Structures;
 using FluentAssertions;
@@ -27,6 +28,7 @@ public sealed class SitePrewarmerRequestTests
     private readonly PointOfInterestResolver _landmarks;
     private readonly CaveEntranceResolver _caves;
     private readonly WildBalloonResolver _balloons;
+    private readonly OutpostResolver _outposts;
     private readonly SitePrewarmer _prewarmer;
 
     public SitePrewarmerRequestTests()
@@ -35,7 +37,8 @@ public sealed class SitePrewarmerRequestTests
         _landmarks = new PointOfInterestResolver(1UL, ocean, ocean, StructureCatalog.LoadEmbedded());
         _caves = new CaveEntranceResolver(1UL, ocean, ocean, _landmarks);
         _balloons = new WildBalloonResolver(1UL, ocean, ocean, _landmarks, _caves, new Lazy<(int X, int Y)>(() => (0, 0)));
-        _prewarmer = new SitePrewarmer(_landmarks, _caves, _balloons);
+        _outposts = new OutpostResolver(1UL, ocean, ocean, _landmarks, _caves, _balloons, new Lazy<(int X, int Y)>(() => (0, 0)));
+        _prewarmer = new SitePrewarmer(_landmarks, _caves, _balloons, _outposts);
     }
 
     [Fact]

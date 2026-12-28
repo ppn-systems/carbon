@@ -7,6 +7,7 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
+using Carbon.Maps.Landmarks.Outposts;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Creatures.Spawning;
@@ -73,6 +74,7 @@ public sealed class ChunkWorldSpawnSurface : ISpawnSurface
 
     private bool IsBlockedByLandmark(int tx, int ty) =>
         (_world.Generator.Landmarks is { } landmarks && landmarks.IsNearAny(tx, ty, _villageSafeMarginTiles)) ||
+        (_world.Generator is IOutpostSites { Outposts: { } outposts } && outposts.IsGround(tx, ty)) ||
         (_caveExitSafeMarginTiles > 0 &&
             _world.Generator.CavePortalKind == StructureKind.CaveExit &&
             _world.Generator.Caves is { } caves &&
