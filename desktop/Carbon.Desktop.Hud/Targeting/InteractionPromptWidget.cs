@@ -102,6 +102,9 @@ internal sealed class InteractionPromptWidget
         DrawKeyCap(spriteBatch, skin, in keyCap);
     }
 
+    /// <summary>Gets the room the prompt takes, so that another can keep clear of it; empty when it shows nothing.</summary>
+    internal RectangleF Bounds(BitmapFont font, in InteractionPrompt prompt) => this.Stack(font, in prompt);
+
     /// <summary>Draws the cap a key's name stands on.</summary>
     internal static void DrawKeyCap(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF cap) =>
         skin.DrawInset(spriteBatch, in cap, UiPalette.SlotSelectedFill, UiPalette.BorderActive);

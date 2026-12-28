@@ -22,7 +22,7 @@ benchmark on `master` and on your branch and put both tables in the PR.
 | :--- | :--- |
 | `MovementSystemBenchmarks` | `MovementSystem.Update`, one fixed tick |
 | `SpatialHashGridBenchmarks` | `SpatialHashGrid2D` AoI queries and cross-cell updates |
-| `SpatialHashGridRegionBenchmarks` | `SpatialHashGrid2D` region queries on a sparse grid |
+| `SpatialHashGridRegionBenchmarks` | `SpatialHashGrid2D` region queries on a sparse grid, and one as wide as a player sees |
 | `WorldCollisionBenchmarks` | `ChunkWorld2D` circle collision, raycast and tile reads |
 | `PathfindingBenchmarks` | `GridPathfinder.FindPath` over `ChunkWorld2D`: open ground, a village, an unreachable goal |
 | `ChunkGenerationBenchmarks` | `ProceduralWorldGenerator.PopulateChunk`, one warm chunk |

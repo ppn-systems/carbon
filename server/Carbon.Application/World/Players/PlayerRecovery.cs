@@ -17,7 +17,6 @@ namespace Carbon.Application.World.Players;
 internal sealed class PlayerRecovery(
     SelfMendingGear mending,
     WorldSimulation simulation,
-    PlayerRest rest,
     NeedsActivityReport activity,
     StatusEffectService statusEffects,
     RoomComfort comfort,
@@ -36,7 +35,7 @@ internal sealed class PlayerRecovery(
         this.PrepareNeeds(state, isSprinting);
     }
 
-    // The order is the needs step's: rest first, then what the player does, then what bears on it.
+    // The order is the needs step's: what the player does, then what bears on it.
     private void PrepareNeeds(PlayerState state, bool isSprinting)
     {
         if (!simulation.Entities.HasComponent<NeedsComponent>(state.Entity))
@@ -44,7 +43,6 @@ internal sealed class PlayerRecovery(
             return;
         }
 
-        rest.WakeIfDisturbedLocked(state);
         activity.ReportLocked(state, isSprinting);
         statusEffects.MirrorPoisonIntoNeeds(state.Entity);
         comfort.ApplyRoomComfortLocked(state);

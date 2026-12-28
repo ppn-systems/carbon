@@ -20,7 +20,7 @@ internal sealed class ServerSelectScene : PagedMenuScene
     public ServerSelectScene(MenuFlow flow)
         : base(nameof(ServerSelectScene), flow, "server")
     {
-        _browser = new ServerBrowser(flow.Servers, flow.Target, flow.Probe);
+        _browser = new ServerBrowser(flow.Servers, flow.Target, flow.Probe, flow.Nearby);
         ServerEntry entry = new();
         _list = new ServerListPage(flow, _browser, entry, this.Show);
         _form = new ServerFormPage(flow, _browser, entry, this.Show);
@@ -45,12 +45,16 @@ internal sealed class ServerSelectScene : PagedMenuScene
         }
 
         _browser.Check();
+
+        // ADR-203 D11: heard only while this screen shows.
+        this.Flow.Nearby?.Listen();
     }
 
     /// <inheritdoc/>
     public override void Leave(SceneContext context)
     {
         _browser.StopChecking();
+        this.Flow.Nearby?.StopListening();
         base.Leave(context);
     }
 

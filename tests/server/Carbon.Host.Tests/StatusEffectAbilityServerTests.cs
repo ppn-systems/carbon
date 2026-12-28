@@ -126,7 +126,7 @@ public sealed class StatusEffectAbilityServerTests
         SpatialAoiTracker tracker = new(768f);
         tracker.TrackConnection(5UL);
         List<ulong> entered = [];
-        List<ulong> visible = [];
+        List<VisibleBody> visible = [];
         List<ulong> exited = [];
 
         tracker.ComputeVisibility(5UL, 1UL, Vector2.Zero, simulation, entered, visible, exited, radiusScale: 0.5f);

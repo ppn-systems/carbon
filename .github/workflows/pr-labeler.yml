@@ -1,0 +1,189 @@
+name: "PR: Auto label"
+
+# Automatically classifies and labels pull requests from title, branch, template checkboxes,
+# and changed files. Runs on pull_request checking out only the trusted base commit, and falls
+# back to a Step Summary preview for external fork PRs whose token is read-only.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: "Specific PR number to label (leave empty to backfill recent PRs)"
+        type: string
+        required: false
+        default: ""
+      limit:
+        description: "Number of recent PRs to scan when pr_number is empty (1-100)"
+        type: number
+        required: false
+        default: 30
+      state:
+        description: "PR state filter when pr_number is empty"
+        type: choice
+        default: "all"
+        options:
+          - open
+          - closed
+          - all
+      dry_run:
+        description: "Preview planned label changes without modifying GitHub (workflow_dispatch only)"
+        type: boolean
+        default: true
+
+concurrency:
+  group: pr-labeler-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  label:
+    name: Auto-label pull request
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout labeler script from base branch
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.ref }}
+          sparse-checkout: |
+            tools/ci
+            .github/labels.yml
+
+      - name: Plan and apply PR labels
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_PR: ${{ inputs.pr_number || '' }}
+          INPUT_LIMIT: ${{ inputs.limit || 30 }}
+          INPUT_STATE: ${{ inputs.state || 'all' }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
+        run: |
+          python3 -I - <<'PY'
+          import json
+          import os
+          import subprocess
+          import sys
+          import urllib.parse
+
+          sys.path.insert(0, os.path.join(os.getcwd(), "tools", "ci"))
+          import pr_labels
+
+          repo = os.environ["REPO"]
+          event_name = os.environ["EVENT_NAME"]
+          dry_run = os.environ["DRY_RUN"] == "true"
+
+
+          def gh_json(endpoint):
+              out = subprocess.check_output(["gh", "api", endpoint], text=True, encoding="utf-8")
+              return json.loads(out)
+
+
+          def gh_paginated(endpoint):
+              sep = "&" if "?" in endpoint else "?"
+              out = subprocess.check_output(
+                  ["gh", "api", "--paginate", "--slurp", f"{endpoint}{sep}per_page=100"],
+                  text=True,
+                  encoding="utf-8",
+              )
+              pages = json.loads(out)
+              items = []
+              for page in pages:
+                  if isinstance(page, list):
+                      items.extend(page)
+                  else:
+                      items.append(page)
+              return items
+
+
+          def sync_pr(pr_number, existing_labels):
+              pr = gh_json(f"repos/{repo}/pulls/{pr_number}")
+              files = gh_paginated(f"repos/{repo}/pulls/{pr_number}/files")
+              payload = {
+                  "number": pr["number"],
+                  "title": pr.get("title") or "",
+                  "body": pr.get("body") or "",
+                  "head_ref": (pr.get("head") or {}).get("ref") or "",
+                  "author": (pr.get("user") or {}).get("login") or "",
+                  "current_labels": [lbl["name"] for lbl in (pr.get("labels") or [])],
+                  "files": [
+                      {
+                          "filename": f.get("filename") or "",
+                          "previous_filename": f.get("previous_filename") or "",
+                          "status": f.get("status") or "",
+                          "additions": int(f.get("additions") or 0),
+                          "deletions": int(f.get("deletions") or 0),
+                      }
+                      for f in files
+                  ],
+              }
+              result = pr_labels.plan(payload)
+              to_add = []
+              for lbl in result["to_add"]:
+                  if lbl in existing_labels:
+                      to_add.append(lbl)
+                  else:
+                      print(f"::warning::Label '{lbl}' does not exist in {repo} yet; skipping.")
+
+              to_remove = result["to_remove"]
+              head_repo = ((pr.get("head") or {}).get("repo") or {}).get("full_name") or ""
+              is_fork = event_name == "pull_request" and bool(head_repo) and head_repo.lower() != repo.lower()
+              if is_fork and not dry_run:
+                  print(f"::notice::Fork PR #{pr_number} ({head_repo}) uses read-only token; skipping label writes.")
+              elif not dry_run:
+                  if to_add:
+                      subprocess.run(
+                          ["gh", "api", f"repos/{repo}/issues/{pr_number}/labels", "-X", "POST", "--input", "-"],
+                          input=json.dumps({"labels": to_add}),
+                          text=True,
+                          check=True,
+                      )
+                  for lbl in to_remove:
+                      encoded = urllib.parse.quote(lbl, safe="")
+                      subprocess.run(
+                          ["gh", "api", f"repos/{repo}/issues/{pr_number}/labels/{encoded}", "-X", "DELETE"],
+                          check=False,
+                      )
+              return payload["title"], result, to_add, to_remove
+
+
+          existing_labels = {lbl["name"] for lbl in gh_paginated(f"repos/{repo}/labels")}
+
+          if event_name == "pull_request":
+              with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as f:
+                  ev = json.load(f)
+              pr_number = ev["pull_request"]["number"]
+              _, result, to_add, to_remove = sync_pr(pr_number, existing_labels)
+              print(f"PR #{pr_number}: +{to_add} -{to_remove}")
+              if summary_path := os.environ.get("GITHUB_STEP_SUMMARY"):
+                  with open(summary_path, "a", encoding="utf-8") as sf:
+                      sf.write(result["summary_markdown"] + "\n")
+          else:
+              input_pr = os.environ["INPUT_PR"].strip()
+              if input_pr:
+                  pr_numbers = [int(input_pr)]
+              else:
+                  limit = max(1, min(100, int(os.environ["INPUT_LIMIT"])))
+                  state = os.environ["INPUT_STATE"]
+                  prs = gh_json(f"repos/{repo}/pulls?state={state}&sort=updated&direction=desc&per_page={limit}")
+                  pr_numbers = [int(p["number"]) for p in prs]
+
+              rows = []
+              for num in pr_numbers:
+                  title, _, to_add, to_remove = sync_pr(num, existing_labels)
+                  add_txt = ", ".join(f"`{l}`" for l in to_add) if to_add else "_none_"
+                  rem_txt = ", ".join(f"`{l}`" for l in to_remove) if to_remove else "_none_"
+                  rows.append(f"| #{num} | {title.replace('|', '\\|')} | {add_txt} | {rem_txt} |")
+                  print(f"PR #{num}: +{to_add} -{to_remove} (dry_run={dry_run})")
+
+              if summary_path := os.environ.get("GITHUB_STEP_SUMMARY"):
+                  mode = "DRY RUN" if dry_run else "APPLIED"
+                  with open(summary_path, "a", encoding="utf-8") as sf:
+                      sf.write(f"## PR Auto-Label Backfill ({mode})\n\n")
+                      sf.write("| PR | Title | Added | Removed |\n| :--- | :--- | :--- | :--- |\n")
+                      sf.write("\n".join(rows) + "\n")
+          PY
