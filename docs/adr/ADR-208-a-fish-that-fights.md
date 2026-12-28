@@ -34,7 +34,7 @@ Một cú giật đúng lúc là cá vào túi ngay. Owner muốn một cuộc g
 
 ## Consequences
 
-- Một lượt câu dài thêm vài giây, nên vài loại cá và món cá bán đắt hơn, và `river_perch` cắn thường hơn (cá bậc đầu bán rẻ tới mức giá nguyên không đủ để chỉnh).
+- Một lượt câu dài thêm vài giây, nên vài loại cá và món cá bán đắt hơn, và `river_perch` cắn thường hơn (trọng số 18 lên 32). Ở trọng số 18, `FishingRewardModel_MatchesEachBandToItsRod_AndScalesAcrossBands` (`Carbon.BalanceSim.Tests`) cho cần gỗ ở bậc 1–7 chỉ 11,8 % vàng săn quái (41 trên 348 vàng mỗi giờ), dưới sàn 18 %; 32 là trọng số nhỏ nhất qua được (31 cho 17,8 %). Không mức giá nguyên nào của `river_perch` qua được cả hai giới hạn ở trọng số 18: giá đang dùng bán không đủ để qua sàn, còn mức đầu tiên bán được nhiều hơn (`basePrice` 6) làm cần gỗ lúc mưa đạt 122,6 vàng mỗi giờ, quá trần 50 % là 107,1.
 - Client bị sửa có thể tự chơi hoàn hảo, vì nó biết đường đi; nó vẫn không nhanh hơn luật.
 - Client bị sửa đoán được độ khó và tính khí từ đường đi, nên đoán hẹp được loại cá trước khi lên; không gói tin nào nêu tên nó.
 - Mô hình cân bằng tính mọi cuộc đều thắng, nên vàng câu cá thật thấp hơn số trong báo cáo khi người chơi thua.
