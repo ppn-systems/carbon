@@ -164,6 +164,12 @@ internal sealed class NameplateLayout(NameplatePlacement placement, NameplateMem
     private void LayoutHero(in OverlayFrame frame)
     {
         IWorldReadModel world = frame.World;
+        if (world.Death.IsLookingOn)
+        {
+            // ADR-202 D11: a light in the air has no name to show.
+            return;
+        }
+
         Vector2 feet = HeroOutline.LocalFeet(world, frame.Art);
         Vector2 crown = new(feet.X, feet.Y - HeroOutline.LocalHeight(world, frame.Art) - FigureCrown.Clearance);
         Vector2 head = frame.Camera.Camera.WorldToScreen(in crown);
