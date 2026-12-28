@@ -947,6 +947,18 @@
       "outlineThickness": 1.1
     },
     {
+      "kind": "ellipse",
+      "bone": "armBack",
+      "facing": "side",
+      "x": -5.2,
+      "y": -13.0,
+      "rx": 1.9,
+      "ry": 1.8,
+      "color": "$skinDark",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.1
+    },
+    {
       "kind": "capsule",
       "bone": "legLeft",
       "facing": "side",
@@ -1316,8 +1328,8 @@
       "facing": "side",
       "x": 1.2,
       "y": -12.6,
-      "x2": 7.0,
-      "y2": -18.0,
+      "x2": 7.8,
+      "y2": -16.0,
       "thickness": 2.1,
       "color": "$brass",
       "outlineColor": "$outline",
@@ -1329,20 +1341,20 @@
       "facing": "side",
       "points": [
         [
-          5.2,
-          -16.8
+          6.0,
+          -15.0
         ],
         [
-          9.0,
-          -25.0
+          10.4,
+          -22.6
         ],
         [
-          12.4,
-          -22.8
+          13.6,
+          -20.2
         ],
         [
-          8.6,
-          -14.8
+          9.4,
+          -13.0
         ]
       ],
       "color": "$steel",
@@ -1353,10 +1365,10 @@
       "kind": "line",
       "bone": "armFront",
       "facing": "side",
-      "x": 9.0,
-      "y": -24.2,
-      "x2": 12.0,
-      "y2": -22.4,
+      "x": 10.4,
+      "y": -21.8,
+      "x2": 13.0,
+      "y2": -20.0,
       "thickness": 1.4,
       "color": "$lava"
     }

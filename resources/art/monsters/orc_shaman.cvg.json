@@ -804,6 +804,18 @@
       "outlineThickness": 1.0
     },
     {
+      "kind": "ellipse",
+      "bone": "armBack",
+      "facing": "side",
+      "x": -4.5,
+      "y": -11.0,
+      "rx": 1.7,
+      "ry": 1.6,
+      "color": "$skinDark",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.0
+    },
+    {
       "kind": "capsule",
       "bone": "legLeft",
       "facing": "side",
