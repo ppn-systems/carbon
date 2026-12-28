@@ -216,6 +216,7 @@ internal static class WorldFeaturesAssembly
         Saves = built.Lifecycle.Saves,
         Flush = built.Lifecycle.Flush,
         StoreHydration = built.Lifecycle.StoreHydration,
+        KeptClock = built.Lifecycle.KeptClock,
         TransferredPlayerFlush = built.Lifecycle.TransferredPlayerFlush,
         CavePortals = built.Lifecycle.CavePortals,
         PendingCommandDrain = built.Lifecycle.PendingCommandDrain,

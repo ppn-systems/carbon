@@ -9,13 +9,8 @@ internal sealed class LifecycleParts
 {
     public LifecycleParts(WorldBlueprint built)
     {
-
         this.Saves = SavesOf(built, out Persistence.SaveSoon soon);
         built.Character.LateSaves.Set(soon);
-        this.Flush = new Persistence.WorldFlush(
-            built.Gate, built.Ground.Shared.TowerLedger, this.Saves, built.Ground.Shared.Bounties?.Progress, built.Character.CodexSaver,
-            built.Arena.Warfield, built.Ground.Logger);
-
         this.Reload = new WorldReload(
             built.Ground.Tables, built.Character.EnchantHooks, built.Character.ArchetypeByMonsterId, built.Character.Needs, built.Ground.Players, built.Character.ProgressionService, built.Character.StatusEffects, built.Character.MonsterHits,
             built.Hand.Stamina, built.Ground.ChunkWorld, built.Ground.CodexMetadata, built.Creature.CreatureCatalog);
@@ -23,6 +18,15 @@ internal sealed class LifecycleParts
         this.MoveInputs = new PlayerMoveInputs(built.Ground.Players);
         this.Night = new Weather.NightState(
             built.Ground.Environment, built.Ground.Clock, built.Dependencies.TickRate, built.Creature.Creatures, built.Ground.LifecycleEvents, built.Dependencies.WorldId, () => built.Ground.Shared.LifecycleObserver.OrNull is not null);
+        this.KeptClock = new(
+            built.Gate, built.Dependencies.WorldClocks, built.Dependencies.WorldId,
+            new Persistence.ClockedSky(
+                built.Ground.Environment, built.Ground.Clock, built.Dependencies.TickRate, built.Environment.WeatherSchedule,
+                this.Night, built.Ground.DebugArrival));
+        this.Flush = new Persistence.WorldFlush(
+            built.Gate, built.Ground.Shared.TowerLedger, this.Saves,
+            new Persistence.LateSavers(built.Ground.Shared.Bounties?.Progress, built.Character.CodexSaver, this.KeptClock),
+            built.Arena.Warfield, built.Ground.Logger);
         this.Record = new DepartureRecord(built.Environment.Rest, built.Ground.Cooldowns, built.Ground.CooldownLedger, built.Character.SaveQueue, built.Character.Owed, built.Dependencies.TickRate, built.Ground.Time);
         ConnectionRelease release = new(built.Building.Orders, built.Station.FurnaceWatchers, built.Station.ChestWindows, built.Station.StorageWatchers, built.Settlement.Replication, built.Ground.ChunkWorld);
         this.Departure = new PlayerDepartureService(
@@ -62,6 +66,8 @@ internal sealed class LifecycleParts
     internal PlayerDepartureService Departure { get; }
 
     internal Persistence.WorldFlush Flush { get; }
+
+    internal Persistence.KeptClock KeptClock { get; }
 
     internal Players.LingerService Linger { get; }
 

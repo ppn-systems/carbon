@@ -66,6 +66,7 @@ public static class PersistenceStoreFactory
             GuildWar = new SqlGuildWarStore(database),
             FarmPlots = new SqlFarmPlotStore(database),
             WorldRows = new SqlWorldRowsStore(database, characters),
+            WorldClocks = new SqlWorldClockStore(database),
             Mail = new SqlMailStore(database, characters),
             Achievements = new SqlAchievementStore(database),
             Rift = new SqlRiftStore(database),

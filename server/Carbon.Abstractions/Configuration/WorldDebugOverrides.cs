@@ -45,7 +45,7 @@ public sealed record WorldDebugOverrides
     /// <summary>Gets the offset, in tiles, applied to the resolved spawn tile.</summary>
     public (int X, int Y) SpawnOffset { get; init; }
 
-    /// <summary>Gets the in-game hour (0..24) the world clock starts at, if any.</summary>
+    /// <summary>Gets the in-game hour (0..24) the world clock starts at, if any; it wins over a kept clock (ADR-200).</summary>
     public float? StartHour { get; init; }
 
     /// <summary>Gets the minimum level characters enter the world at (screenshots of mid-level UI), if any.</summary>
