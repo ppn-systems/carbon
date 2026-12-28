@@ -358,7 +358,7 @@ Tab: page=List focus=create question=- world=- listed=0 search='worldzzz' status
 == world recreate
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
 click:640,239: page=List focus=list question=- world=World 1 listed=3 search='' status='' scene=- calls=-
-click:731,665: page=Create focus=name question=- world=World 1 listed=3 search='' name='Copy of World 1' seed='15838' mode=Creative cheats=True status='' scene=- calls=-
+click:578,665: page=Create focus=name question=- world=World 1 listed=3 search='' name='Copy of World 1' seed='15838' mode=Creative cheats=True status='' scene=- calls=-
 Enter: page=List focus=list question=- world=Copy of World 1 listed=4 search='' status='' scene=WorldLoading(Copy of World 1) calls=create[Copy of World 1,15838,True,Creative]
 == world escape
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
@@ -399,7 +399,7 @@ Esc: page=List focus=list question=- world=World 0 listed=3 search='' status='' 
 == world delete confirm
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
 Down: page=List focus=list question=- world=World 1 listed=3 search='' status='' scene=- calls=-
-click:548,665: page=List focus=list question=open world=World 1 listed=3 search='' status='' scene=- calls=-
+click:457,665: page=List focus=list question=open world=World 1 listed=3 search='' status='' scene=- calls=-
 Tab: page=List focus=list question=open world=World 1 listed=3 search='' status='' scene=- calls=-
 Enter: page=List focus=list question=- world=World 0 listed=2 search='' status='World deleted.' scene=- calls=delete[world_1]
 == world enter on edit
@@ -425,9 +425,9 @@ open: page=List focus=list question=- world=World 0 listed=3 search='' status=''
 click:972,155: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=WorldLoading(World 0) calls=-
 == world delete cancel
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
-click:548,665: page=List focus=list question=open world=World 0 listed=3 search='' status='' scene=- calls=-
+click:457,665: page=List focus=list question=open world=World 0 listed=3 search='' status='' scene=- calls=-
 Enter: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
-click:548,665: page=List focus=list question=open world=World 0 listed=3 search='' status='' scene=- calls=-
+click:457,665: page=List focus=list question=open world=World 0 listed=3 search='' status='' scene=- calls=-
 Esc: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
 == world search by seed
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
@@ -499,8 +499,8 @@ Esc: page=List focus=list question=- world=World 0 listed=3 search='' status='' 
 open: page=List focus=list question=- world=- listed=0 search='' status='' scene=- calls=-
 click:457,624: page=List focus=list question=- world=- listed=0 search='' status='' scene=- calls=-
 click:365,665: page=List focus=list question=- world=- listed=0 search='' status='' scene=- calls=-
-click:548,665: page=List focus=list question=- world=- listed=0 search='' status='' scene=- calls=-
-click:731,665: page=List focus=list question=- world=- listed=0 search='' status='' scene=- calls=-
+click:457,665: page=List focus=list question=- world=- listed=0 search='' status='' scene=- calls=-
+click:578,665: page=List focus=list question=- world=- listed=0 search='' status='' scene=- calls=-
 click:823,624: page=Create focus=name question=- world=- listed=0 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
 == world click play
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
@@ -544,7 +544,7 @@ Back: page=Create focus=name question=- world=- listed=0 search='' name='' seed=
 Enter: page=List focus=list question=- world=New World listed=1 search='' status='' scene=WorldLoading(New World) calls=create[New World,random,False,Survival]
 == world delete confirm write fails
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
-click:548,665: page=List focus=list question=open world=World 0 listed=3 search='' status='' scene=- calls=-
+click:457,665: page=List focus=list question=open world=World 0 listed=3 search='' status='' scene=- calls=-
 Right: page=List focus=list question=open world=World 0 listed=3 search='' status='' scene=- calls=-
 Enter: page=List focus=list question=- world=World 0 listed=3 search='' status='The world could not be deleted completely.' scene=- calls=delete[world_0]
 == world click play mark unchosen
@@ -561,7 +561,7 @@ Tab: page=Create focus=cancel question=- world=World 0 listed=3 search='' name='
 Space: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
 == world delete confirm in use
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
-click:548,665: page=List focus=list question=open world=World 0 listed=3 search='' status='' scene=- calls=-
+click:457,665: page=List focus=list question=open world=World 0 listed=3 search='' status='' scene=- calls=-
 Tab: page=List focus=list question=open world=World 0 listed=3 search='' status='' scene=- calls=-
 Enter: page=List focus=list question=- world=World 0 listed=3 search='' status='This world is already open.' scene=- calls=delete[world_0]
 == world edit enter on cheats
@@ -614,11 +614,11 @@ Tab: page=List focus=create question=- world=World 0 listed=3 search='' status='
 Tab: page=List focus=edit question=- world=World 0 listed=3 search='' status='' scene=- calls=-
 Tab: page=List focus=delete question=- world=World 0 listed=3 search='' status='' scene=- calls=-
 Tab: page=List focus=recreate question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Tab: page=List focus=backup question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Tab: page=List focus=openfolder question=- world=World 0 listed=3 search='' status='' scene=- calls=-
 Tab: page=List focus=back question=- world=World 0 listed=3 search='' status='' scene=- calls=-
-Tab: page=List focus=search question=- world=World 0 listed=3 search='' status='' scene=- calls=-
-Tab: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
-STab: page=List focus=search question=- world=World 0 listed=3 search='' status='' scene=- calls=-
-STab: page=List focus=back question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+STab: page=List focus=openfolder question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+STab: page=List focus=backup question=- world=World 0 listed=3 search='' status='' scene=- calls=-
 STab: page=List focus=recreate question=- world=World 0 listed=3 search='' status='' scene=- calls=-
 == world create ring
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
@@ -650,7 +650,7 @@ Enter: page=Create focus=cheats question=- world=World 0 listed=3 search='' name
 Enter: page=Create focus=cheats question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
 == world delete deaf
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
-click:548,665: page=List focus=list question=open world=World 0 listed=3 search='' status='' scene=- calls=-
+click:457,665: page=List focus=list question=open world=World 0 listed=3 search='' status='' scene=- calls=-
 click:640,239: page=List focus=list question=open world=World 0 listed=3 search='' status='' scene=- calls=-
 Down: page=List focus=list question=open world=World 0 listed=3 search='' status='' scene=- calls=-
 Esc: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
@@ -660,22 +660,22 @@ click:365,665: page=Edit focus=name question=- world=World 0 listed=3 search='' 
 type:x: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0x' seed='' mode=Survival cheats=False status='' scene=- calls=-
 Enter: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0x' seed='' mode=Survival cheats=False status='The world could not be saved. Check the worlds folder.' scene=- calls=update[world_0,World 0x,False,Survival]
 == pictures worlds en 1280
-empty: draws=27 vertices=9883 88BF56460D895A98
-short: draws=27 vertices=10809 6135455B7997005D
-scrolled: draws=27 vertices=11641 87ACB5A0480C37EC
-hover: draws=27 vertices=10809 E8A7E31D14543787
-hover play: draws=27 vertices=10809 504DB773F2F034C6
-focus 1: draws=27 vertices=10809 7C683B5322AB90AB
-focus 2: draws=27 vertices=10809 76408F89C8FC6A50
-focus 3: draws=27 vertices=10809 AFBC0F30946B86AC
-focus 4: draws=27 vertices=10809 6F64C9FB5ACE0D7F
-focus 5: draws=27 vertices=10809 1428D39DD60F348F
-focus 6: draws=27 vertices=10809 22DE329AD407E334
-focus 7: draws=27 vertices=10813 17ED80250FFFA277
-focus 8: draws=27 vertices=10809 A54A87D14252B65F
-search: draws=27 vertices=9925 960493F877A7ED67
-question: draws=27 vertices=10801 86341818A63ACC30
-question delete focused: draws=27 vertices=11489 F6380AD7A9A4BB0A
+empty: draws=27 vertices=10027 B5EFCEB13F004DE9
+short: draws=27 vertices=10969 6CCD111601B09D2C
+scrolled: draws=27 vertices=11801 0325A9D0DF902159
+hover: draws=27 vertices=10969 4477FAE0828406FB
+hover play: draws=27 vertices=10969 42F64C92BADF8CE0
+focus 1: draws=27 vertices=10969 71CCB75EC1655808
+focus 2: draws=27 vertices=10969 1807201ADA12A9E3
+focus 3: draws=27 vertices=10969 B31E69B243CB3930
+focus 4: draws=27 vertices=10969 083C0C6EA92BF0B6
+focus 5: draws=27 vertices=10969 19F4E07A981084AB
+focus 6: draws=27 vertices=10969 E795E45ED9D9C491
+focus 7: draws=27 vertices=10969 47CBB2DC8F8A2A54
+focus 8: draws=27 vertices=10969 115BC8CE5B96CD70
+search: draws=27 vertices=10085 C100DE7705821322
+question: draws=27 vertices=10961 4E48DE4360CA4F71
+question delete focused: draws=27 vertices=11649 C76C69075974EB0C
 create 0: draws=27 vertices=10132 7D1B82ACAB915A31
 create 1: draws=27 vertices=10164 13DCCEE5BE7F2C8C
 create 2: draws=27 vertices=10160 E762F3707BA53F88
@@ -701,22 +701,22 @@ edit cheats 3: draws=27 vertices=9696 DE244D2813008F28
 edit cheats 4: draws=27 vertices=9696 AF6C668CFF20049B
 edit cheats 5: draws=27 vertices=9700 0D18548B13D1AFE5
 == pictures worlds vi 1280
-empty: draws=27 vertices=9891 9274DE4219AB95DE
-short: draws=27 vertices=10801 27501EF5A7BE1202
-scrolled: draws=27 vertices=11665 A54E0327E9DAD56C
-hover: draws=27 vertices=10801 0C364B2CDBC520A1
-hover play: draws=27 vertices=10801 E6FB337D9A4CC400
-focus 1: draws=27 vertices=10801 8EF008517F42E873
-focus 2: draws=27 vertices=10801 7C2A1F2F4D3AABF4
-focus 3: draws=27 vertices=10801 23FCB51E170D241C
-focus 4: draws=27 vertices=10801 D00513EE6407951A
-focus 5: draws=27 vertices=10801 A976B1B0EBE8FFDF
-focus 6: draws=27 vertices=10801 FF53F017C7D0A17E
-focus 7: draws=27 vertices=10805 84E5862482170D26
-focus 8: draws=27 vertices=10801 61C2A1618E782EEA
-search: draws=27 vertices=9901 780F4EE5B0EF472D
-question: draws=27 vertices=10793 420C0D75B2D9A81F
-question delete focused: draws=27 vertices=11329 3E080BE0123997AA
+empty: draws=27 vertices=10019 591F5F1035F3EC7E
+short: draws=27 vertices=10945 28E49EA8848709FC
+scrolled: draws=27 vertices=11809 09C1050EED30A5EC
+hover: draws=27 vertices=10945 B86415E1026DE905
+hover play: draws=27 vertices=10945 74D5CE1B038B0D76
+focus 1: draws=27 vertices=10945 948E053CC7E922A3
+focus 2: draws=27 vertices=10945 076ED7BC6DD2FF60
+focus 3: draws=27 vertices=10945 87149C1341D100A5
+focus 4: draws=27 vertices=10945 F7E0496FDA24C8B7
+focus 5: draws=27 vertices=10945 FC6F7ADC197BE6DE
+focus 6: draws=27 vertices=10945 95E38D726E140EDF
+focus 7: draws=27 vertices=10945 B8EE6512704221B3
+focus 8: draws=27 vertices=10945 21878AB06A213503
+search: draws=27 vertices=10045 89F3D939EBCCD2AB
+question: draws=27 vertices=10937 24169124FC472A64
+question delete focused: draws=27 vertices=11473 6C0C75F035BD1EF6
 create 0: draws=27 vertices=10116 447C94BA88A45CAF
 create 1: draws=27 vertices=10148 1C9DFC424924E4EF
 create 2: draws=27 vertices=10144 A00E4BE4A9DCD9C0
@@ -742,22 +742,22 @@ edit cheats 3: draws=27 vertices=9680 0672139D823BB030
 edit cheats 4: draws=27 vertices=9680 1C59F5E6419EFEDC
 edit cheats 5: draws=27 vertices=9684 2C309DAD4D2D9251
 == pictures worlds vi 1920
-empty: draws=27 vertices=9947 5F2B83CEC7620DB1
-short: draws=27 vertices=10857 1076CE73B148C4F7
-scrolled: draws=27 vertices=11721 9B52BBB6EAAFE606
-hover: draws=27 vertices=10857 DEDC3CE33D36A5D4
-hover play: draws=27 vertices=10857 C0753090C8C48530
-focus 1: draws=27 vertices=10857 1171E34DFC3E72EF
-focus 2: draws=27 vertices=10857 70F65110FCD13873
-focus 3: draws=27 vertices=10857 DD59C4300651D3F5
-focus 4: draws=27 vertices=10857 1CE77E6A48D9935F
-focus 5: draws=27 vertices=10857 C6E5002E747FA960
-focus 6: draws=27 vertices=10857 7E0E0BE59349F63B
-focus 7: draws=27 vertices=10861 80DE896D9EA14591
-focus 8: draws=27 vertices=10857 E5ADE11A36F04F6E
-search: draws=27 vertices=9957 DAB9BC0E6388165D
-question: draws=27 vertices=10849 37566358B1AE9356
-question delete focused: draws=27 vertices=11385 25A31919726444CF
+empty: draws=27 vertices=10075 783E6B3138CF362B
+short: draws=27 vertices=11001 7B7B21B802F07848
+scrolled: draws=27 vertices=11865 E5B611A3D8123A39
+hover: draws=27 vertices=11001 2B0B60C6B5DA5BE6
+hover play: draws=27 vertices=11001 75E9409E0EA2F204
+focus 1: draws=27 vertices=11001 F98A0189D93A261C
+focus 2: draws=27 vertices=11001 CFA9721D59114CF3
+focus 3: draws=27 vertices=11001 39D8DAC0D43DA649
+focus 4: draws=27 vertices=11001 62897C840A9CA071
+focus 5: draws=27 vertices=11001 E9F3287A545E3D62
+focus 6: draws=27 vertices=11001 021AE53D1E9F386B
+focus 7: draws=27 vertices=11001 AFA6911705BF9FA1
+focus 8: draws=27 vertices=11001 9CD352684E51812C
+search: draws=27 vertices=10101 3F042FF8DD7DB512
+question: draws=27 vertices=10993 895C732768A92328
+question delete focused: draws=27 vertices=11529 A38425D555A96E81
 create 0: draws=27 vertices=10172 452C2C6D5BE5E221
 create 1: draws=27 vertices=10204 727A73118651263F
 create 2: draws=27 vertices=10200 DAD0613B6922F687
@@ -783,22 +783,22 @@ edit cheats 3: draws=27 vertices=9736 82CE95792645A371
 edit cheats 4: draws=27 vertices=9736 5E5352E7DFF224BB
 edit cheats 5: draws=27 vertices=9740 D5B464C516F9E461
 == pictures worlds en 1920
-empty: draws=27 vertices=9939 DCE8FCC8BC062EDC
-short: draws=27 vertices=10865 ED09E9F78A5C1300
-scrolled: draws=27 vertices=11697 F4D6ADCA1E0F4C15
-hover: draws=27 vertices=10865 982FDD2E9D8E4599
-hover play: draws=27 vertices=10865 0AB53AEC9CB48496
-focus 1: draws=27 vertices=10865 7620FE2B603561FA
-focus 2: draws=27 vertices=10865 2B792344F3E7BDBA
-focus 3: draws=27 vertices=10865 64918642DB7B2E3A
-focus 4: draws=27 vertices=10865 7CE9A2E667B39036
-focus 5: draws=27 vertices=10865 93A25EDEA94972DE
-focus 6: draws=27 vertices=10865 EE4729E1DCC680EE
-focus 7: draws=27 vertices=10869 987B1256AB835075
-focus 8: draws=27 vertices=10865 2FEC0729DD28A281
-search: draws=27 vertices=9981 0E35DF95EFD44288
-question: draws=27 vertices=10857 5D3BDA2767BB8D55
-question delete focused: draws=27 vertices=11545 BC911294D83BDFCE
+empty: draws=27 vertices=10083 09917B5EE3FA11C7
+short: draws=27 vertices=11025 9CA0CC0222533E9C
+scrolled: draws=27 vertices=11857 A63ECCD6FAC155FE
+hover: draws=27 vertices=11025 56CBDF387E960132
+hover play: draws=27 vertices=11025 8D8EF56BD2DCEE81
+focus 1: draws=27 vertices=11025 4046D0DDD64F939B
+focus 2: draws=27 vertices=11025 039A89C2DA2C1D07
+focus 3: draws=27 vertices=11025 D81B7D470F864350
+focus 4: draws=27 vertices=11025 5E13C0965DAA0206
+focus 5: draws=27 vertices=11025 0456768021813DB1
+focus 6: draws=27 vertices=11025 FD4042081C49EFB2
+focus 7: draws=27 vertices=11025 12FA521DCF111263
+focus 8: draws=27 vertices=11025 B358A2152A2172D0
+search: draws=27 vertices=10141 24C8F9AE76B0AA65
+question: draws=27 vertices=11017 814471E0AFB700A4
+question delete focused: draws=27 vertices=11705 42F2B414A1F81889
 create 0: draws=27 vertices=10188 E4CF82F5EB7AAF96
 create 1: draws=27 vertices=10220 00691A3ACA62B23C
 create 2: draws=27 vertices=10216 BB2E8702A53B0281

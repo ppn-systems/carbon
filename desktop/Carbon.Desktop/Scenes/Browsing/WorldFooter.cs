@@ -18,10 +18,12 @@ internal sealed class WorldFooter
     private readonly MenuButton _edit = new(GameText.Get("singleplayer.edit"), MenuButtonStyle.Secondary);
     private readonly MenuButton _delete = new(GameText.Get("singleplayer.delete"), MenuButtonStyle.Danger);
     private readonly MenuButton _recreate = new(GameText.Get("singleplayer.recreate"), MenuButtonStyle.Secondary);
+    private readonly MenuButton _backup = new(GameText.Get("singleplayer.backup"), MenuButtonStyle.Secondary);
+    private readonly MenuButton _openFolder = new(GameText.Get("singleplayer.open_folder"), MenuButtonStyle.Secondary);
     private readonly MenuButton _back = new(GameText.Get("login.back"), MenuButtonStyle.Secondary);
 
     /// <summary><paramref name="chosen"/> says whether a world is selected; <paramref name="search"/> shows the focus of the search box.</summary>
-    public WorldFooter(IUiSoundSink? sounds, Func<bool> chosen, Action<bool> search) =>
+    public WorldFooter(IUiSoundSink? sounds, Func<bool> chosen, Action<bool> search, Func<bool>? backupBusy = null) =>
         this.Ring = new MenuButtonRing<WorldStop>(
             sounds,
             new(WorldStop.Search, Show: search),
@@ -31,6 +33,8 @@ internal sealed class WorldFooter
             new(WorldStop.Edit, _edit, Available: chosen),
             new(WorldStop.Delete, _delete, Available: chosen),
             new(WorldStop.Recreate, _recreate, Available: chosen),
+            new(WorldStop.Backup, _backup, Available: () => chosen() && !(backupBusy?.Invoke() ?? false)),
+            new(WorldStop.OpenFolder, _openFolder, Available: chosen),
             new(WorldStop.Back, _back))
         {
             Current = WorldStop.List,
@@ -40,18 +44,33 @@ internal sealed class WorldFooter
 
     public RectangleF PlayBounds => _play.Bounds;
 
+    public RectangleF CreateBounds => _create.Bounds;
+
+    public RectangleF EditBounds => _edit.Bounds;
+
     public RectangleF DeleteBounds => _delete.Bounds;
+
+    public RectangleF RecreateBounds => _recreate.Bounds;
+
+    public RectangleF BackupBounds => _backup.Bounds;
+
+    public RectangleF OpenFolderBounds => _openFolder.Bounds;
+
+    public RectangleF BackBounds => _back.Bounds;
 
     /// <summary>Gets the bottom of the lower row.</summary>
     public float Bottom => _back.Bounds.Bottom;
 
     /// <summary>Sets whether a world is selected for the buttons that need one.</summary>
-    public void Allow(bool hasSelection)
+    public void Allow(bool hasSelection, bool backupBusy = false)
     {
         _play.IsEnabled = hasSelection;
         _edit.IsEnabled = hasSelection;
         _delete.IsEnabled = hasSelection;
         _recreate.IsEnabled = hasSelection;
+        _backup.IsEnabled = hasSelection && !backupBusy;
+        _backup.IsBusy = backupBusy;
+        _openFolder.IsEnabled = hasSelection;
     }
 
     public void Layout(int width, float bandBottom)
@@ -63,10 +82,13 @@ internal sealed class WorldFooter
         _play.Bounds = new RectangleF(x, row1Y, halfW, 36f);
         _create.Bounds = new RectangleF(x + halfW + 12f, row1Y, Width - halfW - 12f, 36f);
 
-        float quarterW = MathF.Floor((Width - 36f) * 0.25f);
-        _edit.Bounds = new RectangleF(x, row2Y, quarterW, 34f);
-        _delete.Bounds = new RectangleF(x + quarterW + 12f, row2Y, quarterW, 34f);
-        _recreate.Bounds = new RectangleF(x + ((quarterW + 12f) * 2f), row2Y, quarterW, 34f);
-        _back.Bounds = new RectangleF(x + ((quarterW + 12f) * 3f), row2Y, Width - ((quarterW + 12f) * 3f), 34f);
+        const float gap = 8f;
+        float sixthW = MathF.Floor((Width - (gap * 5f)) / 6f);
+        _edit.Bounds = new RectangleF(x, row2Y, sixthW, 34f);
+        _delete.Bounds = new RectangleF(x + sixthW + gap, row2Y, sixthW, 34f);
+        _recreate.Bounds = new RectangleF(x + ((sixthW + gap) * 2f), row2Y, sixthW, 34f);
+        _backup.Bounds = new RectangleF(x + ((sixthW + gap) * 3f), row2Y, sixthW, 34f);
+        _openFolder.Bounds = new RectangleF(x + ((sixthW + gap) * 4f), row2Y, sixthW, 34f);
+        _back.Bounds = new RectangleF(x + ((sixthW + gap) * 5f), row2Y, Width - ((sixthW + gap) * 5f), 34f);
     }
 }

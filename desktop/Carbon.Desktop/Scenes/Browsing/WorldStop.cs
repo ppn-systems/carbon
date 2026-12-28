@@ -12,5 +12,7 @@ internal enum WorldStop
     Edit,
     Delete,
     Recreate,
+    Backup,
+    OpenFolder,
     Back,
 }
