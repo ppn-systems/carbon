@@ -219,8 +219,9 @@ public sealed class FieldDrawingTests : IDisposable
             }
         }
 
-        inside.Should().BeLessThanOrEqualTo(200);
-        alone.Should().BeLessThanOrEqualTo(248);
+        // Three plants drawn about eleven cells square each (prompt 383): 508 inside a field and 556 alone, measured.
+        inside.Should().BeLessThanOrEqualTo(520);
+        alone.Should().BeLessThanOrEqualTo(570);
     }
 
     [Fact]
@@ -230,7 +231,7 @@ public sealed class FieldDrawingTests : IDisposable
         RectangleF view = new(0f, 0f, Tile * 16f, Tile * 10f);
         GeometryBatch batch = _capture.Batch;
 
-        _capture.Draw(b => FarmPlotRenderer.Draw(b, store, world, in view, 0d, 1f, default)).Count.Should().BeInRange(60 * 12, 12_500);
+        _capture.Draw(b => FarmPlotRenderer.Draw(b, store, world, in view, 0d, 1f, default)).Count.Should().BeInRange(60 * 12, 20_500);
 
         AllocationResult result;
         batch.Begin();
