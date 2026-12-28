@@ -1,7 +1,7 @@
 # ADR-202: Quy tắc riêng của thế giới một người chơi
 
 - **Date**: 2026-12-28
-- **Status**: Proposed
+- **Status**: Accepted (by delegation of the owner, prompt 374)
 - **Scope**: `engine/`, `server/`, `desktop/`, `resources/`, `tools/`, `tests/`, `docs/`
 
 ## Context
@@ -23,8 +23,10 @@ một mình không chỉnh được thế giới của mình cho dễ hơn hay k
   tỉ lệ đồ hiếm trở lên 1 / 1 / 1,25.
   - Máu và sát thương quái là khối `toughness` mà quy tắc ghi vào `monsters.json`, áp lúc quái sinh ra. Phần thưởng hạ
     quái tính theo máu không có `toughness`, nên quái dai hơn không trả nhiều hơn; kinh nghiệm World Boss cũng vậy.
-  - Tỉ lệ đồ hiếm: trọng số trong `loot.json` được viết lại để phần `rare`, `epic`, `legendary` của mỗi bảng đúng bằng
-    1,25 lần; bảng không còn gì khác để lấy phần thì giữ nguyên. Tỉ lệ vẫn chỉ ở server.
+  - Tỉ lệ đồ hiếm: quy tắc ghi `rareSharePercent` và đánh dấu `rare` cho mục `rare`, `epic`, `legendary` trong
+    `loot.json`. Một lần hạ quái chỉ xét các mục hợp cấp của nó, nên `LootRoller` nâng phần của mục được đánh dấu trong số
+    đó lên đúng 1,25 lần (nhiều nhất là toàn bộ), không cấp phát. Khi không nâng, mọi lần quay như cũ. Cơ hội của món đặc
+    trưng (`signature`) được nhân ngay trong tài liệu. Tỉ lệ vẫn chỉ ở server.
 - **D4 — Tốc độ.** SM và TN ×1, ×2, ×5; lớn (cây trồng, cây rừng, bụi) ×1, ×2, ×4; luyện kỹ năng ×1, ×2, ×5. Cái gì cửa
   sổ hứa là cái được trả: `quests.json:xp` được nhân ngay trong tài liệu và không nhân lần nữa khi trả. Lệnh cấp và hoàn
   trả không được nhân. Thời gian cây lớn tính bằng phút nguyên, ít nhất một phút.

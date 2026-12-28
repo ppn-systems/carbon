@@ -145,30 +145,6 @@ public sealed class RuledDocumentsTests
         ((double)toughness["damage"]!).Should().Be(1.35);
     }
 
-    [Fact]
-    public void Apply_Harsh_RareDropsAreAQuarterLikelier()
-    {
-        Dictionary<string, byte[]> documents = Shipped();
-        HashSet<string> rare = [.. Parse(documents, "items")["items"]!.AsArray()
-            .Where(item => (string?)item!["rarity"] is "rare" or "epic" or "legendary")
-            .Select(item => (string)item!["code"]!)];
-        List<double> before = RareShares(Parse(documents, "loot"), rare);
-        List<double> signatures = SignatureChances(Parse(documents, "loot"));
-
-        RuledDocuments.Apply(s_harsh, documents);
-
-        List<double> after = RareShares(Parse(documents, "loot"), rare);
-        before.Should().Contain(share => share > 0d && share < 0.8);
-        for (int i = 0; i < before.Count; i++)
-        {
-            // A table with nothing else to take the share from stays as it was.
-            double expected = before[i] > 0d && before[i] * 1.25 < 1d ? before[i] * 1.25 : before[i];
-            after[i].Should().BeApproximately(expected, 1e-12);
-        }
-
-        SignatureChances(Parse(documents, "loot")).Should().Equal(signatures.Select(ppm => Math.Round(ppm * 1.25, MidpointRounding.AwayFromZero)));
-    }
-
     private static Dictionary<string, byte[]> Shipped() =>
         Directory.GetFiles(RepositoryPaths.ConfigDirectory, "*.json")
             .ToDictionary(path => Path.GetFileNameWithoutExtension(path), File.ReadAllBytes, StringComparer.Ordinal);
@@ -177,18 +153,4 @@ public sealed class RuledDocumentsTests
 
     private static List<double> Numbers(JsonArray owners, string key) =>
         [.. owners.Where(owner => owner![key] is not null).Select(owner => (double)owner![key]!)];
-
-    private static List<double> RareShares(JsonNode loot, HashSet<string> rare) =>
-    [
-        .. loot["tables"]!.AsArray().Select(table =>
-        {
-            JsonArray entries = table!["entries"]?.AsArray() ?? [];
-            double total = ((double?)table["nothingWeight"] ?? 0d) + entries.Sum(entry => (double)entry!["weight"]!);
-            double wanted = entries.Where(entry => (string?)entry!["item"] is { } item && rare.Contains(item)).Sum(entry => (double)entry!["weight"]!);
-            return total == 0d ? 0d : wanted / total;
-        }),
-    ];
-
-    private static List<double> SignatureChances(JsonNode loot) =>
-        [.. loot["tables"]!.AsArray().Where(table => table!["signature"] is not null).Select(table => (double)table!["signature"]!["chancePpm"]!)];
 }

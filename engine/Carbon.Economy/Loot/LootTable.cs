@@ -89,6 +89,9 @@ public sealed class LootTable
     /// <summary>Gets the nothing weight.</summary>
     public int NothingWeight { get; }
 
+    /// <summary>Gets the share of the rare entries, in percent of what their weights give.</summary>
+    public int RareSharePercent { get; internal init; } = 100;
+
     /// <summary>Gets the boss's signature piece (0 = none).</summary>
     public uint SignatureItemId { get; }
 
