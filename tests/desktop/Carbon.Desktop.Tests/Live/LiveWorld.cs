@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
@@ -73,8 +74,12 @@ internal sealed class LiveWorld : IAsyncDisposable
 
     public GameEconomy Economy => _server.Economy;
 
-    public static async Task<LiveWorld> StartAsync(Func<ICharacterStore, ICharacterStore>? characters = null) =>
-        new(await LiveServer.StartAsync(characters).ConfigureAwait(true));
+    public static async Task<LiveWorld> StartAsync(Func<ICharacterStore, ICharacterStore>? characters = null)
+    {
+        // Here and not in LiveServer: a test that brings limits of its own starts the server alone.
+        RequestLimits.ApplyTheHosts();
+        return new(await LiveServer.StartAsync(characters).ConfigureAwait(true));
+    }
 
     public LiveServer Server => _server;
 
