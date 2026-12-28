@@ -41,4 +41,10 @@ public sealed partial class PlayerDiedEvent : PacketBase<PlayerDiedEvent>, IPack
     /// </summary>
     [SerializeOrder(4)]
     public int ReviveDiamonds { get; set; }
+
+    /// <summary>
+    /// The day of the world the player's one life ended on (ADR-202): no respawn, only looking on. 0 when it can rise again.
+    /// </summary>
+    [SerializeOrder(5)]
+    public int EndedOnDay { get; set; }
 }

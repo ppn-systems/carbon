@@ -92,10 +92,12 @@ public sealed class HudFramePainter
             viewportWidth, viewportHeight, _input.WindowPointer(mouseScreenPos), _stepper.AnimTime, TransitionAlpha: 1f,
             _surface.QualityInUse, _surface.Settings.Display.ReduceMotion);
         HudFrame frame = new(world, hudFonts, resources.GeometryBatch, resources.UiSkin, _surface.Art, _stepper.AnimTime, viewportWidth, viewportHeight, bgMouse, behind.Feedback, PlayerCanvasPos: playerCanvasPos, NightDepth: behind.NightDepth, CameraZoom: behind.CameraZoom);
-        if (!state.Windows.IsCovering)
+        // A life's end is a moment of its own: the veil, the world and what is said of it, nothing of the HUD (ADR-202).
+        HeroDown down = HeroDown.Of(state.DeathPreview, world);
+        if (!state.Windows.IsCovering && down.Death is not { IsFinal: true })
         {
             // Hide the main HUD overlay whenever a modal is open (or still animating out) so the workspace fills the screen without clutter.
-            this.DrawElements(composition.MainHud, spriteBatch, screenProj, in frame);
+            this.DrawElements(world.Death.IsLookingOn ? composition.LookingOn : composition.MainHud, spriteBatch, screenProj, in frame);
             if (_elements.ChatWidget.HasOverlay && !state.IsBuildPaletteShown)
             {
                 _elements.ChatWidget.DrawMenuOverlay(spriteBatch, resources.GeometryBatch, resources.UiSkin, hudFont, in screenProj, viewportWidth, viewportHeight, hudFonts.Caption);
@@ -111,7 +113,6 @@ public sealed class HudFramePainter
         // The death screen covers everything else while the player is dead (ADR-031). A rift's wait gives way to an open
         // window instead: the window stays on top and takes the clicks.
         bool covered = state.Windows.IsCovering;
-        HeroDown down = HeroDown.Of(state.DeathPreview, world);
         if (down.Death is not null || (down.RiftWait > 0 && !covered))
         {
             HudFrame deathFrame = frame with

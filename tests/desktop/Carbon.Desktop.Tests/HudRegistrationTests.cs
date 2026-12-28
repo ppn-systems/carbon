@@ -43,6 +43,9 @@ public sealed class HudRegistrationTests : IDisposable
             .. composition.ModAssetSyncBanner.Select(element => element.GetType()),
         ];
 
+        // What stands in for the main HUD while the player looks on takes over some of its elements (ADR-202 D11).
+        drawn = [.. drawn, .. composition.LookingOn.Select(element => element.GetType()).Except(drawn)];
+
         drawn.Should().BeEquivalentTo(Classes<HudElementView>(), "each element is drawn, and by one list only");
     }
 

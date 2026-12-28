@@ -31,9 +31,16 @@ internal sealed class DeathNotice(
             cause = DeathCause.Unknown;
         }
 
+        int endedOnDay = victim.SourceCharacter.LifeEndedOnDay;
         ushort lootSeconds = goldDropped > 0L ? (ushort)Math.Clamp(tables.DeathPenalty?.LootLifetimeSeconds ?? 0f, 0f, ushort.MaxValue) : (ushort)0;
         outbound.Pending.PlayerDeaths.Add(new OutboundPlayerDeath(
             victim.Session.ConnectionId,
-            new PlayerDeathSnapshot(cause, killerArchetype, cause == DeathCause.Unknown ? 0UL : killerNetworkId, goldDropped, lootSeconds, price.Diamonds)));
+            new PlayerDeathSnapshot(cause, killerArchetype, cause == DeathCause.Unknown ? 0UL : killerNetworkId, goldDropped, lootSeconds, endedOnDay > 0 ? 0 : price.Diamonds, endedOnDay)));
     }
+
+    /// <summary>Tells a character whose life already ended, on coming back, the day it ended on.</summary>
+    public void RemindLocked(PlayerState spectator) =>
+        outbound.Pending.PlayerDeaths.Add(new OutboundPlayerDeath(
+            spectator.Session.ConnectionId,
+            new PlayerDeathSnapshot(DeathCause.Unknown, 0, 0UL, 0L, 0, 0, spectator.SourceCharacter.LifeEndedOnDay)));
 }

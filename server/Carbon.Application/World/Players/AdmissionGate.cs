@@ -20,7 +20,7 @@ internal sealed class AdmissionGate(
     /// </summary>
     public bool IsOutdatedLocked(CharacterRecord given)
     {
-        foreach (KeyValuePair<ulong, PlayerState> pair in players)
+        foreach (KeyValuePair<ulong, PlayerState> pair in players.Everyone)
         {
             if (pair.Value.SourceCharacter.Id == given.Id)
             {
@@ -28,7 +28,7 @@ internal sealed class AdmissionGate(
             }
         }
 
-        return record.TryGetPendingLocked(players.Values, given.Id, out CharacterRecord? waiting) && waiting is not null &&
+        return record.TryGetPendingLocked(players.Everyone.Values, given.Id, out CharacterRecord? waiting) && waiting is not null &&
             waiting.UpdatedAtUtc > given.UpdatedAtUtc;
     }
 
@@ -47,7 +47,7 @@ internal sealed class AdmissionGate(
     public void EvictCharacterLocked(Guid characterId)
     {
         ulong duplicate = 0UL;
-        foreach (KeyValuePair<ulong, PlayerState> pair in players)
+        foreach (KeyValuePair<ulong, PlayerState> pair in players.Everyone)
         {
             if (pair.Value.SourceCharacter.Id == characterId)
             {

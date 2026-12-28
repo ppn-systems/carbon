@@ -10,6 +10,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Outposts;
+using Carbon.Application.World.Players;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Creatures.Spawning;
@@ -213,9 +214,35 @@ public sealed class OutpostWorldTests
     }
 
     // A world of the same seed and the same stored chunks, with the traveller come near the first outpost.
-    private async Task<(JourneyWorlds Worlds, OutpostSite Site)> ArriveAsync(OutpostDocument? settings = null)
+    [Fact]
+    public async Task Onlooker_ComingNear_RaisesNoGarrison()
+    {
+        (JourneyWorlds worlds, OutpostSite site) = await this.ArriveAsync(looksOn: true).ConfigureAwait(true);
+
+        worlds.World.Outposts!.TryGet(site.TileX, site.TileY, out _).Should().BeFalse("who looks on finds no place (ADR-202 D11)");
+    }
+
+    [Fact]
+    public async Task Onlooker_StayingBehind_KeepsNoGarrisonOutAndCountsForNoFight()
+    {
+        (JourneyWorlds worlds, OutpostSite site) = await this.ArriveAsync().ConfigureAwait(true);
+        OutpostPlace place = Place(worlds, site);
+        PlayerState hero = worlds.Hero;
+        hero.SourceCharacter = hero.SourceCharacter with { LifeEndedOnDay = 1 };
+        worlds.World.Players.Withdraw(hero);
+
+        Kill(worlds, place.Guards[0]);
+        Step(worlds, 2);
+        place.Fighters.Should().BeEmpty("who looks on has fought at no fall");
+
+        Step(worlds, Second * 2);
+        place.Guards.Should().BeEmpty("who looks on keeps no garrison out");
+    }
+
+    private async Task<(JourneyWorlds Worlds, OutpostSite Site)> ArriveAsync(OutpostDocument? settings = null, bool looksOn = false)
     {
         JourneyWorlds worlds = await JourneyWorlds.StartAsync(
+            enters: (hero, _) => looksOn ? hero with { LifeEndedOnDay = 1 } : hero,
             configure: d => d with { Outposts = settings ?? s_settings, ChunkDeltaStore = _deltas, WorldRows = new InMemoryWorldRowsStore(chunks: _deltas) })
             .ConfigureAwait(true);
         IOutpostSites sites = (IOutpostSites)worlds.World.Chunks.Generator;

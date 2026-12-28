@@ -58,10 +58,17 @@ internal sealed class SessionHero
         this.BagRequests = new InventoryRequests(bag, data.Items, local.Growth, outbox, core.Commands, carried.ItemNumbers, feedback);
         this.Locomotion = new LocomotionSession(
             world, avatar, local, data.Items, bag, core.StatusEffects, feedback,
-            () => services.Death.View is not null,
+            services.Death,
             () => services.Duels.Current is { Phase: DuelPhase.Countdown or DuelPhase.Fighting });
+        services.Death.LookedOn += () =>
+        {
+            lock (world.Gate)
+            {
+                this.Locomotion.SyncCreativePhysicsLocked();
+            }
+        };
         this.CreativeFlight = new CreativeFlightRequest(world, avatar, local, this.Locomotion, core.Connection, core.Commands);
-        this.Replay = new CorrectionReplay(world, avatar, local, core.Correction, core.StatusEffects, this.Locomotion);
+        this.Replay = new CorrectionReplay(world, avatar, core.Correction, core.StatusEffects, this.Locomotion);
         this.Movement = new MovementSession(
             world, avatar, carried.Action, this.Replay,
             new PaceForecast(local, core.StatusEffects, this.Locomotion, bag, data),

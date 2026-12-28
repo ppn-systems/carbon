@@ -34,7 +34,7 @@ internal sealed class AreaOfInterest
     {
         output.Clear();
         float radiusSq = (_viewRadius + (_tileSize * 2f)) * (_viewRadius + (_tileSize * 2f));
-        foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
+        foreach (KeyValuePair<ulong, PlayerState> kvp in _players.Everyone)
         {
             PlayerState state = kvp.Value;
             if (!_simulation.Entities.HasTransform(state.Entity))
@@ -64,7 +64,7 @@ internal sealed class AreaOfInterest
         float maxX = (chunkX + AuthoritativeWorld.ChunkRequestReach + 1) * chunkSpan;
         float minY = (chunkY - AuthoritativeWorld.ChunkRequestReach) * chunkSpan;
         float maxY = (chunkY + AuthoritativeWorld.ChunkRequestReach + 1) * chunkSpan;
-        foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
+        foreach (KeyValuePair<ulong, PlayerState> kvp in _players.Everyone)
         {
             if (!_simulation.Entities.HasTransform(kvp.Value.Entity))
             {

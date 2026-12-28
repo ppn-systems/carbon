@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Death;
 using Carbon.Application.World.StatusEffects;
@@ -13,6 +15,10 @@ internal sealed class ConflictParts
     {
 
         this.RevivalPrice = new(built.Ground.Tables);
+        this.Spectators = new(
+            built.Ground.Simulation, built.Ground.Players, built.Ground.Visibility, built.Pet.PetSpawner, built.Environment.FallenBody,
+            built.Ground.Shared.Spectators);
+        this.DeathNotice = new(built.Ground.Outbound, built.Ground.ActorsByNetworkId, built.Ground.Tables, this.RevivalPrice);
         this.Death = new Death.PlayerDeath(
             new Death.FallSettlement(built.Arena.Warfield, built.Defence.Duels, built.Arena.Tower.Fates, built.Arena.Rift.Fates),
             built.Hand.Protection,
@@ -21,8 +27,11 @@ internal sealed class ConflictParts
             new Death.DeathGold(
                 built.Character.SaveHolds, built.Character.ProgressionService, built.Ground.Entropy, built.Ground.Clock, built.Ground.Tables,
                 built.Character.Throws, built.Ground.BagReplicator),
-            new Death.DeathNotice(built.Ground.Outbound, built.Ground.ActorsByNetworkId, built.Ground.Tables, this.RevivalPrice),
-            built.Character.Changes);
+            this.DeathNotice,
+            new Death.LifeEnding(
+                LivesOf(built.Dependencies),
+                () => built.Ground.Environment.ComputeDayNumber(built.Ground.Clock.CurrentTick, built.Dependencies.TickRate),
+                built.Character.Changes, this.Spectators));
 
         Bouts.BoutDefeat defeat = new(built.Defence.Duels, built.Arena.Warfield);
         this.BoutStrikes = new Bouts.BoutStrike(
@@ -73,6 +82,10 @@ internal sealed class ConflictParts
             built.Ground.Outbound, built.Character.Changes);
     }
 
+    internal Players.Spectators Spectators { get; }
+
+    internal Death.DeathNotice DeathNotice { get; }
+
     internal BoutStrike BoutStrikes { get; }
 
     internal PlayerDeath Death { get; }
@@ -92,4 +105,10 @@ internal sealed class ConflictParts
     internal OwnerStatusSync OwnerStatuses { get; }
 
     internal Needs.SurvivalEvents SurvivalEvents { get; }
+
+    // A world of one life that cannot store an end must not start: the fallen would come back.
+    private static ILifeStore? LivesOf(AuthoritativeWorldDependencies dependencies) =>
+        !dependencies.Rules.IsOneLife
+            ? null
+            : dependencies.Lives ?? throw new InvalidOperationException("A world of one life needs a store that keeps a life's end.");
 }

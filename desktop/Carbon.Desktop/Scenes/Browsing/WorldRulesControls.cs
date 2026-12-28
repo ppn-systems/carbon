@@ -36,7 +36,7 @@ internal sealed class WorldRulesControls
         _about = new string[_pickers.Length];
         for (int i = 0; i < _pickers.Length; i++)
         {
-            _pickers[i] = new MenuPicker(WorldRuleChoices.Count((WorldRule)i));
+            _pickers[i] = new MenuPicker(WorldRuleChoices.Count((WorldRule)i, draft.Rules, isNew: true));
         }
     }
 
@@ -69,9 +69,11 @@ internal sealed class WorldRulesControls
         {
             WorldRule rule = (WorldRule)i;
             MenuPicker picker = _pickers[i];
+            picker.SetCount(WorldRuleChoices.Count(rule, _draft.Rules, !_draft.IsEdit));
+            picker.IsEnabled = rule != WorldRule.Difficulty || _draft.CanChangeDifficulty;
             picker.Index = WorldRuleChoices.IndexOf(_draft.Rules, rule);
             picker.Text = WorldRuleWords.Choice(_draft.Rules, rule);
-            picker.IndexText = $"{picker.Index + 1}/{picker.Count}";
+            picker.IndexText = picker.IsEnabled ? $"{picker.Index + 1}/{picker.Count}" : string.Empty;
             _about[i] = WorldRuleWords.About(_draft.Rules, rule);
         }
 

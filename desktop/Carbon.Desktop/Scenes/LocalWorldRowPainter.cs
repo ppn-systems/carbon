@@ -38,6 +38,10 @@ internal sealed class LocalWorldRowPainter(int slots)
     private static readonly ColorRgba s_rulesPillBorder = new(178, 136, 62, 195);
     private static readonly ColorRgba s_rulesPillText = new(246, 214, 146, 255);
 
+    private static readonly ColorRgba s_endedPillFill = new(44, 34, 74, 225);
+    private static readonly ColorRgba s_endedPillBorder = new(154, 134, 214, 205);
+    private static readonly ColorRgba s_endedPillText = new(226, 218, 255, 255);
+
     private readonly RowTexts[] _texts = new RowTexts[slots];
 
     /// <summary>Draws the emblem, the mode pill and the play mark of the row in <paramref name="b"/>.</summary>
@@ -53,8 +57,9 @@ internal sealed class LocalWorldRowPainter(int slots)
         float modeW = captionFont.MeasureString(cache.ModeText, TextLayoutOptions.Default, 1f).Width;
         float pillW = MathF.Min(modeW + 14f, b.Width - 150f);
         RectangleF modePill = new(textX, b.Y + 33f, pillW, 18f);
-        geometry.FillRectangle(in modePill, s_modePillFill);
-        geometry.DrawRectangle(in modePill, s_modePillBorder, 1f);
+        bool ended = world.End is not null;
+        geometry.FillRectangle(in modePill, ended ? s_endedPillFill : s_modePillFill);
+        geometry.DrawRectangle(in modePill, ended ? s_endedPillBorder : s_modePillBorder, 1f);
 
         float rulesW = RulesPillWidth(captionFont, cache.RulesText, in b, pillW);
         if (rulesW > 0f)
@@ -94,7 +99,7 @@ internal sealed class LocalWorldRowPainter(int slots)
 
         float modeW = captionFont.MeasureString(cache.ModeText, TextLayoutOptions.Default, 1f).Width;
         float pillW = MathF.Min(modeW + 14f, b.Width - 150f);
-        DrawTruncatedCleanString(spriteBatch, captionFont, cache.ModeText, new Vector2(textX + 7f, b.Y + 35f), pillW - 14f, s_modePillText);
+        DrawTruncatedCleanString(spriteBatch, captionFont, cache.ModeText, new Vector2(textX + 7f, b.Y + 35f), pillW - 14f, world.End is null ? s_modePillText : s_endedPillText);
 
         float rulesW = RulesPillWidth(captionFont, cache.RulesText, in b, pillW);
         if (rulesW > 0f)
@@ -117,6 +122,7 @@ internal sealed class LocalWorldRowPainter(int slots)
             cache.Seed != world.Seed ||
             cache.DefaultGameMode != world.DefaultGameMode ||
             cache.Rules != world.Rules ||
+            cache.End != world.End ||
             cache.LocaleVersion != localeVersion)
         {
             cache.WorldId = world.Id;
@@ -127,12 +133,18 @@ internal sealed class LocalWorldRowPainter(int slots)
             cache.RulesText = WorldRuleWords.Differences(world.Rules);
             cache.LocaleVersion = localeVersion;
             cache.PlayedText = DurationTextFormatter.DayAndTime(world.LastPlayedUtc.ToLocalTime());
-            cache.ModeText = GameText.Get(world.DefaultGameMode == GameMode.Creative ? "singleplayer.mode_creative" : "singleplayer.mode_survival");
+            cache.End = world.End;
+            cache.ModeText = DescribeMode(world);
             cache.SeedLine = GameText.Format("singleplayer.seed_line", new TextArg("seed", world.Seed.ToString(CultureInfo.InvariantCulture)));
         }
 
         return ref cache;
     }
+
+    // A world whose life ended says so where its mode stood, with the day and the realm reached (ADR-202 D12).
+    private static string DescribeMode(LocalWorldEntry world) => world.End is { } end
+        ? GameText.Format("singleplayer.ended_line", new TextArg("day", end.Day), new TextArg("realm", GameText.PowerRealmName(end.RealmCode)))
+        : GameText.Get(world.DefaultGameMode == GameMode.Creative ? "singleplayer.mode_creative" : "singleplayer.mode_survival");
 
     // What differs from the standard rules, as far as the row has room beside the mode; none for a standard world.
     private static float RulesPillWidth(BitmapFont captionFont, string text, in RectangleF row, float modeWidth) =>
@@ -190,6 +202,7 @@ internal sealed class LocalWorldRowPainter(int slots)
         public ulong Seed;
         public GameMode DefaultGameMode;
         public WorldRules? Rules;
+        public LocalWorldEnd? End;
         public string RulesText;
         public int LocaleVersion;
         public string PlayedText;

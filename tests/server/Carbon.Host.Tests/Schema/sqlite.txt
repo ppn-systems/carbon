@@ -76,6 +76,7 @@ column characters.home_y INTEGER not null
 column characters.id TEXT key 1
 column characters.inventory_blob BLOB not null
 column characters.last_online_ms INTEGER not null
+column characters.life_ended_day INTEGER not null
 column characters.max_health REAL not null
 column characters.max_mana REAL not null
 column characters.max_stamina REAL not null

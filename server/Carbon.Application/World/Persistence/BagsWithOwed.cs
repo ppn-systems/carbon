@@ -29,7 +29,7 @@ internal sealed class BagsWithOwed(
             }
         }
 
-        WorldPersistenceFlusher.FlushBatch batch = flusher.CollectLocked(queue, players.Values, clock.CurrentTick);
+        WorldPersistenceFlusher.FlushBatch batch = flusher.CollectLocked(queue, players.Everyone.Values, clock.CurrentTick);
         owed.Cover(batch);
         owed.PlotsSaving = batch.Farm is not null;
         return batch;

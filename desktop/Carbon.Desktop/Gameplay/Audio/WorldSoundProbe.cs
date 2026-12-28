@@ -146,7 +146,7 @@ internal sealed class WorldSoundProbe
     // The animal under the hero: one who flies or has fallen is on none.
     private static ushort RiddenBy(IWorldSession session, Vector2 position)
     {
-        if (session.IsLocalPlayerCreativeFlying || WorldActorRenderer.IsLocalFallen(session))
+        if (session.IsLocalPlayerFlying || WorldActorRenderer.IsLocalFallen(session))
         {
             return 0;
         }

@@ -69,6 +69,9 @@ internal sealed class PauseMenu(
             case SettingsModalAction.LockedGameModeAttempt:
                 hud.Toasts.Push(GameText.Get("settings.gamemode_requires_cheats"), NoticeTone.Warning);
                 break;
+            case SettingsModalAction.OneLifeCheatsAttempt:
+                hud.Toasts.Push(GameText.Get("singleplayer.hint.one_life_cheats"), NoticeTone.Warning);
+                break;
             case SettingsModalAction.ToggleLocalGameMode:
                 world.ToggleGameMode();
                 break;

@@ -13,7 +13,7 @@ internal sealed class SleepParts
         SharedWorldState shared = built.Ground.Shared;
         SleepSurroundings surroundings = new(
             built.Ground.Simulation, built.Ground.Environment, built.Ground.Clock, built.Dependencies.TickRate,
-            built.Dependencies.SingleplayerMode, () => Math.Max(shared.ConnectionWorlds.Count, built.Ground.Players.Count));
+            built.Dependencies.SingleplayerMode, () => Math.Max(shared.ConnectionWorlds.Count - shared.Spectators.Count, built.Ground.Players.Values.Count));
         this.Watch = new(
             built.Gate, built.Ground.Players, surroundings, built.Environment.Rest, new SleepNews(built.Ground.Outbound), built.Ground.Clock,
             built.Dependencies.TickRate);

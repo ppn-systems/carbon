@@ -75,6 +75,7 @@ column characters.home_y int4 not null
 column characters.id uuid not null
 column characters.inventory_blob bytea not null
 column characters.last_online_ms int8 not null
+column characters.life_ended_day int4 not null
 column characters.max_health float4 not null
 column characters.max_mana float4 not null
 column characters.max_stamina float4 not null
